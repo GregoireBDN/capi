@@ -49,8 +49,7 @@ export function InvestedPanel({
         onChange: setAmount,
         autoFocus: start.amountCents === null,
       }}
-      day={{ label: 'Versé jusqu’au', value: on, onChange: setOn }}
-      today={today}
+      day={{ label: 'Versé jusqu’au', value: on, onChange: setOn, today }}
       refusal={refusal}
       save={{
         busy,

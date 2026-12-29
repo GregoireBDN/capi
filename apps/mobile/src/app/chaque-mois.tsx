@@ -3,25 +3,27 @@ import { router, useLocalSearchParams } from 'expo-router'
 import {
   Check,
   ChevronRight,
-  History,
   Mail,
+  PiggyBank,
   WandSparkles,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Keyboard } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { formatWholeEuros } from '@capi/shared/money'
-import { monthPart } from '@capi/shared/reserves'
+import { reserveFacts } from '@capi/shared/panel-facts'
+import { lastMonth, monthPart } from '@capi/shared/reserves'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
-import { AmountStepper } from '#/budget/AmountStepper'
-import { PanelPage } from '#/budget/PanelPage'
+import { AmountShortcut } from '#/amount/AmountShortcut'
+import { MoneyCard } from '#/amount/MoneyCard'
+import { MoneyPage } from '#/amount/MoneyPage'
+import { StepAmount } from '#/amount/StepAmount'
+import { envelopeBadge } from '#/envelopes/badge'
+import { PanelNote } from '#/envelopes/PanelNote'
 import { haptic } from '#/lib/haptics'
-import { categoryIcon } from '#/lib/icons'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { reservesQuery, setMonthly, setShare } from '#/reserves/queries'
 import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { KeyboardDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
@@ -36,9 +38,9 @@ const SHARE_STEP_CENTS = 10_00
 
 /**
  * « Chaque mois » (#996, #1075; one half panel since #1274): the amount put
- * aside each month, then what each reserve gets of it. A row turns to that
- * reserve's part, a page of the same panel; `?reserve=` opens straight on
- * it. Each amount is saved on its own.
+ * aside each month, then what each reserve gets of it, on one card (#1633).
+ * A row turns to that reserve's part, a page of the same panel; `?reserve=`
+ * opens straight on it. Each amount is saved on its own.
  */
 export default function MonthlyPanel() {
   const { reserve } = useLocalSearchParams<{ reserve?: string }>()
@@ -83,17 +85,30 @@ function useSave() {
   return { busy, failure, run }
 }
 
-function Monthly({ plan, first }: { plan: ReservesDto; first?: string }) {
-  // Opened on a reserve, the panel is that reserve's alone.
+/** What the panel opens on; opened on a reserve, it is that one's alone. */
+function opening(plan: ReservesDto, first: string | undefined) {
   const alone = plan.reserves.find((r) => r.envelopeId === first)
+  return {
+    alone,
+    month: typed(plan.monthlyCents ?? 0),
+    share: typed(alone?.plannedCents ?? 0),
+  }
+}
+
+function Monthly({ plan, first }: { plan: ReservesDto; first?: string }) {
+  const { alone, ...start } = opening(plan, first)
+  // Kept while its page slides away.
   const [openId, setOpenId] = useState(alone?.envelopeId ?? null)
   const reserve = plan.reserves.find((r) => r.envelopeId === openId)
-  const [month, setMonth] = useState(typed(plan.monthlyCents ?? 0))
-  const [share, setShareText] = useState(typed(alone?.plannedCents ?? 0))
+  const [step, setStep] = useState(alone ? 1 : 0)
+  const [month, setMonth] = useState(start.month)
+  /** « Mois dernier »: the plan follows it again once saved. */
+  const [followed, setFollowed] = useState(false)
+  const [share, setShareText] = useState(start.share)
   const letGo = useUnsaved(
-    reserve
-      ? share !== typed(reserve.plannedCents)
-      : month !== typed(plan.monthlyCents ?? 0),
+    step === 1
+      ? share !== typed(reserve?.plannedCents ?? 0)
+      : followed || month !== start.month,
   )
   const close = () => {
     letGo()
@@ -101,169 +116,168 @@ function Monthly({ plan, first }: { plan: ReservesDto; first?: string }) {
   }
   const toMonth = () => {
     Keyboard.dismiss()
-    setOpenId(null)
+    setStep(0)
   }
   const open = (next: ReserveDto) => {
     haptic.open()
     Keyboard.dismiss()
     setShareText(typed(next.plannedCents))
     setOpenId(next.envelopeId)
+    setStep(1)
   }
   return (
     <>
-      <PanelPages step={reserve ? 1 : 0} onStep={() => undefined} locked>
-        <PanelPage title="Chaque mois" foot={FOOT}>
-          {!alone && (
-            <>
-              <AmountStepper
-                label="Mis de côté chaque mois"
-                value={month}
-                stepCents={MONTH_STEP_CENTS}
-                error={null}
-                autoFocus={false}
-                onChange={setMonth}
-              />
-              <Shares reserves={plan.reserves} onOpen={open} />
-            </>
-          )}
-        </PanelPage>
-        <SharePage
-          reserve={reserve}
-          value={share}
-          back={
-            alone ? undefined : { label: 'Retour au mois', onPress: toMonth }
-          }
-          onChange={setShareText}
-          onEnvelope={(envelopeId) => {
-            haptic.open()
-            close()
-            router.push(`/envelopes/${envelopeId}`)
-          }}
-        />
+      <PanelPages step={step} onStep={() => undefined} locked>
+        {alone ? (
+          <View />
+        ) : (
+          <MonthPage
+            plan={plan}
+            value={month}
+            onChange={(text, follows) => {
+              setMonth(text)
+              setFollowed(follows)
+            }}
+            onOpen={open}
+          />
+        )}
+        {reserve ? (
+          <SharePage
+            reserve={reserve}
+            value={share}
+            onBack={alone ? undefined : toMonth}
+            onChange={setShareText}
+          />
+        ) : (
+          <View />
+        )}
       </PanelPages>
-      {reserve ? (
+      {step === 1 && reserve ? (
         <ShareDock
           reserve={reserve}
           value={share}
           onSaved={alone ? close : toMonth}
+          onEnvelope={() => {
+            haptic.open()
+            close()
+            router.push(`/envelopes/${reserve.envelopeId}`)
+          }}
         />
       ) : (
-        <MonthDock plan={plan} value={month} onSaved={close} />
+        <MonthDock value={followed ? null : month} onSaved={close} />
       )}
     </>
   )
 }
 
-/** The room under a page for the two keys docked over it. */
-const FOOT = 150
+const GESTURE = 'Chaque mois'
+
+/** The month's amount and its parts, the panel's first page. */
+function MonthPage({
+  plan,
+  value,
+  onChange,
+  onOpen,
+}: {
+  plan: ReservesDto
+  value: string
+  /** `follows`: it is last month's, not an amount of the owner's. */
+  onChange: (value: string, follows: boolean) => void
+  onOpen: (reserve: ReserveDto) => void
+}) {
+  const theme = useTheme()
+  const last = lastMonth(plan)
+  return (
+    <MoneyPage foot={110}>
+      <MoneyCard
+        badge={{ icon: PiggyBank, color: theme.primary }}
+        name="Réserves"
+        gesture={GESTURE}
+        rows={<Shares reserves={plan.reserves} onOpen={onOpen} />}
+      >
+        <StepAmount
+          label="Mis de côté chaque mois"
+          value={value}
+          stepCents={MONTH_STEP_CENTS}
+          minCents={MONTH_STEP_CENTS}
+          onChange={(text) => onChange(text, false)}
+        />
+        {last && (
+          <AmountShortcut
+            label={last.label}
+            name={last.name}
+            onPress={() => onChange(typed(last.cents), true)}
+          />
+        )}
+      </MoneyCard>
+    </MoneyPage>
+  )
+}
 
 /** A reserve's part of each month, the panel's second page. */
 function SharePage({
   reserve,
   value,
-  back,
+  onBack,
   onChange,
-  onEnvelope,
 }: {
-  reserve: ReserveDto | undefined
+  reserve: ReserveDto
   value: string
-  back: { label: string; onPress: () => void } | undefined
+  onBack: (() => void) | undefined
   onChange: (value: string) => void
-  onEnvelope: (envelopeId: string) => void
 }) {
   const theme = useTheme()
-  if (!reserve) return <PanelPage title="">{null}</PanelPage>
   return (
-    <PanelPage
-      title={reserve.name}
-      leading={
-        <Disc
-          icon={categoryIcon(reserve.icon ?? 'piggy-bank')}
-          color={reserve.color ?? theme.primary}
+    <MoneyPage foot={220}>
+      <MoneyCard
+        badge={envelopeBadge(reserve, theme)}
+        name={reserve.name}
+        gesture={GESTURE}
+        facts={reserveFacts(reserve)}
+        onBack={onBack}
+      >
+        <StepAmount
+          label={`Ce que ${reserve.name} reçoit chaque mois`}
+          value={value}
+          stepCents={SHARE_STEP_CENTS}
+          onChange={onChange}
         />
-      }
-      back={back}
-      foot={FOOT}
-    >
-      <AmountStepper
-        label={`Ce que ${reserve.name} reçoit chaque mois`}
-        value={value}
-        stepCents={SHARE_STEP_CENTS}
-        error={null}
-        autoFocus={false}
-        onChange={onChange}
-      />
-      <Button
-        kind="quiet"
-        icon={Mail}
-        label="Voir l’enveloppe"
-        onPress={() => onEnvelope(reserve.envelopeId)}
-      />
-    </PanelPage>
-  )
-}
-
-function Failure({ children }: { children: string | undefined }) {
-  const theme = useTheme()
-  if (!children) return null
-  return (
-    <T
-      size={16.5}
-      color={theme.destructive}
-      accessibilityLiveRegion="polite"
-      style={{ textAlign: 'center' }}
-    >
-      {children}
-    </T>
+      </MoneyCard>
+    </MoneyPage>
   )
 }
 
 /** The height of a second key and its gap, left under the keyboard. */
 const SECOND = 62
 
-/**
- * The month's keys: « Mois dernier » clears the owner's amount, the plan
- * then follows what was moved to savings in the last complete month.
- */
+/** Saves the month's amount; null, the plan follows last month's again. */
 function MonthDock({
-  plan,
   value,
   onSaved,
 }: {
-  plan: ReservesDto
-  value: string
+  value: string | null
   onSaved: () => void
 }) {
   const { busy, failure, run } = useSave()
-  const cents = parseEurosToCents(value)
-  const moved = plan.lastMoved?.movedCents ?? 0
-  const save = (next: number | null) =>
-    run(
-      () => setMonthly(next),
-      () => {
-        toast({ text: 'Plan enregistré' })
-        onSaved()
-      },
-    )
+  const cents = value === null ? null : parseEurosToCents(value)
   return (
-    <KeyboardDock sunk={SECOND}>
-      <Failure>{failure}</Failure>
+    <KeyboardDock>
+      <PanelNote>{failure}</PanelNote>
       <Button
         icon={Check}
         label="Enregistrer"
         busy={busy}
-        disabled={cents === null || cents <= 0}
-        onPress={() => void save(cents)}
+        disabled={value !== null && (cents === null || cents <= 0)}
+        onPress={() =>
+          void run(
+            () => setMonthly(cents),
+            () => {
+              toast({ text: 'Plan enregistré' })
+              onSaved()
+            },
+          )
+        }
       />
-      {plan.monthlyIsTarget && moved > 0 && (
-        <Button
-          kind="quiet"
-          icon={History}
-          label={`Mois dernier · ${formatWholeEuros(moved)}`}
-          disabled={busy}
-          onPress={() => void save(null)}
-        />
-      )}
     </KeyboardDock>
   )
 }
@@ -276,24 +290,33 @@ function ShareDock({
   reserve,
   value,
   onSaved,
+  onEnvelope,
 }: {
   reserve: ReserveDto
   value: string
   onSaved: () => void
+  onEnvelope: () => void
 }) {
   const { busy, failure, run } = useSave()
   const cents = parseEurosToCents(value)
   const save = (next: number | null) =>
     run(() => setShare(reserve.envelopeId, next), onSaved)
   return (
-    <KeyboardDock sunk={reserve.shareIsOwn ? SECOND : 0}>
-      <Failure>{failure}</Failure>
+    <KeyboardDock sunk={reserve.shareIsOwn ? 2 * SECOND : SECOND}>
+      <PanelNote>{failure}</PanelNote>
       <Button
         icon={Check}
         label="Enregistrer"
         busy={busy}
         disabled={cents === null || cents < 0}
         onPress={() => void save(cents)}
+      />
+      <Button
+        kind="quiet"
+        icon={Mail}
+        label="Voir l’enveloppe"
+        disabled={busy}
+        onPress={onEnvelope}
       />
       {reserve.shareIsOwn && (
         <Button
@@ -308,7 +331,7 @@ function ShareDock({
   )
 }
 
-/** What each reserve gets of the month, a tile each in one card. */
+/** What each reserve gets of the month, a row each at the card's foot. */
 function Shares({
   reserves,
   onOpen,
@@ -317,45 +340,36 @@ function Shares({
   onOpen: (reserve: ReserveDto) => void
 }) {
   const theme = useTheme()
-  if (reserves.length === 0) return null
-  return (
-    <Card style={{ padding: 6, gap: 3 }}>
-      {reserves.map((reserve) => {
-        const part = monthPart(reserve)
-        return (
-          <Press
-            key={reserve.envelopeId}
-            sink={0.98}
-            accessibilityLabel={`${reserve.name}, ${part ?? 'plein'}, régler sa part`}
-            onPress={() => onOpen(reserve)}
-            style={{
-              minHeight: 56,
-              gap: 12,
-              paddingHorizontal: 9,
-              paddingVertical: 8,
-              borderRadius: 20,
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}
-          >
-            <Disc
-              icon={categoryIcon(reserve.icon ?? 'piggy-bank')}
-              color={reserve.color ?? theme.primary}
-            />
-            <T size={18} numberOfLines={2} style={{ flex: 1 }}>
-              {reserve.name}
-            </T>
-            {part === null ? (
-              <Check size={18} color={theme.muted} strokeWidth={2.6} />
-            ) : (
-              <T size={17} color={theme.muted} tabular>
-                {part}
-              </T>
-            )}
-            <ChevronRight size={18} color={theme.muted} />
-          </Press>
-        )
-      })}
-    </Card>
-  )
+  return reserves.map((reserve) => {
+    const part = monthPart(reserve)
+    return (
+      <Press
+        key={reserve.envelopeId}
+        sink={0.98}
+        accessibilityLabel={`${reserve.name}, ${part ?? 'plein'}, régler sa part`}
+        onPress={() => onOpen(reserve)}
+        style={{
+          minHeight: 56,
+          gap: 12,
+          paddingHorizontal: 6,
+          paddingVertical: 8,
+          flexDirection: 'row',
+          alignItems: 'center',
+        }}
+      >
+        <Disc {...envelopeBadge(reserve, theme)} />
+        <T size={18} numberOfLines={2} style={{ flex: 1 }}>
+          {reserve.name}
+        </T>
+        {part === null ? (
+          <Check size={18} color={theme.muted} strokeWidth={2.6} />
+        ) : (
+          <T size={17.5} weight={600} tabular>
+            {part}
+          </T>
+        )}
+        <ChevronRight size={18} color={theme.muted} />
+      </Press>
+    )
+  })
 }

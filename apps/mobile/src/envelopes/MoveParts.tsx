@@ -3,8 +3,10 @@ import { formatCents } from '@capi/shared/money'
 import { AmountField } from '#/add/AmountField'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
+import type { Theme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
+import type { ChoiceLine } from '#/ui/Choices'
 import { T } from '#/ui/T'
 import type { Source } from './sources'
 
@@ -56,19 +58,38 @@ export function AmountCard({
   )
 }
 
+/** What an account's amount is: outside every envelope, or in this one. */
+type AmountWord = 'disponibles' | 'de côté'
+
+/** The accounts as rows: their kind's disc, what can be taken there. */
+export function accountChoices(
+  sources: readonly Source[],
+  word: AmountWord,
+  theme: Theme,
+): ChoiceLine<string>[] {
+  return sources.map((source) => {
+    const look = source.type ? ACCOUNT_ICONS[source.type] : null
+    return {
+      value: source.accountId,
+      label: source.name,
+      icon: look?.icon ?? Landmark,
+      color: look ? theme[look.tone] : theme.muted,
+      note: `${formatCents(source.cents)} ${word}`,
+      disabled: source.cents <= 0,
+    }
+  })
+}
+
 /**
  * The account (#430, the owner: « une liste, avec les badges »): a row per
  * account with its kind's disc and what can be taken there.
  */
 export function Accounts({
   sources,
-  word,
   value,
   onChange,
 }: {
   sources: readonly Source[]
-  /** What the amount of a row is: « libres », « de côté ». */
-  word: string
   value: string | null
   onChange: (accountId: string) => void
 }) {
@@ -78,17 +99,7 @@ export function Accounts({
       <ChoiceRows
         value={value}
         onChange={onChange}
-        options={sources.map((source) => {
-          const look = source.type ? ACCOUNT_ICONS[source.type] : null
-          return {
-            value: source.accountId,
-            label: source.name,
-            icon: look?.icon ?? Landmark,
-            color: look ? theme[look.tone] : theme.muted,
-            note: `${formatCents(source.cents)} ${word}`,
-            disabled: source.cents <= 0,
-          }
-        })}
+        options={accountChoices(sources, 'disponibles', theme)}
       />
     </Card>
   )

@@ -9,6 +9,8 @@ import { BigAmountField, useSignedText } from '#/components/amount'
 import { DayCalendar } from '#/components/dates'
 import { ChoiceList } from '#/components/shared'
 import type { Choice } from '#/components/shared'
+import { AmountShortcut } from './amount-shortcut'
+import type { Shortcut } from './amount-shortcut'
 import { ChoiceField } from './choice-field'
 import { HalfFormSheet } from './half-form-sheet'
 import type { HalfSheetPage } from './half-form-sheet'
@@ -27,6 +29,10 @@ interface AmountEntry {
   value: string
   onChange: (value: string) => void
   error?: string
+  /** What the panel does with it, before the figure: added, taken. */
+  before?: '+' | '−'
+  /** « Tout · 1 093 € », under the figure. */
+  shortcut?: Shortcut
 }
 
 interface DayEntry {
@@ -35,15 +41,18 @@ interface DayEntry {
   /** `YYYY-MM-DD`. */
   value: string
   onChange: (value: string) => void
+  /** Today in Europe/Paris: the latest day offered. */
+  today: string
 }
 
-/** One among a list: the line that paid a dividend. */
+/** One among a list: an account, an envelope, what paid a dividend. */
 interface ListEntry {
   label: string
   choices: readonly Choice[]
-  value: string
-  /** The choice that names none, and what the field asks for then. */
-  none?: { id: string; hint: string }
+  /** null: nothing is chosen yet. */
+  value: string | null
+  /** What names no choice, and what the field asks for then. */
+  none?: { id: string | null; hint: string; icon?: ReactNode }
   onChange: (value: string) => void
 }
 
@@ -54,9 +63,10 @@ function AmountInput({
   value,
   onChange,
   error,
-}: AmountEntry & { id: string }) {
+  before,
+}: Omit<AmountEntry, 'shortcut'> & { id: string }) {
   const signed = useSignedText(value, onChange)
-  const shared = { id, label, error, maxCents: LARGE_AMOUNT_CENTS }
+  const shared = { id, label, error, before, maxCents: LARGE_AMOUNT_CENTS }
   if (kind === 'signed') return <BigAmountField {...shared} {...signed} />
   return (
     <BigAmountField
@@ -69,30 +79,29 @@ function AmountInput({
   )
 }
 
-function dayError(day: DayEntry | undefined, today: string) {
+function dayError(day: DayEntry | undefined) {
   if (!day) return undefined
   if (day.value === '') return 'Indiquez une date'
-  if (day.value > today) return 'La date ne peut pas être dans le futur'
+  if (day.value > day.today) return 'La date ne peut pas être dans le futur'
   return undefined
 }
 
 /**
- * « Un montant, une date » (#1279): the one half panel of the investments,
- * for a value, a balance, a price, the cash, the invested amount and a
- * dividend, on the model of every money panel (#1631): the `MoneyCard` with
- * the amount, then a field for the day (never in the future) and one for a
- * `list`, each opening its page of the same panel. `children` are the few
- * fields only one of them has, under them.
+ * The half panel that takes one amount, on the model of every money panel
+ * (#1631): the `MoneyCard` with the amount, then a field for the `day` (never
+ * in the future) and one for each of `lists`, each opening its page of the
+ * same panel. The investments' values, prices and dividends (#1279), the
+ * envelopes' « Ajouter », « Retirer », « Déplacer » (#1632). `children` are
+ * the few fields only one of them has, under them.
  */
-export function AmountDateSheet({
+export function MoneySheet({
   badge,
   name,
   gesture,
   facts,
   amount,
   day,
-  list,
-  today,
+  lists = [],
   disabled = false,
   children,
   ...sheet
@@ -101,26 +110,26 @@ export function AmountDateSheet({
   'children' | 'page' | 'card' | 'about'
 > & {
   badge: MoneyBadge
-  /** What the amount is about: the account, the security. */
+  /** What the amount is about: the account, the security, the envelope. */
   name: string
-  /** « Nouvelle valeur », « Prix d’une part ». */
-  gesture: string
+  /** « Nouvelle valeur », when the key does not say it. */
+  gesture?: string
   facts?: readonly PanelFact[]
   amount: AmountEntry
   /** Absent when the day isn't a choice. */
   day?: DayEntry
-  list?: ListEntry
-  /** Today in Europe/Paris: the latest day offered. */
-  today: string
+  lists?: readonly ListEntry[]
   children?: ReactNode
 }) {
   const id = useId()
-  const [choosing, setChoosing] = useState<'day' | 'list' | null>(null)
+  /** The page open: the day's, or a list's by its place. */
+  const [choosing, setChoosing] = useState<'day' | number | null>(null)
   // Each opening starts on the form.
   useEffect(() => {
     if (!sheet.open) setChoosing(null)
   }, [sheet.open])
-  const wrongDay = dayError(day, today)
+  const wrongDay = dayError(day)
+  const { shortcut, ...figure } = amount
   return (
     <HalfFormSheet
       {...sheet}
@@ -128,7 +137,7 @@ export function AmountDateSheet({
       disabled={
         disabled || amount.error !== undefined || wrongDay !== undefined
       }
-      page={choicePage({ choosing, day, list, today }, () => setChoosing(null))}
+      page={choicePage({ choosing, day, lists }, () => setChoosing(null))}
     >
       <MoneyCard
         badge={badge}
@@ -138,7 +147,8 @@ export function AmountDateSheet({
         id={`${id}-amount`}
         error={amount.error}
       >
-        <AmountInput {...amount} id={`${id}-amount`} />
+        <AmountInput {...figure} id={`${id}-amount`} />
+        {shortcut && <AmountShortcut {...shortcut} />}
       </MoneyCard>
       {day && (
         <ChoiceField
@@ -148,12 +158,18 @@ export function AmountDateSheet({
               <CalendarIcon />
             </IconDisc>
           }
-          value={chosenDay(day.value, today)}
+          value={chosenDay(day.value, day.today)}
           error={wrongDay}
           onOpen={() => setChoosing('day')}
         />
       )}
-      {list && <ListField list={list} onOpen={() => setChoosing('list')} />}
+      {lists.map((list, index) => (
+        <ListField
+          key={list.label}
+          list={list}
+          onOpen={() => setChoosing(index)}
+        />
+      ))}
       {children}
     </HalfFormSheet>
   )
@@ -165,7 +181,7 @@ function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
   return (
     <ChoiceField
       label={list.label}
-      icon={chosen?.icon}
+      icon={chosen?.icon ?? none?.icon}
       value={none?.hint ?? chosen?.label ?? 'Choisir'}
       hint={none !== undefined}
       onOpen={onOpen}
@@ -178,13 +194,11 @@ function choicePage(
   {
     choosing,
     day,
-    list,
-    today,
+    lists,
   }: {
-    choosing: 'day' | 'list' | null
+    choosing: 'day' | number | null
     day?: DayEntry
-    list?: ListEntry
-    today: string
+    lists: readonly ListEntry[]
   },
   onBack: () => void,
 ): HalfSheetPage | undefined {
@@ -195,7 +209,7 @@ function choicePage(
       content: (
         <DayCalendar
           value={day.value}
-          today={today}
+          today={day.today}
           onChange={(value) => {
             day.onChange(value)
             onBack()
@@ -203,7 +217,8 @@ function choicePage(
         />
       ),
     }
-  if (choosing === 'list' && list)
+  const list = typeof choosing === 'number' ? lists[choosing] : undefined
+  if (list)
     return {
       title: list.label,
       onBack,

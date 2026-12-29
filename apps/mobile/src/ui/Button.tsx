@@ -10,8 +10,13 @@ const HEIGHT = 54
 /** `solid` for the one action, `quiet` beside it, `danger` to delete. */
 export type ButtonKind = 'solid' | 'quiet' | 'danger'
 
-function looks(kind: ButtonKind, theme: Theme) {
-  if (kind === 'solid') return { ink: theme.onPrimary, fill: theme.primary }
+function looks(kind: ButtonKind, disabled: boolean, theme: Theme) {
+  if (kind === 'solid')
+    return {
+      ink: theme.onPrimary,
+      // Pale but opaque: a dock's key lies over the page that scrolls.
+      fill: disabled ? mix(theme.primary, theme.panel, 0.45) : theme.primary,
+    }
   if (kind === 'quiet') return { ink: theme.primary, fill: theme.control }
   return {
     ink: theme.destructive,
@@ -35,7 +40,7 @@ export function Button({
   disabled?: boolean
 }) {
   const theme = useTheme()
-  const { ink, fill } = looks(kind, theme)
+  const { ink, fill } = looks(kind, disabled, theme)
   return (
     <Press
       disabled={busy || disabled}
@@ -51,7 +56,7 @@ export function Button({
         gap: 10,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: disabled ? 0.4 : 1,
+        opacity: disabled && kind !== 'solid' ? 0.4 : 1,
         backgroundColor: fill,
       }}
     >

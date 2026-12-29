@@ -1,15 +1,15 @@
-import { Button } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MinusIcon, PlusIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { AmountCard, BigAmountField } from '#/components/amount'
-import { FORM_SHEET_WHITE_KEY, HalfFormSheet } from '#/components/sheets'
-import { likelySource, moveError } from '@capi/shared/envelopes'
+import { MoneySheet } from '#/components/sheets'
+import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
+import { addedFacts, allOf, leftFacts } from '@capi/shared/panel-facts'
 import { accountsQuery } from '#/lib/queries'
-import { AccountChoice } from './AccountChoice'
+import { accountChoices } from './AccountChoice'
+import { envelopeBadge } from './EnvelopeAvatar'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
@@ -21,9 +21,9 @@ export type AddOrWithdraw = 'add' | 'withdraw'
 
 /**
  * « Ajouter » / « Retirer » on an envelope's page (#430, the owner: « the
- * account is asked at every gesture »): the amount as the big figure (#1556),
- * « Tout », on the account chosen by itself (the most « libre » to add, the
- * most held to withdraw), a row per account to change it. A move between two
+ * account is asked at every gesture »): the envelope on its card with the
+ * amount, « Tout », and its total after (#1632); under it the account, chosen
+ * by itself (the most to add, the most held to withdraw). A move between two
  * envelopes stays on the account's page (`MoveSheet`).
  */
 export function AddWithdrawSheet({
@@ -35,13 +35,11 @@ export function AddWithdrawSheet({
   onClose: () => void
   envelope: EnvelopeDetailDto
 }) {
-  const id = useId()
   const queryClient = useQueryClient()
   const open = mode !== null
   const adding = mode === 'add'
   const [accountId, setAccountId] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
-  const [tried, setTried] = useState(false)
 
   const accounts = useQuery({ ...accountsQuery, enabled: open })
   const free = useFreeByAccount(open && adding)
@@ -62,7 +60,6 @@ export function AddWithdrawSheet({
     if (!open) return
     setAccountId(null)
     setAmount('')
-    setTried(false)
   }, [open, mode])
   // Chosen by itself once the amounts are known.
   useEffect(() => {
@@ -74,7 +71,6 @@ export function AddWithdrawSheet({
   const chosen = options.find((o) => o.accountId === accountId)
   const available = chosen?.cents ?? 0
   const cents = parseEurosToCents(amount)
-  const error = moveError(adding, chosen, cents)
 
   const move = useMutation({
     mutationFn: () =>
@@ -93,54 +89,54 @@ export function AddWithdrawSheet({
   })
 
   return (
-    <HalfFormSheet
+    <MoneySheet
       open={open}
       onClose={onClose}
       title={adding ? 'Ajouter' : 'Retirer'}
-      description={
-        adding
-          ? `Pris sur le « libre ». Le solde ne change pas.`
-          : `Rendu au « libre ». Le solde ne change pas.`
+      description={`${adding ? 'À' : 'De'} ${envelope.name}. Le solde du compte ne change pas.`}
+      badge={envelopeBadge(envelope)}
+      name={envelope.name}
+      facts={(adding ? addedFacts : leftFacts)(envelope.totalCents, cents)}
+      amount={{
+        label: 'Montant',
+        value: amount,
+        onChange: setAmount,
+        before: adding ? '+' : '−',
+        error: ready
+          ? (typedMoveError(adding, chosen, cents) ?? undefined)
+          : undefined,
+        shortcut: {
+          label: allOf(available),
+          disabled: available <= 0,
+          onClick: () => setAmount(centsToInput(available)),
+        },
+      }}
+      lists={
+        options.length > 0
+          ? [
+              {
+                label: 'Compte',
+                value: accountId,
+                onChange: (next) => {
+                  setAccountId(next)
+                  setAmount('')
+                },
+                choices: accountChoices(
+                  options,
+                  adding ? 'disponibles' : 'de côté',
+                ),
+              },
+            ]
+          : []
       }
-      about
       main={
         adding
           ? { icon: PlusIcon, label: 'Ajouter' }
           : { icon: MinusIcon, label: 'Retirer' }
       }
+      disabled={!ready || moveError(adding, chosen, cents) !== null}
       loading={move.isPending}
-      onSubmit={() => {
-        setTried(true)
-        if (!error) move.mutate()
-      }}
-    >
-      <AmountCard id={`${id}-amount`} error={tried ? error : null}>
-        <BigAmountField
-          id={`${id}-amount`}
-          label="Montant"
-          value={amount}
-          onValueChange={(typed) => setAmount(typed)}
-          error={tried ? error : null}
-        />
-      </AmountCard>
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={available <= 0}
-        onClick={() => setAmount(centsToInput(available))}
-        className={FORM_SHEET_WHITE_KEY}
-      >
-        Tout
-      </Button>
-      <AccountChoice
-        accounts={options}
-        word={adding ? 'libres' : 'de côté'}
-        value={accountId}
-        onChange={(next) => {
-          setAccountId(next)
-          setAmount('')
-        }}
-      />
-    </HalfFormSheet>
+      onSubmit={() => move.mutate()}
+    />
   )
 }

@@ -101,6 +101,7 @@ export function HalfFormSheet({
   description,
   about = false,
   card = false,
+  step = 'form',
   onBack,
   action,
   disabled = false,
@@ -122,6 +123,8 @@ export function HalfFormSheet({
   about?: boolean
   /** The form's `MoneyCard` says it: the title is for screen readers only. */
   card?: boolean
+  /** Which form it is, when it has several: one height for all of them. */
+  step?: string
   onBack?: () => void
   /** At the right of the title; not on a `page`. */
   action?: ReactNode
@@ -185,7 +188,9 @@ export function HalfFormSheet({
       unsaved={unsaved}
     >
       <HalfSheetContent isMobile={isMobile} tall={page?.tall}>
-        <PagedForm page={page}>{shown}</PagedForm>
+        <PagedForm page={page} step={step}>
+          {shown}
+        </PagedForm>
       </HalfSheetContent>
     </Sheet>
   )
@@ -233,13 +238,15 @@ function FormBar({
  */
 function PagedForm({
   page,
+  step,
   children,
 }: {
   page?: HalfSheetPage
+  step: string
   children: ReactNode
 }) {
   const frame = useRef<HTMLDivElement>(null)
-  useHeldHeight(frame, page ? (page.tall ? 'tall' : 'page') : 'form')
+  useHeldHeight(frame, page ? (page.tall ? 'tall' : 'page') : step)
   return (
     <div
       ref={frame}

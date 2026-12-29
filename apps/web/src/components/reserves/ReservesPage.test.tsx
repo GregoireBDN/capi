@@ -201,6 +201,8 @@ describe('« Chaque mois », one panel (#1274)', () => {
     await user.click(
       screen.getByRole('button', { name: /^Comme le mois dernier/ }),
     )
+    expect(saveTarget).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(saveTarget).toHaveBeenCalledWith(null)
   })
 

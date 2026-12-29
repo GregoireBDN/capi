@@ -29,29 +29,38 @@ export default function MoneyPanel() {
           { label: 'Valeur du PEA', value: '14 285 €' },
           { label: 'Gagné', value: '485 €', tone: 'good' },
         ]}
-        amount={{ label: 'Montant', value: amount, onChange: setAmount }}
-        day={{ label: 'Versé jusqu’au', value: day, onChange: setDay }}
-        list={{
-          label: 'Versé par',
-          value: line,
-          none: { value: 'none', hint: 'Action ou fonds' },
-          onChange: setLine,
-          choices: [
-            {
-              value: 'none',
-              label: 'Sans préciser',
-              icon: Building2,
-              color: theme.muted,
-            },
-            {
-              value: 'line',
-              label: 'ETF Monde',
-              icon: ChartLine,
-              color: theme.chart1,
-            },
-          ],
+        amount={{
+          label: 'Montant',
+          value: amount,
+          onChange: setAmount,
+          shortcut: {
+            label: 'Tout · 14 285 €',
+            onPress: () => setAmount('14285'),
+          },
         }}
-        today={today}
+        day={{ label: 'Versé jusqu’au', value: day, onChange: setDay, today }}
+        lists={[
+          {
+            label: 'Versé par',
+            value: line,
+            none: { value: 'none', hint: 'Action ou fonds' },
+            onChange: setLine,
+            choices: [
+              {
+                value: 'none',
+                label: 'Sans préciser',
+                icon: Building2,
+                color: theme.muted,
+              },
+              {
+                value: 'line',
+                label: 'ETF Monde',
+                icon: ChartLine,
+                color: theme.chart1,
+              },
+            ],
+          },
+        ]}
         refusal={null}
         save={{
           disabled: parseAmountToCents(amount) === null,

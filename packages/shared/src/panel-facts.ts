@@ -6,8 +6,9 @@
 
 import { formatPrice } from './crypto-format'
 import type { AccountKind } from './dashboard'
-import { formatCents, formatWholeEuros } from './money'
+import { formatBudgetAmount, formatCents, formatWholeEuros } from './money'
 import { formatShortDay } from './period'
+import type { SetAsidePlan } from './set-aside'
 
 export interface PanelFact {
   label: string
@@ -91,6 +92,70 @@ export function dividendFacts(
       value: formatCents(cents),
     },
   ]
+}
+
+/** « Tout · 1 093 € »: the shortcut under an amount that is taken. */
+export const allOf = (availableCents: number) =>
+  `Tout · ${formatBudgetAmount(availableCents)}`
+
+/** « Ajouter »: what the envelope holds with the amount typed. */
+export const addedFacts = (
+  heldCents: number,
+  typed: number | null,
+): PanelFact[] => [
+  {
+    label: 'Nouveau total',
+    value: formatBudgetAmount(heldCents + (typed ?? 0)),
+  },
+]
+
+/** « Retirer », « Déplacer »: what is left where the money is taken. */
+export const leftFacts = (
+  heldCents: number,
+  typed: number | null,
+): PanelFact[] => [
+  {
+    label: 'Il restera',
+    value: formatBudgetAmount(Math.max(0, heldCents - (typed ?? 0))),
+  },
+]
+
+/**
+ * « Mettre de côté »: the year's charges, then each month's share when today's
+ * amount is more, to catch up.
+ */
+export function yearFacts(
+  year: { totalCents: number },
+  plan: SetAsidePlan,
+): PanelFact[] {
+  const facts = [
+    {
+      label: 'À payer dans l’année',
+      value: formatWholeEuros(year.totalCents),
+    },
+  ]
+  if (plan.nowCents > plan.monthlyCents)
+    facts.push({
+      label: 'Les mois suivants',
+      value: formatWholeEuros(plan.monthlyCents),
+    })
+  return facts
+}
+
+/** A reserve's part of each month: how far it is from its target. */
+export function reserveFacts(reserve: {
+  totalCents: number
+  targetCents: number | null
+}): PanelFact[] {
+  const facts = [
+    { label: 'De côté', value: formatWholeEuros(reserve.totalCents) },
+  ]
+  if (reserve.targetCents !== null)
+    facts.push({
+      label: 'Objectif',
+      value: formatWholeEuros(reserve.targetCents),
+    })
+  return facts
 }
 
 /** What « Montant investi » reads of an account's performance. */

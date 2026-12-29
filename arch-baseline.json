@@ -199,7 +199,7 @@
     ]
   },
   "web": {
-    "domains": 65,
+    "domains": 66,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -209,11 +209,12 @@
       "account-source": { "in": 1, "out": 4 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 16, "out": 0 },
+      "amount": { "in": 14, "out": 0 },
       "app-nav": { "in": 1, "out": 8 },
       "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 15, "out": 4 },
-      "bank-connections": { "in": 4, "out": 3 },
+      "bank-connections": { "in": 5, "out": 3 },
+      "bank-guide": { "in": 2, "out": 2 },
       "brand": { "in": 5, "out": 0 },
       "budget": { "in": 5, "out": 11 },
       "capture": { "in": 0, "out": 8 },
@@ -230,7 +231,7 @@
       "expenses": { "in": 4, "out": 8 },
       "forecast": { "in": 0, "out": 7 },
       "fuel": { "in": 1, "out": 2 },
-      "import": { "in": 5, "out": 16 },
+      "import": { "in": 5, "out": 17 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 1 },
       "modules-settings": { "in": 2, "out": 0 },
@@ -248,7 +249,7 @@
       "privacy": { "in": 1, "out": 1 },
       "profile": { "in": 3, "out": 4 },
       "pwa": { "in": 0, "out": 0 },
-      "reserves": { "in": 0, "out": 7 },
+      "reserves": { "in": 0, "out": 6 },
       "review": { "in": 0, "out": 2 },
       "rules": { "in": 0, "out": 7 },
       "savings": { "in": 2, "out": 0 },
@@ -259,14 +260,14 @@
       "settings": { "in": 7, "out": 2 },
       "shared": { "in": 34, "out": 0 },
       "shared-budget": { "in": 3, "out": 9 },
-      "sheets": { "in": 32, "out": 3 },
+      "sheets": { "in": 33, "out": 3 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 2 },
       "transactions": { "in": 8, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
-      "welcome": { "in": 0, "out": 11 },
-      "year-ahead": { "in": 0, "out": 7 },
+      "welcome": { "in": 0, "out": 12 },
+      "year-ahead": { "in": 0, "out": 6 },
       "year-review": { "in": 0, "out": 5 }
     },
     "fileCycles": [],
@@ -893,7 +894,7 @@
       }
     },
     "complex": {
-      "count": 100,
+      "count": 99,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1045,7 +1046,6 @@
         "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
           16
         ],
-        "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [20],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           89
         ],

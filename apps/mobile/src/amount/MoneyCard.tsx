@@ -37,6 +37,7 @@ export function MoneyCard({
   facts = [],
   error,
   onBack,
+  rows,
   children,
 }: {
   badge: MoneyBadge
@@ -47,6 +48,8 @@ export function MoneyCard({
   error?: string
   /** Opened from a list: ‹ in the corner turns back to it. */
   onBack?: () => void
+  /** Under the facts: the parts of the amount, each one a tap away. */
+  rows?: ReactNode
   /** The figure (`MoneyFigure`), and its shortcut under it. */
   children: ReactNode
 }) {
@@ -148,6 +151,7 @@ export function MoneyCard({
       ) : (
         facts.map((fact) => <Fact key={fact.label} {...fact} />)
       )}
+      {rows}
     </Card>
   )
 }

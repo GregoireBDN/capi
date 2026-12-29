@@ -213,9 +213,27 @@ export function moveError(
   source: MoneySource | undefined,
   cents: number | null,
 ): string | null {
-  if (source === undefined)
-    return adding ? 'Aucun compte n’a de « libre ».' : 'Rien à retirer.'
+  if (source === undefined || source.cents <= 0)
+    return adding ? 'Aucun compte n’a d’argent disponible.' : 'Rien à retirer.'
   if (cents === null || cents <= 0) return 'Indiquez un montant.'
-  if (cents > source.cents) return `Au plus ${formatCents(source.cents)}.`
-  return null
+  return tooMuch(cents, source.cents)
+}
+
+/** What the panel already says while the amount is typed: none isn't wrong. */
+export function typedMoveError(
+  adding: boolean,
+  source: MoneySource | undefined,
+  cents: number | null,
+): string | null {
+  if (source && source.cents > 0) return tooMuch(cents, source.cents)
+  return moveError(adding, source, cents)
+}
+
+/** More than there is to take. */
+export function tooMuch(
+  cents: number | null,
+  availableCents: number,
+): string | null {
+  if (cents === null || cents <= availableCents) return null
+  return `Au plus ${formatCents(availableCents)}.`
 }

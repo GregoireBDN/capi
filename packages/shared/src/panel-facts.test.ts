@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addedFacts,
+  allOf,
   chosenDay,
   dividendFacts,
   investedFacts,
   lastPriceFacts,
   lastValueFacts,
+  leftFacts,
   placedFacts,
+  reserveFacts,
+  yearFacts,
 } from './panel-facts'
 import type { PanelFact } from './panel-facts'
 
@@ -139,5 +144,40 @@ describe('investedFacts', () => {
         { start, typed },
       ),
     ).toEqual([])
+  })
+})
+
+describe('the envelopes’ panels (#1632)', () => {
+  it('says how far a reserve is from its target, when it has one', () => {
+    const reserve = { totalCents: 1_080_00, targetCents: 1_800_00 }
+    expect(said(reserveFacts(reserve))).toEqual([
+      'De côté : 1 080 €',
+      'Objectif : 1 800 €',
+    ])
+    expect(said(reserveFacts({ ...reserve, targetCents: null }))).toEqual([
+      'De côté : 1 080 €',
+    ])
+  })
+
+  it('says the total with what is added, and what is left', () => {
+    expect(said(addedFacts(1_093_00, 100_00))).toEqual([
+      'Nouveau total : 1 193 €',
+    ])
+    expect(said(addedFacts(1_093_00, null))).toEqual([
+      'Nouveau total : 1 093 €',
+    ])
+    expect(said(leftFacts(1_093_00, 200_50))).toEqual(['Il restera : 892,50 €'])
+    expect(said(leftFacts(100_00, 200_00))).toEqual(['Il restera : 0 €'])
+    expect(allOf(6_913_63).replace(/\s/g, ' ')).toBe('Tout · 6 913,63 €')
+  })
+
+  it('says the year, and the months after a catch-up', () => {
+    const year = { totalCents: 816_00 }
+    expect(
+      said(yearFacts(year, { monthlyCents: 68_00, nowCents: 68_00 })),
+    ).toEqual(['À payer dans l’année : 816 €'])
+    expect(
+      said(yearFacts(year, { monthlyCents: 68_00, nowCents: 200_00 })),
+    ).toEqual(['À payer dans l’année : 816 €', 'Les mois suivants : 68 €'])
   })
 })

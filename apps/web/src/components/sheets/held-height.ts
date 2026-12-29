@@ -34,11 +34,12 @@ function glide(panel: HTMLElement, height: number) {
  * The same for a page that takes a form's place (`HalfFormSheet` `page`,
  * #1308): the panel keeps the form's height under the page and back. Only a
  * `tall` page (a list with a search) is left for the form's own height, in
- * one smooth move: four rows would be lost in it.
+ * one smooth move: four rows would be lost in it. A form with several steps
+ * names each one.
  */
 export function useHeldHeight(
   frame: RefObject<HTMLElement | null>,
-  page: 'form' | 'page' | 'tall',
+  page: string,
 ) {
   const last = useRef({ page, height: 0 })
   useLayoutEffect(() => {

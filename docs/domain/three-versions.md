@@ -29,21 +29,24 @@ A new difference is the owner's choice, asked by decision card, then written her
 
 The owner's « La pastille » (2026-12-29), the one model of every panel that takes an amount, the same in the three versions:
 
-- **One white card says what it is**: the thing's icon as a big round badge in its full colour on the card's top edge (an account's type, a line's ticker, an envelope), its name, the gesture in two or three words when the key is not already the verb (« Nouvelle valeur »), the amount as the big figure with its « € », then what is known, a line each: a few words on the left, the figure on the right (« Valeur du PEA · 14 285 € », « Gagné · 485 € » in green, « Perdu » in grey, never red).
+- **One white card says what it is**: the thing's icon as a big round badge in its full colour on the card's top edge (an account's type, a line's ticker, an envelope), its name, the gesture in two or three words when the key is not already the verb (« Nouvelle valeur »), the amount as the big figure with its « € », a blue « + » or « − » before it when the panel adds or takes, and under it a small pale key that types a known amount (« Tout · 1 093 € », « Mois dernier · 900 € »), then what is known, a line each: a few words on the left, the figure on the right (« Valeur du PEA · 14 285 € », « Gagné · 485 € » in green, « Perdu » in grey, never red).
 - **What can be chosen is never in the card**: under it, a label then a real field with its icon and a ⌄ (« Versé jusqu’au », « Versé par »); while nothing is chosen, the field says in muted words what to choose (« Action ou fonds »), never « Non précisée ». It opens its page in the same panel, a calendar or a list, and the choice goes back. The panel keeps its height.
 - **Then the usual key**, and « Supprimer » or « Retirer » under it. No title above the card; ‹ in its corner when it was opened from a list, ✕ there on a computer.
-- **Everyday words**, no sentence: nobody should have to know what a linked transfer or a value's day is.
+- **An amount that is not there yet is not an error**: the key is pale until the panel can be saved. What is wrong (more than there is) is said at once, in place of what is known.
+- **Everyday words**, no sentence: nobody should have to know what a linked transfer, a value's day or « libre » is. An account's money outside its envelopes is « disponibles ».
 
 | Piece                     | Web                          | App                     |
 | ------------------------- | ---------------------------- | ----------------------- |
 | The card                  | `MoneyCard` (`sheets/`)      | `MoneyCard` (`amount/`) |
 | The figure                | `BigAmountField` (`amount/`) | `MoneyFigure`           |
 | A field to choose         | `ChoiceField` (`sheets/`)    | `ChoiceField`           |
-| « Un montant, une date »  | `AmountDateSheet`            | `MoneyForm`             |
+| − and + around it         | `AmountStepper` `big`        | `StepAmount`            |
+| The pale key under it     | `AmountShortcut` (`sheets/`) | `AmountShortcut`        |
+| The whole panel           | `MoneySheet`                 | `MoneyForm`             |
 | The figure's size, spaces | `@capi/shared/amounts`       | the same                |
 | What the card says        | `@capi/shared/panel-facts`   | the same                |
 
-On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi ». Still to move: « Ajouter », « Retirer », « Déplacer » and « Mettre de côté » (#1632), « Chaque mois » (#1633), « Mes soldes » (#1635, one account at a time).
+On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. Still to move: « Mes soldes » (#1635, one account at a time).
 
 ## Toasts (#1628)
 

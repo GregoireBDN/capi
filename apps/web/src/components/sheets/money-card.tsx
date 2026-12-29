@@ -42,6 +42,7 @@ export function MoneyCard({
   facts = [],
   id,
   error,
+  rows,
   children,
 }: {
   badge: MoneyBadge
@@ -52,6 +53,8 @@ export function MoneyCard({
   id: string
   /** Takes the facts' place: the panel keeps its height. */
   error?: string | null
+  /** Under the facts: the parts of the amount, each one a tap away. */
+  rows?: ReactNode
   /** The figure (`BigAmountField`), and its shortcut under it. */
   children: ReactNode
 }) {
@@ -93,6 +96,7 @@ export function MoneyCard({
       ) : (
         <Facts facts={facts} />
       )}
+      {rows}
     </div>
   )
 }

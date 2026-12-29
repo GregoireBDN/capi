@@ -9,6 +9,7 @@ import {
   monthsUntil,
   moveError,
   pagePlanText,
+  typedMoveError,
 } from './envelopes'
 import type { EnvelopeFigures } from './envelopes'
 import { formatCents, formatWholeEuros } from './money'
@@ -101,12 +102,18 @@ describe('envelopes (#428)', () => {
     const b = { accountId: 'b', cents: 80_00 }
     expect(likelySource([a, b])).toBe(b)
     expect(likelySource([])).toBeUndefined()
-    expect(moveError(true, undefined, 10_00)).toBe(
-      'Aucun compte n’a de « libre ».',
-    )
+    const none = 'Aucun compte n’a d’argent disponible.'
+    expect(moveError(true, undefined, 10_00)).toBe(none)
+    expect(moveError(true, { accountId: 'c', cents: 0 }, 10_00)).toBe(none)
     expect(moveError(false, undefined, 10_00)).toBe('Rien à retirer.')
     expect(moveError(true, a, null)).toBe('Indiquez un montant.')
     expect(moveError(true, a, 60_00)).toBe(`Au plus ${formatCents(50_00)}.`)
     expect(moveError(true, a, 50_00)).toBeNull()
+    // While it is typed: an empty amount is not wrong, too much is.
+    expect(typedMoveError(true, a, null)).toBeNull()
+    expect(typedMoveError(true, a, 60_00)).toBe(
+      `Au plus ${formatCents(50_00)}.`,
+    )
+    expect(typedMoveError(true, undefined, null)).toBe(none)
   })
 })

@@ -8,6 +8,7 @@ import {
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
 import { TextInput, useWindowDimensions, View } from 'react-native'
+import type { ReactNode } from 'react'
 import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
 import { SignKey } from '#/ui/SignKey'
@@ -19,6 +20,9 @@ const ROW = 98
 const AROUND = 60
 /** The sign's key, with as much on the other side. */
 const KEY = 44
+/** « + » or « − » before the figure: its size, its width with its gap. */
+const BEFORE_SIZE = 0.8
+const BEFORE = 0.62
 /** « € » beside the figure, and what puts it on the same line (its font's). */
 const UNIT_SIZE = 0.62
 const DESCENT = 0.25
@@ -35,6 +39,8 @@ export interface TypedAmount {
   /** With `onTurn`, « + / − » before it: a balance may be below zero. */
   sign?: AmountSign
   onTurn?: (sign: AmountSign) => void
+  /** What the panel does with it, in front of it: added, taken. */
+  before?: '+' | '−'
   autoFocus?: boolean
   error?: string
 }
@@ -43,7 +49,7 @@ export interface TypedAmount {
  * The amount of a money panel's card (#1631), typed as its one big figure:
  * its thousands set apart as it is typed, smaller as it grows, centred with
  * its « € ». The same rules as the web's `BigAmountField`
- * (`@capi/shared/amounts`).
+ * (`@capi/shared/amounts`). `ends` are the keys around it.
  */
 export function MoneyFigure({
   label,
@@ -52,17 +58,27 @@ export function MoneyFigure({
   exact = false,
   sign,
   onTurn,
+  before,
   autoFocus = false,
   error,
-}: TypedAmount) {
+  ends = onTurn && [
+    <SignKey
+      key="sign"
+      what={label}
+      sign={sign ?? 'in'}
+      onTurn={onTurn}
+      rest="band"
+    />,
+    // As wide as the key: the figure stays in the middle.
+    <View key="none" style={{ width: KEY }} />,
+  ],
+}: TypedAmount & { ends?: readonly [ReactNode, ReactNode] }) {
   const theme = useTheme()
   const { width } = useWindowDimensions()
   const shown = groupedAmount(value)
-  const room = width - AROUND - (onTurn ? 2 * KEY : 0)
-  const size = Math.min(
-    figureSize(shown),
-    Math.floor((room * 0.94) / (figureWidth(shown) + FIGURE_UNIT)),
-  )
+  const room = width - AROUND - (ends ? 2 * KEY : 0)
+  const ink = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
+  const size = Math.min(figureSize(shown), Math.floor((room * 0.94) / ink))
   const type = (text: string) => {
     const typed = typedFigure(shown, text)
     const next = exact ? typed : typedText(typed, LARGE_AMOUNT_CENTS)
@@ -77,9 +93,7 @@ export function MoneyFigure({
         justifyContent: 'space-between',
       }}
     >
-      {onTurn && (
-        <SignKey what={label} sign={sign ?? 'in'} onTurn={onTurn} rest="band" />
-      )}
+      {ends?.[0]}
       <View
         style={{
           flex: 1,
@@ -87,8 +101,22 @@ export function MoneyFigure({
           alignItems: 'flex-end',
           justifyContent: 'center',
           gap: size * 0.1,
+          // The ink's middle, not the letters' boxes: measured.
+          transform: [{ translateX: -size * (before ? 0.018 : 0.007) }],
         }}
       >
+        {before && (
+          <T
+            size={size * BEFORE_SIZE}
+            weight="figure"
+            color={theme.primary}
+            maxFontSizeMultiplier={1}
+            accessibilityElementsHidden
+            style={{ marginBottom: size * DESCENT * (1 - BEFORE_SIZE) }}
+          >
+            {before}
+          </T>
+        )}
         <View>
           {/* A hidden copy gives the field the width of its text. */}
           <T
@@ -136,8 +164,7 @@ export function MoneyFigure({
           €
         </T>
       </View>
-      {/* As wide as the key: the figure stays in the middle. */}
-      {onTurn && <View style={{ width: KEY }} />}
+      {ends?.[1]}
     </View>
   )
 }

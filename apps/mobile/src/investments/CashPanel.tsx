@@ -1,5 +1,4 @@
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
-import { currentDay } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import { placedFacts } from '@capi/shared/panel-facts'
 import { useState } from 'react'
@@ -40,7 +39,6 @@ export function CashPanel({
         onChange: setText,
         autoFocus: true,
       }}
-      today={currentDay()}
       refusal={refusal}
       save={{
         busy,

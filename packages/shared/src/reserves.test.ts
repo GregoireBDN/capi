@@ -6,6 +6,7 @@ import {
   fillRatio,
   fullText,
   heldCents,
+  lastMonth,
   monthPart,
   movableReserves,
   reserveLabel,
@@ -32,6 +33,18 @@ describe('reserves format (#996)', () => {
     expect(
       fullText(reserve({ monthsToFull: null, fullMonth: null }), '2026-12'),
     ).toBe('—')
+  })
+
+  it('offers last month’s amount until the plan follows it', () => {
+    const plan = { monthlyIsTarget: true, lastMoved: { movedCents: 900_00 } }
+    expect(lastMonth(plan)).toEqual({
+      cents: 900_00,
+      label: `Mois dernier · ${euros(900_00)}`,
+      name: `Comme le mois dernier, ${euros(900_00)}`,
+    })
+    expect(lastMonth({ ...plan, monthlyIsTarget: false })).toBeNull()
+    expect(lastMonth({ ...plan, lastMoved: { movedCents: 0 } })).toBeNull()
+    expect(lastMonth({ ...plan, lastMoved: null })).toBeNull()
   })
 
   it('fills a jar to its target, never past it', () => {

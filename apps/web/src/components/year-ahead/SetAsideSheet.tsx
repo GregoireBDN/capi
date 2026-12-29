@@ -1,27 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PiggyBankIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { EnvelopeSummaryDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { AmountCard, BigAmountField } from '#/components/amount'
 import {
-  AccountChoice,
+  accountChoices,
   afterEnvelopesChanged,
   createEnvelope,
+  envelopeBadge,
   envelopeErrorMessage,
   moveEnvelopeMoney,
   removeEnvelope,
   useFreeByAccount,
 } from '#/components/envelopes'
-import { HalfFormSheet } from '#/components/sheets'
+import { MoneySheet } from '#/components/sheets'
+import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
+import { yearFacts } from '@capi/shared/panel-facts'
 import type { YearAhead } from '@capi/shared/year-ahead'
 import { formatCents } from '@capi/shared/money'
-import {
-  setAsideNote,
-  YEAR_ENVELOPE,
-  yearDueDate,
-} from '@capi/shared/set-aside'
+import { YEAR_ENVELOPE, yearDueDate } from '@capi/shared/set-aside'
 import type { SetAsidePlan } from '@capi/shared/set-aside'
 
 const UNDO_TOAST_MS = 8_000
@@ -68,7 +66,8 @@ async function setAside({
 
 /**
  * « Mettre de côté »'s panel: the amount to add now, already typed, on the
- * account with the most « libre », as the big figure (#1556); « Annuler » in the toast undoes it.
+ * account with the most money outside its envelopes, on the envelope's card
+ * (#1632); « Annuler » in the toast undoes it.
  */
 export function SetAsideSheet({
   open,
@@ -83,22 +82,17 @@ export function SetAsideSheet({
   plan: SetAsidePlan
   envelope: EnvelopeSummaryDto | null
 }) {
-  const id = useId()
   const queryClient = useQueryClient()
   const { accounts, ready } = useFreeByAccount(open)
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
-  const [tried, setTried] = useState(false)
   useEffect(() => {
     if (!open) return
     setChosenId(null)
     setTyped(null)
-    setTried(false)
   }, [open])
 
-  const best = ready
-    ? [...accounts].sort((a, b) => b.cents - a.cents).at(0)
-    : undefined
+  const best = ready ? likelySource(accounts) : undefined
   const account = accounts.find((a) => a.accountId === chosenId) ?? best
   const available = account?.cents ?? 0
   // Until something is typed: the plan's amount, or all the account has.
@@ -106,7 +100,6 @@ export function SetAsideSheet({
     typed ??
     (available > 0 ? centsToInput(Math.min(plan.nowCents, available)) : '')
   const cents = parseEurosToCents(amount)
-  const error = amountError(cents, available)
 
   const save = useMutation({
     mutationFn: () =>
@@ -138,40 +131,39 @@ export function SetAsideSheet({
   })
 
   return (
-    <HalfFormSheet
+    <MoneySheet
       open={open}
       onClose={() => onOpenChange(false)}
       title="Mettre de côté"
-      description={setAsideNote(plan)}
-      about
+      description="Pour les grosses échéances de l’année. Le solde du compte ne change pas."
+      badge={envelopeBadge(envelope ?? YEAR_ENVELOPE)}
+      name={envelope?.name ?? YEAR_ENVELOPE.name}
+      facts={yearFacts(year, plan)}
+      amount={{
+        label: 'Montant',
+        value: amount,
+        onChange: setTyped,
+        before: '+',
+        error: ready
+          ? (typedMoveError(true, account, cents) ?? undefined)
+          : undefined,
+      }}
+      lists={
+        accounts.length > 0
+          ? [
+              {
+                label: 'Compte',
+                value: account?.accountId ?? null,
+                onChange: setChosenId,
+                choices: accountChoices(accounts, 'disponibles'),
+              },
+            ]
+          : []
+      }
       main={{ icon: PiggyBankIcon, label: 'Mettre de côté' }}
       loading={save.isPending}
-      disabled={!ready}
-      onSubmit={() => {
-        setTried(true)
-        if (!error) save.mutate()
-      }}
-    >
-      <AmountCard id={`${id}-amount`} error={tried ? error : null}>
-        <BigAmountField
-          id={`${id}-amount`}
-          label="Montant"
-          value={amount}
-          onValueChange={(next) => setTyped(next)}
-          error={tried ? error : null}
-        />
-      </AmountCard>
-      <AccountChoice
-        accounts={accounts}
-        value={account?.accountId ?? null}
-        onChange={setChosenId}
-      />
-    </HalfFormSheet>
+      disabled={!ready || moveError(true, account, cents) !== null}
+      onSubmit={() => save.mutate()}
+    />
   )
-}
-
-function amountError(cents: number | null, available: number): string | null {
-  if (available <= 0) return 'Aucun compte n’a de « libre ».'
-  if (cents === null || cents <= 0) return 'Indiquez un montant.'
-  return cents > available ? `Au plus ${formatCents(available)}.` : null
 }
