@@ -79,9 +79,19 @@ One action and one list of accounts, almost no text (#540: the owner chose direc
 - **Balance gaps** (#1277; `BalanceGaps`) under the months, only when there are some: the days and the amount missing, in amber, from `GET /api/accounts/:id/balance-history`.
 - **Imports** (`AccountImportsList`, `useImportActions`): the pending preview (« Reprendre » opens `/import/<id>`, bin) and every committed import, newest first (period, rows added and the day it was imported on one line, « Annuler »; the confirmation below is unchanged).
 
+## « Documents importés », then « Ranger » (#1647)
+
+The app's two screens ([Documents importés, Ranger](mobile/filing.md)) for files dropped or picked on Relevés, with the same rules: `@capi/shared/document-filing` (where one may go), `document-look` (what the API and the readers say of it) and `document-finish` (« Terminer »). Web parts in `components/filing/`.
+
+- **« Documents importés »** (`/import/documents`, `DocumentsPage`): several files, a card each (a PDF's first page, an export's green table, its name, a cross), « Ajouter » or dropped anywhere on the page, « Continuer », « Annuler l’import », which asks first. No way back, and no header nor tab bar on a phone.
+- **« Ranger »** (`/import/filing`, `FilingPage`): one document at a time, as it is (`PdfCover`, whole in `PdfViewer`; an export as its count and first operations), the four tiles, the account, the month or the operation. What Capi recognised is chosen already, an unknown one asks « C’est quoi ? ». Nothing is read, imported or kept before « Terminer », so a wrong guess costs a tap.
+- **The receipt's operation** (`OperationPanel`): « Même montant » first, then the expenses by day, a name or an amount, and the pills Mois, Catégorie and Compte.
+- **Fewer screens when there is less to say**: a document alone skips the list; a CSV alone goes straight to its preview, as before; one statement alone has no « La suite ».
+- **Left halfway**, « À faire » shows « Documents à ranger ». Kept in the tab's memory (`filing-run.ts`), never on the device: a reload forgets them.
+
 ## Several files at once, « La suite » (#1648)
 
-The owner, 2026-12-29: « je peux ranger les documents là où je veux. Et après, j'ai un stepper qui me dit les choses à faire ». Several files dropped or picked together open `/import/next` (`NextStepsPage`, `StepList`, `StepBody`), one vertical list, the same in the app ([La suite](mobile/statements.md#la-suite-1648)); it replaced the strip « 1 / 2 » and its « Passer ». The rules are `@capi/shared/next-steps`.
+The owner, 2026-12-29: « je peux ranger les documents là où je veux. Et après, j'ai un stepper qui me dit les choses à faire ». « Terminer » of « Ranger » opens `/import/next` (`NextStepsPage`, `StepList`, `StepBody`), one vertical list, the same in the app ([La suite](mobile/statements.md#la-suite-1648)); it replaced the strip « 1 / 2 » and its « Passer ». The rules are `@capi/shared/next-steps`.
 
 - **A step per thing to do**: « Relevé d’octobre » (« 18 nouvelles, 1 à décider », then « Vérifier »; « Quel compte ? » first when nothing says it, its columns when no reader knows it), « Fiche de paie » (« Lire la fiche »), a file Capi cannot read (the assistant, « Garder le PDF »). A statement of two accounts is two steps. A document already in the vault is ticked as it comes, on top.
 - **One step open at a time**, on pale blue with its keys; done, it is ticked and the next one opens. Any step waiting opens with a tap; « Retirer » gives one up; « Terminé » once all are ticked.

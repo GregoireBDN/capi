@@ -39,6 +39,15 @@ interface TodoView extends TodoLine {
   link: ReactNode
 }
 
+/** Documents left halfway in this tab, and where they are gone on with. */
+export interface WaitingLine {
+  line: TodoLine
+  to:
+    | typeof ROUTES.importDocuments
+    | typeof ROUTES.importFiling
+    | typeof ROUTES.importNext
+}
+
 /** Each task's icon and the page where it is done. */
 function place(todo: Todo): Pick<TodoView, 'icon' | 'link'> {
   switch (todo.kind) {
@@ -98,24 +107,25 @@ const view = (todo: Todo, today: string): TodoView => ({
  */
 export function TodoList({
   todos,
-  documents = null,
+  documents = [],
   today,
   className,
 }: {
   todos: Todo[]
-  /** The documents left in « La suite » (#1648), first. */
-  documents?: TodoLine | null
+  /** The documents to file (#1647), then those of « La suite », first. */
+  documents?: readonly WaitingLine[]
   today: string
   className?: string
 }) {
-  if (todos.length === 0 && !documents) return null
-  const rows = todos.map((todo) => view(todo, today))
-  if (documents)
-    rows.unshift({
-      ...documents,
+  if (todos.length === 0 && documents.length === 0) return null
+  const rows = [
+    ...documents.map(({ line, to }) => ({
+      ...line,
       icon: <FilesIcon />,
-      link: <Link to={ROUTES.importNext} />,
-    })
+      link: <Link to={to} />,
+    })),
+    ...todos.map((todo) => view(todo, today)),
+  ]
   return (
     <ul aria-label="À faire" className={cn('space-y-2.5', className)}>
       {rows.map((row) => (

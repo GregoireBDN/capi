@@ -10,7 +10,7 @@ const accounts = [
 ]
 const context = { accounts, imports: [] }
 const modules = { documents: true, payslips: true }
-const setting = { month: '2026-10', modules }
+const setting = { context, month: '2026-10', modules }
 
 const reader = (own: Partial<DocumentReader<{ name: string }>> = {}) => ({
   identify: vi.fn().mockResolvedValue({ kind: 'unknown', statements: [] }),
@@ -66,7 +66,7 @@ it('a payslip says its month and who paid; unread, it is still one', async () =>
     true,
     reader({ identify, readPayslip: () => Promise.resolve({ payslip }) }),
   )
-  expect(filedDocument(read, undefined, context, setting)).toMatchObject({
+  expect(filedDocument(read, undefined, setting)).toMatchObject({
     document: {
       kind: 'payslip',
       month: '2026-10',
@@ -79,7 +79,7 @@ it('a payslip says its month and who paid; unread, it is still one', async () =>
     true,
     reader({ identify, readPayslip: () => Promise.reject(400) }),
   )
-  expect(filedDocument(unread, undefined, context, setting)).toMatchObject({
+  expect(filedDocument(unread, undefined, setting)).toMatchObject({
     document: { kind: 'payslip', month: null },
   })
 })
@@ -104,13 +104,15 @@ const STATEMENT = {
 }
 
 it('a statement opens on its account, and where it may go', () => {
-  expect(filedDocument(STATEMENT, undefined, context, setting)).toMatchObject({
+  expect(filedDocument(STATEMENT, undefined, setting)).toMatchObject({
     document: { kind: 'statement', csv: false, parts: [{ rowCount: 4 }] },
     places: ['statement', 'payslip', 'receipt', 'other'],
     choice: { place: 'statement', accountIds: ['courant'] },
   })
   // Nothing is known before the accounts are.
-  expect(filedDocument(STATEMENT, undefined, null, setting).document).toBeNull()
+  expect(
+    filedDocument(STATEMENT, undefined, { ...setting, context: null }).document,
+  ).toBeNull()
 })
 
 it('an account archived since is asked again', () => {
@@ -120,9 +122,9 @@ it('an account archived since is asked again', () => {
     month: '2026-10',
     transactionId: null,
   }
-  expect(
-    filedDocument(STATEMENT, said, context, setting).choice.accountIds,
-  ).toEqual([null])
+  expect(filedDocument(STATEMENT, said, setting).choice.accountIds).toEqual([
+    null,
+  ])
 })
 
 it('without the vault, a paper Capi cannot read has no place', () => {
@@ -133,7 +135,8 @@ it('without the vault, a paper Capi cannot read has no place', () => {
     },
   }
   expect(
-    filedDocument(paper, undefined, context, {
+    filedDocument(paper, undefined, {
+      context,
       month: '2026-10',
       modules: { documents: false, payslips: true },
     }).document,

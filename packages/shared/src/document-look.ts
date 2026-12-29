@@ -192,8 +192,16 @@ export interface FiledDocument {
 export function filedDocument(
   seen: Seen | undefined,
   said: FilingChoice | undefined,
-  context: FilingContext | null,
-  { month, modules }: { month: string; modules: FilingModules },
+  {
+    context,
+    month,
+    modules,
+  }: {
+    context: FilingContext | null
+    /** The month a paper goes to unless told otherwise. */
+    month: string
+    modules: FilingModules
+  },
 ): FiledDocument {
   const found = seen && context ? documentOf(seen, context) : null
   const places = found ? filingPlaces(found, modules) : []

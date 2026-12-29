@@ -195,6 +195,24 @@ async function openPaidForMe(page: Page) {
   await page.getByRole('dialog').waitFor()
 }
 
+/** Two PDFs added on Relevés (#1647): « Documents importés » lists them. */
+async function addDocuments(page: Page) {
+  const add = page.getByRole('button', { name: 'Ajouter un fichier' })
+  const input = page.locator('input[type="file"]')
+  await add.or(input).first().waitFor({ state: 'attached' })
+  if (await add.isVisible()) await add.click()
+  await input.setInputFiles(
+    ['fiche.pdf', 'Attestation-de-responsabilite-civile.pdf'].map((name) => ({
+      name,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4'),
+    })),
+  )
+  await page
+    .getByRole('heading', { level: 1, name: 'Documents importés' })
+    .waitFor()
+}
+
 const SCENARIOS: Array<Scenario> = [
   { name: 'auth', path: '/auth', signedIn: false },
   {
@@ -421,6 +439,41 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   {
+    // « Documents importés » (#1647): full screen, no tab bar.
+    name: 'import-documents',
+    path: '/import',
+    step: addDocuments,
+  },
+  {
+    // « Ranger » (#1647): a document nothing recognised, its place asked.
+    name: 'import-filing',
+    path: '/import',
+    step: async (page) => {
+      await page.route('**/api/imports/identify', (route) =>
+        route.fulfill({ json: { kind: 'unknown', statements: [] } }),
+      )
+      await addDocuments(page)
+      await page.getByRole('button', { name: 'Continuer' }).click()
+      await page.getByRole('radio', { name: 'Justificatif' }).click()
+    },
+  },
+  {
+    // « Quelle opération ? » (#1647): the receipt's operation and its filters.
+    name: 'import-operation',
+    path: '/import',
+    step: async (page) => {
+      await page.route('**/api/imports/identify', (route) =>
+        route.fulfill({ json: { kind: 'unknown', statements: [] } }),
+      )
+      await addDocuments(page)
+      await page.getByRole('button', { name: 'Continuer' }).click()
+      await page.getByRole('radio', { name: 'Justificatif' }).click()
+      await page.getByRole('button', { name: /Quelle opération/ }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: /€/ }).first().waitFor()
+    },
+  },
+  {
     // Several files at once (#1648): a payslip open, a PDF nothing reads.
     name: 'import-next',
     path: '/import',
@@ -429,19 +482,18 @@ const SCENARIOS: Array<Scenario> = [
       await page.route('**/api/imports/identify', (route) =>
         route.fulfill({ json: { kind: kinds.shift(), statements: [] } }),
       )
-      const add = page.getByRole('button', { name: 'Ajouter un fichier' })
-      const input = page.locator('input[type="file"]')
-      await add.or(input).first().waitFor({ state: 'attached' })
-      if (await add.isVisible()) await add.click()
-      await input.setInputFiles(
-        ['fiche.pdf', 'Attestation-de-responsabilite-civile.pdf'].map(
-          (name) => ({
-            name,
-            mimeType: 'application/pdf',
-            buffer: Buffer.from('%PDF-1.4'),
-          }),
-        ),
+      // The statement nothing reads is kept: not in the demo's vault.
+      await page.route('**/api/documents', (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({ status: 201, json: {} })
+          : route.fallback(),
       )
+      await addDocuments(page)
+      await page.getByRole('button', { name: 'Continuer' }).click()
+      await page.getByRole('button', { name: 'Suivant' }).click()
+      await page.getByRole('radio', { name: 'Relevé' }).click()
+      await page.getByRole('radio', { name: 'Compte courant' }).click()
+      await page.getByRole('button', { name: 'Terminer' }).click()
       await page.getByRole('heading', { level: 1, name: 'La suite' }).waitFor()
       await page.getByRole('button', { name: 'Lire la fiche' }).waitFor()
     },
@@ -456,9 +508,7 @@ const SCENARIOS: Array<Scenario> = [
       const resume = page.getByRole('button', { name: /^Reprendre$/ }).first()
       test.skip(!(await resume.isVisible()), 'No import to resume')
       await resume.click()
-      await page
-        .getByRole('button', { name: /^(Ajouter l|Valider)/ })
-        .waitFor()
+      await page.getByRole('button', { name: /^(Ajouter l|Valider)/ }).waitFor()
     },
   },
   {

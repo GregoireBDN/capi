@@ -79,12 +79,17 @@ describe('TodoList (#949)', () => {
       <TodoList
         today="2026-11-21"
         todos={[{ kind: 'review', count: 7 }]}
-        documents={{
-          key: 'next',
-          tone: 'primary',
-          title: 'Documents à finir',
-          count: 2,
-        }}
+        documents={[
+          {
+            to: '/import/next',
+            line: {
+              key: 'next',
+              tone: 'primary',
+              title: 'Documents à finir',
+              count: 2,
+            },
+          },
+        ]}
       />,
     )
     const [first, second] = screen.getAllByRole('link')

@@ -1,5 +1,6 @@
 import { Sheet, SheetContent, useIsMobile } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
+import type { PDFPageProxy } from 'pdfjs-dist'
 import type * as PdfjsModule from 'pdfjs-dist'
 import { ZoomInIcon, ZoomOutIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -37,8 +38,11 @@ export function PdfViewer({
   open,
   onOpenChange,
 }: {
-  /** The file's same-origin URL; `null` while nothing is open. */
-  url: string | null
+  /**
+   * The file's same-origin URL, or the file itself before it is sent
+   * (#1647); `null` while nothing is open.
+   */
+  url: string | File | null
   title: string
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -83,7 +87,90 @@ export function PdfViewer({
   )
 }
 
-export function PdfPages({ url, zoomed }: { url: string; zoomed: boolean }) {
+/** A PDF opened by pdf.js, and what lets go of it. */
+async function openPdf(source: string | File) {
+  const lib = await loadPdfjs()
+  const task = lib.getDocument({ data: await bytesOf(source), useWasm: false })
+  return { pdf: await task.promise, close: () => void task.destroy() }
+}
+
+async function bytesOf(source: string | File) {
+  if (typeof source !== 'string')
+    return new Uint8Array(await source.arrayBuffer())
+  const response = await fetch(source, { credentials: 'same-origin' })
+  if (!response.ok) throw new Error(String(response.status))
+  return new Uint8Array(await response.arrayBuffer())
+}
+
+/**
+ * A page on a canvas of its own, `width` pixels wide at most: ~6 million
+ * pixels a page, as iOS refuses bigger canvases and a long statement must
+ * not exhaust the phone's memory.
+ */
+async function drawPage(
+  page: PDFPageProxy,
+  canvas: HTMLCanvasElement,
+  width: number,
+) {
+  const unit = page.getViewport({ scale: 1 })
+  const cap = Math.sqrt(MAX_PIXELS / (unit.width * unit.height))
+  const viewport = page.getViewport({
+    scale: Math.min(width / unit.width, cap),
+  })
+  canvas.width = Math.floor(viewport.width)
+  canvas.height = Math.floor(viewport.height)
+  await page.render({ canvas, viewport }).promise
+}
+
+/** How sharp a page is drawn on this screen. */
+const sharpness = () => Math.min(window.devicePixelRatio || 1, 3)
+
+/** A PDF's first page, as wide as its place (#1647); blank until drawn. */
+export function PdfCover({
+  file,
+  className,
+}: {
+  file: File
+  className?: string
+}) {
+  const sheet = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = sheet.current
+    if (!canvas) return
+    let close: (() => void) | undefined
+    const run = { cancelled: false }
+    void (async () => {
+      const opened = await openPdf(file)
+      close = opened.close
+      if (run.cancelled) return close()
+      const page = await opened.pdf.getPage(1)
+      await drawPage(page, canvas, canvas.clientWidth * sharpness())
+      // Unreadable here: its place stays a blank page.
+    })().catch(() => undefined)
+    return () => {
+      run.cancelled = true
+      close?.()
+    }
+  }, [file])
+  return (
+    <canvas
+      ref={sheet}
+      // A4 until its own size is known, so nothing moves.
+      width={210}
+      height={297}
+      aria-hidden
+      className={cn('block h-auto w-full bg-white', className)}
+    />
+  )
+}
+
+export function PdfPages({
+  url,
+  zoomed,
+}: {
+  url: string | File
+  zoomed: boolean
+}) {
   const box = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
 
@@ -91,37 +178,23 @@ export function PdfPages({ url, zoomed }: { url: string; zoomed: boolean }) {
     const target = box.current
     if (!target) return
     const run = { cancelled: false }
-    let destroy: (() => Promise<void>) | undefined
+    let close: (() => void) | undefined
     setState('loading')
     target.replaceChildren()
     ;(async () => {
-      const response = await fetch(url, { credentials: 'same-origin' })
-      if (!response.ok) throw new Error(String(response.status))
-      const data = new Uint8Array(await response.arrayBuffer())
-      const lib = await loadPdfjs()
-      const task = lib.getDocument({ data, useWasm: false })
-      destroy = () => task.destroy()
-      const pdf = await task.promise
-      const width = target.clientWidth
+      const { pdf, close: letGo } = await openPdf(url)
+      close = letGo
       // Drawn sharp enough for the 2× zoom too.
-      const ratio = Math.min(window.devicePixelRatio || 1, 3) * 2
+      const width = target.clientWidth * sharpness() * 2
       for (let n = 1; n <= pdf.numPages; n++) {
         if (run.cancelled) return
         const page = await pdf.getPage(n)
-        const unit = page.getViewport({ scale: 1 })
-        // At most ~6 million pixels a page: iOS refuses bigger canvases and
-        // a long statement must not exhaust the phone's memory.
-        const wanted = (width / unit.width) * ratio
-        const cap = Math.sqrt(MAX_PIXELS / (unit.width * unit.height))
-        const viewport = page.getViewport({ scale: Math.min(wanted, cap) })
         const canvas = document.createElement('canvas')
-        canvas.width = Math.floor(viewport.width)
-        canvas.height = Math.floor(viewport.height)
         canvas.className = 'block w-full h-auto rounded-sm bg-white shadow-sm'
         canvas.setAttribute('role', 'img')
         canvas.setAttribute('aria-label', `Page ${n} sur ${pdf.numPages}`)
         target.append(canvas)
-        await page.render({ canvas, viewport }).promise
+        await drawPage(page, canvas, width)
         if (n === 1) setState('ready')
       }
     })().catch(() => {
@@ -129,7 +202,7 @@ export function PdfPages({ url, zoomed }: { url: string; zoomed: boolean }) {
     })
     return () => {
       run.cancelled = true
-      void destroy?.()
+      close?.()
     }
   }, [url])
 
@@ -143,9 +216,11 @@ export function PdfPages({ url, zoomed }: { url: string; zoomed: boolean }) {
       {state === 'failed' && (
         <p className="text-muted-foreground py-10 text-center text-sm">
           PDF illisible ici.{' '}
-          <a href={url} target="_blank" rel="noopener" className="underline">
-            L’ouvrir à part
-          </a>
+          {typeof url === 'string' && (
+            <a href={url} target="_blank" rel="noopener" className="underline">
+              L’ouvrir à part
+            </a>
+          )}
         </p>
       )}
       <div

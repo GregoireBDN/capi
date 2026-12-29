@@ -63,7 +63,7 @@ export function useFiling(): {
       file,
       csv: data?.csv,
       receipt: data?.receipt,
-      ...filedDocument(data, choices[key], context, { month, modules }),
+      ...filedDocument(data, choices[key], { context, month, modules }),
       failed: isError,
       retry: () => void refetch(),
     }

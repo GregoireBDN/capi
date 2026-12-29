@@ -1,5 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { addDocuments, WaitingDocuments } from '#/components/filing'
 import { ImportPage } from '#/components/import'
+import { ROUTES } from '#/lib/routes'
 
 interface ImportSearch {
   /** Account preselected in the upload form (from an account page). */
@@ -24,5 +26,18 @@ export const Route = createFileRoute('/_app/import/')({
 
 function ImportRoute() {
   const { account, bank } = Route.useSearch()
-  return <ImportPage accountId={account} bankId={bank} />
+  const navigate = useNavigate()
+  return (
+    <ImportPage
+      accountId={account}
+      bankId={bank}
+      waiting={<WaitingDocuments />}
+      onDocuments={(files, picked) => {
+        const stage = addDocuments(files, picked)
+        const to =
+          stage === 'list' ? ROUTES.importDocuments : ROUTES.importFiling
+        void navigate({ to })
+      }}
+    />
+  )
 }

@@ -12,6 +12,7 @@ import {
 import { FileUpIcon, InfoIcon, ListChecksIcon } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type { AccountDto } from '#/api'
 import {
   accountPageLead,
@@ -28,7 +29,7 @@ import { ModuleGate } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
 import { accountsQuery, importsQuery, isImportedAccount } from './api'
 import { ImportHistory } from './ImportHistory'
-import { severalSteps, startSteps, useImportRun } from './import-run'
+import { severalSteps, useImportRun } from './import-run'
 import { useOpenPreview, useOpenReads } from './open-reads'
 import { UploadStep } from './UploadStep'
 import { ROUTES } from '#/lib/routes'
@@ -47,12 +48,20 @@ function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
  * A statement read is confirmed on its own page (`/import/<id>`).
  * `accountId` (from an account page) preselects the account, lists its
  * imports first and makes the account the way back (#1277). `bankId`: the
- * bank just connected, whose panel opens (#1314).
+ * bank just connected, whose panel opens (#1314). `onDocuments`: files to
+ * file first (#1647).
  */
 export function ImportPage({
   accountId,
   bankId,
-}: { accountId?: string; bankId?: string } = {}) {
+  waiting,
+  onDocuments,
+}: {
+  accountId?: string
+  bankId?: string
+  /** The documents not filed yet, to come back to (#1647). */
+  waiting?: ReactNode
+} & Pick<ComponentProps<typeof UploadStep>, 'onDocuments'>) {
   const accounts = useQuery(accountsQuery)
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -93,9 +102,7 @@ export function ImportPage({
         bankId={bankId}
         onReads={openReads}
         onPreview={openPreview}
-        onQueue={(items) => {
-          if (startSteps(items)) toNext()
-        }}
+        onDocuments={onDocuments}
       />
     )
   }
@@ -107,6 +114,7 @@ export function ImportPage({
         {...pageLead(accounts.data, accountId)}
         titleAddon={<HowItWorks />}
       />
+      {waiting}
       {waits && severalSteps(list) && (
         <ItemRow
           variant="card"

@@ -6,8 +6,11 @@ import { dashboardTodosQuery } from '#/components/dashboard'
 import { currentDay } from '@capi/shared/calendar'
 import { stepsLeft } from '@capi/shared/next-steps'
 import type { Todo } from '@capi/shared/todos'
+import { useWaitingDocuments } from '#/components/filing'
 import { useImportRun } from '#/components/import'
+import { ROUTES } from '#/lib/routes'
 import { TodoList } from './TodoList'
+import type { WaitingLine } from './TodoList'
 
 /**
  * « À faire » (#949, the owner's ask 2026-12-11: a screen of its own, not a
@@ -18,7 +21,12 @@ import { TodoList } from './TodoList'
 export function TodoPage() {
   const query = useQuery(dashboardTodosQuery)
   const todos: Todo[] = query.data ?? []
-  const documents = stepsLeft(useImportRun().list)
+  const next = stepsLeft(useImportRun().list)
+  const filing = useWaitingDocuments()
+  const documents: WaitingLine[] = [
+    ...(filing ? [filing] : []),
+    ...(next ? [{ line: next, to: ROUTES.importNext }] : []),
+  ]
   return (
     <div className="@container space-y-4">
       {/* E (#1096): Menu's « À faire » icon on a primary tile, like Budget. */}
@@ -32,7 +40,7 @@ export function TodoPage() {
           aria-busy="true"
           aria-label="Chargement"
         />
-      ) : todos.length === 0 && !documents ? (
+      ) : todos.length === 0 && documents.length === 0 ? (
         <EmptyState
           icon={<CircleCheckIcon />}
           title="Tout est à jour"

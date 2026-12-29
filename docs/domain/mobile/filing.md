@@ -1,6 +1,6 @@
 # Phone app: Documents importés, Ranger
 
-What another app shares with Capi (#1640), from the iPhone's share sheet to its place. Parts in `src/filing/`; the rules are `@capi/shared/document-filing` (where a document may go, the first guess, what is still lacking, what « Terminer » does with each) and `@capi/shared/csv-rows` (an export's first operations). Epic #1651: the web's version is #1647, what comes after « Terminer » is [« La suite »](statements.md#la-suite-1648) (#1648), the preview of a statement #1649.
+What another app shares with Capi (#1640), from the iPhone's share sheet to its place. Parts in `src/filing/`; the rules are `@capi/shared/document-filing` (where a document may go, the first guess, what is still lacking, what « Terminer » does with each) and `@capi/shared/csv-rows` (an export's first operations). Reading one (`document-look`) and « Terminer » (`document-finish`) are shared too. Epic #1651: the web's version is [« Documents importés », then « Ranger »](../imports.md#documents-importés-then-ranger-1647), what comes after « Terminer » is [« La suite »](statements.md#la-suite-1648) (#1648), the preview of a statement #1649.
 
 ## Documents importés
 
