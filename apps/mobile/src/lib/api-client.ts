@@ -4,6 +4,7 @@ import { createCookieJar } from './cookie-jar'
 import type { CookieJar } from './cookie-jar'
 import { keptSession } from './device'
 import { ApiError, createSessionFetch } from './session-fetch'
+import { usageAnswered } from './usage'
 
 /**
  * Capi's API as the web app uses it, unchanged: the same routes on the web
@@ -31,13 +32,21 @@ client.setConfig({
   ) as typeof fetch,
 })
 
-client.interceptors.error.use((error, response) =>
-  error instanceof ApiError
-    ? error
-    : new ApiError(
-        response?.status ?? 0,
-        undefined,
-        error,
-        Number(response?.headers.get('retry-after')) || null,
-      ),
-)
+client.interceptors.response.use((response, request) => {
+  if (response.ok) usageAnswered(request)
+  return response
+})
+
+client.interceptors.error.use((error, response, request) => {
+  const failure =
+    error instanceof ApiError
+      ? error
+      : new ApiError(
+          response?.status ?? 0,
+          undefined,
+          error,
+          Number(response?.headers.get('retry-after')) || null,
+        )
+  if (request) usageAnswered(request, failure)
+  return failure
+})
