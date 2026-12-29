@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   CheckIcon,
   ChevronRightIcon,
+  HistoryIcon,
   MailOpenIcon,
   PiggyBankIcon,
   WandSparklesIcon,
@@ -150,7 +151,7 @@ export function MonthlySheet({
           {last && (
             <AmountShortcut
               label={last.label}
-              name={last.name}
+              icon={HistoryIcon}
               onClick={() => {
                 setMonth(centsToInput(last.cents))
                 setFollowed(true)

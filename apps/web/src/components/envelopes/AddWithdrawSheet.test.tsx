@@ -74,7 +74,7 @@ describe('AddWithdrawSheet (#1556, #1632)', () => {
       /200,50.€ disponibles/,
     )
     expect(getByText('Après l’ajout').nextSibling).toHaveTextContent('—')
-    await user.click(getByRole('button', { name: 'Tout ajouter' }))
+    await user.click(getByRole('button', { name: /^Tout ajouter.: 200,50.€$/ }))
     expect(getByLabelText('Montant')).toHaveValue('200,50')
     expect(getByText('Déjà de côté').nextSibling).toHaveTextContent(/^123,45/)
     expect(getByText('Après l’ajout').nextSibling).toHaveTextContent(/^323,95/)

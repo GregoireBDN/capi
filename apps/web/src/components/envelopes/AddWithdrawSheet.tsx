@@ -6,7 +6,7 @@ import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { MoneySheet } from '#/components/sheets'
 import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
-import { ALL_OF, envelopeMoveFacts } from '@capi/shared/panel-facts'
+import { allOf, envelopeMoveFacts } from '@capi/shared/panel-facts'
 import { accountsQuery } from '#/lib/queries'
 import { accountChoices } from './AccountChoice'
 import { envelopeBadge } from './EnvelopeAvatar'
@@ -130,7 +130,7 @@ export function AddWithdrawSheet({
           ? (typedMoveError(adding, chosen, cents) ?? undefined)
           : undefined,
         shortcut: {
-          label: ALL_OF[gesture],
+          label: allOf(gesture, available),
           disabled: available <= 0,
           onClick: () => setAmount(centsToInput(available)),
         },

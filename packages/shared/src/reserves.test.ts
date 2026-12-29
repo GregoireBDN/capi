@@ -39,8 +39,7 @@ describe('reserves format (#996)', () => {
     const plan = { monthlyIsTarget: true, lastMoved: { movedCents: 900_00 } }
     expect(lastMonth(plan)).toEqual({
       cents: 900_00,
-      label: `Comme le mois dernier · ${euros(900_00)}`,
-      name: `Comme le mois dernier, ${euros(900_00)}`,
+      label: `Comme le mois dernier\u00a0: ${euros(900_00)}`,
     })
     expect(lastMonth({ ...plan, monthlyIsTarget: false })).toBeNull()
     expect(lastMonth({ ...plan, lastMoved: { movedCents: 0 } })).toBeNull()

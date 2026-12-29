@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  allOf,
   chosenDay,
   dividendFacts,
   envelopeMoveFacts,
@@ -171,6 +172,13 @@ describe('the envelopes’ panels (#1632)', () => {
       'De côté : 1 093 €',
       'Après le déplacement : 0 €',
     ])
+  })
+
+  it('says how much the key for all of it will put', () => {
+    const plain = (label: string) => label.replace(/\s/g, ' ')
+    expect(plain(allOf('add', 6_913_63))).toBe('Tout ajouter : 6 913,63 €')
+    expect(plain(allOf('withdraw', 900_00))).toBe('Tout retirer : 900 €')
+    expect(allOf('move', 0)).toBe('Tout déplacer')
   })
 
   it('says nothing after while no amount is typed, and names the free money', () => {

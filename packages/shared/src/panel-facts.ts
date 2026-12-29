@@ -99,15 +99,20 @@ export function dividendFacts(
 /** What a panel does with an envelope's money. */
 export type EnvelopeMove = 'add' | 'withdraw' | 'move'
 
-/**
- * The key that types all there is. Its amount is on the field of what it is
- * taken from (« 6 913,63 € disponibles »), never on the key: a figure alone
- * does not say what it counts (the owner, 2026-12-29).
- */
-export const ALL_OF: Record<EnvelopeMove, string> = {
+const ALL_OF: Record<EnvelopeMove, string> = {
   add: 'Tout ajouter',
   withdraw: 'Tout retirer',
   move: 'Tout déplacer',
+}
+
+/**
+ * « Tout ajouter : 6 913,63 € », the key that types all there is: it says how
+ * much it will put (the owner, 2026-12-29).
+ */
+export function allOf(move: EnvelopeMove, cents: number): string {
+  return cents > 0
+    ? `${ALL_OF[move]}\u00a0: ${formatBudgetAmount(cents)}`
+    : ALL_OF[move]
 }
 
 const AFTER: Record<EnvelopeMove, string> = {

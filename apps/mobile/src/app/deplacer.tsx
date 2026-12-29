@@ -6,7 +6,7 @@ import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
 import { tooMuch } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
-import { ALL_OF, envelopeMoveFacts } from '@capi/shared/panel-facts'
+import { allOf, envelopeMoveFacts } from '@capi/shared/panel-facts'
 import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { MoneyForm } from '#/amount/MoneyForm'
 import { envelopeBadge, LIBRE } from '#/envelopes/badge'
@@ -130,7 +130,7 @@ function MoveBetween({
         onChange: setAmount,
         error: tooMuch(cents, available) ?? undefined,
         shortcut: {
-          label: ALL_OF.move,
+          label: allOf('move', available),
           disabled: available <= 0,
           onPress: () => setAmount(centsToInput(available)),
         },

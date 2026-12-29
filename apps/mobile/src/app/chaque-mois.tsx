@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import {
   Check,
   ChevronRight,
+  History,
   Mail,
   PiggyBank,
   WandSparkles,
@@ -205,7 +206,7 @@ function MonthPage({
         {last && (
           <AmountShortcut
             label={last.label}
-            name={last.name}
+            icon={History}
             onPress={() => onChange(typed(last.cents), true)}
           />
         )}

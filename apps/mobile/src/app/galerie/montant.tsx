@@ -34,7 +34,7 @@ export default function MoneyPanel() {
           value: amount,
           onChange: setAmount,
           shortcut: {
-            label: 'Tout retirer',
+            label: 'Tout retirer\u00a0: 14 285 €',
             onPress: () => setAmount('14285'),
           },
         }}

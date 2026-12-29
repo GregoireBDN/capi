@@ -42,7 +42,7 @@ interface MoneyFormProps {
   /** « Nouvelle valeur », when the key does not say it. */
   gesture?: string
   facts?: readonly PanelFact[]
-  /** With « Tout ajouter » under it, when there is one. */
+  /** With « Tout ajouter : 900 € » under it, when there is one. */
   amount: TypedAmount & { shortcut?: Shortcut }
   /** Absent when the day isn't a choice. */
   day?: DayEntry

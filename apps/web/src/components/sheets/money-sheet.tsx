@@ -31,7 +31,7 @@ interface AmountEntry {
   error?: string
   /** What the panel does with it, before the figure: added, taken. */
   before?: '+' | '−'
-  /** « Tout ajouter », under the figure. */
+  /** « Tout ajouter : 900 € », under the figure. */
   shortcut?: Shortcut
 }
 

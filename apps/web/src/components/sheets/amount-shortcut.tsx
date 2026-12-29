@@ -1,19 +1,26 @@
 import { Button } from '@capi/ui'
+import { ArrowUpToLineIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 export interface Shortcut {
-  /** « Tout ajouter », « Comme le mois dernier · 900 € ». */
+  /** « Tout ajouter : 6 913,63 € », « Comme le mois dernier : 900 € ». */
   label: string
-  /** For screen readers, when the label is short of words. */
-  name?: string
+  icon?: LucideIcon
   disabled?: boolean
   onClick: () => void
 }
 
 /**
- * The small pale key under a money panel's figure (#1631): types an amount
- * already known (all there is, last month's).
+ * The key under a money panel's figure (#1631): types an amount already known
+ * (all there is, last month's), which it says. The pale blue of the − and +
+ * keys, an icon and a shadow: it reads as a key.
  */
-export function AmountShortcut({ label, name, disabled, onClick }: Shortcut) {
+export function AmountShortcut({
+  label,
+  icon: Icon = ArrowUpToLineIcon,
+  disabled,
+  onClick,
+}: Shortcut) {
   return (
     <div className="flex justify-center pt-1 pb-3">
       <Button
@@ -21,10 +28,10 @@ export function AmountShortcut({ label, name, disabled, onClick }: Shortcut) {
         variant="secondary"
         pill
         disabled={disabled}
-        aria-label={name}
         onClick={onClick}
-        className="touch-hitbox text-primary min-h-[36px] bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))] px-3 text-[15px] leading-none font-semibold whitespace-nowrap max-[359px]:px-2 max-[359px]:text-[14px] tabular-nums shadow-none"
+        className="text-primary key-shadow min-h-[46px] gap-[8px] bg-[color-mix(in_srgb,var(--primary)_14%,var(--card))] px-3 py-1 text-[17px] leading-tight font-semibold whitespace-normal tabular-nums max-[359px]:px-2 max-[359px]:text-[15px] [&_svg]:size-[19px]"
       >
+        <Icon aria-hidden />
         {label}
       </Button>
     </div>
