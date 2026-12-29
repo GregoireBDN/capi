@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { csvRows } from './csv-rows'
+import { describe, expect, it } from 'vitest'
+import { csvRows, readRows } from './csv-rows'
 import type { CsvInspection } from './import-format'
 
 type Seen = CsvInspection & { lineCount: number }
@@ -76,4 +76,24 @@ it('has no row while its columns are not known', () => {
     }),
   )
   expect(read).toEqual({ count: 12, rows: [], month: null })
+})
+
+describe('a statement already read (#1648)', () => {
+  const row = (bookingDate: string) => ({
+    bookingDate,
+    rawLabel: 'CB CAFE FICTIF',
+    amountCents: -320,
+  })
+  it('shows its first operations, and its month when it has one', () => {
+    const { count, rows, month } = readRows(
+      Array.from({ length: 9 }, () => row('2026-10-02')),
+    )
+    expect([count, rows.length, month]).toEqual([9, 6, '2026-10'])
+    expect(rows[0]).toEqual({
+      date: '2026-10-02',
+      label: 'CB CAFE FICTIF',
+      cents: -320,
+    })
+    expect(readRows([row('2026-10-02'), row('2026-11-02')]).month).toBeNull()
+  })
 })

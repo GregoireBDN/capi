@@ -1,8 +1,8 @@
 # A statement shared from another app (#1640), here « Fichiers »: the iPhone's
 # own share sheet offers Capi, which opens on « Documents importés ». Shared
 # once with Capi closed, then another with Capi open behind: both are there,
-# « Continuer » files them one by one in « Ranger », and « Terminer » opens the
-# first one's preview. The files are `fixtures/releve-partage.pdf`
+# « Continuer » files them one by one in « Ranger », and « Terminer » opens
+# « La suite », where each has its step and its preview. The files are `fixtures/releve-partage.pdf`
 # and `releve-octobre.pdf` (made-up statements), put in the phone's files by
 # `screenshots.sh`. Nothing is imported: each preview is dropped.
 appId: ${APP_ID}
@@ -47,17 +47,32 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-6-ranger-dernier
 - tapOn: 'Terminer'
+# « La suite » (#1648): a step each, the first one open.
+- extendedWaitUntil:
+    visible: 'Vérifier'
+    timeout: 90000
+- assertVisible: 'La suite'
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-7-la-suite
+- tapOn: 'Vérifier'
 - extendedWaitUntil:
     visible: 'Relevé d.*'
     timeout: 90000
 - waitForAnimationToEnd
-- takeScreenshot: partager-releve-7-apercu
+- takeScreenshot: partager-releve-8-apercu
 - scrollUntilVisible:
     element: 'Abandonner ce relevé'
     timeout: 60000
     centerElement: true
 - tapOn: 'Abandonner ce relevé'
-# The second one's preview comes by itself.
+# Given up, its step is gone: the second one's is open.
+- extendedWaitUntil:
+    visible: 'La suite'
+    timeout: 90000
+- extendedWaitUntil:
+    visible: 'Vérifier'
+    timeout: 90000
+- tapOn: 'Vérifier'
 - extendedWaitUntil:
     visible: '.*9 nov.*'
     timeout: 90000

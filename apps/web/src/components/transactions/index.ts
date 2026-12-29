@@ -9,7 +9,7 @@ export {
   TransactionEditorProvider,
 } from './editor-slot'
 export { editPreview } from './edit-preview'
-export { AccountTypeBadge } from './filter-options'
+export { AccountTypeBadge, FilterOptionsList } from './filter-options'
 export {
   manualExpenseErrorMessage,
   updateManualExpense,

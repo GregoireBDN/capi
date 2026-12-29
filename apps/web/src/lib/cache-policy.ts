@@ -1,3 +1,5 @@
+import { APP_LINKS_PATH } from '#/lib/app-links'
+
 /**
  * HTTP cache policy for every response produced by the web server itself
  * (SSR pages, server functions, the `/api` proxy). Static files (`/assets/*`
@@ -5,7 +7,8 @@
  * TanStack Start handler runs, so they never reach this policy and keep their
  * own caching.
  *
- * Nothing the handler renders is public: signed-in pages carry financial data,
+ * But for the list of links the iPhone app opens (`lib/app-links.ts`), which
+ * Apple's servers read, nothing the handler renders is public: signed-in pages carry financial data,
  * and `/auth`, `/reset-password`, `/verify-email` or `/` depend on the session
  * (redirects) or carry one-time tokens. So everything is `no-store`, which
  * also keeps pages out of the back/forward cache after logout. `/api` responses
@@ -24,12 +27,17 @@ export const PAGE_CACHE_HEADERS: CacheHeaders = {
   'cache-control': 'private, no-store',
 }
 
+const APP_LINKS_CACHE_HEADERS: CacheHeaders = {
+  'cache-control': 'public, max-age=3600',
+}
+
 /** True for the `/api` proxy, whose responses keep the API's own headers. */
 export function isApiPath(pathname: string): boolean {
   return pathname === '/api' || pathname.startsWith('/api/')
 }
 
 export function cacheHeadersFor(pathname: string): CacheHeaders {
+  if (pathname === APP_LINKS_PATH) return APP_LINKS_CACHE_HEADERS
   return isApiPath(pathname) ? API_CACHE_HEADERS : PAGE_CACHE_HEADERS
 }
 

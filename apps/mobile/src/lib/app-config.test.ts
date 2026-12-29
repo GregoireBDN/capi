@@ -65,6 +65,14 @@ describe('the app of each build (#1500)', () => {
     ])
   })
 
+  it('opens the invitation links of production’s site only (#1666)', () => {
+    expect(built('production').ios.associatedDomains).toEqual([
+      'applinks:capi.gbodin.cloud',
+    ])
+    expect(built('staging').ios).not.toHaveProperty('associatedDomains')
+    expect(variantConfig(base, {}).ios).not.toHaveProperty('associatedDomains')
+  })
+
   it('is the development app when nothing is asked', () => {
     expect(variantOf({})).toBe('development')
     expect(variantOf({ APP_VARIANT: '' })).toBe('development')

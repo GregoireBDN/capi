@@ -16,7 +16,8 @@ describe('why Capi got no answer (#1350)', () => {
     expect(noAnswerOf({})).toBe('server')
   })
 
-  it('never blames Tailscale on a phone without a network', () => {
-    expect(NO_ANSWER_NOTES.offline).not.toContain('Tailscale')
+  it('never names the private network, which testers do not have', () => {
+    for (const note of Object.values(NO_ANSWER_NOTES))
+      expect(note).not.toContain('Tailscale')
   })
 })

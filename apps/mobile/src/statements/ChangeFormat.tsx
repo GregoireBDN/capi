@@ -8,7 +8,7 @@ import { TextLink } from '#/ui/TextLink'
 import { toastFailed } from '#/ui/Toast'
 import { askFormat } from './ask-format'
 import { formatsQuery, inspectFile, refusal, removeImport } from './queries'
-import { queuePreviewed, queuedFile } from './queue'
+import { importReplaced, queuedFile } from './queue'
 
 /**
  * « Changer le format » under a preview read with a saved format (#433),
@@ -44,7 +44,7 @@ export function ChangeFormat({
           // The preview read with the old columns is dropped: only the
           // new one waits.
           void removeImport(detail.id).catch(() => undefined)
-          queuePreviewed(next.id)
+          importReplaced(detail.id, next)
           router.replace(`/import/${next.id}`)
         },
       })

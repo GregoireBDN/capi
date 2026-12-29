@@ -33,31 +33,30 @@ Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails 
 `;
 
 exports[`invitation > renders as before 1`] = `
-"Proprio vous invite
+"Invitation
 
-Capi : vos comptes et votre budget, simplement.
+Ami
 
-Bonjour Ami,
+J’aimerais ton avis sur mon app.
+Proprio
 
-1
+1. Installer l’app https://testflight.apple.com/join/exemple
 
-Installez Tailscale sur le téléphone
+2. Créer mon compte https://capi.exemple.test/chemin?code=abc
 
-2
+Ton lien marche 7 jours."
+`;
 
-Acceptez le partage de Proprio
+exports[`invitation-sans-lien > renders as before 1`] = `
+"Invitation
 
-3
+Ami
 
-Créez votre compte avec Face ID
+Proprio t’invite sur Capi.
 
 Créer mon compte https://capi.exemple.test/chemin?code=abc
 
-Valable 7 jours, une seule fois.
-
-Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
-
-Pas pour vous ? Ignorez ce message, le lien expirera seul."
+Ton lien marche 7 jours."
 `;
 
 exports[`notification > renders as before 1`] = `

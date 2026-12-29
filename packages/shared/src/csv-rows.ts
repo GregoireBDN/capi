@@ -74,10 +74,33 @@ export function csvRows(
       ? [{ date, label, cents: value }]
       : []
   })
+  return { count: inspection.lineCount, rows, month: onlyMonth(rows) }
+}
+
+function onlyMonth(rows: readonly CsvRow[]): string | null {
   const months = new Set(rows.map(({ date }) => monthOf(date)))
+  return months.size === 1 ? ([...months][0] ?? null) : null
+}
+
+/** As many as the picture of an export shows. */
+const SHOWN = 6
+
+/** The same picture once the statement was read (« La suite », #1648). */
+export function readRows(
+  read: readonly {
+    bookingDate: string
+    rawLabel: string
+    amountCents: number
+  }[],
+): CsvRows {
+  const rows = read.map(({ bookingDate, rawLabel, amountCents }) => ({
+    date: bookingDate,
+    label: rawLabel,
+    cents: amountCents,
+  }))
   return {
-    count: inspection.lineCount,
-    rows,
-    month: months.size === 1 ? ([...months][0] ?? null) : null,
+    count: rows.length,
+    rows: rows.slice(0, SHOWN),
+    month: onlyMonth(rows),
   }
 }

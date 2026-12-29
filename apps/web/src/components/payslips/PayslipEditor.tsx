@@ -2,6 +2,7 @@ import { Button, ConfirmDialog, Label, Switch } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, FileTextIcon, PencilIcon, WalletIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { toast } from '#/lib/toast'
 import type {
   PayslipDto,
@@ -38,6 +39,35 @@ import {
 import { PayslipFields } from './PayslipFields'
 import { Notice, PreviewSummary } from './PayslipNotices'
 
+/** What the new payslip also does, unless switched off. */
+function SwitchLine({
+  icon,
+  title,
+  children,
+  ...toggle
+}: {
+  icon: ReactNode
+  title: string
+  children: ReactNode
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  return (
+    <Label className="raised-surface rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
+      <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{title}</span>
+        <span className="text-muted-foreground block text-sm tabular-nums">
+          {children}
+        </span>
+      </span>
+      <Switch {...toggle} />
+    </Label>
+  )
+}
+
 /**
  * Adding (two steps: the fields, then what Capi checked and the bank row
  * to link) or changing a payslip. Nothing is linked without the owner's
@@ -50,6 +80,7 @@ export function PayslipEditor({
   initialMonth,
   salary,
   onDeleted,
+  onAdded,
   pdf,
 }: {
   open: boolean
@@ -61,6 +92,7 @@ export function PayslipEditor({
   /** « Salaire prévu »: offered the new net paid when it differs (#842). */
   salary?: SalaryDto
   onDeleted?: () => void
+  onAdded?: () => void
   /** A payslip PDF dropped on « Relevés » (#793): read as the sheet opens. */
   pdf?: File
 }) {
@@ -146,6 +178,7 @@ export function PayslipEditor({
         queryClient.invalidateQueries({ queryKey: documentKeys.vault }),
       ])
       toast.success(payslip ? 'Fiche enregistrée' : 'Fiche ajoutée')
+      if (!payslip) onAdded?.()
       onOpenChange(false)
     },
     onError: (e) => toast.error(payslipErrorMessage(e)),
@@ -226,38 +259,30 @@ export function PayslipEditor({
           <Notice key={text}>{text}</Notice>
         ))}
         {proposed ? (
-          <Label className="raised-surface rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
-            <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
-              <CheckIcon />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">Arrivé sur le compte</span>
-              <span className="text-muted-foreground block text-sm">
-                {formatShortDay(proposed.bookingDate)} ·{' '}
-                {formatCents(proposed.amountCents)}
-              </span>
-            </span>
-            <Switch checked={link} onCheckedChange={setLink} />
-          </Label>
+          <SwitchLine
+            icon={<CheckIcon />}
+            title="Arrivé sur le compte"
+            checked={link}
+            onCheckedChange={setLink}
+          >
+            {formatShortDay(proposed.bookingDate)} ·{' '}
+            {formatCents(proposed.amountCents)}
+          </SwitchLine>
         ) : (
           <p className="text-muted-foreground text-sm">
-            Aucun virement de ce montant autour du {formatShortDay(paidOn)}.
+            Aucun virement de ce montant autour du {formatShortDay(paidOn)}
           </p>
         )}
         {offersSalary && (
-          <Label className="raised-surface rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
-            <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
-              <WalletIcon />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">Salaire prévu</span>
-              <span className="text-muted-foreground block text-sm tabular-nums">
-                {formatCents(salary!.currentCents)} →{' '}
-                {formatCents(fields!.netPaidCents)}
-              </span>
-            </span>
-            <Switch checked={followSalary} onCheckedChange={setFollowSalary} />
-          </Label>
+          <SwitchLine
+            icon={<WalletIcon />}
+            title="Salaire prévu"
+            checked={followSalary}
+            onCheckedChange={setFollowSalary}
+          >
+            {formatCents(salary!.currentCents)} →{' '}
+            {formatCents(fields!.netPaidCents)}
+          </SwitchLine>
         )}
         <Button
           type="button"

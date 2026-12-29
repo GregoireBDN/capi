@@ -1,8 +1,11 @@
-import { samePayment, typedSearch } from '@capi/shared/receipt-operation'
-import type { PrintedReceipt } from '@capi/shared/receipt-operation'
+import {
+  isSearching,
+  operationFilters,
+  samePayment,
+} from '@capi/shared/receipt-operation'
+import type { Narrowed, PrintedReceipt } from '@capi/shared/receipt-operation'
 import { SEARCH_PAUSE_MS } from '@capi/shared/search-everything'
 import { groupByDay } from '@capi/shared/transaction-changes'
-import { ALL_MONTHS, toFilters } from '@capi/shared/transaction-search'
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -13,17 +16,8 @@ import { transactionsControllerList } from '#/api/sdk.gen'
 import { dataOf } from '#/lib/queries'
 import { operationsQuery } from '#/operations/queries'
 
-/** What narrows the list, besides what is typed. */
-export interface Narrowed {
-  month?: string
-  category?: string
-  account?: string
-}
-
 /** The same amount seldom comes back more often around one day. */
 const SAME_SHOWN = 3
-
-const EXPENSES = { month: ALL_MONTHS, kind: 'expense' } as const
 
 /** The text once the user stops typing. */
 function useSettled(text: string) {
@@ -44,8 +38,7 @@ export function useFindOperation(
   receipt?: PrintedReceipt,
 ) {
   const text = useSettled(typed)
-  const searching =
-    text.trim() !== '' || Object.values(narrowed).some((own) => own)
+  const searching = isSearching(text, narrowed)
   const same = useQuery({
     queryKey: ['transactions', 'same-payment', receipt],
     queryFn: () =>
@@ -61,13 +54,7 @@ export function useFindOperation(
     enabled: receipt !== undefined,
   })
   const list = useInfiniteQuery({
-    ...operationsQuery(
-      {
-        ...toFilters({ ...EXPENSES, ...clean(narrowed) }),
-        ...typedSearch(text),
-      },
-      'date_desc',
-    ),
+    ...operationsQuery(operationFilters(text, narrowed), 'date_desc'),
     placeholderData: keepPreviousData,
   })
   return {
@@ -76,7 +63,3 @@ export function useFindOperation(
     list,
   }
 }
-
-/** Without the filters that are not set: « Mois » keeps every date. */
-const clean = (narrowed: Narrowed): Narrowed =>
-  Object.fromEntries(Object.entries(narrowed).filter(([, own]) => own))

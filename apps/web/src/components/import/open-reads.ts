@@ -6,14 +6,19 @@ import { ROUTES } from '#/lib/routes'
 import { importQuery } from './api'
 import { previewOpened, setReads, startSync } from './import-run'
 
-/** Opens a statement's own page; `file`: the file just dropped (#433). */
+/**
+ * Opens a statement's own page, just read or read before (its id); `file`:
+ * the file just dropped (#433).
+ */
 export function useOpenPreview() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  return (detail: ImportDetailDto, file?: File) => {
-    previewOpened(detail.id, file)
-    queryClient.setQueryData(importQuery(detail.id).queryKey, detail)
-    void navigate({ to: ROUTES.importReview, params: { importId: detail.id } })
+  return (read: ImportDetailDto | string, file?: File) => {
+    const importId = typeof read === 'string' ? read : read.id
+    previewOpened(importId, file)
+    if (typeof read !== 'string')
+      queryClient.setQueryData(importQuery(importId).queryKey, read)
+    void navigate({ to: ROUTES.importReview, params: { importId } })
   }
 }
 

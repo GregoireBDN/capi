@@ -13,6 +13,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import type { UserKeyStatusDto } from '#/api/types.gen'
 import { accessKeysQuery } from '#/assistants/queries'
+import { GOOGLE_SIGNS_IN } from '#/auth/google-offer'
 import { GoogleMark } from '#/auth/GoogleMark'
 import { jar } from '#/lib/api-client'
 import { locksWithFaceId, setLocksWithFaceId } from '#/lib/device'
@@ -154,18 +155,16 @@ function Entry({ dataKey }: { dataKey: UserKeyStatusDto | undefined }) {
   const providers = useQuery(providersQuery).data?.providers ?? []
   const google = providers.includes('google') && !admin
   const identities = useQuery({ ...identitiesQuery, enabled: google }).data
+  const linked = Boolean(identities?.length)
   return (
     <Card accessibilityLabel={SECURITY_BLOCKS.entry.label} style={CARD}>
       <Line row="password" to="/mot-de-passe" />
-      {google && (
+      {google && (GOOGLE_SIGNS_IN || linked) && (
         <SetRow
           tile={<GoogleTile />}
           title="Google"
           value={
-            identities &&
-            (identities.length > 0
-              ? SECURITY_WORDS.linked
-              : SECURITY_WORDS.link)
+            identities && (linked ? SECURITY_WORDS.linked : SECURITY_WORDS.link)
           }
           onOpen={() => router.push('/google')}
         />
@@ -219,7 +218,8 @@ function Connected() {
  * once settled, then a name a line and one word on its right; the rest is
  * in the half panel a tap opens. The script keys are listed with the
  * assistants' accesses (#1291). « Google » shows when the server signs in
- * with it and the account is not the admin (ADR 0012, #1520). Passkeys
+ * with it and the account is not the admin (ADR 0012, #1520), and only
+ * once linked while the app does not offer it (`GOOGLE_SIGNS_IN`). Passkeys
  * come with #1351.
  */
 export default function SecurityPage() {

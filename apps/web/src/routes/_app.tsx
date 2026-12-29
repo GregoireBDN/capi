@@ -6,7 +6,7 @@ import {
   redirect,
   useLocation,
 } from '@tanstack/react-router'
-import { SidebarInset, SidebarProvider } from '@capi/ui'
+import { cn, SidebarInset, SidebarProvider } from '@capi/ui'
 import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
 import {
   AddFromLink,
@@ -95,6 +95,11 @@ function AppLayout() {
   const closed = useLocation({
     select: (location) => location.pathname === ROUTES.welcome,
   })
+  // Documents just added: gone on with or cancelled, never left by the
+  // phone's header or tab bar (#1647).
+  const alone = useLocation({
+    select: (location) => location.pathname === ROUTES.importDocuments,
+  })
   if (closed) {
     return (
       <ModulesProvider value={modules}>
@@ -119,7 +124,11 @@ function AppLayout() {
             // tall as the window and only the page's area scrolls (#418): the
             // header never moves and the scrollbar starts under it
             // (`body:has([data-app-shell])` in `globals.css`).
-            className="relative min-h-0 flex-1 flex-col"
+            className={cn(
+              'relative min-h-0 flex-1 flex-col',
+              alone &&
+                'max-md:[--app-header:0px] max-md:[--page-safe-bottom:env(safe-area-inset-bottom)] max-md:[&_[data-app-header]]:hidden max-md:[&_[data-slot^=tab-bar]]:hidden',
+            )}
             // `--app-header` lives in `globals.css`.
             data-app-shell
             style={

@@ -4,7 +4,7 @@ import { render } from '@react-email/render'
 import * as nodemailer from 'nodemailer'
 import type { ReactElement } from 'react'
 import { env } from '#/config/env'
-import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
+import { inlineAttachments } from './inline-images'
 import {
   EmailSendError,
   isTransientSmtpError,
@@ -124,8 +124,8 @@ export class EmailService {
   }
 
   /**
-   * The one way out for every email (#677): HTML and plain text, the logo
-   * attached inline, `From: Capi <EMAIL_FROM>`, `Reply-To` when set, a
+   * The one way out for every email (#677): HTML and plain text, its
+   * pictures attached inline, `From: Capi <EMAIL_FROM>`, `Reply-To` when set, a
    * `Message-ID` on the sender's domain. Transient failures are tried again
    * (3 tries in all); then an `EmailSendError` naming the kind and the error
    * class only. Logs never carry the recipient, the link or the body.
@@ -151,15 +151,7 @@ export class EmailService {
       text,
       date: new Date(),
       messageId: `<${randomUUID()}@${fromDomain(env.EMAIL_FROM)}>`,
-      attachments: [
-        {
-          filename: 'capi.png',
-          content: LOGO_PNG_BASE64,
-          encoding: 'base64',
-          contentType: 'image/png',
-          cid: LOGO_CID,
-        },
-      ],
+      attachments: inlineAttachments(html),
     }
 
     for (let attempt = 1; ; attempt++) {
@@ -216,10 +208,13 @@ export class EmailService {
     { invitedBy, name }: { invitedBy: string | null; name: string },
   ): Promise<void> {
     await this.sendMail('invitation', to, {
-      subject: invitedBy
-        ? `${invitedBy} vous invite sur Capi`
-        : 'Votre invitation sur Capi',
-      element: InvitationEmail({ signUpUrl, invitedBy, name }),
+      subject: invitationSubject(invitedBy),
+      element: InvitationEmail({
+        signUpUrl,
+        installUrl: env.TESTFLIGHT_URL,
+        invitedBy,
+        name,
+      }),
     })
   }
 
@@ -238,6 +233,14 @@ export class EmailService {
       element: WelcomeEmail({ name, appUrl: env.APP_URL }),
     })
   }
+}
+
+/** A tester's invitation while TestFlight installs the app (#1666). */
+function invitationSubject(invitedBy: string | null): string {
+  if (env.TESTFLIGHT_URL) return 'Invitation à essayer Capi'
+  return invitedBy
+    ? `${invitedBy} t’invite sur Capi`
+    : 'Ton invitation sur Capi'
 }
 
 function sleep(ms: number): Promise<void> {

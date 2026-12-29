@@ -95,9 +95,10 @@ function useFields(month: string | undefined, assistant: boolean) {
       setBusy(null)
     }
   }
-  // A payslip among the files of « Relevés »: read as the panel opens.
+  const [handed] = useState(handedPdf)
+  // A payslip among the documents of « La suite »: read as the panel opens.
   useEffect(() => {
-    void read(handedPdf() ?? undefined)
+    void read(handed?.file)
     // Only as it opens.
   }, [])
 
@@ -121,6 +122,7 @@ function useFields(month: string | undefined, assistant: boolean) {
     fields,
     details,
     pdf,
+    onAdded: handed?.onAdded,
     preview,
     busy,
     change: (change: Partial<PayslipDraft>) =>
@@ -144,7 +146,7 @@ export function useNewPayslip(month?: string, salary?: SalaryDto) {
   const form = useFields(month, isOn('assistant'))
   const [link, setLink] = useState(true)
   const [follow, setFollow] = useState(true)
-  const { fields, details, preview, pdf } = form
+  const { fields, details, preview, pdf, onAdded } = form
   const offered = offersSalary(salary, fields)
 
   const add = () => {
@@ -160,7 +162,7 @@ export function useNewPayslip(month?: string, salary?: SalaryDto) {
           },
           salaryCategoryId: offered && follow ? salary?.categoryId : null,
           pdf: isOn('documents') ? pdf : null,
-        }),
+        }).then(onAdded),
       'Fiche ajoutée',
     )
   }

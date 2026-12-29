@@ -11,9 +11,9 @@ import {
   addGathered,
   dropAllGathered,
   dropGathered,
-  keyOf,
   useGathered,
 } from '#/filing/shared-files'
+import { keyOf } from '#/lib/phone-folders'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
 import type { PickedFile } from '#/lib/pick-files'
