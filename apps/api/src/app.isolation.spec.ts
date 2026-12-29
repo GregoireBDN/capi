@@ -438,6 +438,9 @@ describe.skipIf(!process.env.DATABASE_URL).each([
               return firstOf('receivable_payments')?.id as string
             return firstOf('receivables')?.id as string
           }
+          // What B sent as a tester (#1685), read by the admin only.
+          if (path.startsWith('/api/admin/feedback/'))
+            return firstOf('tester_feedback')?.id as string
           // The admin page (#560) names a user: B, whose admin A is not.
           if (prefix === 'admin') return userB
           if (prefix === 'auth') {
@@ -653,7 +656,10 @@ describe.skipIf(!process.env.DATABASE_URL).each([
 
     it('lets B read its own rows by the same addresses (control)', async () => {
       const statuses: Record<string, number> = {}
-      for (const route of idRoutes().filter((r) => r.method === 'GET')) {
+      // Not the admin's routes: B is no admin.
+      for (const route of idRoutes().filter(
+        (r) => r.method === 'GET' && !r.path.startsWith('/api/admin/'),
+      )) {
         const url = route.path.replace(
           /\{(\w+)\}/g,
           (_, name: string) => pathValue(route, name)!,
