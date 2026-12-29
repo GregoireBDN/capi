@@ -20,6 +20,7 @@ import type { ReactNode } from 'react'
 import type { AccountDto } from '#/api'
 import { chooseStep } from './import-run'
 import type { Step } from './import-run'
+import { PALE_CARD } from './pale-blue'
 import { StepBody } from './StepBody'
 
 /** What a document is, at a glance. */
@@ -136,7 +137,10 @@ function Line({
         {iconOf(step)}
       </IconDisc>
       {open ? (
-        <div className="bg-primary/10 min-w-0 flex-1 space-y-3 rounded-[1.5rem] p-4 max-[360px]:p-3">
+        <div
+          className="min-w-0 flex-1 space-y-3 rounded-[1.5rem] p-4 max-[360px]:p-3"
+          style={{ background: PALE_CARD }}
+        >
           <div>{words}</div>
           {children}
         </div>
