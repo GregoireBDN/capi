@@ -23,7 +23,9 @@ import { TextField } from '#/ui/TextField'
 import { toast, toastFailed } from '#/ui/Toast'
 import { AssetSearch } from './AssetSearch'
 import { CoinLogo } from './CoinLogo'
-import { Named, PanelPage, Refused } from '#/ui/PanelParts'
+import { Named, Refused } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import {
   addWalletToken,
   afterCostChanged,
@@ -93,7 +95,7 @@ function AddPage({
   }
   return (
     <>
-      <PanelPage title="Ajouter un jeton" onBack={onBack} foot={150}>
+      <PanelPage title="Ajouter un jeton" back={backTo(onBack)} foot={150}>
         <PillChoice
           label="Trouver le jeton"
           options={WAYS}

@@ -71,19 +71,10 @@ export function ContactForm({
         if (ok) actions.save.mutate(draft)
       }}
     >
-      <EditorHeader
-        title={
-          <span className="sr-only">
-            {contact ? 'Contact' : 'Nouveau contact'}
-          </span>
-        }
-      />
+      <EditorHeader title={name.trim() || 'Nouveau contact'} />
       {/* While typing, the bottom keys sit above the keyboard: the body
           needs no room of its own there. */}
       <FormSheetBody className="space-y-5 in-data-keyboard-open:pb-4!">
-        <h2 className="text-3xl font-bold tracking-tight break-words">
-          {name.trim() || 'Nouveau contact'}
-        </h2>
         <div className="flex justify-center">
           <PhotoDisc
             name={name}

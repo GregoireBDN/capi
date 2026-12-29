@@ -5,11 +5,8 @@ import { PLAN_BAR, planBar } from '@capi/shared/figure-bar'
 import { BarError, FigureBar, StepAmount } from '#/components/amount'
 import { WithShortcut } from './amount-shortcut'
 
-/** The white card of a planned amount under a form's own name and icon. */
-export const FIGURE_CARD = 'card-surface rounded-card px-3 pt-3 pb-3'
-
 /**
- * An amount planned, in its card (#1265, #1691): the big figure between − and
+ * An amount planned, in a `MoneyCard` (#1265, #1691): the big figure between − and
  * +, one key when a usual amount is known, then a bar of what the month
  * already holds of it. The app's `PlannedAmount`.
  */

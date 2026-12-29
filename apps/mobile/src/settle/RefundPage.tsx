@@ -24,7 +24,8 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { FirstPage, Hint } from './Parts'
+import { Hint } from './Parts'
+import { PanelPage } from '#/ui/PanelPage'
 
 interface Group {
   key: string
@@ -98,9 +99,9 @@ export function RefundPage({
   }
   if (nothing)
     return (
-      <FirstPage title="Le remboursement">
+      <PanelPage title="Le remboursement">
         <Hint>{`Rien à régler avec ${name}.`}</Hint>
-      </FirstPage>
+      </PanelPage>
     )
   const parts = refundParts(recap)
   const groups = groupsOf(recap, name)
@@ -150,7 +151,7 @@ export function RefundPage({
       )),
     })
   return (
-    <FirstPage title="Le remboursement">
+    <PanelPage title="Le remboursement">
       <Card style={{ paddingTop: 12, paddingHorizontal: 14 }}>
         {steps.map((step, index) => (
           <Step
@@ -174,7 +175,7 @@ export function RefundPage({
         />
       )}
       {children}
-    </FirstPage>
+    </PanelPage>
   )
 }
 

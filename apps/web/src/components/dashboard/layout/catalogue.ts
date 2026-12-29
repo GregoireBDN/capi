@@ -44,7 +44,7 @@ const LOOKS: Record<DashboardWidgetType, Pick<ElementInfo, 'icon' | 'tone'>> = {
     icon: ArrowLeftRightIcon,
     tone: 'bg-chart-delta-good/15 text-chart-delta-good',
   },
-  envelopes: { icon: PiggyBankIcon, tone: 'bg-chart-3/15 text-chart-3' },
+  envelopes: { icon: PiggyBankIcon, tone: 'bg-chart-1/15 text-chart-1' },
   investments: {
     icon: ChartCandlestickIcon,
     tone: 'bg-chart-7/15 text-chart-7',

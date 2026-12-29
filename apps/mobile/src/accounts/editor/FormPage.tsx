@@ -17,7 +17,6 @@ import type { AmountSign } from '@capi/shared/amounts'
 import {
   CalendarClock,
   CalendarDays,
-  ChevronLeft,
   FileText,
   FileUp,
   PiggyBank,
@@ -28,12 +27,11 @@ import { AmountField } from '#/add/AmountField'
 import { SMALL_SIGN, SignSwitch } from '#/amount/SignSwitch'
 import { typedText } from '#/lib/typed-text'
 import type { AccountDto } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { ChequePaper } from '#/ui/ChequePaper'
-import { RoundKey } from '#/ui/RoundKey'
+import { backTo, PANEL_ROOM, PanelTop } from '#/ui/PanelTop'
 import { SettingRow, SwitchRow } from '#/ui/SettingRow'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
@@ -431,29 +429,15 @@ export function FormPage({
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={{
-        padding: 18,
-        paddingTop: 30,
+        ...PANEL_ROOM,
         // Its foot holds up to three keys, one under the other when narrow.
         paddingBottom: 210,
-        gap: 16,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {onTypes && (
-          <RoundKey
-            kind="card"
-            label="Retour au choix du compte"
-            icon={ChevronLeft}
-            onPress={() => {
-              haptic.key()
-              onTypes()
-            }}
-          />
-        )}
-        <T size={22} weight={600} accessibilityRole="header">
-          {creating ? 'Nouveau compte' : 'Modifier le compte'}
-        </T>
-      </View>
+      <PanelTop
+        title={creating ? 'Nouveau compte' : 'Modifier le compte'}
+        back={backTo(onTypes, 'Retour au choix du compte')}
+      />
       <IdentityCard
         values={values}
         creating={creating}

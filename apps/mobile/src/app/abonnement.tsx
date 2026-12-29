@@ -21,6 +21,7 @@ import {
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
 import { savedMessage } from '@capi/shared/recurring-page'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
+import { SECTION_TONES } from '@capi/shared/tones'
 import type {
   CategoryDto,
   RecurringItemDto,
@@ -57,7 +58,7 @@ import {
   unshareItem,
   updateItem,
 } from '#/subscriptions/queries'
-import { SECTIONS, SECTION_TONES } from '#/subscriptions/sections'
+import { SECTIONS } from '#/subscriptions/sections'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { KeyboardDock } from '#/ui/KeyboardDock'
@@ -66,6 +67,7 @@ import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
+import { PanelTop } from '#/ui/PanelTop'
 
 /**
  * One recurring item, a half panel: opened by its row on its editor
@@ -462,9 +464,11 @@ function Overview({
         paddingBottom: item.status === 'suggested' ? 190 : 130,
       }}
     >
-      <T size={22} weight={600} accessibilityRole="header">
-        {item.direction === 'debit' ? SECTION_LABELS[draft.section] : 'Revenu'}
-      </T>
+      <PanelTop
+        title={
+          item.direction === 'debit' ? SECTION_LABELS[draft.section] : 'Revenu'
+        }
+      />
       <Hero
         item={{ ...previewItem(item, draft), icon: draft.icon }}
         name={draft.name.trim() || item.name}

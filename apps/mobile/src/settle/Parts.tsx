@@ -1,35 +1,7 @@
 import type { ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
-
-/** The first page of a panel: its title, then its cards and keys. */
-export function FirstPage({
-  title,
-  children,
-}: {
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <ScrollView
-      keyboardDismissMode="interactive"
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      contentContainerStyle={{
-        padding: 18,
-        paddingTop: 30,
-        paddingBottom: 60,
-        gap: 16,
-      }}
-    >
-      <T size={22} weight={600} accessibilityRole="header" numberOfLines={2}>
-        {title}
-      </T>
-      {children}
-    </ScrollView>
-  )
-}
 
 /** Why a change was refused, said aloud. */
 export function Refusal({ error }: { error: string | null }) {

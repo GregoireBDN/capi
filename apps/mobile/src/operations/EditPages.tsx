@@ -35,6 +35,7 @@ import { face, T, TIGHT_TEXT } from '#/ui/T'
 import { DetailPage, ROOM } from './DetailPage'
 import type { More } from './MorePages'
 import type { Option } from './OptionPages'
+import { PanelTop } from '#/ui/PanelTop'
 
 export type Detail =
   | 'category'
@@ -94,9 +95,7 @@ export function MainPage({
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={ROOM}
     >
-      <T size={20} weight={600} accessibilityRole="header">
-        {TITLES[fields.kind]}
-      </T>
+      <PanelTop title={TITLES[fields.kind]} />
       <AmountLine item={item} fields={fields} onChange={onChange} />
       <Card style={CARD}>
         <ValueRow

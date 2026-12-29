@@ -1,10 +1,8 @@
-import { ChevronLeftIcon } from 'lucide-react'
 import { Portal } from 'radix-ui'
 import * as React from 'react'
 
-import { Button } from './button'
 import { cn } from '../lib/utils'
-import { PANEL_CLOSE } from './panel-close'
+import { PanelBackKey } from './panel-keys'
 
 /** Room the pill takes above the keyboard while typing: 44px keys + frame. */
 const PILL_ROOM_TYPING = '76px'
@@ -42,18 +40,13 @@ export function SheetStepRail({
   if (steps === undefined) return null
   return (
     <div className="flex items-start gap-1 px-3 [&>[data-slot=sheet-step-rail]>[data-slot=sheet-steps]]:px-1">
-      <Button
-        type="button"
-        variant="secondary"
-        iconOnly
-        aria-label={backLabel}
+      <PanelBackKey
+        label={backLabel}
         disabled={!onBack}
         onClick={onBack}
         // Level with the steps' 36px rounds.
-        className={cn(PANEL_CLOSE, '-mt-[2px]', 'disabled:opacity-40')}
-      >
-        <ChevronLeftIcon aria-hidden />
-      </Button>
+        className="-mt-[2px] disabled:opacity-40"
+      />
       <div data-slot="sheet-step-rail" className="min-w-0 flex-1">
         {steps}
       </div>
@@ -172,22 +165,13 @@ export function SheetStepNav({
             'max-[359px]:gap-0 max-[359px]:p-1',
           )}
         >
-          <Button
-            type="button"
-            variant="secondary"
-            iconOnly
-            aria-label={backLabel}
+          <PanelBackKey
+            label={backLabel}
             disabled={!onBack}
             onClick={onBack}
-            className={cn(
-              PANEL_CLOSE,
-              // 44px (#1212): the steps' capsule needs the room.
-              'size-[44px] [&_svg]:size-[22px]',
-              'disabled:opacity-40',
-            )}
-          >
-            <ChevronLeftIcon aria-hidden />
-          </Button>
+            // 44px (#1212): the steps' capsule needs the room.
+            className="size-[44px] disabled:opacity-40 [&_svg]:size-[22px]"
+          />
           {inDock && <div className="min-w-0 flex-1">{inDock}</div>}
           <span className="shrink-0 [&_[data-slot=button]]:size-[44px] [&_svg]:size-[22px]">
             {tied ?? <span aria-hidden className="block size-[44px]" />}

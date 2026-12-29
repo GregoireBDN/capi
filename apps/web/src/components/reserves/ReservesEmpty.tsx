@@ -21,7 +21,7 @@ export function ReservesEmpty({
         <div aria-hidden="true" className="space-y-3 text-left opacity-60">
           <GhostTube
             icon={ShieldIcon}
-            color="var(--chart-3)"
+            color="var(--chart-1)"
             name="Matelas"
             hint="imprévus"
             fill={0.7}

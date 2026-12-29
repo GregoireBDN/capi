@@ -46,7 +46,7 @@ function archivedGroup() {
 async function open(name: RegExp) {
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name }))
-  await screen.findByRole('heading', { name: 'Contact' })
+  await screen.findByRole('dialog')
   return user
 }
 
@@ -120,7 +120,7 @@ describe('ContactsSettings (#359, #440)', () => {
     )
     expect(toast.success).not.toHaveBeenCalled()
     // Still there, the editor still open.
-    expect(screen.getByRole('heading', { name: 'Contact' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Sam' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Archiver' }))
     await waitFor(() =>

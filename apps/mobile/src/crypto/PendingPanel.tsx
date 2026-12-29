@@ -27,7 +27,9 @@ import { SaveDock } from '#/ui/KeyboardDock'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
-import { AnswerKey, PanelPage } from '#/ui/PanelParts'
+import { AnswerKey } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import {
   afterCostChanged,
   answerMovement,
@@ -94,7 +96,7 @@ export function PendingAnswer({ item }: { item: CryptoPendingItemDto }) {
       <PanelPage
         title={pendingStepTitle(item, step)}
         about={whenText(item)}
-        onBack={back}
+        back={backTo(back)}
         foot={step === 'cost' ? 190 : 60}
       >
         {step === 'choice' &&

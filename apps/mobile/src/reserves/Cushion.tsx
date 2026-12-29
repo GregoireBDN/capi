@@ -38,7 +38,7 @@ export function Cushion({
           onPress={onChoose}
           style={{ minHeight: 68, padding: 14, ...ROW }}
         >
-          <Disc icon={Shield} color={theme.chart3} />
+          <Disc icon={Shield} color={theme.chart1} />
           <T weight={600} style={{ flex: 1 }}>
             Matelas
           </T>

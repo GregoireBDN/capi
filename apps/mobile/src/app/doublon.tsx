@@ -13,6 +13,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
+import { PANEL_ROOM, PanelTop } from '#/ui/PanelTop'
 
 /**
  * One of the two operations compared: where it is and its day, its amount,
@@ -82,10 +83,8 @@ export default function SameOperation() {
   }
   return (
     <Sheet>
-      <View style={{ flex: 1, padding: 18, paddingTop: 30, gap: 16 }}>
-        <T size={22} weight={600} accessibilityRole="header">
-          La même opération ?
-        </T>
+      <View style={{ ...PANEL_ROOM, flex: 1 }}>
+        <PanelTop title="La même opération ?" />
         <Card style={{ paddingVertical: 4 }}>
           <Side
             icon={Landmark}

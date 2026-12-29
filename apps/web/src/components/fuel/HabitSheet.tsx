@@ -138,7 +138,10 @@ function HabitForm({
   })
   return (
     <>
-      <SheetBar title={habit ? habit.name : 'Nouveau trajet'} />
+      <SheetBar
+        title={choosing ? 'Qui conduit' : habit ? habit.name : 'Nouveau trajet'}
+        onBack={choosing ? () => setChoosing(false) : undefined}
+      />
       <FormSheetBody>
         {choosing && (
           <DriverPage
@@ -150,7 +153,6 @@ function HabitForm({
               if (!habit) setCarId(usualCar(share.cars, value))
             }}
             onCar={setCarId}
-            onBack={() => setChoosing(false)}
           />
         )}
         <form

@@ -1,7 +1,7 @@
 // Public surface of components/shared: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { accountBadge } from './account-badge'
-export { ACCOUNT_TYPE_ICONS } from './account-types'
+export { ACCOUNT_TYPE_ICONS, TONE_COLORS } from './account-types'
 export { type Choice, ChoiceList } from './ChoiceList'
 export { CHEQUE_WAVES } from './cheque-paper'
 export { dashboardKeys } from './dashboard-keys'

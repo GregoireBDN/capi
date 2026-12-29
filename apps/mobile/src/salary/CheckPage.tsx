@@ -11,7 +11,8 @@ import type { PayslipPreviewDto } from '#/api/types.gen'
 import { TickTile } from '#/cars/TickTile'
 import { mix, useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
-import { FirstPage, Hint, Refusal } from '#/settle/Parts'
+import { Hint, Refusal } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { SplitBar } from '#/ui/SplitBar'
@@ -127,7 +128,7 @@ export function CheckPage({
 }) {
   const proposed = preview.proposedTransaction
   return (
-    <FirstPage title={fields.employer}>
+    <PanelPage title={fields.employer}>
       <Summary fields={fields} lines={lines} />
       {payslipNotices(preview).map((text) => (
         <Notice key={text}>{text}</Notice>
@@ -167,6 +168,6 @@ export function CheckPage({
         disabled={busy}
         onPress={onBack}
       />
-    </FirstPage>
+    </PanelPage>
   )
 }

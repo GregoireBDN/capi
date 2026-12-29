@@ -11,10 +11,9 @@ import { currentDay } from '@capi/shared/calendar'
 import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ChevronLeft, RefreshCw, Unlink } from 'lucide-react-native'
+import { RefreshCw, Unlink } from 'lucide-react-native'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
-import { Alert, Platform, ScrollView, View } from 'react-native'
+import { Alert, Platform, View } from 'react-native'
 import type {
   AccountDto,
   BankConnectionDto,
@@ -43,50 +42,13 @@ import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
+import { PanelPage } from '#/ui/PanelPage'
 import { PanelPages } from '#/ui/PanelPages'
-import { Press } from '#/ui/Press'
+import { backTo } from '#/ui/PanelTop'
 import { Row } from '#/ui/Row'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
-
-/** A page of the panel: its title, then what it holds, scrolled. */
-function Page({
-  title,
-  leading,
-  children,
-}: {
-  title: string
-  leading?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <ScrollView
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{
-        padding: 18,
-        paddingTop: 30,
-        paddingBottom: 48,
-        gap: 16,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-        {leading}
-        <T
-          size={22}
-          weight={600}
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={{ flex: 1 }}
-        >
-          {title}
-        </T>
-      </View>
-      {children}
-    </ScrollView>
-  )
-}
 
 /**
  * `/banque` (#1502), the web's two bank panels as one half panel: without
@@ -121,9 +83,9 @@ export default function Bank() {
 /** « Ma banque »: one tap goes to the bank's page. */
 function Banks({ accounts }: { accounts: readonly AccountDto[] }) {
   return (
-    <Page title="Ma banque">
+    <PanelPage title="Ma banque">
       <BankChoices accounts={accounts} />
-    </Page>
+    </PanelPage>
   )
 }
 
@@ -156,9 +118,9 @@ function Connected({
       />
     ) : (
       banks.data && (
-        <Page title="Ma banque">
+        <PanelPage title="Ma banque">
           <T color={theme.muted}>Cette banque n’est plus reliée.</T>
-        </Page>
+        </PanelPage>
       )
     )
   const first =
@@ -189,7 +151,7 @@ function Connected({
   }
   return (
     <PanelPages step={step} onStep={setStep} locked={step === 0}>
-      <Page
+      <PanelPage
         title={connection.bankName}
         leading={<BankTile name={connection.bankName} />}
       >
@@ -224,27 +186,10 @@ function Connected({
           )}
           <EndKey connection={connection} disabled={busy} />
         </View>
-      </Page>
-      <Page
+      </PanelPage>
+      <PanelPage
         title={chosen ? connectedLabel(chosen, connection.accounts) : ''}
-        leading={
-          <Press
-            accessibilityLabel={`Retour à ${connection.bankName}`}
-            onPress={() => {
-              haptic.key()
-              setStep(0)
-            }}
-            style={{
-              width: 44,
-              height: 44,
-              marginLeft: -10,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <ChevronLeft size={26} color={theme.primary} />
-          </Press>
-        }
+        back={backTo(() => setStep(0), `Retour à ${connection.bankName}`)}
       >
         <Card style={{ padding: 8 }}>
           <ChoiceRows
@@ -260,7 +205,7 @@ function Connected({
             onChange={(value) => choose(value === NONE ? null : value)}
           />
         </Card>
-      </Page>
+      </PanelPage>
     </PanelPages>
   )
 }

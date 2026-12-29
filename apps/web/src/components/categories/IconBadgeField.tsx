@@ -2,6 +2,7 @@ import { cn, IconDisc } from '@capi/ui'
 import { PencilIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CategoryIcon } from '#/api/types.gen'
+import { EDGE_BADGE } from '#/components/sheets'
 import {
   CATEGORY_ICONS,
   categoryIconComponent,
@@ -10,9 +11,9 @@ import {
 import { IconChoiceSheet } from './IconChoiceSheet'
 
 /**
- * The icon of a category, an envelope or a budget line (#1260): the big badge
- * itself, with a pencil, opens the searchable grid. No « Icône » row beside it
- * (the owner, 2026-12-23).
+ * The icon of a category, an envelope or a budget line (#1260): the badge of
+ * its `MoneyCard` itself (`iconField`), with a pencil, opens the searchable
+ * grid. No « Icône » row beside it (the owner, 2026-12-23).
  */
 export function IconBadgeField({
   value,
@@ -20,7 +21,6 @@ export function IconBadgeField({
   color,
   label = 'Icône',
   disabled,
-  className,
 }: {
   value: CategoryIcon | null
   onChange: (icon: CategoryIcon) => void
@@ -29,11 +29,10 @@ export function IconBadgeField({
   /** Accessible name, e.g. "Icône de Courses". */
   label?: string
   disabled?: boolean
-  className?: string
 }) {
   const [open, setOpen] = useState(false)
   const Current = categoryIconComponent(value)
-  const mark = (icon: CategoryIcon | null) => {
+  const mark = (icon: CategoryIcon) => {
     const Glyph = categoryIconComponent(icon)
     return (
       <IconDisc color={color} size="lg">
@@ -50,29 +49,24 @@ export function IconBadgeField({
         disabled={disabled}
         onClick={() => setOpen(true)}
         className={cn(
-          'relative shrink-0 rounded-full transition-transform active:scale-[0.97]',
-          'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] disabled:opacity-50',
-          className,
+          EDGE_BADGE,
+          'z-10 rounded-full transition-transform active:scale-[0.97]',
+          'focus-visible:outline-ring/50 outline-none focus-visible:outline-[3px] disabled:opacity-50',
         )}
       >
-        <IconDisc
-          color={color}
-          size="xl"
-          className="size-[80px] [&_svg]:size-[36px]"
-        >
-          <Current aria-hidden />
+        <IconDisc color={color} size="hero">
+          <Current aria-hidden strokeWidth={1.9} />
         </IconDisc>
         <span
           aria-hidden
-          className="card-surface text-primary absolute -right-[4px] -bottom-[2px] grid size-[30px] place-items-center rounded-full"
+          className="bg-primary text-primary-foreground absolute -right-[7px] -bottom-[5px] grid size-[30px] place-items-center rounded-full shadow-[0_0_0_3px_var(--card)]"
         >
-          <PencilIcon className="size-[15px]" strokeWidth={2.4} />
+          <PencilIcon className="size-[15px]" strokeWidth={2.2} />
         </span>
       </button>
       <IconChoiceSheet
         open={open}
         onOpenChange={setOpen}
-        mark={mark(value)}
         description={label}
         search={{
           label: 'Chercher une icône',

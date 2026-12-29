@@ -1,5 +1,6 @@
 import { List, Pencil, Pin, Plus } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { describeMonth, lineMonths, usedShare } from '@capi/shared/budget'
 import { formatWholeEuros } from '@capi/shared/money'
@@ -13,7 +14,7 @@ import { Disc } from '#/ui/Disc'
 import { Meter } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { PanelPage } from './PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 
 /**
  * A budget, opened by its row (the owner's « E · Grand chiffre, mois en
@@ -45,9 +46,12 @@ export function LinePage({
     <PanelPage
       title={item.name}
       leading={<Disc icon={categoryIcon(item.icon)} color={item.color} />}
-      end={<TrackChip on={item.tracked} busy={tracking} onPress={onTrack} />}
     >
-      <Months months={months ?? []} color={item.color ?? theme.primary} />
+      <Months
+        months={months ?? []}
+        color={item.color ?? theme.primary}
+        chip={<TrackChip on={item.tracked} busy={tracking} onPress={onTrack} />}
+      />
       <View
         style={{
           marginTop: 8,
@@ -135,9 +139,12 @@ function TrackChip({
 function Months({
   months,
   color,
+  chip,
 }: {
   months: readonly BudgetHistoryCellDto[]
   color: string
+  /** Beside the month's figure: « Suivre ». */
+  chip: ReactNode
 }) {
   const theme = useTheme()
   const shown = lineMonths(months)
@@ -148,20 +155,31 @@ function Months({
     cell.status === 'over' ? theme.over : color
   return (
     <View style={{ gap: 14, minHeight: 160 }}>
-      <View
-        accessible
-        accessibilityLabel={describeMonth(now)}
-        style={{ gap: 8 }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}>
-          <T size={32} weight="figure" tabular maxFontSizeMultiplier={1}>
-            {formatWholeEuros(now.spentCents)}
-          </T>
-          {now.targetCents !== null && (
-            <T size={17} color={theme.muted} tabular>
-              / {formatWholeEuros(now.targetCents)}
+      <View style={{ gap: 8 }}>
+        <View
+          style={{
+            flexWrap: 'wrap',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            rowGap: 8,
+          }}
+        >
+          <View
+            accessible
+            accessibilityLabel={describeMonth(now)}
+            style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}
+          >
+            <T size={32} weight="figure" tabular maxFontSizeMultiplier={1}>
+              {formatWholeEuros(now.spentCents)}
             </T>
-          )}
+            {now.targetCents !== null && (
+              <T size={17} color={theme.muted} tabular>
+                / {formatWholeEuros(now.targetCents)}
+              </T>
+            )}
+          </View>
+          {chip}
         </View>
         <Meter value={usedShare(now)} max={1} color={tone(now)} height={11} />
       </View>

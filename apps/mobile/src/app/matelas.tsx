@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
 import { CUSHION, CUSHION_MONTHS, cushionTarget } from '@capi/shared/reserves'
 import type { ReservesDto } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { saveFailure } from '#/lib/session-fetch'
@@ -77,10 +77,11 @@ function Choice({ plan }: { plan: ReservesDto }) {
 
   return (
     <>
-      <PanelPage title="Matelas" foot={90}>
-        <T size={16.5} color={theme.muted} style={{ marginTop: -8 }}>
-          La réserve remplie en premier
-        </T>
+      <PanelPage
+        title="Matelas"
+        about="La réserve remplie en premier"
+        foot={90}
+      >
         <Card style={{ padding: 6 }}>
           <ChoiceRows
             value={choice}

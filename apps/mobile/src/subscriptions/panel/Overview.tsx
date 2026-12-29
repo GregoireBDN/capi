@@ -23,6 +23,7 @@ import {
   SECTION_LABELS,
 } from '@capi/shared/recurring'
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
+import { SECTION_TONES } from '@capi/shared/tones'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
@@ -34,7 +35,6 @@ import { RoundKey } from '#/ui/RoundKey'
 import { NoteRow, SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
-import { SECTION_TONES } from '../sections'
 
 /** The pages the editor's lines open, beside the panel's first. */
 export type Detail =

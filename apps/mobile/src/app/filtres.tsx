@@ -3,7 +3,6 @@ import { router } from 'expo-router'
 import {
   ArrowDownUp,
   ArrowUpDown,
-  ChevronLeft,
   Landmark,
   LayoutGrid,
   Tag,
@@ -34,10 +33,9 @@ import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import type { ChoiceLine } from '#/ui/Choices'
 import { PanelPages } from '#/ui/PanelPages'
-import { RoundKey } from '#/ui/RoundKey'
+import { backTo, PANEL_ROOM, PanelTop } from '#/ui/PanelTop'
 import { SwitchRow, ValueRow } from '#/ui/SettingRow'
 import { Sheet } from '#/ui/Sheet'
-import { T } from '#/ui/T'
 
 type List = 'account' | 'category' | 'kind' | 'sort'
 const TITLES: Record<List, string> = {
@@ -99,14 +97,12 @@ export default function Filters() {
   }
 
   const count = chipFilterCount(search)
-  const room = { padding: 18, paddingTop: 30, paddingBottom: bottom + 24 }
+  const room = { ...PANEL_ROOM, paddingBottom: bottom + 24 }
   return (
     <Sheet>
       <PanelPages step={step} onStep={setStep} locked>
-        <ScrollView contentContainerStyle={{ ...room, gap: 16 }}>
-          <T size={22} weight={600} accessibilityRole="header">
-            Filtres
-          </T>
+        <ScrollView contentContainerStyle={room}>
+          <PanelTop title="Filtres" />
           <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
             <ValueRow
               icon={Landmark}
@@ -171,21 +167,11 @@ export default function Filters() {
             )}
           </View>
         </ScrollView>
-        <ScrollView contentContainerStyle={{ ...room, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <RoundKey
-              kind="card"
-              label="Retour aux filtres"
-              icon={ChevronLeft}
-              onPress={() => {
-                haptic.key()
-                setStep(0)
-              }}
-            />
-            <T size={22} weight={600} accessibilityRole="header">
-              {TITLES[list]}
-            </T>
-          </View>
+        <ScrollView contentContainerStyle={room}>
+          <PanelTop
+            title={TITLES[list]}
+            back={backTo(() => setStep(0), 'Retour aux filtres')}
+          />
           <Card style={{ padding: 7 }}>
             <ChoiceRows
               options={options[list]}

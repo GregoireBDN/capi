@@ -1,5 +1,7 @@
-import { cn, FieldError, SettingDisc } from '@capi/ui'
+import { cn, FieldError, Input, SettingDisc } from '@capi/ui'
+import { TagIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useId } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { AmountField } from '#/components/amount'
 
@@ -85,5 +87,47 @@ export function FieldLine({
         <FieldError className="pr-3 pb-2 pl-[64px]">{error}</FieldError>
       )}
     </div>
+  )
+}
+
+/**
+ * « Nom », typed on its line under the card that shows it (#1707): what can
+ * be changed is never in the card. The app's `NameRow`.
+ */
+export function NameLine({
+  value,
+  onChange,
+  maxLength,
+  placeholder,
+  error,
+}: {
+  value: string
+  onChange: (value: string) => void
+  maxLength: number
+  /** An example of a name. */
+  placeholder: string
+  error?: string
+}) {
+  const id = useId()
+  return (
+    <FieldLine
+      icon={TagIcon}
+      color="var(--primary)"
+      label="Nom"
+      htmlFor={id}
+      error={error}
+    >
+      <Input
+        id={id}
+        value={value}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        aria-invalid={error !== undefined}
+        autoComplete="off"
+        enterKeyHint="done"
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(BARE_TEXT, 'font-semibold placeholder:font-normal')}
+      />
+    </FieldLine>
   )
 }

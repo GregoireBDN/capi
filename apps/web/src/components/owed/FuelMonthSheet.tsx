@@ -366,7 +366,7 @@ function TripForm({
           value: car.id,
           label: car.name,
           icon: <CarIcon />,
-          color: car.driver === 'me' ? '#2563eb' : '#d97706',
+          color: car.driver === 'me' ? 'var(--chart-1)' : 'var(--chart-7)',
         }))}
         value={carId}
         onValueChange={setCarId}

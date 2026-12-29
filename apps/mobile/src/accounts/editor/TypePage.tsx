@@ -3,7 +3,7 @@ import {
   EVERYDAY_ACCOUNT_TYPES,
 } from '@capi/shared/account-form'
 import { moduleOfAccountType } from '@capi/shared/modules'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import type { AccountType } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
@@ -12,6 +12,7 @@ import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
+import { PanelPage } from '#/ui/PanelPage'
 
 type Option = (typeof ACCOUNT_TYPE_OPTIONS)[number]
 
@@ -69,17 +70,7 @@ export function TypePage({ onPick }: { onPick: (type: AccountType) => void }) {
   })
   const everyday = (type: AccountType) => EVERYDAY_ACCOUNT_TYPES.includes(type)
   return (
-    <ScrollView
-      contentContainerStyle={{
-        padding: 18,
-        paddingTop: 30,
-        paddingBottom: 60,
-        gap: 18,
-      }}
-    >
-      <T size={22} weight={600} accessibilityRole="header">
-        Quel compte ?
-      </T>
+    <PanelPage title="Quel compte ?">
       <TypeGroup
         title="Au quotidien"
         options={options.filter(({ type }) => everyday(type))}
@@ -90,6 +81,6 @@ export function TypePage({ onPick }: { onPick: (type: AccountType) => void }) {
         options={options.filter(({ type }) => !everyday(type))}
         onPick={onPick}
       />
-    </ScrollView>
+    </PanelPage>
   )
 }

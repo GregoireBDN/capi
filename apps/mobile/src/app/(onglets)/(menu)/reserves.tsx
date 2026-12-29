@@ -74,7 +74,7 @@ function Reserves() {
         {header}
         <EmptyState
           icon={PiggyBank}
-          color={theme.chart3}
+          color={theme.chart1}
           title="Ton argent mis de côté, but par but"
           note="Rien ne bouge sur tes comptes"
         >

@@ -19,7 +19,9 @@ import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { toastFailed } from '#/ui/Toast'
-import { AnswerKey, PanelPage } from '#/ui/PanelParts'
+import { AnswerKey } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import { afterCostChanged, nameCounterpart } from './queries'
 
 /** One movement: from → to, the day and what moved, its euros. */
@@ -148,7 +150,7 @@ function LinkPage({
       about={[formatCalendarDate(movement.date), movementCoins(movement)]
         .filter(Boolean)
         .join(' · ')}
-      onBack={onDone}
+      back={backTo(onDone)}
     >
       {choices.map((account) => (
         <AnswerKey

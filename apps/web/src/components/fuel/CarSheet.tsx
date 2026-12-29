@@ -140,13 +140,13 @@ function CarForm({
                 value: 'me',
                 label: 'Moi',
                 icon: <UserIcon />,
-                color: '#2563eb',
+                color: 'var(--chart-1)',
               },
               {
                 value: 'contact',
                 label: share.contactName,
                 icon: <ContactAvatar name={share.contactName} size="sm" />,
-                color: '#d97706',
+                color: 'var(--chart-7)',
               },
             ]}
             value={driver}

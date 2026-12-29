@@ -5,7 +5,7 @@ import { change } from '#/cars/change'
 import { FillChoice } from '#/cars/FillChoice'
 import { updateFuelShare } from '#/cars/queries'
 import { usePanelShare } from '#/cars/use-share'
-import { FirstPage } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Sheet } from '#/ui/Sheet'
 
 /**
@@ -20,7 +20,7 @@ export default function Fills() {
   const chosen = touched ?? share.categoryIds
   return (
     <Sheet>
-      <FirstPage title="Pleins">
+      <PanelPage title="Pleins">
         <FillChoice
           chosen={chosen}
           onToggle={(id) => {
@@ -33,7 +33,7 @@ export default function Fills() {
             )
           }}
         />
-      </FirstPage>
+      </PanelPage>
     </Sheet>
   )
 }

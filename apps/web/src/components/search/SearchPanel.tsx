@@ -295,8 +295,8 @@ function usePanelKeys(
     setSearchOpen(false)
     void navigate(target)
   }
-  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }) =>
-    kind === 'shop' ? shopThing(id) : things.get(`${kind}:${id}`)
+  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }, color) =>
+    kind === 'shop' ? shopThing(id, color) : things.get(`${kind}:${id}`)
   return {
     openRow: (row) => go(row.target),
     keys: {

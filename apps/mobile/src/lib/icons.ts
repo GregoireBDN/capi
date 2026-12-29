@@ -66,6 +66,7 @@ import {
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { AccountType } from '#/api/types.gen'
+import { ACCOUNT_TONES } from '@capi/shared/tones'
 import type { Tone } from './theme'
 
 /** The category icons of `@capi/ui`, by their stored name. */
@@ -139,17 +140,23 @@ export const isCategoryIcon = (name: string) => name in ICONS
 export const categoryIcon = (name: string | null): LucideIcon =>
   (name ? ICONS[name] : undefined) ?? Tag
 
+const account = (type: AccountType, icon: LucideIcon) => ({
+  icon,
+  tone: ACCOUNT_TONES[type],
+})
+
+/** Each account type's icon, in its family's colour (#1723). */
 export const ACCOUNT_ICONS: Record<
   AccountType,
   { icon: LucideIcon; tone: Tone }
 > = {
-  checking: { icon: Wallet, tone: 'chart1' },
-  savings: { icon: PiggyBank, tone: 'chart3' },
-  brokerage: { icon: ChartCandlestick, tone: 'chart7' },
-  securities: { icon: ChartLine, tone: 'chart8' },
-  life_insurance: { icon: Umbrella, tone: 'chart5' },
-  employee_savings: { icon: Briefcase, tone: 'chart4' },
-  crypto: { icon: Bitcoin, tone: 'chart2' },
-  meal_voucher: { icon: Utensils, tone: 'chart6' },
-  gift_card: { icon: Gift, tone: 'chart5' },
+  checking: account('checking', Wallet),
+  savings: account('savings', PiggyBank),
+  brokerage: account('brokerage', ChartCandlestick),
+  securities: account('securities', ChartLine),
+  life_insurance: account('life_insurance', Umbrella),
+  employee_savings: account('employee_savings', Briefcase),
+  crypto: account('crypto', Bitcoin),
+  meal_voucher: account('meal_voucher', Utensils),
+  gift_card: account('gift_card', Gift),
 }

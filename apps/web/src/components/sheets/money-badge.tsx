@@ -23,6 +23,9 @@ export interface MoneyWalk {
 const ON_EDGE =
   'absolute -top-[38px] left-1/2 shadow-[0_0_0_7px_var(--badge-ring,var(--popover))]'
 
+/** The same place for a badge that is a key (`IconBadgeField`). */
+export const EDGE_BADGE = cn(ON_EDGE, '-translate-x-1/2')
+
 /** What the panel is about, in the middle of the card's top edge. */
 export function CardBadge({ badge }: { badge: MoneyBadge }) {
   return (
@@ -30,7 +33,7 @@ export function CardBadge({ badge }: { badge: MoneyBadge }) {
       size="hero"
       tone="solid"
       color={badge.color}
-      className={cn(ON_EDGE, 'pointer-events-none -translate-x-1/2')}
+      className={cn(EDGE_BADGE, 'pointer-events-none')}
     >
       {badge.children}
     </IconDisc>

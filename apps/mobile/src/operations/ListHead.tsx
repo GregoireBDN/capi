@@ -1,11 +1,10 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
-import { plural } from '@capi/shared/plural'
 import { ALL_MONTHS, chipFilterCount } from '@capi/shared/transaction-search'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import type { TransactionDto } from '#/api/types.gen'
 import { yearOf } from '#/lib/months'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
 import { askMonth } from '#/ui/ask-month'
 import { MonthBar } from '#/ui/Months'
@@ -113,7 +112,6 @@ export function ListCount({
   page: Operations
   onValidateAll: (items: TransactionDto[]) => void
 }) {
-  const theme = useTheme()
   const toValidate = items.filter((item) => item.needsReview)
   const all =
     reviewing &&
@@ -131,16 +129,54 @@ export function ListCount({
         marginBottom: -8,
       }}
     >
-      <T size={16} color={theme.muted} accessibilityLiveRegion="polite">
-        {plural(total, 'opération')}
-        {reviewing ? ' à revoir' : ''}
-      </T>
+      <OperationCount total={total} reviewing={reviewing} />
       {all && (
         <TextLink
           label="Tout valider"
           onPress={() => onValidateAll(toValidate)}
         />
       )}
+    </View>
+  )
+}
+
+/** The number on its own pale blue disc, as on the web. */
+function OperationCount({
+  total,
+  reviewing,
+}: {
+  total: number
+  reviewing: boolean
+}) {
+  const theme = useTheme()
+  const word = total > 1 ? 'opérations' : 'opération'
+  const after = reviewing ? ' à revoir' : ''
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${total} ${word}${after}`}
+      accessibilityLiveRegion="polite"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+    >
+      <View
+        style={{
+          height: 34,
+          minWidth: 34,
+          borderRadius: 17,
+          paddingHorizontal: 8,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: mix(theme.primary, theme.card, 0.14),
+        }}
+      >
+        <T size={16} weight={700} tabular color={theme.primary}>
+          {total}
+        </T>
+      </View>
+      <T size={17} weight={600}>
+        {word}
+        {after}
+      </T>
     </View>
   )
 }

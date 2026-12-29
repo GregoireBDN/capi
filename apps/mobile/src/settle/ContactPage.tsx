@@ -32,7 +32,8 @@ import { TextRow } from '#/ui/SettingRow'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import type { Act } from './act'
-import { FirstPage, Refusal } from './Parts'
+import { Refusal } from './Parts'
+import { PanelPage } from '#/ui/PanelPage'
 
 /**
  * What the editor does with the photo on « Enregistrer »: `undefined`
@@ -79,7 +80,7 @@ export function ContactPage({
   }
 
   return (
-    <FirstPage title={name.trim() || 'Nouveau contact'}>
+    <PanelPage title={name.trim() || 'Nouveau contact'}>
       <PhotoKey
         shown={photo === undefined ? Boolean(contact?.photoAt) : photo !== null}
         onChange={setPhoto}
@@ -127,7 +128,7 @@ export function ContactPage({
         }
       />
       {contact && <Keys contact={contact} act={act} />}
-    </FirstPage>
+    </PanelPage>
   )
 }
 

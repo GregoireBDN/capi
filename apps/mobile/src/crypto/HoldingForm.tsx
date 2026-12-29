@@ -33,7 +33,9 @@ import { toast } from '#/ui/Toast'
 import { AssetSearch } from './AssetSearch'
 import type { Asset } from './AssetSearch'
 import { CoinLogo } from './CoinLogo'
-import { Named, PanelPage, Refused } from '#/ui/PanelParts'
+import { Named, Refused } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import {
   afterCostChanged,
   removeHolding,
@@ -294,7 +296,7 @@ export function HoldingForm({
     <>
       <PanelPage
         title={holdingEditorTitle(holding)}
-        onBack={index > 0 ? () => setStep(steps[index - 1]) : undefined}
+        back={backTo(index > 0 ? () => setStep(steps[index - 1]) : undefined)}
         foot={holding ? 250 : 190}
       >
         {step === 'asset' && (

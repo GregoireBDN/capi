@@ -260,10 +260,3 @@ export function saidFigure(
     under: [amount, caption].filter(Boolean).join(' ') || null,
   }
 }
-
-/** What the bars count: the colour the pages give it. */
-export function barTone(
-  intent: string | undefined,
-): 'expense' | 'income' | 'savings' {
-  return intent === 'income' || intent === 'savings' ? intent : 'expense'
-}

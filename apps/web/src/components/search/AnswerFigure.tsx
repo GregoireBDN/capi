@@ -1,7 +1,7 @@
 import { cn, formatMonthShort } from '@capi/ui'
 import { useState } from 'react'
 import type { ChartMonth } from '@capi/shared/conversation'
-import { barTone, chartMonths, saidFigure } from '@capi/shared/conversation'
+import { chartMonths, saidFigure } from '@capi/shared/conversation'
 import { formatWholeEuros } from '@capi/shared/money'
 import type { AssistantReplyDto } from '#/api/types.gen'
 import { TouchBars, TouchCurve } from '#/components/shared'
@@ -15,8 +15,8 @@ export function AnswerFigure({
   color,
 }: {
   reply: AssistantReplyDto
-  /** The category's, else what the bars count has its own. */
-  color?: string
+  /** The answer's. */
+  color: string
 }) {
   const [at, setAt] = useState<number | null>(null)
   const { chart } = reply
@@ -54,6 +54,7 @@ export function AnswerFigure({
               {...drawn}
               testId="answer"
               scale={false}
+              color={color}
               points={months.map(({ cents: worth, label }) => ({
                 cents: worth ?? 0,
                 label,
@@ -62,12 +63,7 @@ export function AnswerFigure({
           ) : (
             <TouchBars
               {...drawn}
-              columns={months.map((month) =>
-                column(
-                  month,
-                  color ?? `var(--chart-${barTone(reply.about?.intent)})`,
-                ),
-              )}
+              columns={months.map((month) => column(month, color))}
             />
           )}
         </div>

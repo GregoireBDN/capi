@@ -249,12 +249,12 @@ const TILES: Record<
   },
   recurring: {
     icon: Repeat,
-    tone: (theme) => theme.chart7,
+    tone: (theme) => theme.chart5,
     to: '/subscriptions',
   },
   envelopes: {
     icon: Target,
-    tone: (theme) => theme.chart3,
+    tone: (theme) => theme.chart1,
     to: '/reserves',
   },
 }

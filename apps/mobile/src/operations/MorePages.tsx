@@ -222,7 +222,7 @@ export function EnvelopePage({
               value: envelope.id,
               label: envelope.name,
               icon: Mail,
-              color: envelope.color ?? theme.chart3,
+              color: envelope.color ?? theme.primary,
               cents: heldHere(envelope),
               note:
                 envelope.id === value?.envelopeId

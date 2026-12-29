@@ -16,7 +16,7 @@ import { cn } from '../lib/utils'
 const NAV_ROW_TONES = {
   blue: 'var(--chart-1)',
   orange: 'var(--chart-2)',
-  green: 'var(--chart-3)',
+  green: 'var(--chart-6)',
   amber: 'var(--chart-4)',
   pink: 'var(--chart-5)',
   violet: 'var(--chart-7)',

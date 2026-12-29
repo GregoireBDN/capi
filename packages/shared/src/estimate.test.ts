@@ -8,7 +8,9 @@ import {
   linePaidRatio,
   linesByAmount,
   marginCents,
+  paidBy,
   stepMargin,
+  tickChanges,
   withLine,
   withoutLine,
 } from './estimate'
@@ -129,5 +131,22 @@ describe('envelope estimate (#940)', () => {
         marginBp: 1_000,
       }).marginBp,
     ).toBe(1_000)
+  })
+})
+
+describe('« Déjà payé » of a line (#1706)', () => {
+  it('names its one expense, or says how many', () => {
+    const paid = { label: 'Compagnie Démo', paidCents: 42_000 }
+    expect(paidBy([])).toBeNull()
+    expect(paidBy([paid])).toBe('Compagnie Démo')
+    expect(paidBy([paid, paid])).toBe('2 dépenses')
+  })
+
+  it('sends only what the ticks changed', () => {
+    expect(tickChanges(['a', 'b'], new Set(['b', 'c']))).toEqual({
+      add: ['c'],
+      remove: ['a'],
+    })
+    expect(tickChanges(['a'], new Set(['a']))).toEqual({ add: [], remove: [] })
   })
 })

@@ -23,7 +23,8 @@ import { Disc } from '#/ui/Disc'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import type { Act } from './act'
-import { FirstPage, Refusal } from './Parts'
+import { Refusal } from './Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Shared } from './Shared'
 
 /** The pages an item's panel turns to. */
@@ -70,7 +71,7 @@ export function ItemPage({
     onOpen(screen)
   }
   return (
-    <FirstPage title={item.label}>
+    <PanelPage title={item.label}>
       <Standing item={item} />
       {item.shared && (
         <Shared item={item} act={act} onDispute={open('dispute')} />
@@ -109,7 +110,7 @@ export function ItemPage({
       )}
       <Refusal error={act.error} />
       <History item={item} act={act} />
-    </FirstPage>
+    </PanelPage>
   )
 }
 

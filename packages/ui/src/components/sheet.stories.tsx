@@ -4,6 +4,8 @@ import { expect, screen, within } from 'storybook/test'
 
 import { Button } from './button'
 import { Input } from './input'
+import { PANEL_FIRST_ROW } from './panel-close'
+import { PanelCorners } from './panel-keys'
 import { SheetSteps } from './sheet-steps'
 import {
   Sheet,
@@ -353,6 +355,74 @@ export const Center: Story = {
     await step('The round ✕ closes it', async () => {
       await userEvent.click(screen.getByRole('button', { name: 'Fermer' }))
       await expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  },
+}
+
+/** Where the panel's ‹ sits, from the panel's own corner. */
+function backKeyPlace() {
+  const key = screen.getByRole('button', { name: 'Retour' })
+  const panel = key.closest('[data-slot=sheet-content]')!
+  const [at, from] = [key, panel].map((e) => e.getBoundingClientRect())
+  return [at.left - from.left, at.top - from.top].map(Math.round)
+}
+
+export const WayBack: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The top of a panel (#1707, the owner’s « En haut à gauche »): ‹ always at the top left, at the same place in every panel, the title in the middle, ✕ at the top right on a wider screen. `SheetBar` draws them; a body without a title (a money card, its badge in the middle) puts `PanelCorners` in its first row, `PANEL_FIRST_ROW` from the top.',
+      },
+    },
+  },
+  render: function WayBackStory() {
+    const [page, setPage] = React.useState<'card' | 'icons'>('card')
+    return (
+      <Sheet onOpenChange={() => setPage('card')}>
+        <SheetTrigger asChild>
+          <Button>Ouvrir la ligne</Button>
+        </SheetTrigger>
+        <SheetContent side="center" aria-describedby={undefined}>
+          {page === 'icons' && (
+            <SheetBar title="Icône" onBack={() => setPage('card')} />
+          )}
+          <div
+            data-sheet-scroll=""
+            className={page === 'card' ? `${PANEL_FIRST_ROW} px-4 pb-6` : 'p-4'}
+          >
+            {page === 'card' ? (
+              <div className="relative pt-[50px]">
+                <SheetTitle className="sr-only">Avion</SheetTitle>
+                <PanelCorners onBack={() => {}} />
+                <Button fullWidth onClick={() => setPage('icons')}>
+                  Changer l’icône
+                </Button>
+              </div>
+            ) : (
+              <p className="text-sm">Les icônes</p>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    )
+  },
+  play: async ({ canvasElement, userEvent, step }) => {
+    const canvas = within(canvasElement)
+    let place: number[] = []
+    await step('‹ sits above the card', async () => {
+      await userEvent.click(
+        canvas.getByRole('button', { name: 'Ouvrir la ligne' }),
+      )
+      await screen.findByRole('button', { name: 'Retour' })
+      place = backKeyPlace()
+    })
+    await step('and at the same place beside a title', async () => {
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Changer l’icône' }),
+      )
+      await screen.findByText('Les icônes')
+      await expect(backKeyPlace()).toEqual(place)
     })
   },
 }

@@ -1,6 +1,6 @@
 import { isProjectedAccount } from '@capi/shared/forecast'
 import { useQuery } from '@tanstack/react-query'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { forecastQuery } from '#/forecast/queries'
 import { chosenAccounts, useForecastSettings } from '#/forecast/settings'
 import { SettingsPage } from '#/forecast/SettingsPage'

@@ -1,10 +1,4 @@
-import {
-  Button,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  SheetDescription,
-} from '@capi/ui'
+import { Button, Sheet, SheetBar, useIsMobile } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowDownLeftIcon,
@@ -15,6 +9,7 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { SectionTitle } from '#/components/shared'
+import { HalfSheetContent } from '#/components/sheets'
 import { withModule } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { DAY_MONTH, OfferItem } from './OfferItem'
@@ -57,6 +52,7 @@ const KIND_LOOK: Record<
  * nothing to offer.
  */
 export function OffersCard() {
+  const isMobile = useIsMobile()
   const offers = useQuery(envelopeOffersQuery)
   const envelopes = useQuery(envelopesQuery())
   const accounts = useQuery(accountsQuery)
@@ -113,17 +109,14 @@ export function OffersCard() {
         open={opened !== null}
         onOpenChange={(next) => !next && setOpenId(null)}
       >
-        <SheetContent
-          side="bottom"
-          className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
-        >
+        <HalfSheetContent isMobile={isMobile}>
           {opened && (
             <>
-              <SheetBar title={`Ranger ${signed(opened)}`} />
-              <SheetDescription className="text-muted-foreground px-4 text-sm">
-                {dayOf(opened)} · {where(opened)}
-              </SheetDescription>
-              <ul className="px-4 pt-3">
+              <SheetBar
+                title={`Ranger ${signed(opened)}`}
+                description={`${dayOf(opened)} · ${where(opened)}`}
+              />
+              <ul className="px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 <OfferItem
                   key={opened.offer.transaction.transactionId}
                   kind={opened.kind}
@@ -135,7 +128,7 @@ export function OffersCard() {
               </ul>
             </>
           )}
-        </SheetContent>
+        </HalfSheetContent>
       </Sheet>
     </section>
   )
