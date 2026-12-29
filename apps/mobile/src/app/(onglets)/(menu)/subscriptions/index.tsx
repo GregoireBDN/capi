@@ -213,7 +213,7 @@ function Nothing({
   const theme = useTheme()
   if (account)
     return (
-      <EmptyState icon={Repeat} color={theme.chart7} title="Rien sur ce compte">
+      <EmptyState icon={Repeat} color={theme.chart5} title="Rien sur ce compte">
         <Button
           label="Tous les abonnements"
           onPress={() => router.setParams({ account: undefined })}
@@ -224,7 +224,7 @@ function Nothing({
     return (
       <EmptyState
         icon={Repeat}
-        color={theme.chart7}
+        color={theme.chart5}
         title="Recherche en cours…"
       >
         <ActivityIndicator color={theme.primary} />
@@ -233,7 +233,7 @@ function Nothing({
   return (
     <EmptyState
       icon={Repeat}
-      color={theme.chart7}
+      color={theme.chart5}
       title="Pas encore d’abonnement"
     >
       <Button

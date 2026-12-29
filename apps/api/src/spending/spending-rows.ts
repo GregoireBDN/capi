@@ -1,3 +1,4 @@
+import { FAMILY_COLORS } from '@capi/shared/palette'
 import { eq, inArray, lte, min } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { targetsInEffect } from '#/budgets'
@@ -56,11 +57,9 @@ export interface Scope {
 }
 
 /**
- * An account's look in « Épargne » rows (#410): the Épargne page's colours
- * (#407, Livrets emerald, Placements violet) and an icon per type.
+ * An account's look in « Épargne » rows (#410): the colours of
+ * Patrimoine (#1723: cash blue, invested violet) and an icon per type.
  */
-const SAVINGS_COLOR = '#10b981'
-const INVESTMENTS_COLOR = '#8b5cf6'
 const ACCOUNT_ICON: Partial<Record<AccountType, CategoryIcon>> = {
   savings: 'piggy-bank',
   brokerage: 'trending-up',
@@ -169,7 +168,7 @@ export async function rowInfos(
           accountType: row.type,
           slug: null,
           name: row.name,
-          color: row.type === 'savings' ? SAVINGS_COLOR : INVESTMENTS_COLOR,
+          color: FAMILY_COLORS[row.type === 'savings' ? 'savings' : 'invested'],
           icon: ACCOUNT_ICON[row.type] ?? 'landmark',
         },
       ]),

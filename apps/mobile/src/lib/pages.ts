@@ -55,16 +55,16 @@ export interface MenuRow {
 
 /** The Menu's rows, in the order of the web app's navigation. */
 const ROWS: readonly { path: PagePath; tone: Tone; instead?: PagePath }[] = [
-  { path: '/subscriptions', tone: 'chart2' },
+  { path: '/subscriptions', tone: 'chart5' },
   // Without the month close, « Bilans » opens the year.
   { path: '/month-review', tone: 'chart7', instead: '/year-review' },
   // No page of the app leads to it otherwise (the home's « Fin de mois »
   // card is gone).
   { path: '/forecast', tone: 'chart1' },
   { path: '/accounts', tone: 'chart1' },
-  { path: '/reserves', tone: 'chart3' },
-  { path: '/salary', tone: 'chart3' },
-  { path: '/owed', tone: 'chart5' },
+  { path: '/reserves', tone: 'chart1' },
+  { path: '/salary', tone: 'chart6' },
+  { path: '/owed', tone: 'chart2' },
   { path: '/import', tone: 'muted' },
   { path: '/documents', tone: 'muted' },
   { path: '/assistants', tone: 'chart4' },

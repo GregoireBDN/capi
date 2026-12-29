@@ -563,20 +563,21 @@
    * Charts — categorical palette (identity). Assign in this fixed order, never
    * cycle: a 9th series folds into "Autres" (--chart-other). The order is the
    * colour-blind-safety mechanism (validated: adjacent CVD ΔE >= 8, normal-vision
-   * ΔE >= 15 against the card surface). Slots 3, 4 and 5 are below 3:1 on the
-   * light surface, so charts always ship a legend and a data table.
+   * ΔE >= 15 against the card surface). Slots 3 and 4 are below 3:1 on the light
+   * surface, so charts always ship a legend and a data table. 1, 2, 5, 6 and 7
+   * are also the families of `@capi/shared/tones` (#1723).
    */
   --chart-1: #2a78d6; /* blue */
   --chart-2: #eb6834; /* orange */
   --chart-3: #1baf7a; /* aqua */
   --chart-4: #eda100; /* yellow */
-  --chart-5: #e87ba4; /* magenta */
-  --chart-6: #008300; /* green */
+  --chart-5: #d9578c; /* pink */
+  --chart-6: #15803d; /* green */
   --chart-7: #6250d6; /* violet */
   --chart-8: #e34948; /* red */
 
   /* Charts — finance semantics (validated together, all pairs) */
-  --chart-income: #1baf7a; /* money in */
+  --chart-income: #15803d; /* money in */
   --chart-expense: #eb6834; /* money out */
   --chart-savings: #2a78d6; /* savings / net / net worth */
   --chart-target: #6b6f7b; /* neutral: targets, reference lines */
@@ -748,11 +749,11 @@
   --chart-3: #199e70;
   --chart-4: #c98500;
   --chart-5: #d55181;
-  --chart-6: #008300;
+  --chart-6: #1a8a40;
   --chart-7: #9085e9;
   --chart-8: #e66767;
 
-  --chart-income: #199e70;
+  --chart-income: #1a8a40;
   --chart-expense: #d95926;
   --chart-savings: #3987e5;
   --chart-target: #9aa0ad;
@@ -860,11 +861,11 @@
     --chart-3: #199e70;
     --chart-4: #c98500;
     --chart-5: #d55181;
-    --chart-6: #008300;
+    --chart-6: #1a8a40;
     --chart-7: #9085e9;
     --chart-8: #e66767;
 
-    --chart-income: #199e70;
+    --chart-income: #1a8a40;
     --chart-expense: #d95926;
     --chart-savings: #3987e5;
     --chart-target: #9aa0ad;

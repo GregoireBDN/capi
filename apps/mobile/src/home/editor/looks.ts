@@ -28,6 +28,6 @@ export const ELEMENT_LOOKS: Record<
   balances: { icon: Wallet, tone: 'chart1' },
   net_worth: { icon: Landmark, tone: 'primary' },
   owed: { icon: ArrowLeftRight, tone: 'good' },
-  envelopes: { icon: PiggyBank, tone: 'chart3' },
+  envelopes: { icon: PiggyBank, tone: 'chart1' },
   investments: { icon: ChartCandlestick, tone: 'chart7' },
 }

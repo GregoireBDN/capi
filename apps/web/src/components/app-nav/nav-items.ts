@@ -163,7 +163,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'Abonnements',
         to: ROUTES.subscriptions,
         icon: CalendarSyncIcon,
-        tone: 'orange',
+        tone: 'pink',
       },
       // The month's and the year's reviews, « Mois · Année » (#712): the
       // year (#666) keeps « Bilans » current.
@@ -198,7 +198,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.reserves,
         icon: PiggyBankIcon,
         alsoActiveOn: ['/envelopes'],
-        tone: 'green',
+        tone: 'blue',
       },
       // The salary set by hand, its payslips and the bank row (#791).
       {
@@ -214,7 +214,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.owed,
         icon: UsersRoundIcon,
         badge: 'owedTotal',
-        tone: 'pink',
+        tone: 'orange',
       },
     ],
   },

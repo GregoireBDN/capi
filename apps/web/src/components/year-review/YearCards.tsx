@@ -89,12 +89,12 @@ const TILE_LOOKS = {
   },
   recurring: {
     icon: <RepeatIcon />,
-    color: 'var(--chart-7)',
+    color: 'var(--chart-5)',
     to: ROUTES.subscriptions,
   },
   envelopes: {
     icon: <TargetIcon />,
-    color: 'var(--chart-3)',
+    color: 'var(--chart-1)',
     to: ROUTES.reserves,
   },
 }

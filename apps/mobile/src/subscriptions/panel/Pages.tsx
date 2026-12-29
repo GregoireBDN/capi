@@ -17,6 +17,7 @@ import {
   PREPAID_TERMS,
   prepaidMonthlyCents,
 } from '@capi/shared/subscription-follow'
+import { SECTION_TONES } from '@capi/shared/tones'
 import { typedText } from '#/lib/typed-text'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -28,7 +29,6 @@ import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import { TextInput } from '#/ui/covered'
 import { face, T, TIGHT_TEXT } from '#/ui/T'
-import { SECTION_TONES } from '../sections'
 
 interface PageProps {
   item: RecurringItemDto

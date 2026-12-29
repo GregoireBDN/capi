@@ -144,7 +144,7 @@ function CushionCard({
       >
         <span
           aria-hidden="true"
-          className="bg-chart-3/15 text-chart-3 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+          className="bg-chart-1/15 text-chart-1 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
         >
           <ShieldIcon />
         </span>

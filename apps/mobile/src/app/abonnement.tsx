@@ -21,6 +21,7 @@ import {
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
 import { savedMessage } from '@capi/shared/recurring-page'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
+import { SECTION_TONES } from '@capi/shared/tones'
 import type {
   CategoryDto,
   RecurringItemDto,
@@ -57,7 +58,7 @@ import {
   unshareItem,
   updateItem,
 } from '#/subscriptions/queries'
-import { SECTIONS, SECTION_TONES } from '#/subscriptions/sections'
+import { SECTIONS } from '#/subscriptions/sections'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { KeyboardDock } from '#/ui/KeyboardDock'

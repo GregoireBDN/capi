@@ -1,6 +1,7 @@
 import { flowShare, BLOCK_NAMES, SOURCE_NAMES } from '@capi/shared/money-flow'
 import { layoutFlow, ribbonPath } from '@capi/shared/money-flow-layout'
 import { formatWholeEuros } from '@capi/shared/money'
+import { FLOW_SOURCE_TONES } from '@capi/shared/tones'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Path, Svg } from 'react-native-svg'
@@ -9,7 +10,7 @@ import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { BLOCK_LOOKS, SOURCE_TONES, STRONG_SOURCES } from './looks'
+import { BLOCK_LOOKS, STRONG_SOURCES } from './looks'
 import { openBlock } from './open'
 
 /** A source's or a block's bar, in points. */
@@ -64,7 +65,9 @@ export function FlowDiagram({ data }: { data: MoneyFlowDto }) {
               {layout.ribbons.map((ribbon) => {
                 const strong = STRONG_SOURCES.has(ribbon.from)
                 const tone = strong
-                  ? SOURCE_TONES[ribbon.from as keyof typeof SOURCE_TONES]
+                  ? FLOW_SOURCE_TONES[
+                      ribbon.from as keyof typeof FLOW_SOURCE_TONES
+                    ]
                   : BLOCK_LOOKS[ribbon.to as keyof typeof BLOCK_LOOKS].tone
                 return (
                   <Path
@@ -87,7 +90,7 @@ export function FlowDiagram({ data }: { data: MoneyFlowDto }) {
                   width: BAR,
                   height: Math.max(h, 3),
                   borderRadius: 3,
-                  backgroundColor: theme[SOURCE_TONES[node.key]],
+                  backgroundColor: theme[FLOW_SOURCE_TONES[node.key]],
                 }}
               />
             ))}

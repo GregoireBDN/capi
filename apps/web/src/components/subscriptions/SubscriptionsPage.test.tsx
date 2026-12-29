@@ -325,7 +325,7 @@ describe('SubscriptionsPage', () => {
     const band = row.closest<HTMLElement>('[data-band]')!
     expect(band).toHaveAttribute('data-band', 'Abonnements')
     expect(band.querySelector<HTMLElement>('div')!.style.background).toContain(
-      'var(--chart-7)',
+      'var(--chart-5)',
     )
 
     const yearly = screen.getByRole('button', {

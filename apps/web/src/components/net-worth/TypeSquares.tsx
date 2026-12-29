@@ -8,12 +8,13 @@ import {
   SQUARE_NO_TEXT as NO_TEXT,
   worthSquares,
 } from '@capi/shared/net-worth'
+import { squareShades } from '@capi/shared/tones'
 
 /**
  * What the net worth is made of at the month end shown (the owner's
  * « H · Les carrés », #1095: « c'est parfait, c'est ça qu'il faut »): one
- * square per account type, as large as its share, in its type's colour,
- * its name and share written in it; six at most, the smallest folded into
+ * square per account type, as large as its share, in a shade of its type's
+ * colour (#1723), its name and share written in it; six at most, the smallest folded into
  * « Autres », so it stays readable with many accounts. Readers get the
  * list.
  */
@@ -22,6 +23,7 @@ export function TypeSquares({ month }: { month: HistoryMonthDto }) {
   const total = squares.reduce((sum, square) => sum + square.cents, 0)
   if (total <= 0) return null
   const placed = placeSquares(squares)
+  const shades = squareShades(squares)
   return (
     <div
       role="img"
@@ -33,7 +35,7 @@ export function TypeSquares({ month }: { month: HistoryMonthDto }) {
         .join(' ; ')}`}
       className="@container relative aspect-[3/2] w-full"
     >
-      {placed.map((square) => {
+      {placed.map((square, at) => {
         const area = (square.w * square.h) / 10_000
         return (
           <span
@@ -53,7 +55,7 @@ export function TypeSquares({ month }: { month: HistoryMonthDto }) {
                 background:
                   square.key === 'others'
                     ? 'var(--chart-other)'
-                    : ACCOUNT_TYPE_ICONS[square.key].color,
+                    : `color-mix(in srgb, ${ACCOUNT_TYPE_ICONS[square.key].color} ${shades[at] * 100}%, black)`,
               }}
             >
               {area >= NO_TEXT && (

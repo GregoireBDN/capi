@@ -1,6 +1,7 @@
 import { BLOCK_NAMES, SOURCE_NAMES } from '@capi/shared/money-flow'
 import type { MoneyFlowBlockKey, MoneyFlowSourceKey } from '#/api/types.gen'
-import { SECTION_COLORS } from '#/components/subscriptions'
+import { FLOW_BLOCK_TONES, FLOW_SOURCE_TONES } from '@capi/shared/tones'
+import { TONE_COLORS } from '#/components/shared'
 
 /** How each place of the flow is named and coloured (#998). */
 export interface FlowLook {
@@ -14,32 +15,44 @@ export const SOURCE_LOOKS: Record<MoneyFlowSourceKey, FlowLook> = {
   income: {
     name: SOURCE_NAMES.income,
     initial: 'R',
-    color: 'var(--chart-income)',
+    color: TONE_COLORS[FLOW_SOURCE_TONES.income],
   },
   reserves: {
     name: SOURCE_NAMES.reserves,
     initial: 'R',
-    color: 'var(--chart-5)',
+    color: TONE_COLORS[FLOW_SOURCE_TONES.reserves],
   },
   balance: {
     name: SOURCE_NAMES.balance,
     initial: 'C',
-    color: 'var(--chart-expense)',
+    color: TONE_COLORS[FLOW_SOURCE_TONES.balance],
   },
 }
 
 export const BLOCK_LOOKS: Record<MoneyFlowBlockKey, FlowLook> = {
-  fixed: { name: BLOCK_NAMES.fixed, initial: 'F', color: SECTION_COLORS.fixed },
+  fixed: {
+    name: BLOCK_NAMES.fixed,
+    initial: 'F',
+    color: TONE_COLORS[FLOW_BLOCK_TONES.fixed],
+  },
   subscriptions: {
     name: BLOCK_NAMES.subscriptions,
     initial: 'A',
-    color: SECTION_COLORS.subscription,
+    color: TONE_COLORS[FLOW_BLOCK_TONES.subscriptions],
   },
-  saved: { name: BLOCK_NAMES.saved, initial: 'M', color: 'var(--chart-5)' },
+  saved: {
+    name: BLOCK_NAMES.saved,
+    initial: 'M',
+    color: TONE_COLORS[FLOW_BLOCK_TONES.saved],
+  },
   everyday: {
     name: BLOCK_NAMES.everyday,
     initial: 'Q',
-    color: SECTION_COLORS.variable,
+    color: TONE_COLORS[FLOW_BLOCK_TONES.everyday],
   },
-  left: { name: BLOCK_NAMES.left, initial: '=', color: 'var(--chart-income)' },
+  left: {
+    name: BLOCK_NAMES.left,
+    initial: '=',
+    color: TONE_COLORS[FLOW_BLOCK_TONES.left],
+  },
 }

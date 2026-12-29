@@ -1,4 +1,5 @@
 import { formatWholeEuros } from './money'
+import { FAMILY_COLORS } from './palette'
 
 /** What these rules read of a reserve of the plan (`ReserveDto`). */
 export interface ReserveLine {
@@ -84,7 +85,7 @@ export function cushionSpan(
 export const CUSHION = {
   name: 'Matelas',
   icon: 'shield',
-  color: '#1baf7a',
+  color: FAMILY_COLORS.savings,
 } as const
 
 /** « De côté », the page's big figure: what all the reserves hold. */
