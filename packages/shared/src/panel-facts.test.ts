@@ -4,6 +4,7 @@ import {
   dividendFacts,
   envelopeMoveFacts,
   investedFacts,
+  lastBalanceFacts,
   lastPriceFacts,
   lastValueFacts,
   placedFacts,
@@ -47,6 +48,19 @@ describe('what a value, a price or the cash panel says', () => {
     expect(lastPriceFacts({ priceEur: null, priceDay: null }, TODAY)).toEqual(
       [],
     )
+  })
+
+  it('always says something of a balance', () => {
+    const balance = { balanceCents: 154_000, balanceDate: '2026-11-28' }
+    expect(said(lastBalanceFacts(balance, TODAY))).toEqual([
+      'Solde du 28 nov. : 1 540 €',
+    ])
+    expect(
+      said(lastBalanceFacts({ ...balance, balanceDate: TODAY }, TODAY)),
+    ).toEqual(['Déjà saisi aujourd’hui : 1 540 €'])
+    expect(
+      said(lastBalanceFacts({ balanceCents: null, balanceDate: null }, TODAY)),
+    ).toEqual(['Dernier solde : Aucun'])
   })
 
   it('sums what is already placed', () => {

@@ -2,14 +2,14 @@
  * Every email template rendered with synthetic data (#678), to look at them
  * in a browser without sending anything: `pnpm --filter @capi/api
  * email:preview` (`src/email-preview.ts`) writes `email-previews/*.html` (git-ignored) and an
- * `index.html` listing them. The logo, sent as an inline attachment, is
- * shown here from a data URL. Never the `react-email` CLI.
+ * `index.html` listing them. The pictures, sent as inline
+ * attachments, are shown here from data URLs. Never the `react-email` CLI.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ReactElement } from 'react'
 import { renderEmail } from './email.service'
-import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
+import { withDataUrls } from './inline-images'
 import { InvitationEmail } from './templates/invitation'
 import { NotificationEmail } from './templates/notification'
 import { ResetPasswordEmail } from './templates/reset-password'
@@ -22,6 +22,12 @@ const APP = 'https://capi.exemple.test'
 
 const EMAIL_PREVIEWS = {
   invitation: InvitationEmail({
+    signUpUrl: `${APP}/inscription#code=exemple`,
+    installUrl: 'https://testflight.apple.com/join/exemple',
+    invitedBy: 'Alex',
+    name: 'Camille',
+  }),
+  'invitation-ami': InvitationEmail({
     signUpUrl: `${APP}/inscription#code=exemple`,
     invitedBy: 'Alex',
     name: 'Camille',
@@ -55,13 +61,7 @@ export async function writeEmailPreviews(
   mkdirSync(dir, { recursive: true })
   for (const [name, element] of Object.entries(previews)) {
     const { html, text } = await renderEmail(element)
-    writeFileSync(
-      join(dir, `${name}.html`),
-      html.replaceAll(
-        `cid:${LOGO_CID}`,
-        `data:image/png;base64,${LOGO_PNG_BASE64}`,
-      ),
-    )
+    writeFileSync(join(dir, `${name}.html`), withDataUrls(html))
     writeFileSync(join(dir, `${name}.txt`), text)
   }
   const links = Object.keys(previews)

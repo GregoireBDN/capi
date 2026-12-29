@@ -1,6 +1,6 @@
+import { OVERDRAWN } from '@capi/shared/account-values'
 import type { PanelFact } from '@capi/shared/panel-facts'
 import { ChevronLeft, TrendingDown, TrendingUp } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
@@ -8,19 +8,9 @@ import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { RoundKey } from '#/ui/RoundKey'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { BADGE, BADGE_OUT, CardBadge, WalkBadges } from './MoneyBadge'
+import type { MoneyBadge, MoneyWalk } from './MoneyBadge'
 
-/** What a panel is about: an icon, or a line's ticker, on its own colour. */
-export interface MoneyBadge {
-  icon?: LucideIcon
-  letters?: string
-  color: string
-}
-
-const BADGE = 80
-/** The panel shows between the badge and the card, as a ring. */
-const RING = 7
-/** How far the badge stands out of the card. */
-const OUT = 38
 const FACT = 48
 
 /**
@@ -32,8 +22,10 @@ const FACT = 48
  */
 export function MoneyCard({
   badge,
+  walk,
   name,
   gesture,
+  overdrawn = false,
   facts = [],
   error,
   onBack,
@@ -41,8 +33,12 @@ export function MoneyCard({
   children,
 }: {
   badge: MoneyBadge
+  /** One amount after the other: every badge, `badge` the current one. */
+  walk?: MoneyWalk
   name: string
   gesture?: string
+  /** A balance below zero: the card says so in the gesture's place. */
+  overdrawn?: boolean
   facts?: readonly PanelFact[]
   /** Takes the last fact's place: the card keeps its height. */
   error?: string
@@ -54,48 +50,16 @@ export function MoneyCard({
   children: ReactNode
 }) {
   const theme = useTheme()
-  const { icon: Icon, letters, color } = badge
   return (
     <Card
       style={{
-        marginTop: OUT + 2,
-        paddingTop: BADGE - OUT + 10,
+        marginTop: BADGE_OUT + 2,
+        paddingTop: BADGE - BADGE_OUT + 10,
         paddingHorizontal: 12,
         paddingBottom: 10,
       }}
     >
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          position: 'absolute',
-          top: -OUT - RING,
-          left: 0,
-          right: 0,
-          alignItems: 'center',
-        }}
-      >
-        <View
-          style={{
-            width: BADGE + 2 * RING,
-            height: BADGE + 2 * RING,
-            borderRadius: BADGE / 2 + RING,
-            borderWidth: RING,
-            borderColor: theme.panel,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: color,
-          }}
-        >
-          {Icon ? (
-            <Icon size={34} color="#ffffff" strokeWidth={1.9} />
-          ) : (
-            <T size={20} weight={600} color="#ffffff" allowFontScaling={false}>
-              {letters}
-            </T>
-          )}
-        </View>
-      </View>
+      {walk ? <WalkBadges {...walk} /> : <CardBadge badge={badge} />}
       {onBack && (
         <View style={{ position: 'absolute', top: 12, left: 12, zIndex: 1 }}>
           <RoundKey
@@ -114,7 +78,8 @@ export function MoneyCard({
         weight={600}
         accessibilityRole="header"
         maxFontSizeMultiplier={TIGHT_TEXT}
-        numberOfLines={2}
+        // From one to the next, the card keeps its height.
+        numberOfLines={walk ? 1 : 2}
         style={{ textAlign: 'center', paddingHorizontal: 44 }}
       >
         {name}
@@ -122,12 +87,12 @@ export function MoneyCard({
       {gesture && (
         <T
           size={15.5}
-          weight={500}
-          color={theme.muted}
+          weight={overdrawn ? 600 : 500}
+          color={overdrawn ? undefined : theme.muted}
           maxFontSizeMultiplier={TIGHT_TEXT}
           style={{ textAlign: 'center' }}
         >
-          {gesture}
+          {overdrawn ? OVERDRAWN : gesture}
         </T>
       )}
       {children}

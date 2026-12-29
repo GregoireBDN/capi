@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, count, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { accountsTable } from '#/database/schema'
 import { invitationsTable } from '#/database/schema'
 import { DatabaseService } from '#/database/database.service'
@@ -50,6 +50,8 @@ export class AdminUsersService {
         status: usersTable.status,
         disabledAt: usersTable.disabledAt,
         lastSignInAt: usersTable.lastSignInAt,
+        testerSince: usersTable.testerSince,
+        usageRefusedAt: usersTable.usageRefusedAt,
         createdAt: usersTable.createdAt,
         invitationId: invitationsTable.id,
         invitationExpiresAt: invitationsTable.expiresAt,
@@ -87,6 +89,8 @@ export class AdminUsersService {
       you: user.id === adminId,
       lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
       accounts: accounts.get(user.id) ?? (user.status === 'active' ? 0 : null),
+      testerSince: user.testerSince?.toISOString() ?? null,
+      usageRefused: user.usageRefusedAt !== null,
       createdAt: user.createdAt.toISOString(),
       invitationId: user.invitationId,
       invitationExpiresAt: user.invitationExpiresAt?.toISOString() ?? null,
@@ -154,6 +158,37 @@ export class AdminUsersService {
     if (!done) throw new ConflictException(ADMIN_USERS_ERRORS.NOT_ACTIVE)
     await recordAdminAction(this.database, adminId, 'reactivate', id)
     this.logger.log('User reactivated')
+  }
+
+  /**
+   * Counts a user among the testers, or no longer (#1523): invited or
+   * active, never an admin. Taking them off deletes what was counted with
+   * their name (`users_usage_forgotten`). Asking for what already is changes
+   * nothing, and writes no line in the journal.
+   */
+  async setTester(adminId: string, id: string, tester: boolean): Promise<void> {
+    await this.target(adminId, id)
+    const [done] = await this.database.db
+      .update(usersTable)
+      .set({ testerSince: tester ? new Date() : null })
+      .where(
+        and(
+          eq(usersTable.id, id),
+          eq(usersTable.role, 'user'),
+          tester
+            ? isNull(usersTable.testerSince)
+            : isNotNull(usersTable.testerSince),
+        ),
+      )
+      .returning({ id: usersTable.id })
+    if (!done) return
+    await recordAdminAction(
+      this.database,
+      adminId,
+      tester ? 'add_tester' : 'remove_tester',
+      id,
+    )
+    this.logger.log(tester ? 'Tester added' : 'Tester removed')
   }
 
   /**

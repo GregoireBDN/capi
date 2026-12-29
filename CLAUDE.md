@@ -103,7 +103,7 @@ Ordered rules first (first matching rule wins); correcting a category can create
 - **Encrypted columns** (#569): wallet keys, contact label words, notes and the VAPID private key are encrypted by the API (`encryptedText()`, `DATA_ENCRYPTION_KEYS`); read them through Drizzle only, never compare them in SQL ([details](docs/domain/privacy.md)).
 - **Per-user data key** (#745, ADR 0011 B1): never stored, logged or returned in clear; only wrapped (`user_key_wrappers`, `refresh_tokens.session_key`), opened by the password, a passkey's PRF output, the recovery key or the session's `data_key` cookie ([details](docs/domain/data-key.md)).
 - **Security monitoring** (#570): count a security event with `recordSecuritySignal(kind)` (the kind only); the owner's alerts (ntfy) carry counts and the host name, never a user, an email, a label or an amount ([incident runbook](docs/runbooks/incident.md)).
-- **No third-party analytics or tracking.** The price API receives only asset ids and the asset search text.
+- **No third-party analytics or tracking.** The price API receives only asset ids and the asset search text. Capi counts its **testers'** use only (#1523), by names from closed lists, never an amount or a text; refusing deletes it ([`docs/domain/usage.md`](docs/domain/usage.md)).
 - **GDPR** (#571): register, processors, DPIA, breach procedure and rights in [`docs/gdpr/`](docs/gdpr/README.md); a change to what is stored, kept or sent out updates them and the public `/confidentialite` page in the same PR.
 - **CSV exports** go through `apps/web/src/lib/csv.ts` (or its API copy `common/csv.ts`), which escapes formula cells (#175).
 

@@ -268,8 +268,7 @@ export class SecondFactorService {
   }
 
   /**
-   * The second step of a password sign-in: the user whose challenge it is,
-   * once a code of theirs (app or recovery) is accepted.
+   * The user whose challenge it is, once a code of theirs is accepted.
    */
   async verifyChallenge(
     token: string,
@@ -288,6 +287,7 @@ export class SecondFactorService {
       : await this.acceptRecoveryCode(userId, code, now)
     if (!accepted) {
       recordSecuritySignal('second_step_failed')
+      this.security?.signInFailed(userId, 'second_step')
       throw new UnauthorizedException(SECOND_FACTOR_ERRORS.INVALID_CODE)
     }
     await this.db.db

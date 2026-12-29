@@ -7,18 +7,20 @@ import {
   typedFigure,
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
-import { TextInput, useWindowDimensions, View } from 'react-native'
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { TextInput, useWindowDimensions, View } from 'react-native'
+import type { TextInputInstance } from 'react-native'
 import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
-import { SignKey } from '#/ui/SignKey'
 import { face, T } from '#/ui/T'
+import { SIGN_GAP, SIGN_ROOM, SignSwitch } from './SignSwitch'
 
 /** The row keeps this height whatever is typed: the panel never moves. */
 const ROW = 98
 /** The panel's and the card's margins, both sides. */
 const AROUND = 60
-/** The sign's key, with as much on the other side. */
+/** The keys around the figure: a step's, a sign's. */
 const KEY = 44
 /** « + » or « − » before the figure: its size, its width with its gap. */
 const BEFORE_SIZE = 0.8
@@ -36,7 +38,7 @@ export interface TypedAmount {
   onChange: (value: string) => void
   /** A price of a part: its decimals are kept as typed. */
   exact?: boolean
-  /** With `onTurn`, « + / − » before it: a balance may be below zero. */
+  /** With `onTurn`, a switch as its sign: a balance may be below zero. */
   sign?: AmountSign
   onTurn?: (sign: AmountSign) => void
   /** What the panel does with it, in front of it: added, taken. */
@@ -44,6 +46,18 @@ export interface TypedAmount {
   autoFocus?: boolean
   /** Something is wrong with it: the card says what. */
   error?: string | boolean
+}
+
+/** From one amount of a walk to the next: one types on at once. */
+function useFocusOnTurn(turn: number | undefined) {
+  const field = useRef<TextInputInstance>(null)
+  const last = useRef(turn)
+  useEffect(() => {
+    if (last.current === turn) return
+    last.current = turn
+    field.current?.focus()
+  }, [turn])
+  return field
 }
 
 /**
@@ -62,22 +76,18 @@ export function MoneyFigure({
   before,
   autoFocus = false,
   error,
-  ends = onTurn && [
-    <SignKey
-      key="sign"
-      what={label}
-      sign={sign ?? 'in'}
-      onTurn={onTurn}
-      rest="band"
-    />,
-    // As wide as the key: the figure stays in the middle.
-    <View key="none" style={{ width: KEY }} />,
-  ],
-}: TypedAmount & { ends?: readonly [ReactNode, ReactNode] }) {
+  turn,
+  ends,
+}: TypedAmount & {
+  ends?: readonly [ReactNode, ReactNode]
+  /** Which amount of a walk it is: the next one takes the cursor. */
+  turn?: number
+}) {
   const theme = useTheme()
+  const field = useFocusOnTurn(turn)
   const { width } = useWindowDimensions()
   const shown = groupedAmount(value)
-  const room = width - AROUND - (ends ? 2 * KEY : 0)
+  const room = width - AROUND - (ends ? 2 * KEY : onTurn ? SIGN_ROOM : 0)
   const ink = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
   const size = Math.min(figureSize(shown), Math.floor((room * 0.94) / ink))
   const type = (text: string) => {
@@ -91,13 +101,16 @@ export function MoneyFigure({
         height: ROW,
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        justifyContent: 'center',
+        gap: onTurn ? SIGN_GAP : 0,
       }}
     >
       {ends?.[0]}
+      {/* The sign of the figure, against it: no « − » is written. */}
+      {onTurn && <SignSwitch sign={sign ?? 'in'} onTurn={onTurn} />}
       <View
         style={{
-          flex: 1,
+          flexGrow: onTurn ? 0 : 1,
           flexDirection: 'row',
           alignItems: 'flex-end',
           justifyContent: 'center',
@@ -129,6 +142,7 @@ export function MoneyFigure({
             {shown || '0'}
           </T>
           <TextInput
+            ref={field}
             autoFocus={autoFocus}
             accessibilityLabel={label}
             value={shown}

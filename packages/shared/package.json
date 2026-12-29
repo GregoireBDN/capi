@@ -31,6 +31,11 @@
       "import": "./src/year-ahead.ts",
       "require": "./dist/year-ahead.js"
     },
+    "./usage": {
+      "types": "./src/usage.ts",
+      "import": "./src/usage.ts",
+      "require": "./dist/usage.js"
+    },
     "./*": {
       "import": "./src/*.ts"
     }

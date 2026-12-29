@@ -19,6 +19,10 @@ export { RemoteMcpModule } from './oauth/remote-mcp.module'
 export { DriveGrants } from './oidc/drive-grants'
 export { DRIVE_PICKER_CONFIG, type DrivePickerConfig } from './oidc/providers'
 export type { RequestAccessToken, RequestUser } from './request-user'
-export { type SecurityEvent, SecurityEvents } from './security-events'
+export {
+  type SecurityEvent,
+  SecurityEvents,
+  type SignInFailure,
+} from './security-events'
 export { readKeyCookie, readRefreshCookie } from './session-cookies'
 export { sessionUserThrottler } from './session-user.throttler'

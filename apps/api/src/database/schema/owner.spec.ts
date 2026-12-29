@@ -66,6 +66,11 @@ const WITHOUT_OWNER = new Set([
   'password_sign_in_attempts',
   // The admin's journal (#560): ids only, the instance's, not a user's data.
   'admin_audit',
+  // The testers' counters (#1523): written while someone signs in, read by
+  // the admin; closed names only, and `usage_counts` has no user at all.
+  'usage_days',
+  'usage_blocks',
+  'usage_counts',
   // The database access log (#743): the instance's, the same for every user.
   'database_accesses',
   // Shared between two users, with a members policy (ADR 0009 § 5, #561).

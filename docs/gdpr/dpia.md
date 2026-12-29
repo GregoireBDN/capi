@@ -34,7 +34,8 @@ A free, invitation-only web app run by a private person. Users import their own 
 - **At rest**: server-side encryption of the most sensitive columns (#569), encrypted backups at another EU provider; operator access logged and shown to users (ADR 0011 A, #743); free text encrypted with each user's key before go-live (ADR 0011 B, #744).
 - **Bank connections** (#1312): read only, a consent the user gives at their bank, of limited length, ended from Capi or the bank; its references encrypted, never shown, exported or logged; no payment can be made with them.
 - **Logs**: never a label, an amount or a query string (#181), failed queries without their values.
-- **Exposure**: no analytics, no third-party script, no tracking pixel in emails.
+- **Testers' counters** (#1523, register entry 7): the admin sees a tester's first name with their step, days, time and blockages. It is a small, known group, so the measure is limited to them, to closed lists the database checks (no amount, label or text can be written), to a day (no time of day), to 3 months; the pages and gestures carry no name at all. Told before sign-up, refused with one switch that deletes it. No scoring, no decision about anyone.
+- **Exposure**: no outside analytics, no third-party script, no tracking pixel in emails.
 - **Detection and response**: monitoring and alerts (#570), the breach procedure ([`breach.md`](breach.md)), pentest before go-live (#572–#578).
 
 ## Residual risks, accepted

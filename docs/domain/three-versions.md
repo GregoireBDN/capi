@@ -20,6 +20,7 @@ The owner's rule (2026-12-27, his words: « pour chaque nouvelle fonctionnalité
 Only what is written down:
 
 - **Web only**: the admin page, the legal pages and the public sign-up links ([ADR 0015](../adr/0015-expo-app.md), decision 4).
+- **Web only until Sign in with Apple (#897)**: signing in with Google and linking it (#1666): Apple's guideline 4.8 wants an equivalent login beside it in an app ([session](mobile/session.md#signing-in-1332)).
 - **App only**: what needs the phone itself, such as the Face ID lock and haptics ([`mobile/session.md`](mobile/session.md)), and a document shared to Capi from another app ([`mobile/filing.md`](mobile/filing.md), #1640): Safari gives a web app no way to receive one.
 - **Not built yet in the app**: a page that says « Bientôt dans l’app » opens the web's; it is a gap to close, not a choice.
 
@@ -36,6 +37,8 @@ The owner's « La pastille » (2026-12-29), the one model of every panel that ta
 - **Every figure says what it is, beside the thing it counts** (the owner, 2026-12-29: « Tout · 6 913,63 € » and « Nouveau total » were not understood). What an account or an envelope holds is on its own field (« Compte courant », « 6 913,63 € disponibles » under it); the card says what is there now, then what will be, the second one bolder and bigger (« Déjà de côté · 1 080 € », « Après l’ajout · 1 180 € », « — » until an amount is typed).
 - **Then the usual key**, and « Supprimer » or « Retirer » under it. No title above the card; ‹ in its corner when it was opened from a list, ✕ there on a computer.
 - **An amount that is not there yet is not an error**: the key is pale until the panel can be saved. What is wrong (more than there is) is said at once, in place of the last line.
+- **Several amounts, one after the other** (the owner's « Un par un », « Mes soldes »): the same card for each thing in turn, its badge in the middle, the others smaller and paler on each side, a ✓ on those typed, a tap goes straight to one. The key is « Suivant », even with nothing typed (that one is passed over), then « Enregistrer » on the last one, or as soon as all the others are typed. The cursor goes from one amount to the next, so a phone keeps its keyboard; the card keeps its height.
+- **A balance may be below zero** (`SignSwitch` in both, 2026-12-29): one switch is the sign of the figure, against it, and no « + » or « − » is written beside it (the owner: « c’est directement le bouton qui gère ça »). The sign in effect is on a blue disc, level with the figure; the other waits behind it, small and grey, up and to the left. A tap and they trade places, half a turn around each other, so that one sees a second tap turns them back. On « − » the card says « À découvert » under the name. A step is another thing: it keeps a disc on each side (#1691).
 - **Everyday words**, no sentence: nobody should have to know what a linked transfer, a value's day or « libre » is. An account's money outside its envelopes is « disponibles ».
 
 | Piece                     | Web                            | App                     |
@@ -46,11 +49,12 @@ The owner's « La pastille » (2026-12-29), the one model of every panel that ta
 | − and + around it         | `AmountStepper` `big`          | `StepAmount`            |
 | The pill under it         | `WithShortcut` (`sheets/`)     | `WithShortcut`          |
 | What the pill says        | `@capi/shared/amount-shortcut` | the same                |
+| One amount after another  | `walk` (`MoneyWalk`)           | `walk`                  |
 | The whole panel           | `MoneySheet`                   | `MoneyForm`             |
 | The figure's size, spaces | `@capi/shared/amounts`         | the same                |
 | What the card says        | `@capi/shared/panel-facts`     | the same                |
 
-On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. Still to move: « Mes soldes » (#1635, one account at a time).
+On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. « Mes soldes » since #1635, one account at a time.
 
 ## Toasts (#1628)
 

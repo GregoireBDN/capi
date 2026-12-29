@@ -18,17 +18,17 @@ Every failure reaches the screens as an `ApiError` with its `status` (0: no answ
 
 The same routes as the web app; passkeys come with #1351, Apple with #897. Screens in `src/app/`, their parts in `src/auth/`.
 
-| Screen          | What it does                                                                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/connexion`    | Email and password, Google when the server has it, « Compte démo » off production; then the second step (email code, authenticator, recovery code) |
-| `/oubli`        | Asks for the reset link, which opens in the browser                                                                                                |
-| `/inscription`  | The invitation's link or code pasted, then name and password. A tap on the link in the email opens the web app until the app owns Capi's links     |
-| `/verification` | An account whose email is not verified waits here; it asks again every 4 seconds and moves on by itself                                            |
-| `/bienvenue`    | After a sign-up only: the welcome's four steps, as on the web ([below](#the-welcome-1537))                                                         |
-| `/ouvrir`       | A session without its [data key](../data-key.md): the password opens it, without signing out                                                       |
+| Screen          | What it does                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `/connexion`    | Email and password, « Compte démo » off production; then the second step (email code, authenticator, recovery code)              |
+| `/oubli`        | Asks for the reset link, which opens in the browser                                                                              |
+| `/inscription`  | The invitation, opened by a tap on its link ([below](#an-invitations-link-opens-the-app-1666)) or pasted, then name and password |
+| `/verification` | An account whose email is not verified waits here; it asks again every 4 seconds and moves on by itself                          |
+| `/bienvenue`    | After a sign-up only: the welcome's four steps, as on the web ([below](#the-welcome-1537))                                       |
+| `/ouvrir`       | A session without its [data key](../data-key.md): the password opens it, without signing out                                     |
 
 - **Proof of work** (#567): solved on the phone in plain JavaScript (`lib/proof-of-work.ts`), in short slices so the screen stays alive; asked after a wrong try, and searched while a form that always needs one is filled.
-- **Google** opens in the system's sign-in window, then the password opens the data key (ADR 0012). The trip is bound to the app that began it: [how](../auth-and-sessions.md#sign-in-with-google-896-adr-0012). Only a server with a Google client shows the button, so neither staging nor a preview does.
+- **Google does not sign in to the app** (#1666, `GOOGLE_SIGNS_IN` in `auth/google-offer.ts`): Apple's guideline 4.8 wants an equivalent login beside a third-party one, and Apple's is #897. Nobody is left out: Google never opened the data without the password (ADR 0012), so the same account comes in with its email, its password and the usual second step. An account linked on the website still sees « Google » in Sécurité and can unlink it there; « Photo Google » stays, it signs nobody in. The code is kept behind the constant: with it on, Google opens in the system's sign-in window, then the password opens the data key, the trip bound to the app that began it ([how](../auth-and-sessions.md#sign-in-with-google-896-adr-0012)).
 - **`/ouvrir`** opens by itself once after the app starts locked; closed, it waits in Menu › Réglages › Sécurité.
 - **`/cle-de-secours`** (the recovery key, made and checked in Réglages › Sécurité, #1347) opens by itself too (#1568), on the home screen, once each time the app is opened, until the key is typed back: the web's rule (`offersRecoveryKey` of `@capi/shared/security`, the web's « Plus tard » being here the panel dragged down). Never over the welcome nor on the way back to it (`useWelcomeInTheWay` of `lib/welcome.ts`), and not in the opening the welcome was seen in: the welcome's last screen offers the key itself ([below](#the-welcome-1537)), and kept, put off or passed there, it is not offered again before the next opening (`lib/recovery-key.ts`). `useFirstStep` of `app/(onglets)/_layout.tsx` opens the three.
 - New terms to accept are still shown by the web app only.
@@ -44,6 +44,15 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 - **Phone unlocked and broken into** (jailbreak, forensic tool): the session and the data key's cookie can be read, so the account's data too, until the session is ended.
 - **What to do**: Réglages › Sécurité › Appareils, from another device, sign that one out; its cookies stop working at once. Nothing else of the account is stored on the phone: figures are held in memory only, but for the one entry being typed in the add panel (#1334), kept in the Keychain until it is saved or dropped, and forgotten on sign-out. The archive of « Mes données » (#1347) is written to the app's cache only for the time of the share sheet, then deleted.
 - **Deleting the app does not empty the Keychain** (iOS keeps it): sign out before giving the phone away, or erase the phone.
+
+## An invitation's link opens the app (#1666)
+
+`https://capi.gbodin.cloud/inscription#code=…`, tapped in the email, opens « Sur invitation » in the installed app with the invitation already read; `+native-intent.ts` moves the code from the fragment, which the router drops, to the page (`invitationPage` in `lib/invitation.ts`).
+
+- **The two sides**: the app asks for the site (`linkedDomains` in `app.config.ts`, production only) and the site names the app (`/.well-known/apple-app-site-association`, `apps/web/src/lib/app-links.ts`), for `/inscription` with a code and nothing else: a password's or an email's link stays the website's.
+- **It works once Capi is public** (#579): Apple's servers read the site's side, never the phone, and they cannot reach the tailnet. Until then, and on a phone without the app, the link opens the website as before. An app installed earlier looks again about once a week: a tester installs after the go-live.
+- **Someone already signed in** stays where they are: the page is for a phone without a session.
+- Neither Expo Go, the browser build nor a simulator shows the tap itself: only the installed app, once public. `lib/invitation.test.ts` holds what comes after it.
 
 ## The welcome (#1537)
 

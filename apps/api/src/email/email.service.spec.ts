@@ -1,6 +1,15 @@
 import { Logger } from '@nestjs/common'
 import type { SendMailOptions } from 'nodemailer'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest'
+import { env } from '#/config/env'
 import {
   EmailService,
   fromAddress,
@@ -8,6 +17,7 @@ import {
   fromHeader,
   SEND_ATTEMPTS,
 } from './email.service'
+import { PHONE_CID } from './invitation-image'
 import { LOGO_CID } from './logo'
 import { EmailSendError } from './smtp-errors'
 
@@ -75,6 +85,26 @@ describe('EmailService', () => {
     expect(mail.from).toEqual({ name: 'Capi', address: 'noreply@capi.app' })
     expect(mail.messageId).toMatch(/^<[0-9a-f-]{36}@capi\.app>$/)
     expect(mail.date).toBeInstanceOf(Date)
+  })
+
+  it('attaches the invitation its own picture, not the logo', async () => {
+    await service.sendInvitation(TO, LINK, { invitedBy: 'Alex', name: 'Ami' })
+    const mail = sent()
+    expect(mail.subject).toBe('Alex t’invite sur Capi')
+    expect(mail.attachments?.map(({ cid }) => cid)).toEqual([PHONE_CID])
+  })
+
+  it('invites a tester to the beta test while TestFlight installs the app', async () => {
+    const before = env.TESTFLIGHT_URL
+    onTestFinished(() => {
+      env.TESTFLIGHT_URL = before
+    })
+    env.TESTFLIGHT_URL = 'https://testflight.apple.com/join/exemple'
+    await service.sendInvitation(TO, LINK, { invitedBy: 'Alex', name: 'Ami' })
+    const mail = sent()
+    expect(mail.subject).toBe('Invitation à essayer Capi')
+    expect(mail.text).toContain('testflight.apple.com/join/exemple')
+    expect(mail.text).toContain('Alex')
   })
 
   it('tries again on a transient failure, then sends', async () => {
