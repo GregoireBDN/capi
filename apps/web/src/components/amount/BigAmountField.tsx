@@ -1,6 +1,4 @@
-import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import {
   FIGURE_UNIT,
@@ -11,6 +9,7 @@ import {
   typedFigure,
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
+import { SignSwitch } from './SignSwitch'
 
 export interface BigAmountFieldProps {
   id: string
@@ -21,8 +20,8 @@ export interface BigAmountFieldProps {
   /** Something is wrong with it: the caller says what in `${id}-error`. */
   error?: string | boolean | null
   /**
-   * With `onSignChange`, a « − » / « + » key before the amount: a balance may
-   * be below zero. Without, it never is.
+   * With `onSignChange`, a « + » / « − » switch beside the amount: a balance
+   * may be below zero. Without, it never is.
    */
   sign?: AmountSign
   onSignChange?: (sign: AmountSign) => void
@@ -57,7 +56,9 @@ export function BigAmountField({
 }: BigAmountFieldProps) {
   const signed = sign !== undefined && onSignChange !== undefined
   const shown = groupedAmount(value)
-  const width = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
+  const minus = signed && sign === 'out'
+  const front = minus ? '−' : before
+  const width = figureWidth(shown) + FIGURE_UNIT + (front ? BEFORE : 0)
   const caret = useSteadyCaret()
   function type(input: HTMLInputElement) {
     const text = typedFigure(shown, input.value)
@@ -82,9 +83,13 @@ export function BigAmountField({
         // middle by 0.025em, measured on the ink.
         className="font-figure flex h-[90px] -translate-x-[0.025em] items-baseline justify-center gap-[0.13em] leading-[90px]"
       >
-        {before && (
-          <span aria-hidden className="text-primary text-[0.8em]">
-            {before}
+        {front && (
+          <span
+            aria-hidden
+            // A gesture's sign is blue, a balance below zero is one figure.
+            className={cn('text-[0.8em]', !minus && 'text-primary')}
+          >
+            {front}
           </span>
         )}
         {/* A hidden copy of the text gives the field its exact width. */}
@@ -117,9 +122,9 @@ export function BigAmountField({
   if (!signed) return <div className="flex min-w-0 flex-1">{field}</div>
   return (
     <div className="flex items-center gap-2">
-      <SignKey sign={sign} onTurn={onSignChange} />
+      <SignSwitch sign={sign} onTurn={onSignChange} />
       {field}
-      {/* As wide as the key: the figure stays in the middle. */}
+      {/* As wide as the switch: the figure stays in the middle. */}
       <span aria-hidden className="size-[48px] shrink-0" />
     </div>
   )
@@ -147,32 +152,4 @@ function useSteadyCaret() {
       after.current = field.value.length - (field.selectionEnd ?? 0)
     },
   }
-}
-
-/** « + » or « − » before a balance: a touch turns it. */
-function SignKey({
-  sign,
-  onTurn,
-}: {
-  sign: AmountSign
-  onTurn: (sign: AmountSign) => void
-}) {
-  const out = sign === 'out'
-  return (
-    <Button
-      type="button"
-      variant={out ? 'primary' : 'secondary'}
-      iconOnly
-      className={cn(
-        'size-[48px] min-h-0 shrink-0 rounded-full',
-        !out &&
-          'text-primary bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))]',
-      )}
-      aria-label="Montant négatif"
-      aria-pressed={out}
-      onClick={() => onTurn(out ? 'in' : 'out')}
-    >
-      {out ? <MinusIcon /> : <PlusIcon />}
-    </Button>
-  )
 }

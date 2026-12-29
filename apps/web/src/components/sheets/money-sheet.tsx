@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { IconDisc } from '@capi/ui'
 import { factsWithin, overLimit, takeMost } from '@capi/shared/amount-shortcut'
+import type { AmountSign } from '@capi/shared/amounts'
 import type { AmountLimit } from '@capi/shared/amount-shortcut'
 import {
   centsToInput,
@@ -11,7 +12,7 @@ import {
 } from '@capi/shared/amounts'
 import { chosenDay } from '@capi/shared/panel-facts'
 import type { PanelFact } from '@capi/shared/panel-facts'
-import { BigAmountField, useSignedText } from '#/components/amount'
+import { BigAmountField } from '#/components/amount'
 import { DayCalendar } from '#/components/dates'
 import { ChoiceList } from '#/components/shared'
 import type { Choice } from '#/components/shared'
@@ -64,6 +65,13 @@ interface ListEntry {
   onChange: (value: string) => void
 }
 
+/** « -1200 », and « - » alone before its first digit. */
+function signOf(value: string): { sign: AmountSign; text: string } {
+  return value.startsWith('-')
+    ? { sign: 'out', text: value.slice(1) }
+    : { sign: 'in', text: value }
+}
+
 function AmountInput({
   id,
   kind = 'euros',
@@ -76,9 +84,21 @@ function AmountInput({
   id: string
   error: string | boolean | undefined
 }) {
-  const signed = useSignedText(value, onChange)
   const shared = { id, label, error, before, maxCents: LARGE_AMOUNT_CENTS }
-  if (kind === 'signed') return <BigAmountField {...shared} {...signed} />
+  if (kind === 'signed') {
+    const { sign, text } = signOf(value)
+    const turn = (typed: string, to: AmountSign) =>
+      onChange(to === 'out' ? `-${typed}` : typed)
+    return (
+      <BigAmountField
+        {...shared}
+        value={text}
+        sign={sign}
+        onValueChange={(typed, typedSign) => turn(typed, typedSign ?? sign)}
+        onSignChange={(to) => turn(text, to)}
+      />
+    )
+  }
   return (
     <BigAmountField
       {...shared}
@@ -175,6 +195,9 @@ export function MoneySheet({
         walk={walk}
         name={name}
         gesture={gesture}
+        overdrawn={
+          amount.kind === 'signed' && signOf(amount.value).sign === 'out'
+        }
         facts={factsWithin(facts, cents, most)}
         id={`${id}-amount`}
         error={amount.error}

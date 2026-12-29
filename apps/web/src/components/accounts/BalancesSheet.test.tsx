@@ -126,7 +126,9 @@ describe('BalancesSheet (#775, #1635)', () => {
     const { user, onOpenChange } = show([LIVRET, JOINT])
     await user.type(figure(), '4250')
     await user.click(key('Suivant'))
-    await user.click(key('Montant négatif'))
+    // Below zero before a digit is typed: the card says so.
+    await user.click(screen.getByRole('switch', { name: 'À découvert' }))
+    expect(screen.getByText('À découvert')).toBeVisible()
     await user.type(figure(), '20')
     await user.click(key('Livret test, solde tapé'))
     expect(figure()).toHaveDisplayValue(/^4\s250$/)

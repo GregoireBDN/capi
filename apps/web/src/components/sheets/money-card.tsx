@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
+import { OVERDRAWN } from '@capi/shared/account-values'
 import type { PanelFact } from '@capi/shared/panel-facts'
 import { CardBadge, WalkBadges } from './money-badge'
 import type { MoneyBadge, MoneyWalk } from './money-badge'
@@ -36,6 +37,7 @@ export function MoneyCard({
   walk,
   name,
   gesture,
+  overdrawn = false,
   facts = [],
   id,
   error,
@@ -47,6 +49,8 @@ export function MoneyCard({
   walk?: MoneyWalk
   name: string
   gesture?: string
+  /** A balance below zero: the card says so in the gesture's place. */
+  overdrawn?: boolean
   facts?: readonly PanelFact[]
   /** The amount's own id: the error is read with it. */
   id: string
@@ -79,8 +83,13 @@ export function MoneyCard({
         {name}
       </p>
       {gesture && (
-        <p className="text-muted-foreground relative px-2 pt-0.5 text-center text-[15px] leading-tight font-medium">
-          {gesture}
+        <p
+          className={cn(
+            'relative px-2 pt-0.5 text-center text-[15px] leading-tight font-medium',
+            overdrawn ? 'font-semibold' : 'text-muted-foreground',
+          )}
+        >
+          {overdrawn ? OVERDRAWN : gesture}
         </p>
       )}
       <div className="relative py-2">{children}</div>

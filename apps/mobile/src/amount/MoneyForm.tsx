@@ -173,6 +173,7 @@ function FormPage({
     <MoneyPage foot={foot}>
       <MoneyCard
         {...card}
+        overdrawn={amount.onTurn !== undefined && amount.sign === 'out'}
         facts={factsWithin(facts, cents, most)}
         error={amount.error}
       >

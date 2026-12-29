@@ -13,14 +13,14 @@ import { TextInput, useWindowDimensions, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
-import { SignKey } from '#/ui/SignKey'
 import { face, T } from '#/ui/T'
+import { SIGN_WIDTH, SignSwitch } from './SignSwitch'
 
 /** The row keeps this height whatever is typed: the panel never moves. */
 const ROW = 98
 /** The panel's and the card's margins, both sides. */
 const AROUND = 60
-/** The sign's key, with as much on the other side. */
+/** The keys around the figure: a step's, a sign's. */
 const KEY = 44
 /** « + » or « − » before the figure: its size, its width with its gap. */
 const BEFORE_SIZE = 0.8
@@ -38,7 +38,7 @@ export interface TypedAmount {
   onChange: (value: string) => void
   /** A price of a part: its decimals are kept as typed. */
   exact?: boolean
-  /** With `onTurn`, « + / − » before it: a balance may be below zero. */
+  /** With `onTurn`, a switch beside it: a balance may be below zero. */
   sign?: AmountSign
   onTurn?: (sign: AmountSign) => void
   /** What the panel does with it, in front of it: added, taken. */
@@ -78,15 +78,9 @@ export function MoneyFigure({
   error,
   turn,
   ends = onTurn && [
-    <SignKey
-      key="sign"
-      what={label}
-      sign={sign ?? 'in'}
-      onTurn={onTurn}
-      rest="band"
-    />,
-    // As wide as the key: the figure stays in the middle.
-    <View key="none" style={{ width: KEY }} />,
+    <SignSwitch key="sign" sign={sign ?? 'in'} onTurn={onTurn} />,
+    // As wide as the switch: the figure stays in the middle.
+    <View key="none" style={{ width: SIGN_WIDTH }} />,
   ],
 }: TypedAmount & {
   ends?: readonly [ReactNode, ReactNode]
@@ -97,8 +91,10 @@ export function MoneyFigure({
   const field = useFocusOnTurn(turn)
   const { width } = useWindowDimensions()
   const shown = groupedAmount(value)
-  const room = width - AROUND - (ends ? 2 * KEY : 0)
-  const ink = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
+  const minus = onTurn !== undefined && sign === 'out'
+  const front = minus ? '−' : before
+  const room = width - AROUND - (ends ? 2 * (onTurn ? SIGN_WIDTH : KEY) : 0)
+  const ink = figureWidth(shown) + FIGURE_UNIT + (front ? BEFORE : 0)
   const size = Math.min(figureSize(shown), Math.floor((room * 0.94) / ink))
   const type = (text: string) => {
     const typed = typedFigure(shown, text)
@@ -123,19 +119,20 @@ export function MoneyFigure({
           justifyContent: 'center',
           gap: size * 0.1,
           // The ink's middle, not the letters' boxes: measured.
-          transform: [{ translateX: -size * (before ? 0.018 : 0.007) }],
+          transform: [{ translateX: -size * (front ? 0.018 : 0.007) }],
         }}
       >
-        {before && (
+        {front && (
           <T
             size={size * BEFORE_SIZE}
             weight="figure"
-            color={theme.primary}
+            // A gesture's sign is blue, a balance below zero is one figure.
+            color={minus ? undefined : theme.primary}
             maxFontSizeMultiplier={1}
             accessibilityElementsHidden
             style={{ marginBottom: size * DESCENT * (1 - BEFORE_SIZE) }}
           >
-            {before}
+            {front}
           </T>
         )}
         <View>

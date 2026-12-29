@@ -40,15 +40,17 @@ describe('BigAmountField', () => {
   it('turns below zero with its key, or with a typed minus (#1556)', async () => {
     const user = userEvent.setup()
     render(<Signed />)
-    const key = screen.getByRole('button', { name: 'Montant négatif' })
+    const key = screen.getByRole('switch', { name: 'À découvert' })
     await user.click(key)
-    expect(key).toHaveAttribute('aria-pressed', 'true')
+    expect(key).toBeChecked()
+    expect(screen.getByText('−')).toBeVisible()
     await user.click(key)
-    expect(key).toHaveAttribute('aria-pressed', 'false')
+    expect(key).not.toBeChecked()
+    expect(screen.queryByText('−')).toBeNull()
     await user.click(screen.getByLabelText('Solde'))
     await user.paste('-12,50')
     expect(screen.getByLabelText('Solde')).toHaveValue('12,50')
-    expect(key).toHaveAttribute('aria-pressed', 'true')
+    expect(key).toBeChecked()
   })
 
   it('has no sign and takes no minus by default', async () => {

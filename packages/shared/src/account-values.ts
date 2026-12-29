@@ -141,6 +141,8 @@ export function typedBalances<TAccount extends { id: string }>(
 
 /** Under the account's name on « Mes soldes »: what the figure is. */
 export const TODAY_BALANCE = 'Solde d’aujourd’hui'
+/** In its place while the figure is below zero. */
+export const OVERDRAWN = 'À découvert'
 
 /**
  * « Mes soldes » asks for one account at a time (#1635): whether its key saves

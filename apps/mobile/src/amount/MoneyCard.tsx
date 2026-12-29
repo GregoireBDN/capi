@@ -1,3 +1,4 @@
+import { OVERDRAWN } from '@capi/shared/account-values'
 import type { PanelFact } from '@capi/shared/panel-facts'
 import { ChevronLeft, TrendingDown, TrendingUp } from 'lucide-react-native'
 import type { ReactNode } from 'react'
@@ -24,6 +25,7 @@ export function MoneyCard({
   walk,
   name,
   gesture,
+  overdrawn = false,
   facts = [],
   error,
   onBack,
@@ -35,6 +37,8 @@ export function MoneyCard({
   walk?: MoneyWalk
   name: string
   gesture?: string
+  /** A balance below zero: the card says so in the gesture's place. */
+  overdrawn?: boolean
   facts?: readonly PanelFact[]
   /** Takes the last fact's place: the card keeps its height. */
   error?: string
@@ -83,12 +87,12 @@ export function MoneyCard({
       {gesture && (
         <T
           size={15.5}
-          weight={500}
-          color={theme.muted}
+          weight={overdrawn ? 600 : 500}
+          color={overdrawn ? undefined : theme.muted}
           maxFontSizeMultiplier={TIGHT_TEXT}
           style={{ textAlign: 'center' }}
         >
-          {gesture}
+          {overdrawn ? OVERDRAWN : gesture}
         </T>
       )}
       {children}
