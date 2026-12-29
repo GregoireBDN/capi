@@ -241,11 +241,17 @@ export function ValueForm({
           value={draft.amount}
           onChange={(amount) => setDraft((before) => ({ ...before, amount }))}
           size={48}
+          weight="figure"
           color={theme.foreground}
           autoFocus={!snapshot}
           maxCents={LARGE_AMOUNT_CENTS}
         />
-        <T size={48} weight={700} color={theme.muted} maxFontSizeMultiplier={1}>
+        <T
+          size={48}
+          weight="figure"
+          color={theme.muted}
+          maxFontSizeMultiplier={1}
+        >
           €
         </T>
       </View>

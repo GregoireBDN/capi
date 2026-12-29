@@ -294,13 +294,7 @@ export function BudgetPage({
         <UnbudgetedCard
           month={month}
           unbudgeted={budget.data.unbudgeted}
-          onAdd={(categoryId) =>
-            setPlan({
-              kind: 'expense',
-              month,
-              category: available.expense.find((c) => c.id === categoryId),
-            })
-          }
+          onAdd={() => setPlan({ kind: 'expense', month })}
         />
       )}
 

@@ -6,6 +6,8 @@ export interface Choice {
   id: string
   icon: ReactNode
   label: string
+  /** One short line under the name: what can be taken there. */
+  note?: string
   /** On the right: an amount, a share. */
   value?: ReactNode
   disabled?: boolean
@@ -48,8 +50,15 @@ export function ChoiceList({
             )}
           >
             {choice.icon}
-            <span className="line-clamp-2 min-w-0 flex-1 text-left leading-tight break-normal">
-              {choice.label}
+            <span className="min-w-0 flex-1 text-left">
+              <span className="line-clamp-2 leading-tight break-normal">
+                {choice.label}
+              </span>
+              {choice.note && (
+                <span className="text-muted-foreground block truncate text-[14px] leading-snug tabular-nums">
+                  {choice.note}
+                </span>
+              )}
             </span>
             {choice.value !== undefined && (
               <span className="text-muted-foreground shrink-0 whitespace-nowrap tabular-nums">

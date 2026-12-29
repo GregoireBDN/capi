@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { fr } from 'react-day-picker/locale'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { fromLocal, MonthHead } from './MonthHead'
 import { longDay, shortDay, WeekDay } from './WeekDay'
 
 /* Calendar days as `YYYY-MM-DD`, never through a time zone. */
@@ -23,29 +24,10 @@ function toLocal(day: string): Date {
   return new Date(year, month - 1, date)
 }
 
-/** The picker's local date back to `YYYY-MM-DD`. */
-function fromLocal(date: Date): string {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-')
-}
-
 /** The first of the picker's month. */
 function firstOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1)
 }
-
-/** The first of the month `months` from `month`'s. */
-function shiftLocalMonth(month: Date, months: number): Date {
-  return new Date(month.getFullYear(), month.getMonth() + months, 1)
-}
-
-const MONTH_YEAR = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  year: 'numeric',
-})
 
 const format = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' })
@@ -125,6 +107,11 @@ interface DayStripProps {
   invalid?: boolean
   /** The month opens or closes (the sheet makes room for it). */
   onPickingChange?: (picking: boolean) => void
+  /**
+   * The day may be years back (a statement's value, #1556): the calendar's
+   * month and year are chosen in lists, not only by ‹ ›.
+   */
+  distant?: boolean
 }
 
 /**
@@ -140,6 +127,7 @@ export function DayStrip({
   today,
   invalid,
   onPickingChange,
+  distant = false,
 }: DayStripProps) {
   const strip = useRef<HTMLDivElement>(null)
   const [count, setCount] = useState(7)
@@ -208,41 +196,12 @@ export function DayStrip({
         {/* The month open: ‹ › then its name, ✕ at the end, the month
             under it, nothing else (the owner's requests). */}
         {picking ? (
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              iconOnly
-              className="rounded-full"
-              aria-label="Mois précédent"
-              title="Mois précédent"
-              onClick={() =>
-                setShownMonth((month) => shiftLocalMonth(month, -1))
-              }
-            >
-              <ChevronLeftIcon />
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              iconOnly
-              className="rounded-full"
-              aria-label="Mois suivant"
-              title="Mois suivant"
-              disabled={fromLocal(shownMonth).slice(0, 7) >= today.slice(0, 7)}
-              onClick={() =>
-                setShownMonth((month) => shiftLocalMonth(month, 1))
-              }
-            >
-              <ChevronRightIcon />
-            </Button>
-            <p
-              className="min-w-0 flex-1 truncate px-2 text-[19px] font-semibold first-letter:uppercase"
-              aria-live="polite"
-            >
-              {MONTH_YEAR.format(shownMonth)}
-            </p>
-          </>
+          <MonthHead
+            month={shownMonth}
+            onMonth={setShownMonth}
+            today={today}
+            distant={distant}
+          />
         ) : (
           <p
             className={cn(

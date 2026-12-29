@@ -2,7 +2,7 @@ import { bankLogo } from '@capi/shared/bank-logos'
 import { Image, View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
-import { BANK_LOGOS } from './logos'
+import { BANK_LOGOS } from '#/lib/bank-logos'
 
 const SIZE = 44
 

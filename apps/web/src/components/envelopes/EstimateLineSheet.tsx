@@ -1,4 +1,4 @@
-import { FieldError, SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
+import { SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
 import { CircleCheckIcon, Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -14,6 +14,7 @@ import {
 } from '@capi/shared/estimate'
 import type { EstimateLineInput } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
+import { AmountCard } from '#/components/amount'
 import { IdentityCard } from '#/components/categories'
 import { HalfFormSheet } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
@@ -229,7 +230,7 @@ function LineFields({
           })
         }
       />
-      <div className="card-surface rounded-card px-3 pt-3 pb-4">
+      <AmountCard id={`${id}-amount`} note="prévus" error={errors.amount}>
         <AmountStepper
           big
           id={`${id}-amount`}
@@ -240,12 +241,7 @@ function LineFields({
           onChange={(amount) => onChange({ amount })}
           error={errors.amount}
         />
-        {errors.amount ? (
-          <FieldError className="justify-center">{errors.amount}</FieldError>
-        ) : (
-          <p className="text-muted-foreground text-center text-sm">prévus</p>
-        )}
-      </div>
+      </AmountCard>
     </>
   )
 }

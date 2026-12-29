@@ -99,6 +99,7 @@ function pendingDetail(
     alreadyImported: null,
     undo: null,
     preview: {
+      comparison: null,
       previousBalanceCents: 50000,
       continuity: {
         checked: true,

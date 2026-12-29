@@ -1,6 +1,6 @@
 import type { AccountType } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { formatWholeEuros } from '@capi/shared/money'
+import { formatCents } from '@capi/shared/money'
 import { ChoiceList } from './ChoiceList'
 
 export interface AccountChoiceItem {
@@ -15,19 +15,22 @@ export interface AccountChoiceItem {
 /**
  * The account of « Ajouter », « Retirer » and « Déjà de côté ? » (#430, the
  * owner: « une liste, avec les badges »): a row per account with its type
- * badge and what can be taken there, the likely one already chosen. Hidden
- * with a single account.
+ * badge and what can be taken there, the likely one already chosen, as in the
+ * app (#1556).
  */
 export function AccountChoice({
   accounts,
+  word = 'libres',
   value,
   onChange,
 }: {
   accounts: readonly AccountChoiceItem[]
+  /** What a row's amount is. */
+  word?: 'libres' | 'de côté'
   value: string | null
   onChange: (accountId: string) => void
 }) {
-  if (accounts.length < 2) return null
+  if (accounts.length === 0) return null
   return (
     <ChoiceList
       label="Compte"
@@ -47,7 +50,7 @@ export function AccountChoice({
             <span className="bg-muted size-7 shrink-0 rounded-full" />
           ),
           label: account.name,
-          value: formatWholeEuros(account.cents),
+          note: `${formatCents(account.cents)} ${word}`,
           disabled: account.cents <= 0,
         }
       })}

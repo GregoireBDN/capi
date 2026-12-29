@@ -4,33 +4,24 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common'
-import { eq } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CategorizationRulesService } from '#/categories/categorization-rules.service'
 import { DAY_MS } from '#/common/durations'
 import { dataUntil, dataUntilByAccount } from '#/coverage'
-import type { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import {
-  accountsTable,
-  bankConnectionAccountsTable,
-  bankConnectionsTable,
-  importsTable,
-  transactionsTable,
-} from '#/database/schema'
-import { asSpecOwner } from '#/database/testing/spec-owner'
-import { ConnectionImports } from '#/imports'
+import { bankConnectionsTable, importsTable } from '#/database/schema'
 import type { ImportDetailDto } from '#/imports/dto/import.dto'
-import { ImportsService } from '#/imports/imports.service'
-import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { cicCsv, withBalances } from '#/imports/testing/cic-csv-fixture'
-import { BankConnectionsService } from './bank-connections.service'
-import { type BankOperation, BankConnectorError } from './bank-connector'
-import { BankFeedsService } from './bank-feeds.service'
-import { BankSyncService } from './bank-sync.service'
-import { FakeBank, fakeConsents } from './testing/fake-bank'
+import { BankConnectorError } from './bank-connector'
+import {
+  NOW,
+  operation,
+  OPERATIONS,
+  type SyncFixture,
+  withSync,
+  YESTERDAY,
+} from './testing/sync-fixture'
 
 /**
  * Reading a connected account into an import (#1313), on the test database,
@@ -38,32 +29,6 @@ import { FakeBank, fakeConsents } from './testing/fake-bank'
  */
 
 type Db = PostgresJsDatabase<typeof schema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-
-const ROLLBACK = Symbol('rollback')
-const NOW = new Date('2026-12-23T12:00:00Z')
-const YESTERDAY = '2026-12-22'
-
-const operation = (
-  bookingDate: string,
-  amountCents: number,
-  label: string,
-): BankOperation => ({
-  bookingDate,
-  valueDate: bookingDate,
-  amountCents,
-  balanceAfterCents: null,
-  label,
-})
-
-const BAKERY = operation('2026-12-20', -450, 'BOULANGERIE FICTIVE PARIS')
-const OPERATIONS = [
-  operation('2026-12-18', -2_000, 'FAUXMARCHE LYON'),
-  // The same payment twice on one day is two payments.
-  BAKERY,
-  BAKERY,
-  operation('2026-12-21', 150_000, 'SALAIRE SOCIETE FICTIVE'),
-]
 
 describe.skipIf(!process.env.DATABASE_URL)('Bank sync (#1313)', () => {
   let client: postgres.Sql
@@ -77,86 +42,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Bank sync (#1313)', () => {
     await client.end()
   })
 
-  async function fixture(tx: Tx) {
-    const userId = await asSpecOwner(tx)
-    const bank = new FakeBank('free_one')
-    bank.operations = OPERATIONS
-    const database = { db: tx } as unknown as DatabaseService
-    const { providers, consents } = fakeConsents(database, [bank])
-    const service = new BankConnectionsService(database, providers, consents)
-    const imports = new ImportsService(
-      database,
-      new CategorizationRulesService(database),
-      new ImportProfilesService(database),
-    )
-    const connectionImports = new ConnectionImports()
-    connectionImports.use(imports)
-    const syncs = new BankSyncService(
-      database,
-      providers,
-      consents,
-      connectionImports,
-    )
-    const [account] = await tx
-      .insert(accountsTable)
-      .values({ name: 'Compte fictif', type: 'checking' })
-      .returning({ id: accountsTable.id })
-    await service.start(
-      userId,
-      {
-        provider: bank.provider,
-        bankName: 'Banque fictive',
-        bankCountry: 'FR',
-      },
-      NOW,
-    )
-    const { state } = bank.asked!
-    const connectionId = await service.finish(
-      userId,
-      { state, code: 'code' },
-      NOW,
-    )
-    const [connected] = await tx.select().from(bankConnectionAccountsTable)
-    const ids = { connectionId, connectedAccountId: connected.id }
-    const feeds = new BankFeedsService(database)
-    await feeds.set(connectionId, connected.id, account.id)
-    const sync = (now = NOW) => syncs.sync(userId, ids, now)
-    return {
-      tx,
-      bank,
-      feeds,
-      service,
-      imports,
-      ids,
-      userId,
-      accountId: account.id,
-      sync,
-      /** Reads and confirms: the import. */
-      syncAndCommit: async (now = NOW) => {
-        const { import: pending } = await sync(now)
-        return imports.commit(pending!.id, {})
-      },
-      stored: () =>
-        tx
-          .select()
-          .from(transactionsTable)
-          .where(eq(transactionsTable.accountId, account.id)),
-      lastReadOn: async () =>
-        (await tx.select().from(bankConnectionAccountsTable))[0].lastReadOn,
-    }
-  }
-  type Fixture = Awaited<ReturnType<typeof fixture>>
-
-  async function run(fn: (f: Fixture) => Promise<void>) {
-    await db
-      .transaction(async (tx) => {
-        await fn(await fixture(tx))
-        throw ROLLBACK
-      })
-      .catch((error: unknown) => {
-        if (error !== ROLLBACK) throw error
-      })
-  }
+  const run = (fn: (f: SyncFixture) => Promise<void>) => withSync(db, fn)
 
   it('proposes what it read, and writes nothing until confirmed', () =>
     run(async (f) => {
@@ -244,7 +130,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Bank sync (#1313)', () => {
       await f.tx.update(importsTable).set({ committedAt: NOW })
 
       const { import: pending } = await f.sync()
-      expect(f.bank.read!.from).toBe('2026-12-13')
+      // The whole of what the file covers, to be compared (#1526).
+      expect(f.bank.read!.from).toBe('2026-12-10')
       expect(pending!.preview!.rows.map((row) => row.status)).toEqual([
         'conflict',
         'conflict',
@@ -271,7 +158,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Bank sync (#1313)', () => {
           })),
         ),
       )
-    const upload = (f: Fixture, buffer: Buffer) =>
+    const upload = (f: SyncFixture, buffer: Buffer) =>
       f.imports.preview({
         accountId: f.accountId,
         fileName: 'export.csv',

@@ -4,7 +4,7 @@ import { bankLogo } from '@capi/shared/bank-logos'
 import { describe, expect, it } from 'vitest'
 
 /** Read as text: a picture cannot be imported outside the app's bundler. */
-const LOGOS = readFileSync(join(import.meta.dirname, 'logos.ts'), 'utf8')
+const LOGOS = readFileSync(join(import.meta.dirname, 'bank-logos.ts'), 'utf8')
 
 describe('the banks’ logos', () => {
   it.each([

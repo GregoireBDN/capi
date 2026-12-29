@@ -195,6 +195,7 @@ export const pendingDetail: ImportDetailDto = {
   alreadyImported: null,
   undo: null,
   preview: {
+    comparison: null,
     unmatchedManual: [],
     missingExpected: [],
     previousBalanceCents: null,

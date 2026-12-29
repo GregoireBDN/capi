@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto } from '#/api/types.gen'
 import { InvestedSheet } from './InvestedSheet'
-import { pickDay } from '#/test/date-field'
+import { pickStripDay } from '#/test/date-field'
 
 const api = vi.hoisted(() => ({
   accountSnapshotsControllerSetInvestedBase: vi.fn(),
@@ -67,6 +67,11 @@ function renderSheet(props: {
         account={props.account}
         performance={{
           contributionsCents: props.contributionsCents ?? null,
+          contributionsDate: '2026-10-31',
+          contributionsSource: null,
+          investedBase: null,
+          linkedTransfersCount: 0,
+          unknownCostCount: 0,
           valueDate: '2026-10-31',
         }}
       />
@@ -106,9 +111,9 @@ describe('InvestedSheet', () => {
     )
 
     // The latest value's day by default, or another.
-    const day = screen.getByLabelText('Investi au')
-    expect(day).toHaveTextContent('31/10/2026')
-    await pickDay(user, day, '2026-01-02')
+    const day = screen.getByRole('group', { name: 'Investi au' })
+    expect(day).toHaveTextContent('Samedi 31 oct.')
+    await pickStripDay(user, day, '2026-01-02')
     await user.click(save)
 
     await waitFor(() =>
@@ -155,7 +160,9 @@ describe('InvestedSheet', () => {
     expect(
       screen.getByRole('textbox', { name: 'Versements moins retraits' }),
     ).toHaveValue('5000')
-    expect(screen.getByLabelText('Investi au')).toHaveTextContent('30/06/2026')
+    expect(screen.getByRole('group', { name: 'Investi au' })).toHaveTextContent(
+      'Mardi 30 juin',
+    )
     await user.click(
       screen.getByRole('button', { name: 'Retirer le montant investi' }),
     )

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isDemoDatabase } from '#/database/demo/guard'
 import type { BankProvider } from './bank-providers'
 import { DemoBankConnector } from './demo/demo-bank.connector'
+import type { DemoHistory } from './demo/demo-history'
 import { EnableBankingConnector } from './enable-banking/enable-banking.connector'
 
 /**
@@ -26,14 +27,15 @@ type Environment = Record<string, string | undefined>
 /** The providers set up in `source` (the process environment by default). */
 export function bankProvidersFrom(
   source: Environment = process.env,
+  history?: DemoHistory,
 ): BankProvider[] {
-  return [...enableBanking(source), ...demoBank(source)]
+  return [...enableBanking(source), ...demoBank(source, history)]
 }
 
 /** A made-up bank, on staging and the previews' demo database only (#1314). */
-function demoBank(source: Environment): BankProvider[] {
+function demoBank(source: Environment, history?: DemoHistory): BankProvider[] {
   return isDemoDatabase(source.DATABASE_URL ?? '', source.DEMO_STAGING_DATABASE)
-    ? [{ connector: new DemoBankConnector(), onlyFor: null }]
+    ? [{ connector: new DemoBankConnector(history), onlyFor: null }]
     : []
 }
 

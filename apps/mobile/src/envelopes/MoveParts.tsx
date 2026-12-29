@@ -40,6 +40,7 @@ export function AmountCard({
         value={value}
         onChange={onChange}
         size={48}
+        weight="figure"
         color={refused ? theme.destructive : theme.foreground}
         autoFocus={autoFocus}
       />
