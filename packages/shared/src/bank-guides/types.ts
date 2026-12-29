@@ -28,15 +28,16 @@ export type GuidePiece =
     }
   /** An app's bar along the bottom of the screen. */
   | { kind: 'tabs'; items: readonly string[] }
-  /** A round button with no words, at the end of its line. */
-  | { kind: 'icon'; icon: 'search' | 'share' }
+  /** A round search button (a magnifier), at the end of its line. */
+  | { kind: 'search' }
 
 /**
- * The one place to press: a word of the bank's menu bar, or a piece of the
- * screen (`item` for one entry of a menu, of the formats or of a choice).
+ * The one place to press: a word of the bank's menu bar, the share icon in
+ * an app's top bar, or a piece of the screen (`item` for one entry of a menu, of the formats or of a choice).
  */
 export type GuideRing =
   | { at: 'nav'; index: number }
+  | { at: 'share' }
   | { at: 'body'; index: number; item?: number }
 
 export interface GuideStep {
@@ -50,6 +51,8 @@ export interface GuideStep {
   open?: number
   /** The page's own title: a band across a site, the top bar of an app. */
   title?: string
+  /** The share icon at the right of an app's top bar. */
+  share?: true
   body: readonly GuidePiece[]
   ring: GuideRing
 }

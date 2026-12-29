@@ -24,6 +24,7 @@ import type {
 /** What the ring points at, or undefined when it points at nothing. */
 function ringed(step: GuideStep): string | GuidePiece | undefined {
   if (step.ring.at === 'nav') return step.nav[step.ring.index]
+  if (step.ring.at === 'share') return step.share && 'share'
   const piece = step.body.at(step.ring.index)
   if (step.ring.item === undefined) return piece
   return piece && 'items' in piece ? piece.items[step.ring.item] : undefined

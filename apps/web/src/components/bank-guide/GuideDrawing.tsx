@@ -30,8 +30,6 @@ const LINE: Record<'short' | 'medium' | 'long', string> = {
 
 const GREY = 'bg-foreground/10 h-[8px] rounded-full'
 
-const ICON = { search: SearchIcon, share: ShareIcon } as const
-
 function Piece({
   piece,
   at: place,
@@ -80,8 +78,7 @@ function Piece({
       )
     case 'dates':
       return <Dates ringed={whole} />
-    case 'icon': {
-      const Icon = ICON[piece.icon]
+    case 'search':
       return (
         <span
           className={cn(
@@ -89,10 +86,9 @@ function Piece({
             whole && RING,
           )}
         >
-          <Icon aria-hidden className="size-[16px]" />
+          <SearchIcon aria-hidden className="size-[16px]" />
         </span>
       )
-    }
     case 'menu':
       return (
         <span className="bg-foreground/5 flex w-[190px] max-w-full flex-col gap-[2px] rounded-[10px] p-[5px]">
@@ -191,7 +187,9 @@ export function BankScreen({
   if (app)
     return (
       <Screen style={style} label={label}>
-        <PhoneFrame name={step.title ?? guide.name}>{body}</PhoneFrame>
+        <PhoneFrame name={step.title ?? guide.name} step={step}>
+          {body}
+        </PhoneFrame>
       </Screen>
     )
   return (
@@ -234,7 +232,15 @@ export function BankScreen({
  * edge, so one sees at once it is not the website (the owner, 2026-12-28).
  * A narrow screen: a row keeps its name and drops its last grey line.
  */
-function PhoneFrame({ name, children }: { name: string; children: ReactNode }) {
+function PhoneFrame({
+  name,
+  step,
+  children,
+}: {
+  name: string
+  step: GuideStep
+  children: ReactNode
+}) {
   return (
     <span className="bg-foreground/5 flex flex-1 justify-center">
       <span className="border-foreground/80 mt-[14px] flex w-[216px] flex-col overflow-hidden rounded-t-[30px] border-[5px] border-b-0 bg-(--guide-paper) [&_.guide-tail]:hidden">
@@ -244,6 +250,16 @@ function PhoneFrame({ name, children }: { name: string; children: ReactNode }) {
             <span className="truncate text-[13px] font-bold tracking-tight">
               {name}
             </span>
+            {step.share && (
+              <span
+                className={cn(
+                  'ml-auto grid size-[24px] shrink-0 place-items-center rounded-full bg-(--guide-color)',
+                  step.ring.at === 'share' && RING,
+                )}
+              >
+                <ShareIcon aria-hidden className="size-[15px]" />
+              </span>
+            )}
           </span>
         </span>
         <span className="flex min-h-0 flex-1 flex-col justify-center gap-[10px] px-[12px] py-[10px]">

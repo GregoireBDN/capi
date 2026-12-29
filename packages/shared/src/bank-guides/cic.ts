@@ -157,9 +157,9 @@ export const CIC: BankGuide = {
           say: 'En haut à droite, l’icône de partage, puis',
           quote: 'Enregistrer dans Fichiers',
           nav: [],
-          title: 'Retour',
+          title: '‹ Retour',
+          share: true,
           body: [
-            { kind: 'icon', icon: 'share' },
             { kind: 'line', width: 'medium' },
             { kind: 'line', width: 'long' },
             { kind: 'line', width: 'long' },
@@ -167,7 +167,7 @@ export const CIC: BankGuide = {
             { kind: 'line', width: 'long' },
             { kind: 'line', width: 'long' },
           ],
-          ring: { at: 'body', index: 0 },
+          ring: { at: 'share' },
         },
       ],
       // The app gives no CSV, only the monthly statement, which Capi reads

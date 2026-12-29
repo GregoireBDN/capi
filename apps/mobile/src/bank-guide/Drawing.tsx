@@ -32,8 +32,6 @@ const WIDTH: Record<'short' | 'medium' | 'long', DimensionValue> = {
   long: '92%',
 }
 
-const ICON = { search: Search, share: Share } as const
-
 /**
  * Capi's blue ring around the place to press, with a rim of paper so it
  * reads on any colour. It takes no room: the pieces stay where they are.
@@ -72,6 +70,35 @@ function Ringed({
     >
       {children}
     </View>
+  )
+}
+
+/** The share icon at the right of an app's top bar. */
+function ShareKey({
+  guide,
+  step,
+  inks,
+}: {
+  guide: BankGuide
+  step: GuideStep
+  inks: Inks
+}) {
+  const bar = guide.appColor ?? guide.color
+  return (
+    <Ringed on={step.ring.at === 'share'} radius={12} paper={inks.paper}>
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: bar,
+        }}
+      >
+        <Share size={15} color={guideInk(bar)} />
+      </View>
+    </Ringed>
   )
 }
 
@@ -149,8 +176,7 @@ function Piece({
         </View>
       </Ringed>
     )
-  if (piece.kind === 'icon') {
-    const Icon = ICON[piece.icon]
+  if (piece.kind === 'search')
     return (
       <View style={{ alignSelf: 'flex-end' }}>
         <Ringed on={whole} radius={17} paper={paper} self>
@@ -164,12 +190,11 @@ function Piece({
               backgroundColor: mix(theme.foreground, paper, 0.08),
             }}
           >
-            <Icon size={16} color={theme.foreground} />
+            <Search size={16} color={theme.foreground} />
           </View>
         </Ringed>
       </View>
     )
-  }
   if (piece.kind === 'dates')
     return (
       <Ringed on={whole} radius={9} paper={paper} self>
@@ -433,7 +458,14 @@ export function BankScreen({
   if (app)
     return (
       <Screen paper={paper} label={label}>
-        <PhoneFrame guide={guide} title={step.title} inks={inks}>
+        <PhoneFrame
+          guide={guide}
+          title={step.title}
+          action={
+            step.share && <ShareKey guide={guide} step={step} inks={inks} />
+          }
+          inks={inks}
+        >
           {step.body.map((piece, at) => (
             <Piece
               key={at}

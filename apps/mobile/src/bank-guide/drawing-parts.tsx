@@ -55,12 +55,15 @@ export function Word({
 export function PhoneFrame({
   guide,
   title,
+  action,
   inks,
   children,
 }: {
   guide: BankGuide
   /** The page's own title, else the bank's name. */
   title?: string
+  /** What sits at the right of the bar. */
+  action?: ReactNode
   inks: Inks
   children: ReactNode
 }) {
@@ -100,11 +103,13 @@ export function PhoneFrame({
               paddingHorizontal: 12,
               flexDirection: 'row',
               alignItems: 'center',
+              justifyContent: 'space-between',
             }}
           >
             <Word color={onBar} size={13} weight={700}>
               {title ?? guide.name}
             </Word>
+            {action}
           </View>
         </View>
         <View
