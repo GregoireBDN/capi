@@ -9,9 +9,8 @@ import {
   parseEurosToCents,
   targetError,
 } from '@capi/shared/amounts'
-import { AmountCard, StepAmount } from '#/components/amount'
 import { IconBadgeField } from '#/components/categories'
-import { HalfFormSheet } from '#/components/sheets'
+import { FIGURE_CARD, HalfFormSheet, PlannedAmount } from '#/components/sheets'
 import { formatMonth } from '@capi/shared/calendar'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
@@ -97,7 +96,8 @@ function useLineDraft(target: SharedLineTarget | null) {
 /**
  * A shared line's form (#1267), adding one or changing it: a half panel, the
  * icon as a big badge with its pencil and the name beside it (#1260), the
- * target as the big figure on a white card between − and + (#1265), then
+ * target as the big figure on a white card between − and + (#1265) over what
+ * both already spent of it (#1691), then
  * « Enregistrer » and, for a line that exists, a full red « Supprimer » that
  * stops it from the month shown on, for both.
  */
@@ -194,20 +194,18 @@ export function SharedLineEditor({
             {submitted && nameError && <FieldError>{nameError}</FieldError>}
           </Field>
         </div>
-        <AmountCard
-          id={`${id}-amount`}
-          note="par mois"
-          error={submitted ? amountError : null}
-        >
-          <StepAmount
+        <div className={FIGURE_CARD}>
+          <PlannedAmount
             id={`${id}-amount`}
             label="Objectif par mois"
             stepCents={STEP_CENTS}
+            doneCents={line?.spentCents ?? null}
+            color={line?.color ?? 'var(--primary)'}
             value={draft.amount}
             onChange={(amount) => set({ amount })}
             error={submitted ? amountError : null}
           />
-        </AmountCard>
+        </div>
         <p className="text-muted-foreground text-center text-sm">
           Pour vous deux, à partir de {monthText}
         </p>

@@ -14,9 +14,8 @@ import {
 } from '@capi/shared/estimate'
 import type { EstimateLineInput } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
-import { AmountCard, StepAmount } from '#/components/amount'
 import { IdentityCard } from '#/components/categories'
-import { HalfFormSheet } from '#/components/sheets'
+import { FIGURE_CARD, HalfFormSheet, PlannedAmount } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
 import { lineColor, useSaveEstimate } from './estimate-save'
 import { PaidPage, PickPaidPage } from './LinePayments'
@@ -177,6 +176,7 @@ export function EstimateLineSheet({
       <LineFields
         typed={typed}
         color={color}
+        paidCents={stored?.paidCents ?? null}
         errors={tried ? errors : NO_ERROR}
         onChange={change}
       />
@@ -203,11 +203,14 @@ const NO_ERROR = { label: null, amount: null }
 function LineFields({
   typed,
   color,
+  paidCents,
   errors,
   onChange,
 }: {
   typed: Typed
   color: string
+  /** What its expenses paid; null for a new line. */
+  paidCents: number | null
   errors: { label: string | null; amount: string | null }
   onChange: (part: Partial<Typed>) => void
 }) {
@@ -229,16 +232,19 @@ function LineFields({
           })
         }
       />
-      <AmountCard id={`${id}-amount`} note="prévus" error={errors.amount}>
-        <StepAmount
+      <div className={FIGURE_CARD}>
+        <PlannedAmount
           id={`${id}-amount`}
+          label="Montant"
           stepCents={LINE_STEP_CENTS}
           minCents={LINE_STEP_CENTS}
+          doneCents={paidCents}
+          color={color}
           value={typed.amount}
           onChange={(amount) => onChange({ amount })}
           error={errors.amount}
         />
-      </AmountCard>
+      </div>
     </>
   )
 }

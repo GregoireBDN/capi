@@ -1,5 +1,5 @@
 import {
-  CategoryIcon,
+  categoryIconComponent,
   ConfirmDialog,
   SETTING_GROUP_CLASS,
   SettingDisc,
@@ -17,11 +17,16 @@ import {
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
-import { targetError } from '@capi/shared/amounts'
-import { AmountCard, StepAmount } from '#/components/amount'
+import { asUsual } from '@capi/shared/amount-shortcut'
+import { parseEurosToCents, targetError } from '@capi/shared/amounts'
 import { CategoryPicker } from '#/components/categories'
 import { MonthPickerPanel } from '#/components/month'
-import { HalfFormSheet, SheetScroll } from '#/components/sheets'
+import {
+  HalfFormSheet,
+  MoneyCard,
+  PlannedAmount,
+  SheetScroll,
+} from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
 import { currentMonth, shiftMonth } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
@@ -34,6 +39,7 @@ import {
 import type { Plan, PlanCategory, PlanDraft } from '@capi/shared/budget-plan'
 import { usePlanDraft, usePlanMutations } from './plan-form'
 import type { PlanPage } from './plan-form'
+import { usePlanFacts } from './queries'
 
 interface PlanSheetProps {
   /** null, the panel is closed. A new object opens it afresh. */
@@ -46,9 +52,9 @@ interface PlanSheetProps {
 }
 
 /**
- * One form for a budget, a planned income and the salary (#1265, « A · Grand
- * chiffre »): a half panel with the amount as its big figure on a white card,
- * between pale blue − and + (the category's colour stays on its badge), then the month it applies from (earlier months keep theirs), « Suivre sur
+ * One form for a budget, a planned income and the salary (#1265, #1691): a
+ * money card with the category's badge, the amount between − and +, its usual
+ * amount as one key and what the month already holds of it, then the month it applies from (earlier months keep theirs), « Suivre sur
  * l'accueil » for a budget, and a note. Adding one starts on the list of
  * categories. A planned income opens it from its row, with its operations.
  */
@@ -80,7 +86,8 @@ export function PlanSheet({
       <HalfFormSheet
         open={plan !== null}
         onClose={onClose}
-        title={category && <PlanTitle category={category} />}
+        title={category?.name}
+        card
         description={`${words.amount}. Les mois précédents gardent le leur.`}
         onBack={adding ? () => setPage('category') : undefined}
         loading={save.isPending}
@@ -102,16 +109,17 @@ export function PlanSheet({
         }}
         page={panelPage}
       >
-        <AmountCard id={`${id}-amount`} note="par mois" error={error}>
-          <StepAmount
+        {category && (
+          <PlanCard
             id={`${id}-amount`}
-            label={words.amount}
-            stepCents={words.stepCents}
-            value={draft.amount}
-            onChange={(amount) => set({ amount })}
+            kind={kind}
+            month={shown?.month}
+            category={category}
+            draft={draft}
+            set={set}
             error={error}
           />
-        </AmountCard>
+        )}
         <PlanRows
           kind={kind}
           draft={draft}
@@ -138,16 +146,48 @@ export function PlanSheet({
   )
 }
 
-function PlanTitle({ category }: { category: PlanCategory }) {
+/** What the plan is about, its amount and what the month says of it. */
+function PlanCard({
+  id,
+  kind,
+  month,
+  category,
+  draft,
+  set,
+  error,
+}: Pick<PlanPageProps, 'kind' | 'draft' | 'set'> & {
+  id: string
+  month: string | undefined
+  category: PlanCategory
+  error: string | null
+}) {
+  const words = PLAN_WORDS[kind]
+  const color = category.color ?? 'var(--primary)'
+  const Icon = categoryIconComponent(category.icon)
+  const { doneCents, usualCents } = usePlanFacts(month, {
+    kind,
+    categoryId: category.id,
+    from: draft.from,
+  })
   return (
-    <span className="flex min-w-0 items-center gap-3">
-      <CategoryIcon
-        icon={category.icon}
-        color={category.color}
-        className="size-[34px] rounded-[10px] [&_svg]:size-[18px]"
+    <MoneyCard
+      id={id}
+      badge={{ color, children: <Icon aria-hidden strokeWidth={1.9} /> }}
+      name={category.name}
+    >
+      <PlannedAmount
+        id={id}
+        label={words.amount}
+        kind={kind}
+        doneCents={doneCents}
+        color={color}
+        shortcut={asUsual(usualCents, parseEurosToCents(draft.amount))}
+        stepCents={words.stepCents}
+        value={draft.amount}
+        onChange={(amount) => set({ amount })}
+        error={error}
       />
-      <span className="truncate">{category.name}</span>
-    </span>
+    </MoneyCard>
   )
 }
 

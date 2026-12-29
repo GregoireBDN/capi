@@ -1,6 +1,6 @@
 import { parseEurosToCents, centsToInput } from '@capi/shared/amounts'
 import type { AmountShortcut } from '@capi/shared/amount-shortcut'
-import { planBar } from '@capi/shared/figure-bar'
+import { PLAN_BAR, planBar } from '@capi/shared/figure-bar'
 import type { PlanKind } from '@capi/shared/budget-plan'
 import { FigureBar, Wrong } from './FigureBar'
 import { StepAmount } from './StepAmount'
@@ -42,7 +42,7 @@ export function PlannedAmount({
       <FigureBar
         bar={planBar(kind, typed, doneCents)}
         color={color}
-        label={amount.label}
+        label={PLAN_BAR[kind]}
         error={error}
       />
     )

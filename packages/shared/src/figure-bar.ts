@@ -27,6 +27,12 @@ const DONE = {
   income: { said: 'reçus', left: 'encore', past: 'de plus' },
 } as const
 
+/** What the bar of a plan measures, for readers. */
+export const PLAN_BAR = {
+  expense: 'Déjà payé',
+  income: 'Déjà reçu',
+} as const
+
 /** Reached to the cent, there is nothing more to say. */
 function restOf(
   leftCents: number,
