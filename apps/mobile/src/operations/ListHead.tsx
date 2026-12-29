@@ -112,7 +112,6 @@ export function ListCount({
   page: Operations
   onValidateAll: (items: TransactionDto[]) => void
 }) {
-  const theme = useTheme()
   const toValidate = items.filter((item) => item.needsReview)
   const all =
     reviewing &&
