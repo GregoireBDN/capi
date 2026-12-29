@@ -4,6 +4,7 @@ import type { Reading, Tester } from '@capi/shared/usage-reading'
 import { ActivityIcon, LockKeyholeIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PageHeader, PageTile } from '#/components/app-shell'
+import type { PageBackLink } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import { FormSheetBody, HalfSheetContent } from '#/components/sheets'
 import { Avatar } from '../charts/bead'
@@ -14,10 +15,13 @@ import type { AdminPage } from '../paths'
 export function Page({
   page,
   description,
+  back,
   children,
 }: {
   page: AdminPage
   description?: ReactNode
+  /** The page it was opened from. */
+  back?: AdminPage
   children: ReactNode
 }) {
   return (
@@ -25,7 +29,8 @@ export function Page({
       <PageHeader
         title={page.label}
         description={description}
-        leading={<PageTile icon={<page.icon />} />}
+        back={back && ({ label: back.label, to: back.to } as PageBackLink)}
+        leading={<PageTile icon={<page.icon />} back={back !== undefined} />}
       />
       {children}
     </div>

@@ -115,6 +115,30 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('removes a shared link nobody opened, with its first name (#1693)', async () => {
+      await inRollback(async (tx) => {
+        const link = async (expiresAt: Date) => {
+          const [row] = await tx
+            .insert(invitationsTable)
+            .values({
+              firstName: 'Camille',
+              codeHash: `${++codes}`.padStart(64, 'e'),
+              expiresAt,
+            })
+            .returning({ id: invitationsTable.id })
+          return row.id
+        }
+        const old = await link(daysAgo(31))
+        const recent = await link(daysAgo(29))
+        expect(await run(tx)).toBeGreaterThanOrEqual(1)
+        const left = await tx
+          .select({ id: invitationsTable.id })
+          .from(invitationsTable)
+          .where(inArray(invitationsTable.id, [old, recent]))
+        expect(left).toEqual([{ id: recent }])
+      })
+    })
+
     it('writes the removal in the journal, done by no admin', async () => {
       await inRollback(async (tx) => {
         const old = await user(tx, 'invited', [{ expiresAt: daysAgo(45) }])

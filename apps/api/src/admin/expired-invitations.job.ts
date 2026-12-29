@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import { INVITATION_REMOVED_AFTER_DAYS } from '#/auth'
 import { invitationsTable } from '#/database/schema'
 import { msUntilDailyRun, TimerJob } from '#/common/jobs/timer-job'
@@ -78,16 +78,28 @@ export class ExpiredInvitationsJob extends TimerJob {
             ),
           )
           .returning({ id: usersTable.id })
-        if (removed.length > 0) {
+        // A shared link nobody gave an email to has no user (#1693): its
+        // first name goes with the invitation.
+        const links = await tx
+          .delete(invitationsTable)
+          .where(
+            and(
+              isNull(invitationsTable.userId),
+              lt(invitationsTable.expiresAt, cutoff),
+            ),
+          )
+          .returning({ id: invitationsTable.id })
+        const gone = [...removed.map(({ id }) => id), ...links.map(() => null)]
+        if (gone.length > 0) {
           await tx.insert(adminAuditTable).values(
-            removed.map(({ id }) => ({
+            gone.map((targetUserId) => ({
               adminId: null,
               action: 'cancel_invitation' as const,
-              targetUserId: id,
+              targetUserId,
             })),
           )
         }
-        return removed.length
+        return gone.length
       }),
     )
   }

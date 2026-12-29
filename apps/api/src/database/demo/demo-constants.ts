@@ -35,6 +35,14 @@ export const DEMO_INVITATION = {
   name: 'Invitée démo',
   code: 'demo-invitation',
 } as const
+/**
+ * A link to share (#1693): `/inscription#code=demo-lien` opens the page with
+ * the guest's first name, on a preview too. Public on purpose, like the above.
+ */
+export const DEMO_SHARED_LINK = {
+  firstName: 'Camille',
+  code: 'demo-lien',
+} as const
 /** Days the demo invitation stays valid (a real one: 7). */
 export const DEMO_INVITATION_DAYS = 30
 

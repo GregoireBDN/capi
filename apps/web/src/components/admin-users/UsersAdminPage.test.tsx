@@ -32,6 +32,7 @@ const base = {
   invitationId: null,
   invitationExpiresAt: null,
   invitationRemovedAt: null,
+  invitationShared: false,
   testerSince: null,
   usageRefused: false,
 } as const
@@ -138,6 +139,91 @@ describe('UsersAdminPage', () => {
     expect(
       screen.queryByRole('button', { name: 'Supprimer' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('makes a link to share from a first name alone (#1693)', async () => {
+    const link = 'https://capi.example.test/inscription#code=synthetique'
+    const share = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'share', {
+      value: share,
+      configurable: true,
+    })
+    api.invitationsControllerCreate.mockImplementation(() =>
+      ok(
+        {
+          invitation: { name: 'Camille', email: null, shared: true },
+          emailed: false,
+          link,
+        },
+        201,
+      ),
+    )
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Inviter/ }),
+    )
+    await userEvent.type(screen.getByLabelText('Prénom'), 'Camille')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Créer son lien' }),
+    )
+    expect(await screen.findByText('Le lien de Camille')).toBeInTheDocument()
+    expect(api.invitationsControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { name: 'Camille', email: undefined } }),
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Partager le lien' }),
+    )
+    expect(share).toHaveBeenCalledWith({
+      text: 'Camille, j’aimerais ton avis sur mon app.',
+      url: link,
+    })
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
+  it('sends the invitation when an email is given', async () => {
+    api.invitationsControllerCreate.mockImplementation(() =>
+      ok(
+        {
+          invitation: { name: 'Camille', email: 'camille@example.test' },
+          emailed: true,
+          link: null,
+        },
+        201,
+      ),
+    )
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Inviter/ }),
+    )
+    await userEvent.type(screen.getByLabelText('Prénom'), 'Camille')
+    await userEvent.type(
+      screen.getByLabelText(/^Email/),
+      'camille@example.test',
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Envoyer l’invitation' }),
+    )
+    expect(await screen.findByText(/Envoyée à/)).toBeInTheDocument()
+    expect(screen.queryByText(/Le lien de/)).not.toBeInTheDocument()
+  })
+
+  it('gives a new link for an invitation to share', async () => {
+    api.adminUsersControllerList.mockImplementation(() =>
+      ok([{ ...USERS[2], email: null, invitationShared: true }]),
+    )
+    api.invitationsControllerResend.mockImplementation(() =>
+      ok({ invitation: {}, emailed: false, link: 'https://x.test/#code=b' }),
+    )
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Invitée Fictive/ }),
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Nouveau lien' }),
+    )
+    expect(
+      await screen.findByText('Le lien de Invitée Fictive'),
+    ).toBeInTheDocument()
   })
 
   it('says when an expired invitation goes by itself (#759)', async () => {

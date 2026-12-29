@@ -16,6 +16,7 @@ import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
+import { TesterStep } from '#/welcome/TesterStep'
 
 /**
  * Signing up with an invitation. A tap on its link in the email opens this
@@ -30,6 +31,8 @@ export default function SignUp() {
     code: string
     invitation: InvitationPreviewDto
   }>()
+  /** A tester has read what is counted (#1523). */
+  const [told, setTold] = useState(false)
   const { busy, failure, run } = useAttempt()
   const code = invitationCode(link)
 
@@ -58,6 +61,8 @@ export default function SignUp() {
       onPress={() => router.dismissTo('/connexion')}
     />
   )
+  if (found?.invitation.tester && !told)
+    return <TesterStep onNext={() => setTold(true)} />
   if (found)
     return (
       <AuthFrame

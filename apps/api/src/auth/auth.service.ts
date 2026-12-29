@@ -30,7 +30,11 @@ import { env } from '#/config/env'
 import { recordSecuritySignal } from '#/monitoring'
 import { publicUserColumns, usersTable } from '#/database/schema'
 import { AUTH_ERRORS, BCRYPT_SALT_ROUNDS } from './auth.constants'
-import { sendVerificationEmail, verifyEmail } from './email-verification'
+import {
+  askToVerifyEmail,
+  sendVerificationEmail,
+  verifyEmail,
+} from './email-verification'
 import {
   endSessionsAfterPasswordChange,
   newResetLink,
@@ -169,11 +173,7 @@ export class AuthService {
       return created
     })
 
-    // The account exists: a mailer down must not lose the session. The
-    // waiting page sends the link again (« Renvoyer »).
-    await this.sendVerificationEmail(user.id, user.email).catch(() =>
-      this.logger.warn('Verification email not sent at sign-up'),
-    )
+    await askToVerifyEmail({ db: this.db.db, email: this.email }, user)
     const dataKey = await this.keys?.openWithPassword(user, dto.password)
     return this.createSession(user.id, {
       method: 'sign_up',

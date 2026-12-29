@@ -68,3 +68,27 @@ export function takeWelcomeAtMonth(): boolean {
   store()?.removeItem(AT_MONTH)
   return at
 }
+
+const AFTER_EMAIL = 'capi.welcome.after-email'
+const HOUR_MS = 60 * 60 * 1000
+
+/**
+ * A new account whose address is not checked yet (#1693): the welcome waits
+ * for it, one hour. In the browser's store, not the tab's: the email's link
+ * opens in another one.
+ */
+export function welcomeAfterEmail() {
+  localStorage.setItem(AFTER_EMAIL, String(Date.now()))
+}
+
+/**
+ * Once the address is checked: whether the welcome comes next. Not spent by
+ * the answer: the tab that waited and the one the email opened both ask, and
+ * the one still on the screen may come second.
+ */
+export function welcomeFollowsEmail(): boolean {
+  const since = Number(localStorage.getItem(AFTER_EMAIL) ?? 0)
+  const follows = Date.now() - since < HOUR_MS
+  if (!follows) localStorage.removeItem(AFTER_EMAIL)
+  return follows
+}

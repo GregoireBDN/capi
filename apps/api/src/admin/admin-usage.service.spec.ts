@@ -162,6 +162,33 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin usage (database)', () => {
       expect(JSON.stringify(read)).not.toMatch(/secret|example\.test|Fictif/)
     }))
 
+  it('counts a friend sent a link as invited, until it is taken back', () =>
+    inTransaction(async (tx) => {
+      const link = (firstName: string, more = {}) => ({
+        firstName,
+        tester: true,
+        codeHash: firstName.padEnd(64, '0'),
+        expiresAt: new Date('2027-01-05T09:00:00.000Z'),
+        createdAt: new Date('2026-12-29T08:00:00.000Z'),
+        ...more,
+      })
+      await person(tx, { name: 'Lou' })
+      await tx
+        .insert(schema.invitationsTable)
+        .values([
+          link('Alix'),
+          link('Ange', { tester: false }),
+          link('Eden', { revokedAt: NOW }),
+        ])
+      const { testers } = await new AdminUsageService(
+        DatabaseService.within(tx),
+      ).read(NOW)
+      expect(testers).toMatchObject([
+        { name: 'Lou' },
+        { name: 'Alix', invitedOn: '2026-12-29', joinedOn: null, days: [] },
+      ])
+    }))
+
   it('says who refused, with nothing of their use', () =>
     inTransaction(async (tx) => {
       await person(tx, { name: 'Lou', usageRefusedAt: NOW })

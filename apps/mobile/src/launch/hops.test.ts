@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOT_AT_FOOT, DOT_ON_I, DOT_RADIUS, LETTER_TOPS } from '#/ui/brand'
+import { DOT_AT_FOOT, DOT_ON_I, DOT_RADIUS, LETTER_TOPS } from '@capi/shared/brand'
 import { dotAt, LANDINGS, letterAt } from './hops'
 
 const steps = (count: number) =>

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, eq, gte, isNotNull, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import { addDays, parisToday } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
 import {
@@ -20,6 +20,15 @@ import type {
 
 const WEEK_DAYS = 7
 
+interface InvitedOrTester {
+  id: string
+  name: string
+  status: 'invited' | 'active'
+  invitedAt: Date
+  joinedAt: Date | null
+  refusedAt: Date | null
+}
+
 /**
  * The testers' figures as the admin site reads them (#1683): per tester their
  * first name, the days that tell their step, their time and their blockages;
@@ -35,7 +44,7 @@ export class AdminUsageService {
 
   async read(now = new Date()): Promise<AdminUsageDto> {
     const today = parisToday(now)
-    const testers = await this.testers()
+    const testers = [...(await this.testers()), ...(await this.sharedLinks())]
     const [accounts, days, blocks, counts] = await Promise.all([
       accountFacts(
         this.database.db,
@@ -66,7 +75,7 @@ export class AdminUsageService {
   }
 
   /** In the order they were invited: a tester keeps their colour. */
-  private testers() {
+  private testers(): Promise<InvitedOrTester[]> {
     const joinedAt = this.database.db
       .select({
         userId: invitationsTable.userId,
@@ -93,6 +102,32 @@ export class AdminUsageService {
         and(isNotNull(usersTable.testerSince), eq(usersTable.role, 'user')),
       )
       .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
+  }
+
+  /** Friends sent a link they have not opened (#1693): invited, no user yet. */
+  private async sharedLinks(): Promise<InvitedOrTester[]> {
+    const links = await this.database.db
+      .select({
+        id: invitationsTable.id,
+        name: invitationsTable.firstName,
+        invitedAt: invitationsTable.createdAt,
+      })
+      .from(invitationsTable)
+      .where(
+        and(
+          isNull(invitationsTable.userId),
+          isNull(invitationsTable.revokedAt),
+          eq(invitationsTable.tester, true),
+        ),
+      )
+      .orderBy(asc(invitationsTable.createdAt), asc(invitationsTable.id))
+    return links.map((link) => ({
+      ...link,
+      name: link.name ?? '',
+      status: 'invited',
+      joinedAt: null,
+      refusedAt: null,
+    }))
   }
 
   private async days(): Promise<Map<string, TesterDayDto[]>> {

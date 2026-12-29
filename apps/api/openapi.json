@@ -1390,7 +1390,7 @@
         ]
       },
       "post": {
-        "description": "Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link to the invited person only (never returned: the admin cannot open it).",
+        "description": "A single-use code valid 7 days. With an email: creates their user, `invited` (no password, no sign-in), and emails them the link (never returned: the admin cannot open it). Without: answers the link once, for the admin to share (#1693).",
         "operationId": "InvitationsController_create",
         "parameters": [],
         "requestBody": {
@@ -1437,7 +1437,7 @@
     },
     "/api/invitations/{id}/resend": {
       "post": {
-        "description": "Emails a new code; the previous one stops working.",
+        "description": "A new code, emailed or answered as a link to share; the previous one stops working.",
         "operationId": "InvitationsController_resend",
         "parameters": [
           {
@@ -1563,7 +1563,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InvitationCodeDto"
+                "$ref": "#/components/schemas/InvitationPasskeyOptionsDto"
               }
             }
           }
@@ -1623,7 +1623,7 @@
             }
           },
           "400": {
-            "description": "Wrong, used, expired or revoked code; no password nor passkey; passkey verification failed."
+            "description": "Wrong, used, expired or revoked code, or an address already used (same answer); no password nor passkey; no email for a shared link; passkey verification failed."
           },
           "429": {
             "description": ""
@@ -19174,7 +19174,13 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "description": "Null for a shared link nobody gave an email to yet."
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "A link the admin shares, not emailed by Capi."
           },
           "createdAt": {
             "type": "string",
@@ -19196,6 +19202,7 @@
           "id",
           "name",
           "email",
+          "shared",
           "createdAt",
           "expiresAt",
           "state"
@@ -19210,7 +19217,8 @@
           },
           "email": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "description": "Where Capi sends the link. Without it, the link is answered once, for the admin to share."
           },
           "tester": {
             "type": "boolean",
@@ -19219,8 +19227,7 @@
           }
         },
         "required": [
-          "name",
-          "email"
+          "name"
         ]
       },
       "IssuedInvitationDto": {
@@ -19231,12 +19238,18 @@
           },
           "emailed": {
             "type": "boolean",
-            "description": "Whether the invitation email went out (false without SMTP or when sending failed: resend it). The link itself is never returned."
+            "description": "Whether the invitation email went out (false without SMTP or when sending failed: resend it)."
+          },
+          "link": {
+            "type": "string",
+            "nullable": true,
+            "description": "The link to share, answered this once; null for an emailed invitation, whose link the admin never sees."
           }
         },
         "required": [
           "invitation",
-          "emailed"
+          "emailed",
+          "link"
         ]
       },
       "InvitationCodeDto": {
@@ -19255,7 +19268,9 @@
         "type": "object",
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "description": "Null for a shared link: the guest gives it."
           },
           "name": {
             "type": "string"
@@ -19267,13 +19282,36 @@
           "tester": {
             "type": "boolean",
             "description": "They will be a tester: the page says what is counted."
+          },
+          "installUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the iPhone app is installed from, once it can be."
           }
         },
         "required": [
           "email",
           "name",
           "invitedBy",
-          "tester"
+          "tester",
+          "installUrl"
+        ]
+      },
+      "InvitationPasskeyOptionsDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Needed when the preview gave no email (a shared link); ignored otherwise."
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "AcceptInvitationDto": {
@@ -19286,6 +19324,11 @@
           "name": {
             "type": "string",
             "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Needed when the preview gave no email (a shared link); ignored otherwise."
           },
           "password": {
             "type": "string",
@@ -19540,13 +19583,16 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The user; the invitation itself while a shared link has no user yet."
           },
           "name": {
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "description": "Null for a shared link nobody gave an email to yet (#1693)."
           },
           "role": {
             "type": "string",
@@ -19597,6 +19643,10 @@
             "nullable": true,
             "description": "The pending invitation of an invited user."
           },
+          "invitationShared": {
+            "type": "boolean",
+            "description": "Invited by a link the admin shares (#1693), not by email."
+          },
           "invitationExpiresAt": {
             "type": "string",
             "format": "date-time",
@@ -19622,6 +19672,7 @@
           "usageRefused",
           "createdAt",
           "invitationId",
+          "invitationShared",
           "invitationExpiresAt",
           "invitationRemovedAt"
         ]

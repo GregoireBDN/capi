@@ -1,10 +1,12 @@
-import { BadRequestException } from '@nestjs/common'
+import { BadRequestException, Logger } from '@nestjs/common'
 import * as crypto from 'node:crypto'
 import { and, eq, isNull } from 'drizzle-orm'
 import { emailVerificationTokensTable } from '#/auth/auth.schema'
 import type { DatabaseService } from '#/database/database.service'
 import { env } from '#/config/env'
 import { adminAddress, usersTable } from '#/database/schema'
+import { setOwner } from '#/database/owner-scope'
+import { noticeInvitationAccepted } from './invitations/invitation-notices'
 import { AUTH_ERRORS, EMAIL_VERIFICATION_TTL_MS } from './auth.constants'
 import { hashToken } from './refresh-tokens'
 
@@ -14,6 +16,8 @@ import { hashToken } from './refresh-tokens'
  */
 
 type Db = DatabaseService['db']
+
+const logger = new Logger('EmailVerification')
 
 /** What sends the link (`EmailService`). */
 export interface VerificationMailer {
@@ -39,6 +43,19 @@ export async function sendVerificationEmail(
   await deps.email.sendEmailVerification(email, verifyUrl)
 }
 
+/**
+ * At sign-up: the account exists, so a mailer down must not lose the session.
+ * The waiting page sends the link again (« Renvoyer »).
+ */
+export async function askToVerifyEmail(
+  deps: { db: Db; email: VerificationMailer },
+  user: { id: string; email: string },
+): Promise<void> {
+  await sendVerificationEmail(deps, user.id, user.email).catch(() =>
+    logger.warn('Verification email not sent at sign-up'),
+  )
+}
+
 /** Verifies the address of an unused, unexpired link; 400 otherwise. */
 export async function verifyEmail(db: Db, token: string): Promise<void> {
   const [record] = await db
@@ -56,22 +73,34 @@ export async function verifyEmail(db: Db, token: string): Promise<void> {
   }
 
   const now = new Date()
-  const [user] = await db
-    .update(usersTable)
-    .set({ emailVerifiedAt: now })
-    .where(eq(usersTable.id, record.userId))
-    .returning({ email: usersTable.email, role: usersTable.role })
-  // The owner's admin account (#704) is the plus address of the same
-  // mailbox: one link proves both.
-  if (user) await verifySibling(db, user, now)
-  await db
-    .update(emailVerificationTokensTable)
-    .set({ usedAt: now })
-    .where(eq(emailVerificationTokensTable.id, record.id))
+  await db.transaction(async (tx) => {
+    const [user] = await tx
+      .update(usersTable)
+      .set({ emailVerifiedAt: now })
+      .where(eq(usersTable.id, record.userId))
+      .returning({
+        id: usersTable.id,
+        email: usersTable.email,
+        role: usersTable.role,
+      })
+    // The owner's admin account (#704) is the plus address of the same
+    // mailbox: one link proves both.
+    if (user) await verifySibling(tx, user, now)
+    await tx
+      .update(emailVerificationTokensTable)
+      .set({ usedAt: now })
+      .where(eq(emailVerificationTokensTable.id, record.id))
+    // Who asked to link with this address learns they joined (#580): at this
+    // moment for a shared link (#1693), whose sign-up proved no address.
+    if (user?.role === 'user') {
+      await setOwner(tx, user.id)
+      await noticeInvitationAccepted(tx)
+    }
+  })
 }
 
 async function verifySibling(
-  db: Db,
+  db: Pick<Db, 'update'>,
   user: { email: string; role: string },
   now: Date,
 ): Promise<void> {

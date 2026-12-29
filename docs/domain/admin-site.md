@@ -46,8 +46,8 @@ A second front built from the web app's code (`apps/web/src/admin/`), so it has 
 `apps/web/src/admin/charts/`. The owner refused the first ones (rings of beads, bubbles, an abacus: « alambiqués », 2026-12-29) and set what holds for any chart added here:
 
 - **A shape Capi already has**, simple, not a new one: the arch of Abonnements (`Came`, a part for each tester, laid out by `arch-parts.ts`).
-- **Minutes are full bars lying down** (the owner's « Barres », then « je mettrai en horizontal chaque barre », 2026-12-29), everywhere: a line a person (`TimeRows`), a line a day (`DayRows`), today first. **Never every day at once**: the home shows a week, two when asked, its figure following; a person's panel, the last five days they came. Never the boxes below: time is measured, people are counted.
-- **One list for everything else** (`StepRows`, « avec les petits steps, c'est top », « uniformiser tout ça »): a line each, boxes that fill up, the figure at the end. A box is a tester (`BlockRows`, `CountRows`) or a step (`tester-line.tsx`). A list goes down the page, never across: there is more room that way. Refused on the way: squares (empty on a wide screen), little phones filling up (« stylé, mais c'est pas visuel »).
+- **Minutes are full bars lying down** (the owner's « Barres », then « je mettrai en horizontal chaque barre », 2026-12-29), everywhere: a line a person (`TimeRows`), a line a day (`DayRows`), today first. **Never every day at once**: the home shows a week, « Voir plus » opens every date since the first tester came, month by month (`/dashboard/time`, `TimePage`); a person's panel, the last five days they came, then all of them. The counters keep three months. Never the boxes below: time is measured, people are counted.
+- **One list for everything else** (`StepRows`, « avec les petits steps, c'est top », « uniformiser tout ça »): a line each, boxes that fill up, the figure at the end. A box is a tester (`BlockRows`, `CountRows`), **never a step**: beside « 5 min » in Testeurs the four boxes were read as minutes (« je comprends pas à quoi ça sert les steps »), so a tester's line has all their time as a bar and their step in a word (`tester-line.tsx`). A list goes down the page, never across: there is more room that way. Refused on the way: squares (empty on a wide screen), little phones filling up (« stylé, mais c'est pas visuel »).
 - **Only the drawing is in the card**: the title, the one big figure and the legend stand on the page (`ChartBlock`).
 - **The bubble follows the pointer** (`useBubble`) and says who or how much; the page's figure never changes under it. Each mark carries the same words for a screen reader.
 - **Few words**: the gauge says « 6/10 », as big as its arch lets it be, never the 6 alone (« ça fait un peu ridicule »). Whether that is good is said by the panel, with the goal.
@@ -56,7 +56,9 @@ A second front built from the web app's code (`apps/web/src/admin/`), so it has 
 
 ## Choosing the testers
 
-The switch « Testeur » of a person's panel (`TesterSwitch`): on at once; off asks first, since the database deletes what was counted with their name. The panel also suspends, reactivates and deletes an account, and writes to the person by email.
+The switch « Testeur » of a person's panel (`TesterSwitch`): on at once; off asks first, since the database deletes what was counted with their name. A friend sent a link nobody opened yet (#1693) counts as invited everywhere, without the switch: there is no account to count.
+
+**The panel holds only what serves** (the owner, 2026-12-29): the time, the steps, the switch, and « Supprimer le compte » as a quiet line (`UserSheet` `light`). « Écrire », the last visit and « Suspendre » are gone (« ça sert à quoi ? »): taking a tester off or deleting their account is enough. `POST /api/admin/users/:id/suspend` stays, for an account that must be shut without losing its data; a suspended one still shows « Réactiver ».
 
 ## Try it
 

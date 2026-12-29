@@ -1,6 +1,5 @@
 import { daysTogether, sum } from '@capi/shared/usage-reading'
 import type { SharedDay, Tester } from '@capi/shared/usage-reading'
-import { DefaultPageBack } from '#/components/app-shell'
 import { DayRows, longest } from '../charts/DayRows'
 import { ChartBlock } from '../charts/ChartBlock'
 import { length, monthOf } from '../charts/days'
@@ -14,15 +13,11 @@ const total = (days: readonly SharedDay[]) =>
 /** Every day since the first tester came, the last one first (#1683). */
 export function TimePage() {
   return (
-    <DefaultPageBack
-      back={{ label: ADMIN_PAGES.home.label, to: ADMIN_PAGES.home.to }}
-    >
-      <Page page={ADMIN_PAGES.time}>
-        <WithFigures>
-          {({ testers, today }) => <Months people={testers} today={today} />}
-        </WithFigures>
-      </Page>
-    </DefaultPageBack>
+    <Page page={ADMIN_PAGES.time} back={ADMIN_PAGES.home}>
+      <WithFigures>
+        {({ testers, today }) => <Months people={testers} today={today} />}
+      </WithFigures>
+    </Page>
   )
 }
 
