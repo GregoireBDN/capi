@@ -1,6 +1,6 @@
 import { pdfTitle } from '@capi/shared/import-preview'
 import { router } from 'expo-router'
-import { ActivityIndicator } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { AskRow } from '#/assistants/AskRow'
 import { haptic } from '#/lib/haptics'
@@ -58,17 +58,20 @@ export function StepBody({
       {item.kind === 'unknown' && (
         <AskRow phrase="import-pdf" title="Lire avec l’IA" />
       )}
-      {!(item.kind === 'unknown' && item.kept) && (
-        <KeepPdf
-          file={item.file}
-          fields={{
-            kind: 'other',
-            title: pdfTitle(item.file.name, 'Document'),
-          }}
-          onKept={() => stepDone(key, 'Dans le coffre')}
-        />
-      )}
-      <Remove step={step} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {!(item.kind === 'unknown' && item.kept) && (
+          <KeepPdf
+            grow
+            file={item.file}
+            fields={{
+              kind: 'other',
+              title: pdfTitle(item.file.name, 'Document'),
+            }}
+            onKept={() => stepDone(key, 'Dans le coffre')}
+          />
+        )}
+        <Remove step={step} />
+      </View>
     </>
   )
 }
@@ -76,6 +79,7 @@ export function StepBody({
 function Remove({ step }: { step: Step }) {
   return (
     <Button
+      grow
       kind="quiet"
       label="Retirer"
       onPress={() => {

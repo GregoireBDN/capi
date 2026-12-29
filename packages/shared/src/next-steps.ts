@@ -72,7 +72,7 @@ export function addSteps<TFile extends QueuedFile>(
   }
 }
 
-/** The step open: the one chosen, else the first one left; none: all done. */
+/** The step to do: the one chosen, else the first one left; none: all done. */
 export function currentStep<TFile extends QueuedFile>({
   steps,
   chosen,
@@ -81,27 +81,48 @@ export function currentStep<TFile extends QueuedFile>({
   return left.find(({ key }) => key === chosen) ?? left[0]
 }
 
-/** What is known of a step changes; once done, the next one opens. */
+/** The step on screen, one at a time: a step done can be looked at again. */
+export const shownStep = <TFile extends QueuedFile>({
+  steps,
+  chosen,
+}: NextSteps<TFile>): NextStep<TFile> | undefined =>
+  steps.find(({ key }) => key === chosen) ?? steps.find(({ done }) => !done)
+
+/** « Suivant »: the next one left after a step, those skipped at the end. */
+export function stepAfter<TFile extends QueuedFile>(
+  { steps }: NextSteps<TFile>,
+  key: number,
+): NextStep<TFile> | undefined {
+  const at = steps.findIndex((step) => step.key === key)
+  return [...steps.slice(at + 1), ...steps.slice(0, Math.max(at, 0))].find(
+    ({ done }) => !done,
+  )
+}
+
+/** What is known of a step changes; once done, the next one left opens. */
 export function changeStep<TFile extends QueuedFile>(
-  { steps, chosen }: NextSteps<TFile>,
+  list: NextSteps<TFile>,
   key: number,
   change: Partial<Omit<NextStep<TFile>, 'key'>>,
 ): NextSteps<TFile> {
+  const leaves = change.done && shownStep(list)?.key === key
   return {
-    steps: steps.map((step) =>
+    steps: list.steps.map((step) =>
       step.key === key ? { ...step, ...change } : step,
     ),
-    chosen: change.done && key === chosen ? null : chosen,
+    chosen: leaves ? (stepAfter(list, key)?.key ?? null) : list.chosen,
   }
 }
 
 /** A step given up leaves the list; nothing is left of an empty one. */
 export function dropStep<TFile extends QueuedFile>(
-  { steps, chosen }: NextSteps<TFile>,
+  list: NextSteps<TFile>,
   key: number,
 ): NextSteps<TFile> | null {
-  const left = steps.filter((step) => step.key !== key)
-  return left.length > 0 ? { steps: left, chosen } : null
+  const steps = list.steps.filter((step) => step.key !== key)
+  const leaves = shownStep(list)?.key === key
+  const chosen = leaves ? (stepAfter(list, key)?.key ?? null) : list.chosen
+  return steps.length > 0 ? { steps, chosen } : null
 }
 
 export const stepOfImport = <TFile extends QueuedFile>(

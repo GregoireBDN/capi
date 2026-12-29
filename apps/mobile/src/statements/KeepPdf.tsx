@@ -17,10 +17,13 @@ export function KeepPdf({
   file,
   fields,
   onKept,
+  grow,
 }: {
   file: PickedFile
   fields: Omit<FileDocumentBodyDto, 'file'>
   onKept?: () => void
+  /** Beside another key. */
+  grow?: boolean
 }) {
   const documents = useModules()('documents')
   const [state, setState] = useState<'idle' | 'busy' | 'kept'>('idle')
@@ -41,6 +44,7 @@ export function KeepPdf({
   return (
     <Button
       kind="quiet"
+      grow={grow}
       icon={state === 'kept' ? Check : FolderLock}
       label={state === 'kept' ? 'Dans le coffre' : 'Garder le PDF'}
       busy={state === 'busy'}

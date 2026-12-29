@@ -6,6 +6,8 @@ import {
   currentStep,
   dropStep,
   foundWords,
+  shownStep,
+  stepAfter,
   severalAccounts,
   stepLine,
   stepOfImport,
@@ -89,6 +91,23 @@ describe('the steps of « La suite » (#1648)', () => {
     const after = changeStep(chosen, chosen.chosen, { done: true })
     expect(stepLine(after.steps[1], names)).toBe('Ajoutée au salaire')
     expect(now(after)).toBe('Relevé d’octobre')
+  })
+
+  it('one at a time: those skipped come back at the end', () => {
+    let list = start(statement('2026-10'), payslip, statement('2026-11'))
+    const [first, second, third] = list.steps.map(({ key }) => key)
+    expect(shownStep(list)?.key).toBe(first)
+    // « Suivant » twice, then the last one is done.
+    expect(stepAfter(list, first)?.key).toBe(second)
+    list = changeStep({ ...list, chosen: third }, third, { done: true })
+    expect(shownStep(list)?.key).toBe(first)
+    list = changeStep(list, first, { done: true })
+    expect(shownStep(list)?.key).toBe(second)
+    expect(stepAfter(list, second)).toBeUndefined()
+    // « Précédent »: one already done is shown again, and stays done.
+    expect(shownStep({ ...list, chosen: first })?.done).toBe(true)
+    list = changeStep(list, second, { done: true })
+    expect(shownStep(list)).toBeUndefined()
   })
 
   it('left in the middle, the new documents come before those that wait', () => {

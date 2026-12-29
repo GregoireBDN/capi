@@ -18,7 +18,7 @@ import { toastFailed } from '#/ui/Toast'
 import { NEXT } from './open-steps'
 import { importsQuery } from './queries'
 import { severalSteps, startQueue, useReading, useSteps } from './queue'
-import { StepList } from './StepList'
+import { StepCard } from './StepCard'
 
 const openNext = () => {
   haptic.open()
@@ -46,7 +46,7 @@ export function AddFiles({
   const list = useSteps()
   const waits = list !== null && currentStep(list) !== undefined
   if (waits && !severalSteps(list))
-    return <StepList list={list} accounts={accounts} alone />
+    return <StepCard list={list} accounts={accounts} alone />
   return (
     <View style={{ gap: 12 }}>
       {waits && (

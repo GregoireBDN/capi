@@ -27,9 +27,9 @@ Part of the phone app's doc: [index](../mobile-app.md).
 
 ## La suite (#1648)
 
-`(menu)/import/next.tsx`, parts `StepList` and `StepBody`. The owner, 2026-12-29: « après, j'ai un stepper qui me dit les choses à faire ». The list, its rules and the web's version: [Several files at once](../imports.md#several-files-at-once-la-suite-1648). It opens after « Terminer » of [Ranger](filing.md#ranger) and after several files added on Relevés.
+`(menu)/import/next.tsx`, parts `StepCard`, `StepBody` and, at the end, `StepList`. The owner, 2026-12-29: « après, j'ai un stepper qui me dit les choses à faire », one document at a time with « Précédent » and « Suivant ». What it shows, its rules and the web's version: [Several files at once](../imports.md#several-files-at-once-la-suite-1648). It opens after « Terminer » of [Ranger](filing.md#ranger) and after several files added on Relevés.
 
-- **A statement validated** ticks its step and « Suivant » goes back to the list; « Lire la fiche » opens the new payslip's panel on the file (`openNewPayslip`), « Ajouter » ticks it.
+- **A statement validated** ticks its step and « Suivant » opens the next one; « Lire la fiche » opens the new payslip's panel on the file (`openNewPayslip`), « Ajouter » ticks it.
 - **Left halfway**, nothing is lost: « À faire » shows « Documents à finir » with their count, Relevés a line « La suite » with « 1 sur 4 ». The files and the list wait in the user's own folder of the cache (`statements/kept-steps.ts`: the files, what is known of each and the preview's id), even if the iPhone closes Capi; « Terminé », or the last step given up, erases them.
 
 ## Documents (#1343)

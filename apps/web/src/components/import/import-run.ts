@@ -81,8 +81,8 @@ export function stepAccount(key: number, accountId: string) {
     setList(changeStep(run.list, key, { item: { ...item, accountId } }))
 }
 
-/** Another step first. */
-export function chooseStep(key: number) {
+/** Another step on screen; null: the first one left, or the end. */
+export function chooseStep(key: number | null) {
   if (run.list) setList({ ...run.list, chosen: key })
 }
 

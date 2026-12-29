@@ -96,8 +96,8 @@ function Keys({
     onError: (error) => toast.error(documentErrorMessage(error)),
   })
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-      {children}
+    <div className="flex flex-wrap gap-2 *:flex-auto">
+      {children && <div className="grid basis-full">{children}</div>}
       {file && isPdfFile(file) && vault && (
         <Button
           variant="secondary"
@@ -108,7 +108,7 @@ function Keys({
           Garder le PDF
         </Button>
       )}
-      <Button variant="secondary" ghost onClick={() => removeStep(step.key)}>
+      <Button variant="secondary" onClick={() => removeStep(step.key)}>
         Retirer
       </Button>
     </div>
@@ -206,10 +206,7 @@ function Statement({
 
   if (importId) {
     return (
-      <Button
-        className="w-full sm:w-auto"
-        onClick={() => openPreview(importId, file)}
-      >
+      <Button fullWidth onClick={() => openPreview(importId, file)}>
         Vérifier
       </Button>
     )

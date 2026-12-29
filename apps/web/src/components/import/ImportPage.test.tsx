@@ -489,7 +489,7 @@ describe('ImportPage — drop any PDF (#793)', () => {
     await press(user, 'Passer par Claude')
     expect(await screen.findByText('Joignez ce PDF')).toBeVisible()
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: /^Fiche de paie/ }))
+    await press(user, 'Suivant')
     await press(user, 'Lire la fiche')
     expect(api.importsControllerPreview).not.toHaveBeenCalled()
   })
@@ -525,7 +525,7 @@ describe('ImportPage — drop any PDF (#793)', () => {
     expect(api.documentsControllerFile).not.toHaveBeenCalled()
   })
 
-  it('a statement validated ticks its step and opens the next one (#1648)', async () => {
+  it('a statement validated is ticked and the next step comes (#1648)', async () => {
     api.importsControllerIdentify
       .mockResolvedValueOnce(
         ok({ kind: 'bank_statement', statements: [statement()] }),
@@ -551,10 +551,6 @@ describe('ImportPage — drop any PDF (#793)', () => {
     await press(user, 'Suivant')
     await screen.findByText('Fiche de paie')
     await press(user, 'Terminer')
-    const step = (name: RegExp) =>
-      screen
-        .getAllByRole('listitem')
-        .find((item) => name.test(item.textContent))!
     // Read by itself, never opened by itself among several.
     await user.click(await screen.findByRole('button', { name: 'Vérifier' }))
     await screen.findByRole('region', { name: 'Opérations du relevé' })
@@ -562,12 +558,19 @@ describe('ImportPage — drop any PDF (#793)', () => {
       screen.getByRole('button', { name: /^(Ajouter l|Valider)/ }),
     )
     await user.click(await screen.findByRole('button', { name: 'Suivant' }))
-    expect(step(/d’octobre/)).toHaveTextContent('3 opérations ajoutées')
-    expect(within(step(/d’octobre/)).getByLabelText('Fait')).toBeVisible()
-    expect(step(/Fiche de paie/)).toHaveAttribute('aria-current', 'step')
+    // The next one by itself; the one before stays a tap away.
+    expect(await screen.findByText('Fiche de paie')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Suivant' })).toBeNull()
+    await press(user, 'Précédent')
+    expect(screen.getByText('3 opérations ajoutées')).toBeVisible()
+    expect(screen.getByLabelText('Fait')).toBeVisible()
+    await press(user, 'Suivant')
 
     // Given up, nothing is left to do.
     await user.click(screen.getByRole('button', { name: 'Retirer' }))
+    expect(screen.getByRole('list', { name: 'Documents' })).toHaveTextContent(
+      '3 opérations ajoutées',
+    )
     await user.click(screen.getByRole('button', { name: 'Terminé' }))
     expect(await screen.findByLabelText('Fichier CSV ou PDF')).toBeVisible()
     expect(screen.queryByText('La suite')).not.toBeInTheDocument()

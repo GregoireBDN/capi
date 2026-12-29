@@ -33,7 +33,7 @@ import { severalSteps, useImportRun } from './import-run'
 import { useOpenPreview, useOpenReads } from './open-reads'
 import { UploadStep } from './UploadStep'
 import { ROUTES } from '#/lib/routes'
-import { StepList } from './StepList'
+import { StepCard } from './StepCard'
 
 /** « ‹ » to the account the page was opened from (#1277), else to the menu. */
 function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
@@ -83,7 +83,7 @@ export function ImportPage({
   let main: React.ReactNode
   if (waits && !severalSteps(list)) {
     // One file alone: read in place, its preview opens by itself.
-    main = <StepList list={list} accounts={transactional} alone />
+    main = <StepCard list={list} accounts={transactional} alone />
   } else if (accounts.isPending) {
     main = (
       <Skeleton className="h-64 w-full" aria-label="Chargement des comptes" />
