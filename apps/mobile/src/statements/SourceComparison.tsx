@@ -30,7 +30,7 @@ import type {
   OnlyInCapiDto,
   SourceComparisonDto,
 } from '#/api/types.gen'
-import { BANK_LOGOS } from '#/bank/logos'
+import { BANK_LOGOS } from '#/lib/bank-logos'
 import { mix, useTheme } from '#/lib/theme'
 import { colors } from '#/lib/tokens'
 import { Amount } from '#/ui/Amount'
