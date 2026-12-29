@@ -17,6 +17,8 @@ const strokes = vi.hoisted(() => ({
 }))
 vi.mock('./picture-strokes', () => strokes)
 
+/** The picture comes once the panel has slid in. */
+const DRAWN = { timeout: 5000 }
 const TESTER = { testerSince: '2026-12-29T09:00:00.000Z' }
 
 const withQueryClient = (children: ReactNode) => (
@@ -63,7 +65,11 @@ describe('FeedbackKey (#1686)', () => {
 
   it('sends the kind, the words and the covered picture', async () => {
     openPanel()
-    await screen.findByRole('button', { name: 'Cacher une partie de l’image' })
+    await screen.findByRole(
+      'button',
+      { name: 'Cacher une partie de l’image' },
+      DRAWN,
+    )
     expect(sendKey()).toBeDisabled()
     fireEvent.click(screen.getByRole('radio', { name: 'Pas clair' }))
     words('  Je ne trouve pas mon budget  ')
@@ -85,7 +91,7 @@ describe('FeedbackKey (#1686)', () => {
   it('sends the words alone when the page can’t be drawn', async () => {
     page.pagePicture.mockRejectedValue(new Error('no canvas'))
     openPanel()
-    await screen.findByText('Sans image')
+    await screen.findByText('Sans image', undefined, DRAWN)
     words('La page reste blanche')
     fireEvent.click(sendKey())
     await waitFor(() => expect(api.feedbackControllerSend).toHaveBeenCalled())
@@ -97,9 +103,13 @@ describe('FeedbackKey (#1686)', () => {
     openPanel()
     words('Un mot')
     fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Cacher une partie de l’image',
-      }),
+      await screen.findByRole(
+        'button',
+        {
+          name: 'Cacher une partie de l’image',
+        },
+        DRAWN,
+      ),
     )
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled()
     const picture = screen.getByRole('img')
