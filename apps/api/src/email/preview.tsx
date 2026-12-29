@@ -27,6 +27,11 @@ const EMAIL_PREVIEWS = {
     invitedBy: 'Alex',
     name: 'Camille',
   }),
+  'invitation-ami': InvitationEmail({
+    signUpUrl: `${APP}/inscription#code=exemple`,
+    invitedBy: 'Alex',
+    name: 'Camille',
+  }),
   bienvenue: WelcomeEmail({ name: 'Camille', appUrl: APP }),
   verification: VerifyEmail({ verifyUrl: `${APP}/verify-email?token=exemple` }),
   'mot-de-passe': ResetPasswordEmail({

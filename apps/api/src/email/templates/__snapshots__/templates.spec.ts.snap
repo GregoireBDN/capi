@@ -33,9 +33,11 @@ Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails 
 `;
 
 exports[`invitation > renders as before 1`] = `
-"Ami, Proprio t’invite
+"Ton invitation au bêta-test
 
-Capi, ton argent en clair.
+Ami, essaie Capi avant tout le monde
+
+Installe l’app et dis-nous tout.
 
 1. Installer l’app https://testflight.apple.com/join/exemple
 
@@ -51,8 +53,6 @@ exports[`invitation-sans-lien > renders as before 1`] = `
 "Ami, Proprio t’invite
 
 Capi, ton argent en clair.
-
-Installe d’abord Capi avec le mail de TestFlight.
 
 Créer mon compte https://capi.exemple.test/chemin?code=abc
 

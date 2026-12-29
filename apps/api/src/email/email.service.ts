@@ -208,9 +208,7 @@ export class EmailService {
     { invitedBy, name }: { invitedBy: string | null; name: string },
   ): Promise<void> {
     await this.sendMail('invitation', to, {
-      subject: invitedBy
-        ? `${invitedBy} t’invite sur Capi`
-        : 'Ton invitation sur Capi',
+      subject: invitationSubject(invitedBy),
       element: InvitationEmail({
         signUpUrl,
         installUrl: env.TESTFLIGHT_URL,
@@ -235,6 +233,14 @@ export class EmailService {
       element: WelcomeEmail({ name, appUrl: env.APP_URL }),
     })
   }
+}
+
+/** A tester's invitation while TestFlight installs the app (#1666). */
+function invitationSubject(invitedBy: string | null): string {
+  if (env.TESTFLIGHT_URL) return 'Ton invitation au bêta-test de Capi'
+  return invitedBy
+    ? `${invitedBy} t’invite sur Capi`
+    : 'Ton invitation sur Capi'
 }
 
 function sleep(ms: number): Promise<void> {

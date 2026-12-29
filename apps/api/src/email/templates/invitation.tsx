@@ -11,7 +11,7 @@ import {
 } from '@react-email/components'
 import { PHONE_CID } from '#/email/invitation-image'
 import { EMAIL_FONT } from '#/email/layout'
-import { invitationTokens as t } from '#/email/tokens'
+import { emailTokens, invitationTokens as t } from '#/email/tokens'
 
 interface InvitationEmailProps {
   signUpUrl: string
@@ -22,10 +22,13 @@ interface InvitationEmailProps {
 }
 
 /**
- * The invitation (#546), the one email with a look of its own (#1666, the
- * owner's choice « Tout bleu »): an iPhone with what Capi does coming out of
- * its screen, then two buttons, the app first. Until TestFlight's public link
- * exists, Apple's own email installs it and one button is left.
+ * The invitation (#546), the one email with a look of its own (#1666, chosen
+ * by the owner): on white, an iPhone with what Capi does coming out of its
+ * blue screen, at 9:41 like Apple's, then the buttons.
+ *
+ * While the app is installed through TestFlight (`installUrl`), whoever is
+ * invited is a tester: the beta test's words, the app first. Without it, one
+ * person invites another and one button is left.
  *
  * Nothing tracks it: no pixel, no redirect; the link goes straight to the
  * sign-up page, its code in the fragment, and opens in the iPhone app when it
@@ -37,21 +40,23 @@ export function InvitationEmail({
   invitedBy,
   name,
 }: InvitationEmailProps) {
+  const words = installUrl ? testerWords(name) : friendWords(name, invitedBy)
   return (
     <Html lang="fr">
       <Head>
-        <meta name="color-scheme" content="light dark" />
-        <meta name="supported-color-schemes" content="light dark" />
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
       </Head>
-      <Preview>Installe l’app, puis crée ton compte.</Preview>
+      <Preview>{words.preview}</Preview>
       <Body style={page}>
         <Container style={container}>
-          <Text style={title}>
-            {invitedBy
-              ? `${name}, ${invitedBy} t’invite`
-              : `${name}, voici ton invitation`}
-          </Text>
-          <Text style={lead}>Capi, ton argent en clair.</Text>
+          {installUrl ? (
+            <Text style={pillRow}>
+              <span style={pill}>Ton invitation au bêta-test</span>
+            </Text>
+          ) : null}
+          <Text style={title}>{words.title}</Text>
+          <Text style={lead}>{words.lead}</Text>
           <Img
             src={`cid:${PHONE_CID}`}
             alt="Capi sur iPhone : ce qu’il te reste, tes courses, tes vacances et tes abonnements"
@@ -78,20 +83,29 @@ export function InvitationEmail({
   )
 }
 
+const testerWords = (name: string) => ({
+  preview: 'Installe l’app, puis crée ton compte.',
+  title: `${name}, essaie Capi avant tout le monde`,
+  lead: 'Installe l’app et dis-nous tout.',
+})
+
+const friendWords = (name: string, invitedBy: string | null) => ({
+  preview: 'Crée ton compte en deux minutes.',
+  title: invitedBy
+    ? `${name}, ${invitedBy} t’invite`
+    : `${name}, voici ton invitation`,
+  lead: 'Capi, ton argent en clair.',
+})
+
 function Buttons({
   signUpUrl,
   installUrl,
 }: Pick<InvitationEmailProps, 'signUpUrl' | 'installUrl'>) {
   if (!installUrl) {
     return (
-      <>
-        <Text style={before}>
-          Installe d’abord Capi avec le mail de TestFlight.
-        </Text>
-        <Button href={signUpUrl} style={first}>
-          Créer mon compte
-        </Button>
-      </>
+      <Button href={signUpUrl} style={first}>
+        Créer mon compte
+      </Button>
     )
   }
   return (
@@ -131,7 +145,23 @@ const phone: React.CSSProperties = {
   width: '100%',
 }
 
-const buttons: React.CSSProperties = { padding: '4px 18px 0' }
+const buttons: React.CSSProperties = { padding: '22px 18px 0' }
+
+const pillRow: React.CSSProperties = {
+  margin: '0 18px 14px',
+  textAlign: 'center',
+}
+
+const pill: React.CSSProperties = {
+  backgroundColor: t.pale,
+  borderRadius: '999px',
+  color: t.paleFg,
+  display: 'inline-block',
+  fontSize: '15px',
+  fontWeight: 600,
+  lineHeight: '20px',
+  padding: '7px 16px',
+}
 
 const title: React.CSSProperties = {
   color: t.foreground,
@@ -152,21 +182,13 @@ const lead: React.CSSProperties = {
   textAlign: 'center',
 }
 
-const before: React.CSSProperties = {
-  color: t.foreground,
-  fontSize: '15px',
-  lineHeight: 1.4,
-  margin: '4px 0 14px',
-  textAlign: 'center',
-}
-
 const apart: React.CSSProperties = { paddingBottom: '10px' }
 
 const first: React.CSSProperties = {
-  backgroundColor: t.first,
+  backgroundColor: emailTokens.primary,
   borderRadius: '17px',
   boxSizing: 'border-box',
-  color: t.firstFg,
+  color: emailTokens.primaryFg,
   display: 'block',
   fontSize: '17px',
   fontWeight: 600,
@@ -178,8 +200,8 @@ const first: React.CSSProperties = {
 
 const second: React.CSSProperties = {
   ...first,
-  backgroundColor: t.second,
-  color: t.foreground,
+  backgroundColor: t.pale,
+  color: t.paleFg,
 }
 
 const note: React.CSSProperties = {
@@ -191,4 +213,4 @@ const note: React.CSSProperties = {
   wordBreak: 'break-word',
 }
 
-const link: React.CSSProperties = { color: t.foreground }
+const link: React.CSSProperties = { color: t.paleFg }

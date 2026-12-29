@@ -1,6 +1,15 @@
 import { Logger } from '@nestjs/common'
 import type { SendMailOptions } from 'nodemailer'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest'
+import { env } from '#/config/env'
 import {
   EmailService,
   fromAddress,
@@ -83,6 +92,19 @@ describe('EmailService', () => {
     const mail = sent()
     expect(mail.subject).toBe('Alex t’invite sur Capi')
     expect(mail.attachments?.map(({ cid }) => cid)).toEqual([PHONE_CID])
+  })
+
+  it('invites a tester to the beta test while TestFlight installs the app', async () => {
+    const before = env.TESTFLIGHT_URL
+    onTestFinished(() => {
+      env.TESTFLIGHT_URL = before
+    })
+    env.TESTFLIGHT_URL = 'https://testflight.apple.com/join/exemple'
+    await service.sendInvitation(TO, LINK, { invitedBy: 'Alex', name: 'Ami' })
+    const mail = sent()
+    expect(mail.subject).toBe('Ton invitation au bêta-test de Capi')
+    expect(mail.text).toContain('testflight.apple.com/join/exemple')
+    expect(mail.text).not.toContain('Alex')
   })
 
   it('tries again on a transient failure, then sends', async () => {
