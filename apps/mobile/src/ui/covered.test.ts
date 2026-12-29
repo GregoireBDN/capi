@@ -6,6 +6,7 @@ const SRC = path.resolve(import.meta.dirname, '..')
 /** Draw nothing of the user's, or are the covered ones themselves. */
 const ALLOWED = [
   'ui/T.tsx',
+  'ui/HiddenAmount.tsx',
   'ui/covered.tsx',
   'ui/ErrorScreen.tsx',
   'feedback/CoverPage.tsx',

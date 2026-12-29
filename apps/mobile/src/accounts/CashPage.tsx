@@ -8,6 +8,7 @@ import {
 } from '@capi/shared/account-page'
 import type { BalanceHistory, CurvePoint } from '@capi/shared/account-page'
 import { formatMonth } from '@capi/shared/calendar'
+import { maskAmount } from '@capi/shared/discreet'
 import { formatCents, formatSignedWholeEuros } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
@@ -128,7 +129,7 @@ const shownBalance = (cents: number | null) =>
   cents === null ? '—' : formatCents(cents)
 
 const signed = (cents: number) =>
-  cents > 0 ? `+${formatCents(cents)}` : formatCents(cents)
+  maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))
 
 /**
  * Money in and out of the month, transfers included, as the dashboard's

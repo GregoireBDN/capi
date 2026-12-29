@@ -61,6 +61,7 @@ function useLetters(): boolean {
     'InstrumentSans-SemiBold': require('../../assets/fonts/InstrumentSans-SemiBold.ttf'),
     'InstrumentSans-Bold': require('../../assets/fonts/InstrumentSans-Bold.ttf'),
     'InstrumentSans-Figure': require('../../assets/fonts/InstrumentSans-Figure.ttf'),
+    'CapiHiddenAmount-Regular': require('../../assets/fonts/CapiHiddenAmount.ttf'),
   })
   return loaded || failed !== null
 }

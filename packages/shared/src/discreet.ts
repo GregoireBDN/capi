@@ -7,11 +7,10 @@
 
 /**
  * What an amount reads while the mode is on: always the same length, without
- * « € ». U+E000 is drawn by the picture font of the web's `globals.css`
- * (`fonts/capi-hidden-amount.woff2`, `scripts/hidden-amount-font.py`) as a
- * round pill under a real blur (« Brume douce », the owner's choice
- * 2026-12-11, after blurred figures looked square); a screen reader says
- * nothing for it.
+ * « € ». U+E000 is drawn by a one-glyph font as five stars (« Étoiles », the
+ * owner's choice 2026-12-29, after a blurred pill; `scripts/hidden-amount-font.py`),
+ * in the web's `globals.css` and in the phone app's `ui/HiddenAmount.tsx`; a
+ * screen reader says nothing for it.
  */
 export const HIDDEN_AMOUNT = '\uE000'
 

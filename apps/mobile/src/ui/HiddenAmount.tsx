@@ -1,43 +1,46 @@
 import { Children, Fragment } from 'react'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { Text } from 'react-native'
 import { coveredText } from '@capi/shared/covered-text'
 import type { CoveredNames } from '@capi/shared/covered-text'
 import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { useTheme } from '#/lib/theme'
+import { hiddenInk } from './hidden-ink'
 
-/** « Brume douce »: a soft pill, always grey: the colour would tell the side. */
-function Mist({ size }: { size: number }) {
-  const mist = `${useTheme().muted}66`
-  const height = size * 0.6
+/**
+ * « Étoiles »: five stars, a glyph of Capi's own font. A letter among the
+ * others and never a `View`: an iPhone puts a view on the line's foot and
+ * cuts its shadow to a rectangle.
+ */
+function Stars({ color }: { color: unknown }) {
+  const ink = hiddenInk(color, useTheme())
   return (
-    <View
+    <Text
       style={{
-        width: size * 2.2,
-        height,
-        marginHorizontal: size * 0.2,
-        borderRadius: height / 2,
-        backgroundColor: mist,
-        boxShadow: `0 0 ${size * 0.22}px ${size * 0.06}px ${mist}`,
+        fontFamily: 'CapiHiddenAmount-Regular',
+        letterSpacing: 0,
+        ...(ink && { color: ink }),
       }}
-    />
+    >
+      {HIDDEN_AMOUNT}
+    </Text>
   )
 }
 
-/** Words with a pill wherever an amount is hidden. */
-const pills = (text: string, size: number) =>
+/** Words with stars wherever an amount is hidden, on a text of `color`. */
+const starred = (text: string, color: unknown) =>
   text.split(HIDDEN_AMOUNT).map((words, i) => (
     <Fragment key={i}>
-      {i > 0 && <Mist size={size} />}
+      {i > 0 && <Stars color={color} />}
       {/* An empty letter keeps the line as tall as the figure was. */}
       {words || '\u200b'}
     </Fragment>
   ))
 
-/** The text of a `T`, with a pill wherever an amount is hidden; else null. */
+/** The text of a `T`, with stars wherever an amount is hidden; else null. */
 export function hiddenIn(
   children: ReactNode,
-  size: number,
+  color: unknown,
 ): { spoken: string; drawn: ReactNode } | null {
   const parts = Children.toArray(children)
   if (!parts.every((part) => typeof part !== 'object')) return null
@@ -45,18 +48,18 @@ export function hiddenIn(
   if (!text.includes(HIDDEN_AMOUNT)) return null
   return {
     spoken: text.replaceAll(HIDDEN_AMOUNT, 'montant masqué'),
-    drawn: pills(text, size),
+    drawn: starred(text, color),
   }
 }
 
 /** The text of a `T` in a tester's picture (`lib/covering.ts`). */
 export function coveredIn(
   children: ReactNode,
-  size: number,
+  color: unknown,
   names: CoveredNames,
 ): ReactNode {
   const parts = Children.toArray(children)
-  const covered = (text: string) => pills(coveredText(text, names), size)
+  const covered = (text: string) => starred(coveredText(text, names), color)
   if (parts.every((part) => typeof part !== 'object'))
     return covered(parts.join(''))
   // A text in a text covers its own words.
