@@ -29,7 +29,7 @@ export function AmountShortcut({
         pill
         disabled={disabled}
         onClick={onClick}
-        className="text-primary key-shadow min-h-[46px] gap-[8px] bg-[color-mix(in_srgb,var(--primary)_14%,var(--card))] px-3 py-1 text-[17px] leading-tight font-semibold whitespace-normal tabular-nums max-[359px]:px-2 max-[359px]:text-[15px] [&_svg]:size-[19px]"
+        className="text-primary hover:bg-[color-mix(in_srgb,var(--primary)_20%,var(--card))] active:bg-[color-mix(in_srgb,var(--primary)_26%,var(--card))] min-h-[46px] gap-[8px] [--control-fill:color-mix(in_srgb,var(--primary)_14%,var(--card))] [--control-shadow:var(--glass-shadow-md)] px-3 py-1 text-[17px] leading-tight font-semibold whitespace-normal tabular-nums max-[359px]:px-2 max-[359px]:text-[15px] [&_svg]:size-[19px]"
       >
         <Icon aria-hidden />
         {label}
