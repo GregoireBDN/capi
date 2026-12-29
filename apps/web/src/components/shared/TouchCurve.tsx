@@ -89,7 +89,10 @@ export function TouchCurve({
   active,
   onActive,
   scale = true,
+  color = 'var(--primary)',
 }: {
+  /** The bare curve's (#1724: an answer's own). */
+  color?: string
   /**
    * On a computer, a tall chart with its scale (default); `false` keeps
    * the bare curve on every width (across the foot of a coloured card).
@@ -144,10 +147,12 @@ export function TouchCurve({
         viewBox={`0 0 ${CURVE_W} ${CURVE_H}`}
         preserveAspectRatio="none"
         className="block h-20 w-full overflow-visible"
+        style={{ color }}
       >
         <path
           d={`${line} L${CURVE_W},${CURVE_H} L0,${CURVE_H} Z`}
-          className="fill-primary/10"
+          fill="currentColor"
+          fillOpacity="0.1"
           stroke="none"
         />
         <path
@@ -156,7 +161,7 @@ export function TouchCurve({
           strokeWidth="2"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
-          className="stroke-primary"
+          stroke="currentColor"
         />
       </svg>
       {active !== null && (
@@ -168,8 +173,11 @@ export function TouchCurve({
           style={{ left: `${(x(active) / CURVE_W) * 100}%` }}
         >
           <span
-            className="bg-primary border-card absolute -left-[6.5px] size-3 -translate-y-1/2 rounded-full border-2"
-            style={{ top: `${(y(values[active]) / CURVE_H) * 100}%` }}
+            className="border-card absolute -left-[6.5px] size-3 -translate-y-1/2 rounded-full border-2"
+            style={{
+              top: `${(y(values[active]) / CURVE_H) * 100}%`,
+              backgroundColor: color,
+            }}
           />
         </span>
       )}

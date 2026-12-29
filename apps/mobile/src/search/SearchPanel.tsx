@@ -9,6 +9,7 @@ import {
   pillsAfter,
   saidBy,
 } from '@capi/shared/conversation'
+import { ANSWER_TONE } from '@capi/shared/tones'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -154,12 +155,13 @@ function useBubbleKeys(
   entries: readonly SearchEntry[],
   onAsk: (asking: CapiAsking) => void,
 ): BubbleKeys {
+  const plain = useTheme()[ANSWER_TONE]
   const things = useMemo(
     () => new Map(entries.map((one) => [`${one.kind}:${one.id}`, one])),
     [entries],
   )
-  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }) =>
-    kind === 'shop' ? shopThing(id) : things.get(`${kind}:${id}`)
+  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }, color = plain) =>
+    kind === 'shop' ? shopThing(id, color) : things.get(`${kind}:${id}`)
   return {
     onAsk,
     entryOf,

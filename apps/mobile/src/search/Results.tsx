@@ -6,7 +6,7 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import type { SearchEntry } from './entries'
 
-export type Row = Omit<SearchEntry, 'kind'>
+export type Row = Omit<SearchEntry, 'kind' | 'color'>
 
 interface Group {
   key: string

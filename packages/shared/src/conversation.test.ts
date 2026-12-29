@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  barTone,
   chartMonths,
   choicesOf,
   converse,
@@ -160,11 +159,6 @@ describe('the conversation (#1670)', () => {
     expect(labels('bars')).toEqual(['Octobre 2026', 'Novembre 2026'])
     expect(labels('curve')).toEqual(['Fin octobre 2026', 'Aujourd’hui'])
     expect(chartMonths({ shape: 'bars', months })[0].cents).toBeNull()
-  })
-
-  it('colours the bars by what they count', () => {
-    expect(barTone('income')).toBe('income')
-    expect(barTone('spending')).toBe('expense')
   })
 })
 

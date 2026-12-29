@@ -11,6 +11,7 @@ import { searchPages } from '@capi/shared/search-pages'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
+import { ANSWER_TONE, SECTION_TONES } from '@capi/shared/tones'
 import { contactsQuery } from '#/add/queries'
 import type {
   AccountDto,
@@ -21,6 +22,7 @@ import type {
   TransactionDto,
 } from '#/api/types.gen'
 import { EnvelopeDisc } from '#/envelopes/AccountEnvelopes'
+import { envelopeBadge } from '#/envelopes/badge'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { pageOf } from '#/lib/pages'
 import type { IsOn } from '#/lib/pages'
@@ -34,9 +36,8 @@ import {
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { PAGE_ICONS } from '#/nav/page-icons'
-import { PersonDisc } from '#/owed/PersonDisc'
+import { PersonDisc, personColor } from '#/owed/PersonDisc'
 import { Mark } from '#/subscriptions/Mark'
-import { SECTION_TONES } from '#/subscriptions/sections'
 import { Disc } from '#/ui/Disc'
 
 const DISC = 40
@@ -44,8 +45,8 @@ const DISC = 40
 /** One row of the search: what is matched, what is drawn, where it leads. */
 export interface SearchEntry extends SearchItem {
   mark: ReactNode
-  /** Its own colour, a category's: an answer's bar takes it. */
-  color?: string
+  /** Its own: an answer about it has its chart and its bar in it. */
+  color: string
   /** A few words or a figure at the row's end. */
   detail?: string
   /** A page's address, or a panel's with its params. */
@@ -67,10 +68,11 @@ function pageEntries(isOn: IsOn, theme: Theme): SearchEntry[] {
       mark: (
         <Disc
           icon={known ? PAGE_ICONS[known] : House}
-          color={theme.primary}
+          color={theme[ANSWER_TONE]}
           size={DISC}
         />
       ),
+      color: theme[ANSWER_TONE],
       href: ELSEWHERE[page.id] ?? page.id,
     }
   })
@@ -94,6 +96,7 @@ function accountEntries(
         name: account.name,
         also: account.institution ? [account.institution] : undefined,
         mark: <Disc icon={icon} color={theme[tone]} size={DISC} />,
+        color: theme[tone],
         detail:
           account.balanceCents === null
             ? undefined
@@ -110,30 +113,30 @@ function subscriptionEntries(
 ): SearchEntry[] {
   return items
     .filter((item) => item.status === 'confirmed' && item.direction === 'debit')
-    .map((item) => ({
-      kind: 'subscription',
-      id: item.id,
-      name: item.name,
-      mark: (
-        <Mark
-          item={item}
-          color={
-            theme[SECTION_TONES[item.isSubscription ? 'subscription' : 'fixed']]
-          }
-          size={DISC}
-        />
-      ),
-      detail: monthlyWords(item.monthlyEquivalentCents, formatCents),
-      href: '/subscriptions',
-    }))
+    .map((item) => {
+      const tone = SECTION_TONES[item.isSubscription ? 'subscription' : 'fixed']
+      return {
+        kind: 'subscription',
+        id: item.id,
+        name: item.name,
+        mark: <Mark item={item} color={theme[tone]} size={DISC} />,
+        color: theme[tone],
+        detail: monthlyWords(item.monthlyEquivalentCents, formatCents),
+        href: '/subscriptions',
+      }
+    })
 }
 
-function personEntries(contacts: readonly ContactDto[]): SearchEntry[] {
+function personEntries(
+  contacts: readonly ContactDto[],
+  theme: Theme,
+): SearchEntry[] {
   return contacts.map((contact) => ({
     kind: 'person',
     id: contact.id,
     name: contact.name,
     mark: <PersonDisc name={contact.name} size={DISC} />,
+    color: personColor(contact.name, theme),
     detail: owedWords(contact.owedToMeCents, contact.iOweCents, formatCents),
     href: `/owed/${contact.id}`,
   }))
@@ -141,6 +144,7 @@ function personEntries(contacts: readonly ContactDto[]): SearchEntry[] {
 
 function envelopeEntries(
   envelopes: readonly EnvelopeSummaryDto[],
+  theme: Theme,
 ): SearchEntry[] {
   return envelopes
     .filter((envelope) => !envelope.archived)
@@ -149,11 +153,15 @@ function envelopeEntries(
       id: envelope.id,
       name: envelope.name,
       mark: <EnvelopeDisc envelope={envelope} />,
+      color: envelopeBadge(envelope, theme).color,
       href: `/envelopes/${envelope.id}`,
     }))
 }
 
-function categoryEntries(categories: readonly CategoryDto[]): SearchEntry[] {
+function categoryEntries(
+  categories: readonly CategoryDto[],
+  theme: Theme,
+): SearchEntry[] {
   return categories
     .filter((category) => !category.archivedAt)
     .map((category) => ({
@@ -167,7 +175,7 @@ function categoryEntries(categories: readonly CategoryDto[]): SearchEntry[] {
           size={DISC}
         />
       ),
-      color: category.color ?? undefined,
+      color: category.color ?? theme.chartOther,
       // Its operations, every month.
       href: '/transactions',
       operations: { category: category.id, month: ALL_MONTHS },
@@ -200,16 +208,16 @@ export function useSearchEntries(): SearchEntry[] {
     ...pageEntries(isOn, theme),
     ...accountEntries(accounts.data ?? NONE, isOn, theme),
     ...subscriptionEntries(recurring.data ?? NONE, theme),
-    ...personEntries(contacts.data ?? NONE),
-    ...envelopeEntries(envelopes.data ?? NONE),
-    ...categoryEntries(categories.data ?? NONE),
+    ...personEntries(contacts.data ?? NONE, theme),
+    ...envelopeEntries(envelopes.data ?? NONE, theme),
+    ...categoryEntries(categories.data ?? NONE, theme),
   ]
 }
 
-/** An operation's disc, here and in an answer. */
-export function OperationMark() {
+/** An operation's disc, here and, in its colour, in an answer. */
+export function OperationMark({ color }: { color?: string }) {
   const theme = useTheme()
-  return <Disc icon={ArrowRightLeft} color={theme.muted} size={DISC} />
+  return <Disc icon={ArrowRightLeft} color={color ?? theme.muted} size={DISC} />
 }
 
 /** What an answer names: its mark, its colour, where it leads. */
@@ -219,21 +227,17 @@ export type NamedThing = Pick<
 >
 
 /** A shop has no page: the operations that say its name. */
-export const shopThing = (name: string): NamedThing => ({
-  mark: <ShopMark />,
+export const shopThing = (name: string, color: string): NamedThing => ({
+  mark: <Disc icon={Store} color={color} size={DISC} />,
+  color,
   href: '/transactions',
   operations: { month: ALL_MONTHS, q: name },
 })
 
-function ShopMark() {
-  const theme = useTheme()
-  return <Disc icon={Store} color={theme.muted} size={DISC} />
-}
-
 /** An operation found by `GET /api/transactions` as a row of the search. */
 export function operationEntry(
   transaction: TransactionDto,
-): Omit<SearchEntry, 'kind'> {
+): Omit<SearchEntry, 'kind' | 'color'> {
   const name = displayLabel(transaction)
   return {
     id: transaction.id,

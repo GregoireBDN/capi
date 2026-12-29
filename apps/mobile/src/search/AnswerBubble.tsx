@@ -8,6 +8,7 @@ import { currentMonth } from '@capi/shared/calendar'
 import { choicesOf, saidBy } from '@capi/shared/conversation'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
+import { ANSWER_TONE } from '@capi/shared/tones'
 import type {
   AssistantGaugeDto,
   AssistantReplyDto,
@@ -31,8 +32,11 @@ export interface BubbleKeys {
   onAsk: (asking: CapiAsking) => void
   onOpenLink: (link: NonNullable<AssistantReplyDto['link']>) => void
   onOpenRow: (row: AssistantRowDto) => void
-  /** The search's own row of a thing: its mark. */
-  entryOf: (thing: { kind: string; id: string }) => NamedThing | undefined
+  /** The search's own row of a thing: its mark, a shop's in `color`. */
+  entryOf: (
+    thing: { kind: string; id: string },
+    color?: string,
+  ) => NamedThing | undefined
 }
 
 const ROUND = 22
@@ -108,7 +112,11 @@ export function AnswerBubble({
 }) {
   const { shape, link, rows } = reply
   const figure = shape === 'figure'
+  const theme = useTheme()
   const thing = reply.thing ? keys.entryOf(reply.thing) : undefined
+  // One colour an answer (#1724): its mark, its chart, its bar, and its rows
+  // that have none of their own.
+  const color = thing?.color ?? theme[ANSWER_TONE]
   return (
     <Said wide={figure || rows.length > 0 || WIDE.has(shape)}>
       <Title
@@ -116,8 +124,8 @@ export function AnswerBubble({
         mark={thing?.mark}
         onOpen={figure && link ? () => keys.onOpenLink(link) : undefined}
       />
-      <AnswerFigure reply={reply} color={thing?.color} />
-      {reply.gauge && <Gauge gauge={reply.gauge} color={thing?.color} />}
+      <AnswerFigure reply={reply} color={color} />
+      {reply.gauge && <Gauge gauge={reply.gauge} color={color} />}
       {rows.length > 0 && (
         <View style={{ marginTop: 8 }}>
           {rows.map((row) => (
@@ -126,9 +134,9 @@ export function AnswerBubble({
               row={row}
               mark={
                 row.kind === 'operation' ? (
-                  <OperationMark />
+                  <OperationMark color={color} />
                 ) : (
-                  keys.entryOf(row)?.mark
+                  keys.entryOf(row, color)?.mark
                 )
               }
               onOpen={() => keys.onOpenRow(row)}
@@ -267,7 +275,7 @@ function Title({
   )
 }
 
-function Gauge({ gauge, color }: { gauge: AssistantGaugeDto; color?: string }) {
+function Gauge({ gauge, color }: { gauge: AssistantGaugeDto; color: string }) {
   const theme = useTheme()
   const { usedCents, totalCents } = gauge
   return (
