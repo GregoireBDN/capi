@@ -56,7 +56,7 @@ appId: ${APP_ID}
 - takeScreenshot: partager-releve-7-la-suite
 - tapOn: 'Vérifier'
 - extendedWaitUntil:
-    visible: 'Aperçu'
+    visible: 'Relevé d.*'
     timeout: 90000
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-8-apercu

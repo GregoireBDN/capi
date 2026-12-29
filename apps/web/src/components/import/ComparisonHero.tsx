@@ -1,6 +1,5 @@
 import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import {
-  COMPARISON_TINTS,
   comparisonTotals,
   inCommonWords,
   monthColumns,
@@ -8,11 +7,8 @@ import {
 import { FileUpIcon, LinkIcon } from 'lucide-react'
 import type { ComparedMonthDto, ImportDetailDto } from '#/api'
 import { StuckDiscs } from '#/components/brand'
+import { PALE_CARD, paleColumn } from './pale-blue'
 
-/** Capi's blue, pale on the card's own colour. */
-const tint = (percent: number) =>
-  `color-mix(in oklab, var(--primary) ${percent}%, var(--card))`
-const SURFACE = tint(COMPARISON_TINTS.card)
 /** A month's column: its foot holds its two lines, then its share. */
 const COLUMN = { foot: 46, grows: 48 }
 
@@ -53,14 +49,14 @@ export function ComparisonHero({
     <section
       aria-label={inCommonWords(both)}
       className="overflow-hidden rounded-[1.5rem] px-5 pt-4 max-[350px]:px-3.5"
-      style={{ background: SURFACE }}
+      style={{ background: PALE_CARD }}
     >
       <StuckDiscs
         other={<SourceMark detail={detail} />}
         otherClassName="bg-white"
         sign={<LinkIcon strokeWidth={2.8} />}
         wide
-        behind={SURFACE}
+        behind={PALE_CARD}
       />
       <div
         aria-hidden
@@ -81,10 +77,7 @@ export function ComparisonHero({
               className="flex w-[52px] flex-col items-center gap-1 rounded-t-[14px] pt-2 max-[350px]:w-[40px] sm:w-[84px]"
               style={{
                 height: COLUMN.foot + column.share * COLUMN.grows,
-                background: tint(
-                  COMPARISON_TINTS.column.least +
-                    column.share * COMPARISON_TINTS.column.grows,
-                ),
+                background: paleColumn(column.share),
               }}
             >
               <span className="font-figure text-[22px] leading-none">

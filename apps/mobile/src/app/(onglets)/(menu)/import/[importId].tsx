@@ -1,4 +1,5 @@
 import { currentDay } from '@capi/shared/calendar'
+import { statementTitle } from '@capi/shared/statement-preview'
 import { useQuery } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -25,6 +26,18 @@ import { RunSteps } from '#/statements/RunSteps'
 import { SourceComparison } from '#/statements/SourceComparison'
 import { Success } from '#/statements/Success'
 import { LoadError } from '#/ui/LoadError'
+
+/** The statement's blue card names the account itself: not said twice. */
+const nameOnCard = (detail: ImportDetailDto | undefined, elsewhere: boolean) =>
+  !elsewhere && detail?.status === 'pending'
+
+/** What a statement confirmed earlier says; null while it can be confirmed. */
+const confirmedBefore = (
+  detail: ImportDetailDto | undefined,
+): Outcome | null =>
+  detail && (detail.status !== 'pending' || !detail.preview)
+    ? { detail, forReview: 0 }
+    : null
 
 /** A statement to confirm that compares first; null for most of them. */
 function toCompare(detail: ImportDetailDto | undefined) {
@@ -71,8 +84,8 @@ const NEXT_BACK = { label: 'La suite', href: NEXT } as const
 
 /**
  * A file's preview (`/import/<id>`), opened once the file is read, from « La
- * suite » or from « Reprendre »: nothing is written before « Valider le
- * relevé », then the page says what was added. One of several documents
+ * suite » or from « Reprendre »: nothing is written before its main
+ * key, then the page says what was added. One of several documents
  * (#1648) goes back to their list; one of several read from the banks
  * (#1314, #1478) leads to the next when it ends, then to the summary of a
  * read of everything, whose steps it counts on a bar of segments. When the
@@ -85,7 +98,6 @@ export default function ImportPreviewPage() {
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [compared, setCompared] = useState(false)
   const year = currentDay().slice(0, 4)
-  const pending = detail.data?.status === 'pending' && detail.data.preview
   const { back, step, more, onward } = useWayOn(
     importId,
     detail,
@@ -99,20 +111,23 @@ export default function ImportPreviewPage() {
         onRetry={() => void detail.refetch()}
       />
     )
+  // Just confirmed, or committed before: nothing to confirm any more.
+  const done = outcome ?? confirmedBefore(detail.data)
   const first = compared ? null : toCompare(detail.data)
+  const onCard = nameOnCard(detail.data, first !== null || outcome !== null)
   return (
     // The comparison and the statement are two steps: each starts at its top.
     <Screen key={first ? 'comparison' : 'statement'}>
       <PageHeader
-        title={outcome ? 'Relevés' : 'Aperçu'}
-        subtitle={first?.detail.accountName}
+        title={statementTitle(detail.data, year)}
+        subtitle={onCard ? undefined : detail.data?.accountName}
         icon={FileSearch}
         back={back}
       />
       {step && <RunSteps {...step} />}
-      {outcome ? (
+      {done ? (
         <Success
-          outcome={outcome}
+          outcome={done}
           year={year}
           file={queuedFile(importId)}
           more={more}
@@ -120,7 +135,7 @@ export default function ImportPreviewPage() {
         />
       ) : first ? (
         <SourceComparison {...first} onContinue={() => setCompared(true)} />
-      ) : pending && detail.data ? (
+      ) : detail.data ? (
         <Preview
           detail={detail.data}
           year={year}
@@ -129,14 +144,6 @@ export default function ImportPreviewPage() {
             importDropped(importId)
             onward()
           }}
-        />
-      ) : detail.data ? (
-        // Already committed or gone: nothing to confirm any more.
-        <Success
-          outcome={{ detail: detail.data, forReview: 0 }}
-          year={year}
-          more={more}
-          onDone={onward}
         />
       ) : (
         <View

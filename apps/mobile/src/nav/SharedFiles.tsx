@@ -4,14 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { useDataLocked } from '#/lib/queries'
 import { useWelcomeInTheWay } from '#/lib/welcome'
-import { moveProgress, openProgress, useProgress } from '#/filing/progress'
-import {
-  filesCame,
-  findGathered,
-  gatherFiles,
-  useGathered,
-} from '#/filing/shared-files'
-import { openSteps } from '#/statements/queue'
+import { moveProgress, useProgress } from '#/filing/progress'
+import { filesCame, gatherFiles, useGathered } from '#/filing/shared-files'
+import { openWaiting } from '#/filing/waiting'
 import { ARRIVAL, wayToArrival } from './way-to-arrival'
 
 /**
@@ -56,11 +51,7 @@ function Shared({ userId }: { userId: string }) {
   const left = useRef<string | null>(null)
   const gathering = useRef(false)
 
-  useEffect(() => {
-    findGathered(userId)
-    openProgress(userId)
-    openSteps(userId)
-  }, [userId])
+  useEffect(() => openWaiting(userId), [userId])
 
   useEffect(() => {
     if (!free || gathering.current || !filesCame()) return

@@ -3,14 +3,21 @@ import { waitingLine } from '@capi/shared/document-filing'
 import { stepsLeft } from '@capi/shared/next-steps'
 import type { TodoLine } from '@capi/shared/todos'
 import { NEXT } from '#/statements/open-steps'
-import { useSteps } from '#/statements/queue'
+import { openSteps, useSteps } from '#/statements/queue'
 import { FILING } from './leave'
-import { useProgress } from './progress'
-import { cameAt, useGathered } from './shared-files'
+import { openProgress, useProgress } from './progress'
+import { cameAt, findGathered, useGathered } from './shared-files'
 
 interface Waiting {
   line: TodoLine
   to: typeof FILING | typeof NEXT
+}
+
+/** Capi opens: what `userId` left halfway is found again on the phone. */
+export function openWaiting(userId: string) {
+  findGathered(userId)
+  openProgress(userId)
+  openSteps(userId)
 }
 
 /**

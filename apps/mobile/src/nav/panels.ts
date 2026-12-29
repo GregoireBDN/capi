@@ -69,7 +69,6 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'operation' },
   { name: 'ouvrir' },
   { name: 'part' },
-  { name: 'pas-preleve', height: 0.5 },
   { name: 'pas-suivi', height: 0.7 },
   { name: 'personnaliser' },
   { name: 'pleins', height: 0.7 },

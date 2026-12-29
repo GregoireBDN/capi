@@ -1,22 +1,14 @@
-import {
-  balanceDeck,
-  COMPARISON_TINTS,
-  deckNames,
-} from '@capi/shared/source-comparison'
+import { balanceDeck, deckNames } from '@capi/shared/source-comparison'
 import { Check, Scale } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
 import type { ComparedMonthDto } from '#/api/types.gen'
-import { mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { CardsBehind, PILE_FOOT } from './CardsBehind'
 
-/** The cards seen under the first one: how far in, and how faded. */
-const BEHIND = [
-  { inset: 12, foot: 7, tint: COMPARISON_TINTS.behind[0] },
-  { inset: 24, foot: 0, tint: COMPARISON_TINTS.behind[1] },
-]
 /** A phone this narrow has less room around the figure. */
 const NARROW = 360
 
@@ -48,24 +40,9 @@ function Deck({
       sink={0.98}
       accessibilityLabel={label}
       onPress={onOpen}
-      style={{ paddingBottom: 14 }}
+      style={{ paddingBottom: PILE_FOOT }}
     >
-      {BEHIND.slice(0, Math.max(0, count - 1))
-        .reverse()
-        .map(({ inset, foot, tint }) => (
-          <View
-            key={inset}
-            style={{
-              position: 'absolute',
-              left: inset,
-              right: inset,
-              bottom: foot,
-              height: 56,
-              borderRadius: 24,
-              backgroundColor: mix(theme.primary, theme.background, tint / 100),
-            }}
-          />
-        ))}
+      <CardsBehind count={count - 1} />
       <View
         style={{
           flexDirection: 'row',

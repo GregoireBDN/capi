@@ -457,14 +457,14 @@ const SCENARIOS: Array<Scenario> = [
       test.skip(!(await resume.isVisible()), 'No import to resume')
       await resume.click()
       await page
-        .getByRole('button', { name: /Valider|Confirmer l’import/ })
+        .getByRole('button', { name: /^(Ajouter l|Valider)/ })
         .waitFor()
     },
   },
   {
-    // A statement missing two expected charges (#1472): each « résilié ? »
-    // card answers its own buttons. The preview is made up here, the demo
-    // data has none waiting.
+    // A statement missing two expected charges (#1472, #1649): a pile, each
+    // card answered in turn. The preview is made up here, the demo data has
+    // none waiting.
     name: 'import-review-expected',
     path: '/import',
     step: async (page) => {
@@ -474,25 +474,23 @@ const SCENARIOS: Array<Scenario> = [
           : route.abort(),
       )
       await page.goto(`/import/${EXPECTED_REVIEW.id}`)
-      const first = page.getByRole('group', {
-        name: 'Décision pour Assurance habitation',
-      })
-      const last = page.getByRole('group', {
-        name: 'Décision pour Assurance mobile',
-      })
-      const cancel = first.getByRole('button', { name: 'Résilier' })
+      const answers = (name: string) =>
+        page.getByRole('group', { name: `Réponse pour ${name}` })
+      const first = answers('Assurance habitation')
+      const last = answers('Assurance mobile')
       // A tap before hydration does nothing: tap again.
       await expect(async () => {
-        await cancel.click({ timeout: 2_000 })
-        await expect(cancel).toHaveAttribute('aria-pressed', 'true', {
-          timeout: 2_000,
-        })
+        await first
+          .getByRole('button', { name: 'Résilier' })
+          .click({ timeout: 2_000 })
+        await expect(last).toBeVisible({ timeout: 2_000 })
       }).toPass({ timeout: 20_000 })
-      await expect(
-        last.getByRole('button', { name: 'Plus tard' }),
-      ).toHaveAttribute('aria-pressed', 'true')
-      await last.getByRole('button', { name: 'Supprimer' }).click()
-      await expect(cancel).toHaveAttribute('aria-pressed', 'true')
+      // The answer taken back brings the first card again, then the last one
+      // stays, under « Revenir ».
+      await page.getByRole('button', { name: 'Revenir' }).click()
+      await expect(last).toBeHidden()
+      await first.getByRole('button', { name: 'Résilier' }).click()
+      await expect(last).toBeVisible()
     },
   },
   { name: 'accounts', path: '/accounts' },

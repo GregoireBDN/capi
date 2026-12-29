@@ -118,10 +118,7 @@ export function SyncSummaryPage() {
           </IconDisc>
         }
       />
-      <RunSteps
-        at={statements + at + 1}
-        total={statements + steps.length}
-      />
+      <RunSteps at={statements + at + 1} total={statements + steps.length} />
       {kind === 'unchanged' ? (
         <Unchanged names={after.unchanged} />
       ) : (

@@ -4,10 +4,10 @@ import type { ReactNode } from 'react'
 /**
  * What stays at the top of a page while it scrolls: its header as drawn at
  * the page's top (`head`), the small line it folds into once the page has
- * moved (`small`), the round keys that go beside « Capi » (`keys`) and the
- * month's ‹ › (`under`).
+ * moved (`small`), the round keys that go beside « Capi » (`keys`), the
+ * month's ‹ › (`under`), and at its bottom the page's main key (`foot`).
  */
-export type HeadPart = 'head' | 'small' | 'keys' | 'under'
+export type HeadPart = 'head' | 'small' | 'keys' | 'under' | 'foot'
 
 /**
  * What a page pinned with `Pinned`, for its header to draw under its title:
@@ -42,4 +42,12 @@ export function usePinned(part: HeadPart, node: ReactNode): boolean {
  */
 export function Pinned({ children }: { children: ReactNode }) {
   return usePinned('under', children) ? null : children
+}
+
+/**
+ * The page's main key, held just above the tab bar while the page scrolls
+ * under it (#1649): one key, for a page whose end is far.
+ */
+export function Docked({ children }: { children: ReactNode }) {
+  return usePinned('foot', children) ? null : children
 }
