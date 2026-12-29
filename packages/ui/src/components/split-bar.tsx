@@ -1,5 +1,6 @@
 import * as React from 'react'
 
+import { pale } from '../lib/pale'
 import { cn } from '../lib/utils'
 
 /* ============================================================================
@@ -14,10 +15,10 @@ type SplitBarPart = {
   /** A CSS colour (a chart token, a category's colour). */
   color: string
   /**
-   * `solid` (default), `hatch` (what is still to come), `pale` (the colour
-   * at 35 %: what is held but not spent).
+   * `solid` (default) or `pale` (the colour at 35 %: what is still to
+   * come, held but not spent, or free).
    */
-  fill?: 'solid' | 'hatch' | 'pale'
+  fill?: 'solid' | 'pale'
 }
 
 type SplitBarProps = Omit<React.ComponentProps<'span'>, 'children'> & {
@@ -57,19 +58,12 @@ const SIZE: Record<NonNullable<SplitBarProps['size']>, string> = {
   lg: 'h-3',
 }
 
-const HATCH =
-  'repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px)'
-
 function partStyle(part: SplitBarPart): React.CSSProperties {
-  const grow = { flexGrow: part.value, flexBasis: 0 }
-  if (part.fill === 'hatch')
-    return { ...grow, color: part.color, backgroundImage: HATCH }
-  if (part.fill === 'pale')
-    return {
-      ...grow,
-      backgroundColor: `color-mix(in oklab, ${part.color} 35%, transparent)`,
-    }
-  return { ...grow, backgroundColor: part.color }
+  return {
+    flexGrow: part.value,
+    flexBasis: 0,
+    backgroundColor: part.fill === 'pale' ? pale(part.color) : part.color,
+  }
 }
 
 /* ============================================================================
@@ -125,7 +119,6 @@ function SplitBar({
             gap && 'rounded-full',
             // Joined parts short of `total`: the bar still ends round.
             !gap && rest > 0 && index === shown.length - 1 && 'rounded-r-full',
-            part.fill === 'hatch' && 'opacity-70',
           )}
           style={partStyle(part)}
         />

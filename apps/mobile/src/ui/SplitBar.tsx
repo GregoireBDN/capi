@@ -1,14 +1,13 @@
 import { View } from 'react-native'
-import { useTheme } from '#/lib/theme'
-import { Hatch } from './Hatch'
+import { PALE, useTheme } from '#/lib/theme'
 
 export interface SplitPart {
   key: string
   /** Size of the part, on a scale shared by all. */
   value: number
   color: string
-  /** `hatch`: still to come. `pale`: held, not spent. */
-  fill?: 'solid' | 'hatch' | 'pale'
+  /** `pale`: still to come, held, or free. */
+  fill?: 'solid' | 'pale'
 }
 
 /** One bar cut into parts; a `Legend` gives their names and figures. */
@@ -53,12 +52,10 @@ export function SplitBar({
             minWidth: 3,
             overflow: 'hidden',
             borderRadius: height / 2,
-            backgroundColor: fill === 'hatch' ? undefined : color,
-            opacity: fill === 'pale' ? 0.35 : 1,
+            backgroundColor: color,
+            opacity: fill === 'pale' ? PALE : 1,
           }}
-        >
-          {fill === 'hatch' && <Hatch color={color} height={height} />}
-        </View>
+        />
       ))}
       {rest > 0 && <View style={{ flexGrow: rest, flexBasis: 0 }} />}
     </View>

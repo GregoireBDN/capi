@@ -1,9 +1,8 @@
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
-import { barScale, columnAt, namedEvery } from '@capi/shared/bars'
+import { barOpacity, barScale, columnAt, namedEvery } from '@capi/shared/bars'
 import { useTheme } from '#/lib/theme'
-import { Hatch } from './Hatch'
 import { T } from './T'
 import { adjustable, useFinger } from './use-finger'
 
@@ -19,7 +18,7 @@ export interface BarColumn {
   label: string
   /** Side by side, negatives under the line. */
   bars: { cents: number; color: string }[]
-  /** Not over yet: hatched. */
+  /** Not over yet: pale. */
   unfinished?: boolean
 }
 
@@ -60,7 +59,6 @@ export function TouchBars({
         style={{ flexDirection: 'row' }}
       >
         {columns.map((column, index) => {
-          const faint = active !== null && index !== active
           const named =
             index === active ||
             (active === null && (count - 1 - index) % every === 0)
@@ -72,7 +70,6 @@ export function TouchBars({
                   flexDirection: 'row',
                   justifyContent: 'center',
                   gap: 2,
-                  opacity: faint ? 0.35 : 1,
                 }}
               >
                 {column.bars.map(({ cents, color }, i) => {
@@ -87,16 +84,10 @@ export function TouchBars({
                         height: tall,
                         marginTop: cents < 0 ? top : top + height - tall,
                         borderRadius: 6,
-                        overflow: 'hidden',
-                        backgroundColor: column.unfinished
-                          ? theme.track
-                          : color,
+                        backgroundColor: color,
+                        opacity: barOpacity(index, active, column.unfinished),
                       }}
-                    >
-                      {column.unfinished && (
-                        <Hatch color={color} height={HEIGHT} />
-                      )}
-                    </View>
+                    />
                   )
                 })}
               </View>

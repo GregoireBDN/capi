@@ -5,6 +5,7 @@ import {
   Pencil,
   Plus,
   TriangleAlert,
+  Wallet,
 } from 'lucide-react-native'
 import { View } from 'react-native'
 import { freeShare, FULL_BP } from '@capi/shared/account-envelopes'
@@ -18,7 +19,6 @@ import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
-import { Hatch } from '#/ui/Hatch'
 import { Meter } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
@@ -27,24 +27,10 @@ import { T } from '#/ui/T'
 import { accountEnvelopesQuery } from './queries'
 import { StepRow } from './StepRow'
 
-const DISC = 36
-
-/** « Libre »: hatched, muted. */
+/** « Libre »: a wallet, muted. */
 export function FreeDisc() {
   const theme = useTheme()
-  return (
-    <View
-      style={{
-        width: DISC,
-        height: DISC,
-        borderRadius: DISC / 2,
-        overflow: 'hidden',
-        backgroundColor: theme.control,
-      }}
-    >
-      <Hatch color={theme.muted} height={DISC} />
-    </View>
-  )
+  return <Disc icon={Wallet} color={theme.muted} />
 }
 
 export function EnvelopeDisc({

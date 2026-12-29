@@ -189,7 +189,7 @@ export function Bars() {
             parts={[
               { key: 'a', value: 50, color: theme.chart1 },
               { key: 'b', value: 30, color: theme.chart2 },
-              { key: 'c', value: 20, color: theme.chart2, fill: 'hatch' },
+              { key: 'c', value: 20, color: theme.chart2, fill: 'pale' },
             ]}
           />
           <Legend
@@ -201,7 +201,7 @@ export function Bars() {
                 label: 'À venir',
                 color: theme.chart2,
                 amount: '200 €',
-                marker: 'hatch',
+                marker: 'pale',
               },
             ]}
           />

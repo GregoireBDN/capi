@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CloudIcon, DumbbellIcon, MusicIcon, TvIcon } from 'lucide-react'
 import { cn } from '@capi/ui'
@@ -12,6 +11,7 @@ import {
   MOSAIC_RAYS,
   MOSAIC_REACH,
   MOSAIC_RING,
+  MOSAIC_UNDER_WAY,
   mosaicMarks,
 } from '@capi/shared/ask-mosaic'
 import type { MosaicMark } from '@capi/shared/ask-mosaic'
@@ -27,7 +27,6 @@ interface DrawingProps {
 }
 
 function Bars({ wide }: DrawingProps) {
-  const hatch = useId()
   const last = MOSAIC_BARS.length - 1
   return (
     <svg
@@ -40,15 +39,6 @@ function Bars({ wide }: DrawingProps) {
           : 'h-[44%] w-[calc(100%-28px)]',
       )}
     >
-      <pattern
-        id={hatch}
-        width="7"
-        height="7"
-        patternUnits="userSpaceOnUse"
-        patternTransform="rotate(45)"
-      >
-        <rect width="3.6" height="7" fill="currentColor" />
-      </pattern>
       {MOSAIC_BARS.map((height, at) => (
         <rect
           key={at}
@@ -60,7 +50,8 @@ function Bars({ wide }: DrawingProps) {
           // Its foot is under the tile's edge: only the top is round.
           height={height * 76 + 12}
           rx="6"
-          fill={at === last ? `url(#${hatch})` : 'currentColor'}
+          fill="currentColor"
+          fillOpacity={at === last ? MOSAIC_UNDER_WAY : 1}
         />
       ))}
     </svg>

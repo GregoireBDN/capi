@@ -1,5 +1,6 @@
 import * as React from 'react'
 
+import { pale } from '../lib/pale'
 import { cn } from '../lib/utils'
 
 /* ============================================================================
@@ -32,7 +33,7 @@ type MeterProps = Omit<React.ComponentProps<'span'>, 'children'> & {
   /** A CSS colour (a category's colour, a chart token) instead of `tone`. */
   color?: string
   /**
-   * Amount still to come, on the scale of `max`: drawn hatched right after
+   * Amount still to come, on the scale of `max`: drawn pale right after
    * the fill (subscriptions not charged yet).
    */
   coming?: number
@@ -83,10 +84,6 @@ const SIZE: Record<NonNullable<MeterProps['size']>, string> = {
   lg: 'h-2.5',
 }
 
-/** Diagonal stripes in the fill's colour, for what is still to come. */
-const HATCH =
-  'repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px)'
-
 /** `value / max` as a percentage between 0 and 100 (0 for an empty `max`). */
 function meterPercent(value: number, max: number): number {
   if (!(max > 0) || !Number.isFinite(value)) return 0
@@ -125,7 +122,7 @@ function a11y({
 /**
  * Meter
  * The one bar of direction E (#1102): how far a value goes towards its
- * maximum, in one colour, with what is to come hatched and an optional
+ * maximum, in one colour, with what is to come pale and an optional
  * landmark (`mark`, the 80 % of a budget). A `backdrop` fills a whole row
  * behind its content (Budgets suivis, envelopes).
  *
@@ -153,7 +150,7 @@ function Meter({
 }: MeterProps) {
   const fill = color ?? TONE_COLOR[tone]
   const filled = meterPercent(value, max)
-  const hatched = Math.min(meterPercent(coming, max), 100 - filled)
+  const next = Math.min(meterPercent(coming, max), 100 - filled)
   const at = mark === undefined ? null : meterPercent(mark, 1)
 
   if (variant === 'backdrop') {
@@ -214,7 +211,7 @@ function Meter({
             data-slot="meter-fill"
             className={cn(
               'block h-full shrink-0 rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-              hatched > 0 && 'rounded-r-none',
+              next > 0 && 'rounded-r-none',
             )}
             style={{
               width: `${filled}%`,
@@ -223,17 +220,16 @@ function Meter({
             }}
           />
         ) : null}
-        {hatched > 0 ? (
+        {next > 0 ? (
           <span
             data-slot="meter-coming"
             className={cn(
-              'block h-full shrink-0 rounded-r-full opacity-70',
+              'block h-full shrink-0 rounded-r-full',
               filled === 0 && 'rounded-l-full',
             )}
             style={{
-              width: `${hatched}%`,
-              color: fill,
-              backgroundImage: HATCH,
+              width: `${next}%`,
+              backgroundColor: pale(fill),
             }}
           />
         ) : null}
