@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_app/import/$importId')({
     compared,
   }: Record<string, unknown>): ImportReviewSearch =>
     compared === true ? { compared } : {},
-  head: () => ({ meta: [{ title: 'Relevé à valider · Capi' }] }),
+  head: () => ({ meta: [{ title: 'Relevé · Capi' }] }),
   component: ImportReviewRoute,
 })
 

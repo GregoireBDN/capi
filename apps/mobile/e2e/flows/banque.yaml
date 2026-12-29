@@ -44,9 +44,9 @@ appId: ${APP_ID}
     visible: 'Mettre à jour'
     timeout: 30000
 - tapOn: 'Mettre à jour'
-# « Valider le relevé » is at the page's end, under the fold: wait for its top.
+# The page is named after the statement: « Relevé de décembre ».
 - extendedWaitUntil:
-    visible: 'Aperçu'
+    visible: 'Relevé d.*'
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: banque-4-releve

@@ -107,13 +107,13 @@ export default function SameOperation() {
         <View style={{ gap: 10 }}>
           <Button
             icon={CopyCheck}
-            label="C’est la même"
+            label="La même"
             onPress={() => answer('skip')}
           />
           <Button
             kind="quiet"
             icon={CopyPlus}
-            label="Garder les deux"
+            label="Une autre"
             onPress={() => answer('import')}
           />
         </View>

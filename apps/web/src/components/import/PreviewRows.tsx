@@ -1,385 +1,312 @@
 import {
-  BANK_WAITING_NOTE,
-  bankWaitingTitle,
-  fileValuesOf,
-  issueSentence,
-} from '@capi/shared/import-lines'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+  mainCategories,
+  statementDecisions,
+} from '@capi/shared/statement-preview'
+import { previewSections } from '@capi/shared/import-preview'
+import type { PreviewChoices } from '@capi/shared/import-preview'
+import { Card, CardContent, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
 import {
-  Amount,
-  Button,
-  Card,
-  CardContent,
-  FieldError,
-  IconDisc,
-  ItemRow,
-} from '@capi/ui'
-import {
+  CalendarCheckIcon,
+  ChevronRightIcon,
   CircleAlertIcon,
-  CopyCheckIcon,
+  CircleDashedIcon,
+  CircleHelpIcon,
   HourglassIcon,
   ListChecksIcon,
   MergeIcon,
+  PenLineIcon,
 } from 'lucide-react'
-import { formatListDay } from '@capi/shared/calendar'
-import { groupByDay } from '@capi/shared/transaction-changes'
-import { DayHeading } from '#/components/transactions'
-import { ConflictRow } from './ConflictRow'
-import { FoldSection } from './FoldSection'
-import { useState } from 'react'
-import { importsControllerUnfixLine } from '#/api'
-import type {
-  CategoryDto,
-  ConflictAction,
-  ImportDetailDto,
-  ImportPreviewRowDto,
-  ParseIssueDto,
-} from '#/api'
-import { importKeys, unwrap } from './api'
-import { previewSections } from '@capi/shared/import-preview'
-import type { PreviewChoices } from '@capi/shared/import-preview'
-import { fixLineErrorMessage } from './errors'
-import { formatDate } from './format'
-import { LineFixForm } from './LineFixForm'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { CategoryDto, ImportDetailDto, ImportPreviewRowDto } from '#/api'
+import { BankWaiting, TypedLines, UnreadableLines } from './AsideLines'
 import { MergePayments } from './MergePayments'
-import type { LineValues } from './LineFixForm'
-import { ExistingMatch, FixedBadge } from './preview-parts'
 import type { UnlinkChoice } from './manual-match'
-import {
-  MissingPayments,
-  NewOperationRow,
-  PreviewSection,
-} from './PreviewSections'
+import { MissingPayments, NewOperations, StoredLines } from './PreviewSections'
+import { ReplacedCharges } from './ReplacedCharges'
 
 interface PreviewRowsProps extends UnlinkChoice {
   detail: ImportDetailDto
   categories: CategoryDto[]
   choices: PreviewChoices
-  onConflictChange: (lineNumber: number, action: ConflictAction) => void
   onCategoryChange: (lineNumber: number, categoryId: string) => void
   /** The preview checked again after a line was typed or put back (#433). */
   onDetail: (detail: ImportDetailDto) => void
 }
 
-/** A line typed in the preview being typed again, if any. */
-type Editing = number | null
-
-interface LineProps extends PreviewRowsProps {
-  editing: Editing
-  setEditing: (lineNumber: Editing) => void
+/** A kind of lines of a statement, folded into one row. */
+interface Fold {
+  key: string
+  icon: ReactNode
+  /** The disc's colour. */
+  color: string
+  title: string
+  count: number
+  /** Its lines, shown once opened. */
+  lines: () => ReactNode
 }
 
 const byLine = <T extends { lineNumber: number }>(a: T, b: T) =>
   a.lineNumber - b.lineNumber
 
 /**
- * The lines of a statement on its page: what needs the owner first (the
- * unreadable lines of a file), then one folded row per kind already dealt
- * with (probable duplicates left out, payments merged with what was noted
- * by hand), the new operations by day as in Opérations, the payments noted
- * by hand missing from the file, and the lines already imported, folded.
- * Nothing is written before « Valider le relevé ».
+ * What a statement holds besides its questions (#1649): « Nouvelles » as one
+ * card with its categories' discs and its count, then every other kind of
+ * lines folded into one row of a card, the phone app's own. One opens at a
+ * time. Nothing is written before the main key.
  */
 export function PreviewRows(props: PreviewRowsProps) {
-  const preview = props.detail.preview!
-  const [editing, setEditing] = useState<Editing>(null)
-  const lineProps: LineProps = { ...props, editing, setEditing }
-  const issues = [...preview.issues].sort(byLine)
-  const fromBank = props.detail.source === 'bank_connection'
-  const { conflicts, found, news, duplicates } = previewSections(preview.rows)
-  const empty =
-    issues.length + conflicts.length + found.length + news.length === 0
-  // As in Opérations: the month is said once the lines span several.
-  const manyMonths =
-    new Set(news.map((row) => row.bookingDate.slice(0, 7))).size > 1
+  const { detail, categories, choices } = props
+  const [open, setOpen] = useState<string | null>(null)
+  const preview = detail.preview!
+  const { news } = previewSections(preview.rows)
+  const folds = restFolds(props).filter(({ count }) => count > 0)
+  const nothing =
+    news.length + preview.issues.length === 0 &&
+    statementDecisions(preview).length === 0 &&
+    !folds.some(({ key }) => key === 'found')
+  const toggle = (key: string) => setOpen(open === key ? null : key)
 
   return (
-    <section aria-label="Opérations du relevé" className="space-y-6">
-      {empty && (
+    <section aria-label="Opérations du relevé" className="space-y-3">
+      {nothing && (
         <Card size="sm">
           <CardContent className="text-muted-foreground text-center text-sm">
             Rien de nouveau : tout est déjà enregistré.
           </CardContent>
         </Card>
       )}
-      {issues.length > 0 && !fromBank && (
-        <PreviewSection title="À corriger" count={issues.length}>
-          <ul className="space-y-3">
-            {issues.map((issue) => (
-              <IssueCard key={issue.lineNumber} {...lineProps} issue={issue} />
-            ))}
-          </ul>
-        </PreviewSection>
-      )}
-      {(fromBank && issues.length > 0) ||
-      conflicts.length + found.length > 0 ? (
-        <div className="space-y-2">
-          {fromBank && issues.length > 0 && <BankWaiting issues={issues} />}
-          {conflicts.length > 0 && (
-            <FoldSection
-              icon={<CopyCheckIcon />}
-              color="var(--muted-foreground)"
-              title="Doublons"
-              count={conflicts.length}
-            >
-              <ul className={LIST_CARD}>
-                {conflicts.map((row) => (
-                  <ConflictRow
-                    key={row.lineNumber}
-                    row={row}
-                    fromBank={fromBank}
-                    choices={props.choices}
-                    onChange={props.onConflictChange}
-                  />
-                ))}
-              </ul>
-            </FoldSection>
-          )}
-          {found.length > 0 && (
-            <FoldSection
-              icon={<MergeIcon />}
-              color="var(--chart-7)"
-              title="Fusionnées"
-              count={found.length}
-            >
-              <MergePayments
-                rows={found}
-                choices={props.choices}
-                onUnlinkChange={props.onUnlinkChange}
-              />
-            </FoldSection>
-          )}
-        </div>
-      ) : null}
       {news.length > 0 && (
-        <div className="space-y-4">
-          {groupByDay(news).map((group) => {
-            const heading = formatListDay(group.date, manyMonths)
-            return (
-              <section key={group.date} aria-label={heading}>
-                <DayHeading group={group} heading={heading} />
-                <ul className={LIST_CARD}>
-                  {group.items.map((row) => (
-                    <NewOperationRow
-                      key={row.lineNumber}
-                      {...lineProps}
-                      row={row}
-                    >
-                      {row.fixedFrom && (
-                        <div className="px-3 pb-2">
-                          <FixedActions {...lineProps} row={row} />
-                        </div>
-                      )}
-                    </NewOperationRow>
-                  ))}
-                </ul>
-              </section>
-            )
-          })}
-        </div>
+        <NewsCard
+          count={news.length}
+          discs={mainCategories(news, choices).map(
+            (id) => categories.find((category) => category.id === id) ?? null,
+          )}
+          open={open === 'news'}
+          onToggle={() => toggle('news')}
+        >
+          <NewOperations
+            rows={news}
+            categories={categories}
+            choices={choices}
+            onCategoryChange={props.onCategoryChange}
+          />
+        </NewsCard>
       )}
-      <MissingPayments preview={preview} />
-      {duplicates.length > 0 && (
-        <AlreadyStored {...lineProps} rows={duplicates} />
-      )}
+      <FoldRows folds={folds} open={open} onToggle={toggle} />
     </section>
   )
 }
 
-/** A day's lines in one white card, as in Opérations. */
-const LIST_CARD = 'card-surface rounded-card space-y-0.5 px-1 py-1'
-
-/**
- * What a bank's read left out: nothing to type (a typed line would come
- * back a second time), the next update brings it once the bank confirms it.
- */
-function BankWaiting({ issues }: { issues: ParseIssueDto[] }) {
+/** The new operations: their categories' discs, how many, and › to see them. */
+function NewsCard({
+  count,
+  discs,
+  open,
+  onToggle,
+  children,
+}: {
+  count: number
+  /** The main categories, null for the operations without one. */
+  discs: (CategoryDto | null)[]
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const id = useId()
   return (
-    <ItemRow
-      variant="card"
-      leading={
-        <IconDisc color="var(--chart-warning)" tone="tint" size="lg">
-          <HourglassIcon />
-        </IconDisc>
-      }
-      title={bankWaitingTitle(issues)}
-      subtitle={BANK_WAITING_NOTE}
-    />
-  )
-}
-
-/** An unreadable line, said in one sentence, and its form, always open. */
-function IssueCard({
-  issue,
-  detail,
-  onDetail,
-}: LineProps & { issue: ParseIssueDto }) {
-  return (
-    <li data-testid={`line-${issue.lineNumber}`} className="min-w-0">
-      <Card
-        size="sm"
-        className="bg-[color-mix(in_oklch,var(--destructive)_5%,var(--card))]"
+    <div className="space-y-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={`Nouvelles, ${count}`}
+        onClick={onToggle}
+        className="card-surface focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-[1.25rem] px-4 py-3.5 text-left outline-none focus-visible:ring-[3px] active:scale-[0.98] max-[430px]:gap-2.5 max-[430px]:px-[16px] max-[350px]:gap-2 max-[350px]:px-[12px] motion-safe:transition-transform"
       >
-        <CardContent className="space-y-3">
-          <div className="flex items-start justify-between gap-2 text-sm">
-            <span className="text-destructive flex min-w-0 items-start gap-1.5 font-medium">
-              <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span data-slot="issue-sentence">
-                {issueSentence(issue).map((part, index) =>
-                  typeof part === 'string' ? (
-                    part
-                  ) : (
-                    <span key={index} className="font-mono">
-                      {part.value}
-                    </span>
-                  ),
-                )}
-              </span>
+        <span aria-hidden className="flex shrink-0">
+          {discs.map((category, index) => (
+            <span
+              key={index}
+              className="bg-card ring-card rounded-full ring-[3px] not-first:-ml-3 max-[350px]:nth-4:hidden"
+              style={{ zIndex: index }}
+            >
+              {category ? (
+                <CategoryIcon
+                  icon={category.icon}
+                  color={category.color}
+                  className="size-[42px] rounded-full max-[430px]:size-[36px] max-[350px]:size-[32px]"
+                />
+              ) : (
+                <IconDisc
+                  color="var(--chart-warning)"
+                  tone="tint"
+                  className="size-[42px] max-[430px]:size-[36px] max-[350px]:size-[32px] [&_svg]:size-[20px]"
+                >
+                  <CircleDashedIcon />
+                </IconDisc>
+              )}
             </span>
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-              Ligne {issue.lineNumber}
-            </span>
-          </div>
-          {!issue.cells && (
-            <p className="text-muted-foreground text-xs">
-              La ligne n’a pas pu être découpée en colonnes : saisissez-la
-              d’après le fichier.
-            </p>
-          )}
-          <LineFixForm
-            importId={detail.id}
-            lineNumber={issue.lineNumber}
-            initial={issue.draft}
-            fileValues={fileValuesOf(issue)}
-            onFixed={onDetail}
-          />
-          <p className="text-muted-foreground text-xs">
-            Laissée de côté tant qu’elle n’est pas corrigée.
-          </p>
-        </CardContent>
-      </Card>
-    </li>
-  )
-}
-
-function rowValues(row: ImportPreviewRowDto): LineValues {
-  return {
-    bookingDate: row.bookingDate,
-    valueDate: row.valueDate,
-    amountCents: row.amountCents,
-    balanceAfterCents: row.balanceAfterCents,
-    rawLabel: row.rawLabel,
-  }
-}
-
-/**
- * A line typed in the preview: type it again, or leave it out again (it
- * goes back to the unreadable lines).
- */
-function FixedActions(props: LineProps & { row: ImportPreviewRowDto }) {
-  const { row, detail, onDetail, editing, setEditing } = props
-  const queryClient = useQueryClient()
-  const unfix = useMutation({
-    mutationFn: () =>
-      unwrap(
-        importsControllerUnfixLine({
-          path: { id: detail.id, lineNumber: row.lineNumber },
-          throwOnError: false,
-        }),
-      ),
-    onSuccess: (next) => {
-      void queryClient.invalidateQueries({ queryKey: importKeys.imports })
-      onDetail(next)
-    },
-  })
-  if (editing === row.lineNumber) {
-    return (
-      <LineFixForm
-        importId={detail.id}
-        lineNumber={row.lineNumber}
-        initial={rowValues(row)}
-        onFixed={(next) => {
-          setEditing(null)
-          onDetail(next)
-        }}
-        onCancel={() => setEditing(null)}
-      />
-    )
-  }
-  return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-muted-foreground w-full text-xs sm:mr-auto sm:w-auto">
-          Ligne {row.lineNumber} saisie à la main.
-        </p>
-        <Button
-          size="sm"
-          variant="secondary"
-          outline
-          disabled={unfix.isPending}
-          onClick={() => setEditing(row.lineNumber)}
-        >
-          Modifier
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          outline
-          loading={unfix.isPending}
-          onClick={() => unfix.mutate()}
-        >
-          Ne pas importer
-        </Button>
-      </div>
-      {unfix.isError && (
-        <FieldError>{fixLineErrorMessage(unfix.error)}</FieldError>
-      )}
+          ))}
+        </span>
+        <span className="min-w-0 flex-1 truncate font-semibold max-[430px]:text-[19px]">
+          Nouvelles
+        </span>
+        <span className="font-figure text-[26px] leading-none">{count}</span>
+        <ChevronRightIcon
+          aria-hidden
+          className={`text-muted-foreground size-5 shrink-0 motion-safe:transition-transform ${open ? 'rotate-90' : ''}`}
+        />
+      </button>
+      {open && <div id={id}>{children}</div>}
     </div>
   )
 }
 
-/** The lines already imported, folded into one row. */
-function AlreadyStored(props: LineProps & { rows: ImportPreviewRowDto[] }) {
-  const { rows, detail } = props
-  return (
-    <FoldSection
-      icon={<ListChecksIcon />}
-      color="var(--muted-foreground)"
-      title="Déjà là"
-      count={rows.length}
-    >
-      <ul className={LIST_CARD}>
-        {rows.map((row) => (
-          <li
-            key={row.lineNumber}
-            data-testid={`line-${row.lineNumber}`}
-            className="space-y-1 px-3 py-2.5"
-          >
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <div className="min-w-[7rem] flex-1">
-                <p
-                  className="truncate text-sm font-medium"
-                  title={row.rawLabel}
-                >
-                  {row.merchant ?? row.rawLabel}
-                </p>
-                <p className="text-muted-foreground text-xs tabular-nums">
-                  {formatDate(row.bookingDate)}
-                </p>
-              </div>
-              {row.fixedFrom && <FixedBadge />}
-              <Amount cents={row.amountCents} className="ml-auto" />
-            </div>
-            {row.existing && (
-              <ExistingMatch
-                existing={row.existing}
-                accountId={detail.accountId}
-              />
-            )}
-            {row.fixedFrom && <FixedActions {...props} row={row} />}
-          </li>
+/** The other kinds of lines, one row each; the open one's lines under it. */
+function FoldRows({
+  folds,
+  open,
+  onToggle,
+}: {
+  folds: Fold[]
+  open: string | null
+  onToggle: (key: string) => void
+}) {
+  const list = useRef<HTMLDivElement>(null)
+  // The tapped row changes card, and what was open above it folds: it keeps
+  // the focus, and stays in view.
+  useEffect(() => {
+    list.current
+      ?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')
+      ?.focus()
+  }, [open])
+  if (folds.length === 0) return null
+  const at = folds.findIndex(({ key }) => key === open)
+  const rows = (some: Fold[]) =>
+    some.length > 0 && (
+      <div className="card-surface rounded-[1.25rem] p-1">
+        {some.map(({ key, icon, color, title, count }) => (
+          <ItemRow
+            key={key}
+            className="rounded-[1rem] px-3"
+            leading={
+              <IconDisc color={color} tone="tint" size="lg">
+                {icon}
+              </IconDisc>
+            }
+            title={title}
+            amount={<span className="font-semibold tabular-nums">{count}</span>}
+            open={key === open}
+            onClick={() => onToggle(key)}
+          />
         ))}
-      </ul>
-    </FoldSection>
+      </div>
+    )
+  return (
+    <div ref={list} className="space-y-3">
+      {rows(at < 0 ? folds : folds.slice(0, at + 1))}
+      {at >= 0 && (
+        <section aria-label={folds[at].title}>{folds[at].lines()}</section>
+      )}
+      {at >= 0 && rows(folds.slice(at + 1))}
+    </div>
   )
+}
+
+/** Left aside: a file's unreadable lines, or what a bank has not confirmed. */
+function asideFold({ detail, onDetail }: PreviewRowsProps): Fold {
+  const issues = [...detail.preview!.issues].sort(byLine)
+  if (detail.source === 'bank_connection')
+    return {
+      key: 'aside',
+      icon: <HourglassIcon />,
+      color: 'var(--chart-warning)',
+      title: 'En attente',
+      count: issues.length,
+      lines: () => <BankWaiting issues={issues} />,
+    }
+  return {
+    key: 'aside',
+    icon: <CircleAlertIcon />,
+    color: 'var(--destructive)',
+    title: 'Illisibles',
+    count: issues.length,
+    lines: () => (
+      <UnreadableLines
+        issues={issues}
+        importId={detail.id}
+        onDetail={onDetail}
+      />
+    ),
+  }
+}
+
+/**
+ * Every kind of lines but the new ones, in the order they matter, the phone
+ * app's own: the lines left aside, the payments merged with a note, the
+ * subscriptions' charges replaced, the notes the file lacks, the lines typed
+ * by hand, those already imported.
+ */
+function restFolds(props: PreviewRowsProps): Fold[] {
+  const { detail, choices, onUnlinkChange, onDetail } = props
+  const preview = detail.preview!
+  const { found, duplicates } = previewSections(preview.rows)
+  const some = (test: (row: ImportPreviewRowDto) => unknown) =>
+    preview.rows.filter(test).sort(byLine)
+  const replaced = some((row) => row.manualMatch?.expected)
+  const typed = some((row) => row.fixedFrom)
+  return [
+    asideFold(props),
+    {
+      key: 'found',
+      icon: <MergeIcon />,
+      color: 'var(--chart-7)',
+      title: 'Fusionnées',
+      count: found.length,
+      lines: () => (
+        <MergePayments
+          rows={found}
+          choices={choices}
+          onUnlinkChange={onUnlinkChange}
+        />
+      ),
+    },
+    {
+      key: 'replaced',
+      icon: <CalendarCheckIcon />,
+      color: 'var(--chart-income)',
+      title: 'Prévus trouvés',
+      count: replaced.length,
+      lines: () => <ReplacedCharges rows={replaced} />,
+    },
+    {
+      key: 'unmatched',
+      icon: <CircleHelpIcon />,
+      color: 'var(--chart-warning)',
+      title: 'Pas dans le relevé',
+      count: preview.unmatchedManual.length,
+      lines: () => <MissingPayments preview={preview} />,
+    },
+    {
+      key: 'typed',
+      icon: <PenLineIcon />,
+      color: 'var(--primary)',
+      title: 'Saisies à la main',
+      count: typed.length,
+      lines: () => (
+        <TypedLines rows={typed} importId={detail.id} onDetail={onDetail} />
+      ),
+    },
+    {
+      key: 'stored',
+      icon: <ListChecksIcon />,
+      color: 'var(--muted-foreground)',
+      title: 'Déjà là',
+      count: duplicates.length,
+      lines: () => (
+        <StoredLines rows={duplicates} accountId={detail.accountId} />
+      ),
+    },
+  ]
 }

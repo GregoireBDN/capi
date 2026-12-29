@@ -56,6 +56,43 @@ function Fade({ color }: { color: string }) {
   )
 }
 
+/** The main key's height and the room over it, where the rows fade away. */
+const FOOT = { key: 54, fade: 30, under: 12 }
+
+/** The page's main key (`Docked`) above the tab bar, the rows fading under it. */
+function Foot({ children }: { children: ReactNode }) {
+  const theme = useTheme()
+  const id = useId()
+  const bar = barRoom(useSafeAreaInsets().bottom)
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingTop: FOOT.fade,
+        paddingHorizontal: EDGE,
+        paddingBottom: bar + FOOT.under,
+      }}
+    >
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={theme.background} stopOpacity={0} />
+              <Stop offset="0.4" stopColor={theme.background} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+      </View>
+      {children}
+    </View>
+  )
+}
+
 /** Past this the header folds; it opens again only at the page's very top. */
 const FOLD_AT = 14
 const OPEN_AT = 2
@@ -221,13 +258,13 @@ function Capsule({
  * whole at the page's top and folded into one small line once it has
  * moved, in a capsule of glass the page scrolls under. The header and what
  * goes with it (`Pinned`) hand themselves over from wherever the page
- * draws them. `children` get what to do on a scroll and the room the top
- * takes over the page.
+ * draws them. `children` get what to do on a scroll and the room the top,
+ * then the main key (`Docked`), take over the page.
  */
 function Held({
   children,
 }: {
-  children: (scrolled: Scrolled, top: number) => ReactNode
+  children: (scrolled: Scrolled, top: number, foot: number) => ReactNode
 }) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
@@ -269,7 +306,12 @@ function Held({
             {parts.under ? <Fade color={theme.background} /> : null}
           </View>
         )}
-        {children(scrolled, floats ? top : 0)}
+        {children(
+          scrolled,
+          floats ? top : 0,
+          parts.foot ? FOOT.key + FOOT.under : 0,
+        )}
+        {parts.foot && <Foot>{parts.foot}</Foot>}
         {floats && (
           <View
             pointerEvents="box-none"
@@ -353,8 +395,8 @@ type ScreenProps = {
 export function Screen(props: ScreenProps) {
   return (
     <Held>
-      {(scrolled, top) => (
-        <Scrolling {...props} scrolled={scrolled} top={top} />
+      {(scrolled, top, foot) => (
+        <Scrolling {...props} scrolled={scrolled} top={top} foot={foot} />
       )}
     </Held>
   )
@@ -368,7 +410,8 @@ function Scrolling({
   onPull,
   scrolled,
   top,
-}: ScreenProps & { scrolled: Scrolled; top: number }) {
+  foot,
+}: ScreenProps & { scrolled: Scrolled; top: number; foot: number }) {
   const { style, room, pull } = usePage(top, onPull)
   const own = useRef<ComponentRef<typeof ScrollView>>(null)
   const scroll = given ?? own
@@ -379,7 +422,12 @@ function Scrolling({
       onScroll={scrolled}
       scrollEventThrottle={16}
       style={style}
-      contentContainerStyle={{ ...room, gap: 28, flexGrow: fill ? 1 : 0 }}
+      contentContainerStyle={{
+        ...room,
+        paddingBottom: room.paddingBottom + foot,
+        gap: 28,
+        flexGrow: fill ? 1 : 0,
+      }}
       scrollEnabled={!still}
       refreshControl={pull}
     >

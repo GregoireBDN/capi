@@ -48,7 +48,7 @@ appId: ${APP_ID}
 - takeScreenshot: partager-releve-6-ranger-dernier
 - tapOn: 'Terminer'
 - extendedWaitUntil:
-    visible: 'Aperçu'
+    visible: 'Relevé d.*'
     timeout: 90000
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-7-apercu
