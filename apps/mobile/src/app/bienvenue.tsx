@@ -54,6 +54,7 @@ import {
   WaysStep,
 } from '#/welcome/Steps'
 import { AsideStep } from '#/welcome/GuideStep'
+import { useWelcomeLeft } from '#/welcome/use-welcome-left'
 
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
@@ -100,6 +101,7 @@ export default function Welcome() {
   const drawn = useRef<ReactNode>(null)
   const { step, turn } = shown
   const back: Step = another ? 'month' : 'ways'
+  const tellLeft = useWelcomeLeft(step)
 
   // While it is on screen nothing is offered over it (the recovery key
   // waits for the home screen, #1568).
@@ -235,6 +237,7 @@ export default function Welcome() {
         // Left before its last screen: the key's panel does not rise on
         // the home screen, it waits for the next opening (#1568).
         onSkip={() => {
+          tellLeft()
           if (me) recoveryKeyWasOffered(me.id)
           leave()
         }}
