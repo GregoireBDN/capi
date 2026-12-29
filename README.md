@@ -147,7 +147,3 @@ docs/                  project documentation (roadmap, ...)
 ## Contributing
 
 Architecture, domain rules (money in cents, transfers, import idempotency, privacy) and workflow conventions (GitHub Flow, branch naming, conventional commits, squash merge) are documented in [`CLAUDE.md`](./CLAUDE.md), each feature's details in [`docs/domain/`](./docs/domain/README.md). Issues and PRs use the templates in [`.github/`](./.github/).
-
-## Licence
-
-Capi is open source under the [GNU AGPL v3](./LICENSE): you may use, study, change and share it, and whoever offers a modified version online must publish its source code. The name « Capi », its logo and its icons are not included: a published copy takes another name and says it is based on Capi ([`TRADEMARK.md`](./TRADEMARK.md), [`NOTICE.md`](./NOTICE.md)). Contributions: [`CONTRIBUTING.md`](./CONTRIBUTING.md).
