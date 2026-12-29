@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { monthOf } from '#/common/calendar'
+import { monthOf, shiftMonth } from '#/common/calendar'
 import { type BudgetMonthDto, BudgetsService } from '#/budgets'
 import { TodosService } from '#/dashboard'
 import { ForecastService } from '#/forecast'
@@ -56,6 +56,7 @@ export class PlanAnswers {
         date: null,
       })),
       link,
+      followUps: monthBefore(month, today),
     })
   }
 
@@ -82,6 +83,7 @@ export class PlanAnswers {
         totalCents: line.targetCents + line.envelopePaidCents,
       },
       link,
+      followUps: monthBefore(month, today),
     })
   }
 
@@ -155,6 +157,10 @@ export class PlanAnswers {
     })
   }
 }
+
+const monthBefore = (month: string, today: string): string[] => [
+  `Et en ${monthWords(shiftMonth(month, -1), today)} ?`,
+]
 
 function left(
   remainingCents: number,

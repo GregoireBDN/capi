@@ -16047,6 +16047,16 @@
         "description": "Recognises the request by comparing the question with example phrases (no paid AI), reads its amount, days and names, and answers with the figures of the pages. Writes nothing; the question is neither stored nor logged. Not sure: up to three `choices`, sent back as `intent` with the same question.",
         "operationId": "AssistantController_ask",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAssistantDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -37799,15 +37809,6 @@
           "enabled"
         ]
       },
-      "AssistantReplyShape": {
-        "type": "string",
-        "enum": [
-          "figure",
-          "text",
-          "choices",
-          "claude"
-        ]
-      },
       "AssistantIntent": {
         "type": "string",
         "enum": [
@@ -37847,7 +37848,8 @@
           "help",
           "follow_up",
           "out_of_scope"
-        ]
+        ],
+        "description": "The choice the user made when the assistant was not sure: the same question, taken as this request."
       },
       "AssistantPeriodUnit": {
         "type": "string",
@@ -37938,6 +37940,45 @@
           "envelopeId",
           "sought",
           "period"
+        ]
+      },
+      "AskAssistantDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Combien j’ai dépensé en courses ce mois-ci ?",
+            "description": "In the user’s words. Never stored, never logged."
+          },
+          "intent": {
+            "description": "The choice the user made when the assistant was not sure: the same question, taken as this request.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantIntent"
+              }
+            ]
+          },
+          "previous": {
+            "description": "`about` of the previous answer, for « Et en novembre ? ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantSubjectDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "AssistantReplyShape": {
+        "type": "string",
+        "enum": [
+          "figure",
+          "text",
+          "choices",
+          "claude"
         ]
       },
       "AssistantThingKind": {

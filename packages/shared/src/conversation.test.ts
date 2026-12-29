@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import {
+  type Asking,
+  choicesOf,
+  isAsking,
+  lastSubject,
+  nextTurn,
+  operationsOf,
+  pillsAfter,
+  saidBy,
+  talk,
+  type Turn,
+} from './conversation'
+
+interface Reply {
+  shape: string
+  about: { intent: string } | null
+  choices: { intent: string; label: string }[]
+  followUps: string[]
+}
+
+const reply = (rest: Partial<Reply> = {}): Reply => ({
+  shape: 'figure',
+  about: { intent: 'spending' },
+  choices: [],
+  followUps: [],
+  ...rest,
+})
+
+const NONE: readonly Turn<Reply>[] = []
+
+function ask(turns: readonly Turn<Reply>[], asking: Asking<Reply>) {
+  return talk(turns, { type: 'ask', turn: nextTurn(turns, asking) })
+}
+function answered(
+  turns: readonly Turn<Reply>[],
+  question: string,
+  rest?: Partial<Reply>,
+) {
+  const asked = ask(turns, { question })
+  return talk(asked, {
+    type: 'answer',
+    id: asked[asked.length - 1].id,
+    reply: reply(rest),
+  })
+}
+
+describe('the conversation (#1670)', () => {
+  it('waits for one answer at a time, then keeps both', () => {
+    const asked = ask(NONE, { question: 'Mes courses ?' })
+    expect(isAsking(asked)).toBe(true)
+    const [turn] = answered(NONE, 'Mes courses ?')
+    expect(isAsking([turn])).toBe(false)
+    expect(turn).toMatchObject({ question: 'Mes courses ?', state: 'answered' })
+  })
+
+  it('asks a failed question again in place', () => {
+    const failed = talk(ask(NONE, { question: 'Mes courses ?' }), {
+      type: 'fail',
+      id: 0,
+    })
+    expect(failed[0].state).toBe('failed')
+    const again = ask(failed, failed[0])
+    expect(again).toHaveLength(1)
+    expect(again[0]).toMatchObject({ id: 0, state: 'asking' })
+  })
+
+  it('carries what the last understood answer was about', () => {
+    expect(lastSubject(NONE)).toBeUndefined()
+    const first = answered(NONE, 'Mes courses ?')
+    const lost = answered(first, 'Bleu ?', { about: null })
+    expect(lastSubject(lost)).toEqual({ intent: 'spending' })
+  })
+
+  it('sends a choice with the words already typed, and says the choice', () => {
+    const choices = [{ intent: 'budget', label: 'Mon budget' }]
+    const turns = answered(NONE, 'courses', { choices })
+    const { instead, next } = pillsAfter(turns)
+    expect(instead).toEqual([{ question: 'courses', choice: choices[0] }])
+    expect(next).toEqual([])
+    expect(saidBy(instead[0])).toBe('Mon budget')
+  })
+
+  it('leaves the choices to the bubble when they are the answer', () => {
+    const choices = [{ intent: 'budget', label: 'Mon budget' }]
+    const turns = answered(NONE, 'courses', { shape: 'choices', choices })
+    expect(pillsAfter(turns).instead).toEqual([])
+    expect(choicesOf(turns[0], choices)).toHaveLength(1)
+  })
+
+  it('offers what to ask next only once answered', () => {
+    const followUps = ['Et en novembre ?']
+    const turns = answered(NONE, 'courses', { followUps })
+    expect(pillsAfter(turns).next).toEqual([{ question: 'Et en novembre ?' }])
+    expect(pillsAfter(ask(turns, { question: 'et octobre' })).next).toEqual([])
+  })
+
+  it('opens the operations the figure counts', () => {
+    const none = { month: null, categoryId: null, accountId: null, q: null }
+    expect(operationsOf(none)).toEqual({ month: 'all' })
+    expect(
+      operationsOf({ ...none, month: '2026-11', categoryId: 'c1' }),
+    ).toEqual({ month: '2026-11', category: 'c1' })
+  })
+})

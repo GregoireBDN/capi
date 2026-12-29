@@ -39,6 +39,8 @@ type Target = NavigateOptions
 /** One row of the search: what is matched, what is drawn, where it leads. */
 export interface SearchEntry extends SearchItem {
   mark: ReactNode
+  /** Its own colour, a category's: an answer's bar takes it. */
+  color?: string
   /** A few words or a figure at the row's end. */
   detail?: string
   target: Target
@@ -51,7 +53,7 @@ const shortDay = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** `2026-12-05` → « 5 déc. », a calendar date never moved by a time zone. */
-function formatShortDay(date: string): string {
+export function formatShortDay(date: string): string {
   const [year, month, day] = date.split('-').map(Number)
   return shortDay.format(new Date(Date.UTC(year, month - 1, day)))
 }
@@ -163,6 +165,7 @@ function categoryEntries(categories: readonly CategoryDto[]): SearchEntry[] {
       id: category.id,
       name: category.name,
       mark: <CategoryIcon icon={category.icon} color={category.color} />,
+      color: category.color ?? undefined,
       // Its operations, every month.
       target: linkOptions({
         to: ROUTES.transactions,
@@ -206,21 +209,26 @@ export interface OperationEntry {
   target: Target
 }
 
+export const operationMark = (): ReactNode => (
+  <IconDisc size="lg">
+    <ArrowRightLeftIcon />
+  </IconDisc>
+)
+
+/** Opérations on its month, with the words that find it. */
+export const operationTarget = (date: string, name: string): Target =>
+  linkOptions({
+    to: ROUTES.transactions,
+    search: { month: monthOf(date), q: name },
+  })
+
 export function operationEntry(transaction: TransactionDto): OperationEntry {
   const name = displayLabel(transaction)
   return {
     id: transaction.id,
     name,
-    mark: (
-      <IconDisc size="lg">
-        <ArrowRightLeftIcon />
-      </IconDisc>
-    ),
+    mark: operationMark(),
     detail: `${formatShortDay(transaction.bookingDate)} · ${formatCents(transaction.amountCents)}`,
-    // Opérations on its month, with the words that find it.
-    target: linkOptions({
-      to: ROUTES.transactions,
-      search: { month: monthOf(transaction.bookingDate), q: name },
-    }),
+    target: operationTarget(transaction.bookingDate, name),
   }
 }

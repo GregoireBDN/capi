@@ -52,7 +52,7 @@ export class AssistantService {
 
     const details = following ? carryOn(read, following) : read
     const answered = await this.answer(intent, {
-      question: following ? '' : question,
+      question,
       details,
       known,
       today,

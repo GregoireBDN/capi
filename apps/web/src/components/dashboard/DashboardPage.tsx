@@ -26,6 +26,7 @@ import { MonthFlowsElement } from './layout/MonthFlowsElement'
 import { DashboardEditor } from './layout/DashboardEditor'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
+import { AskCapiKey } from '#/components/search'
 import { defaultElements, shownElements } from '@capi/shared/dashboard'
 import { dashboardLayoutQuery } from './layout/queries'
 import { DayCalendar } from './DayCalendar'
@@ -119,6 +120,9 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
           </span>
         }
       />
+
+      {/* The way to the assistant and the search (#1670). */}
+      <AskCapiKey />
 
       {banner}
 
