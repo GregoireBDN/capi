@@ -168,8 +168,15 @@ describe('what the iPhone asks and is told', () => {
     expect(manifest.NSPrivacyTrackingDomains).toEqual([])
     for (const type of manifest.NSPrivacyCollectedDataTypes) {
       expect(type.NSPrivacyCollectedDataTypeTracking).toBe(false)
+      // Capi's own count of its testers' use (#1681): the one thing not
+      // collected for the app to work.
+      const counted =
+        type.NSPrivacyCollectedDataType ===
+        'NSPrivacyCollectedDataTypeProductInteraction'
       expect(type.NSPrivacyCollectedDataTypePurposes).toEqual([
-        'NSPrivacyCollectedDataTypePurposeAppFunctionality',
+        counted
+          ? 'NSPrivacyCollectedDataTypePurposeAnalytics'
+          : 'NSPrivacyCollectedDataTypePurposeAppFunctionality',
       ])
     }
     for (const api of manifest.NSPrivacyAccessedAPITypes)
