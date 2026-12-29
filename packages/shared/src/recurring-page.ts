@@ -277,8 +277,8 @@ export function confirmedMessage(item: {
   termMonths: number | null
 }): string {
   return item.termMonths
-    ? `${item.name} confirmé, prépayé ${item.termMonths} mois`
-    : `${item.name} confirmé`
+    ? `Confirmé, prépayé ${item.termMonths} mois · ${item.name}`
+    : `Confirmé · ${item.name}`
 }
 
 /** What a save of the editor did, for its toast. */
@@ -287,9 +287,10 @@ export function savedMessage(
   status?: RecurringItem['status'],
 ): string {
   if (status === 'confirmed') return confirmedMessage(saved)
-  if (status === 'dismissed') return `${saved.name} ignoré`
-  if (status === 'suggested') return `${saved.name} remis dans les suggestions`
-  return `${saved.name} enregistré`
+  if (status === 'dismissed') return `Ignoré · ${saved.name}`
+  if (status === 'suggested')
+    return `Remis dans les suggestions · ${saved.name}`
+  return `Enregistré · ${saved.name}`
 }
 
 /**

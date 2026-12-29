@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { afterOwedChanged, setRecurringShare } from '#/components/owed'
 import { formatDayMonth } from '@capi/shared/recurring'
@@ -35,7 +35,7 @@ async function addSubscription(
       })
     } catch {
       // Added all the same: the share is set again from its editor.
-      toast.error(`${created.name} ajouté, mais pas son partage`)
+      toast.error(`Ajouté, mais pas son partage`)
     }
   }
   return created
@@ -83,8 +83,8 @@ export function useSaveSubscription(
       ])
       toast.success(
         item
-          ? `${saved.name} : nouvelle offre le ${formatDayMonth(draft.startsOn, today)}`
-          : `${saved.name} ajouté`,
+          ? `Nouvelle offre le ${formatDayMonth(draft.startsOn, today)} · ${saved.name}`
+          : `Abonnement ajouté · ${saved.name}`,
       )
     },
     onError: (error) => toast.error(addErrorMessage(error, item !== null)),

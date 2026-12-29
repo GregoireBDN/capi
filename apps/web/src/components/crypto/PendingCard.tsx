@@ -20,7 +20,7 @@ import {
   CircleHelpIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AnswerCryptoMovementDto,
   CryptoAnsweredItemDto,
@@ -65,7 +65,7 @@ function answerErrorMessage(error: unknown): string {
   if (error.status === 404) return 'Ce mouvement n’existe plus'
   if (error.status === 409) return 'Ce mouvement est déjà relié'
   if (error.status === 400) {
-    return 'Ces deux mouvements ne vont pas ensemble'
+    return 'Mouvements trop différents'
   }
   return 'Ça n’a pas marché, réessayez'
 }

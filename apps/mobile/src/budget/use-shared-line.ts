@@ -4,7 +4,7 @@ import {
   parseEurosToCents,
   targetError,
 } from '@capi/shared/amounts'
-import { planSince } from '@capi/shared/budget-plan'
+import { planFrom, planSince } from '@capi/shared/budget-plan'
 import type { CategoryIcon, SharedLineDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
@@ -66,7 +66,7 @@ export function useSharedLine({
       (line
         ? updateSharedLine({ lineId: line.id, ...values })
         : createSharedLine({ budgetId: budget, ...values })
-      ).then(() => `${values.name} : ligne à deux ${since}`),
+      ).then(() => `Ligne à deux · ${values.name}, ${planFrom(month)}`),
     )
   }
   const askEnd = () =>
@@ -78,7 +78,7 @@ export function useSharedLine({
       remove: () =>
         closing.run(
           endSharedLine(line.id, month).then(
-            () => `${line.name} arrêtée ${since}`,
+            () => `Ligne arrêtée · ${line.name}, ${planFrom(month)}`,
           ),
         ),
     })

@@ -1,7 +1,7 @@
 import { MAX_NAME_LENGTH, memberSince } from '@capi/shared/profile'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@capi/ui'
 import { useEffect, useId, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { profileControllerUpdate } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'

@@ -194,7 +194,7 @@ describe('AccountEditor', () => {
         },
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('PEA créé')
+    expect(toast.success).toHaveBeenCalledWith('Compte créé · PEA')
   })
 
   it('creates a meal-voucher card with its balance at the end of yesterday (#298)', async () => {
@@ -454,7 +454,7 @@ describe('AccountEditor', () => {
     expect(screen.queryByLabelText('Clé publique 2')).not.toBeInTheDocument()
 
     // « Annuler » in the toast puts it back where it was.
-    const [message, options] = toast.mock.calls.at(-1) as [
+    const [message, options] = toast.success.mock.calls.at(-1) as [
       string,
       { action: { label: string; onClick: () => void } },
     ]
@@ -468,7 +468,7 @@ describe('AccountEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Retirer la clé 2' }))
     await user.click(screen.getByRole('button', { name: 'Retirer la clé' }))
     expect(screen.getByLabelText('Clé publique')).toHaveValue('')
-    const [, last] = toast.mock.calls.at(-1) as [
+    const [, last] = toast.success.mock.calls.at(-1) as [
       string,
       { action: { onClick: () => void } },
     ]
@@ -590,7 +590,7 @@ describe('AccountEditor', () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(toast.warning).toHaveBeenCalledWith(
-      expect.stringContaining('créé, mais pas sa valeur'),
+      expect.stringContaining('Créé, mais pas sa valeur'),
     )
   })
 
@@ -636,7 +636,9 @@ describe('AccountEditor', () => {
         expect.objectContaining({ body: { archived: true } }),
       ),
     )
-    expect(toast.success).toHaveBeenLastCalledWith('Compte test archivé')
+    expect(toast.success).toHaveBeenLastCalledWith(
+      'Compte archivé · Compte test',
+    )
   })
 
   it('restores an archived account at once', async () => {
@@ -743,7 +745,9 @@ describe('AccountEditor', () => {
           expect.objectContaining({ path: { id: NEW_ID } }),
         ),
       )
-      expect(toast.success).toHaveBeenCalledWith('Compte test supprimé')
+      expect(toast.success).toHaveBeenCalledWith(
+        'Compte supprimé · Compte test',
+      )
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/accounts' }),
       )

@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CarIcon, FuelIcon, RouteIcon, UserIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CarDto, FuelMonthDto, FuelShareDto } from '#/api/types.gen'
 import {
   editorSide,

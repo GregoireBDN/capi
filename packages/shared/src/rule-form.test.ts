@@ -83,7 +83,7 @@ describe('bodyFromForm', () => {
       errors: { amount: 'Saisissez un montant, par exemple 50 ou 12,90.' },
     })
     expect(bodyFromForm({ ...form, minAmount: '10', maxAmount: '5' })).toEqual({
-      errors: { amount: 'Le minimum dépasse le maximum.' },
+      errors: { amount: 'Le minimum est trop grand.' },
     })
   })
 })

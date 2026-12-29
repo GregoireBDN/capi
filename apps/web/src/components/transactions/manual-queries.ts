@@ -50,7 +50,7 @@ export function manualExpenseErrorMessage(error: unknown): string {
   if (error.status === 404) return 'Cette opération n’existe plus'
   if (error.status === 400) {
     if (error.apiMessage?.includes('No checking account')) {
-      return 'Ajoutez d’abord un compte courant'
+      return 'Il faut un compte courant'
     }
     if (error.apiMessage?.includes('future')) {
       return 'La date est dans le futur'
@@ -59,7 +59,7 @@ export function manualExpenseErrorMessage(error: unknown): string {
       return 'Cette catégorie n’existe plus'
     }
     if (error.apiMessage?.includes('label or a categoryId')) {
-      return 'Il manque une catégorie ou un nom'
+      return 'Catégorie ou nom manquant'
     }
     if (error.apiMessage?.includes('capped at 25')) {
       return 'Titres-restaurant : 25 € par jour au plus'

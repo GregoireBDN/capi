@@ -10,7 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { HourglassIcon, PlusIcon, UsersIcon, XIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { SharedBudgetsDto, SharedBudgetSummaryDto } from '#/api/types.gen'
 import { useRegisterPageAction } from '#/components/app-shell'
 import { ChoiceList } from '#/components/envelopes'

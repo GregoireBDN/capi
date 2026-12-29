@@ -97,7 +97,7 @@ function Devices() {
         try {
           await device.remove()
           haptic.done()
-          toast({ text: `${device.name} retiré` })
+          toast({ text: `Appareil retiré · ${device.name}` })
         } catch (error) {
           haptic.refused()
           toastFailed(saveFailure(error))

@@ -130,7 +130,7 @@ function AddApp({
         onPress={() => {
           haptic.open()
           void Linking.openURL(setup.uri).catch(() =>
-            toastFailed('Aucune app d’authentification trouvée'),
+            toastFailed('Pas d’app de codes trouvée'),
           )
         }}
       />

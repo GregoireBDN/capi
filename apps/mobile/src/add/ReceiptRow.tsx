@@ -42,7 +42,7 @@ export function ReceiptRow({
     try {
       const picked = await pickReceipt(source)
       if (picked === 'denied')
-        toastFailed('Autorise l’appareil photo dans Réglages › Capi')
+        toastFailed('Appareil photo bloqué : autorise-le dans Réglages')
       else if (picked === 'too-big') toastFailed('Ce fichier dépasse 10 Mo')
       else if (picked) onChange(picked)
       if (typeof picked === 'string') haptic.refused()

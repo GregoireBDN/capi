@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { cleanNote, NOTE_SAVE_DELAY_MS } from '@capi/shared/month-review'
 import { DRAFTS_KEY } from '#/lib/drafts'

@@ -19,7 +19,7 @@ import { Link } from '@tanstack/react-router'
 import { ArchiveIcon, KeyboardIcon, Trash2Icon } from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { profileControllerRemove } from '#/api'
 import {
   FaceIdIcon,

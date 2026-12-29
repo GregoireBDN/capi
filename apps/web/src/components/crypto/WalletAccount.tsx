@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AccountDto,
   AccountHoldingsDto,

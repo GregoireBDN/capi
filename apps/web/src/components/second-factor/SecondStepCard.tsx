@@ -16,7 +16,7 @@ import {
   SmartphoneIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { FaceIdIcon, ReauthSheet } from '#/components/auth'
 import { PasskeySheet } from '#/components/passkeys'
 import { ApiRequestError } from '#/lib/queries'

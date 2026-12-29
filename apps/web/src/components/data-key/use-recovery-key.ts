@@ -1,7 +1,7 @@
 import { sameRecoveryKey } from '@capi/shared/security'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { confirmRecoveryKey, createRecoveryKey, dataKeyKeys } from './queries'

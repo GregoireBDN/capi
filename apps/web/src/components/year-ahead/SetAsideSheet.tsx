@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PiggyBankIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { EnvelopeSummaryDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountCard, BigAmountField } from '#/components/amount'

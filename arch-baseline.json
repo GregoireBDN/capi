@@ -209,20 +209,20 @@
       "account-source": { "in": 1, "out": 4 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 13, "out": 0 },
+      "amount": { "in": 16, "out": 0 },
       "app-nav": { "in": 1, "out": 8 },
       "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 15, "out": 4 },
       "bank-connections": { "in": 4, "out": 3 },
       "brand": { "in": 3, "out": 0 },
-      "budget": { "in": 5, "out": 10 },
+      "budget": { "in": 5, "out": 11 },
       "capture": { "in": 0, "out": 9 },
       "categories": { "in": 13, "out": 3 },
       "crypto": { "in": 2, "out": 9 },
       "dashboard": { "in": 3, "out": 17 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 3, "out": 2 },
-      "dates": { "in": 1, "out": 0 },
+      "dates": { "in": 2, "out": 0 },
       "documents": { "in": 5, "out": 6 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 10, "out": 6 },
@@ -248,7 +248,7 @@
       "privacy": { "in": 1, "out": 1 },
       "profile": { "in": 3, "out": 4 },
       "pwa": { "in": 0, "out": 0 },
-      "reserves": { "in": 0, "out": 6 },
+      "reserves": { "in": 0, "out": 7 },
       "review": { "in": 0, "out": 2 },
       "rules": { "in": 0, "out": 7 },
       "savings": { "in": 2, "out": 0 },
@@ -258,15 +258,15 @@
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 7, "out": 2 },
       "shared": { "in": 33, "out": 0 },
-      "shared-budget": { "in": 3, "out": 8 },
-      "sheets": { "in": 31, "out": 1 },
+      "shared-budget": { "in": 3, "out": 9 },
+      "sheets": { "in": 32, "out": 2 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 2 },
       "transactions": { "in": 8, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
       "welcome": { "in": 0, "out": 11 },
-      "year-ahead": { "in": 0, "out": 6 },
+      "year-ahead": { "in": 0, "out": 7 },
       "year-review": { "in": 0, "out": 5 }
     },
     "fileCycles": [],
@@ -378,7 +378,7 @@
       "apps/api/src/dashboard/dashboard.service.ts": 433,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
-      "apps/web/src/components/transactions/use-transaction-actions.ts": 409,
+      "apps/web/src/components/transactions/use-transaction-actions.ts": 405,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 427,
       "apps/api/src/auth/auth.controller.ts": 422,
@@ -577,10 +577,10 @@
         ],
         "apps/web/src/components/rules/use-drag-order.ts useDragOrder": [120],
         "apps/web/src/components/rules/use-rule-actions.ts useRuleActions": [
-          122
+          121
         ],
         "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
-          315
+          313
         ],
         "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
           88

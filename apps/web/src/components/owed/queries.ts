@@ -301,7 +301,7 @@ export function owedErrorMessage(error: unknown): string {
     return 'Cette part est déjà réglée : déliez-la d’abord'
   }
   if (message.includes('less than what was repaid')) {
-    return 'C’est moins que ce qui a été remboursé'
+    return 'Montant trop bas, déjà remboursé'
   }
   if (message.includes('partCents cannot exceed billCents')) {
     return 'Votre part dépasse l’addition'
@@ -316,10 +316,10 @@ export function owedErrorMessage(error: unknown): string {
     return 'Notée par l’autre personne : contestez-la'
   }
   if (message.includes('Only the person a shared claim is owed to')) {
-    return 'Seule l’autre personne peut l’abandonner'
+    return 'Seul l’autre peut le faire'
   }
   if (message.includes('comes from the other person')) {
-    return 'Seule l’autre personne peut le délier'
+    return 'Seul l’autre peut le faire'
   }
   if (message.includes('already linked')) {
     return 'Ce contact est déjà relié'

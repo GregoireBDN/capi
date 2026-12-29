@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { PositionLineDto } from '#/api/types.gen'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { decimalToInput, formatPrice } from '#/components/crypto'
@@ -38,7 +38,7 @@ export function PriceSheet({
     mutationFn: () => setPrice(line!.isin, day, price!),
     onSuccess: async () => {
       toast.success(
-        `${shortName(line!.name)} : ${formatPrice(price!)} au ${formatCalendarDate(day)}`,
+        `${formatPrice(price!)} au ${formatCalendarDate(day)} · ${shortName(line!.name)}`,
       )
       onOpenChange(false)
       await afterPositionsChanged(queryClient)

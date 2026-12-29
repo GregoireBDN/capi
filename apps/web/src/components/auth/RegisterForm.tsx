@@ -19,7 +19,7 @@ import {
   PasswordInput,
 } from '@capi/ui'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { registerSchema } from './auth.schemas'
 import type { RegisterValues } from './auth.schemas'
 import { useHydrated } from '#/lib/use-hydrated'

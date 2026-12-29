@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { estimateBody, lineColorIndex } from '@capi/shared/estimate'
 import type { EstimateDraft } from '@capi/shared/estimate'

@@ -91,7 +91,7 @@ export function AdvancePage({
                 })),
               }),
             (result) => ({
-              text: `${formatCents(result.linkedCents)} réglés d’avance par ${name}`,
+              text: `Réglé d’avance · ${formatCents(result.linkedCents)}, ${name}`,
               undo: () =>
                 Promise.all(result.advances.map(({ id }) => unlinkAdvance(id))),
             }),

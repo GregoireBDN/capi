@@ -8,7 +8,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { BadgeCheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto, UpdateRecurringItemDto } from '#/api/types.gen'
 import { CategoryPickerSheet } from '#/components/categories'
 import { RecurringShareSectionIfOn } from '#/components/owed'

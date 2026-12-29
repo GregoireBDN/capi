@@ -115,7 +115,7 @@ function FaceIdLock() {
   const [on, setOn] = useState(locksWithFaceId)
   const change = async (next: boolean) => {
     if (!(await canAskOwner()))
-      return toastFailed('Ajoute d’abord un code à ton iPhone')
+      return toastFailed('iPhone sans code : ajoutes-en un')
     // Whoever holds the open phone does not take the lock off.
     if (!(await askOwner())) return
     setLocksWithFaceId(next)

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { categoryChanges } from '@capi/shared/categories'
 import type { CategoryDraft as SharedDraft } from '@capi/shared/categories'
 import type { CategoryDto, CategoryIcon } from '#/api/types.gen'
@@ -39,7 +39,9 @@ export function useCategoryActions(
       onDone()
       if (!saved) return
       toast.success(
-        category ? `${saved.name} modifiée` : `${saved.name} ajoutée`,
+        category
+          ? `Catégorie modifiée · ${saved.name}`
+          : `Catégorie ajoutée · ${saved.name}`,
       )
       await afterCategoriesChanged(queryClient)
     },
@@ -57,11 +59,11 @@ export function useCategoryActions(
           updateCategory(saved.id, { archived: false })
             .then(() => afterCategoriesChanged(queryClient))
             .catch(onError)
-        toast.success(`${saved.name} archivée`, {
+        toast.success(`Catégorie archivée · ${saved.name}`, {
           action: { label: 'Annuler', onClick: () => void undo() },
         })
       } else {
-        toast.success(`${saved.name} restaurée`)
+        toast.success(`Catégorie restaurée · ${saved.name}`)
       }
       await afterCategoriesChanged(queryClient)
     },

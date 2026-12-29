@@ -107,7 +107,7 @@ export function sharedBudgetErrorMessage(error: unknown): string {
     return 'Pas de connexion, réessayez'
   }
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
-  if (error.status === 404) return 'Ce budget commun n’existe plus'
+  if (error.status === 404) return 'Budget commun introuvable'
   if (error.status === 409) return 'Déjà fait par l’autre personne'
   if (error.status === 400) return 'Vérifiez les catégories choisies'
   return 'Ça n’a pas marché, réessayez'

@@ -24,7 +24,7 @@ export type FirstStatement =
 
 /** Why a file is not sent at all, in words; null when it can be. */
 export function statementFileRefusal(file: File): string | null {
-  if (!isStatementFile(file)) return 'Choisis un fichier CSV ou PDF'
+  if (!isStatementFile(file)) return 'Il faut un fichier CSV ou PDF'
   if (file.size > IMPORT_MAX_BYTES) return 'Ce fichier dépasse 5 Mo'
   return null
 }

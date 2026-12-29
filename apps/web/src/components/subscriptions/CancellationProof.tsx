@@ -3,7 +3,7 @@ import { cn, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PaperclipIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import {
   RECEIPT_ACCEPT,

@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FilePlusIcon, FileTextIcon, LockIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { PayslipDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import {

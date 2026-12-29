@@ -1,7 +1,7 @@
 import { Button, SegmentedControl, SegmentedControlItem } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
@@ -64,7 +64,9 @@ function RecurringShareSection({
     onSuccess: async (saved) => {
       onDone()
       await afterOwedChanged(queryClient)
-      toast.success(`${item.name} partagé avec ${saved.contactName}`)
+      toast.success(
+        `Partage enregistré · ${item.name}, avec ${saved.contactName}`,
+      )
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
@@ -73,7 +75,7 @@ function RecurringShareSection({
     onSuccess: async () => {
       onDone()
       await afterOwedChanged(queryClient)
-      toast.success(`${item.name} n’est plus partagé`)
+      toast.success(`Partage arrêté · ${item.name}`)
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })

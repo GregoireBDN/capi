@@ -1,7 +1,7 @@
 import { Button } from '@capi/ui'
 import { CheckIcon, CopyIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 
 /**
  * A block of text to paste somewhere else (a config, a command, an address)

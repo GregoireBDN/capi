@@ -16,7 +16,7 @@ import {
   XIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { documentsControllerRead } from '#/api/sdk.gen'
 import { useAuth } from '#/lib/auth-context'

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   NotificationKindSettingDto,
   NotificationPreferencesDto,
@@ -272,7 +272,7 @@ function Devices() {
   const remove = useMutation({
     mutationFn: (device: Device) => device.remove(),
     onSuccess: async (_, device) => {
-      toast.success(`${device.name} retiré`)
+      toast.success(`Appareil retiré · ${device.name}`)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: notificationKeys.devices }),
         queryClient.invalidateQueries({ queryKey: notificationKeys.phones }),

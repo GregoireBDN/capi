@@ -128,9 +128,7 @@ describe('SourceSheet', () => {
     await user.click(choice(/Solde seul/))
     await user.click(save())
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        'Ce compte a déjà des opérations',
-      ),
+      expect(toast.error).toHaveBeenCalledWith('Ce compte a des opérations'),
     )
     expect(onClose).not.toHaveBeenCalled()
   })

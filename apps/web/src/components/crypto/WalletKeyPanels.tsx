@@ -1,7 +1,7 @@
 import { Sheet, SheetContent, useIsMobile } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AccountHoldingsDto,
   WalletKeyAddressTypeChoice,
@@ -37,7 +37,7 @@ export { WalletTokenList } from './WalletTokens'
 
 function syncErrorMessage(error: unknown): string {
   if (error instanceof ApiRequestError && error.status === 400) {
-    return 'Lecture des wallets éteinte sur ce serveur'
+    return 'Lecture des wallets éteinte'
   }
   return holdingErrorMessage(error)
 }
@@ -61,7 +61,7 @@ export function useWalletSync(accountId: string) {
         syncedBefore !== null &&
         result.sync?.syncedAt === syncedBefore
       ) {
-        toast('Wallet déjà à jour')
+        toast.info('Wallet déjà à jour')
       } else {
         toast.success('Wallet à jour')
       }

@@ -212,7 +212,7 @@ export function bankErrorMessage(status: number | null): string {
     case 404:
       return 'Demande périmée, recommencez'
     case 409:
-      return 'La banque n’accepte pas cette demande'
+      return 'Demande refusée par la banque'
     case 429:
       return 'Trop d’essais, réessayez dans une minute'
     case 502:

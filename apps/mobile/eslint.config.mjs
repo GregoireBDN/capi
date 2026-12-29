@@ -23,6 +23,13 @@ export default [
           message:
             'A toast has no full stop: a few words, one thought (#1628).',
         },
+        {
+          // 30 letters hold on the smallest phone; more needs its cut.
+          selector:
+            'CallExpression[callee.name=/^toast(Failed)?$/] Literal[value=/^(?!.*( · | : |, )).{31,}$/]',
+          message:
+            'Too long for one line: shorter, or cut by « · », « : » or a comma (#1628).',
+        },
       ],
     },
   },

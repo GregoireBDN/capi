@@ -3,7 +3,7 @@ import { CalendarIcon, GaugeIcon, HourglassIcon } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useId } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
 import {
   afterAccountsChanged,

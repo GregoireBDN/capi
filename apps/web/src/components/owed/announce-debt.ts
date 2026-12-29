@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { TransactionDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
 import { shortDay } from './format'

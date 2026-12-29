@@ -54,12 +54,12 @@ interface FormProps {
 
 const BACK = 'Retour à la dépense'
 
-/** « 45 € marqués remboursés », taken back by removing each repayment. */
+/** « 45 € remboursés », taken back by removing each repayment. */
 const repaid = (result: {
   linkedCents: number
   payments: { id: string }[]
 }) => ({
-  text: `${formatCents(result.linkedCents)} marqués remboursés`,
+  text: `${formatCents(result.linkedCents)} remboursés`,
   undo: () => Promise.all(result.payments.map(({ id }) => unlinkPayment(id))),
 })
 
@@ -217,8 +217,8 @@ function forgivenText(item: ReceivableDto, cents: number): string {
   const gone = formatCents(cents)
   if (item.direction === 'owed_to_me') return `${gone} abandonnés`
   return item.income
-    ? `${item.contactName} vous laisse ${gone}`
-    : `${gone} offerts par ${item.contactName}`
+    ? `Dette effacée : ${item.contactName} vous laisse ${gone}`
+    : `${gone} offerts · ${item.contactName}`
 }
 
 /**

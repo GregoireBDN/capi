@@ -8,7 +8,7 @@ import {
 } from '@capi/ui'
 import { ScrollTextIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { profileControllerAcceptTerms } from '#/api'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'

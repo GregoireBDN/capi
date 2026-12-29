@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { profileControllerUpdate } from '#/api'
 import { useAuth } from '#/lib/auth-context'
 import { useTheme } from '#/lib/use-theme'
@@ -21,7 +21,7 @@ export function useThemePreference() {
         throwOnError: false,
       })
       if (res.error) {
-        toast.error('Thème gardé sur cet appareil seulement')
+        toast.error('Thème gardé, sur cet appareil seulement')
         return
       }
       await refresh()

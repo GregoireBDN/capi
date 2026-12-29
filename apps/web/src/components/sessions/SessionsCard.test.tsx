@@ -152,7 +152,9 @@ describe('SessionsCard', () => {
         throwOnError: false,
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Safari · iPhone déconnecté')
+    expect(toast.success).toHaveBeenCalledWith(
+      'Appareil déconnecté · Safari · iPhone',
+    )
     await waitFor(() =>
       expect(screen.queryByText('Safari · iPhone')).not.toBeInTheDocument(),
     )
@@ -202,7 +204,9 @@ describe('SessionsCard', () => {
     await waitFor(() =>
       expect(api.sessionsControllerRevoke).toHaveBeenCalledTimes(2),
     )
-    expect(toast.success).toHaveBeenCalledWith('Safari · iPhone déconnecté')
+    expect(toast.success).toHaveBeenCalledWith(
+      'Appareil déconnecté · Safari · iPhone',
+    )
   })
 
   it('says when the session was already ended', async () => {

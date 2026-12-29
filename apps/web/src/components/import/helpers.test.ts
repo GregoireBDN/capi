@@ -180,7 +180,7 @@ describe('uploadErrorMessage', () => {
           'Bank exports can only be imported into a checking or savings account',
         ),
       ),
-    ).toMatch(/compte courant ou un livret/)
+    ).toMatch(/compte bancaire/)
     expect(
       uploadErrorMessage(err(400, 'Cannot import into an archived account')),
     ).toMatch(/archivé/)

@@ -348,7 +348,7 @@ export function tokenRefusal(refusal: ApiRefusal | null): string | null {
 export function sourceChangeRefusal(refusal: ApiRefusal | null): string | null {
   if (refusal?.status !== 409) return null
   return /holdings/i.test(refusal.apiMessage ?? '')
-    ? 'Supprimez d’abord les cryptos saisies à la main'
+    ? 'Cryptos saisies à la main : supprimez-les d’abord'
     : 'Ce compte a changé, rechargez la page'
 }
 

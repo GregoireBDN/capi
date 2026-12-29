@@ -117,7 +117,7 @@ describe('ruleRefusal', () => {
       'Expression régulière invalide',
     )
     expect(refused('minAmountCents must not exceed maxAmountCents')).toBe(
-      'Le minimum dépasse le maximum',
+      'Le minimum est trop grand',
     )
     expect(ruleRefusal({ status: 404, apiMessage: null })).toBe(
       'Cette règle n’existe plus',

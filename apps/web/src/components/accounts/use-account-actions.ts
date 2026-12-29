@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
 import {
   accountErrorMessage,
@@ -41,12 +41,12 @@ async function saveStart(created: AccountDto, values: FormValues) {
 
 /** Says the account is made, and what is still to add from its page. */
 function sayCreated(created: AccountDto, startSaved: boolean) {
-  if (startSaved) toast.success(`${created.name} créé`)
+  if (startSaved) toast.success(`Compte créé · ${created.name}`)
   else
     toast.warning(
       startsWithBalance(created.type)
-        ? `${created.name} créé, mais pas son solde`
-        : `${created.name} créé, mais pas sa valeur`,
+        ? `Créé, mais pas son solde`
+        : `Créé, mais pas sa valeur`,
     )
 }
 
@@ -101,7 +101,7 @@ export function useAccountActions(
     mutationFn: (values: FormValues) =>
       updateAccount(account!.id, updateAccountBody(account!, values)),
     onSuccess: async (saved) => {
-      toast.success(`${saved.name} enregistré`)
+      toast.success(`Compte enregistré · ${saved.name}`)
       onClose()
       await afterAccountsChanged(queryClient)
     },
@@ -112,7 +112,9 @@ export function useAccountActions(
     mutationFn: (archived: boolean) => updateAccount(account!.id, { archived }),
     onSuccess: async (saved) => {
       toast.success(
-        saved.archivedAt ? `${saved.name} archivé` : `${saved.name} réactivé`,
+        saved.archivedAt
+          ? `Compte archivé · ${saved.name}`
+          : `Compte réactivé · ${saved.name}`,
       )
       onClose()
       await afterAccountsChanged(queryClient)

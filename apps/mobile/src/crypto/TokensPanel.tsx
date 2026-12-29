@@ -80,7 +80,7 @@ function AddPage({
     addWalletToken(accountId, body)
       .then((token) => {
         haptic.done()
-        toast({ text: `${token.symbol} ajouté` })
+        toast({ text: `Crypto ajoutée · ${token.symbol}` })
         Keyboard.dismiss()
         afterTokensChanged(accountId)
         onBack()
@@ -195,7 +195,7 @@ export function TokensPanel({
     removeWalletToken(accountId, token.id)
       .then(() => {
         haptic.done()
-        toast({ text: `${token.symbol} n’est plus lu` })
+        toast({ text: `Crypto retirée · ${token.symbol}` })
         afterTokensChanged(accountId)
       })
       .catch((failure: unknown) => {

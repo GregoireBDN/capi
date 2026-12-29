@@ -2,7 +2,7 @@ import { ChoiceTiles } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AccountDto,
   CryptoAssetChoiceDto,
@@ -277,7 +277,7 @@ export function AddCryptoSheet({
     onSuccess: async (result) => {
       toast.success(
         result.counts.inserted === 0
-          ? 'Rien de nouveau dans cet export'
+          ? 'Rien de nouveau'
           : `Export importé : ${importPlural(result.counts.inserted)} ${result.counts.inserted > 1 ? 'ajoutées' : 'ajoutée'}`,
       )
       setDetail(undefined)

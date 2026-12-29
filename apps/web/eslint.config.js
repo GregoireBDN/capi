@@ -23,7 +23,22 @@ export default [
           message:
             'A toast has no full stop: a few words, one thought (#1628).',
         },
+        {
+          // 30 letters hold on the smallest phone; more needs its cut.
+          selector:
+            "CallExpression[callee.object.name='toast'] Literal[value=/^(?!.*( · | : |, )).{31,}$/]",
+          message:
+            'Too long for one line: shorter, or cut by « · », « : » or a comma (#1628).',
+        },
       ],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/toast.ts', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      // `toast` of `#/lib/toast` cuts a long text in its two lines (#1628).
+      'no-restricted-imports': ['error', { paths: ['sonner'] }],
     },
   },
   {

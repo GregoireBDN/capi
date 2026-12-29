@@ -94,7 +94,7 @@ export default function DevicesPanel() {
         void fresh.run(async () => {
           await endSession(session.id)
           haptic.done()
-          toast({ text: `${deviceName(session)} déconnecté` })
+          toast({ text: `Appareil déconnecté · ${deviceName(session)}` })
         })
       },
     })

@@ -52,10 +52,14 @@ export function Errors() {
 const MESSAGES: Record<string, Message> = {
   Fait: { text: 'Budget enregistré' },
   'Avec « Annuler »': {
-    text: 'Courses supprimée',
+    text: 'Catégorie archivée · Cadeaux',
     action: { label: 'Annuler', run: nothing },
   },
   'Pas fait': { text: 'Budget pas enregistré, réessaie', tone: 'failed' },
+  'Sur deux lignes': {
+    text: 'Trop d’essais, réessaie dans un instant',
+    tone: 'failed',
+  },
   'À savoir': { text: 'Rien de nouveau', tone: 'info' },
 }
 

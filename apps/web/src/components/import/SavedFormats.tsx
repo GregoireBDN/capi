@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ConfirmDialog } from '@capi/ui'
 import { Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { importProfilesControllerRemove } from '#/api'
 import type { ImportProfileDto } from '#/api'
 import { importKeys, importProfilesQuery, unwrap } from './api'
@@ -28,7 +28,7 @@ export function SavedFormats() {
       ),
     onSuccess: (_, profile) => {
       setToDelete(null)
-      toast.success(`Format ${profile.name} supprimé`)
+      toast.success(`Format supprimé · ${profile.name}`)
       void queryClient.invalidateQueries({ queryKey: importKeys.profiles })
       void queryClient.invalidateQueries({ queryKey: importKeys.imports })
     },

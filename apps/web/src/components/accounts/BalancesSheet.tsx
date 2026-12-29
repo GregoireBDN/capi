@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
 import { typedBalances } from '@capi/shared/account-values'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'

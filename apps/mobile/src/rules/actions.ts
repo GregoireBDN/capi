@@ -78,7 +78,7 @@ export async function prefer(
 ) {
   await preferRule(rule.id, over.id)
   await announce(
-    `« ${rule.labelPattern} » passe avant « ${over.labelPattern} »`,
+    'Ordre modifié',
     // Either priority may have moved: both are put back.
     async () => {
       await updateRule(rule.id, { priority: rule.priority })

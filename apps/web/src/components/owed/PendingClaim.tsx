@@ -19,7 +19,7 @@ import {
   SparklesIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ExpenseGuessDto, PendingClaimDto } from '#/api/types.gen'
 import {
   editorSide,

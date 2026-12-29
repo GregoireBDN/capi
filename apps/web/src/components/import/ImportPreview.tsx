@@ -3,7 +3,7 @@ import { Button, Card, CardContent, FieldError } from '@capi/ui'
 import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { ExpectedChargesPanel } from './ExpectedChargesPanel'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   importProfilesControllerInspect,
   importsControllerCommit,

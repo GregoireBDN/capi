@@ -216,10 +216,10 @@ export function ruleRefusal(refusal: ApiRefusal | null): string | null {
     return 'Expression régulière invalide'
   }
   if (message.includes('letter or digit')) {
-    return 'Il faut au moins une lettre ou un chiffre'
+    return 'Mettez au moins un mot'
   }
   if (message.includes('minAmountCents')) {
-    return 'Le minimum dépasse le maximum'
+    return 'Le minimum est trop grand'
   }
   if (message.includes('overRuleId') || message.includes('exactly once')) {
     return 'Les règles ont changé, rechargez la page'

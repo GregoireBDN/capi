@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { dataExportControllerDownload } from '#/api'
 import { ReauthSheet } from '#/components/auth'
 import { SETTINGS_TONES } from '#/components/settings'

@@ -106,7 +106,7 @@ function askDelete(accountId: string, line: ValuedHoldingDto) {
       await removeHolding(accountId, line.id)
       haptic.done()
       void afterCostChanged()
-      toast({ text: `${line.symbol} supprimé` })
+      toast({ text: `Crypto supprimée · ${line.symbol}` })
     } catch (failure) {
       haptic.refused()
       toastFailed(saveFailure(failure))

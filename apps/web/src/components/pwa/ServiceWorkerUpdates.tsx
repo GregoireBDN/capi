@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { registerServiceWorker } from '#/lib/pwa/service-worker-registration'
 
 /**
@@ -10,7 +10,7 @@ export function ServiceWorkerUpdates() {
   useEffect(() => {
     registerServiceWorker({
       onUpdateReady: (activate) => {
-        toast('Nouvelle version', {
+        toast.info('Nouvelle version', {
           id: 'sw-update',
           duration: Infinity,
           action: { label: 'Recharger', onClick: activate },

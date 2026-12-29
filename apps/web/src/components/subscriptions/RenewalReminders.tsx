@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
 import { dueRenewals } from '@capi/shared/recurring-page'
@@ -41,7 +41,7 @@ export function RenewalReminders({
       await afterRecurringChanged(queryClient)
       let undone = false
       toast.success(
-        `${saved.name} gardé · renouvellement le ${formatDayMonth(saved.renewalDate!, today)}`,
+        `Renouvelé le ${formatDayMonth(saved.renewalDate!, today)} · ${saved.name}`,
         {
           duration: UNDO_TOAST_MS,
           action: {

@@ -213,9 +213,9 @@ export function sourceErrorMessage(status: number | null): string {
     case 401:
       return 'Session expirée, reconnectez-vous'
     case 404:
-      return 'Ce compte ou cette banque n’existe plus'
+      return 'Compte ou banque introuvable'
     case 409:
-      return 'Ce compte a déjà des opérations'
+      return 'Ce compte a des opérations'
     default:
       return 'Ça n’a pas marché, réessayez'
   }

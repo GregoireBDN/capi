@@ -10,7 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, HandCoinsIcon, LandmarkIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { contactsControllerPayAhead } from '#/api'
 import type { ContactOwedDto, PayAheadOptionsDto } from '#/api/types.gen'
 import {
@@ -222,7 +222,7 @@ function AdvanceLink({
       await afterOwedChanged(queryClient)
       let undone = false
       toast.success(
-        `${formatCents(result.linkedCents)} réglés d’avance par ${name}`,
+        `Réglé d’avance · ${formatCents(result.linkedCents)}, ${name}`,
         {
           duration: UNDO_TOAST_MS,
           action: {

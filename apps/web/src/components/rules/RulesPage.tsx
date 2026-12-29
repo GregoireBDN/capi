@@ -9,7 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon, WandSparklesIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CategorizationRuleDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { plural } from '@capi/shared/plural'

@@ -212,7 +212,7 @@ async function write(values: CryptoSourceValues, account?: AccountDto) {
     })
     return {
       id: created.id,
-      said: `${name} ajouté`,
+      said: `Compte ajouté · ${name}`,
     }
   }
   await changeCryptoSource(account.id, body as ChangeCryptoSourceDto)
@@ -304,7 +304,7 @@ export function AddPanel({
           institution: manualName.trim() || null,
           cryptoSource: 'manual',
         })
-        return { id: created.id, said: `${name} créé` }
+        return { id: created.id, said: `Compte créé · ${name}` }
       })
       // Its first line is typed next, in the line's own panel.
       if (id) router.replace({ pathname: '/avoir', params: { account: id } })

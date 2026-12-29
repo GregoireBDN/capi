@@ -10,7 +10,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PencilIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { BankConnectionDto, ImportDetailDto } from '#/api'
 import {
   bankConnectionsQuery,

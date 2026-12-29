@@ -116,21 +116,21 @@ function Editor({
     void send('save', async () => {
       if (!category) {
         const saved = await createCategory({ ...draft, name })
-        return { text: `${saved.name} ajoutée` }
+        return { text: `Catégorie ajoutée · ${saved.name}` }
       }
       const body = categoryChanges(category, { ...draft, name })
       // A name that only lost its spaces: nothing to send.
       if (Object.keys(body).length > 0) await updateCategory(category.id, body)
-      return { text: `${name} modifiée` }
+      return { text: `Catégorie modifiée · ${name}` }
     })
 
   const archive = (existing: CategoryDto) =>
     void send('archive', async () => {
       const archived = !existing.archivedAt
       const saved = await updateCategory(existing.id, { archived })
-      if (!archived) return { text: `${saved.name} restaurée` }
+      if (!archived) return { text: `Catégorie restaurée · ${saved.name}` }
       return {
-        text: `${saved.name} archivée`,
+        text: `Catégorie archivée · ${saved.name}`,
         action: {
           label: 'Annuler',
           run: () => {
@@ -148,8 +148,8 @@ function Editor({
       await removeCategory(existing.id, target?.id)
       return {
         text: target
-          ? `${existing.name} supprimée, rangée dans ${target.name}`
-          : `${existing.name} supprimée`,
+          ? `Catégorie supprimée · Rangée dans ${target.name}`
+          : `Catégorie supprimée · ${existing.name}`,
       }
     })
 

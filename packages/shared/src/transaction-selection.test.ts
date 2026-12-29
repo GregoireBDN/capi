@@ -91,16 +91,16 @@ describe('describeBulkChange', () => {
       '1 opération : revenu',
     )
     expect(describeBulkChange(2, { isOneOff: true }, undefined)).toBe(
-      '2 opérations marquées exceptionnelles',
+      '2 opérations : exceptionnelles',
     )
     expect(describeBulkChange(1, { isOneOff: false }, undefined)).toBe(
-      '1 opération n’est plus exceptionnelle',
+      '1 opération : plus exceptionnelle',
     )
     expect(describeBulkChange(2, { needsReview: false }, undefined)).toBe(
       '2 opérations validées',
     )
     expect(describeBulkChange(1, { needsReview: true }, undefined)).toBe(
-      '1 opération remise à revoir',
+      '1 opération : à revoir',
     )
   })
 })

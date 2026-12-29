@@ -60,7 +60,7 @@ export function accessTokenErrorMessage(error: unknown): string {
   }
   // #748: the session cannot open the data key, so the token would be blind.
   if (error.status === 423)
-    return 'Données verrouillées : ouvrez-les dans Réglages › Sécurité'
+    return 'Données verrouillées : allez dans Réglages › Sécurité'
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
   if (error.status === 404) return 'Cet accès n’existe plus'
   if (error.status === 400) {

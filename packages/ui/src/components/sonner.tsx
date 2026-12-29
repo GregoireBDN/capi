@@ -32,7 +32,7 @@ const TONE = {
 }
 
 const ACTION = cn(
-  '!m-0 !h-[44px] !shrink-0 !rounded-full !pr-2.5 !pl-1.5 !text-[0.75rem]',
+  '!m-0 !h-[44px] !shrink-0 !rounded-full !pr-2.5 !pl-1.5 !text-[0.75rem] max-[359px]:!text-[0.6675rem]',
   '!bg-transparent !font-semibold focus-visible:!ring-3 focus-visible:!ring-ring/50',
 )
 
@@ -50,8 +50,16 @@ const CLASS_NAMES: NonNullable<ToasterProps['toastOptions']>['classNames'] = {
     '!backdrop-blur-(--glass-blur)',
   ),
   content: '!min-w-0 !gap-0 py-1.5',
-  title: '!text-[0.75rem] !font-semibold !leading-snug text-balance',
-  description: '!text-[0.68rem] !leading-snug !text-glass-muted-foreground',
+  // One line each, never a sentence that wraps: the app cuts a long text in
+  // its two lines before (`toastLines` of `@capi/shared`).
+  title: cn(
+    '!text-[0.75rem] !font-semibold !leading-snug max-[359px]:!text-[0.6675rem]',
+    'overflow-hidden text-ellipsis whitespace-nowrap',
+  ),
+  description: cn(
+    '!text-[0.68rem] !leading-snug !text-glass-muted-foreground max-[359px]:!text-[0.605rem]',
+    'overflow-hidden text-ellipsis whitespace-pre',
+  ),
   icon: '!m-0 !size-[28px] !justify-center !rounded-full',
   actionButton: cn(ACTION, '!text-primary hover:!bg-glass-fill'),
   cancelButton: cn(ACTION, '!text-glass-muted-foreground'),

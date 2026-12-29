@@ -10,7 +10,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlertIcon, PencilIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CryptoAssetChoiceDto, CryptoImportDto } from '#/api/types.gen'
 import { accountKeys } from '#/components/account-core'
 import { useDriveReturn } from '#/components/drive'

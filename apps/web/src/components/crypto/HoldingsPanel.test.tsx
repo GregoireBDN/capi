@@ -308,7 +308,7 @@ describe('HoldingsPanel', () => {
         }),
       ),
     )
-    expect(toast.success).toHaveBeenCalledWith('ETH ajouté')
+    expect(toast.success).toHaveBeenCalledWith('Crypto ajoutée · ETH')
     expect(api.cryptoControllerSetPrice).not.toHaveBeenCalled()
   })
 
@@ -439,7 +439,7 @@ describe('HoldingsPanel', () => {
         }),
       ),
     )
-    expect(toast.success).toHaveBeenCalledWith('BTC supprimé')
+    expect(toast.success).toHaveBeenCalledWith('Crypto supprimée · BTC')
   })
 })
 

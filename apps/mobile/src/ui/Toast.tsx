@@ -1,6 +1,7 @@
+import { toastLines, toastTextScale } from '@capi/shared/toast-lines'
 import { Check } from 'lucide-react-native'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Platform, View } from 'react-native'
+import { Platform, useWindowDimensions, View } from 'react-native'
 import {
   Gesture,
   GestureDetector,
@@ -15,11 +16,16 @@ import Animated, {
 import { FullWindowOverlay } from 'react-native-screens'
 import { useTheme } from '#/lib/theme'
 import { Press } from './Press'
-import { T } from './T'
+import { LARGEST_TEXT, T } from './T'
 
 export interface Message {
-  /** A few words, without a full stop. */
+  /**
+   * A few words, without a full stop. Too long for the screen, they are cut
+   * in two lines at their « · », « : » or comma (`toastLines`).
+   */
   text: string
+  /** Always under them: which one, or a list, a line each. */
+  detail?: string
   /** What was asked is done, unless said otherwise. */
   tone?: 'done' | 'failed' | 'info'
   action?: { label: string; run: () => void }
@@ -142,10 +148,24 @@ function Bubble({
   )
 }
 
+/** The message in its one or two lines, for this screen and text size. */
+function useLines({ text, detail, action }: Message) {
+  const { width, fontScale } = useWindowDimensions()
+  const lines = detail
+    ? { title: text, detail }
+    : toastLines(text, {
+        screen: width,
+        action: action?.label,
+        textScale: Math.min(fontScale, LARGEST_TEXT),
+      })
+  return { ...lines, scale: toastTextScale(width) }
+}
+
 /** The bubble itself, without its motion (the gallery draws it still). */
 export function ToastBubble({ message }: { message: Message }) {
   const theme = useTheme()
-  const { text, tone = 'done', action } = message
+  const { tone = 'done', action } = message
+  const { title, detail, scale } = useLines(message)
   return (
     <View
       style={{
@@ -162,14 +182,21 @@ export function ToastBubble({ message }: { message: Message }) {
       }}
     >
       <ToneDisc tone={tone} />
-      <T
-        size={16}
-        weight={600}
-        style={{ flexShrink: 1, paddingVertical: 8 }}
-        numberOfLines={3}
-      >
-        {text}
-      </T>
+      <View style={{ flexShrink: 1, paddingVertical: 8 }}>
+        <T size={16 * scale} weight={600} numberOfLines={1}>
+          {title}
+        </T>
+        {detail?.split('\n').map((line, index) => (
+          <T
+            key={index}
+            size={15 * scale}
+            color={theme.muted}
+            numberOfLines={1}
+          >
+            {line}
+          </T>
+        ))}
+      </View>
       {action && (
         <Press
           onPress={() => {
@@ -183,7 +210,7 @@ export function ToastBubble({ message }: { message: Message }) {
             justifyContent: 'center',
           }}
         >
-          <T size={16} weight={600} color={theme.primary}>
+          <T size={16 * scale} weight={600} color={theme.primary}>
             {action.label}
           </T>
         </Press>

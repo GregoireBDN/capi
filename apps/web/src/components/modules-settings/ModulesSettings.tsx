@@ -12,7 +12,7 @@ import {
 } from '@capi/shared/modules'
 import type { ModuleId, ModuleStates } from '@capi/shared/modules'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { modulesControllerSwitch } from '#/api'
 import { forgetModules } from '#/lib/module-guard'
 import { useModuleStates } from '#/lib/modules'

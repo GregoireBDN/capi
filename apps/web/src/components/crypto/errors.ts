@@ -9,7 +9,7 @@ export function holdingErrorMessage(error: unknown): string {
   if (error.status === 404) return 'Cette crypto n’existe plus'
   if (error.status === 409) return 'Déjà enregistrée ici : modifiez-la plutôt'
   if (error.status === 400) {
-    return 'Vérifiez la quantité et les montants'
+    return 'Vérifiez quantité et montants'
   }
   if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
   return 'Ça n’a pas marché, réessayez'

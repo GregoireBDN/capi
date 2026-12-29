@@ -1,7 +1,7 @@
 import { useModuleQuery } from '#/lib/modules'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   recurringControllerAttachCharges,
   recurringControllerChangePlan,
@@ -155,7 +155,7 @@ export function undoablePrepaidToast(
 ) {
   void afterPrepaidChanged(queryClient)
   let undone = false
-  toast.success(`${item.name} : abonnement prépayé ${item.termMonths} mois`, {
+  toast.success(`Prépayé ${item.termMonths} mois · ${item.name}`, {
     duration: UNDO_TOAST_MS,
     action: {
       label: 'Annuler',
@@ -224,7 +224,7 @@ export function recurringErrorMessage(error: unknown): string {
   }
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
   if (error.status === 404) return 'Cet abonnement n’existe plus'
-  if (error.status === 409) return 'Ce paiement a déjà son abonnement'
+  if (error.status === 409) return 'Abonnement déjà suivi'
   if (error.status === 400) return 'Vérifiez ce qui est saisi'
   if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
   return 'Ça n’a pas marché, réessayez'

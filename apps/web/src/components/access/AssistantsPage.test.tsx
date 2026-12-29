@@ -675,7 +675,7 @@ describe('AssistantsPage', () => {
         expect.objectContaining({ path: { id: TOKEN.id } }),
       ),
     )
-    expect(toast.success).toHaveBeenCalledWith('Claude sur Mac retiré')
+    expect(toast.success).toHaveBeenCalledWith('Accès retiré · Claude sur Mac')
     await waitFor(() =>
       expect(
         within(screen.getByRole('list', { name: 'Accès actifs' })).getAllByRole(

@@ -9,7 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CloudIcon, PlusIcon, XIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { PasskeyDto } from '#/api/types.gen'
 import { FaceIdIcon, ReauthSheet } from '#/components/auth'
 import { DataKeyPasskeys } from '#/components/data-key'
@@ -181,7 +181,7 @@ export function PasskeysCard({ email }: { email: string }) {
     const result = await addPasskey(defaultPasskeyName())
     setAdding(false)
     if (result.status === 'ok') {
-      toast.success(`Passkey ${result.data.name} ajoutée`)
+      toast.success(`Passkey ajoutée · ${result.data.name}`)
       await queryClient.invalidateQueries({ queryKey: passkeyKeys.all })
     } else if (result.status === 'reauth') {
       askReauth({ kind: 'add' })
@@ -193,7 +193,7 @@ export function PasskeysCard({ email }: { email: string }) {
   const revoke = useMutation({
     mutationFn: (passkey: PasskeyDto) => revokePasskey(passkey.id),
     onSuccess: async (_data, passkey) => {
-      toast.success(`Passkey ${passkey.name} retirée`)
+      toast.success(`Passkey retirée · ${passkey.name}`)
       setToRevoke(null)
       await queryClient.invalidateQueries({ queryKey: passkeyKeys.all })
     },

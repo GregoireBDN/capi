@@ -39,8 +39,8 @@ export function Automatic({ data }: { data: ContactOwedDto }) {
         () =>
           toast({
             text: next
-              ? `Virements de ${contact.name} réglés d’avance`
-              : `Plus de règlement d’avance avec ${contact.name}`,
+              ? `Règlement d’avance activé · ${contact.name}`
+              : `Règlement d’avance arrêté · ${contact.name}`,
           }),
         (error: unknown) => {
           haptic.refused()

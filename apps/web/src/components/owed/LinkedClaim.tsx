@@ -7,7 +7,7 @@ import {
   MessageCircleIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ReceivableDto, SharedClaimInfoDto } from '#/api/types.gen'
 import { OWE_TONE, OWED_TONE } from './DebtArrows'
 import {

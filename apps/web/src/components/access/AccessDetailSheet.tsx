@@ -18,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   accessTokenAuditQuery,
   accessTokenErrorMessage,
@@ -153,7 +153,9 @@ function MainScreen({
       isApp ? revokeGrant(access.id) : revokeAccessToken(access.id),
     onSuccess: async () => {
       toast.success(
-        isApp ? `${access.name} déconnecté` : `${access.name} retiré`,
+        isApp
+          ? `Appli déconnectée · ${access.name}`
+          : `Accès retiré · ${access.name}`,
       )
       setConfirmOpen(false)
       onRevoked()

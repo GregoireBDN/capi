@@ -42,7 +42,7 @@ export default function SavedFormats() {
         removeFormat(format.id)
           .then(() => {
             haptic.done()
-            toast({ text: `Format ${format.name} supprimé` })
+            toast({ text: `Format supprimé · ${format.name}` })
           })
           .catch((failure: unknown) => {
             haptic.refused()

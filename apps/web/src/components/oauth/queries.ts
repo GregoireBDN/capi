@@ -132,7 +132,7 @@ export function authorizationErrorMessage(error: unknown): string {
   }
   // #748: the session cannot open the data key, so the token would be blind.
   if (error.status === 423)
-    return 'Données verrouillées : ouvrez-les dans Réglages › Sécurité'
+    return 'Données verrouillées : allez dans Réglages › Sécurité'
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
   if (isAssistantOff(error))
     return 'L’assistant est éteint dans Capi, allumez-le'
@@ -145,7 +145,7 @@ export function authorizationErrorMessage(error: unknown): string {
       case 'Invalid redirect URI':
         return 'Adresse de retour refusée'
       case 'Invalid resource':
-        return 'Cette demande est pour un autre Capi'
+        return 'Demande pour un autre Capi'
       default:
         return 'Demande refusée, reconnectez votre assistant'
     }

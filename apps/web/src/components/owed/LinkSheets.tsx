@@ -15,7 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, Link2Icon, MailIcon, UserIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ContactDto, IncomingLinkDto } from '#/api/types.gen'
 import {
   editorSide,

@@ -98,7 +98,7 @@ describe('PasskeysCard', () => {
 
     expect(passkeys.addPasskey).toHaveBeenCalledWith('Mac')
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Passkey Mac ajoutée'),
+      expect(toast.success).toHaveBeenCalledWith('Passkey ajoutée · Mac'),
     )
     expect(await screen.findByText('Mac')).toBeInTheDocument()
   })
@@ -137,7 +137,7 @@ describe('PasskeysCard', () => {
       within(confirmed).getByRole('button', { name: 'Ajouter la passkey' }),
     )
     await waitFor(() => expect(passkeys.addPasskey).toHaveBeenCalledTimes(2))
-    expect(toast.success).toHaveBeenCalledWith('Passkey Mac ajoutée')
+    expect(toast.success).toHaveBeenCalledWith('Passkey ajoutée · Mac')
   })
 
   it('refuses a wrong password', async () => {
@@ -208,7 +208,7 @@ describe('PasskeysCard', () => {
         throwOnError: false,
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Passkey iPhone retirée')
+    expect(toast.success).toHaveBeenCalledWith('Passkey retirée · iPhone')
   })
 
   it('asks for the password before revoking when the session is not fresh', async () => {
@@ -250,7 +250,7 @@ describe('PasskeysCard', () => {
     await waitFor(() =>
       expect(api.passkeysControllerRemove).toHaveBeenCalledTimes(2),
     )
-    expect(toast.success).toHaveBeenCalledWith('Passkey iPhone retirée')
+    expect(toast.success).toHaveBeenCalledWith('Passkey retirée · iPhone')
   })
 
   it('says when the browser cannot add a passkey', async () => {

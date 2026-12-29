@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   transactionsControllerBulkUpdate,
   transactionsControllerUpdate,
@@ -29,7 +29,7 @@ import type { BulkChanges, TransactionChanges } from './changes'
 import {
   counterpartLabel,
   displayLabel,
-  KIND_LABELS,
+  KIND_CHANGED,
 } from '@capi/shared/transaction-labels'
 import {
   afterTransactionsChanged,
@@ -75,11 +75,9 @@ function describeChange(
         : accountNames.get(changes.counterpartAccountId)
     return name ? `${counterpartLabel(item)} ${name}` : 'Plus liée à un compte'
   }
-  if (changes.kind) return `Type : ${KIND_LABELS[changes.kind]}`
+  if (changes.kind) return KIND_CHANGED[changes.kind]
   if (changes.isOneOff !== undefined) {
-    return changes.isOneOff
-      ? 'Marquée comme exceptionnelle'
-      : 'N’est plus exceptionnelle'
+    return changes.isOneOff ? 'Notée exceptionnelle' : 'Plus exceptionnelle'
   }
   if (changes.needsReview !== undefined) {
     return changes.needsReview ? 'Remise à revoir' : 'Opération validée'
@@ -257,9 +255,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
     try {
       saved = await saveTransactionEdit(item.id, body)
     } catch (error) {
-      toast.error(transactionEditErrorMessage(error), {
-        description: 'Rien n’a été enregistré',
-      })
+      toast.error(transactionEditErrorMessage(error))
       return false
     }
     patchCachedTransactions(queryClient, [saved])

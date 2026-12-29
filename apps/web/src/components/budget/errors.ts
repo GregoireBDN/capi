@@ -8,7 +8,7 @@ export function budgetErrorMessage(error: unknown): string {
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
   if (error.status === 404) return 'Cette catégorie n’existe plus'
   if (error.status === 400) {
-    return 'Pas de budget pour cette catégorie'
+    return 'Pas de budget possible ici'
   }
   if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
   return 'Ça n’a pas marché, réessayez'

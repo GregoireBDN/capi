@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { usePageActionsSlot } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'

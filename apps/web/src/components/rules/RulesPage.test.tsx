@@ -306,7 +306,7 @@ describe('RulesPage', () => {
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        '« FAKEMART » passe avant « FAKEMART EXPRESS »',
+        'Ordre modifié',
         expect.objectContaining({ description: '4 opérations reclassées' }),
       ),
     )
@@ -625,7 +625,7 @@ describe('RulesPage', () => {
     await user.clear(inSheet.getByLabelText('Au moins'))
     await user.type(inSheet.getByLabelText('Au moins'), '80')
     await user.click(inSheet.getByRole('button', { name: 'OK' }))
-    expect(sheet.textContent).toContain('Le minimum dépasse le maximum.')
+    expect(sheet.textContent).toContain('Le minimum est trop grand.')
 
     await user.clear(inSheet.getByLabelText('Au moins'))
     await user.click(inSheet.getByRole('button', { name: 'OK' }))

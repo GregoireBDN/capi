@@ -116,8 +116,8 @@ function Answer({ expense }: { expense: UnfollowedExpenseDto }) {
       )
       return {
         text: keep
-          ? `${item.name} suivi chaque mois`
-          : `${item.name} : pas un abonnement`,
+          ? `Suivi chaque mois · ${item.name}`
+          : `Pas un abonnement · ${item.name}`,
         // Back to no item (it was made here), or to its status before.
         undo: () =>
           previousStatus === null

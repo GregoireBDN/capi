@@ -276,13 +276,11 @@ export const STILL_LOCKED: Record<
 > = {
   key: {
     title: 'Documents encore fermés',
-    description:
-      'Déconnectez-vous, puis reconnectez-vous avec votre mot de passe',
+    description: 'Reconnectez-vous par mot de passe',
   },
   'no-key': {
     title: 'Documents pas encore prêts',
-    description:
-      'Déconnectez-vous, puis reconnectez-vous avec votre mot de passe',
+    description: 'Reconnectez-vous par mot de passe',
   },
 }
 

@@ -93,8 +93,8 @@ export function categoryRefusal(refusal: ApiRefusal | null): string | null {
   if (refusal?.status === 404) return 'Cette catégorie n’existe plus'
   if (refusal?.status === 409) {
     return refusal.apiMessage?.includes('name')
-      ? 'Une catégorie porte déjà ce nom'
-      : 'Choisissez où déplacer ses opérations'
+      ? 'Ce nom est déjà pris'
+      : 'Choisissez l’autre catégorie'
   }
   if (refusal?.status === 400) return 'Vérifiez ce qui est saisi'
   return null

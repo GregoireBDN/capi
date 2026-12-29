@@ -210,12 +210,12 @@ export function envelopeErrorMessage(error: unknown): string {
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
   if (error.status === 404) return 'Cette enveloppe n’existe plus'
   if (error.status === 409) {
-    return 'L’argent a déjà été déplacé ou dépensé'
+    return 'Argent déjà déplacé ou dépensé'
   }
   if (error.status === 400) {
     const message = error.apiMessage ?? ''
     if (/holds|libre|more than/i.test(message)) {
-      return 'C’est plus que ce qui est disponible'
+      return 'Plus que le montant disponible'
     }
     return 'Vérifiez ce qui est saisi'
   }

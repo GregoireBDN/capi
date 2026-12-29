@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { SecurityPage } from '#/components/security'
 import { getOidcProviders } from '#/lib/auth'
 import { useAuth } from '#/lib/auth-context'
@@ -10,7 +10,7 @@ type GoogleOutcome = 'lie' | 'pris' | 'erreur'
 /** Back from Google after « Lier » (#896): one short toast. */
 const GOOGLE_TOASTS: Record<GoogleOutcome, () => void> = {
   lie: () => toast.success('Google lié'),
-  pris: () => toast.error('Ce compte Google sert déjà ailleurs'),
+  pris: () => toast.error('Compte Google déjà utilisé'),
   erreur: () => toast.error('Google pas lié, réessayez'),
 }
 

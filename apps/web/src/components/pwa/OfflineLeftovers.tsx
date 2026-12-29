@@ -1,7 +1,7 @@
 import { addedText, refusedWords } from '@capi/shared/offline-leftovers'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { eraseLeftovers, flushLeftovers } from '#/lib/offline-leftovers'
 
 /**
@@ -26,7 +26,6 @@ export function OfflineLeftovers({ userId }: { userId: string }) {
         toast.error(title, {
           id: 'offline-refused',
           description: about,
-          descriptionClassName: 'whitespace-pre-line',
           duration: Infinity,
           action: {
             label: action,

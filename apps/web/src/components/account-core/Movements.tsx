@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { ArrowLeftRightIcon, ArrowRightIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   cryptoMovementsControllerLink,
   investmentsControllerListMovements,

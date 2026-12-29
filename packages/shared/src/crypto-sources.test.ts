@@ -58,14 +58,14 @@ describe('publicKeyFormat', () => {
     ).toMatch(/seulement la clé/)
     expect(
       publicKeyFormat('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx').error,
-    ).toMatch(/réseaux de test/)
+    ).toMatch(/Réseau de test/)
   })
 
   it('refuses private keys and recovery phrases with a warning', () => {
     expect(publicKeyFormat(XPRV).error).toMatch(/Clé privée/)
     expect(publicKeyFormat(`0x${'4c'.repeat(32)}`).error).toMatch(/Clé privée/)
     expect(publicKeyFormat(Array(12).fill('abandon').join(' ')).error).toMatch(
-      /Phrase de récupération/,
+      /Phrase secrète/,
     )
   })
 

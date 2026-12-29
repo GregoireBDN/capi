@@ -15,6 +15,13 @@ export const KIND_LABELS: Record<TransactionKind, string> = {
   transfer: 'Virement interne',
 }
 
+/** What a toast says of a type just changed, short enough beside « Annuler ». */
+export const KIND_CHANGED: Record<TransactionKind, string> = {
+  expense: 'Passée en dépense',
+  income: 'Passée en revenu',
+  transfer: 'Passée en virement',
+}
+
 /** Heading of a group of categories. */
 export const KIND_GROUP_LABELS: Record<TransactionKind, string> = {
   expense: 'Dépenses',

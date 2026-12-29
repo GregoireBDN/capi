@@ -184,7 +184,7 @@ function askStop(item: ContactSharedItemDto, chargeId: string) {
     void stopContactCharge(chargeId).then(
       () => {
         haptic.done()
-        toast({ text: `${item.name} arrêté` })
+        toast({ text: `Arrêté · ${item.name}` })
       },
       (error: unknown) => {
         haptic.refused()

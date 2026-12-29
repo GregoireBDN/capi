@@ -2,7 +2,12 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Platform } from 'react-native'
 import { parseEurosToCents, targetError } from '@capi/shared/amounts'
-import { PLAN_WORDS, planDraftOf, planSince } from '@capi/shared/budget-plan'
+import {
+  PLAN_WORDS,
+  planDraftOf,
+  planFrom,
+  planSince,
+} from '@capi/shared/budget-plan'
 import type { PlanKind } from '@capi/shared/budget-plan'
 import { formatCents } from '@capi/shared/money'
 import type {
@@ -78,8 +83,8 @@ function useTrack(
         onTracked(next)
         toast({
           text: next
-            ? `${line.name} suivi pendant le mois`
-            : `${line.name} n’est plus suivi`,
+            ? `Suivi pendant le mois · ${line.name}`
+            : `Plus suivi · ${line.name}`,
         })
       })
       .catch((why: unknown) => {
@@ -162,6 +167,7 @@ export function usePlan({
   const closing = useClosing(written(draft) !== written(initial))
   const name = draft.category?.name ?? ''
   const since = planSince(draft.from)
+  const from = `${name}, ${planFrom(draft.from)}`
 
   function save() {
     const sent = saveOf(kind, draft)
@@ -170,7 +176,7 @@ export function usePlan({
     closing.run(
       saveBudget(sent).then(
         (saved) =>
-          `${name} : ${formatCents(saved.monthlyTargetCents)} par mois ${since}`,
+          `${formatCents(saved.monthlyTargetCents)} par mois · ${from}`,
       ),
     )
   }
@@ -179,8 +185,8 @@ export function usePlan({
     closing.run(
       removeBudget(draft.category?.id ?? '', draft.from).then(() =>
         kind === 'income'
-          ? `Revenu prévu ${name} supprimé ${since}`
-          : `Budget ${name} supprimé ${since}`,
+          ? `Revenu prévu supprimé · ${from}`
+          : `Budget supprimé · ${from}`,
       ),
     )
   const askRemove = () =>

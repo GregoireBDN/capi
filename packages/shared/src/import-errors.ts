@@ -27,12 +27,11 @@ export function isUnrecognisedFormat(refusal: ApiRefusal | null): boolean {
 function unreadablePdf(assistant: boolean) {
   return assistant
     ? {
-        otherFormat:
-          'Capi ne lit que les relevés PDF du CIC : passez par Claude',
+        otherFormat: 'PDF du CIC seulement : passez par Claude',
         noText: 'Ce PDF est une image : passez par Claude',
       }
     : {
-        otherFormat: 'Capi ne lit que les relevés PDF du CIC',
+        otherFormat: 'Seuls les PDF du CIC sont lus',
         noText: 'Ce PDF est une image, Capi ne peut pas le lire',
       }
 }
@@ -61,7 +60,7 @@ const REFUSED_FILES: readonly {
   { has: 'password', text: () => 'Ce PDF a un mot de passe' },
   {
     has: 'does not add up',
-    text: () => 'Relevé mal lu, rien n’a été importé : essayez l’export CSV',
+    text: () => 'Relevé mal lu : essayez l’export CSV',
   },
   {
     has: 'no statement for this kind',
@@ -69,7 +68,7 @@ const REFUSED_FILES: readonly {
   },
   {
     has: 'several statements',
-    text: () => 'Plusieurs comptes dans ce relevé : essayez l’export CSV',
+    text: () => 'Relevé à plusieurs comptes : essayez l’export CSV',
   },
   { has: 'The PDF', text: () => 'Ce PDF n’a pas pu être lu' },
   {
@@ -78,12 +77,12 @@ const REFUSED_FILES: readonly {
   },
   {
     starts: 'Missing column',
-    text: () => 'Il manque une colonne à ce fichier',
+    text: () => 'Il manque une colonne',
   },
   { starts: 'The file is empty', text: () => 'Le fichier est vide' },
   {
     has: 'not valid UTF-8',
-    text: () => 'Ce fichier n’a pas le format attendu',
+    text: () => 'Format de fichier pas reconnu',
   },
   {
     starts: 'Not a CIC CSV export',
@@ -94,7 +93,7 @@ const REFUSED_FILES: readonly {
   },
   {
     has: 'checking or savings',
-    text: () => 'Choisissez un compte courant ou un livret',
+    text: () => 'Choisissez un compte bancaire',
   },
   {
     has: 'archived',
@@ -112,10 +111,7 @@ function refusedFileMessage(message: string, pdf: PdfWords): string {
       (starts !== undefined && message.startsWith(starts)) ||
       (has !== undefined && message.includes(has)),
   )
-  return (
-    found?.text(message, pdf) ??
-    'Fichier illisible : il faut l’export CSV de votre banque'
-  )
+  return found?.text(message, pdf) ?? 'Fichier illisible : prenez l’export CSV'
 }
 
 /**

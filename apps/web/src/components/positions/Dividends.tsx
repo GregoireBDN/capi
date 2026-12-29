@@ -9,7 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
 import { FactRow } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'

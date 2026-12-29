@@ -107,7 +107,9 @@ export default function AccessPanel() {
           await endAccess(access)
           haptic.done()
           toast({
-            text: isApp ? `${access.name} déconnecté` : `${access.name} retiré`,
+            text: isApp
+              ? `Appli déconnectée · ${access.name}`
+              : `Accès retiré · ${access.name}`,
           })
           router.back()
         })

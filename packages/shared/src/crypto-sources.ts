@@ -117,13 +117,12 @@ export const WALLET_KEY_HELP: Record<string, readonly string[]> = {
   ],
 }
 
-const NEVER = 'ne la donnez jamais, collez la clé publique'
+const NEVER = 'ne la donnez jamais'
 const PRIVATE_KEY_MESSAGE = `Clé privée : ${NEVER}`
-const SEED_PHRASE_MESSAGE = `Phrase de récupération : ${NEVER}`
-const FORMAT_MESSAGE =
-  'Clé non reconnue : il faut une xpub, une ypub, une zpub ou une adresse'
+const SEED_PHRASE_MESSAGE = `Phrase secrète : ${NEVER}`
+const FORMAT_MESSAGE = 'Clé non reconnue : xpub, ypub, zpub ou adresse'
 const CHECKSUM_MESSAGE = 'Clé ou adresse mal recopiée, copiez-la à nouveau'
-const TESTNET_MESSAGE = 'Capi ne lit pas les réseaux de test'
+const TESTNET_MESSAGE = 'Réseau de test, pas lu par Capi'
 const DESCRIPTOR_MESSAGE = 'Collez seulement la clé (xpub…)'
 const DUPLICATE_MESSAGE = 'Cette clé est déjà suivie'
 
@@ -219,10 +218,8 @@ export function walletKeyRefusal(refusal: ApiRefusal | null): string | null {
   if (/testnet/i.test(message)) return TESTNET_MESSAGE
   if (/descriptor/i.test(message)) return DESCRIPTOR_MESSAGE
   if (/^Not a Bitcoin/i.test(message)) return FORMAT_MESSAGE
-  if (/address type/i.test(message))
-    return 'Ce type d’adresses ne va pas avec la clé'
-  if (/at least one public key/i.test(message))
-    return 'Un wallet garde au moins une clé'
+  if (/address type/i.test(message)) return 'Ce type ne va pas avec la clé'
+  if (/at least one public key/i.test(message)) return 'Gardez au moins une clé'
   return null
 }
 

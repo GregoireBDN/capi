@@ -35,7 +35,7 @@ export function PhotoKey({
     try {
       const picked = await pickPhoto(source)
       if (picked === 'denied')
-        return toastFailed('Autorise l’appareil photo dans Réglages › Capi')
+        return toastFailed('Appareil photo bloqué : autorise-le dans Réglages')
       if (picked) onChange(picked)
     } catch {
       haptic.refused()

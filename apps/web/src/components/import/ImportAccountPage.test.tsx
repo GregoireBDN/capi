@@ -222,7 +222,7 @@ describe('ImportAccountPage', () => {
     )
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Import annulé : 12 opérations supprimées, 2 saisies remises',
+        'Import annulé : 12 supprimées, 2 saisies remises',
       ),
     )
   })

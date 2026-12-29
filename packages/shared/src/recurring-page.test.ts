@@ -177,11 +177,11 @@ describe('savedMessage', () => {
   const saved = { name: 'Exemple', termMonths: null }
 
   it('says what the save did', () => {
-    expect(savedMessage(saved)).toBe('Exemple enregistré')
-    expect(savedMessage(saved, 'confirmed')).toBe('Exemple confirmé')
-    expect(savedMessage(saved, 'dismissed')).toBe('Exemple ignoré')
+    expect(savedMessage(saved)).toBe('Enregistré · Exemple')
+    expect(savedMessage(saved, 'confirmed')).toBe('Confirmé · Exemple')
+    expect(savedMessage(saved, 'dismissed')).toBe('Ignoré · Exemple')
     expect(savedMessage({ ...saved, termMonths: 12 }, 'confirmed')).toBe(
-      'Exemple confirmé, prépayé 12 mois',
+      'Confirmé, prépayé 12 mois · Exemple',
     )
   })
 })

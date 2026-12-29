@@ -341,8 +341,8 @@ function EndKey({
       toast({
         tone: consentEnded ? 'done' : 'info',
         text: consentEnded
-          ? `${connection.bankName} n’est plus reliée`
-          : `Retirez aussi l’accès sur le site de ${connection.bankName}`,
+          ? `Banque déconnectée · ${connection.bankName}`
+          : `Accès retiré ici, retirez-le aussi chez ${connection.bankName}`,
       })
     } catch (error) {
       haptic.refused()
