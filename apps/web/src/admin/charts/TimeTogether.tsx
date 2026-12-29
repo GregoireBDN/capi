@@ -1,18 +1,14 @@
-import { READING_DAYS, sum } from '@capi/shared/usage-reading'
+import { daysTogether, sum } from '@capi/shared/usage-reading'
 import type { Tester } from '@capi/shared/usage-reading'
-import { useState } from 'react'
-import { PillChoice } from '#/components/shared'
+import { ADMIN_PATHS } from '../paths'
+import { SeeMore } from '../shell/SeeMore'
 import { ChartBlock } from './ChartBlock'
-import { DayRows, lastDays, whoCame } from './DayRows'
+import { DayRows } from './DayRows'
 import { length } from './days'
 
 const WEEK = 7
-const PERIODS = [
-  { value: WEEK, label: '1 semaine' },
-  { value: READING_DAYS, label: '2 semaines' },
-]
 
-/** The time everyone spent, a line a day: a week, then two if asked. */
+/** The time everyone spent in a week, a line a day; the rest on its page. */
 export function TimeTogether({
   people,
   today,
@@ -20,28 +16,16 @@ export function TimeTogether({
   people: readonly Tester[]
   today: string
 }) {
-  const [period, setPeriod] = useState(WEEK)
-  const days = lastDays(people, period)
+  const all = daysTogether(people, today)
+  const days = all.slice(0, WEEK)
   return (
     <ChartBlock
       title="Temps passé"
-      label={`Ensemble, en ${period === WEEK ? '1 semaine' : '2 semaines'}`}
+      end={all.length > WEEK && <SeeMore to={ADMIN_PATHS.time} />}
+      label="Ensemble, cette semaine"
       figure={length(sum(days.map((day) => day.minutes)))}
-      legend={
-        <PillChoice
-          label="Période"
-          value={period}
-          options={PERIODS}
-          onChange={setPeriod}
-        />
-      }
     >
-      <DayRows
-        label="Temps passé par jour"
-        days={days}
-        today={today}
-        who={(day) => whoCame(people, day.at)}
-      />
+      <DayRows label="Temps passé par jour" days={days} today={today} />
     </ChartBlock>
   )
 }

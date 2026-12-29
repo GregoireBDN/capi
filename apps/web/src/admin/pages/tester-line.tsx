@@ -1,10 +1,10 @@
 import { cn } from '@capi/ui'
 import { USAGE_BLOCKS } from '@capi/shared/usage'
-import { daysBetween, sum } from '@capi/shared/usage-reading'
+import { allMinutes, daysBetween } from '@capi/shared/usage-reading'
 import type { Need, Tester } from '@capi/shared/usage-reading'
 import { Avatar } from '../charts/bead'
 import { length } from '../charts/days'
-import { STUCK, STUCK_INK } from '../charts/paint'
+import { STUCK_INK } from '../charts/paint'
 import { AT_STEP } from '../charts/StepLines'
 import type { StepLine } from '../charts/StepRows'
 import { agoLabel } from './persons'
@@ -20,10 +20,15 @@ export function wordOf(t: Tester, need: Need, today: string): string {
   return AT_STEP[t.step]
 }
 
-/** A tester: a few words, a box a step, their time. */
+/** A tester: a few words, and all their time beside the longest one's. */
 export function testerLine(
   t: Tester,
-  { need, today, onOpen }: { need: Need; today: string; onOpen: () => void },
+  {
+    need,
+    today,
+    most,
+    onOpen,
+  }: { need: Need; today: string; most: number; onOpen: () => void },
 ): StepLine {
   const here = t.step > 0
   const word = wordOf(t, need, today)
@@ -44,15 +49,13 @@ export function testerLine(
     onOpen,
   }
   if (!here || t.refused) return { ...line, label: `${t.name}, ${word}` }
-  const time = length(sum(t.minutes))
+  const minutes = allMinutes(t)
+  const time = length(minutes)
   return {
     ...line,
-    label: `${t.name}, étape ${t.step} sur 4, ${word}, ${time}`,
-    // The step they are stuck at is orange.
-    steps: AT_STEP.slice(1).map((_, step) => {
-      if (step < t.step) return { color: 'var(--primary)' }
-      return { color: step === t.step && t.stop ? STUCK : null }
-    }),
+    label: `${t.name}, ${word}, ${time}`,
+    // Minutes are a bar, never boxes: « le 5 minutes, il est encore en step ».
+    part: minutes / most,
     figure: time,
   }
 }

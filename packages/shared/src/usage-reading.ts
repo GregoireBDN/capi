@@ -57,6 +57,11 @@ const FIX_SHARE = 0.3
 /** What a tester has reached; 0 = invited, no account yet. */
 export type Step = 0 | 1 | 2 | 3 | 4
 
+export interface TesterDay {
+  day: string
+  minutes: number
+}
+
 export interface Tester {
   id: string
   name: string
@@ -69,6 +74,8 @@ export interface Tester {
   figuresOn: string | null
   /** Whole minutes a day, `READING_DAYS` long, today last. */
   minutes: readonly number[]
+  /** Every day they came, the oldest first (the counters keep 3 months). */
+  days: readonly TesterDay[]
   /** Where they use Capi most. */
   platform: UsagePlatform | null
   /** Their last day in Capi, in the time the counters are kept. */
@@ -89,6 +96,10 @@ export const sum = (numbers: readonly number[]) =>
 /** The minutes of the last seven days. */
 export const weekMinutes = (tester: Tester) => sum(tester.minutes.slice(-WEEK))
 
+/** All their minutes since they came first. */
+export const allMinutes = (tester: Tester) =>
+  sum(tester.days.map((row) => row.minutes))
+
 function stepOf(usage: TesterUsage): Step {
   const { joinedOn, figuresOn, days } = usage
   if (!joinedOn) return 0
@@ -98,14 +109,27 @@ function stepOf(usage: TesterUsage): Step {
   return stayed ? 4 : 3
 }
 
-/** A minute at least for a day they came. */
-function minutesOf(usage: TesterUsage, today: string): number[] {
-  const seconds = Array.from({ length: READING_DAYS }, () => 0)
-  for (const row of usage.days) {
+/** Every device together, a minute at least for a day they came. */
+function daysOf(usage: TesterUsage): TesterDay[] {
+  const time = new Map<string, number>()
+  for (const { day, seconds } of usage.days)
+    time.set(day, (time.get(day) ?? 0) + seconds)
+  return [...time]
+    .filter(([, seconds]) => seconds > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, seconds]) => ({
+      day,
+      minutes: Math.max(1, Math.round(seconds / 60)),
+    }))
+}
+
+function minutesOf(days: readonly TesterDay[], today: string): number[] {
+  const minutes = Array.from({ length: READING_DAYS }, () => 0)
+  for (const row of days) {
     const at = READING_DAYS - 1 - daysBetween(row.day, today)
-    if (at in seconds) seconds[at] += row.seconds
+    if (at in minutes) minutes[at] = row.minutes
   }
-  return seconds.map((n) => (n > 0 ? Math.max(1, Math.round(n / 60)) : 0))
+  return minutes
 }
 
 function platformOf(usage: TesterUsage): UsagePlatform | null {
@@ -147,11 +171,8 @@ function stopOf(
 
 export function testersOf({ testers, today }: UsageFigures): Tester[] {
   return testers.map((usage, order) => {
-    const lastDay =
-      usage.days
-        .map(({ day }) => day)
-        .sort()
-        .at(-1) ?? null
+    const days = daysOf(usage)
+    const lastDay = days.at(-1)?.day ?? null
     return {
       id: usage.id,
       name: usage.name,
@@ -161,7 +182,8 @@ export function testersOf({ testers, today }: UsageFigures): Tester[] {
       invitedOn: usage.invitedOn,
       joinedOn: usage.joinedOn,
       figuresOn: usage.figuresOn,
-      minutes: minutesOf(usage, today),
+      minutes: minutesOf(days, today),
+      days,
       platform: platformOf(usage),
       lastDay,
       stop: stopOf(usage, today, lastDay),
@@ -384,6 +406,33 @@ export function timeOf(testers: readonly Tester[]) {
     least: all[0] ?? 0,
     most: all.at(-1) ?? 0,
   }
+}
+
+export interface SharedDay extends TesterDay {
+  /** Who came, the longest first. */
+  who: readonly { tester: Tester; minutes: number }[]
+}
+
+/** Every day from the first one anyone came, today first. */
+export function daysTogether(
+  testers: readonly Tester[],
+  today: string,
+): SharedDay[] {
+  const first = testers.flatMap((t) => t.days.slice(0, 1).map((row) => row.day))
+  const start = [today, ...first].sort()[0]
+  return Array.from({ length: daysBetween(start, today) + 1 }, (_, ago) => {
+    const day = new Date((dayNumber(today) - ago) * DAY_MS)
+      .toISOString()
+      .slice(0, 10)
+    const who = testers
+      .flatMap((tester) =>
+        tester.days
+          .filter((row) => row.day === day)
+          .map(({ minutes }) => ({ tester, minutes })),
+      )
+      .sort((a, b) => b.minutes - a.minutes)
+    return { day, minutes: sum(who.map((row) => row.minutes)), who }
+  })
 }
 
 /** The pages everyone goes through say nothing: they are not shown. */

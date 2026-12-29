@@ -14,10 +14,11 @@ import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RefusedRouteImport } from './routes/refused'
 import { Route as AdminBlocksRouteImport } from './routes/_admin/blocks'
-import { Route as AdminDashboardRouteImport } from './routes/_admin/dashboard'
 import { Route as AdminTestersRouteImport } from './routes/_admin/testers'
 import { Route as AdminUsageRouteImport } from './routes/_admin/usage'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as AdminDashboardIndexRouteImport } from './routes/_admin/dashboard.index'
+import { Route as AdminDashboardTimeRouteImport } from './routes/_admin/dashboard.time'
 import { Route as AdminSettingsIndexRouteImport } from './routes/_admin/settings.index'
 import { Route as AdminSettingsAccountRouteImport } from './routes/_admin/settings.account'
 import { Route as AdminSettingsSecurityRouteImport } from './routes/_admin/settings.security'
@@ -46,11 +47,6 @@ const AdminBlocksRoute = AdminBlocksRouteImport.update({
   path: '/blocks',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminDashboardRoute = AdminDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminTestersRoute = AdminTestersRouteImport.update({
   id: '/testers',
   path: '/testers',
@@ -65,6 +61,16 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminDashboardIndexRoute = AdminDashboardIndexRouteImport.update({
+  id: '/dashboard/',
+  path: '/dashboard/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDashboardTimeRoute = AdminDashboardTimeRouteImport.update({
+  id: '/dashboard/time',
+  path: '/dashboard/time',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
   id: '/settings/',
@@ -87,12 +93,13 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/refused': typeof RefusedRoute
   '/blocks': typeof AdminBlocksRoute
-  '/dashboard': typeof AdminDashboardRoute
   '/testers': typeof AdminTestersRoute
   '/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
+  '/dashboard/time': typeof AdminDashboardTimeRoute
   '/settings/account': typeof AdminSettingsAccountRoute
   '/settings/security': typeof AdminSettingsSecurityRoute
+  '/dashboard/': typeof AdminDashboardIndexRoute
   '/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -100,12 +107,13 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/refused': typeof RefusedRoute
   '/blocks': typeof AdminBlocksRoute
-  '/dashboard': typeof AdminDashboardRoute
   '/testers': typeof AdminTestersRoute
   '/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
+  '/dashboard/time': typeof AdminDashboardTimeRoute
   '/settings/account': typeof AdminSettingsAccountRoute
   '/settings/security': typeof AdminSettingsSecurityRoute
+  '/dashboard': typeof AdminDashboardIndexRoute
   '/settings': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -115,12 +123,13 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/refused': typeof RefusedRoute
   '/_admin/blocks': typeof AdminBlocksRoute
-  '/_admin/dashboard': typeof AdminDashboardRoute
   '/_admin/testers': typeof AdminTestersRoute
   '/_admin/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
+  '/_admin/dashboard/time': typeof AdminDashboardTimeRoute
   '/_admin/settings/account': typeof AdminSettingsAccountRoute
   '/_admin/settings/security': typeof AdminSettingsSecurityRoute
+  '/_admin/dashboard/': typeof AdminDashboardIndexRoute
   '/_admin/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -130,12 +139,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/refused'
     | '/blocks'
-    | '/dashboard'
     | '/testers'
     | '/usage'
     | '/api/$'
+    | '/dashboard/time'
     | '/settings/account'
     | '/settings/security'
+    | '/dashboard/'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,12 +153,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/refused'
     | '/blocks'
-    | '/dashboard'
     | '/testers'
     | '/usage'
     | '/api/$'
+    | '/dashboard/time'
     | '/settings/account'
     | '/settings/security'
+    | '/dashboard'
     | '/settings'
   id:
     | '__root__'
@@ -157,12 +168,13 @@ export interface FileRouteTypes {
     | '/auth'
     | '/refused'
     | '/_admin/blocks'
-    | '/_admin/dashboard'
     | '/_admin/testers'
     | '/_admin/usage'
     | '/api/$'
+    | '/_admin/dashboard/time'
     | '/_admin/settings/account'
     | '/_admin/settings/security'
+    | '/_admin/dashboard/'
     | '/_admin/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -211,13 +223,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBlocksRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/_admin/dashboard': {
-      id: '/_admin/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AdminDashboardRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/_admin/testers': {
       id: '/_admin/testers'
       path: '/testers'
@@ -238,6 +243,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_admin/dashboard/': {
+      id: '/_admin/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof AdminDashboardIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/dashboard/time': {
+      id: '/_admin/dashboard/time'
+      path: '/dashboard/time'
+      fullPath: '/dashboard/time'
+      preLoaderRoute: typeof AdminDashboardTimeRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/_admin/settings/': {
       id: '/_admin/settings/'
@@ -265,21 +284,23 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminBlocksRoute: typeof AdminBlocksRoute
-  AdminDashboardRoute: typeof AdminDashboardRoute
   AdminTestersRoute: typeof AdminTestersRoute
   AdminUsageRoute: typeof AdminUsageRoute
+  AdminDashboardTimeRoute: typeof AdminDashboardTimeRoute
   AdminSettingsAccountRoute: typeof AdminSettingsAccountRoute
   AdminSettingsSecurityRoute: typeof AdminSettingsSecurityRoute
+  AdminDashboardIndexRoute: typeof AdminDashboardIndexRoute
   AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBlocksRoute: AdminBlocksRoute,
-  AdminDashboardRoute: AdminDashboardRoute,
   AdminTestersRoute: AdminTestersRoute,
   AdminUsageRoute: AdminUsageRoute,
+  AdminDashboardTimeRoute: AdminDashboardTimeRoute,
   AdminSettingsAccountRoute: AdminSettingsAccountRoute,
   AdminSettingsSecurityRoute: AdminSettingsSecurityRoute,
+  AdminDashboardIndexRoute: AdminDashboardIndexRoute,
   AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 

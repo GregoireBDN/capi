@@ -10,7 +10,7 @@ import { ADMIN_PATHS, ADMIN_TABS, ADMIN_PAGES } from '../paths'
 import { AdminBrand } from './AdminMark'
 import { AdminLink } from './AdminLink'
 import { Column } from './Column'
-import { usePath } from './use-path'
+import { useIsOn } from './use-path'
 
 /** A phone's header: the mark, the wheel. */
 function PhoneHeader() {
@@ -28,9 +28,7 @@ function PhoneHeader() {
       <AdminLink
         to={ADMIN_PATHS.settings}
         aria-label={ADMIN_PAGES.settings.label}
-        aria-current={
-          usePath().startsWith(ADMIN_PATHS.settings) ? 'page' : undefined
-        }
+        aria-current={useIsOn()(ADMIN_PATHS.settings) ? 'page' : undefined}
         className="text-muted-foreground aria-[current=page]:text-primary focus-visible:ring-ring/50 ml-auto grid size-11 place-items-center rounded-full outline-none focus-visible:ring-[3px]"
       >
         <ADMIN_PAGES.settings.icon aria-hidden className="size-[1.2rem]" />
@@ -40,7 +38,7 @@ function PhoneHeader() {
 }
 
 function Tabs() {
-  const path = usePath()
+  const isOn = useIsOn()
   if (ADMIN_TABS.length < 2) return null
   return (
     <TabBar aria-label="Navigation" className="md:hidden">
@@ -50,7 +48,7 @@ function Tabs() {
           asChild
           icon={<Icon aria-hidden />}
           label={label}
-          active={path === to}
+          active={isOn(to)}
         >
           <AdminLink to={to} />
         </TabBarLink>

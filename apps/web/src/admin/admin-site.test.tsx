@@ -8,6 +8,7 @@ import type { AdminUsageDto, AdminUserDto } from '#/api/types.gen'
 import { BlocksPage } from './pages/BlocksPage'
 import { HomePage } from './pages/HomePage'
 import { TestersPage } from './pages/TestersPage'
+import { TimePage } from './pages/TimePage'
 import { UsagePage } from './pages/UsagePage'
 import { Column } from './shell/Column'
 import { refusedOnPublicEdge } from './start'
@@ -177,16 +178,36 @@ describe('Accueil', () => {
     expect(figure).toHaveTextContent('14 min')
   })
 
-  it('shows the week’s days, then two weeks when asked', async () => {
-    const actor = userEvent.setup()
+  it('shows the week’s days, the others behind « Voir plus »', async () => {
     show(<HomePage />)
     const days = await screen.findByRole('list', {
       name: 'Temps passé par jour',
     })
     expect(within(days).getAllByRole('listitem')).toHaveLength(7)
-    await actor.click(screen.getByRole('radio', { name: '2 semaines' }))
-    expect(within(days).getAllByRole('listitem')).toHaveLength(14)
-    expect(screen.getAllByText('20 min')[0]).toBeVisible()
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Voir plus' })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/dashboard/time', '/blocks'])
+  })
+
+  it('has every date since the first tester came, month by month', async () => {
+    const [camille, ...others] = FIGURES.testers
+    const days = [on('2026-11-30', 12), ...camille.days]
+    api.adminUsageControllerRead.mockImplementation(() =>
+      ok({ ...FIGURES, testers: [{ ...camille, days }, ...others] }),
+    )
+    show(<TimePage />)
+    const november = await screen.findByRole('list', {
+      name: 'Temps passé en novembre',
+    })
+    expect(within(november).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(november).getByText('12 min')).toBeVisible()
+    const december = screen.getByRole('list', {
+      name: 'Temps passé en décembre',
+    })
+    expect(within(december).getAllByRole('listitem')).toHaveLength(29)
+    expect(screen.getByText('Ensemble, en 30 jours')).toBeVisible()
   })
 
   it('opens how to read the figure from the gauge', async () => {
@@ -259,14 +280,37 @@ describe('Testeurs', () => {
     expect(
       within(panel).getByText('Relevé refusé : Format inconnu'),
     ).toBeVisible()
-    expect(within(panel).getByText('1 jour sur 14')).toBeVisible()
+    expect(within(panel).getByText('En 1 jour')).toBeVisible()
     expect(within(panel).queryByText(/compte bancaire|1 compte/)).toBeNull()
+    expect(within(panel).queryByText('Suspendre')).toBeNull()
+    expect(
+      within(panel).getByRole('button', { name: 'Supprimer le compte' }),
+    ).toBeVisible()
+  })
+
+  it('shows a person’s last five days, then all of them', async () => {
+    const actor = userEvent.setup()
+    const [camille] = FIGURES.testers
+    const days = [3, 12, 14, 18, 20, 26, 28].map((day) =>
+      on(`2026-12-${String(day).padStart(2, '0')}`, 4),
+    )
+    api.adminUsageControllerRead.mockImplementation(() =>
+      ok({ ...FIGURES, testers: [{ ...camille, days }] }),
+    )
+    show(<Testers first={id(2)} />)
+    const panel = await screen.findByRole('dialog')
+    const rows = () => within(panel).getAllByText('4 min')
+    expect(rows()).toHaveLength(5)
+    expect(within(panel).getByText('28 min')).toBeVisible()
+    await actor.click(within(panel).getByRole('button', { name: 'Voir plus' }))
+    expect(rows()).toHaveLength(7)
+    expect(within(panel).getByText('3 déc.')).toBeVisible()
   })
 
   it('opens the panel of the person in the address', async () => {
     show(<Testers first={id(3)} />)
     const panel = await screen.findByRole('dialog')
-    expect(within(panel).getByText('1 jour sur 14')).toBeVisible()
+    expect(within(panel).getByText('En 1 jour')).toBeVisible()
   })
 
   it('makes someone a tester at once', async () => {

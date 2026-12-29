@@ -47,16 +47,19 @@ export function UserSheet({
   onClose,
   about,
   avatar,
+  light,
   children,
 }: {
   /** The user shown; `null` when closed. */
   user: AdminUserDto | null
   now: Date
   onClose: () => void
-  /** Under the name, in place of the email (a tester's last visit, #1683). */
+  /** Under the name, in place of the email; empty for nothing (#1683). */
   about?: string
   /** In place of the account's own: a tester's colour of the charts. */
   avatar?: ReactNode
+  /** The admin site's: « Supprimer » as a quiet line, no « Suspendre ». */
+  light?: boolean
   /** In place of the accounts and the last sign-in: a tester's days. */
   children?: ReactNode
 }) {
@@ -81,6 +84,7 @@ export function UserSheet({
             now={now}
             about={about}
             avatar={avatar}
+            light={light}
             onDone={onClose}
           >
             {children}
@@ -137,6 +141,7 @@ function UserDetail({
   now,
   about,
   avatar,
+  light = false,
   onDone,
   children,
 }: {
@@ -144,6 +149,7 @@ function UserDetail({
   now: Date
   about?: string
   avatar?: ReactNode
+  light?: boolean
   onDone: () => void
   children?: ReactNode
 }) {
@@ -251,7 +257,7 @@ function UserDetail({
             </>
           ) : (
             <>
-              {user.state === 'suspended' ? (
+              {user.state === 'suspended' && (
                 <Button
                   size="lg"
                   variant="secondary"
@@ -261,7 +267,8 @@ function UserDetail({
                 >
                   Réactiver
                 </Button>
-              ) : (
+              )}
+              {user.state !== 'suspended' && !light && (
                 <Button
                   size="lg"
                   variant="secondary"
@@ -283,13 +290,14 @@ function UserDetail({
                 loading={remove.isPending}
                 trigger={
                   <Button
-                    size="lg"
+                    size={light ? 'sm' : 'lg'}
                     variant="danger"
-                    outline
+                    outline={!light}
+                    link={light}
                     disabled={busy}
-                    iconStart={<Trash2Icon />}
+                    iconStart={light ? undefined : <Trash2Icon />}
                   >
-                    Supprimer
+                    {light ? 'Supprimer le compte' : 'Supprimer'}
                   </Button>
                 }
               />

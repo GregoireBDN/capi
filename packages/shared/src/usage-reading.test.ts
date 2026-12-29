@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  allMinutes,
   baseOf,
   blocksOf,
+  daysTogether,
   gesturesOf,
   journeyOf,
   needOf,
@@ -91,6 +93,13 @@ describe('testersOf', () => {
     expect(tester.minutes).toHaveLength(14)
     expect(tester.minutes.slice(-3)).toEqual([0, 3, 1])
     expect(tester).toMatchObject({ platform: 'app', lastDay: ago(0) })
+    // Every date is kept, past the two weeks the figures look at.
+    expect(tester.days).toEqual([
+      { day: ago(40), minutes: 100 },
+      { day: ago(1), minutes: 3 },
+      { day: ago(0), minutes: 1 },
+    ])
+    expect(allMinutes(tester)).toBe(104)
   })
 
   it('says what stops someone, and forgets it once they went on', () => {
@@ -233,6 +242,28 @@ describe('timeOf', () => {
       most: 90,
     })
     expect(timeOf([])).toMatchObject({ people: 0, mean: 0 })
+  })
+})
+
+describe('daysTogether', () => {
+  it('has every date since the first visit, today first, and who came', () => {
+    const testers = testersOf(
+      figures([person(9, { 3: 4 }), person(8, { 3: 6, 1: 2 }), person(null)]),
+    )
+    const days = daysTogether(testers, TODAY)
+    expect(days.map(({ day, minutes }) => [day, minutes])).toEqual([
+      [ago(0), 0],
+      [ago(1), 2],
+      [ago(2), 0],
+      [ago(3), 10],
+    ])
+    expect(days[3].who.map(({ minutes }) => minutes)).toEqual([6, 4])
+  })
+
+  it('is today alone while nobody came', () => {
+    expect(daysTogether(testersOf(figures([person(null)])), TODAY)).toEqual([
+      { day: TODAY, minutes: 0, who: [] },
+    ])
   })
 })
 

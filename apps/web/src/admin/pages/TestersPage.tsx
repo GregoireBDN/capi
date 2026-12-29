@@ -1,5 +1,5 @@
 import { Button, Skeleton } from '@capi/ui'
-import { NEEDS, needOf } from '@capi/shared/usage-reading'
+import { allMinutes, NEEDS, needOf } from '@capi/shared/usage-reading'
 import type { Need, Tester } from '@capi/shared/usage-reading'
 import { useQuery } from '@tanstack/react-query'
 import { UserPlusIcon } from 'lucide-react'
@@ -71,6 +71,7 @@ function People({ openId, onOpen }: OpenProps) {
   )
   const opened = users.data.find((user) => user.id === openId) ?? null
   const tester = testers.find((t) => t.id === openId)
+  const most = Math.max(...testers.map(allMinutes), 1)
   return (
     <>
       {NEED_ORDER.map((need) => (
@@ -79,20 +80,22 @@ function People({ openId, onOpen }: OpenProps) {
           need={need}
           people={testers.filter((t) => needOf(t, today) === need)}
           today={today}
+          most={most}
           onOpen={onOpen}
         />
       ))}
       <Others users={others} now={now} onOpen={onOpen} />
-      <Quiet>Prénoms, étapes et temps. Jamais l’argent.</Quiet>
+      <Quiet>Le temps depuis leur arrivée. Jamais l’argent.</Quiet>
       <UserSheet
         user={opened}
         now={now}
         about={tester && aboutTester(tester, today, opened?.state)}
+        light
         avatar={tester && <Avatar tester={tester} size="lg" />}
         onClose={() => onOpen(null)}
       >
-        {tester && tester.step > 0 && opened && (
-          <TesterDetail tester={tester} today={today} email={opened.email} />
+        {tester && tester.step > 0 && (
+          <TesterDetail tester={tester} today={today} />
         )}
       </UserSheet>
     </>
@@ -116,11 +119,14 @@ function NeedSection({
   need,
   people,
   today,
+  most,
   onOpen,
 }: {
   need: Need
   people: readonly Tester[]
   today: string
+  /** The longest time, a full bar. */
+  most: number
   onOpen: (id: string) => void
 }) {
   if (people.length === 0) return null
@@ -129,7 +135,7 @@ function NeedSection({
       <StepRows
         label={NEEDS[need]}
         lines={people.map((t) =>
-          testerLine(t, { need, today, onOpen: () => onOpen(t.id) }),
+          testerLine(t, { need, today, most, onOpen: () => onOpen(t.id) }),
         )}
       />
     </Section>

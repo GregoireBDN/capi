@@ -1,21 +1,14 @@
-import { Button, cn } from '@capi/ui'
+import { cn } from '@capi/ui'
 import { USAGE_BLOCKS, USAGE_CAUSES } from '@capi/shared/usage'
-import type { UsagePlatform } from '@capi/shared/usage'
 import { daysBetween } from '@capi/shared/usage-reading'
 import type { Tester } from '@capi/shared/usage-reading'
-import { CheckIcon, MailIcon } from 'lucide-react'
+import { CheckIcon } from 'lucide-react'
 import type { AdminUserDto } from '#/api/types.gen'
 import { STUCK_INK } from '../charts/paint'
 import { TesterDays } from '../charts/TesterDays'
 import { agoLabel } from './persons'
 
-const PLATFORMS: Record<UsagePlatform, string> = {
-  app: 'Dans l’app',
-  web_phone: 'Site, téléphone',
-  web_computer: 'Site, ordinateur',
-}
-
-/** « Dans l’app, hier », under the name. */
+/** Under the name, only what the panel does not show; else nothing. */
 export function aboutTester(
   t: Tester,
   today: string,
@@ -24,9 +17,7 @@ export function aboutTester(
   if (state === 'suspended') return 'Suspendu'
   if (t.step === 0)
     return `Invitation envoyée ${agoLabel(daysBetween(t.invitedOn, today))}`
-  if (t.refused) return 'Refuse d’être compté'
-  if (!t.lastDay || !t.platform) return 'Pas encore venu depuis l’inscription'
-  return `${PLATFORMS[t.platform]}, ${agoLabel(daysBetween(t.lastDay, today))}`
+  return t.refused ? 'Refuse d’être compté' : ''
 }
 
 const STEPS = ['Compte', 'Chiffres', 'Retour', 'Fidèle'] as const
@@ -37,11 +28,9 @@ const FIRST_COUNTED_STEP = 2
 export function TesterDetail({
   tester: t,
   today,
-  email,
 }: {
   tester: Tester
   today: string
-  email: string
 }) {
   const steps = t.refused ? STEPS.slice(0, FIRST_COUNTED_STEP) : STEPS
   const stop =
@@ -66,12 +55,6 @@ export function TesterDetail({
           </p>
         )}
       </div>
-      <Button asChild size="lg" fullWidth variant="secondary">
-        <a href={`mailto:${email}`}>
-          <MailIcon />
-          Écrire à {t.name}
-        </a>
-      </Button>
     </>
   )
 }

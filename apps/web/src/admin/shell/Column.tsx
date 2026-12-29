@@ -12,15 +12,14 @@ import { ADMIN_PAGES, ADMIN_PATHS, ADMIN_TABS } from '../paths'
 import type { AdminPage } from '../paths'
 import { AdminBrand } from './AdminMark'
 import { AdminLink } from './AdminLink'
-import { usePath } from './use-path'
+import { useIsOn } from './use-path'
 
 /** Past this many, the rest is one tap away. */
 const SHOWN = 5
 
 /** A page, exactly as a row of Capi's own column. */
 function PageRow({ page, end }: { page: AdminPage; end?: ReactNode }) {
-  const path = usePath()
-  const here = path === page.to || path.startsWith(`${page.to}/`)
+  const here = useIsOn()(page.to)
   return (
     <AdminLink
       to={page.to}

@@ -1,5 +1,6 @@
 import {
   ChartNoAxesColumnIcon,
+  ClockIcon,
   HouseIcon,
   OctagonAlertIcon,
   SettingsIcon,
@@ -14,6 +15,7 @@ import type { LucideIcon } from 'lucide-react'
  */
 export const ADMIN_PATHS = {
   home: '/dashboard',
+  time: '/dashboard/time',
   testers: '/testers',
   usage: '/usage',
   blocks: '/blocks',
@@ -35,6 +37,7 @@ export interface AdminPage {
 
 export const ADMIN_PAGES = {
   home: { to: ADMIN_PATHS.home, label: 'Accueil', icon: HouseIcon },
+  time: { to: ADMIN_PATHS.time, label: 'Temps passé', icon: ClockIcon },
   testers: { to: ADMIN_PATHS.testers, label: 'Testeurs', icon: UsersRoundIcon },
   usage: { to: ADMIN_PATHS.usage, label: 'Usage', icon: ChartNoAxesColumnIcon },
   blocks: { to: ADMIN_PATHS.blocks, label: 'Blocages', icon: OctagonAlertIcon },

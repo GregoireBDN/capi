@@ -1,25 +1,31 @@
-import { READING_DAYS } from '@capi/shared/usage-reading'
+import { daysBetween, READING_DAYS } from '@capi/shared/usage-reading'
 
-const DAY_MS = 86_400_000
-const LAST = READING_DAYS - 1
 const words = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...options })
 const full = words({ weekday: 'long', day: 'numeric', month: 'long' })
-/** Two weeks at most: the month would say nothing. */
 const short = words({ weekday: 'short', day: 'numeric' })
-
-/** The day at a place of a chart, `today` being the last one. */
-const dayAt = (today: string, i: number) =>
-  new Date(Date.parse(`${today}T00:00:00Z`) - (LAST - i) * DAY_MS)
+const dated = words({ day: 'numeric', month: 'short' })
+const month = words({ month: 'long' })
+const at = (day: string) => new Date(`${day}T00:00:00Z`)
 
 /** « mardi 29 décembre » */
-export const longDay = (day: string) => full.format(dayAt(day, LAST))
+export const longDay = (day: string) => full.format(at(day))
+
+/** « décembre » */
+export const monthOf = (day: string) => month.format(at(day))
 
 /** « aujourd’hui », « hier », « mer. 16 ». */
-export function dayName(today: string, i: number) {
-  if (i === LAST) return 'aujourd’hui'
-  return i === LAST - 1 ? 'hier' : short.format(dayAt(today, i))
+export function dayName(today: string, day: string) {
+  const ago = daysBetween(day, today)
+  if (ago === 0) return 'aujourd’hui'
+  return ago === 1 ? 'hier' : short.format(at(day))
 }
+
+/** The same where no title says the month: « 3 déc. » past two weeks. */
+export const dayOrDate = (today: string, day: string) =>
+  daysBetween(day, today) < READING_DAYS
+    ? dayName(today, day)
+    : dated.format(at(day))
 
 /** « 45 min », « 3 h 05 » from an hour up. */
 export const length = (n: number) =>

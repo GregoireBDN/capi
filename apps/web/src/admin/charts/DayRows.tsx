@@ -1,34 +1,21 @@
 import { cn } from '@capi/ui'
-import { READING_DAYS, sum } from '@capi/shared/usage-reading'
-import type { Tester } from '@capi/shared/usage-reading'
+import type { SharedDay, TesterDay } from '@capi/shared/usage-reading'
+import { colorOf } from './bead'
 import { useBubble } from './bubble'
 import type { Said } from './bubble'
-import { colorOf } from './bead'
 import { dayName, length } from './days'
 
-export interface Day {
-  /** Its place among the days read, today last. */
-  at: number
-  minutes: number
-}
+/** Who came that day, for the bubble. */
+const peopleOf = (day: SharedDay): Said['rows'] =>
+  day.who.map(({ tester, minutes }) => ({
+    name: tester.name,
+    value: length(minutes),
+    color: colorOf(tester),
+  }))
 
-/** The last `count` days, today first. */
-export function lastDays(people: readonly Tester[], count: number): Day[] {
-  return Array.from({ length: count }, (_, i) => READING_DAYS - 1 - i).map(
-    (at) => ({ at, minutes: sum(people.map((t) => t.minutes[at])) }),
-  )
-}
-
-/** Who came that day, the longest first, for the bubble. */
-export const whoCame = (people: readonly Tester[], at: number): Said['rows'] =>
-  people
-    .filter((t) => t.minutes[at] > 0)
-    .sort((a, b) => b.minutes[at] - a.minutes[at])
-    .map((t) => ({
-      name: t.name,
-      value: length(t.minutes[at]),
-      color: colorOf(t),
-    }))
+/** The longest day, the bar the others are compared with. */
+export const longest = (days: readonly TesterDay[]) =>
+  Math.max(...days.map((day) => day.minutes), 1)
 
 /**
  * Time by day, a line a day, its bar lying down (the owner, 2026-12-29: « je
@@ -38,37 +25,42 @@ export function DayRows({
   days,
   today,
   label,
-  who,
+  most = longest(days),
+  nameOf = dayName,
 }: {
-  days: readonly Day[]
+  /** With who came, the bubble at the pointer names them. */
+  days: readonly (TesterDay | SharedDay)[]
   today: string
   label: string
-  /** In the bubble at the pointer; no bubble without it. */
-  who?: (day: Day) => Said['rows']
+  most?: number
+  nameOf?: (today: string, day: string) => string
 }) {
   const { box, over, bubble, on } = useBubble()
-  const most = Math.max(...days.map((day) => day.minutes), 1)
   return (
     <div ref={box} className="relative">
       <ul
         aria-label={label}
         className="bg-card shadow-glass-md rounded-card px-1 py-2"
       >
-        {days.map((day) => (
+        {days.map((row) => (
           <li
-            key={day.at}
-            {...(who &&
-              day.minutes > 0 &&
-              over(String(day.at), {
-                title: dayName(today, day.at),
-                rows: who(day),
+            key={row.day}
+            {...('who' in row &&
+              row.minutes > 0 &&
+              over(row.day, {
+                title: nameOf(today, row.day),
+                rows: peopleOf(row),
               }))}
             className={cn(
               'grid grid-cols-[4.6rem_minmax(0,1fr)_3.4rem] items-center gap-x-3 px-2.5 py-1.5 text-sm transition-opacity max-[360px]:grid-cols-[1fr_auto] max-[360px]:gap-y-1.5',
-              on !== null && on !== String(day.at) && 'opacity-55',
+              on !== null && on !== row.day && 'opacity-55',
             )}
           >
-            <DayLine day={day} today={today} most={most} />
+            <DayLine
+              name={nameOf(today, row.day)}
+              minutes={row.minutes}
+              most={most}
+            />
           </li>
         ))}
       </ul>
@@ -78,15 +70,15 @@ export function DayRows({
 }
 
 function DayLine({
-  day,
-  today,
+  name,
+  minutes,
   most,
 }: {
-  day: Day
-  today: string
+  name: string
+  minutes: number
   most: number
 }) {
-  const came = day.minutes > 0
+  const came = minutes > 0
   return (
     <>
       <span
@@ -95,7 +87,7 @@ function DayLine({
           came ? 'font-medium' : 'text-muted-foreground',
         )}
       >
-        {dayName(today, day.at)}
+        {name}
       </span>
       {/* Under its day on a very narrow phone, else too short to compare. */}
       <span
@@ -107,7 +99,7 @@ function DayLine({
             'rounded-full',
             came ? 'bg-primary h-full min-w-3.5' : 'bg-foreground/12 h-1 w-3.5',
           )}
-          style={came ? { width: `${(day.minutes / most) * 100}%` } : undefined}
+          style={came ? { width: `${(minutes / most) * 100}%` } : undefined}
         />
       </span>
       <span
@@ -118,7 +110,7 @@ function DayLine({
             : 'text-muted-foreground',
         )}
       >
-        {came ? length(day.minutes) : '–'}
+        {came ? length(minutes) : '–'}
       </span>
     </>
   )
