@@ -190,7 +190,7 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
     await withData(async ({ assistant, tx }) => {
       const asked = { question: 'zzz' }
       expect(await assistant.ask(asked, NOW)).toMatchObject({
-        shape: 'text',
+        shape: 'choices',
         title: 'Je n’ai pas compris.',
         choices: [{ intent: 'ask_claude', label: 'Demander à Claude' }],
       })
@@ -205,7 +205,10 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
       })
       await tx.execute(sql`
         update user_modules set enabled = false where module = 'assistant'`)
-      expect(await assistant.ask(asked, NOW)).toMatchObject({ choices: [] })
+      expect(await assistant.ask(asked, NOW)).toMatchObject({
+        shape: 'text',
+        choices: [],
+      })
     })
   })
 

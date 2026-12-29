@@ -63,7 +63,7 @@ export function AnswerBubble({
   const { shape, link, rows, gauge, amountCents } = reply
   const figure = shape === 'figure'
   return (
-    <Said wide={figure || rows.length > 0 || shape === 'claude'}>
+    <Said wide={figure || rows.length > 0}>
       <Title
         reply={reply}
         mark={reply.thing ? keys.entryOf(reply.thing)?.mark : undefined}

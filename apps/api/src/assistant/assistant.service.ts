@@ -85,12 +85,12 @@ export class AssistantService {
     const choices = off
       ? known
       : [...known, { intent: ASK_CLAUDE, label: CHOICE_LABELS[ASK_CLAUDE]! }]
-    return known.length > 0
-      ? reply('choices', 'Vous parlez de :', { choices })
-      : reply('text', 'Je n’ai pas compris.', {
-          choices,
-          followUps: [...ASSISTANT_STARTERS],
-        })
+    if (known.length > 0)
+      return reply('choices', 'Vous parlez de :', { choices })
+    return reply(off ? 'text' : 'choices', 'Je n’ai pas compris.', {
+      choices,
+      followUps: [...ASSISTANT_STARTERS],
+    })
   }
 
   private async switchedOff(module?: ModuleId): Promise<ModuleId | null> {
