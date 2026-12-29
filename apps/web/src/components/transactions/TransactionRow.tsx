@@ -19,7 +19,7 @@ import {
   PrepaidSuggestionPillIfOn,
 } from '#/components/subscriptions'
 import type { TransactionEditActions } from './edit-options'
-import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
+import { CornerBadge, RowFlags, useAccountTypes } from './row-flags'
 import { useLongPress } from './use-long-press'
 
 /**
@@ -40,20 +40,11 @@ const REVIEW_ACTION = 'size-[36px] p-0 @xl:size-auto @xl:pr-2 @xl:pl-1.5'
 const REVIEW_ACTION_TEXT = 'sr-only @xl:not-sr-only'
 
 /**
- * A row the bank did not send (typed by hand, or « Prévu ») is not white
- * like a statement's rows: the page's grey, as if hollowed in the card.
- */
-const MANUAL_ROW = 'bg-background'
-/**
  * The pointer over a row shades the whole row (the owner, 2026-12-26: a
- * block under the text alone read oddly), a tone under the grey of a row
- * typed by hand.
+ * block under the text alone read oddly).
  */
 const ROW_HOVER = 'hover:bg-muted relative rounded-[0.9rem] transition-colors'
-/**
- * A ticked row is pale blue, over the hover and over the grey of a row typed
- * by hand (the owner, 2026-12-27: grey read as « typed by hand »).
- */
+/** A ticked row is pale blue, over the hover. */
 const SELECTED_ROW =
   'data-selected:bg-primary/10 data-selected:hover:bg-primary/10'
 /** The row's one control covers the whole row. */
@@ -62,7 +53,7 @@ const TICK_RING =
   'bg-card ring-muted-foreground/60 absolute -right-1 -bottom-1 size-[0.8rem] rounded-full ring-2 ring-inset'
 const ROW_TARGET = 'after:absolute after:inset-0 after:rounded-[0.9rem]'
 
-/** The row's `li`, grey when the bank did not send it. */
+/** The row's `li`, white whoever wrote it (2026-12-29). */
 function RowItem({
   item,
   selected,
@@ -76,7 +67,6 @@ function RowItem({
       className={cn(
         className,
         ROW_HOVER,
-        item.manual && MANUAL_ROW,
         SELECTED_ROW,
       )}
       data-selected={selected || undefined}
@@ -260,9 +250,12 @@ export function TransactionRow({
       </span>
       <span className="mt-0.5 flex shrink-0 items-center gap-1 self-center pl-1 empty:hidden @xl:row-span-2 @xl:row-start-1 @xl:col-start-2 @xl:mt-0 @xl:gap-1.5">
         <RowFlags item={item} />
-        {/* Filtered on « À revoir », every row is: no badge (#322). */}
+        {/*
+         * Filtered on « À revoir », every row is: no badge (#322). On a
+         * phone the orange dot of its icon says it, once.
+         */}
         {item.needsReview && !onValidate && (
-          <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
+          <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap @max-xl:sr-only">
             À revoir
           </span>
         )}
@@ -297,13 +290,13 @@ export function TransactionRow({
       className="size-8 [&_svg]:size-[0.95rem]"
     />
   )
-  // The account's type on the tile's corner (#512), when the row has one.
+  // Its pencil, or its account's type, on the tile's corner (#512).
   const accountType =
     item.accountId === null ? undefined : accountTypes.get(item.accountId)
   const tile = (
     <span className="relative">
       {avatar}
-      {accountType && !ticking && <AccountCornerBadge type={accountType} />}
+      {!ticking && <CornerBadge item={item} accountType={accountType} />}
       {ticking && !selected && <span aria-hidden className={TICK_RING} />}
     </span>
   )

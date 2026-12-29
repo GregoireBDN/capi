@@ -30,3 +30,18 @@ export function namedEvery(count: number, width: number): number {
   if (!(width > 0)) return 1
   return Math.max(1, Math.ceil((NAME_WIDTH * count) / width))
 }
+
+/**
+ * How strong a bar is drawn: a month not over yet is its colour gone pale
+ * (never stripes, the owner, 2026-12-29, #1726); once one is touched, it
+ * comes forward and the others step back, the pale one still the paler.
+ */
+export function barOpacity(
+  index: number,
+  touched: number | null,
+  unfinished = false,
+): number {
+  if (touched === null) return unfinished ? 0.35 : 1
+  if (index === touched) return unfinished ? 0.65 : 1
+  return unfinished ? 0.15 : 0.35
+}

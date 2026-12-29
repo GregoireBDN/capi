@@ -1,3 +1,4 @@
+import { FAMILY_COLORS } from '@capi/shared/palette'
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import { BCRYPT_SALT_ROUNDS } from '#/auth/auth.constants'
 import { categorize } from '#/categories/rules/categorize'
@@ -433,21 +434,21 @@ export async function seedDemoSharedBudget(
     {
       name: 'Courses',
       icon: 'shopping-cart',
-      color: '#1baf7a',
+      color: FAMILY_COLORS.eating,
       targetCents: 140_000,
       slugs: ['groceries'],
     },
     {
       name: 'Sorties',
       icon: 'beer',
-      color: '#e87ba4',
+      color: FAMILY_COLORS.leisure,
       targetCents: 70_000,
       slugs: ['restaurants_cafes', 'leisure'],
     },
     {
       name: 'Maison',
       icon: 'house',
-      color: '#eda100',
+      color: FAMILY_COLORS.home,
       targetCents: 25_000,
       slugs: ['energy'],
     },
@@ -462,15 +463,8 @@ export async function seedDemoSharedBudget(
   const created = await shared.create(alex.id)
   await setOwner(db, friendId)
   await shared.join(created.id)
-  for (const line of lines) {
-    await shared.createLine({
-      budgetId: created.id,
-      name: line.name,
-      icon: line.icon,
-      color: line.color,
-      targetCents: line.targetCents,
-      month: from,
-    })
+  for (const { slugs: _slugs, ...line } of lines) {
+    await shared.createLine({ ...line, budgetId: created.id, month: from })
   }
   const lineIds = (await shared.month(created.id, current)).lines.map(
     (l) => l.id,

@@ -1,12 +1,11 @@
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { useTheme } from '#/lib/theme'
-import { Hatch } from './Hatch'
+import { PALE, useTheme } from '#/lib/theme'
 import { T } from './T'
 
-/** `in` and `out`: an arrow for money coming or going. `hatch`: to come. */
-type Marker = 'dot' | 'square' | 'in' | 'out' | 'hatch'
+/** `in` and `out`: an arrow for money coming or going. `pale`: to come. */
+type Marker = 'dot' | 'square' | 'in' | 'out' | 'pale'
 
 export interface LegendItem {
   label: string
@@ -28,13 +27,11 @@ function Mark({ marker, color }: { marker: Marker; color: string }) {
       style={{
         width: MARK,
         height: MARK,
-        overflow: 'hidden',
         borderRadius: marker === 'dot' ? MARK / 2 : 3,
-        backgroundColor: marker === 'hatch' ? undefined : color,
+        backgroundColor: color,
+        opacity: marker === 'pale' ? PALE : 1,
       }}
-    >
-      {marker === 'hatch' && <Hatch color={color} height={MARK} />}
-    </View>
+    />
   )
 }
 

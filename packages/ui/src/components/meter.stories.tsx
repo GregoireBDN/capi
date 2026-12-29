@@ -12,7 +12,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The one bar of direction E (#1102): a value against its max in one colour, what is to come hatched, an optional landmark (`mark`, the 80 % of a budget). A budget keeps its colour until it is over, then `meterTone` gives the deep amber: never amber at 80 %. `variant="backdrop"` fills a whole row behind its content.',
+          'The one bar of direction E (#1102): a value against its max in one colour, what is to come pale, an optional landmark (`mark`, the 80 % of a budget). A budget keeps its colour until it is over, then `meterTone` gives the deep amber: never amber at 80 %. `variant="backdrop"` fills a whole row behind its content.',
       },
     },
   },

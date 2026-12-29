@@ -1,5 +1,5 @@
 import { cn } from '@capi/ui'
-import { barScale, columnAt, namedEvery } from '@capi/shared/bars'
+import { barOpacity, barScale, columnAt, namedEvery } from '@capi/shared/bars'
 import { touchIndex } from './touch-index'
 
 /** Below it a bar with something in it would not be seen, in percent. */
@@ -16,7 +16,7 @@ export interface BarColumn {
   /** Negative ones go under the line. */
   cents: number
   color: string
-  /** Not over yet: hatched. */
+  /** Not over yet: pale. */
   unfinished?: boolean
 }
 
@@ -66,23 +66,14 @@ export function TouchBars({
         const marked = index === active
         return (
           <div key={key} aria-hidden className="min-w-0 flex-1">
-            <div
-              className={cn(
-                'relative h-[120px] transition-opacity duration-150',
-                active !== null && !marked && 'opacity-35',
-              )}
-            >
+            <div className="relative h-[120px]">
               <span
-                className={cn(
-                  'absolute inset-x-[19%] mx-auto max-w-[28px] rounded-[6px]',
-                  unfinished && 'bg-muted',
-                )}
+                className="absolute inset-x-[19%] mx-auto max-w-[28px] rounded-[6px] transition-opacity duration-150"
                 style={{
                   top: `${cents < 0 ? top : top + height - tall}%`,
                   height: `${tall}%`,
-                  ...(unfinished
-                    ? { backgroundImage: hatch(color) }
-                    : { backgroundColor: color }),
+                  backgroundColor: color,
+                  opacity: barOpacity(index, active, unfinished),
                 }}
               />
             </div>
@@ -104,6 +95,3 @@ export function TouchBars({
     </div>
   )
 }
-
-const hatch = (color: string) =>
-  `repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 5px)`

@@ -3,7 +3,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { WalletIcon } from 'lucide-react'
 import { categoryIconComponent } from '#/components/categories'
 import type { MoneyBadge } from '#/components/sheets'
-import { envelopeColor, FREE_COLOR } from './colors'
+import { envelopeColor } from './colors'
 
 type Size = 'sm' | 'md' | 'lg'
 
@@ -86,9 +86,6 @@ export function FreeAvatar({
     </span>
   )
 }
-
-/** Stripes of « libre » (and of what is missing). */
-export const HATCHED = `repeating-linear-gradient(135deg, color-mix(in srgb, ${FREE_COLOR} 45%, transparent) 0 3px, transparent 3px 6px)`
 
 /** A thin gauge in the envelope's colour, over its target (#428). */
 export function Gauge({

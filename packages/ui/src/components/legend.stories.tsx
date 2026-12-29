@@ -13,7 +13,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The names and figures of a bar or a chart (#1102). A dot, a square (a bar part), an arrow for money in or out, or hatched for what is to come. Discreet mode hides the figures (`Amount`), never the names.',
+          'The names and figures of a bar or a chart (#1102). A dot, a square (a bar part), an arrow for money in or out, or pale for what is to come. Discreet mode hides the figures (`Amount`), never the names.',
       },
     },
   },
@@ -54,7 +54,7 @@ export const Markers: Story = {
       { label: 'Carré', color: 'var(--chart-2)', marker: 'square' },
       { label: 'Entrée', color: 'var(--chart-income)', marker: 'in' },
       { label: 'Sortie', color: 'var(--chart-expense)', marker: 'out' },
-      { label: 'À venir', color: 'var(--chart-1)', marker: 'hatch' },
+      { label: 'À venir', color: 'var(--chart-1)', marker: 'pale' },
     ],
   },
 }

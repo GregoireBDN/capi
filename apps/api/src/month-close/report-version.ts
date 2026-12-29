@@ -15,8 +15,11 @@ export const REPORT_VERSION = 2
 
 /** What the upgrade steps may take from the live data; never a figure. */
 export interface ReportUpgradeContext {
-  /** Each category's current icon, by id. */
-  icons: ReadonlyMap<string | null, CategoryIcon | null>
+  /** The month's categories as they look now. */
+  categories: readonly Pick<
+    ReportCategoryDto,
+    'categoryId' | 'icon' | 'color'
+  >[]
 }
 
 /** A report of version 1 as it may be stored. */
@@ -33,12 +36,13 @@ type ReportV1 = Omit<MonthReportDto, 'categories' | 'plan'> & {
  * report was frozen with stay.
  */
 function v1ToV2(report: ReportV1, context: ReportUpgradeContext): unknown {
+  const icons = new Map(context.categories.map((c) => [c.categoryId, c.icon]))
   return {
     ...report,
     categories: report.categories.map((category) =>
       category.icon !== undefined
         ? category
-        : { ...category, icon: context.icons.get(category.categoryId) ?? null },
+        : { ...category, icon: icons.get(category.categoryId) ?? null },
     ),
     plan: report.plan ?? null,
   }
@@ -69,5 +73,23 @@ export function upgradeReport(
   for (let v = version; v < REPORT_VERSION; v++) {
     upgraded = STEPS[v](upgraded as never, context)
   }
-  return upgraded as MonthReportDto
+  return withTodaysColors(upgraded as MonthReportDto, context)
+}
+
+/**
+ * A category keeps one colour on every page, a closed month's too (#1722): a
+ * look, never a figure. One that is gone keeps the colour it was frozen with.
+ */
+function withTodaysColors(
+  report: MonthReportDto,
+  context: ReportUpgradeContext,
+): MonthReportDto {
+  const colors = new Map(context.categories.map((c) => [c.categoryId, c.color]))
+  return {
+    ...report,
+    categories: report.categories.map((category) => ({
+      ...category,
+      color: colors.get(category.categoryId) ?? category.color,
+    })),
+  }
 }

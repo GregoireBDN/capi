@@ -7,8 +7,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { shareOf } from '#/lib/chart'
-import { mix, useTheme } from '#/lib/theme'
-import { Hatch } from './Hatch'
+import { mix, PALE, useTheme } from '#/lib/theme'
 
 const GLIDE = { duration: 700, easing: Easing.bezier(0.22, 1, 0.36, 1) }
 
@@ -47,7 +46,7 @@ const accessible = ({ label, valueText }: MeterProps) =>
       }
     : { accessibilityElementsHidden: true }
 
-/** The one bar: a value towards its maximum, what is to come hatched. */
+/** The one bar: a value towards its maximum, what is to come pale. */
 export function Meter({
   coming = 0,
   height = 9,
@@ -90,15 +89,14 @@ export function Meter({
           <Animated.View
             style={[
               {
-                overflow: 'hidden',
+                backgroundColor: color,
+                opacity: PALE,
                 borderTopRightRadius: height / 2,
                 borderBottomRightRadius: height / 2,
               },
               next,
             ]}
-          >
-            <Hatch color={color} height={height} />
-          </Animated.View>
+          />
         )}
       </View>
       {mark !== undefined && (

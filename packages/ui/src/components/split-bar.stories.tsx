@@ -81,7 +81,7 @@ export const AgainstATarget: Story = {
   },
 }
 
-export const HatchedAndPale: Story = {
+export const HeldAndFree: Story = {
   args: {
     total: 100000,
     parts: [
@@ -91,7 +91,7 @@ export const HatchedAndPale: Story = {
         key: 'free',
         value: 15000,
         color: 'var(--muted-foreground)',
-        fill: 'hatch',
+        fill: 'pale',
       },
     ],
   },
