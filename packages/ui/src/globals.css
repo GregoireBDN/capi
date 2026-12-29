@@ -315,12 +315,14 @@
    icon or a message, never colour alone). Box shadows only: nothing moves. */
 @utility field-fill {
   background-color: var(--control-fill, var(--glass-fill));
-  box-shadow: 0 0 #0000;
+  box-shadow: var(--field-shadow, 0 0 #0000);
 }
 /* A filled field rises out of its fill: the card's colour and a soft
    shadow, so what has been typed in stands out from what has not (the
    owner, #507). On a white card that is white on white: the card sets
-   `--field-filled` and `--field-filled-shadow` (#1693). */
+   `--field-filled` and `--field-filled-shadow` (#1693).
+   A toolbar laid straight on the page, where the empty fill is lost on the
+   grey, sets `--control-fill` and `--field-shadow` (Opérations). */
 @utility field-filled {
   background-color: var(--field-filled, var(--card));
   box-shadow: var(--field-filled-shadow, var(--glass-shadow-sm));
