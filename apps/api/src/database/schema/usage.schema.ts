@@ -12,7 +12,6 @@ import {
 import {
   CAUSES_OF,
   keysOf,
-  USAGE_BLOCKS,
   USAGE_GESTURES,
   USAGE_PLATFORMS,
   USAGE_SCREENS,

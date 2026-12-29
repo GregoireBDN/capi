@@ -63,7 +63,6 @@ import {
   seedDemoRules,
   seedDemoUsers,
 } from './demo-setup'
-import { seedDemoUsage } from './demo-usage'
 import { seedDemoUserSettings } from './demo-user-settings'
 
 /**
@@ -116,8 +115,7 @@ export async function generateDemoData(
   const ownerId = await seedDemoUsers(db, options, rounds)
   // Every row below is the demo owner's (ADR 0009).
   await setOwner(db, ownerId)
-  await seedDemoUserSettings(db, ownerId)
-  await seedDemoUsage(db, ownerId, today)
+  await seedDemoUserSettings(db, ownerId, today)
   const ctx: DemoContext = {
     db,
     today,

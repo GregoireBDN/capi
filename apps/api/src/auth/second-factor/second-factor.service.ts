@@ -268,8 +268,7 @@ export class SecondFactorService {
   }
 
   /**
-   * The second step of a password sign-in: the user whose challenge it is,
-   * once a code of theirs (app or recovery) is accepted.
+   * The user whose challenge it is, once a code of theirs is accepted.
    */
   async verifyChallenge(
     token: string,

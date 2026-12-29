@@ -16,7 +16,7 @@ import {
   usageBlocksTable,
   usageCountsTable,
   usageDaysTable,
-} from './usage.schema'
+} from '#/database/schema/usage.schema'
 
 /**
  * The database rules of the testers' counters (#1523, migration 0137): each

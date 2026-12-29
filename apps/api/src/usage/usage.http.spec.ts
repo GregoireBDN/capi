@@ -21,7 +21,7 @@ import {
   usageBlocksTable,
   usageCountsTable,
   usageDaysTable,
-} from './usage.schema'
+} from '#/database/schema/usage.schema'
 import { mondayOf } from './usage.service'
 
 /**

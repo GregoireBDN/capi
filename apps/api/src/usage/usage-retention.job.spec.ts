@@ -12,7 +12,7 @@ import {
   usageBlocksTable,
   usageCountsTable,
   usageDaysTable,
-} from './usage.schema'
+} from '#/database/schema/usage.schema'
 
 /**
  * How long the testers' counters are kept (#1523): 3 months with a name, 13

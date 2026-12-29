@@ -5,7 +5,11 @@ import {
   type OnModuleInit,
 } from '@nestjs/common'
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
-import { CAUSES_OF, type UsageBlockage } from '@capi/shared/usage'
+import {
+  CAUSES_OF,
+  type UsageBlockage,
+  type UsagePlatform,
+} from '@capi/shared/usage'
 import { SecurityEvents, type SignInFailure } from '#/auth'
 import { addDays, parisToday, toEpochDay } from '#/common/calendar'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
@@ -88,63 +92,10 @@ export class UsageService implements OnModuleInit {
 
       const day = parisToday(now)
       const { platform, seconds } = usage
-      if (platform && seconds) {
-        await tx
-          .insert(usageDaysTable)
-          .values({ userId, day, platform, seconds })
-          .onConflictDoUpdate({
-            target: [
-              usageDaysTable.userId,
-              usageDaysTable.day,
-              usageDaysTable.platform,
-            ],
-            set: {
-              seconds: sql`least(${usageDaysTable.seconds} + excluded.seconds, ${sql.raw(String(SECONDS_IN_A_DAY))})`,
-            },
-          })
-      }
-
-      const stops = grouped(blockages)
-      if (stops.length > 0) {
-        await tx
-          .insert(usageBlocksTable)
-          .values(stops.map((stop) => ({ ...stop, userId, day })))
-          .onConflictDoUpdate({
-            target: [
-              usageBlocksTable.userId,
-              usageBlocksTable.day,
-              usageBlocksTable.block,
-              usageBlocksTable.screen,
-              usageBlocksTable.cause,
-            ],
-            set: { times: sql`${usageBlocksTable.times} + excluded.times` },
-          })
-      }
-
+      await writeBlockages(tx, { userId, day }, blockages)
       if (!platform) return
-      const names = [
-        ...(usage.screens ?? []).map((name) => ['screen', name] as const),
-        ...(usage.gestures ?? []).map((name) => ['gesture', name] as const),
-      ]
-      if (names.length === 0) return
-      const week = mondayOf(day)
-      await tx
-        .insert(usageCountsTable)
-        .values(
-          names
-            // Always in the same order: two devices never wait for each other.
-            .sort(([a, x], [b, y]) => `${a}${x}`.localeCompare(`${b}${y}`))
-            .map(([kind, name]) => ({ week, kind, name, platform, people: 1 })),
-        )
-        .onConflictDoUpdate({
-          target: [
-            usageCountsTable.week,
-            usageCountsTable.kind,
-            usageCountsTable.name,
-            usageCountsTable.platform,
-          ],
-          set: { people: sql`${usageCountsTable.people} + 1` },
-        })
+      if (seconds) await writeTime(tx, { userId, day, platform, seconds })
+      await writeNames(tx, { week: mondayOf(day), platform }, usage)
     })
   }
 
@@ -163,6 +114,63 @@ export class UsageService implements OnModuleInit {
       })
       .where(and(eq(usersTable.id, userId), isNotNull(usersTable.testerSince)))
   }
+}
+
+type Tx = Pick<DatabaseService['db'], 'insert'>
+
+/** Adds the seconds to the day, up to what a day holds. */
+async function writeTime(
+  tx: Tx,
+  time: typeof usageDaysTable.$inferInsert,
+): Promise<void> {
+  const { userId, day, platform, seconds } = usageDaysTable
+  await tx
+    .insert(usageDaysTable)
+    .values(time)
+    .onConflictDoUpdate({
+      target: [userId, day, platform],
+      set: {
+        seconds: sql`least(${seconds} + excluded.seconds, ${sql.raw(String(SECONDS_IN_A_DAY))})`,
+      },
+    })
+}
+
+async function writeBlockages(
+  tx: Tx,
+  of: { userId: string; day: string },
+  blockages: readonly UsageBlockage[],
+): Promise<void> {
+  if (blockages.length === 0) return
+  const { userId, day, block, screen, cause, times } = usageBlocksTable
+  await tx
+    .insert(usageBlocksTable)
+    .values(grouped(blockages).map((stop) => ({ ...stop, ...of })))
+    .onConflictDoUpdate({
+      target: [userId, day, block, screen, cause],
+      set: { times: sql`${times} + excluded.times` },
+    })
+}
+
+/** One more person for each page and gesture, without saying who. */
+async function writeNames(
+  tx: Tx,
+  of: { week: string; platform: UsagePlatform },
+  { screens = [], gestures = [] }: Partial<RecordUsageDto>,
+): Promise<void> {
+  // Always in the same order: two devices never wait for each other.
+  const rows = [
+    ...[...gestures].sort().map((name) => ({ kind: 'gesture', name }) as const),
+    ...[...screens].sort().map((name) => ({ kind: 'screen', name }) as const),
+  ]
+  if (rows.length === 0) return
+  const { week, kind, name, platform, people } = usageCountsTable
+  await tx
+    .insert(usageCountsTable)
+    .values(rows.map((row) => ({ ...row, ...of, people: 1 })))
+    .onConflictDoUpdate({
+      target: [week, kind, name, platform],
+      set: { people: sql`${people} + 1` },
+    })
 }
 
 /** The same blockage sent several times is one row with its count. */
