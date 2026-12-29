@@ -115,7 +115,6 @@ export function SignUpForm({
         autoComplete="new-password"
         textContentType="newPassword"
       />
-      {invitation.tester && <TesterLine />}
       <Failure>{failure}</Failure>
       <Button
         label="Créer mon compte"
@@ -124,18 +123,6 @@ export function SignUpForm({
         onPress={create}
       />
     </>
-  )
-}
-
-/** What a tester is told before the account exists (#1523), as on the web. */
-function TesterLine() {
-  const theme = useTheme()
-  return (
-    <T size={16} color={theme.muted}>
-      Tu testes Capi : la personne qui t’invite verra où tu en es, le temps
-      passé et ce qui te bloque. Jamais tes comptes ni tes montants. Tu pourras
-      dire non dans Réglages › Confidentialité.
-    </T>
   )
 }
 
