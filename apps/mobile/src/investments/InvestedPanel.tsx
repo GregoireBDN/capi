@@ -1,5 +1,9 @@
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
-import { investedBaseOf, investedSourceText } from '@capi/shared/invested'
+import {
+  investedBaseOf,
+  investedSourceText,
+  investedStart,
+} from '@capi/shared/invested'
 import { useState } from 'react'
 import { WeekCard } from '#/add/WeekCard'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
@@ -25,16 +29,11 @@ export function InvestedPanel({
   today: string
 }) {
   const current = investedBaseOf(account)
-  const latest =
-    performance.valueDate && performance.valueDate < today
-      ? performance.valueDate
-      : null
-  const [amount, setAmount] = useState(() =>
-    performance.contributionsCents === null
-      ? ''
-      : centsToInput(performance.contributionsCents),
+  const [start] = useState(() => investedStart(account, performance, today))
+  const [amount, setAmount] = useState(
+    start.amountCents === null ? '' : centsToInput(start.amountCents),
   )
-  const [on, setOn] = useState(current?.on ?? latest ?? today)
+  const [on, setOn] = useState(start.on)
   const { busy, refusal, run } = useSave()
   const cents = parseAmountToCents(amount)
   const undo = () => saveInvestedBase(account.id, current)
@@ -49,7 +48,7 @@ export function InvestedPanel({
           label="Versements moins retraits"
           value={amount}
           onChange={setAmount}
-          autoFocus={performance.contributionsCents === null}
+          autoFocus={start.amountCents === null}
         />
         <Named name="Investi au">
           <WeekCard value={on} today={today} onChange={setOn} />

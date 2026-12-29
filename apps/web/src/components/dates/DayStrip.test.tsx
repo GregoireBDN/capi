@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { addDays } from '@capi/shared/days'
+import { pickStripDay } from '#/test/date-field'
 import { DayStrip, daysThatFit, pageEndFor, spokenDay } from './DayStrip'
 import { longDay } from './WeekDay'
 
@@ -49,12 +50,39 @@ describe('day strip arithmetic', () => {
   })
 })
 
-function Harness({ start }: { start: string }) {
+function Harness({ start, distant }: { start: string; distant?: boolean }) {
   const [day, setDay] = useState(start)
-  return <DayStrip value={day} onChange={setDay} today="2026-11-20" />
+  return (
+    <div role="group" aria-label="Jour choisi">
+      <DayStrip
+        value={day}
+        onChange={setDay}
+        today="2026-11-20"
+        distant={distant}
+      />
+    </div>
+  )
 }
 
 describe('DayStrip', () => {
+  it('reaches a day years ago from its lists, never past today (#1556)', async () => {
+    const user = userEvent.setup()
+    render(<Harness start="2026-11-20" distant />)
+    const days = screen.getByRole('group', { name: 'Jour choisi' })
+    await user.click(
+      within(days).getByRole('button', { name: 'Choisir dans le calendrier' }),
+    )
+    const months = within(days).getByRole('combobox', {
+      name: 'Choisir le mois',
+    })
+    expect(within(months).getAllByRole('option')).toHaveLength(11)
+    await user.click(
+      within(days).getByRole('button', { name: 'Fermer le calendrier' }),
+    )
+    await pickStripDay(user, days, '2019-03-15')
+    expect(days).toHaveTextContent('Vendredi 15 mars 2019')
+  })
+
   it('shows a page of whole days ending today, ‹ › turning it', async () => {
     const user = userEvent.setup()
     render(<Harness start="2026-11-20" />)

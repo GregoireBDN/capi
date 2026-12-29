@@ -96,6 +96,7 @@ export function HalfFormSheet({
   onClose,
   title,
   description,
+  about = false,
   onBack,
   disabled = false,
   loading,
@@ -112,6 +113,8 @@ export function HalfFormSheet({
   title: ReactNode
   /** For screen readers: what the panel changes. */
   description: string
+  /** Shows the description under the title: what no field says. */
+  about?: boolean
   onBack?: () => void
   disabled?: boolean
   loading: boolean
@@ -132,15 +135,19 @@ export function HalfFormSheet({
     event.preventDefault()
     if (!disabled && !loading) onSubmit()
   }
+  const described = about && !page
   const shown = (
     <>
       <SheetBar
         title={page ? page.title : title}
+        description={described ? description : undefined}
         onBack={
           page ? page.onBack : (onBack ?? (inPanel ? onClose : undefined))
         }
       />
-      <SheetDescription className="sr-only">{description}</SheetDescription>
+      {!described && (
+        <SheetDescription className="sr-only">{description}</SheetDescription>
+      )}
       {page ? (
         page.content
       ) : (

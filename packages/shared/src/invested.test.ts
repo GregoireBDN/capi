@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { investedSourceText, takesInvestedBase } from './invested'
+import {
+  investedSourceText,
+  investedStart,
+  takesInvestedBase,
+} from './invested'
 import type { InvestedFigures } from './invested'
 
 function figures(overrides: Partial<InvestedFigures> = {}): InvestedFigures {
@@ -42,6 +46,31 @@ describe('takesInvestedBase', () => {
     expect(
       takesInvestedBase({ ...pea, archivedAt: '2026-01-01T00:00:00.000Z' }),
     ).toBe(false)
+  })
+})
+
+describe('investedStart', () => {
+  const none = { investedBaseCents: null, investedBaseOn: null }
+  const known = { contributionsCents: 520_000, valueDate: '2026-10-31' }
+
+  it('opens on the typed amount and its own day, never on what was added since', () => {
+    const typed = { investedBaseCents: 500_000, investedBaseOn: '2026-06-30' }
+    expect(investedStart(typed, known, '2026-11-06')).toEqual({
+      amountCents: 500_000,
+      on: '2026-06-30',
+    })
+  })
+
+  it("else opens on what is known, on the latest value's day or today", () => {
+    expect(investedStart(none, known, '2026-11-06')).toEqual({
+      amountCents: 520_000,
+      on: '2026-10-31',
+    })
+    const unknown = { contributionsCents: null, valueDate: null }
+    expect(investedStart(none, unknown, '2026-11-06')).toEqual({
+      amountCents: null,
+      on: '2026-11-06',
+    })
   })
 })
 

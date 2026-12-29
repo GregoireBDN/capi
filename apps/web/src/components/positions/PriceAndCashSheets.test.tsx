@@ -41,7 +41,9 @@ describe('PriceSheet', () => {
     show(<PriceSheet open onOpenChange={vi.fn()} line={LINE} today={TODAY} />)
     const price = screen.getByLabelText('Cours d’une part')
     expect(price).toHaveValue('498,321234')
-    expect(screen.getByLabelText('Date')).toHaveTextContent('06/11/2026')
+    expect(screen.getByRole('group', { name: 'Date' })).toHaveTextContent(
+      'Vendredi 6 nov.',
+    )
 
     await user.clear(price)
     await user.type(price, '0,100000000001')

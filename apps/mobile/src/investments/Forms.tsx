@@ -39,11 +39,17 @@ export function BigAmount({
         value={value}
         onChange={onChange}
         size={48}
+        weight="figure"
         color={theme.foreground}
         autoFocus={autoFocus}
         maxCents={LARGE_AMOUNT_CENTS}
       />
-      <T size={48} weight={700} color={theme.muted} maxFontSizeMultiplier={1}>
+      <T
+        size={48}
+        weight="figure"
+        color={theme.muted}
+        maxFontSizeMultiplier={1}
+      >
         €
       </T>
     </View>

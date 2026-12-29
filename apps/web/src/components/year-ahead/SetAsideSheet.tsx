@@ -1,20 +1,20 @@
-import { Field, FieldError, FieldLabel } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { PiggyBankIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeSummaryDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { AmountField } from '#/components/amount'
+import { AmountCard, BigAmountField } from '#/components/amount'
 import {
   AccountChoice,
   afterEnvelopesChanged,
   createEnvelope,
   envelopeErrorMessage,
-  EnvelopeSheet,
   moveEnvelopeMoney,
   removeEnvelope,
   useFreeByAccount,
 } from '#/components/envelopes'
+import { HalfFormSheet } from '#/components/sheets'
 import type { YearAhead } from '@capi/shared/year-ahead'
 import { formatCents } from '@capi/shared/money'
 import {
@@ -68,7 +68,7 @@ async function setAside({
 
 /**
  * « Mettre de côté »'s panel: the amount to add now, already typed, on the
- * account with the most « libre »; « Annuler » in the toast undoes it.
+ * account with the most « libre », as the big figure (#1556); « Annuler » in the toast undoes it.
  */
 export function SetAsideSheet({
   open,
@@ -138,12 +138,13 @@ export function SetAsideSheet({
   })
 
   return (
-    <EnvelopeSheet
+    <HalfFormSheet
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Mettre de côté"
       description={setAsideNote(plan)}
-      actionLabel="Mettre de côté"
+      about
+      main={{ icon: PiggyBankIcon, label: 'Mettre de côté' }}
       loading={save.isPending}
       disabled={!ready}
       onSubmit={() => {
@@ -151,22 +152,21 @@ export function SetAsideSheet({
         if (!error) save.mutate()
       }}
     >
+      <AmountCard id={`${id}-amount`} error={tried ? error : null}>
+        <BigAmountField
+          id={`${id}-amount`}
+          label="Montant"
+          value={amount}
+          onValueChange={(next) => setTyped(next)}
+          error={tried ? error : null}
+        />
+      </AmountCard>
       <AccountChoice
         accounts={accounts}
         value={account?.accountId ?? null}
         onChange={setChosenId}
       />
-      <Field data-invalid={tried && error !== null}>
-        <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
-        <AmountField
-          id={`${id}-amount`}
-          value={amount}
-          placeholder="0"
-          onValueChange={(next) => setTyped(next)}
-        />
-        {tried && error && <FieldError>{error}</FieldError>}
-      </Field>
-    </EnvelopeSheet>
+    </HalfFormSheet>
   )
 }
 

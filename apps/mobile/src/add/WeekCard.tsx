@@ -17,6 +17,13 @@ import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 
+/** The last day of the week that holds `day`: weeks end on today's weekday. */
+function weekEnd(day: string, today: string): string {
+  let last = today
+  while (addDays(last, -6) > day) last = addDays(last, -7)
+  return last
+}
+
 /** The day: a week at a glance, or the iPhone's own calendar. */
 export function WeekCard({
   value,
@@ -28,7 +35,7 @@ export function WeekCard({
   onChange: (day: string) => void
 }) {
   const theme = useTheme()
-  const [end, setEnd] = useState(today)
+  const [end, setEnd] = useState(() => weekEnd(value, today))
   const [picking, setPicking] = useState(false)
   const days = Array.from({ length: 7 }, (_, i) => addDays(end, i - 6))
 
@@ -42,9 +49,7 @@ export function WeekCard({
     if (day === value) return
     haptic.choice()
     onChange(day)
-    let last = today
-    while (addDays(last, -6) > day) last = addDays(last, -7)
-    setEnd(last)
+    setEnd(weekEnd(day, today))
   }
 
   return (

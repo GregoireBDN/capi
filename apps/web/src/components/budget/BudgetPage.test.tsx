@@ -495,14 +495,12 @@ describe('BudgetPage', () => {
     const outsideRows = within(outside).getAllByRole('listitem')
     expect(glyph(outsideRows[0])).toContain('lucide-car')
     expect(glyph(outsideRows[1])).toContain('lucide-circle-question-mark')
-    // One target per row sets a target (#288): the uncategorized row,
-    // which can't take a budget, has none.
+    // Every row opens its operations; one key under them sets a target
+    // (#288, #1556).
+    expect(within(outside).queryByRole('button')).toBeNull()
     expect(
-      within(outsideRows[0]).getByRole('button', {
-        name: 'Fixer un objectif pour Transport',
-      }),
+      screen.getByRole('button', { name: 'Fixer un objectif' }),
     ).toBeInTheDocument()
-    expect(within(outsideRows[1]).queryByRole('button')).toBeNull()
   })
 
   it('shows what an envelope paid as its own line and under its categories (#430)', async () => {
@@ -787,11 +785,13 @@ describe('BudgetPage', () => {
       await screen.findByRole('button', { name: /^Hors budget/ }),
     )
     await user.click(
-      await screen.findByRole('button', {
-        name: 'Fixer un objectif pour Transport',
-      }),
+      await screen.findByRole('button', { name: 'Fixer un objectif' }),
     )
-    const dialog = await screen.findByRole('dialog')
+    // Its category is chosen first, in the budget's own panel.
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Nouveau budget',
+    })
+    await pickCategory(user, /Transport/)
     expect(
       within(dialog).getByRole('heading', { name: 'Transport' }),
     ).toBeInTheDocument()

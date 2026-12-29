@@ -1,5 +1,7 @@
-import { cn } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
+import { MinusIcon, PlusIcon } from 'lucide-react'
 import { readAmountInput } from '@capi/shared/amounts'
+import type { AmountSign } from '@capi/shared/amounts'
 
 /** The figure's size: smaller as it grows, so it stays between its keys. */
 function figureSize(length: number): string {
@@ -9,10 +11,29 @@ function figureSize(length: number): string {
   return 'text-[30px] max-[359px]:text-[20px]'
 }
 
+export interface BigAmountFieldProps {
+  id: string
+  label: string
+  value: string
+  /** With the sign typed or pasted before the amount, when it takes one. */
+  onValueChange: (amount: string, typedSign: AmountSign | null) => void
+  error?: string | null
+  /**
+   * With `onSignChange`, a « − » / « + » key before the amount: a balance may
+   * be below zero. Without, it never is.
+   */
+  sign?: AmountSign
+  onSignChange?: (sign: AmountSign) => void
+  /** Largest amount taken, in cents (default 1 000 000 €). */
+  maxCents?: number
+  /** A price (#326): its decimals are kept as typed, read by the caller. */
+  exact?: boolean
+}
+
 /**
  * An amount typed as the panel's big figure (#1265): no field around it, as
  * wide as its digits, « € » after them. Reads what is typed like
- * `AmountField`, never below zero.
+ * `AmountField`.
  */
 export function BigAmountField({
   id,
@@ -20,14 +41,20 @@ export function BigAmountField({
   value,
   onValueChange,
   error,
-}: {
-  id: string
-  label: string
-  value: string
-  onValueChange: (amount: string) => void
-  error?: string | null
-}) {
-  return (
+  sign,
+  onSignChange,
+  maxCents,
+  exact = false,
+}: BigAmountFieldProps) {
+  const signed = sign !== undefined && onSignChange !== undefined
+  function type(text: string) {
+    if (exact) return onValueChange(text, null)
+    const read = readAmountInput(text, maxCents)
+    // An unsigned amount never takes a minus.
+    if (read === null || (!signed && read.sign === 'out')) return
+    onValueChange(read.amount, signed ? read.sign : null)
+  }
+  const field = (
     <label
       htmlFor={id}
       className="font-figure flex h-[64px] min-w-0 flex-1 cursor-text items-baseline justify-center gap-1.5 max-[359px]:gap-1 leading-[64px]"
@@ -47,10 +74,7 @@ export function BigAmountField({
           'placeholder:text-muted-foreground/50 caret-primary aria-invalid:text-destructive min-w-0 bg-transparent text-center tabular-nums outline-none',
           figureSize(value.length),
         )}
-        onChange={(event) => {
-          const read = readAmountInput(event.target.value)
-          if (read !== null && read.sign !== 'out') onValueChange(read.amount)
-        }}
+        onChange={(event) => type(event.target.value)}
       />
       <span
         aria-hidden
@@ -59,5 +83,38 @@ export function BigAmountField({
         €
       </span>
     </label>
+  )
+  if (!signed) return field
+  return (
+    <div className="flex items-center gap-2">
+      <SignKey sign={sign} onTurn={onSignChange} />
+      {field}
+      {/* As wide as the key: the figure stays in the middle. */}
+      <span aria-hidden className="size-11 shrink-0" />
+    </div>
+  )
+}
+
+/** « + » or « − » before a balance: a touch turns it. */
+function SignKey({
+  sign,
+  onTurn,
+}: {
+  sign: AmountSign
+  onTurn: (sign: AmountSign) => void
+}) {
+  const out = sign === 'out'
+  return (
+    <Button
+      type="button"
+      variant={out ? 'primary' : 'secondary'}
+      iconOnly
+      className="size-11 shrink-0 rounded-full"
+      aria-label="Montant négatif"
+      aria-pressed={out}
+      onClick={() => onTurn(out ? 'in' : 'out')}
+    >
+      {out ? <MinusIcon /> : <PlusIcon />}
+    </Button>
   )
 }

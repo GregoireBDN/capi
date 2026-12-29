@@ -16,6 +16,7 @@ export {
   FORM_SHEET_KEY,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
+  FORM_SHEET_WHITE_KEY,
   FormSheetBody,
   FormSheetFooter,
   FormSheetMoreActions,

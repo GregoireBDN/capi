@@ -1,30 +1,22 @@
-import {
-  Button,
-  CategoryIcon,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  SheetDescription,
-} from '@capi/ui'
-import { Link } from '@tanstack/react-router'
-import { ChevronRightIcon, CircleHelpIcon, PlusIcon } from 'lucide-react'
+import { CategoryIcon } from '@capi/ui'
+import { ChevronRightIcon, CircleHelpIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { UnbudgetedSpendingDto } from '#/api/types.gen'
-import { formatCents, formatWholeEuros } from '@capi/shared/money'
-import { ROUTES } from '#/lib/routes'
+import { formatWholeEuros } from '@capi/shared/money'
+import { UnbudgetedSheet } from './UnbudgetedSheet'
 
 interface UnbudgetedCardProps {
   month: string
   unbudgeted: UnbudgetedSpendingDto
-  onAdd: (categoryId: string) => void
+  /** « Fixer un objectif »: its category is chosen next. */
+  onAdd: () => void
 }
 
 /**
  * The month's expenses outside any budget as one row at the bottom of the
  * page (the owner's « C · Une seule rangée », 2026-12-15): « Hors budget »,
- * the first categories' icons stacked, the total. A tap opens the list in a
- * sheet: each row opens its expenses; a category that can take a budget
- * ends its row with one 44px « + » named « Fixer un objectif pour … » (#288).
+ * the first categories' icons stacked, the total. A tap opens the list
+ * (`UnbudgetedSheet`).
  */
 export function UnbudgetedCard({
   month,
@@ -70,73 +62,16 @@ export function UnbudgetedCard({
           className="text-muted-foreground size-4 shrink-0"
         />
       </button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="bottom"
-          className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
-        >
-          <SheetBar
-            title={`Hors budget · ${formatCents(unbudgeted.totalCents)}`}
-          />
-          <SheetDescription className="sr-only">
-            Les dépenses du mois hors de tout budget.
-          </SheetDescription>
-          <div className="px-4">
-            <ul className="space-y-1" aria-label="Dépenses hors budget">
-              {unbudgeted.top.map((row) => {
-                const name = row.name ?? 'Sans catégorie'
-                return (
-                  <li
-                    key={row.categoryId ?? 'none'}
-                    className="flex items-center gap-1 py-0.5"
-                  >
-                    <Link
-                      to={ROUTES.transactions}
-                      search={{
-                        month,
-                        category: row.categoryId ?? 'none',
-                        kind: 'expense',
-                      }}
-                      // The row's height (44px): a target of its own.
-                      className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-sm hover:underline"
-                    >
-                      <CategoryIcon
-                        icon={row.icon}
-                        color={row.color}
-                        fallback={row.categoryId ? undefined : CircleHelpIcon}
-                        size="sm"
-                      />
-                      <span
-                        className={row.name ? 'truncate' : 'truncate italic'}
-                      >
-                        {name}
-                      </span>
-                      <span className="ml-auto shrink-0 tabular-nums">
-                        {formatCents(row.spentCents)}
-                      </span>
-                    </Link>
-                    {row.budgetable && row.categoryId && (
-                      <Button
-                        variant="secondary"
-                        ghost
-                        iconOnly
-                        aria-label={`Fixer un objectif pour ${name}`}
-                        title="Fixer un objectif"
-                        onClick={() => {
-                          setOpen(false)
-                          onAdd(row.categoryId!)
-                        }}
-                      >
-                        <PlusIcon />
-                      </Button>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </SheetContent>
-      </Sheet>
+      <UnbudgetedSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        month={month}
+        unbudgeted={unbudgeted}
+        onAdd={() => {
+          setOpen(false)
+          onAdd()
+        }}
+      />
     </section>
   )
 }
