@@ -1,11 +1,10 @@
-import { Button, ConfirmDialog, Spinner } from '@capi/ui'
-import { LogOutIcon } from 'lucide-react'
+import { ConfirmDialog, Spinner } from '@capi/ui'
 import { useState } from 'react'
 import { useSignOut } from '#/lib/use-sign-out'
 
 /**
- * « Se déconnecter » on the phone's Réglages (#714), the app's red key
- * (#1543), « Se déconnecter ? » first since it sits under the thumb. The computer signs out from
+ * « Se déconnecter » on the phone's Réglages (#714), a block of its
+ * own, last (#1643), « Se déconnecter ? » first since it sits under the thumb. The computer signs out from
  * the header's account menu.
  */
 export function PhoneSignOut() {
@@ -26,19 +25,16 @@ export function PhoneSignOut() {
 
   return (
     <div className="md:hidden">
-      <Button
+      <button
         type="button"
-        variant="danger"
-        outline
-        size="lg"
-        fullWidth
         disabled={pending}
         aria-busy={pending || undefined}
         onClick={() => setConfirming(true)}
+        className="card-surface rounded-card text-destructive focus-visible:ring-ring/50 flex min-h-[54px] w-full items-center justify-center gap-2 text-sm font-semibold outline-none focus-visible:ring-3 disabled:opacity-60"
       >
-        {pending ? <Spinner /> : <LogOutIcon />}
+        {pending && <Spinner />}
         Se déconnecter
-      </Button>
+      </button>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

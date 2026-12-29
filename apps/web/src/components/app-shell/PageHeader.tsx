@@ -105,6 +105,22 @@ function pageLead(back: PageBackLink | undefined, leading: ReactNode) {
   return <PageBack back={back} tile={leading} />
 }
 
+/** The lead's place; a parent shown beside the page needs none (#1643). */
+function HeaderLead({
+  phoneOnly = false,
+  children,
+}: {
+  phoneOnly?: boolean
+  children: ReactNode
+}) {
+  if (!children) return null
+  return (
+    <div className={cn('flex shrink-0', phoneOnly && 'lg:hidden', FOLDED.lead)}>
+      {children}
+    </div>
+  )
+}
+
 function titleClass({
   back,
   leading,
@@ -268,9 +284,7 @@ export function PageHeader({
           >
             {/* « ‹ » before the title, centred on the title and its subtitle
               together (#957, the owner's « D · Pastille »). */}
-            {lead && (
-              <div className={cn('flex shrink-0', FOLDED.lead)}>{lead}</div>
-            )}
+            <HeaderLead phoneOnly={back?.phoneOnly}>{lead}</HeaderLead>
             <div
               ref={fit.column}
               className={cn(

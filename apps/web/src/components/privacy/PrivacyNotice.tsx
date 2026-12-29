@@ -66,7 +66,7 @@ function Leave() {
 }
 
 /**
- * Réglages › Vos données ici (#552): the testers' notice, read before a
+ * Réglages › Confidentialité (#552): the testers' notice, read before a
  * friend imports anything. The owner's direction « B · Une ligne par
  * question » (2026-11-29): what, where, who, trackers, Claude, how long,
  * each answer written in full; then the database accesses (#743,

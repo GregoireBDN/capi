@@ -1,3 +1,4 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import {
   FAMILY_WORDS,
   hourLabel,
@@ -8,15 +9,7 @@ import {
 import type { NotificationFamily } from '@capi/shared/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import {
-  Bell,
-  Laptop,
-  List,
-  Moon,
-  Smartphone,
-  Tablet,
-  X,
-} from 'lucide-react-native'
+import { Laptop, List, Moon, Smartphone, Tablet, X } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
@@ -159,7 +152,7 @@ export default function NotificationsPage() {
     <Screen>
       <PageHeader
         title="Notifications"
-        icon={Bell}
+        icon={SETTING_ICONS.notifications}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       <ThisPhone />

@@ -34,7 +34,7 @@ import { SecurityRow } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
 import { SessionsCard, sessionsQuery } from '#/components/sessions'
-import { SettingsSection } from '#/components/settings'
+import { SettingsGroup } from '#/components/settings'
 
 type Sheet = 'unlock' | 'password' | 'faceid' | 'google' | 'second' | 'devices'
 
@@ -112,7 +112,7 @@ export function SecurityPage({
         />
       )}
 
-      <SettingsSection>
+      <SettingsGroup label="Sécurité">
         <SecurityRow
           icon={AsteriskIcon}
           title="Mot de passe"
@@ -156,7 +156,7 @@ export function SecurityPage({
           onClick={() => show('devices')}
         />
         <ScriptsRow email={email} />
-      </SettingsSection>
+      </SettingsGroup>
 
       <PasskeySheet
         open={open !== null}

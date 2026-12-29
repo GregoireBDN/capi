@@ -14,6 +14,7 @@ import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import { SettingsPage } from './SettingsPage'
 
 const api = vi.hoisted(() => ({
+  userKeysControllerStatus: vi.fn(),
   passkeysControllerList: vi.fn(),
   sessionsControllerList: vi.fn(),
   categoriesControllerList: vi.fn(),
@@ -99,6 +100,9 @@ async function renderPage(user: UserDto = USER, { assistant = true } = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.userKeysControllerStatus.mockImplementation(() =>
+    ok({ hasKey: true, unlocked: true, recoveryKey: 'none' }),
+  )
   api.passkeysControllerList.mockImplementation(() => ok(list(2)))
   api.sessionsControllerList.mockImplementation(() => ok(list(3)))
   api.categoriesControllerList.mockImplementation(() =>
@@ -125,22 +129,32 @@ describe('SettingsPage', () => {
     }
   })
 
-  it('puts each setting in its own card under a titled section', async () => {
+  it('groups the settings in blocks, the account on top (#1643)', async () => {
     await renderPage()
 
-    for (const title of ['Moi', 'Classement', 'Application', 'Données']) {
-      expect(screen.getByRole('region', { name: title })).toBeInTheDocument()
-    }
-    const moi = screen.getByRole('region', { name: 'Moi' })
-    const rows = within(moi).getAllByRole('listitem')
-    expect(rows.map((row) => row.textContent)).toEqual([
-      'Compte',
-      'Sécurité',
-      'Notifications',
-      'Apparence',
-    ])
-    for (const row of rows)
-      expect(row.parentElement?.className).toContain('[&>li]:card-surface')
+    const blocks = screen.getAllByRole('list')
+    expect(
+      blocks.map((block) => block.getAttribute('aria-label')).slice(0, 4),
+    ).toEqual(['Moi', 'Mon Capi', 'Classement', 'Données'])
+    expect(
+      within(screen.getByRole('list', { name: 'Données' }))
+        .getAllByRole('listitem')
+        .map((row) => row.textContent.trim()),
+    ).toEqual(['Mes données', 'Confidentialité'])
+    const account = screen.getByRole('link', { name: startsWith('Compte') })
+    expect(account).toHaveTextContent(USER.name)
+    expect(account).toHaveTextContent(USER.email)
+  })
+
+  it('says what is set now, and what Sécurité waits for', async () => {
+    await renderPage()
+
+    expect(
+      await screen.findByRole('link', { name: 'Sécurité 1 chose à faire' }),
+    ).toHaveAttribute('href', '/settings/security')
+    expect(
+      screen.getByRole('link', { name: 'Apparence Système' }),
+    ).toHaveAttribute('href', '/settings/appearance')
   })
 
   it('opens a section', async () => {
@@ -156,24 +170,19 @@ describe('SettingsPage', () => {
     expect(router.state.location.pathname).toBe('/settings/security')
   })
 
-  it('opens Apparence from its row, one colour per section', async () => {
+  it('keeps the install switches on their own screen, one colour per block', async () => {
     await renderPage()
 
-    const row = screen.getByRole('link', { name: 'Apparence' })
-    expect(row).toHaveAttribute('href', '/settings/appearance')
-    // The install switches have their own screen, not in the list nor in
-    // Apparence; its row shows in a browser tab.
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(
       await screen.findByRole('link', { name: 'Installer l’app' }),
     ).toHaveAttribute('href', '/settings/install')
-    // Every icon of « Moi » takes the same tint.
-    const moi = screen.getByRole('region', { name: 'Moi' })
-    const tints = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
-      (icon) => icon.className,
+    const moi = screen.getByRole('list', { name: 'Moi' })
+    const tiles = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
+      (tile) => tile.getAttribute('style'),
     )
-    expect(tints).toHaveLength(4)
-    expect(new Set(tints).size).toBe(1)
+    expect(tiles).toHaveLength(3)
+    expect(new Set(tiles).size).toBe(1)
   })
 
   it('signs out on a phone after « Se déconnecter ? » (#714)', async () => {

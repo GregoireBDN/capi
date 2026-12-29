@@ -1,6 +1,6 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { isModuleId } from '@capi/shared/modules'
 import { useLocalSearchParams } from 'expo-router'
-import { Blocks } from 'lucide-react-native'
 import { useRef } from 'react'
 import type { ComponentRef } from 'react'
 import type { ScrollView } from 'react-native'
@@ -19,7 +19,7 @@ export default function ModulesPage() {
     <Screen scroll={scroll}>
       <PageHeader
         title="Modules"
-        icon={Blocks}
+        icon={SETTING_ICONS.modules}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       <ModulesList

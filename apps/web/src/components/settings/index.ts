@@ -1,15 +1,17 @@
 // Public surface of components/settings: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
+export { AccountSettings } from './AccountSettings'
 export { InstallSettings } from './InstallSettings'
 export { PushSettings } from './PushSettings'
 export {
   SettingsButtonRow,
   SettingsGroup,
   SettingsIcon,
-  SettingsSection,
   SettingsSwitchDetailRow,
   type SettingsTone,
 } from './SettingsList'
+export { SettingsNav } from './SettingsNav'
 export { settingsIcon } from './settings-icons'
+export { SettingsPage } from './SettingsPage'
 export { ThemeChoice } from './ThemeChoice'
 export { ThemeTiles } from './ThemeTiles'

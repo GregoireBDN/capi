@@ -1,3 +1,4 @@
+import { THEME_WORDS } from '@capi/shared/settings-list'
 import { Check } from 'lucide-react-native'
 import { useId } from 'react'
 import { View } from 'react-native'
@@ -10,9 +11,9 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 const THEMES: readonly { value: ThemeChoice; label: string }[] = [
-  { value: 'light', label: 'Clair' },
-  { value: 'dark', label: 'Sombre' },
-  { value: 'auto', label: 'Système' },
+  { value: 'light', label: THEME_WORDS.light },
+  { value: 'dark', label: THEME_WORDS.dark },
+  { value: 'auto', label: THEME_WORDS.auto },
 ]
 
 /** The theme as three pictures: a little screen in each look. */

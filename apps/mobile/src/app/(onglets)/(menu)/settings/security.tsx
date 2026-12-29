@@ -1,3 +1,4 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { plural } from '@capi/shared/plural'
 import {
   secondStepWays,
@@ -184,7 +185,7 @@ export default function SecurityPage() {
     <Screen>
       <PageHeader
         title="Sécurité"
-        icon={ShieldCheck}
+        icon={SETTING_ICONS.security}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       {dataKey && <Hero dataKey={dataKey} />}

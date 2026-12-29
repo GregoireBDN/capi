@@ -5,8 +5,10 @@ import { ChevronRightIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ComponentType, ReactNode } from 'react'
+import type { GlyphName } from '@capi/shared/phosphor.gen'
+import type { SettingTone, SettingValue } from '@capi/shared/settings-list'
 import { Switch, IconDisc } from '@capi/ui'
-import { SectionTitle } from '#/components/shared'
+import { Glyph, SectionTitle } from '#/components/shared'
 
 /** The colour of a setting's disc, the same in the phone app (#1543). */
 const TONE_COLORS = {
@@ -82,31 +84,6 @@ export function SettingsGroup({
   )
 }
 
-/**
- * A titled section of the Réglages list: its name above, then each setting
- * in its own card, space between them (no shared card, no lines).
- */
-export function SettingsSection({
-  title,
-  className,
-  children,
-}: {
-  /** Shown above the cards; also the section's accessible name. */
-  title?: string
-  className?: string
-  children: ReactNode
-}) {
-  const id = useId()
-  return (
-    <section aria-labelledby={title ? id : undefined} className={className}>
-      {title && <SectionTitle id={id} title={title} wrap />}
-      <ul className="[&>li]:card-surface [&>li]:rounded-card space-y-2 [&>li]:overflow-hidden">
-        {children}
-      </ul>
-    </section>
-  )
-}
-
 /** Name and state of a row: both wrap, a name is never cut (#1543). */
 function RowText({ title, state }: { title: string; state?: ReactNode }) {
   return (
@@ -137,38 +114,93 @@ function Chevron({ className }: { className?: string }) {
 const ROW =
   'flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left text-sm'
 
+/** The solid tiles of the blocks (#1643), one colour a block. */
+const BLOCK_COLORS = {
+  blue: 'var(--primary)',
+  violet: 'var(--chart-7)',
+  orange: 'var(--chart-2)',
+  green: 'var(--done)',
+  red: 'var(--destructive)',
+} as const satisfies Record<SettingTone | 'red', string>
+
+/** A white glyph on a solid rounded square, like a phone's own settings. */
+export function SettingsTile({
+  glyph,
+  tone,
+}: {
+  glyph: GlyphName
+  tone: SettingTone | 'red'
+}) {
+  return (
+    <IconDisc
+      color={BLOCK_COLORS[tone]}
+      tone="solid"
+      shape="tile"
+      className="size-[34px] [&_svg]:size-[21px]"
+    >
+      <Glyph name={glyph} />
+    </IconDisc>
+  )
+}
+
+const PRESSED =
+  'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-inset'
+
+/** What is set now, on a row's right; never cut. */
+function RowValue({ value }: { value?: SettingValue }) {
+  if (!value) return null
+  return (
+    <>
+      {/* A screen reader reads the two apart. */}{' '}
+      <span
+        className={cn(
+          'shrink-0 text-xs whitespace-nowrap',
+          value.warn
+            ? 'font-medium text-amber-700 dark:text-amber-300'
+            : 'text-muted-foreground',
+        )}
+      >
+        {value.words}
+      </span>
+    </>
+  )
+}
+
 /** A row that opens its own screen: one link, its chevron last. */
 export function SettingsLinkRow({
   to,
-  icon,
-  tone = 'muted',
+  glyph,
+  tone,
   title,
-  state,
-  className,
+  value,
 }: {
   to: LinkProps['to']
-  icon: LucideIcon
-  tone?: SettingsTone
+  glyph: GlyphName
+  tone: SettingTone | 'red'
   title: string
-  /** Current state under the name; `null` while it loads. */
-  state?: ReactNode
-  className?: string
+  value?: SettingValue
 }) {
   return (
-    <li className={className}>
-      <Link
-        to={to}
-        className={cn(
-          ROW,
-          'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
-          'transition-colors',
-        )}
-      >
-        <SettingsIcon icon={icon} tone={tone} />
-        <RowText title={title} state={state} />
+    <li>
+      <Link to={to} className={cn(ROW, 'min-h-[54px]', PRESSED)}>
+        <SettingsTile glyph={glyph} tone={tone} />
+        <NameAndValue>
+          <RowText title={title} /> <RowValue value={value} />
+        </NameAndValue>
         <Chevron />
       </Link>
     </li>
+  )
+}
+
+/**
+ * A narrow phone has the words under the name, never beside half of it.
+ */
+function NameAndValue({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-3 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-0">
+      {children}
+    </span>
   )
 }
 
@@ -268,7 +300,7 @@ export function SettingsButtonRow({
   title: string
   state?: ReactNode
   /** On the right, never cut; `warn` when it asks for something. */
-  value?: { words: string; warn?: boolean }
+  value?: SettingValue
   /** It opens a panel: a chevron, last. */
   opens?: boolean
   disabled?: boolean
@@ -280,30 +312,12 @@ export function SettingsButtonRow({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className={cn(
-          ROW,
-          'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
-          'transition-colors disabled:opacity-60',
-        )}
+        className={cn(ROW, PRESSED, 'disabled:opacity-60')}
       >
         <SettingsIcon icon={icon} tone={tone} />
-        {/* A narrow phone has the words under the name, never beside half
-            of it. */}
-        <span className="flex min-w-0 flex-1 items-center gap-3 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-0">
-          <RowText title={title} state={state} />
-          {value && (
-            <span
-              className={cn(
-                'shrink-0 text-xs whitespace-nowrap',
-                value.warn
-                  ? 'font-medium text-amber-700 dark:text-amber-300'
-                  : 'text-muted-foreground',
-              )}
-            >
-              {value.words}
-            </span>
-          )}
-        </span>
+        <NameAndValue>
+          <RowText title={title} state={state} /> <RowValue value={value} />
+        </NameAndValue>
         {opens && <Chevron />}
       </button>
     </li>

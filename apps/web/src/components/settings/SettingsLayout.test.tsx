@@ -8,8 +8,16 @@ const screenPage = vi.hoisted(() => ({
   Component: (() => null) as () => ReactNode,
 }))
 
+vi.mock('#/lib/auth-context', () => ({ useAuth: () => ({}) }))
+// The list beside the screens on a computer has its own tests.
+vi.mock('#/components/settings/SettingsNav', () => ({
+  SettingsNav: () => null,
+}))
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (options: object) => options,
+  createFileRoute: () => (options: object) => ({
+    ...options,
+    useRouteContext: () => ({ user: { role: 'user' } }),
+  }),
   useRouterState: ({
     select,
   }: {
