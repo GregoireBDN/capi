@@ -213,9 +213,26 @@ export function moveError(
   source: MoneySource | undefined,
   cents: number | null,
 ): string | null {
-  if (source === undefined)
-    return adding ? 'Aucun compte n’a de « libre ».' : 'Rien à retirer.'
+  const nothing = nothingToTake(adding, source)
+  if (nothing || !source) return nothing
   if (cents === null || cents <= 0) return 'Indiquez un montant.'
-  if (cents > source.cents) return `Au plus ${formatCents(source.cents)}.`
-  return null
+  return tooMuch(cents, source.cents)
+}
+
+/** What the panel already says as it opens: no account has anything. */
+export function nothingToTake(
+  adding: boolean,
+  source: MoneySource | undefined,
+): string | null {
+  if (source && source.cents > 0) return null
+  return adding ? 'Aucun compte n’a d’argent disponible.' : 'Rien à retirer.'
+}
+
+/** More than there is to take. */
+export function tooMuch(
+  cents: number | null,
+  availableCents: number,
+): string | null {
+  if (cents === null || cents <= availableCents) return null
+  return `Au plus ${formatCents(availableCents)}.`
 }

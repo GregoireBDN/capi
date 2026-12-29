@@ -14,6 +14,7 @@ export function ChoiceField({
   label,
   icon,
   value,
+  note,
   hint,
   error,
   onOpen,
@@ -22,6 +23,8 @@ export function ChoiceField({
   /** On a round disc, 40px. */
   icon: ReactNode
   value: string
+  /** Under it, what there is: « 6 913,63 € disponibles ». */
+  note?: string
   /** Nothing is chosen yet: `value` says what to choose, muted. */
   hint?: boolean
   error?: string
@@ -46,14 +49,20 @@ export function ChoiceField({
         className="card-surface rounded-control focus-visible:ring-ring/50 flex min-h-[58px] w-full items-center gap-3 py-2 pr-4 pl-2.5 text-left text-[18px] font-semibold outline-none inset-ring-[1.5px] inset-ring-[color-mix(in_srgb,var(--primary)_32%,var(--card))] focus-visible:ring-[3px] active:translate-y-px aria-invalid:inset-ring-destructive"
       >
         {icon}
-        <span
-          id={`${id}-value`}
-          className={cn(
-            'line-clamp-2 min-w-0 flex-1 leading-tight',
-            hint && 'text-muted-foreground font-medium',
+        <span id={`${id}-value`} className="min-w-0 flex-1 leading-tight">
+          <span
+            className={cn(
+              note ? 'line-clamp-1' : 'line-clamp-2',
+              hint && 'text-muted-foreground font-medium',
+            )}
+          >
+            {value}
+          </span>
+          {note && (
+            <span className="text-muted-foreground block truncate pt-0.5 text-[15px] font-medium tabular-nums">
+              {note}
+            </span>
           )}
-        >
-          {value}
         </span>
         <ChevronDownIcon
           aria-hidden

@@ -20,6 +20,9 @@ const ok = (data: unknown) =>
 const envelope = {
   id: 'e-1',
   name: 'Vacances exemple',
+  icon: 'plane',
+  color: '#eb6834',
+  totalCents: 12_345,
   accounts: [{ accountId: 'a-2', accountName: 'Livret', amountCents: 12_345 }],
 } as EnvelopeDetailDto
 
@@ -50,22 +53,37 @@ beforeEach(() => {
 })
 afterEach(() => vi.clearAllMocks())
 
-describe('AddWithdrawSheet (#1556)', () => {
-  it('opens on the amount, then each account with what is free on it', async () => {
+describe('AddWithdrawSheet (#1556, #1632)', () => {
+  it('opens on the envelope, takes all there is on the account chosen', async () => {
     const user = userEvent.setup()
     renderSheet('add')
     const dialog = await screen.findByRole('dialog', { name: 'Ajouter' })
-    const all = within(dialog).getByRole('button', { name: 'Tout' })
-    await waitFor(() => expect(all).toBeEnabled())
-    // The account with the most free money is chosen by itself.
-    const livret = within(dialog).getByRole('radio', { name: /^Livret/ })
-    expect(livret).toBeChecked()
-    expect(livret).toHaveAccessibleName(/900,00.€ libres/)
+    const { getByRole, findByRole, getByLabelText, getByText } = within(dialog)
+    expect(getByText('Vacances exemple')).toBeVisible()
+    expect(getByRole('button', { name: 'Ajouter' })).toBeDisabled()
+    // The account with the most money is chosen by itself.
+    await user.click(await findByRole('button', { name: /^Compte Livret/ }))
+    expect(getByRole('radio', { name: /^Livret/ })).toBeChecked()
+    expect(getByRole('radio', { name: /^Courant/ })).toHaveAccessibleName(
+      /200,50.€ disponibles/,
+    )
+    await user.click(getByRole('radio', { name: /^Courant/ }))
 
-    await user.click(within(dialog).getByRole('radio', { name: /^Courant/ }))
-    await user.click(all)
-    expect(within(dialog).getByLabelText('Montant')).toHaveValue('200,50')
-    await user.click(within(dialog).getByRole('button', { name: 'Ajouter' }))
+    // What can be taken is said on the account itself.
+    expect(getByRole('button', { name: /^Compte Courant/ })).toHaveTextContent(
+      /200,50.€ disponibles/,
+    )
+    expect(getByText('Après l’ajout').nextSibling).toHaveTextContent('—')
+    const most = getByRole('button', {
+      name: /^Prendre le maximum.: 200,50.€$/,
+    })
+    expect(most).toHaveAttribute('aria-pressed', 'false')
+    await user.click(most)
+    expect(getByLabelText('Montant')).toHaveValue('200,50')
+    expect(most).toHaveAttribute('aria-pressed', 'true')
+    expect(getByText('Déjà de côté').nextSibling).toHaveTextContent(/^123,45/)
+    expect(getByText('Après l’ajout').nextSibling).toHaveTextContent(/^323,95/)
+    await user.click(getByRole('button', { name: 'Ajouter' }))
     await waitFor(() =>
       expect(api.envelopesControllerMove).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -79,16 +97,27 @@ describe('AddWithdrawSheet (#1556)', () => {
     )
   })
 
-  it('shows the only account holding money, and never takes more', async () => {
+  it('says at once when more is taken than the envelope holds', async () => {
     const user = userEvent.setup()
     renderSheet('withdraw')
     const dialog = await screen.findByRole('dialog', { name: 'Retirer' })
-    expect(
-      await within(dialog).findByRole('radio', { name: /^Livret/ }),
-    ).toHaveAccessibleName(/123,45.€ de côté/)
-    await user.type(within(dialog).getByLabelText('Montant'), '200')
-    await user.click(within(dialog).getByRole('button', { name: 'Retirer' }))
-    expect(within(dialog).getByLabelText('Montant')).toBeInvalid()
-    expect(api.envelopesControllerMove).not.toHaveBeenCalled()
+    const { getByRole, findByRole, getByLabelText, getByText, queryByText } =
+      within(dialog)
+    await findByRole('button', { name: /^Compte Livret/ })
+    const amount = getByLabelText('Montant')
+    await user.type(amount, '23,45')
+    expect(getByText('Après le retrait').nextSibling).toHaveTextContent(/^100/)
+    await user.clear(amount)
+    expect(amount).toBeValid()
+    await user.type(amount, '200')
+    expect(amount).toBeInvalid()
+    // In the place of what would be left, never under it.
+    expect(amount).toHaveAccessibleDescription(/^Au plus sur Livret.*123,45/)
+    expect(getByText('De côté')).toBeVisible()
+    expect(queryByText('Après le retrait')).toBeNull()
+    expect(getByRole('button', { name: 'Retirer' })).toBeDisabled()
+    await user.click(getByRole('button', { name: /^Prendre le maximum/ }))
+    expect(amount).toBeValid()
+    expect(getByRole('button', { name: 'Retirer' })).toBeEnabled()
   })
 })

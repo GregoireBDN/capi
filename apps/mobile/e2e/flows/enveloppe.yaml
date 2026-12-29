@@ -60,7 +60,7 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
-    visible: 'Pris sur le « libre ».*'
+    visible: 'Après l’ajout.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppe-4-ajouter

@@ -4,9 +4,8 @@ import { toast } from '#/lib/toast'
 import type { AccountType, PositionLineDto } from '#/api/types.gen'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { decimalToInput, formatPrice } from '#/components/crypto'
-import { currentDay } from '@capi/shared/calendar'
 import { accountBadge } from '#/components/shared'
-import { AmountDateSheet, useWhileOpen } from '#/components/sheets'
+import { MoneySheet, useWhileOpen } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { lastPriceFacts, placedFacts } from '@capi/shared/panel-facts'
 import { readPrice, shortName, tickerOf } from '@capi/shared/positions'
@@ -53,7 +52,7 @@ export function PriceSheet({
   })
 
   return (
-    <AmountDateSheet
+    <MoneySheet
       open={open}
       onClose={() => onOpenChange(false)}
       title={shown ? `Cours de ${shortName(shown.name)}` : 'Cours'}
@@ -79,8 +78,7 @@ export function PriceSheet({
             ? 'Cours invalide (ex. 498,32)'
             : undefined,
       }}
-      day={{ value: day, onChange: setDay }}
-      today={today}
+      day={{ value: day, onChange: setDay, today }}
       disabled={price === null}
       loading={save.isPending}
       onSubmit={() => save.mutate()}
@@ -122,7 +120,7 @@ export function CashSheet({
   })
 
   return (
-    <AmountDateSheet
+    <MoneySheet
       open={open}
       onClose={() => onOpenChange(false)}
       title="Liquidités"
@@ -136,7 +134,6 @@ export function CashSheet({
         value: text,
         onChange: setText,
       }}
-      today={currentDay()}
       disabled={cents === null || cents < 0}
       loading={save.isPending}
       onSubmit={() => save.mutate()}

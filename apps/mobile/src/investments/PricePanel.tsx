@@ -49,8 +49,7 @@ export function PriceForm({
             ? 'Cours invalide (ex. 498,32)'
             : undefined,
       }}
-      day={{ value: day, onChange: setDay }}
-      today={today}
+      day={{ value: day, onChange: setDay, today }}
       refusal={refusal}
       save={{
         busy,

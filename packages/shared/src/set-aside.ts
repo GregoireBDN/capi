@@ -1,5 +1,4 @@
 import { addMonths } from './days'
-import { formatWholeEuros } from './money'
 import type { YearAhead } from './year-ahead'
 
 /** The envelope « Mettre de côté » creates, then finds again by its name. */
@@ -67,11 +66,4 @@ export function setAsidePlan(
 export function yearDueDate(year: Pick<YearAhead, 'months'>): string {
   const { month } = year.months[year.months.length - 1]
   return addMonths(`${month.slice(0, 4)}-01-31`, Number(month.slice(5)) - 1)
-}
-
-/** What the panel says under its title. */
-export function setAsideNote(plan: SetAsidePlan): string {
-  return plan.nowCents > plan.monthlyCents
-    ? `${formatWholeEuros(plan.nowCents)} maintenant, puis ${formatWholeEuros(plan.monthlyCents)} par mois.`
-    : 'Pris sur le « libre ». Le solde ne change pas.'
 }

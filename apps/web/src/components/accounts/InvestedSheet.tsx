@@ -13,7 +13,7 @@ import { currentDay } from '@capi/shared/calendar'
 import { investedStart } from '@capi/shared/invested'
 import { investedFacts } from '@capi/shared/panel-facts'
 import { accountBadge } from '#/components/shared'
-import { AmountDateSheet } from '#/components/sheets'
+import { MoneySheet } from '#/components/sheets'
 import {
   accountErrorMessage,
   investedBaseOf,
@@ -84,7 +84,7 @@ export function InvestedSheet({
   const save = useSaveInvested(account, () => onOpenChange(false))
 
   return (
-    <AmountDateSheet
+    <MoneySheet
       open={open}
       onClose={() => onOpenChange(false)}
       title="Montant investi"
@@ -105,8 +105,7 @@ export function InvestedSheet({
             ? 'Montant invalide.'
             : undefined,
       }}
-      day={{ label: 'Versé jusqu’au', value: on, onChange: setOn }}
-      today={today}
+      day={{ label: 'Versé jusqu’au', value: on, onChange: setOn, today }}
       disabled={cents === null}
       loading={save.isPending}
       second={

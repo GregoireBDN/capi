@@ -6,14 +6,19 @@
 
 import { formatPrice } from './crypto-format'
 import type { AccountKind } from './dashboard'
-import { formatCents, formatWholeEuros } from './money'
+import { formatBudgetAmount, formatCents, formatWholeEuros } from './money'
 import { formatShortDay } from './period'
+import type { SetAsidePlan } from './set-aside'
 
 export interface PanelFact {
   label: string
   value: string
   /** Gained or lost: the value in a small pill. */
   tone?: 'good' | 'bad'
+  /** What the panel changes: read first, bigger than what was. */
+  strong?: boolean
+  /** Why the amount can't be saved, in red (`factsWithin`). */
+  wrong?: boolean
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('fr-FR', {
@@ -91,6 +96,79 @@ export function dividendFacts(
       value: formatCents(cents),
     },
   ]
+}
+
+/** What a panel does with an envelope's money. */
+export type EnvelopeMove = 'add' | 'withdraw' | 'move'
+
+const AFTER: Record<EnvelopeMove, string> = {
+  add: 'Après l’ajout',
+  withdraw: 'Après le retrait',
+  move: 'Après le déplacement',
+}
+
+/**
+ * « Ajouter », « Retirer », « Déplacer »: what the envelope on the card holds
+ * now, then with the amount typed. `free`: the account's money outside every
+ * envelope, in its place.
+ */
+export function envelopeMoveFacts(
+  move: EnvelopeMove,
+  held: { cents: number; free?: boolean },
+  typed: number | null,
+): PanelFact[] {
+  const after =
+    move === 'add' ? held.cents + (typed ?? 0) : held.cents - (typed ?? 0)
+  const before = move === 'add' ? 'Déjà de côté' : 'De côté'
+  return [
+    {
+      label: held.free ? 'Disponibles' : before,
+      value: formatBudgetAmount(held.cents),
+    },
+    {
+      label: AFTER[move],
+      value: typed === null ? '—' : formatBudgetAmount(Math.max(0, after)),
+      strong: true,
+    },
+  ]
+}
+
+/**
+ * « Mettre de côté »: the year's charges, then each month's share when today's
+ * amount is more, to catch up.
+ */
+export function yearFacts(
+  year: { totalCents: number },
+  plan: SetAsidePlan,
+): PanelFact[] {
+  const facts = [
+    {
+      label: 'À payer dans l’année',
+      value: formatWholeEuros(year.totalCents),
+    },
+  ]
+  if (plan.nowCents > plan.monthlyCents)
+    facts.push({
+      label: 'Les mois suivants',
+      value: formatWholeEuros(plan.monthlyCents),
+    })
+  return facts
+}
+
+/** A reserve's part of each month: how far it is from its target. */
+export function reserveFacts(reserve: {
+  totalCents: number
+  targetCents: number | null
+}): PanelFact[] {
+  const facts = [
+    { label: 'De côté', value: formatWholeEuros(reserve.totalCents) },
+  ]
+  if (reserve.targetCents !== null)
+    facts.push({
+      label: 'Objectif',
+      value: formatWholeEuros(reserve.targetCents),
+    })
+  return facts
 }
 
 /** What « Montant investi » reads of an account's performance. */

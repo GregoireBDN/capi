@@ -1,0 +1,27 @@
+import type { ReactNode } from 'react'
+import { ScrollView } from 'react-native'
+
+/** The page of a money panel (#1631): its `MoneyCard`, then what is chosen. */
+export function MoneyPage({
+  foot,
+  children,
+}: {
+  /** Room left under the last block, over the keys. */
+  foot: number
+  children: ReactNode
+}) {
+  return (
+    <ScrollView
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{
+        padding: 18,
+        paddingTop: 24,
+        paddingBottom: foot,
+        gap: 18,
+      }}
+    >
+      {children}
+    </ScrollView>
+  )
+}
