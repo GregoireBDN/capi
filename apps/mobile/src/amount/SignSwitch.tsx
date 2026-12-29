@@ -16,7 +16,7 @@ const WIDTH = 58
 const HEIGHT = 84
 const DISC = 46
 /** What parts it from the figure. */
-export const SIGN_GAP = 8
+export const SIGN_GAP = 10
 /** Its width with that gap. */
 export const SIGN_ROOM = WIDTH + SIGN_GAP
 /** What they turn around; the disc in front is then level with the figure. */
