@@ -153,13 +153,17 @@ export async function requireCategory(tx: Tx, id: string) {
   return category
 }
 
-/** The first open checking account (oldest). */
+/** The oldest open checking account, never one followed by its balance alone. */
 export async function defaultAccount(tx: Tx): Promise<string> {
   const [account] = await tx
     .select({ id: accountsTable.id })
     .from(accountsTable)
     .where(
-      and(eq(accountsTable.type, 'checking'), isNull(accountsTable.archivedAt)),
+      and(
+        eq(accountsTable.type, 'checking'),
+        eq(accountsTable.balanceOnly, false),
+        isNull(accountsTable.archivedAt),
+      ),
     )
     .orderBy(asc(accountsTable.createdAt), asc(accountsTable.id))
     .limit(1)

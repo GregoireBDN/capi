@@ -103,7 +103,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(counts.receivables).toBeGreaterThanOrEqual(6)
 
         const accounts = await tx.select().from(accountsTable)
-        const checking = accounts.find((a) => a.type === 'checking')!
+        // « Compte joint » is a checking account too, by its balance alone.
+        const checking = accounts.find(
+          (a) => a.type === 'checking' && !a.balanceOnly,
+        )!
         expect(accounts.find((a) => a.name === 'Ledger')?.cryptoSource).toBe(
           'manual',
         )
