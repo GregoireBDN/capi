@@ -2,13 +2,14 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: this file covers what exists (#1668, understanding a question; nothing on screen yet).
+Being built: a question is understood (#1668) and most are answered (`POST /api/assistant/ask`, #1671); the field and the conversation are #1670, the engine #1669.
 
 ## In short
 
 - **It recognises, it does not write.** Every answer is built by Capi from the services the pages use, so a figure is right or absent, never made up.
-- **Not sure means asking.** Under a share of the votes (`sureFrom`), it offers up to three requests rather than answering beside the question.
-- **A question is never stored nor logged**, whole or in part (Privacy rules).
+- **Not sure means asking.** Sure, it answers; likely, it answers and offers what else it may have been; under that (`likelyFrom`), it only offers up to three requests.
+- **Nothing found is said, never replaced**: « Rien en décembre avec « Zara » », not the month's total.
+- **A question is never stored nor logged**, whole or in part (Privacy rules): it travels in the body of a `POST`, since the request log keeps addresses.
 - **The exam is never taught.** A phrase of `exam/` never goes into `phrases/` (spec); a wrong answer is fixed by adding _other_ ways of saying it.
 
 ## How a question is understood
@@ -18,9 +19,30 @@ Code: `apps/api/src/assistant/`.
 1. **Which request** (`recognise.ts`): the question is compared with the 871 example phrases of `phrases/`; the closest vote for their request. Two ways to compare share those phrases:
    - **by words** (`words.ts`): shared words, pairs of words and pieces of words, so that a typo or a plural still counts. A few milliseconds, no memory: always there, and enough for tests, staging and previews;
    - **by the engine** (#1669, not built): a small sentence model on the server.
-2. **The details** (`reading/`): the amount (« 42,50 € », « 12€50 », « cent vingt euros »; exact cents, never `parseFloat`), the days (« hier », « en novembre », « sur 6 mois », in Europe/Paris), and the names: categories, accounts, people, envelopes of the user, typos forgiven, with everyday words for Capi's own categories (`category-words.ts`). A name said as well as another one is left out, never guessed.
+2. **The details** (`reading/`): the amount (« 42,50 € », « 12€50 », « cent vingt euros »; exact cents, never `parseFloat`), the days (« hier », « en novembre », « sur 6 mois », in Europe/Paris), and the names: categories, accounts, people, envelopes of the user, typos forgiven, with everyday words for Capi's own categories (`category-words.ts`). A name said as well as another one is left out, never guessed. What is left once the common words are gone (`sought.ts`) is the shop or the words looked for.
 
 « Fin du mois » and « par mois » are not days: the first is the forecast, the second a rhythm. A month's name is the last one of that name.
+
+## How it answers
+
+`assistant.service.ts` reads the question, checks the module, then asks the `AnswerBook` (`answers/`), one function per request. Each calls the service of the page and says where the figure is (`link`):
+
+| Request                      | Figure of                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| Spending, income, operations | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)            |
+| Budget                       | Budget, the whole month or one category                                         |
+| End of the month             | Prévision                                                                       |
+| Subscriptions, one of them   | Abonnements (the user's own part of a shared one)                               |
+| Accounts, one of them, worth | The dashboard                                                                   |
+| Envelopes, one of them       | Réserves                                                                        |
+| Who owes what, one person    | Dépenses partagées                                                              |
+| What is left to do           | À faire                                                                         |
+| Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1671 and #1675 |
+
+- **The answer is data, not a sentence**: a title, an amount in cents, what it is (« dépensés en décembre »), a gauge, rows, a link. No text holds an amount, so « Mode discret » hides them all; a row or a title names a thing by its kind and id, and the app gives it the mark and the page its search gives it.
+- **« Et en novembre ? »**: each answer returns what it was about (`about`), the app sends it back with the next question (`previous`). The API keeps nothing between two questions.
+- **A choice** is the same question sent again with its `intent`.
+- **A month still partial** says how far the statements go (« Relevés jusqu'au 19 décembre »).
 
 ## The requests
 
@@ -38,4 +60,4 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 | Among the three offered     | 89 %     | 94 %                                  |
 | Sure of itself, and wrong   | 3 %      | 3 % (`sureFrom` 0.6)                  |
 
-`sureFrom` was set on the exam, the other settings on the example phrases alone.
+`sureFrom` and `likelyFrom` were set on the exam, the other settings on the example phrases alone.

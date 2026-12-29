@@ -9,8 +9,9 @@ export interface ExamScore {
   readonly offered: number
   /** It was sure of itself, and wrong: the worst case, a wrong figure. */
   readonly sureAndWrong: number
-  /** It was sure of itself: the others get choices. */
   readonly sure: number
+  /** It answered, sure or likely: the others get the choices alone. */
+  readonly answered: number
   readonly mistakes: readonly { phrase: ExamPhrase; got: Recognised }[]
 }
 
@@ -25,14 +26,16 @@ export function runExam(
   }))
   const right = ({ phrase, got }: (typeof results)[number]) =>
     got.intent !== null && phrase.expected.includes(got.intent)
+  const sure = ({ got }: (typeof results)[number]) => got.confidence === 'sure'
   return {
     asked: phrases.length,
     first: results.filter(right).length,
     offered: results.filter(({ phrase, got }) =>
       got.choices.some((intent) => phrase.expected.includes(intent)),
     ).length,
-    sure: results.filter(({ got }) => got.sure).length,
-    sureAndWrong: results.filter((one) => one.got.sure && !right(one)).length,
+    sure: results.filter(sure).length,
+    answered: results.filter(({ got }) => got.confidence !== 'lost').length,
+    sureAndWrong: results.filter((one) => sure(one) && !right(one)).length,
     mistakes: results.filter((one) => !right(one)),
   }
 }

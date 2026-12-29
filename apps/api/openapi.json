@@ -16206,6 +16206,40 @@
         ]
       }
     },
+    "/api/assistant/ask": {
+      "post": {
+        "description": "Recognises the request by comparing the question with example phrases (no paid AI), reads its amount, days and names, and answers with the figures of the pages. Writes nothing; the question is neither stored nor logged. Not sure: up to three `choices`, sent back as `intent` with the same question.",
+        "operationId": "AssistantController_ask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReplyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty or too long a question."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Answers a question about the user’s money",
+        "tags": [
+          "Assistant"
+        ]
+      }
+    },
     "/api/assistant/journal": {
       "get": {
         "description": "One entry per write an assistant made with a token or a connected app, newest first, over the last twelve months: what kind of rows, how many, their ids, which access. Never a label, an amount or a note.",
@@ -38120,6 +38154,418 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "AssistantReplyShape": {
+        "type": "string",
+        "enum": [
+          "figure",
+          "text",
+          "choices",
+          "claude"
+        ]
+      },
+      "AssistantIntent": {
+        "type": "string",
+        "enum": [
+          "spending",
+          "balances",
+          "net_worth",
+          "budget",
+          "forecast",
+          "subscriptions",
+          "owed",
+          "search",
+          "income",
+          "savings",
+          "envelopes",
+          "investments",
+          "crypto",
+          "year",
+          "month",
+          "todo",
+          "imports",
+          "add_transaction",
+          "add_to_envelope",
+          "create_envelope",
+          "share",
+          "settle_up",
+          "cancel_subscription",
+          "set_budget",
+          "categorize",
+          "fuel_trip",
+          "update_value",
+          "open_page",
+          "import_file",
+          "file_document",
+          "bank_guide",
+          "connect_claude",
+          "ask_claude",
+          "help",
+          "follow_up",
+          "out_of_scope"
+        ]
+      },
+      "AssistantPeriodUnit": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year",
+          "span"
+        ]
+      },
+      "AssistantPeriodDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Included."
+          },
+          "unit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantPeriodUnit"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "unit"
+        ]
+      },
+      "AssistantSubjectDto": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantIntent"
+              }
+            ]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sought": {
+            "type": "string",
+            "nullable": true,
+            "description": "The shop or the words looked for."
+          },
+          "period": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantPeriodDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "intent",
+          "categoryId",
+          "accountId",
+          "personId",
+          "envelopeId",
+          "sought",
+          "period"
+        ]
+      },
+      "AssistantThingKind": {
+        "type": "string",
+        "enum": [
+          "page",
+          "account",
+          "subscription",
+          "person",
+          "envelope",
+          "category",
+          "operation"
+        ],
+        "description": "With `id`, the mark and the page the search gives the same thing."
+      },
+      "AssistantThingDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "With `id`, the mark and the page the search gives the same thing.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantThingKind"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Its id; the address for a `page`."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "AssistantGaugeDto": {
+        "type": "object",
+        "properties": {
+          "usedCents": {
+            "type": "integer"
+          },
+          "totalCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedCents",
+          "totalCents"
+        ]
+      },
+      "AssistantRowDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "With `id`, the mark and the page the search gives the same thing.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantThingKind"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Its id; the address for a `page`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Signed cents; null when the row has none."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day of an `operation`."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "amountCents",
+          "date"
+        ]
+      },
+      "AssistantOperationsDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "Null: every month."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "q": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "month",
+          "categoryId",
+          "accountId",
+          "q"
+        ]
+      },
+      "AssistantLinkDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Budget"
+          },
+          "page": {
+            "type": "string",
+            "example": "/budget"
+          },
+          "operations": {
+            "nullable": true,
+            "description": "What `/transactions` lists once there.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantOperationsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "page",
+          "operations"
+        ]
+      },
+      "AssistantChoiceDto": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantIntent"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "Mes dépenses"
+          }
+        },
+        "required": [
+          "intent",
+          "label"
+        ]
+      },
+      "AssistantReplyDto": {
+        "type": "object",
+        "properties": {
+          "shape": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantReplyShape"
+              }
+            ]
+          },
+          "about": {
+            "nullable": true,
+            "description": "Sent back with the next question (`previous`).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantSubjectDto"
+              }
+            ]
+          },
+          "thing": {
+            "nullable": true,
+            "description": "What the title names: its mark.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantThingDto"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Never holds an amount: « Mode discret » hides those apart."
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The figure of the answer."
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true,
+            "example": "dépensés en décembre",
+            "description": "What the figure is."
+          },
+          "gauge": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantGaugeDto"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantRowDto"
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "example": "Relevés jusqu’au 20 décembre",
+            "description": "What the figure does not know yet."
+          },
+          "link": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantLinkDto"
+              }
+            ]
+          },
+          "choices": {
+            "description": "With the shape `choices`, what to pick from. With another shape, what else it may have been: the answer is likely, not sure.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantChoiceDto"
+            }
+          },
+          "followUps": {
+            "description": "Questions to ask next, understood as they are.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "shape",
+          "about",
+          "thing",
+          "title",
+          "amountCents",
+          "caption",
+          "gauge",
+          "rows",
+          "note",
+          "link",
+          "choices",
+          "followUps"
         ]
       },
       "AssistantJournalAccessDto": {

@@ -14,6 +14,7 @@ export {
   ManualTransactionsService,
   manualDedupeHash,
 } from './manual-transactions.service'
+export { categoryTotals } from './category-totals'
 export { checkDate, defaultAccount } from './manual-checks'
 export { sentEntry, type SentLater } from './sent-later'
 export { labelColumns, withShownLabel } from './shown-label'

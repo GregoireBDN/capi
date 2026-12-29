@@ -8,19 +8,29 @@ interface Vote {
   readonly voters: number
   /** How much more a closer example counts. */
   readonly sharpness: number
-  /**
-   * The share of the votes from which one request is taken without asking.
-   * Below, the assistant offers `CHOICES` rather than a wrong figure.
-   */
+  /** The share of the votes from which one request is sure, then likely. */
   readonly sureFrom: number
+  readonly likelyFrom: number
 }
 
 /**
- * `voters` and `sharpness` were chosen with the weights of `words.ts`, on the
- * example phrases alone; `sureFrom` on the exam (2026-12-29), so that it is
- * sure and wrong about 3 times in 100.
+ * - `sure`: answered;
+ * - `likely`: answered, the other `choices` offered beside;
+ * - `lost`: the choices alone, rather than an answer beside the question.
  */
-const WORDS_VOTE: Vote = { voters: 16, sharpness: 6, sureFrom: 0.4 }
+export type Confidence = 'sure' | 'likely' | 'lost'
+
+/**
+ * `voters` and `sharpness` were chosen with the weights of `words.ts`, on the
+ * example phrases alone; the two shares on the exam (2026-12-29): sure
+ * and wrong 4 times in 100, no answer at all 2 times in 10.
+ */
+const WORDS_VOTE: Vote = {
+  voters: 16,
+  sharpness: 6,
+  sureFrom: 0.45,
+  likelyFrom: 0.3,
+}
 
 /** Offered when the assistant is not sure. */
 export const CHOICES = 3
@@ -28,8 +38,7 @@ export const CHOICES = 3
 export interface Recognised {
   /** The most likely request; null when nothing said looks like an example. */
   readonly intent: IntentId | null
-  /** False: offer `choices` instead of answering. */
-  readonly sure: boolean
+  readonly confidence: Confidence
   /** The likely requests, the most likely first, `CHOICES` at most. */
   readonly choices: readonly IntentId[]
 }
@@ -37,7 +46,7 @@ export interface Recognised {
 /** The request a question asks for, from how close it is to each example. */
 export function electIntent(
   closeness: readonly number[],
-  { voters, sharpness, sureFrom }: Vote,
+  { voters, sharpness, sureFrom, likelyFrom }: Vote,
 ): Recognised {
   const closest = closeness
     .map((close, at) => ({ close, intent: EXAMPLE_PHRASES[at].intent }))
@@ -52,9 +61,11 @@ export function electIntent(
     total += vote
   }
   const ranked = [...votes].sort(([, a], [, b]) => b - a)
+  const share = ranked.length > 0 ? ranked[0][1] / total : 0
+  const likely = share >= likelyFrom ? 'likely' : 'lost'
   return {
     intent: ranked[0]?.[0] ?? null,
-    sure: ranked.length > 0 && ranked[0][1] / total >= sureFrom,
+    confidence: share >= sureFrom ? 'sure' : likely,
     choices: ranked.slice(0, CHOICES).map(([intent]) => intent),
   }
 }
