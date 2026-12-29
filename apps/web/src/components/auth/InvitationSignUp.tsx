@@ -81,6 +81,7 @@ export function InvitationSignUp() {
   if (invitation.tester && step !== 'account')
     return (
       <TesterStep
+        name={invitation.name}
         invitedBy={invitation.invitedBy}
         onNext={() => setStep('account')}
       />

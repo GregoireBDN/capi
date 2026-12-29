@@ -81,10 +81,10 @@ describe('a link to share (#1693)', () => {
     )
     // Told before the account exists (#1523), on a screen of its own.
     expect(
-      screen.getByRole('heading', { name: 'Dominique voit' }),
+      screen.getByRole('heading', { name: 'Ce que je regarde' }),
     ).toBeInTheDocument()
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'OK' }))
+    await userEvent.click(screen.getByRole('button', { name: 'D’accord' }))
     // The app takes a password: Face ID alone is not offered to its users.
     expect(
       screen.queryByRole('button', { name: /passkey/ }),
@@ -133,7 +133,7 @@ describe('a link to share (#1693)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Créer mon compte' }),
     )
-    await userEvent.click(screen.getByRole('button', { name: 'OK' }))
+    await userEvent.click(screen.getByRole('button', { name: 'D’accord' }))
     const faceId = screen.getByRole('button', { name: /passkey/ })
     await userEvent.click(faceId)
     expect(mocks.withPasskey).not.toHaveBeenCalled()
@@ -159,7 +159,9 @@ describe('an emailed invitation (#546)', () => {
     mocks.passkeys = false
     answers({ ...SHARED, email: 'ami@example.test', installUrl: INSTALL })
     open()
-    await userEvent.click(await screen.findByRole('button', { name: 'OK' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'D’accord' }),
+    )
     expect(await screen.findByLabelText('Email')).toHaveAttribute('readonly')
     expect(screen.getByText('Dominique')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)

@@ -24,7 +24,9 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Tu testes Capi'
     timeout: 30000
-- tapOn: 'OK'
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-0-testeur
+- tapOn: 'D.accord'
 - extendedWaitUntil:
     visible: 'Créer mon compte'
     timeout: 30000

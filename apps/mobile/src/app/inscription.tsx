@@ -5,7 +5,6 @@ import { invitationSignUpControllerPreview } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
 import { AuthFrame, Failure } from '#/auth/AuthFrame'
 import { SignUpForm } from '#/auth/SignUpForm'
-import { TesterStep } from '#/auth/TesterStep'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
 import { invitationCode } from '#/lib/invitation'
@@ -17,6 +16,7 @@ import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
+import { TesterStep } from '#/welcome/TesterStep'
 
 /**
  * Signing up with an invitation. A tap on its link in the email opens this
@@ -64,6 +64,7 @@ export default function SignUp() {
   if (found?.invitation.tester && !told)
     return (
       <TesterStep
+        name={found.invitation.name}
         invitedBy={found.invitation.invitedBy}
         onNext={() => setTold(true)}
       />
