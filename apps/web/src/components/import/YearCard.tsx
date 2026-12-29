@@ -1,8 +1,10 @@
 import { currentDay } from '@capi/shared/calendar'
-import { yearBars } from '@capi/shared/statement-year'
+import { YEAR_BAR_STAYS_MS, yearBars } from '@capi/shared/statement-year'
+import type { YearBar } from '@capi/shared/statement-year'
 import { formatShortDay } from '@capi/shared/statements'
 import { cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import type { AccountDto, ImportDetailDto } from '#/api'
 import {
   bankConnectionsQuery,
@@ -17,6 +19,50 @@ const figureSize = (length: number) =>
   length <= 8
     ? 'text-[62px] max-[350px]:text-[54px]'
     : 'text-[42px] max-[350px]:text-[36px]'
+
+/**
+ * The day of the last operation over the year's bars, beside them on a
+ * computer. While a month is touched, its operations take the day's place.
+ */
+function DayAndYear({ day, bars }: { day: string; bars: readonly YearBar[] }) {
+  const [chosen, setChosen] = useState<number | null>(null)
+  const leaving = useRef<number>(undefined)
+  useEffect(() => () => window.clearTimeout(leaving.current), [])
+  const choose = (index: number) => {
+    window.clearTimeout(leaving.current)
+    setChosen(index)
+  }
+  const letGo = () => {
+    window.clearTimeout(leaving.current)
+    leaving.current = window.setTimeout(setChosen, YEAR_BAR_STAYS_MS, null)
+  }
+  const month = chosen === null ? undefined : bars.at(chosen)
+  return (
+    <div className="md:flex md:items-end md:justify-between md:gap-12">
+      <div
+        className={cn(
+          'whitespace-nowrap',
+          bars.length > 0 && 'md:min-w-[13rem] md:pb-[18px]',
+        )}
+      >
+        <p className={cn('font-figure leading-none', figureSize(day.length))}>
+          {month ? month.operations : day}
+        </p>
+        <p className="text-muted-foreground text-sm">
+          {month ? month.words : 'Dernière opération'}
+        </p>
+      </div>
+      {bars.length > 0 && (
+        <YearBars
+          bars={bars}
+          chosen={chosen}
+          onChoose={choose}
+          onLetGo={letGo}
+        />
+      )}
+    </div>
+  )
+}
 
 /**
  * The top of Relevés (the owner's « L'année dans la carte », #1650): the
@@ -63,22 +109,7 @@ export function YearCard({
           onReads={onReads}
         />
       )}
-      {day && (
-        <div className="md:flex md:items-end md:justify-between md:gap-12">
-          <div className={cn(bars.length > 0 && 'md:pb-[18px]')}>
-            <p
-              className={cn(
-                'font-figure leading-none whitespace-nowrap',
-                figureSize(day.length),
-              )}
-            >
-              {day}
-            </p>
-            <p className="text-muted-foreground text-sm">Dernière opération</p>
-          </div>
-          {bars.length > 0 && <YearBars bars={bars} />}
-        </div>
-      )}
+      {day && <DayAndYear day={day} bars={bars} />}
     </section>
   )
 }

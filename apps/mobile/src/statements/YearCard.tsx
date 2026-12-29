@@ -1,8 +1,10 @@
 import { currentDay } from '@capi/shared/calendar'
 import { COMPARISON_TINTS } from '@capi/shared/source-comparison'
-import { yearBars } from '@capi/shared/statement-year'
+import { YEAR_BAR_STAYS_MS, yearBars } from '@capi/shared/statement-year'
+import type { YearBar } from '@capi/shared/statement-year'
 import { formatShortDay } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { mix, useTheme } from '#/lib/theme'
@@ -17,6 +19,53 @@ const NARROW = 360
 function figureSize(length: number, narrow: boolean): number {
   if (length <= 8) return narrow ? 54 : 62
   return narrow ? 36 : 42
+}
+
+/**
+ * The day of the last operation over the year's bars. While a month is
+ * touched, its operations take the day's place.
+ */
+function DayAndYear({ day, bars }: { day: string; bars: readonly YearBar[] }) {
+  const theme = useTheme()
+  const narrow = useWindowDimensions().width < NARROW
+  const [chosen, setChosen] = useState<number | null>(null)
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(leaving.current), [])
+  const choose = useCallback((index: number) => {
+    clearTimeout(leaving.current)
+    setChosen(index)
+  }, [])
+  const letGo = useCallback(() => {
+    clearTimeout(leaving.current)
+    leaving.current = setTimeout(() => setChosen(null), YEAR_BAR_STAYS_MS)
+  }, [])
+  const month = chosen === null ? undefined : bars.at(chosen)
+  return (
+    <View>
+      <View accessible>
+        <T
+          size={figureSize(day.length, narrow)}
+          weight="figure"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          allowFontScaling={false}
+        >
+          {month ? month.operations : day}
+        </T>
+        <T size={17} numberOfLines={1} color={theme.muted}>
+          {month ? month.words : 'Dernière opération'}
+        </T>
+      </View>
+      {bars.length > 0 && (
+        <YearBars
+          bars={bars}
+          chosen={chosen}
+          onChoose={choose}
+          onLetGo={letGo}
+        />
+      )}
+    </View>
+  )
 }
 
 /**
@@ -68,25 +117,7 @@ export function YearCard({
       }}
     >
       {bank}
-      {day && (
-        <View>
-          <View accessible>
-            <T
-              size={figureSize(day.length, narrow)}
-              weight="figure"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              allowFontScaling={false}
-            >
-              {day}
-            </T>
-            <T size={17} color={theme.muted}>
-              Dernière opération
-            </T>
-          </View>
-          {bars.length > 0 && <YearBars bars={bars} />}
-        </View>
-      )}
+      {day && <DayAndYear day={day} bars={bars} />}
     </View>
   )
 }

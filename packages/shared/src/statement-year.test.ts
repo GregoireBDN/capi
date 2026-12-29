@@ -38,15 +38,29 @@ describe('the bars of the year', () => {
       {
         month: '2026-09',
         name: 'Septembre',
-        count: 'Aucune opération',
+        operations: 0,
+        words: 'opération en septembre',
         share: 0,
       },
-      { month: '2026-10', name: 'Octobre', count: '1 opération', share: 0.25 },
-      { month: '2026-11', name: 'Novembre', count: '4 opérations', share: 1 },
+      {
+        month: '2026-10',
+        name: 'Octobre',
+        operations: 1,
+        words: 'opération en octobre',
+        share: 0.25,
+      },
+      {
+        month: '2026-11',
+        name: 'Novembre',
+        operations: 4,
+        words: 'opérations en novembre',
+        share: 1,
+      },
       {
         month: '2026-12',
         name: 'Décembre',
-        count: 'Aucune opération',
+        operations: 0,
+        words: 'opération en décembre',
         share: 0,
       },
     ])

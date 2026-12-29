@@ -1280,18 +1280,23 @@ describe('ImportPage — the year on its card', () => {
     ),
   )
 
-  it('names the last month with operations, then the one chosen', async () => {
+  it('gives the big figure to the month touched, then back to the day', async () => {
     const { user } = setup()
     const year = await screen.findByRole('slider', {
       name: 'Opérations par mois',
     })
     expect(screen.getByText(/^20 nov\./)).toBeVisible()
-    expect(year).toHaveAttribute('aria-valuetext', 'Novembre, 11 opérations')
+    expect(year).toHaveAttribute('aria-valuetext', '11 opérations en novembre')
     year.focus()
     await user.keyboard('{ArrowLeft}')
-    expect(year).toHaveTextContent('Octobre10 opérations')
+    expect(screen.getByText('opérations en octobre')).toBeVisible()
+    expect(screen.queryByText('Dernière opération')).toBeNull()
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
-    expect(year).toHaveTextContent('DécembreAucune opération')
+    expect(screen.getByText('opération en décembre')).toBeVisible()
+    await user.tab()
+    expect(
+      await screen.findByText('Dernière opération', {}, { timeout: 3000 }),
+    ).toBeVisible()
   })
 
   it('is there without a bank to connect', async () => {

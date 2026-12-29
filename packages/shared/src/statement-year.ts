@@ -19,8 +19,10 @@ export interface YearBar {
   month: string
   /** « Novembre ». */
   name: string
-  /** « 38 opérations », « Aucune opération ». */
-  count: string
+  /** Every operation of the month: the big figure while it is touched. */
+  operations: number
+  /** Under that figure: « opérations en novembre ». */
+  words: string
   /** How tall it is, 0 to 1: the fullest month of the year is 1. */
   share: number
 }
@@ -29,18 +31,24 @@ export interface YearBar {
 export function yearBars(months: readonly StatementMonth[]): YearBar[] {
   const most = Math.max(0, ...months.map(({ operations }) => operations))
   if (most === 0) return []
-  return months.map(({ month, operations }) => ({
-    month,
-    name: formatMonth(month).replace(/\s\d{4}$/, ''),
-    count:
-      operations === 0 ? 'Aucune opération' : plural(operations, 'opération'),
-    share: operations / most,
-  }))
+  return months.map(({ month, operations }) => {
+    const name = formatMonth(month).replace(/\s\d{4}$/, '')
+    return {
+      month,
+      name,
+      operations,
+      words: `${operations > 1 ? 'opérations' : 'opération'} en ${name.toLowerCase()}`,
+      share: operations / most,
+    }
+  })
 }
 
-/** The bar named before any is touched: the last month with something. */
+/** The bar in full blue before any is touched: the last month with something. */
 export const firstShownBar = (bars: readonly YearBar[]): number =>
   bars.reduce((shown, { share }, index) => (share > 0 ? index : shown), 0)
+
+/** Let go, the month stays this long, so that a tap can be read. */
+export const YEAR_BAR_STAYS_MS = 1500
 
 /** The bar under a finger `x` along `width`, kept inside the year. */
 export function barAt(x: number, width: number, count: number): number {
