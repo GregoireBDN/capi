@@ -1,4 +1,9 @@
-import { isSubjectOn, SUBJECTS } from '@capi/shared/notification-subjects'
+import {
+  ALWAYS_ON,
+  isSubjectOn,
+  OPEN_WORD,
+  SUBJECTS,
+} from '@capi/shared/notification-subjects'
 import { FAMILY_WORDS, kindLine, kindWords } from '@capi/shared/notifications'
 import type { NotificationFamily } from '@capi/shared/notifications'
 import { Skeleton } from '@capi/ui'
@@ -43,7 +48,7 @@ function Subject({
   return (
     <div className="space-y-4">
       <SubjectSwitch
-        label={locked ? SUBJECTS.security.line : FAMILY_WORDS[family].label}
+        label={locked ? ALWAYS_ON : FAMILY_WORDS[family].label}
         glyph={SUBJECTS[family].glyph}
         checked={switching?.enabled ?? isSubjectOn(kinds)}
         locked={locked}
@@ -57,10 +62,10 @@ function Subject({
               <SettingsSwitchDetailRow
                 key={setting.kind}
                 title={words.title}
-                state={kindLine(setting, words)}
                 checked={setting.enabled}
                 disabled={setting.locked}
                 onCheckedChange={(enabled) => changeKind(setting, { enabled })}
+                open={kindLine(setting, words) || OPEN_WORD}
                 onOpen={() => setOpen(setting.kind)}
               />
             )

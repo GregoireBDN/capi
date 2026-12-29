@@ -1,4 +1,9 @@
-import { isSubject, SUBJECTS } from '@capi/shared/notification-subjects'
+import {
+  ALWAYS_ON,
+  isSubject,
+  OPEN_WORD,
+  SUBJECTS,
+} from '@capi/shared/notification-subjects'
 import { FAMILY_WORDS, kindLine, kindWords } from '@capi/shared/notifications'
 import type { NotificationFamily } from '@capi/shared/notifications'
 import { useQuery } from '@tanstack/react-query'
@@ -8,7 +13,6 @@ import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { KindRow } from '#/notifications/KindRow'
 import { changeKind, notificationSettingsQuery } from '#/notifications/queries'
 import { useSubjects } from '#/notifications/use-subjects'
 import { SettingsSection } from '#/settings/SettingsRows'
@@ -16,6 +20,7 @@ import { Card } from '#/ui/Card'
 import { glyphIcon } from '#/ui/Glyph'
 import { LoadError } from '#/ui/LoadError'
 import { SettingTile } from '#/ui/SettingTile'
+import { SwitchDetailRow } from '#/ui/SwitchDetailRow'
 import { T } from '#/ui/T'
 import { Toggle } from '#/ui/Toggle'
 
@@ -33,7 +38,7 @@ function SubjectSwitch({
 }) {
   const theme = useTheme()
   const locked = family === 'security'
-  const label = locked ? SUBJECTS.security.line : FAMILY_WORDS[family].label
+  const label = locked ? ALWAYS_ON : FAMILY_WORDS[family].label
   return (
     <Card style={CARD}>
       <View
@@ -85,15 +90,15 @@ function Subject({ family }: { family: NotificationFamily }) {
                 const words = kindWords(setting.kind)
                 return (
                   words && (
-                    <KindRow
+                    <SwitchDetailRow
                       key={setting.kind}
                       title={words.title}
-                      line={kindLine(setting, words)}
                       on={setting.enabled}
                       locked={setting.locked}
                       onSwitch={(enabled) =>
                         void changeKind(setting, { enabled })
                       }
+                      open={kindLine(setting, words) || OPEN_WORD}
                       onOpen={() =>
                         router.push(`/notification?kind=${setting.kind}`)
                       }

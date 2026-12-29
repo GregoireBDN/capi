@@ -1,6 +1,8 @@
 import {
+  ALWAYS_ON,
   DELIVERY,
   deliveryWords,
+  onCount,
   SUBJECTS,
 } from '@capi/shared/notification-subjects'
 import type { DeliveryRow } from '@capi/shared/notification-subjects'
@@ -14,7 +16,6 @@ import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { KindRow } from '#/notifications/KindRow'
 import { notificationSettingsQuery } from '#/notifications/queries'
 import { ThisPhone } from '#/notifications/ThisPhone'
 import { useDevices } from '#/notifications/use-devices'
@@ -25,6 +26,7 @@ import { Card } from '#/ui/Card'
 import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
 import { SettingTile } from '#/ui/SettingTile'
+import { SwitchDetailRow } from '#/ui/SwitchDetailRow'
 import { T } from '#/ui/T'
 
 const PANELS: Record<DeliveryRow, Href> = {
@@ -43,30 +45,29 @@ function Subjects({ settings }: { settings: NotificationSettingsDto }) {
       <Card style={{ paddingVertical: 4 }}>
         {(Object.keys(SUBJECTS) as NotificationFamily[]).map((family) => {
           if (kindsOf(family).length === 0) return null
-          const { glyph, line } = SUBJECTS[family]
+          const { glyph } = SUBJECTS[family]
           const { label } = FAMILY_WORDS[family]
           const tile = <SettingTile glyph={glyph} color={theme.primary} />
-          const open = () =>
-            router.push(`/settings/notifications/${family}`)
+          const openIt = () => router.push(`/settings/notifications/${family}`)
           if (family === 'security')
             return (
               <SetRow
                 key={family}
                 tile={tile}
                 title={label}
-                value={line}
-                onOpen={open}
+                value={ALWAYS_ON}
+                onOpen={openIt}
               />
             )
           return (
-            <KindRow
+            <SwitchDetailRow
               key={family}
               leading={tile}
               title={label}
-              line={line}
+              open={onCount(kindsOf(family))}
               on={isSubjectOn(family)}
               onSwitch={(enabled) => void switchSubject(family, enabled)}
-              onOpen={open}
+              onOpen={openIt}
             />
           )
         })}

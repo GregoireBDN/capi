@@ -7,17 +7,20 @@ import type { GlyphName } from './phosphor.gen'
  * interrupteurs », 2026-12-29): one switch a subject, what is in it one tap
  * away. The web page and the phone app draw the same rows.
  */
-export const SUBJECTS: Record<
-  NotificationFamily,
-  { glyph: GlyphName; line: string }
-> = {
-  reminders: { glyph: 'calendar-check', line: 'Relevé, clôture du mois' },
-  budget: { glyph: 'chart-pie-slice', line: 'Dépassé, fin de mois' },
-  subscriptions: { glyph: 'repeat', line: 'Prix, renouvellement' },
-  friends: { glyph: 'users', line: 'Demandes, partages' },
-  investments: { glyph: 'plant', line: 'Valeurs à mettre à jour' },
-  security: { glyph: 'shield-check', line: 'Toujours activé' },
+export const SUBJECTS: Record<NotificationFamily, { glyph: GlyphName }> = {
+  reminders: { glyph: 'calendar-check' },
+  budget: { glyph: 'chart-pie-slice' },
+  subscriptions: { glyph: 'repeat' },
+  friends: { glyph: 'users' },
+  investments: { glyph: 'plant' },
+  security: { glyph: 'shield-check' },
 }
+
+/** What security says instead of a switch. */
+export const ALWAYS_ON = 'Toujours activé'
+
+/** The button of a notification that has nothing set to say. */
+export const OPEN_WORD = 'Régler'
 
 export const isSubject = (family: string): family is NotificationFamily =>
   Object.hasOwn(SUBJECTS, family)
@@ -25,6 +28,10 @@ export const isSubject = (family: string): family is NotificationFamily =>
 /** A subject is on while one of its notifications is. */
 export const isSubjectOn = (kinds: readonly { enabled: boolean }[]): boolean =>
   kinds.some((kind) => kind.enabled)
+
+/** The button under a subject's name: « 4 sur 7 ». */
+export const onCount = (kinds: readonly { enabled: boolean }[]): string =>
+  `${kinds.filter((kind) => kind.enabled).length} sur ${kinds.length}`
 
 /** « When and where »: its rows, in screen order. */
 export const DELIVERY = {

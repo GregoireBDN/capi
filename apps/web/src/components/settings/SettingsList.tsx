@@ -246,14 +246,15 @@ export function SettingsSwitchRow({
 }
 
 /**
- * A row with a switch whose name opens its detail (#722, a notification):
- * the name, its state and the chevron are one button, the switch saves at
- * once.
+ * A row with a switch and its detail one tap away (#722, a notification):
+ * under the name, a small button of its own says what is set and opens it
+ * (the owner, 2026-12-29: a bare › before a switch did not look like
+ * something to tap). The name opens it too; the switch saves at once.
  */
 export function SettingsSwitchDetailRow({
   tile,
   title,
-  state,
+  open,
   checked,
   disabled,
   onCheckedChange,
@@ -262,7 +263,8 @@ export function SettingsSwitchDetailRow({
   /** Its solid icon; a line inside a subject has none. */
   tile?: SettingsTileLook
   title: string
-  state?: ReactNode
+  /** The button's words: « 4 sur 7 », « 10 h, le samedi ». */
+  open: string
   checked: boolean
   /** Locked (security): shown on, not changed. */
   disabled?: boolean
@@ -270,19 +272,25 @@ export function SettingsSwitchDetailRow({
   onOpen: () => void
 }) {
   return (
-    <li className="flex min-h-[60px] w-full items-center gap-[10px] px-3 text-sm">
+    <li className="flex min-h-[72px] w-full items-center gap-3 px-3 text-sm">
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          '-my-px flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 text-left',
+          'group flex min-h-[72px] min-w-0 flex-1 items-center gap-3 py-2 text-left',
           'focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-[3px]',
         )}
       >
         {tile && <SettingsTile {...tile} />}
-        <RowText title={title} state={state} />
-        {/* A 320px phone keeps the width for the name. */}
-        <Chevron className="max-[359px]:hidden" />
+        <span className="min-w-0 flex-1">
+          <span className="block leading-snug font-medium text-pretty hyphens-auto">
+            {title}
+          </span>{' '}
+          <span className="bg-primary/12 text-primary group-hover:bg-primary/20 mt-1 inline-flex max-w-full items-center gap-0.5 rounded-full py-[3px] pr-1.5 pl-2.5 text-xs font-semibold transition-colors">
+            {open}
+            <ChevronRightIcon aria-hidden className="size-3.5 shrink-0" />
+          </span>
+        </span>
       </button>
       <Switch
         aria-label={title}

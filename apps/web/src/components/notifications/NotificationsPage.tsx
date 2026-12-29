@@ -1,7 +1,9 @@
 import {
+  ALWAYS_ON,
   DELIVERY,
   deliveryWords,
   isSubjectOn,
+  onCount,
   SUBJECTS,
 } from '@capi/shared/notification-subjects'
 import type { DeliveryRow } from '@capi/shared/notification-subjects'
@@ -67,7 +69,7 @@ function Subjects({ settings }: { settings: NotificationSettingsDto }) {
       {(Object.keys(SUBJECTS) as NotificationFamily[]).map((family) => {
         const kinds = subjectKinds(settings, family, isOn)
         if (kinds.length === 0) return null
-        const { glyph, line } = SUBJECTS[family]
+        const { glyph } = SUBJECTS[family]
         const { label } = FAMILY_WORDS[family]
         const page = {
           to: ROUTES.settingsNotificationsSubject,
@@ -81,7 +83,7 @@ function Subjects({ settings }: { settings: NotificationSettingsDto }) {
               glyph={glyph}
               tone="blue"
               title={label}
-              value={{ words: line }}
+              value={{ words: ALWAYS_ON }}
             />
           )
         return (
@@ -89,7 +91,7 @@ function Subjects({ settings }: { settings: NotificationSettingsDto }) {
             key={family}
             tile={{ glyph, tone: 'blue' }}
             title={label}
-            state={line}
+            open={onCount(kinds)}
             checked={
               switching?.family === family
                 ? switching.enabled

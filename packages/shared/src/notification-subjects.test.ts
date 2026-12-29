@@ -4,6 +4,7 @@ import {
   deliveryWords,
   isSubject,
   isSubjectOn,
+  onCount,
 } from './notification-subjects'
 
 const push = { channel: 'push', locked: false } as const
@@ -23,6 +24,7 @@ describe('notification subjects (#1645)', () => {
   it('is on while one of its notifications is', () => {
     expect(isSubjectOn([{ enabled: false }, { enabled: true }])).toBe(true)
     expect(isSubjectOn([{ enabled: false }])).toBe(false)
+    expect(onCount([{ enabled: false }, { enabled: true }])).toBe('1 sur 2')
   })
 
   it('knows its own subjects only', () => {
