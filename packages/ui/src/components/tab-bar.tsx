@@ -52,7 +52,8 @@ const SPRING_EASE = SPRING.replaceAll(',', ', ')
  * refined after the App Store of iOS 26): a clear glass capsule
  * (`glass-lens`, 52px high since the owner's « B · Compact », #1176)
  * floating near the bottom of the page, which scrolls under
- * it and shows through, blurred; five equal places, the current one on a
+ * it and shows through, blurred; one equal place an item (five in the app,
+ * four in the admin site), the current one on a
  * light blue pill (`--month-band`, E #1088) that slides there on a spring, the home indicator kept clear
  * (`env(safe-area-inset-bottom)`, the capsule sitting over its lower part
  * as Apple's does). Place it at the bottom of a positioned box over the
@@ -74,18 +75,21 @@ function TabBar({ className, children, ...props }: TabBarProps) {
       {...props}
     >
       <TabBarEdge />
-      <ul className="glass-lens pointer-events-auto relative mx-auto grid h-[52px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]">
+      <ul className="glass-lens pointer-events-auto relative mx-auto grid h-[52px] w-[calc(100%-2.75rem)] max-w-[360px] auto-cols-fr grid-flow-col items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]">
         {current >= 0 && (
-          // The pill behind the current place, one fifth wide, moved by its slot.
+          // The pill behind the current place, as wide as it, moved by its slot.
           <span
             aria-hidden
             data-slot="tab-bar-pill"
-            className="pointer-events-none absolute inset-y-[4px] left-[4px] w-[calc((100%-8px)/5)] @max-[22rem]/tab-bar:left-[3px] @max-[22rem]/tab-bar:w-[calc((100%-6px)/5)] transition-transform duration-[420ms] motion-reduce:transition-none"
-            style={{
-              transform: `translateX(${current * 100}%)`,
-              transitionTimingFunction: SPRING_EASE,
-              willChange: 'transform',
-            }}
+            className="pointer-events-none absolute inset-y-[4px] left-[4px] w-[calc((100%-8px)/var(--places))] @max-[22rem]/tab-bar:left-[3px] @max-[22rem]/tab-bar:w-[calc((100%-6px)/var(--places))] transition-transform duration-[420ms] motion-reduce:transition-none"
+            style={
+              {
+                '--places': items.length,
+                transform: `translateX(${current * 100}%)`,
+                transitionTimingFunction: SPRING_EASE,
+                willChange: 'transform',
+              } as React.CSSProperties
+            }
           >
             <span className="bg-month-band block size-full rounded-full" />
           </span>

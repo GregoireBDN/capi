@@ -42,15 +42,37 @@ export default [
     },
   },
   {
+    // The admin site (#1682) is a build of its own: nothing of it may reach
+    // Capi's pages, which are public.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/toast.ts', 'src/admin/**', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['sonner'],
+          patterns: [
+            {
+              regex: '^#/admin(/|$)',
+              message: 'src/admin is the admin site, never part of Capi (#1682).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       'eslint.config.js',
       'prettier.config.js',
       // Build output and generated code — not authored by hand.
       '.output/**',
+      '.output-admin/**',
       '.nitro/**',
       'dist/**',
       'src/api/**',
       'src/routeTree.gen.ts',
+      'src/admin/routeTree.gen.ts',
     ],
   },
 ]

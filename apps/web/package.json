@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "node scripts/build-skill-zip.mjs && vite dev --port 3000",
-    "build": "node scripts/build-skill-zip.mjs && vite build",
+    "dev:admin": "vite dev --mode admin --port 3100",
+    "build": "node scripts/build-skill-zip.mjs && vite build && vite build --mode admin",
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",

@@ -1,0 +1,53 @@
+/* The admin's charts (#1683): one entrance, played when a page opens; none
+   when the person asked for less motion. */
+@keyframes bead-in {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% -20px 0);
+  }
+  to {
+    clip-path: inset(0 0 -20px 0);
+  }
+}
+@keyframes rise-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bead-in {
+  animation: bead-in 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+.fade-in {
+  animation: fade-in 320ms ease-out backwards;
+  animation-delay: var(--d, 0ms);
+}
+.wipe-in {
+  animation: wipe-in 900ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+.rise-in {
+  transform-origin: bottom;
+  animation: rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bead-in,
+  .fade-in,
+  .wipe-in,
+  .rise-in {
+    animation: none;
+  }
+}

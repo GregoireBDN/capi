@@ -1,11 +1,4 @@
-import {
-  Button,
-  ConfirmDialog,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
+import { Button, ConfirmDialog, Sheet, SheetBar, useIsMobile } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ClockIcon,
@@ -27,8 +20,10 @@ import {
   invitationKeys,
   resendInvitation,
 } from '#/components/invitations'
+import { FormSheetBody, HalfSheetContent } from '#/components/sheets'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
+import { TesterSwitch } from './TesterSwitch'
 import { UserAvatar } from './UserAvatar'
 import {
   adminErrorMessage,
@@ -50,11 +45,20 @@ export function UserSheet({
   user,
   now,
   onClose,
+  about,
+  avatar,
+  children,
 }: {
   /** The user shown; `null` when closed. */
   user: AdminUserDto | null
   now: Date
   onClose: () => void
+  /** Under the name, in place of the email (a tester's last visit, #1683). */
+  about?: string
+  /** In place of the account's own: a tester's colour of the charts. */
+  avatar?: ReactNode
+  /** In place of the accounts and the last sign-in: a tester's days. */
+  children?: ReactNode
 }) {
   const isMobile = useIsMobile()
   // Kept while the sheet animates out.
@@ -70,9 +74,19 @@ export function UserSheet({
         if (!open) onClose()
       }}
     >
-      <SheetContent side={isMobile ? 'bottom' : 'center'}>
-        {shown && <UserDetail user={shown} now={now} onDone={onClose} />}
-      </SheetContent>
+      <HalfSheetContent isMobile={isMobile}>
+        {shown && (
+          <UserDetail
+            user={shown}
+            now={now}
+            about={about}
+            avatar={avatar}
+            onDone={onClose}
+          >
+            {children}
+          </UserDetail>
+        )}
+      </HalfSheetContent>
     </Sheet>
   )
 }
@@ -88,14 +102,50 @@ function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   )
 }
 
+/** What the account says of itself: its invitation, or how it is used. */
+function UserLines({ user, now }: { user: AdminUserDto; now: Date }) {
+  const expiresAt = user.invitationExpiresAt
+  if (user.state !== 'invited')
+    return (
+      <ul>
+        <Line icon={<WalletIcon />}>{accountsLabel(user.accounts ?? 0)}</Line>
+        <Line icon={user.state === 'suspended' ? <PauseIcon /> : <ClockIcon />}>
+          {user.state === 'suspended'
+            ? 'Suspendu'
+            : signInLabel(user.lastSignInAt, now)}
+        </Line>
+      </ul>
+    )
+  const live = expiresAt !== null && Date.parse(expiresAt) > now.getTime()
+  return (
+    <ul>
+      <Line icon={<ClockIcon />}>
+        {live ? `Lien valable jusqu’au ${shortDay(expiresAt)}` : 'Lien expiré'}
+      </Line>
+      {/* Never accepted: it goes by itself 30 days after (#759). */}
+      {expiresAt !== null && !live && user.invitationRemovedAt && (
+        <Line icon={<Trash2Icon />}>
+          {`Retirée le ${shortDay(user.invitationRemovedAt)}`}
+        </Line>
+      )}
+    </ul>
+  )
+}
+
 function UserDetail({
   user,
   now,
+  about,
+  avatar,
   onDone,
+  children,
 }: {
   user: AdminUserDto
   now: Date
+  about?: string
+  avatar?: ReactNode
   onDone: () => void
+  children?: ReactNode
 }) {
   const queryClient = useQueryClient()
   const { user: admin } = useAuth()
@@ -104,7 +154,7 @@ function UserDetail({
 
   const refresh = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: adminUsersKeys.all }),
+      queryClient.invalidateQueries({ queryKey: adminUsersKeys.admin }),
       queryClient.invalidateQueries({ queryKey: invitationKeys.all }),
     ])
 
@@ -164,48 +214,16 @@ function UserDetail({
       <SheetBar
         title={
           <span className="flex items-center gap-2.5">
-            <UserAvatar user={user} />
+            {avatar ?? <UserAvatar user={user} />}
             <span className="min-w-0 truncate">{user.name}</span>
           </span>
         }
-        description={user.email}
+        description={about ?? user.email}
       />
-      <div className="flex flex-col gap-4 px-4 pt-2 pb-5">
-        <ul>
-          {invited ? (
-            <>
-              <Line icon={<ClockIcon />}>
-                {user.invitationExpiresAt &&
-                Date.parse(user.invitationExpiresAt) > now.getTime()
-                  ? `Lien valable jusqu’au ${shortDay(user.invitationExpiresAt)}`
-                  : 'Lien expiré'}
-              </Line>
-              {/* Never accepted: it goes by itself 30 days after (#759). */}
-              {user.invitationExpiresAt &&
-                Date.parse(user.invitationExpiresAt) <= now.getTime() &&
-                user.invitationRemovedAt && (
-                  <Line icon={<Trash2Icon />}>
-                    {`Retirée le ${shortDay(user.invitationRemovedAt)}`}
-                  </Line>
-                )}
-            </>
-          ) : (
-            <>
-              <Line icon={<WalletIcon />}>
-                {accountsLabel(user.accounts ?? 0)}
-              </Line>
-              <Line
-                icon={
-                  user.state === 'suspended' ? <PauseIcon /> : <ClockIcon />
-                }
-              >
-                {user.state === 'suspended'
-                  ? 'Suspendu'
-                  : signInLabel(user.lastSignInAt, now)}
-              </Line>
-            </>
-          )}
-        </ul>
+      <FormSheetBody className="flex flex-col gap-4 space-y-0 pt-2 pb-5 [&>*]:shrink-0">
+        {children ?? <UserLines user={user} now={now} />}
+
+        <TesterSwitch user={user} />
 
         {/* Side by side, one under the other on the narrowest phones. */}
         <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[140px] [&>*]:flex-1">
@@ -294,7 +312,7 @@ function UserDetail({
             }}
           />
         )}
-      </div>
+      </FormSheetBody>
     </>
   )
 }
