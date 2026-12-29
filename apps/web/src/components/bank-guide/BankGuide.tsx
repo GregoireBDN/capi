@@ -1,6 +1,7 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
+  guideInk,
   guidePath,
   guidePlaceWord,
   guidePlaceWords,
@@ -128,7 +129,7 @@ export function BankGuideOpen({
   onBlue = false,
 }: {
   at: GuideAt | null
-  /** Straight on the blue: a veil of white, beside the white main key. */
+  /** Straight on the blue: across the screen, in the bank's colour. */
   onBlue?: boolean
 }) {
   const onIphone = useOnIphone()
@@ -145,9 +146,16 @@ export function BankGuideOpen({
       aria-label={
         site ? `Ouvrir ${guide.site.name}` : `Ouvrir l’appli ${guide.name}`
       }
+      style={
+        onBlue
+          ? { backgroundColor: guide.color, color: guideInk(guide.color) }
+          : undefined
+      }
       className={cn(
-        'text-primary touch-hitbox flex h-[36px] w-fit shrink-0 items-center gap-[6px] rounded-full px-[14px] text-[14px] font-semibold [&_svg]:size-[15px]',
-        onBlue ? 'bg-primary/16 mx-auto' : 'card-surface',
+        'flex shrink-0 items-center font-semibold',
+        onBlue
+          ? 'h-[52px] w-full justify-center gap-[8px] rounded-[18px] text-[17px] [&_svg]:size-[17px]'
+          : 'card-surface text-primary touch-hitbox h-[36px] w-fit gap-[6px] rounded-full px-[14px] text-[14px] [&_svg]:size-[15px]',
       )}
     >
       Ouvrir

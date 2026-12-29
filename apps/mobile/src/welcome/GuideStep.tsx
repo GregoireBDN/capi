@@ -10,7 +10,6 @@ import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { Card } from '#/ui/Card'
 import { BankStep } from './BankStep'
-import { useInk } from './ink'
 import { Key, Title } from './parts'
 import { Foot, Rise } from './Stage'
 
@@ -30,7 +29,6 @@ export function GuideStep({
   onFile: () => void
   onBack: () => void
 }) {
-  const ink = useInk()
   const guide = useGuide()
   const { at, last, choice, asks } = guide
   const back = () => {
@@ -54,7 +52,7 @@ export function GuideStep({
         )}
         {at && !last && (
           <View style={{ marginTop: 16 }}>
-            <GuideOpen at={at} onBlue={ink} />
+            <GuideOpen at={at} onBlue />
           </View>
         )}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}

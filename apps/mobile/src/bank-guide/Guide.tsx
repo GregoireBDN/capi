@@ -1,6 +1,7 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
+  guideInk,
   guidePath,
   guidePlaceWord,
   guidePlaceWords,
@@ -117,11 +118,11 @@ export function GuidePlaces({
  */
 export function GuideOpen({
   at,
-  onBlue,
+  onBlue = false,
 }: {
   at: GuideAt | null
-  /** Straight on the blue: its text, and a veil of white. */
-  onBlue?: { text: string; veil: string }
+  /** Straight on the blue: across the screen, in the bank's colour. */
+  onBlue?: boolean
 }) {
   const theme = useTheme()
   if (!at || at.choice === 'other') return null
@@ -130,7 +131,7 @@ export function GuideOpen({
   const store = Platform.OS === 'ios' ? guide.appStore : undefined
   const url = site ? guide.site.url : store
   if (!url) return null
-  const color = onBlue ? onBlue.text : theme.primary
+  const color = onBlue ? guideInk(guide.color) : theme.primary
   return (
     <Press
       accessibilityRole="link"
@@ -140,16 +141,16 @@ export function GuideOpen({
       onPress={() => void Linking.openURL(url)}
       style={{
         gap: 6,
-        height: 44,
-        borderRadius: 22,
+        height: onBlue ? 54 : 44,
+        borderRadius: 27,
         paddingHorizontal: 16,
         flexDirection: 'row',
         alignItems: 'center',
-        alignSelf: onBlue ? 'center' : 'auto',
-        backgroundColor: onBlue ? onBlue.veil : theme.card,
+        justifyContent: 'center',
+        backgroundColor: onBlue ? guide.color : theme.card,
       }}
     >
-      <T size={15} weight={600} color={color}>
+      <T size={onBlue ? 17 : 15} weight={600} color={color}>
         Ouvrir
       </T>
       <ExternalLink size={15} color={color} />
