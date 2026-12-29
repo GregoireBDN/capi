@@ -1,20 +1,19 @@
 import { ChevronRight } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
-import { View } from 'react-native'
+import type { ReactNode } from 'react'
+import { useWindowDimensions, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
-import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { Toggle } from '#/ui/Toggle'
 
 /**
- * One notification in its family's card: a tap on its name opens its panel,
- * its switch turns it on or off at once. `locked`: always on (security).
+ * A subject, or one notification of a subject: a tap on its name opens what
+ * is behind it, its switch turns it on or off at once. `locked`: always on
+ * (security).
  */
 export function KindRow({
-  icon,
-  color,
+  leading,
   title,
   line,
   on,
@@ -22,8 +21,8 @@ export function KindRow({
   onSwitch,
   onOpen,
 }: {
-  icon: LucideIcon
-  color: string
+  /** In front: a subject's tile. */
+  leading?: ReactNode
   title: string
   /** When and where, a few words. */
   line?: string
@@ -33,11 +32,14 @@ export function KindRow({
   onOpen: () => void
 }) {
   const theme = useTheme()
+  // A 320-point phone keeps the width for the name.
+  const narrow = useWindowDimensions().width < 360
   return (
     <View
       style={{
         minHeight: 60,
         gap: 10,
+        paddingHorizontal: 14,
         flexDirection: 'row',
         alignItems: 'center',
       }}
@@ -59,18 +61,18 @@ export function KindRow({
           alignItems: 'center',
         }}
       >
-        <Disc icon={icon} color={color} />
+        {leading}
         <View style={{ flex: 1 }}>
           <T weight={500} numberOfLines={2}>
             {title}
           </T>
           {line && (
-            <T size={15.5} color={theme.muted} numberOfLines={1}>
+            <T size={15.5} color={theme.muted} numberOfLines={2}>
               {line}
             </T>
           )}
         </View>
-        <ChevronRight size={18} color={theme.muted} />
+        {!narrow && <ChevronRight size={18} color={theme.muted} />}
       </Press>
       <Toggle label={title} value={on} disabled={locked} onChange={onSwitch} />
     </View>

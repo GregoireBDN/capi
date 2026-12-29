@@ -142,6 +142,18 @@ export function SettingsTile({ glyph, tone }: SettingsTileLook) {
   )
 }
 
+interface RowLook {
+  icon?: LucideIcon | ComponentType
+  tone?: SettingsTone
+  /** A solid icon, in place of `icon`. */
+  tile?: SettingsTileLook
+}
+
+function RowIcon({ icon, tone = 'muted', tile }: RowLook) {
+  if (tile) return <SettingsTile {...tile} />
+  return icon ? <SettingsIcon icon={icon} tone={tone} /> : null
+}
+
 const PRESSED =
   'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-inset'
 
@@ -204,7 +216,7 @@ export function SettingsLinkRow({
  */
 function NameAndValue({ children }: { children: ReactNode }) {
   return (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 [&>span:first-child]:flex-auto">
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 [&>span:first-child]:flex-auto">
       {children}
     </span>
   )
@@ -212,22 +224,19 @@ function NameAndValue({ children }: { children: ReactNode }) {
 
 /** A row with a switch, saved at once (#539): the name is the switch's label. */
 export function SettingsSwitchRow({
-  icon,
-  tone = 'muted',
   title,
   checked,
   onCheckedChange,
-}: {
-  icon: LucideIcon
-  tone?: SettingsTone
+  ...look
+}: RowLook & {
   title: string
   checked: boolean
   onCheckedChange: (checked: boolean) => void
 }) {
   const id = useId()
   return (
-    <li className={ROW}>
-      <SettingsIcon icon={icon} tone={tone} />
+    <li className={cn(ROW, look.tile && 'min-h-[54px]')}>
+      <RowIcon {...look} />
       <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer font-medium">
         {title}
       </label>
@@ -291,20 +300,14 @@ export function SettingsSwitchDetailRow({
  * right (« 1 moyen », Sécurité).
  */
 export function SettingsButtonRow({
-  icon,
-  tone = 'muted',
-  tile,
   title,
   state,
   value,
   opens = false,
   disabled,
   onClick,
-}: {
-  icon?: LucideIcon | ComponentType
-  tone?: SettingsTone
-  /** A solid icon, in place of `icon`. */
-  tile?: SettingsTileLook
+  ...look
+}: RowLook & {
   title: string
   state?: ReactNode
   /** On the right, never cut; `warn` when it asks for something. */
@@ -320,10 +323,14 @@ export function SettingsButtonRow({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className={cn(ROW, PRESSED, 'disabled:opacity-60')}
+        className={cn(
+          ROW,
+          look.tile && 'min-h-[54px]',
+          PRESSED,
+          'disabled:opacity-60',
+        )}
       >
-        {tile && <SettingsTile {...tile} />}
-        {icon && !tile && <SettingsIcon icon={icon} tone={tone} />}
+        <RowIcon {...look} />
         <NameAndValue>
           <RowText title={title} state={state} /> <RowValue value={value} />
         </NameAndValue>
@@ -335,19 +342,16 @@ export function SettingsButtonRow({
 
 /** A row that only shows a state (« Ajoutez Capi à l’écran d’accueil »). */
 export function SettingsInfoRow({
-  icon,
-  tone = 'muted',
   title,
   state,
-}: {
-  icon: LucideIcon
-  tone?: SettingsTone
+  ...look
+}: RowLook & {
   title: string
   state: ReactNode
 }) {
   return (
     <li className={ROW}>
-      <SettingsIcon icon={icon} tone={tone} />
+      <RowIcon {...look} />
       <RowText title={title} state={state} />
     </li>
   )

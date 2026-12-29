@@ -13,25 +13,14 @@ export type NotificationFamily =
   | 'investments'
   | 'security'
 
-export type FamilyTone =
-  | 'primary'
-  | 'warning'
-  | 'info'
-  | 'success'
-  | 'green'
-  | 'danger'
-
 /** The families, in screen order. */
-export const FAMILY_WORDS: Record<
-  NotificationFamily,
-  { label: string; tone: FamilyTone }
-> = {
-  reminders: { label: 'Rappels', tone: 'primary' },
-  budget: { label: 'Budget', tone: 'warning' },
-  subscriptions: { label: 'Abonnements', tone: 'info' },
-  friends: { label: 'Amis', tone: 'success' },
-  investments: { label: 'Placements', tone: 'green' },
-  security: { label: 'Sécurité', tone: 'danger' },
+export const FAMILY_WORDS: Record<NotificationFamily, { label: string }> = {
+  reminders: { label: 'Rappels' },
+  budget: { label: 'Budget' },
+  subscriptions: { label: 'Abonnements' },
+  friends: { label: 'Amis' },
+  investments: { label: 'Placements' },
+  security: { label: 'Sécurité' },
 }
 
 export type NotificationChannel = 'push' | 'email' | 'both'

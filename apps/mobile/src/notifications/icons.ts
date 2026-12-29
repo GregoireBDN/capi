@@ -1,5 +1,4 @@
 import {
-  Bell,
   Bitcoin,
   Calendar,
   CalendarCheck,
@@ -18,7 +17,6 @@ import {
   PiggyBank,
   Receipt,
   Repeat,
-  Shield,
   Sparkles,
   Tag,
   TrendingUp,
@@ -29,28 +27,6 @@ import {
   Wallet,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import type { FamilyTone, NotificationFamily } from '@capi/shared/notifications'
-import type { Tone } from '#/lib/theme'
-
-/** Each family's icon; its words are `@capi/shared/notifications`. */
-export const FAMILY_ICONS: Record<NotificationFamily, LucideIcon> = {
-  reminders: Bell,
-  budget: Wallet,
-  subscriptions: Repeat,
-  friends: Users,
-  investments: ChartLine,
-  security: Shield,
-}
-
-/** The app's colour for a family's tone. */
-export const TONES: Record<FamilyTone, Tone> = {
-  primary: 'primary',
-  warning: 'warning',
-  info: 'chart1',
-  success: 'chart3',
-  green: 'chart6',
-  danger: 'destructive',
-}
 
 /** Each notification's icon; one without an icon is not shown. */
 export const KIND_ICONS: Record<string, LucideIcon> = {

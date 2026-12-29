@@ -15,19 +15,16 @@ import type {
 } from '@capi/shared/settings-list'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { dataKeyQuery, modulesQuery, useMe, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { Glyph } from '#/ui/Glyph'
 import { Row } from '#/ui/Row'
+import { SettingTile } from '#/ui/SettingTile'
 import { T } from '#/ui/T'
 import { ONLY_ON_WEB, SETTING_PAGES } from './setting-pages'
 import type { AppSetting } from './setting-pages'
-
-const TILE = 34
 
 const toneOf = (tone: SettingTone, theme: Theme): string =>
   ({
@@ -95,9 +92,10 @@ function Block({
             key={id}
             slim
             leading={
-              <SettingTile color={toneOf(tone, theme)}>
-                <Glyph name={SETTINGS[id].glyph} size={21} color="#ffffff" />
-              </SettingTile>
+              <SettingTile
+                glyph={SETTINGS[id].glyph}
+                color={toneOf(tone, theme)}
+              />
             }
             title={SETTINGS[id].label}
             amount={
@@ -120,32 +118,5 @@ function Block({
         )
       })}
     </Card>
-  )
-}
-
-/** The solid rounded square under a white icon. */
-function SettingTile({
-  color,
-  children,
-}: {
-  color: string
-  children: React.ReactNode
-}) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: TILE,
-        height: TILE,
-        borderRadius: 10,
-        borderCurve: 'continuous',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: color,
-      }}
-    >
-      {children}
-    </View>
   )
 }

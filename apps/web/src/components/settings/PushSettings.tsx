@@ -1,4 +1,3 @@
-import { BellIcon, BellOffIcon, SendIcon } from 'lucide-react'
 import { TEST_PUSH_WORDS } from '@capi/shared/notifications'
 import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
@@ -78,24 +77,21 @@ export function PushSettings({
     <SettingsGroup label="Cet appareil">
       {push.state === 'install-first' && (
         <SettingsInfoRow
-          icon={BellIcon}
-          tone="primary"
+          tile={{ glyph: 'bell', tone: 'blue' }}
           title="Notifications"
           state="Ajoutez Capi à l’écran d’accueil"
         />
       )}
       {push.state === 'denied' && (
         <SettingsInfoRow
-          icon={BellOffIcon}
-          tone="muted"
+          tile={{ glyph: 'bell-slash', tone: 'red' }}
           title="Notifications"
           state="Refusées dans les réglages du téléphone"
         />
       )}
       {(push.state === 'on' || push.state === 'off') && (
         <SettingsSwitchRow
-          icon={BellIcon}
-          tone="primary"
+          tile={{ glyph: 'bell', tone: 'blue' }}
           title="Notifications"
           checked={push.state === 'on'}
           onCheckedChange={(checked) => {
@@ -105,8 +101,7 @@ export function PushSettings({
       )}
       {push.state === 'on' && push.endpoint && (
         <SettingsButtonRow
-          icon={SendIcon}
-          tone="primary"
+          tile={{ glyph: 'paper-plane-tilt', tone: 'blue' }}
           title="Envoyer un essai"
           disabled={busy}
           onClick={() => void test(push.endpoint!)}

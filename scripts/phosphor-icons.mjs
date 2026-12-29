@@ -17,6 +17,7 @@ const OUT = join(
 
 const ICONS = [
   'bell',
+  'bell-slash',
   'calendar-check',
   'car',
   'chart-pie-slice',
