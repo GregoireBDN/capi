@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import {
   MODULE_IDS,
   MODULES,
@@ -14,6 +14,9 @@ import { usersTable } from '#/database/schema'
 import type { ModulesDto, SwitchedModulesDto } from './modules.dto'
 import { userModulesTable } from '#/database/schema/user-modules.schema'
 
+/** The MCP tool that reads what the testers sent. */
+const TESTERS_REPORT_TOOL = 'testers_report'
+
 /**
  * The signed-in user's modules (ADR 0013, #980). Switching one hides or
  * shows it, never moves a row or a figure. Runs in the request's owner
@@ -27,7 +30,7 @@ export class ModulesService {
     const states = await this.states(owner)
     return {
       modules: states ? toList(states) : [],
-      mcpToolsOff: toolsOff(states),
+      mcpToolsOff: await this.toolsOff(owner, states),
       mcpOff: !states?.assistant,
     }
   }
@@ -44,7 +47,7 @@ export class ModulesService {
   ): Promise<SwitchedModulesDto> {
     const before = await this.states(owner)
     if (!before) throw new NotFoundException()
-    return this.save(before, switchModule(before, id, enabled))
+    return this.save(owner, before, switchModule(before, id, enabled))
   }
 
   /**
@@ -57,11 +60,12 @@ export class ModulesService {
   ): Promise<SwitchedModulesDto> {
     const before = await this.states(owner)
     if (!before) throw new NotFoundException()
-    return this.save(before, chooseModules(chosen))
+    return this.save(owner, before, chooseModules(chosen))
   }
 
   /** Writes the modules whose state moves from `before` to `after`. */
   private async save(
+    owner: string,
     before: ModuleStates,
     after: ModuleStates,
   ): Promise<SwitchedModulesDto> {
@@ -79,10 +83,31 @@ export class ModulesService {
     }
     return {
       modules: toList(after),
-      mcpToolsOff: toolsOff(after),
+      mcpToolsOff: await this.toolsOff(owner, after),
       mcpOff: !after.assistant,
       changed,
     }
+  }
+
+  /**
+   * The MCP tools of the modules that are off (#982): every module's for an
+   * admin account, which has none. The testers' report (#1701) is listed for
+   * the one account the admin opened it to.
+   */
+  private async toolsOff(
+    owner: string,
+    states: ModuleStates | null,
+  ): Promise<string[]> {
+    const off = MODULE_IDS.filter((id) => !states?.[id]).flatMap(
+      (id) => MODULES[id].mcpTools,
+    )
+    const [reader] = await this.database.db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(
+        and(eq(usersTable.id, owner), isNotNull(usersTable.readsTestersSince)),
+      )
+    return reader ? off : [...off, TESTERS_REPORT_TOOL]
   }
 
   /** Every module's state, or nothing for an admin account (#704). */
@@ -107,14 +132,4 @@ export class ModulesService {
 
 function toList(states: ModuleStates) {
   return MODULE_IDS.map((id) => ({ id, enabled: states[id] }))
-}
-
-/**
- * The MCP tools of the modules that are off (#982): every module's for an
- * admin account, which has none.
- */
-function toolsOff(states: ModuleStates | null): string[] {
-  return MODULE_IDS.filter((id) => !states?.[id]).flatMap(
-    (id) => MODULES[id].mcpTools,
-  )
 }

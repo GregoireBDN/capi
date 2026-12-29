@@ -63,7 +63,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'La personne qui gère le serveur, comme tout hébergeur, en a techniquement les moyens. Elle ne consulte pas vos données sauf si vous lui demandez de l’aide. Tout accès direct à la base en dehors de l’application est enregistré et vous est montré dans Réglages › Confidentialité.',
         ],
       },
-      'Si vous testez Capi, la personne qui vous a invité voit aussi ce qui est compté de votre essai et les retours que vous lui envoyez (plus haut), rien d’autre.',
+      'Si vous testez Capi, la personne qui vous a invité voit aussi ce qui est compté de votre essai et les retours que vous lui envoyez (plus haut), rien d’autre. Pour corriger Capi, elle peut faire lire à l’assistant Claude (Anthropic, États-Unis) vos mots, la page et l’appareil, sans votre prénom ni l’image.',
       'Les autres utilisateurs ne voient jamais vos données.',
     ],
   },

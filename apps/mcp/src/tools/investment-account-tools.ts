@@ -74,7 +74,7 @@ export const setInvestedAmountTool = defineTool({
     account: z
       .string()
       .max(100)
-      .describe('Investment account name (list_investment_accounts).'),
+      .describe('Its name (list_investment_accounts).'),
     amount: z
       .string()
       .max(20)
@@ -168,11 +168,7 @@ export const createInvestmentAccountTool = defineTool({
   title: 'Préparer un compte de placement',
   description: `Check a new investment account before the owner creates it in the app (writes nothing): whether the name exists, the fields to enter.`,
   inputSchema: {
-    name: z
-      .string()
-      .min(1)
-      .max(100)
-      .describe('Account name, e.g. "PEA Banque Test".'),
+    name: z.string().min(1).max(100).describe('E.g. "PEA Banque Test".'),
     type: z.enum(INVESTMENT_TYPES).describe(INVESTMENT_TYPE_DESCRIPTION),
     institution: z
       .string()

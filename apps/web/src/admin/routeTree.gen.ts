@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RefusedRouteImport } from './routes/refused'
 import { Route as AdminBlocksRouteImport } from './routes/_admin/blocks'
+import { Route as AdminFeedbackRouteImport } from './routes/_admin/feedback'
 import { Route as AdminTestersRouteImport } from './routes/_admin/testers'
 import { Route as AdminUsageRouteImport } from './routes/_admin/usage'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
@@ -45,6 +46,11 @@ const RefusedRoute = RefusedRouteImport.update({
 const AdminBlocksRoute = AdminBlocksRouteImport.update({
   id: '/blocks',
   path: '/blocks',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTestersRoute = AdminTestersRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/refused': typeof RefusedRoute
   '/blocks': typeof AdminBlocksRoute
+  '/feedback': typeof AdminFeedbackRoute
   '/testers': typeof AdminTestersRoute
   '/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/refused': typeof RefusedRoute
   '/blocks': typeof AdminBlocksRoute
+  '/feedback': typeof AdminFeedbackRoute
   '/testers': typeof AdminTestersRoute
   '/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/refused': typeof RefusedRoute
   '/_admin/blocks': typeof AdminBlocksRoute
+  '/_admin/feedback': typeof AdminFeedbackRoute
   '/_admin/testers': typeof AdminTestersRoute
   '/_admin/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/refused'
     | '/blocks'
+    | '/feedback'
     | '/testers'
     | '/usage'
     | '/api/$'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/refused'
     | '/blocks'
+    | '/feedback'
     | '/testers'
     | '/usage'
     | '/api/$'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/refused'
     | '/_admin/blocks'
+    | '/_admin/feedback'
     | '/_admin/testers'
     | '/_admin/usage'
     | '/api/$'
@@ -221,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/blocks'
       fullPath: '/blocks'
       preLoaderRoute: typeof AdminBlocksRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/feedback': {
+      id: '/_admin/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof AdminFeedbackRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/testers': {
@@ -284,6 +303,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminBlocksRoute: typeof AdminBlocksRoute
+  AdminFeedbackRoute: typeof AdminFeedbackRoute
   AdminTestersRoute: typeof AdminTestersRoute
   AdminUsageRoute: typeof AdminUsageRoute
   AdminDashboardTimeRoute: typeof AdminDashboardTimeRoute
@@ -295,6 +315,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBlocksRoute: AdminBlocksRoute,
+  AdminFeedbackRoute: AdminFeedbackRoute,
   AdminTestersRoute: AdminTestersRoute,
   AdminUsageRoute: AdminUsageRoute,
   AdminDashboardTimeRoute: AdminDashboardTimeRoute,

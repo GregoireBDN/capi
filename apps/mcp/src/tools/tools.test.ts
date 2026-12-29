@@ -103,6 +103,7 @@ describe('tool list', () => {
       'subscriptions',
       'sync_crypto_holdings',
       'sync_security_positions',
+      'testers_report',
       'todo_list',
       'update_month_review',
       'update_rule',

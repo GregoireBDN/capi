@@ -12,6 +12,13 @@
 export const USAGE_PLATFORMS = ['app', 'web_phone', 'web_computer'] as const
 export type UsagePlatform = (typeof USAGE_PLATFORMS)[number]
 
+/** The platforms, in the words the owner reads. */
+export const USAGE_PLACES: Readonly<Record<UsagePlatform, string>> = {
+  app: 'App',
+  web_phone: 'Site, téléphone',
+  web_computer: 'Site, ordinateur',
+}
+
 /** The pages, in the words the owner reads on the admin site. */
 export const USAGE_SCREENS = {
   home: 'Accueil',

@@ -73,7 +73,7 @@ export const setTransactionNoteTool = defineTool({
     id: z
       .string()
       .regex(UUID_PATTERN)
-      .describe('Transaction id (from search_transactions or review_queue).'),
+      .describe('From search_transactions or review_queue.'),
     note: z
       .string()
       .trim()

@@ -23,6 +23,7 @@ import {
 } from './month-close.js'
 import { closeMonthsTool, updateMonthReviewTool } from './month-close-writes.js'
 import { integrityChecksTool } from './integrity.js'
+import { testersReportTool } from './testers-report.js'
 import { monthReviewTool } from './review.js'
 import { yearReviewTool } from './year-review.js'
 import { owedToMeTool } from './owed.js'
@@ -71,6 +72,7 @@ const readTools = [
   monthCloseStatusTool,
   // #427: the review's « Cohérence des chiffres ».
   integrityChecksTool,
+  testersReportTool,
   reviewQueueTool,
   listImportsTool,
   // #104: investments, before importing statement values.

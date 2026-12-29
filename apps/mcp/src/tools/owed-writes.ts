@@ -78,7 +78,7 @@ export const shareExpenseTool = defineTool({
     id: z
       .string()
       .regex(UUID_PATTERN)
-      .describe('Transaction id of the expense (search_transactions).'),
+      .describe('The expense’s id (search_transactions).'),
     contacts: z
       .array(z.string().min(1).max(60))
       .min(1)
@@ -207,12 +207,12 @@ export const linkRepaymentTool = defineTool({
     id: z
       .string()
       .regex(UUID_PATTERN)
-      .describe('Transaction id of the transfer (search_transactions).'),
+      .describe('The transfer’s id (search_transactions).'),
     contact: z
       .string()
       .max(60)
       .optional()
-      .describe('Name of the person it comes from or goes to.'),
+      .describe('Who it comes from or goes to.'),
     items: z
       .union([
         z.literal('auto'),

@@ -14,6 +14,7 @@
     "src/modules.ts",
     "src/search-pages.ts",
     "src/usage.ts",
+    "src/usage-reading.ts",
     "src/year-ahead.ts"
   ]
 }

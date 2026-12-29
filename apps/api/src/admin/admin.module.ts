@@ -15,6 +15,6 @@ import { ExpiredInvitationsJob } from './expired-invitations.job'
   imports: [AuthModule, DocumentsModule],
   controllers: [AdminUsersController, AdminUsageController],
   providers: [AdminUsersService, AdminUsageService, ExpiredInvitationsJob],
-  exports: [ExpiredInvitationsJob],
+  exports: [AdminUsageService, ExpiredInvitationsJob],
 })
 export class AdminModule {}

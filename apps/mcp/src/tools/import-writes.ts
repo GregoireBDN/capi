@@ -472,7 +472,7 @@ export const listImportsTool = defineTool({
       .string()
       .max(100)
       .optional()
-      .describe('Account name. Default: every checking and savings account.'),
+      .describe('Default: every checking and savings account.'),
   },
   async run({ api }, args) {
     const [accounts, imports] = await Promise.all([
