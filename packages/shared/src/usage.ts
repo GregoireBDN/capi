@@ -180,31 +180,27 @@ export function usageScreenOf(path: string): UsageScreen | null {
   return found ? found[1] : null
 }
 
-const ID = '[^/]+'
-const route = (method: string, path: string) =>
-  new RegExp(`^${method} /api${path.replaceAll(':id', ID)}$`)
-
 /** The writes that are a gesture once they worked. */
 const GESTURE_OF_CALL: readonly (readonly [RegExp, UsageGesture])[] = [
-  [route('POST', '/imports/:id/commit'), 'statement_added'],
-  [route('POST', '/bank-connections/finish'), 'bank_linked'],
-  [route('POST', '/accounts'), 'account_added'],
-  [route('POST', '/transactions/manual'), 'expense_noted'],
-  [route('POST', '/transactions/:id/edit'), 'operation_changed'],
-  [route('POST', '/transactions/bulk-update'), 'operation_changed'],
-  [route('PATCH', '/transactions/:id'), 'operation_changed'],
-  [route('PUT', '/budgets/:id'), 'budget_set'],
-  [route('POST', '/recurring'), 'subscription_followed'],
-  [route('POST', '/recurring/(confirm|follow)'), 'subscription_followed'],
-  [route('PUT', '/transactions/:id/shares'), 'expense_shared'],
-  [route('POST', '/receivables'), 'expense_shared'],
-  [route('POST', '/envelopes'), 'envelope_made'],
-  [route('POST', '/documents'), 'document_filed'],
-  [route('POST', '/month-close/:id/close'), 'month_closed'],
+  [/^POST \/api\/imports\/[^/]+\/commit$/, 'statement_added'],
+  [/^POST \/api\/bank-connections\/finish$/, 'bank_linked'],
+  [/^POST \/api\/accounts$/, 'account_added'],
+  [/^POST \/api\/transactions\/manual$/, 'expense_noted'],
+  [/^POST \/api\/transactions\/[^/]+\/edit$/, 'operation_changed'],
+  [/^POST \/api\/transactions\/bulk-update$/, 'operation_changed'],
+  [/^PATCH \/api\/transactions\/[^/]+$/, 'operation_changed'],
+  [/^PUT \/api\/budgets\/[^/]+$/, 'budget_set'],
+  [/^POST \/api\/recurring$/, 'subscription_followed'],
+  [/^POST \/api\/recurring\/(confirm|follow)$/, 'subscription_followed'],
+  [/^PUT \/api\/transactions\/[^/]+\/shares$/, 'expense_shared'],
+  [/^POST \/api\/receivables$/, 'expense_shared'],
+  [/^POST \/api\/envelopes$/, 'envelope_made'],
+  [/^POST \/api\/documents$/, 'document_filed'],
+  [/^POST \/api\/month-close\/[^/]+\/close$/, 'month_closed'],
 ]
 
 /** Where a statement is read: a refusal there is the file's. */
-const STATEMENT_CALL = route('POST', '/imports/(preview|identify)')
+const STATEMENT_CALL = /^POST \/api\/imports\/(preview|identify)$/
 
 /**
  * Never counted: the counters themselves, the sign-in (the server counts its
