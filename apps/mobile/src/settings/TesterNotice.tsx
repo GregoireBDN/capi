@@ -39,26 +39,21 @@ export function TesterNotice() {
   }
   return (
     <SettingsSection title={TESTER_NOTICE.title}>
-      <Card
-        style={{
-          padding: 16,
-          gap: 14,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <Disc icon={ChartNoAxesColumn} color={theme.primary} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <T weight={500}>{TESTER_NOTICE.switch}</T>
-          <T size={16} color={theme.muted}>
-            {TESTER_NOTICE.detail}
+      <Card style={{ padding: 16, gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Disc icon={ChartNoAxesColumn} color={theme.primary} />
+          <T weight={500} style={{ flex: 1 }}>
+            {TESTER_NOTICE.switch}
           </T>
+          <Toggle
+            label={TESTER_NOTICE.switch}
+            value={asked ?? !me.usageRefusedAt}
+            onChange={(counted) => void change(counted)}
+          />
         </View>
-        <Toggle
-          label={TESTER_NOTICE.switch}
-          value={asked ?? !me.usageRefusedAt}
-          onChange={(counted) => void change(counted)}
-        />
+        <T size={16} color={theme.muted}>
+          {TESTER_NOTICE.detail}
+        </T>
       </Card>
     </SettingsSection>
   )
