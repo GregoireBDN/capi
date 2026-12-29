@@ -337,12 +337,12 @@ describe('AccountEditor', () => {
     const key = screen.getByLabelText('Clé publique')
     await user.click(key)
     await user.paste(XPRV)
-    expect(screen.getByText(/C’est une clé privée/)).toBeInTheDocument()
+    expect(screen.getByText(/Clé privée/)).toBeInTheDocument()
 
     // An EVM address asks for its chains (Ethereum by default).
     await user.clear(key)
     await user.paste(ADDRESS)
-    expect(screen.queryByText(/C’est une clé privée/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Clé privée/)).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Ethereum' })).toBeChecked()
     await user.click(screen.getByRole('checkbox', { name: 'Arbitrum' }))
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -389,7 +389,7 @@ describe('AccountEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     // Under the key field (toasts are mocked here).
-    expect(await screen.findByText(/faute de frappe/)).toBeInTheDocument()
+    expect(await screen.findByText(/mal recopiée/)).toBeInTheDocument()
     expect(screen.getByLabelText('Clé publique')).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -409,7 +409,7 @@ describe('AccountEditor', () => {
       }),
     )
     expect(toast.error).toHaveBeenCalledWith(
-      expect.stringMatching(/faute de frappe/),
+      expect.stringMatching(/mal recopiée/),
     )
     expect(navigate).not.toHaveBeenCalled()
   })

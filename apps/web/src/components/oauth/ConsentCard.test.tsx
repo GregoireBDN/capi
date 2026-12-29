@@ -164,9 +164,7 @@ describe('ConsentCard', () => {
     )
     renderCard()
     expect(
-      await screen.findByText(
-        'Application inconnue : relancez la connexion depuis votre assistant.',
-      ),
+      await screen.findByText('Assistant inconnu, reconnectez-le'),
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Autoriser' })).toBeNull()
   })

@@ -432,7 +432,7 @@ export function refreshedToast(result: RefreshablePortfolio): {
   return failedWallet
     ? {
         ok: false,
-        text: 'Un wallet n’a pas pu être lu : ses soldes précédents restent.',
+        text: 'Un wallet pas lu, réessayez plus tard',
       }
     : { ok: true, text: 'Cryptos actualisées' }
 }

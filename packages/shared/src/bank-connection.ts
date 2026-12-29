@@ -281,7 +281,7 @@ export async function readBank<TRead>(
         return {
           reads,
           upToDate,
-          problem: `${connection.bankName} redemande votre accord.`,
+          problem: `${connection.bankName} redemande votre accord`,
         }
       }
       if (read.import) reads.push(read.import)

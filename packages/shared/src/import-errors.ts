@@ -28,13 +28,12 @@ function unreadablePdf(assistant: boolean) {
   return assistant
     ? {
         otherFormat:
-          'Capi ne lit que les relevés PDF du CIC. Pour un autre document, passez par Claude.',
-        noText:
-          'Ce PDF ne contient pas de texte (document scanné ?) : passez par Claude.',
+          'Capi ne lit que les relevés PDF du CIC : passez par Claude',
+        noText: 'Ce PDF est une image : passez par Claude',
       }
     : {
-        otherFormat: 'Capi ne lit que les relevés PDF du CIC.',
-        noText: 'Ce PDF ne contient pas de texte (document scanné ?).',
+        otherFormat: 'Capi ne lit que les relevés PDF du CIC',
+        noText: 'Ce PDF est une image, Capi ne peut pas le lire',
       }
 }
 
@@ -55,63 +54,55 @@ const REFUSED_FILES: readonly {
   },
   {
     starts: 'The file has more than',
-    text: () =>
-      'Le fichier dépasse 20 000 lignes : exportez une période plus courte.',
+    text: () => 'Plus de 20 000 lignes : exportez une période plus courte',
   },
   { starts: 'Unrecognised PDF format', text: (_, pdf) => pdf.otherFormat },
   { has: 'holds no text', text: (_, pdf) => pdf.noText },
-  { has: 'password', text: () => 'Ce PDF est protégé par un mot de passe.' },
+  { has: 'password', text: () => 'Ce PDF a un mot de passe' },
   {
     has: 'does not add up',
-    text: () =>
-      'Ce relevé n’a pas pu être lu sans erreur : rien n’a été importé. Utilisez l’export CSV.',
+    text: () => 'Relevé mal lu, rien n’a été importé : essayez l’export CSV',
   },
   {
     has: 'no statement for this kind',
-    text: () =>
-      'Ce relevé ne contient aucun compte de ce type : vérifiez le compte choisi.',
+    text: () => 'Ce relevé n’a pas ce compte, choisissez-en un autre',
   },
   {
     has: 'several statements',
-    text: () =>
-      'Ce relevé contient plusieurs comptes de ce type : utilisez l’export CSV.',
+    text: () => 'Plusieurs comptes dans ce relevé : essayez l’export CSV',
   },
-  { has: 'The PDF', text: () => 'Ce PDF n’a pas pu être lu.' },
+  { has: 'The PDF', text: () => 'Ce PDF n’a pas pu être lu' },
   {
     has: 'investment movements',
-    text: () =>
-      'Ce fichier contient des mouvements de placement : il ne s’importe pas sur un compte bancaire.',
+    text: () => 'C’est un fichier de placements, pas de compte bancaire',
   },
   {
     starts: 'Missing column',
-    text: () =>
-      'Il manque à ce fichier une colonne du format enregistré pour cette source.',
+    text: () => 'Il manque une colonne à ce fichier',
   },
   { starts: 'The file is empty', text: () => 'Le fichier est vide' },
   {
     has: 'not valid UTF-8',
-    text: () =>
-      'Le fichier n’est pas dans l’encodage attendu par son format enregistré.',
+    text: () => 'Ce fichier n’a pas le format attendu',
   },
   {
     starts: 'Not a CIC CSV export',
     text: (message) =>
       message.includes('empty')
         ? 'Le fichier est vide'
-        : 'Ce fichier n’est pas un export CSV CIC. Téléchargez les opérations au format CSV depuis votre espace CIC.',
+        : 'Ce fichier n’est pas un export CSV CIC',
   },
   {
     has: 'checking or savings',
-    text: () =>
-      'Ce compte ne peut pas recevoir d’import : choisissez un compte courant ou un livret.',
+    text: () => 'Choisissez un compte courant ou un livret',
   },
   {
     has: 'archived',
-    text: () => 'Ce compte est archivé : il ne peut plus recevoir d’import.',
+    text: () => 'Ce compte est archivé',
   },
   {
     has: 'accountId',
-    text: () => 'Compte introuvable. Rechargez la page puis réessayez.',
+    text: () => 'Compte introuvable, rechargez la page',
   },
 ]
 
@@ -123,7 +114,7 @@ function refusedFileMessage(message: string, pdf: PdfWords): string {
   )
   return (
     found?.text(message, pdf) ??
-    'Le fichier n’a pas pu être lu. Vérifiez qu’il s’agit bien d’un export CSV de votre banque.'
+    'Fichier illisible : il faut l’export CSV de votre banque'
   )
 }
 

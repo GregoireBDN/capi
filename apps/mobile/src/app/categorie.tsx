@@ -128,9 +128,9 @@ function Editor({
     void send('archive', async () => {
       const archived = !existing.archivedAt
       const saved = await updateCategory(existing.id, { archived })
-      if (!archived) return { text: `Catégorie ${saved.name} restaurée` }
+      if (!archived) return { text: `${saved.name} restaurée` }
       return {
-        text: `Catégorie ${saved.name} archivée`,
+        text: `${saved.name} archivée`,
         action: {
           label: 'Annuler',
           run: () => {

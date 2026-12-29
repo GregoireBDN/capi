@@ -60,7 +60,7 @@ export function useCreateManual({
   onCapped,
 }: {
   adding: ManualAdd
-  names: { from?: string; to?: string; sharedNames: string }
+  names: { sharedNames: string }
   /** Someone else paid, or it is shared: money owed changes too. */
   owed: boolean
   afterAdd: (transactionId: string) => Promise<void>

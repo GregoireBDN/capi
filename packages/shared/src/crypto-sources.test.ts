@@ -51,21 +51,21 @@ describe('publicKeyFormat', () => {
       publicKeyFormat('5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ'),
     ).toMatchObject({
       danger: true,
-      error: expect.stringMatching(/clé privée/),
+      error: expect.stringMatching(/Clé privée/),
     })
     expect(
       publicKeyFormat(`wpkh([d34db33f/84h/0h/0h]${XPUB}/0/*)`).error,
-    ).toMatch(/descripteur/)
+    ).toMatch(/seulement la clé/)
     expect(
       publicKeyFormat('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx').error,
-    ).toMatch(/réseau de test/)
+    ).toMatch(/réseaux de test/)
   })
 
   it('refuses private keys and recovery phrases with a warning', () => {
-    expect(publicKeyFormat(XPRV).error).toMatch(/clé privée/)
-    expect(publicKeyFormat(`0x${'4c'.repeat(32)}`).error).toMatch(/clé privée/)
+    expect(publicKeyFormat(XPRV).error).toMatch(/Clé privée/)
+    expect(publicKeyFormat(`0x${'4c'.repeat(32)}`).error).toMatch(/Clé privée/)
     expect(publicKeyFormat(Array(12).fill('abandon').join(' ')).error).toMatch(
-      /phrase de récupération/,
+      /Phrase de récupération/,
     )
   })
 
@@ -83,21 +83,21 @@ describe('walletKeyRefusal', () => {
     const bad = (message: string, status = 400) =>
       walletKeyRefusal({ status, apiMessage: message })
     expect(bad('The key checksum is wrong: check it for a typo.')).toMatch(
-      /faute de frappe/,
+      /mal recopiée/,
     )
     expect(
       bad('This public key is already tracked by an account', 409),
     ).toMatch(/déjà suivie/)
-    expect(bad('This is a private key: never enter it.')).toMatch(/clé privée/)
+    expect(bad('This is a private key: never enter it.')).toMatch(/Clé privée/)
     expect(bad('name must be shorter')).toBeNull()
     expect(walletKeyRefusal(null)).toBeNull()
     expect(
       bad(
         'Not a Bitcoin extended public key (xpub, ypub, zpub) or address, nor an EVM 0x address.',
       ),
-    ).toMatch(/adresse Bitcoin \(bc1…/)
+    ).toMatch(/non reconnue/)
     expect(bad('This is an output descriptor: paste the xpub alone.')).toMatch(
-      /descripteur/,
+      /seulement la clé/,
     )
   })
 })

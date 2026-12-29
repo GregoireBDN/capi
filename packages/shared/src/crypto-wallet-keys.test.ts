@@ -231,7 +231,7 @@ describe('a wallet’s tokens', () => {
     )
     expect(
       tokenRefusal({ status: 400, apiMessage: 'Native coins are always read' }),
-    ).toMatch(/toujours lus/)
+    ).toMatch(/déjà suivis/)
     expect(tokenRefusal({ status: 400, apiMessage: 'unknown' })).toMatch(
       /introuvable/,
     )

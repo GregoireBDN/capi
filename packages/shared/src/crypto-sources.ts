@@ -117,20 +117,15 @@ export const WALLET_KEY_HELP: Record<string, readonly string[]> = {
   ],
 }
 
-const NEVER = 'ne la saisissez jamais'
-const PUBLIC_KEYS =
-  'la clé publique (xpub, ypub, zpub), une adresse Bitcoin ou l’adresse 0x'
-const PRIVATE_KEY_MESSAGE = `C’est une clé privée : ${NEVER}. Collez ${PUBLIC_KEYS}.`
-const SEED_PHRASE_MESSAGE = `C’est une phrase de récupération : ${NEVER}. Collez ${PUBLIC_KEYS}.`
+const NEVER = 'ne la donnez jamais, collez la clé publique'
+const PRIVATE_KEY_MESSAGE = `Clé privée : ${NEVER}`
+const SEED_PHRASE_MESSAGE = `Phrase de récupération : ${NEVER}`
 const FORMAT_MESSAGE =
-  'Clé non reconnue : collez une xpub, ypub ou zpub, une adresse Bitcoin (bc1…, 3…, 1…) ou une adresse 0x (Ethereum et compatibles).'
-const CHECKSUM_MESSAGE =
-  'Clé ou adresse invalide : elle contient une faute de frappe ou est incomplète. Copiez-la à nouveau.'
-const TESTNET_MESSAGE =
-  'Les clés et adresses de réseau de test ne sont pas prises en charge.'
-const DESCRIPTOR_MESSAGE =
-  'C’est un descripteur de portefeuille : collez seulement la clé qu’il contient (xpub…).'
-const DUPLICATE_MESSAGE = 'Cette clé est déjà suivie par un compte.'
+  'Clé non reconnue : il faut une xpub, une ypub, une zpub ou une adresse'
+const CHECKSUM_MESSAGE = 'Clé ou adresse mal recopiée, copiez-la à nouveau'
+const TESTNET_MESSAGE = 'Capi ne lit pas les réseaux de test'
+const DESCRIPTOR_MESSAGE = 'Collez seulement la clé (xpub…)'
+const DUPLICATE_MESSAGE = 'Cette clé est déjà suivie'
 
 export type PublicKeyFormat =
   | {

@@ -261,7 +261,7 @@ describe('readBank', () => {
 
   it('says when the bank asks for the consent again', async () => {
     const read = await readBank(two, api({ '1': { state: 'consent_ended' } }))
-    expect(read.problem).toBe('CIC Est redemande votre accord.')
+    expect(read.problem).toBe('CIC Est redemande votre accord')
   })
 
   it('goes on to the next bank after one that fails', async () => {

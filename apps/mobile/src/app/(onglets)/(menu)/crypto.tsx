@@ -44,7 +44,7 @@ function useRefresh() {
       const { ok, text } = refreshedToast(await refreshPortfolio())
       if (ok) haptic.done()
       else haptic.refused()
-      toast({ text })
+      toast({ text, tone: ok ? 'done' : 'failed' })
     } catch (failure) {
       haptic.refused()
       toastFailed(saveFailure(failure))

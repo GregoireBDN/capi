@@ -135,20 +135,19 @@ export function authorizationErrorMessage(error: unknown): string {
     return 'Données verrouillées : ouvrez-les dans Réglages › Sécurité'
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
   if (isAssistantOff(error))
-    return 'L’assistant IA est éteint dans Capi : allumez-le, puis relancez la connexion.'
-  if (error.status === 404)
-    return 'L’accès à distance n’est pas activé sur ce serveur.'
+    return 'L’assistant est éteint dans Capi, allumez-le'
+  if (error.status === 404) return 'L’accès à distance est éteint'
   if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
   if (error.status === 400) {
     switch (error.apiMessage) {
       case 'Unknown client':
-        return 'Application inconnue : relancez la connexion depuis votre assistant.'
+        return 'Assistant inconnu, reconnectez-le'
       case 'Invalid redirect URI':
-        return 'Adresse de retour non autorisée pour cette application.'
+        return 'Adresse de retour refusée'
       case 'Invalid resource':
-        return 'Cette demande vise un autre serveur.'
+        return 'Cette demande est pour un autre Capi'
       default:
-        return 'Demande d’autorisation invalide : relancez la connexion depuis votre assistant.'
+        return 'Demande refusée, reconnectez votre assistant'
     }
   }
   return 'Ça n’a pas marché, réessayez'

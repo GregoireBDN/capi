@@ -339,6 +339,6 @@ function errorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null)
     return 'Pas de connexion, réessayez'
   if (error.status === 401) return 'Session expirée, reconnectez-vous'
-  if (error.status === 429) return 'Trop d’essais. Réessayez dans un instant.'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
   return 'Ça n’a pas marché, réessayez'
 }

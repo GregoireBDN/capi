@@ -212,8 +212,7 @@ async function write(values: CryptoSourceValues, account?: AccountDto) {
     })
     return {
       id: created.id,
-      said:
-        values.cryptoKind === 'wallet' ? `${name} ajouté` : `${name} ajouté`,
+      said: `${name} ajouté`,
     }
   }
   await changeCryptoSource(account.id, body as ChangeCryptoSourceDto)

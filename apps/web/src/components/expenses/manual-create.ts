@@ -178,9 +178,6 @@ export function undoToast(
 
 /** What the toast of an addition says. */
 interface AddedWords {
-  /** A transfer's two accounts. */
-  from?: string
-  to?: string
   /** Who shares it (« Camille, Sam »). */
   sharedNames: string
 }
@@ -203,7 +200,7 @@ export function announceAdded(
   if (add.transferTo) {
     undoToast(
       queryClient,
-      `Virement ajouté : ${formatCents(Math.abs(saved.amountCents))} de ${words.from ?? '…'} vers ${words.to ?? '…'}`,
+      `${formatCents(Math.abs(saved.amountCents))} · Virement`,
       () => Promise.all(sides.map((side) => deleteManualExpense(side))),
     )
     return
@@ -211,9 +208,13 @@ export function announceAdded(
   const shared = add.share !== null
   undoToast(
     queryClient,
-    `Opération ajoutée : ${formatCents(saved.amountCents)}${
-      saved.category ? ` en ${saved.category.name}` : ''
-    }${shared ? `, partagée avec ${words.sharedNames}` : ''}`,
+    [
+      formatCents(saved.amountCents),
+      saved.category?.name,
+      shared && `avec ${words.sharedNames}`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
     async () => {
       if (shared) await replaceShares(saved.id, { shares: [] })
       await deleteManualExpense(saved.id)

@@ -116,7 +116,7 @@ describe('BankSection', () => {
     const { user } = section([bank()])
     await click(user, 'Mettre à jour')
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('CIC redemande votre accord.'),
+      expect(toast.error).toHaveBeenCalledWith('CIC redemande votre accord'),
     )
     expect(api.bankSyncControllerSync).toHaveBeenCalledTimes(1)
     expect(toast.success).not.toHaveBeenCalled()

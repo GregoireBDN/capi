@@ -306,10 +306,8 @@ describe('ChangeCryptoSourceSheet', () => {
     await user.click(await sheet.findByRole('button', { name: 'Relier' }))
     // Back on the keys' screen, under the key field, and as a toast.
     expect(
-      await sheet.findByText('Cette clé est déjà suivie par un compte.'),
+      await sheet.findByText('Cette clé est déjà suivie'),
     ).toBeInTheDocument()
-    expect(toast.error).toHaveBeenCalledWith(
-      'Cette clé est déjà suivie par un compte.',
-    )
+    expect(toast.error).toHaveBeenCalledWith('Cette clé est déjà suivie')
   })
 })

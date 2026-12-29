@@ -220,7 +220,7 @@ describe('addPasskey', () => {
     )
     expect(await addPasskey('Mac')).toEqual({
       status: 'error',
-      message: 'Cet appareil a déjà une passkey pour ce compte.',
+      message: 'Cet appareil a déjà sa passkey',
     })
   })
 })

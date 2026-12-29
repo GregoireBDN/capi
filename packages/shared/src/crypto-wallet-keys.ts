@@ -319,30 +319,15 @@ export function contractError(contract: string): string | null {
   if (text === '') return 'Collez l’adresse du contrat du jeton.'
   return CONTRACT_PATTERN.test(text)
     ? null
-    : 'Une adresse de contrat commence par 0x suivi de 40 caractères (0-9, a-f).'
+    : 'Une adresse de contrat : 0x puis 40 caractères'
 }
 
 const TOKEN_REFUSALS: readonly [RegExp, string][] = [
-  [
-    /^Native/,
-    'BTC, ETH, BNB et POL sont toujours lus : inutile de les ajouter.',
-  ],
-  [
-    /checksum/i,
-    'Adresse mal recopiée (les majuscules ne correspondent pas) : vérifiez-la.',
-  ],
-  [
-    /Not a contract address/i,
-    'Une adresse de contrat commence par 0x suivi de 40 caractères (0-9, a-f).',
-  ],
-  [
-    /No token contract/i,
-    'Aucun jeton à cette adresse sur cette chaîne : vérifiez l’adresse et la chaîne.',
-  ],
-  [
-    /disabled/i,
-    'Cette chaîne n’est pas lue par ce serveur (synchronisation désactivée).',
-  ],
+  [/^Native/, 'BTC, ETH, BNB et POL sont déjà suivis'],
+  [/checksum/i, 'Adresse mal recopiée, vérifiez-la'],
+  [/Not a contract address/i, 'Une adresse de contrat : 0x puis 40 caractères'],
+  [/No token contract/i, 'Aucun jeton à cette adresse'],
+  [/disabled/i, 'Capi ne lit pas cette chaîne'],
 ]
 
 /** Why the API refused a token, or null when it is about something else. */

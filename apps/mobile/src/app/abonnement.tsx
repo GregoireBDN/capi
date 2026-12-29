@@ -216,7 +216,9 @@ function Editor({
             // Its own request: the cancellation stands even if the file fails.
             const kept = await fileProof(saved, proof)
             return {
-              text: kept ? ended : `${ended}. La preuve n’a pas été gardée.`,
+              text: kept
+                ? ended
+                : `${saved.name} résilié, mais preuve pas gardée`,
               undo: () =>
                 updateItem(item.id, {
                   endedOn: item.endedOn,

@@ -191,7 +191,7 @@ export function ManualTransactionSheet({
     editing,
     categorySlug: chosenCategory?.slug,
   })
-  const { chosenAccount, transferAdd, toAccount } = places
+  const { chosenAccount, transferAdd } = places
   const amountError = expenseAmountError(amount)
   const dateError = dateErrorOf(date, today)
   const canShare = useShareable(editing, kind, direction)
@@ -213,7 +213,7 @@ export function ManualTransactionSheet({
 
   const create = useCreateManual({
     adding,
-    names: { from: chosenAccount?.name, to: toAccount?.name, sharedNames },
+    names: { sharedNames },
     owed: paidByOther || sharing,
     // The receipt on the operation just added (#889); refused, the
     // operation stays and the toast says so.

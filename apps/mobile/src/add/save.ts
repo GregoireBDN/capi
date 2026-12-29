@@ -144,11 +144,9 @@ export async function add(adding: Adding): Promise<Added> {
 function wordsOf(adding: Adding, saved: TransactionDto | null): string {
   if (adding.paidBy) {
     const { payer, partCents, later } = adding.paidBy
-    const owed = `${formatCents(partCents)} à ${payer.name}`
-    if (saved) return `Tu dois ${owed}`
-    return later
-      ? `Tu devras ${owed} chaque mois, dès le ${shortDay(later)}`
-      : `Tu dois ${owed}, chaque mois`
+    if (saved) return `Tu dois ${formatCents(partCents)} à ${payer.name}`
+    const monthly = `${formatCents(partCents)} par mois à ${payer.name}`
+    return later ? `${monthly}, dès le ${shortDay(later)}` : monthly
   }
   if (!saved) return 'Ajouté'
   const amount = adding.transferTo

@@ -77,7 +77,7 @@ function useRefresh(accountId: string, data: AccountHoldingsDto | undefined) {
       const { ok, text } = refreshedWords(result, chains)
       if (ok) haptic.done()
       else haptic.refused()
-      toast({ text })
+      toast({ text, tone: ok ? 'done' : 'failed' })
     } catch (failure) {
       haptic.refused()
       toastFailed(saveFailure(failure))
