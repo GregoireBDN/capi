@@ -18,6 +18,7 @@ import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip, STRIP } from '#/nav/ServerStrip'
+import { SharedFiles } from '#/nav/SharedFiles'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
 import { LoadError } from '#/ui/LoadError'
 import { panelOptions, TALL } from '#/ui/Sheet'
@@ -157,6 +158,12 @@ function Screens({ me, inGallery }: Session) {
             name="bienvenue"
             options={{ animation: 'fade', gestureEnabled: false }}
           />
+          {/* Over the whole app until « Continuer » or « Annuler l'import »
+              (#1640): no swipe leaves it. */}
+          <Stack.Screen
+            name="importes"
+            options={{ animation: 'fade', gestureEnabled: false }}
+          />
           {PANELS.map((panel) => (
             <Stack.Screen
               key={panel.name}
@@ -194,6 +201,7 @@ function Screens({ me, inGallery }: Session) {
         </Stack.Protected>
       </Stack>
       {signedIn && me.data && <NotificationTaps userId={me.data.id} />}
+      {signedIn && me.data && <SharedFiles userId={me.data.id} />}
     </>
   )
 }

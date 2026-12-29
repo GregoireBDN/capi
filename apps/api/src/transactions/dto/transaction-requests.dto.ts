@@ -33,6 +33,7 @@ import {
   NotNullIfPresent,
   QueryBoolean,
   CalendarDate,
+  AmountBound,
   KIND_DOC,
 } from './transaction-docs'
 
@@ -148,6 +149,24 @@ export class TransactionFiltersQueryDto {
   @IsOptional()
   @Matches(MONTH_PATTERN, { message: '$property must be YYYY-MM' })
   month?: string
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 0,
+    description:
+      'Inclusive lower bound on the amount in cents, its sign ignored: 1250 finds −12,50 € and +12,50 €.',
+  })
+  @AmountBound()
+  minAmountCents?: number
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 0,
+    description:
+      'Inclusive upper bound on the amount in cents, its sign ignored.',
+  })
+  @AmountBound()
+  maxAmountCents?: number
 
   @ApiPropertyOptional({
     type: String,

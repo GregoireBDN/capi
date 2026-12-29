@@ -1,0 +1,64 @@
+# A statement shared from another app (#1640), here « Fichiers »: the iPhone's
+# own share sheet offers Capi, which opens on « Documents importés ». Shared
+# once with Capi closed, then another with Capi open behind: both are there,
+# « Continuer » files them one by one in « Ranger », and « Terminer » opens the
+# first one's preview. The files are `fixtures/releve-partage.pdf`
+# and `releve-octobre.pdf` (made-up statements), put in the phone's files by
+# `screenshots.sh`. Nothing is imported: each preview is dropped.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- stopApp
+- runFlow:
+    file: partager-fichier.yaml
+    env:
+      FICHIER: releve-octobre
+      CAPTURE: partager-releve-1-menu
+- extendedWaitUntil:
+    visible: 'Documents importés'
+    timeout: 120000
+- assertVisible: 'releve-octobre.*'
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-2-un
+- runFlow:
+    file: partager-fichier.yaml
+    env:
+      FICHIER: releve-partage
+      CAPTURE: partager-releve-3-menu
+- extendedWaitUntil:
+    visible: 'releve-partage.*'
+    timeout: 90000
+- assertVisible: 'releve-octobre.*'
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-4-deux
+- tapOn: 'Continuer'
+- extendedWaitUntil:
+    visible: 'Relevé CIC'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-5-ranger
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Terminer'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 'Relevé CIC'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-6-ranger-dernier
+- tapOn: 'Terminer'
+- extendedWaitUntil:
+    visible: 'Aperçu'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-7-apercu
+- scrollUntilVisible:
+    element: 'Abandonner ce relevé'
+    timeout: 60000
+    centerElement: true
+- tapOn: 'Abandonner ce relevé'
+# The second one's preview comes by itself.
+- extendedWaitUntil:
+    visible: '.*9 nov.*'
+    timeout: 90000
+- runFlow: abandonner-releve.yaml

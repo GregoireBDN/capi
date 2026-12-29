@@ -14,7 +14,19 @@
       },
       "infoPlist": {
         "CFBundleDevelopmentRegion": "fr",
-        "CFBundleLocalizations": ["fr"]
+        "CFBundleLocalizations": ["fr"],
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Relevé",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.adobe.pdf",
+              "public.comma-separated-values-text"
+            ]
+          }
+        ],
+        "LSSupportsOpeningDocumentsInPlace": false
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,

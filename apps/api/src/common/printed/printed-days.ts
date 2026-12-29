@@ -53,6 +53,12 @@ export const LEADING_DAY = new RegExp(
 const FULL_DAY =
   /(?<![\d/.-])(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?![\d/.-])/u
 
+/** The same with its month in letters (`14 octobre 2026`), on an invoice. */
+const FULL_NAMED_DAY = new RegExp(
+  String.raw`(?<![\d/.-])(\d{1,2})(?:er)?\s+(${MONTH_WORD})\s+(\d{4})(?!\d)`,
+  'giu',
+)
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** The day from its parts, its year guessed when missing; null if invalid. */
@@ -131,16 +137,18 @@ export function readDayHeader(
 
 /** The first full day printed on a receipt not after today, or null. */
 export function findReceiptDay(text: string, today: string): string | null {
-  for (const match of text.matchAll(new RegExp(FULL_DAY, 'gu'))) {
-    const day = dayOf(
-      {
-        day: Number(match[1]),
-        month: Number(match[2]),
-        year: Number(match[3]),
-      },
+  const printed = [
+    ...text.matchAll(new RegExp(FULL_DAY, 'gu')),
+    ...text.matchAll(FULL_NAMED_DAY),
+  ].sort((a, b) => a.index - b.index)
+  for (const [, day, month, year] of printed) {
+    const number = /^\d+$/.test(month) ? Number(month) : monthNumber(month)
+    if (number === null) continue
+    const found = dayOf(
+      { day: Number(day), month: number, year: Number(year) },
       today,
     )
-    if (day) return day
+    if (found) return found
   }
   return null
 }

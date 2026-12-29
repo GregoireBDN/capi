@@ -4,7 +4,6 @@ import {
   ArrowDownUp,
   ArrowUpDown,
   ChevronLeft,
-  CircleHelp,
   Landmark,
   LayoutGrid,
   Tag,
@@ -13,24 +12,22 @@ import {
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { pickableCategories } from '@capi/shared/categories'
-import {
-  KIND_GROUP_LABELS,
-  KIND_LABELS,
-  TRANSACTION_KINDS,
-} from '@capi/shared/transaction-labels'
+import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import {
   chipFilterCount,
   compactSearch,
   SORT_LABELS,
   SORTS,
-  UNCATEGORIZED,
 } from '@capi/shared/transaction-search'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { haptic } from '#/lib/haptics'
-import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import {
+  accountChoices,
+  ALL,
+  categoryChoices,
+} from '#/operations/filter-choices'
 import { setSearch, useSearch } from '#/operations/search'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -49,11 +46,6 @@ const TITLES: Record<List, string> = {
   kind: 'Type',
   sort: 'Tri',
 }
-/** The value of a list that filters nothing. */
-const ALL = 'all'
-/** The accounts that hold operations: a bank's, a card entered by hand. */
-const WITH_OPERATIONS = ['checking', 'savings', 'meal_voucher', 'gift_card']
-
 /**
  * The filters of Opérations (#406, #1262), a half panel: the account, the
  * category, the type, the one-offs, then the order. A list opens as a page
@@ -75,40 +67,9 @@ export default function Filters() {
     setStep(1)
   }
 
-  const shown = accounts.filter(
-    ({ type, archivedAt, id }) =>
-      WITH_OPERATIONS.includes(type) && (!archivedAt || id === search.account),
-  )
   const options: Record<List, ChoiceLine<string>[]> = {
-    account: [
-      { value: ALL, label: 'Tous les comptes', icon: LayoutGrid },
-      ...shown.map(({ id, name, type }) => ({
-        value: id,
-        label: name,
-        icon: ACCOUNT_ICONS[type].icon,
-        color: theme[ACCOUNT_ICONS[type].tone],
-      })),
-    ],
-    category: [
-      { value: ALL, label: 'Toutes les catégories', icon: LayoutGrid },
-      {
-        value: UNCATEGORIZED,
-        label: 'Sans catégorie',
-        icon: CircleHelp,
-        color: theme.muted,
-      },
-      ...TRANSACTION_KINDS.flatMap((kind) =>
-        pickableCategories(categories, search.category)
-          .filter((category) => category.kind === kind)
-          .map(({ id, name, icon, color }) => ({
-            value: id,
-            label: name,
-            note: kind === 'expense' ? undefined : KIND_GROUP_LABELS[kind],
-            icon: categoryIcon(icon),
-            color: color ?? theme.muted,
-          })),
-      ),
-    ],
+    account: accountChoices(accounts, theme, search.account),
+    category: categoryChoices(categories, theme, { chosen: search.category }),
     kind: [
       { value: ALL, label: 'Tous les types', icon: LayoutGrid },
       ...TRANSACTION_KINDS.map((kind) => ({

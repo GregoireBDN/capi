@@ -60,8 +60,8 @@ done
 echo "What still runs"
 ps -Ao pcpu,time,comm -r | head -n 15 | cut -c 1-160 || true
 
-# The files of `releves-format.yaml` and `bienvenue.yaml` (the web's made-up
-# first statement), where the iPhone's file picker finds them (« Sur mon
+# The files of `releves-format.yaml`, `partager-releve.yaml` and
+# `bienvenue.yaml` (the web's made-up first statement), where the iPhone's file picker finds them (« Sur mon
 # iPhone »). Without them those flows fail alone. A new simulator has that
 # folder only once Files was opened.
 echo "Putting the statements in the phone's files"
@@ -81,11 +81,13 @@ if [ -z "$files" ]; then
 fi
 if [ -n "$files" ]; then
   mkdir -p "$files/File Provider Storage"
-  cp fixtures/format-inconnu.csv ../../web/e2e/fixtures/premier-releve.csv \
+  cp fixtures/format-inconnu.csv fixtures/releve-partage.pdf \
+    fixtures/releve-octobre.pdf \
+    ../../web/e2e/fixtures/premier-releve.csv \
     "$files/File Provider Storage/"
   echo "They are in the phone's files"
 else
-  echo "::warning::The phone's files were not found: releves-format and bienvenue will fail"
+  echo "::warning::The phone's files were not found: releves-format, partager-releve and bienvenue will fail"
 fi
 
 echo "Installing Capi"

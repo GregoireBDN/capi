@@ -310,6 +310,39 @@ describe.skipIf(!process.env.DATABASE_URL)(
         })
       })
 
+      it('searches without minding accents or case (#1640)', async () => {
+        await withFixture(async ({ tx, service, checking }) => {
+          const [accented, plain] = await insert(tx, [
+            transaction(checking, { merchant: 'Supérette Démo' }),
+            transaction(checking, { rawLabel: 'PAIEMENT CB SUPERETTE TEST' }),
+          ])
+          for (const q of ['superette', 'SUPÉRETTE'])
+            expect(
+              (await service.list({ q })).items.map(({ id }) => id).sort(),
+            ).toEqual([accented.id, plain.id].sort())
+        })
+      })
+
+      it('filters by amount, whatever its sign (#1640)', async () => {
+        await withFixture(async ({ tx, service, checking }) => {
+          const [out, income] = await insert(tx, [
+            transaction(checking, { amountCents: -1_250 }),
+            transaction(checking, { amountCents: 1_299 }),
+            transaction(checking, { amountCents: -1_300 }),
+          ])
+          const ids = async (minAmountCents: number, maxAmountCents: number) =>
+            (
+              await service.list({
+                minAmountCents,
+                maxAmountCents,
+                sort: 'amount_asc',
+              })
+            ).items.map((item) => item.id)
+          expect(await ids(1_250, 1_250)).toEqual([out.id])
+          expect(await ids(1_200, 1_299)).toEqual([out.id, income.id])
+        })
+      })
+
       it('takes a calendar month, first and last days included', async () => {
         await withFixture(async ({ tx, service, checking }) => {
           await insert(

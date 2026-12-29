@@ -4,6 +4,7 @@ import { LayoutGrid, ListChecks, Shapes } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { View } from 'react-native'
 import { GALLERY } from '#/lib/gallery'
+import { useWaitingDocuments } from '#/filing/waiting'
 import { haptic } from '#/lib/haptics'
 import { menuRows } from '#/lib/pages'
 import {
@@ -36,7 +37,8 @@ export default function Menu() {
   const me = useMe().data
   const isOn = useModules()
   const owed = useQuery({ ...owedQuery, enabled: isOn('shared-expenses') }).data
-  const waiting = useQuery(todosQuery).data?.todos.length ?? 0
+  const documents = useWaitingDocuments() ? 1 : 0
+  const waiting = (useQuery(todosQuery).data?.todos.length ?? 0) + documents
   useFocusEffect(
     useCallback(() => {
       void queryClient.invalidateQueries(modulesQuery)

@@ -30,15 +30,16 @@ What the phone app is once it is installed for good, without Expo Go. Everything
 
 ## What the iPhone asks, and what Apple is told
 
-| What                         | Text or value                                                                   | Asked when                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Camera                       | « Capi prend en photo le reçu d’une dépense ou la photo d’un contact. »         | The first photo of a receipt or of a contact                                     |
-| Photos                       | « Capi range le reçu ou la photo d’un contact que tu choisis dans tes photos. » | Never in practice: the iPhone's own picker hands over only the chosen picture    |
-| Face ID                      | « Capi s’ouvre avec Face ID. »                                                  | The first time Capi opens with a session                                         |
-| Microphone                   | none (`microphonePermission: false`)                                            | Never                                                                            |
-| Files (« Fichiers »)         | no permission: the iPhone's picker hands over the chosen file                   | Never                                                                            |
-| Notifications                | the iPhone's own question, no text of Capi's                                    | The first time « Cet iPhone » is switched on in Réglages › Notifications (#1352) |
-| Location, contacts, tracking | not asked                                                                       | Never                                                                            |
+| What                          | Text or value                                                                   | Asked when                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Camera                        | « Capi prend en photo le reçu d’une dépense ou la photo d’un contact. »         | The first photo of a receipt or of a contact                                       |
+| Photos                        | « Capi range le reçu ou la photo d’un contact que tu choisis dans tes photos. » | Never in practice: the iPhone's own picker hands over only the chosen picture      |
+| Face ID                       | « Capi s’ouvre avec Face ID. »                                                  | The first time Capi opens with a session                                           |
+| Microphone                    | none (`microphonePermission: false`)                                            | Never                                                                              |
+| Files (« Fichiers »)          | no permission: the iPhone's picker hands over the chosen file                   | Never                                                                              |
+| Files shared from another app | no permission: the iPhone hands over a copy (`CFBundleDocumentTypes`: PDF, CSV) | Never, Capi is offered in the share sheet ([Documents importés](filing.md), #1640) |
+| Notifications                 | the iPhone's own question, no text of Capi's                                    | The first time « Cet iPhone » is switched on in Réglages › Notifications (#1352)   |
+| Location, contacts, tracking  | not asked                                                                       | Never                                                                              |
 
 - **Language**: the app is French only (`CFBundleDevelopmentRegion`, `CFBundleLocalizations`), so the iPhone's own buttons in these questions are in French.
 - **Encryption** (`ITSAppUsesNonExemptEncryption: false`): the app uses the iPhone's own encryption only (HTTPS, and until #1625 AES-GCM of the system to read what an older version kept), which Apple exempts from its export paperwork.

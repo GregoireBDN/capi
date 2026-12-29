@@ -70,6 +70,12 @@ export interface TransactionFilters {
   q?: string
   needsReview?: boolean
   isOneOff?: boolean
+  /** Days, instead of a month. */
+  from?: string
+  to?: string
+  /** Bounds on the amount in cents, its sign ignored. */
+  minAmountCents?: number
+  maxAmountCents?: number
 }
 
 /** The API filters a search stands for (`month` defaults to `today`'s). */

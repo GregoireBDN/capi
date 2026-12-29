@@ -29,6 +29,8 @@ interface RowProps {
   onPress?: () => void
   /** Folds out: turns its ⌄. Without it a tapped row has a ›. */
   open?: boolean
+  /** A tap picks it, among others: it opens nothing, so no ›. */
+  picks?: boolean
   /** Its own white card, instead of a line in one. */
   card?: boolean
   /** One of many short lines in a card (Réglages). */
@@ -42,6 +44,7 @@ interface RowProps {
 export function Row({
   onPress,
   open,
+  picks = false,
   card = false,
   slim = false,
   ...body
@@ -62,7 +65,7 @@ export function Row({
       style={layout}
     >
       <Body {...body} slim={slim} />
-      <Mark open={open} />
+      {!picks && <Mark open={open} />}
     </Press>
   ) : (
     <View accessible={body.trailing === undefined} style={layout}>

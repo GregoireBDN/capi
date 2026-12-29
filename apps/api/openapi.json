@@ -7150,6 +7150,26 @@
             }
           },
           {
+            "description": "Inclusive lower bound on the amount in cents, its sign ignored: 1250 finds −12,50 € and +12,50 €.",
+            "required": false,
+            "name": "minAmountCents",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Inclusive upper bound on the amount in cents, its sign ignored.",
+            "required": false,
+            "name": "maxAmountCents",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
             "description": "Case-insensitive search in the raw label and merchant.",
             "required": false,
             "name": "q",
@@ -7336,6 +7356,26 @@
               "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive lower bound on the amount in cents, its sign ignored: 1250 finds −12,50 € and +12,50 €.",
+            "required": false,
+            "name": "minAmountCents",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Inclusive upper bound on the amount in cents, its sign ignored.",
+            "required": false,
+            "name": "maxAmountCents",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
             }
           },
           {
@@ -29897,6 +29937,26 @@
         ],
         "description": "`bank_statement` (a CIC statement), `payslip` (a payslip Capi reads) or `unknown`: Capi never guesses, the owner goes through Claude."
       },
+      "PrintedReceiptDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The total it prints, in cents, without a sign."
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The first day it prints, YYYY-MM-DD; null when none is read."
+          }
+        },
+        "required": [
+          "amountCents",
+          "day"
+        ]
+      },
       "StatementAccountKind": {
         "type": "string",
         "enum": [
@@ -29974,6 +30034,18 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/IdentifiedDocumentKind"
+              }
+            ]
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "With `unknown`: the PDF opens with a password only, nobody can read it here (#1640)."
+          },
+          "receipt": {
+            "description": "With `unknown`: what a receipt or an invoice prints (#1640), when the line of its total is found; never guessed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrintedReceiptDto"
               }
             ]
           },

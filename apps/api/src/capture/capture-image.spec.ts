@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readDayHeader } from './capture-days'
+import { readDayHeader } from '#/common/printed/printed-days'
 import { readImageText } from './capture-image'
 import { IMAGE_PAYMENTS_MAX } from './capture-screen'
 
