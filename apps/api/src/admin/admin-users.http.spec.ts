@@ -191,6 +191,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
         ['POST', `/api/admin/users/${w.adminId}/suspend`],
         ['POST', `/api/admin/users/${w.adminId}/reactivate`],
         ['DELETE', `/api/admin/users/${w.adminId}`],
+        ['POST', `/api/admin/users/${w.userId}/tester`],
+        ['DELETE', `/api/admin/users/${w.userId}/tester`],
       ]
       for (const [method, url] of routes) {
         const res = await call(method, url, { cookie: w.user })
@@ -221,6 +223,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
           'name',
           'role',
           'state',
+          'testerSince',
+          'usageRefused',
           'you',
         ].sort(),
       )
@@ -306,6 +310,50 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
         cookie: w.admin,
       })
       expect(res.statusCode).toBe(409)
+    })
+  })
+
+  it('chooses who is a tester, and forgets what was counted of one taken off', async () => {
+    await inWorld(async (w) => {
+      const tester = async (method: 'POST' | 'DELETE', id = w.userId) =>
+        (
+          await call(method, `/api/admin/users/${id}/tester`, {
+            cookie: w.admin,
+          })
+        ).statusCode
+      const listed = async () =>
+        (await call('GET', '/api/admin/users', { cookie: w.admin }))
+          .json<{ id: string; testerSince: string | null }[]>()
+          .find((u) => u.id === w.userId)?.testerSince
+
+      expect(await listed()).toBeNull()
+      expect(await tester('POST')).toBe(204)
+      const since = await listed()
+      expect(since).toEqual(expect.any(String))
+      // Again: the first date stays.
+      expect(await tester('POST')).toBe(204)
+      expect(await listed()).toBe(since)
+
+      await w.tx.insert(schema.usageDaysTable).values({
+        userId: w.userId,
+        day: '2026-12-29',
+        platform: 'app',
+        seconds: 60,
+      })
+      expect(await tester('DELETE')).toBe(204)
+      expect(await tester('DELETE')).toBe(204)
+      expect(await listed()).toBeNull()
+      expect(await w.tx.select().from(schema.usageDaysTable)).toEqual([])
+
+      // Never the admin; one line in the journal per change.
+      expect(await tester('POST', w.adminId)).toBe(409)
+      const lines = await w.tx
+        .select({ action: adminAuditTable.action })
+        .from(adminAuditTable)
+      expect(lines.map((line) => line.action).sort()).toEqual([
+        'add_tester',
+        'remove_tester',
+      ])
     })
   })
 

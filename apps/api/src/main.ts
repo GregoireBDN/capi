@@ -16,6 +16,7 @@ import { registerPublicEdgeFilter } from './common/http/edge'
 import { appOrigins, registerSameOriginCheck } from './config/same-origin'
 import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close.service'
 import { ExpiredInvitationsJob } from '#/admin'
+import { UsageRetentionJob } from '#/usage'
 import { ExpectedChargesJob } from '#/recurring'
 import { ContactChargesJob } from '#/owed'
 import { FuelMonthsJob } from '#/fuel'
@@ -42,6 +43,7 @@ const DAILY_JOBS = [
   FuelMonthsJob,
   GiftCardsJob,
   InvestmentEstimatesJob,
+  UsageRetentionJob,
 ]
 
 async function bootstrap() {

@@ -2,6 +2,7 @@ import { applyDecorators } from '@nestjs/common'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
 import {
+  IsBoolean,
   IsByteLength,
   IsEmail,
   IsObject,
@@ -35,6 +36,15 @@ export class CreateInvitationDto {
   @MaxLength(255)
   @ApiProperty({ type: String, format: 'email' })
   email!: string
+
+  @IsOptional()
+  @IsBoolean()
+  @ApiPropertyOptional({
+    type: Boolean,
+    default: true,
+    description: 'Whether they are a tester (#1523): their use is counted.',
+  })
+  tester?: boolean
 }
 
 export class InvitationDto {
@@ -83,6 +93,12 @@ export class InvitationPreviewDto {
 
   @ApiProperty({ type: String, nullable: true })
   invitedBy!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'They will be a tester: the page says what is counted.',
+  })
+  tester!: boolean
 }
 
 export class AcceptInvitationDto {

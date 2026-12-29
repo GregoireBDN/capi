@@ -32,6 +32,8 @@ const base = {
   invitationId: null,
   invitationExpiresAt: null,
   invitationRemovedAt: null,
+  testerSince: null,
+  usageRefused: false,
 } as const
 
 /** Synthetic users only. */

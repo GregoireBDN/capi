@@ -3,7 +3,7 @@
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
   "api": {
-    "domains": 48,
+    "domains": 49,
     "mutualPairs": [],
     "kernelPairs": [
       "accounts ↔ database",
@@ -49,7 +49,7 @@
       "budgets": { "in": 6, "out": 8 },
       "capture": { "in": 0, "out": 6 },
       "categories": { "in": 18, "out": 4 },
-      "common": { "in": 40, "out": 1 },
+      "common": { "in": 41, "out": 1 },
       "config": { "in": 9, "out": 1 },
       "coverage": { "in": 16, "out": 3 },
       "crypto": { "in": 4, "out": 7 },
@@ -85,6 +85,7 @@
       "transaction-edit": { "in": 0, "out": 8 },
       "transactions": { "in": 16, "out": 8 },
       "transparency": { "in": 1, "out": 2 },
+      "usage": { "in": 0, "out": 3 },
       "user": { "in": 6, "out": 6 },
       "welcome": { "in": 0, "out": 8 },
       "year-review": { "in": 0, "out": 8 }
@@ -367,7 +368,7 @@
       "apps/web/src/components/pwa/InstallPrompt.tsx": 477,
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
-      "apps/api/src/auth/invitations/invitations.service.ts": 468,
+      "apps/api/src/auth/invitations/invitations.service.ts": 433,
       "apps/mcp/src/http/server.ts": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 415,
       "packages/ui/src/components/field.tsx": 454,
@@ -418,7 +419,7 @@
         "apps/api/src/dashboard/dashboard.service.ts DashboardService.review": [
           97
         ],
-        "apps/api/src/data-export/account-and-shared.ts extraFiles": [228],
+        "apps/api/src/data-export/account-and-shared.ts extraFiles": [187],
         "apps/api/src/database/demo/demo-data.ts generateDemoData": [97],
         "apps/api/src/database/demo/demo-data.ts seedDemoLink": [118],
         "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [84],
