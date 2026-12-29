@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { Alert, Platform } from 'react-native'
 import { fileInVault } from '#/add/queries'
 import type { AccountDto, DocumentDto } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { filingAsked } from '#/documents/ask'
 import { KIND_LOOK } from '#/documents/kinds'
 import {

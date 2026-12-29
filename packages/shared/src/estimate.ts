@@ -118,3 +118,24 @@ export function estimateBody(draft: EstimateDraft): EstimateDraft {
     marginBp: draft.lines.length > 0 ? draft.marginBp : null,
   }
 }
+
+/** What « Déjà payé » names for a line: its one expense, or how many. */
+export function paidBy(
+  payments: readonly { label: string; paidCents: number }[],
+): string | null {
+  if (payments.length === 0) return null
+  return payments.length === 1
+    ? payments[0].label
+    : `${payments.length} dépenses`
+}
+
+/** What « Valider » changes of the expenses ticked for a line. */
+export function tickChanges(
+  counted: readonly string[],
+  ticked: ReadonlySet<string>,
+) {
+  return {
+    add: [...ticked].filter((id) => !counted.includes(id)),
+    remove: counted.filter((id) => !ticked.has(id)),
+  }
+}

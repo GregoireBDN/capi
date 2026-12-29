@@ -228,7 +228,7 @@
       "dates": { "in": 2, "out": 0 },
       "documents": { "in": 6, "out": 6 },
       "drive": { "in": 3, "out": 1 },
-      "envelopes": { "in": 8, "out": 6 },
+      "envelopes": { "in": 8, "out": 7 },
       "errors": { "in": 22, "out": 0 },
       "expenses": { "in": 4, "out": 8 },
       "feedback": { "in": 1, "out": 2 },
@@ -266,7 +266,7 @@
       "shared-budget": { "in": 3, "out": 7 },
       "sheets": { "in": 35, "out": 3 },
       "spending": { "in": 1, "out": 0 },
-      "subscriptions": { "in": 7, "out": 8 },
+      "subscriptions": { "in": 9, "out": 8 },
       "todos": { "in": 1, "out": 4 },
       "transactions": { "in": 9, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
@@ -891,7 +891,7 @@
       }
     },
     "complex": {
-      "count": 97,
+      "count": 96,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1038,9 +1038,6 @@
         "apps/web/src/components/documents/Receipt.tsx ReceiptViewer": [16],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
           45
-        ],
-        "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
-          16
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           89

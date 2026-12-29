@@ -1,9 +1,10 @@
 import { payslipDraftOf, payslipFields } from '@capi/shared/payslip-form'
-import { ChevronLeft, Trash2, Unlink } from 'lucide-react-native'
+import { Trash2, Unlink } from 'lucide-react-native'
 import { useState } from 'react'
 import type { PayslipDto } from '#/api/types.gen'
 import { ask } from '#/lib/ask'
-import { FirstPage, Refusal } from '#/settle/Parts'
+import { Refusal } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Button } from '#/ui/Button'
 import { usePayslipAct } from './link'
 import { PayslipForm } from './PayslipForm'
@@ -25,7 +26,10 @@ export function EditPage({
   const act = usePayslipAct()
   const fields = payslipFields(draft)
   return (
-    <FirstPage title="Modifier la fiche">
+    <PanelPage
+      title="Modifier la fiche"
+      back={{ label: 'Retour', onPress: onBack, disabled: act.busy }}
+    >
       <PayslipForm
         draft={draft}
         tried={tried}
@@ -43,13 +47,6 @@ export function EditPage({
               'Fiche enregistrée',
             )
         }}
-      />
-      <Button
-        kind="quiet"
-        icon={ChevronLeft}
-        label="Retour"
-        disabled={act.busy}
-        onPress={onBack}
       />
       {payslip.transaction && (
         <Button
@@ -80,6 +77,6 @@ export function EditPage({
           })
         }
       />
-    </FirstPage>
+    </PanelPage>
   )
 }

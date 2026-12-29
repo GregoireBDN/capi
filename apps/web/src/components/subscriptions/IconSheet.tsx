@@ -59,7 +59,6 @@ export function IconSheet({
     <IconChoiceSheet
       open={open}
       onOpenChange={onOpenChange}
-      mark={<SubscriptionMark name={name} color={color} choice={current} />}
       description={`Le logo, l’icône ou l’initiale de ${name}.`}
       search={{
         label: 'Chercher une marque ou une icône',

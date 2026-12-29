@@ -19,7 +19,7 @@ import {
 } from '@capi/shared/offers'
 import type { OfferItem } from '@capi/shared/offers'
 import type { EnvelopeOfferDto, EnvelopeSummaryDto } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { EnvelopeDisc, FreeDisc } from '#/envelopes/AccountEnvelopes'
 import { useAccountName } from '#/envelopes/Offers'
 import { PanelNote } from '#/envelopes/PanelNote'

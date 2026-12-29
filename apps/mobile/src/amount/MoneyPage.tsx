@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ScrollView } from 'react-native'
+import { PANEL_ROOM } from '#/ui/PanelTop'
 
 /** The page of a money panel (#1631): its `MoneyCard`, then what is chosen. */
 export function MoneyPage({
@@ -17,10 +18,8 @@ export function MoneyPage({
       // Typing hides the fields under the card: they can be scrolled to.
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={{
-        padding: 18,
-        paddingTop: 24,
+        ...PANEL_ROOM,
         paddingBottom: foot,
-        gap: 18,
       }}
     >
       {children}

@@ -17,6 +17,7 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
+import { PANEL_ROOM, PanelTop } from '#/ui/PanelTop'
 
 const LOOKS: Record<TransactionKind, { icon: LucideIcon; tone: Tone }> = {
   expense: { icon: ArrowUpRight, tone: 'expense' },
@@ -36,15 +37,8 @@ export default function Kind() {
   if (!asked) return <Redirect href="/connexion" />
   return (
     <Sheet>
-      <View style={{ flex: 1, padding: 18, paddingTop: 30, gap: 16 }}>
-        <View style={{ gap: 2, paddingHorizontal: 5 }}>
-          <T size={22} weight={600} accessibilityRole="header">
-            Type
-          </T>
-          <T size={16.5} color={theme.muted} numberOfLines={1}>
-            {asked.name}
-          </T>
-        </View>
+      <View style={{ ...PANEL_ROOM, flex: 1 }}>
+        <PanelTop title="Type" about={asked.name} />
         <Card style={{ paddingVertical: 4 }}>
           {TRANSACTION_KINDS.map((kind) => (
             <Press

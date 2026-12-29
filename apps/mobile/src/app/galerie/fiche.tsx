@@ -9,7 +9,7 @@ import { ChoiceTiles } from '#/ui/Choices'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { SwitchRow, TextRow } from '#/ui/SettingRow'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
-import { T } from '#/ui/T'
+import { PANEL_ROOM, PanelTop } from '#/ui/PanelTop'
 
 /** A form in a half panel: type a name, then swipe it down. */
 export default function FormPanel() {
@@ -28,15 +28,11 @@ export default function FormPanel() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          padding: 18,
-          paddingTop: 30,
+          ...PANEL_ROOM,
           paddingBottom: 170,
-          gap: 16,
         }}
       >
-        <T size={27} weight={600} accessibilityRole="header">
-          Abonnement
-        </T>
+        <PanelTop title="Abonnement" />
         <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
           <TextRow
             icon={PencilLine}

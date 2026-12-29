@@ -1,17 +1,18 @@
 import { OVERDRAWN } from '@capi/shared/account-values'
 import type { PanelFact } from '@capi/shared/panel-facts'
-import { ChevronLeft, TrendingDown, TrendingUp } from 'lucide-react-native'
+import { TrendingDown, TrendingUp } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { haptic } from '#/lib/haptics'
 import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { RoundKey } from '#/ui/RoundKey'
+import { PANEL_TOP, PanelBackKey } from '#/ui/PanelTop'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { BADGE, BADGE_OUT, CardBadge, WalkBadges } from './MoneyBadge'
 import type { MoneyBadge, MoneyWalk } from './MoneyBadge'
 
 const FACT = 48
+/** Between ‹ and the card under it. */
+const TOP_GAP = 10
 
 /**
  * The one card of a money panel (#1631, the owner's « La pastille »), the
@@ -29,6 +30,8 @@ export function MoneyCard({
   facts = [],
   error,
   onBack,
+  onIcon,
+  onPage = false,
   rows,
   children,
 }: {
@@ -42,36 +45,30 @@ export function MoneyCard({
   facts?: readonly PanelFact[]
   /** Takes the last fact's place: the card keeps its height. */
   error?: string
-  /** Opened from a list: ‹ in the corner turns back to it. */
+  /** Opened from a list: ‹ over the card turns back to it. */
   onBack?: () => void
+  /** Its icon can be changed: the badge has a pencil. */
+  onIcon?: () => void
+  /** On a page of the app, under other cards: no room kept for ‹. */
+  onPage?: boolean
   /** Under the facts: the parts of the amount, each one a tap away. */
   rows?: ReactNode
   /** The figure (`MoneyFigure`), and its key (`WithShortcut`). */
-  children: ReactNode
+  children?: ReactNode
 }) {
   const theme = useTheme()
-  return (
+  const card = (
     <Card
       style={{
-        marginTop: BADGE_OUT + 2,
         paddingTop: BADGE - BADGE_OUT + 10,
         paddingHorizontal: 12,
         paddingBottom: 10,
       }}
     >
-      {walk ? <WalkBadges {...walk} /> : <CardBadge badge={badge} />}
-      {onBack && (
-        <View style={{ position: 'absolute', top: 12, left: 12, zIndex: 1 }}>
-          <RoundKey
-            kind="band"
-            label="Retour"
-            icon={ChevronLeft}
-            onPress={() => {
-              haptic.key()
-              onBack()
-            }}
-          />
-        </View>
+      {walk ? (
+        <WalkBadges {...walk} />
+      ) : (
+        <CardBadge badge={badge} onIcon={onIcon} />
       )}
       <T
         size={20}
@@ -80,7 +77,7 @@ export function MoneyCard({
         maxFontSizeMultiplier={TIGHT_TEXT}
         // From one to the next, the card keeps its height.
         numberOfLines={walk ? 1 : 2}
-        style={{ textAlign: 'center', paddingHorizontal: 44 }}
+        style={{ textAlign: 'center', paddingHorizontal: 12 }}
       >
         {name}
       </T>
@@ -114,6 +111,13 @@ export function MoneyCard({
       )}
       {rows}
     </Card>
+  )
+  return (
+    // ‹ and the badge share the panel's top row, at `PanelTop`'s height.
+    <View style={{ paddingTop: onPage ? BADGE_OUT + 2 : PANEL_TOP + TOP_GAP }}>
+      {onBack && <PanelBackKey label="Retour" onPress={onBack} />}
+      {card}
+    </View>
   )
 }
 

@@ -8,7 +8,7 @@ import { shortDay } from '#/lib/days'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { shortCents } from '#/owed/format'
-import { FirstPage } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { RoundKey } from '#/ui/RoundKey'
@@ -252,7 +252,7 @@ export function MonthPage({
   const theme = useTheme()
   const name = share.contactName
   return (
-    <FirstPage title={`Essence · ${formatMonth(month.month).toLowerCase()}`}>
+    <PanelPage title={`Essence · ${formatMonth(month.month).toLowerCase()}`}>
       <View
         style={{
           gap: 9,
@@ -290,6 +290,6 @@ export function MonthPage({
       )}
       <Lines share={share} month={month} />
       <Keys share={share} month={month} onOpen={onOpen} />
-    </FirstPage>
+    </PanelPage>
   )
 }

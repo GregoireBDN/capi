@@ -9,6 +9,7 @@ export {
   BareAmountField,
   BARE_TEXT,
   FieldLine,
+  NameLine,
   WHOLE_VALUE,
 } from './field-line'
 export {
@@ -32,10 +33,10 @@ export {
   type HalfSheetPage,
   HalfSheetContent,
 } from './half-form-sheet'
-export type { MoneyBadge, MoneyWalk } from './money-badge'
-export { MoneyCard } from './money-card'
+export { EDGE_BADGE, type MoneyBadge, type MoneyWalk } from './money-badge'
+export { CardBackContext, MoneyCard } from './money-card'
 export { MoneySheet } from './money-sheet'
 export { PanelPages } from './panel-pages'
-export { FIGURE_CARD, PlannedAmount } from './planned-amount'
+export { PlannedAmount } from './planned-amount'
 export { StepFrame, StepFrameBody } from './step-frame'
 export { useWhileOpen } from './use-while-open'

@@ -12,7 +12,8 @@ import { useWindowDimensions, View } from 'react-native'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
-import { FirstPage, Hint } from '#/settle/Parts'
+import { Hint } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import type { Act } from '#/settle/act'
 import { Card } from '#/ui/Card'
 import { PanelPages } from '#/ui/PanelPages'
@@ -84,7 +85,7 @@ export function TripPage({
     // The row and « Retour » turn the page: no finger slides off a form.
     <PanelPages step={choosing ? 1 : 0} onStep={() => undefined} locked>
       {[
-        <FirstPage key="trip" title={habit ? habit.name : 'Nouveau trajet'}>
+        <PanelPage key="trip" title={habit ? habit.name : 'Nouveau trajet'}>
           <DriverRow
             share={share}
             driver={driver}
@@ -149,7 +150,7 @@ export function TripPage({
             remove={habit ? () => removeHabit(habit.id) : null}
             said={SAID}
           />
-        </FirstPage>,
+        </PanelPage>,
         <DriverPage
           key="who"
           share={share}

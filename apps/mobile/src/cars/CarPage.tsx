@@ -3,7 +3,7 @@ import { Car, User, UserRound } from 'lucide-react-native'
 import { useState } from 'react'
 import type { CarDto, FuelDriver, FuelShareDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
-import { FirstPage } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import type { Act } from '#/settle/act'
 import { Card } from '#/ui/Card'
 import { ChoiceTiles } from '#/ui/Choices'
@@ -59,7 +59,7 @@ export function CarPage({
     return car ? updateCar(car.id, body) : addCar(share.id, body)
   }
   return (
-    <FirstPage title={car ? car.name : 'Nouvelle voiture'}>
+    <PanelPage title={car ? car.name : 'Nouvelle voiture'}>
       <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
         <TextRow
           icon={Car}
@@ -110,6 +110,6 @@ export function CarPage({
         remove={car ? () => removeCar(car.id) : null}
         said={SAID}
       />
-    </FirstPage>
+    </PanelPage>
   )
 }

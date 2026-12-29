@@ -1,11 +1,6 @@
-import { Button, FieldError, PANEL_CLOSE, SheetClose } from '@capi/ui'
+import { FieldError, PanelCorners } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import {
-  ChevronLeftIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-  XIcon,
-} from 'lucide-react'
+import { TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { OVERDRAWN } from '@capi/shared/account-values'
@@ -13,27 +8,23 @@ import type { PanelFact } from '@capi/shared/panel-facts'
 import { CardBadge, WalkBadges } from './money-badge'
 import type { MoneyBadge, MoneyWalk } from './money-badge'
 
-/**
- * The panel's own keys, drawn in the card's corners: ‹ back to the page it
- * was opened from, or ✕ on a computer (a phone's panel has its grabber).
- */
-export interface CardCorners {
+/** ‹ of the card's panel: back to the page it was opened from. */
+export const CardBackContext = createContext<{
   onBack?: () => void
-  closable: boolean
-}
-export const CardCornersContext = createContext<CardCorners>({
-  closable: false,
-})
+  backLabel?: string
+}>({})
 
 /**
  * The one card of a money panel (#1631, the owner's « La pastille »): what it
  * is about as a big round badge on the card's top edge, its name, the gesture
  * in two or three words when the key does not say it, the amount as the big
  * figure, then what is known, a line each. What can be chosen is never in it:
- * it is under the card, a `ChoiceField` each.
+ * it is under the card, a `ChoiceField` each. ‹ and ✕ are not in it either:
+ * they share the panel's first row with the badge (#1707).
  */
 export function MoneyCard({
   badge,
+  iconField,
   walk,
   name,
   gesture,
@@ -45,7 +36,9 @@ export function MoneyCard({
   onPage = false,
   children,
 }: {
-  badge: MoneyBadge
+  badge?: MoneyBadge
+  /** The badge when a tap changes its icon (`IconBadgeField`). */
+  iconField?: ReactNode
   /** One amount after the other: every badge, `badge` the current one. */
   walk?: MoneyWalk
   name: string
@@ -54,7 +47,7 @@ export function MoneyCard({
   overdrawn?: boolean
   facts?: readonly PanelFact[]
   /** The amount's own id: the error is read with it. */
-  id: string
+  id?: string
   /** Takes the last fact's place: the panel keeps its height. */
   error?: string | null
   /** Under the facts: the parts of the amount, each one a tap away. */
@@ -62,15 +55,16 @@ export function MoneyCard({
   /** On the page itself, not in a panel: nothing to take down. */
   onPage?: boolean
   /** The figure (`BigAmountField`), and its key (`WithShortcut`). */
-  children: ReactNode
+  children?: ReactNode
 }) {
+  const back = useContext(CardBackContext)
   const known = facts.filter((fact) => !fact.wrong)
   const limit = error ? undefined : facts.find((fact) => fact.wrong)
-  return (
+  const card = (
     <div
       className={cn(
-        'card-surface rounded-card relative mt-[40px] px-3 pt-[50px] pb-[10px]',
-        onPage && '[--badge-ring:var(--background)]',
+        'card-surface rounded-card relative px-3 pt-[50px] pb-[10px]',
+        onPage && 'mt-[40px] [--badge-ring:var(--background)]',
       )}
     >
       {/* The top of the panel, where a finger takes it down (#1165). */}
@@ -78,14 +72,13 @@ export function MoneyCard({
         <div
           aria-hidden
           data-slot="sheet-header"
-          className="absolute inset-x-0 -top-[70px] h-[140px] touch-none"
+          className="absolute inset-x-0 -top-[83px] h-[153px] touch-none"
         />
       )}
-      {walk ? <WalkBadges {...walk} /> : <CardBadge badge={badge} />}
-      <Corners />
+      <Badge {...{ badge, iconField, walk }} />
       <p
         className={cn(
-          'relative px-[44px] text-center text-[20px] leading-tight font-semibold break-words',
+          'relative px-3 text-center text-[20px] leading-tight font-semibold break-words',
           // From one to the next, the panel keeps its height.
           walk ? 'line-clamp-1' : 'line-clamp-2',
         )}
@@ -102,7 +95,7 @@ export function MoneyCard({
           {overdrawn ? OVERDRAWN : gesture}
         </p>
       )}
-      <div className="relative py-2">{children}</div>
+      {children && <div className="relative py-2">{children}</div>}
       <Facts facts={error ? facts.slice(0, -1) : known} />
       {limit && (
         <p
@@ -126,6 +119,28 @@ export function MoneyCard({
       {rows}
     </div>
   )
+  if (onPage) return card
+  // ‹, the badge and ✕ share the panel's first row, 40px, 10 above the card.
+  return (
+    <div className="relative pt-[50px]">
+      <PanelCorners {...back} />
+      {card}
+    </div>
+  )
+}
+
+/** One badge, one that is a key, or each one of a walk. */
+function Badge({
+  badge,
+  iconField,
+  walk,
+}: {
+  badge?: MoneyBadge
+  iconField?: ReactNode
+  walk?: MoneyWalk
+}) {
+  if (walk) return <WalkBadges {...walk} />
+  return iconField ?? (badge && <CardBadge badge={badge} />)
 }
 
 /** Every line under the figure: one in another's place moves nothing. */
@@ -181,40 +196,5 @@ function TonePill({
       <Icon aria-hidden className="size-[18px]" />
       {children}
     </span>
-  )
-}
-
-function Corners() {
-  const { onBack, closable } = useContext(CardCornersContext)
-  const look = cn(
-    PANEL_CLOSE,
-    'bg-glass-fill absolute top-[12px] z-10 shadow-none',
-  )
-  if (onBack)
-    return (
-      <Button
-        type="button"
-        variant="secondary"
-        iconOnly
-        className={cn(look, 'left-[12px]')}
-        aria-label="Retour"
-        onClick={onBack}
-      >
-        <ChevronLeftIcon aria-hidden />
-      </Button>
-    )
-  if (!closable) return null
-  return (
-    <SheetClose asChild>
-      <Button
-        type="button"
-        variant="secondary"
-        iconOnly
-        className={cn(look, 'right-[12px]')}
-        aria-label="Fermer"
-      >
-        <XIcon aria-hidden />
-      </Button>
-    </SheetClose>
   )
 }

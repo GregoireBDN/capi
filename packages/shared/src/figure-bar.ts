@@ -23,8 +23,18 @@ const shareOf = (part: number, whole: number) =>
 
 /** What a plan is about: spent on a budget, received for an income. */
 const DONE = {
-  expense: { said: 'payés', left: 'reste', past: 'de trop' },
-  income: { said: 'reçus', left: 'encore', past: 'de plus' },
+  expense: {
+    none: 'Rien de payé',
+    said: 'payés',
+    left: 'reste',
+    past: 'de trop',
+  },
+  income: {
+    none: 'Rien de reçu',
+    said: 'reçus',
+    left: 'encore',
+    past: 'de plus',
+  },
 } as const
 
 /** What the bar of a plan measures, for readers. */
@@ -51,7 +61,8 @@ export function planBar(
 ): FigureBar {
   const words = DONE[kind]
   const done = Math.max(doneCents, 0)
-  const said = `${formatWholeEuros(done)} ${words.said}`
+  const said =
+    done === 0 ? words.none : `${formatWholeEuros(done)} ${words.said}`
   // Nothing typed yet: there is nothing to be past, nor to be left.
   if (targetCents <= 0) return { share: 0, said, rest: '', over: false }
   const over = done > targetCents

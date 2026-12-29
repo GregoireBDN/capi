@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { monthAsked } from '#/ui/ask-month'
 import { MonthPicker } from '#/ui/Months'
 import { Sheet } from '#/ui/Sheet'
+import { PANEL_ROOM } from '#/ui/PanelTop'
 
 /** The month picker of the page that asked for it (`askMonth`). */
 export default function Months() {
@@ -19,8 +20,7 @@ export default function Months() {
       <ScrollView
         alwaysBounceVertical={false}
         contentContainerStyle={{
-          padding: 18,
-          paddingTop: 30,
+          ...PANEL_ROOM,
           paddingBottom: Math.max(bottom, 18),
         }}
       >

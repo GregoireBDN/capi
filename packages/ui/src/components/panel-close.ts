@@ -1,11 +1,11 @@
 import { createContext, useContext, useLayoutEffect } from 'react'
 
 /**
- * The one close control of every panel (#891, the owner's « A · Givré »):
- * an exact 40px raised disc in the card's colour, the ✕ in the text colour,
- * at the top right of the panel, the title on the left in full (a step back,
- * ‹, is the same disc on the left). `SheetBar` and the corner ✕ of `SheetContent` / `DialogContent`
- * use it; give it to a `Button` (`variant="secondary" iconOnly`).
+ * The round keys of every panel's top (#891, the owner's « A · Givré »): an
+ * exact 40px raised disc in the card's colour, its icon in the text colour. ‹
+ * at the top left, ✕ at the top right, the title between them (#1707,
+ * `panel-keys.tsx`). The corner ✕ of `SheetContent` / `DialogContent` uses it
+ * too; give it to a `Button` (`variant="secondary" iconOnly`).
  */
 export const PANEL_CLOSE = [
   // An exact circle: the buttons' default minimum height would make it an oval.
@@ -18,19 +18,15 @@ export const PANEL_CLOSE = [
   'relative pointer-coarse:touch-hitbox',
 ].join(' ')
 
-/**
- * On a phone's editor, whose top is flat (#1212, the owner's « A ·
- * Alignée »): the same disc, flat, in the grey of the dock's step track.
- */
-export const PANEL_CLOSE_FLAT = [
-  'group-data-[side=editor]/sheet:shadow-none',
-  'group-data-[side=editor]/sheet:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
-  'group-data-[side=editor]/sheet:hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))]',
-  'group-data-[side=editor]/sheet:active:bg-[color-mix(in_srgb,var(--foreground)_14%,var(--popover))]',
-].join(' ')
-
 /** Where the corner ✕ sits: where `SheetBar` puts its own. */
-export const PANEL_CLOSE_CORNER = 'absolute top-2 right-3 z-10'
+export const PANEL_CLOSE_CORNER = 'absolute top-4 right-4 z-10'
+
+/**
+ * Above a panel's first row, ‹ and ✕: under the grabber on a phone, as far
+ * from the top as from the sides on a computer. For a body without a
+ * `SheetBar` (a money card).
+ */
+export const PANEL_FIRST_ROW = 'pt-4 group-data-grabbed/sheet:pt-[33px]'
 
 /**
  * Whether a panel holds a `SheetBar`: then its own corner ✕ is not drawn at

@@ -99,6 +99,7 @@ export function Margin({
     <MoneyCard
       badge={{ icon: Shield, color: theme.primary }}
       name="Marge"
+      onPage
       facts={[{ label: 'Objectif', value: total, strong: true }]}
     >
       <StepFigure

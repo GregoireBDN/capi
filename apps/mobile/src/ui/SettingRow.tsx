@@ -1,4 +1,4 @@
-import { ChevronRight, StickyNote } from 'lucide-react-native'
+import { ChevronRight, StickyNote, Tag } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -114,6 +114,54 @@ export function TextRow({
 }
 
 /**
+ * The name of what the panel is about (#1707), typed at the end of its line:
+ * the badge over the card says it back as it is typed.
+ */
+export function NameRow({
+  value,
+  onChange,
+  maxLength,
+  placeholder,
+  color,
+  autoFocus,
+}: {
+  value: string
+  onChange: (value: string) => void
+  maxLength: number
+  /** An example of a name. */
+  placeholder: string
+  color: string
+  autoFocus?: boolean
+}) {
+  const theme = useTheme()
+  return (
+    <SettingRow icon={Tag} color={color}>
+      <T size={18}>Nom</T>
+      <TextInput
+        accessibilityLabel="Nom"
+        placeholder={placeholder}
+        placeholderTextColor={theme.muted}
+        value={value}
+        maxLength={maxLength}
+        maxFontSizeMultiplier={LARGEST_TEXT}
+        autoFocus={autoFocus}
+        returnKeyType="done"
+        onChangeText={onChange}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: HEIGHT,
+          textAlign: 'right',
+          fontSize: 18,
+          fontFamily: face(600),
+          color: theme.foreground,
+        }}
+      />
+    </SettingRow>
+  )
+}
+
+/**
  * A note typed in the card (#1708): « Ajouter une note » while there is none,
  * then « Note » over its words, whole, on as many lines as they need. A line
  * with no title was read as Capi's own words.
@@ -176,11 +224,14 @@ export function NoteRow({
 export function ValueRow({
   label,
   value,
+  amount,
   onPress,
   ...look
 }: SettingProps & {
   /** A few words; cut with « … » before the name is. */
   value?: string
+  /** After the words, never cut. */
+  amount?: string
   onPress?: () => void
 }) {
   const theme = useTheme()
@@ -197,6 +248,11 @@ export function ValueRow({
       >
         {value ?? ''}
       </T>
+      {amount && (
+        <T size={18} color={theme.muted} tabular style={{ marginLeft: -8 }}>
+          {amount}
+        </T>
+      )}
       {onPress && <ChevronRight size={20} color={theme.muted} />}
     </SettingRow>
   )
@@ -204,7 +260,7 @@ export function ValueRow({
   return (
     <Press
       sink={0.98}
-      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityLabel={[label, value, amount].filter(Boolean).join(', ')}
       onPress={() => {
         haptic.open()
         onPress()

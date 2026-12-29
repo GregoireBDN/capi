@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import { planSince } from '@capi/shared/budget-plan'
 import { plural } from '@capi/shared/plural'
 import type { BudgetPreparedDto, IncomeSuggestionDto } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { ProposalRow } from '#/budget/Proposal'
 import type { Proposed } from '#/budget/Proposal'
 import {

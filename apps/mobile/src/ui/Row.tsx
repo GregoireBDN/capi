@@ -31,6 +31,8 @@ interface RowProps {
   open?: boolean
   /** A tap picks it, among others: it opens nothing, so no ›. */
   picks?: boolean
+  /** One of several that can be ticked: said as a checkbox. */
+  ticked?: boolean
   /** Its own white card, instead of a line in one. */
   card?: boolean
   /** One of many short lines in a card (Réglages). */
@@ -44,7 +46,8 @@ interface RowProps {
 export function Row({
   onPress,
   open,
-  picks = false,
+  ticked,
+  picks = ticked !== undefined,
   card = false,
   slim = false,
   ...body
@@ -61,7 +64,8 @@ export function Row({
     <Press
       sink={0.98}
       onPress={onPress}
-      accessibilityState={open === undefined ? undefined : { expanded: open }}
+      accessibilityRole={ticked === undefined ? 'button' : 'checkbox'}
+      accessibilityState={rowState(open, ticked)}
       style={layout}
     >
       <Body {...body} slim={slim} />
@@ -73,6 +77,11 @@ export function Row({
     </View>
   )
   return card ? <Card style={{ borderRadius: 30 }}>{line}</Card> : line
+}
+
+function rowState(open?: boolean, ticked?: boolean) {
+  if (ticked !== undefined) return { checked: ticked }
+  return open === undefined ? undefined : { expanded: open }
 }
 
 const written = (value: ReactNode, small = false) =>

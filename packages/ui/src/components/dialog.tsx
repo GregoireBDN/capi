@@ -154,8 +154,6 @@ function DialogContent({
               className={cn(
                 PANEL_CLOSE,
                 PANEL_CLOSE_CORNER,
-                // On the dialog's padding, level with its title.
-                'top-4 right-4',
                 '[[data-slot=dialog-content]:has([data-slot=sheet-bar])_&]:hidden',
               )}
             >

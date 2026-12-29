@@ -6,6 +6,7 @@ import { Button } from '#/ui/Button'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { RowMark } from '../Mark'
+import { PanelTop } from '#/ui/PanelTop'
 
 interface Answer {
   label: string
@@ -45,18 +46,10 @@ export function DecisionPage({
   const busy = confirm.busy === true || refuse.busy === true
   return (
     <ScrollView contentContainerStyle={{ ...ROOM, paddingBottom: 60, gap: 20 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-        <RowMark item={item} color={color} today={today} />
-        <T
-          size={22}
-          weight={600}
-          accessibilityRole="header"
-          numberOfLines={2}
-          style={{ flex: 1 }}
-        >
-          {item.name}
-        </T>
-      </View>
+      <PanelTop
+        title={item.name}
+        leading={<RowMark item={item} color={color} today={today} />}
+      />
       <View style={{ gap: 3 }}>
         <T
           size={36}

@@ -19,7 +19,8 @@ import { ChoiceRows } from '#/ui/Choices'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import type { Act } from './act'
-import { FirstPage, Hint, Refusal } from './Parts'
+import { Hint, Refusal } from './Parts'
+import { PanelPage } from '#/ui/PanelPage'
 
 const EMAIL = /^\S+@\S+\.\S+$/
 
@@ -45,7 +46,7 @@ export function AskLinkPage({
       }),
     )
   return (
-    <FirstPage title={`${contact.name} a Capi ?`}>
+    <PanelPage title={`${contact.name} a Capi ?`}>
       <TextField
         icon={Mail}
         label="Son adresse"
@@ -70,7 +71,7 @@ export function AskLinkPage({
         disabled={!valid}
         onPress={send}
       />
-    </FirstPage>
+    </PanelPage>
   )
 }
 
@@ -100,7 +101,7 @@ export function AcceptLinkPage({
   const [picked, setPicked] = useState<string | null>(null)
   const chosen = picked ?? same?.id ?? (free.length === 0 ? NEW : null)
   return (
-    <FirstPage title={`${firstName}, c’est qui ?`}>
+    <PanelPage title={`${firstName}, c’est qui ?`}>
       <Card style={{ padding: 7 }}>
         <ChoiceRows
           value={chosen ?? ''}
@@ -139,7 +140,7 @@ export function AcceptLinkPage({
           )
         }
       />
-    </FirstPage>
+    </PanelPage>
   )
 }
 
@@ -158,7 +159,7 @@ export function RequestPage({
 }) {
   const theme = useTheme()
   return (
-    <FirstPage title={`Demander à ${contact.name}`}>
+    <PanelPage title={`Demander à ${contact.name}`}>
       <Card style={{ paddingVertical: 8, paddingHorizontal: 14 }}>
         {claims.map((claim) => (
           <View
@@ -211,6 +212,6 @@ export function RequestPage({
           )
         }
       />
-    </FirstPage>
+    </PanelPage>
   )
 }

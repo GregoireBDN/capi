@@ -3,7 +3,7 @@ import { formatCalendarDate } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import type { TransactionListDto } from '#/api/types.gen'
-import { PanelPage } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Card } from '#/ui/Card'
 import { Row } from '#/ui/Row'
 

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, Undo2 } from 'lucide-react-native'
+import { Check, Undo2 } from 'lucide-react-native'
 import { useMemo, useRef, useState } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import type { ViewInstance } from 'react-native'
@@ -8,8 +8,7 @@ import { Polyline, Svg } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
 import { haptic } from '#/lib/haptics'
 import { Button } from '#/ui/Button'
-import { RoundKey } from '#/ui/RoundKey'
-import { T } from '#/ui/T'
+import { backTo, PANEL_ROOM, PanelTop } from '#/ui/PanelTop'
 import { toastFailed } from '#/ui/Toast'
 
 /** The colour of what the finger covers, plain in light and dark. */
@@ -83,30 +82,14 @@ export function CoverPage({
     <View
       style={{
         flex: 1,
-        padding: 18,
-        paddingTop: 30,
+        ...PANEL_ROOM,
         paddingBottom: Math.max(bottom, 14),
-        gap: 16,
       }}
     >
-      <View
-        style={{
-          minHeight: 44,
-          gap: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <RoundKey
-          kind="card"
-          label="Revenir au retour"
-          icon={ChevronLeft}
-          onPress={() => void done()}
-        />
-        <T size={22} weight={600} accessibilityRole="header">
-          Cacher une partie
-        </T>
-      </View>
+      <PanelTop
+        title="Cacher une partie"
+        back={backTo(() => void done(), 'Revenir au retour')}
+      />
       <View
         style={{ flex: 1, alignItems: 'center' }}
         onLayout={(event) => setRoom(event.nativeEvent.layout.height)}

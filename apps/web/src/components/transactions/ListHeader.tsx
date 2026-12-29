@@ -2,7 +2,6 @@ import { Button, Checkbox } from '@capi/ui'
 import { CheckIcon, ListChecksIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { TransactionSort } from '#/api/types.gen'
-import { plural } from '@capi/shared/plural'
 import { SortSelect } from './SortSelect'
 
 interface ListHeaderProps {
@@ -33,7 +32,7 @@ interface ListHeaderProps {
  * the select-all box in the column of the rows' icons first, and
  * « Terminer ». On a phone the list starts with its days (E,
  * 2026-12-15): the sort is in « Filtres », a long press on a row starts
- * selecting, the count is read out only, « Tout valider » stays.
+ * selecting, the count stays, « Tout valider » stays.
  */
 export function ListHeader({
   total,
@@ -51,7 +50,8 @@ export function ListHeader({
 }: ListHeaderProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 @[672px]:gap-x-3 @[672px]:px-3 @[672px]:py-1">
-      <div className="flex min-w-0 items-center gap-2">
+      {/* Narrow, the sum goes under the count. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 @[672px]:gap-x-2">
         {selecting && (
           <>
             <span className="hidden size-8 shrink-0 items-center justify-center @[672px]:flex">
@@ -75,14 +75,7 @@ export function ListHeader({
             </span>
           </>
         )}
-        <p
-          className="sr-only text-sm font-medium @[672px]:not-sr-only @[672px]:flex @[672px]:min-h-11 @[672px]:items-center"
-          aria-live="polite"
-        >
-          {reviewing
-            ? plural(total, 'opération à revoir', 'opérations à revoir')
-            : plural(total, 'opération')}
-        </p>
+        <OperationCount total={total} reviewing={reviewing} />
         {sum && (
           <span
             aria-hidden
@@ -129,5 +122,36 @@ export function ListHeader({
         />
       </div>
     </div>
+  )
+}
+
+/**
+ * How many rows the list holds, the number on its own pale blue disc (the
+ * owner, 2026-12-29: the plain grey-looking line was sad).
+ */
+function OperationCount({
+  total,
+  reviewing,
+}: {
+  total: number
+  reviewing: boolean
+}) {
+  const word = total > 1 ? 'opérations' : 'opération'
+  const after = reviewing ? ' à revoir' : ''
+  return (
+    <p
+      data-slot="operation-count"
+      className="flex min-h-11 items-center text-sm font-semibold whitespace-nowrap"
+      aria-live="polite"
+    >
+      <span className="sr-only">{`${total} ${word}${after}`}</span>
+      <span aria-hidden className="flex items-center gap-2">
+        <span className="text-primary flex h-[34px] min-w-[34px] items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--primary)_14%,var(--card))] px-2 text-[16px] font-bold tabular-nums">
+          {total}
+        </span>
+        {word}
+        {after}
+      </span>
+    </p>
   )
 }

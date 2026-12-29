@@ -1,5 +1,5 @@
 import { badgeSpot, WIDE_WALK } from '@capi/shared/badge-walk'
-import { Check } from 'lucide-react-native'
+import { Check, Pencil } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
 import Animated, {
@@ -60,25 +60,78 @@ function Glyph({ icon: Icon, letters, color }: MoneyBadge) {
   )
 }
 
-/** What the panel is about, in the middle of the card's top edge. */
-export function CardBadge({ badge }: { badge: MoneyBadge }) {
+/**
+ * What the panel is about, in the middle of the card's top edge. One whose
+ * icon can be changed has a pencil (#1707): a tap turns to the icons.
+ */
+export function CardBadge({
+  badge,
+  onIcon,
+}: {
+  badge: MoneyBadge
+  onIcon?: () => void
+}) {
+  const theme = useTheme()
+  const disc = (
+    <View
+      style={{
+        ...DISC,
+        // What the card lies on: the panel, or the page.
+        borderColor: theme.background,
+        backgroundColor: badge.color,
+      }}
+    >
+      <Glyph {...badge} color="#ffffff" />
+    </View>
+  )
+  if (!onIcon)
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={ROW}
+      >
+        {disc}
+      </View>
+    )
+  return (
+    <View pointerEvents="box-none" style={{ ...ROW, zIndex: 1 }}>
+      <Press
+        sink={0.94}
+        accessibilityLabel="Changer l’icône"
+        onPress={() => {
+          haptic.open()
+          onIcon()
+        }}
+      >
+        {disc}
+        <PencilMark />
+      </Press>
+    </View>
+  )
+}
+
+const PENCIL = 30
+
+function PencilMark() {
   const theme = useTheme()
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={ROW}
+      style={{
+        position: 'absolute',
+        right: 0,
+        bottom: 2,
+        width: PENCIL + 6,
+        height: PENCIL + 6,
+        borderRadius: PENCIL / 2 + 3,
+        borderWidth: 3,
+        borderColor: theme.card,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.primary,
+      }}
     >
-      <View
-        style={{
-          ...DISC,
-          // What the card lies on: the panel, or the page.
-          borderColor: theme.background,
-          backgroundColor: badge.color,
-        }}
-      >
-        <Glyph {...badge} color="#ffffff" />
-      </View>
+      <Pencil size={15} color={theme.onPrimary} strokeWidth={2.2} />
     </View>
   )
 }

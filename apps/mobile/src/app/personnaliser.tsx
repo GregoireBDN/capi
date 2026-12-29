@@ -7,10 +7,7 @@ import {
 import type { ElementType } from '@capi/shared/dashboard'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ChevronLeft } from 'lucide-react-native'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
 import { ElementList } from '#/home/editor/ElementList'
 import { ElementSettings } from '#/home/editor/ElementSettings'
 import { haptic } from '#/lib/haptics'
@@ -19,8 +16,9 @@ import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import type { DashboardLayoutDto, DashboardWidgetDto } from '#/api/types.gen'
 import { SaveDock } from '#/ui/KeyboardDock'
+import { PanelPage } from '#/ui/PanelPage'
 import { PanelPages } from '#/ui/PanelPages'
-import { Press } from '#/ui/Press'
+import { backTo } from '#/ui/PanelTop'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 
@@ -81,7 +79,7 @@ function Editor({ layout }: { layout: DashboardLayoutDto }) {
   return (
     <>
       <PanelPages step={step} onStep={turn} locked={!current || dragging}>
-        <Page title="Personnaliser" still={dragging}>
+        <PanelPage title="Personnaliser" foot={130} still={dragging}>
           <ElementList
             draft={draft}
             missing={missingElements(
@@ -101,11 +99,12 @@ function Editor({ layout }: { layout: DashboardLayoutDto }) {
             }}
             onDragging={setDragging}
           />
-        </Page>
-        <Page
+        </PanelPage>
+        <PanelPage
           title={current ? ELEMENT_RULES[current.type].name : ''}
+          foot={130}
           still={dragging}
-          onBack={() => turn(0)}
+          back={backTo(() => turn(0), 'Retour à Personnaliser')}
         >
           {current && (
             <ElementSettings
@@ -122,7 +121,7 @@ function Editor({ layout }: { layout: DashboardLayoutDto }) {
               onDragging={setDragging}
             />
           )}
-        </Page>
+        </PanelPage>
       </PanelPages>
       <SaveDock
         busy={busy}
@@ -142,58 +141,5 @@ function Editor({ layout }: { layout: DashboardLayoutDto }) {
         }
       />
     </>
-  )
-}
-
-/** A page of the panel: its name, with the way back to the first one. */
-function Page({
-  title,
-  still,
-  onBack,
-  children,
-}: {
-  title: string
-  /** A row is held: the page must not scroll under it. */
-  still: boolean
-  onBack?: () => void
-  children: ReactNode
-}) {
-  const theme = useTheme()
-  const name = (
-    <T size={27} weight={600} accessibilityRole="header" numberOfLines={1}>
-      {title}
-    </T>
-  )
-  return (
-    <ScrollView
-      scrollEnabled={!still}
-      contentContainerStyle={{
-        padding: 18,
-        paddingTop: 30,
-        paddingBottom: 130,
-        gap: 16,
-      }}
-    >
-      {onBack ? (
-        <Press
-          sink={0.98}
-          accessibilityLabel="Retour à Personnaliser"
-          onPress={onBack}
-          style={{
-            minHeight: 44,
-            gap: 6,
-            marginLeft: -6,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <ChevronLeft size={28} color={theme.primary} strokeWidth={2.4} />
-          {name}
-        </Press>
-      ) : (
-        <View style={{ minHeight: 44, justifyContent: 'center' }}>{name}</View>
-      )}
-      {children}
-    </ScrollView>
   )
 }
