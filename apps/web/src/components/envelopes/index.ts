@@ -1,7 +1,6 @@
 // Public surface of components/envelopes: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { AccountEnvelopesCardIfOn } from './AccountEnvelopesCard'
-export { ChoiceList } from './ChoiceList'
 export { EnvelopeMonthLinesIfOn } from './EnvelopeMonthLines'
 export { EnvelopePage } from './EnvelopePage'
 export { EnvelopeSheet } from './EnvelopeSheet'

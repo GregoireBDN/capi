@@ -107,8 +107,8 @@ function unknownCostText(unknown: readonly UnknownCost[]): string | null {
 
 /**
  * Where the account's invested amount comes from, in one short line (#360,
- * #373): « D’après vos exports », « Saisi au 2 janv. 2026 + 3 virements
- * liés », « Au prix d’achat des cryptos reçues »… Null when it is unknown.
+ * #373): « D’après vos exports », « Versé jusqu’au 2 janv. 2026, puis
+ * 3 virements », « Au prix d’achat des cryptos reçues »… Null when it is unknown.
  */
 export function investedSourceText(
   account: Pick<InvestedAccount, 'type' | 'cryptoSource'>,
@@ -135,22 +135,21 @@ export function investedSourceText(
   }
   const linked =
     linkedTransfersCount > 0
-      ? ` + ${plural(linkedTransfersCount, 'virement lié', 'virements liés')}`
+      ? `, puis ${plural(linkedTransfersCount, 'virement', 'virements')}`
       : ''
   const unknown =
     unknownCostCount > 0
       ? ` · dont ${plural(unknownCostCount, 'virement', 'virements')} de montant inconnu`
       : ''
-  if (contributionsSource === 'base' && investedBase) {
-    return `Saisi au ${dayText(investedBase.on)}${linked}${unknown}`
-  }
   if (contributionsSource === 'lines') {
     return 'D’après le prix de revient de vos lignes'
   }
   if (contributionsSource === 'links') {
-    return `D’après ${plural(linkedTransfersCount, 'virement lié', 'virements liés')}${unknown}`
+    return `D’après ${plural(linkedTransfersCount, 'virement', 'virements')}${unknown}`
   }
-  return contributionsDate
-    ? `Saisi sur la valeur du ${dayText(contributionsDate)}${linked}${unknown}`
-    : null
+  const until =
+    contributionsSource === 'base' && investedBase
+      ? investedBase.on
+      : contributionsDate
+  return until ? `Versé jusqu’au ${dayText(until)}${linked}${unknown}` : null
 }

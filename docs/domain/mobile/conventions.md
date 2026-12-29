@@ -71,6 +71,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                                                          |
 | A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names), `PillChoice` (a chart's periods)                                                                  |
 | A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                                                          |
+| A panel with an amount | `MoneyForm` (a value, a day, a list), made of `MoneyCard`, `MoneyFigure` and `ChoiceField` ([the model](../three-versions.md#money-panels-1631))           |
 | An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                                              |
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                                                  |
 | Months                 | `MonthBar` (small in a header: `TurnLine`), `MonthPicker`, `YearCalendar`                                                                                  |
@@ -86,7 +87,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 
 ## Gallery
 
-`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|ouverture|courbes|calendrier|navigation|panneaux>`, and its two panels `/galerie/fiche` and `/galerie/etapes`. On the phone: `exp://<host>:<port>/--/galerie`.
+`/galerie` shows every component, in light or dark as the phone is, with a key for the largest text. It exists in development and in a build made with `EXPO_PUBLIC_GALLERY=1`; elsewhere its address leads to the sign-in or the home screen. It needs no server and no sign-in. One part has its own address, for screenshots: `/galerie/<couleurs|montants|lignes|barres|ordre|boutons|choix|champs|verrou|vides|erreurs|ouverture|courbes|calendrier|navigation|panneaux>`, and its panels `/galerie/fiche`, `/galerie/etapes` and `/galerie/montant`. On the phone: `exp://<host>:<port>/--/galerie`.
 
 ## Versions
 

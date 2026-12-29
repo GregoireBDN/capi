@@ -43,10 +43,8 @@ import { MealVoucherAccount } from './MealVoucherAccount'
 import { SnapshotEditor } from './SnapshotEditor'
 import {
   DividendSheet,
-  LineEditor,
   LinesCard,
-  CashSheet,
-  PriceSheet,
+  PositionSheets,
   usePositions,
   useStatementNotes,
 } from '#/components/positions'
@@ -158,7 +156,7 @@ export function AccountDetailPage({
   const balanceOnly = current.balanceOnly
   const openAdd = () => setAddingValue(true)
   const snapshotEditor = {
-    accountId: current.id,
+    account: current,
     today,
     withContributions: investment,
     balance: balanceOnly,
@@ -460,31 +458,22 @@ export function AccountDetailPage({
             <DividendSheet
               open={addingDividend}
               onOpenChange={setAddingDividend}
-              accountId={current.id}
+              account={current}
               today={today}
             />
           )}
           {withPositions && (
-            <>
-              <LineEditor
-                open={lineEditor.open}
-                onOpenChange={(open) => !open && setLineEditor({ open: false })}
-                accountId={current.id}
-                line={lineEditor.open ? lineEditor.line : undefined}
-              />
-              <PriceSheet
-                open={priceLine !== null}
-                onOpenChange={(open) => !open && setPriceLine(null)}
-                line={priceLine}
-                today={today}
-              />
-              <CashSheet
-                open={cashOpen}
-                onOpenChange={setCashOpen}
-                accountId={current.id}
-                cashCents={positions.data?.cashCents ?? 0}
-              />
-            </>
+            <PositionSheets
+              account={current}
+              positions={positions.data}
+              today={today}
+              lineEditor={lineEditor}
+              onLineClose={() => setLineEditor({ open: false })}
+              priceLine={priceLine}
+              onPriceClose={() => setPriceLine(null)}
+              cashOpen={cashOpen}
+              onCashOpenChange={setCashOpen}
+            />
           )}
           {/* A crypto account's cost follows its coins (#373). */}
           {investment && !crypto && (

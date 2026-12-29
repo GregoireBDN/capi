@@ -49,7 +49,7 @@ export function MoreInformation({
         {linked.length > 0 && (
           <Row
             leading={<Disc icon={ArrowLeftRight} color={theme.primary} />}
-            title="Virements liés"
+            title="Virements"
             subtitle={`${transfers.data?.total ?? linked.length} · le dernier le ${formatShortDay(linked[0].bookingDate, year)}`}
             onPress={() => openLinkedTransfers(account.id)}
           />

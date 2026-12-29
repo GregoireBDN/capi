@@ -33,7 +33,7 @@ import { toast } from '#/ui/Toast'
 import { AssetSearch } from './AssetSearch'
 import type { Asset } from './AssetSearch'
 import { CoinLogo } from './CoinLogo'
-import { Named, PanelPage, Refused } from './PanelParts'
+import { Named, PanelPage, Refused } from '#/ui/PanelParts'
 import {
   afterCostChanged,
   removeHolding,

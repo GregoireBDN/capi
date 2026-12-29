@@ -26,7 +26,7 @@ import {
   bankConnectionsQuery,
   renewConsent,
 } from '#/bank/queries'
-import { AnswerKey, PanelPage } from '#/crypto/PanelParts'
+import { AnswerKey, PanelPage } from '#/ui/PanelParts'
 import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'

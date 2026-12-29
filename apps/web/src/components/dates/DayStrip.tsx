@@ -1,14 +1,14 @@
 import { addDays, daysBetween } from '@capi/shared/days'
-import { Button, Calendar, cn } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
 import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   XIcon,
 } from 'lucide-react'
-import { fr } from 'react-day-picker/locale'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { fromLocal, MonthHead } from './MonthHead'
+import { MonthDays, monthOf } from './DayCalendar'
+import { MonthHead } from './MonthHead'
 import { longDay, shortDay, WeekDay } from './WeekDay'
 
 /* Calendar days as `YYYY-MM-DD`, never through a time zone. */
@@ -16,17 +16,6 @@ import { longDay, shortDay, WeekDay } from './WeekDay'
 function toDate(day: string): Date {
   const [year, month, date] = day.split('-').map(Number)
   return new Date(Date.UTC(year, month - 1, date))
-}
-
-/** A calendar day as the date picker's local midnight (no time zone shift). */
-function toLocal(day: string): Date {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(year, month - 1, date)
-}
-
-/** The first of the picker's month. */
-function firstOfMonth(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), 1)
 }
 
 const format = (options: Intl.DateTimeFormatOptions) =>
@@ -107,11 +96,6 @@ interface DayStripProps {
   invalid?: boolean
   /** The month opens or closes (the sheet makes room for it). */
   onPickingChange?: (picking: boolean) => void
-  /**
-   * The day may be years back (a statement's value, #1556): the calendar's
-   * month and year are chosen in lists, not only by ‹ ›.
-   */
-  distant?: boolean
 }
 
 /**
@@ -127,7 +111,6 @@ export function DayStrip({
   today,
   invalid,
   onPickingChange,
-  distant = false,
 }: DayStripProps) {
   const strip = useRef<HTMLDivElement>(null)
   const [count, setCount] = useState(7)
@@ -137,11 +120,9 @@ export function DayStrip({
   // The month on screen (#398 feedback): any day, one tap.
   const [picking, setPickingState] = useState(false)
   /** The month shown once open: the chosen day's. */
-  const [shownMonth, setShownMonth] = useState(() =>
-    firstOfMonth(toLocal(value || today)),
-  )
+  const [shownMonth, setShownMonth] = useState(() => monthOf(value || today))
   const setPicking = (open: boolean) => {
-    if (open) setShownMonth(firstOfMonth(toLocal(value || today)))
+    if (open) setShownMonth(monthOf(value || today))
     setPickingState(open)
     onPickingChange?.(open)
   }
@@ -196,12 +177,7 @@ export function DayStrip({
         {/* The month open: ‹ › then its name, ✕ at the end, the month
             under it, nothing else (the owner's requests). */}
         {picking ? (
-          <MonthHead
-            month={shownMonth}
-            onMonth={setShownMonth}
-            today={today}
-            distant={distant}
-          />
+          <MonthHead month={shownMonth} onMonth={setShownMonth} today={today} />
         ) : (
           <p
             className={cn(
@@ -254,49 +230,16 @@ export function DayStrip({
         <CalendarToggle open={picking} onToggle={() => setPicking(!picking)} />
       </div>
       {picking && (
-        <Calendar
-          mode="single"
-          locale={fr}
-          required
-          selected={value ? toLocal(value) : undefined}
+        <MonthDays
+          value={value}
           month={shownMonth}
-          onMonthChange={setShownMonth}
-          hideNavigation
-          endMonth={toLocal(today)}
-          disabled={{ after: toLocal(today) }}
-          onSelect={(date: Date) => {
-            onChange(fromLocal(date))
+          onMonth={setShownMonth}
+          today={today}
+          onPick={(day) => {
+            onChange(day)
             setPicking(false)
           }}
-          // The width of a phone at most, so a whole month shows in a dialog
-          // too (#398); px, as the app's root is 22px. Round days of 46px
-          // (#398 feedback), drawn by the Calendar (#488): the chosen one
-          // filled, today ringed, the days to come faded and struck through.
-          className="min-h-0 w-full flex-1 bg-transparent p-0 [--cell-size:50px] [--day-text:20px]"
-          // The first row starts with the end of the month before, never
-          // blank; every week is drawn, the days to come too, plainly not
-          // to pick (#398 feedback).
-          showOutsideDays
-          classNames={{
-            // Even rows sharing the height (48 to 76px), a 46px round day
-            // centred in each, the figures large (the owner's request).
-            month: 'rdp-month flex w-full flex-1 flex-col gap-1',
-            weekdays: 'rdp-weekdays flex h-[32px] items-center',
-            week: 'rdp-week flex max-h-[76px] min-h-[48px] w-full flex-1',
-            root: 'rdp-root flex h-full w-full flex-col',
-            months: 'rdp-months flex flex-1 flex-col',
-            month_grid: 'rdp-month_grid flex w-full flex-1 flex-col',
-            weeks: 'rdp-weeks flex flex-1 flex-col',
-            month_caption: 'hidden',
-            weekday:
-              'flex-1 text-center text-[14px] font-semibold uppercase text-muted-foreground select-none',
-          }}
         />
-      )}
-      {picking && (
-        <p className="text-muted-foreground pb-1 text-center text-[14px]">
-          Les jours à venir ne se choisissent pas.
-        </p>
       )}
       <div
         ref={strip}

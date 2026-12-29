@@ -23,7 +23,7 @@ import { TextField } from '#/ui/TextField'
 import { toast, toastFailed } from '#/ui/Toast'
 import { AssetSearch } from './AssetSearch'
 import { CoinLogo } from './CoinLogo'
-import { Named, PanelPage, Refused } from './PanelParts'
+import { Named, PanelPage, Refused } from '#/ui/PanelParts'
 import {
   addWalletToken,
   afterCostChanged,

@@ -6,7 +6,7 @@ import type { TransactionDto } from '#/api/types.gen'
 import { centsToInput } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { formatCents } from '@capi/shared/money'
-import { ChoiceList } from './ChoiceList'
+import { ChoiceList } from '#/components/shared'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { envelopesQuery } from './queries'
 

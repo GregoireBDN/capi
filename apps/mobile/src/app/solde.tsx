@@ -138,8 +138,8 @@ function Pages({
   return (
     <ValueForm
       opening={opened}
-      accountId={account.id}
-      balance={account.balanceOnly}
+      account={account}
+      last={performance}
       today={today}
       snapshot={editing}
       invested={investment ?? undefined}

@@ -85,6 +85,8 @@ export const SNAPSHOT_WORDS = {
   value: {
     label: 'Valeur',
     add: 'Ajouter une valeur',
+    /** On a new one's card (#1631), under the account's name. */
+    gesture: 'Nouvelle valeur',
     remove: 'Supprimer cette valeur',
     removeTitle: 'Supprimer la valeur',
     removed: 'supprimée',
@@ -95,6 +97,7 @@ export const SNAPSHOT_WORDS = {
   balance: {
     label: 'Solde',
     add: 'Mettre à jour le solde',
+    gesture: 'Nouveau solde',
     remove: 'Supprimer ce solde',
     removeTitle: 'Supprimer le solde',
     removed: 'supprimé',

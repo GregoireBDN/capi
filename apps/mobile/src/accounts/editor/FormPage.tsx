@@ -34,12 +34,12 @@ import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { mix, useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
+import { SignKey } from '#/ui/SignKey'
 import { Card } from '#/ui/Card'
 import { ChequePaper } from '#/ui/ChequePaper'
 import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow, SwitchRow } from '#/ui/SettingRow'
 import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
-import { SignKey } from '../ValueForm'
 import { DayRow } from './DayRow'
 
 /** White text keeps 4.5:1 on every type's colour, darkened this much. */
@@ -91,6 +91,7 @@ function StartFigure({
       >
         {overdraft && (
           <SignKey
+            what="Solde"
             sign={sign}
             onTurn={(next) => {
               setEmptySign(next)

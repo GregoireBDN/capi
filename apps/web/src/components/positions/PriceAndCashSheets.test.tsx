@@ -18,7 +18,10 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const LINE = {
   isin: 'ZZ0000000016',
   name: 'Fonds test',
+  ticker: 'TEST',
   priceEur: '498.321234',
+  priceDay: '2026-10-30',
+  valueCents: 4_000_00,
 } as PositionLineDto
 const TODAY = '2026-11-06'
 
@@ -38,11 +41,23 @@ beforeEach(() => {
 describe('PriceSheet', () => {
   it('keeps every decimal of the price, as exact text', async () => {
     const user = userEvent.setup()
-    show(<PriceSheet open onOpenChange={vi.fn()} line={LINE} today={TODAY} />)
+    show(
+      <PriceSheet
+        open
+        onOpenChange={vi.fn()}
+        line={LINE}
+        color="var(--chart-1)"
+        today={TODAY}
+      />,
+    )
     const price = screen.getByLabelText('Cours d’une part')
     expect(price).toHaveValue('498,321234')
-    expect(screen.getByRole('group', { name: 'Date' })).toHaveTextContent(
-      'Vendredi 6 nov.',
+    expect(
+      screen.getByRole('button', { name: 'Jour Aujourd’hui' }),
+    ).toBeInTheDocument()
+    // The card says the price known before.
+    expect(screen.getByText('Le 30 oct.').parentElement).toHaveTextContent(
+      '498,32',
     )
 
     await user.clear(price)
@@ -59,7 +74,15 @@ describe('PriceSheet', () => {
 
   it.each(['0', 'abc', '1,2,3'])('refuses « %s »', async (typed) => {
     const user = userEvent.setup()
-    show(<PriceSheet open onOpenChange={vi.fn()} line={LINE} today={TODAY} />)
+    show(
+      <PriceSheet
+        open
+        onOpenChange={vi.fn()}
+        line={LINE}
+        color="var(--chart-1)"
+        today={TODAY}
+      />,
+    )
     const price = screen.getByLabelText('Cours d’une part')
     await user.clear(price)
     await user.type(price, typed)
@@ -76,11 +99,15 @@ describe('CashSheet', () => {
       <CashSheet
         open
         onOpenChange={onOpenChange}
-        accountId="a1"
+        account={{ id: 'a1', name: 'PEA test', type: 'brokerage' }}
         cashCents={12_34}
+        lines={[LINE]}
       />,
     )
-    expect(screen.queryByLabelText('Date')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Jour/ })).toBeNull()
+    expect(screen.getByText('Déjà placé').parentElement).toHaveTextContent(
+      /4.000/,
+    )
     const cash = screen.getByLabelText('Pas investi aujourd’hui')
     expect(cash).toHaveValue('12,34')
     await user.clear(cash)

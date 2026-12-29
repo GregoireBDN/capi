@@ -1,10 +1,8 @@
-import { decimalToInput, formatPrice } from '@capi/shared/crypto-format'
-import { formatCalendarDate } from '@capi/shared/money'
+import { decimalToInput } from '@capi/shared/crypto-format'
 import {
   lineBody,
   lineErrors,
   normalizeIsin,
-  readPrice,
   shortName,
 } from '@capi/shared/positions'
 import type { LineFormErrors } from '@capi/shared/positions'
@@ -12,18 +10,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Hash, ScanBarcode, Tag, Type } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { WeekCard } from '#/add/WeekCard'
 import type { PositionLineDto, SecurityDto } from '#/api/types.gen'
-import { AnswerKey, Named, PanelPage, Refused } from '#/crypto/PanelParts'
+import { AnswerKey, Named, PanelPage, Refused } from '#/ui/PanelParts'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
-import { useSave } from './Forms'
 import { lineColor, Ticker } from './Lines'
-import { removeLine, saveLine, savePrice, securitiesQuery } from './queries'
+import { removeLine, saveLine, securitiesQuery } from './queries'
+import { useSave } from './use-save'
 
 const NAME_MAX = 200
 const ISIN_MAX = 16
@@ -325,65 +322,6 @@ export function LineForm({
         above={<Refused text={refusal} />}
         deleteLabel="Retirer la ligne"
         onDelete={remove}
-      />
-    </>
-  )
-}
-
-/**
- * The price of one part on a day, typed by hand (« manuel », #413): the
- * price as exact text, then its day, today at the latest.
- */
-export function PriceForm({
-  line,
-  index,
-  today,
-}: {
-  line: PositionLineDto
-  index: number
-  today: string
-}) {
-  const [text, setText] = useState(() =>
-    line.priceEur ? decimalToInput(line.priceEur) : '',
-  )
-  const [day, setDay] = useState(today)
-  const { busy, refusal, run } = useSave()
-  const price = readPrice(text)
-  return (
-    <>
-      <PanelPage title="Cours" foot={190}>
-        <Recap line={line} index={index} />
-        <Named name="Cours d’une part, en euros">
-          <TextField
-            icon={Tag}
-            label="ex. 498,32"
-            accessibilityLabel="Cours d’une part, en euros"
-            value={text}
-            onChange={setText}
-            keyboardType="decimal-pad"
-            autoFocus
-            error={
-              text.trim() !== '' && price === null
-                ? 'Cours invalide (ex. 498,32)'
-                : undefined
-            }
-          />
-        </Named>
-        <Named name="Cours du">
-          <WeekCard value={day} today={today} onChange={setDay} />
-        </Named>
-      </PanelPage>
-      <SaveDock
-        onSave={() => {
-          if (price === null) return
-          void run(
-            () => savePrice(line.isin, day, price),
-            `${formatPrice(price)} au ${formatCalendarDate(day)} · ${shortName(line.name)}`,
-          )
-        }}
-        busy={busy}
-        disabled={price === null}
-        above={<Refused text={refusal} />}
       />
     </>
   )
