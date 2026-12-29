@@ -93,6 +93,20 @@ describe('BankGuideSheet', () => {
     expect(panel.getByText('extrait.pdf')).toBeVisible()
   })
 
+  it('finds a bank by its name, and says the quiet line under a step', async () => {
+    const user = userEvent.setup()
+    const { panel } = open()
+    await user.type(panel.getByRole('searchbox'), 'epargne')
+    expect(panel.queryByRole('button', { name: /BoursoBank/ })).toBeNull()
+    await user.click(panel.getByRole('button', { name: /Caisse d’Épargne/ }))
+    // Its site alone has a path: the other place goes through it.
+    expect(panel.getByText('Passe par le site')).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Sur le site' }))
+    expect(panel.getByText(/Fonctionnalités avancées/)).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Suivant' }))
+    expect(panel.queryByText(/Fonctionnalités avancées/)).toBeNull()
+  })
+
   it('has one screen for a bank without a guide', async () => {
     const user = userEvent.setup()
     const { panel } = open('Banque inconnue')

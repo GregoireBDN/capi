@@ -515,7 +515,8 @@ export function BankScreen({
           <MenuWords
             step={step}
             color={onBar}
-            opened={guide.accent}
+            // On a coloured bar the bank's second colour may not read.
+            opened={light ? guide.accent : onBar}
             light={light}
             paper={bar}
           />

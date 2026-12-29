@@ -145,7 +145,9 @@ function MenuWords({ step, light }: { step: GuideStep; light: boolean }) {
         'shrink-0 rounded-[6px] px-[5px] py-[3px] text-[12px] font-medium',
         light && 'flex items-center gap-[3px]',
         step.open === at &&
-          'relative text-(--guide-accent) after:absolute after:inset-x-0 after:-bottom-[6px] after:h-[2px] after:bg-(--guide-accent)',
+          'relative after:absolute after:inset-x-0 after:-bottom-[6px] after:h-[2px] after:bg-current',
+        // On a coloured bar the bank's second colour may not read: its ink.
+        step.open === at && light && 'text-(--guide-accent)',
         step.ring.at === 'nav' && step.ring.index === at && RING,
         step.ring.at === 'nav' &&
           step.ring.index === at &&

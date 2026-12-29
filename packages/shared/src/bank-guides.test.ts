@@ -31,10 +31,12 @@ function ringed(step: GuideStep): string | GuidePiece | undefined {
 }
 
 describe('the registry of export guides', () => {
-  it('has BoursoBank and CIC, each once', () => {
+  it('has each bank once, in the order of the alphabet', () => {
     const ids = BANK_GUIDES.map((guide) => guide.id)
-    expect(ids).toEqual(expect.arrayContaining(['boursobank', 'cic']))
+    expect(ids).toHaveLength(13)
     expect(new Set(ids).size).toBe(ids.length)
+    const names = BANK_GUIDES.map((guide) => guide.name)
+    expect([...names].sort((a, b) => a.localeCompare(b, 'fr'))).toEqual(names)
   })
 
   describe.each(BANK_GUIDES)('$name', (guide) => {
@@ -81,6 +83,8 @@ describe('the registry of export guides', () => {
           // A grey line stands for what the guide leaves out: never pressed.
           expect(ringed(step)).not.toMatchObject({ kind: 'line' })
           expect(step.say.trim()).not.toBe('')
+          // A quiet line stays short: the panel keeps its height.
+          expect(step.hint?.length ?? 0).toBeLessThanOrEqual(64)
           expect(step.body.length).toBeGreaterThan(0)
           if (step.open !== undefined)
             expect(step.nav.at(step.open)).toBeDefined()
@@ -127,6 +131,9 @@ describe('bankGuideFor', () => {
     expect(bankGuideFor('CIC Est')?.id).toBe('cic')
     expect(bankGuideFor('Boursorama Banque')?.id).toBe('boursobank')
     expect(bankGuideFor('  cic ')?.id).toBe('cic')
+    expect(bankGuideFor("Caisse d'Epargne")?.id).toBe('caisse-epargne')
+    expect(bankGuideFor('Crédit Mutuel de Bretagne')?.id).toBe('credit-mutuel')
+    expect(bankGuideFor('BNP')?.id).toBe('bnp-paribas')
   })
 
   it('finds nothing for another bank, a part of a word or no name', () => {

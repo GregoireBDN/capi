@@ -45,6 +45,11 @@ export interface GuideStep {
   say: string
   /** The bank's own name for what is pressed, shown quoted. */
   quote?: string
+  /**
+   * One quiet line under them: what to do when the button is missing, or
+   * what surprises there. Short, 36 characters when the words take two lines.
+   */
+  hint?: string
   /** The words of the bank's menu bar on this screen; none in an app. */
   nav: readonly string[]
   /** The menu word whose part of the site is open, underlined. */
