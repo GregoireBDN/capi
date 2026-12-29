@@ -12,7 +12,6 @@ import { accountsQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { CountBadge } from '#/ui/CountBadge'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
@@ -56,10 +55,7 @@ export function Offers() {
   if (items.length === 0) return null
   return (
     <View style={{ gap: 11 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <SectionTitle>À ranger</SectionTitle>
-        <CountBadge value={items.length} />
-      </View>
+      <SectionTitle count={items.length}>À ranger</SectionTitle>
       {(all ? items : items.slice(0, SHOWN)).map((item) => {
         const look = OFFER_LOOKS[item.kind]
         const { transactionId, bookingDate } = item.offer.transaction
@@ -85,7 +81,11 @@ export function Offers() {
       {!all && items.length > SHOWN && (
         <Button
           kind="quiet"
-          label={`Voir les ${items.length - SHOWN} autres`}
+          label={
+            items.length - SHOWN === 1
+              ? 'Voir l’autre'
+              : `Voir les ${items.length - SHOWN} autres`
+          }
           onPress={() => {
             haptic.key()
             setAll(true)
