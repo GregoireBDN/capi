@@ -96,6 +96,12 @@ body:has([data-app-shell]) {
 html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   visibility: hidden;
 }
+/* Hidden amounts are written in the text's colour: green or red would still
+ * tell money in from money out. An icon keeps its own. */
+html[data-discreet]
+  :is(.text-chart-delta-good, .text-chart-delta-bad):not(svg) {
+  color: inherit;
+}
 /* A month page keeps its bar's room until its month is in (`MonthBarSlot`). */
 [data-page-month]:not(:empty) ~ [data-month-placeholder] {
   display: none;

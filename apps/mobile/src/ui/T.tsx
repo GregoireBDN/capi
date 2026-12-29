@@ -45,10 +45,10 @@ export function T({
   const theme = useTheme()
   const most = props.allowFontScaling === false ? 1 : maxFontSizeMultiplier
   const drawn = size * Math.min(useContext(TextScaleContext), most)
-  const hidden = hiddenIn(props.children, drawn)
+  const hidden = hiddenIn(props.children, color)
   const covering = useCovering()
   const shown = covering
-    ? coveredIn(props.children, drawn, covering)
+    ? coveredIn(props.children, color, covering)
     : (hidden?.drawn ?? props.children)
   return (
     <Text

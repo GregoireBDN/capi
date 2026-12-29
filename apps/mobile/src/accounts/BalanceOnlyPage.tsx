@@ -1,6 +1,7 @@
 import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
 import { changeSincePrevious } from '@capi/shared/account-page'
 import { balanceDue } from '@capi/shared/accounts'
+import { maskAmount } from '@capi/shared/discreet'
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
@@ -20,7 +21,7 @@ import { performanceQuery } from './queries'
 import { ValuesRow } from './ValuesRow'
 
 const signed = (cents: number) =>
-  cents > 0 ? `+${formatCents(cents)}` : formatCents(cents)
+  maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))
 
 /**
  * Under the balance: its day, amber with a clock once it is due, then the
