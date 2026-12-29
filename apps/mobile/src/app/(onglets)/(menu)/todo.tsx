@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
   CircleCheck,
+  Files,
   FileUp,
   FolderInput,
   Handshake,
@@ -102,7 +103,7 @@ function TaskRow({
  * « À faire » (#949): every task waiting, a card each, the most pressing
  * first (the API's order); a tap opens the page where it is done. Reached
  * from Menu, whose tab carries the count; the dashboard stays calm. The
- * documents left in « Ranger » (#1640) come first.
+ * documents left in « Ranger » (#1640) or in « La suite » (#1648) come first.
  */
 export default function Todos() {
   const theme = useTheme()
@@ -137,18 +138,23 @@ export default function Todos() {
           }}
         />
       )}
-      {query.data && todos.length === 0 && !documents && (
+      {query.data && todos.length === 0 && documents.length === 0 && (
         <EmptyState
           icon={CircleCheck}
           title="Tout est à jour"
           color={theme.good}
         />
       )}
-      {(documents || todos.length > 0) && (
+      {(documents.length > 0 || todos.length > 0) && (
         <View accessibilityLabel="À faire" style={{ gap: 11 }}>
-          {documents && (
-            <TaskRow line={documents} icon={FolderInput} to={FILING} />
-          )}
+          {documents.map(({ line, to }) => (
+            <TaskRow
+              key={line.key}
+              line={line}
+              icon={to === FILING ? FolderInput : Files}
+              to={to}
+            />
+          ))}
           {todos.map((todo) => {
             const line = todoLine(todo, today)
             return <TaskRow key={line.key} line={line} {...place(todo)} />

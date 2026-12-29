@@ -74,6 +74,30 @@ describe('TodoList (#949)', () => {
     expect(links[0].getAttribute('href')).toBe('/import')
   })
 
+  it('puts the documents left in « La suite » first (#1648)', () => {
+    render(
+      <TodoList
+        today="2026-11-21"
+        todos={[{ kind: 'review', count: 7 }]}
+        documents={[
+          {
+            to: '/import/next',
+            line: {
+              key: 'next',
+              tone: 'primary',
+              title: 'Documents à finir',
+              count: 2,
+            },
+          },
+        ]}
+      />,
+    )
+    const [first, second] = screen.getAllByRole('link')
+    expect(first).toHaveTextContent('Documents à finir2')
+    expect(first).toHaveAttribute('href', '/import/next')
+    expect(second).toHaveTextContent('Opérations à revoir7')
+  })
+
   it('lists every task in the API’s order, one card each, opening its page', () => {
     render(<TodoList todos={TODOS} today="2026-11-21" />)
     const list = screen.getByRole('list', { name: 'À faire' })

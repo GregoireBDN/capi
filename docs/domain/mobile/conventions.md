@@ -99,4 +99,4 @@ Expo Go runs one SDK, so the SDK is moved for the whole app at once (#1348). The
 
 - **Never an empty page.** While Capi asks who is signed in the opening covers it ([`opening.md`](opening.md)), and after 3 seconds says why it waits. No answer at all ends on the error screen at once, with « Réessayer », which brings the cover back (the first question is not asked again by itself; a server that answers 502 to 504 is).
 - **The phone says which it is** (`lib/no-answer.ts`, `lib/use-no-answer.ts`, `expo-network`): no network on the phone is « Hors ligne » and « Vérifie ton Wi-Fi ou ton réseau mobile. »; a network and a silent server is « Capi ne répond pas ». `LoadError` does it for every screen.
-- **Tailscale is named only while it is needed**: `BEHIND_TAILSCALE` in `lib/no-answer.ts`, one switch for every message, set to false with the public address (ADR 0010). Never on a phone without a network.
+- **Tailscale is never named** (#1666): testers do not have it. Until the public go-live (ADR 0010), « Capi ne répond pas » on the owner's phone most often means his is off.

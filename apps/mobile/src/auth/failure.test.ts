@@ -8,14 +8,8 @@ const refused = (status: number, message: string, retryAfter?: number) =>
 describe('authFailure', () => {
   it.each([
     [refused(401, 'Invalid credentials'), 'Mauvais mot de passe'],
-    [
-      new ApiError(0),
-      'Capi ne répond pas. Tailscale est allumé ? Sinon, réessaie dans un instant.',
-    ],
-    [
-      new ApiError(503),
-      'Capi ne répond pas. Tailscale est allumé ? Sinon, réessaie dans un instant.',
-    ],
+    [new ApiError(0), 'Capi ne répond pas. Réessaie dans un instant.'],
+    [new ApiError(503), 'Capi ne répond pas. Réessaie dans un instant.'],
     [refused(429, 'Too many attempts'), 'Trop d’essais, attends un peu'],
     [refused(429, '', 15), 'Trop d’essais, réessaie dans 15 s'],
     [refused(429, '', 61), 'Trop d’essais, réessaie dans 2 min'],

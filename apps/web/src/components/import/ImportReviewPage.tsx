@@ -3,9 +3,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { currentDay } from '@capi/shared/calendar'
 import { afterSteps } from '@capi/shared/sync-all'
 import { statementTitle } from '@capi/shared/statement-preview'
+import type { SyncRun } from '@capi/shared/sync-all'
 import { Skeleton } from '@capi/ui'
 import { FileSearchIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ImportDetailDto } from '#/api'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { LoadError } from '#/components/errors'
@@ -13,8 +14,12 @@ import { welcomeBack } from '#/lib/welcome-resume'
 import { ROUTES } from '#/lib/routes'
 import { accountsQuery, importQuery } from './api'
 import {
-  nextOfRun,
-  runHasNext,
+  importDone,
+  importDropped,
+  importLeft,
+  importReplaced,
+  inSteps,
+  nextRead,
   statementStep,
   useImportRun,
 } from './import-run'
@@ -29,6 +34,44 @@ function anotherLabel({ source }: ImportDetailDto, hasNext: boolean) {
   if (hasNext) return 'Suivant'
   return source === 'bank_connection' ? 'Terminé' : undefined
 }
+
+/** Where the page goes once its statement is confirmed, closed or left. */
+function useWayOn(importId: string, detail: ImportDetailDto | undefined) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { sync } = useImportRun()
+  /** One of the documents of « La suite » (#1648): back to the list. */
+  const [listed] = useState(() => inSteps(importId))
+  const inserted =
+    detail && detail.status !== 'pending' ? detail.counts.inserted : null
+  useEffect(() => {
+    if (inserted !== null) importDone(importId, inserted)
+  }, [inserted, importId])
+
+  const to = (page: string) => void navigate({ to: page, replace: true })
+  /** The list, the next account read, else back to Relevés. */
+  const leave = () => {
+    if (listed) return to(ROUTES.importNext)
+    importLeft(importId)
+    const next = nextRead()
+    if (next) {
+      queryClient.setQueryData(importQuery(next.id).queryKey, next)
+      return void navigate({
+        to: ROUTES.importReview,
+        params: { importId: next.id },
+        replace: true,
+      })
+    }
+    if (hasSummary(sync)) return to(ROUTES.importSummary)
+    // The welcome was left for this statement: back to it, on « Ton mois ».
+    to(welcomeBack(inserted !== null) ? ROUTES.welcome : ROUTES.import)
+  }
+  return { listed, leave }
+}
+
+/** After the last statement of a sync: what had nothing new, the placements. */
+const hasSummary = (sync: SyncRun | null) =>
+  sync !== null && afterSteps(sync.after).length > 0
 
 /**
  * `/import/<id>`: one account's statement to confirm, on a page of its own
@@ -54,33 +97,9 @@ export function ImportReviewPage({
   const file = run.files.get(importId)
   const [outcome, setOutcome] = useState<CommitOutcome | null>(null)
   const step = statementStep(run)
-  /** After the last statement of a sync: what had nothing new, the placements. */
-  const summary = run.sync !== null && afterSteps(run.sync.after).length > 0
   const account = accounts.data?.find((a) => a.id === detail.data?.accountId)
 
-  /** The next account read, else back to Relevés (and its next file). */
-  const leave = () => {
-    const next = nextOfRun()
-    if (next) {
-      queryClient.setQueryData(importQuery(next.id).queryKey, next)
-      return void navigate({
-        to: ROUTES.importReview,
-        params: { importId: next.id },
-        replace: true,
-      })
-    }
-    if (summary) {
-      return void navigate({ to: ROUTES.importSummary, replace: true })
-    }
-    // The welcome was left for this statement: back to it, on « Ton mois ».
-    const confirmed =
-      outcome !== null ||
-      (detail.data !== undefined && detail.data.status !== 'pending')
-    if (welcomeBack(confirmed)) {
-      return void navigate({ to: ROUTES.welcome, replace: true })
-    }
-    void navigate({ to: ROUTES.import, replace: true })
-  }
+  const { listed, leave } = useWayOn(importId, outcome?.detail ?? detail.data)
 
   let main: React.ReactNode
   /** The statement's own card names its account. */
@@ -96,7 +115,10 @@ export function ImportReviewPage({
       <ImportSuccess
         outcome={done}
         file={file}
-        anotherLabel={anotherLabel(done.detail, runHasNext(run) || summary)}
+        anotherLabel={anotherLabel(
+          done.detail,
+          listed || run.reads.length > 0 || hasSummary(run.sync),
+        )}
         onAnother={leave}
       />
     )
@@ -124,6 +146,7 @@ export function ImportReviewPage({
         file={file}
         onDetail={(next) => queryClient.setQueryData(query.queryKey, next)}
         onReplaced={(next) => {
+          importReplaced(importId, next)
           queryClient.setQueryData(importQuery(next.id).queryKey, next)
           void navigate({
             to: ROUTES.importReview,
@@ -132,7 +155,10 @@ export function ImportReviewPage({
           })
         }}
         onCommitted={setOutcome}
-        onClosed={leave}
+        onClosed={() => {
+          importDropped(importId)
+          leave()
+        }}
       />
     )
   }
@@ -142,7 +168,11 @@ export function ImportReviewPage({
       <PageHeader
         title={statementTitle(detail.data, currentDay().slice(0, 4))}
         description={named ? undefined : detail.data?.accountName}
-        back={{ label: 'Relevés', to: ROUTES.import }}
+        back={
+          listed
+            ? { label: 'La suite', to: ROUTES.importNext }
+            : { label: 'Relevés', to: ROUTES.import }
+        }
         leading={<PageTile icon={<FileSearchIcon />} back />}
       />
       {step && <RunSteps {...step} />}

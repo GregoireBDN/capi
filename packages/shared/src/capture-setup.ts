@@ -177,7 +177,7 @@ export const CAPTURE_WORDS = {
   install: 'Installer',
   shortcut: 'Raccourci «\u00a0Capi\u00a0»',
   cards: 'Cartes',
-  reach: 'Le téléphone doit joindre Capi (Tailscale).',
+  reach: 'Le téléphone doit avoir du réseau.',
   openShortcuts: 'Ouvrir Raccourcis',
   cardAccount: 'Le compte de cette carte',
   forget: 'Oublier la carte',

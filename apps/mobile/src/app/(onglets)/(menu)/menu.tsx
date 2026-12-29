@@ -37,7 +37,7 @@ export default function Menu() {
   const me = useMe().data
   const isOn = useModules()
   const owed = useQuery({ ...owedQuery, enabled: isOn('shared-expenses') }).data
-  const documents = useWaitingDocuments() ? 1 : 0
+  const documents = useWaitingDocuments().length
   const waiting = (useQuery(todosQuery).data?.todos.length ?? 0) + documents
   useFocusEffect(
     useCallback(() => {

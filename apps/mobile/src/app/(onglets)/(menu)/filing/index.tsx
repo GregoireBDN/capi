@@ -25,6 +25,7 @@ import { refusal } from '#/lib/refusal'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
+import { NEXT } from '#/statements/open-steps'
 import { RunSteps } from '#/statements/RunSteps'
 import { Button } from '#/ui/Button'
 import { Disc } from '#/ui/Disc'
@@ -33,11 +34,19 @@ import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { toast, toastFailed } from '#/ui/Toast'
 
-/** Where « Terminer » leads: the statements to read, else what is left. */
-function leaveTo(read: number, kept: number) {
+/**
+ * Where « Terminer » leads: « La suite » when something is left to do, on
+ * Relevés for one statement alone; else « À faire ».
+ */
+function leaveTo({ read, kept, several }: Awaited<ReturnType<typeof fileAll>>) {
+  if (read > 0) {
+    router.dismissTo('/import')
+    if (several) router.push(NEXT)
+    return
+  }
   if (kept > 0)
     toast({ text: kept > 1 ? `${kept} documents rangés` : 'Document rangé' })
-  router.dismissTo(read > 0 ? '/import' : '/todo')
+  router.dismissTo('/todo')
 }
 
 /**
@@ -48,7 +57,7 @@ function leaveTo(read: number, kept: number) {
  * to the same document.
  */
 export default function Filing() {
-  const { documents, accounts, payslips } = useFiling()
+  const { documents, accounts, payslips, assistant } = useFiling()
   const { at: wanted } = useProgress()
   const at = Math.min(wanted, Math.max(documents.length - 1, 0))
   const filed = documents.at(at)
@@ -63,11 +72,12 @@ export default function Filing() {
     const lacking = documents.findIndex((each) => !isReady(each))
     if (lacking >= 0) return moveProgress({ at: lacking })
     setBusy(true)
-    const { kept, read, failed } = await fileAll(
-      documents.filter(isSeen),
+    const sent = await fileAll(documents.filter(isSeen), {
       payslips,
-    )
+      assistant,
+    })
     setBusy(false)
+    const { failed } = sent
     if (failed) {
       haptic.refused()
       moveProgress({ at: failed.at })
@@ -75,7 +85,7 @@ export default function Filing() {
     }
     haptic.done()
     endFiling(documents)
-    leaveTo(read, kept)
+    leaveTo(sent)
   }
   const next = () => {
     if (!filed) return

@@ -4,35 +4,42 @@ import {
   isStatementFile,
   buildQueue,
 } from '@capi/shared/import-queue'
-import type { DroppedFile, QueueItem } from '@capi/shared/import-queue'
+import type { DroppedFile } from '@capi/shared/import-queue'
+import {
+  addedWords,
+  addSteps,
+  changeStep,
+  dropStep,
+  foundWords,
+  stepOfImport,
+} from '@capi/shared/next-steps'
+import type { NextItem, NextStep, NextSteps } from '@capi/shared/next-steps'
 import { uploadErrorMessage } from '@capi/shared/import-errors'
 import { useSyncExternalStore } from 'react'
-import type { AccountDto, ImportSummaryDto } from '#/api/types.gen'
+import type {
+  AccountDto,
+  ImportDetailDto,
+  ImportSummaryDto,
+} from '#/api/types.gen'
 import type { PickedFile } from '#/lib/pick-files'
+import { keepSteps, keptSteps, takeFiles } from './kept-steps'
 import { identifyFile, refusal } from './queries'
 
-export type Queued = QueueItem<PickedFile>
+export type Queued = NextItem<PickedFile>
+export type Step = NextStep<PickedFile>
+type Steps = NextSteps<PickedFile>
 
 /**
- * The files added together (#793), one preview each, in order. Kept for the
- * session, outside the page: the preview is another page, which moves the
- * queue on when it ends and reads the file to keep its PDF.
+ * « La suite » (#1648): what each file added (#793) or filed (#1640) still
+ * needs. Kept outside the page: a preview is another page, which ticks its
+ * step when it ends and reads the file to keep its PDF; and on the phone,
+ * for the next opening.
  */
-interface Queue {
-  entries: Entry[]
-  at: number
-}
-interface Entry {
-  key: number
-  item: Queued
-  /** Its import, once its preview exists. */
-  importId: string | null
-}
-
-let queue: Queue | null = null
+let list: Steps | null = null
+/** Whose list it is, once the files of the phone may be read. */
+let owner: string | null = null
 /** Files were chosen, and the API is asked what they are. */
 let reading = false
-let keys = 0
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
 const listen = (listener: () => void) => {
@@ -40,8 +47,9 @@ const listen = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
-function set(next: Queue | null) {
-  queue = next
+function set(next: Steps | null) {
+  list = next
+  if (owner !== null) keepSteps(owner, list)
   tell()
 }
 
@@ -50,46 +58,84 @@ function setReading(now: boolean) {
   tell()
 }
 
-export const useQueue = () => useSyncExternalStore(listen, () => queue)
+export const useSteps = () => useSyncExternalStore(listen, () => list)
 export const useReading = () => useSyncExternalStore(listen, () => reading)
 
-const shown = () => queue?.entries[queue.at]
-
-/** The entry shown now has its preview. */
-export function queuePreviewed(importId: string) {
-  if (!queue) return
-  const { at } = queue
-  const entries = queue.entries.map((entry, index) =>
-    index === at ? { ...entry, importId } : entry,
-  )
-  set({ entries, at })
+/** The list this user left at the last opening. */
+export function openSteps(userId: string) {
+  if (owner === userId) return
+  owner = userId
+  list = keptSteps(userId)
+  tell()
 }
 
-/** The next file, or the page as it was once the last one is done. */
-export function queueNext() {
-  if (!queue) return
-  const at = queue.at + 1
-  set(at < queue.entries.length ? { ...queue, at } : null)
+/** The step of a preview just read: what it holds. */
+export function stepRead(key: number, { id, preview }: ImportDetailDto) {
+  if (list)
+    set(changeStep(list, key, { importId: id, said: foundWords(preview) }))
+}
+
+/** Read again with another format: the new preview takes its place. */
+export function importReplaced(importId: string, detail: ImportDetailDto) {
+  const step = stepOfImport(list, importId)
+  if (step) stepRead(step.key, detail)
+}
+
+export function stepDone(key: number, said: string | null = null) {
+  if (list) set(changeStep(list, key, { said, done: true }))
+}
+
+export function stepAccount(key: number, accountId: string) {
+  const item = list?.steps.find((step) => step.key === key)?.item
+  if (list && item?.kind === 'statement')
+    set(changeStep(list, key, { item: { ...item, accountId } }))
+}
+
+/** Another step on screen; null: the first one left, or the end. */
+export function chooseStep(key: number | null) {
+  if (list) set({ ...list, chosen: key })
+}
+
+/** Given up: off the list. */
+export function removeStep(key: number) {
+  if (list) set(dropStep(list, key))
+}
+
+/** « Terminé ». */
+export const endSteps = () => set(null)
+
+/** The statement whose preview is `importId` was validated: its step is done. */
+export function importDone(importId: string, inserted: number) {
+  const step = stepOfImport(list, importId)
+  if (step && !step.done) stepDone(step.key, addedWords(inserted))
 }
 
 /**
- * The preview `importId` was dropped: when it is the entry shown, the queue
- * moves on, so that Relevés does not offer « Reprendre » on it (#1577).
+ * The preview `importId` was dropped: its step leaves the list, so that
+ * nothing offers to go on with it (#1577).
  */
-export function queueDropped(importId: string) {
-  if (shown()?.importId === importId) queueNext()
+export function importDropped(importId: string) {
+  const step = stepOfImport(list, importId)
+  if (step) removeStep(step.key)
 }
 
-/** Whether files wait after the one whose preview is `importId`. */
-export const queueHasNext = (importId: string): boolean =>
-  queue !== null &&
-  shown()?.importId === importId &&
-  queue.at + 1 < queue.entries.length
+/** A file alone, done with: the phone need not hold it any more. */
+export function importLeft(importId: string) {
+  if (stepOfImport(list, importId) && !severalSteps(list)) endSteps()
+}
 
-/** The file a preview was read from, while this session still holds it. */
+/** Whether « La suite » is where the preview `importId` goes back to. */
+export const inSteps = (importId: string): boolean =>
+  severalSteps(list) && stepOfImport(list, importId) !== undefined
+
+/** One file alone needs no list: its preview opens at once. */
+export const severalSteps = (steps: Steps | null): boolean =>
+  steps !== null && steps.steps.length > 1
+
+/** The file a preview was read from, while the phone still holds it. */
 export const queuedFile = (importId: string): PickedFile | undefined => {
-  const entry = shown()
-  return entry?.importId === importId ? entry.item.file : undefined
+  const item = stepOfImport(list, importId)?.item
+  return item && item.kind !== 'kept' ? item.file : undefined
 }
 
 /** What the queue needs to know to send each file to its account. */
@@ -102,19 +148,13 @@ export interface QueueContext {
 }
 
 /**
- * The queue starts on `items`, whose accounts are known: the files just
- * added, or the statements filed in « Ranger » (#1640). Those that waited
- * come after them, with « Reprendre » for one whose preview was open.
+ * The files just added, or the documents filed in « Ranger » (#1640), join
+ * the list, before those that waited. Answers whether it has several steps.
  */
-export function queueItems(items: readonly Queued[]) {
-  if (items.length === 0) return
-  const entries = items.map((item) => ({
-    key: (keys += 1),
-    item,
-    importId: null,
-  }))
-  const waiting = queue?.entries.slice(queue.at) ?? []
-  set({ entries: [...entries, ...waiting], at: 0 })
+export async function queueItems(items: readonly Queued[]): Promise<boolean> {
+  const taken = owner === null ? items : await takeFiles(owner, items)
+  set(addSteps(list, taken))
+  return severalSteps(list)
 }
 
 /** What a file is, as far as the phone and the API can say. */
@@ -138,20 +178,20 @@ async function look(
 /**
  * What each file chosen or shared is and where it goes (the web's own
  * rules): a PDF is identified by the API, a bank export goes to the account
- * guessed from its name, else to the only account there is. Then the queue
- * starts.
+ * guessed from its name, else to the only account there is. Answers whether
+ * « La suite » has several steps.
  */
 export async function startQueue(
   files: readonly PickedFile[],
   { assistant, ...context }: QueueContext,
-) {
+): Promise<boolean> {
   setReading(true)
   try {
     const dropped: DroppedFile<PickedFile>[] = []
     for (const file of files) dropped.push(await look(file, assistant))
     const { accounts } = context
     const fallback = accounts.length === 1 ? (accounts[0]?.id ?? '') : ''
-    queueItems(buildQueue(dropped, { ...context, fallback }))
+    return await queueItems(buildQueue(dropped, { ...context, fallback }))
   } finally {
     setReading(false)
   }

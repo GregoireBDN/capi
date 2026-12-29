@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 
 /** « Ranger », where the documents wait until each is filed. */
-export const FILING = '/filing'
+export const FILING = '/filing' as const
 
 /** The list closes: the page left for it is under it, home otherwise. */
 export function closeArrival() {

@@ -1,14 +1,11 @@
-import type { FilingDocument } from '@capi/shared/document-filing'
-import type { CsvRows } from '@capi/shared/csv-rows'
-import { monthWord } from '@capi/shared/calendar'
+import { recognisedWords } from '@capi/shared/document-filing'
 import { isPdfFile } from '@capi/shared/import-queue'
 import { Check, FileLock, Maximize2 } from 'lucide-react-native'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { View } from 'react-native'
 import { PdfPage } from '#/documents/PdfPage'
 import { mix, useTheme } from '#/lib/theme'
-import { Amount } from '#/ui/Amount'
+import { CsvSheet } from '#/statements/CsvSheet'
 import { Disc } from '#/ui/Disc'
 import { RoundKey } from '#/ui/RoundKey'
 import { T, TIGHT_TEXT } from '#/ui/T'
@@ -19,13 +16,6 @@ const TOP = 26
 /** The sheet starts lower, clear of what Capi recognised. */
 const UNDER_PILL = 56
 const SHEET_RADIUS = 14
-
-/** What Capi says it recognised, on the document. */
-function recognised(document: FilingDocument | null): string | null {
-  if (document?.kind === 'payslip') return 'Fiche de paie'
-  if (document?.kind === 'statement' && !document.csv) return 'Relevé CIC'
-  return null
-}
 
 /**
  * The document being filed (#1640), as it is: a PDF's first page, which its
@@ -42,7 +32,7 @@ export function DocumentPreview({
   const theme = useTheme()
   const { file, document, csv } = filed
   const [width, setWidth] = useState(0)
-  const pill = recognised(document)
+  const pill = recognisedWords(document)
   const top = pill ? UNDER_PILL : TOP
   const sheet = Math.round(width * 0.84)
   const blocked = document?.kind === 'blocked'
@@ -75,7 +65,7 @@ export function DocumentPreview({
               />
             )
           ) : (
-            <Operations width={sheet} csv={csv} />
+            <CsvSheet width={sheet} height={HEIGHT} csv={csv} />
           )}
         </View>
       )}
@@ -144,74 +134,3 @@ function Blocked({ reason }: { reason: string }) {
     </View>
   )
 }
-
-/** An export's operations, on a sheet that goes on under the edge. */
-function Operations({ width, csv }: { width: number; csv?: CsvRows }) {
-  const theme = useTheme()
-  let content: ReactNode = <ActivityIndicator color={theme.primary} />
-  if (csv) {
-    const word = csv.rows.length > 0 ? 'opération' : 'ligne'
-    content = (
-      <>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 9 }}>
-          <T size={42} weight="figure" maxFontSizeMultiplier={TIGHT_TEXT}>
-            {String(csv.count)}
-          </T>
-          <T color={theme.muted} style={{ flex: 1 }} numberOfLines={1}>
-            {csv.count > 1 ? `${word}s` : word}
-          </T>
-          {csv.month && (
-            <T size={16} color={theme.muted}>
-              {capital(monthWord(csv.month))}
-            </T>
-          )}
-        </View>
-        {csv.rows.map(({ date, label, cents }, at) => (
-          <View
-            key={at}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 11 }}
-          >
-            <T
-              size={16}
-              tabular
-              color={theme.muted}
-              maxFontSizeMultiplier={TIGHT_TEXT}
-              style={{ width: 22, textAlign: 'right' }}
-            >
-              {String(Number(date.slice(8)))}
-            </T>
-            <T
-              size={16}
-              weight={500}
-              numberOfLines={1}
-              maxFontSizeMultiplier={TIGHT_TEXT}
-              style={{ flex: 1 }}
-            >
-              {label}
-            </T>
-            <Amount cents={cents} size={16} />
-          </View>
-        ))}
-      </>
-    )
-  }
-  return (
-    <View
-      style={{
-        width,
-        height: HEIGHT,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        paddingHorizontal: 18,
-        paddingTop: 14,
-        gap: 12,
-        backgroundColor: theme.card,
-        boxShadow: theme.shadow,
-      }}
-    >
-      {content}
-    </View>
-  )
-}
-
-const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
