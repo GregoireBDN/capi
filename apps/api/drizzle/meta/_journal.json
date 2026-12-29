@@ -981,6 +981,13 @@
       "when": 1798556219952,
       "tag": "0139_shared_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798560278557,
+      "tag": "0140_family_colors",
+      "breakpoints": true
     }
   ]
 }

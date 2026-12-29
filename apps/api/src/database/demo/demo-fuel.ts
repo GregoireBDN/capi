@@ -1,3 +1,4 @@
+import { FAMILY_COLORS } from '@capi/shared/palette'
 import { and, asc, eq, gte, isNotNull } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { addMonths } from '#/common/calendar'
@@ -31,9 +32,13 @@ export const FUEL_RULES = [
  * the default categories have none.
  */
 export async function withFuelCategory(db: DemoDb) {
-  await db
-    .insert(categoriesTable)
-    .values({ slug: 'fuel', name: 'Carburant', kind: 'expense', icon: 'fuel' })
+  await db.insert(categoriesTable).values({
+    slug: 'fuel',
+    name: 'Carburant',
+    kind: 'expense',
+    icon: 'fuel',
+    color: FAMILY_COLORS.moving,
+  })
   return db.select().from(categoriesTable)
 }
 

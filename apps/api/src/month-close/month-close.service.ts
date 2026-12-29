@@ -44,8 +44,6 @@ import {
   shiftMonth,
 } from '#/common/calendar'
 
-
-
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /** The database or an open transaction. */
@@ -220,9 +218,7 @@ export class MonthCloseService {
     }
 
     const closedReport = closed
-      ? upgradeReport(row.reportVersion!, row.report, {
-          icons: new Map(report.categories.map((c) => [c.categoryId, c.icon])),
-        })
+      ? upgradeReport(row.reportVersion!, row.report, report)
       : null
     return {
       month,

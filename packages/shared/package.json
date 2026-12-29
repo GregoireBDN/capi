@@ -41,6 +41,11 @@
       "import": "./src/usage.ts",
       "require": "./dist/usage.js"
     },
+    "./palette": {
+      "types": "./src/palette.ts",
+      "import": "./src/palette.ts",
+      "require": "./dist/palette.js"
+    },
     "./*": {
       "import": "./src/*.ts"
     }

@@ -40,9 +40,9 @@
       "recurring ↔ transactions"
     ],
     "fan": {
-      "accounts": { "in": 18, "out": 5 },
+      "accounts": { "in": 19, "out": 5 },
       "admin": { "in": 1, "out": 7 },
-      "assistant": { "in": 0, "out": 11 },
+      "assistant": { "in": 0, "out": 16 },
       "assistant-journal": { "in": 0, "out": 3 },
       "auth": { "in": 41, "out": 8 },
       "bank-connections": { "in": 3, "out": 6 },
@@ -52,7 +52,7 @@
       "common": { "in": 42, "out": 1 },
       "config": { "in": 9, "out": 1 },
       "coverage": { "in": 16, "out": 3 },
-      "crypto": { "in": 4, "out": 7 },
+      "crypto": { "in": 5, "out": 7 },
       "dashboard": { "in": 4, "out": 14 },
       "data-export": { "in": 0, "out": 4 },
       "database": { "in": 42, "out": 25 },
@@ -68,7 +68,7 @@
       "imports": { "in": 8, "out": 10 },
       "incident": { "in": 0, "out": 1 },
       "integrity": { "in": 0, "out": 8 },
-      "investments": { "in": 2, "out": 6 },
+      "investments": { "in": 3, "out": 6 },
       "legal": { "in": 1, "out": 0 },
       "modules": { "in": 0, "out": 2 },
       "money-flow": { "in": 0, "out": 8 },
@@ -80,7 +80,7 @@
       "positions": { "in": 3, "out": 4 },
       "recurring": { "in": 15, "out": 7 },
       "reserves": { "in": 0, "out": 6 },
-      "savings": { "in": 7, "out": 8 },
+      "savings": { "in": 8, "out": 8 },
       "shared-budgets": { "in": 4, "out": 7 },
       "spending": { "in": 1, "out": 9 },
       "transaction-edit": { "in": 0, "out": 8 },
@@ -89,7 +89,7 @@
       "usage": { "in": 1, "out": 3 },
       "user": { "in": 6, "out": 6 },
       "welcome": { "in": 0, "out": 8 },
-      "year-review": { "in": 0, "out": 8 }
+      "year-review": { "in": 1, "out": 8 }
     },
     "fileCycles": [
       "apps/api/src/database/database.service.ts → apps/api/src/database/owner-scope.ts → apps/api/src/database/database.service.ts"
@@ -204,7 +204,7 @@
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 5, "out": 6 },
+      "access": { "in": 6, "out": 6 },
       "access-tokens": { "in": 4, "out": 0 },
       "account-core": { "in": 10, "out": 4 },
       "account-source": { "in": 1, "out": 4 },
@@ -221,7 +221,7 @@
       "capture": { "in": 0, "out": 8 },
       "categories": { "in": 13, "out": 4 },
       "crypto": { "in": 2, "out": 9 },
-      "dashboard": { "in": 3, "out": 17 },
+      "dashboard": { "in": 3, "out": 18 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 4, "out": 2 },
       "dates": { "in": 2, "out": 0 },
@@ -256,7 +256,7 @@
       "review": { "in": 0, "out": 2 },
       "rules": { "in": 0, "out": 7 },
       "savings": { "in": 2, "out": 0 },
-      "search": { "in": 0, "out": 7 },
+      "search": { "in": 1, "out": 8 },
       "second-factor": { "in": 1, "out": 2 },
       "security": { "in": 0, "out": 11 },
       "sessions": { "in": 1, "out": 1 },
@@ -303,7 +303,7 @@
     "over600": 0,
     "over800": 0,
     "lines": {
-      "apps/api/src/database/demo/demo-data.ts": 568,
+      "apps/api/src/database/demo/demo-data.ts": 562,
       "apps/api/src/recurring/recurring.service.ts": 429,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 547,
       "packages/ui/src/components/sidebar.tsx": 590,
@@ -338,7 +338,7 @@
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 501,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
-      "apps/api/src/month-close/month-close.service.ts": 511,
+      "apps/api/src/month-close/month-close.service.ts": 507,
       "apps/mcp/src/tools/import-writes.ts": 543,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
       "apps/api/src/auth/keys/user-keys.service.ts": 584,
@@ -467,7 +467,7 @@
         ],
         "apps/api/src/main.ts bootstrap": [144],
         "apps/api/src/month-close/month-close.service.ts MonthCloseService.get": [
-          192
+          190
         ],
         "apps/api/src/month-close/month-close.service.ts MonthCloseService.report": [
           104
