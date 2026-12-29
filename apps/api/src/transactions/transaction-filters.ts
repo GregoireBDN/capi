@@ -43,13 +43,16 @@ export function monthBounds(month: string): { start: string; next: string } {
   }
 }
 
+/** Case and accents out, so « superette » finds « Supérette » (#1640). */
+const folded = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
 /**
- * Whether a label or merchant contains the searched text, case ignored, as
- * `ILIKE '%…%'` did before the labels were encrypted (#747): `%` and `_`
- * are plain characters.
+ * Whether a label or merchant contains the searched text, already folded:
+ * `%` and `_` are plain characters.
  */
 function labelContains(text: string | null, needle: string): boolean {
-  return text !== null && text.toLowerCase().includes(needle)
+  return text !== null && folded(text).includes(needle)
 }
 
 /** The rows filtered: the transactions, or their lines. */
@@ -114,6 +117,8 @@ function columnConditions(
     when(query.kind, (v) => eq(t.kind, v)),
     when(query.from, (v) => gte(t.bookingDate, v)),
     when(query.to, (v) => lte(t.bookingDate, v)),
+    when(query.minAmountCents, (v) => sql`abs(${t.amountCents}) >= ${v}`),
+    when(query.maxAmountCents, (v) => sql`abs(${t.amountCents}) <= ${v}`),
     when(month, (m) => gte(t.bookingDate, m.start)),
     when(month, (m) => lt(t.bookingDate, m.next)),
   ]
@@ -158,7 +163,7 @@ async function searchLabels(
 ): Promise<string[]> {
   const keys = currentTextKeys()
   if (keys?.encrypted && !keys.textKey) throw new TextLockedError()
-  const needle = query.q!.toLowerCase()
+  const needle = folded(query.q!)
   const rows = await executor
     .select({
       id: transactionsTable.id,

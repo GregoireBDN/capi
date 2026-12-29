@@ -29,7 +29,7 @@ export class PreviewImportBodyDto {
     type: 'string',
     format: 'binary',
     description:
-      'Bank export, at most 5 MB: the CIC CSV (Windows-1252), the standard cash format (docs/domain/import-formats.md) or a file of a saved import profile.',
+      'Bank export, at most 5 MB: the CIC CSV (Windows-1252), the standard cash format (docs/domain/import-formats.md), the CSV of BNP Paribas, LCL or Trade Republic, or a file of a saved import profile.',
   })
   file!: unknown
 
@@ -44,7 +44,7 @@ export class PreviewImportBodyDto {
     enum: UPLOAD_SOURCES,
     enumName: 'ImportUploadSource',
     description:
-      'Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise).',
+      'Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format) or, for BNP Paribas, LCL and Trade Republic, its layout (400 `Unrecognised CSV format` otherwise).',
   })
   source?: UploadSource
 
@@ -145,6 +145,23 @@ export class IdentifiedStatementDto {
   rowCount!: number
 }
 
+export class PrintedReceiptDto {
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    description: 'The total it prints, in cents, without a sign.',
+  })
+  amountCents!: number
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'The first day it prints, YYYY-MM-DD; null when none is read.',
+  })
+  day!: string | null
+}
+
 export class IdentifiedDocumentDto {
   @ApiProperty({
     enum: IDENTIFIED_KINDS,
@@ -153,6 +170,20 @@ export class IdentifiedDocumentDto {
       '`bank_statement` (a CIC statement), `payslip` (a payslip Capi reads) or `unknown`: Capi never guesses, the owner goes through Claude.',
   })
   kind!: IdentifiedKind
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'With `unknown`: the PDF opens with a password only, nobody can read it here (#1640).',
+  })
+  locked?: boolean
+
+  @ApiPropertyOptional({
+    type: PrintedReceiptDto,
+    description:
+      'With `unknown`: what a receipt or an invoice prints (#1640), when the line of its total is found; never guessed.',
+  })
+  receipt?: PrintedReceiptDto
 
   @ApiProperty({
     type: [IdentifiedStatementDto],

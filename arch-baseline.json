@@ -369,7 +369,7 @@
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/mcp/src/http/server.ts": 463,
-      "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
+      "apps/api/src/imports/profiles/parse-with-profile.ts": 415,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
@@ -389,7 +389,7 @@
   },
   "functions": {
     "long": {
-      "count": 94,
+      "count": 93,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -442,7 +442,7 @@
         ],
         "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [85],
         "apps/api/src/imports/history/cli.ts formatSummary": [91],
-        "apps/api/src/common/files/read-csv.ts readCsv": [100],
+        "apps/api/src/common/files/read-csv.ts readCsv": [99],
         "apps/api/src/imports/history/history-import.ts importAccountRows": [
           134
         ],
@@ -450,7 +450,6 @@
         "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
           139
         ],
-        "apps/api/src/imports/preview/build-preview.ts buildPreview": [84],
         "apps/api/src/imports/profiles/parse-with-profile.ts movement": [90],
         "apps/api/src/integrity/integrity.service.ts IntegrityService.balances": [
           110

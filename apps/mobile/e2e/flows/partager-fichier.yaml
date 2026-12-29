@@ -1,0 +1,39 @@
+# Shares `FICHIER` (the start of its name) from « Fichiers » to Capi, and
+# keeps the share sheet's picture as `CAPTURE`. « Fichiers » speaks the
+# simulator's language or the apps' (French): both are read.
+appId: com.apple.DocumentsApp
+tags:
+  - part
+---
+- launchApp:
+    appId: com.apple.DocumentsApp
+- runFlow:
+    when:
+      notVisible: '${FICHIER}.*'
+    commands:
+      - tapOn:
+          text: 'Explorer|Browse'
+          optional: true
+      - extendedWaitUntil:
+          visible: 'Sur mon iPhone|On My iPhone|${FICHIER}.*'
+          timeout: 60000
+      - runFlow:
+          when:
+            notVisible: '${FICHIER}.*'
+          commands:
+            - tapOn: 'Sur mon iPhone|On My iPhone'
+- extendedWaitUntil:
+    visible: '${FICHIER}.*'
+    timeout: 30000
+- longPressOn: '${FICHIER}.*'
+- extendedWaitUntil:
+    visible: 'Partager|Share'
+    timeout: 30000
+- tapOn: 'Partager|Share'
+- extendedWaitUntil:
+    visible: '.*Capi.*'
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${CAPTURE}
+- tapOn: '.*Capi.*'

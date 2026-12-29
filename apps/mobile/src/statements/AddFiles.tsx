@@ -38,7 +38,13 @@ import { askFormat } from './ask-format'
 import { KeepPdf } from './KeepPdf'
 import { pickFiles } from '#/lib/pick-files'
 import { importsQuery, inspectFile, previewFile, refusal } from './queries'
-import { queueNext, queuePreviewed, startQueue, useQueue } from './queue'
+import {
+  queueNext,
+  queuePreviewed,
+  startQueue,
+  useQueue,
+  useReading,
+} from './queue'
 import type { Queued } from './queue'
 
 const openPreview = (importId: string) => {
@@ -63,16 +69,18 @@ export function AddFiles({
   accountId?: string
 }) {
   const queue = useQueue()
-  const current = queue?.items[queue.at]
+  const current = queue?.entries[queue.at]
   if (!queue || !current)
     return <Start accounts={accounts} accountId={accountId} />
   return (
     <View style={{ gap: 12 }}>
-      {queue.items.length > 1 && <Strip items={queue.items} at={queue.at} />}
+      {queue.entries.length > 1 && (
+        <Strip items={queue.entries.map(({ item }) => item)} at={queue.at} />
+      )}
       <Step
-        key={queue.at}
-        item={current}
-        importId={queue.importId}
+        key={current.key}
+        item={current.item}
+        importId={current.importId}
         accounts={accounts}
       />
     </View>
@@ -88,10 +96,11 @@ function Start({
 }) {
   const history = useQuery(importsQuery)
   const assistant = useModules()('assistant')
-  const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const reading = useReading()
   const add = async () => {
     haptic.key()
-    setBusy(true)
+    setPicking(true)
     try {
       const files = await pickFiles('statements')
       if (files.length > 0)
@@ -99,13 +108,10 @@ function Start({
           accounts,
           imports: history.data ?? [],
           picked: accountId ?? null,
-          // A bank export whose name says nothing: the only account, else
-          // « Quel compte ? ».
-          fallback: accounts.length === 1 ? (accounts[0]?.id ?? '') : '',
           assistant,
         })
     } finally {
-      setBusy(false)
+      setPicking(false)
     }
   }
   // The account the file goes to, when there is no doubt: its bank's guide.
@@ -117,12 +123,12 @@ function Start({
       <Button
         icon={FileUp}
         label="Ajouter un relevé"
-        busy={busy}
+        busy={picking || reading}
         onPress={() => void add()}
       />
       <TextLink
         label="Où trouver mon fichier ?"
-        disabled={busy}
+        disabled={picking || reading}
         onPress={() =>
           askGuide({
             bankName: account?.institution,

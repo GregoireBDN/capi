@@ -17,6 +17,7 @@ import type { CsvProfile } from './profile.types'
 import {
   CsvFormatError,
   type CsvTable,
+  linesAboveName,
   readCsvTable,
   unusedColumns,
 } from './read-table'
@@ -193,10 +194,8 @@ function resolveColumns(table: CsvTable, profile: CsvProfile): Columns {
 }
 
 function ignored(table: CsvTable, columns: Columns): string[] {
-  return unusedColumns(
-    table,
-    new Set(Object.values(columns).filter((i) => i !== undefined)),
-  )
+  const used = new Set(Object.values(columns).filter((i) => i !== undefined))
+  return [...linesAboveName(table), ...unusedColumns(table, used)]
 }
 
 function unterminatedIssues(table: CsvTable): ParseIssue[] {

@@ -67,6 +67,8 @@ export interface PreviewRow {
   ruleId: string | null
   kind: TransactionKind
   needsReview: boolean
+  /** The file says it is a move to the investments (#1654, `ParsedRow`). */
+  ownMove?: boolean
   /**
    * Manual expense this `new` row replaces on commit: the row keeps its
    * category and note. Absent from previews made before #137.

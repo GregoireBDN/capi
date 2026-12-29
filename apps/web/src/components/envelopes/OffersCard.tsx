@@ -104,7 +104,9 @@ export function OffersCard() {
           size="sm"
           onClick={() => setAll(true)}
         >
-          Voir les {items.length - SHOWN} autres
+          {items.length - SHOWN === 1
+            ? 'Voir l’autre'
+            : `Voir les ${items.length - SHOWN} autres`}
         </Button>
       )}
       <Sheet

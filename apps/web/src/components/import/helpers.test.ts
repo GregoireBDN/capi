@@ -42,6 +42,16 @@ describe('format', () => {
     expect(parseIssueFr('Expected 6 fields, found 4')).toBe(
       '4 colonnes au lieu de 6',
     )
+    expect(parseIssueFr('Not in euros')).toBe('Pas en euros')
+    expect(parseIssueFr('Unrecognised category')).toBe(
+      'Opération d’un type inconnu',
+    )
+    expect(parseIssueFr('Amount sign does not match the type')).toBe(
+      'Montant à l’envers de l’achat ou de la vente',
+    )
+    expect(parseIssueFr('A delivery of securities with an amount')).toBe(
+      'Livraison de titres avec un montant',
+    )
     expect(parseIssueFr('Unknown problem')).toBe('ligne illisible')
   })
 })
@@ -170,6 +180,17 @@ describe('uploadErrorMessage', () => {
     expect(
       uploadErrorMessage(err(400, 'Not a CIC CSV export: the file is empty')),
     ).toBe('Le fichier est vide')
+  })
+
+  it('maps a file of several accounts', () => {
+    expect(
+      uploadErrorMessage(
+        err(
+          400,
+          'The file holds several accounts: export one account at a time',
+        ),
+      ),
+    ).toBe('Plusieurs comptes dans ce fichier : exportez-les un par un')
   })
 
   it('maps a wrong account type and an archived account', () => {

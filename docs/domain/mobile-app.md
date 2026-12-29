@@ -19,6 +19,7 @@ This page is the index (#1498): each part has its file in [`mobile/`](mobile/con
 | [`crypto.md`](mobile/crypto.md)                   | Crypto                                                                                                     |
 | [`accounts.md`](mobile/accounts.md)               | Patrimoine, Placements                                                                                     |
 | [`reserves.md`](mobile/reserves.md)               | Réserves                                                                                                   |
+| [`filing.md`](mobile/filing.md)                   | Documents importés (shared from another app), Ranger                                                       |
 | [`statements.md`](mobile/statements.md)           | Relevés, Documents                                                                                         |
 | [`reviews.md`](mobile/reviews.md)                 | Bilans, Prévision, Répartition                                                                             |
 | [`categories.md`](mobile/categories.md)           | Catégories, Règles                                                                                         |
