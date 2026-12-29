@@ -51,12 +51,16 @@ it('a file shared comes first, and those not read yet stay', async () => {
   expect(left()).toEqual(['c.csv', 'a.csv', 'b.csv'])
 })
 
-it('the one whose preview is open is not read a second time', async () => {
+it('the one whose preview was open comes back after, still previewed', async () => {
   await add('a.csv', 'b.csv')
   queuePreviewed('preview-a')
   await add('c.csv')
-  expect(queueHasNext('preview-a')).toBe(false)
-  expect(left()).toEqual(['c.csv', 'b.csv'])
+  expect(queuedFile('preview-a')).toBeUndefined()
+  queueNext()
+  expect(queuedFile('preview-a')?.name).toBe('a.csv')
+  expect(queueHasNext('preview-a')).toBe(true)
+  queueNext()
+  expect(left()).toEqual(['b.csv'])
 })
 
 it('nothing to read leaves the queue as it was', async () => {

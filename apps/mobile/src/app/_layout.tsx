@@ -194,7 +194,7 @@ function Screens({ me, inGallery }: Session) {
         </Stack.Protected>
       </Stack>
       {signedIn && me.data && <NotificationTaps userId={me.data.id} />}
-      {signedIn && <SharedFiles />}
+      {signedIn && me.data && <SharedFiles userId={me.data.id} />}
     </>
   )
 }

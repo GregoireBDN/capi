@@ -1,5 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { filesWait, forgetTaken, takeFiles } from './shared-files'
+import {
+  dropGathered,
+  filesCame,
+  findGathered,
+  forgetRead,
+  gatherFiles,
+  readGathered,
+  useGathered,
+} from './shared-files'
 
 /** The phone's files, by address. Synthetic names. */
 const phone = vi.hoisted(() => ({
@@ -8,6 +16,10 @@ const phone = vi.hoisted(() => ({
 }))
 
 vi.mock('expo-document-picker', () => ({}))
+// Read outside a component: the store's value now.
+vi.mock('react', () => ({
+  useSyncExternalStore: (_: unknown, value: () => unknown) => value(),
+}))
 vi.mock('expo-file-system', () => {
   const join = (parts: (string | { uri: string })[]) =>
     parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/')
@@ -22,6 +34,9 @@ vi.mock('expo-file-system', () => {
     get size() {
       return phone.files.get(this.uri)
     }
+    get parentDirectory() {
+      return new Directory(this.uri.slice(0, this.uri.lastIndexOf('/')))
+    }
     move = async (to: File) => {
       if (phone.stuck.has(this.name)) throw new Error('locked')
       phone.files.set(to.uri, this.size!)
@@ -34,67 +49,117 @@ vi.mock('expo-file-system', () => {
     constructor(...parts: (string | { uri: string })[]) {
       this.uri = join(parts)
     }
+    get name() {
+      return this.uri.slice(this.uri.lastIndexOf('/') + 1)
+    }
     private inside = () =>
       [...phone.files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`))
     get exists() {
       return this.inside().length > 0
     }
-    list = () => this.inside().map((uri) => new File(uri))
+    list = () => {
+      const names = this.inside().map(
+        (uri) => uri.slice(this.uri.length + 1).split('/')[0],
+      )
+      return [...new Set(names)].map((name) =>
+        phone.files.has(`${this.uri}/${name}`)
+          ? new File(this, name)
+          : new Directory(this, name),
+      )
+    }
     create = () => undefined
     delete = () => this.inside().forEach((uri) => phone.files.delete(uri))
   }
   return { File, Directory, Paths: { document: 'docs', cache: 'cache' } }
 })
 
+const share = async (...files: [string, number][]) => {
+  for (const [name, size] of files) phone.files.set(`docs/Inbox/${name}`, size)
+  return gatherFiles('moi')
+}
+const names = () => useGathered().map(({ name }) => name)
+
 beforeEach(() => {
   phone.files.clear()
   phone.stuck.clear()
+  findGathered('moi')
 })
 
-it('nothing shared: nothing waits', async () => {
-  expect(filesWait()).toBe(false)
-  expect(await takeFiles()).toEqual([])
+it('nothing shared: nothing came', async () => {
+  expect(filesCame()).toBe(false)
+  expect(await gatherFiles('moi')).toBe(0)
+  expect(names()).toEqual([])
 })
 
-it('takes every file shared, by name, out of the folder iCloud keeps', async () => {
-  phone.files.set('docs/Inbox/releve-novembre.PDF', 2800)
-  phone.files.set('docs/Inbox/export.csv', 90)
-  expect(filesWait()).toBe(true)
-  const files = await takeFiles()
-  expect(files).toMatchObject([
-    { name: 'export.csv', type: 'text/csv', size: 90 },
-    { name: 'releve-novembre.PDF', type: 'application/pdf', size: 2800 },
+it('a second one shared joins the first, out of the folder iCloud keeps', async () => {
+  await share(['octobre.PDF', 2800])
+  await share(['novembre.csv', 90])
+  expect(useGathered()).toMatchObject([
+    { name: 'octobre.PDF', type: 'application/pdf', size: 2800 },
+    { name: 'novembre.csv', type: 'text/csv', size: 90 },
   ])
-  expect(filesWait()).toBe(false)
-  for (const { uri, name } of files) {
-    expect(uri).toMatch(/^cache\/partages\//)
-    expect(uri.endsWith(`/${name}`)).toBe(true)
-    expect(phone.files.has(uri)).toBe(true)
-  }
+  expect(filesCame()).toBe(false)
+  for (const { uri } of useGathered())
+    expect(uri).toMatch(/^cache\/partages\/moi\//)
 })
 
-it('two files of the same name, shared one after the other, are both kept', async () => {
-  phone.files.set('docs/Inbox/releve.pdf', 1)
-  const [first] = await takeFiles()
-  phone.files.set('docs/Inbox/releve.pdf', 2)
-  const [second] = await takeFiles()
-  expect(first.uri).not.toBe(second.uri)
-  expect(phone.files.size).toBe(2)
+it('they are still there when the iPhone closed Capi in between', async () => {
+  await share(['b.pdf', 1])
+  await share(['a.pdf', 1])
+  findGathered('moi')
+  expect(names()).toEqual(['b.pdf', 'a.pdf'])
 })
 
-it('a file that cannot be moved waits, the others are read', async () => {
-  phone.files.set('docs/Inbox/a.pdf', 1)
-  phone.files.set('docs/Inbox/b.pdf', 1)
+it('nobody else who signs in on the phone sees them', async () => {
+  await share(['a.pdf', 1])
+  findGathered('autre')
+  expect(names()).toEqual([])
+  findGathered('moi')
+  expect(names()).toEqual(['a.pdf'])
+})
+
+it('the same file shared twice is there once, two of one name both', async () => {
+  await share(['releve.pdf', 1])
+  await share(['releve.pdf', 1])
+  expect(names()).toEqual(['releve.pdf'])
+  expect(phone.files.size).toBe(1)
+  await share(['releve.pdf', 2])
+  expect(names()).toEqual(['releve.pdf', 'releve.pdf'])
+})
+
+it('one taken off leaves the phone, the others stay', async () => {
+  await share(['a.pdf', 1], ['b.pdf', 1])
+  dropGathered(useGathered()[0])
+  expect(names()).toEqual(['b.pdf'])
+  expect(phone.files.size).toBe(1)
+})
+
+it('a file that cannot be moved waits, the others are gathered', async () => {
   phone.stuck.add('a.pdf')
-  expect((await takeFiles()).map(({ name }) => name)).toEqual(['b.pdf'])
-  expect(filesWait()).toBe(true)
+  expect(await share(['a.pdf', 1], ['b.pdf', 1])).toBe(1)
+  expect(names()).toEqual(['b.pdf'])
+  expect(filesCame()).toBe(true)
 })
 
-it('forgets what was read before, never what waits', async () => {
-  phone.files.set('docs/Inbox/a.pdf', 1)
-  await takeFiles()
-  phone.files.set('docs/Inbox/b.pdf', 1)
-  forgetTaken()
-  expect([...phone.files.keys()]).toEqual(['docs/Inbox/b.pdf'])
-  expect(() => forgetTaken()).not.toThrow()
+it('read together, in order; one shared meanwhile stays for the next time', async () => {
+  await share(['b.pdf', 1])
+  await share(['a.pdf', 1])
+  const start = vi.fn(async () => void (await share(['c.pdf', 1])))
+  await readGathered(start)
+  expect(start).toHaveBeenCalledWith([
+    expect.objectContaining({ name: 'b.pdf' }),
+    expect.objectContaining({ name: 'a.pdf' }),
+  ])
+  expect(names()).toEqual(['c.pdf'])
+})
+
+it('those read are forgotten at the next opening, never those gathered', async () => {
+  await share(['a.pdf', 1])
+  await readGathered(async () => undefined)
+  await share(['b.pdf', 1])
+  forgetRead()
+  findGathered('moi')
+  expect(names()).toEqual(['b.pdf'])
+  expect(phone.files.size).toBe(1)
+  expect(() => forgetRead()).not.toThrow()
 })

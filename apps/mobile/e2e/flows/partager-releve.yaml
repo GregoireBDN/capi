@@ -1,8 +1,9 @@
 # A statement shared from another app (#1640), here « Fichiers »: the iPhone's
-# own share sheet offers Capi, which opens on the statement's preview. Shared
-# once with Capi closed, once with Capi open behind. The file is
-# `fixtures/releve-partage.pdf` (a made-up statement), put in the phone's files
-# by `screenshots.sh`. Nothing is imported: each preview is dropped.
+# own share sheet offers Capi, which opens on Relevés with it. Shared once with
+# Capi closed, then another with Capi open behind: both are there, and « Lire »
+# opens the first one's preview. The files are `fixtures/releve-partage.pdf`
+# and `releve-octobre.pdf` (made-up statements), put in the phone's files by
+# `screenshots.sh`. Nothing is imported: each preview is dropped.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -10,22 +11,38 @@ appId: ${APP_ID}
 - runFlow:
     file: partager-fichier.yaml
     env:
-      FICHIER: releve-partage
+      FICHIER: releve-octobre
       CAPTURE: partager-releve-1-menu
 - extendedWaitUntil:
-    visible: 'Aperçu'
+    visible: 'Lire le relevé'
     timeout: 120000
 - waitForAnimationToEnd
-- takeScreenshot: partager-releve-2-ferme
-- runFlow: abandonner-releve.yaml
+- takeScreenshot: partager-releve-2-un
 - runFlow:
     file: partager-fichier.yaml
     env:
       FICHIER: releve-partage
       CAPTURE: partager-releve-3-menu
 - extendedWaitUntil:
+    visible: 'Lire les 2 relevés'
+    timeout: 90000
+- assertVisible: 'releve-octobre.*'
+- assertVisible: 'releve-partage.*'
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-4-deux
+- tapOn: 'Lire les 2 relevés'
+- extendedWaitUntil:
     visible: 'Aperçu'
     timeout: 90000
 - waitForAnimationToEnd
-- takeScreenshot: partager-releve-4-ouvert
+- takeScreenshot: partager-releve-5-apercu
+- scrollUntilVisible:
+    element: 'Abandonner ce relevé'
+    timeout: 60000
+    centerElement: true
+- tapOn: 'Abandonner ce relevé'
+# The second one's preview comes by itself.
+- extendedWaitUntil:
+    visible: '.*9 nov.*'
+    timeout: 90000
 - runFlow: abandonner-releve.yaml

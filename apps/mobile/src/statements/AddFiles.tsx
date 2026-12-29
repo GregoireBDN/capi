@@ -44,6 +44,7 @@ import {
   useReading,
 } from './queue'
 import type { Queued } from './queue'
+import { useGathered } from './shared-files'
 
 const openPreview = (importId: string) => {
   haptic.open()
@@ -67,16 +68,20 @@ export function AddFiles({
   accountId?: string
 }) {
   const queue = useQueue()
-  const current = queue?.items[queue.at]
+  const current = queue?.entries[queue.at]
+  // On Relevés, « Lire » of the files shared (#1640) takes this key's place.
+  const gathered = useGathered().length > 0 && accountId === undefined
   if (!queue || !current)
-    return <Start accounts={accounts} accountId={accountId} />
+    return gathered ? null : <Start accounts={accounts} accountId={accountId} />
   return (
     <View style={{ gap: 12 }}>
-      {queue.items.length > 1 && <Strip items={queue.items} at={queue.at} />}
+      {queue.entries.length > 1 && (
+        <Strip items={queue.entries.map(({ item }) => item)} at={queue.at} />
+      )}
       <Step
-        key={`${queue.added}-${queue.at}`}
-        item={current}
-        importId={queue.importId}
+        key={current.key}
+        item={current.item}
+        importId={current.importId}
         accounts={accounts}
       />
     </View>
@@ -93,7 +98,6 @@ function Start({
   const history = useQuery(importsQuery)
   const assistant = useModules()('assistant')
   const [picking, setPicking] = useState(false)
-  // A file shared from another app (#1640) is read here too.
   const reading = useReading()
   const add = async () => {
     haptic.key()

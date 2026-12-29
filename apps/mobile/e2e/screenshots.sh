@@ -82,6 +82,7 @@ fi
 if [ -n "$files" ]; then
   mkdir -p "$files/File Provider Storage"
   cp fixtures/format-inconnu.csv fixtures/releve-partage.pdf \
+    fixtures/releve-octobre.pdf \
     ../../web/e2e/fixtures/premier-releve.csv \
     "$files/File Provider Storage/"
   echo "They are in the phone's files"

@@ -19,18 +19,20 @@ export type Queued = QueueItem<PickedFile>
  * queue on when it ends and reads the file to keep its PDF.
  */
 interface Queue {
-  items: Queued[]
+  entries: Entry[]
   at: number
-  /** Which adding of files it comes from: its entries start afresh. */
-  added: number
-  /** The import of the entry shown, once its preview exists. */
+}
+interface Entry {
+  key: number
+  item: Queued
+  /** Its import, once its preview exists. */
   importId: string | null
 }
 
 let queue: Queue | null = null
 /** Files were chosen or shared, and the API is asked what they are. */
 let reading = false
-let added = 0
+let keys = 0
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
 const listen = (listener: () => void) => {
@@ -51,16 +53,23 @@ function setReading(now: boolean) {
 export const useQueue = () => useSyncExternalStore(listen, () => queue)
 export const useReading = () => useSyncExternalStore(listen, () => reading)
 
+const shown = () => queue?.entries[queue.at]
+
 /** The entry shown now has its preview. */
 export function queuePreviewed(importId: string) {
-  if (queue) set({ ...queue, importId })
+  if (!queue) return
+  const { at } = queue
+  const entries = queue.entries.map((entry, index) =>
+    index === at ? { ...entry, importId } : entry,
+  )
+  set({ entries, at })
 }
 
 /** The next file, or the page as it was once the last one is done. */
 export function queueNext() {
   if (!queue) return
   const at = queue.at + 1
-  set(at < queue.items.length ? { ...queue, at, importId: null } : null)
+  set(at < queue.entries.length ? { ...queue, at } : null)
 }
 
 /**
@@ -68,18 +77,20 @@ export function queueNext() {
  * moves on, so that Relevés does not offer « Reprendre » on it (#1577).
  */
 export function queueDropped(importId: string) {
-  if (queue?.importId === importId) queueNext()
+  if (shown()?.importId === importId) queueNext()
 }
 
 /** Whether files wait after the one whose preview is `importId`. */
 export const queueHasNext = (importId: string): boolean =>
   queue !== null &&
-  queue.importId === importId &&
-  queue.at + 1 < queue.items.length
+  shown()?.importId === importId &&
+  queue.at + 1 < queue.entries.length
 
 /** The file a preview was read from, while this session still holds it. */
-export const queuedFile = (importId: string): PickedFile | undefined =>
-  queue?.importId === importId ? queue.items[queue.at]?.file : undefined
+export const queuedFile = (importId: string): PickedFile | undefined => {
+  const entry = shown()
+  return entry?.importId === importId ? entry.item.file : undefined
+}
 
 /** What the queue needs to know to send each file to its account. */
 export interface QueueContext {
@@ -112,9 +123,8 @@ async function look(
  * What each file chosen or shared is and where it goes (the web's own
  * rules): a PDF is identified by the API, a bank export goes to the account
  * guessed from its name, else to the only account there is. Then the queue
- * starts. Files shared while others wait (#1640) come first, and the others
- * after them; the one whose preview is open stays on its account's page,
- * with « Reprendre ».
+ * starts. Files shared while others wait (#1640) come first, those after
+ * them, with « Reprendre » for one whose preview was open.
  */
 export async function startQueue(
   files: readonly PickedFile[],
@@ -127,12 +137,14 @@ export async function startQueue(
     const { accounts } = context
     const fallback = accounts.length === 1 ? (accounts[0]?.id ?? '') : ''
     const items = buildQueue(dropped, { ...context, fallback })
-    const waiting = queue
-      ? queue.items.slice(queue.importId ? queue.at + 1 : queue.at)
-      : []
     if (items.length === 0) return
-    added += 1
-    set({ items: [...items, ...waiting], at: 0, added, importId: null })
+    const entries = items.map((item) => ({
+      key: (keys += 1),
+      item,
+      importId: null,
+    }))
+    const waiting = queue?.entries.slice(queue.at) ?? []
+    set({ entries: [...entries, ...waiting], at: 0 })
   } finally {
     setReading(false)
   }
