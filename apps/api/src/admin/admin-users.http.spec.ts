@@ -188,6 +188,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
     await inWorld(async (w) => {
       const routes: ['GET' | 'POST' | 'DELETE', string][] = [
         ['GET', '/api/admin/users'],
+        ['GET', '/api/admin/usage'],
         ['POST', `/api/admin/users/${w.adminId}/suspend`],
         ['POST', `/api/admin/users/${w.adminId}/reactivate`],
         ['DELETE', `/api/admin/users/${w.adminId}`],

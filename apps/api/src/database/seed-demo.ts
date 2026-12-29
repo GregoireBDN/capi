@@ -14,8 +14,8 @@ import {
   DEMO_PASSWORD,
   generateDemoData,
   hasExistingData,
-  seedDemoInvitation,
   seedDemoLink,
+  seedDemoPeople,
   seedDemoSharedBudget,
   wipeAllData,
 } from './demo/demo-data'
@@ -95,12 +95,12 @@ async function main() {
       // A second user (#559): staging shows that neither sees the other.
       await generateDemoData(tx, { user: DEMO_FRIEND })
       // A pending invitation (#546) from the admin account (#704):
-      // previews send no email.
+      // previews send no email. And invented testers (#1683).
       const [admin] = await tx
         .select({ id: schema.usersTable.id })
         .from(schema.usersTable)
         .where(eq(schema.usersTable.email, DEMO_ADMIN_EMAIL))
-      await seedDemoInvitation(tx, admin.id)
+      await seedDemoPeople(tx, admin.id)
       const [owner] = await tx
         .select({ id: schema.usersTable.id })
         .from(schema.usersTable)

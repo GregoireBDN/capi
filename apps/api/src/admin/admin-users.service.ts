@@ -4,14 +4,13 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, count, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
-import { accountsTable } from '#/database/schema'
+import { and, asc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { invitationsTable } from '#/database/schema'
 import { DatabaseService } from '#/database/database.service'
 import { DocumentStorage } from '#/documents'
-import { setOwner } from '#/database/owner-scope'
 import { usersTable } from '#/database/schema'
 import { recordAdminAction } from '#/auth'
+import { accountFacts } from './account-facts'
 import type { AdminUserDto } from './admin-users.dto'
 import { invitationRemovedAt } from './expired-invitations.job'
 
@@ -72,7 +71,8 @@ export class AdminUsersService {
         asc(usersTable.id),
       )
 
-    const accounts = await this.accountCounts(
+    const accounts = await accountFacts(
+      this.database.db,
       users.filter((u) => u.status === 'active').map((u) => u.id),
     )
     return users.map((user) => ({
@@ -88,7 +88,7 @@ export class AdminUsersService {
             : 'active',
       you: user.id === adminId,
       lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
-      accounts: accounts.get(user.id) ?? (user.status === 'active' ? 0 : null),
+      accounts: accounts.get(user.id)?.count ?? null,
       testerSince: user.testerSince?.toISOString() ?? null,
       usageRefused: user.usageRefusedAt !== null,
       createdAt: user.createdAt.toISOString(),
@@ -98,31 +98,6 @@ export class AdminUsersService {
         ? invitationRemovedAt(user.invitationExpiresAt).toISOString()
         : null,
     }))
-  }
-
-  /**
-   * How many accounts each user has: counted as that user, one after the
-   * other in one read-only transaction, so row-level security applies as
-   * for their own requests and nothing but the count leaves the database.
-   */
-  private async accountCounts(userIds: string[]): Promise<Map<string, number>> {
-    const counts = new Map<string, number>()
-    if (userIds.length === 0) return counts
-    await this.database.db.transaction(async (tx) => {
-      const [before] = await tx.execute<{ owner: string | null }>(
-        sql`select current_setting('app.user_id', true) as owner`,
-      )
-      for (const userId of userIds) {
-        await setOwner(tx, userId)
-        const [row] = await tx.select({ n: count() }).from(accountsTable)
-        counts.set(userId, row?.n ?? 0)
-      }
-      // Back to whoever the transaction was for (none on this route).
-      await tx.execute(
-        sql`select set_config('app.user_id', ${before?.owner ?? ''}, true)`,
-      )
-    })
-    return counts
   }
 
   /** Suspends an active user: the database ends their sessions and tokens. */
