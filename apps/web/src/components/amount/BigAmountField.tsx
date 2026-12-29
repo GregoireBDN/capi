@@ -135,7 +135,7 @@ export function BigAmountField({
   // of its own (`@container`).
   if (!signed) return <div className="flex min-w-0 flex-1">{field}</div>
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center">
       <SignSwitch sign={sign} onTurn={onSignChange} />
       {field}
       {/* As wide as the switch: the figure stays in the middle. */}

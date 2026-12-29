@@ -5,7 +5,7 @@ import type { AmountSign } from '@capi/shared/amounts'
 
 /** Same spring for the switch and the figure's « − ». */
 export const SIGN_MOTION =
-  'duration-500 ease-[cubic-bezier(0.3,1.22,0.5,1)] motion-reduce:transition-none'
+  'duration-600 ease-[cubic-bezier(0.3,1.22,0.5,1)] motion-reduce:transition-none'
 
 /** Where each sits before any turn, and how much further out it waits. */
 const SIGNS = [
@@ -65,7 +65,7 @@ export function SignSwitch({
               // Turned back as much: the signs stay upright.
               style={{ rotate: `${-turn}deg` }}
               className={cn(
-                'grid size-full place-items-center rounded-full transition-[rotate,scale,translate,background-color,color] [&>svg]:size-[23px] [&>svg]:stroke-[2.8]',
+                'grid size-full place-items-center rounded-full transition-[rotate,scale,translate,background-color,color] [transition-duration:600ms,600ms,600ms,220ms,220ms]! [&>svg]:size-[23px] [&>svg]:stroke-[2.8]',
                 SIGN_MOTION,
                 own === sign
                   ? 'bg-primary text-primary-foreground shadow-sm'
