@@ -19,6 +19,21 @@ Capi itself shows these paths, drawn step by step: « Relevés » › « Où tro
 - **BoursoBank**, two paths. On the website (the owner's own screens, 2026-12-28; the bank's help page is out of date): open the account › on « Mouvements », under « Rechercher » on the right, « Exporter les opérations » › the dates, format CSV › « Exporter ». In the app (the owner's own screens, 2026-12-28): open the account › the magnifier › under the search field, « Exporter les opérations » › choose the accounts and the period, format CSV › « Exporter ».
 - **CIC**, on the website (the owner's own screens, 2026-12-29; the last button from a third-party page): menu « Situation » › « Téléchargement » › format CSV › tick one account only (a CSV holds a single account) › « Télécharger ». In the app (the owner's own screens, 2026-12-29) there is no CSV, only the monthly statement: « Plus » › « RIB/IBAN et documents » › « Extraits de comptes et documents » › tab « Extraits » › the month › the share icon at the top right, then « Enregistrer dans Fichiers » (iPhone); Capi reads this PDF. For one period, take the CSV or the PDF, not both: the second shows as probable duplicates. Capi reads this file as is.
 
+From here on, public pages read on 2026-12-29, never tried by the owner:
+
+- **Crédit Mutuel**, website: « Situation » › « Téléchargement » › CSV › one account, the dates › « Télécharger » (two months back at most).
+- **Crédit Agricole**, website: « Documents » › « Télécharger l'historique des opérations » › the account, CSV (Excel is the default) › the dates › « Valider ».
+- **BNP Paribas**, website: « Comptes et Contrats » › the arrow left of the account › « Télécharger mes opérations » › Excel (.csv) › the dates › « Suivant ».
+- **Caisse d'Épargne** and **Banque Populaire**, website: « Gérer » on the account's line › « Télécharger les opérations » › Excel (.csv) › the dates, separator « ; » › « Télécharger ». No « Gérer »: their name › « Autres réglages » › « Fonctionnalités avancées ».
+- **La Banque Postale**, website: « Comptes & contrats » › « Comptes bancaires » › the account › « Télécharger le détail » › « Confirmer » › « tableur CSV ».
+- **LCL**, website: the account › « Exporter les opérations » › the dates, CSV › « Télécharger ».
+- **N26**, website (its app gives a PDF only): the account › « Téléchargements » › under « Activité du compte », the dates, CSV › « Télécharger ».
+- **Wise**, website or app: the initials › « Relevés et rapports » › « Relevés » › « Créer un relevé » › the currency, the dates (365 days at most), CSV.
+- **Revolut**, app: « Comptes », the euro account › « Plus » › « Relevé » › Excel (the file is a CSV) › the dates › « Générer ». Website: « Relevé » above the operations, then the same.
+- **Trade Republic**, app: the profile › « Relevés » › « Exportation de transactions » › the dates › « Créer ». Cash and securities are mixed.
+
+The files of La Banque Postale, Crédit Agricole, BNP Paribas, LCL and Trade Republic are not read as they are: convert them to the standard format.
+
 None was tested end to end yet: say the path may differ and ask what they see when it does.
 
 ## Other banks

@@ -85,10 +85,11 @@ export default function BankGuidePanel() {
           )}
           <View style={{ flex: 1, gap: 1 }}>
             <T
-              size={22}
+              // A long name keeps whole beside « Ouvrir ».
+              size={at && choiceName(at.choice).length > 12 ? 18 : 22}
               weight={600}
               accessibilityRole="header"
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {choice === null ? 'Ta banque ?' : choiceName(choice)}
             </T>

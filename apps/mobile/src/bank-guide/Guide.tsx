@@ -1,6 +1,7 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
+  guideHasHint,
   guideInk,
   guidePath,
   guidePlaceWords,
@@ -153,7 +154,13 @@ export function GuideStepView({ at }: { at: GuideAt }) {
       ) : (
         <CapiScreen pdf={path?.file === 'pdf'} />
       )}
-      <View style={{ minHeight: 52, justifyContent: 'center' }}>
+      <View
+        style={{
+          minHeight: guideHasHint(path) ? 76 : 52,
+          gap: 4,
+          justifyContent: 'center',
+        }}
+      >
         <T
           size={18}
           accessibilityLiveRegion="polite"
@@ -166,6 +173,11 @@ export function GuideStepView({ at }: { at: GuideAt }) {
             </T>
           )}
         </T>
+        {bank?.hint && (
+          <T size={15} color={theme.muted} style={{ textAlign: 'center' }}>
+            {bank.hint}
+          </T>
+        )}
       </View>
       {length > 1 && (
         <View

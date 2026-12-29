@@ -12,6 +12,14 @@ describe('the banks’ logos', () => {
     'La Banque Postale',
     'LCL',
     'Société Générale',
+    'Crédit Agricole',
+    'Caisse d’Épargne',
+    'Banque Populaire',
+    'N26',
+    'Wise',
+    'Revolut',
+    'Trade Republic',
+    'Hello bank!',
   ])('%s has its logo, which is served', (name) => {
     const file = join(process.cwd(), 'public', 'banks', `${bankLogo(name)}.png`)
     expect(existsSync(file)).toBe(true)
