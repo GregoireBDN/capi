@@ -519,10 +519,10 @@ function SidebarInset({ className, ...props }: SidebarInsetProps) {
           // the page as a panel set into the chrome surface, below it: flush
           // with the window's right and bottom, one rounded corner where the
           // column meets the header, a soft shadow falling into it from
-          // their edge (`--chrome-inset-shadow`, the owner's « 2 · Moyen »).
+          // their edge, over the page (`chrome-inset-shade`, `globals.css`).
           'md:peer-data-[variant=inset]:rounded-tl-card',
           'md:peer-data-[variant=inset]:overflow-hidden',
-          'md:peer-data-[variant=inset]:shadow-(--chrome-inset-shadow)',
+          'md:peer-data-[variant=inset]:chrome-inset-shade',
         ].join(' '),
         className,
       )}
