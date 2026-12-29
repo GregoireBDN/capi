@@ -3,6 +3,7 @@ import {
   changeCut,
   changeKey,
   cutsLeft,
+  cutSteps,
   freeShare,
   keyExample,
   keyExampleFree,
@@ -48,6 +49,8 @@ describe('an account’s envelopes', () => {
     const a = { id: 'a', heldCents: 1_500, up: true, missingCents: 2_300 }
     const once = changeCut(none, a)
     expect(once.get('a')).toBe(1_000)
+    // The keys say what a tap really takes, the last time less.
+    expect(cutSteps(once, a)).toEqual({ less: 1_000, more: 500 })
     const twice = changeCut(once, a)
     // Never more than it holds.
     expect(twice.get('a')).toBe(1_500)

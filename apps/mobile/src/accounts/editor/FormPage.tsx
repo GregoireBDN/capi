@@ -11,7 +11,7 @@ import type {
   AccountFormValues,
 } from '@capi/shared/account-form'
 import { ACCOUNT_TYPE_LABELS } from '@capi/shared/accounts'
-import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
+import { figureWidth, LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { formatCents } from '@capi/shared/money'
 import type { AmountSign } from '@capi/shared/amounts'
 import {
@@ -26,15 +26,15 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, TextInput, View } from 'react-native'
+import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native'
 import { AmountField } from '#/add/AmountField'
+import { SMALL_SIGN, SignSwitch } from '#/amount/SignSwitch'
 import { typedText } from '#/add/draft'
 import type { AccountDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { mix, useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { SignKey } from '#/ui/SignKey'
 import { Card } from '#/ui/Card'
 import { ChequePaper } from '#/ui/ChequePaper'
 import { RoundKey } from '#/ui/RoundKey'
@@ -54,21 +54,31 @@ const STUB = 86
 const signedText = (typed: string, sign: AmountSign) =>
   sign === 'out' && typed !== '' ? `-${typed}` : typed
 
+/** The starting figure's size, and what it leaves beside it on the cheque. */
+const FIGURE = 44
+const BESIDE = 166
+/** « € » after it, in widths of the figure, and its letters' own spacing. */
+const EURO = 0.5
+const SPACED = 1.05
+
 /**
  * What a new account starts from, typed as the cheque's figure. An
  * overdraft: only a « Solde seul » balance goes below zero, as on the web,
- * by its « − » key.
+ * by the switch that is its sign.
  */
 function StartFigure({
   label,
   text,
   overdraft,
+  ink,
   onChange,
 }: {
   label: string
   /** The form's value: « 120,50 », or « -120,50 » below zero. */
   text: string
   overdraft: boolean
+  /** The cheque's colour. */
+  ink: string
   onChange: (text: string) => void
 }) {
   // The sign chosen before anything is typed.
@@ -76,8 +86,12 @@ function StartFigure({
   const typed = text.replace(/^-/, '')
   const below = typed === '' ? emptySign === 'out' : typed !== text
   const sign: AmountSign = overdraft && below ? 'out' : 'in'
+  // Smaller as it grows, so it always fits the cheque.
+  const { width } = useWindowDimensions()
+  const room = width - BESIDE - (overdraft ? SMALL_SIGN + 8 : 0)
+  const size = Math.min(FIGURE, room / ((figureWidth(typed) + EURO) * SPACED))
   return (
-    <View style={{ paddingTop: 4, gap: 2 }}>
+    <View style={{ paddingTop: 4, gap: 10 }}>
       <T size={13.5} color={PALE} numberOfLines={1}>
         {label}
       </T>
@@ -90,8 +104,8 @@ function StartFigure({
         }}
       >
         {overdraft && (
-          <SignKey
-            what="Solde"
+          <SignSwitch
+            cardInk={ink}
             sign={sign}
             onTurn={(next) => {
               setEmptySign(next)
@@ -103,13 +117,13 @@ function StartFigure({
           label={label}
           value={typed}
           onChange={(value) => onChange(signedText(value, sign))}
-          size={44}
+          size={size}
           weight="figure"
           color={WHITE}
           maxCents={LARGE_AMOUNT_CENTS}
         />
         <T
-          size={44}
+          size={size}
           weight="figure"
           color={PALE}
           maxFontSizeMultiplier={1}
@@ -243,10 +257,11 @@ function IdentityCard({
             label={start}
             text={values.value}
             overdraft={takesFollow(values.type)}
+            ink={colour}
             onChange={(value) => onChange({ value })}
           />
         ) : imported ? (
-          <View style={{ paddingTop: 4, gap: 2 }}>
+          <View style={{ paddingTop: 4, gap: 10 }}>
             <T size={13.5} color={PALE} numberOfLines={1}>
               Solde
             </T>

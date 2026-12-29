@@ -1,55 +1,59 @@
-import { MinusIcon, PlusIcon } from 'lucide-react'
-import { RoundKey } from './RoundKey'
+import { StepDisc } from '#/components/amount'
+import type { StepKey } from '@capi/shared/step-keys'
 
 /**
- * One value set by − / + keys, as the page's big figure (#1275): a share of
- * the key, what an envelope gives up. A short line under it says what is
- * left.
+ * One value set by its two keys only, as a white card's big figure (#1275,
+ * #1691): a share of the key, a margin, what an envelope gives up. A short
+ * line under it says what is left. The app's `StepFigure`.
  */
 export function StepFigure({
+  label,
   value,
   note,
-  color,
   less,
   more,
   onStep,
 }: {
-  /** « 25 % », « −40,00 € ». */
+  /** The group's name for readers. */
+  label: string
+  /** « 25 % », « 40,00 € ». */
   value: string
   note: string
-  color: string
-  /** What − and + do, for screen readers; `off` greys the key. */
-  less: { label: string; off: boolean }
-  more: { label: string; off: boolean }
+  less: StepKey
+  more: StepKey
   onStep: (direction: 1 | -1) => void
 }) {
   return (
-    <div className="space-y-1 px-4 pt-2 pb-6">
-      <div className="flex items-center justify-between gap-2">
-        <RoundKey
+    <div
+      role="group"
+      aria-label={label}
+      className="card-surface rounded-card w-full px-3 pt-3 pb-4"
+    >
+      <div className="flex items-center gap-1">
+        <StepDisc
+          text={less.text}
           label={less.label}
-          tone="light"
-          color={color}
           disabled={less.off}
           onClick={() => onStep(-1)}
-        >
-          <MinusIcon />
-        </RoundKey>
+        />
         <output
           aria-live="polite"
-          className="font-figure min-w-0 flex-1 text-center text-[44px] leading-[64px] whitespace-nowrap tabular-nums max-[359px]:text-[34px]"
+          className="font-figure @container min-w-0 flex-1 text-center leading-[68px] whitespace-nowrap tabular-nums"
         >
-          {value}
+          <span
+            style={{
+              fontSize: `min(64px, ${(188 / value.length).toFixed(1)}cqi)`,
+            }}
+          >
+            {value}
+          </span>
         </output>
-        <RoundKey
+        <StepDisc
+          text={more.text}
           label={more.label}
-          tone="light"
-          color={color}
           disabled={more.off}
           onClick={() => onStep(1)}
-        >
-          <PlusIcon />
-        </RoundKey>
+        />
       </div>
       <p className="text-muted-foreground text-center text-[16px] tabular-nums">
         {note}

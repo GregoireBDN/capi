@@ -17,6 +17,9 @@ import {
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
+import type { AmountSign } from '@capi/shared/amounts'
+import { MoneyFigure } from '#/amount/MoneyFigure'
+import { StepAmount } from '#/amount/StepAmount'
 import { LockScreen } from '#/auth/LockScreen'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
@@ -31,6 +34,34 @@ import { TextLink } from '#/ui/TextLink'
 import { Shown } from './Frame'
 
 const nothing = () => undefined
+
+/** Beside a big figure (#1691): a step on each side, a balance's sign. */
+function PlusAndMinus() {
+  const [budget, setBudget] = useState('350')
+  const [balance, setBalance] = useState('245,30')
+  const [sign, setSign] = useState<AmountSign>('out')
+  return (
+    <Shown title="Plus et moins">
+      <Card style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+        <StepAmount
+          label="Budget"
+          value={budget}
+          onChange={setBudget}
+          stepCents={1_000}
+        />
+      </Card>
+      <Card style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+        <MoneyFigure
+          label="Solde"
+          value={balance}
+          onChange={setBalance}
+          sign={sign}
+          onTurn={setSign}
+        />
+      </Card>
+    </Shown>
+  )
+}
 
 export function Buttons() {
   const theme = useTheme()
@@ -88,6 +119,7 @@ export function Buttons() {
           />
         </View>
       </Shown>
+      <PlusAndMinus />
       <Shown title="Réglages">
         <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
           <ValueRow

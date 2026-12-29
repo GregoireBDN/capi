@@ -1,14 +1,9 @@
 import { cn } from '@capi/ui'
-import {
-  MinusIcon,
-  PencilIcon,
-  PlusIcon,
-  UserIcon,
-  UsersIcon,
-} from 'lucide-react'
+import { PencilIcon, UserIcon, UsersIcon } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { centsToInput, typedAmount } from '@capi/shared/amounts'
 import { formatCents } from '@capi/shared/money'
+import { StepDisc } from '#/components/amount'
 import { ContactAvatar } from './ContactAvatar'
 import { myPartCents } from '@capi/shared/shares'
 
@@ -105,7 +100,7 @@ function PartAmount({
 
 /** A tile of the row of faces: as large as four of them leave room for. */
 const FACE =
-  'grid size-[min(48px,13cqi)] shrink-0 place-items-center rounded-full text-[17px] font-semibold [&_svg]:size-[50%]'
+  'grid size-[min(48px,11.5cqi)] shrink-0 place-items-center rounded-full text-[17px] font-semibold [&_svg]:size-[50%]'
 const FACE_OTHER = cn(FACE, 'bg-foreground/10 text-muted-foreground')
 
 /** Me in orange (I owe), who paid, one more, then « +3 ». */
@@ -127,9 +122,6 @@ function Faces({ payerName, count }: { payerName: string; count: number }) {
     </span>
   )
 }
-
-const STEP_KEY =
-  'card-surface text-primary focus-visible:ring-ring/50 grid size-[48px] shrink-0 place-items-center rounded-full outline-none focus-visible:ring-[3px] disabled:opacity-40 [&_svg]:size-[22px]'
 
 /**
  * « Ma part » of an expense someone else paid (#394, #1270): my part large,
@@ -158,30 +150,26 @@ export function MyPartFields(props: MyPartFieldsProps) {
           aria-label="On était combien ?"
           className="flex items-start justify-between gap-2"
         >
-          <button
-            type="button"
-            aria-label="Une personne de moins"
+          <StepDisc
+            onPage
+            text="−1"
+            label="Une personne de moins"
             disabled={count <= PEOPLE_MIN}
             onClick={() => onPeopleChange(count - 1)}
-            className={STEP_KEY}
-          >
-            <MinusIcon aria-hidden />
-          </button>
+          />
           <div className="flex flex-col items-center gap-2">
             <Faces payerName={payerName} count={count} />
             <span aria-live="polite" className="text-[15px] font-semibold">
               {count} personnes
             </span>
           </div>
-          <button
-            type="button"
-            aria-label="Une personne de plus"
+          <StepDisc
+            onPage
+            text="+1"
+            label="Une personne de plus"
             disabled={count >= PEOPLE_MAX}
             onClick={() => onPeopleChange(count + 1)}
-            className={STEP_KEY}
-          >
-            <PlusIcon aria-hidden />
-          </button>
+          />
         </div>
       )}
     </div>

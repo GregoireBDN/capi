@@ -15,13 +15,12 @@ import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
 import { face, T } from '#/ui/T'
 import { SIGN_GAP, SIGN_ROOM, SignSwitch } from './SignSwitch'
+import { useStepSize } from '#/ui/StepDisc'
 
 /** The row keeps this height whatever is typed: the panel never moves. */
 const ROW = 98
 /** The panel's and the card's margins, both sides. */
 const AROUND = 60
-/** The keys around the figure: a step's, a sign's. */
-const KEY = 44
 /** « + » or « − » before the figure: its size, its width with its gap. */
 const BEFORE_SIZE = 0.8
 const BEFORE = 0.62
@@ -86,8 +85,9 @@ export function MoneyFigure({
   const theme = useTheme()
   const field = useFocusOnTurn(turn)
   const { width } = useWindowDimensions()
+  const step = useStepSize()
   const shown = groupedAmount(value)
-  const room = width - AROUND - (ends ? 2 * KEY : onTurn ? SIGN_ROOM : 0)
+  const room = width - AROUND - (ends ? 2 * step : onTurn ? SIGN_ROOM : 0)
   const ink = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
   const size = Math.min(figureSize(shown), Math.floor((room * 0.94) / ink))
   const type = (text: string) => {

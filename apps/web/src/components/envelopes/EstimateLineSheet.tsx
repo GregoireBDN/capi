@@ -14,11 +14,10 @@ import {
 } from '@capi/shared/estimate'
 import type { EstimateLineInput } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
-import { AmountCard } from '#/components/amount'
+import { AmountCard, StepAmount } from '#/components/amount'
 import { IdentityCard } from '#/components/categories'
 import { HalfFormSheet } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
-import { AmountStepper } from './AmountStepper'
 import { lineColor, useSaveEstimate } from './estimate-save'
 import { PaidPage, PickPaidPage } from './LinePayments'
 
@@ -231,10 +230,8 @@ function LineFields({
         }
       />
       <AmountCard id={`${id}-amount`} note="prévus" error={errors.amount}>
-        <AmountStepper
-          big
+        <StepAmount
           id={`${id}-amount`}
-          color={color}
           stepCents={LINE_STEP_CENTS}
           minCents={LINE_STEP_CENTS}
           value={typed.amount}

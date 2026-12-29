@@ -1,14 +1,32 @@
-import { Minus, Plus } from 'lucide-react-native'
-import { View } from 'react-native'
-import { haptic } from '#/lib/haptics'
+import type { StepKey } from '@capi/shared/step-keys'
+import { useWindowDimensions, View } from 'react-native'
 import { useTheme } from '#/lib/theme'
-import { RoundKey } from '#/ui/RoundKey'
+import { Card } from '#/ui/Card'
+import { StepDisc, useStepSize } from '#/ui/StepDisc'
 import { T } from '#/ui/T'
 
+const FIGURE = 64
+/** Its height at that size: the card never moves. */
+const ROW = 77
+const PADDING = 12
+const GAP = 6
+/** The panel's margins, both sides. */
+const MARGINS = 40
+/** A character's width in the narrow face, at most, in em. */
+const CHARACTER = 0.425
+
+/** As big as the room between the two keys allows. */
+function useFigureSize(value: string): number {
+  const { width } = useWindowDimensions()
+  const keys = 2 * (useStepSize() + GAP)
+  const room = width - MARGINS - 2 * PADDING - keys
+  return Math.min(FIGURE, Math.floor(room / (value.length * CHARACTER)))
+}
+
 /**
- * One value set by − / + keys, as the page's big figure (#1275): a share of
- * the key, what an envelope gives up. A short line under it says what is
- * left.
+ * One value set by its two keys only, as a white card's big figure (#1275,
+ * #1691): a share of the key, a margin, what an envelope gives up. A short
+ * line under it says what is left. The web's `StepFigure`.
  */
 export function StepFigure({
   value,
@@ -17,31 +35,35 @@ export function StepFigure({
   more,
   onStep,
 }: {
-  /** « 25 % », « −40,00 € ». */
+  /** « 25 % », « 40,00 € ». */
   value: string
   note: string
-  /** What − and + do, for VoiceOver; `off` greys the key. */
-  less: { label: string; off: boolean }
-  more: { label: string; off: boolean }
+  less: StepKey
+  more: StepKey
   onStep: (direction: 1 | -1) => void
 }) {
   const theme = useTheme()
-  const step = (direction: 1 | -1) => {
-    haptic.key()
-    onStep(direction)
-  }
+  const size = useFigureSize(value)
   return (
-    <View style={{ gap: 6, paddingTop: 8 }}>
-      <View style={{ gap: 8, flexDirection: 'row', alignItems: 'center' }}>
-        <RoundKey
-          kind="band"
+    <Card
+      style={{ paddingHorizontal: PADDING, paddingTop: 10, paddingBottom: 14 }}
+    >
+      <View
+        style={{
+          gap: GAP,
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: ROW,
+        }}
+      >
+        <StepDisc
+          text={less.text}
           label={less.label}
-          icon={Minus}
           disabled={less.off}
-          onPress={() => step(-1)}
+          onPress={() => onStep(-1)}
         />
         <T
-          size={48}
+          size={size}
           weight="figure"
           tabular
           numberOfLines={1}
@@ -52,12 +74,11 @@ export function StepFigure({
         >
           {value}
         </T>
-        <RoundKey
-          kind="band"
+        <StepDisc
+          text={more.text}
           label={more.label}
-          icon={Plus}
           disabled={more.off}
-          onPress={() => step(1)}
+          onPress={() => onStep(1)}
         />
       </View>
       <T
@@ -69,6 +90,6 @@ export function StepFigure({
       >
         {note}
       </T>
-    </View>
+    </Card>
   )
 }

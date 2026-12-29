@@ -18,9 +18,8 @@ import {
 import { useId, useState } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
 import { targetError } from '@capi/shared/amounts'
-import { AmountCard } from '#/components/amount'
+import { AmountCard, StepAmount } from '#/components/amount'
 import { CategoryPicker } from '#/components/categories'
-import { AmountStepper } from '#/components/envelopes'
 import { MonthPickerPanel } from '#/components/month'
 import { HalfFormSheet, SheetScroll } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
@@ -104,11 +103,9 @@ export function PlanSheet({
         page={panelPage}
       >
         <AmountCard id={`${id}-amount`} note="par mois" error={error}>
-          <AmountStepper
-            big
+          <StepAmount
             id={`${id}-amount`}
             label={words.amount}
-            color="var(--primary)"
             stepCents={words.stepCents}
             value={draft.amount}
             onChange={(amount) => set({ amount })}

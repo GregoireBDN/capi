@@ -9,9 +9,8 @@ import {
   parseEurosToCents,
   targetError,
 } from '@capi/shared/amounts'
-import { AmountCard } from '#/components/amount'
+import { AmountCard, StepAmount } from '#/components/amount'
 import { IconBadgeField } from '#/components/categories'
-import { AmountStepper } from '#/components/envelopes'
 import { HalfFormSheet } from '#/components/sheets'
 import { formatMonth } from '@capi/shared/calendar'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
@@ -200,11 +199,9 @@ export function SharedLineEditor({
           note="par mois"
           error={submitted ? amountError : null}
         >
-          <AmountStepper
-            big
+          <StepAmount
             id={`${id}-amount`}
             label="Objectif par mois"
-            color="var(--primary)"
             stepCents={STEP_CENTS}
             value={draft.amount}
             onChange={(amount) => set({ amount })}

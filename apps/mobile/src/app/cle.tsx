@@ -8,6 +8,7 @@ import {
   keyShares,
 } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
+import { stepWords } from '@capi/shared/step-keys'
 import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { PanelPage } from '#/budget/PanelPage'
 import { EnvelopeDisc, FreeDisc } from '#/envelopes/AccountEnvelopes'
@@ -23,6 +24,8 @@ import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
+
+const STEP = stepWords(formatBasisPoints(KEY_STEP_BP))
 
 /**
  * « Clé de répartition » (#428; plain rows since #1275, as on the web), a
@@ -121,8 +124,8 @@ function Key({
             <StepFigure
               value={formatBasisPoints(share)}
               note={`Libre ${formatBasisPoints(free)}`}
-              less={{ label: `Moins pour ${shown.name}`, off: share === 0 }}
-              more={{ label: `Plus pour ${shown.name}`, off: free === 0 }}
+              less={{ ...STEP.less, off: share === 0 }}
+              more={{ ...STEP.more, off: free === 0 }}
               onStep={(direction) =>
                 setKey(changeKey(key, shown.id, direction * KEY_STEP_BP))
               }

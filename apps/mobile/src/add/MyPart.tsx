@@ -1,6 +1,6 @@
-import { Minus, Pencil, Plus, Repeat, User } from 'lucide-react-native'
+import { Pencil, Repeat, User } from 'lucide-react-native'
 import { useRef } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { centsToInput } from '@capi/shared/amounts'
 import {
@@ -10,7 +10,6 @@ import {
 } from '@capi/shared/monthly-charges'
 import { formatCents } from '@capi/shared/money'
 import { shortDay } from '#/lib/days'
-import { haptic } from '#/lib/haptics'
 import { pale, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { ChoiceTiles } from '#/ui/Choices'
@@ -19,6 +18,7 @@ import { RoundKey } from '#/ui/RoundKey'
 import { SwitchRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
+import { StepDisc, useStepSize } from '#/ui/StepDisc'
 import { AmountField } from './AmountField'
 import type { Draft } from './draft'
 import { PersonDisc } from '#/owed/PersonDisc'
@@ -29,29 +29,35 @@ const PEOPLE_MAX = 20
 /** Faces on the row at most, « +3 » included. */
 const FACES_MAX = 4
 const FACE = 46
+const FACE_GAP = 4
+/** The panel's margins and what parts the faces from the keys. */
+const AROUND = 56
 
 /** Me in orange (I owe), who paid, one more, then « +3 ». */
 function Faces({ payer, count }: { payer: string; count: number }) {
   const theme = useTheme()
+  const { width } = useWindowDimensions()
+  const room = width - AROUND - 2 * useStepSize() - FACE_GAP * (FACES_MAX - 1)
+  const size = Math.min(FACE, Math.floor(room / FACES_MAX))
   const others = count - 2
   const shown = count <= FACES_MAX ? others : FACES_MAX - 3
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ flexDirection: 'row', gap: 4 }}
+      style={{ flexDirection: 'row', gap: FACE_GAP }}
     >
-      <Disc icon={User} color={theme.chart4} solid size={FACE} />
-      <PersonDisc name={payer} size={FACE} />
+      <Disc icon={User} color={theme.chart4} solid size={size} />
+      <PersonDisc name={payer} size={size} />
       {Array.from({ length: shown }, (_, index) => (
-        <Disc key={index} icon={User} color={theme.muted} size={FACE} />
+        <Disc key={index} icon={User} color={theme.muted} size={size} />
       ))}
       {others > shown && (
         <View
           style={{
-            width: FACE,
-            height: FACE,
-            borderRadius: FACE / 2,
+            width: size,
+            height: size,
+            borderRadius: size / 2,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: pale(theme.muted, theme.background, theme),
@@ -98,10 +104,7 @@ export function MyPart({
   const text =
     people === null ? draft.partTyped : mine > 0 ? centsToInput(mine) : ''
   const color = over ? theme.destructive : theme.foreground
-  const step = (next: number) => {
-    haptic.key()
-    onChange({ partPeople: next })
-  }
+  const step = (next: number) => onChange({ partPeople: next })
   return (
     <>
       <View style={{ alignItems: 'center', gap: 2, paddingTop: 6 }}>
@@ -145,10 +148,10 @@ export function MyPart({
             justifyContent: 'space-between',
           }}
         >
-          <RoundKey
+          <StepDisc
+            onPage
+            text="−1"
             label="Une personne de moins"
-            icon={Minus}
-            kind="card"
             disabled={count <= PEOPLE_MIN}
             onPress={() => step(count - 1)}
           />
@@ -158,10 +161,10 @@ export function MyPart({
               {count} personnes
             </T>
           </View>
-          <RoundKey
+          <StepDisc
+            onPage
+            text="+1"
             label="Une personne de plus"
-            icon={Plus}
-            kind="card"
             disabled={count >= PEOPLE_MAX}
             onPress={() => step(count + 1)}
           />

@@ -9,8 +9,8 @@ import {
   keyShares,
 } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
+import { stepWords } from '@capi/shared/step-keys'
 import { HalfFormSheet } from '#/components/sheets'
-import { envelopeColor } from './colors'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import {
   afterEnvelopesChanged,
@@ -20,6 +20,8 @@ import {
 } from './queries'
 import { StepFigure } from './StepFigure'
 import { NARROW_HIDDEN, ValueRows } from './ValueRows'
+
+const STEP = stepWords(formatBasisPoints(KEY_STEP_BP))
 
 const stored = (split: AccountEnvelopesDto) =>
   new Map(split.splitKey.map((share) => [share.envelopeId, share.basisPoints]))
@@ -87,16 +89,18 @@ export function SplitKeySheet({
           title: shown.name,
           onBack: () => setOpenId(null),
           content: (
-            <StepFigure
-              value={formatBasisPoints(share)}
-              note={`Libre ${formatBasisPoints(free)}`}
-              color={envelopeColor(shown)}
-              less={{ label: `Moins pour ${shown.name}`, off: share === 0 }}
-              more={{ label: `Plus pour ${shown.name}`, off: free === 0 }}
-              onStep={(direction) =>
-                setKey(changeKey(key, shown.id, direction * KEY_STEP_BP))
-              }
-            />
+            <div className="px-4 pt-1 pb-6">
+              <StepFigure
+                label={shown.name}
+                value={formatBasisPoints(share)}
+                note={`Libre ${formatBasisPoints(free)}`}
+                less={{ ...STEP.less, off: share === 0 }}
+                more={{ ...STEP.more, off: free === 0 }}
+                onStep={(direction) =>
+                  setKey(changeKey(key, shown.id, direction * KEY_STEP_BP))
+                }
+              />
+            </div>
           ),
         }
       }

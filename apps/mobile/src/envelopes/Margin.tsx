@@ -2,17 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import {
   draftOf,
   MARGIN_MAX_BP,
+  MARGIN_STEP_BP,
   marginCents,
   stepMargin,
 } from '@capi/shared/estimate'
+import { formatBasisPoints } from '@capi/shared/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
+import { stepWords } from '@capi/shared/step-keys'
 import type { EnvelopeEstimateDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { Card } from '#/ui/Card'
 import { toastFailed } from '#/ui/Toast'
 import { saveEstimate } from './queries'
 import { StepFigure } from './StepFigure'
+
+const STEP = stepWords(formatBasisPoints(MARGIN_STEP_BP), 'de marge')
 
 /** After the last tap on − / +, how long before the margin is saved. */
 const SAVE_AFTER_MS = 500
@@ -82,21 +86,12 @@ export function Margin({
   const { bp, step } = useMargin(envelopeId, estimate)
   const cents = marginCents({ ...draftOf(estimate), marginBp: bp })
   return (
-    <Card
-      style={{
-        borderRadius: 30,
-        paddingHorizontal: 14,
-        paddingTop: 4,
-        paddingBottom: 14,
-      }}
-    >
-      <StepFigure
-        value={`${bp / 100} %`}
-        note={`Marge · + ${formatWholeEuros(cents)}`}
-        less={{ label: 'Marge, moins 5 %', off: bp <= 0 }}
-        more={{ label: 'Marge, plus 5 %', off: bp >= MARGIN_MAX_BP }}
-        onStep={step}
-      />
-    </Card>
+    <StepFigure
+      value={`${bp / 100}\u00a0%`}
+      note={`Marge · + ${formatWholeEuros(cents)}`}
+      less={{ ...STEP.less, off: bp <= 0 }}
+      more={{ ...STEP.more, off: bp >= MARGIN_MAX_BP }}
+      onStep={step}
+    />
   )
 }

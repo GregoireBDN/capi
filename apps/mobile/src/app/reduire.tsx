@@ -1,8 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { changeCut, cutsLeft } from '@capi/shared/account-envelopes'
+import {
+  changeCut,
+  cutsLeft,
+  cutSteps,
+  REDUCE_STEP_CENTS,
+} from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
+import { cutWords } from '@capi/shared/step-keys'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { PanelPage } from '#/budget/PanelPage'
 import { EnvelopeDisc } from '#/envelopes/AccountEnvelopes'
@@ -101,13 +107,17 @@ function Reduce({ split }: { split: AccountEnvelopesDto }) {
         >
           {shown && (
             <StepFigure
-              value={`−${formatCents(cut)}`}
-              note={leftText}
-              less={{ label: `Réduire moins ${shown.name}`, off: cut === 0 }}
-              more={{
-                label: `Réduire plus ${shown.name}`,
-                off: left === 0 || cut >= shown.amountCents,
-              }}
+              value={formatCents(cut)}
+              note={`Repris · ${leftText.toLowerCase()}`}
+              {...cutWords(
+                cutSteps(cuts, {
+                  id: shown.envelopeId,
+                  heldCents: shown.amountCents,
+                  missingCents: missing,
+                }),
+                REDUCE_STEP_CENTS,
+                shown.name,
+              )}
               onStep={(direction) =>
                 setCuts(
                   changeCut(cuts, {

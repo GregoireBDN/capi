@@ -2,10 +2,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
-import { changeCut, cutsLeft } from '@capi/shared/account-envelopes'
+import {
+  changeCut,
+  cutsLeft,
+  cutSteps,
+  REDUCE_STEP_CENTS,
+} from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
+import { cutWords } from '@capi/shared/step-keys'
 import { HalfFormSheet } from '#/components/sheets'
-import { envelopeColor } from './colors'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import {
   afterEnvelopesChanged,
@@ -85,26 +90,32 @@ export function ReduceSheet({
           title: shown.name,
           onBack: () => setOpenId(null),
           content: (
-            <StepFigure
-              value={`−${formatCents(cut)}`}
-              note={leftText}
-              color={envelopeColor(shown)}
-              less={{ label: `Réduire moins ${shown.name}`, off: cut === 0 }}
-              more={{
-                label: `Réduire plus ${shown.name}`,
-                off: left === 0 || cut >= shown.amountCents,
-              }}
-              onStep={(direction) =>
-                setCuts(
-                  changeCut(cuts, {
+            <div className="px-4 pt-1 pb-6">
+              <StepFigure
+                label={shown.name}
+                value={formatCents(cut)}
+                note={`Repris · ${leftText.toLowerCase()}`}
+                {...cutWords(
+                  cutSteps(cuts, {
                     id: shown.envelopeId,
                     heldCents: shown.amountCents,
-                    up: direction === 1,
                     missingCents: missing,
                   }),
-                )
-              }
-            />
+                  REDUCE_STEP_CENTS,
+                  shown.name,
+                )}
+                onStep={(direction) =>
+                  setCuts(
+                    changeCut(cuts, {
+                      id: shown.envelopeId,
+                      heldCents: shown.amountCents,
+                      up: direction === 1,
+                      missingCents: missing,
+                    }),
+                  )
+                }
+              />
+            </div>
           ),
         }
       }
