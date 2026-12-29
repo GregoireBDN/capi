@@ -8,6 +8,7 @@ import { Press } from './Press'
 import { T, TIGHT_TEXT } from './T'
 
 const HEIGHT = 64
+const SLIM = 56
 /** With less room than this for the name, the amount goes under it. */
 const LEAST_NAME = 90
 
@@ -32,6 +33,8 @@ interface RowProps {
   picks?: boolean
   /** Its own white card, instead of a line in one. */
   card?: boolean
+  /** One of many short lines in a card (Réglages). */
+  slim?: boolean
 }
 
 /**
@@ -43,12 +46,13 @@ export function Row({
   open,
   picks = false,
   card = false,
+  slim = false,
   ...body
 }: RowProps) {
   const layout: ViewStyle = {
-    minHeight: HEIGHT,
+    minHeight: slim ? SLIM : HEIGHT,
     gap: 13,
-    paddingVertical: 10,
+    paddingVertical: slim ? 6 : 10,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -60,12 +64,12 @@ export function Row({
       accessibilityState={open === undefined ? undefined : { expanded: open }}
       style={layout}
     >
-      <Body {...body} />
+      <Body {...body} slim={slim} />
       {!picks && <Mark open={open} />}
     </Press>
   ) : (
     <View accessible={body.trailing === undefined} style={layout}>
-      <Body {...body} />
+      <Body {...body} slim={slim} />
     </View>
   )
   return card ? <Card style={{ borderRadius: 30 }}>{line}</Card> : line
@@ -99,6 +103,7 @@ function Body({
   note,
   meter,
   trailing,
+  slim = false,
 }: RowProps) {
   const theme = useTheme()
   const name = (
@@ -126,7 +131,14 @@ function Body({
     <>
       {leading}
       <View style={{ flex: 1, gap: meter ? 6 : 1 }}>
-        <View style={[line, { flexWrap: 'wrap', justifyContent: 'flex-end' }]}>
+        <View
+          style={[
+            line,
+            { flexWrap: 'wrap', justifyContent: 'flex-end' },
+            // Under the name on a narrow phone, close and on its left.
+            slim && { justifyContent: 'flex-start', rowGap: 0 },
+          ]}
+        >
           {name}
           {written(amount)}
         </View>

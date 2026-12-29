@@ -53,6 +53,16 @@ const ISSUE_PARTS: [RegExp, string][] = [
   [/^Negative credit amount$/i, 'montant au crédit négatif'],
   [/^Invalid amount$/i, 'montant invalide'],
   [/^Missing amount$/i, 'montant manquant'],
+  [/^Not in euros$/i, 'pas en euros'],
+  [/^Unrecognised category$/i, 'opération d’un type inconnu'],
+  [
+    /^A delivery of securities with an amount$/i,
+    'livraison de titres avec un montant',
+  ],
+  [
+    /^Amount sign does not match the type$/i,
+    'montant à l’envers de l’achat ou de la vente',
+  ],
   [/^Unknown status$/i, 'opération que la banque n’a pas confirmée'],
 ]
 
@@ -343,3 +353,15 @@ export function bankWaitingTitle(issues: readonly ParseIssue[]): string {
 
 /** Under it. */
 export const BANK_WAITING_NOTE = 'Reviendra plus tard'
+
+/** « ligne 1 », « 3 lignes de titres… »: lines left out, not columns (#1653). */
+const LINES_NAME = /^(\d+ )?lignes? /
+
+/** The title over what a file's format does not read: columns, or lines too. */
+export function ignoredTitle(names: readonly string[]): string {
+  const many = names.length > 1
+  if (!names.some((name) => LINES_NAME.test(name))) {
+    return many ? `${names.length} colonnes ignorées` : '1 colonne ignorée'
+  }
+  return 'Pas importé de ce fichier'
+}

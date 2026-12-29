@@ -1,3 +1,4 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, UserPlus, Users } from 'lucide-react-native'
 import { View } from 'react-native'
@@ -64,7 +65,7 @@ function List() {
     <Screen>
       <PageHeader
         title="Contacts"
-        icon={Users}
+        icon={SETTING_ICONS.contacts}
         back={{ label: 'Dépenses partagées', href: '/owed' }}
       />
       {!query.data && (

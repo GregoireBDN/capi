@@ -85,6 +85,7 @@ export function AutoCapturePage() {
                     </IconDisc>
                   }
                   title={row.name}
+                  wrapTitle
                   subtitle={
                     accounts.find((account) => account.id === row.accountId)
                       ?.name
@@ -166,6 +167,7 @@ function InstallRow({
           </IconDisc>
         }
         title={title}
+        wrapTitle
         subtitle={subtitle}
         onClick={onClick}
       />

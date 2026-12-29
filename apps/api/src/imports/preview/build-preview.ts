@@ -110,12 +110,7 @@ export function buildPreview(input: BuildPreviewInput): {
       : ruled
     return {
       index: i,
-      lineNumber: row.lineNumber,
-      bookingDate: row.bookingDate,
-      valueDate: row.valueDate,
-      amountCents: row.amountCents,
-      balanceAfterCents: row.balanceAfterCents,
-      rawLabel: row.rawLabel,
+      ...toParsedRow(row),
       merchant,
       dedupeHash: hashes[i],
       status: status.status,
@@ -157,7 +152,7 @@ export function buildPreview(input: BuildPreviewInput): {
 /** What the ordered rules propose for a row, and its merchant. */
 export function ruleChoice(
   accountId: string,
-  row: Pick<ParsedRow, 'rawLabel' | 'amountCents'>,
+  row: Pick<ParsedRow, 'rawLabel' | 'amountCents' | 'ownMove'>,
   ruleSet: RuleSet,
 ): Pick<
   PreviewRow,
@@ -178,7 +173,8 @@ export function ruleChoice(
     merchant: match ? match.merchant : merchant,
     categoryId: match?.categoryId ?? null,
     ruleId: match?.ruleId ?? null,
-    kind: match?.kind ?? defaultKind(row.amountCents),
+    kind:
+      match?.kind ?? (row.ownMove ? 'transfer' : defaultKind(row.amountCents)),
     needsReview: match === null,
   }
 }
@@ -255,8 +251,8 @@ function summarize(tx: ExistingTransaction): ExistingTransactionSummary {
   }
 }
 
-/** A preview row back to the parsed row it was built from. */
-export function toParsedRow(row: PreviewRow): ParsedRow {
+/** The parsed row a preview row holds, or is built from. */
+export function toParsedRow(row: ParsedRow): ParsedRow {
   return {
     lineNumber: row.lineNumber,
     bookingDate: row.bookingDate,
@@ -264,5 +260,6 @@ export function toParsedRow(row: PreviewRow): ParsedRow {
     amountCents: row.amountCents,
     balanceAfterCents: row.balanceAfterCents,
     rawLabel: row.rawLabel,
+    ...(row.ownMove ? { ownMove: true } : {}),
   }
 }

@@ -5,7 +5,7 @@ import { PrivacyFactRows } from '#/components/privacy'
 
 /**
  * `/confidentialite` (#571): the privacy policy, public, read before sign-up.
- * The six facts of « Vos données ici » first, in a few words, then the whole
+ * The six facts of « Confidentialité » first, in a few words, then the whole
  * policy one question at a time.
  */
 export const Route = createFileRoute('/confidentialite')({

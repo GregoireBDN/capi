@@ -1,3 +1,4 @@
+import type { GlyphName } from '@capi/shared/phosphor.gen'
 import { ArrowRight, Check, ChevronRight, RefreshCw } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useEffect } from 'react'
@@ -15,6 +16,7 @@ import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
+import { SettingTile } from '#/ui/SettingTile'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { useInk } from './ink'
@@ -336,11 +338,14 @@ export function Ring({ share }: { share: number }) {
  */
 export function PickRow({
   icon,
+  glyph,
   label,
   on,
   onPress,
 }: {
-  icon: LucideIcon
+  icon?: LucideIcon
+  /** A solid icon on its tile, in place of `icon` (a module, #1646). */
+  glyph?: GlyphName
   label: string
   /** Kept or not; left out for a row that goes on. */
   on?: boolean
@@ -367,7 +372,11 @@ export function PickRow({
         gap: 12,
       }}
     >
-      <Disc icon={icon} color={off ? null : theme.primary} size={34} />
+      {glyph ? (
+        <SettingTile glyph={glyph} color={off ? theme.muted : theme.primary} />
+      ) : (
+        <Disc icon={icon} color={off ? null : theme.primary} size={34} />
+      )}
       <T
         weight={600}
         color={off ? theme.muted : theme.foreground}

@@ -132,8 +132,11 @@ function namedSource(
       }
       return reading('standard_csv', { bytes, profile })
     }
-    default:
+    case undefined:
       return detected(bytes, profiles)
+    default:
+      // The reader itself refuses a file that is not in its layout.
+      return reading(source, { bytes })
   }
 }
 

@@ -29,7 +29,7 @@ export class PreviewImportBodyDto {
     type: 'string',
     format: 'binary',
     description:
-      'Bank export, at most 5 MB: the CIC CSV (Windows-1252), the standard cash format (docs/domain/import-formats.md) or a file of a saved import profile.',
+      'Bank export, at most 5 MB: the CIC CSV (Windows-1252), the standard cash format (docs/domain/import-formats.md), the CSV of BNP Paribas, LCL or Trade Republic, or a file of a saved import profile.',
   })
   file!: unknown
 
@@ -44,7 +44,7 @@ export class PreviewImportBodyDto {
     enum: UPLOAD_SOURCES,
     enumName: 'ImportUploadSource',
     description:
-      'Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise).',
+      'Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format) or, for BNP Paribas, LCL and Trade Republic, its layout (400 `Unrecognised CSV format` otherwise).',
   })
   source?: UploadSource
 

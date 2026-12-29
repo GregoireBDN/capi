@@ -7,7 +7,7 @@ import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { AccountPhoto } from '#/components/profile'
 import type { GooglePhotoOutcome } from '#/components/profile'
-import { AtSignIcon, Trash2Icon, UserIcon } from 'lucide-react'
+import { AtSignIcon, UserIcon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
@@ -168,8 +168,8 @@ export function AccountSettings({
         <SettingsGroup label="Supprimer le compte">
           <SettingsLinkRow
             to={ROUTES.settingsDanger}
-            icon={Trash2Icon}
-            tone="danger"
+            glyph="trash"
+            tone="red"
             title="Supprimer le compte"
           />
         </SettingsGroup>

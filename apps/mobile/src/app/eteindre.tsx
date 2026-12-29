@@ -1,3 +1,4 @@
+import { MODULE_GLYPHS } from '@capi/shared/module-settings'
 import { dependentsOf, isModuleId, MODULES } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { useQuery } from '@tanstack/react-query'
@@ -10,16 +11,16 @@ import { haptic } from '#/lib/haptics'
 import { modulesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { ModulePicture } from '#/settings/ModulePicture'
 import { switchModuleTo } from '#/settings/queries'
 import { Button } from '#/ui/Button'
 import { KeyboardDock } from '#/ui/KeyboardDock'
+import { SettingTile } from '#/ui/SettingTile'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 
 /**
  * Before a parent takes its children off with it (ADR 0013 § 4, #981): the
- * pictures of what goes off, greyed, rather than a sentence (the owner:
+ * icons of what goes off, greyed, rather than a sentence (the owner:
  * « plus visuel »). Nothing is deleted. Closing the panel leaves it on.
  */
 export default function SwitchOffPanel() {
@@ -83,7 +84,11 @@ export default function SwitchOffPanel() {
               accessible
               style={{ width: 96, alignItems: 'center', gap: 8 }}
             >
-              <ModulePicture id={other} width={64} off />
+              <SettingTile
+                glyph={MODULE_GLYPHS[other]}
+                color={theme.muted}
+                size={52}
+              />
               <T size={15} color={theme.muted} style={{ textAlign: 'center' }}>
                 {MODULES[other].label}
               </T>

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '#/components/app-shell'
-import { InstallSettings, SettingsSection } from '#/components/settings'
+import { InstallSettings, SettingsGroup } from '#/components/settings'
 
 export const Route = createFileRoute('/_app/_settings/settings/install')({
   head: () => ({ meta: [{ title: 'Installer l’app · Capi' }] }),
@@ -16,9 +16,9 @@ function InstallRoute() {
   return (
     <div className="@container space-y-6">
       <PageHeader title="Installer l’app" />
-      <SettingsSection>
+      <SettingsGroup label="Installer l’app">
         <InstallSettings />
-      </SettingsSection>
+      </SettingsGroup>
     </div>
   )
 }

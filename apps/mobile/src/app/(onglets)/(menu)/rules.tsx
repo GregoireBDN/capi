@@ -1,6 +1,7 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { ListFilter, WandSparkles } from 'lucide-react-native'
+import { WandSparkles } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { groupRules } from '@capi/shared/rules'
@@ -50,7 +51,7 @@ export default function RulesPage() {
   const header = (
     <PageHeader
       title="Règles"
-      icon={ListFilter}
+      icon={SETTING_ICONS.rules}
       back={{ label: 'Réglages', href: '/settings' }}
     />
   )

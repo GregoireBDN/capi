@@ -1,7 +1,6 @@
 import { router } from 'expo-router'
 import type { Href } from 'expo-router'
 import { ChevronLeft, Eye, EyeOff, Search } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -9,6 +8,7 @@ import { toggleDiscreet } from '#/lib/device'
 import { useDiscreet } from '#/lib/discreet'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import type { IconType } from '#/ui/Glyph'
 import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
@@ -39,7 +39,7 @@ export function PageHeader({
 }: {
   title: string
   subtitle?: string
-  icon?: LucideIcon
+  icon?: IconType
   /** The tile's colour: an envelope's own. The primary without one. */
   color?: string
   /** Instead of the icon's tile: the home screen's calendar. */
@@ -165,7 +165,7 @@ function PageTile({
   color,
   small = false,
 }: {
-  icon: LucideIcon
+  icon: IconType
   color?: string
   /** In the folded header's line. */
   small?: boolean

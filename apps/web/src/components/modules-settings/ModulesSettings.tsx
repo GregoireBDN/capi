@@ -1,278 +1,122 @@
-import { useMutation } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
-import { Switch } from '@capi/ui'
-import { CheckIcon } from 'lucide-react'
-import { cn } from '@capi/ui/lib/utils'
-import { moduleChildren, statesOfModules } from '@capi/shared/module-settings'
 import {
-  MODULES,
-  MODULE_GROUPS,
-  dependentsOf,
-  switchModule,
-} from '@capi/shared/modules'
-import type { ModuleId, ModuleStates } from '@capi/shared/modules'
-import { useEffect, useId, useState } from 'react'
-import { toast } from '#/lib/toast'
-import { modulesControllerSwitch } from '#/api'
-import { forgetModules } from '#/lib/module-guard'
-import { useModuleStates } from '#/lib/modules'
-import { ModuleOffDialog } from './ModuleOffDialog'
-import { ModulePicture, colourOf } from './ModulePicture'
+  childrenOn,
+  MODULE_GLYPHS,
+  moduleChildren,
+  moduleTone,
+} from '@capi/shared/module-settings'
+import { MODULES, MODULE_GROUPS } from '@capi/shared/modules'
+import type { ModuleId } from '@capi/shared/modules'
+import { useEffect } from 'react'
+import {
+  SettingsGroup,
+  SettingsLinkRow,
+  SettingsSwitchRow,
+} from '#/components/settings'
+import { ROUTES } from '#/lib/routes'
+import { useModuleSwitch } from './use-module-switch'
 
-const SAVE_ERROR = 'Module pas changé, réessayez'
+const tileOf = (id: ModuleId) => ({
+  glyph: MODULE_GLYPHS[id],
+  tone: moduleTone(id),
+})
 
-/**
- * One module: its picture, its name, its few words and its switch, saved
- * at once. A sub-module is a `ChildTile` under it (ADR 0013 § 4).
- */
-function ModuleRow({
-  id,
-  on,
-  onSwitch,
-}: {
-  id: ModuleId
-  on: boolean
-  onSwitch: (on: boolean) => void
-}) {
-  const labelId = useId()
-  const { label, explainer } = MODULES[id]
-  return (
-    <div className="flex items-center gap-3 p-3 text-sm max-[359px]:gap-2">
-      <ModulePicture
-        id={id}
-        className={cn(
-          'h-[36px] w-[52px] max-[359px]:h-[28px] max-[359px]:w-[40px]',
-          !on && 'grayscale-[60%]',
-        )}
-      />
-      <span id={labelId} className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{label}</span>
-        <span className="text-muted-foreground block text-xs text-pretty">
-          {explainer}
-        </span>
-      </span>
-      <Switch
-        aria-labelledby={labelId}
-        checked={on}
-        onCheckedChange={onSwitch}
-      />
-    </div>
-  )
-}
-
-/** A sub-module as a full-width tile: its picture, its name, a check. */
-function ChildTile({
-  id,
-  on,
-  locked,
-  highlighted,
-  onSwitch,
-}: {
-  id: ModuleId
-  on: boolean
-  locked: boolean
-  highlighted: boolean
-  onSwitch: (on: boolean) => void
-}) {
-  // The owner's « A · Section » (#1097, 2026-12-18): when on, the tile
-  // takes its section's tint and the check its colour, the badge sits on
-  // white so it stands out; off, a flat grey tile, a grey badge, an empty
-  // ring. The check's tick is a deep shade of the colour, readable on it.
-  const colour = colourOf(id)
-  const tile = on
-    ? { background: `color-mix(in oklab, ${colour} 18%, var(--card))` }
-    : undefined
-  const check = {
-    background: colour,
-    color: `color-mix(in oklab, ${colour} 30%, black)`,
-  }
-  return (
-    <button
-      id={`module-${id}`}
-      type="button"
-      role="switch"
-      aria-checked={on}
-      disabled={locked}
-      onClick={() => onSwitch(!on)}
-      style={tile}
-      className={cn(
-        'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-2xl px-3 text-left text-sm transition-colors',
-        on ? 'font-medium' : 'text-muted-foreground',
-        !tile && 'bg-glass-fill',
-        locked && 'opacity-45',
-        highlighted && 'ring-primary/60 ring-2',
-      )}
-    >
-      <ModulePicture
-        id={id}
-        plate={on ? 'var(--card)' : undefined}
-        className={cn(
-          'h-[26px] w-[38px] shrink-0 max-[359px]:hidden',
-          on ? 'shadow-glass-sm' : 'opacity-70 grayscale',
-        )}
-      />
-      <span className="min-w-0 flex-1 truncate">{MODULES[id].label}</span>
-      <span
-        aria-hidden
-        style={on ? check : undefined}
-        className={cn(
-          'flex size-[24px] shrink-0 items-center justify-center rounded-full',
-          !on && 'border-muted-foreground/40 border-2',
-        )}
-      >
-        {on && <CheckIcon strokeWidth={3.5} className="size-[13px]" />}
-      </span>
-    </button>
-  )
-}
-
-/**
- * A module's card: its row, then its sub-modules as full-width tiles, one
- * per line, name only (the owner's « D · Tuiles » in one column, #1097,
- * 2026-12-18), greyed and locked while the
- * parent is off.
- */
-function ModuleItem({
-  id,
-  states,
-  highlight,
-  onSwitch,
-}: {
-  id: ModuleId
-  states: ModuleStates
-  highlight?: ModuleId
-  onSwitch: (id: ModuleId, on: boolean) => void
-}) {
-  const kids = moduleChildren(id)
-  return (
-    <li
-      id={`module-${id}`}
-      className={cn(
-        'card-surface rounded-card scroll-mt-24 overflow-hidden',
-        highlight === id && 'ring-primary/60 ring-2',
-      )}
-    >
-      <ModuleRow id={id} on={states[id]} onSwitch={(on) => onSwitch(id, on)} />
-      {kids.length > 0 && (
-        <div className="space-y-2 px-3 pb-3">
-          {kids.map((child) => (
-            <ChildTile
-              key={child}
-              id={child}
-              on={states[child]}
-              locked={!states[id]}
-              highlighted={highlight === child}
-              onSwitch={(on) => onSwitch(child, on)}
-            />
-          ))}
-        </div>
-      )}
-    </li>
-  )
-}
-
-/**
- * Réglages › Modules (#981, the owner's « B · Vignette »): one card per
- * module, a module that depends on another nested under it. A switch hides
- * or shows, never deletes or recomputes (ADR 0013 § 1); switching a parent
- * off asks first when it takes children with it. `highlight` is the module
- * whose page sent the user here (a switched-off page, ADR 0013 § 5).
- */
-export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
-  const loaded = useModuleStates()
-  const router = useRouter()
-  const [states, setStates] = useState(() => loaded && statesOfModules(loaded))
-  const [asking, setAsking] = useState<ModuleId | null>(null)
-
-  // The layout reads the modules again on each navigation.
-  useEffect(() => {
-    if (loaded) setStates(statesOfModules(loaded))
-  }, [loaded])
-
+/** Brings the row a switched-off page led to in sight. */
+function useInSight(highlight: ModuleId | undefined) {
   useEffect(() => {
     if (highlight)
       document
         .getElementById(`module-${highlight}`)
         ?.scrollIntoView({ block: 'center' })
   }, [highlight])
+}
 
-  const save = useMutation({
-    mutationFn: async ({ id, enabled }: { id: ModuleId; enabled: boolean }) =>
-      (
-        await modulesControllerSwitch({
-          body: { id, enabled },
-          throwOnError: true,
-        })
-      ).data,
-    onMutate: ({ id, enabled }) => {
-      const before = states
-      setStates((current) => current && switchModule(current, id, enabled))
-      return before
-    },
-    onSuccess: async (data) => {
-      setStates(statesOfModules(data.modules))
-      // Navigation, dashboard and guards read the new states.
-      forgetModules()
-      await router.invalidate()
-    },
-    onError: (_error, _body, before) => {
-      toast.error(SAVE_ERROR)
-      if (before) setStates(before)
-    },
-  })
-
-  if (!states) {
-    return (
-      <p className="text-muted-foreground text-sm">
-        Les modules n’ont pas pu être lus. Réessayez plus tard.
-      </p>
-    )
-  }
-
-  const takenWith = (id: ModuleId) =>
-    dependentsOf(id).filter((other) => states[other])
-
-  const onSwitch = (id: ModuleId, enabled: boolean) => {
-    if (!enabled && takenWith(id).length > 0) setAsking(id)
-    else save.mutate({ id, enabled })
-  }
-
+function Unread() {
   return (
-    <>
-      <div className="space-y-7">
-        {MODULE_GROUPS.map((group) => (
-          <section
-            key={group.label}
-            aria-label={group.label}
-            className="space-y-2"
-          >
-            <h2 className="text-muted-foreground px-3 text-sm font-medium">
-              {group.label}
-            </h2>
-            <ul className="space-y-3">
-              {group.modules.map((id) => (
-                <ModuleItem
-                  key={id}
-                  id={id}
-                  states={states}
-                  highlight={highlight}
-                  onSwitch={onSwitch}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+    <p className="text-muted-foreground text-sm">
+      Les modules n’ont pas pu être lus. Réessayez plus tard.
+    </p>
+  )
+}
 
-      <ModuleOffDialog
-        module={asking}
-        taken={asking ? takenWith(asking) : []}
-        onCancel={() => setAsking(null)}
-        onConfirm={() => {
-          if (asking) save.mutate({ id: asking, enabled: false })
-          setAsking(null)
-        }}
-      />
-    </>
+/**
+ * Réglages › Modules (#981; the owner's « Liste, icônes Phosphor », #1646):
+ * one row a module, a white open source icon on its section's colour, its
+ * few words and its switch. A module with others in it (Placements) says
+ * « 3 activés » and opens on a page of its own, where its switch is: never
+ * a tree, nor a badge. `highlight` is the module whose switched-off page led
+ * here (ADR 0013 § 5).
+ */
+export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
+  const { states, onSwitch, question } = useModuleSwitch()
+  useInSight(highlight)
+  if (!states) return <Unread />
+  return (
+    <div className="space-y-4">
+      {MODULE_GROUPS.map((group) => (
+        <SettingsGroup key={group.label} title={group.label}>
+          {group.modules.map((id) =>
+            moduleChildren(id).length === 0 ? (
+              <SettingsSwitchRow
+                key={id}
+                id={`module-${id}`}
+                tile={tileOf(id)}
+                title={MODULES[id].label}
+                state={MODULES[id].explainer}
+                highlighted={highlight === id}
+                checked={states[id]}
+                onCheckedChange={(on) => onSwitch(id, on)}
+              />
+            ) : (
+              <SettingsLinkRow
+                key={id}
+                to={ROUTES.settingsModulesOf}
+                params={{ parent: id }}
+                {...tileOf(id)}
+                title={MODULES[id].label}
+                value={{ words: childrenOn(id, states) }}
+              />
+            ),
+          )}
+        </SettingsGroup>
+      ))}
+      {question}
+    </div>
+  )
+}
+
+/**
+ * What is in one module (#1646): its own switch, then one a module in it.
+ * Switching one of them on switches the module on with it (ADR 0013 § 4).
+ */
+export function ModuleParts({
+  parent,
+  highlight,
+}: {
+  parent: ModuleId
+  highlight?: ModuleId
+}) {
+  const { states, onSwitch, question } = useModuleSwitch()
+  useInSight(highlight)
+  if (!states) return <Unread />
+  const row = (id: ModuleId) => (
+    <SettingsSwitchRow
+      key={id}
+      id={`module-${id}`}
+      tile={tileOf(id)}
+      title={MODULES[id].label}
+      state={MODULES[id].explainer}
+      highlighted={highlight === id}
+      checked={states[id]}
+      onCheckedChange={(on) => onSwitch(id, on)}
+    />
+  )
+  return (
+    <div className="space-y-4">
+      <SettingsGroup label={MODULES[parent].label}>{row(parent)}</SettingsGroup>
+      <SettingsGroup title="En détail">
+        {moduleChildren(parent).map(row)}
+      </SettingsGroup>
+      {question}
+    </div>
   )
 }

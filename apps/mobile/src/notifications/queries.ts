@@ -5,6 +5,8 @@ import {
   notificationsControllerDevices,
   notificationsControllerReadSettings,
   notificationsControllerRemoveDevice,
+  notificationsControllerSetChannel,
+  notificationsControllerSwitchFamily,
   notificationsControllerUpdateKind,
   notificationsControllerUpdatePreferences,
 } from '#/api'
@@ -12,6 +14,8 @@ import type {
   NotificationKindSettingDto,
   NotificationPreferencesDto,
   NotificationSettingsDto,
+  NotificationChannelDto,
+  SwitchNotificationFamilyDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -94,6 +98,32 @@ export const changePreferences = (
     () => notificationsControllerUpdatePreferences<true>({ body }),
   )
 }
+
+/** A whole subject (#1645): the server says which ones come back with it. */
+export async function switchFamily(body: SwitchNotificationFamilyDto) {
+  try {
+    const settings = await dataOf(
+      notificationsControllerSwitchFamily<true>({ body }),
+    )
+    queryClient.setQueryData<NotificationSettingsDto>(KEY, settings)
+  } catch (error) {
+    haptic.refused()
+    toastFailed(saveFailure(error))
+    await queryClient.invalidateQueries({ queryKey: KEY })
+  }
+}
+
+/** « Recevoir par »: every notification at once, security keeps its own. */
+export const setChannel = (body: NotificationChannelDto) =>
+  save(
+    (current) => ({
+      ...current,
+      kinds: current.kinds.map((each) =>
+        each.locked ? each : { ...each, ...body },
+      ),
+    }),
+    () => notificationsControllerSetChannel<true>({ body }),
+  )
 
 /** The phones the installed app notifies (#1501). */
 export const nativeDevicesQuery = queryOptions({

@@ -39,6 +39,13 @@ import {
   cicStatementPdf,
   type FixtureAccount,
 } from '#/imports/testing/cic-pdf-fixture'
+import {
+  BNP_CSV,
+  LBP_CSV,
+  LCL_CSV,
+  TRADE_REPUBLIC_CSV,
+  tradeRepublicCsv,
+} from '#/imports/testing/bank-files-fixture'
 import { makePdf } from '#/imports/testing/make-pdf'
 import { payslipReader } from '#/payslips/pdf/payslip.reader'
 import { makePayslipPdf } from '#/payslips/testing/payslip-pdf-fixture'
@@ -199,6 +206,91 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
   function statuses(detail: ImportDetailDto) {
     return detail.preview!.rows.map((row) => row.status)
   }
+
+  describe("a bank's own export, read without a saved format", () => {
+    it.each([
+      ['bnp_csv', Buffer.from(BNP_CSV, 'latin1'), 3],
+      ['lcl_csv', Buffer.from(LCL_CSV, 'latin1'), 4],
+      ['trade_republic_csv', TRADE_REPUBLIC_CSV, 4],
+    ] as const)('%s: a re-import adds nothing', async (source, file, count) => {
+      await withFixture(async ({ tx, service, preview, accountId }) => {
+        const detail = await preview(file)
+        expect(detail).toMatchObject({
+          source,
+          counts: { rows: count, new: count, issues: 0 },
+        })
+        await service.commit(detail.id, {})
+        expect(await storedTransactions(tx, accountId)).toHaveLength(count)
+        // Recognised, and asked for by name.
+        for (const options of [{}, { source }]) {
+          expect(
+            (await preview(file, accountId, options)).counts,
+          ).toMatchObject({ new: 0, duplicates: count })
+        }
+      })
+    })
+
+    it('refuses a file of another layout asked for by name', async () => {
+      await withFixture(async ({ preview, accountId }) => {
+        for (const source of [
+          'bnp_csv',
+          'lcl_csv',
+          'trade_republic_csv',
+        ] as const) {
+          await expect(preview(FILE_A, accountId, { source })).rejects.toThrow(
+            BadRequestException,
+          )
+        }
+      })
+    })
+
+    it('files a trade as a transfer, never an expense, until a rule says more (#1654)', async () => {
+      await withFixture(async (f) => {
+        const { tx, service, preview, accountId, salary } = f
+        const file = tradeRepublicCsv([
+          {
+            category: 'TRADING',
+            type: 'BUY',
+            amount: '-10.000000',
+            description: 'Buy trade ZZ',
+          },
+          {
+            category: 'TRADING',
+            type: 'SELL',
+            amount: '20.000000',
+            description: 'Sell trade ZZ salaire',
+          },
+          { amount: '-1.005000', description: 'ZZ illisible' },
+        ])
+        const first = await preview(file)
+        // Checked again as a whole once a line is typed: still transfers.
+        const detail = await service.fixLine(first.id, 4, {
+          bookingDate: '2026-10-01',
+          amountCents: -100,
+          rawLabel: 'ZZ lisible',
+        })
+        expect(
+          detail.preview!.rows.map((r) => [
+            r.kind,
+            r.categoryId,
+            r.needsReview,
+          ]),
+        ).toEqual([
+          ['transfer', null, true],
+          ['income', salary, false],
+          ['expense', null, true],
+        ])
+        expect(detail.preview!.rows[0]).not.toHaveProperty('ownMove')
+        await service.commit(detail.id, {})
+        const stored = await storedTransactions(tx, accountId)
+        expect(stored.map((t) => [t.amountCents, t.kind]).sort()).toEqual([
+          [-100, 'expense'],
+          [-1000, 'transfer'],
+          [2000, 'income'],
+        ])
+      })
+    })
+  })
 
   describe('preview', () => {
     it('classifies, categorizes and checks a file without writing transactions', async () => {
@@ -1163,6 +1255,41 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
         )
         expect(listed).toMatchObject({ profileId: null, profileName: null })
         await expect(preview(bytes)).rejects.toThrow(/^Unrecognised CSV format/)
+      })
+    })
+
+    it('maps a file whose columns come below the account, once (#1653)', async () => {
+      await withFixture(async ({ tx, service, preview }) => {
+        const profiles = new ImportProfilesService({ db: tx } as never)
+        const bytes = Buffer.from(LBP_CSV, 'latin1')
+        await expect(preview(bytes)).rejects.toThrow(/^Unrecognised CSV format/)
+        const { headers, encoding, delimiter, suggestion } =
+          await profiles.inspect(bytes)
+        await profiles.create({
+          name: 'Banque à en-tête',
+          headers,
+          encoding,
+          delimiter,
+          decimalSeparator: suggestion.decimalSeparator,
+          dateFormat: suggestion.dateFormat!,
+          columns: {
+            date: suggestion.columns.date!,
+            label: suggestion.columns.label!,
+            amount: suggestion.columns.amount,
+          },
+        })
+        const detail = await preview(bytes)
+        expect(detail).toMatchObject({
+          source: 'csv_profile',
+          counts: { rows: 4, new: 4, issues: 0 },
+        })
+        // The account's lines are named by their numbers, stored nowhere.
+        expect(JSON.stringify(detail)).not.toContain('X000')
+        await service.commit(detail.id, {})
+        expect((await preview(bytes)).counts).toMatchObject({
+          new: 0,
+          duplicates: 4,
+        })
       })
     })
 

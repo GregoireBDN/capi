@@ -1,5 +1,5 @@
+import { SECURITY_ROWS } from '@capi/shared/security-list'
 import { useQuery } from '@tanstack/react-query'
-import { TerminalIcon } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ScriptKeys } from '#/components/access'
@@ -11,8 +11,8 @@ import { useModules } from '#/lib/modules'
 import { SecurityRow } from './SecurityRow'
 
 /**
- * « Scripts » (#1053): the keys a script reads Capi with, their count as a
- * disc. They are listed once, with the assistants' accesses (#1291): the
+ * « Outils connectés » (#1053): the keys a script reads Capi with, how many on
+ * the right. They are listed once, with the assistants' accesses (#1291): the
  * row leads to the Assistants page. While « Assistant IA » is off that page
  * is closed, so the keys and « Nouvelle clé » open here, in a sheet: a
  * script never depends on that switch.
@@ -29,19 +29,9 @@ export function ScriptsRow({ email }: { email: string }) {
   return (
     <>
       <SecurityRow
-        icon={TerminalIcon}
-        title="Scripts"
-        state={
-          count === undefined
-            ? undefined
-            : count > 0
-              ? {
-                  kind: 'count',
-                  count,
-                  label: `${count} clé${count > 1 ? 's' : ''}`,
-                }
-              : { kind: 'add', label: 'Ajouter' }
-        }
+        row="tools"
+        block="connected"
+        value={count ? `${count}` : undefined}
         onClick={() =>
           assistantsOn ? void navigate({ to: '/assistants' }) : setOpen(true)
         }
@@ -49,8 +39,8 @@ export function ScriptsRow({ email }: { email: string }) {
       <PasskeySheet
         open={open}
         onOpenChange={setOpen}
-        title="Scripts"
-        description="Une clé pour qu’un script lise Capi."
+        title={SECURITY_ROWS.tools.label}
+        description="Pour qu’un autre outil lise Capi."
       >
         <ScriptKeys email={email} />
       </PasskeySheet>

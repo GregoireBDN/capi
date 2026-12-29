@@ -50,7 +50,7 @@ describe('PushSettings (#721)', () => {
     render(<PushSettings />)
 
     const toggle = await screen.findByRole('switch', {
-      name: 'Notifications sur cet appareil',
+      name: 'Notifications',
     })
     expect(screen.queryByText('Envoyer un essai')).not.toBeInTheDocument()
     await userEvent.click(toggle)
@@ -69,7 +69,7 @@ describe('PushSettings (#721)', () => {
     render(<PushSettings />)
     await userEvent.click(
       await screen.findByRole('switch', {
-        name: 'Notifications sur cet appareil',
+        name: 'Notifications',
       }),
     )
     expect(toast.error).toHaveBeenCalledWith(

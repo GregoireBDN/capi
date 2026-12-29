@@ -199,11 +199,11 @@
     ]
   },
   "web": {
-    "domains": 65,
+    "domains": 66,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 5, "out": 7 },
+      "access": { "in": 5, "out": 6 },
       "access-tokens": { "in": 4, "out": 0 },
       "account-core": { "in": 10, "out": 4 },
       "account-source": { "in": 1, "out": 4 },
@@ -213,15 +213,16 @@
       "app-nav": { "in": 1, "out": 8 },
       "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 15, "out": 4 },
-      "bank-connections": { "in": 4, "out": 3 },
+      "bank-connections": { "in": 5, "out": 3 },
+      "bank-guide": { "in": 2, "out": 2 },
       "brand": { "in": 5, "out": 0 },
       "budget": { "in": 5, "out": 11 },
       "capture": { "in": 0, "out": 8 },
-      "categories": { "in": 13, "out": 3 },
+      "categories": { "in": 13, "out": 4 },
       "crypto": { "in": 2, "out": 9 },
       "dashboard": { "in": 3, "out": 17 },
       "data-export": { "in": 0, "out": 2 },
-      "data-key": { "in": 3, "out": 2 },
+      "data-key": { "in": 4, "out": 2 },
       "dates": { "in": 2, "out": 0 },
       "documents": { "in": 5, "out": 6 },
       "drive": { "in": 3, "out": 1 },
@@ -230,10 +231,10 @@
       "expenses": { "in": 4, "out": 8 },
       "forecast": { "in": 0, "out": 7 },
       "fuel": { "in": 1, "out": 2 },
-      "import": { "in": 5, "out": 16 },
+      "import": { "in": 5, "out": 17 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 1 },
-      "modules-settings": { "in": 2, "out": 0 },
+      "modules-settings": { "in": 0, "out": 1 },
       "money-flow": { "in": 1, "out": 5 },
       "month": { "in": 9, "out": 2 },
       "month-close": { "in": 0, "out": 11 },
@@ -245,7 +246,7 @@
       "passkeys": { "in": 3, "out": 1 },
       "payslips": { "in": 1, "out": 10 },
       "positions": { "in": 1, "out": 4 },
-      "privacy": { "in": 1, "out": 1 },
+      "privacy": { "in": 1, "out": 2 },
       "profile": { "in": 3, "out": 4 },
       "pwa": { "in": 0, "out": 0 },
       "reserves": { "in": 0, "out": 7 },
@@ -254,18 +255,18 @@
       "savings": { "in": 2, "out": 0 },
       "search": { "in": 0, "out": 7 },
       "second-factor": { "in": 1, "out": 2 },
-      "security": { "in": 0, "out": 12 },
+      "security": { "in": 0, "out": 11 },
       "sessions": { "in": 1, "out": 1 },
-      "settings": { "in": 7, "out": 2 },
-      "shared": { "in": 34, "out": 0 },
+      "settings": { "in": 9, "out": 4 },
+      "shared": { "in": 36, "out": 0 },
       "shared-budget": { "in": 3, "out": 9 },
-      "sheets": { "in": 32, "out": 3 },
+      "sheets": { "in": 33, "out": 3 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 2 },
       "transactions": { "in": 8, "out": 11 },
       "vivid-row": { "in": 3, "out": 0 },
-      "welcome": { "in": 0, "out": 11 },
+      "welcome": { "in": 0, "out": 12 },
       "year-ahead": { "in": 0, "out": 7 },
       "year-review": { "in": 0, "out": 5 }
     },
@@ -282,8 +283,6 @@
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/owed/RepaymentScreen.tsx",
       "apps/web/src/components/transactions/row-flags.tsx → apps/web/src/components/envelopes/queries.ts",
       "apps/web/src/routes/_app/_settings/categories.tsx → apps/web/src/components/categories/CategoriesPage.tsx",
-      "apps/web/src/routes/_app/_settings/settings.account.tsx → apps/web/src/components/settings/AccountSettings.tsx",
-      "apps/web/src/routes/_app/_settings/settings.index.tsx → apps/web/src/components/settings/SettingsPage.tsx",
       "apps/web/src/routes/_app/accounts.$accountId.tsx → apps/web/src/components/accounts/AccountDetailPage.tsx",
       "apps/web/src/routes/_app/accounts.index.tsx → apps/web/src/components/accounts/AccountsPage.tsx",
       "apps/web/src/routes/_app/budget.tsx → apps/web/src/components/budget/BudgetPage.tsx",
@@ -370,7 +369,7 @@
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/mcp/src/http/server.ts": 463,
-      "apps/api/src/imports/profiles/parse-with-profile.ts": 416,
+      "apps/api/src/imports/profiles/parse-with-profile.ts": 415,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 436,
       "apps/api/src/notifications/notifications.dto.ts": 447,
@@ -390,7 +389,7 @@
   },
   "functions": {
     "long": {
-      "count": 94,
+      "count": 93,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -443,7 +442,7 @@
         ],
         "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [85],
         "apps/api/src/imports/history/cli.ts formatSummary": [91],
-        "apps/api/src/common/files/read-csv.ts readCsv": [100],
+        "apps/api/src/common/files/read-csv.ts readCsv": [99],
         "apps/api/src/imports/history/history-import.ts importAccountRows": [
           134
         ],
@@ -451,7 +450,6 @@
         "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
           139
         ],
-        "apps/api/src/imports/preview/build-preview.ts buildPreview": [84],
         "apps/api/src/imports/profiles/parse-with-profile.ts movement": [90],
         "apps/api/src/integrity/integrity.service.ts IntegrityService.balances": [
           110
@@ -893,7 +891,7 @@
       }
     },
     "complex": {
-      "count": 100,
+      "count": 99,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1061,7 +1059,6 @@
           22
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
-        "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [19],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           18
         ],

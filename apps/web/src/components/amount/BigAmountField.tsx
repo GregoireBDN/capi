@@ -98,7 +98,9 @@ export function BigAmountField({
       </span>
     </label>
   )
-  if (!signed) return <div className="flex">{field}</div>
+  // All the room there is, alone or between two keys: the field has no width
+  // of its own (`@container`).
+  if (!signed) return <div className="flex min-w-0 flex-1">{field}</div>
   return (
     <div className="flex items-center gap-2">
       <SignKey sign={sign} onTurn={onSignChange} />

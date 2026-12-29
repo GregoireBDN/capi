@@ -1,4 +1,4 @@
-import { SunMoon } from 'lucide-react-native'
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { useState } from 'react'
 import type { ThemeChoice } from '#/lib/device'
 import { haptic } from '#/lib/haptics'
@@ -24,7 +24,7 @@ export default function AppearancePage() {
     <Screen>
       <PageHeader
         title="Apparence"
-        icon={SunMoon}
+        icon={SETTING_ICONS.appearance}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       <SettingsSection title="Thème">

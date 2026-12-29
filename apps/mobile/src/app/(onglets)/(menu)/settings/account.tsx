@@ -1,3 +1,4 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { MAX_NAME_LENGTH, memberSince } from '@capi/shared/profile'
 import { AtSign, Trash2, User } from 'lucide-react-native'
 import { useQuery } from '@tanstack/react-query'
@@ -82,7 +83,7 @@ export default function AccountPage() {
     <Screen>
       <PageHeader
         title="Compte"
-        icon={User}
+        icon={SETTING_ICONS.account}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       {/* An admin account holds no data of its own (#704), so no photo. */}

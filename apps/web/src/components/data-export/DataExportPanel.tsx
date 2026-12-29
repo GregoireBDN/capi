@@ -1,7 +1,6 @@
 import { EXPORT_KINDS, exportCount, fileNameOf } from '@capi/shared/data-export'
 import type { ExportKind } from '@capi/shared/data-export'
 import { Button, Spinner } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeftRightIcon,
@@ -18,7 +17,7 @@ import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import { dataExportControllerDownload } from '#/api'
 import { ReauthSheet } from '#/components/auth'
-import { SETTINGS_TONES } from '#/components/settings'
+import { SettingsIcon } from '#/components/settings'
 import type { SettingsTone } from '#/components/settings'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
@@ -90,15 +89,7 @@ export function DataExportPanel({ email }: { email: string }) {
               key={key}
               className="card-surface rounded-card flex flex-col items-center px-1 py-3 text-center"
             >
-              <span
-                aria-hidden
-                className={cn(
-                  'mb-1.5 flex size-[36px] items-center justify-center rounded-[11px] [&_svg]:size-[20px]',
-                  SETTINGS_TONES[tone],
-                )}
-              >
-                <Icon />
-              </span>
+              <SettingsIcon icon={Icon} tone={tone} className="mb-1.5" />
               <span className="text-lg font-semibold tabular-nums leading-tight">
                 {exportCount(value)}
               </span>

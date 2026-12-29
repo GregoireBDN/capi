@@ -29,7 +29,10 @@ export {
 } from './history/history-csv.parser'
 export { runHistoryImport } from './history/history-import'
 export { parseAccountMapping, parseCategoryOverrides } from './history/mapping'
+export { parseBnpCsv } from './parsers/bnp-csv.parser'
 export { parseCicCsv, parseFrenchDate } from './parsers/cic-csv.parser'
+export { parseLclCsv } from './parsers/lcl-csv.parser'
+export { parseTradeRepublicCsv } from './parsers/trade-republic-csv.parser'
 export { ImportDetailDto } from './dto/import.dto'
 export type { ParsedRow } from './parsers/parsed-row'
 export {

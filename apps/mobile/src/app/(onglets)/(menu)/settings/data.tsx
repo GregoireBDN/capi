@@ -1,9 +1,9 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { EXPORT_KINDS, exportCount } from '@capi/shared/data-export'
 import type { ExportKind } from '@capi/shared/data-export'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeftRight,
-  Database,
   Download,
   ExternalLink,
   FileSpreadsheet,
@@ -36,8 +36,8 @@ const LOOKS: Record<ExportKind, [LucideIcon, Tone]> = {
   accounts: [Landmark, 'primary'],
   transactions: [ArrowLeftRight, 'chart1'],
   budgets: [Target, 'chart3'],
-  envelopes: [Mail, 'chart4'],
-  receivables: [HandCoins, 'chart8'],
+  envelopes: [Mail, 'warning'],
+  receivables: [HandCoins, 'destructive'],
   investments: [TrendingUp, 'chart3'],
 }
 
@@ -74,7 +74,7 @@ export default function DataPage() {
     <Screen>
       <PageHeader
         title="Mes données"
-        icon={Database}
+        icon={SETTING_ICONS.data}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       <View

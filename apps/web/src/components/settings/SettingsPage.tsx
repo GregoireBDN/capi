@@ -1,30 +1,26 @@
-import { useEffect, useState } from 'react'
+import { SETTINGS } from '@capi/shared/settings-list'
+import { Link } from '@tanstack/react-router'
+import { ChevronRightIcon, SettingsIcon } from 'lucide-react'
 import type { UserDto } from '#/api/types.gen'
-import { SettingsIcon } from 'lucide-react'
 import { PageHeader, PageTile } from '#/components/app-shell'
-import { isAdminAccount } from '#/lib/admin-account'
-import { useModuleOn } from '#/lib/modules'
-import { isStandalone } from '#/lib/pwa/browser'
+import { AccountAvatar } from '#/components/profile'
 import { ROUTES } from '#/lib/routes'
 import { PhoneSignOut } from './PhoneAccountSettings'
-import { SETTINGS_ICONS } from './settings-icons'
-import { SettingsLinkRow, SettingsSection } from './SettingsList'
+import { SETTING_ROUTES } from './settings-icons'
+import { SettingsGroup, SettingsLinkRow } from './SettingsList'
+import { useSettingBlocks, useSettingValues } from './use-settings'
 
 /**
- * Réglages (#300, then « B · Icône seule »): titled sections, one colour
- * per section, each setting in its own card with its icon and its name only; what it holds is on the
- * screen it opens. On a computer the theme and « Se déconnecter » are in
- * the account menu (`AccountMenu`, the header's avatar, #386); a phone has
- * no avatar since #714 and finds them here (both `md:hidden`).
+ * Réglages (#300; the owner's « Blocs et icônes pleines », #1643): like a
+ * phone's own settings, the user on top, then blocks of rows, a solid icon
+ * in the block's colour, the name, what is set now on the right. On a
+ * computer it is the list beside the open page (`SettingsNav`) and this page
+ * is not shown. A phone has no avatar in its header since #714 and signs out
+ * here. Deleting the account is reached from Compte.
  */
 export function SettingsPage({ user }: { user: UserDto }) {
-  // The admin account holds no money (#704): its account, its security and
-  // the users, nothing that reads data.
-  const admin = isAdminAccount(user)
-  const fuel = useModuleOn('fuel')
-  // Read after hydration: the server cannot tell.
-  const [standalone, setStandalone] = useState(true)
-  useEffect(() => setStandalone(isStandalone()), [])
+  const blocks = useSettingBlocks(user)
+  const values = useSettingValues()
 
   return (
     <div className="@container space-y-6">
@@ -33,136 +29,43 @@ export function SettingsPage({ user }: { user: UserDto }) {
         leading={<PageTile icon={<SettingsIcon />} />}
       />
 
-      <div className="space-y-7">
-        <SettingsSection title="Moi">
-          <SettingsLinkRow
-            to={ROUTES.settingsAccount}
-            icon={SETTINGS_ICONS[ROUTES.settingsAccount]}
-            tone="primary"
-            title="Compte"
+      <div className="space-y-4">
+        <Link
+          to={ROUTES.settingsAccount}
+          className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[80px] items-center gap-3 p-3 no-underline outline-none focus-visible:ring-3"
+        >
+          <AccountAvatar name={user.name} size="lg" />
+          <span className="min-w-0 flex-1">
+            <span className="sr-only">Compte </span>
+            <span className="text-foreground line-clamp-2 text-lg leading-tight break-words font-semibold">
+              {user.name}
+            </span>
+            <span className="text-muted-foreground block truncate text-sm">
+              {user.email}
+            </span>
+          </span>
+          <ChevronRightIcon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
           />
-          <SettingsLinkRow
-            to={ROUTES.settingsSecurity}
-            icon={SETTINGS_ICONS[ROUTES.settingsSecurity]}
-            tone="primary"
-            title="Sécurité"
-          />
-          {/* Every notification, this device, quiet hours (#721, #722);
-              none for the admin account, which holds no money (#704). */}
-          {!admin && (
-            <SettingsLinkRow
-              to={ROUTES.settingsNotifications}
-              icon={SETTINGS_ICONS[ROUTES.settingsNotifications]}
-              tone="primary"
-              title="Notifications"
-            />
-          )}
-          <SettingsLinkRow
-            to={ROUTES.settingsAppearance}
-            icon={SETTINGS_ICONS[ROUTES.settingsAppearance]}
-            tone="primary"
-            title="Apparence"
-          />
-        </SettingsSection>
+        </Link>
 
-        {/* What each user switches on and off (ADR 0013, #981); the
-            admin account has no modules. */}
-        {!admin && (
-          <SettingsSection title="Mon Capi">
-            <SettingsLinkRow
-              to={ROUTES.settingsModules}
-              icon={SETTINGS_ICONS[ROUTES.settingsModules]}
-              tone="info"
-              title="Modules"
-            />
-            {/* The iPhone shortcut: Apple Pay and Siri (#1018). */}
-            <SettingsLinkRow
-              to={ROUTES.settingsCapture}
-              icon={SETTINGS_ICONS[ROUTES.settingsCapture]}
-              tone="info"
-              title="Saisie automatique"
-            />
-          </SettingsSection>
-        )}
-
-        {!admin && (
-          <SettingsSection title="Classement">
-            <SettingsLinkRow
-              to={ROUTES.categories}
-              icon={SETTINGS_ICONS[ROUTES.categories]}
-              tone="warning"
-              title="Catégories"
-            />
-            <SettingsLinkRow
-              to={ROUTES.rules}
-              icon={SETTINGS_ICONS[ROUTES.rules]}
-              tone="warning"
-              title="Règles"
-            />
-            <SettingsLinkRow
-              to={ROUTES.settingsContacts}
-              icon={SETTINGS_ICONS[ROUTES.settingsContacts]}
-              tone="warning"
-              title="Contacts"
-            />
-            {/* The fuel shared with someone (#963), when its module is on. */}
-            {fuel && (
+        {blocks.map(({ label, tone, items }) => (
+          <SettingsGroup key={label} label={label}>
+            {items.map((id) => (
               <SettingsLinkRow
-                to={ROUTES.settingsCars}
-                icon={SETTINGS_ICONS[ROUTES.settingsCars]}
-                tone="warning"
-                title="Voitures"
+                key={id}
+                to={SETTING_ROUTES[id]}
+                glyph={SETTINGS[id].glyph}
+                tone={tone}
+                title={SETTINGS[id].label}
+                value={values[id]}
               />
-            )}
-          </SettingsSection>
-        )}
+            ))}
+          </SettingsGroup>
+        ))}
 
-        {admin && (
-          <SettingsSection title="Administration">
-            <SettingsLinkRow
-              to={ROUTES.settingsUsers}
-              icon={SETTINGS_ICONS[ROUTES.settingsUsers]}
-              tone="success"
-              title="Utilisateurs"
-            />
-          </SettingsSection>
-        )}
-
-        {/* In a browser tab only: from the installed app it means
-            nothing (#539). */}
-        {!standalone && (
-          <SettingsSection title="Application">
-            <SettingsLinkRow
-              to={ROUTES.settingsInstall}
-              icon={SETTINGS_ICONS[ROUTES.settingsInstall]}
-              tone="info"
-              title="Installer l’app"
-            />
-          </SettingsSection>
-        )}
-
-        {!admin && (
-          <SettingsSection title="Données">
-            <SettingsLinkRow
-              to={ROUTES.settingsData}
-              icon={SETTINGS_ICONS[ROUTES.settingsData]}
-              tone="violet"
-              title="Mes données"
-            />
-            <SettingsLinkRow
-              to={ROUTES.settingsPrivacy}
-              icon={SETTINGS_ICONS[ROUTES.settingsPrivacy]}
-              tone="violet"
-              title="Vos données ici"
-            />
-          </SettingsSection>
-        )}
-
-        <SettingsSection className="md:hidden">
-          <PhoneSignOut />
-        </SettingsSection>
-
-        {/* Deleting the account is reached from Compte. */}
+        <PhoneSignOut />
       </div>
     </div>
   )
