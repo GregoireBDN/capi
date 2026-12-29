@@ -34,7 +34,6 @@ import { categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { ROOM } from '#/operations/DetailPage'
-import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
@@ -130,13 +129,15 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
     })
   }
 
-  const archive = () =>
+  const archive = () => {
+    haptic.key()
     void act('archive', async () => {
       await updateEnvelope(envelope.id, { archived: !envelope.archived })
       return {
         text: envelope.archived ? 'Enveloppe restaurée' : 'Enveloppe archivée',
       }
     })
+  }
 
   function remove() {
     const run = () =>
@@ -213,17 +214,6 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
               onTarget={(target) => change({ target })}
               onOpen={open}
             />
-            <Button
-              kind="quiet"
-              icon={envelope.archived ? ArchiveRestore : Archive}
-              label={envelope.archived ? 'Restaurer' : 'Archiver'}
-              busy={sending === 'archive'}
-              disabled={busy}
-              onPress={() => {
-                haptic.key()
-                archive()
-              }}
-            />
           </ScrollView>,
           // Only while it shows: a field in a page out of sight pulls the pager.
           step === 1 ? pages[detail] : <View key="none" />,
@@ -233,6 +223,12 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
         <SaveDock
           onSave={save}
           onDelete={remove}
+          beside={{
+            icon: envelope.archived ? ArchiveRestore : Archive,
+            label: envelope.archived ? 'Restaurer' : 'Archiver',
+            busy: sending === 'archive',
+            onPress: archive,
+          }}
           busy={sending === 'save'}
           disabled={busy || !changed}
           above={

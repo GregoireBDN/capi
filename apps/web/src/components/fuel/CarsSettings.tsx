@@ -155,7 +155,6 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
 
       <Button
         variant="danger"
-        ghost
         className="w-full"
         onClick={() => setStopping(true)}
       >

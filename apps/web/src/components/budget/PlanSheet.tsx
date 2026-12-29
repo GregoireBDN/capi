@@ -2,7 +2,7 @@ import {
   categoryIconComponent,
   ConfirmDialog,
   SETTING_GROUP_CLASS,
-  SettingDisc,
+  SettingNoteRow,
   SettingRow,
   SettingSwitchRow,
   useIsMobile,
@@ -98,7 +98,6 @@ export function PlanSheet({
                 label: 'Supprimer',
                 name: words.stopName,
                 variant: 'danger',
-                solid: true,
                 onClick: () => setConfirming(true),
               }
             : undefined
@@ -304,18 +303,12 @@ function PlanRows({
           onCheckedChange={(tracked) => set({ tracked })}
         />
       )}
-      <label className="flex min-h-[56px] cursor-text items-center gap-3 px-3 py-1.5 text-[16px]">
-        <SettingDisc icon={StickyNoteIcon} />
-        <textarea
-          aria-label="Note"
-          rows={1}
-          maxLength={NOTE_MAX}
-          placeholder="Ajouter une note"
-          value={draft.note}
-          onChange={(event) => set({ note: event.target.value })}
-          className="placeholder:text-muted-foreground field-sizing-content max-h-[6lh] min-w-0 flex-1 resize-none bg-transparent leading-snug outline-none"
-        />
-      </label>
+      <SettingNoteRow
+        icon={StickyNoteIcon}
+        maxLength={NOTE_MAX}
+        value={draft.note}
+        onChange={(event) => set({ note: event.target.value })}
+      />
     </div>
   )
 }

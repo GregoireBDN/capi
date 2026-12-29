@@ -1,5 +1,5 @@
 import { payslipDraftOf, payslipFields } from '@capi/shared/payslip-form'
-import { ChevronLeft, Unlink } from 'lucide-react-native'
+import { ChevronLeft, Trash2, Unlink } from 'lucide-react-native'
 import { useState } from 'react'
 import type { PayslipDto } from '#/api/types.gen'
 import { ask } from '#/lib/ask'
@@ -67,6 +67,7 @@ export function EditPage({
       )}
       <Button
         kind="danger"
+        icon={Trash2}
         label="Supprimer"
         disabled={act.busy}
         onPress={() =>

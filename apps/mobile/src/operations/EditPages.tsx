@@ -3,7 +3,6 @@ import {
   CircleHelp,
   Flag,
   PencilLine,
-  StickyNote,
   Zap,
 } from 'lucide-react-native'
 import type { ReactNode } from 'react'
@@ -24,7 +23,13 @@ import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
-import { SettingRow, SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
+import {
+  NoteRow,
+  SettingRow,
+  SwitchRow,
+  TextRow,
+  ValueRow,
+} from '#/ui/SettingRow'
 import { TextInput } from '#/ui/covered'
 import { face, T, TIGHT_TEXT } from '#/ui/T'
 import { DetailPage, ROOM } from './DetailPage'
@@ -151,10 +156,8 @@ export function MainPage({
           value={fields.needsReview}
           onChange={(needsReview) => onChange({ needsReview })}
         />
-        <TextRow
-          icon={StickyNote}
+        <NoteRow
           color={theme.chart7}
-          label="Note"
           value={fields.note}
           maxLength={500}
           onChange={(note) => onChange({ note })}

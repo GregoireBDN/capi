@@ -157,7 +157,6 @@ export function DeleteAccountSteps({
             <div className="space-y-2 pt-2">
               <Button
                 variant="danger"
-                outline
                 className="w-full"
                 onClick={() => {
                   reauth.reset()

@@ -14,6 +14,7 @@ import { expect } from 'storybook/test'
 
 import {
   SETTING_GROUP_CLASS,
+  SettingNoteRow,
   SettingRow,
   SettingSwitchRow,
 } from './setting-row'
@@ -27,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The settings rows of the transaction editor (#280), iPhone style: icon, label, value and › (`SettingRow`), or a switch saved at once (`SettingSwitchRow`), in a `SETTING_GROUP_CLASS` block. The label keeps its width and is never broken inside a word; the value is cut with « … » first; a label too long for the row wraps between its words (#325).',
+          'The settings rows of the transaction editor (#280), iPhone style: icon, label, value and › (`SettingRow`), or a switch saved at once (`SettingSwitchRow`), or a note typed in place (`SettingNoteRow`, #1708), in a `SETTING_GROUP_CLASS` block. The label keeps its width and is never broken inside a word; the value is cut with « … » first; a label too long for the row wraps between its words (#325).',
       },
     },
   },
@@ -73,12 +74,23 @@ function Switches() {
   )
 }
 
+function Notes({ first = '' }: { first?: string }) {
+  const [note, setNote] = useState(first)
+  return (
+    <SettingNoteRow
+      icon={StickyNoteIcon}
+      value={note}
+      onChange={(event) => setNote(event.target.value)}
+    />
+  )
+}
+
 export const Default: Story = {
   render: (args) => (
     <div className="w-[360px] space-y-3">
       <div className={SETTING_GROUP_CLASS}>
         <SettingRow {...args} />
-        <SettingRow icon={StickyNoteIcon} label="Note" value="Ajouter" />
+        <Notes />
         <Switches />
       </div>
       <div className={SETTING_GROUP_CLASS}>
@@ -117,11 +129,7 @@ export const LongValuesAt320: Story = {
           label="Depuis"
           value="Livret de développement durable et solidaire"
         />
-        <SettingRow
-          icon={StickyNoteIcon}
-          label="Note"
-          value="Remboursement du week-end partagé avec les amis"
-        />
+        <Notes first="Remboursement du week-end partagé avec les amis" />
         <Switches />
       </div>
       <div className={SETTING_GROUP_CLASS}>
@@ -190,5 +198,9 @@ export const LongValuesAt320: Story = {
       '[data-slot="setting-value"]',
     )!
     await expect(category.scrollWidth).toBeGreaterThan(category.clientWidth)
+    // A note is whole, whatever its length, under its name (#1708).
+    const note = canvasElement.querySelector<HTMLTextAreaElement>('textarea')!
+    await expect(note.scrollHeight).toBeLessThanOrEqual(note.clientHeight)
+    await expect(note.previousElementSibling).toBeVisible()
   },
 }

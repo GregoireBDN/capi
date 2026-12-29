@@ -7,7 +7,6 @@ import {
   LayoutGrid,
   PencilLine,
   RotateCcw,
-  StickyNote,
   Users,
   Tag,
   TrendingDown,
@@ -32,7 +31,7 @@ import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
-import { SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
+import { NoteRow, SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { SECTION_TONES } from '../sections'
@@ -348,10 +347,8 @@ export function Settings({
           onChange={(createsExpected) => onChange({ createsExpected })}
         />
       )}
-      <TextRow
-        icon={StickyNote}
+      <NoteRow
         color={theme.chart5}
-        label="Note"
         value={draft.notes}
         maxLength={NOTES_MAX}
         onChange={(notes) => onChange({ notes })}

@@ -99,7 +99,6 @@ export function BankGuideSheet({
         icon: ArrowLeftIcon,
         label: 'Précédent',
         variant: 'secondary',
-        solid: true,
         onClick: () => void guide.back(),
       }}
       onSubmit={() => {

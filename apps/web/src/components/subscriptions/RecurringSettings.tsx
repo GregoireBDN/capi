@@ -3,6 +3,7 @@ import {
   FieldError,
   SETTING_GROUP_CLASS,
   SettingDisc,
+  SettingNoteRow,
   SettingRow,
   SettingSwitchRow,
 } from '@capi/ui'
@@ -115,19 +116,14 @@ export function RecurringSettings({
             onCheckedChange={(createsExpected) => onChange({ createsExpected })}
           />
         )}
-        <div className={FIELD_ROW}>
-          <SettingDisc icon={StickyNoteIcon} color="var(--chart-5)" />
-          <textarea
-            id={`${id}-notes`}
-            aria-label="Notes"
-            rows={1}
-            maxLength={NOTES_MAX}
-            placeholder="Note"
-            value={draft.notes}
-            onChange={(event) => onChange({ notes: event.target.value })}
-            className={`${FIELD_INPUT} field-sizing-content max-h-[160px] resize-none`}
-          />
-        </div>
+        <SettingNoteRow
+          id={`${id}-notes`}
+          icon={StickyNoteIcon}
+          color="var(--chart-5)"
+          maxLength={NOTES_MAX}
+          value={draft.notes}
+          onChange={(event) => onChange({ notes: event.target.value })}
+        />
       </div>
       {nameError && (
         <FieldError id={`${id}-name-error`} className="px-1">
