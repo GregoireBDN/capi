@@ -102,6 +102,7 @@ export function HalfFormSheet({
   about = false,
   card = false,
   onBack,
+  action,
   disabled = false,
   loading,
   main,
@@ -122,6 +123,8 @@ export function HalfFormSheet({
   /** The form's `MoneyCard` says it: the title is for screen readers only. */
   card?: boolean
   onBack?: () => void
+  /** At the right of the title; not on a `page`. */
+  action?: ReactNode
   disabled?: boolean
   loading: boolean
   /** The main key, when it is not « Enregistrer ». */
@@ -151,6 +154,7 @@ export function HalfFormSheet({
         card={card}
         page={page}
         onBack={back}
+        action={action}
       />
       {page ? (
         page.content
@@ -195,6 +199,7 @@ function FormBar({
   card,
   page,
   onBack,
+  action,
 }: {
   title: ReactNode
   description: string
@@ -202,6 +207,7 @@ function FormBar({
   card: boolean
   page?: HalfSheetPage
   onBack?: () => void
+  action?: ReactNode
 }) {
   if (card && !page)
     return <SheetHiddenBar title={title} description={description} />
@@ -212,6 +218,7 @@ function FormBar({
         title={page ? page.title : title}
         description={described ? description : undefined}
         onBack={page ? page.onBack : onBack}
+        action={page ? undefined : action}
       />
       {!described && (
         <SheetDescription className="sr-only">{description}</SheetDescription>

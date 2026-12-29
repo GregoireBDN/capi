@@ -15,7 +15,7 @@ import {
   NativeSelectOption,
 } from '@capi/ui'
 import { CircleAlertIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   importProfilesControllerInspect,
   importsControllerIdentify,
@@ -33,7 +33,9 @@ import type {
   QueueItem as Queued,
 } from '@capi/shared/import-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
+import { BankGuideSheet } from '#/components/bank-guide'
 import { FileDropzone } from './FileDropzone'
+import { GuideLink } from './GuideLink'
 import { useModuleOn } from '#/lib/modules'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { SavedFormats } from './SavedFormats'
@@ -46,6 +48,8 @@ interface UploadCardProps {
   accounts: AccountDto[]
   /** Account selected first when it is one of `accounts`. */
   defaultAccountId?: string
+  /** The bank's export guide is open at once (#1594). */
+  guideOpen?: boolean
   /** With the file, kept to change its format from the preview (#433). */
   onPreview: (detail: ImportDetailDto, file: File) => void
   /** Several files, or a PDF: one preview each, in order (#793). */
@@ -55,6 +59,7 @@ interface UploadCardProps {
 export function UploadCard({
   accounts,
   defaultAccountId,
+  guideOpen = false,
   onPreview,
   onQueue,
 }: UploadCardProps) {
@@ -76,6 +81,19 @@ export function UploadCard({
   } | null>(null)
   const account = accounts.find((a) => a.id === accountId)
   const queryClient = useQueryClient()
+  /** « Où trouver mon fichier ? » (#1594): the bank's export, step by step. */
+  const [guided, setGuided] = useState(guideOpen)
+  const card = useRef<HTMLDivElement>(null)
+  /** The guide's last key: back to the file, whose picker opens. */
+  function pickFile() {
+    setMapping(null)
+    // Once the dropzone is back, when the guide was opened over a mapping.
+    requestAnimationFrame(() =>
+      card.current
+        ?.querySelector<HTMLInputElement>('input[type=file]')
+        ?.click(),
+    )
+  }
 
   const upload = useMutation({
     mutationFn: async ({ file, to }: { file: File; to: string }) => {
@@ -179,7 +197,10 @@ export function UploadCard({
     <Card>
       {/* No dashed well inside the card (E, #1093): its edge shows only
           while a file is dragged over it. */}
-      <CardContent className="space-y-4 [&_.border-dashed:not([data-dragging])]:border-transparent">
+      <CardContent
+        ref={card}
+        className="space-y-4 [&_.border-dashed:not([data-dragging])]:border-transparent"
+      >
         {mapping ? (
           <ProfileMappingForm
             file={mapping.file}
@@ -218,6 +239,14 @@ export function UploadCard({
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
+
+        <GuideLink onOpen={() => setGuided(true)} />
+        <BankGuideSheet
+          open={guided}
+          bankName={account?.institution}
+          onClose={() => setGuided(false)}
+          onDrop={pickFile}
+        />
 
         {!mapping && <SavedFormats />}
       </CardContent>

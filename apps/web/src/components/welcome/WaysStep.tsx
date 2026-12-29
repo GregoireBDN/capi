@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRightIcon,
   ChevronRightIcon,
+  CircleHelpIcon,
   FileUpIcon,
   LandmarkIcon,
   WalletIcon,
@@ -92,7 +93,7 @@ function Way({
 }
 
 /** The file picker a tile opens at once: one statement, CSV or PDF. */
-function useStatementPicker(onFile: (file: File) => void) {
+export function useStatementPicker(onFile: (file: File) => void) {
   const input = useRef<HTMLInputElement>(null)
   return {
     open: () => input.current?.click(),
@@ -128,11 +129,14 @@ export function WaysStep({
   onFile,
   onBalance,
   onBank,
+  onGuide,
 }: {
   name: string
   onFile: (file: File) => void
   onBalance: () => void
   onBank: () => void
+  /** « Où trouver mon fichier ? »: the bank's export, step by step. */
+  onGuide: () => void
 }) {
   const banks = useQuery(bankConnectionsQuery)
   const picker = useStatementPicker(onFile)
@@ -171,6 +175,10 @@ export function WaysStep({
           soon={!withBank}
           onSelect={onBank}
         />
+        <Button variant="secondary" ghost fullWidth onClick={onGuide}>
+          <CircleHelpIcon aria-hidden />
+          Où trouver mon fichier ?
+        </Button>
       </div>
       {picker.field}
     </>

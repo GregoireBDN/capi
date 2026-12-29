@@ -29,7 +29,7 @@ import {
 import { AccountsStep } from './AccountsStep'
 import { useWelcomeBack } from './back-key'
 import { BalanceStep } from './BalanceStep'
-import { BankStep } from './BankStep'
+import { AsideStep } from './GuideStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from './iris'
 import { KeyStep } from './KeyStep'
@@ -217,13 +217,18 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               name={name}
               onFile={(file) => take(file)}
               onBank={() => setStep('bank')}
+              onGuide={() => setStep('guide')}
               onBalance={() => {
                 setAnother(undefined)
                 setStep('balance')
               }}
             />
           )}
-          {step === 'bank' && <BankStep onBack={() => setStep('ways')} />}
+          <AsideStep
+            step={step}
+            onFile={(file) => take(file)}
+            onBack={() => setStep('ways')}
+          />
           {step === 'accounts' && bankId && (
             <AccountsStep
               bankId={bankId}
