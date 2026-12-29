@@ -24,7 +24,7 @@ export interface Listening {
 }
 
 /** Every stretch heard so far, each with its likeliest words first. */
-type HeardWords = ArrayLike<ArrayLike<{ transcript: string }>>
+export type HeardWords = ArrayLike<ArrayLike<{ transcript: string }>>
 
 interface OnThisComputer {
   langs: string[]

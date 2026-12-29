@@ -241,20 +241,23 @@ function SearchBody({
           onChange={(event) => change(event.target.value)}
           onKeyDown={onKeyDown}
           aria-label="Demander à Capi ou rechercher"
-          {...(!talking && {
-            role: 'combobox',
-            'aria-expanded': finding,
-            'aria-controls': finding ? listId : undefined,
-            'aria-autocomplete': 'list',
-            'aria-activedescendant':
-              rows.length > 0 ? `${listId}-${current}` : undefined,
-          })}
+          {...(!talking && listProps(listId, finding, current))}
         />
         {!onPhone && <KeyHints rows={rows.length > 0} talking={talking} />}
       </div>
     </>
   )
 }
+
+/** The field over its list; `current` is -1 when nothing is found. */
+const listProps = (listId: string, finding: boolean, current: number) =>
+  ({
+    role: 'combobox',
+    'aria-expanded': finding,
+    'aria-controls': finding ? listId : undefined,
+    'aria-autocomplete': 'list',
+    'aria-activedescendant': current < 0 ? undefined : `${listId}-${current}`,
+  }) as const
 
 /** What to ask in one tap after an answer, else nothing. */
 function Pills({
