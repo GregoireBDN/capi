@@ -49,7 +49,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: 'Déplacer'
 - extendedWaitUntil:
-    visible: 'Vers'
+    visible: 'Vers, .*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-3-deplacer

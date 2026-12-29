@@ -21,7 +21,7 @@ import { AmountField, useSignedText } from '#/components/amount'
 import type { AccountType, SnapshotDto } from '#/api/types.gen'
 import { RemoveStatementDialog } from '#/components/positions'
 import { accountBadge } from '#/components/shared'
-import { AmountDateSheet } from '#/components/sheets'
+import { MoneySheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { lastValueFacts } from '@capi/shared/panel-facts'
 import {
@@ -176,7 +176,7 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
 
   return (
     <>
-      <AmountDateSheet
+      <MoneySheet
         open={open}
         onClose={() => onOpenChange(false)}
         title={
@@ -207,9 +207,8 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
         day={
           snapshot
             ? undefined
-            : { value: draft.date, onChange: (date) => set({ date }) }
+            : { value: draft.date, onChange: (date) => set({ date }), today }
         }
-        today={today}
         disabled={cents === null || wrongContributions}
         loading={save.isPending}
         // Only a typed value is deleted (#413, #939).
@@ -224,7 +223,7 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
           draft={draft}
           set={set}
         />
-      </AmountDateSheet>
+      </MoneySheet>
       {snapshot && removal && (
         <RemovalDialog
           removal={removal}

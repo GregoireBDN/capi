@@ -6,7 +6,7 @@ import type {
   RuleMatchType,
   TransactionKind,
 } from '#/database/schema/domain-enums'
-import { foldForMatch } from './normalize-text'
+import { foldForMatch } from '#/common/fold-for-match'
 
 /** The transaction fields the rules look at. */
 export interface CategorizableTransaction {

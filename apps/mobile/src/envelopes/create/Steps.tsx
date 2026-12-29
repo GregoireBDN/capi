@@ -268,7 +268,7 @@ export function StartStep({
   return (
     <>
       <T size={16.5} color={theme.muted} style={{ marginTop: -8 }}>
-        Pris sur le « libre ». Vide : rien pour l’instant.
+        Vide : rien pour l’instant.
       </T>
       <AmountCard
         label="Déjà de côté"
@@ -288,7 +288,6 @@ export function StartStep({
       {sources.length > 0 && (
         <Accounts
           sources={sources}
-          word="libres"
           value={source?.accountId ?? null}
           onChange={(startAccount) =>
             envelope.change({ startAccount, start: '' })

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { AmountDateSheet } from './amount-date-sheet'
+import { MoneySheet } from './money-sheet'
 
 const TODAY = '2026-11-20'
 
@@ -11,7 +11,7 @@ function Harness({ onSubmit }: { onSubmit: () => void }) {
   const [day, setDay] = useState(TODAY)
   const [line, setLine] = useState('a')
   return (
-    <AmountDateSheet
+    <MoneySheet
       open
       onClose={vi.fn()}
       title="Ajouter un montant"
@@ -29,24 +29,25 @@ function Harness({ onSubmit }: { onSubmit: () => void }) {
         onChange: setAmount,
         error: amount === '7' ? 'Montant invalide.' : undefined,
       }}
-      day={{ value: day, onChange: setDay }}
-      list={{
-        label: 'Ligne',
-        choices: [
-          { id: 'a', icon: null, label: 'Première' },
-          { id: 'b', icon: null, label: 'Seconde' },
-        ],
-        value: line,
-        onChange: setLine,
-      }}
-      today={TODAY}
+      day={{ value: day, onChange: setDay, today: TODAY }}
+      lists={[
+        {
+          label: 'Ligne',
+          choices: [
+            { id: 'a', icon: null, label: 'Première' },
+            { id: 'b', icon: null, label: 'Seconde' },
+          ],
+          value: line,
+          onChange: setLine,
+        },
+      ]}
       loading={false}
       onSubmit={onSubmit}
     />
   )
 }
 
-describe('AmountDateSheet (#1631)', () => {
+describe('MoneySheet (#1631)', () => {
   it('says what it is and what is known on its card, the amount in it', () => {
     render(<Harness onSubmit={vi.fn()} />)
     // Read out, though the panel shows no title bar.

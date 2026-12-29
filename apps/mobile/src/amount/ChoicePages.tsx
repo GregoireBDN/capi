@@ -1,4 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
+import type { LucideIcon } from 'lucide-react-native'
 import { Platform } from 'react-native'
 import { WeekCard } from '#/add/WeekCard'
 import { fromLocalDate, toLocalDate } from '#/lib/days'
@@ -8,13 +9,14 @@ import { ChoiceRows } from '#/ui/Choices'
 import type { ChoiceLine } from '#/ui/Choices'
 import { PanelPage } from '#/ui/PanelParts'
 
-/** One among a list: the line that paid a dividend. */
+/** One among a list: an account, an envelope, what paid a dividend. */
 export interface ListEntry {
   label: string
   choices: readonly ChoiceLine<string>[]
-  value: string
-  /** The choice that names none, and what the field asks for then. */
-  none?: { value: string; hint: string }
+  /** null: nothing is chosen yet. */
+  value: string | null
+  /** What names no choice, and what the field asks for then. */
+  none?: { value: string | null; hint: string; icon?: LucideIcon }
   onChange: (value: string) => void
 }
 

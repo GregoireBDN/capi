@@ -47,7 +47,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: 'Mettre de côté'
 - extendedWaitUntil:
-    visible: 'Pris sur le « libre ».*'
+    visible: 'À payer dans l’année.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: ranger-3-mettre-de-cote
