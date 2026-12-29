@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addedFacts,
-  allOf,
   chosenDay,
   dividendFacts,
+  envelopeMoveFacts,
   investedFacts,
   lastPriceFacts,
   lastValueFacts,
-  leftFacts,
   placedFacts,
   reserveFacts,
   yearFacts,
@@ -159,16 +157,28 @@ describe('the envelopes’ panels (#1632)', () => {
     ])
   })
 
-  it('says the total with what is added, and what is left', () => {
-    expect(said(addedFacts(1_093_00, 100_00))).toEqual([
-      'Nouveau total : 1 193 €',
+  it('says what the envelope holds, then after the gesture', () => {
+    const held = { cents: 1_093_00 }
+    expect(said(envelopeMoveFacts('add', held, 100_00))).toEqual([
+      'Déjà de côté : 1 093 €',
+      'Après l’ajout : 1 193 €',
     ])
-    expect(said(addedFacts(1_093_00, null))).toEqual([
-      'Nouveau total : 1 093 €',
+    expect(said(envelopeMoveFacts('withdraw', held, 200_50))).toEqual([
+      'De côté : 1 093 €',
+      'Après le retrait : 892,50 €',
     ])
-    expect(said(leftFacts(1_093_00, 200_50))).toEqual(['Il restera : 892,50 €'])
-    expect(said(leftFacts(100_00, 200_00))).toEqual(['Il restera : 0 €'])
-    expect(allOf(6_913_63).replace(/\s/g, ' ')).toBe('Tout · 6 913,63 €')
+    expect(said(envelopeMoveFacts('move', held, 2_000_00))).toEqual([
+      'De côté : 1 093 €',
+      'Après le déplacement : 0 €',
+    ])
+  })
+
+  it('says nothing after while no amount is typed, and names the free money', () => {
+    const free = { cents: 6_913_63, free: true }
+    expect(said(envelopeMoveFacts('move', free, null))).toEqual([
+      'Disponibles : 6 913,63 €',
+      'Après le déplacement : —',
+    ])
   })
 
   it('says the year, and the months after a catch-up', () => {

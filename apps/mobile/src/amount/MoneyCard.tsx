@@ -156,7 +156,7 @@ export function MoneyCard({
   )
 }
 
-function Fact({ label, value, tone }: PanelFact) {
+function Fact({ label, value, tone, strong }: PanelFact) {
   const theme = useTheme()
   return (
     <View
@@ -169,13 +169,18 @@ function Fact({ label, value, tone }: PanelFact) {
         alignItems: 'center',
       }}
     >
-      <T size={17.5} color={theme.muted} style={{ flex: 1 }}>
+      <T
+        size={17.5}
+        weight={strong ? 600 : undefined}
+        color={strong ? undefined : theme.muted}
+        style={{ flex: 1 }}
+      >
         {label}
       </T>
       {tone ? (
         <TonePill tone={tone}>{value}</TonePill>
       ) : (
-        <T size={17.5} weight={600} tabular>
+        <T size={strong ? 20 : 17.5} weight={600} tabular>
           {value}
         </T>
       )}

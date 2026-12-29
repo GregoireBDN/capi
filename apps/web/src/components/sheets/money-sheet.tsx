@@ -31,7 +31,7 @@ interface AmountEntry {
   error?: string
   /** What the panel does with it, before the figure: added, taken. */
   before?: '+' | '−'
-  /** « Tout · 1 093 € », under the figure. */
+  /** « Tout ajouter », under the figure. */
   shortcut?: Shortcut
 }
 
@@ -183,6 +183,7 @@ function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
       label={list.label}
       icon={chosen?.icon ?? none?.icon}
       value={none?.hint ?? chosen?.label ?? 'Choisir'}
+      note={none ? undefined : chosen?.note}
       hint={none !== undefined}
       onOpen={onOpen}
     />

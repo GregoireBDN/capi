@@ -42,7 +42,7 @@ interface MoneyFormProps {
   /** « Nouvelle valeur », when the key does not say it. */
   gesture?: string
   facts?: readonly PanelFact[]
-  /** With « Tout · 1 093 € » under it, when there is one. */
+  /** With « Tout ajouter » under it, when there is one. */
   amount: TypedAmount & { shortcut?: Shortcut }
   /** Absent when the day isn't a choice. */
   day?: DayEntry
@@ -188,6 +188,7 @@ function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
       letters={chosen?.letters}
       color={chosen?.color}
       value={none?.hint ?? chosen?.label ?? 'Choisir'}
+      note={none ? undefined : chosen?.note}
       hint={none !== undefined}
       onOpen={onOpen}
     />

@@ -6,7 +6,7 @@ import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
 import { tooMuch } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
-import { allOf, leftFacts } from '@capi/shared/panel-facts'
+import { ALL_OF, envelopeMoveFacts } from '@capi/shared/panel-facts'
 import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { MoneyForm } from '#/amount/MoneyForm'
 import { envelopeBadge, LIBRE } from '#/envelopes/badge'
@@ -67,14 +67,14 @@ function useEnds(
     ...split.envelopes.map((own) => ({
       value: own.envelopeId,
       label: own.name,
-      note: formatCents(own.amountCents),
+      note: `${formatCents(own.amountCents)} de côté`,
       disabled: own.amountCents <= 0,
       ...envelopeBadge(own, theme),
     })),
     {
       ...LIBRE,
       color: theme.muted,
-      note: formatCents(split.freeCents ?? 0),
+      note: `${formatCents(split.freeCents ?? 0)} disponibles`,
       disabled: free <= 0,
     },
   ]
@@ -84,7 +84,9 @@ function useEnds(
       .map((own) => ({
         value: own.id,
         label: own.name,
-        note: held.has(own.id) ? formatCents(held.get(own.id) ?? 0) : undefined,
+        note: held.has(own.id)
+          ? `${formatCents(held.get(own.id) ?? 0)} de côté`
+          : undefined,
         ...envelopeBadge(own, theme),
       })),
     ...(from === FREE ? [] : [{ ...LIBRE, color: theme.muted }]),
@@ -117,14 +119,18 @@ function MoveBetween({
     <MoneyForm
       badge={{ color: theme.muted, ...left }}
       name={left.label}
-      facts={leftFacts(available, cents)}
+      facts={envelopeMoveFacts(
+        'move',
+        { cents: available, free: from === FREE },
+        cents,
+      )}
       amount={{
         label: 'Montant',
         value: amount,
         onChange: setAmount,
         error: tooMuch(cents, available) ?? undefined,
         shortcut: {
-          label: allOf(available),
+          label: ALL_OF.move,
           disabled: available <= 0,
           onPress: () => setAmount(centsToInput(available)),
         },

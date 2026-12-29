@@ -114,7 +114,7 @@ export function monthPart(
 }
 
 /**
- * « Mois dernier · 900 € », under the month's amount: what was moved to
+ * « Comme le mois dernier · 900 € », under the month's amount: what was moved to
  * savings in the last complete month, which the plan follows until an amount
  * is set. null when it follows it already, or nothing was moved.
  */
@@ -127,7 +127,7 @@ export function lastMonth(plan: {
   const amount = formatWholeEuros(cents)
   return {
     cents,
-    label: `Mois dernier · ${amount}`,
+    label: `Comme le mois dernier · ${amount}`,
     name: `Comme le mois dernier, ${amount}`,
   }
 }

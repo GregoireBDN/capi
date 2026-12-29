@@ -5,7 +5,7 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 export interface Shortcut {
-  /** « Tout · 1 093 € », « Mois dernier · 900 € ». */
+  /** « Tout ajouter », « Comme le mois dernier · 900 € ». */
   label: string
   /** For VoiceOver, when the label is short of words. */
   name?: string

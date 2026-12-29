@@ -15,6 +15,8 @@ export interface PanelFact {
   value: string
   /** Gained or lost: the value in a small pill. */
   tone?: 'good' | 'bad'
+  /** What the panel changes: read first, bigger than what was. */
+  strong?: boolean
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('fr-FR', {
@@ -94,31 +96,51 @@ export function dividendFacts(
   ]
 }
 
-/** « Tout · 1 093 € »: the shortcut under an amount that is taken. */
-export const allOf = (availableCents: number) =>
-  `Tout · ${formatBudgetAmount(availableCents)}`
+/** What a panel does with an envelope's money. */
+export type EnvelopeMove = 'add' | 'withdraw' | 'move'
 
-/** « Ajouter »: what the envelope holds with the amount typed. */
-export const addedFacts = (
-  heldCents: number,
-  typed: number | null,
-): PanelFact[] => [
-  {
-    label: 'Nouveau total',
-    value: formatBudgetAmount(heldCents + (typed ?? 0)),
-  },
-]
+/**
+ * The key that types all there is. Its amount is on the field of what it is
+ * taken from (« 6 913,63 € disponibles »), never on the key: a figure alone
+ * does not say what it counts (the owner, 2026-12-29).
+ */
+export const ALL_OF: Record<EnvelopeMove, string> = {
+  add: 'Tout ajouter',
+  withdraw: 'Tout retirer',
+  move: 'Tout déplacer',
+}
 
-/** « Retirer », « Déplacer »: what is left where the money is taken. */
-export const leftFacts = (
-  heldCents: number,
+const AFTER: Record<EnvelopeMove, string> = {
+  add: 'Après l’ajout',
+  withdraw: 'Après le retrait',
+  move: 'Après le déplacement',
+}
+
+/**
+ * « Ajouter », « Retirer », « Déplacer »: what the envelope on the card holds
+ * now, then with the amount typed. `free`: the account's money outside every
+ * envelope, in its place.
+ */
+export function envelopeMoveFacts(
+  move: EnvelopeMove,
+  held: { cents: number; free?: boolean },
   typed: number | null,
-): PanelFact[] => [
-  {
-    label: 'Il restera',
-    value: formatBudgetAmount(Math.max(0, heldCents - (typed ?? 0))),
-  },
-]
+): PanelFact[] {
+  const after =
+    move === 'add' ? held.cents + (typed ?? 0) : held.cents - (typed ?? 0)
+  const before = move === 'add' ? 'Déjà de côté' : 'De côté'
+  return [
+    {
+      label: held.free ? 'Disponibles' : before,
+      value: formatBudgetAmount(held.cents),
+    },
+    {
+      label: AFTER[move],
+      value: typed === null ? '—' : formatBudgetAmount(Math.max(0, after)),
+      strong: true,
+    },
+  ]
+}
 
 /**
  * « Mettre de côté »: the year's charges, then each month's share when today's

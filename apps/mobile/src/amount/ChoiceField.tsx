@@ -20,6 +20,7 @@ export function ChoiceField({
   letters,
   color,
   value,
+  note,
   hint,
   onOpen,
 }: {
@@ -30,6 +31,8 @@ export function ChoiceField({
   /** The disc's colour; the primary without one. */
   color?: string | null
   value: string
+  /** Under it, what there is: « 6 913,63 € disponibles ». */
+  note?: string
   /** Nothing is chosen yet: `value` says what to choose, muted. */
   hint?: boolean
   onOpen: () => void
@@ -47,7 +50,7 @@ export function ChoiceField({
       </T>
       <Press
         sink={0.98}
-        accessibilityLabel={`${label}, ${value}`}
+        accessibilityLabel={[label, value, note].filter(Boolean).join(', ')}
         accessibilityHint="Ouvre le choix"
         onPress={() => {
           haptic.open()
@@ -74,15 +77,21 @@ export function ChoiceField({
           color={color === undefined ? theme.primary : color}
           size={40}
         />
-        <T
-          size={18}
-          weight={hint ? 500 : 600}
-          color={hint ? theme.muted : undefined}
-          numberOfLines={2}
-          style={{ flex: 1 }}
-        >
-          {value}
-        </T>
+        <View style={{ flex: 1 }}>
+          <T
+            size={18}
+            weight={hint ? 500 : 600}
+            color={hint ? theme.muted : undefined}
+            numberOfLines={note ? 1 : 2}
+          >
+            {value}
+          </T>
+          {note && (
+            <T size={15.5} color={theme.muted} numberOfLines={1} tabular>
+              {note}
+            </T>
+          )}
+        </View>
         <ChevronDown size={21} color={theme.primary} strokeWidth={2.2} />
       </Press>
     </View>

@@ -6,7 +6,7 @@ import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { MoneySheet } from '#/components/sheets'
 import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
-import { addedFacts, allOf, leftFacts } from '@capi/shared/panel-facts'
+import { ALL_OF, envelopeMoveFacts } from '@capi/shared/panel-facts'
 import { accountsQuery } from '#/lib/queries'
 import { accountChoices } from './AccountChoice'
 import { envelopeBadge } from './EnvelopeAvatar'
@@ -19,12 +19,32 @@ import { useFreeByAccount } from './useFreeByAccount'
 
 export type AddOrWithdraw = 'add' | 'withdraw'
 
+const WORDS = {
+  add: {
+    name: 'Ajouter',
+    done: 'Ajouté',
+    preposition: 'À',
+    sign: '+',
+    there: 'disponibles',
+    icon: PlusIcon,
+  },
+  withdraw: {
+    name: 'Retirer',
+    done: 'Retiré',
+    preposition: 'De',
+    sign: '−',
+    there: 'de côté',
+    icon: MinusIcon,
+  },
+} as const
+
 /**
  * « Ajouter » / « Retirer » on an envelope's page (#430, the owner: « the
  * account is asked at every gesture »): the envelope on its card with the
- * amount, « Tout », and its total after (#1632); under it the account, chosen
- * by itself (the most to add, the most held to withdraw). A move between two
- * envelopes stays on the account's page (`MoveSheet`).
+ * amount, what it holds and will hold (#1632); under it the account with what
+ * can be taken there, chosen by itself (the most to add, the most held to
+ * withdraw). A move between two envelopes stays on the account's page
+ * (`MoveSheet`).
  */
 export function AddWithdrawSheet({
   mode,
@@ -37,7 +57,11 @@ export function AddWithdrawSheet({
 }) {
   const queryClient = useQueryClient()
   const open = mode !== null
-  const adding = mode === 'add'
+  // The last gesture stays on the panel while it closes.
+  const [gesture, setGesture] = useState<AddOrWithdraw>(mode ?? 'withdraw')
+  if (mode && mode !== gesture) setGesture(mode)
+  const words = WORDS[gesture]
+  const adding = gesture === 'add'
   const [accountId, setAccountId] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
 
@@ -82,7 +106,7 @@ export function AddWithdrawSheet({
       }),
     onSuccess: async () => {
       await afterEnvelopesChanged(queryClient)
-      toast.success(adding ? 'Ajouté' : 'Retiré')
+      toast.success(words.done)
       onClose()
     },
     onError: (e) => toast.error(envelopeErrorMessage(e)),
@@ -92,21 +116,21 @@ export function AddWithdrawSheet({
     <MoneySheet
       open={open}
       onClose={onClose}
-      title={adding ? 'Ajouter' : 'Retirer'}
-      description={`${adding ? 'À' : 'De'} ${envelope.name}. Le solde du compte ne change pas.`}
+      title={words.name}
+      description={`${words.preposition} ${envelope.name}. Le solde du compte ne change pas.`}
       badge={envelopeBadge(envelope)}
       name={envelope.name}
-      facts={(adding ? addedFacts : leftFacts)(envelope.totalCents, cents)}
+      facts={envelopeMoveFacts(gesture, { cents: envelope.totalCents }, cents)}
       amount={{
         label: 'Montant',
         value: amount,
         onChange: setAmount,
-        before: adding ? '+' : '−',
+        before: words.sign,
         error: ready
           ? (typedMoveError(adding, chosen, cents) ?? undefined)
           : undefined,
         shortcut: {
-          label: allOf(available),
+          label: ALL_OF[gesture],
           disabled: available <= 0,
           onClick: () => setAmount(centsToInput(available)),
         },
@@ -121,19 +145,12 @@ export function AddWithdrawSheet({
                   setAccountId(next)
                   setAmount('')
                 },
-                choices: accountChoices(
-                  options,
-                  adding ? 'disponibles' : 'de côté',
-                ),
+                choices: accountChoices(options, words.there),
               },
             ]
           : []
       }
-      main={
-        adding
-          ? { icon: PlusIcon, label: 'Ajouter' }
-          : { icon: MinusIcon, label: 'Retirer' }
-      }
+      main={{ icon: words.icon, label: words.name }}
       disabled={!ready || moveError(adding, chosen, cents) !== null}
       loading={move.isPending}
       onSubmit={() => move.mutate()}

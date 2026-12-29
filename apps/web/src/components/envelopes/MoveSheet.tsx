@@ -7,7 +7,7 @@ import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
 import { tooMuch } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
-import { allOf, leftFacts } from '@capi/shared/panel-facts'
+import { ALL_OF, envelopeMoveFacts } from '@capi/shared/panel-facts'
 import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import type { Choice } from '#/components/shared'
 import { MoneySheet } from '#/components/sheets'
@@ -42,12 +42,12 @@ function endsOf(
       id: e.envelopeId,
       icon: <EnvelopeAvatar envelope={e} size="sm" />,
       label: e.name,
-      value: formatCents(e.amountCents),
+      note: `${formatCents(e.amountCents)} de côté`,
       disabled: e.amountCents <= 0,
     })),
     {
       ...LIBRE,
-      value: formatCents(split?.freeCents ?? 0),
+      note: `${formatCents(split?.freeCents ?? 0)} disponibles`,
       disabled: free <= 0,
     },
   ]
@@ -58,7 +58,9 @@ function endsOf(
         id: e.id,
         icon: <EnvelopeAvatar envelope={e} size="sm" />,
         label: e.name,
-        value: held.has(e.id) ? formatCents(held.get(e.id)!) : undefined,
+        note: held.has(e.id)
+          ? `${formatCents(held.get(e.id)!)} de côté`
+          : undefined,
       })),
     ...(from === FREE ? [] : [LIBRE]),
   ]
@@ -143,7 +145,11 @@ export function MoveSheet({
       title="Déplacer"
       description="Le solde du compte ne change pas."
       {...sourceCard(split.data, from)}
-      facts={leftFacts(available, cents)}
+      facts={envelopeMoveFacts(
+        'move',
+        { cents: available, free: from === FREE },
+        cents,
+      )}
       amount={{
         label: 'Montant',
         value: amount,
@@ -152,7 +158,7 @@ export function MoveSheet({
           ? (tooMuch(cents, available) ?? undefined)
           : undefined,
         shortcut: {
-          label: allOf(available),
+          label: ALL_OF.move,
           disabled: available <= 0,
           onClick: () => setAmount(centsToInput(available)),
         },

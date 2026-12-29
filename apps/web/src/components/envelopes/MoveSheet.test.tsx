@@ -46,7 +46,7 @@ async function openPanel() {
     </QueryClientProvider>,
   )
   const dialog = await screen.findByRole('dialog', { name: 'Déplacer' })
-  await within(dialog).findByRole('button', { name: 'De Voyage exemple' })
+  await within(dialog).findByRole('button', { name: /^De Voyage exemple/ })
   return within(dialog)
 }
 
@@ -57,7 +57,9 @@ describe('MoveSheet (#428, #1632)', () => {
     const user = userEvent.setup()
     const { getByRole, getByLabelText, getByText } = await openPanel()
     await user.type(getByLabelText('Montant'), '120')
-    expect(getByText('Il restera').nextSibling).toHaveTextContent(/^380/)
+    expect(getByText('Après le déplacement').nextSibling).toHaveTextContent(
+      /^380/,
+    )
     expect(getByRole('button', { name: 'Déplacer' })).toBeDisabled()
 
     await user.click(getByRole('button', { name: /^Vers/ }))
@@ -81,7 +83,7 @@ describe('MoveSheet (#428, #1632)', () => {
     await user.click(getByRole('button', { name: /^Vers/ }))
     await user.click(getByRole('radio', { name: 'Libre' }))
     // Money can't go where it comes from: « Vers » asks again.
-    await user.click(getByRole('button', { name: 'De Voyage exemple' }))
+    await user.click(getByRole('button', { name: /^De Voyage exemple/ }))
     await user.click(getByRole('radio', { name: /^Libre/ }))
     expect(
       getByRole('button', { name: 'Vers Choisir une enveloppe' }),
@@ -89,7 +91,10 @@ describe('MoveSheet (#428, #1632)', () => {
 
     await user.type(getByLabelText('Montant'), '900')
     expect(getByLabelText('Montant')).toHaveAccessibleDescription(/800/)
-    await user.click(getByRole('button', { name: /^Tout · 800/ }))
+    expect(getByRole('button', { name: /^De Libre/ })).toHaveTextContent(
+      /800,00.€ disponibles/,
+    )
+    await user.click(getByRole('button', { name: 'Tout déplacer' }))
     expect(getByLabelText('Montant')).toHaveValue('800')
   })
 })

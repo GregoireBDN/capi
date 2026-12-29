@@ -4,7 +4,7 @@ import { Minus, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { likelySource, moveError, typedMoveError } from '@capi/shared/envelopes'
-import { addedFacts, allOf, leftFacts } from '@capi/shared/panel-facts'
+import { ALL_OF, envelopeMoveFacts } from '@capi/shared/panel-facts'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { MoneyForm } from '#/amount/MoneyForm'
 import { envelopeBadge } from '#/envelopes/badge'
@@ -19,8 +19,8 @@ import { Sheet, useUnsaved } from '#/ui/Sheet'
 
 /**
  * « Ajouter » / « Retirer » on an envelope's page (#430, #1632): the envelope
- * on its card with the amount, « Tout » and its total after; under it the
- * account, chosen by itself (the most to add, the most held to withdraw). No
+ * on its card with the amount, what it holds and will hold; under it the
+ * account with what can be taken there, chosen by itself (the most to add, the most held to withdraw). No
  * balance moves.
  */
 export default function MovePanel() {
@@ -81,7 +81,7 @@ function Move({
     <MoneyForm
       badge={envelopeBadge(envelope, theme)}
       name={envelope.name}
-      facts={(adding ? addedFacts : leftFacts)(envelope.totalCents, cents)}
+      facts={envelopeMoveFacts(mode, { cents: envelope.totalCents }, cents)}
       amount={{
         label: 'Montant',
         value: amount,
@@ -92,7 +92,7 @@ function Move({
           ? (typedMoveError(adding, source, cents) ?? undefined)
           : undefined,
         shortcut: {
-          label: allOf(available),
+          label: ALL_OF[mode],
           disabled: available <= 0,
           onPress: () => setAmount(centsToInput(available)),
         },

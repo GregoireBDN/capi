@@ -62,16 +62,22 @@ describe('AddWithdrawSheet (#1556, #1632)', () => {
     expect(getByText('Vacances exemple')).toBeVisible()
     expect(getByRole('button', { name: 'Ajouter' })).toBeDisabled()
     // The account with the most money is chosen by itself.
-    await user.click(await findByRole('button', { name: 'Compte Livret' }))
+    await user.click(await findByRole('button', { name: /^Compte Livret/ }))
     expect(getByRole('radio', { name: /^Livret/ })).toBeChecked()
     expect(getByRole('radio', { name: /^Courant/ })).toHaveAccessibleName(
       /200,50.€ disponibles/,
     )
     await user.click(getByRole('radio', { name: /^Courant/ }))
 
-    await user.click(getByRole('button', { name: /^Tout · 200,50/ }))
+    // What can be taken is said on the account itself.
+    expect(getByRole('button', { name: /^Compte Courant/ })).toHaveTextContent(
+      /200,50.€ disponibles/,
+    )
+    expect(getByText('Après l’ajout').nextSibling).toHaveTextContent('—')
+    await user.click(getByRole('button', { name: 'Tout ajouter' }))
     expect(getByLabelText('Montant')).toHaveValue('200,50')
-    expect(getByText('Nouveau total').nextSibling).toHaveTextContent(/^323,95/)
+    expect(getByText('Déjà de côté').nextSibling).toHaveTextContent(/^123,45/)
+    expect(getByText('Après l’ajout').nextSibling).toHaveTextContent(/^323,95/)
     await user.click(getByRole('button', { name: 'Ajouter' }))
     await waitFor(() =>
       expect(api.envelopesControllerMove).toHaveBeenCalledWith(
@@ -91,10 +97,10 @@ describe('AddWithdrawSheet (#1556, #1632)', () => {
     renderSheet('withdraw')
     const dialog = await screen.findByRole('dialog', { name: 'Retirer' })
     const { getByRole, findByRole, getByLabelText, getByText } = within(dialog)
-    await findByRole('button', { name: 'Compte Livret' })
+    await findByRole('button', { name: /^Compte Livret/ })
     const amount = getByLabelText('Montant')
     await user.type(amount, '23,45')
-    expect(getByText('Il restera').nextSibling).toHaveTextContent(/^100/)
+    expect(getByText('Après le retrait').nextSibling).toHaveTextContent(/^100/)
     await user.clear(amount)
     expect(amount).toBeValid()
     await user.type(amount, '200')

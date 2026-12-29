@@ -107,14 +107,26 @@ function Facts({ facts }: { facts: readonly PanelFact[] }) {
   if (facts.length === 0) return null
   return (
     <dl className="px-1.5">
-      {facts.map(({ label, value, tone }) => (
+      {facts.map(({ label, value, tone, strong }) => (
         <div
           key={label}
           style={{ minHeight: FACT_HEIGHT }}
           className="flex items-center gap-3 text-[17px] leading-tight"
         >
-          <dt className="text-muted-foreground min-w-0 flex-1">{label}</dt>
-          <dd className="font-semibold whitespace-nowrap tabular-nums">
+          <dt
+            className={cn(
+              'min-w-0 flex-1',
+              strong ? 'font-semibold' : 'text-muted-foreground',
+            )}
+          >
+            {label}
+          </dt>
+          <dd
+            className={cn(
+              'font-semibold whitespace-nowrap tabular-nums',
+              strong && 'text-[20px]',
+            )}
+          >
             {tone ? <TonePill tone={tone}>{value}</TonePill> : value}
           </dd>
         </div>

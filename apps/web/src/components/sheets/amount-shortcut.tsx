@@ -1,7 +1,7 @@
 import { Button } from '@capi/ui'
 
 export interface Shortcut {
-  /** « Tout · 1 093 € », « Mois dernier · 900 € ». */
+  /** « Tout ajouter », « Comme le mois dernier · 900 € ». */
   label: string
   /** For screen readers, when the label is short of words. */
   name?: string
@@ -23,7 +23,7 @@ export function AmountShortcut({ label, name, disabled, onClick }: Shortcut) {
         disabled={disabled}
         aria-label={name}
         onClick={onClick}
-        className="touch-hitbox text-primary min-h-[36px] bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))] px-4 text-[15px] leading-none font-semibold tabular-nums shadow-none"
+        className="touch-hitbox text-primary min-h-[36px] bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))] px-3 text-[15px] leading-none font-semibold whitespace-nowrap max-[359px]:px-2 max-[359px]:text-[14px] tabular-nums shadow-none"
       >
         {label}
       </Button>
