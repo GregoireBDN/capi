@@ -50,7 +50,7 @@ export const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', {
 /**
  * One « À ranger » item (#996, the owner's « Z · Choisir, ajuster,
  * Ranger », few words: his ask): the signed amount with « 28 nov. · Livret
- * A », one bar split in the envelopes' colours (hatched = stays free),
+ * A », one bar split in the envelopes' colours (pale = stays free),
  * the envelopes as discs with their amount under the chosen ones. Money in
  * is split among any active envelopes (the account's key first); money out
  * came from one envelope (an operation is attached to one only), the
@@ -167,12 +167,12 @@ export function OfferItem({
             value: c,
             color: envelopeColor(look(id)),
           })),
-          // What is not given to an envelope yet: « libre », hatched.
+          // What is not given to an envelope yet: « libre », pale.
           {
             key: 'free',
             value: amount - segments.reduce((sum, [, c]) => sum + c, 0),
             color: FREE_COLOR,
-            fill: 'hatch' as const,
+            fill: 'pale' as const,
           },
         ]}
       />

@@ -1,7 +1,6 @@
-import { Button, Card, CardContent } from '@capi/ui'
+import { Button, Card, CardContent, Meter } from '@capi/ui'
 import { MountainIcon, ShieldIcon } from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
-import { HATCHED } from '#/components/envelopes'
 
 /**
  * Réserves with none yet (#1075): two ghost tubes say what a reserve is (a
@@ -25,12 +24,14 @@ export function ReservesEmpty({
             color="var(--chart-3)"
             name="Matelas"
             hint="imprévus"
+            fill={0.7}
           />
           <GhostTube
             icon={MountainIcon}
             color="var(--chart-1)"
             name="Un projet"
             hint="vacances, voiture…"
+            fill={0.5}
           />
         </div>
         <div className="space-y-1">
@@ -59,20 +60,31 @@ function GhostTube({
   color,
   name,
   hint,
+  fill,
 }: {
   icon: ComponentType<SVGProps<SVGSVGElement>>
   color: string
   name: string
   hint: string
+  /** How full it is drawn. */
+  fill: number
 }) {
   return (
-    <div
-      className="card-surface flex h-[2.2rem] items-center gap-1.5 rounded-2xl px-2.5"
-      style={{ backgroundImage: HATCHED }}
-    >
-      <Icon className="size-4 shrink-0" style={{ color }} />
-      <span className="flex-1 truncate text-sm font-semibold">{name}</span>
-      <span className="text-muted-foreground truncate text-xs">{hint}</span>
+    <div className="card-surface relative flex h-[2.2rem] items-center gap-1.5 rounded-2xl px-2.5">
+      <Meter
+        variant="backdrop"
+        tint="flat"
+        value={fill}
+        max={1}
+        color={color}
+      />
+      <Icon className="relative size-4 shrink-0" style={{ color }} />
+      <span className="relative flex-1 truncate text-sm font-semibold">
+        {name}
+      </span>
+      <span className="text-muted-foreground relative truncate text-xs">
+        {hint}
+      </span>
     </div>
   )
 }

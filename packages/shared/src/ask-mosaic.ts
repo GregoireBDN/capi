@@ -62,6 +62,8 @@ export const MOSAIC_BEAT_MS = 1900
 
 /** « Mes courses »: six months, the last one under way, for one of 1. */
 export const MOSAIC_BARS: readonly number[] = [0.62, 0.78, 1, 0.51, 0.81, 0.6]
+/** That last one: this much of the others' colour. */
+export const MOSAIC_UNDER_WAY = 0.45
 
 /** « Au budget »: what is spent of the ring. */
 export const MOSAIC_RING = 0.65

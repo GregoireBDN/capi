@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barScale, columnAt, namedEvery } from './bars'
+import { barOpacity, barScale, columnAt, namedEvery } from './bars'
 
 describe('columnAt', () => {
   it('finds the column', () => {
@@ -28,5 +28,17 @@ describe('namedEvery', () => {
     expect(namedEvery(12, 300)).toBe(2)
     expect(namedEvery(24, 300)).toBe(3)
     expect(namedEvery(12, 0)).toBe(1)
+  })
+})
+
+describe('barOpacity', () => {
+  it('keeps the month under way paler than a finished one', () => {
+    expect(barOpacity(5, null, true)).toBeLessThan(barOpacity(4, null))
+    expect(barOpacity(5, 2, true)).toBeLessThan(barOpacity(4, 2))
+  })
+
+  it('tells the touched bar from the others, under way or not', () => {
+    expect(barOpacity(2, 2)).toBe(1)
+    expect(barOpacity(5, 5, true)).toBeGreaterThan(barOpacity(4, 5))
   })
 })

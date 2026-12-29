@@ -126,6 +126,12 @@ export function mix(color: string, base: string, share: number): string {
 export const ink = (color: string, theme: Theme) =>
   theme.dark ? mix(color, '#ffffff', 0.8) : mix(color, '#000000', 0.88)
 
+/**
+ * How much of a colour is left in what is not there yet, or not over: to
+ * come, held, free, the month under way. Never stripes (#1726).
+ */
+export const PALE = 0.35
+
 /** The pale disc or fill of a colour. */
 export const pale = (color: string, base: string, theme: Theme) =>
   mix(color, base, theme.dark ? 0.24 : 0.16)

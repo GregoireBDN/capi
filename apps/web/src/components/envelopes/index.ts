@@ -10,7 +10,6 @@ export { OffersCard, OffersCardIfOn } from './OffersCard'
 export { envelopesQuery, useEnvelopes } from './queries'
 export { EnvelopeAvatar, envelopeBadge } from './EnvelopeAvatar'
 
-export { HATCHED } from './EnvelopeAvatar'
 export { envelopeErrorMessage } from './queries'
 export { createEnvelope } from './queries'
 export { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
