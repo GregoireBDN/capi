@@ -9,7 +9,7 @@ import {
   typedFigure,
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
-import { SignSwitch } from './SignSwitch'
+import { SIGN_MOTION, SignSwitch } from './SignSwitch'
 
 export interface BigAmountFieldProps {
   id: string
@@ -57,8 +57,8 @@ export function BigAmountField({
   const signed = sign !== undefined && onSignChange !== undefined
   const shown = groupedAmount(value)
   const minus = signed && sign === 'out'
-  const front = minus ? '−' : before
-  const width = figureWidth(shown) + FIGURE_UNIT + (front ? BEFORE : 0)
+  const width =
+    figureWidth(shown) + FIGURE_UNIT + (minus || before ? BEFORE : 0)
   const caret = useSteadyCaret()
   function type(input: HTMLInputElement) {
     const text = typedFigure(shown, input.value)
@@ -80,16 +80,30 @@ export function BigAmountField({
           fontSize: `min(${figureSize(shown)}px, ${(94 / width).toFixed(2)}cqi)`,
         }}
         // « € » has more room after it than a digit before: back in the
-        // middle by 0.025em, measured on the ink.
-        className="font-figure flex h-[90px] -translate-x-[0.025em] items-baseline justify-center gap-[0.13em] leading-[90px]"
+        // middle by 0.025em, measured on the ink. A « − » pushes the figure
+        // by half its own width.
+        className={cn(
+          'font-figure flex h-[90px] items-baseline justify-center gap-[0.13em] leading-[90px] transition-[translate]',
+          SIGN_MOTION,
+          minus ? 'translate-x-[0.285em]' : '-translate-x-[0.025em]',
+        )}
       >
-        {front && (
-          <span
-            aria-hidden
-            // A gesture's sign is blue, a balance below zero is one figure.
-            className={cn('text-[0.8em]', !minus && 'text-primary')}
-          >
-            {front}
+        {before && (
+          <span aria-hidden className="text-primary text-[0.8em]">
+            {before}
+          </span>
+        )}
+        {minus && (
+          // No width of its own: it slides in, the figure slides aside.
+          <span aria-hidden className="-mr-[0.13em] flex w-0 justify-end">
+            <span
+              className={cn(
+                'pr-[0.16em] text-[0.8em] transition-[translate,opacity] starting:translate-x-[0.4em] starting:opacity-0',
+                SIGN_MOTION,
+              )}
+            >
+              −
+            </span>
           </span>
         )}
         {/* A hidden copy of the text gives the field its exact width. */}
@@ -125,7 +139,7 @@ export function BigAmountField({
       <SignSwitch sign={sign} onTurn={onSignChange} />
       {field}
       {/* As wide as the switch: the figure stays in the middle. */}
-      <span aria-hidden className="size-[48px] shrink-0" />
+      <span aria-hidden className="w-[56px] shrink-0" />
     </div>
   )
 }

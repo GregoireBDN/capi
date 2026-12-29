@@ -11,10 +11,15 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { TextInput, useWindowDimensions, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated'
 import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
 import { face, T } from '#/ui/T'
-import { SIGN_WIDTH, SignSwitch } from './SignSwitch'
+import { SIGN_SPRING, SIGN_WIDTH, SignSwitch } from './SignSwitch'
 
 /** The row keeps this height whatever is typed: the panel never moves. */
 const ROW = 98
@@ -60,6 +65,49 @@ function useFocusOnTurn(turn: number | undefined) {
   return field
 }
 
+/** « − » slides in before the figure, which moves by half its width. */
+function useMinus(minus: boolean, size: number, before: boolean) {
+  const below = useSharedValue(minus ? 1 : 0)
+  useEffect(() => {
+    below.value = withSpring(minus ? 1 : 0, SIGN_SPRING)
+  }, [minus, below])
+  // The ink's middle, not the letters' boxes: measured.
+  const rest = -size * (before ? 0.018 : 0.007)
+  const push = size * (BEFORE / 2 - 0.011)
+  const aside = useAnimatedStyle(() => ({
+    transform: [{ translateX: rest + below.value * push }],
+  }))
+  const slid = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, below.value)),
+    transform: [{ translateX: (1 - below.value) * size * 0.4 }],
+  }))
+  return { aside, slid }
+}
+
+/** « + » or « − » before the figure, on its line. */
+function Sign({
+  size,
+  sign,
+  color,
+}: {
+  size: number
+  sign: '+' | '−'
+  color?: string
+}) {
+  return (
+    <T
+      size={size * BEFORE_SIZE}
+      weight="figure"
+      color={color}
+      maxFontSizeMultiplier={1}
+      accessibilityElementsHidden
+      style={{ marginBottom: size * DESCENT * (1 - BEFORE_SIZE) }}
+    >
+      {sign}
+    </T>
+  )
+}
+
 /**
  * The amount of a money panel's card (#1631), typed as its one big figure:
  * its thousands set apart as it is typed, smaller as it grows, centred with
@@ -92,10 +140,10 @@ export function MoneyFigure({
   const { width } = useWindowDimensions()
   const shown = groupedAmount(value)
   const minus = onTurn !== undefined && sign === 'out'
-  const front = minus ? '−' : before
   const room = width - AROUND - (ends ? 2 * (onTurn ? SIGN_WIDTH : KEY) : 0)
-  const ink = figureWidth(shown) + FIGURE_UNIT + (front ? BEFORE : 0)
+  const ink = figureWidth(shown) + FIGURE_UNIT + (minus || before ? BEFORE : 0)
   const size = Math.min(figureSize(shown), Math.floor((room * 0.94) / ink))
+  const { aside, slid } = useMinus(minus, size, before !== undefined)
   const type = (text: string) => {
     const typed = typedFigure(shown, text)
     const next = exact ? typed : typedText(typed, LARGE_AMOUNT_CENTS)
@@ -111,31 +159,33 @@ export function MoneyFigure({
       }}
     >
       {ends?.[0]}
-      <View
-        style={{
-          flex: 1,
-          flexDirection: 'row',
-          alignItems: 'flex-end',
-          justifyContent: 'center',
-          gap: size * 0.1,
-          // The ink's middle, not the letters' boxes: measured.
-          transform: [{ translateX: -size * (front ? 0.018 : 0.007) }],
-        }}
+      <Animated.View
+        style={[
+          {
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            gap: size * 0.1,
+          },
+          aside,
+        ]}
       >
-        {front && (
-          <T
-            size={size * BEFORE_SIZE}
-            weight="figure"
-            // A gesture's sign is blue, a balance below zero is one figure.
-            color={minus ? undefined : theme.primary}
-            maxFontSizeMultiplier={1}
-            accessibilityElementsHidden
-            style={{ marginBottom: size * DESCENT * (1 - BEFORE_SIZE) }}
-          >
-            {front}
-          </T>
-        )}
+        {before && <Sign size={size} sign={before} color={theme.primary} />}
         <View>
+          {onTurn && (
+            // Out of the row: it slides in, the figure slides aside.
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                { position: 'absolute', right: '100%', bottom: 0 },
+                { paddingRight: size * 0.1 },
+                slid,
+              ]}
+            >
+              <Sign size={size} sign="−" />
+            </Animated.View>
+          )}
           {/* A hidden copy gives the field the width of its text. */}
           <T
             size={size}
@@ -182,7 +232,7 @@ export function MoneyFigure({
         >
           €
         </T>
-      </View>
+      </Animated.View>
       {ends?.[1]}
     </View>
   )
