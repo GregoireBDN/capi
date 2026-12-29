@@ -1060,7 +1060,7 @@
           18
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          39
+          38
         ],
         "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
           42
@@ -1069,7 +1069,7 @@
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
           56
         ],
-        "apps/web/src/components/transactions/row-flags.tsx RowFlags": [21],
+        "apps/web/src/components/transactions/row-flags.tsx RowFlags": [19],
         "apps/web/src/lib/pwa/install-decision.ts decideInstallPrompt": [18],
         "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],
         "packages/ui/src/components/date-field.tsx DateFieldPanel": [16],

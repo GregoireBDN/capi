@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   CircleHelp,
+  Pencil,
   Split,
   Tag,
 } from 'lucide-react-native'
@@ -15,7 +16,7 @@ import { ink, mix, pale, useTheme } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
-import { T, TIGHT_TEXT } from '#/ui/T'
+import { T } from '#/ui/T'
 import type { Flag } from './flags'
 import { rowGround, rowKey } from './row-key'
 import type { RowTicking } from './row-key'
@@ -95,7 +96,7 @@ export const OperationRow = memo(function OperationRow({
           flexDirection: 'row',
           alignItems: 'center',
           // Hides what the swipe shows under it.
-          backgroundColor: rowGround(item, selected, theme),
+          backgroundColor: rowGround(selected, theme),
         }}
       >
         <Press
@@ -137,7 +138,6 @@ export const OperationRow = memo(function OperationRow({
               {flags.map((flag) => (
                 <FlagDot key={flag.key} flag={flag} />
               ))}
-              {item.needsReview && !reviewing && <ReviewPill />}
               {tight && amount}
             </View>
           </View>
@@ -181,16 +181,13 @@ function Under({ item, day }: Pick<RowProps, 'item' | 'day'>) {
   )
 }
 
-/** The category's disc, its account on the corner, a dot while to review. */
+/** The category's disc, its corner's badge, a dot while to review. */
 function Picture({
   item,
   accountType,
 }: Pick<RowProps, 'item' | 'accountType'>) {
   const theme = useTheme()
   const split = item.splits.length > 0
-  const account = accountType && ACCOUNT_ICONS[accountType]
-  const Account = account?.icon
-  const tone = account ? theme[account.tone] : theme.muted
   return (
     <View>
       <Disc
@@ -206,6 +203,8 @@ function Picture({
       />
       {item.needsReview && (
         <View
+          accessible
+          accessibilityLabel="À revoir"
           style={{
             position: 'absolute',
             top: -1,
@@ -219,25 +218,49 @@ function Picture({
           }}
         />
       )}
-      {Account && (
-        <View
-          style={{
-            position: 'absolute',
-            right: -5,
-            bottom: -5,
-            width: BADGE,
-            height: BADGE,
-            borderRadius: BADGE / 2,
-            borderWidth: 2,
-            borderColor: theme.card,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: mix(tone, theme.card, 0.22),
-          }}
-        >
-          <Account size={10} color={ink(tone, theme)} strokeWidth={2.4} />
-        </View>
-      )}
+      <Corner item={item} accountType={accountType} />
+    </View>
+  )
+}
+
+/**
+ * The disc's corner, as on the web: a white pencil on blue for an entry
+ * typed by hand, else its account's type. One « Prévu » was created by Capi
+ * (#661), not typed: it keeps its account.
+ */
+function Corner({
+  item,
+  accountType,
+}: Pick<RowProps, 'item' | 'accountType'>) {
+  const theme = useTheme()
+  const typed = item.manual && item.expectedRecurringItemId === null
+  const account = accountType && ACCOUNT_ICONS[accountType]
+  if (!typed && !account) return null
+  const tone = account ? theme[account.tone] : theme.muted
+  const Icon = typed || !account ? Pencil : account.icon
+  return (
+    <View
+      accessible={typed}
+      accessibilityLabel={typed ? 'Saisie à la main' : undefined}
+      style={{
+        position: 'absolute',
+        right: -5,
+        bottom: -5,
+        width: BADGE,
+        height: BADGE,
+        borderRadius: BADGE / 2,
+        borderWidth: 2,
+        borderColor: theme.card,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: typed ? theme.primary : mix(tone, theme.card, 0.22),
+      }}
+    >
+      <Icon
+        size={10}
+        color={typed ? theme.onPrimary : ink(tone, theme)}
+        strokeWidth={typed ? 2.8 : 2.4}
+      />
     </View>
   )
 }
@@ -310,30 +333,6 @@ function FlagDot({ flag: { icon: Icon, label, tone } }: { flag: Flag }) {
       }}
     >
       <Icon size={12} color={ink(color, theme)} strokeWidth={2.2} />
-    </View>
-  )
-}
-
-function ReviewPill() {
-  const theme = useTheme()
-  return (
-    <View
-      style={{
-        height: FLAG,
-        borderRadius: FLAG / 2,
-        paddingHorizontal: 8,
-        justifyContent: 'center',
-        backgroundColor: theme.warning,
-      }}
-    >
-      <T
-        size={13}
-        weight={600}
-        color={theme.onWarning}
-        maxFontSizeMultiplier={TIGHT_TEXT}
-      >
-        À revoir
-      </T>
     </View>
   )
 }
