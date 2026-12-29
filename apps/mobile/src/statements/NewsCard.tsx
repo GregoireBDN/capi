@@ -42,7 +42,7 @@ export function NewsCard({
       onPress={onToggle}
       style={{
         minHeight: 72,
-        gap: 12,
+        gap: narrow ? 9 : 12,
         paddingVertical: 14,
         paddingHorizontal: narrow ? 13 : 16,
         flexDirection: 'row',
@@ -75,6 +75,7 @@ export function NewsCard({
         })}
       </View>
       <T
+        size={narrow ? 17.5 : 19}
         weight={600}
         numberOfLines={1}
         maxFontSizeMultiplier={TIGHT_TEXT}

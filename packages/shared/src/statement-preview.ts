@@ -18,8 +18,9 @@ import { formatWholeEuros } from './money'
 import { formatShortDay } from './statements'
 
 /**
- * « Relevé d’octobre », « Relevé d’octobre et novembre », « Relevé d’août à
- * octobre », with the year when it is not `thisYear`.
+ * « Relevé d’octobre », with its year when it is not `thisYear`; several months
+ * leave no room for one, their card says it: « Relevé d’octobre et novembre »,
+ * « Relevé d’août à octobre ».
  */
 export function statementTitle(
   period: { periodStart: string | null; periodEnd: string | null } | undefined,
@@ -29,10 +30,10 @@ export function statementTitle(
   const first = monthOf(period.periodStart)
   const last = monthOf(period.periodEnd)
   const year = last.slice(0, 4)
-  const end = year === thisYear ? '' : ` ${year}`
-  if (first === last) return `Relevé ${ofMonth(first)}${end}`
+  if (first === last)
+    return `Relevé ${ofMonth(first)}${year === thisYear ? '' : ` ${year}`}`
   const next = monthsBetween(first, last) === 1
-  return `Relevé ${ofMonth(first)} ${next ? 'et' : 'à'} ${monthWord(last)}${end}`
+  return `Relevé ${ofMonth(first)} ${next ? 'et' : 'à'} ${monthWord(last)}`
 }
 
 function monthsBetween(first: string, last: string): number {

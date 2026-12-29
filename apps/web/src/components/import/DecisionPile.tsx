@@ -173,14 +173,14 @@ function Question({
       )}
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate font-semibold">{card.name}</span>
-        <span className="text-muted-foreground block truncate text-xs">
+        <span className="text-muted-foreground block truncate text-xs max-[350px]:text-[14px]">
           {card.words}
         </span>
       </span>
       <Amount
         cents={card.cents}
         sign={card.cents > 0 ? 'always' : 'none'}
-        className="font-figure shrink-0 text-[24px]"
+        className="font-figure shrink-0 text-[24px] max-[350px]:text-[21px]"
       />
     </>
   )

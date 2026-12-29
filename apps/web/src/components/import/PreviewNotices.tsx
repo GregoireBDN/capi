@@ -9,10 +9,13 @@ import type { ImportDetailDto } from '#/api'
 /** One quiet line under the blue card: its icon, amber when it warns. */
 function Notice({
   icon: Icon,
+  title,
   quiet = false,
   lines,
 }: {
   icon: LucideIcon
+  /** Said before the lines, to a screen reader only: the icon shows it. */
+  title?: string
   /** Information only: grey instead of amber. */
   quiet?: boolean
   lines: string[]
@@ -29,11 +32,10 @@ function Notice({
           !quiet && 'text-warning-foreground dark:text-warning',
         )}
       />
+      {title && <span className="sr-only">{title}</span>}
       <ul className="min-w-0 [overflow-wrap:anywhere] tabular-nums">
         {lines.map((line) => (
-          <li key={line} className="not-first:text-xs">
-            {line}
-          </li>
+          <li key={line}>{line}</li>
         ))}
       </ul>
     </div>
@@ -64,7 +66,8 @@ export function PreviewNotices({ detail }: { detail: ImportDetailDto }) {
       {gaps.length > 0 && (
         <Notice
           icon={TriangleAlertIcon}
-          lines={['Des opérations semblent manquer', ...gaps]}
+          title="Des opérations semblent manquer"
+          lines={gaps}
         />
       )}
       {ignored.length > 0 && (

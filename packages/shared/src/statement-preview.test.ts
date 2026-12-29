@@ -49,8 +49,11 @@ describe('a statement’s name', () => {
     expect(title('2026-08-02', '2026-10-30')).toBe('Relevé d’août à octobre')
   })
 
-  it('says another year, and nothing of an unknown period', () => {
+  it('says another year of one month, and nothing of an unknown period', () => {
     expect(title('2025-12-01', '2025-12-31')).toBe('Relevé de décembre 2025')
+    expect(title('2025-07-01', '2025-10-28')).toBe(
+      'Relevé de juillet à octobre',
+    )
     expect(title('2025-12-20', '2026-01-10')).toBe(
       'Relevé de décembre et janvier',
     )

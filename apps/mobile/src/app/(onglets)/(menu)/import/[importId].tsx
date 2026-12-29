@@ -40,6 +40,10 @@ function leave(fromHome: boolean, confirmed: boolean) {
   router.dismissTo(fromHome ? '/' : '/import')
 }
 
+/** The statement's blue card names the account itself: not said twice. */
+const nameOnCard = (detail: ImportDetailDto | undefined, elsewhere: boolean) =>
+  !elsewhere && detail?.status === 'pending'
+
 /** A statement to confirm that compares first; null for most of them. */
 function toCompare(detail: ImportDetailDto | undefined) {
   const comparison = detail?.status === 'pending' && detail.preview?.comparison
@@ -79,15 +83,13 @@ export default function ImportPreviewPage() {
     )
   const pending = detail.data?.status === 'pending' && detail.data.preview
   const first = compared ? null : toCompare(detail.data)
+  const onCard = nameOnCard(detail.data, first !== null || outcome !== null)
   return (
     // The comparison and the statement are two steps: each starts at its top.
     <Screen key={first ? 'comparison' : 'statement'}>
       <PageHeader
         title={statementTitle(detail.data, year)}
-        // The blue card of the statement names its account itself.
-        subtitle={
-          first || outcome || !pending ? detail.data?.accountName : undefined
-        }
+        subtitle={onCard ? undefined : detail.data?.accountName}
         icon={FileSearch}
         back={{ label: 'Relevés', href: '/import' }}
       />
