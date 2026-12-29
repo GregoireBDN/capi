@@ -5,8 +5,10 @@ import {
   comparedMonthName,
   comparisonTotals,
   inCommonWords,
+  monthColumns,
   onlyInCapiLine,
   rowsToAdd,
+  tileLetters,
 } from './source-comparison'
 
 const month = (both: number, onlyInSource: number, onlyInCapi: number) => ({
@@ -32,8 +34,29 @@ describe('an account beside its new source', () => {
   })
 
   it('says what both sides share', () => {
-    expect(inCommonWords(1)).toBe('opération en commun')
-    expect(inCommonWords(122)).toBe('opérations en commun')
+    expect(inCommonWords(1)).toBe('1 opération en commun')
+    expect(inCommonWords(122)).toBe('122 opérations en commun')
+  })
+
+  it('gives each month a column, oldest first, the most common one full', () => {
+    const months = [
+      { ...month(27, 0, 0), month: '2026-12' },
+      { ...month(54, 0, 0), month: '2026-11' },
+    ]
+    expect(monthColumns(months)).toEqual([
+      { month: '2026-11', label: 'Nov.', both: 54, share: 1 },
+      { month: '2026-12', label: 'Déc.', both: 27, share: 0.5 },
+    ])
+    // Nothing in common: no division by zero.
+    expect(monthColumns([month(0, 3, 0)])[0].share).toBe(0)
+  })
+
+  it('takes the first letters of a tile, each once', () => {
+    expect(
+      tileLetters(['Pain Test', 'pharmacie', 'Épicerie', '4 Vents']),
+    ).toEqual(['P', 'É', '4'])
+    expect(tileLetters(['Alpha', 'Bravo', 'Charlie', 'Delta'])).toHaveLength(3)
+    expect(tileLetters(['***'])).toEqual([])
   })
 
   it('keeps the rows the comparison counts as only at the source', () => {

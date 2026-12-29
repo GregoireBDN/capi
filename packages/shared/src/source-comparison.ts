@@ -5,7 +5,7 @@
  * are the totals and the words. Nothing is written from it.
  */
 
-import { formatMonth } from './calendar'
+import { formatMonth, formatShortMonth } from './calendar'
 import { formatCents } from './money'
 import { plural } from './plural'
 import { formatShortDay } from './statements'
@@ -37,9 +37,47 @@ export const comparisonTotals = (
     { both: 0, onlyInSource: 0, onlyInCapi: 0 },
   )
 
-/** « opérations en commun », under their figure. */
+/** « 122 opérations en commun », said of the card. */
 export const inCommonWords = (count: number): string =>
-  count > 1 ? 'opérations en commun' : 'opération en commun'
+  `${count} ${count > 1 ? 'opérations' : 'opération'} en commun`
+
+/**
+ * The card's and the tiles' colours, the same in both themes: Capi's blue for
+ * what is common or added, amber (with ink on it) for what is worth a look.
+ * Each is a gradient, from its first colour to its second.
+ */
+export const COMPARISON_FILLS = {
+  common: { from: '#2f63e1', to: '#1b3a87', ink: '#ffffff' },
+  added: { from: '#2f63e1', to: '#142d73', ink: '#ffffff' },
+  check: { from: '#ffc654', to: '#f5a313', ink: '#3b2500' },
+} as const
+
+/** The months, oldest first, and how tall each one's column is, 0 to 1. */
+export function monthColumns(
+  months: readonly ComparedMonth[],
+): { month: string; label: string; both: number; share: number }[] {
+  const most = Math.max(1, ...months.map(({ both }) => both))
+  return [...months].reverse().map(({ month, both }) => ({
+    month,
+    label: columnMonth(month),
+    both,
+    share: both / most,
+  }))
+}
+
+/** `2026-10` → "Oct.", under a column. */
+export function columnMonth(month: string): string {
+  const [name] = formatShortMonth(month).split(' ')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+/** The first letters of the names, each once: the discs of a tile. */
+export function tileLetters(names: readonly string[], most = 3): string[] {
+  const letters = names.flatMap(
+    (name) => name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? [],
+  )
+  return [...new Set(letters)].slice(0, most)
+}
 
 /** The new source's operations the statement will add, in the months compared. */
 export function rowsToAdd<

@@ -7,7 +7,6 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { T } from '#/ui/T'
 
 /** A kind of lines of a statement, folded into one row. */
 export interface Fold {
@@ -16,8 +15,6 @@ export interface Fold {
   color: string
   title: string
   count: number
-  /** Said instead of the count: « 2 écarts ». */
-  words?: string
   /** Its lines, shown under its row once opened. */
   lines: () => ReactNode
 }
@@ -50,15 +47,7 @@ export function PreviewRest({
             key={fold.key}
             leading={<Disc icon={fold.icon} color={fold.color} />}
             title={fold.title}
-            amount={
-              fold.words ? (
-                <T size={17} weight={600} numberOfLines={1}>
-                  {fold.words}
-                </T>
-              ) : (
-                String(fold.count)
-              )
-            }
+            amount={String(fold.count)}
             open={fold.key === open}
             onPress={() => {
               haptic.key()

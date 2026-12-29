@@ -1,29 +1,33 @@
-import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import { currentDay } from '@capi/shared/calendar'
 import { formatForeign } from '@capi/shared/import-preview'
 import {
   balanceSummary,
   balanceWords,
   comparedMonthName,
-  comparisonTotals,
-  inCommonWords,
   onlyInCapiLine,
   rowsToAdd,
 } from '@capi/shared/source-comparison'
 import { formatShortDay } from '@capi/shared/statements'
-import { Amount, Button, Card, IconDisc, ItemRow } from '@capi/ui'
+import {
+  Amount,
+  Button,
+  Card,
+  IconDisc,
+  ItemRow,
+  Sheet,
+  SheetDescription,
+  useIsMobile,
+} from '@capi/ui'
 import {
   ArrowRightIcon,
   CheckIcon,
   CircleHelpIcon,
-  FileUpIcon,
-  LinkIcon,
   PenLineIcon,
   PlusIcon,
-  ScaleIcon,
   SearchCheckIcon,
   SmartphoneIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import type {
   ComparedMonthDto,
   ImportDetailDto,
@@ -31,8 +35,13 @@ import type {
   OnlyInCapiDto,
   SourceComparisonDto,
 } from '#/api'
-import { StuckDiscs } from '#/components/brand'
-import { FoldSection } from './FoldSection'
+import {
+  EditorHeader,
+  HalfSheetContent,
+  SheetScroll,
+} from '#/components/sheets'
+import { ComparisonHero } from './ComparisonHero'
+import { BalanceTile, DifferenceTile } from './ComparisonTiles'
 
 /** Capi's blue for all of it; amber only for what is worth a look. */
 const FINE = 'var(--primary)'
@@ -45,53 +54,6 @@ const ORIGIN_ICONS = {
 }
 
 const thisYear = () => currentDay().slice(0, 4)
-
-/** The new source: the bank's logo or its initial, a file's icon. */
-function SourceMark({ detail }: { detail: ImportDetailDto }) {
-  if (detail.source !== 'bank_connection')
-    return <FileUpIcon className="size-[44px] text-chart-7" />
-  const logo = bankLogo(detail.fileName)
-  if (logo)
-    return (
-      <img
-        src={`/banks/${logo}.png`}
-        alt=""
-        className={logoFillsDisc(logo) ? 'size-full' : 'size-[68px]'}
-      />
-    )
-  return (
-    <span className="font-figure text-[52px] leading-none text-primary">
-      {detail.fileName.charAt(0).toUpperCase()}
-    </span>
-  )
-}
-
-/** Capi and the new source, and how many operations they share. */
-function LinkedDiscs({
-  detail,
-  both,
-}: {
-  detail: ImportDetailDto
-  both: number
-}) {
-  return (
-    <div className="flex flex-col items-center">
-      <StuckDiscs
-        other={<SourceMark detail={detail} />}
-        otherClassName="card-surface bg-white"
-        sign={<LinkIcon strokeWidth={2.8} />}
-        wide
-        behind="var(--background)"
-      />
-      <p className="mt-4 text-center">
-        <span className="font-figure block text-[56px] leading-none">
-          {both}
-        </span>{' '}
-        <span className="block font-medium">{inCommonWords(both)}</span>
-      </p>
-    </div>
-  )
-}
 
 function AddedRow({ row }: { row: ImportPreviewRowDto }) {
   return (
@@ -164,11 +126,19 @@ function MonthBalances({ months }: { months: ComparedMonthDto[] }) {
   )
 }
 
+type Shown = 'added' | 'check' | 'balance'
+
+const TITLES: Record<Shown, string> = {
+  added: 'À ajouter',
+  check: 'À vérifier',
+  balance: 'Solde',
+}
+
 /**
- * The step before a statement when an account changes its source (#1526,
- * « Pastilles collées »): Capi and the new source and what they share,
- * then what differs, each kind folded into one row. It writes nothing:
- * « Continuer » leads to the statement, the one place that confirms.
+ * The step before a statement when an account changes its source (#1526):
+ * Capi and the new source and what they share on a blue card, then what
+ * differs, a tile each; a tap opens its lines in a half panel. It writes
+ * nothing: « Continuer » leads to the statement, the one place that confirms.
  */
 export function SourceComparison({
   detail,
@@ -179,56 +149,72 @@ export function SourceComparison({
   comparison: SourceComparisonDto
   onContinue: () => void
 }) {
+  // Read here, mounted while the panel is closed.
+  const isMobile = useIsMobile()
+  const [open, setOpen] = useState(false)
+  /** What the panel shows, kept while it closes. */
+  const [shown, setShown] = useState<Shown>('added')
+  const show = (kind: Shown) => {
+    setShown(kind)
+    setOpen(true)
+  }
   const added = rowsToAdd(detail.preview?.rows ?? [], months)
   const balance = balanceSummary(months)
   return (
-    <div className="space-y-5">
-      <LinkedDiscs detail={detail} both={comparisonTotals(months).both} />
+    <div className="space-y-4">
+      <ComparisonHero detail={detail} months={months} />
       <div className="space-y-2">
-        {added.length > 0 && (
-          <FoldSection
-            icon={<PlusIcon />}
-            color={FINE}
-            title="À ajouter"
-            count={added.length}
-          >
-            {added.map((row) => (
-              <AddedRow key={row.lineNumber} row={row} />
-            ))}
-          </FoldSection>
-        )}
-        {onlyInCapi.length > 0 && (
-          <FoldSection
-            icon={<SearchCheckIcon />}
-            color={LOOK}
-            title="À vérifier"
-            count={onlyInCapi.length}
-          >
-            {onlyInCapi.map((operation) => (
-              <OnlyInCapiRow key={operation.id} operation={operation} />
-            ))}
-          </FoldSection>
+        {added.length + onlyInCapi.length > 0 && (
+          <div className="flex gap-2">
+            {added.length > 0 && (
+              <DifferenceTile
+                fill="added"
+                icon={<PlusIcon strokeWidth={2.6} />}
+                title={TITLES.added}
+                names={added.map((row) => row.merchant ?? row.rawLabel)}
+                onOpen={() => show('added')}
+              />
+            )}
+            {onlyInCapi.length > 0 && (
+              <DifferenceTile
+                fill="check"
+                icon={<SearchCheckIcon />}
+                title={TITLES.check}
+                names={onlyInCapi.map(({ label }) => label)}
+                onOpen={() => show('check')}
+              />
+            )}
+          </div>
         )}
         {balance.months.length > 0 && (
-          <FoldSection
-            icon={<ScaleIcon />}
-            color={balance.agrees ? FINE : LOOK}
-            title="Solde"
-            count={balance.words}
-          >
-            <MonthBalances months={balance.months} />
-          </FoldSection>
+          <BalanceTile
+            months={balance.months}
+            words={balance.words}
+            onOpen={() => show('balance')}
+          />
         )}
       </div>
-      <div
-        data-sticky-bottom-bar
-        className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 p-2"
-      >
-        <Button className="min-h-12 w-full" onClick={onContinue}>
-          Continuer
-          <ArrowRightIcon aria-hidden />
-        </Button>
-      </div>
+      <Button className="min-h-12 w-full" onClick={onContinue}>
+        Continuer
+        <ArrowRightIcon aria-hidden />
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <HalfSheetContent isMobile={isMobile}>
+          <EditorHeader title={TITLES[shown]} />
+          <SheetDescription className="sr-only">
+            Ce qui diffère entre Capi et la nouvelle source
+          </SheetDescription>
+          <SheetScroll className="space-y-2 px-4 pt-1 pb-6">
+            {shown === 'added' &&
+              added.map((row) => <AddedRow key={row.lineNumber} row={row} />)}
+            {shown === 'check' &&
+              onlyInCapi.map((operation) => (
+                <OnlyInCapiRow key={operation.id} operation={operation} />
+              ))}
+            {shown === 'balance' && <MonthBalances months={balance.months} />}
+          </SheetScroll>
+        </HalfSheetContent>
+      </Sheet>
     </div>
   )
 }

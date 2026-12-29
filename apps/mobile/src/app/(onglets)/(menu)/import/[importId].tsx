@@ -100,11 +100,7 @@ export default function ImportPreviewPage() {
           }}
         />
       ) : first ? (
-        <SourceComparison
-          {...first}
-          year={year}
-          onContinue={() => setCompared(true)}
-        />
+        <SourceComparison {...first} onContinue={() => setCompared(true)} />
       ) : pending && detail.data ? (
         <Preview
           detail={detail.data}

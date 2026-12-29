@@ -94,20 +94,26 @@ describe('an account that changes its source (#1526)', () => {
       ),
     )
     show()
-    expect(await screen.findByText('opérations en commun')).toBeVisible()
-    expect(screen.getByText('50')).toBeVisible()
-    await userEvent.click(screen.getByRole('button', { name: /À vérifier/ }))
-    const typed = screen.getByText('Faux marché').closest('section')
-    expect(within(typed!).getByText(/À la main/)).toBeVisible()
-    expect(within(typed!).getByText('Fake Shop')).toBeVisible()
+    expect(
+      await screen.findByRole('region', { name: '50 opérations en commun' }),
+    ).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'À vérifier, 2' }))
+    const check = screen.getByRole('dialog', { name: 'À vérifier' })
+    expect(within(check).getByText('Faux marché')).toBeVisible()
+    expect(within(check).getByText(/À la main/)).toBeVisible()
+    expect(within(check).getByText('Fake Shop')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(
-      screen.getByRole('button', { name: /Solde.*1 écart/ }),
+      await screen.findByRole('button', { name: 'Solde, 1 écart' }),
     )
     expect(screen.getByText('Écart de 12,40 €')).toBeVisible()
     expect(screen.getByLabelText('Juste')).toBeVisible()
     expect(screen.queryByText('Valider le relevé')).toBeNull()
+    await userEvent.keyboard('{Escape}')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Continuer' }),
+    )
     expect(navigate).toHaveBeenCalledWith({
       to: '/import/$importId',
       params: { importId: pendingDetail.id },
@@ -122,7 +128,7 @@ describe('an account that changes its source (#1526)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: /À ajouter/ }),
     )
-    const added = screen.getByRole('region', { name: 'À ajouter' })
+    const added = screen.getByRole('dialog', { name: 'À ajouter' })
     expect(within(added).getByText('Fake Bakery')).toBeVisible()
   })
 

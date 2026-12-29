@@ -19,8 +19,7 @@ export function FoldSection({
   /** The disc's colour (a chart token). */
   color: string
   title: string
-  /** How many, or a word that says it (« 2 écarts »). */
-  count: number | string
+  count: number
   defaultOpen?: boolean
   children: ReactNode
 }) {
