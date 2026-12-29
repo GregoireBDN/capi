@@ -41,6 +41,11 @@
       "import": "./src/usage.ts",
       "require": "./dist/usage.js"
     },
+    "./usage-reading": {
+      "types": "./src/usage-reading.ts",
+      "import": "./src/usage-reading.ts",
+      "require": "./dist/usage-reading.js"
+    },
     "./*": {
       "import": "./src/*.ts"
     }

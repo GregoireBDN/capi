@@ -1,7 +1,6 @@
 import {
   CalendarCheck,
   CalendarClock,
-  Hand,
   HandCoins,
   Handshake,
   Mail,
@@ -113,21 +112,13 @@ const RULES: readonly Rule[] = [
       label: 'Prévu',
       module: 'subscriptions',
     },
-  (item) =>
-    item.manual &&
-    item.expectedRecurringItemId === null && {
-      key: 'manual',
-      icon: Hand,
-      tone: 'primary',
-      label: 'Saisie à la main',
-    },
 ]
 
 /**
  * What else a row says (#512): the envelope that paid it, money owed, a
  * repayment, a prepaid subscription, a one-off, a receipt, a note, a
- * correction by hand, a charge Capi expects, an entry by hand. A
- * switched-off module's flags leave the row (#982).
+ * correction by hand, a charge Capi expects. A switched-off module's flags
+ * leave the row (#982). An entry by hand is the pencil on its icon.
  */
 export function flagsOf(item: TransactionDto, isOn: IsOn): Flag[] {
   return RULES.flatMap((rule) => {

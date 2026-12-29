@@ -16,23 +16,15 @@ export interface RowTicking {
   onTick?: (item: TransactionDto, on: boolean) => void
 }
 
-/** A ticked row is pale blue, over its own white or grey. */
+/** A ticked row is pale blue. */
 const TICKED = 0.1
 const TICKED_DARK = 0.18
 
-/**
- * What a row sits on. A row the bank did not send is the page's grey, not
- * white like a statement's (the web's); ticked, pale blue over either.
- */
-export function rowGround(
-  item: TransactionDto,
-  ticked: boolean,
-  theme: Theme,
-): string {
-  const ground = item.manual ? theme.background : theme.card
+/** What a row sits on: the card's white, pale blue once ticked. */
+export function rowGround(ticked: boolean, theme: Theme): string {
   return ticked
-    ? mix(theme.primary, ground, theme.dark ? TICKED_DARK : TICKED)
-    : ground
+    ? mix(theme.primary, theme.card, theme.dark ? TICKED_DARK : TICKED)
+    : theme.card
 }
 
 type KeyProps = Pick<

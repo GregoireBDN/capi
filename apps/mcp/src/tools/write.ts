@@ -25,7 +25,7 @@ export const transactionIdsSchema = z
   .min(1)
   .max(MAX_TRANSACTION_IDS)
   .describe(
-    `Transaction ids from search_transactions or review_queue, 1 to ${MAX_TRANSACTION_IDS}.`,
+    `From search_transactions or review_queue, 1 to ${MAX_TRANSACTION_IDS}.`,
   )
 
 export const PREVIEW_FOOTER =

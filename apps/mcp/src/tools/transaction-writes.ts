@@ -268,13 +268,13 @@ export const addTransactionTool = defineTool({
       .min(1)
       .max(LABEL_MAX)
       .optional()
-      .describe('Label, e.g. "Boulangerie". Default: the category name'),
+      .describe('E.g. "Boulangerie"; default: the category name'),
     account: z
       .string()
       .max(100)
       .optional()
       .describe('Default: the main checking account.'),
-    note: z.string().trim().max(NOTE_MAX).optional().describe('Free note.'),
+    note: z.string().trim().max(NOTE_MAX).optional(),
     allowDuplicate: z
       .boolean()
       .optional()

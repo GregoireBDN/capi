@@ -69,18 +69,21 @@ export function Panel({
   description,
   open,
   onClose,
+  className,
   children,
 }: {
   title: ReactNode
   description?: ReactNode
   open: boolean
   onClose: () => void
+  /** Its width on a computer, when not the usual one. */
+  className?: string
   children: ReactNode
 }) {
   const phone = useIsMobile()
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <HalfSheetContent isMobile={phone}>
+      <HalfSheetContent isMobile={phone} className={className}>
         <SheetBar title={title} description={description} />
         <FormSheetBody className="pt-1 pb-6">{children}</FormSheetBody>
       </HalfSheetContent>

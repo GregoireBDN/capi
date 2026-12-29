@@ -306,7 +306,10 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
       })
       expect(await modules.list(admin)).toEqual({
         modules: [],
-        mcpToolsOff: MODULE_IDS.flatMap((id) => MODULES[id].mcpTools),
+        mcpToolsOff: [
+          ...MODULE_IDS.flatMap((id) => MODULES[id].mcpTools),
+          'testers_report',
+        ],
         mcpOff: true,
       })
       expect(await moduleIsOn(tx, admin, 'subscriptions')).toBe(false)
