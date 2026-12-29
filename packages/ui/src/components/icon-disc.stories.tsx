@@ -13,7 +13,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The one round badge in front of a row (#1101): a monogram or an icon on a colour (`solid`, white glyph), its tint (`tint`, the categories and settings) or the muted surface. Sizes in fixed pixels whatever the root: xs 20, sm 28, md 32, lg 40, xl 56. `shape="tile"` is the rounded square of category icons. Hidden from screen readers unless it has a `label`.',
+          'The one round badge in front of a row (#1101): a monogram or an icon on a colour (`solid`, white glyph), its tint (`tint`, the categories and settings) or the muted surface. Sizes in fixed pixels whatever the root: xs 20, sm 28, md 32, lg 40, xl 56, hero 80 (what a money panel is about). `shape="tile"` is the rounded square of category icons. Hidden from screen readers unless it has a `label`.',
       },
     },
   },
@@ -52,7 +52,7 @@ export const Tones: Story = {
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-3">
-      {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
+      {(['xs', 'sm', 'md', 'lg', 'xl', 'hero'] as const).map((size) => (
         <IconDisc
           key={size}
           size={size}

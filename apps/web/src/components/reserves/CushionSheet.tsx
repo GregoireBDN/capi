@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { ReservesDto } from '#/api/types.gen'
 import {
-  ChoiceList,
   EnvelopeAvatar,
   createEnvelope,
   envelopeErrorMessage,
 } from '#/components/envelopes'
+import { ChoiceList } from '#/components/shared'
 import { HalfFormSheet } from '#/components/sheets'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'

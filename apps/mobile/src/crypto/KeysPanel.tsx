@@ -31,7 +31,7 @@ import { SwitchRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
 import { KeyFields, XPUB_TYPE_LINES } from './KeyFields'
-import { PanelPage, Refused } from './PanelParts'
+import { PanelPage, Refused } from '#/ui/PanelParts'
 import {
   addWalletKey,
   afterCostChanged,

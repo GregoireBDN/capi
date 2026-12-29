@@ -134,7 +134,7 @@ export function InvestmentDetails({
     performance,
   })
   const dividends = useDividendsDetail({
-    accountId: account.id,
+    account,
     enabled: account.type === 'securities',
     writable,
   })

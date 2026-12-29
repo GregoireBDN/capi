@@ -1,5 +1,10 @@
 import { router } from 'expo-router'
-import { CalendarDays, PanelBottom, PencilLine } from 'lucide-react-native'
+import {
+  CalendarDays,
+  Euro,
+  PanelBottom,
+  PencilLine,
+} from 'lucide-react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { askMonth } from '#/ui/ask-month'
@@ -9,10 +14,12 @@ import { Shown } from './Frame'
 
 export function Panels() {
   const theme = useTheme()
-  const open = (route: '/galerie/fiche' | '/galerie/etapes') => () => {
-    haptic.open()
-    router.push(route)
-  }
+  const open =
+    (route: '/galerie/fiche' | '/galerie/etapes' | '/galerie/montant') =>
+    () => {
+      haptic.open()
+      router.push(route)
+    }
   return (
     <Shown title="Demi-panneaux">
       <Row
@@ -20,6 +27,12 @@ export function Panels() {
         leading={<Disc icon={PencilLine} color={theme.chart1} />}
         title="Formulaire"
         onPress={open('/galerie/fiche')}
+      />
+      <Row
+        card
+        leading={<Disc icon={Euro} color={theme.chart5} />}
+        title="Un montant"
+        onPress={open('/galerie/montant')}
       />
       <Row
         card
