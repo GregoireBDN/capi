@@ -1,4 +1,5 @@
 import { foldForMatch } from '#/common/fold-for-match'
+import { isAside } from './sought'
 
 /** Something the user named: a category, an account, a person… */
 export interface Named {
@@ -42,6 +43,7 @@ function typos(a: string, b: string): number {
 
 function sameWord(said: string, known: string): boolean {
   if (said === known) return true
+  if (isAside(said)) return false
   const shortest = Math.min(said.length, known.length)
   if (shortest < ONE_TYPO || said[0] !== known[0]) return false
   if (Math.abs(said.length - known.length) > 2) return false
@@ -56,6 +58,8 @@ function lettersSaid(said: readonly string[], name: string): number {
   )
   // « livret » says « Livret A »; « à deux » does not say « Budget à deux ».
   if (found.length * 2 < words.length) return 0
+  // « mes revenus » does not say « Autres revenus ».
+  if (found.length < words.length && found.every(isAside)) return 0
   return found.reduce((letters, word) => letters + word.length, 0)
 }
 

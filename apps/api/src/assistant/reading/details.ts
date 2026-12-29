@@ -3,6 +3,7 @@ import { readAmount } from './amount'
 import { CATEGORY_WORDS } from './category-words'
 import { readName, type Named } from './names'
 import { readPeriod, type QuestionPeriod } from './period'
+import { readSought } from './sought'
 
 /** A category of the user; `slug` when it is one of Capi's own. */
 export interface NamedCategory extends Named {
@@ -26,6 +27,8 @@ export interface QuestionDetails {
   readonly accountId: string | null
   readonly personId: string | null
   readonly envelopeId: string | null
+  /** What is left once all this is read: « Biocoop », « virement ». */
+  readonly sought: string | null
   /** « en graphique », « sous forme de courbe ». */
   readonly chart: boolean
 }
@@ -51,6 +54,7 @@ export function readDetails(
     accountId: idOf(readName(question, known.accounts)),
     personId: idOf(readName(question, known.people)),
     envelopeId: idOf(readName(question, known.envelopes)),
+    sought: readSought(question),
     chart: CHART.test(foldForMatch(question)),
   }
 }

@@ -1,0 +1,176 @@
+import { ApiProperty } from '@nestjs/swagger'
+import { INTENT_IDS, type IntentId } from '../intents'
+import { AssistantSubjectDto } from './subject.dto'
+
+/**
+ * - `figure`: a title, an amount, maybe a gauge and rows;
+ * - `text`: a few words, maybe a page to open;
+ * - `choices`: not sure, the user picks what they meant;
+ * - `claude`: for the user's own Claude.
+ */
+export const REPLY_SHAPES = ['figure', 'text', 'choices', 'claude'] as const
+export type ReplyShape = (typeof REPLY_SHAPES)[number]
+
+/** What a mark stands for: the kinds of the search, and an operation. */
+export const REPLY_KINDS = [
+  'page',
+  'account',
+  'subscription',
+  'person',
+  'envelope',
+  'category',
+  'operation',
+] as const
+export type ReplyKind = (typeof REPLY_KINDS)[number]
+
+const CENTS = (description: string) =>
+  ({ type: 'integer', nullable: true, description }) as const
+
+export class AssistantThingDto {
+  @ApiProperty({
+    enum: REPLY_KINDS,
+    enumName: 'AssistantThingKind',
+    description:
+      'With `id`, the mark and the page the search gives the same thing.',
+  })
+  kind!: ReplyKind
+
+  @ApiProperty({
+    type: String,
+    description: 'Its id; the address for a `page`.',
+  })
+  id!: string
+}
+
+export class AssistantRowDto extends AssistantThingDto {
+  @ApiProperty({ type: String })
+  name!: string
+
+  @ApiProperty(CENTS('Signed cents; null when the row has none.'))
+  amountCents!: number | null
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'The day of an `operation`.',
+  })
+  date!: string | null
+}
+
+export class AssistantGaugeDto {
+  @ApiProperty({ type: 'integer' })
+  usedCents!: number
+
+  @ApiProperty({ type: 'integer' })
+  totalCents!: number
+}
+
+/** The operations a link lists. */
+export class AssistantOperationsDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2026-11',
+    description: 'Null: every month.',
+  })
+  month!: string | null
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  categoryId!: string | null
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  accountId!: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  q!: string | null
+}
+
+export class AssistantLinkDto {
+  @ApiProperty({ type: String, example: 'Budget' })
+  label!: string
+
+  @ApiProperty({ type: String, example: '/budget' })
+  page!: string
+
+  @ApiProperty({
+    type: AssistantOperationsDto,
+    nullable: true,
+    description: 'What `/transactions` lists once there.',
+  })
+  operations!: AssistantOperationsDto | null
+}
+
+export class AssistantChoiceDto {
+  @ApiProperty({ enum: INTENT_IDS, enumName: 'AssistantIntent' })
+  intent!: IntentId
+
+  @ApiProperty({ type: String, example: 'Mes dépenses' })
+  label!: string
+}
+
+export class AssistantReplyDto {
+  @ApiProperty({ enum: REPLY_SHAPES, enumName: 'AssistantReplyShape' })
+  shape!: ReplyShape
+
+  @ApiProperty({
+    type: AssistantSubjectDto,
+    nullable: true,
+    description: 'Sent back with the next question (`previous`).',
+  })
+  about!: AssistantSubjectDto | null
+
+  @ApiProperty({
+    type: AssistantThingDto,
+    nullable: true,
+    description: 'What the title names: its mark.',
+  })
+  thing!: AssistantThingDto | null
+
+  @ApiProperty({
+    type: String,
+    description: 'Never holds an amount: « Mode discret » hides those apart.',
+  })
+  title!: string
+
+  @ApiProperty(CENTS('The figure of the answer.'))
+  amountCents!: number | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'dépensés en décembre',
+    description: 'What the figure is.',
+  })
+  caption!: string | null
+
+  @ApiProperty({ type: AssistantGaugeDto, nullable: true })
+  gauge!: AssistantGaugeDto | null
+
+  @ApiProperty({ type: [AssistantRowDto] })
+  rows!: AssistantRowDto[]
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Relevés jusqu’au 20 décembre',
+    description: 'What the figure does not know yet.',
+  })
+  note!: string | null
+
+  @ApiProperty({ type: AssistantLinkDto, nullable: true })
+  link!: AssistantLinkDto | null
+
+  @ApiProperty({
+    type: [AssistantChoiceDto],
+    description:
+      'With the shape `choices`, what to pick from. With another shape, what else it may have been: the answer is likely, not sure.',
+  })
+  choices!: AssistantChoiceDto[]
+
+  @ApiProperty({
+    type: [String],
+    description: 'Questions to ask next, understood as they are.',
+  })
+  followUps!: string[]
+}

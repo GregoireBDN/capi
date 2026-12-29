@@ -35,6 +35,8 @@ export default tseslint.config(
       'src/dashboard/todos/todos.service.ts',
       'src/accounts/accounts.controller.ts',
       'src/crypto/wallet-sync/wallet-sync.service.ts',
+      // … and its questions not answered (#1667).
+      'src/assistant/assistant.service.ts',
       'src/**/*.spec.ts',
     ],
     rules: {

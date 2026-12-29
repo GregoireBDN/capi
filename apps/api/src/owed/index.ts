@@ -8,6 +8,7 @@ export {
 } from './dto/owed.dto'
 export { AdvanceItemDto } from './dto/advance.dto'
 export { ContactChargesJob } from './contact-charges.job'
+export { ContactsService } from './contacts.service'
 export { ContactChargesService } from './contact-charges.service'
 export { LinkedService } from './linked/linked.service'
 export { recurringShareHooks } from './recurring-shares'
