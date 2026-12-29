@@ -199,9 +199,10 @@ function Faces({ wide }: DrawingProps) {
       preserveAspectRatio="xMidYMax"
       className={cn(
         'absolute right-0 bottom-0 overflow-visible',
-        wide ? 'w-[180px]' : 'w-full',
+        wide ? 'w-1/2 max-w-[180px] md:max-w-[228px]' : 'w-full',
       )}
-      style={{ height: room('faces', '92px') }}
+      // Beside the words of a wide tile, under those of another.
+      style={{ height: wide ? 'min(96px, 90cqh)' : room('faces', '92px') }}
     >
       {MOSAIC_FACES.map(({ color, x, top }, at) => (
         <g key={color} className="poster-face" style={nth(at)}>

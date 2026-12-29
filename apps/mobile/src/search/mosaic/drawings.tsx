@@ -381,8 +381,11 @@ function Face({
 }
 
 function Faces({ wide, width, room, wait }: DrawingProps) {
-  const across = wide ? 180 : width
-  const scale = Math.min(across / 180, (room + MOSAIC_REACH.faces) / 76)
+  const across = wide ? Math.min(180, width / 2) : width
+  // Beside the words of a wide tile, under those of another.
+  const scale = wide
+    ? across / 180
+    : Math.min(across / 180, (room + MOSAIC_REACH.faces) / 76)
   return (
     <View
       style={{
