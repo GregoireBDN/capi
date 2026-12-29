@@ -33,53 +33,33 @@ Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails 
 `;
 
 exports[`invitation > renders as before 1`] = `
-"Proprio vous invite
+"Ami, Proprio t’invite
 
-Capi : vos comptes et votre budget, simplement.
+Capi, ton argent en clair.
 
-Bonjour Ami,
+1. Installer l’app https://testflight.apple.com/join/exemple
 
-1
+2. Créer mon compte https://capi.exemple.test/chemin?code=abc
 
-Installez l’app sur votre iPhone
+L’invitation marche une fois, pendant 7 jours.
+Pas pour toi ? Ignore ce mail.
 
-Installer l’app https://testflight.apple.com/join/exemple
-
-2
-
-Puis créez votre compte
-
-Créer mon compte https://capi.exemple.test/chemin?code=abc
-
-Valable 7 jours, une seule fois.
-
-Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
-
-Pas pour vous ? Ignorez ce message, le lien expirera seul."
+Le bouton ne marche pas ? Copie ce lien : https://capi.exemple.test/chemin?code=abc"
 `;
 
 exports[`invitation-sans-lien > renders as before 1`] = `
-"Proprio vous invite
+"Ami, Proprio t’invite
 
-Capi : vos comptes et votre budget, simplement.
+Capi, ton argent en clair.
 
-Bonjour Ami,
-
-1
-
-Installez Capi avec TestFlight
-
-2
-
-Créez votre compte ci-dessous
+Installe d’abord Capi avec le mail de TestFlight.
 
 Créer mon compte https://capi.exemple.test/chemin?code=abc
 
-Valable 7 jours, une seule fois.
+L’invitation marche une fois, pendant 7 jours.
+Pas pour toi ? Ignore ce mail.
 
-Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
-
-Pas pour vous ? Ignorez ce message, le lien expirera seul."
+Le bouton ne marche pas ? Copie ce lien : https://capi.exemple.test/chemin?code=abc"
 `;
 
 exports[`notification > renders as before 1`] = `

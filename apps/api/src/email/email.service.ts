@@ -4,7 +4,7 @@ import { render } from '@react-email/render'
 import * as nodemailer from 'nodemailer'
 import type { ReactElement } from 'react'
 import { env } from '#/config/env'
-import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
+import { inlineAttachments } from './inline-images'
 import {
   EmailSendError,
   isTransientSmtpError,
@@ -124,8 +124,8 @@ export class EmailService {
   }
 
   /**
-   * The one way out for every email (#677): HTML and plain text, the logo
-   * attached inline, `From: Capi <EMAIL_FROM>`, `Reply-To` when set, a
+   * The one way out for every email (#677): HTML and plain text, its
+   * pictures attached inline, `From: Capi <EMAIL_FROM>`, `Reply-To` when set, a
    * `Message-ID` on the sender's domain. Transient failures are tried again
    * (3 tries in all); then an `EmailSendError` naming the kind and the error
    * class only. Logs never carry the recipient, the link or the body.
@@ -151,15 +151,7 @@ export class EmailService {
       text,
       date: new Date(),
       messageId: `<${randomUUID()}@${fromDomain(env.EMAIL_FROM)}>`,
-      attachments: [
-        {
-          filename: 'capi.png',
-          content: LOGO_PNG_BASE64,
-          encoding: 'base64',
-          contentType: 'image/png',
-          cid: LOGO_CID,
-        },
-      ],
+      attachments: inlineAttachments(html),
     }
 
     for (let attempt = 1; ; attempt++) {
@@ -217,8 +209,8 @@ export class EmailService {
   ): Promise<void> {
     await this.sendMail('invitation', to, {
       subject: invitedBy
-        ? `${invitedBy} vous invite sur Capi`
-        : 'Votre invitation sur Capi',
+        ? `${invitedBy} t’invite sur Capi`
+        : 'Ton invitation sur Capi',
       element: InvitationEmail({
         signUpUrl,
         installUrl: env.TESTFLIGHT_URL,

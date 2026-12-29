@@ -23,10 +23,11 @@ import { emailTokens as t } from '#/email/tokens'
  * Mail apps keep inline styles only, so every colour is inline. Dark mode:
  * Apple Mail reads `prefers-color-scheme` and gets the dark colours below
  * through the `c-*` classes; Gmail ignores media queries and darkens the
- * light colours by itself. The only image is the inline logo (#677).
+ * light colours by itself. The only image is the inline logo (#677). The
+ * invitation alone has a page of its own (`templates/invitation.tsx`).
  */
 
-const FONT =
+export const EMAIL_FONT =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 const DARK_CSS = `
@@ -108,21 +109,14 @@ export function EmailText({ children }: { children: ReactNode }) {
 }
 
 /** Numbered steps: what to do, in order, a few words each. */
-export function EmailSteps({
-  steps,
-  start = 1,
-}: {
-  steps: ReactNode[]
-  /** The first one's number, for steps told apart by their buttons. */
-  start?: number
-}) {
+export function EmailSteps({ steps }: { steps: ReactNode[] }) {
   return (
     <Section style={stepsBlock}>
       {steps.map((step, index) => (
         <Row key={index} style={stepRow}>
           <Column style={numCell}>
             <div className="c-num" style={num}>
-              {start + index}
+              {index + 1}
             </div>
           </Column>
           <Column>
@@ -145,17 +139,14 @@ export function EmailButton({
   children,
   note,
   showLink = true,
-  apart = false,
 }: {
   href: string
   children: ReactNode
   note?: ReactNode
   showLink?: boolean
-  /** Another step follows: room under the button. */
-  apart?: boolean
 }) {
   return (
-    <Section style={apart ? buttonApart : undefined}>
+    <Section>
       <Button href={href} style={button}>
         {children}
       </Button>
@@ -178,7 +169,7 @@ export function EmailButton({
 
 const page: React.CSSProperties = {
   backgroundColor: t.page,
-  fontFamily: FONT,
+  fontFamily: EMAIL_FONT,
   margin: 0,
   padding: '28px 12px',
 }
@@ -274,10 +265,6 @@ const button: React.CSSProperties = {
   textAlign: 'center',
   textDecoration: 'none',
   width: '100%',
-}
-
-const buttonApart: React.CSSProperties = {
-  paddingBottom: '28px',
 }
 
 const buttonNote: React.CSSProperties = {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderEmail } from '#/email/email.service'
+import { PHONE_CID } from '#/email/invitation-image'
 import { LOGO_CID } from '#/email/logo'
 import {
   NOTICE_NOTIFICATION_KIND,
@@ -16,8 +17,8 @@ import { VerifyEmail } from './verify-email'
 import { WelcomeEmail } from './welcome'
 
 /**
- * Every template (#677): a plain-text part, the logo as an inline
- * attachment, and no image loaded from a URL (APP_URL is on the tailnet
+ * Every template (#677): a plain-text part, its pictures as inline
+ * attachments, and no image loaded from a URL (APP_URL is on the tailnet
  * only, Gmail blocks SVG). Add each new template here.
  */
 // Fixed, so the snapshots never depend on the machine's APP_URL.
@@ -98,7 +99,8 @@ describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
     const sources = [...html.matchAll(/<img[^>]*\ssrc="([^"]*)"/g)].map(
       (match) => match[1],
     )
-    expect(sources).toEqual([`cid:${LOGO_CID}`])
+    const image = name.startsWith('invitation') ? PHONE_CID : LOGO_CID
+    expect(sources).toEqual([`cid:${image}`])
     expect(html).not.toMatch(/\.svg/)
     expect(html).not.toMatch(/url\(/)
   })

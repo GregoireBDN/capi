@@ -27,3 +27,15 @@ export const emailTokens = {
     mutedFg: '#a3acbd',
   },
 } as const
+
+/** The invitation, all blue in light and dark (#1666). */
+export const invitationTokens = {
+  page: emailTokens.primary,
+  foreground: '#ffffff',
+  mutedFg: '#e3ebff',
+  /** « Installer l'app »: white, the first thing to tap. */
+  first: '#ffffff',
+  firstFg: '#2352c9',
+  /** « Créer mon compte »: a deeper blue, second. */
+  second: '#1c47b4',
+} as const
