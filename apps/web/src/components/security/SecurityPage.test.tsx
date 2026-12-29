@@ -86,28 +86,19 @@ beforeEach(() => {
 })
 
 describe('SecurityPage', () => {
-  it('says all is well, then one line per topic with its state as a disc', async () => {
+  it('says all is well, then one line per topic with its state in words', async () => {
     await renderPage()
     expect(
       await screen.findByRole('region', { name: 'État' }),
     ).toHaveTextContent('Tout est en ordre')
-    const disc = (row: string, state: string) =>
-      waitFor(() =>
-        expect(
-          within(
-            screen.getByRole('button', {
-              name: (name) => name.startsWith(row),
-            }),
-          ).getByRole('img', { name: state }),
-        ).toBeInTheDocument(),
-      )
+    const row = (name: RegExp) => screen.findByRole('button', { name })
     // Face ID is managed from « Double authentification » only (#1288).
     expect(screen.queryByRole('button', { name: /^Face ID/ })).toBeNull()
-    await disc('Double authentification', '3 moyens')
-    await disc('Code de secours', 'Gardé')
-    await disc('Appareils', '3 appareils')
+    expect(await row(/^Double authentification\s*3 moyens$/)).toBeVisible()
+    expect(await row(/^Code de secours\s*Gardé$/)).toBeVisible()
+    expect(await row(/^Appareils\s*3 appareils$/)).toBeVisible()
     // A script's keys live here, whatever « Assistant IA » says (#1053).
-    await disc('Scripts', 'Ajouter')
+    expect(await row(/^Scripts$/)).toBeVisible()
   })
 
   it('asks to keep the recovery key when it is not kept yet', async () => {

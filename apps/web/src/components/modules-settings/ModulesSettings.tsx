@@ -15,6 +15,7 @@ import { useEffect, useId, useState } from 'react'
 import { toast } from '#/lib/toast'
 import { modulesControllerSwitch } from '#/api'
 import { forgetModules } from '#/lib/module-guard'
+import { SectionTitle } from '#/components/shared'
 import { useModuleStates } from '#/lib/modules'
 import { ModuleOffDialog } from './ModuleOffDialog'
 import { ModulePicture, colourOf } from './ModulePicture'
@@ -46,7 +47,9 @@ function ModuleRow({
         )}
       />
       <span id={labelId} className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{label}</span>
+        <span className="block leading-snug font-medium text-pretty">
+          {label}
+        </span>
         <span className="text-muted-foreground block text-xs text-pretty">
           {explainer}
         </span>
@@ -239,16 +242,10 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
 
   return (
     <>
-      <div className="space-y-7">
+      <div className="space-y-4">
         {MODULE_GROUPS.map((group) => (
-          <section
-            key={group.label}
-            aria-label={group.label}
-            className="space-y-2"
-          >
-            <h2 className="text-muted-foreground px-3 text-sm font-medium">
-              {group.label}
-            </h2>
+          <section key={group.label} aria-label={group.label}>
+            <SectionTitle title={group.label} />
             <ul className="space-y-3">
               {group.modules.map((id) => (
                 <ModuleItem

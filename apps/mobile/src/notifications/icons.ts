@@ -45,10 +45,10 @@ export const FAMILY_ICONS: Record<NotificationFamily, LucideIcon> = {
 /** The app's colour for a family's tone. */
 export const TONES: Record<FamilyTone, Tone> = {
   primary: 'primary',
-  warning: 'amber',
+  warning: 'warning',
   info: 'chart1',
   success: 'chart3',
-  muted: 'chart6',
+  green: 'chart6',
   danger: 'destructive',
 }
 

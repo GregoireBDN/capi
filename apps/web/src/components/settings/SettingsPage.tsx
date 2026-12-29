@@ -33,7 +33,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
         leading={<PageTile icon={<SettingsIcon />} />}
       />
 
-      <div className="space-y-7">
+      <div className="space-y-4">
         <SettingsSection title="Moi">
           <SettingsLinkRow
             to={ROUTES.settingsAccount}
@@ -158,9 +158,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
           </SettingsSection>
         )}
 
-        <SettingsSection className="md:hidden">
-          <PhoneSignOut />
-        </SettingsSection>
+        <PhoneSignOut />
 
         {/* Deleting the account is reached from Compte. */}
       </div>

@@ -1,30 +1,32 @@
-import { ItemRow } from '@capi/ui'
 import type { ComponentType } from 'react'
-import { SettingsIcon } from '#/components/settings'
-import { StateDisc } from '#/components/shared'
-import type { DiscState } from '#/components/shared'
+import { SettingsButtonRow } from '#/components/settings'
 
-/** One topic: its icon, its name, its state as a disc, a chevron. */
+/**
+ * One topic: its icon, its name, what is set in a word or two (« 1 moyen »,
+ * « Gardé », the app's words, #1543), a chevron.
+ */
 export function SecurityRow({
   icon,
   title,
-  state,
+  value,
+  mark = false,
   onClick,
 }: {
   icon: ComponentType
   title: string
-  state?: DiscState
+  value?: { words: string; warn?: boolean }
+  /** A mark that is not ours to redraw (Google's « G »), on a grey disc. */
+  mark?: boolean
   onClick: () => void
 }) {
   return (
-    <li>
-      <ItemRow
-        onClick={onClick}
-        className="min-h-14 rounded-none px-3"
-        leading={<SettingsIcon icon={icon} tone="primary" />}
-        title={title}
-        trailing={state && <StateDisc state={state} />}
-      />
-    </li>
+    <SettingsButtonRow
+      icon={icon}
+      tone={mark ? 'muted' : 'primary'}
+      title={title}
+      value={value}
+      opens
+      onClick={onClick}
+    />
   )
 }

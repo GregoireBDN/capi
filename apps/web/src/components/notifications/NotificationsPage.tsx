@@ -134,7 +134,7 @@ export function NotificationsPage() {
   const opened = data?.kinds.find((k) => k.kind === open) ?? null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PushSettings
         onChange={() =>
           void queryClient.invalidateQueries({
@@ -148,7 +148,7 @@ export function NotificationsPage() {
         <Skeleton className="rounded-card h-28" />
       ) : (
         <>
-          <SettingsGroup label="Ne pas déranger et résumé">
+          <SettingsGroup title="Ne pas déranger et résumé">
             <SettingsSwitchDetailRow
               icon={MoonIcon}
               tone="info"
@@ -174,34 +174,24 @@ export function NotificationsPage() {
           </SettingsGroup>
 
           {families.map(({ family, kinds }) => (
-            <section key={family} aria-labelledby={`famille-${family}`}>
-              <h2
-                id={`famille-${family}`}
-                className="text-muted-foreground mx-3 mb-1.5 text-xs font-semibold"
-              >
-                {FAMILIES[family].label}
-              </h2>
-              <SettingsGroup>
-                {kinds.map((setting) => {
-                  const copy = KINDS[setting.kind]
-                  return (
-                    <SettingsSwitchDetailRow
-                      key={setting.kind}
-                      icon={copy.icon}
-                      tone={FAMILIES[family].tone}
-                      title={copy.title}
-                      state={kindLine(setting, copy)}
-                      checked={setting.enabled}
-                      disabled={setting.locked}
-                      onCheckedChange={(enabled) =>
-                        change(setting, { enabled })
-                      }
-                      onOpen={() => setOpen(setting.kind)}
-                    />
-                  )
-                })}
-              </SettingsGroup>
-            </section>
+            <SettingsGroup key={family} title={FAMILIES[family].label}>
+              {kinds.map((setting) => {
+                const copy = KINDS[setting.kind]
+                return (
+                  <SettingsSwitchDetailRow
+                    key={setting.kind}
+                    icon={copy.icon}
+                    tone={FAMILIES[family].tone}
+                    title={copy.title}
+                    state={kindLine(setting, copy)}
+                    checked={setting.enabled}
+                    disabled={setting.locked}
+                    onCheckedChange={(enabled) => change(setting, { enabled })}
+                    onOpen={() => setOpen(setting.kind)}
+                  />
+                )
+              })}
+            </SettingsGroup>
           ))}
 
           <NotificationSheet
@@ -284,7 +274,7 @@ function Devices() {
 
   if (devices.length === 0) return null
   return (
-    <SettingsGroup label="Appareils">
+    <SettingsGroup title="Appareils">
       {devices.map((device) => (
         <li
           key={device.key}

@@ -11,8 +11,8 @@ import { useModules } from '#/lib/modules'
 import { SecurityRow } from './SecurityRow'
 
 /**
- * « Scripts » (#1053): the keys a script reads Capi with, their count as a
- * disc. They are listed once, with the assistants' accesses (#1291): the
+ * « Scripts » (#1053): the keys a script reads Capi with, how many on
+ * the right. They are listed once, with the assistants' accesses (#1291): the
  * row leads to the Assistants page. While « Assistant IA » is off that page
  * is closed, so the keys and « Nouvelle clé » open here, in a sheet: a
  * script never depends on that switch.
@@ -31,17 +31,7 @@ export function ScriptsRow({ email }: { email: string }) {
       <SecurityRow
         icon={TerminalIcon}
         title="Scripts"
-        state={
-          count === undefined
-            ? undefined
-            : count > 0
-              ? {
-                  kind: 'count',
-                  count,
-                  label: `${count} clé${count > 1 ? 's' : ''}`,
-                }
-              : { kind: 'add', label: 'Ajouter' }
-        }
+        value={count ? { words: `${count} accès` } : undefined}
         onClick={() =>
           assistantsOn ? void navigate({ to: '/assistants' }) : setOpen(true)
         }

@@ -70,7 +70,7 @@ Look for one here (or in the gallery) before writing one; a new one gets its exa
 | A list                 | `Card`, `Row`, `Disc`, `SectionTitle` (`onOpen`: « Voir › », `end`: its sum or a small key), `SortList` (put in order by hand; `grip="corner"` for a card) |
 | A share                | `Meter`, `MeterBackdrop`, `SplitBar`, `Legend`; `Hatch` for what is only expected                                                                          |
 | A choice               | `ChoiceTiles` (few, short), `ChoiceRows` (longer names), `PillChoice` (a chart's periods)                                                                  |
-| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `TextField`, `CodeBoxes` on their own                                                          |
+| A form                 | `SwitchRow`, `TextRow`, `SettingRow`, `ValueRow` in a card; `Toggle` (the switch alone); `TextField`, `CodeBoxes` on their own                             |
 | An action              | `Button` (`solid`, `quiet`, `danger`), `RoundKey`, `TextLink`                                                                                              |
 | A chart under a finger | `TouchCurve`, `TouchBars`                                                                                                                                  |
 | Months                 | `MonthBar` (small in a header: `TurnLine`), `MonthPicker`, `YearCalendar`                                                                                  |

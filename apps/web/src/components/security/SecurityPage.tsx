@@ -1,3 +1,4 @@
+import { plural } from '@capi/shared/plural'
 import {
   secondStepWays,
   SECURITY_WORDS,
@@ -70,7 +71,7 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
  * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): the top
  * (flat on the page since #1097, « 4 sur 5 ») says whether anything needs doing, with its one button (data
  * closed on this device, recovery key not kept), then one line per topic
- * with its state as a disc; everything else is in the sheet a tap opens.
+ * with its state in a word or two (the app's, #1543); everything else is in the sheet a tap opens.
  */
 export function SecurityPage({
   email,
@@ -89,8 +90,6 @@ export function SecurityPage({
   const secondFactor = useQuery(secondFactorQuery).data
   const sessions = useQuery(sessionsQuery).data
   const identities = useQuery({ ...identitiesQuery, enabled: google }).data
-  // Google is the only provider so far (#897 adds Apple).
-  const googleLinked = (identities?.length ?? 0) > 0
 
   const show = (sheet: Sheet) => {
     setShown(sheet)
@@ -122,13 +121,12 @@ export function SecurityPage({
         {google && (
           <SecurityRow
             icon={GoogleIcon}
+            mark
             title="Google"
-            state={
-              identities === undefined
-                ? undefined
-                : googleLinked
-                  ? { kind: 'on', label: 'Lié' }
-                  : { kind: 'add', label: 'Lier' }
+            value={
+              identities && {
+                words: identities.length > 0 ? 'Lié' : 'Lier',
+              }
             }
             onClick={() => show('google')}
           />
@@ -136,21 +134,17 @@ export function SecurityPage({
         <SecurityRow
           icon={RectangleEllipsisIcon}
           title="Double authentification"
-          state={
-            secondFactor
-              ? { kind: 'count', count: ways, label: `${ways} moyens` }
-              : undefined
-          }
+          value={ways > 0 ? { words: plural(ways, 'moyen') } : undefined}
           onClick={() => show('second')}
         />
         {dataKey?.hasKey && (
           <SecurityRow
             icon={KeyRoundIcon}
             title="Code de secours"
-            state={
+            value={
               dataKey.recoveryKey === 'confirmed'
-                ? { kind: 'on', label: 'Gardé' }
-                : { kind: 'warn', label: 'À garder' }
+                ? { words: 'Gardé' }
+                : { words: 'À garder', warn: true }
             }
             onClick={() => (locked ? show('unlock') : setKeySheet(true))}
           />
@@ -158,15 +152,7 @@ export function SecurityPage({
         <SecurityRow
           icon={MonitorSmartphoneIcon}
           title="Appareils"
-          state={
-            sessions
-              ? {
-                  kind: 'count',
-                  count: sessions.length,
-                  label: `${sessions.length} appareil${sessions.length > 1 ? 's' : ''}`,
-                }
-              : undefined
-          }
+          value={sessions && { words: plural(sessions.length, 'appareil') }}
           onClick={() => show('devices')}
         />
         <ScriptsRow email={email} />
@@ -234,9 +220,9 @@ const HERO = {
 
 /** The state's badge, a solid colour so it reads on the page. */
 const SOLID = {
-  ok: 'bg-success text-success-foreground',
-  locked: 'bg-warning text-warning-foreground',
-  key: 'bg-warning text-warning-foreground',
+  ok: 'bg-chart-6 text-white',
+  locked: 'bg-chart-4 text-white',
+  key: 'bg-chart-4 text-white',
 } as const
 
 /**

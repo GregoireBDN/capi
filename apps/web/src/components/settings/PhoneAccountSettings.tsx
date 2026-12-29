@@ -1,16 +1,11 @@
-import { ConfirmDialog, cn } from '@capi/ui'
-import { LoaderCircleIcon, LogOutIcon } from 'lucide-react'
+import { Button, ConfirmDialog, Spinner } from '@capi/ui'
+import { LogOutIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useSignOut } from '#/lib/use-sign-out'
-import { SettingsIcon } from './SettingsList'
-
-function SpinnerIcon() {
-  return <LoaderCircleIcon className="animate-spin" />
-}
 
 /**
- * « Se déconnecter » on the phone's Réglages (#714), « Se déconnecter ? »
- * first since the row sits under the thumb. The computer signs out from
+ * « Se déconnecter » on the phone's Réglages (#714), the app's red key
+ * (#1543), « Se déconnecter ? » first since it sits under the thumb. The computer signs out from
  * the header's account menu.
  */
 export function PhoneSignOut() {
@@ -19,7 +14,7 @@ export function PhoneSignOut() {
   const [pending, setPending] = useState(false)
 
   // The browser may hold the logout response while it clears its cache
-  // (`Clear-Site-Data`): the row shows a spinner meanwhile.
+  // (`Clear-Site-Data`): the key shows a spinner meanwhile.
   async function runSignOut() {
     setPending(true)
     try {
@@ -30,21 +25,20 @@ export function PhoneSignOut() {
   }
 
   return (
-    <li className="md:hidden">
-      <button
+    <div className="md:hidden">
+      <Button
         type="button"
+        variant="danger"
+        outline
+        size="lg"
+        fullWidth
         disabled={pending}
         aria-busy={pending || undefined}
         onClick={() => setConfirming(true)}
-        className={cn(
-          'flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left text-sm font-medium',
-          'hover:bg-glass-fill focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
-          'transition-colors disabled:opacity-60',
-        )}
       >
-        <SettingsIcon icon={pending ? SpinnerIcon : LogOutIcon} tone="muted" />
+        {pending ? <Spinner /> : <LogOutIcon />}
         Se déconnecter
-      </button>
+      </Button>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -54,6 +48,6 @@ export function PhoneSignOut() {
         description="Vous devrez vous reconnecter pour revoir vos comptes."
         confirmLabel="Se déconnecter"
       />
-    </li>
+    </div>
   )
 }

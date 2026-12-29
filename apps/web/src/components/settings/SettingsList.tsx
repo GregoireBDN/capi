@@ -6,24 +6,63 @@ import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { Switch, IconDisc } from '@capi/ui'
+import { SectionTitle } from '#/components/shared'
+
+/** The colour of a setting's disc, the same in the phone app (#1543). */
+const TONE_COLORS = {
+  primary: 'var(--primary)',
+  info: 'var(--chart-1)',
+  success: 'var(--chart-3)',
+  green: 'var(--chart-6)',
+  warning: 'var(--warning)',
+  danger: 'var(--destructive)',
+  violet: 'var(--chart-7)',
+  /** No colour of its own: the grey disc. */
+  muted: null,
+} as const
+
+export type SettingsTone = keyof typeof TONE_COLORS
+
+/** A row's icon in its colour, on a pale disc of it. */
+export function SettingsIcon({
+  icon: Icon,
+  tone,
+  className,
+}: {
+  icon: LucideIcon | ComponentType
+  tone: SettingsTone
+  className?: string
+}) {
+  return (
+    <IconDisc
+      color={TONE_COLORS[tone]}
+      tone="tint"
+      className={cn('size-[36px] [&_svg]:size-[17px]', className)}
+    >
+      <Icon />
+    </IconDisc>
+  )
+}
 
 /**
- * The Réglages list (#300), iPhone style like the transaction editor
- * (#280): groups of rows in a card, straight full-width hairlines between
- * them, each row its icon in a tinted square, its name, its current state
- * under it and a chevron when it opens a screen.
+ * Several settings in one card (#300), its title above it in bold like
+ * every section of the page (#1543).
  */
 export function SettingsGroup({
+  title,
   label,
   className,
   children,
 }: {
-  /** Accessible name of the group (not shown). */
+  /** Shown above the card; also the group's accessible name. */
+  title?: string
+  /** Accessible name of a group with no title. */
   label?: string
   className?: string
   children: ReactNode
 }) {
-  return (
+  const id = useId()
+  const list = (
     <ul
       aria-label={label}
       className={cn(
@@ -33,6 +72,13 @@ export function SettingsGroup({
     >
       {children}
     </ul>
+  )
+  if (!title) return list
+  return (
+    <section aria-labelledby={id}>
+      <SectionTitle id={id} title={title} wrap />
+      {list}
+    </section>
   )
 }
 
@@ -52,15 +98,8 @@ export function SettingsSection({
 }) {
   const id = useId()
   return (
-    <section
-      aria-labelledby={title ? id : undefined}
-      className={cn('space-y-2', className)}
-    >
-      {title && (
-        <h2 id={id} className="text-muted-foreground px-3 text-sm font-medium">
-          {title}
-        </h2>
-      )}
+    <section aria-labelledby={title ? id : undefined} className={className}>
+      {title && <SectionTitle id={id} title={title} wrap />}
       <ul className="[&>li]:card-surface [&>li]:rounded-card space-y-2 [&>li]:overflow-hidden">
         {children}
       </ul>
@@ -68,70 +107,35 @@ export function SettingsSection({
   )
 }
 
-/** Tints of the icon squares, from the theme's tokens. */
-export const SETTINGS_TONES = {
-  primary: 'bg-primary/12 text-primary',
-  info: 'bg-info/12 text-info',
-  success: 'bg-success/12 text-success',
-  warning: 'bg-warning/15 text-warning',
-  muted: 'bg-muted text-muted-foreground',
-  danger: 'bg-destructive/12 text-destructive',
-  violet: 'bg-chart-7/12 text-chart-7',
-} as const
-
-export type SettingsTone = keyof typeof SETTINGS_TONES
-
-/** A row's icon in its tinted square. */
-export function SettingsIcon({
-  icon: Icon,
-  tone,
-}: {
-  icon: LucideIcon | ComponentType
-  tone: SettingsTone
-}) {
-  return (
-    <IconDisc
-      shape="tile"
-      className={cn('rounded-[8px] [&_svg]:size-[18px]', SETTINGS_TONES[tone])}
-    >
-      <Icon />
-    </IconDisc>
-  )
-}
-
-/** Name and state of a row: the name is cut with …, the state wraps. */
-function RowText({
-  title,
-  state,
-  danger,
-}: {
-  title: string
-  state?: ReactNode
-  danger?: boolean
-}) {
+/** Name and state of a row: both wrap, a name is never cut (#1543). */
+function RowText({ title, state }: { title: string; state?: ReactNode }) {
   return (
     <span className="block min-w-0 flex-1">
-      <span
-        className={cn(
-          'block truncate font-medium',
-          danger && 'text-destructive',
-        )}
-      >
+      <span className="block leading-snug font-medium text-pretty hyphens-auto">
         {title}
       </span>
       {state !== undefined && (
         // Wraps rather than cutting (« Mot de passe, aucune passkey, … »).
         <span className="text-muted-foreground block text-xs text-pretty">
           {/* Keeps the row's height while the state loads. */}
-          {state || ' '}
+          {state || ' '}
         </span>
       )}
     </span>
   )
 }
 
+function Chevron({ className }: { className?: string }) {
+  return (
+    <ChevronRightIcon
+      aria-hidden
+      className={cn('text-muted-foreground size-4 shrink-0', className)}
+    />
+  )
+}
+
 const ROW =
-  'flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left text-sm'
+  'flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left text-sm'
 
 /** A row that opens its own screen: one link, its chevron last. */
 export function SettingsLinkRow({
@@ -161,11 +165,8 @@ export function SettingsLinkRow({
         )}
       >
         <SettingsIcon icon={icon} tone={tone} />
-        <RowText title={title} state={state} danger={tone === 'danger'} />
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
+        <RowText title={title} state={state} />
+        <Chevron />
       </Link>
     </li>
   )
@@ -199,7 +200,8 @@ export function SettingsSwitchRow({
 
 /**
  * A row with a switch whose name opens its detail (#722, a notification):
- * the name and its state are one button, the switch saves at once.
+ * the name, its state and the chevron are one button, the switch saves at
+ * once.
  */
 export function SettingsSwitchDetailRow({
   icon,
@@ -222,17 +224,19 @@ export function SettingsSwitchDetailRow({
   onOpen: () => void
 }) {
   return (
-    <li className="flex min-h-14 w-full items-center gap-3 px-3 text-sm">
+    <li className="flex min-h-[60px] w-full items-center gap-[10px] px-3 text-sm">
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          '-my-px flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left',
+          '-my-px flex min-h-[60px] min-w-0 flex-1 items-center gap-[12px] py-2 text-left',
           'focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-[3px]',
         )}
       >
         <SettingsIcon icon={icon} tone={tone} />
         <RowText title={title} state={state} />
+        {/* A 320px phone keeps the width for the name. */}
+        <Chevron className="max-[359px]:hidden" />
       </button>
       <Switch
         aria-label={title}
@@ -244,19 +248,29 @@ export function SettingsSwitchDetailRow({
   )
 }
 
-/** A row that does something at once (« Envoyer un essai », #721). */
+/**
+ * A row that does something at once (« Envoyer un essai », #721), or opens a
+ * panel with `opens`: its chevron, and what is set in a word or two on its
+ * right (« 1 moyen », Sécurité).
+ */
 export function SettingsButtonRow({
   icon,
   tone = 'muted',
   title,
   state,
+  value,
+  opens = false,
   disabled,
   onClick,
 }: {
-  icon: LucideIcon
+  icon: LucideIcon | ComponentType
   tone?: SettingsTone
   title: string
   state?: ReactNode
+  /** On the right, never cut; `warn` when it asks for something. */
+  value?: { words: string; warn?: boolean }
+  /** It opens a panel: a chevron, last. */
+  opens?: boolean
   disabled?: boolean
   onClick: () => void
 }) {
@@ -273,7 +287,24 @@ export function SettingsButtonRow({
         )}
       >
         <SettingsIcon icon={icon} tone={tone} />
-        <RowText title={title} state={state} />
+        {/* A narrow phone has the words under the name, never beside half
+            of it. */}
+        <span className="flex min-w-0 flex-1 items-center gap-3 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-0">
+          <RowText title={title} state={state} />
+          {value && (
+            <span
+              className={cn(
+                'shrink-0 text-xs whitespace-nowrap',
+                value.warn
+                  ? 'font-medium text-amber-700 dark:text-amber-300'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {value.words}
+            </span>
+          )}
+        </span>
+        {opens && <Chevron />}
       </button>
     </li>
   )

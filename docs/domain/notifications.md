@@ -127,7 +127,7 @@ The API's side of the Expo app's notifications; the app's side is [below](#the-a
 
 - The service worker (`apps/web/src/sw/worker/service-worker.ts`, logic in `sw/push.ts`): `push` **always** calls `showNotification` (iOS revokes the subscription of a site that pushes silently), with a fallback title « Capi » for an empty or broken push; it sets the app badge (`setAppBadge`) to the count the server sent, the operations in « À revoir », and clears it on 0. `notificationclick` opens the page named in the payload (a path of the app only, else the dashboard), in the open app when there is one.
 - iPhone and iPad: Web Push exists only in the installed app (iOS 16.4+, Capi on the home screen). In Safari, Réglages shows « Ajoutez Capi à l’écran d’accueil ». Android Chrome and computers: in the tab too.
-- Réglages › Notifications › « Notifications sur cet appareil » (switch) and « Envoyer un essai » (`components/settings/PushSettings.tsx`, `lib/pwa/push.ts`): the permission is asked from that tap, as iOS requires. Hidden where Web Push does not exist (`pnpm dev`: the service worker is registered in production builds only).
+- Réglages › Notifications › « Cet appareil » › « Notifications » (switch) and « Envoyer un essai » (`components/settings/PushSettings.tsx`, `lib/pwa/push.ts`): the permission is asked from that tap, as iOS requires. Hidden where Web Push does not exist (`pnpm dev`: the service worker is registered in production builds only).
 - Security headers: nothing to add. The browser talks to the push service itself; `connect-src` and `worker-src` stay `'self'`.
 
 ## Logs

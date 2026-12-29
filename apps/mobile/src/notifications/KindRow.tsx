@@ -1,11 +1,12 @@
 import { ChevronRight } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { Switch, View } from 'react-native'
+import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
+import { Toggle } from '#/ui/Toggle'
 
 /**
  * One notification in its family's card: a tap on its name opens its panel,
@@ -71,16 +72,7 @@ export function KindRow({
         </View>
         <ChevronRight size={18} color={theme.muted} />
       </Press>
-      <Switch
-        accessibilityLabel={title}
-        value={on}
-        disabled={locked}
-        trackColor={{ true: theme.primary, false: theme.track }}
-        onValueChange={(next) => {
-          haptic.key()
-          onSwitch(next)
-        }}
-      />
+      <Toggle label={title} value={on} disabled={locked} onChange={onSwitch} />
     </View>
   )
 }

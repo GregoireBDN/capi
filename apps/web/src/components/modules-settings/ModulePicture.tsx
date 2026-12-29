@@ -7,15 +7,16 @@ import type { ModuleId } from '@capi/shared/modules'
 /**
  * One colour per section of Réglages › Modules, like every Réglages
  * section (the owner, 2026-12-12: « une couleur par section », never one
- * per module); neighbouring sections differ. A child takes its parent's.
+ * per module), the phone app's (#1543); neighbouring sections differ. A
+ * child takes its parent's.
  */
 const SECTION_COLOURS: readonly string[] = [
   'var(--chart-5)',
-  'var(--primary)',
-  'var(--warning)',
-  'var(--success)',
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
   'var(--chart-7)',
-  'var(--info)',
+  'var(--chart-4)',
 ]
 
 /** The colour of `id`'s section (its parent's for a child). */

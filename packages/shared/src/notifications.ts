@@ -18,7 +18,7 @@ export type FamilyTone =
   | 'warning'
   | 'info'
   | 'success'
-  | 'muted'
+  | 'green'
   | 'danger'
 
 /** The families, in screen order. */
@@ -30,7 +30,7 @@ export const FAMILY_WORDS: Record<
   budget: { label: 'Budget et soldes', tone: 'warning' },
   subscriptions: { label: 'Abonnements', tone: 'info' },
   friends: { label: 'Entre amis', tone: 'success' },
-  investments: { label: 'Placements et crypto', tone: 'muted' },
+  investments: { label: 'Placements et crypto', tone: 'green' },
   security: { label: 'Sécurité', tone: 'danger' },
 }
 

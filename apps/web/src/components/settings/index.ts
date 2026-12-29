@@ -3,7 +3,7 @@
 export { InstallSettings } from './InstallSettings'
 export { PushSettings } from './PushSettings'
 export {
-  SETTINGS_TONES,
+  SettingsButtonRow,
   SettingsGroup,
   SettingsIcon,
   SettingsSection,

@@ -1,12 +1,13 @@
 import { ChevronRight } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { Pressable, Switch, TextInput, View } from 'react-native'
+import { Pressable, TextInput, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Disc } from './Disc'
 import { Press } from './Press'
 import { face, LARGEST_TEXT, T } from './T'
+import { Toggle } from './Toggle'
 
 interface SettingProps {
   icon: LucideIcon
@@ -49,30 +50,25 @@ export function SwitchRow({
   onChange: (value: boolean) => void
   disabled?: boolean
 }) {
-  const theme = useTheme()
-  const set = (next: boolean) => {
-    haptic.key()
-    onChange(next)
-  }
   // The whole line answers: the switch alone is under 44 points tall.
   return (
     <Pressable
       accessible={false}
       disabled={disabled}
-      onPress={() => set(!value)}
+      onPress={() => {
+        haptic.key()
+        onChange(!value)
+      }}
     >
       <SettingRow {...look}>
         <T size={18} style={{ flex: 1 }}>
           {label}
         </T>
-        <Switch
-          accessibilityLabel={label}
+        <Toggle
+          label={label}
           value={value}
           disabled={disabled}
-          trackColor={{ true: theme.primary, false: theme.track }}
-          // React Native puts it at the top of its row by itself.
-          style={{ alignSelf: 'center' }}
-          onValueChange={set}
+          onChange={onChange}
         />
       </SettingRow>
     </Pressable>

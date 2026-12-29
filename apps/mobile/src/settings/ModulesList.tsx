@@ -15,7 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Switch, View } from 'react-native'
+import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { moduleTone } from '#/lib/module-tones'
 import { modulesQuery } from '#/lib/queries'
@@ -25,6 +25,7 @@ import { LoadError } from '#/ui/LoadError'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
+import { Toggle } from '#/ui/Toggle'
 import { toastFailed } from '#/ui/Toast'
 import { ModulePicture } from './ModulePicture'
 import { switchModuleTo } from './queries'
@@ -156,14 +157,10 @@ function ModuleCard({
             {explainer}
           </T>
         </View>
-        <Switch
-          accessibilityLabel={label}
+        <Toggle
+          label={label}
           value={states[id]}
-          trackColor={{ true: theme.primary, false: theme.track }}
-          onValueChange={(on) => {
-            haptic.key()
-            onSwitch(id, on)
-          }}
+          onChange={(on) => onSwitch(id, on)}
         />
       </View>
       {kids.map((child) => (

@@ -75,7 +75,7 @@ export function PushSettings({
   }
 
   return (
-    <SettingsGroup label="Notifications">
+    <SettingsGroup title="Cet appareil">
       {push.state === 'install-first' && (
         <SettingsInfoRow
           icon={BellIcon}
@@ -96,7 +96,7 @@ export function PushSettings({
         <SettingsSwitchRow
           icon={BellIcon}
           tone="primary"
-          title="Notifications sur cet appareil"
+          title="Notifications"
           checked={push.state === 'on'}
           onCheckedChange={(checked) => {
             if (!busy) void toggle(checked)

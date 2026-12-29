@@ -22,6 +22,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { UserKeyStatusDto } from '#/api/types.gen'
+import { accessKeysQuery } from '#/assistants/queries'
 import { GoogleMark } from '#/auth/GoogleMark'
 import { jar } from '#/lib/api-client'
 import { locksWithFaceId, setLocksWithFaceId } from '#/lib/device'
@@ -177,6 +178,7 @@ export default function SecurityPage() {
   const providers = useQuery(providersQuery).data?.providers ?? []
   const google = providers.includes('google') && !admin
   const identities = useQuery({ ...identitiesQuery, enabled: google }).data
+  const scripts = useQuery({ ...accessKeysQuery, enabled: !admin }).data?.length
   const ways = second && secondStepWays(second.totp, second.passkeys)
   return (
     <Screen>
@@ -231,6 +233,7 @@ export default function SecurityPage() {
             icon={Terminal}
             color={theme.primary}
             title="Scripts"
+            state={scripts ? `${scripts} accès` : undefined}
             to="/assistants"
           />
         )}

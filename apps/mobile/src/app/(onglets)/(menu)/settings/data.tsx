@@ -36,8 +36,8 @@ const LOOKS: Record<ExportKind, [LucideIcon, Tone]> = {
   accounts: [Landmark, 'primary'],
   transactions: [ArrowLeftRight, 'chart1'],
   budgets: [Target, 'chart3'],
-  envelopes: [Mail, 'chart4'],
-  receivables: [HandCoins, 'chart8'],
+  envelopes: [Mail, 'warning'],
+  receivables: [HandCoins, 'destructive'],
   investments: [TrendingUp, 'chart3'],
 }
 

@@ -11,7 +11,7 @@ import { router } from 'expo-router'
 import {
   Bell,
   Laptop,
-  ListChecks,
+  List,
   Moon,
   Smartphone,
   Tablet,
@@ -180,7 +180,7 @@ export default function NotificationsPage() {
                 onOpen={() => router.push('/horaires?on=quiet')}
               />
               <KindRow
-                icon={ListChecks}
+                icon={List}
                 color={theme.primary}
                 title="Résumé du jour"
                 line={hourLabel(data.digestMinute)}
