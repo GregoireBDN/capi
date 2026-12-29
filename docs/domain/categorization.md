@@ -29,6 +29,7 @@ Details (computed rule order, the review queue, categories and seed data): [`doc
 | Bank and State      | violet | Frais bancaires, Retraits, Impôts                                   |
 | Money in            | green  | every income                                                        |
 | Put aside           | blue   | Épargne, Placements                                                 |
+| Invested            | violet | Investissement                                                      |
 | In no family        | grey   | Autres dépenses, Virement interne                                   |
 
 A new default category takes its family's colour (`default-categories.spec.ts` refuses another). The swatches start with the six. Migration `0140_family_colors` moved the categories that still had their first colour; one the user recoloured is never touched.
