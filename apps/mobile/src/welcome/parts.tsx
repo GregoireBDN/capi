@@ -1,7 +1,7 @@
 import { ArrowRight, Check, ChevronRight, RefreshCw } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useEffect } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -30,24 +30,30 @@ export function Title({
 }) {
   const ink = useInk()
   const align = centre ? 'center' : 'left'
+  // The web's sizes on a phone (the owner, 2026-12-29).
+  const large = useWindowDimensions().width < 360 ? 35 : 44
   return (
     <View style={{ gap: 8 }}>
       <T
-        size={centre ? 30 : 40}
+        size={centre ? 30 : large}
         weight={600}
         color={ink.text}
         accessibilityRole="header"
         maxFontSizeMultiplier={1.1}
         style={{
           textAlign: align,
-          lineHeight: centre ? 34 : 43,
+          lineHeight: centre ? 34 : Math.round(large * 1.05),
           letterSpacing: -1,
         }}
       >
         {title}
       </T>
       {note && (
-        <T size={19} color={ink.soft} style={{ textAlign: align }}>
+        <T
+          size={centre ? 19 : 22}
+          color={ink.soft}
+          style={{ textAlign: align }}
+        >
           {note}
         </T>
       )}

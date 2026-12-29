@@ -12,7 +12,7 @@ import { Card } from '#/ui/Card'
 import { BankStep } from './BankStep'
 import { useInk } from './ink'
 import { Key, Title } from './parts'
-import { Rise } from './Stage'
+import { Foot, Rise } from './Stage'
 
 /**
  * « Où trouver mon fichier ? » on the welcome's own blue screen (#1594;
@@ -60,24 +60,26 @@ export function GuideStep({
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
         {choice === null && <GuideList onPick={guide.pick} />}
       </Rise>
-      <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Key quiet label={at ? 'Précédent' : 'Retour'} onPress={back} />
-        </View>
-        {at !== null && (
+      <Foot>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Key
-              label={last ? 'Déposer' : 'Suivant'}
-              busy={reading}
-              onPress={() => {
-                if (last) return onFile()
-                haptic.open()
-                guide.next()
-              }}
-            />
+            <Key quiet label={at ? 'Précédent' : 'Retour'} onPress={back} />
           </View>
-        )}
-      </View>
+          {at !== null && (
+            <View style={{ flex: 1 }}>
+              <Key
+                label={last ? 'Déposer' : 'Suivant'}
+                busy={reading}
+                onPress={() => {
+                  if (last) return onFile()
+                  haptic.open()
+                  guide.next()
+                }}
+              />
+            </View>
+          )}
+        </View>
+      </Foot>
     </>
   )
 }
