@@ -28,8 +28,8 @@ export type GuidePiece =
     }
   /** An app's bar along the bottom of the screen. */
   | { kind: 'tabs'; items: readonly string[] }
-  /** A round search button (a magnifier), at the end of its line. */
-  | { kind: 'search' }
+  /** A round button with no words, at the end of its line. */
+  | { kind: 'icon'; icon: 'search' | 'share' }
 
 /**
  * The one place to press: a word of the bank's menu bar, or a piece of the

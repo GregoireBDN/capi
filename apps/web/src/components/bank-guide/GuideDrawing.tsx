@@ -6,7 +6,12 @@ import type {
   GuideStep,
 } from '@capi/shared/bank-guides'
 import { cn } from '@capi/ui/lib/utils'
-import { ChevronDownIcon, FileUpIcon, SearchIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  FileUpIcon,
+  SearchIcon,
+  ShareIcon,
+} from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Chips, Choices, Dates, RING, Tabs } from './drawing-pieces'
 
@@ -24,6 +29,8 @@ const LINE: Record<'short' | 'medium' | 'long', string> = {
 }
 
 const GREY = 'bg-foreground/10 h-[8px] rounded-full'
+
+const ICON = { search: SearchIcon, share: ShareIcon } as const
 
 function Piece({
   piece,
@@ -73,7 +80,8 @@ function Piece({
       )
     case 'dates':
       return <Dates ringed={whole} />
-    case 'search':
+    case 'icon': {
+      const Icon = ICON[piece.icon]
       return (
         <span
           className={cn(
@@ -81,9 +89,10 @@ function Piece({
             whole && RING,
           )}
         >
-          <SearchIcon aria-hidden className="size-[16px]" />
+          <Icon aria-hidden className="size-[16px]" />
         </span>
       )
+    }
     case 'menu':
       return (
         <span className="bg-foreground/5 flex w-[190px] max-w-full flex-col gap-[2px] rounded-[10px] p-[5px]">

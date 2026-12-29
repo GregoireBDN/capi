@@ -80,7 +80,11 @@ export const BOURSOBANK: BankGuide = {
         {
           say: 'Touche la loupe',
           nav: [],
-          body: [{ kind: 'search' }, { kind: 'row' }, { kind: 'row' }],
+          body: [
+            { kind: 'icon', icon: 'search' },
+            { kind: 'row' },
+            { kind: 'row' },
+          ],
           ring: { at: 'body', index: 0 },
         },
         {

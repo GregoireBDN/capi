@@ -154,20 +154,25 @@ export const CIC: BankGuide = {
           ring: { at: 'body', index: 1 },
         },
         {
-          say: 'Partage le PDF pour l’enregistrer sur ton téléphone',
+          say: 'En haut à droite, l’icône de partage, puis',
+          quote: 'Enregistrer dans Fichiers',
           nav: [],
-          title: 'Extrait de comptes',
+          title: 'Retour',
           body: [
+            { kind: 'icon', icon: 'share' },
+            { kind: 'line', width: 'medium' },
+            { kind: 'line', width: 'long' },
             { kind: 'line', width: 'long' },
             { kind: 'line', width: 'medium' },
-            { kind: 'button', label: 'Partager', filled: true },
+            { kind: 'line', width: 'long' },
+            { kind: 'line', width: 'long' },
           ],
-          ring: { at: 'body', index: 2 },
+          ring: { at: 'body', index: 0 },
         },
       ],
       // The app gives no CSV, only the monthly statement, which Capi reads
       // (#790). Drawn after the owner's captures (never kept in the
-      // repository); the opened PDF and its share key are not on them.
+      // repository), « Enregistrer dans Fichiers » being the iPhone's words.
       source: { toldOn: '2026-12-29' },
       checkedOn: null,
     },

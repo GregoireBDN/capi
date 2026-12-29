@@ -5,7 +5,7 @@ import type {
   GuideRing,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import { ChevronDown, FileUp, Search } from 'lucide-react-native'
+import { ChevronDown, FileUp, Search, Share } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { DimensionValue, ViewStyle } from 'react-native'
@@ -31,6 +31,8 @@ const WIDTH: Record<'short' | 'medium' | 'long', DimensionValue> = {
   medium: '60%',
   long: '92%',
 }
+
+const ICON = { search: Search, share: Share } as const
 
 /**
  * Capi's blue ring around the place to press, with a rim of paper so it
@@ -147,7 +149,8 @@ function Piece({
         </View>
       </Ringed>
     )
-  if (piece.kind === 'search')
+  if (piece.kind === 'icon') {
+    const Icon = ICON[piece.icon]
     return (
       <View style={{ alignSelf: 'flex-end' }}>
         <Ringed on={whole} radius={17} paper={paper} self>
@@ -161,11 +164,12 @@ function Piece({
               backgroundColor: mix(theme.foreground, paper, 0.08),
             }}
           >
-            <Search size={16} color={theme.foreground} />
+            <Icon size={16} color={theme.foreground} />
           </View>
         </Ringed>
       </View>
     )
+  }
   if (piece.kind === 'dates')
     return (
       <Ringed on={whole} radius={9} paper={paper} self>

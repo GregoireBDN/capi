@@ -11,8 +11,8 @@ What a session working on the repository loads (CLAUDE.md) or reads when the tas
 | File                                  | Size     | Budget                                        | Role                                                                                      |
 | ------------------------------------- | -------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [`CLAUDE.md`](../../CLAUDE.md)        | 24.5 KB  | 25.0 KB (98 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
-| [`DESIGN.md`](../../DESIGN.md)        | 35.5 KB  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
-| [`docs/domain/`](../domain/README.md) | 848.2 KB | none                                          | 61 files, one per domain, read only for the feature being changed                         |
+| [`DESIGN.md`](../../DESIGN.md)        | 36.0 KB  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
+| [`docs/domain/`](../domain/README.md) | 850.4 KB | none                                          | 61 files, one per domain, read only for the feature being changed                         |
 
 ## Claude Code skills (repository)
 
@@ -53,7 +53,7 @@ In `.claude/skills/`, loaded by Claude Code sessions on this repository when the
 
 ## « Capi » Skill (claude.ai, Claude Desktop, MCP)
 
-[`skills/capi/`](../../skills/capi/SKILL.md): 57.4 KB in all (SKILL.md 12.9 KB), the methods for Capi's MCP tools. Served by the MCP server (`apps/mcp/src/skill.ts`) and zipped for the account with `pnpm skill:zip` (re-upload it on claude.ai after every change: the account keeps the version it was given).
+[`skills/capi/`](../../skills/capi/SKILL.md): 57.5 KB in all (SKILL.md 12.9 KB), the methods for Capi's MCP tools. Served by the MCP server (`apps/mcp/src/skill.ts`) and zipped for the account with `pnpm skill:zip` (re-upload it on claude.ai after every change: the account keeps the version it was given).
 
 > Methods for the MCP tools of Capi, the owner's personal finance app (accounts, transactions, budget, month-end review, bank statement import, payslips and PDFs, investments, crypto, shared expenses, a finance review and project budgets). Read it as soon as a request touches their money and the Capi tools (accounts_overview, search_transactions, month_close_status…) are available, whatever the language, e.g. « fais le bilan du mois », « importe ce relevé », « range cette fiche de paie », « combien j'ai dépensé en restaurants », « où en est mon budget », « mets à jour mon PEA », « fais un point sur mes finances », « budgétise mon voyage », « prépare mon année ».
 
