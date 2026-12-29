@@ -1,12 +1,20 @@
-import { Button, Input } from '@capi/ui'
+import { Button, cn, Input } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  CheckIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { ContactDto } from '#/api/types.gen'
 import {
   EditorHeader,
   FORM_SHEET_FORM,
+  FORM_SHEET_KEY,
+  FORM_SHEET_SECOND_KEY as SECOND_KEY,
   FormSheetBody,
 } from '#/components/sheets'
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
@@ -27,7 +35,7 @@ import {
  * A contact's editor (#1245, the owner's « 1 · Liste », 2026-12-22): the
  * photo beside the name, then one row per word of their bank labels and a
  * row to add one; no usual day; « Enregistrer » at the bottom, under the
- * thumb, with archive and delete as two round keys beside it. No
+ * thumb, with archive and delete under it. No
  * explanatory sentence.
  */
 export function ContactForm({
@@ -44,6 +52,7 @@ export function ContactForm({
   const photo = useShownPhoto(contact, photoDraft)
   const actions = useContactActions(contact, onDone)
   const ok = name.trim() !== ''
+  const MainIcon = contact ? CheckIcon : PlusIcon
   const draft = {
     body: {
       name: name.trim(),
@@ -109,18 +118,20 @@ export function ContactForm({
           keyboard and its accessory bar while one types. */}
       <div
         data-slot="contact-form-keys"
-        className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-4 in-data-keyboard-open:pb-[calc(var(--keyboard-accessory,0px)+0.5rem)]"
+        className="flex shrink-0 flex-col gap-2 px-4 pt-2 pb-4 in-data-keyboard-open:pb-[calc(var(--keyboard-accessory,0px)+0.5rem)]"
       >
-        {contact && <ContactKeys contact={contact} actions={actions} />}
         <Button
           type="submit"
-          size="xl"
-          className="min-w-0 flex-1 whitespace-nowrap"
+          className={FORM_SHEET_KEY}
           disabled={!ok}
           loading={actions.save.isPending}
         >
+          {!actions.save.isPending && (
+            <MainIcon aria-hidden strokeWidth={2.6} />
+          )}
           {contact ? 'Enregistrer' : 'Ajouter'}
         </Button>
+        {contact && <ContactKeys contact={contact} actions={actions} />}
       </div>
     </form>
   )
@@ -170,8 +181,9 @@ function useContactActions(contact: ContactDto | null, onDone: () => void) {
 }
 
 /**
- * Archive (or bring back) and delete, two round keys beside the main one.
- * A contact with a history cannot be deleted: the API says so in a toast.
+ * Archive (or bring back) and delete, under the main key, put away while the
+ * keyboard is open. A contact with a history cannot be deleted: the API says
+ * so in a toast.
  */
 function ContactKeys({
   contact,
@@ -183,30 +195,27 @@ function ContactKeys({
   const archived = contact.archivedAt !== null
   const ArchiveGlyph = archived ? ArchiveRestoreIcon : ArchiveIcon
   return (
-    <>
+    <div className="flex flex-wrap gap-2 in-data-keyboard-open:hidden">
       <Button
         type="button"
         variant="secondary"
-        size="lg"
-        iconOnly
-        aria-label={archived ? 'Rétablir' : 'Archiver'}
+        className={cn(SECOND_KEY, 'text-primary')}
         loading={actions.archive.isPending}
         onClick={() => actions.archive.mutate()}
       >
         <ArchiveGlyph aria-hidden />
+        {archived ? 'Rétablir' : 'Archiver'}
       </Button>
       <Button
         type="button"
         variant="danger"
-        ghost
-        size="lg"
-        iconOnly
-        aria-label="Supprimer"
+        className={SECOND_KEY}
         loading={actions.remove.isPending}
         onClick={() => actions.remove.mutate()}
       >
         <Trash2Icon aria-hidden />
+        Supprimer
       </Button>
-    </>
+    </div>
   )
 }

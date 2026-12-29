@@ -251,7 +251,6 @@ function MainScreen({
           <Button
             type="button"
             variant="danger"
-            outline
             className="w-full"
             onClick={() => setConfirmOpen(true)}
           >

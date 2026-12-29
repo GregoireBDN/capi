@@ -3,10 +3,10 @@ import {
   Button,
   cn,
   DateField,
-  Input,
   OptionRow,
   SETTING_GROUP_CLASS,
   SettingDisc,
+  SettingNoteRow,
   SettingRow,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -49,7 +49,6 @@ import {
 } from './queries'
 import {
   BARE_DATE,
-  BARE_TEXT,
   FieldLine,
   HalfFormSheet,
   SheetScroll,
@@ -289,22 +288,14 @@ export function EndRecurringSheet({
           value={endSummary(item, endedOn, today)}
           onClick={() => setChoosingDay(true)}
         />
-        <FieldLine
+        <SettingNoteRow
+          id={`${id}-notes`}
           icon={StickyNoteIcon}
           color="var(--chart-5)"
-          label="Note"
-          htmlFor={`${id}-notes`}
-        >
-          <Input
-            id={`${id}-notes`}
-            maxLength={NOTES_MAX}
-            value={notes}
-            placeholder="Facultative"
-            autoComplete="off"
-            className={BARE_TEXT}
-            onChange={(event) => setNotes(event.target.value)}
-          />
-        </FieldLine>
+          maxLength={NOTES_MAX}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+        />
         {/* Now, or later from the editor. */}
         <ModuleGate id="documents">
           {!item.cancellationProofId && (

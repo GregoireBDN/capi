@@ -197,7 +197,6 @@ export function DocumentSheet({
                 icon: Trash2Icon,
                 label: 'Supprimer',
                 variant: 'danger',
-                solid: true,
                 onClick: () => setConfirmDelete(true),
               }
             : undefined

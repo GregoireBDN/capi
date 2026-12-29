@@ -10,7 +10,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { UserIcon } from 'lucide-react'
+import { CheckIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { CarDto, FuelDriver, FuelShareDto } from '#/api/types.gen'
@@ -24,10 +24,12 @@ import {
 } from '#/components/owed'
 import { parseCostPerKm, parseWearPerKm, perKmInput } from '@capi/shared/fuel'
 import {
-  editorSide,
+  FORM_SHEET_KEY,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
+  DeleteKey,
   FormSheetBody,
+  editorSide,
 } from '#/components/sheets'
 
 /**
@@ -178,22 +180,17 @@ function CarForm({
           <Button
             type="submit"
             variant="primary"
-            className="w-full"
+            className={FORM_SHEET_KEY}
             disabled={!valid || save.isPending}
           >
+            <CheckIcon aria-hidden strokeWidth={2.6} />
             Enregistrer
           </Button>
           {car && (
-            <Button
-              type="button"
-              variant="danger"
-              ghost
-              className="w-full"
+            <DeleteKey
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
-            >
-              Supprimer
-            </Button>
+            />
           )}
         </form>
       </FormSheetBody>

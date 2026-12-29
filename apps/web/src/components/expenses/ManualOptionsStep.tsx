@@ -3,6 +3,7 @@ import {
   FieldError,
   SETTING_GROUP_CLASS,
   SettingDisc,
+  SettingNoteRow,
   SettingRow,
   SettingSwitchRow,
   useIsMobile,
@@ -19,7 +20,7 @@ import {
 import type { ReactNode } from 'react'
 import type { TransactionDto } from '#/api/types.gen'
 import { ReceiptFieldIfOn } from '#/components/documents'
-import { FormSheetMoreActions } from '#/components/sheets'
+import { DeleteKey, FormSheetMoreActions } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { LABEL_MAX, NOTE_MAX } from './manual-steps'
 
@@ -207,9 +208,7 @@ function ManualDelete({ onDelete }: { onDelete: () => void }) {
         Saisie à la main : l’import du relevé la remplacera par l’opération de
         la banque, en gardant sa catégorie, sa note et sa répartition.
       </p>
-      <Button type="button" variant="danger" outline onClick={onDelete}>
-        Supprimer l’opération
-      </Button>
+      <DeleteKey onClick={onDelete}>Supprimer l’opération</DeleteKey>
     </FormSheetMoreActions>
   )
 }
@@ -256,19 +255,14 @@ function NoteRow({
   onChange: (note: string) => void
 }) {
   return (
-    <div className={FIELD_ROW}>
-      <SettingDisc icon={StickyNoteIcon} color="var(--chart-7)" />
-      <textarea
-        id={`${id}-note`}
-        aria-label="Note"
-        rows={1}
-        maxLength={NOTE_MAX}
-        placeholder="Note"
-        value={note}
-        onChange={(event) => onChange(event.target.value)}
-        className={`${FIELD_INPUT} field-sizing-content max-h-[160px] resize-none`}
-      />
-    </div>
+    <SettingNoteRow
+      id={`${id}-note`}
+      icon={StickyNoteIcon}
+      color="var(--chart-7)"
+      maxLength={NOTE_MAX}
+      value={note}
+      onChange={(event) => onChange(event.target.value)}
+    />
   )
 }
 

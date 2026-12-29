@@ -3,6 +3,7 @@
 export { WithShortcut } from './amount-shortcut'
 export { CardPage } from './card-page'
 export { ChoiceField } from './choice-field'
+export { DeleteKey } from './delete-key'
 export {
   BARE_DATE,
   BareAmountField,
@@ -16,6 +17,7 @@ export {
   editorSide,
   FORM_SHEET_FORM,
   FORM_SHEET_KEY,
+  FORM_SHEET_SECOND_KEY,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FORM_SHEET_WHITE_KEY,

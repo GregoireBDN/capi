@@ -15,15 +15,12 @@ import { figureWidth, LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { formatCents } from '@capi/shared/money'
 import type { AmountSign } from '@capi/shared/amounts'
 import {
-  Archive,
-  ArchiveRestore,
   CalendarClock,
   CalendarDays,
   ChevronLeft,
   FileText,
   FileUp,
   PiggyBank,
-  Trash2,
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
@@ -34,7 +31,6 @@ import type { AccountDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { mix, useTheme } from '#/lib/theme'
-import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChequePaper } from '#/ui/ChequePaper'
 import { RoundKey } from '#/ui/RoundKey'
@@ -406,21 +402,17 @@ function TypeRows({
 }
 
 /**
- * The account's form (#1276): its coloured card, the rows its type asks,
- * and for an account that exists « Archiver » or « Réactiver », a page of
- * the same panel. An archived account is only renamed or reactivated.
+ * The account's form (#1276): its coloured card, the rows its type asks. An
+ * archived account is only renamed or reactivated. Its keys are the panel's
+ * foot (`compte.tsx`).
  */
 export function FormPage({
   account,
   values,
   errors,
   today,
-  busy,
   onChange,
   onTypes,
-  onArchive,
-  onRestore,
-  onDelete,
 }: {
   /** The account edited; a new one without it. */
   account?: AccountDto
@@ -428,13 +420,9 @@ export function FormPage({
   /** Shown once « Enregistrer » was pressed. */
   errors: AccountFormErrors
   today: string
-  busy: boolean
   onChange: (change: Partial<AccountFormValues>) => void
   /** A new account: ‹ goes back to « Quel compte ? ». */
   onTypes?: () => void
-  onArchive: () => void
-  onRestore: () => void
-  onDelete: () => void
 }) {
   const creating = account === undefined
   return (
@@ -445,7 +433,8 @@ export function FormPage({
       contentContainerStyle={{
         padding: 18,
         paddingTop: 30,
-        paddingBottom: 150,
+        // Its foot holds up to three keys, one under the other when narrow.
+        paddingBottom: 210,
         gap: 16,
       }}
     >
@@ -479,39 +468,6 @@ export function FormPage({
           today={today}
           errors={errors}
           onChange={onChange}
-        />
-      )}
-      {account &&
-        (account.archivedAt === null ? (
-          <Button
-            kind="quiet"
-            icon={Archive}
-            label="Archiver"
-            disabled={busy}
-            onPress={() => {
-              haptic.key()
-              onArchive()
-            }}
-          />
-        ) : (
-          <Button
-            kind="quiet"
-            icon={ArchiveRestore}
-            label="Réactiver"
-            busy={busy}
-            onPress={onRestore}
-          />
-        ))}
-      {account && (
-        <Button
-          kind="danger"
-          icon={Trash2}
-          label="Supprimer"
-          disabled={busy}
-          onPress={() => {
-            haptic.key()
-            onDelete()
-          }}
         />
       )}
     </ScrollView>

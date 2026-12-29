@@ -3,7 +3,7 @@
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
   "api": {
-    "domains": 49,
+    "domains": 50,
     "mutualPairs": [],
     "kernelPairs": [
       "accounts ↔ database",
@@ -44,22 +44,23 @@
       "admin": { "in": 1, "out": 6 },
       "assistant": { "in": 0, "out": 11 },
       "assistant-journal": { "in": 0, "out": 3 },
-      "auth": { "in": 40, "out": 8 },
+      "auth": { "in": 41, "out": 8 },
       "bank-connections": { "in": 3, "out": 6 },
       "budgets": { "in": 6, "out": 8 },
       "capture": { "in": 0, "out": 6 },
       "categories": { "in": 18, "out": 4 },
-      "common": { "in": 41, "out": 1 },
+      "common": { "in": 42, "out": 1 },
       "config": { "in": 9, "out": 1 },
       "coverage": { "in": 16, "out": 3 },
       "crypto": { "in": 4, "out": 7 },
       "dashboard": { "in": 4, "out": 14 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 41, "out": 25 },
+      "database": { "in": 42, "out": 25 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 4, "out": 1 },
       "envelopes": { "in": 9, "out": 7 },
+      "feedback": { "in": 0, "out": 3 },
       "forecast": { "in": 4, "out": 8 },
       "fuel": { "in": 1, "out": 7 },
       "fuzz": { "in": 0, "out": 3 },
@@ -199,7 +200,7 @@
     ]
   },
   "web": {
-    "domains": 67,
+    "domains": 68,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -209,14 +210,14 @@
       "account-source": { "in": 1, "out": 4 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 15, "out": 0 },
-      "app-nav": { "in": 1, "out": 8 },
-      "app-shell": { "in": 32, "out": 1 },
+      "amount": { "in": 13, "out": 0 },
+      "app-nav": { "in": 1, "out": 9 },
+      "app-shell": { "in": 33, "out": 1 },
       "auth": { "in": 15, "out": 4 },
       "bank-connections": { "in": 5, "out": 3 },
       "bank-guide": { "in": 2, "out": 2 },
       "brand": { "in": 5, "out": 0 },
-      "budget": { "in": 5, "out": 11 },
+      "budget": { "in": 5, "out": 10 },
       "capture": { "in": 0, "out": 8 },
       "categories": { "in": 13, "out": 4 },
       "crypto": { "in": 2, "out": 9 },
@@ -226,9 +227,10 @@
       "dates": { "in": 2, "out": 0 },
       "documents": { "in": 6, "out": 6 },
       "drive": { "in": 3, "out": 1 },
-      "envelopes": { "in": 9, "out": 6 },
+      "envelopes": { "in": 8, "out": 6 },
       "errors": { "in": 22, "out": 0 },
       "expenses": { "in": 4, "out": 8 },
+      "feedback": { "in": 1, "out": 2 },
       "filing": { "in": 1, "out": 9 },
       "forecast": { "in": 0, "out": 7 },
       "fuel": { "in": 1, "out": 2 },
@@ -260,8 +262,8 @@
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 9, "out": 4 },
       "shared": { "in": 37, "out": 0 },
-      "shared-budget": { "in": 3, "out": 9 },
-      "sheets": { "in": 34, "out": 3 },
+      "shared-budget": { "in": 3, "out": 7 },
+      "sheets": { "in": 35, "out": 3 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 4 },
@@ -351,7 +353,7 @@
       "apps/api/src/imports/history/history-import.ts": 544,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
-      "apps/web/src/components/crypto/HoldingEditor.tsx": 494,
+      "apps/web/src/components/crypto/HoldingEditor.tsx": 490,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 480,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
@@ -547,7 +549,7 @@
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           504
         ],
-        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [392],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [387],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           172
         ],
@@ -565,7 +567,7 @@
           344
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          338
+          330
         ],
         "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
           84
