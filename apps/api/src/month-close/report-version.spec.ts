@@ -30,10 +30,14 @@ function stored(overrides: Record<string, unknown> = {}) {
 }
 
 const context = {
-  icons: new Map([
-    ['c1', 'shopping-cart' as const],
-    ['other', 'utensils' as const],
-  ]),
+  categories: [
+    {
+      categoryId: 'c1',
+      icon: 'shopping-cart' as const,
+      color: category.color,
+    },
+    { categoryId: 'other', icon: 'utensils' as const, color: null },
+  ],
 }
 
 describe('upgradeReport', () => {
@@ -89,7 +93,24 @@ describe('upgradeReport', () => {
       categories: [{ ...category, icon: null }],
       plan: null,
     }) as unknown as MonthReportDto
-    expect(upgradeReport(REPORT_VERSION, current, context)).toBe(current)
+    expect(upgradeReport(REPORT_VERSION, current, context)).toEqual(current)
+  })
+
+  it('gives a category the colour it has now, whatever the version', () => {
+    const now = {
+      categories: [
+        { categoryId: 'c1', icon: null, color: '#eb6834' },
+        { categoryId: 'other', icon: null, color: '#2a78d6' },
+      ],
+    }
+    for (const version of [1, REPORT_VERSION]) {
+      const report = upgradeReport(version, stored(), now)
+      expect(report.categories.map((c) => c.color)).toEqual([
+        '#eb6834',
+        // Gone since: as it was frozen.
+        '#16a34a',
+      ])
+    }
   })
 
   it('refuses an unknown version', () => {

@@ -1,4 +1,5 @@
 import { formatCalendarDate, formatCents, formatWholeEuros } from './money'
+import { FAMILY_COLORS } from './palette'
 import { plural } from './plural'
 
 /** What these rules read of an envelope's plan (`EnvelopePlanDto`). */
@@ -42,7 +43,7 @@ export const ENVELOPE_TEMPLATES: readonly EnvelopeTemplate[] = [
     label: 'Voyage',
     name: 'Voyage',
     icon: 'plane',
-    color: '#e87ba4',
+    color: FAMILY_COLORS.moving,
     categorySlugs: ['travel'],
   },
   {
@@ -50,7 +51,7 @@ export const ENVELOPE_TEMPLATES: readonly EnvelopeTemplate[] = [
     label: 'Un achat',
     name: 'Achat',
     icon: 'shopping-bag',
-    color: '#eb6834',
+    color: FAMILY_COLORS.eating,
     categorySlugs: ['shopping'],
   },
   {
@@ -58,7 +59,7 @@ export const ENVELOPE_TEMPLATES: readonly EnvelopeTemplate[] = [
     label: 'Un apport',
     name: 'Apport',
     icon: 'house',
-    color: '#008300',
+    color: FAMILY_COLORS.home,
     categorySlugs: [],
   },
   {
@@ -66,7 +67,7 @@ export const ENVELOPE_TEMPLATES: readonly EnvelopeTemplate[] = [
     label: 'Imprévus',
     name: 'Imprévus',
     icon: 'shield',
-    color: '#2a78d6',
+    color: FAMILY_COLORS.bank,
     categorySlugs: [],
   },
   {
@@ -74,7 +75,7 @@ export const ENVELOPE_TEMPLATES: readonly EnvelopeTemplate[] = [
     label: 'Cadeaux',
     name: 'Cadeaux',
     icon: 'gift',
-    color: '#6250d6',
+    color: FAMILY_COLORS.leisure,
     categorySlugs: ['gifts'],
   },
   {
@@ -82,7 +83,7 @@ export const ENVELOPE_TEMPLATES: readonly EnvelopeTemplate[] = [
     label: 'Autre',
     name: '',
     icon: 'piggy-bank',
-    color: '#1baf7a',
+    color: FAMILY_COLORS.other,
     categorySlugs: [],
   },
 ]
