@@ -2,17 +2,13 @@ import { sameWord, wordsOf } from './names'
 import { spellOut } from './spelling'
 import { typosBetween } from './typos'
 
-const lead = (words: string) => new RegExp(`(?:^| )((?:(?:${words}) )+)$`)
-
 /** The small words that come before a day, an account, or anything else. */
 export const LEADS = {
-  period: lead(
-    '(?:au|du|le|pour le|sur le) mois de?|fin|debut|mi|en|au|de|d|du|le|la|les|l|pour|pendant|sur|dans',
-  ),
-  account: lead('ma|mon|mes|la|le|les|l|ce|cette|deux|trois'),
-  other: lead(
-    'en|a|au|aux|avec|chez|pour|de|du|des|d|sur|dans|par|la|le|les|l|ma|mon|mes|un|une',
-  ),
+  period:
+    /(?:^| )((?:(?:(?:au|du|le|pour le|sur le) mois de?|fin|debut|mi|en|au|de|d|du|le|la|les|l|pour|pendant|sur|dans) )+)$/,
+  account: /(?:^| )((?:(?:ma|mon|mes|la|le|les|l|ce|cette|deux|trois) )+)$/,
+  other:
+    /(?:^| )((?:(?:en|a|au|aux|avec|chez|pour|de|du|des|d|sur|dans|par|la|le|les|l|ma|mon|mes|un|une) )+)$/,
 } as const
 
 /** « Ce mois-**ci** ». */
