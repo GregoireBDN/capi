@@ -132,10 +132,13 @@ export class Scope {
   /** « Mes restos sauf Quick »: the operations of both, taken away. */
   private get leftOut(): OneThing[] {
     return this.things.flatMap((kept) =>
-      this.out.map(({ categoryId, sought }) => ({
-        categoryId: categoryId ?? kept.categoryId,
-        sought: sought ?? kept.sought,
-      })),
+      this.out
+        // Nothing of the rent is among the groceries.
+        .filter(({ categoryId }) => !categoryId || !kept.categoryId)
+        .map(({ categoryId, sought }) => ({
+          categoryId: categoryId ?? kept.categoryId,
+          sought: sought ?? kept.sought,
+        })),
     )
   }
 

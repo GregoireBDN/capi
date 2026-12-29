@@ -87,6 +87,18 @@ export const severalCases: readonly UseCase[] = [
 
 export const severalAfterCases: readonly UseCaseAfter[] = [
   [
+    'combien en courses et restos ce mois',
+    'et sans les restos ?',
+    'spending',
+    { cat: 'groceries', on: '2026-12' },
+  ],
+  [
+    'combien en courses et restos ce mois',
+    'et sans les courses ?',
+    'spending',
+    { cat: 'restaurants_cafes', on: '2026-12' },
+  ],
+  [
     'mes dépenses en novembre',
     'et sans le loyer ?',
     'spending',

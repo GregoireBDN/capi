@@ -212,6 +212,10 @@ describe.skipIf(!process.env.DATABASE_URL)('operations', () => {
         // Opérations shows one category or all of them, never a part.
         link: { operations: { month: '2026-11', categoryId: null } },
       })
+      expect(await ask('et sans le loyer ?', both)).toMatchObject({
+        title: 'Courses',
+        amountCents: await spent(groceries),
+      })
 
       const all = await ask('mes dépenses en novembre')
       expect(all.amountCents).toBe(await spent())

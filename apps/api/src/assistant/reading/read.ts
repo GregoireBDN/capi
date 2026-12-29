@@ -11,6 +11,7 @@ import {
 import { AFFORD, readMeasure, type SaidMeasure } from './measure'
 import { ruleFor } from './request'
 import type { RuleWords } from './rules/rule'
+import { settled } from './several'
 
 /** What the question before was about: its request and all it said. */
 export interface Subject extends Omit<QuestionDetails, 'amount' | 'against'> {
@@ -98,10 +99,7 @@ function goesOn(words: QuestionWords, heard: Heard): boolean {
 
 /** What the new question says, over what the last one was about. */
 function carryOn(said: QuestionDetails, previous: Subject): QuestionDetails {
-  const things = namesOne(said)
-    ? said
-    : // « Et sans le loyer ? »: less of the same.
-      { ...previous, others: [...previous.others, ...said.others] }
+  const things = namesOne(said) ? said : lessOf(previous, said.others)
   const asksAnew =
     said.measure !== null || said.per !== null || said.by !== null
   const asked = asksAnew ? said : previous
@@ -119,6 +117,16 @@ function carryOn(said: QuestionDetails, previous: Subject): QuestionDetails {
     per: said.period && !asksAnew ? null : asked.per,
     by: asked.by,
   }
+}
+
+/** « Et sans le loyer ? »: less of the same. */
+function lessOf(previous: SaidThings, out: SaidThings['others']): SaidThings {
+  const { first, others } = settled({
+    first: previous,
+    others: [...previous.others, ...out],
+  })
+  const { categoryId, sought } = first
+  return { ...previous, categoryId, sought, others }
 }
 
 const pick = (things: SaidThings): SaidThings => ({

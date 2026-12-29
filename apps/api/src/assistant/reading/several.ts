@@ -92,3 +92,24 @@ export function takeSeveral(
     others: [...more.map((one) => ({ ...one, out: false })), ...others],
   }
 }
+
+/**
+ * « Courses et restos », then « sans les restos »: the groceries alone, not
+ * both of them less one.
+ */
+export function settled({ first, others }: SeveralThings): SeveralThings {
+  const added = [first, ...others.filter(({ out }) => !out)]
+  const left = others.filter(({ out }) => out)
+  const isOut = (one: OneThing) => left.some((out) => key(out) === key(one))
+  const kept = added.filter((one) => !isOut(one))
+  if (kept.length === 0 || kept.length === added.length)
+    return { first, others }
+  const [{ categoryId, sought }, ...more] = kept
+  return {
+    first: { categoryId, sought },
+    others: [
+      ...more.map((one) => ({ ...one, out: false })),
+      ...left.filter((out) => !added.some((one) => key(one) === key(out))),
+    ],
+  }
+}
