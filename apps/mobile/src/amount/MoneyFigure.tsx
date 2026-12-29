@@ -7,8 +7,10 @@ import {
   typedFigure,
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
-import { TextInput, useWindowDimensions, View } from 'react-native'
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { TextInput, useWindowDimensions, View } from 'react-native'
+import type { TextInputInstance } from 'react-native'
 import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
 import { SignKey } from '#/ui/SignKey'
@@ -46,6 +48,18 @@ export interface TypedAmount {
   error?: string | boolean
 }
 
+/** From one amount of a walk to the next: one types on at once. */
+function useFocusOnTurn(turn: number | undefined) {
+  const field = useRef<TextInputInstance>(null)
+  const last = useRef(turn)
+  useEffect(() => {
+    if (last.current === turn) return
+    last.current = turn
+    field.current?.focus()
+  }, [turn])
+  return field
+}
+
 /**
  * The amount of a money panel's card (#1631), typed as its one big figure:
  * its thousands set apart as it is typed, smaller as it grows, centred with
@@ -62,6 +76,7 @@ export function MoneyFigure({
   before,
   autoFocus = false,
   error,
+  turn,
   ends = onTurn && [
     <SignKey
       key="sign"
@@ -73,8 +88,13 @@ export function MoneyFigure({
     // As wide as the key: the figure stays in the middle.
     <View key="none" style={{ width: KEY }} />,
   ],
-}: TypedAmount & { ends?: readonly [ReactNode, ReactNode] }) {
+}: TypedAmount & {
+  ends?: readonly [ReactNode, ReactNode]
+  /** Which amount of a walk it is: the next one takes the cursor. */
+  turn?: number
+}) {
   const theme = useTheme()
+  const field = useFocusOnTurn(turn)
   const { width } = useWindowDimensions()
   const shown = groupedAmount(value)
   const room = width - AROUND - (ends ? 2 * KEY : 0)
@@ -129,6 +149,7 @@ export function MoneyFigure({
             {shown || '0'}
           </T>
           <TextInput
+            ref={field}
             autoFocus={autoFocus}
             accessibilityLabel={label}
             value={shown}

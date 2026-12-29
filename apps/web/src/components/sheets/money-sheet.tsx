@@ -1,5 +1,5 @@
 import { CalendarIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { IconDisc } from '@capi/ui'
 import { factsWithin, overLimit, takeMost } from '@capi/shared/amount-shortcut'
@@ -19,8 +19,8 @@ import { WithShortcut } from './amount-shortcut'
 import { ChoiceField } from './choice-field'
 import { HalfFormSheet } from './half-form-sheet'
 import type { HalfSheetPage } from './half-form-sheet'
+import type { MoneyBadge, MoneyWalk } from './money-badge'
 import { MoneyCard } from './money-card'
-import type { MoneyBadge } from './money-card'
 
 interface AmountEntry {
   /**
@@ -98,6 +98,20 @@ function dayError(day: DayEntry | undefined) {
 }
 
 /**
+ * From one amount of a walk to the next, the field takes the cursor: one types
+ * on at once, and a phone keeps its keyboard. Not when the panel opens.
+ */
+function useFocusOnTurn(fieldId: string, open: boolean, current?: number) {
+  const last = useRef({ open, current })
+  useLayoutEffect(() => {
+    const before = last.current
+    last.current = { open, current }
+    if (open && before.open && before.current !== current)
+      document.getElementById(fieldId)?.focus()
+  }, [fieldId, open, current])
+}
+
+/**
  * The half panel that takes one amount, on the model of every money panel
  * (#1631): the `MoneyCard` with the amount, then a field for the `day` (never
  * in the future) and one for each of `lists`, each opening its page of the
@@ -107,6 +121,7 @@ function dayError(day: DayEntry | undefined) {
  */
 export function MoneySheet({
   badge,
+  walk,
   name,
   gesture,
   facts = [],
@@ -121,6 +136,8 @@ export function MoneySheet({
   'children' | 'page' | 'card' | 'about'
 > & {
   badge: MoneyBadge
+  /** Several amounts, one after the other in the same panel (#1635). */
+  walk?: MoneyWalk
   /** What the amount is about: the account, the security, the envelope. */
   name: string
   /** « Nouvelle valeur », when the key does not say it. */
@@ -139,6 +156,7 @@ export function MoneySheet({
   useEffect(() => {
     if (!sheet.open) setChoosing(null)
   }, [sheet.open])
+  useFocusOnTurn(`${id}-amount`, sheet.open, walk?.current)
   const wrongDay = dayError(day)
   const { most, ...figure } = amount
   const cents = most ? parseEurosToCents(amount.value) : null
@@ -154,6 +172,7 @@ export function MoneySheet({
     >
       <MoneyCard
         badge={badge}
+        walk={walk}
         name={name}
         gesture={gesture}
         facts={factsWithin(facts, cents, most)}
@@ -164,7 +183,9 @@ export function MoneySheet({
           shortcut={most ? takeMost(most, cents) : null}
           onPress={(all) => amount.onChange(centsToInput(all))}
         >
+          {/* A field of its own for each amount of a walk. */}
           <AmountInput
+            key={walk?.current}
             {...figure}
             id={`${id}-amount`}
             error={amount.error ?? over}

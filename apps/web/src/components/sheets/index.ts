@@ -29,7 +29,8 @@ export {
   type HalfSheetPage,
   HalfSheetContent,
 } from './half-form-sheet'
-export { type MoneyBadge, MoneyCard } from './money-card'
+export type { MoneyBadge, MoneyWalk } from './money-badge'
+export { MoneyCard } from './money-card'
 export { MoneySheet } from './money-sheet'
 export { PanelPages } from './panel-pages'
 export { StepFrame, StepFrameBody } from './step-frame'

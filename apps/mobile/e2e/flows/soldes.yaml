@@ -1,0 +1,38 @@
+# « Mes soldes » (#1635) from Patrimoine: one account, then the next one with
+# the keyboard still there. Nothing is saved.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
+# A row low in Menu may sit under the fold or behind the tab bar.
+- scrollUntilVisible:
+    element: 'Patrimoine'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Mes soldes'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Mes soldes'
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 30000
+- waitForAnimationToEnd
+- inputText: '2650'
+- waitForAnimationToEnd
+- takeScreenshot: soldes-1-premier
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'LDDS, solde tapé'
+    timeout: 30000
+- waitForAnimationToEnd
+- inputText: '1580'
+- waitForAnimationToEnd
+- takeScreenshot: soldes-2-suivant

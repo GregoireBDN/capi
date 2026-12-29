@@ -1,4 +1,5 @@
 import { Button } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import {
@@ -162,7 +163,11 @@ function SignKey({
       type="button"
       variant={out ? 'primary' : 'secondary'}
       iconOnly
-      className="size-[48px] min-h-0 shrink-0 rounded-full"
+      className={cn(
+        'size-[48px] min-h-0 shrink-0 rounded-full',
+        !out &&
+          'text-primary bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))]',
+      )}
       aria-label="Montant négatif"
       aria-pressed={out}
       onClick={() => onTurn(out ? 'in' : 'out')}

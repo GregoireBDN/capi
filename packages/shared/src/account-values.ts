@@ -138,3 +138,21 @@ export function typedBalances<TAccount extends { id: string }>(
     return [{ account, cents: parseAmountToCents(text) }]
   })
 }
+
+/** Under the account's name on « Mes soldes »: what the figure is. */
+export const TODAY_BALANCE = 'Solde d’aujourd’hui'
+
+/**
+ * « Mes soldes » asks for one account at a time (#1635): whether its key saves
+ * on this one (the last, or all the others typed) or goes to the next. An
+ * account passed over keeps its balance.
+ */
+export function savesBalancesAt<TAccount extends { id: string }>(
+  accounts: readonly TAccount[],
+  typed: Readonly<Record<string, string | undefined>>,
+  index: number,
+): boolean {
+  if (index >= accounts.length - 1) return true
+  const done = new Set(typedBalances(accounts, typed).map((e) => e.account.id))
+  return accounts.every(({ id }, at) => at === index || done.has(id))
+}

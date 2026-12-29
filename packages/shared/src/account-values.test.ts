@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   balanceOnlyAccounts,
+  savesBalancesAt,
   typedBalances,
   valueHistoryKind,
   valueHistorySummary,
@@ -62,5 +63,18 @@ describe('« Mes soldes »', () => {
 
   it('says a text that is no amount', () => {
     expect(typedBalances([account('a')], { a: 'douze' })[0].cents).toBeNull()
+  })
+
+  it('goes to the next account, and saves on the last', () => {
+    const list = [account('a'), account('b'), account('c')]
+    expect(savesBalancesAt(list, {}, 0)).toBe(false)
+    expect(savesBalancesAt(list, { a: '10' }, 1)).toBe(false)
+    expect(savesBalancesAt(list, {}, 2)).toBe(true)
+    expect(savesBalancesAt([account('a')], {}, 0)).toBe(true)
+  })
+
+  it('saves at once where every other account is typed', () => {
+    const list = [account('a'), account('b'), account('c')]
+    expect(savesBalancesAt(list, { b: '10', c: '20' }, 0)).toBe(true)
   })
 })

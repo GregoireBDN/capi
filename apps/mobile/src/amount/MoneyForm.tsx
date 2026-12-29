@@ -15,8 +15,8 @@ import { PanelPages } from '#/ui/PanelPages'
 import { ChoiceField } from './ChoiceField'
 import { DayPage, ListPage } from './ChoicePages'
 import type { ListEntry } from './ChoicePages'
+import type { MoneyBadge, MoneyWalk } from './MoneyBadge'
 import { MoneyCard } from './MoneyCard'
-import type { MoneyBadge } from './MoneyCard'
 import { MoneyFigure } from './MoneyFigure'
 import type { TypedAmount } from './MoneyFigure'
 import { MoneyPage } from './MoneyPage'
@@ -39,6 +39,8 @@ type Beside = 'day' | number
 
 interface MoneyFormProps {
   badge: MoneyBadge
+  /** Several amounts, one after the other in the same panel (#1635). */
+  walk?: MoneyWalk
   /** What the amount is about: the account, the security, the envelope. */
   name: string
   /** « Nouvelle valeur », when the key does not say it. */
@@ -180,6 +182,7 @@ function FormPage({
         >
           <MoneyFigure
             {...figure}
+            turn={card.walk?.current}
             error={amount.error ?? overLimit(cents, most)}
           />
         </WithShortcut>
