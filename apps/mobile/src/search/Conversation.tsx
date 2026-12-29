@@ -8,22 +8,30 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
+import { leftOutWords } from '@capi/shared/conversation-words'
 import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { formatCents } from '@capi/shared/money'
 import type { AssistantReplyDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
-import { AnswerBubble, Asked, Said } from './AnswerBubble'
+import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
+import { AskedBubble } from './AskedBubble'
+import type { PickedWord } from './AskedBubble'
 import type { CapiTurn } from './use-conversation'
 
 const GAP = 12
 
 /** What VoiceOver says of an answer as it comes. */
-function spoken({ title, amountCents, caption }: AssistantReplyDto): string {
+function spoken({
+  title,
+  amountCents,
+  caption,
+  read,
+}: AssistantReplyDto): string {
   const amount = amountCents === null ? null : formatCents(amountCents)
-  return [title, amount, caption]
+  return [title, amount, caption, leftOutWords(read.unused)]
     .filter(Boolean)
     .join(', ')
     .replaceAll(HIDDEN_AMOUNT, 'montant masqué')
@@ -36,10 +44,12 @@ function spoken({ title, amountCents, caption }: AssistantReplyDto): string {
 export function Conversation({
   turns,
   keys,
+  word,
   onNewest,
 }: {
   turns: readonly CapiTurn[]
   keys: BubbleKeys
+  word: PickedWord
   /** Where the newest question and its answer are, to bring them in sight. */
   onNewest: (place: LayoutRectangle) => void
 }) {
@@ -62,7 +72,10 @@ export function Conversation({
               : undefined
           }
         >
-          <Asked turn={turn} />
+          <AskedBubble
+            turn={turn}
+            word={at === turns.length - 1 ? word : null}
+          />
           <Answer turn={turn} keys={keys} />
         </View>
       ))}
@@ -72,7 +85,12 @@ export function Conversation({
 
 function Answer({ turn, keys }: { turn: CapiTurn; keys: BubbleKeys }) {
   if (turn.reply)
-    return <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+    return (
+      // The same question with another word: its old answer fades meanwhile.
+      <View style={{ opacity: turn.state === 'asking' ? 0.5 : 1 }}>
+        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+      </View>
+    )
   if (turn.state === 'asking')
     return (
       <Said delay={300}>

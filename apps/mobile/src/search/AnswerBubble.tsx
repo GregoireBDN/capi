@@ -23,6 +23,7 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { AnswerFigure } from './AnswerFigure'
 import { AskPill, PillWrap } from './AskPills'
+import { POINT, ROUND } from './bubble'
 import { OperationMark } from './entries'
 import type { NamedThing } from './entries'
 import type { CapiAsking, CapiTurn } from './use-conversation'
@@ -38,10 +39,6 @@ export interface BubbleKeys {
     color?: string,
   ) => NamedThing | undefined
 }
-
-const ROUND = 22
-/** The corner towards the one who speaks. */
-const POINT = 6
 
 /** Capi's bubble: on the left, white, its corner towards the field. */
 export function Said({
@@ -70,29 +67,6 @@ export function Said({
       }}
     >
       {children}
-    </Animated.View>
-  )
-}
-
-/** The user's bubble: on the right, blue. */
-export function Asked({ turn }: { turn: CapiTurn }) {
-  const theme = useTheme()
-  return (
-    <Animated.View
-      entering={FadeInDown.duration(200)}
-      style={{
-        alignSelf: 'flex-end',
-        maxWidth: '82%',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: ROUND,
-        borderBottomRightRadius: POINT,
-        backgroundColor: theme.primary,
-      }}
-    >
-      <T size={18} color={theme.onPrimary}>
-        {saidBy(turn)}
-      </T>
     </Animated.View>
   )
 }

@@ -9,6 +9,8 @@ import {
   pillsAfter,
   saidBy,
 } from '@capi/shared/conversation'
+import type { Changeable } from '@capi/shared/conversation'
+import { changesOf } from '@capi/shared/conversation-words'
 import { ANSWER_TONE } from '@capi/shared/tones'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { haptic } from '#/lib/haptics'
@@ -25,7 +27,7 @@ import type { SearchEntry } from './entries'
 import { Mosaic } from './mosaic'
 import { Results, useGroups } from './Results'
 import { useConversation } from './use-conversation'
-import type { CapiAsking } from './use-conversation'
+import type { CapiAsking, CapiTurn } from './use-conversation'
 import { useOperations } from './use-operations'
 
 const TOP = 28
@@ -52,12 +54,25 @@ export function SearchPanel() {
   const keys = useBubbleKeys(entries, send)
   const [dock, setDock] = useState(FIELD + 40)
   const { list, onFrame, onContent, onNewest, forget } = useNewestInSight()
+  /** The word being changed: its other values are over the field. */
+  const [picked, setPicked] = useState<Changeable | null>(null)
   const talking = turns.length > 0
   const finding = !talking && typed.trim() !== ''
 
+  function type(value: string) {
+    setTyped(value)
+    setPicked(null)
+  }
+
+  function pick(part: Changeable) {
+    type('')
+    Keyboard.dismiss()
+    if (picked !== part) setPicked(part)
+  }
+
   function send(next: CapiAsking) {
     if (asking) return
-    setTyped('')
+    type('')
     // The answer is read whole, not above the keyboard.
     Keyboard.dismiss()
     void ask(next)
@@ -65,7 +80,7 @@ export function SearchPanel() {
 
   function startOver() {
     haptic.choice()
-    setTyped('')
+    type('')
     // The mosaic is seen whole, from its top.
     Keyboard.dismiss()
     forget()
@@ -95,7 +110,12 @@ export function SearchPanel() {
         }}
       >
         {talking && (
-          <Conversation turns={turns} keys={keys} onNewest={onNewest} />
+          <Conversation
+            turns={turns}
+            keys={keys}
+            word={{ picked, onPick: pick }}
+            onNewest={onNewest}
+          />
         )}
         {finding && (
           <Results
@@ -110,10 +130,10 @@ export function SearchPanel() {
         <View style={{ height: dock + 8 }} />
       </ScrollView>
       <AskDock onHeight={setDock}>
-        {typed === '' && <Pills turns={turns} onAsk={send} />}
+        {typed === '' && <Pills turns={turns} picked={picked} onAsk={send} />}
         <AskField
           value={typed}
-          onChangeText={setTyped}
+          onChangeText={type}
           onAsk={askTyped}
           onRestart={talking ? startOver : undefined}
         />
@@ -122,16 +142,27 @@ export function SearchPanel() {
   )
 }
 
-/** What to ask in one tap after each answer. */
+/** What to ask in one tap after each answer, or in the place of a word. */
 function Pills({
   turns,
+  picked,
   onAsk,
 }: {
-  turns: ReturnType<typeof useConversation>['turns']
+  turns: readonly CapiTurn[]
+  picked: Changeable | null
   onAsk: (asking: CapiAsking) => void
 }) {
   const theme = useTheme()
   const { instead, next } = pillsAfter(turns)
+  const last = turns.at(-1)
+  if (last && picked)
+    return (
+      <PillLine key={picked}>
+        {changesOf(last, picked).map(({ name, asking }) => (
+          <AskPill key={name} name={name} asking={asking} onAsk={onAsk} />
+        ))}
+      </PillLine>
+    )
   if (next.length + instead.length === 0) return null
   return (
     <PillLine>

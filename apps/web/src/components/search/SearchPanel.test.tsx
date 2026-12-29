@@ -55,6 +55,7 @@ const about = { intent: 'spending', categoryId: COURSES } as AssistantSubjectDto
 const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   shape: 'figure',
   about,
+  read: { account: null, period: null, unused: [] },
   thing: { kind: 'category', id: COURSES },
   title: 'Courses',
   amountCents: 41_566,
@@ -194,6 +195,53 @@ describe('the assistant in the search panel (#1670)', () => {
     expect(sent()[1]).toEqual({
       question: 'Et en novembre ?',
       previous: about,
+    })
+  })
+
+  it('strikes what it left out, and changes a word it read in two taps', async () => {
+    const read: AssistantReplyDto['read'] = {
+      account: null,
+      period: {
+        said: 'en novembre',
+        others: [
+          {
+            name: 'Octobre',
+            words: 'en octobre',
+            from: '2026-10-01',
+            to: '2026-10-31',
+            unit: 'month',
+          },
+        ],
+      },
+      unused: ['en ligne'],
+    }
+    says(answer({ read, followUps: ['Et sur 6 mois ?'] }))
+    says(answer({ read, caption: 'dépensés en octobre' }))
+    const question = 'mes courses en ligne en novembre'
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, `${question}{Enter}`)
+
+    const word = await panel.findByRole('button', {
+      name: 'en novembre, changer',
+    })
+    expect(panel.getByText('en ligne').tagName).toBe('S')
+    expect(panel.queryByRole('button', { name: 'Octobre' })).toBeNull()
+    await userEvent.click(word)
+    // The other months take the place of what can be asked next.
+    expect(panel.queryByRole('button', { name: /Et sur 6 mois/ })).toBeNull()
+    await userEvent.click(panel.getByRole('button', { name: 'Octobre' }))
+
+    expect(await panel.findByText('dépensés en octobre')).toBeTruthy()
+    expect(
+      panel.getByRole('button', { name: 'en octobre, changer' }),
+    ).toBeTruthy()
+    // In place: one question, one answer.
+    expect(panel.getAllByText('en ligne')).toHaveLength(1)
+    expect(sent()[1]).toEqual({
+      question,
+      instead: {
+        period: { from: '2026-10-01', to: '2026-10-31', unit: 'month' },
+      },
     })
   })
 

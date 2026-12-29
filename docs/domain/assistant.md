@@ -27,6 +27,12 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
 3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 871 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
 4. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
 
+5. **What was read, and what was not, is said** (#1711; `said-words.ts`, `typed.ts`), in the question's own words: those of the account and of the days, and the ones the answer leaves out.
+   - `narrowed-by.ts` says what each request does with what a question names: a budget has no account, so « mon budget courses avec ma carte resto » leaves « ma carte resto » out.
+   - `beside.ts` lists what no bank says (« en ligne », « sans contact », « à l'étranger », « pro »). They are taken out before the names are read: « mes achats sur internet » is not the Internet bill.
+   - An unknown word beside what is named (« à Lyon », « pour le ski ») is left out and said; alone, it is looked for (« pour le chat »), never replaced by the total.
+   - Nothing is said of what changes nothing: « mes abonnements **ce mois-ci** », « **mon compte** à la fin du mois ».
+
 A name said as well as another is left out, never guessed. Labels and names are encrypted, so shops are added up in the API, never in SQL (`transactions/merchant-totals.ts`).
 
 « Fin du mois » and « par mois » are not days: the first is the forecast, the second a rhythm. A month's name is the last one of that name.
@@ -58,7 +64,7 @@ What is asked of operations besides their sum is `answers/operations.ts` (how ma
 - **Like for like** (`answers/compared.ts`): a month not all there is compared on the same days, and says which; an average leaves out the months not ended (`known-months.ts`).
 - **What is not found is named**: « Pas de compte « Cartes cadeaux ». », « Personne ne s'appelle « Zoé ». », never the figure of everything.
 - **« Et en novembre ? »**: each answer returns what it was about (`about`), the app sends it back with the next question (`previous`). The API keeps nothing between two questions.
-- **A choice** is the same question sent again with its `intent`.
+- **A choice** is the same question sent again with its `intent`; another account or other days, the same question with `instead` (`read-again.ts` lists them: the accounts the request can be asked of, the last six months and this year).
 - **A month still partial** says how far the statements go (« Relevés jusqu'au 19 décembre »). « Le bilan du mois » is the last ended month; a month or a year with nothing in it says so.
 
 ## The conversation (#1670)
@@ -67,6 +73,9 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 
 - **Two bubbles a question**: the user's on the right, blue; Capi's on the left, white: the mark and the name, one figure, its bar, at most five rows, a few words. The name of a figure opens its page (›), a row opens what it names, an answer without a figure has one key for its page.
 - **One colour an answer** (#1724, the owner's « Une couleur par famille »): the mark, the chart and the gauge are in the colour of what it is about (`NamedThing.color`), and so are its rows that have none of their own, shops and operations; about nothing in particular, blue (`ANSWER_TONE`). A row that names a category, an account or a person keeps its own.
+- **What was read shows on the question itself** (#1711, `AskedBubble`): under an answer, the words of the account and of the days stand out in the user's bubble, the ones left out are struck through. Nothing else is added, and nothing shows when there is nothing to say.
+  - **Two taps to change one**: the word, then another month or account, on the line over the field. The question is asked again **in place**, its old answer pale until the new one comes, and the bubble says the new words. Only the last question has keys.
+  - Which words, and what a tap asks: `@capi/shared/conversation-words`.
 - **Before the first question, « La mosaïque »** (the owner, 2026-12-29, who refused a list: « je veux que ça claque »): six posters in full colour, big words and a drawing that moves, one of each kind of answer (a graph, what is left, a price, a curve, a person, the one for Claude); a tap asks. They spring in, then one after the other draws itself again; nothing moves for who asked their device for less motion.
   - The subscriptions' tile shows the user's own, those with a brand's logo first, four at most (`mosaicMarks`).
   - A module switched off takes its tile away and the rows fill up (`mosaicRows`). A computer has three columns, the first tile over two rows, when all six are there.
@@ -78,7 +87,7 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 - **A microphone in the field, on a computer** (the owner, 2026-12-29; `speech.ts`, `use-dictation.ts`, `MicKey`): the words are written as they are said, Entrée asks them. **The sound never leaves the computer**: only the browser's own recognition with `processLocally` is used, so the key is drawn where French is understood that way (Chrome on a computer, version 139 on; its voice, about 60 MB, downloads once, at the first tap) and nowhere else. **Only Chrome itself is asked** (its brand, `isChromeOnComputer`): in another browser built on Chromium, asking whether French is ready can close the tab, as it does in the headless one of the tests. Safari, Firefox and Android have none, never a fallback to a server. There, and in the phone app, the keyboard's or the computer's dictation writes in the same field; the app's own key is #1678.
 - **On a phone the keyboard goes away once asked**, so the answer is read whole; the newest question comes to the top when its answer is long. On a computer the field keeps the focus.
 - Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.
-- Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).
+- Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AskedBubble`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).
 
 ## A figure over months (#1674)
 
@@ -109,7 +118,7 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 350): what each question must be read as, whole: the request, the account, the days, what is asked of the figure. The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
+- **The use cases** (`exam/cases/`, 376): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
 - **The example phrases alone** (219, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
 

@@ -39474,18 +39474,6 @@
       "AssistantSubjectDto": {
         "type": "object",
         "properties": {
-          "intent": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AssistantIntent"
-              }
-            ]
-          },
-          "categoryId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
           "accountId": {
             "type": "string",
             "format": "uuid",
@@ -39499,6 +39487,18 @@
                 "$ref": "#/components/schemas/AccountType"
               }
             ]
+          },
+          "intent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantIntent"
+              }
+            ]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "personId": {
             "type": "string",
@@ -39570,10 +39570,10 @@
           }
         },
         "required": [
-          "intent",
-          "categoryId",
           "accountId",
           "accountType",
+          "intent",
+          "categoryId",
           "personId",
           "envelopeId",
           "sought",
@@ -39585,6 +39585,40 @@
           "maxCents",
           "period"
         ]
+      },
+      "AssistantAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountType": {
+            "nullable": true,
+            "description": "« Mes livrets »: every account of the type.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "accountType"
+        ]
+      },
+      "AssistantInsteadDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AssistantAccountDto"
+          },
+          "period": {
+            "$ref": "#/components/schemas/AssistantPeriodDto"
+          }
+        }
       },
       "AskAssistantDto": {
         "type": "object",
@@ -39610,6 +39644,14 @@
                 "$ref": "#/components/schemas/AssistantSubjectDto"
               }
             ]
+          },
+          "instead": {
+            "description": "The same question, with another account or other days than it says.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantInsteadDto"
+              }
+            ]
           }
         },
         "required": [
@@ -39623,6 +39665,153 @@
           "text",
           "choices",
           "claude"
+        ]
+      },
+      "AssistantOtherAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountType": {
+            "nullable": true,
+            "description": "« Mes livrets »: every account of the type.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Compte courant"
+          },
+          "words": {
+            "type": "string",
+            "example": "tous mes comptes",
+            "description": "What takes the place of `said` in the question."
+          }
+        },
+        "required": [
+          "accountId",
+          "accountType",
+          "name",
+          "words"
+        ]
+      },
+      "AssistantReadAccountDto": {
+        "type": "object",
+        "properties": {
+          "said": {
+            "type": "string",
+            "example": "ma carte resto"
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantOtherAccountDto"
+            }
+          }
+        },
+        "required": [
+          "said",
+          "others"
+        ]
+      },
+      "AssistantOtherPeriodDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Included."
+          },
+          "unit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantPeriodUnit"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Octobre"
+          },
+          "words": {
+            "type": "string",
+            "example": "en octobre",
+            "description": "What takes the place of `said` in the question."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "unit",
+          "name",
+          "words"
+        ]
+      },
+      "AssistantReadPeriodDto": {
+        "type": "object",
+        "properties": {
+          "said": {
+            "type": "string",
+            "example": "en novembre"
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantOtherPeriodDto"
+            }
+          }
+        },
+        "required": [
+          "said",
+          "others"
+        ]
+      },
+      "AssistantReadDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantReadAccountDto"
+              }
+            ]
+          },
+          "period": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantReadPeriodDto"
+              }
+            ]
+          },
+          "unused": {
+            "example": [
+              "en ligne"
+            ],
+            "description": "What the answer leaves out: Capi cannot tell it apart.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "account",
+          "period",
+          "unused"
         ]
       },
       "AssistantThingKind": {
@@ -39874,6 +40063,9 @@
               }
             ]
           },
+          "read": {
+            "$ref": "#/components/schemas/AssistantReadDto"
+          },
           "thing": {
             "nullable": true,
             "description": "What the title names: its mark.",
@@ -39963,6 +40155,7 @@
         "required": [
           "shape",
           "about",
+          "read",
           "thing",
           "title",
           "amountCents",

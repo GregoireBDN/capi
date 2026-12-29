@@ -102,7 +102,7 @@ function otherPeriods({
   return (byRequest[intent] ?? [...months, years[0]])
     .filter((one) => !isSame(one, period))
     .map((one) => {
-      const words = periodWords(one, today)
+      const words = one === years[0] ? 'cette année' : periodWords(one, today)
       return { ...one, words, name: capital(words.replace(/^en /, '')) }
     })
 }

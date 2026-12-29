@@ -40,7 +40,14 @@ describe('readAgain', () => {
         'Tous mes comptes',
       ],
       period: 'en novembre',
-      periods: ['Décembre', 'Octobre', 'Septembre', 'Août', 'Juillet', '2026'],
+      periods: [
+        'Décembre',
+        'Octobre',
+        'Septembre',
+        'Août',
+        'Juillet',
+        'Cette année',
+      ],
       unused: ['en ligne'],
       words: [
         'Compte courant',
@@ -53,7 +60,7 @@ describe('readAgain', () => {
         'en septembre',
         'en août',
         'en juillet',
-        'en 2026',
+        'cette année',
       ],
     })
   })
@@ -77,7 +84,7 @@ describe('readAgain', () => {
       'Juillet',
     ])
     expect(read('le bilan de l’année dernière').periods).toEqual([
-      '2026',
+      'Cette année',
       '2024',
     ])
   })

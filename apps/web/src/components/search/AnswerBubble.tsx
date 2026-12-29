@@ -122,7 +122,7 @@ function AnswerKeys({
   if (shape === 'choices')
     return (
       <AskPills
-        askings={choicesOf(turn, choices)}
+        pills={choicesOf(turn, choices).map((asking) => ({ asking }))}
         onAsk={keys.onAsk}
         className="mt-[12px] flex-wrap"
       />
