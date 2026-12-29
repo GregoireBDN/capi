@@ -20,11 +20,14 @@ const POP: Keyframe[] = [
 export function WithShortcut({
   shortcut,
   onPress,
+  bar,
   children,
 }: {
   /** null, the figure alone. */
   shortcut: AmountShortcut | null
   onPress: (cents: number) => void
+  /** Under the two: what the figure means (`FigureBar`). */
+  bar?: ReactNode
   children: ReactNode
 }) {
   const figure = useRef<HTMLDivElement>(null)
@@ -61,6 +64,9 @@ export function WithShortcut({
             {shortcut.label}
           </Button>
         </div>
+      )}
+      {bar && (
+        <div className={cn('pb-1', shortcut ? 'pt-[14px]' : 'pt-1')}>{bar}</div>
       )}
     </>
   )

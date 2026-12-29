@@ -27,6 +27,9 @@ RUN echo "Alpine fixes of $ALPINE_FIXES" && apk upgrade --no-cache && rm -rf /us
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /app/apps/web/.output .
+# The admin site (#1682): a second server in the same image, started by the
+# `admin` service of docker-compose.prod.yml instead of the one below.
+COPY --from=builder /app/apps/web/.output-admin ./admin
 EXPOSE 3000
 # Unprivileged user of the base image; the app files stay owned by root (read-only for it).
 USER node

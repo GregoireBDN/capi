@@ -12,8 +12,8 @@ import {
   withoutLine,
 } from '@capi/shared/estimate'
 import type { EstimateDraft, EstimateLineInput } from '@capi/shared/estimate'
+import { PlannedAmount } from '#/amount/PlannedAmount'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
-import { AmountStepper } from '#/budget/AmountStepper'
 import { IconPage } from '#/envelopes/EditorPages'
 import { lineColor } from '#/envelopes/Estimate'
 import { Identity } from '#/envelopes/Identity'
@@ -23,6 +23,7 @@ import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { ROOM } from '#/operations/DetailPage'
+import { Card } from '#/ui/Card'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
@@ -87,6 +88,8 @@ function useSave(envelopeId: string, letGo: () => void) {
 }
 
 type Detail = 'icon' | 'pick'
+
+const FIGURE = { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 }
 
 /** What is typed for the line, from what it holds, and whether it differs. */
 function useTyped(existing: EstimateLineInput | undefined) {
@@ -172,15 +175,18 @@ function Line({
               onName={setLabel}
               onIcon={() => open('icon')}
             />
-            <AmountStepper
-              label="Montant"
-              value={amount}
-              stepCents={LINE_STEP_CENTS}
-              error={tried ? errors.amount : null}
-              autoFocus={false}
-              note="prévus"
-              onChange={setAmount}
-            />
+            <Card style={FIGURE}>
+              <PlannedAmount
+                label="Montant"
+                value={amount}
+                stepCents={LINE_STEP_CENTS}
+                doneCents={stored?.paidCents ?? null}
+                color={color}
+                error={tried ? errors.amount : null}
+                autoFocus={false}
+                onChange={setAmount}
+              />
+            </Card>
             {stored && (
               <LinePayments
                 envelopeId={envelope.id}

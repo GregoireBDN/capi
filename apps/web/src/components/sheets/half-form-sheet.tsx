@@ -26,6 +26,8 @@ export interface HalfSheetPage {
   onBack?: () => void
   /** One steady height, for a list with a search. */
   tall?: boolean
+  /** A `CardPage`: its card says it, the title is for screen readers. */
+  card?: boolean
   content: ReactNode
 }
 
@@ -214,8 +216,13 @@ function FormBar({
   onBack?: () => void
   action?: ReactNode
 }) {
-  if (card && !page)
-    return <SheetHiddenBar title={title} description={description} />
+  if (page ? page.card : card)
+    return (
+      <SheetHiddenBar
+        title={page ? page.title : title}
+        description={description}
+      />
+    )
   const described = about && !page
   return (
     <>

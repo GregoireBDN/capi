@@ -1,7 +1,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
 import type { LucideIcon } from 'lucide-react-native'
 import { Platform } from 'react-native'
-import { WeekCard } from '#/add/WeekCard'
+import { WeekCard } from '#/ui/WeekCard'
 import { fromLocalDate, toLocalDate } from '#/lib/days'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'

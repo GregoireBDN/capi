@@ -12,7 +12,16 @@ import { offlinePageHeaders } from './plugins/offline-csp'
 import { serviceWorker } from './plugins/service-worker'
 import { assertServerTrace, serverTraceDeps } from './plugins/server-trace'
 
-const config = defineConfig({
+/** `vite build --mode admin`: the admin's own site (#1682), the same code. */
+const ADMIN = 'admin'
+const NOT_FOR_ADMIN = [
+  'public/*.*',
+  ...['banks', 'brands', 'coins', 'icons', 'shortcuts'].map(
+    (d) => `public/${d}/**`,
+  ),
+]
+
+const config = defineConfig(({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
     alias: [
@@ -30,6 +39,15 @@ const config = defineConfig({
     multipleSetCookieInDev(),
     devtools(),
     nitro({
+      ...(mode === ADMIN && {
+        output: { dir: '.output-admin' },
+        // Nitro always copies `public`: here only the pictures the shared
+        // components draw (`brand`, `errors`), `public-admin` holds the rest.
+        publicAssets: [
+          { dir: 'public-admin', maxAge: 0 },
+          { dir: 'public', ignore: NOT_FOR_ADMIN, maxAge: 0 },
+        ],
+      }),
       // Static files keep their own caching (`/assets/*`: a year, immutable);
       // the worker and manifest are revalidated on every fetch so a deploy is
       // picked up at once. Responses of the Start handler (pages, `/api`) get
@@ -51,10 +69,10 @@ const config = defineConfig({
       traceOpts: { hooks: { tracedPackages: assertServerTrace } },
     }),
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart(mode === ADMIN ? { srcDirectory: 'src/admin' } : {}),
     viteReact(),
-    serviceWorker(),
+    mode !== ADMIN && serviceWorker(),
   ],
-})
+}))
 
 export default config

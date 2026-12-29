@@ -1,6 +1,7 @@
 import { Check, Pencil } from 'lucide-react-native'
 import { View } from 'react-native'
 import { planSince } from '@capi/shared/budget-plan'
+import { PlannedAmount } from '#/amount/PlannedAmount'
 import { haptic } from '#/lib/haptics'
 import { CATEGORY_ICON_NAMES, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
@@ -9,12 +10,12 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
-import { AmountStepper } from './AmountStepper'
 import { PanelPage } from './PanelPage'
 
 export const LINE_NAME_MAX = 40
 const STEP_CENTS = 5000
 const BADGE = 72
+const FIGURE = { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 }
 
 export interface LineDraft {
   name: string
@@ -32,6 +33,7 @@ export function SharedLineForm({
   draft,
   month,
   color,
+  spentCents,
   existing,
   errors,
   failure,
@@ -43,6 +45,8 @@ export function SharedLineForm({
   /** The month the line, or its new target, starts. */
   month: string
   color: string | null
+  /** Spent by both in the month; null for a new line. */
+  spentCents: number | null
   existing: boolean
   /** What is wrong, once « Enregistrer » was pressed. */
   errors: { name: string | null; amount: string | null }
@@ -125,14 +129,18 @@ export function SharedLineForm({
           )}
         </View>
       </View>
-      <AmountStepper
-        label="Objectif par mois"
-        value={draft.amount}
-        stepCents={STEP_CENTS}
-        error={errors.amount}
-        autoFocus={false}
-        onChange={(amount) => onChange({ amount })}
-      />
+      <Card style={FIGURE}>
+        <PlannedAmount
+          label="Objectif par mois"
+          value={draft.amount}
+          stepCents={STEP_CENTS}
+          doneCents={spentCents}
+          color={tone}
+          error={errors.amount}
+          autoFocus={false}
+          onChange={(amount) => onChange({ amount })}
+        />
+      </Card>
       <T size={16.5} color={theme.muted} style={{ textAlign: 'center' }}>
         {`Pour vous deux, ${planSince(month)}`}
       </T>

@@ -1,12 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
-import type { AccountEnvelopesDto } from '#/api/types.gen'
-import { changeCut, cutsLeft } from '@capi/shared/account-envelopes'
-import { formatCents } from '@capi/shared/money'
-import { HalfFormSheet } from '#/components/sheets'
-import { envelopeColor } from './colors'
-import { EnvelopeAvatar } from './EnvelopeAvatar'
+import type { AccountEnvelopeDto, AccountEnvelopesDto } from '#/api/types.gen'
+import {
+  changeCut,
+  cutsLeft,
+  cutSteps,
+  REDUCE_STEP_CENTS,
+} from '@capi/shared/account-envelopes'
+import { takeMissing } from '@capi/shared/amount-shortcut'
+import { cutBar } from '@capi/shared/figure-bar'
+import { formatBudgetAmount, formatCents } from '@capi/shared/money'
+import { cutWords } from '@capi/shared/step-keys'
+import { FigureBar } from '#/components/amount'
+import {
+  CardPage,
+  HalfFormSheet,
+  MoneyCard,
+  WithShortcut,
+} from '#/components/sheets'
+import { EnvelopeAvatar, envelopeBadge } from './EnvelopeAvatar'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
@@ -20,9 +33,9 @@ import { NARROW_HIDDEN, ValueRows } from './ValueRows'
  * since #1275): the balance fell under its envelopes; the owner takes
  * exactly what is missing from the envelopes he picks. A row per envelope
  * with its whole name and what it gives up; it opens that amount as a page
- * of the panel (− / + by 10 €), ‹ goes back to the rows, and only once
- * nothing is left to choose « Réduire » works. Nothing is reduced without
- * him.
+ * of the panel (− / + by 10 €, or all that is missing at once, #1691);
+ * « Valider » or ‹ goes back to the rows, and only once nothing is left to
+ * choose « Réduire » works. Nothing is reduced without him.
  */
 export function ReduceSheet({
   open,
@@ -66,7 +79,6 @@ export function ReduceSheet({
 
   const held = split.envelopes.filter((e) => e.amountCents > 0)
   const shown = held.find((envelope) => envelope.envelopeId === openId)
-  const cut = shown ? (cuts.get(shown.envelopeId) ?? 0) : 0
   const leftText =
     left > 0 ? `Encore ${formatCents(left)} à choisir` : 'Tout est choisi'
   return (
@@ -84,27 +96,16 @@ export function ReduceSheet({
         shown && {
           title: shown.name,
           onBack: () => setOpenId(null),
+          card: true,
           content: (
-            <StepFigure
-              value={`−${formatCents(cut)}`}
-              note={leftText}
-              color={envelopeColor(shown)}
-              less={{ label: `Réduire moins ${shown.name}`, off: cut === 0 }}
-              more={{
-                label: `Réduire plus ${shown.name}`,
-                off: left === 0 || cut >= shown.amountCents,
-              }}
-              onStep={(direction) =>
-                setCuts(
-                  changeCut(cuts, {
-                    id: shown.envelopeId,
-                    heldCents: shown.amountCents,
-                    up: direction === 1,
-                    missingCents: missing,
-                  }),
-                )
-              }
-            />
+            <CardPage onDone={() => setOpenId(null)}>
+              <CutCard
+                envelope={shown}
+                cuts={cuts}
+                missingCents={missing}
+                onCuts={setCuts}
+              />
+            </CardPage>
           ),
         }
       }
@@ -128,5 +129,54 @@ export function ReduceSheet({
         })}
       />
     </HalfFormSheet>
+  )
+}
+
+/**
+ * What one envelope gives up (#1691): the amount between − and +, one key
+ * that takes the rest from it, and a bar of what is found so far among all
+ * that is missing.
+ */
+function CutCard({
+  envelope,
+  cuts,
+  missingCents,
+  onCuts,
+}: {
+  envelope: AccountEnvelopeDto
+  cuts: Map<string, number>
+  missingCents: number
+  onCuts: (cuts: Map<string, number>) => void
+}) {
+  const { envelopeId: id, amountCents: heldCents, name } = envelope
+  const cutCents = cuts.get(id) ?? 0
+  const leftCents = cutsLeft(cuts, missingCents)
+  const of = { id, heldCents, missingCents }
+  return (
+    <MoneyCard
+      id={id}
+      badge={envelopeBadge(envelope)}
+      name={name}
+      gesture="À reprendre"
+    >
+      <WithShortcut
+        shortcut={takeMissing({ heldCents, cutCents, leftCents })}
+        onPress={(cents) => onCuts(new Map(cuts).set(id, cents))}
+        bar={
+          <FigureBar
+            bar={cutBar(missingCents, leftCents)}
+            color="var(--primary)"
+            label="Somme à trouver"
+          />
+        }
+      >
+        <StepFigure
+          label={name}
+          value={formatBudgetAmount(cutCents)}
+          {...cutWords(cutSteps(cuts, of), REDUCE_STEP_CENTS, name)}
+          onStep={(by) => onCuts(changeCut(cuts, { ...of, up: by === 1 }))}
+        />
+      </WithShortcut>
+    </MoneyCard>
   )
 }

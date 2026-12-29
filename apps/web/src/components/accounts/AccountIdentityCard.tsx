@@ -64,7 +64,7 @@ function StartFigure({ values, shown, set }: CardProps) {
   const followed = takesFollow(values.type)
   if (followed && values.follow === 'imports')
     return (
-      <div className="space-y-1.5 pt-1">
+      <div className="space-y-3 pt-1">
         <p aria-hidden className={CAPTION}>
           Solde
         </p>
@@ -75,7 +75,7 @@ function StartFigure({ values, shown, set }: CardProps) {
       </div>
     )
   return (
-    <div className="space-y-1.5 pt-1">
+    <div className="space-y-3 pt-1">
       <p aria-hidden className={CAPTION}>
         {label}
       </p>
@@ -88,6 +88,7 @@ function StartFigure({ values, shown, set }: CardProps) {
               : LARGE_AMOUNT_CENTS
           }
           invalid={shown.value !== undefined}
+          ink={shade(ACCOUNT_TYPE_ICONS[values.type].color, 0.4)}
           className="bg-white/15"
           // An overdraft: only a « Solde seul » balance goes below zero.
           {...(followed

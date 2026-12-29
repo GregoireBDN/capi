@@ -1,15 +1,24 @@
-import { MinusIcon, PlusIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ShieldIcon } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { EnvelopeDetailDto, EnvelopeEstimateDto } from '#/api/types.gen'
 import {
   draftOf,
+  linesCents,
   MARGIN_MAX_BP,
+  MARGIN_STEP_BP,
   marginCents,
   stepMargin,
 } from '@capi/shared/estimate'
+import { formatBasisPoints } from '@capi/shared/envelopes'
+import { marginSlices } from '@capi/shared/figure-bar'
 import { formatWholeEuros } from '@capi/shared/money'
+import { stepWords } from '@capi/shared/step-keys'
+import { SliceBar } from '#/components/amount'
+import { MoneyCard } from '#/components/sheets'
 import { useSaveEstimate } from './estimate-save'
-import { RoundKey } from './RoundKey'
+import { StepFigure } from './StepFigure'
+
+const STEP = stepWords(formatBasisPoints(MARGIN_STEP_BP), 'de marge')
 
 /** After the last tap on − / +, how long before the margin is saved. */
 const SAVE_AFTER_MS = 500
@@ -58,55 +67,45 @@ function useMargin(envelope: EnvelopeDetailDto) {
 
 /**
  * « Marge » on the envelope's page (#1273, from the panel review: « un
- * − 10 % + directement sur la page »), last under the lines: the owner's
- * « C · Grand chiffre » (2026-12-25, he found a one-line card with small
- * grey keys « pas fou »): the margin as a big figure between − and +, by
- * 5 % up to 50 % (0 % = no margin), over « Marge · + 163 € », what it adds.
- * No panel and no « Enregistrer »: a tap is kept.
+ * − 10 % + directement sur la page »), last under the lines: the margin as a
+ * big figure between − and +, by 5 % up to 50 % (0 % = no margin), then what
+ * is planned and the margin side by side, each saying its amount, and the
+ * target they make (#1691). No panel and no « Enregistrer »: a tap is kept.
  */
 export function MarginCard({
   envelope,
 }: {
   envelope: EnvelopeDetailDto & { estimate: EnvelopeEstimateDto }
 }) {
+  const id = useId()
   const { bp, step } = useMargin(envelope)
-  const cents = marginCents({ ...draftOf(envelope.estimate), marginBp: bp })
-  const color = 'var(--primary)'
+  const draft = { ...draftOf(envelope.estimate), marginBp: bp }
+  const planned = linesCents(draft)
+  const margin = marginCents(draft)
+  const total = formatWholeEuros(planned + margin)
   return (
-    <div
-      role="group"
-      aria-label="Marge"
-      className="card-surface rounded-card w-full px-3 pt-2 pb-3"
+    <MoneyCard
+      id={id}
+      onPage
+      badge={{
+        color: 'var(--primary)',
+        children: <ShieldIcon aria-hidden strokeWidth={1.9} />,
+      }}
+      name="Marge"
+      facts={[{ label: 'Objectif', value: total, strong: true }]}
     >
-      <div className="flex items-center justify-between gap-2">
-        <RoundKey
-          label="Marge : − 5 %"
-          tone="light"
-          color={color}
-          disabled={bp <= 0}
-          onClick={() => step(-1)}
-        >
-          <MinusIcon />
-        </RoundKey>
-        <output
-          aria-live="polite"
-          className="font-figure min-w-0 flex-1 text-center text-[40px] leading-[56px] whitespace-nowrap tabular-nums"
-        >
-          {bp / 100} %
-        </output>
-        <RoundKey
-          label="Marge : + 5 %"
-          tone="light"
-          color={color}
-          disabled={bp >= MARGIN_MAX_BP}
-          onClick={() => step(1)}
-        >
-          <PlusIcon />
-        </RoundKey>
-      </div>
-      <p className="text-muted-foreground text-center text-sm tabular-nums">
-        Marge · + {formatWholeEuros(cents)}
-      </p>
-    </div>
+      <StepFigure
+        label="Marge"
+        value={`${bp / 100}\u00a0%`}
+        less={{ label: STEP.less, off: bp <= 0 }}
+        more={{ label: STEP.more, off: bp >= MARGIN_MAX_BP }}
+        onStep={step}
+      />
+      <SliceBar
+        slices={marginSlices(planned, margin)}
+        color="var(--primary)"
+        label={`${formatWholeEuros(margin)} de marge sur ${total}`}
+      />
+    </MoneyCard>
   )
 }

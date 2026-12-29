@@ -1,15 +1,17 @@
 import { CalendarDays, List, Pin, StickyNote } from 'lucide-react-native'
+import { parseEurosToCents } from '@capi/shared/amounts'
+import { asUsual } from '@capi/shared/amount-shortcut'
 import { NOTE_MAX, PLAN_WORDS, planStartName } from '@capi/shared/budget-plan'
 import type { PlanDraft, PlanKind } from '@capi/shared/budget-plan'
+import { MoneyCard } from '#/amount/MoneyCard'
+import { MoneyPage } from '#/amount/MoneyPage'
+import { PlannedAmount } from '#/amount/PlannedAmount'
 import type { CategoryDto } from '#/api/types.gen'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
 import { SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
-import { AmountStepper } from './AmountStepper'
-import { PanelPage } from './PanelPage'
 
 export type Draft = PlanDraft<CategoryDto>
 
@@ -18,14 +20,16 @@ const CARD = { paddingVertical: 6, paddingHorizontal: 14 }
 const FOOT = { save: 150, both: 250 }
 
 /**
- * One form for a budget and a planned income (#1265, « A · Grand chiffre »):
- * the amount between − and +, the month it applies from (earlier months
- * keep theirs), « Suivre sur l’accueil » for a budget, a note. An income
+ * One form for a budget and a planned income (#1265, #1691): a money card
+ * with the amount between − and + and what the month already holds of it,
+ * then the month it applies from (earlier months keep theirs), « Suivre sur l’accueil » for a budget, a note. An income
  * already planned has its operations in a row of its own.
  */
 export function PlanForm({
   kind,
   draft,
+  doneCents,
+  usualCents,
   existing,
   error,
   failure,
@@ -36,13 +40,17 @@ export function PlanForm({
 }: {
   kind: PlanKind
   draft: Draft
+  /** Spent or received in the month; null when it says nothing. */
+  doneCents: number | null
+  /** « Comme d’habitude »: undefined until it is known, null without one. */
+  usualCents: number | null | undefined
   /** It has an amount in effect: it can be ended. */
   existing: boolean
   /** What is wrong with the amount, once « Enregistrer » was pressed. */
   error: string | null
   /** Why the save was refused. */
   failure: string | null
-  back?: { label: string; onPress: () => void }
+  back?: () => void
   onChange: (change: Partial<Draft>) => void
   onMonth: () => void
   /** An income's operations of the month. */
@@ -51,26 +59,28 @@ export function PlanForm({
   const theme = useTheme()
   const words = PLAN_WORDS[kind]
   const { category } = draft
+  const color = category?.color ?? theme.primary
   return (
-    <PanelPage
-      title={category?.name ?? words.add}
-      leading={
-        category && (
-          <Disc icon={categoryIcon(category.icon)} color={category.color} />
-        )
-      }
-      back={back}
-      foot={existing ? FOOT.both : FOOT.save}
-    >
-      <AmountStepper
-        label={words.amount}
-        value={draft.amount}
-        stepCents={words.stepCents}
-        error={error}
-        // A new plan starts on its amount; one in effect is read first.
-        autoFocus={!existing && category !== null}
-        onChange={(amount) => onChange({ amount })}
-      />
+    <MoneyPage foot={existing ? FOOT.both : FOOT.save}>
+      <MoneyCard
+        badge={{ icon: categoryIcon(category?.icon ?? null), color }}
+        name={category?.name ?? words.add}
+        onBack={back}
+      >
+        <PlannedAmount
+          kind={kind}
+          label={words.amount}
+          value={draft.amount}
+          stepCents={words.stepCents}
+          doneCents={doneCents}
+          color={color}
+          shortcut={asUsual(usualCents, parseEurosToCents(draft.amount))}
+          error={error}
+          // A new plan starts on its amount; one in effect is read first.
+          autoFocus={!existing && category !== null}
+          onChange={(amount) => onChange({ amount })}
+        />
+      </MoneyCard>
       <Card style={CARD}>
         <ValueRow
           icon={CalendarDays}
@@ -117,6 +127,6 @@ export function PlanForm({
           {failure}
         </T>
       )}
-    </PanelPage>
+    </MoneyPage>
   )
 }

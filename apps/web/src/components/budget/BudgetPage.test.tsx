@@ -829,7 +829,7 @@ describe('BudgetPage', () => {
       within(dialog).getByRole('button', { name: /^Décembre 2026/ }),
     )
     // One step of 50 €, the typed amount kept while the month was chosen.
-    await user.click(within(dialog).getByRole('button', { name: /^\+ 50/ }))
+    await user.click(within(dialog).getByRole('button', { name: /^Plus 50/ }))
     await user.click(
       within(dialog).getByRole('button', { name: 'Enregistrer' }),
     )

@@ -125,19 +125,21 @@ describe('« Quelqu’un a payé pour moi » in the « + » flow (#1270)', () =>
     await user.click(screen.getByRole('button', { name: /Je dois à Sam/ }))
     const mine = screen.getByRole('textbox', { name: 'Ma part' })
     expect(mine).toHaveValue('30')
-    await user.click(
-      screen.getByRole('button', { name: 'Une personne de plus' }),
-    )
+    await user.click(screen.getByRole('radio', { name: '3 personnes' }))
     expect(mine).toHaveValue('20')
     await user.clear(mine)
     await user.type(mine, '70')
-    expect(screen.getByText('plus que l’addition')).toBeInTheDocument()
+    expect(
+      screen.getByText(/^Plus que les 60.€ de l’addition$/),
+    ).toBeInTheDocument()
+    // My part typed: no number is the one.
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull()
     expect(screen.getByRole('button', { name: 'Valider' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Retour aux options' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
     expect(api.receivablesControllerCreateDebt).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: /Je dois à Sam/ }))
-    await user.click(screen.getByRole('button', { name: 'Parts égales' }))
+    await user.click(screen.getByRole('radio', { name: '2 personnes' }))
     await user.click(screen.getByRole('button', { name: 'Valider' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
 

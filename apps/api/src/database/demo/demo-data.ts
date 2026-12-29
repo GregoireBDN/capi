@@ -92,7 +92,7 @@ export {
   DEMO_PASSWORD,
 } from './demo-constants'
 export type { DemoDb, DemoOptions, DemoResult } from './demo-context'
-export { seedDemoInvitation } from './demo-invitation'
+export { seedDemoPeople } from './demo-testers'
 export { hasExistingData, wipeAllData } from './demo-wipe'
 
 /**

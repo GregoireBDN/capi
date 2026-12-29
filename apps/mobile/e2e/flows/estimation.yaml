@@ -47,7 +47,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Estimation'
     timeout: 30000
-- tapOn: 'Marge, plus 5.*%'
+- tapOn: 'Plus 5.*% de marge'
 - waitForAnimationToEnd
 - takeScreenshot: estimation-3-marge
-- tapOn: 'Marge, moins 5.*%'
+- tapOn: 'Moins 5.*% de marge'

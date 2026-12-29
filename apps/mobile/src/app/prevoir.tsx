@@ -4,7 +4,7 @@ import { SearchX } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Keyboard, View } from 'react-native'
-import { freeCategories } from '@capi/shared/budget-plan'
+import { freeCategories, heldByPlan } from '@capi/shared/budget-plan'
 import type { PlanKind } from '@capi/shared/budget-plan'
 import type { BudgetMonthDto, CategoryDto } from '#/api/types.gen'
 import { LinePage } from '#/budget/LinePage'
@@ -12,7 +12,11 @@ import { openOperations } from '#/budget/open'
 import type { PlanParams } from '#/budget/open'
 import { CategoryPage, MonthPage } from '#/budget/Pickers'
 import { PlanForm } from '#/budget/PlanForm'
-import { budgetHistoryQuery, budgetMonthQuery } from '#/budget/queries'
+import {
+  budgetHistoryQuery,
+  budgetMonthQuery,
+  useUsual,
+} from '#/budget/queries'
 import { usePlan } from '#/budget/use-plan'
 import { categoriesQuery } from '#/lib/queries'
 import { EmptyState } from '#/ui/EmptyState'
@@ -114,6 +118,7 @@ function Editor({
     ...budgetHistoryQuery(month),
     enabled: line !== undefined,
   })
+  const usual = useUsual(kind, month, draft.category?.id)
   const go = (next: Page) => {
     Keyboard.dismiss()
     setPage(next)
@@ -155,6 +160,12 @@ function Editor({
       <PlanForm
         kind={kind}
         draft={draft}
+        doneCents={heldByPlan(data, {
+          kind,
+          categoryId: draft.category?.id,
+          from: draft.from,
+        })}
+        usualCents={usual}
         existing={existing}
         error={plan.error}
         failure={plan.failure}
@@ -214,7 +225,6 @@ function formBack({
   existing: boolean
   go: (page: Page) => void
 }) {
-  if (line) return { label: 'Retour au budget', onPress: () => go('line') }
-  if (existing) return undefined
-  return { label: 'Retour aux catégories', onPress: () => go('category') }
+  if (line) return () => go('line')
+  return existing ? undefined : () => go('category')
 }

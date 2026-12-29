@@ -46,7 +46,7 @@ function MyPartScreen({
 }) {
   return (
     <>
-      <div data-sheet-scroll="" className={cn(DETOUR_BODY, 'space-y-7')}>
+      <div data-sheet-scroll="" className={cn(DETOUR_BODY, 'space-y-4 pt-0')}>
         <MyPartFields
           billCents={billCents}
           payerName={payer.name}

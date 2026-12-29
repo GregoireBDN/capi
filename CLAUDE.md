@@ -132,7 +132,7 @@ The architecture sections below in full: [`docs/architecture/codebase.md`](docs/
 pnpm + Turborepo:
 
 - `apps/api` — NestJS (Fastify), port 4000, routes under `/api`
-- `apps/web` — React 19 + TanStack Start (SSR), port 3000
+- `apps/web` — React 19 + TanStack Start (SSR), port 3000; `src/admin/` is the [admin site](docs/domain/admin-site.md), a second build (#1682)
 - `apps/ui-docs` — Storybook v9 for `@capi/ui`, port 6006
 - `apps/mcp` — `@capi/mcp`, local MCP server (stdio)
 - `apps/mobile` — `@capi/mobile`, the Expo phone app being built ([ADR 0015](docs/adr/0015-expo-app.md)); the API and the web app stay. Index, one file per screen: [`docs/domain/mobile-app.md`](docs/domain/mobile-app.md)

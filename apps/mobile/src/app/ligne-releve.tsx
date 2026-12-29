@@ -14,12 +14,12 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { DayRow } from '#/accounts/editor/DayRow'
 import { AmountField } from '#/add/AmountField'
-import { typedText } from '#/add/draft'
+import { SignSwitch } from '#/amount/SignSwitch'
+import { typedText } from '#/lib/typed-text'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { lineAsked } from '#/statements/ask-line'
 import { fixLine, refusal, unfixLine } from '#/statements/queries'
-import { SignKey } from '#/ui/SignKey'
 import { Card } from '#/ui/Card'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
@@ -133,8 +133,9 @@ export default function StatementLine() {
               justifyContent: 'center',
             }}
           >
-            <SignKey
-              what="Montant"
+            <SignSwitch
+              onPage
+              label="Sortie d’argent"
               sign={draft.amount.sign}
               onTurn={(sign) =>
                 set('amount', { amount: { ...draft.amount, sign } })
@@ -186,8 +187,8 @@ export default function StatementLine() {
         />
         {asked.withBalance && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <SignKey
-              what="Solde"
+            <SignSwitch
+              onPage
               sign={draft.balance.sign}
               onTurn={(sign) =>
                 set('balance', { balance: { ...draft.balance, sign } })

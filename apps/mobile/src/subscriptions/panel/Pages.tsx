@@ -17,7 +17,7 @@ import {
   PREPAID_TERMS,
   prepaidMonthlyCents,
 } from '@capi/shared/subscription-follow'
-import { typedText } from '#/add/draft'
+import { typedText } from '#/lib/typed-text'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'

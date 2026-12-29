@@ -72,7 +72,8 @@ export function CardBadge({ badge }: { badge: MoneyBadge }) {
       <View
         style={{
           ...DISC,
-          borderColor: theme.panel,
+          // What the card lies on: the panel, or the page.
+          borderColor: theme.background,
           backgroundColor: badge.color,
         }}
       >
