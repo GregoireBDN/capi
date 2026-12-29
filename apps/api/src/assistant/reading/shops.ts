@@ -5,7 +5,7 @@ import type { Sentence } from './sentence'
 import { meantFor } from './typos'
 
 /** « Chez Total », « à la Fnac »: what follows is a shop, whatever it is. */
-const AT = '(?:chez|a|au|aux|a la|a l|sur)'
+const AT = /\b(?:chez|a|au|aux|a la|a l|sur) $/
 
 /** The words of a name as they are written, and folded. */
 function piecesOf(name: string) {
@@ -31,11 +31,7 @@ const common = (folded: string) =>
 /** Said whole: « uber eats »; « total » alone is no shop, « chez total » is. */
 function saidWhole(sentence: Sentence, name: string): boolean {
   const folded = foldForMatch(name)
-  if (folded === '') return false
-  const said = common(folded)
-    ? new RegExp(String.raw`\b${AT} ${folded}\b`)
-    : new RegExp(String.raw`\b${folded}\b`)
-  return sentence.take(said) !== null
+  return sentence.takeWords(folded, common(folded) ? AT : undefined)
 }
 
 /** The start of its name: « sncf » for « SNCF Connect ». */

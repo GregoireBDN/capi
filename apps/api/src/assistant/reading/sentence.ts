@@ -28,9 +28,7 @@ export class Sentence {
   take(pattern: RegExp): RegExpExecArray | null {
     const found = pattern.exec(this.words)
     if (!found) return null
-    const before = this.words.slice(0, found.index)
-    const after = this.words.slice(found.index + found[0].length)
-    this.words = `${before} ${TAKEN} ${after}`.replace(/\s+/g, ' ').trim()
+    this.takeAt(found.index, found[0].length)
     return found
   }
 
@@ -39,8 +37,39 @@ export class Sentence {
     this.words = words.trim()
   }
 
-  /** Takes out these very words, one after the other. */
-  takeWords(words: string): boolean {
-    return this.take(new RegExp(String.raw`\b${words}\b`)) !== null
+  /**
+   * Takes out these very words, one after the other; `after` is what must
+   * come just before them (« chez »). Looked for as they are, never as a
+   * pattern: they are a name someone typed.
+   */
+  takeWords(words: string, after?: RegExp): boolean {
+    for (
+      let at = this.words.indexOf(words);
+      words !== '' && at !== -1;
+      at = this.words.indexOf(words, at + 1)
+    ) {
+      if (!this.isWhole(at, at + words.length)) continue
+      const lead = after ? after.exec(this.words.slice(0, at)) : null
+      if (after && !lead) continue
+      const from = lead ? lead.index : at
+      this.takeAt(from, at + words.length - from)
+      return true
+    }
+    return false
+  }
+
+  /** Whole words: « total », never the start of « totalement ». */
+  private isWhole(from: number, to: number): boolean {
+    const letter = /[\p{L}\p{N}]/u
+    return (
+      !letter.test(this.words.charAt(from - 1)) &&
+      !letter.test(this.words.charAt(to))
+    )
+  }
+
+  private takeAt(from: number, length: number): void {
+    const before = this.words.slice(0, from)
+    const after = this.words.slice(from + length)
+    this.words = `${before} ${TAKEN} ${after}`.replace(/\s+/g, ' ').trim()
   }
 }
