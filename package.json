@@ -69,6 +69,7 @@
       "js-yaml@5": "5.4.3",
       "launch-editor": "2.14.2",
       "nanoid@3": "3.3.18",
+      "node-forge": "1.5.0",
       "parse5@8": "8.1.1",
       "plist@3": "5.0.1",
       "postcss-selector-parser@6": "6.1.6",
