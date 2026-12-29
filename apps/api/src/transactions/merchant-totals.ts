@@ -1,5 +1,6 @@
-import { desc, eq, isNotNull } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { foldForMatch } from '#/common/fold-for-match'
+import { normalizeLabel } from '#/common/labels/label'
 import { transactionLinesView, transactionsTable } from '#/database/schema'
 import type { TransactionFiltersQueryDto } from './dto/transaction.dto'
 import { type Executor, filters } from './transaction-filters'
@@ -13,10 +14,29 @@ export interface MerchantTotal {
   readonly categoryId: string | null
 }
 
+interface Paid {
+  readonly merchant: string | null
+  readonly rawLabel: string
+}
+
 /**
- * The shops the operations matching the filters were made at, in no order. A merchant is under the user's key, so Postgres cannot group by it:
- * the lines are read and added up here. Operations without a merchant are
- * left out.
+ * Where it was paid. « PAIEMENT CB 1811 PICARD CARTE 4242 » has no merchant:
+ * its only word is read as a town (`common/labels/label.ts`), and it is the shop.
+ */
+function shopOf({ merchant, rawLabel }: Paid): string | null {
+  if (merchant?.trim()) return merchant
+  const { operationType, city } = normalizeLabel(rawLabel, 0)
+  return operationType === 'card_payment' && city ? inWords(city) : null
+}
+
+/** « LE MANS » as « Le Mans ». */
+const inWords = (capitals: string) =>
+  capitals.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (l) => l.toUpperCase())
+
+/**
+ * The shops the operations matching the filters were made at, in no order. A
+ * merchant is under the user's key, so Postgres cannot group by it: the lines
+ * are read and added up here. Operations at no shop are left out.
  */
 export async function merchantTotals(
   executor: Executor,
@@ -26,6 +46,7 @@ export async function merchantTotals(
   const rows = await executor
     .select({
       merchant: transactionsTable.merchant,
+      rawLabel: transactionsTable.rawLabel,
       amountCents: lines.amountCents,
       categoryId: lines.categoryId,
     })
@@ -33,11 +54,12 @@ export async function merchantTotals(
     .innerJoin(transactionsTable, eq(transactionsTable.id, lines.id))
     .where(await filters(query, lines, executor))
   const totals = new Map<string, MerchantTotal>()
-  for (const { merchant, amountCents, categoryId } of rows) {
-    if (!merchant?.trim()) continue
-    const key = foldForMatch(merchant)
+  for (const { amountCents, categoryId, ...paid } of rows) {
+    const shop = shopOf(paid)
+    if (!shop) continue
+    const key = foldForMatch(shop)
     const total = totals.get(key) ?? {
-      name: merchant,
+      name: shop,
       amountCents: 0,
       count: 0,
       categoryId,
@@ -57,15 +79,18 @@ const RECENT_ROWS = 4000
 /** Every shop of the latest operations, once each, the latest first. */
 export async function recentMerchants(executor: Executor): Promise<string[]> {
   const rows = await executor
-    .select({ merchant: transactionsTable.merchant })
+    .select({
+      merchant: transactionsTable.merchant,
+      rawLabel: transactionsTable.rawLabel,
+    })
     .from(transactionsTable)
-    .where(isNotNull(transactionsTable.merchant))
     .orderBy(desc(transactionsTable.bookingDate))
     .limit(RECENT_ROWS)
   const names = new Map<string, string>()
-  for (const { merchant } of rows) {
-    const key = foldForMatch(merchant ?? '')
-    if (key && !names.has(key)) names.set(key, merchant!)
+  for (const paid of rows) {
+    const shop = shopOf(paid) ?? ''
+    const key = foldForMatch(shop)
+    if (key && !names.has(key)) names.set(key, shop)
   }
   return [...names.values()]
 }

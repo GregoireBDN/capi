@@ -331,6 +331,7 @@ export const spendingCases: readonly UseCase[] = [
     { by: 'shop', on: '2026' },
   ],
   ['mes commerces préférés', 'spending', { by: 'shop' }],
+  ['où je vais le plus souvent', 'spending', { by: 'shop' }],
   [
     'quels restos je fais le plus',
     'spending',

@@ -213,7 +213,9 @@ const LOOKED_BACK: readonly Rule[] = [
     when: either(
       SPENT,
       hasRange,
-      says(/\bmes (?:commerces|magasins|enseignes)\b/),
+      says(
+        /\b(?:mes (?:commerces|magasins|enseignes)|ou je (?:vais|vas|suis alle\w*) le plus)\b/,
+      ),
     ),
   },
   {

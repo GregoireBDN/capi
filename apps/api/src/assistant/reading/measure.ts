@@ -56,7 +56,7 @@ const ORDERED: Read<Sorting> = [
   ],
   [
     'shop',
-    /\b(?:quels? (?:magasins?|commerces?|enseignes?|commercants?|marchands?|restos?|restaurants?)|quelles? (?:boutiques?|enseignes?)|chez qui|mes (?:magasins?|commerces?|commercants?|enseignes?)|par (?:magasin|commerce|commercant|enseigne)|ou je (?:vais|depense) le plus)\b/,
+    /\b(?:quels? (?:magasins?|commerces?|enseignes?|commercants?|marchands?|restos?|restaurants?)|quelles? (?:boutiques?|enseignes?)|chez qui|mes (?:magasins?|commerces?|commercants?|enseignes?)|par (?:magasin|commerce|commercant|enseigne)|ou je (?:vais|vas|suis alle\w*|depense|achete) le plus)\b/,
   ],
   [
     'category',

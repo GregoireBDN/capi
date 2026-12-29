@@ -143,6 +143,33 @@ describe.skipIf(!process.env.DATABASE_URL)('operations', () => {
     })
   })
 
+  it('counts a shop the same way alone and among the others', async () => {
+    await asking(async (ask, { tx, accountId, groceries }) => {
+      const paid = (rawLabel: string, merchant: string | null) => ({
+        accountId,
+        bookingDate: '2026-10-08',
+        amountCents: -15_000,
+        rawLabel,
+        merchant,
+        kind: 'expense' as const,
+        categoryId: groceries,
+        dedupeHash: `operations-${rawLabel}`,
+      })
+      await tx.insert(transactionsTable).values(
+        await bankRows(tx, [
+          paid('PAIEMENT CB 0710 PARIS PICARD CARTE 4242', 'Picard'),
+          // Its only word is read as a town: no merchant.
+          paid('PAIEMENT CB 0710 PICARD CARTE 4242', null),
+        ]),
+      )
+      const picard = { title: 'Picard', amountCents: 30_000 }
+      expect(
+        await ask('dans quel magasin je dépense le plus en octobre'),
+      ).toMatchObject(picard)
+      expect(await ask('combien chez Picard en octobre')).toMatchObject(picard)
+    })
+  })
+
   it('takes a tax or a rent for an expense, never for a purchase', async () => {
     await asking(async (ask, { tx, accountId }) => {
       const [{ id: taxes }] = await tx
