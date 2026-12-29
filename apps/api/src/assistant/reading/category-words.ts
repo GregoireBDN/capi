@@ -24,7 +24,7 @@ export const CATEGORY_WORDS: Readonly<Record<string, readonly string[]>> = {
   telecom: ['téléphone', 'forfait', 'internet', 'mobile', 'box'],
   health: ['médecin', 'pharmacie', 'dentiste', 'médicament', 'docteur'],
   shopping: ['vêtement', 'fringue', 'habit', 'chaussure'],
-  leisure: ['loisir', 'sortie', 'cinéma', 'sport', 'concert'],
+  leisure: ['loisir', 'sortie', 'cinéma', 'ciné', 'sport', 'concert'],
   travel: ['voyage', 'vacances', 'hôtel', 'avion'],
   bank_fees: ['frais de banque', 'frais bancaires', 'agios'],
   cash_withdrawal: ['retrait', 'espèces', 'liquide', 'distributeur'],
@@ -33,4 +33,9 @@ export const CATEGORY_WORDS: Readonly<Record<string, readonly string[]>> = {
   salary: ['salaire', 'prime'],
   benefits: ['allocation', 'aide', 'caf', 'apl'],
   refunds: ['remboursement'],
+}
+
+/** Wider than one category, for when nothing more precise is said. */
+export const WIDER_WORDS: Readonly<Record<string, readonly string[]>> = {
+  transport: ['voiture', 'auto', 'transport'],
 }

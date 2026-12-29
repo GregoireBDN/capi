@@ -17,7 +17,7 @@ const ALONE = new RegExp(String.raw`(?<![\d.,/-])${FIGURE}(?![\d/-])`, 'gi')
 
 /** What a number counts when it is no amount: « 6 mois », « 45 km ». */
 const COUNTED =
-  /^\s*(?:%|er\b|x\b|h\b|heures?|jours?|semaines?|mois|trimestres?|ans?\b|annees?|km\b|kilometres?|fois|parts?\b|actions?|titres?|personnes?|btc|bitcoins?|eth\b|ethereums?|categories|comptes?|operations?|janv|fev|mars|avr|mai\b|juin|juil|aout|sept|oct|nov|dec)/
+  /^\s*(?:%|er\b|x\b|h\b|heures?|jours?|semaines?|mois|trimestres?|ans?\b|annees?|km\b|kilometres?|fois|parts?\b|actions?|titres?|personnes?|btc|bitcoins?|eth\b|ethereums?|categories|comptes?|operations?|(?:plus|moins) (?:gros|grand|petit|cher|eleve)|(?:derni|premi)er|janv|fev|mars|avr|mai\b|juin|juil|aout|sept|oct|nov|dec)/
 /** « le 12 », « en 2025 », « top 5 », « les 3 derniers mois ». */
 const NOT_BEFORE = /(?:\b(?:le|du|au|top|les|en|annee|depuis|numero|no)\s*)$/
 const YEAR = /^(?:19|20)\d\d$/

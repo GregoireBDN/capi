@@ -4,6 +4,7 @@ import { type BudgetMonthDto, BudgetsService } from '#/budgets'
 import { TodosService } from '#/dashboard'
 import { type ForecastDto, ForecastService } from '#/forecast'
 import type { AssistantRowDto } from '../dto/reply.dto'
+import type { OneThing } from '../reading/several'
 import {
   type Answers,
   type Asked,
@@ -42,6 +43,8 @@ export class PlanAnswers {
       return reply('text', `Pas de budget en ${monthWords(month, today)}.`, {
         link,
       })
+    const several = [details, ...details.others.filter(({ out }) => !out)]
+    if (several.length > 1) return ofSeveral(asked, budget, several)
     if (details.categoryId) return this.ofCategory(asked, budget)
     if (details.measure === 'over') return exceeded(budget, today)
     const { targetCents, spentCents } = budget.totals
@@ -73,7 +76,7 @@ export class PlanAnswers {
       ...leftOf(asked, month, line.remainingCents),
       gauge: {
         usedCents: line.spentCents,
-        totalCents: line.targetCents + line.envelopePaidCents,
+        totalCents: targetOf(line),
       },
       link,
       followUps: monthBefore(month, today),
@@ -156,6 +159,10 @@ const monthBefore = (month: string, today: string): string[] => [
 
 type Line = BudgetMonthDto['items'][number]
 
+/** What an envelope paid is no overspending. */
+const targetOf = ({ targetCents, envelopePaidCents }: Line) =>
+  targetCents + envelopePaidCents
+
 const budgetRow = (line: Line): AssistantRowDto => ({
   kind: 'category',
   id: line.categoryId,
@@ -163,6 +170,37 @@ const budgetRow = (line: Line): AssistantRowDto => ({
   amountCents: line.remainingCents,
   date: null,
 })
+
+/** « Pour les courses et les restos »: their budgets added up. */
+function ofSeveral(
+  asked: Asked,
+  { items, month }: BudgetMonthDto,
+  named: readonly OneThing[],
+): Reply {
+  const lines = named.flatMap(
+    (one) =>
+      items.find(({ categoryId }) => categoryId === one.categoryId) ?? [],
+  )
+  const sum = (of: (line: Line) => number) =>
+    lines.reduce((total, line) => total + of(line), 0)
+  if (lines.length === 0)
+    return reply('text', 'Pas de budget pour ça.', { link: linkTo('/budget') })
+  return reply('figure', lines.map(({ name }) => name).join(' et '), {
+    thing: { kind: 'page', id: '/budget' },
+    ...leftOf(
+      asked,
+      month,
+      sum(({ remainingCents }) => remainingCents),
+    ),
+    gauge: {
+      usedCents: sum(({ spentCents }) => spentCents),
+      totalCents: sum(targetOf),
+    },
+    rows: lines.map(budgetRow),
+    link: linkTo('/budget'),
+    followUps: monthBefore(month, asked.today),
+  })
+}
 
 /** « Quels budgets j’ai dépassés ». */
 function exceeded({ items, month }: BudgetMonthDto, today: string): Reply {

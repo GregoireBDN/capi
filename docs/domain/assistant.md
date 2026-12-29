@@ -22,6 +22,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
    - the days (« hier », « en novembre », « sur 6 mois », Europe/Paris);
    - the account, by its name, its bank or **what people call it** (`account-words.ts`: « ma carte resto », « mon livret », « ma PEA »); several of one type said together are all counted (`accountType`);
    - the category (`category-words.ts`), the person, the envelope, the subscription, the shop (`shops.ts`: the ones the user really pays, typos forgiven, or the new name after « chez »);
+   - **several things at once** (`several.ts`): « courses et restos » are added up, one row each, « tout sauf le loyer » takes the rent out;
    - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
 3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 871 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
 4. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
@@ -107,7 +108,7 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 327): what each question must be read as, whole: the request, the account, the days, what is asked of the figure. The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
+- **The use cases** (`exam/cases/`, 350): what each question must be read as, whole: the request, the account, the days, what is asked of the figure. The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
 - **The example phrases alone** (219, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
 

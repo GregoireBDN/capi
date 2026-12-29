@@ -3,6 +3,7 @@ import type { QuestionPeriod } from '../reading/period'
 import { readQuestion, type Reading, type Subject } from '../reading/read'
 import {
   afterCases,
+  severalAfterCases,
   type Said,
   USE_CASES,
   type UseCase,
@@ -17,6 +18,7 @@ const OPERATIONS: readonly Field[] = [
   'acc',
   'type',
   'shop',
+  'also',
   'on',
   'against',
   'min',
@@ -33,7 +35,7 @@ const USED: Partial<Record<IntentId, readonly Field[]>> = {
   balances: ['acc', 'type', 'on', 'measure'],
   net_worth: ['on', 'measure'],
   savings: ['acc', 'on', 'against', 'measure', 'per', 'by'],
-  budget: ['cat', 'on', 'measure', 'per'],
+  budget: ['cat', 'also', 'on', 'measure', 'per'],
   forecast: ['amount', 'measure'],
   subscriptions: ['shop', 'measure', 'per'],
   owed: ['who'],
@@ -62,6 +64,12 @@ function saidBy({ details }: Reading): Said {
     who: details.personId ?? undefined,
     env: details.envelopeId ?? undefined,
     shop: details.sought ?? undefined,
+    also:
+      details.others
+        .map(({ out, categoryId, sought }) =>
+          [out ? '-' : '', categoryId ?? sought].join(''),
+        )
+        .join(' ') || undefined,
     on: written(details.period),
     against: written(details.against),
     amount: details.amount ?? undefined,
@@ -123,7 +131,7 @@ export interface WholeScore {
  */
 export function runWholeExam(
   cases: readonly UseCase[] = USE_CASES,
-  after: readonly UseCaseAfter[] = afterCases,
+  after: readonly UseCaseAfter[] = [...afterCases, ...severalAfterCases],
 ): WholeScore {
   const read = (question: string, previous?: Subject) =>
     readQuestion(question, { known: EXAM_NAMES, today: EXAM_DAY, previous })

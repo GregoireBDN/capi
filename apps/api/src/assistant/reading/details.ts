@@ -2,11 +2,12 @@ import { foldForMatch } from '#/common/fold-for-match'
 import type { AccountType } from '#/database/schema'
 import { type NamedAccount, takeAccount } from './accounts'
 import { readAmounts } from './amount'
-import { CATEGORY_WORDS } from './category-words'
+import { CATEGORY_WORDS, WIDER_WORDS } from './category-words'
 import type { SaidMeasure } from './measure'
 import { type Named, readName } from './names'
 import { currentLike, findPeriod, type QuestionPeriod } from './period'
 import { Sentence } from './sentence'
+import { type OneThing, type OtherThing, takeSeveral } from './several'
 import { takeShop } from './shops'
 import { isAside } from './sought'
 import { isKnownWord, spellOut } from './spelling'
@@ -38,6 +39,8 @@ export interface SaidThings {
   readonly envelopeId: string | null
   /** A shop, or the words that name nothing known: « Biocoop ». */
   readonly sought: string | null
+  /** « Courses et restos », « tout sauf le loyer »: the other ones. */
+  readonly others: readonly OtherThing[]
 }
 
 /** What a question says besides its request. */
@@ -111,7 +114,12 @@ const namesSomething = (word: string, before: string, length: number) =>
  * been to, a thing. Better « Rien avec « plongée » » than the total of
  * everything; but « mangé dehors » names nothing.
  */
-function unknownWords(question: string, sentence: Sentence): string | null {
+function unknownWords(
+  question: string,
+  sentence: Sentence,
+  /** In a part of « a et b », next to nothing else: its own words count. */
+  among?: number,
+): string | null {
   const left = new Set(sentence.left.split(' '))
   const words = question
     .replace(/[’']/g, ' ')
@@ -122,9 +130,51 @@ function unknownWords(question: string, sentence: Sentence): string | null {
     if (!left.has(folded) || folded.length < 2 || /\d/.test(folded))
       return false
     if (isAside(folded) || isKnownWord(folded)) return false
-    return namesSomething(word, words.slice(0, at).join(' '), words.length)
+    return namesSomething(
+      word,
+      words.slice(0, at).join(' '),
+      among ?? words.length,
+    )
   })
   return unknown.length > 0 ? unknown.join(' ') : null
+}
+
+/** The categories with what people say for them. */
+const alsoCalled = (
+  categories: readonly NamedCategory[],
+  words: Readonly<Record<string, readonly string[]>>,
+): Named[] =>
+  categories.map(({ id, name, slug }) => ({
+    id,
+    name,
+    also: slug ? words[slug] : undefined,
+  }))
+
+/** The category and the shop of a question that names no other. */
+function takeOne(
+  question: string,
+  sentence: Sentence,
+  {
+    known,
+    categories,
+    someone,
+  }: {
+    known: KnownNames
+    categories: readonly Named[]
+    /** A person or an envelope is named already. */
+    someone: boolean
+  },
+): OneThing {
+  const shop = takeShop(sentence, known.shops)
+  const category =
+    readName(sentence.left, categories) ??
+    // « Ma voiture »: its fuel alone when it is said, else all of it.
+    readName(sentence.left, alsoCalled(known.categories, WIDER_WORDS))
+  const named = someone || category !== null
+  return {
+    categoryId: idOf(category),
+    sought: shop ?? (named ? null : unknownWords(question, sentence)),
+  }
 }
 
 /**
@@ -138,31 +188,42 @@ export function readWords(
 ): QuestionWords {
   const names = wordsOfNames(known)
   const amounts = readAmounts(question)
-  const sentence = new Sentence(spellOut(amounts.rest, names))
+  const sentence = new Sentence(
+    // A comma counts as « et »: « courses, restos et essence ».
+    spellOut(amounts.rest.replace(/,\s+/g, ' et '), names),
+  )
   const periods = takePeriods(sentence, today)
   const account = takeAccount(sentence, known.accounts)
   const people = readName(sentence.left, known.people)
   const envelope = readName(sentence.left, known.envelopes)
-  const categories = known.categories
+  const categories = alsoCalled(
     // « Le virement de 300 € » is any of them, not « Virement interne ».
-    .filter(({ slug }) => !slug?.endsWith('_transfer'))
-    .map((category) => ({
-      ...category,
-      also: category.slug ? CATEGORY_WORDS[category.slug] : undefined,
-    }))
-  const shop = takeShop(sentence, known.shops)
-  const category = readName(sentence.left, categories)
-  const named = [people, envelope, category].some((one) => one !== null)
+    known.categories.filter(({ slug }) => !slug?.endsWith('_transfer')),
+    CATEGORY_WORDS,
+  )
+  const someone = people !== null || envelope !== null
+  const several = someone
+    ? null
+    : takeSeveral(sentence, {
+        categories,
+        shops: known.shops,
+        unknown: (part) =>
+          unknownWords(question, part, part.left.split(' ').length),
+      })
+  const one =
+    several?.first ??
+    takeOne(question, sentence, { known, categories, someone })
   return {
     amount: amounts.amount,
     minCents: amounts.min,
     maxCents: amounts.max,
     periods,
     ...account,
-    categoryId: idOf(category),
+    categoryId: one.categoryId,
     personId: idOf(people),
     envelopeId: idOf(envelope),
-    sought: shop ?? (named ? null : unknownWords(question, sentence)),
+    sought: one.sought,
+    others: several?.others ?? [],
     text: spellOut(question, names),
     left: sentence.left,
     asked: /\?\s*$/.test(question),

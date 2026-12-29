@@ -80,7 +80,8 @@ const THINGS = [
 ] as const satisfies readonly (keyof SaidThings)[]
 
 const namesOne = (words: SaidThings) =>
-  THINGS.some((thing) => words[thing] !== null)
+  THINGS.some((thing) => words[thing] !== null) ||
+  words.others.some(({ out }) => !out)
 
 /** « Dessus », « les », « c’est »: it speaks of what was just said. */
 const POINTS_BACK =
@@ -97,7 +98,10 @@ function goesOn(words: QuestionWords, heard: Heard): boolean {
 
 /** What the new question says, over what the last one was about. */
 function carryOn(said: QuestionDetails, previous: Subject): QuestionDetails {
-  const things = namesOne(said) ? said : previous
+  const things = namesOne(said)
+    ? said
+    : // « Et sans le loyer ? »: less of the same.
+      { ...previous, others: [...previous.others, ...said.others] }
   const asksAnew =
     said.measure !== null || said.per !== null || said.by !== null
   const asked = asksAnew ? said : previous
@@ -124,6 +128,7 @@ const pick = (things: SaidThings): SaidThings => ({
   personId: things.personId,
   envelopeId: things.envelopeId,
   sought: things.sought,
+  others: things.others,
 })
 
 function measuredBy(

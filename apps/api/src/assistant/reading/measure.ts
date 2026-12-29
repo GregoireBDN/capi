@@ -75,7 +75,7 @@ const COUNT: readonly [Measure, RegExp] = [
 ]
 const COMPARE: readonly [Measure, RegExp] = [
   'compare',
-  /\b(?:(?:plus|moins|autant) (?:qu|que)|(?:plus|moins|autant)\b.*\bque?(?: \w+)? #|compar\w+|par rapport|versus|differences?|ecarts?|augment\w+|baiss\w+|diminu\w+|hausse|evolue\w*|d habitude)/,
+  /\b(?:(?:plus|moins|autant) (?:qu|que)|(?:plus|moins|autant)\b.*\bque?(?: \w+)? #|compar\w+|par rapport|versus|differences?|ecarts?|augment\w+|baiss\w+|diminu\w+|hausse|evolue\w*|d habitude|pourquoi\b.*\b(?:plus|moins|autant|trop))/,
 ]
 const LARGEST: readonly [Measure, RegExp] = [
   'largest',
@@ -132,7 +132,7 @@ const ASKED_OF: Partial<Record<IntentId, Read<Measure>>> = {
   budget: [OVER],
   forecast: [COMING],
   subscriptions: [COUNT, FIRST, WHEN, LARGEST, COMPARE, COMING],
-  investments: [['dividends', /\bdividendes?\b/], GAIN, INVESTED],
+  investments: [['dividends', /\bdividendes?\b/], COMPARE, GAIN, INVESTED],
   crypto: [GAIN, INVESTED],
 }
 

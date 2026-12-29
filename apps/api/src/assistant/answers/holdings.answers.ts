@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { AccountsService } from '#/accounts'
+import { monthOf, monthStart } from '#/common/calendar'
 import { valueInCents } from '#/common/decimal'
 import { foldForMatch } from '#/common/fold-for-match'
 import { CryptoService, KNOWN_COINS } from '#/crypto'
@@ -8,6 +9,7 @@ import { InvestmentsService } from '#/investments'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import { type Named, readName } from '../reading/names'
+import type { QuestionPeriod } from '../reading/period'
 import {
   type Answers,
   type Asked,
@@ -19,7 +21,7 @@ import {
 } from './answer'
 import { curveOf, nextMonths, onCurve } from './over-months'
 import { dayWords } from './period-words'
-import { isPast, worthThen } from './worth-then'
+import { isPast, worthChange, worthThen } from './worth-then'
 
 /** What is asked of a holding: its worth unless the words say another. */
 type Figure = 'value' | 'gain' | 'invested'
@@ -107,6 +109,8 @@ export class HoldingsAnswers {
   ): Promise<Reply> {
     if (measure !== 'value' || now.amountCents === null) return now
     const { period } = asked.details
+    if (asked.details.measure === 'compare')
+      return this.changed(asked, accounts, now)
     if (!asked.drawn && isPast(period, asked.today))
       return worthThen(this.accounts, asked, {
         period,
@@ -124,6 +128,28 @@ export class HoldingsAnswers {
       },
       await curveOf(this.dashboard, asked, (id) => accounts.has(id)),
       asked.today,
+    )
+  }
+
+  /** « Ont-ils baissé »: over the month of the last values typed. */
+  private async changed(
+    asked: Asked,
+    chosen: ReadonlySet<string>,
+    { title, thing, link }: Reply,
+  ): Promise<Reply> {
+    const dates = (await this.accounts.list())
+      .filter(({ id }) => chosen.has(id))
+      .map(({ balanceDate }) => balanceDate ?? '')
+    const last = dates.sort().at(-1) || asked.today
+    const period: QuestionPeriod = asked.details.period ?? {
+      from: monthStart(monthOf(last)),
+      to: last,
+      unit: 'span',
+    }
+    return worthChange(
+      this.accounts,
+      { ...asked, details: { ...asked.details, period } },
+      { name: title, has: (id) => chosen.has(id), rest: { thing, link } },
     )
   }
 

@@ -171,6 +171,62 @@ describe.skipIf(!process.env.DATABASE_URL)('operations', () => {
     })
   })
 
+  it('adds up what is said together, and leaves out what is left out', async () => {
+    await asking(async (ask, { tx, transactions, groceries, accountId }) => {
+      const [{ id: rent }] = await tx
+        .insert(categoriesTable)
+        .values({ slug: 'rent', name: 'Loyer', kind: 'expense' })
+        .returning({ id: categoriesTable.id })
+      await tx.insert(transactionsTable).values(
+        await bankRows(tx, [
+          {
+            accountId,
+            bookingDate: '2026-11-03',
+            amountCents: -70_000,
+            rawLabel: 'VIR AGENCE TEST',
+            kind: 'expense' as const,
+            categoryId: rent,
+            dedupeHash: 'operations-rent',
+          },
+        ]),
+      )
+      const spent = async (categoryId?: string) =>
+        0 -
+        (
+          await transactions.summary({
+            categoryId,
+            kind: 'expense',
+            from: '2026-11-01',
+            to: '2026-11-30',
+          })
+        ).expenseCents
+
+      const both = await ask('combien en courses et loyer en novembre')
+      expect(both).toMatchObject({
+        title: 'Courses et Loyer',
+        amountCents: (await spent(groceries)) + (await spent(rent)),
+        rows: [
+          { id: groceries, amountCents: await spent(groceries) },
+          { id: rent, amountCents: 70_000 },
+        ],
+        // Opérations shows one category or all of them, never a part.
+        link: { operations: { month: '2026-11', categoryId: null } },
+      })
+
+      const all = await ask('mes dépenses en novembre')
+      expect(all.amountCents).toBe(await spent())
+      const without = await ask('et sans le loyer ?', all)
+      expect(without).toMatchObject({
+        title: 'Dépenses sans Loyer',
+        amountCents: (await spent()) - 70_000,
+      })
+      expect(without.rows.map(({ id }) => id)).not.toContain(rent)
+      expect(
+        await ask('ma plus grosse dépense de novembre sauf le loyer'),
+      ).toMatchObject({ amountCents: 4_250 })
+    })
+  })
+
   it('keeps the amounts said', async () => {
     await asking(async (ask) => {
       expect(

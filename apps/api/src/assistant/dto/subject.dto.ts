@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsString,
@@ -23,6 +26,7 @@ import {
   SORTINGS,
 } from '../reading/measure'
 import { PERIOD_UNITS, type PeriodUnit } from '../reading/period'
+import { SEVERAL_MOST } from '../reading/several'
 
 const Nullable = () => ValidateIf((_, value) => value !== null)
 
@@ -40,6 +44,27 @@ export class AssistantPeriodDto {
   @ApiProperty({ enum: PERIOD_UNITS, enumName: 'AssistantPeriodUnit' })
   @IsIn(PERIOD_UNITS)
   unit!: PeriodUnit
+}
+
+/** « Courses **et restos** », « tout **sauf le loyer** ». */
+export class AssistantOtherThingDto {
+  @ApiProperty(ID_DOC)
+  @Nullable()
+  @IsUUID()
+  categoryId!: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  @Nullable()
+  @IsString()
+  @MaxLength(ASSISTANT_QUESTION_MAX)
+  sought!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Left out of the figure, not added to it.',
+  })
+  @IsBoolean()
+  out!: boolean
 }
 
 /**
@@ -91,6 +116,16 @@ export class AssistantSubjectDto {
   @IsString()
   @MaxLength(ASSISTANT_QUESTION_MAX)
   sought!: string | null
+
+  @ApiProperty({
+    type: [AssistantOtherThingDto],
+    description: 'Named beside the category or the shop.',
+  })
+  @IsArray()
+  @ArrayMaxSize(SEVERAL_MOST)
+  @ValidateNested({ each: true })
+  @Type(() => AssistantOtherThingDto)
+  others!: readonly AssistantOtherThingDto[]
 
   @ApiProperty({
     enum: MEASURES,

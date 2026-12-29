@@ -215,7 +215,8 @@ const READERS: readonly [RegExp, Reader][] = [
     ([, name, said], today) => month(namedMonth(name, said, today)),
   ],
   [
-    /\b(?:a|pour) noel\b/,
+    // The presents are bought before the day.
+    /\b(?:a|de|pour) noel\b/,
     (_, today) => month(namedMonth('decembre', undefined, today)),
   ],
   [

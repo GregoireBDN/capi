@@ -34,6 +34,13 @@ const TALK: readonly Rule[] = [
     ),
   },
   {
+    // « Pourquoi j’ai dépensé plus ? »: what moved says it.
+    intent: 'spending',
+    when: says(
+      /\bpourquoi\b.*\b(?:depens\w+|coute\w*|paye\w*)\b.*\b(?:plus|moins|autant|trop)\b/,
+    ),
+  },
+  {
     intent: 'ask_claude',
     when: says(
       /\b(?:claude|conseil\w*|analys\w+|optimis\w+|avis|strategie|tu en penses|penses tu|pourquoi|devrais|vaut mieux|bonne idee|raisonnable|redige|explique moi|gagne assez|une facon de|prepare moi|dans (?:dix|vingt|cinq|\d+) ans|comment (?:je )?(?:reduire|faire (?:des|pour)|depenser moins|economiser|pourrais)|quel placement|compare louer)\b/,
@@ -43,6 +50,13 @@ const TALK: readonly Rule[] = [
     intent: 'help',
     when: says(
       /^(?:aide|help|aide moi|bonjour|salut|coucou|hello|merci)$|\b(?:tu (?:sais|peux|pourrais) (?:faire|repondre)|tu sers a|comment (?:tu|ca) marche|(?:utiliser|marche) l assistant|tes (?:fonction\w*|capacites)|t es (?:une|un|qui)|tu es (?:une|un|qui))\b/,
+    ),
+  },
+  {
+    // « Supprime ma dernière opération »: on the operation itself.
+    intent: 'search',
+    when: told(
+      /^(?:supprim\w+|efface\w*|modifi\w+)\b.*\b(?:operations?|depenses?|achats?|paiements?|transactions?)\b/,
     ),
   },
   {
@@ -74,7 +88,7 @@ const FILES: readonly Rule[] = [
         told(
           /\b(?:rang\w+|depos\w+|scann\w+|class\w+|stock\w+|gard\w+|archiv\w+|ajout\w+|enregistr\w+|organis\w+|sais\w+|mets|met|mettre|joind\w+|voila|montre|retrouve|mes documents|contrat)\b/,
         ),
-        says(/\bou (?:est|sont)\b/),
+        says(/\bou (?:est|sont)\b|\b(?:bulletins?|fiches? de paie)\b/),
       ),
     ),
   },

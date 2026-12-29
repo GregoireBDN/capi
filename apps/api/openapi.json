@@ -38654,6 +38654,29 @@
         ],
         "description": "The choice the user made when the assistant was not sure: the same question, taken as this request."
       },
+      "AssistantOtherThingDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sought": {
+            "type": "string",
+            "nullable": true
+          },
+          "out": {
+            "type": "boolean",
+            "description": "Left out of the figure, not added to it."
+          }
+        },
+        "required": [
+          "categoryId",
+          "sought",
+          "out"
+        ]
+      },
       "AssistantMeasure": {
         "type": "string",
         "enum": [
@@ -38775,6 +38798,13 @@
             "nullable": true,
             "description": "The shop or the words looked for."
           },
+          "others": {
+            "description": "Named beside the category or the shop.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantOtherThingDto"
+            }
+          },
           "measure": {
             "nullable": true,
             "description": "What was asked of the figure: « combien de fois ».",
@@ -38830,6 +38860,7 @@
           "personId",
           "envelopeId",
           "sought",
+          "others",
           "measure",
           "per",
           "by",

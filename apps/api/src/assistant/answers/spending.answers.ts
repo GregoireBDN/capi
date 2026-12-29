@@ -102,6 +102,8 @@ export class SpendingAnswers {
     scope: Scope,
     period: QuestionPeriod,
   ): Promise<AssistantRowDto[]> {
+    const apart = await scope.apart(period)
+    if (apart.length > 0) return apart
     if (
       details.categoryId ||
       details.sought ||
@@ -141,6 +143,7 @@ const NOTHING_NAMED = {
   accountId: null,
   accountType: null,
   sought: null,
+  others: [],
   minCents: null,
   maxCents: null,
 } as const

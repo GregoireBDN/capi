@@ -34,6 +34,11 @@ export class Sentence {
     return found
   }
 
+  /** What is left of it, read apart. */
+  keep(words: string): void {
+    this.words = words.trim()
+  }
+
   /** Takes out these very words, one after the other. */
   takeWords(words: string): boolean {
     return this.take(new RegExp(String.raw`\b${words}\b`)) !== null

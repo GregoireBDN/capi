@@ -11,6 +11,7 @@ import {
 import type { AssistantRowDto } from '../dto/reply.dto'
 import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import type { QuestionPeriod } from '../reading/period'
+import type { OneThing } from '../reading/several'
 import { type Asked, capital, type Reply, ROWS_SHOWN } from './answer'
 
 export type Kind = 'expense' | 'income'
@@ -21,6 +22,11 @@ interface Days {
 }
 type ListQuery = Parameters<TransactionsService['list']>[0]
 type Summary = Awaited<ReturnType<TransactionsService['summary']>>
+
+interface Total {
+  readonly cents: number
+  readonly count: number
+}
 
 interface Listing extends Pick<ListQuery, 'sort'> {
   readonly limit?: number
@@ -39,6 +45,10 @@ export class Scope {
   /** Null: every account. Empty: a type of account the user has not. */
   private readonly accounts: readonly string[] | null
   private readonly q: string | null
+  /** « Courses et restos »: each of them. One, or nothing, most often. */
+  private readonly things: readonly OneThing[]
+  /** « Tout sauf le loyer »: what is left out of them. */
+  private readonly out: readonly OneThing[]
 
   constructor(
     private readonly transactions: TransactionsService,
@@ -54,6 +64,9 @@ export class Scope {
           .filter(({ type }) => type === details.accountType)
           .map(({ id }) => id)
     this.q = details.sought
+    const { others } = details
+    this.things = [details, ...others.filter(({ out }) => !out)]
+    this.out = others.filter(({ out }) => out)
   }
 
   /** « Ma carte resto », when there is none. */
@@ -66,46 +79,112 @@ export class Scope {
 
   /** Narrowed by nothing: all that went out, or came in. */
   get isEverything(): boolean {
-    const { categoryId, minCents, maxCents } = this.asked.details
-    return [categoryId, this.accounts, this.q, minCents, maxCents].every(
-      (one) => one === null,
+    const { categoryId, minCents, maxCents, others } = this.asked.details
+    return (
+      others.length === 0 &&
+      [categoryId, this.accounts, this.q, minCents, maxCents].every(
+        (one) => one === null,
+      )
     )
   }
 
-  filters({ from, to }: Days, accountId?: string) {
-    const { categoryId, minCents, maxCents } = this.asked.details
+  private filters(
+    { from, to }: Days,
+    accountId?: string,
+    { categoryId, sought }: OneThing = this.things[0],
+  ) {
+    const { minCents, maxCents } = this.asked.details
     return {
       kind: this.kind ?? undefined,
       from,
       to,
       categoryId: categoryId ?? undefined,
       accountId,
-      q: this.q ?? undefined,
+      q: sought ?? undefined,
       minAmountCents: minCents ?? undefined,
       maxAmountCents: maxCents ?? undefined,
     }
   }
 
-  private each<T>(read: (accountId?: string) => Promise<T>): Promise<T[]> {
+  /** On each account, for each of `things`. */
+  private each<T>(
+    days: Days,
+    read: (filters: ReturnType<Scope['filters']>) => Promise<T>,
+    things = this.things,
+  ): Promise<T[]> {
+    const accounts = this.accounts ?? [undefined]
     return Promise.all(
-      this.accounts === null ? [read()] : this.accounts.map((id) => read(id)),
+      things.flatMap((one) =>
+        accounts.map((id) => read(this.filters(days, id, one))),
+      ),
     )
   }
 
   /** What they come to, never signed, and how many they are. */
-  async total(days: Days): Promise<{ cents: number; count: number }> {
-    const summaries = await this.each((accountId) =>
-      this.transactions.summary(this.filters(days, accountId)),
+  async total(days: Days): Promise<Total> {
+    const [kept, taken] = await Promise.all([
+      this.sum(days, this.things),
+      this.sum(days, this.leftOut),
+    ])
+    return { cents: kept.cents - taken.cents, count: kept.count - taken.count }
+  }
+
+  /** « Mes restos sauf Quick »: the operations of both, taken away. */
+  private get leftOut(): OneThing[] {
+    return this.things.flatMap((kept) =>
+      this.out.map(({ categoryId, sought }) => ({
+        categoryId: categoryId ?? kept.categoryId,
+        sought: sought ?? kept.sought,
+      })),
     )
-    const sum = (of: (summary: Summary) => number) =>
+  }
+
+  private async sum(days: Days, things: readonly OneThing[]): Promise<Total> {
+    const summaries = await this.each(
+      days,
+      (filters) => this.transactions.summary(filters),
+      things,
+    )
+    const all = (of: (summary: Summary) => number) =>
       summaries.reduce((total, summary) => total + of(summary), 0)
     return {
       cents:
         this.kind === 'income'
-          ? sum(({ incomeCents }) => incomeCents)
-          : 0 - sum(({ expenseCents }) => expenseCents),
-      count: sum(({ count }) => count),
+          ? all(({ incomeCents }) => incomeCents)
+          : 0 - all(({ expenseCents }) => expenseCents),
+      count: all(({ count }) => count),
     }
+  }
+
+  /** What each of them comes to: « courses et restos », one row each. */
+  async apart(days: Days): Promise<AssistantRowDto[]> {
+    if (this.things.length < 2) return []
+    return Promise.all(
+      this.things.map(async (one) => ({
+        ...this.named(one),
+        amountCents: (await this.sum(days, [one])).cents,
+        date: null,
+      })),
+    )
+  }
+
+  private named({ categoryId, sought }: OneThing) {
+    const { categories } = this.asked.known
+    return categoryId
+      ? {
+          kind: 'category' as const,
+          id: categoryId,
+          name: categories.find(({ id }) => id === categoryId)?.name ?? '',
+        }
+      : { kind: 'shop' as const, id: sought ?? '', name: capital(sought ?? '') }
+  }
+
+  private isLeftOut({ name, categoryId }: Filed): boolean {
+    return this.out.some(({ categoryId: out, sought }) =>
+      sought
+        ? foldForMatch(name).includes(foldForMatch(sought))
+        : out === categoryId,
+    )
   }
 
   /** The operations themselves, the first ones of an order. */
@@ -118,20 +197,23 @@ export class Scope {
       ...(least && { minAmountCents: minCents ?? least }),
       ...(amount != null && { minAmountCents: amount, maxAmountCents: amount }),
     }
-    const pages = await this.each((accountId) =>
+    const pages = await this.each(days, (filters) =>
       this.transactions.list({
-        ...this.filters(days, accountId),
+        ...filters,
         ...between,
         sort,
-        limit,
+        // What is left out is among them.
+        limit: this.out.length > 0 ? Math.max(limit, AMONG) : limit,
       }),
     )
+    const { count: taken } = await this.sum(days, this.leftOut)
     return {
       items: pages
         .flatMap(({ items }) => items)
+        .filter((item) => !this.isLeftOut(filed(item)))
         .sort(ORDERS[sort])
         .slice(0, limit),
-      total: pages.reduce((sum, { total }) => sum + total, 0),
+      total: pages.reduce((sum, { total }) => sum + total, 0) - taken,
     }
   }
 
@@ -141,11 +223,12 @@ export class Scope {
     days: Days,
     often: boolean,
   ): Promise<MerchantTotal[]> {
-    const lists = await this.each((accountId) =>
-      merchantTotals(db, this.filters(days, accountId)),
+    const lists = await this.each(days, (filters) =>
+      merchantTotals(db, filters),
     )
     const shops = added(lists.flat(), ({ name }) => foldForMatch(name)).filter(
-      ({ name, categoryId }) => this.isBought(name, categoryId),
+      (shop) =>
+        this.isBought(shop.name, shop.categoryId) && !this.isLeftOut(shop),
     )
     if (often) shops.sort((a, b) => b.count - a.count)
     return shops.slice(0, ROWS_SHOWN)
@@ -169,15 +252,19 @@ export class Scope {
     limit = ROWS_SHOWN,
   ): Promise<Awaited<ReturnType<typeof categoryTotals>>> {
     const all = Number.MAX_SAFE_INTEGER
-    const lists = await this.each((accountId) =>
-      categoryTotals(db, this.filters(days, accountId), all),
+    const lists = await this.each(days, (filters) =>
+      categoryTotals(db, filters, all),
     )
-    return added(lists.flat(), ({ categoryId }) => categoryId).slice(0, limit)
+    return added(lists.flat(), ({ categoryId }) => categoryId)
+      .filter((category) => !this.isLeftOut(category))
+      .slice(0, limit)
   }
 
   /** « Restaurants & cafés », « Carrefour », null for everything. */
   get title(): string | null {
     const { details, known } = this.asked
+    if (this.things.length > 1)
+      return this.things.map((one) => this.named(one).name).join(' et ')
     const named =
       known.accounts.find(({ id }) => id === details.accountId) ??
       known.categories.find(({ id }) => id === details.categoryId)
@@ -190,34 +277,55 @@ export class Scope {
 
   /** The same, « Dépenses » or « Revenus » for everything. */
   get name(): string {
-    return this.title ?? NAMES[this.kind ?? 'any']
+    const name = this.title ?? NAMES[this.kind ?? 'any']
+    if (this.out.length === 0) return name
+    const out = this.out.map((one) => this.named(one).name).join(' et ')
+    return `${name} sans ${out}`
   }
 
   get thing(): Reply['thing'] {
     const { categoryId, accountId } = this.asked.details
+    if (this.things.length > 1) return EVERYTHING
     if (this.q) return { kind: 'shop', id: this.q }
     if (accountId) return { kind: 'account', id: accountId }
     if (categoryId) return { kind: 'category', id: categoryId }
-    return { kind: 'page', id: '/transactions' }
+    return EVERYTHING
   }
 
   /** Opérations on the same figures: it lists one month, or them all. */
   link(period: QuestionPeriod | null): Reply['link'] {
     const { categoryId, accountId } = this.asked.details
+    // The page narrows to one of them only: better all than a part.
+    const alone = this.things.length === 1
     const month = period && monthOf(period.from)
     return {
       label: 'Opérations',
       page: '/transactions',
       operations: {
         month: period && month === monthOf(period.to) ? month : null,
-        categoryId,
+        categoryId: alone ? categoryId : null,
         accountId,
-        q: this.q,
+        q: alone ? this.q : null,
       },
       period: null,
     }
   }
 }
+
+const EVERYTHING = { kind: 'page', id: '/transactions' } as const
+
+/** What an operation, a shop or a category is filed under. */
+interface Filed {
+  readonly name: string
+  readonly categoryId: string | null
+}
+const filed = ({ merchant, rawLabel, categoryId }: TransactionDto): Filed => ({
+  name: `${merchant ?? ''} ${rawLabel}`,
+  categoryId,
+})
+
+/** Enough to find a few operations once some are left out. */
+const AMONG = 100
 
 /** What is paid, but at no shop. */
 const NO_SHOP: ReadonlySet<string> = new Set([

@@ -13,6 +13,8 @@ export interface Said {
   readonly env?: string
   /** A shop, or the words looked for. */
   readonly shop?: string
+  /** The other ones, « courses et restos »; `-` before one left out. */
+  readonly also?: string
   /** `2026-12`, `2026`, `2026-12-28`, `2026-07-01..2026-12-29`, `all`. */
   readonly on?: string
   /** What it is compared with, written as `on`. */

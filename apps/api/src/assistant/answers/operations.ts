@@ -221,11 +221,14 @@ const BY_MEASURE: Partial<
  * nothing is. In order: the rhythm, the order, then the measure.
  */
 export function operationsAnswer(of: OperationsAsked): Promise<Reply> | null {
-  const { measure, per, by } = of.asked.details
+  const { measure, per, by, others, against } = of.asked.details
   const summed = { ...of, summed: of.scope }
   if (per) return averaged(summed, per)
   if (by === 'shop') return byShop(of)
   if (by === 'month') return byMonth(summed, 'votre plus gros mois')
+  // « Compare mes courses et mes restos »: one beside the other.
+  if (measure === 'compare' && !against && others.some(({ out }) => !out))
+    return null
   const answer = measure && BY_MEASURE[measure]
   return answer ? answer(of) : null
 }
