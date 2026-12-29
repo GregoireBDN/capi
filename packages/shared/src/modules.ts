@@ -94,7 +94,7 @@ export function defineModule<const TModule extends ModuleManifest>(
 const assistant = defineModule({
   id: 'assistant',
   label: 'Assistant IA',
-  explainer: 'Claude, ChatGPT, Gemini.',
+  explainer: 'Claude, ChatGPT, Gemini',
   need: 'Demander à une IA',
   dependsOn: [],
   defaultOn: false,
@@ -109,7 +109,7 @@ const assistant = defineModule({
 const subscriptions = defineModule({
   id: 'subscriptions',
   label: 'Abonnements',
-  explainer: 'Ce qui revient.',
+  explainer: 'Ce qui revient chaque mois',
   need: 'Voir mes abonnements',
   dependsOn: [],
   defaultOn: true,
@@ -130,7 +130,7 @@ const subscriptions = defineModule({
 const sharedExpenses = defineModule({
   id: 'shared-expenses',
   label: 'Dépenses partagées',
-  explainer: 'Qui te doit quoi.',
+  explainer: 'Qui te doit quoi',
   need: 'Partager des dépenses',
   dependsOn: [],
   defaultOn: false,
@@ -156,7 +156,7 @@ const sharedExpenses = defineModule({
 const sharedBudget = defineModule({
   id: 'shared-budget',
   label: 'Budget partagé',
-  explainer: 'Un budget à deux.',
+  explainer: 'Un budget à deux',
   need: 'Un budget à deux',
   dependsOn: ['shared-expenses'],
   defaultOn: false,
@@ -176,7 +176,7 @@ const sharedBudget = defineModule({
 const fuel = defineModule({
   id: 'fuel',
   label: 'Essence',
-  explainer: 'La voiture à deux.',
+  explainer: 'La voiture à deux',
   need: 'Partager l’essence',
   dependsOn: ['shared-expenses'],
   defaultOn: false,
@@ -191,7 +191,7 @@ const fuel = defineModule({
 const envelopes = defineModule({
   id: 'envelopes',
   label: 'Enveloppes',
-  explainer: 'De côté pour un projet.',
+  explainer: 'De côté pour un projet',
   need: 'Mettre de côté',
   dependsOn: [],
   defaultOn: false,
@@ -206,7 +206,7 @@ const envelopes = defineModule({
 const investments = defineModule({
   id: 'investments',
   label: 'Placements',
-  explainer: 'Ce que tu as placé.',
+  explainer: 'Ce que tu as placé',
   need: 'Suivre mes placements',
   dependsOn: [],
   defaultOn: false,
@@ -233,7 +233,7 @@ const investments = defineModule({
 const pea = defineModule({
   id: 'pea',
   label: 'PEA',
-  explainer: 'Tes actions en PEA.',
+  explainer: 'Tes actions en PEA',
   need: 'Suivre mon PEA',
   dependsOn: ['investments'],
   defaultOn: false,
@@ -248,7 +248,7 @@ const pea = defineModule({
 const lifeInsurance = defineModule({
   id: 'life-insurance',
   label: 'Assurance vie',
-  explainer: 'Tes contrats.',
+  explainer: 'Tes contrats',
   need: 'Suivre mon assurance vie',
   dependsOn: ['investments'],
   defaultOn: false,
@@ -263,7 +263,7 @@ const lifeInsurance = defineModule({
 const securities = defineModule({
   id: 'securities',
   label: 'Compte-titres',
-  explainer: 'Tes titres hors PEA.',
+  explainer: 'Tes titres hors PEA',
   need: 'Suivre mes titres',
   dependsOn: ['investments'],
   defaultOn: false,
@@ -278,7 +278,7 @@ const securities = defineModule({
 const crypto = defineModule({
   id: 'crypto',
   label: 'Crypto',
-  explainer: 'Au cours du jour.',
+  explainer: 'Au cours du jour',
   need: 'Suivre ma crypto',
   dependsOn: ['investments'],
   defaultOn: false,
@@ -293,7 +293,7 @@ const crypto = defineModule({
 const documents = defineModule({
   id: 'documents',
   label: 'Documents',
-  explainer: 'Ton coffre chiffré.',
+  explainer: 'Tes papiers à l’abri',
   need: 'Ranger mes papiers',
   dependsOn: [],
   defaultOn: false,
@@ -308,7 +308,7 @@ const documents = defineModule({
 const salary = defineModule({
   id: 'salary',
   label: 'Salaire',
-  explainer: 'Tes fiches de paie lues.',
+  explainer: 'Ta fiche de paie expliquée',
   need: 'Comprendre ma paie',
   dependsOn: [],
   defaultOn: false,
@@ -323,7 +323,7 @@ const salary = defineModule({
 const forecast = defineModule({
   id: 'forecast',
   label: 'Prévision',
-  explainer: 'Ta fin de mois.',
+  explainer: 'Ta fin de mois',
   need: 'Prévoir ma fin de mois',
   dependsOn: [],
   defaultOn: true,
@@ -338,7 +338,7 @@ const forecast = defineModule({
 const monthClose = defineModule({
   id: 'month-close',
   label: 'Clôture du mois',
-  explainer: 'Chaque mois figé.',
+  explainer: 'Le point chaque mois',
   need: 'Clore chaque mois',
   dependsOn: [],
   defaultOn: false,
@@ -353,7 +353,7 @@ const monthClose = defineModule({
 const yearReview = defineModule({
   id: 'year-review',
   label: 'Bilan de l’année',
-  explainer: 'L’année d’un coup d’œil.',
+  explainer: 'Ton année d’un coup d’œil',
   need: 'Revoir mon année',
   dependsOn: [],
   defaultOn: true,
@@ -386,19 +386,24 @@ export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
 }
 
 /**
- * The sections of Réglages › Modules (the owner, 2026-12-12, #981): every
- * module without a parent in one of them, children under their parent.
+ * The sections of Réglages › Modules (the owner, 2026-12-12, #981; four
+ * since #1646): every module without a parent in one of them, children on
+ * their parent's own page.
  */
 export const MODULE_GROUPS: readonly {
   readonly label: string
   readonly modules: readonly ModuleId[]
 }[] = [
-  { label: 'Assistant', modules: ['assistant'] },
-  { label: 'Au quotidien', modules: ['subscriptions', 'forecast'] },
+  {
+    label: 'Au quotidien',
+    modules: ['assistant', 'subscriptions', 'forecast'],
+  },
   { label: 'À plusieurs', modules: ['shared-expenses'] },
   { label: 'Épargne', modules: ['envelopes', 'investments'] },
-  { label: 'Papiers', modules: ['documents', 'salary'] },
-  { label: 'Bilans', modules: ['month-close', 'year-review'] },
+  {
+    label: 'Papiers et bilans',
+    modules: ['documents', 'salary', 'month-close', 'year-review'],
+  },
 ]
 
 /** What the welcome screen offers: every module without a parent. */

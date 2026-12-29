@@ -11,8 +11,8 @@ import { Card } from '#/ui/Card'
 import { Row } from '#/ui/Row'
 import { SettingTile } from '#/ui/SettingTile'
 import { T } from '#/ui/T'
+import { TileSwitchRow } from '#/ui/TileSwitchRow'
 import { toast, toastFailed } from '#/ui/Toast'
-import { Toggle } from '#/ui/Toggle'
 import { pushHereQuery, switchPushHere, testPushHere } from './queries'
 
 const CARD = { paddingVertical: 4 } as const
@@ -67,18 +67,13 @@ export function ThisPhoneCard({
   const id = push.id
   return (
     <Card style={CARD}>
-      <Row
-        slim
-        leading={<SettingTile glyph="bell" color={theme.primary} />}
+      <TileSwitchRow
+        glyph="bell"
+        color={theme.primary}
         title="Notifications"
-        trailing={
-          <Toggle
-            label="Notifications"
-            value={push.state === 'on'}
-            disabled={busy}
-            onChange={onSwitch}
-          />
-        }
+        value={push.state === 'on'}
+        disabled={busy}
+        onChange={onSwitch}
       />
       {id && (
         <Row

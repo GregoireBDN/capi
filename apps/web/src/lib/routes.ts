@@ -46,6 +46,7 @@ export const ROUTES = {
   settingsNotifications: '/settings/notifications',
   settingsNotificationsSubject: '/settings/notifications/$subject',
   settingsModules: '/settings/modules',
+  settingsModulesOf: '/settings/modules/$parent',
   categories: '/categories',
   rules: '/rules',
   verifyEmail: '/verify-email',

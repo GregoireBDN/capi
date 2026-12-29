@@ -115,7 +115,7 @@ const ROW =
   'flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left text-sm'
 
 /** The solid tiles of the blocks (#1643), one colour a block. */
-const BLOCK_COLORS = {
+export const BLOCK_COLORS = {
   blue: 'var(--primary)',
   violet: 'var(--chart-7)',
   orange: 'var(--chart-2)',
@@ -129,18 +129,34 @@ export interface SettingsTileLook {
 }
 
 /** A white glyph on a solid rounded square, like a phone's own settings. */
-export function SettingsTile({ glyph, tone }: SettingsTileLook) {
+export function SettingsTile({
+  glyph,
+  tone,
+  off = false,
+  className,
+}: SettingsTileLook & {
+  /** Not kept, or going off: no colour. */
+  off?: boolean
+  className?: string
+}) {
   return (
     <IconDisc
-      color={BLOCK_COLORS[tone]}
+      color={off ? 'var(--muted-foreground)' : BLOCK_COLORS[tone]}
       tone="solid"
       shape="tile"
-      className="size-[34px] [&_svg]:size-[21px]"
+      className={cn(
+        'size-[34px] [&_svg]:size-[21px]',
+        off && 'opacity-60',
+        className,
+      )}
     >
       <Glyph name={glyph} />
     </IconDisc>
   )
 }
+
+/** « Rallumer » on a page whose module is off led to this row. */
+const HIGHLIGHT = 'bg-primary/10'
 
 interface RowLook {
   icon?: LucideIcon | ComponentType
@@ -224,21 +240,32 @@ function NameAndValue({ children }: { children: ReactNode }) {
 
 /** A row with a switch, saved at once (#539): the name is the switch's label. */
 export function SettingsSwitchRow({
+  id: rowId,
   title,
+  state,
+  highlighted,
   checked,
   onCheckedChange,
   ...look
 }: RowLook & {
+  id?: string
   title: string
+  /** A few words under the name. */
+  state?: string
+  /** The row a link led to. */
+  highlighted?: boolean
   checked: boolean
   onCheckedChange: (checked: boolean) => void
 }) {
   const id = useId()
   return (
-    <li className={cn(ROW, look.tile && 'min-h-[54px]')}>
+    <li
+      id={rowId}
+      className={cn(ROW, look.tile && 'min-h-[54px]', highlighted && HIGHLIGHT)}
+    >
       <RowIcon {...look} />
-      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer font-medium">
-        {title}
+      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
+        <RowText title={title} state={state} />
       </label>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
     </li>
@@ -252,6 +279,8 @@ export function SettingsSwitchRow({
  * something to tap). The name opens it too; the switch saves at once.
  */
 export function SettingsSwitchDetailRow({
+  id,
+  highlighted,
   tile,
   title,
   open,
@@ -260,6 +289,9 @@ export function SettingsSwitchDetailRow({
   onCheckedChange,
   onOpen,
 }: {
+  id?: string
+  /** The row a link led to. */
+  highlighted?: boolean
   /** Its solid icon; a line inside a subject has none. */
   tile?: SettingsTileLook
   title: string
@@ -272,7 +304,13 @@ export function SettingsSwitchDetailRow({
   onOpen: () => void
 }) {
   return (
-    <li className="flex min-h-[72px] w-full items-center gap-3 px-3 text-sm">
+    <li
+      id={id}
+      className={cn(
+        'flex min-h-[72px] w-full items-center gap-3 px-3 text-sm',
+        highlighted && HIGHLIGHT,
+      )}
+    >
       <button
         type="button"
         onClick={onOpen}

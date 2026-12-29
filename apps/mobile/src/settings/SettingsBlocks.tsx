@@ -10,29 +10,20 @@ import {
 import type {
   SettingBlock,
   SettingId,
-  SettingTone,
   SettingValue,
 } from '@capi/shared/settings-list'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { haptic } from '#/lib/haptics'
+import { SETTING_TONES } from '#/lib/module-tones'
 import { dataKeyQuery, modulesQuery, useMe, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import type { Theme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Row } from '#/ui/Row'
 import { SettingTile } from '#/ui/SettingTile'
 import { T } from '#/ui/T'
 import { ONLY_ON_WEB, SETTING_PAGES } from './setting-pages'
 import type { AppSetting } from './setting-pages'
-
-const toneOf = (tone: SettingTone, theme: Theme): string =>
-  ({
-    blue: theme.primary,
-    violet: theme.chart7,
-    orange: theme.chart2,
-    green: theme.done,
-  })[tone]
 
 const inApp = (id: SettingId): id is AppSetting =>
   !(ONLY_ON_WEB as readonly SettingId[]).includes(id)
@@ -94,7 +85,7 @@ function Block({
             leading={
               <SettingTile
                 glyph={SETTINGS[id].glyph}
-                color={toneOf(tone, theme)}
+                color={theme[SETTING_TONES[tone]]}
               />
             }
             title={SETTINGS[id].label}

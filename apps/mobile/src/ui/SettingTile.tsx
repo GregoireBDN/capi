@@ -8,25 +8,27 @@ const TILE = 34
 export function SettingTile({
   glyph,
   color,
+  size = TILE,
 }: {
   glyph: GlyphName
   color: string
+  size?: number
 }) {
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: TILE,
-        height: TILE,
-        borderRadius: 10,
+        width: size,
+        height: size,
+        borderRadius: size * 0.3,
         borderCurve: 'continuous',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: color,
       }}
     >
-      <Glyph name={glyph} size={21} color="#ffffff" />
+      <Glyph name={glyph} size={size * 0.62} color="#ffffff" />
     </View>
   )
 }

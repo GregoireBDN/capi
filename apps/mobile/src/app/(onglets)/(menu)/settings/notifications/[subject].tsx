@@ -9,7 +9,6 @@ import type { NotificationFamily } from '@capi/shared/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { useMemo } from 'react'
-import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
@@ -19,10 +18,8 @@ import { SettingsSection } from '#/settings/SettingsRows'
 import { Card } from '#/ui/Card'
 import { glyphIcon } from '#/ui/Glyph'
 import { LoadError } from '#/ui/LoadError'
-import { SettingTile } from '#/ui/SettingTile'
 import { SwitchDetailRow } from '#/ui/SwitchDetailRow'
-import { T } from '#/ui/T'
-import { Toggle } from '#/ui/Toggle'
+import { TileSwitchRow } from '#/ui/TileSwitchRow'
 
 const CARD = { paddingVertical: 4 } as const
 
@@ -38,29 +35,16 @@ function SubjectSwitch({
 }) {
   const theme = useTheme()
   const locked = family === 'security'
-  const label = locked ? ALWAYS_ON : FAMILY_WORDS[family].label
   return (
     <Card style={CARD}>
-      <View
-        style={{
-          minHeight: 56,
-          gap: 13,
-          paddingHorizontal: 14,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <SettingTile glyph={SUBJECTS[family].glyph} color={theme.primary} />
-        <T weight={500} style={{ flex: 1 }}>
-          {label}
-        </T>
-        <Toggle
-          label={label}
-          value={on}
-          disabled={locked}
-          onChange={onChange}
-        />
-      </View>
+      <TileSwitchRow
+        glyph={SUBJECTS[family].glyph}
+        color={theme.primary}
+        title={locked ? ALWAYS_ON : FAMILY_WORDS[family].label}
+        value={on}
+        disabled={locked}
+        onChange={onChange}
+      />
     </Card>
   )
 }

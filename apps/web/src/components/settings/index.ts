@@ -4,11 +4,13 @@ export { AccountSettings } from './AccountSettings'
 export { InstallSettings } from './InstallSettings'
 export { PushSettings } from './PushSettings'
 export {
+  BLOCK_COLORS,
   SettingsButtonRow,
   SettingsGroup,
   SettingsIcon,
   SettingsLinkRow,
   SettingsSwitchDetailRow,
+  SettingsSwitchRow,
   SettingsTile,
   type SettingsTone,
 } from './SettingsList'
