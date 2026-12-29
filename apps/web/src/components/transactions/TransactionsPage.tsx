@@ -31,7 +31,7 @@ import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { TransactionFilters } from './TransactionFilters'
 import type { SearchChangeOptions } from './TransactionFilters'
 import { TransactionList } from './TransactionList'
-import { FilterSum } from './TransactionSummary'
+import { TransactionSummary } from './TransactionSummary'
 import { useSelection } from './use-selection'
 import { useTransactionActions } from './use-transaction-actions'
 
@@ -51,8 +51,8 @@ interface TransactionsPageProps {
  * Opérations answers « Quelle opération, et est-elle juste ? » (#434, one
  * question per page): find a transaction and fix it. In E (2026-12-15, the
  * owner's five choices): the title with its month, the search with « À
- * revoir » at its end (no big figure), then a white card per day; a search
- * or a filter shows its own sum.
+ * revoir » at its end (no big figure), then what came in and went out of
+ * what is listed, then a white card per day.
  *
  * Browse and correct transactions: URL-synced filters, totals for the
  * filters, the list grouped by day, and corrections one by one or in bulk.
@@ -222,9 +222,13 @@ export function TransactionsPage({
 
       {list.isSuccess && items.length > 0 && (
         <div className="space-y-1">
-          <ListHeader
+          <TransactionSummary
             total={total}
             reviewing={reviewing}
+            figures={!reviewing && search.kind !== 'transfer'}
+            summary={summary.data}
+          />
+          <ListHeader
             selecting={selection.selecting}
             onSelectingChange={(on) =>
               on ? selection.start() : selection.stop()
@@ -238,17 +242,6 @@ export function TransactionsPage({
                 : undefined
             }
             busy={bulkBusy}
-            // A search or filter's sum (#434): the month's totals are
-            // Mouvements'; transfers count in neither.
-            sum={
-              filtered &&
-              !reviewing &&
-              search.kind !== 'transfer' &&
-              summary.data &&
-              summary.data.count > 0 ? (
-                <FilterSum summary={summary.data} />
-              ) : undefined
-            }
             sort={search.sort}
             onSortChange={(next) =>
               onSearchChange(compactSearch({ ...search, sort: next }))

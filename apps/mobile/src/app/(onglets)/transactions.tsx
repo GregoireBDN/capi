@@ -16,8 +16,7 @@ import { changeSelection, keyChange } from '#/operations/bulk'
 import type { BulkKey } from '#/operations/bulk'
 import { EmptyList, ReviewDone } from '#/operations/Empty'
 import {
-  FilterSum,
-  ListCount,
+  ListSummary,
   OperationsMonth,
   OperationsSearch,
 } from '#/operations/ListHead'
@@ -131,8 +130,8 @@ function useTicked(search: TransactionsSearch, page: Page) {
 /**
  * Opérations answers « Quelle opération, et est-elle juste ? » (#434): find
  * an operation and fix it. The month, the search with « Filtres » inside
- * and « À revoir » at its end, then a white card per day. A search or a
- * filter shows its own sum; filtered on « À revoir » (#322), a row ends
+ * and « À revoir » at its end, what came in and went out of what is listed,
+ * then a white card per day; filtered on « À revoir » (#322), a row ends
  * with « Valider » or « Classer » and leaves the list at once.
  */
 export default function Operations() {
@@ -193,7 +192,7 @@ function Head({ search, page }: { search: TransactionsSearch; page: Page }) {
     setSearch(compactSearch({ ...search, ...next }))
   const setMonth = (next: string) =>
     change({ month: next === page.shownMonth ? undefined : next })
-  const { list, items, sum } = page
+  const { list, items } = page
   const offer = useRuleOffer()
   return (
     <View style={{ gap: 18, marginBottom: 24 }}>
@@ -201,9 +200,8 @@ function Head({ search, page }: { search: TransactionsSearch; page: Page }) {
       <OperationsMonth page={page} onMonth={setMonth} onChange={change} />
       <OperationsSearch search={search} page={page} onChange={change} />
       {offer && <RuleOfferCard offer={offer} />}
-      {sum && sum.count > 0 && <FilterSum cents={sum.netCents} />}
       {items.length > 0 && (
-        <ListCount page={page} onValidateAll={validateAll} />
+        <ListSummary search={search} page={page} onValidateAll={validateAll} />
       )}
       {!list.isSuccess && <ListSkeleton />}
       {list.isSuccess && items.length === 0 && (
