@@ -163,7 +163,7 @@ describe.skipIf(!process.env.DATABASE_URL)('invitations (database)', () => {
     })
   })
 
-  describe('a link to share (#1693, migration 0138)', () => {
+  describe('a link to share (#1693, migration 0139)', () => {
     async function shared(tx: Tx, n: string) {
       const [row] = await tx
         .insert(invitationsTable)

@@ -64,6 +64,15 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Recipients**: the admin of the instance. No processor, no outside service.
 - **Retention**: 3 months with a name, 13 months for the weekly counts, deleted every night (`UsageRetentionJob`); deleted with the account, by a refusal, or when the admin takes them off the testers; then backups up to 12 months.
 
+## 8. Feedback of the testers
+
+- **Purpose**: let a tester show and say what is wrong or missing in Capi, so that it gets fixed (#1685).
+- **Legal basis**: legitimate interest (Art. 6(1)(f)); nothing is sent unless the tester writes it and presses « Envoyer », after seeing the picture.
+- **People concerned**: only the users the admin marks as testers.
+- **Data**: their first name, the kind of remark, their words, a picture of the page they were on (amounts and names of expenses hidden; what they cover by finger is painted over on the device before sending), the page's name, the version, the kind and model of device. The picture's metadata is dropped. Words and picture are encrypted at rest (`DATA_ENCRYPTION_KEYS`), never logged.
+- **Recipients**: the admin of the instance. No processor, no outside service.
+- **Retention**: until 90 days after the admin settles it, deleted every night (`FeedbackRetentionJob`), or at once by the admin; deleted with the account; then backups up to 12 months.
+
 ## Not processed
 
 - No outside analytics, no tracking across sites, no advertising, no profiling, no automated decision with legal or similar effect (automatic categorization is a suggestion the user corrects).

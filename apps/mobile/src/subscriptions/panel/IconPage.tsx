@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react-native'
 import { useState } from 'react'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import { searchBrands } from '@capi/shared/brand-match'
 import {
   CATEGORY_ICON_LABELS,
@@ -17,6 +17,7 @@ import { isCategoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
 import { Press } from '#/ui/Press'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import { Mark } from '../Mark'
 

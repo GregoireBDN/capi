@@ -1,10 +1,11 @@
 import { Pencil } from 'lucide-react-native'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT } from '#/ui/T'
 
 const BADGE = 64

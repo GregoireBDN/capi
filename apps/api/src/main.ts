@@ -17,6 +17,7 @@ import { appOrigins, registerSameOriginCheck } from './config/same-origin'
 import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close.service'
 import { ExpiredInvitationsJob } from '#/admin'
 import { UsageRetentionJob } from '#/usage'
+import { FeedbackRetentionJob } from '#/feedback'
 import { ExpectedChargesJob } from '#/recurring'
 import { ContactChargesJob } from '#/owed'
 import { FuelMonthsJob } from '#/fuel'
@@ -44,6 +45,7 @@ const DAILY_JOBS = [
   GiftCardsJob,
   InvestmentEstimatesJob,
   UsageRetentionJob,
+  FeedbackRetentionJob,
 ]
 
 async function bootstrap() {

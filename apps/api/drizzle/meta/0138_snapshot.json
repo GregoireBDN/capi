@@ -1,5 +1,5 @@
 {
-  "id": "1f3c1422-86fb-4704-85fd-e9dc6a08c170",
+  "id": "c6e0d893-8062-4bf3-b199-c138683b3946",
   "prevId": "0fe0dbac-ba2a-4652-80d6-b1d3c9e990f3",
   "version": "7",
   "dialect": "postgresql",
@@ -2548,20 +2548,7 @@
           "name": "user_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
-        },
-        "first_name": {
-          "name": "first_name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tester": {
-          "name": "tester",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
+          "notNull": true
         },
         "invited_by": {
           "name": "invited_by",
@@ -2650,24 +2637,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "invitations_user_or_first_name": {
-          "name": "invitations_user_or_first_name",
-          "value": "\"invitations\".\"user_id\" is not null or \"invitations\".\"first_name\" is not null"
-        },
-        "invitations_first_name_not_blank": {
-          "name": "invitations_first_name_not_blank",
-          "value": "btrim(\"invitations\".\"first_name\") <> ''"
-        },
-        "invitations_used_by_someone": {
-          "name": "invitations_used_by_someone",
-          "value": "\"invitations\".\"used_at\" is null or \"invitations\".\"user_id\" is not null"
-        },
-        "invitations_tester_of_a_shared_link": {
-          "name": "invitations_tester_of_a_shared_link",
-          "value": "not \"invitations\".\"tester\" or \"invitations\".\"first_name\" is not null"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.accounts": {
@@ -15841,6 +15811,177 @@
         "usage_days_seconds_in_a_day": {
           "name": "usage_days_seconds_in_a_day",
           "value": "\"usage_days\".\"seconds\" between 0 and 86400"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.tester_feedback": {
+      "name": "tester_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "picture": {
+          "name": "picture",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "screen": {
+          "name": "screen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "app_version": {
+          "name": "app_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "device": {
+          "name": "device",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'new'"
+        },
+        "settled_at": {
+          "name": "settled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "tester_feedback_user_id_idx": {
+          "name": "tester_feedback_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tester_feedback_user_id_users_id_fk": {
+          "name": "tester_feedback_user_id_users_id_fk",
+          "tableFrom": "tester_feedback",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "tester_feedback_kind_known": {
+          "name": "tester_feedback_kind_known",
+          "value": "\"tester_feedback\".\"kind\" in ('bug', 'lost', 'idea')"
+        },
+        "tester_feedback_state_known": {
+          "name": "tester_feedback_state_known",
+          "value": "\"tester_feedback\".\"state\" in ('new', 'todo', 'done')"
+        },
+        "tester_feedback_screen_known": {
+          "name": "tester_feedback_screen_known",
+          "value": "\"tester_feedback\".\"screen\" in ('home', 'operations', 'statements', 'budget', 'subscriptions', 'wealth', 'envelopes', 'owed', 'reviews', 'forecast', 'flow', 'salary', 'documents', 'todo', 'assistants', 'settings', 'welcome', 'sign_in')"
+        },
+        "tester_feedback_platform_known": {
+          "name": "tester_feedback_platform_known",
+          "value": "\"tester_feedback\".\"platform\" in ('app', 'web_phone', 'web_computer')"
+        },
+        "tester_feedback_says_something": {
+          "name": "tester_feedback_says_something",
+          "value": "\"tester_feedback\".\"text\" is not null or \"tester_feedback\".\"picture\" is not null"
+        },
+        "tester_feedback_text_encrypted": {
+          "name": "tester_feedback_text_encrypted",
+          "value": "\"tester_feedback\".\"text\" like 'enc:v1:%'"
+        },
+        "tester_feedback_picture_encrypted": {
+          "name": "tester_feedback_picture_encrypted",
+          "value": "\"tester_feedback\".\"picture\" like 'enc:v1:%'"
+        },
+        "tester_feedback_picture_size": {
+          "name": "tester_feedback_picture_size",
+          "value": "char_length(\"tester_feedback\".\"picture\") <= 750000"
+        },
+        "tester_feedback_app_version_short": {
+          "name": "tester_feedback_app_version_short",
+          "value": "char_length(\"tester_feedback\".\"app_version\") between 1 and 40"
+        },
+        "tester_feedback_device_short": {
+          "name": "tester_feedback_device_short",
+          "value": "char_length(\"tester_feedback\".\"device\") between 1 and 60"
+        },
+        "tester_feedback_settled_when_done": {
+          "name": "tester_feedback_settled_when_done",
+          "value": "(\"tester_feedback\".\"state\" = 'done') = (\"tester_feedback\".\"settled_at\" is not null)"
         }
       },
       "isRLSEnabled": false

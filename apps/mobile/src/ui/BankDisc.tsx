@@ -1,9 +1,10 @@
 import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import type { LucideIcon } from 'lucide-react-native'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { BANK_LOGOS } from '#/lib/bank-logos'
 import { useTheme } from '#/lib/theme'
 import { colors } from '#/lib/tokens'
+import { Image } from '#/ui/covered'
 
 /**
  * The bank's logo on a white disc, in both themes (the

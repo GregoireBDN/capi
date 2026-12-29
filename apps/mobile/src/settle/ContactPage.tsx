@@ -9,13 +9,7 @@ import {
   X,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import {
-  Alert,
-  Platform,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { Alert, Platform, useWindowDimensions, View } from 'react-native'
 import type { ContactDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -34,6 +28,7 @@ import { PHOTO_DISC, PhotoKey } from '#/ui/PhotoKey'
 import { RoundKey } from '#/ui/RoundKey'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { TextRow } from '#/ui/SettingRow'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import type { Act } from './act'
 import { FirstPage, Refusal } from './Parts'

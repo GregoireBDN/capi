@@ -2,11 +2,12 @@ import { Minus, Plus } from 'lucide-react-native'
 import { parseAmountToCents } from '@capi/shared/amounts'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import { typedText } from '#/add/draft'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { RoundKey } from '#/ui/RoundKey'
+import { TextInput } from '#/ui/covered'
 import { face, T, TIGHT_TEXT } from '#/ui/T'
 
 /**

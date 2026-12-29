@@ -26,7 +26,7 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, TextInput, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { AmountField } from '#/add/AmountField'
 import { typedText } from '#/add/draft'
 import type { AccountDto } from '#/api/types.gen'
@@ -39,6 +39,7 @@ import { Card } from '#/ui/Card'
 import { ChequePaper } from '#/ui/ChequePaper'
 import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow, SwitchRow } from '#/ui/SettingRow'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
 import { DayRow } from './DayRow'
 

@@ -161,7 +161,7 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
     // identity table goes in WITHOUT_OWNER with its reason (ADR 0009 §1).
     expect(unowned).toEqual([])
     expect(tables.filter((t) => !WITHOUT_OWNER.has(t.table_name))).toHaveLength(
-      74,
+      75,
     )
   })
 
@@ -402,16 +402,24 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
            and c.relname <> '__drizzle_migrations'
          order by 1
       `)
+      const admin =
+        "(EXISTS ( SELECT 1 FROM users WHERE ((users.id = ( SELECT app_user_id() AS app_user_id)) AND (users.role = 'admin'::user_role))))"
       const expected = (table: string) => [
+        // What a tester sends to the admin (#1685): the only private rows
+        // someone else reads, an admin account and nobody else.
+        ...(table === 'tester_feedback'
+          ? [`${table}_admin:*:${admin}:${admin}`]
+          : []),
         `${table}_owner:*:(user_id = ( SELECT app_user_id() AS app_user_id)):(user_id = ( SELECT app_user_id() AS app_user_id))`,
       ]
+      const oneLine = (policy: string) => policy.replace(/\s+/g, ' ')
       const wrong = tables
         .filter((t) => !WITHOUT_OWNER.has(t.table_name))
         .filter(
           (t) =>
             !t.enabled ||
             !t.forced ||
-            JSON.stringify(t.policies) !==
+            JSON.stringify(t.policies?.map(oneLine).sort()) !==
               JSON.stringify(expected(t.table_name)),
         )
         .map((t) => t.table_name)
