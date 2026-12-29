@@ -93,11 +93,23 @@ export function pushPlugin(variant: Variant): [string, { mode: string }] {
   ]
 }
 
+/**
+ * The site whose invitation links open in the app (#1666): production's
+ * alone. Apple reads `/.well-known/apple-app-site-association` there from
+ * the internet, which staging never is on; the web server answers it
+ * (`apps/web/src/lib/app-links.ts`).
+ */
+export const linkedDomains = (variant: Variant): string[] =>
+  variant === 'production'
+    ? [`applinks:${new URL(VARIANTS.production.api).host}`]
+    : []
+
 /** app.json dressed as the variant `env` asks for. */
 export function variantConfig(base: Partial<ExpoConfig>, env: Env) {
   const variant = variantOf(env)
   const { name, bundleIdentifier, scheme, icon } = VARIANTS[variant]
   const buildNumber = buildNumberOf(env.APP_BUILD)
+  const associatedDomains = linkedDomains(variant)
   return {
     ...base,
     slug: base.slug ?? 'capi',
@@ -110,6 +122,7 @@ export function variantConfig(base: Partial<ExpoConfig>, env: Env) {
       ...base.ios,
       bundleIdentifier,
       ...(buildNumber ? { buildNumber } : {}),
+      ...(associatedDomains.length ? { associatedDomains } : {}),
     },
     extra: {
       ...base.extra,

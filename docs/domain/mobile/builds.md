@@ -22,7 +22,8 @@ What the phone app is once it is installed for good, without Expo Go. Everything
 - **Without `APP_VARIANT`** the app is the development one: Expo Go (which ignores the identifier and shows the project's name, « Capi »), the pull requests' and staging's Expo Go links, the simulator build of the screenshots (`e2e/build-ios.sh`, which reads the Xcode project's name instead of writing it).
 - Both servers are reached **over Tailscale** until the public go-live (ADR 0010): the installed app needs Tailscale on, like the web app. The strip across the top (« Staging », « Aperçu 1234 », « Local ») still comes from the server's address, whatever the variant.
 - The identifiers are free to change until the owner registers them at Apple (#1350); after that they are the apps' names for good.
-- Google's sign-in comes back by `capi://connexion` inside the sign-in window itself (a link from Réglages by `capi://google`, #1520), so it works in every variant; a link opened from outside (`capi://…`) reaches production's app only.
+- A trip to Google (« Photo Google », #1580) comes back by `capi://…` inside the sign-in window itself, so it works in every variant; a link opened from outside (`capi://…`) reaches production's app only.
+- **The invitation's link** of production's site opens production's app (Associated Domains, #1666): [how](session.md#an-invitations-link-opens-the-app-1666). Staging's site is never public, so its app asks for none.
 
 ## Icon and launch screen
 

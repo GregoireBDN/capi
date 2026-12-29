@@ -13,6 +13,7 @@ import { TextField } from '#/ui/TextField'
 import { Failure } from './AuthFrame'
 import { askGoogle } from './google'
 import type { GoogleStep } from './google-answer'
+import { GOOGLE_SIGNS_IN } from './google-offer'
 import { GoogleButton } from './GoogleButton'
 import { withProof } from './proof'
 import { useAttempt } from './use-attempt'
@@ -24,7 +25,7 @@ const GOOGLE_FAILURES = {
   failed: 'Connexion Google interrompue, réessaie',
 }
 
-/** The email and the password, Google, and the demo account off production. */
+/** The email and the password, Google (`GOOGLE_SIGNS_IN`), and the demo account off production. */
 export function SignInForm({
   expired,
   onSignedIn,
@@ -101,9 +102,11 @@ export function SignInForm({
         onPress={submit}
       />
       {/* The browser build has no way back from Google's page. */}
-      {Platform.OS !== 'web' && providers.includes('google') && (
-        <GoogleButton onPress={() => void google()} disabled={busy} />
-      )}
+      {GOOGLE_SIGNS_IN &&
+        Platform.OS !== 'web' &&
+        providers.includes('google') && (
+          <GoogleButton onPress={() => void google()} disabled={busy} />
+        )}
       {SERVER && (
         <Button
           kind="quiet"

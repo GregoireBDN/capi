@@ -27,3 +27,13 @@ export const emailTokens = {
     mutedFg: '#a3acbd',
   },
 } as const
+
+/** The invitation: white, so the phone and its cards stand out (#1666). */
+export const invitationTokens = {
+  page: '#ffffff',
+  foreground: '#14161c',
+  mutedFg: '#565d70',
+  /** « Créer mon compte », beside « Installer l'app ». */
+  pale: '#e3ebfd',
+  paleFg: '#2352c9',
+} as const

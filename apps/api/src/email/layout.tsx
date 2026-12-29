@@ -23,10 +23,11 @@ import { emailTokens as t } from '#/email/tokens'
  * Mail apps keep inline styles only, so every colour is inline. Dark mode:
  * Apple Mail reads `prefers-color-scheme` and gets the dark colours below
  * through the `c-*` classes; Gmail ignores media queries and darkens the
- * light colours by itself. The only image is the inline logo (#677).
+ * light colours by itself. The only image is the inline logo (#677). The
+ * invitation alone has a page of its own (`templates/invitation.tsx`).
  */
 
-const FONT =
+export const EMAIL_FONT =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 const DARK_CSS = `
@@ -168,7 +169,7 @@ export function EmailButton({
 
 const page: React.CSSProperties = {
   backgroundColor: t.page,
-  fontFamily: FONT,
+  fontFamily: EMAIL_FONT,
   margin: 0,
   padding: '28px 12px',
 }
