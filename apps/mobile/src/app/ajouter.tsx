@@ -160,7 +160,7 @@ export default function Add() {
       letGo()
       router.back()
       announce(adding, added)
-      if (!filed) toastFailed('Ajouté, mais le reçu n’a pas pu être rangé')
+      if (!filed) toastFailed('Ajouté, mais pas son reçu')
     } catch (failure) {
       haptic.refused()
       setError(saveFailure(failure))

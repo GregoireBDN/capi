@@ -140,18 +140,23 @@ function Editor({
   /** One request, then the panel closes on what it did, with its undo. */
   async function act(
     kind: Exclude<Sending, null>,
-    run: () => Promise<{ text: string; undo?: () => Promise<unknown> }>,
+    run: () => Promise<{
+      text: string
+      tone?: 'failed'
+      undo?: () => Promise<unknown>
+    }>,
   ) {
     if (busy) return
     setSending(kind)
     setError(null)
     try {
-      const { text, undo } = await run()
+      const { text, tone, undo } = await run()
       haptic.done()
       letGo()
       router.back()
       toast({
         text,
+        tone,
         ...(undo && {
           action: {
             label: 'Annuler',
@@ -219,6 +224,7 @@ function Editor({
               text: kept
                 ? ended
                 : `${saved.name} résilié, mais preuve pas gardée`,
+              tone: kept ? undefined : 'failed',
               undo: () =>
                 updateItem(item.id, {
                   endedOn: item.endedOn,

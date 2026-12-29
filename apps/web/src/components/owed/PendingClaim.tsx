@@ -99,11 +99,7 @@ function PendingClaimContent({
       else await agreePendingClaim(claim.claimId)
     },
     onSuccess: () =>
-      done(
-        picked
-          ? `Relié à ${picked.label}`
-          : `${who} verra que vous êtes d’accord`,
-      ),
+      done(picked ? `Relié à ${picked.label}` : `Accord envoyé à ${who}`),
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
 

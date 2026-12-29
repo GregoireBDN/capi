@@ -78,7 +78,7 @@ function VerifyEmailPage() {
       toast.error(
         isRateLimited(res.response)
           ? rateLimitMessage(res.response)
-          : "Impossible d'envoyer l'email",
+          : 'Email pas envoyé, réessayez',
       )
       return
     }

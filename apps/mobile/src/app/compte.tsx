@@ -108,16 +108,21 @@ function Editor({ account }: { account?: AccountDto }) {
   }
   /** One write, then the panel closes and the pages read again. */
   async function run(
-    write: () => Promise<{ text: string; open?: string; stay?: boolean }>,
+    write: () => Promise<{
+      text: string
+      tone?: 'failed'
+      open?: string
+      stay?: boolean
+    }>,
   ) {
     if (busy) return
     setBusy(true)
     setError(null)
     try {
-      const { text, open, stay } = await write()
+      const { text, tone, open, stay } = await write()
       haptic.done()
       void refreshAll()
-      toast({ text })
+      toast({ text, tone })
       letGo()
       if (!stay) router.back()
       if (open) router.push(`/accounts/${open}`)
@@ -147,8 +152,10 @@ function Editor({ account }: { account?: AccountDto }) {
         return { text: `${saved.name} enregistré` }
       }
       const created = await createAccount(createAccountBody(values))
+      const started = await saveStart(created, values)
       return {
-        text: createdWords(created, await saveStart(created, values)),
+        text: createdWords(created, started),
+        tone: started ? undefined : 'failed',
         open: created.id,
       }
     })

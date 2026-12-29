@@ -16,7 +16,9 @@ import {
 import { bodyFromRule } from '@capi/shared/rule-form'
 import { reclassified } from '@capi/shared/rules'
 
-const changedText = (updated: number) => reclassified(updated)
+/** How many operations moved, when some did. */
+const changedText = (updated: number) =>
+  updated === 0 ? undefined : reclassified(updated)
 
 /**
  * Rule changes as the page makes them (#299): every change is applied to the
