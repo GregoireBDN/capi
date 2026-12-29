@@ -589,3 +589,40 @@ html[data-discreet]
     pointer-events: none;
   }
 }
+
+/* The folded page header on a computer (the owner's « Collé au cadre »,
+   2026-12-29): the page's line joins the chrome above it, and the page's
+   panel, its rounded corner and its one shade start under it. Drawn as the
+   page moves (`fold-scrub.ts`): `--fold` goes from 0, whole, to 1, folded,
+   and `--fold-band` is the header's height on the way. Two layers of the
+   panel (`PageEdge`): what is above the edge, then the shade under it. */
+[data-page-edge] {
+  position: absolute;
+  inset: var(--fold-band) 0 0;
+  display: none;
+  border-start-start-radius: var(--radius-card);
+  pointer-events: none;
+}
+@media (width >= 48rem) {
+  [data-page-folded] [data-page-edge] {
+    display: block;
+  }
+  [data-page-folded] [data-slot='sidebar-inset']::after {
+    opacity: calc(1 - var(--fold));
+  }
+  /* Over the rows, under the page's header (z-10); the panel clips it. */
+  [data-page-edge='above'] {
+    z-index: 9;
+    box-shadow: 0 0 0 9rem
+      color-mix(
+        in oklab,
+        var(--chrome-surface) calc(var(--fold) * 100%),
+        var(--background)
+      );
+  }
+  [data-page-edge='shade'] {
+    z-index: 30;
+    box-shadow: var(--chrome-inset-shadow);
+    opacity: var(--fold);
+  }
+}

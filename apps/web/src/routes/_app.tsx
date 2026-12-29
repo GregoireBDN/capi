@@ -18,6 +18,7 @@ import {
 import {
   APP_SCROLL_ID,
   EnvironmentStrip,
+  PageEdge,
   PageActionsSlotProvider,
 } from '#/components/app-shell'
 import { useAppEnvironment } from '#/lib/app-environment'
@@ -191,6 +192,7 @@ function AppLayout() {
                       </CorrectionRuleProvider>
                     </div>
                   </div>
+                  <PageEdge />
                   {/* The phone's navigation, a capsule floating over the end of
                 the page, which scrolls under it (#709). */}
                   <AppTabBar />
