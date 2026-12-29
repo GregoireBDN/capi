@@ -53,3 +53,13 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-3-deplacer
+# The keyboard covers « De » and « Vers »: the panel scrolls above it.
+- tapOn: 'Montant'
+- inputText: '50'
+- waitForAnimationToEnd
+- takeScreenshot: enveloppes-compte-4-clavier
+- swipe:
+    start: 50%, 45%
+    end: 50%, 20%
+- waitForAnimationToEnd
+- takeScreenshot: enveloppes-compte-5-clavier-suite

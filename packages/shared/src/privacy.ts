@@ -45,9 +45,9 @@ export const PRIVACY_WORDS: readonly PrivacyWords[] = [
   {
     key: 'tracking',
     title: 'Aucun traceur',
-    brief: 'Ni statistiques, ni publicité.',
+    brief: 'Ni publicité, ni outil extérieur.',
     detail:
-      'Aucune statistique d’usage, aucune publicité. Les cours des cryptos sont demandés sans vos quantités ni vos montants.',
+      'Aucune publicité, aucun outil de mesure extérieur. Si vous testez Capi, il compte votre temps et ce qui vous bloque, jamais vos montants. Les cours des cryptos sont demandés sans vos quantités.',
   },
   {
     key: 'claude',
@@ -63,6 +63,19 @@ export const PRIVACY_WORDS: readonly PrivacyWords[] = [
     detail: `Vos données restent tant que votre compte existe. Une fois le compte supprimé, les copies de sauvegarde en gardent une trace jusqu’à ${BACKUP_RETENTION_MONTHS} mois.`,
   },
 ]
+
+/**
+ * What a tester is told of the counters (#1523): on the sign-up page, then in
+ * Réglages › Confidentialité with the switch that says no.
+ */
+export const TESTER_NOTICE = {
+  title: 'Vous testez Capi',
+  switch: 'Aider à améliorer Capi',
+  detail:
+    'La personne qui vous a invité voit votre prénom, où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Si vous dites non, tout est effacé.',
+  signUp:
+    'Vous testez Capi : la personne qui vous invite verra où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Vous pourrez dire non dans Réglages › Confidentialité.',
+} as const
 
 /** How the person who runs the server opened the database (#743). */
 export const DATABASE_ACCESS_LABELS = {

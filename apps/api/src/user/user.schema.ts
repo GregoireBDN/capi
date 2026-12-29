@@ -87,11 +87,28 @@ export const usersTable = pgTable(
     secondFactorBlockedUntil: timestamp('second_factor_blocked_until', {
       withTimezone: true,
     }),
+    /**
+     * Since when the admin counts this user among the testers (#1523): only a
+     * tester's time, step and blockages are counted (`usage_days`,
+     * `usage_blocks`), and only a tester may send a remark (#1685). Null for
+     * everyone else, and always for an admin.
+     */
+    testerSince: timestamp('tester_since', { withTimezone: true }),
+    /**
+     * When the tester said no to the counters (Réglages › Confidentialité):
+     * nothing of theirs is counted from then on, and what was is deleted by
+     * the database. Null again when they change their mind.
+     */
+    usageRefusedAt: timestamp('usage_refused_at', { withTimezone: true }),
   },
   (t) => [
     check(
       'users_second_factor_failures_positive',
       sql`${t.secondFactorFailures} >= 0`,
+    ),
+    check(
+      'users_admin_not_tester',
+      sql`${t.role} <> 'admin' or (${t.testerSince} is null and ${t.usageRefusedAt} is null)`,
     ),
   ],
 )
@@ -109,6 +126,8 @@ export const publicUserColumns = {
   emailVerifiedAt: usersTable.emailVerifiedAt,
   role: usersTable.role,
   privacyNoticeSeenAt: usersTable.privacyNoticeSeenAt,
+  testerSince: usersTable.testerSince,
+  usageRefusedAt: usersTable.usageRefusedAt,
   /** The terms changed since this user accepted them (#761). */
   termsToAccept:
     sql<boolean>`coalesce(${usersTable.termsVersion} < ${TERMS_VERSION}::date, false)`.as(

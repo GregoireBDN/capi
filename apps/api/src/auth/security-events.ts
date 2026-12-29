@@ -29,6 +29,14 @@ export type SecurityListener = (
   event: SecurityEvent,
 ) => Promise<void>
 
+/** Which step of a sign-in was wrong (#1523). */
+export type SignInFailure = 'password' | 'second_step'
+
+export type SignInFailureListener = (
+  userId: string,
+  step: SignInFailure,
+) => Promise<void>
+
 /**
  * Where the auth code tells what happened (#726) and the notifications
  * listen (`SecurityNotices`), so that auth needs nothing of them. `emit`
@@ -39,6 +47,7 @@ export type SecurityListener = (
 export class SecurityEvents {
   private readonly logger = new Logger(SecurityEvents.name)
   private readonly listeners: SecurityListener[] = []
+  private readonly failureListeners: SignInFailureListener[] = []
   private readonly pending = new Set<Promise<void>>()
 
   listen(listener: SecurityListener): void {
@@ -48,16 +57,33 @@ export class SecurityEvents {
   emit(userId: string, event: SecurityEvent): void {
     // Counted for the owner's security alerts (#570), the kind only.
     if (event.kind !== 'new_sign_in') recordSecuritySignal('access_changed')
-    for (const listener of this.listeners) {
-      const told: Promise<void> = Promise.resolve()
-        .then(() => listener(userId, event))
-        .catch((error: unknown) => {
-          const name = error instanceof Error ? error.name : 'unknown'
-          this.logger.warn(`Security notice ${event.kind} failed (${name})`)
-        })
-        .finally(() => this.pending.delete(told))
-      this.pending.add(told)
-    }
+    for (const listener of this.listeners)
+      this.tell(event.kind, () => listener(userId, event))
+  }
+
+  /** Who counts the sign-ins that fail (the testers' counters, #1523). */
+  listenToFailures(listener: SignInFailureListener): void {
+    this.failureListeners.push(listener)
+  }
+
+  /**
+   * A known account's sign-in failed. Not a `SecurityEvent`: its owner is
+   * told by email once it is locked (#565), never at each wrong password.
+   */
+  signInFailed(userId: string, step: SignInFailure): void {
+    for (const listener of this.failureListeners)
+      this.tell('sign_in_failed', () => listener(userId, step))
+  }
+
+  private tell(kind: string, run: () => Promise<void>): void {
+    const told: Promise<void> = Promise.resolve()
+      .then(run)
+      .catch((error: unknown) => {
+        const name = error instanceof Error ? error.name : 'unknown'
+        this.logger.warn(`Security notice ${kind} failed (${name})`)
+      })
+      .finally(() => this.pending.delete(told))
+    this.pending.add(told)
   }
 
   /** Waits for what was emitted so far (specs, shutdown). */

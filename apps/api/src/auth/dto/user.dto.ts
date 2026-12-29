@@ -42,6 +42,27 @@ export class UserDto {
   privacyNoticeSeenAt!: string | null
 
   /**
+   * Since when the admin counts this user among the testers (#1523): the
+   * apps count nothing for anyone else. Null for everyone else.
+   */
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    required: false,
+  })
+  testerSince!: string | null
+
+  /** When this tester refused the counters (#1523); null when they did not. */
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    required: false,
+  })
+  usageRefusedAt!: string | null
+
+  /**
    * The terms of use changed since this user accepted them (#761): the app
    * shows them once, until `POST /api/profile/terms`.
    */

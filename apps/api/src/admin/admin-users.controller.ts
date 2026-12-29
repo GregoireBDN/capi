@@ -86,6 +86,40 @@ export class AdminUsersController {
     await this.users.reactivate(admin.sub, id)
   }
 
+  @Post(':id/tester')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Count a user among the testers (admin)',
+    description:
+      'Their time, step and blockages are counted from now on, unless they refuse (#1523). Idempotent.',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'Yourself or an admin.' })
+  async addTester(
+    @CurrentUser() admin: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.users.setTester(admin.sub, id, true)
+  }
+
+  @Delete(':id/tester')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Take a user off the testers (admin)',
+    description:
+      'Deletes what was counted with their name; their account stays. Idempotent.',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'Yourself or an admin.' })
+  async removeTester(
+    @CurrentUser() admin: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.users.setTester(admin.sub, id, false)
+  }
+
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(FreshAuthGuard)

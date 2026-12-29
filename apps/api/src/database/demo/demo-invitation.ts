@@ -18,6 +18,8 @@ export async function seedDemoInvitation(
       email: DEMO_INVITATION.email,
       name: DEMO_INVITATION.name,
       status: 'invited',
+      // As a real invitation does (#1523): the page says what is counted.
+      testerSince: new Date(),
     })
     .returning({ id: usersTable.id })
   await db.insert(invitationsTable).values({

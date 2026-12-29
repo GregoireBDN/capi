@@ -194,6 +194,7 @@ function Screens({ me, inGallery }: Session) {
           <Stack.Screen name="galerie/[partie]" />
           <Stack.Screen name="galerie/etapes" options={panelOptions(theme)} />
           <Stack.Screen name="galerie/montant" options={panelOptions(theme)} />
+          <Stack.Screen name="galerie/soldes" options={panelOptions(theme)} />
           <Stack.Screen
             name="galerie/fiche"
             options={panelOptions(theme, 0.6)}

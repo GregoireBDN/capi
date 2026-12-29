@@ -11,6 +11,8 @@ const ADMIN_ACTIONS = [
   'reactivate',
   'delete_user',
   'test_email',
+  'add_tester',
+  'remove_tester',
 ] as const
 export type AdminAction = (typeof ADMIN_ACTIONS)[number]
 export const adminActionEnum = pgEnum('admin_action', ADMIN_ACTIONS)

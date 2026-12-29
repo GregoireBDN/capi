@@ -2456,6 +2456,90 @@
         ]
       }
     },
+    "/api/admin/users/{id}/tester": {
+      "post": {
+        "description": "Their time, step and blockages are counted from now on, unless they refuse (#1523). Idempotent.",
+        "operationId": "AdminUsersController_addTester",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such user."
+          },
+          "409": {
+            "description": "Yourself or an admin."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Count a user among the testers (admin)",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "delete": {
+        "description": "Deletes what was counted with their name; their account stays. Idempotent.",
+        "operationId": "AdminUsersController_removeTester",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such user."
+          },
+          "409": {
+            "description": "Yourself or an admin."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take a user off the testers (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/users/{id}": {
       "delete": {
         "description": "Same deletion as their own (#547). Needs a fresh session of the admin.",
@@ -2903,6 +2987,86 @@
         "summary": "Take a document off its subscription (#948)",
         "tags": [
           "Documents"
+        ]
+      }
+    },
+    "/api/usage": {
+      "post": {
+        "description": "Seconds, pages, gestures and blockages, by name from closed lists. Nothing is written for someone who is not a tester or who refused; the answer is the same.",
+        "operationId": "UsageController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordUsageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "A name outside the lists."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Count what a tester did (#1523)",
+        "tags": [
+          "Usage"
+        ]
+      }
+    },
+    "/api/usage/refusal": {
+      "put": {
+        "description": "Refusing deletes at once the time and the blockages counted so far.",
+        "operationId": "UsageController_refuse",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageRefusalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Refuse the counters, or accept them again (tester)",
+        "tags": [
+          "Usage"
         ]
       }
     },
@@ -17976,6 +18140,16 @@
             "format": "date-time",
             "nullable": true
           },
+          "testerSince": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "usageRefusedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "termsToAccept": {
             "type": "boolean"
           },
@@ -18758,6 +18932,11 @@
           "email": {
             "type": "string",
             "format": "email"
+          },
+          "tester": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether they are a tester (#1523): their use is counted."
           }
         },
         "required": [
@@ -18805,12 +18984,17 @@
           "invitedBy": {
             "type": "string",
             "nullable": true
+          },
+          "tester": {
+            "type": "boolean",
+            "description": "They will be a tester: the page says what is counted."
           }
         },
         "required": [
           "email",
           "name",
-          "invitedBy"
+          "invitedBy",
+          "tester"
         ]
       },
       "AcceptInvitationDto": {
@@ -19114,6 +19298,16 @@
             "nullable": true,
             "description": "How many accounts; null for an invited user."
           },
+          "testerSince": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Since when they are a tester (#1523); null when not one."
+          },
+          "usageRefused": {
+            "type": "boolean",
+            "description": "A tester who refused the counters: nothing is counted."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -19145,6 +19339,8 @@
           "you",
           "lastSignInAt",
           "accounts",
+          "testerSince",
+          "usageRefused",
           "createdAt",
           "invitationId",
           "invitationExpiresAt",
@@ -19388,6 +19584,167 @@
             "nullable": true
           }
         }
+      },
+      "UsageBlockageDto": {
+        "type": "object",
+        "properties": {
+          "block": {
+            "type": "string",
+            "enum": [
+              "statement_refused",
+              "welcome_left",
+              "sign_in_failed",
+              "page_failed",
+              "action_failed"
+            ]
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "home",
+              "operations",
+              "statements",
+              "budget",
+              "subscriptions",
+              "wealth",
+              "envelopes",
+              "owed",
+              "reviews",
+              "forecast",
+              "flow",
+              "salary",
+              "documents",
+              "todo",
+              "assistants",
+              "settings",
+              "welcome",
+              "sign_in"
+            ]
+          },
+          "cause": {
+            "type": "string",
+            "enum": [
+              "format_unknown",
+              "pdf_unknown",
+              "pdf_scanned",
+              "file_locked",
+              "file_too_big",
+              "file_unreadable",
+              "at_ways",
+              "at_guide",
+              "at_bank",
+              "at_reading",
+              "at_accounts",
+              "at_balance",
+              "at_month",
+              "at_needs",
+              "at_code",
+              "password_wrong",
+              "second_step_wrong",
+              "server_error",
+              "too_many_tries",
+              "no_answer",
+              "refused"
+            ]
+          }
+        },
+        "required": [
+          "block",
+          "screen",
+          "cause"
+        ]
+      },
+      "RecordUsageDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web_phone",
+              "web_computer"
+            ]
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "description": "Seconds Capi was in front since the last call."
+          },
+          "screens": {
+            "type": "array",
+            "description": "Pages opened for the first time this week on this device.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "home",
+                "operations",
+                "statements",
+                "budget",
+                "subscriptions",
+                "wealth",
+                "envelopes",
+                "owed",
+                "reviews",
+                "forecast",
+                "flow",
+                "salary",
+                "documents",
+                "todo",
+                "assistants",
+                "settings",
+                "welcome",
+                "sign_in"
+              ]
+            }
+          },
+          "gestures": {
+            "type": "array",
+            "description": "Gestures done for the first time this week on this device.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "statement_added",
+                "bank_linked",
+                "account_added",
+                "operation_changed",
+                "expense_noted",
+                "budget_set",
+                "subscription_followed",
+                "expense_shared",
+                "envelope_made",
+                "document_filed",
+                "month_closed"
+              ]
+            }
+          },
+          "blockages": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageBlockageDto"
+            }
+          }
+        },
+        "required": [
+          "platform",
+          "seconds",
+          "screens",
+          "gestures",
+          "blockages"
+        ]
+      },
+      "UsageRefusalDto": {
+        "type": "object",
+        "properties": {
+          "refused": {
+            "type": "boolean",
+            "description": "True: nothing of theirs is counted any more."
+          }
+        },
+        "required": [
+          "refused"
+        ]
       },
       "DatabaseAccessKind": {
         "type": "string",

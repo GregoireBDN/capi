@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import {
   CalendarDays,
   Euro,
+  ListChecks,
   PanelBottom,
   PencilLine,
 } from 'lucide-react-native'
@@ -15,7 +16,13 @@ import { Shown } from './Frame'
 export function Panels() {
   const theme = useTheme()
   const open =
-    (route: '/galerie/fiche' | '/galerie/etapes' | '/galerie/montant') =>
+    (
+      route:
+        | '/galerie/fiche'
+        | '/galerie/etapes'
+        | '/galerie/montant'
+        | '/galerie/soldes',
+    ) =>
     () => {
       haptic.open()
       router.push(route)
@@ -33,6 +40,12 @@ export function Panels() {
         leading={<Disc icon={Euro} color={theme.chart5} />}
         title="Un montant"
         onPress={open('/galerie/montant')}
+      />
+      <Row
+        card
+        leading={<Disc icon={ListChecks} color={theme.chart2} />}
+        title="Un montant après l’autre"
+        onPress={open('/galerie/soldes')}
       />
       <Row
         card
