@@ -4,9 +4,9 @@ import {
   CalendarCheckIcon,
   CalendarClockIcon,
   HandCoinsIcon,
-  HandIcon,
   HandshakeIcon,
   PaperclipIcon,
+  PencilIcon,
   PencilLineIcon,
   ReceiptTextIcon,
   StickyNoteIcon,
@@ -136,8 +136,9 @@ function FlagPill({
  * A row's flags (#512, the owner's « A · Pastilles »), most telling first:
  * the envelope that paid it in its colour, money owed (green: owed to me,
  * orange: I owe, #484), a repayment, a prepaid subscription, a one-off, a
- * receipt (#889), a note, a hand correction, an entry by hand. Each a small tinted glyph with
- * its name for screen readers and as a tooltip; on wide pages a pill, the
+ * receipt (#889), a note, a hand correction, « Prévu ». An entry by hand is
+ * the pencil of its icon instead (`CornerBadge`). Each a small tinted glyph
+ * with its name for screen readers and as a tooltip; on wide pages a pill, the
  * glyph and its name in a word or two (the owner, 2026-12-26).
  */
 export function RowFlags({
@@ -219,14 +220,6 @@ export function RowFlags({
       tone: 'text-chart-2',
       label: 'Prévu : prélèvement créé par Capi, remplacé au relevé',
     },
-    item.manual &&
-      item.expectedRecurringItemId === null && {
-        key: 'manual',
-        short: 'À la main',
-        icon: HandIcon,
-        tone: 'text-primary',
-        label: 'Saisie à la main',
-      },
   ]
   // A switched-off module's flags leave the row (#982).
   const shown = useModuleParts(
@@ -240,6 +233,41 @@ export function RowFlags({
       ))}
     </span>
   )
+}
+
+const CORNER =
+  'ring-card absolute -right-1 -bottom-1 grid size-[0.8rem] place-items-center rounded-full ring-2 @xl:size-[1rem]'
+const CORNER_GLYPH = 'size-[0.5rem] @xl:size-[0.62rem]'
+
+/**
+ * The corner of a row's category tile: a white pencil on blue for an entry
+ * typed by hand (the owner, 2026-12-29, in place of its grey row and its
+ * hand), else its account's type (`AccountCornerBadge`). One « Prévu » was
+ * created by Capi (#661), not typed: it keeps its account.
+ */
+export function CornerBadge({
+  item,
+  accountType,
+}: {
+  item: TransactionDto
+  accountType: AccountType | undefined
+}) {
+  if (item.manual && item.expectedRecurringItemId === null) {
+    return (
+      <span
+        title="Saisie à la main"
+        className={cn(CORNER, 'bg-primary text-primary-foreground')}
+      >
+        <PencilIcon
+          className={CORNER_GLYPH}
+          strokeWidth={2.6}
+          aria-hidden="true"
+        />
+        <span className="sr-only">Saisie à la main</span>
+      </span>
+    )
+  }
+  return accountType ? <AccountCornerBadge type={accountType} /> : null
 }
 
 /**
@@ -259,7 +287,7 @@ export function AccountCornerBadge({
     <span
       aria-hidden="true"
       className={cn(
-        'ring-card absolute -right-1 -bottom-1 grid size-[0.8rem] place-items-center rounded-full ring-2 @xl:size-[1rem]',
+        CORNER,
         className,
       )}
       style={{
@@ -267,7 +295,7 @@ export function AccountCornerBadge({
         backgroundColor: `color-mix(in srgb, ${color} 22%, var(--card))`,
       }}
     >
-      <Icon className="size-[0.5rem] @xl:size-[0.62rem]" />
+      <Icon className={CORNER_GLYPH} />
     </span>
   )
 }

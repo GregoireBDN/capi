@@ -535,9 +535,8 @@ describe('TransactionsPage', () => {
     // Its category (the account only with several open ones), its flags.
     expect(row).toHaveTextContent('Courses')
     expect(row).toHaveTextContent('Saisie à la main')
-    // Wide pages write the flag's name beside its glyph.
-    expect(row).toHaveTextContent('À la main')
-    // Typed by hand: not white like a statement's row.
+    // Typed by hand: the pencil on its icon, and nothing else says it.
+    expect(within(row).getByTitle('Saisie à la main')).toBeInTheDocument()
     expect(row).toHaveAttribute('data-manual')
     expect(
       screen.getByRole('listitem', { name: 'Vers PEA' }),
