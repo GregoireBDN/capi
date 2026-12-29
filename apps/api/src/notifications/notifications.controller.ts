@@ -31,6 +31,7 @@ import { DatabaseService } from '#/database/database.service'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import { NotificationSettingsService } from './notification-settings.service'
 import {
+  NotificationChannelDto,
   NotificationKindSettingDto,
   NotificationPreferencesDto,
   NotificationSettingsDto,
@@ -38,6 +39,7 @@ import {
   PushKeyDto,
   UpdateNotificationKindDto,
   SubscribePushDto,
+  SwitchNotificationFamilyDto,
   TestPushDto,
   TestPushResultDto,
 } from './notifications.dto'
@@ -94,6 +96,33 @@ export class NotificationsController {
     @Body() body: UpdateNotificationKindDto,
   ): Promise<NotificationKindSettingDto> {
     return this.settings.updateKind(body)
+  }
+
+  @Put('settings/family')
+  @ApiOperation({
+    summary: 'A whole subject on or off, its choices kept for next time',
+    description: 'Security stays on (400).',
+  })
+  @ApiBody({ type: SwitchNotificationFamilyDto })
+  @ApiOkResponse({ type: NotificationSettingsDto })
+  @ApiBadRequestResponse()
+  switchFamily(
+    @Body() body: SwitchNotificationFamilyDto,
+  ): Promise<NotificationSettingsDto> {
+    return this.settings.switchFamily(body.family, body.enabled)
+  }
+
+  @Put('settings/channel')
+  @ApiOperation({
+    summary: '« Recevoir par »: one way for all but the security ones',
+  })
+  @ApiBody({ type: NotificationChannelDto })
+  @ApiOkResponse({ type: NotificationSettingsDto })
+  @ApiBadRequestResponse()
+  setChannel(
+    @Body() body: NotificationChannelDto,
+  ): Promise<NotificationSettingsDto> {
+    return this.settings.setChannel(body.channel)
   }
 
   @Put('settings/preferences')

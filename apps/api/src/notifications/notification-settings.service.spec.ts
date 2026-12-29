@@ -504,6 +504,103 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('switches a whole subject off, then back as it was (#1645)', async () => {
+      await inRollback(async (tx, service) => {
+        const on = async (family: string) =>
+          (await service.read()).kinds
+            .filter((k) => k.family === family && k.enabled)
+            .map((k) => k.kind)
+        await service.updateKind({
+          kind: 'budget_almost_reached',
+          enabled: true,
+          channel: 'email',
+          thresholdPercent: 90,
+        })
+        await service.updateKind({
+          kind: 'budget_over',
+          enabled: false,
+          channel: 'push',
+        })
+        const before = await on('budget')
+        const others = await on('reminders')
+        expect(before).toContain('budget_almost_reached')
+
+        const off = await service.switchFamily('budget', false)
+        expect(
+          off.kinds.filter((k) => k.family === 'budget' && k.enabled),
+        ).toEqual([])
+        expect(await on('reminders')).toEqual(others)
+        // Changing where they go keeps the subject's choices.
+        await service.setChannel('both')
+
+        const back = await service.switchFamily('budget', true)
+        expect(await on('budget')).toEqual(before)
+        expect(
+          back.kinds.find((k) => k.kind === 'budget_almost_reached'),
+        ).toMatchObject({ thresholdPercent: 90, channel: 'both' })
+        await refused(tx, (sp) =>
+          sp.update(notificationSettingsTable).set({ paused: true }),
+        )
+      })
+    })
+
+    it('forgets what a subject had once the user picks one by hand', async () => {
+      await inRollback(async (_tx, service) => {
+        await service.switchFamily('budget', false)
+        await service.updateKind({
+          kind: 'envelope_filled',
+          enabled: true,
+          channel: 'push',
+        })
+        await service.switchFamily('budget', false)
+        const { kinds } = await service.switchFamily('budget', true)
+        expect(
+          kinds
+            .filter((k) => k.family === 'budget' && k.enabled)
+            .map((k) => k.kind),
+        ).toEqual(['envelope_filled'])
+      })
+    })
+
+    it('starts a subject with nothing on by its defaults, or all of it', async () => {
+      await inRollback(async (_tx, service) => {
+        // Both are off by default: the switch turns the two on.
+        const { kinds } = await service.switchFamily('investments', true)
+        expect(
+          kinds.filter((k) => k.family === 'investments').map((k) => k.enabled),
+        ).toEqual([true, true])
+        await service.updateKind({
+          kind: 'price_changed',
+          enabled: false,
+          channel: 'push',
+        })
+        await service.updateKind({
+          kind: 'prepaid_renewal',
+          enabled: false,
+          channel: 'push',
+        })
+        const again = await service.switchFamily('subscriptions', true)
+        expect(
+          again.kinds
+            .filter((k) => k.family === 'subscriptions' && k.enabled)
+            .map((k) => k.kind),
+        ).toEqual(['price_changed', 'prepaid_renewal'])
+      })
+    })
+
+    it('sets one way for all, never touching security', async () => {
+      await inRollback(async (_tx, service) => {
+        const locked = (await service.read()).kinds.filter((k) => k.locked)
+        const { kinds } = await service.setChannel('push')
+        for (const kind of kinds.filter((k) => !k.locked))
+          expect(kind.channel).toBe('push')
+        expect(kinds.filter((k) => k.locked)).toEqual(locked)
+        await expect(
+          service.switchFamily('security', false),
+        ).rejects.toBeInstanceOf(BadRequestException)
+      })
+    })
+
     it('keeps quiet hours and the digest, refuses an empty range', async () => {
       await inRollback(async (_tx, service) => {
         const preferences = {

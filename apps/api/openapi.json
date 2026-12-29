@@ -3017,6 +3017,99 @@
         ]
       }
     },
+    "/api/notifications/settings/family": {
+      "put": {
+        "description": "Security stays on (400).",
+        "operationId": "NotificationsController_switchFamily",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchNotificationFamilyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A whole subject on or off, its choices kept for next time",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/settings/channel": {
+      "put": {
+        "operationId": "NotificationsController_setChannel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationChannelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "« Recevoir par »: one way for all but the security ones",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/notifications/settings/preferences": {
       "put": {
         "operationId": "NotificationsController_updatePreferences",
@@ -19525,6 +19618,45 @@
         "required": [
           "kind",
           "enabled",
+          "channel"
+        ]
+      },
+      "SwitchNotificationFamilyDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "reminders",
+              "budget",
+              "subscriptions",
+              "friends",
+              "investments",
+              "security"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "family",
+          "enabled"
+        ]
+      },
+      "NotificationChannelDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "push",
+              "email",
+              "both"
+            ]
+          }
+        },
+        "required": [
           "channel"
         ]
       },
