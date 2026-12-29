@@ -10840,7 +10840,7 @@
     },
     "/api/imports/preview": {
       "post": {
-        "description": "Reads the file with its format (the CIC export, the standard cash format, a saved import profile, recognised from the header unless `source` / `profileId` say it, or a CIC statement PDF, read on the server, the statement of the account's kind when it holds several), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.",
+        "description": "Reads the file with its format (the CIC, BNP Paribas, LCL or Trade Republic export, the standard cash format, a saved import profile, recognised from the header or layout unless `source` / `profileId` say it, or a CIC statement PDF, read on the server, the statement of the account's kind when it holds several), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.",
         "operationId": "ImportsController_preview",
         "parameters": [],
         "requestBody": {
@@ -27660,7 +27660,10 @@
           "standard_csv",
           "csv_profile",
           "cic_pdf",
-          "bank_connection"
+          "bank_connection",
+          "bnp_csv",
+          "lcl_csv",
+          "trade_republic_csv"
         ]
       },
       "ImportStatus": {
@@ -29696,9 +29699,12 @@
           "cic_csv",
           "standard_csv",
           "csv_profile",
-          "cic_pdf"
+          "cic_pdf",
+          "bnp_csv",
+          "lcl_csv",
+          "trade_republic_csv"
         ],
-        "description": "Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise)."
+        "description": "Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format) or, for BNP Paribas, LCL and Trade Republic, its layout (400 `Unrecognised CSV format` otherwise)."
       },
       "PreviewImportBodyDto": {
         "type": "object",
@@ -29706,7 +29712,7 @@
           "file": {
             "type": "string",
             "format": "binary",
-            "description": "Bank export, at most 5 MB: the CIC CSV (Windows-1252), the standard cash format (docs/domain/import-formats.md) or a file of a saved import profile."
+            "description": "Bank export, at most 5 MB: the CIC CSV (Windows-1252), the standard cash format (docs/domain/import-formats.md), the CSV of BNP Paribas, LCL or Trade Republic, or a file of a saved import profile."
           },
           "accountId": {
             "type": "string",
@@ -29714,7 +29720,7 @@
             "description": "Target account (checking or savings)."
           },
           "source": {
-            "description": "Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise).",
+            "description": "Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format) or, for BNP Paribas, LCL and Trade Republic, its layout (400 `Unrecognised CSV format` otherwise).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ImportUploadSource"
@@ -30253,7 +30259,10 @@
             "enum": [
               "cic_csv",
               "standard_csv",
-              "csv_profile"
+              "csv_profile",
+              "bnp_csv",
+              "lcl_csv",
+              "trade_republic_csv"
             ]
           },
           "profileId": {

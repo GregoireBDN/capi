@@ -224,9 +224,19 @@ export class CsvSuggestionDto {
   columns!: CsvColumnGuessDto
 }
 
+/** The CSV formats read without mapping anything. */
+const RECOGNISED_SOURCES = [
+  'cic_csv',
+  'standard_csv',
+  'csv_profile',
+  'bnp_csv',
+  'lcl_csv',
+  'trade_republic_csv',
+] as const
+
 export class RecognisedFormatDto {
-  @ApiProperty({ enum: ['cic_csv', 'standard_csv', 'csv_profile'] })
-  source!: 'cic_csv' | 'standard_csv' | 'csv_profile'
+  @ApiProperty({ enum: RECOGNISED_SOURCES })
+  source!: (typeof RECOGNISED_SOURCES)[number]
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   profileId!: string | null

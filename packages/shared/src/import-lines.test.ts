@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   bankWaitingTitle,
   conflictReasonFr,
+  ignoredTitle,
   lineFixBody,
   lineFixErrors,
   startLineFix,
@@ -103,5 +104,15 @@ describe('a line typed by hand (#433)', () => {
       balanceAfterCents: -2005,
       rawLabel: 'VIR SALAIRE',
     })
+  })
+})
+
+describe('ignoredTitle', () => {
+  it('counts columns, and says otherwise once a line is among them', () => {
+    expect(ignoredTitle(['Solde'])).toBe('1 colonne ignorée')
+    expect(ignoredTitle(['Solde', 'Ligne'])).toBe('2 colonnes ignorées')
+    for (const name of ['ligne 1', 'lignes 1 à 7', '2 lignes de titres']) {
+      expect(ignoredTitle([name, 'Solde'])).toBe('Pas importé de ce fichier')
+    }
   })
 })

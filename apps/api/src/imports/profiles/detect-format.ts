@@ -1,4 +1,7 @@
 import { headerKey } from '#/common/files/read-csv'
+import { isBnpCsv } from '#/imports/parsers/bnp-csv.parser'
+import { isLclCsv } from '#/imports/parsers/lcl-csv.parser'
+import { isTradeRepublicHeader } from '#/imports/parsers/trade-republic-csv.parser'
 import type { CsvEncoding, CsvProfile, StoredCsvProfile } from './profile.types'
 import { decodeCsv, tableOf } from './read-table'
 import { standardProfileFor } from './standard-format'
@@ -11,6 +14,7 @@ export type DetectedFormat =
   | { source: 'cic_csv' }
   | { source: 'standard_csv'; profile: CsvProfile }
   | { source: 'csv_profile'; profile: StoredCsvProfile }
+  | { source: 'bnp_csv' | 'lcl_csv' | 'trade_republic_csv' }
 
 /** Header keys of the CIC export that tell it apart (`Débit` and `Crédit`). */
 const CIC_KEYS = ['date', 'debit', 'credit', 'libelle'] as const
@@ -42,17 +46,29 @@ export class HeaderReader {
 
   constructor(private readonly bytes: Buffer) {}
 
-  /** Header keys read with the given options, or null if unreadable. */
-  keys(options: Pick<CsvProfile, 'encoding' | 'delimiter'>): string[] | null {
+  /**
+   * Header keys read with the given options, or null if unreadable; with
+   * `topOnly`, those of the first line even when a line below names columns.
+   */
+  keys(
+    options: Pick<CsvProfile, 'encoding' | 'delimiter'>,
+    { topOnly = false }: { topOnly?: boolean } = {},
+  ): string[] | null {
     const decoded = this.decode(options.encoding)
     if (!decoded) return null
     try {
       return tableOf(decoded.text, decoded.encoding, options.delimiter, {
         headerOnly: true,
+        topOnly,
       }).headerKeys
     } catch {
       return null
     }
+  }
+
+  /** The file's text, its encoding detected; null if not decodable. */
+  text(): string | null {
+    return this.decode(null)?.text ?? null
   }
 
   private decode(encoding: CsvEncoding | null) {
@@ -83,7 +99,10 @@ export function savedProfileOf(
 
 /** Whether the header is the CIC export's (`;`, `Débit` and `Crédit`). */
 export function isCicHeader(header: HeaderReader): boolean {
-  const keys = header.keys({ encoding: null, delimiter: ';' })
+  const keys = header.keys(
+    { encoding: null, delimiter: ';' },
+    { topOnly: true },
+  )
   return keys !== null && CIC_KEYS.every((key) => keys.includes(key))
 }
 
@@ -107,7 +126,19 @@ export function detectFormat(
   if (profile) return { source: 'csv_profile', profile }
   if (isCicHeader(header)) return { source: 'cic_csv' }
   const standard = standardProfileOf(header)
-  return standard ? { source: 'standard_csv', profile: standard } : null
+  if (standard) return { source: 'standard_csv', profile: standard }
+  return bankOwnFormat(header)
+}
+
+/** The exports of BNP Paribas, LCL and Trade Republic (#1653, #1654). */
+function bankOwnFormat(header: HeaderReader): DetectedFormat | null {
+  const text = header.text() ?? ''
+  if (isBnpCsv(text)) return { source: 'bnp_csv' }
+  if (isLclCsv(text)) return { source: 'lcl_csv' }
+  const keys = header.keys({ encoding: null, delimiter: null })
+  return keys && isTradeRepublicHeader(keys)
+    ? { source: 'trade_republic_csv' }
+    : null
 }
 
 /** Whether header names (as in the file) are read without a saved profile. */
@@ -115,6 +146,7 @@ export function isBuiltInHeader(headerKeys: string[]): boolean {
   const keys = headerKeys.map(headerKey)
   return (
     CIC_KEYS.every((key) => keys.includes(key)) ||
-    standardProfileFor(keys) !== null
+    standardProfileFor(keys) !== null ||
+    isTradeRepublicHeader(keys)
   )
 }

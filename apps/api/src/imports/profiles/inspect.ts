@@ -1,3 +1,4 @@
+import { guessCashColumns } from './cash-columns'
 import type {
   CashField,
   ColumnMapping,
@@ -35,34 +36,6 @@ const SAMPLE_LINES = 5
 /** Lines read to guess the date format and the decimal mark. */
 const GUESS_LINES = 50
 
-/**
- * Header keys (see `headerKey`) that name a cash field, tried in this order;
- * a column goes to one field only.
- */
-const CASH_HINTS: [CashField, (key: string) => boolean][] = [
-  ['valueDate', (k) => k.includes('valeur') || k.includes('value date')],
-  [
-    'date',
-    (k) => k.startsWith('date') || k === 'jour' || k.includes('booking'),
-  ],
-  ['debit', (k) => k.includes('debit')],
-  ['credit', (k) => k.includes('credit')],
-  ['amount', (k) => k.includes('montant') || k.includes('amount')],
-  ['balance', (k) => k.includes('solde') || k.includes('balance')],
-  [
-    'label',
-    (k) =>
-      [
-        'libelle',
-        'label',
-        'description',
-        'intitule',
-        'detail',
-        'operation',
-      ].some((word) => k.includes(word)),
-  ],
-]
-
 /** Guess order: French layouts first, the US one last. */
 const DATE_GUESS_ORDER: readonly DateFormat[] = [
   'dd/mm/yyyy',
@@ -83,18 +56,8 @@ export function inspectCsv(bytes: Buffer): CsvInspection {
   const keys = table.headerKeys.slice(0, headers.length)
 
   const columns: ColumnMapping<CashField> = {}
-  const taken = new Set<number>()
-  for (const [field, matches] of CASH_HINTS) {
-    const index = keys.findIndex((key, i) => !taken.has(i) && matches(key))
-    if (index === -1) continue
-    columns[field] = headers[index]
-    taken.add(index)
-  }
-  // One signed amount, or a debit and a credit column: never a mix.
-  if (columns.debit && columns.credit) delete columns.amount
-  else {
-    delete columns.debit
-    delete columns.credit
+  for (const [field, index] of Object.entries(guessCashColumns(keys))) {
+    columns[field as CashField] = headers[index]
   }
 
   const lines = table.records.slice(0, GUESS_LINES)

@@ -9,6 +9,7 @@ import { computeDedupeHashes } from '#/imports'
 import { parseCryptoExport } from '#/crypto'
 import { normalizeLabel } from '#/common/labels/label'
 import { parseCicCsv, detectFormat } from '#/imports'
+import { parseBnpCsv, parseLclCsv, parseTradeRepublicCsv } from '#/imports'
 import { inspectCsv, parseCashCsv, standardProfileFor } from '#/imports'
 import { exceedsLineCap, IMPORT_MAX_LINES } from '#/imports'
 import { IMPORT_FILE_MAX_BYTES } from '#/imports'
@@ -18,6 +19,12 @@ import {
 } from '#/crypto/imports/testing/crypto-fixtures'
 import type { ParsedRow } from '#/imports'
 import { CIC_HEADER, cicCsv } from '#/imports/testing/cic-csv-fixture'
+import {
+  LBP_HEAD,
+  LCL_BALANCE,
+  LCL_ROW,
+  TRADE_REPUBLIC_HEADER,
+} from '#/imports/testing/bank-files-fixture'
 import { BIG_BODIES } from './big-bodies'
 
 const SIZE = IMPORT_FILE_MAX_BYTES - 1024
@@ -55,8 +62,14 @@ function bankPreview(bytes: Buffer): void {
   attempt(() => {
     const detected = detectFormat(bytes, [])
     if (detected?.source === 'cic_csv') afterParse(parseCicCsv(bytes).rows)
-    else if (detected) afterParse(parseCashCsv(bytes, detected.profile).rows)
+    else if (detected && 'profile' in detected) {
+      afterParse(parseCashCsv(bytes, detected.profile).rows)
+    }
   })
+  // The exports read without column names or by their own reader (#1653).
+  for (const parse of [parseBnpCsv, parseLclCsv, parseTradeRepublicCsv]) {
+    attempt(() => afterParse(parse(bytes).rows))
+  }
   attempt(() => afterParse(parseCicCsv(bytes).rows))
   const standard = standardProfileFor(['date', 'label', 'amount'])!
   attempt(() => afterParse(parseCashCsv(bytes, standard).rows))
@@ -88,6 +101,21 @@ for (const [name, body] of Object.entries(BIG_BODIES)) {
     [
       `bank, standard header, ${name}`,
       () => utf8(body('date;label;amount', SIZE)),
+      bankPreview,
+    ],
+    [
+      `bank, columns below the account's lines, ${name}`,
+      () => utf8(body(LBP_HEAD, SIZE)),
+      bankPreview,
+    ],
+    [
+      `bank, no column names, ${name}`,
+      () => utf8(`${LCL_BALANCE}\n${body(LCL_ROW, SIZE)}\n${LCL_BALANCE}`),
+      bankPreview,
+    ],
+    [
+      `Trade Republic, ${name}`,
+      () => utf8(body(TRADE_REPUBLIC_HEADER, SIZE)),
       bankPreview,
     ],
     [`inspect, ${name}`, () => utf8(body('date;label;amount', SIZE)), inspect],

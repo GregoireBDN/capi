@@ -22,6 +22,12 @@ export interface ParsedRow {
   balanceAfterCents: number | null
   /** Label as exported: trimmed, internal whitespace collapsed. */
   rawLabel: string
+  /**
+   * The file says it is a move to or from the owner's investments (#1654):
+   * a `transfer`, never an expense or an income, until a rule or the owner
+   * gives it a category.
+   */
+  ownMove?: boolean
 }
 
 /**
@@ -39,12 +45,15 @@ export function issueCells(
       fieldAt.set(index, field)
     }
   }
-  return fields.map((value, index) => ({
+  return fields.slice(0, MAX_ISSUE_CELLS).map((value, index) => ({
     column: (header[index] ?? '').trim(),
     value,
     field: fieldAt.get(index) ?? null,
   }))
 }
+
+/** No bank has so many columns; a line of 5 MB of separators does (#859). */
+const MAX_ISSUE_CELLS = 100
 
 const ISSUE_CELL_FIELDS: readonly string[] = [
   'date',
@@ -74,7 +83,8 @@ export interface ParseResult {
 
 /** A bank row before its line number, or why it was refused. */
 export type CashRowResult =
-  { row: Omit<ParsedRow, 'lineNumber'> } | { error: string; draft: IssueDraft }
+  | { row: Omit<ParsedRow, 'lineNumber'> }
+  | { error: string; draft: IssueDraft }
 
 /** How a bank file's cells are read (CIC parser, import profiles). */
 export interface CashCellReader {

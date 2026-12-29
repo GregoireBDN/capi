@@ -21,6 +21,9 @@ export const UPLOAD_SOURCES = [
   'standard_csv',
   'csv_profile',
   'cic_pdf',
+  'bnp_csv',
+  'lcl_csv',
+  'trade_republic_csv',
 ] as const satisfies readonly ImportSource[]
 export type UploadSource = (typeof UPLOAD_SOURCES)[number]
 

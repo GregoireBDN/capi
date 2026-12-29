@@ -5,6 +5,11 @@ import { headerKey } from '#/common/files/read-csv'
 import { readPdfText } from '#/imports/pdf/pdf-text'
 import { HeaderReader } from '#/imports/profiles/detect-format'
 import type { StoredCsvProfile } from '#/imports/profiles/profile.types'
+import {
+  BNP_CSV,
+  LCL_CSV,
+  TRADE_REPUBLIC_CSV,
+} from '#/imports/testing/bank-files-fixture'
 import { cicStatementPdf } from '#/imports/testing/cic-pdf-fixture'
 import { describeFileReaders } from '#/imports/testing/file-reader-contract'
 import { makePdf } from '#/imports/testing/make-pdf'
@@ -65,6 +70,9 @@ describeFileReaders('Bank', {
       format: 'csv_profile',
       file: csv(fixture('profiles', 'fixtures', 'other-bank.csv')),
     },
+    { format: 'bnp_csv', file: csv(Buffer.from(BNP_CSV, 'latin1')) },
+    { format: 'lcl_csv', file: csv(Buffer.from(LCL_CSV, 'latin1')) },
+    { format: 'trade_republic_csv', file: csv(TRADE_REPUBLIC_CSV) },
     {
       format: 'cic_pdf',
       file: await pdf(

@@ -108,7 +108,7 @@ function previewDto(preview: ImportPreviewData): ImportDetailDto['preview'] {
     continuity: preview.continuity,
     issues: preview.issues.map(issueDto),
     ignoredColumns: preview.ignoredColumns ?? [],
-    rows: preview.rows.map(({ dedupeHash: _hash, ...row }) => ({
+    rows: preview.rows.map(({ dedupeHash: _hash, ownMove: _own, ...row }) => ({
       ...row,
       manualMatch: row.manualMatch ? manualDto(row.manualMatch) : null,
       fixedFrom: row.fixedFrom ? issueDto(row.fixedFrom) : null,

@@ -12,6 +12,9 @@ import {
   parseFrenchAmountToCents,
   parseFrenchDate,
 } from '#/imports/parsers/cic-csv.parser'
+import { parseBnpCsv } from '#/imports/parsers/bnp-csv.parser'
+import { parseLclCsv } from '#/imports/parsers/lcl-csv.parser'
+import { parseTradeRepublicCsv } from '#/imports/parsers/trade-republic-csv.parser'
 import type { ParseResult } from '#/imports/parsers/parsed-row'
 import { detectFormat } from '#/imports/profiles/detect-format'
 import {
@@ -21,6 +24,12 @@ import {
 import { CsvFormatError, readCsvTable } from '#/imports/profiles/read-table'
 import { standardProfileFor } from '#/imports/profiles/standard-format'
 import type { CsvProfile } from '#/imports/profiles/profile.types'
+import {
+  BNP_CSV,
+  LBP_CSV,
+  LCL_CSV,
+  TRADE_REPUBLIC_CSV,
+} from '#/imports/testing/bank-files-fixture'
 import {
   cicCsv,
   cp1252,
@@ -52,7 +61,10 @@ import {
 const MARK = 'ZZFUZZMARK'
 
 /** Invariants of every row and issue a bank reader returns. */
-function expectSoundResult(result: ParseResult | undefined): void {
+function expectSoundResult(
+  result: ParseResult | undefined,
+  { firstLine = 2 } = {},
+): void {
   if (!result) return
   for (const row of result.rows) {
     expect(Number.isSafeInteger(row.amountCents)).toBe(true)
@@ -64,7 +76,8 @@ function expectSoundResult(result: ParseResult | undefined): void {
     }
     expect(row.rawLabel).not.toMatch(/[\r\n]/)
     expect(row.rawLabel.trim()).not.toBe('')
-    expect(Number.isInteger(row.lineNumber) && row.lineNumber > 1).toBe(true)
+    expect(Number.isInteger(row.lineNumber)).toBe(true)
+    expect(row.lineNumber).toBeGreaterThanOrEqual(firstLine)
   }
   for (const issue of result.issues) {
     // Messages may reach logs and the UI: never a cell's text.
@@ -231,6 +244,52 @@ describe('fuzz: CIC CSV export (#577)', () => {
       check(anyText(20), (text) => {
         const parsed = returnsOrRefuses(() => parseFrenchDate(text), [Error])
         if (parsed !== undefined) expect(isCalendarDate(parsed)).toBe(true)
+      })
+    },
+    FUZZ_TEST_TIMEOUT_MS,
+  )
+})
+
+describe("fuzz: the banks' own exports (#1653, #1654)", () => {
+  const exports = [
+    { name: 'BNP Paribas', file: Buffer.from(BNP_CSV), parse: parseBnpCsv },
+    { name: 'LCL', file: Buffer.from(LCL_CSV), parse: parseLclCsv },
+    {
+      name: 'Trade Republic',
+      file: TRADE_REPUBLIC_CSV,
+      parse: parseTradeRepublicCsv,
+    },
+  ]
+
+  it.each(exports)(
+    'returns sound rows or refuses a damaged $name export',
+    ({ file, parse }) => {
+      check(fc.oneof(mutated(file), anyBytes()), (bytes) => {
+        expectSoundResult(
+          returnsOrRefuses(() => parse(bytes), [CsvFormatError]),
+          { firstLine: 1 },
+        )
+        // Recognising a file never throws, whatever it holds.
+        detectFormat(bytes, [])
+      })
+    },
+    FUZZ_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'reads or refuses a damaged file whose columns are below the account',
+    () => {
+      const profile: CsvProfile = {
+        ...standardProfileFor(['date', 'label', 'amount'])!,
+        columns: { date: 'Date', label: 'Libellé', amount: 'Montant(EUROS)' },
+      }
+      check(mutated(Buffer.from(LBP_CSV)), (bytes) => {
+        expectSoundResult(
+          returnsOrRefuses(
+            () => parseCashCsv(bytes, profile),
+            [CsvFormatError],
+          ),
+        )
       })
     },
     FUZZ_TEST_TIMEOUT_MS,
