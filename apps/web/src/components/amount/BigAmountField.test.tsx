@@ -43,10 +43,10 @@ describe('BigAmountField', () => {
     const key = screen.getByRole('switch', { name: 'À découvert' })
     await user.click(key)
     expect(key).toBeChecked()
-    expect(screen.getByText('−')).toBeVisible()
+    // The switch is the sign: none is written beside it.
+    expect(screen.queryByText('−')).toBeNull()
     await user.click(key)
     expect(key).not.toBeChecked()
-    expect(screen.queryByText('−')).toBeNull()
     await user.click(screen.getByLabelText('Solde'))
     await user.paste('-12,50')
     expect(screen.getByLabelText('Solde')).toHaveValue('12,50')

@@ -11,15 +11,10 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { TextInput, useWindowDimensions, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated'
 import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
 import { face, T } from '#/ui/T'
-import { SIGN_SPRING, SIGN_WIDTH, SignSwitch } from './SignSwitch'
+import { SIGN_GAP, SIGN_ROOM, SignSwitch } from './SignSwitch'
 
 /** The row keeps this height whatever is typed: the panel never moves. */
 const ROW = 98
@@ -43,7 +38,7 @@ export interface TypedAmount {
   onChange: (value: string) => void
   /** A price of a part: its decimals are kept as typed. */
   exact?: boolean
-  /** With `onTurn`, a switch beside it: a balance may be below zero. */
+  /** With `onTurn`, a switch as its sign: a balance may be below zero. */
   sign?: AmountSign
   onTurn?: (sign: AmountSign) => void
   /** What the panel does with it, in front of it: added, taken. */
@@ -65,49 +60,6 @@ function useFocusOnTurn(turn: number | undefined) {
   return field
 }
 
-/** « − » slides in before the figure, which moves by half its width. */
-function useMinus(minus: boolean, size: number, before: boolean) {
-  const below = useSharedValue(minus ? 1 : 0)
-  useEffect(() => {
-    below.value = withSpring(minus ? 1 : 0, SIGN_SPRING)
-  }, [minus, below])
-  // The ink's middle, not the letters' boxes: measured.
-  const rest = -size * (before ? 0.018 : 0.007)
-  const push = size * (BEFORE / 2 - 0.011)
-  const aside = useAnimatedStyle(() => ({
-    transform: [{ translateX: rest + below.value * push }],
-  }))
-  const slid = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, below.value)),
-    transform: [{ translateX: (1 - below.value) * size * 0.4 }],
-  }))
-  return { aside, slid }
-}
-
-/** « + » or « − » before the figure, on its line. */
-function Sign({
-  size,
-  sign,
-  color,
-}: {
-  size: number
-  sign: '+' | '−'
-  color?: string
-}) {
-  return (
-    <T
-      size={size * BEFORE_SIZE}
-      weight="figure"
-      color={color}
-      maxFontSizeMultiplier={1}
-      accessibilityElementsHidden
-      style={{ marginBottom: size * DESCENT * (1 - BEFORE_SIZE) }}
-    >
-      {sign}
-    </T>
-  )
-}
-
 /**
  * The amount of a money panel's card (#1631), typed as its one big figure:
  * its thousands set apart as it is typed, smaller as it grows, centred with
@@ -125,11 +77,7 @@ export function MoneyFigure({
   autoFocus = false,
   error,
   turn,
-  ends = onTurn && [
-    <SignSwitch key="sign" sign={sign ?? 'in'} onTurn={onTurn} />,
-    // As wide as the switch: the figure stays in the middle.
-    <View key="none" style={{ width: SIGN_WIDTH }} />,
-  ],
+  ends,
 }: TypedAmount & {
   ends?: readonly [ReactNode, ReactNode]
   /** Which amount of a walk it is: the next one takes the cursor. */
@@ -139,11 +87,9 @@ export function MoneyFigure({
   const field = useFocusOnTurn(turn)
   const { width } = useWindowDimensions()
   const shown = groupedAmount(value)
-  const minus = onTurn !== undefined && sign === 'out'
-  const room = width - AROUND - (ends ? 2 * (onTurn ? SIGN_WIDTH : KEY) : 0)
-  const ink = figureWidth(shown) + FIGURE_UNIT + (minus || before ? BEFORE : 0)
+  const room = width - AROUND - (ends ? 2 * KEY : onTurn ? SIGN_ROOM : 0)
+  const ink = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
   const size = Math.min(figureSize(shown), Math.floor((room * 0.94) / ink))
-  const { aside, slid } = useMinus(minus, size, before !== undefined)
   const type = (text: string) => {
     const typed = typedFigure(shown, text)
     const next = exact ? typed : typedText(typed, LARGE_AMOUNT_CENTS)
@@ -155,37 +101,37 @@ export function MoneyFigure({
         height: ROW,
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        justifyContent: 'center',
+        gap: onTurn ? SIGN_GAP : 0,
       }}
     >
       {ends?.[0]}
-      <Animated.View
-        style={[
-          {
-            flex: 1,
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            justifyContent: 'center',
-            gap: size * 0.1,
-          },
-          aside,
-        ]}
+      {/* The sign of the figure, against it: no « − » is written. */}
+      {onTurn && <SignSwitch sign={sign ?? 'in'} onTurn={onTurn} />}
+      <View
+        style={{
+          flexGrow: onTurn ? 0 : 1,
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+          gap: size * 0.1,
+          // The ink's middle, not the letters' boxes: measured.
+          transform: [{ translateX: -size * (before ? 0.018 : 0.007) }],
+        }}
       >
-        {before && <Sign size={size} sign={before} color={theme.primary} />}
+        {before && (
+          <T
+            size={size * BEFORE_SIZE}
+            weight="figure"
+            color={theme.primary}
+            maxFontSizeMultiplier={1}
+            accessibilityElementsHidden
+            style={{ marginBottom: size * DESCENT * (1 - BEFORE_SIZE) }}
+          >
+            {before}
+          </T>
+        )}
         <View>
-          {onTurn && (
-            // Out of the row: it slides in, the figure slides aside.
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                { position: 'absolute', right: '100%', bottom: 0 },
-                { paddingRight: size * 0.1 },
-                slid,
-              ]}
-            >
-              <Sign size={size} sign="−" />
-            </Animated.View>
-          )}
           {/* A hidden copy gives the field the width of its text. */}
           <T
             size={size}
@@ -232,7 +178,7 @@ export function MoneyFigure({
         >
           €
         </T>
-      </Animated.View>
+      </View>
       {ends?.[1]}
     </View>
   )

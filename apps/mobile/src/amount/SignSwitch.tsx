@@ -12,22 +12,26 @@ import { haptic } from '#/lib/haptics'
 import { mix, useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 
-/** Its width: `MoneyFigure` leaves as much on the other side. */
-export const SIGN_WIDTH = 56
+const WIDTH = 58
 const HEIGHT = 84
 const DISC = 46
-/** From the middle to the disc in front, down and to the left. */
-const FRONT = { x: -5, y: 13 }
+/** What parts it from the figure. */
+export const SIGN_GAP = 8
+/** Its width with that gap. */
+export const SIGN_ROOM = WIDTH + SIGN_GAP
+/** What they turn around; the disc in front is then level with the figure. */
+const MIDDLE = { x: 27, y: 30.5 }
+/** From there to the disc in front, down and to the right. */
+const FRONT = { x: 8, y: 11.5 }
 /** The sign that waits: smaller, a little further out. */
-const WAITING = { scale: 0.66, x: 5, y: -3 }
-/** Same spring for the switch and the figure's « − ». */
-export const SIGN_SPRING = { mass: 0.6, stiffness: 190, damping: 15 }
+const WAITING = { scale: 0.66, x: -4, y: -3 }
+const SPRING = { mass: 0.6, stiffness: 190, damping: 15 }
 
 /**
- * One key beside a balance, which may be below zero (#1635): the sign in
- * effect on a blue disc in front, the other small and grey behind it. A tap
- * and they trade places, half a turn around each other; a second tap goes on
- * to the first. The decimal keyboard has no minus. The web's `SignSwitch`.
+ * The sign of a balance, which may be below zero (#1635): the one in effect on
+ * a blue disc against the figure, the other small and grey behind it, up and
+ * to the left. A tap and they trade places, half a turn around each other; a
+ * second tap goes on to the first. The web's `SignSwitch`.
  */
 export function SignSwitch({
   sign,
@@ -48,7 +52,7 @@ export function SignSwitch({
         haptic.choice()
         onTurn(out ? 'in' : 'out')
       }}
-      style={{ width: SIGN_WIDTH, height: HEIGHT }}
+      style={{ width: WIDTH, height: HEIGHT }}
     >
       <Disc own="in" halves={halves} />
       <Disc own="out" halves={halves} />
@@ -64,7 +68,7 @@ function useHalfTurns(sign: AmountSign): SharedValue<number> {
   useEffect(() => {
     if (goal.current.sign === sign) return
     goal.current = { sign, halves: goal.current.halves + 1 }
-    halves.value = withSpring(goal.current.halves, SIGN_SPRING)
+    halves.value = withSpring(goal.current.halves, SPRING)
   }, [sign, halves])
   return halves
 }
@@ -119,8 +123,8 @@ function Disc({
       style={[
         {
           position: 'absolute',
-          top: (HEIGHT - DISC) / 2,
-          left: (SIGN_WIDTH - DISC) / 2,
+          top: MIDDLE.y - DISC / 2,
+          left: MIDDLE.x - DISC / 2,
           width: DISC,
           height: DISC,
           borderRadius: DISC / 2,

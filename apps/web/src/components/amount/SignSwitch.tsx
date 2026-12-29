@@ -3,8 +3,9 @@ import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AmountSign } from '@capi/shared/amounts'
 
-/** Same spring for the switch and the figure's « − ». */
-export const SIGN_MOTION =
+/** Its width and what parts it from the figure, in px. */
+export const SIGN_ROOM = 58 + 8
+const MOTION =
   'duration-600 ease-[cubic-bezier(0.3,1.22,0.5,1)] motion-reduce:transition-none'
 
 /** Where each sits before any turn, and how much further out it waits. */
@@ -12,22 +13,22 @@ const SIGNS = [
   {
     own: 'in',
     Icon: PlusIcon,
-    place: '-translate-x-[5px] translate-y-[13px]',
-    waiting: '-translate-x-[5px] translate-y-[3px]',
+    place: 'translate-x-[8px] translate-y-[11.5px]',
+    waiting: 'translate-x-[4px] translate-y-[3px]',
   },
   {
     own: 'out',
     Icon: MinusIcon,
-    place: 'translate-x-[5px] -translate-y-[13px]',
-    waiting: 'translate-x-[5px] -translate-y-[3px]',
+    place: '-translate-x-[8px] -translate-y-[11.5px]',
+    waiting: '-translate-x-[4px] -translate-y-[3px]',
   },
 ] as const
 
 /**
- * One key beside a balance, which may be below zero (#1635): the sign in
- * effect on a blue disc in front, the other small and grey behind it. A click
- * and they trade places, half a turn around each other; a second click goes on
- * to the first. A phone's decimal pad has no minus. The app's `SignSwitch`.
+ * The sign of a balance, which may be below zero (#1635): the one in effect on
+ * a blue disc against the figure, the other small and grey behind it, up and
+ * to the left. A click and they trade places, half a turn around each other;
+ * a second click goes on to the first. The app's `SignSwitch`.
  */
 export function SignSwitch({
   sign,
@@ -45,18 +46,21 @@ export function SignSwitch({
       aria-checked={sign === 'out'}
       aria-label="À découvert"
       onClick={() => onTurn(other)}
-      className="focus-visible:ring-ring/50 relative h-[84px] w-[56px] shrink-0 cursor-pointer touch-manipulation rounded-[28px] outline-none select-none focus-visible:ring-[3px]"
+      className="focus-visible:ring-ring/50 relative h-[84px] w-[58px] shrink-0 cursor-pointer touch-manipulation rounded-[28px] outline-none select-none focus-visible:ring-[3px]"
     >
       <span
         aria-hidden
-        className={cn('absolute inset-0 transition-[rotate]', SIGN_MOTION)}
+        className={cn(
+          'absolute top-0 left-0 h-[61px] w-[54px] transition-[rotate]',
+          MOTION,
+        )}
         style={{ rotate: `${turn}deg` }}
       >
         {SIGNS.map(({ own, Icon, place, waiting }) => (
           <span
             key={own}
             className={cn(
-              'absolute top-[19px] left-[5px] size-[46px]',
+              'absolute top-[7.5px] left-[4px] size-[46px]',
               place,
               own === sign && 'z-1',
             )}
@@ -66,7 +70,7 @@ export function SignSwitch({
               style={{ rotate: `${-turn}deg` }}
               className={cn(
                 'grid size-full place-items-center rounded-full transition-[rotate,scale,translate,background-color,color] [transition-duration:600ms,600ms,600ms,220ms,220ms]! [&>svg]:size-[23px] [&>svg]:stroke-[2.8]',
-                SIGN_MOTION,
+                MOTION,
                 own === sign
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : cn(

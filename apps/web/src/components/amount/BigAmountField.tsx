@@ -9,7 +9,7 @@ import {
   typedFigure,
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
-import { SIGN_MOTION, SignSwitch } from './SignSwitch'
+import { SIGN_ROOM, SignSwitch } from './SignSwitch'
 
 export interface BigAmountFieldProps {
   id: string
@@ -20,8 +20,8 @@ export interface BigAmountFieldProps {
   /** Something is wrong with it: the caller says what in `${id}-error`. */
   error?: string | boolean | null
   /**
-   * With `onSignChange`, a « + » / « − » switch beside the amount: a balance
-   * may be below zero. Without, it never is.
+   * With `onSignChange`, a « + » / « − » switch as the sign of the amount: a
+   * balance may be below zero. Without, it never is.
    */
   sign?: AmountSign
   onSignChange?: (sign: AmountSign) => void
@@ -56,9 +56,8 @@ export function BigAmountField({
 }: BigAmountFieldProps) {
   const signed = sign !== undefined && onSignChange !== undefined
   const shown = groupedAmount(value)
-  const minus = signed && sign === 'out'
-  const width =
-    figureWidth(shown) + FIGURE_UNIT + (minus || before ? BEFORE : 0)
+  const width = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
+  const place = signed ? `(100cqi - ${SIGN_ROOM}px)` : '100cqi'
   const caret = useSteadyCaret()
   function type(input: HTMLInputElement) {
     const text = typedFigure(shown, input.value)
@@ -69,41 +68,27 @@ export function BigAmountField({
     if (read === null || (!signed && read.sign === 'out')) return
     onValueChange(read.amount, signed ? read.sign : null)
   }
-  const field = (
-    <label
-      htmlFor={id}
-      className="@container min-w-0 flex-1 cursor-text overflow-hidden"
-    >
-      <span
+  return (
+    // All the room there is, alone or between two keys: no width of its own.
+    <div className="@container flex min-w-0 flex-1 items-center justify-center gap-[8px]">
+      {/* The sign of the figure, against it: no « − » is written. */}
+      {signed && <SignSwitch sign={sign} onTurn={onSignChange} />}
+      <label
+        htmlFor={id}
         // Never wider than its place (`cqi`): between two keys, at 320px.
         style={{
-          fontSize: `min(${figureSize(shown)}px, ${(94 / width).toFixed(2)}cqi)`,
+          fontSize: `min(${figureSize(shown)}px, calc(${place} * ${(0.94 / width).toFixed(4)}))`,
         }}
         // « € » has more room after it than a digit before: back in the
-        // middle by 0.025em, measured on the ink. A « − » pushes the figure
-        // by half its own width.
+        // middle by 0.025em, measured on the ink.
         className={cn(
-          'font-figure flex h-[90px] items-baseline justify-center gap-[0.13em] leading-[90px] transition-[translate]',
-          SIGN_MOTION,
-          minus ? 'translate-x-[0.285em]' : '-translate-x-[0.025em]',
+          'font-figure flex h-[90px] -translate-x-[0.025em] cursor-text items-baseline justify-center gap-[0.13em] leading-[90px]',
+          !signed && 'flex-1',
         )}
       >
         {before && (
           <span aria-hidden className="text-primary text-[0.8em]">
             {before}
-          </span>
-        )}
-        {minus && (
-          // No width of its own: it slides in, the figure slides aside.
-          <span aria-hidden className="-mr-[0.13em] flex w-0 justify-end">
-            <span
-              className={cn(
-                'pr-[0.16em] text-[0.8em] transition-[translate,opacity] starting:translate-x-[0.4em] starting:opacity-0',
-                SIGN_MOTION,
-              )}
-            >
-              −
-            </span>
           </span>
         )}
         {/* A hidden copy of the text gives the field its exact width. */}
@@ -128,18 +113,7 @@ export function BigAmountField({
         <span aria-hidden className="text-muted-foreground text-[0.62em]">
           €
         </span>
-      </span>
-    </label>
-  )
-  // All the room there is, alone or between two keys: the field has no width
-  // of its own (`@container`).
-  if (!signed) return <div className="flex min-w-0 flex-1">{field}</div>
-  return (
-    <div className="flex items-center">
-      <SignSwitch sign={sign} onTurn={onSignChange} />
-      {field}
-      {/* As wide as the switch: the figure stays in the middle. */}
-      <span aria-hidden className="w-[56px] shrink-0" />
+      </label>
     </div>
   )
 }
