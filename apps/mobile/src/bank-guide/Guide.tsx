@@ -12,7 +12,7 @@ import { ExternalLink, Monitor, Search, Smartphone } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, Platform, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
+import { pale, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -109,12 +109,20 @@ export function GuidePlaces({
 }
 
 /**
- * « Ouvrir », at the right of the bank's name (the owner, 2026-12-29): the
+ * « Ouvrir », at the right of the panel's title, or under the drawing on
+ * the welcome's blue screen (`inCard`; the owner, 2026-12-29): the
  * bank's site on the site's path, or, on an iPhone, the app's page on the
  * App Store (its own button opens the app). Nothing where there is nothing
  * to open.
  */
-export function GuideOpen({ at }: { at: GuideAt | null }) {
+export function GuideOpen({
+  at,
+  inCard = false,
+}: {
+  at: GuideAt | null
+  /** On a white card: a pale fill, a white key would not show. */
+  inCard?: boolean
+}) {
   const theme = useTheme()
   if (!at || at.choice === 'other') return null
   const guide = at.choice
@@ -136,7 +144,10 @@ export function GuideOpen({ at }: { at: GuideAt | null }) {
         paddingHorizontal: 16,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: theme.card,
+        alignSelf: inCard ? 'center' : 'auto',
+        backgroundColor: inCard
+          ? pale(theme.primary, theme.card, theme)
+          : theme.card,
       }}
     >
       <T size={15} weight={600} color={theme.primary}>
@@ -151,7 +162,14 @@ export function GuideOpen({ at }: { at: GuideAt | null }) {
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function GuideStepView({ at }: { at: GuideAt }) {
+export function GuideStepView({
+  at,
+  withOpen = false,
+}: {
+  at: GuideAt
+  /** « Ouvrir » under the drawing, where no header holds it. */
+  withOpen?: boolean
+}) {
   const theme = useTheme()
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
@@ -166,6 +184,7 @@ export function GuideStepView({ at }: { at: GuideAt }) {
       ) : (
         <CapiScreen />
       )}
+      {withOpen && bank && <GuideOpen at={at} inCard />}
       <View style={{ minHeight: 52, justifyContent: 'center' }}>
         <T
           size={18}

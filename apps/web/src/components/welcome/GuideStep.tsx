@@ -3,7 +3,6 @@ import { cn } from '@capi/ui/lib/utils'
 import type { WelcomeStep } from '@capi/shared/welcome'
 import {
   BankGuideList,
-  BankGuideOpen,
   BankGuidePlaces,
   BankGuideStep,
   useBankGuide,
@@ -30,20 +29,14 @@ export function GuideStep({
   const name = choice === 'other' ? 'Autre banque' : choice?.name
   return (
     <>
-      {/* « Ouvrir » on the line of the place: the bank's name keeps the width. */}
-      <div className="relative">
-        <StepTitle
-          title={name ?? 'Ta banque ?'}
-          note={guide.placeWords ?? undefined}
-        />
-        <div className="absolute right-0 bottom-0">
-          <BankGuideOpen at={at} />
-        </div>
-      </div>
+      <StepTitle
+        title={name ?? 'Ta banque ?'}
+        note={guide.placeWords ?? undefined}
+      />
       {at ? (
         // A white card: the drawing and its words never sit on the blue.
         <div className="card-surface rounded-card p-3">
-          <BankGuideStep at={at} />
+          <BankGuideStep at={at} withOpen />
         </div>
       ) : (
         <div className="welcome-card space-y-3">

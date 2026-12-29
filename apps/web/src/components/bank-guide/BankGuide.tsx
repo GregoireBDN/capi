@@ -117,12 +117,20 @@ function useOnIphone(): boolean {
 }
 
 /**
- * « Ouvrir », at the right of the bank's name (the owner, 2026-12-29): the
+ * « Ouvrir », at the right of the panel's title, or under the drawing on
+ * the welcome's blue screen (`inCard`; the owner, 2026-12-29): the
  * bank's site on the site's path, or, on an iPhone, the app's page on the
  * App Store (its own button opens the app). A plain link opened apart;
  * nothing where there is nothing to open.
  */
-export function BankGuideOpen({ at }: { at: GuideAt | null }) {
+export function BankGuideOpen({
+  at,
+  inCard = false,
+}: {
+  at: GuideAt | null
+  /** On a white card: a pale fill, a white key would not show. */
+  inCard?: boolean
+}) {
   const onIphone = useOnIphone()
   if (!at || at.choice === 'other') return null
   const guide = at.choice
@@ -137,7 +145,10 @@ export function BankGuideOpen({ at }: { at: GuideAt | null }) {
       aria-label={
         site ? `Ouvrir ${guide.site.name}` : `Ouvrir l’appli ${guide.name}`
       }
-      className="card-surface text-primary touch-hitbox flex h-[36px] w-fit shrink-0 items-center gap-[6px] rounded-full px-[14px] text-[14px] font-semibold [&_svg]:size-[15px]"
+      className={cn(
+        'text-primary touch-hitbox flex h-[36px] w-fit shrink-0 items-center gap-[6px] rounded-full px-[14px] text-[14px] font-semibold [&_svg]:size-[15px]',
+        inCard ? 'bg-primary/10 mx-auto' : 'card-surface',
+      )}
     >
       Ouvrir
       <ExternalLinkIcon aria-hidden />
@@ -149,7 +160,14 @@ export function BankGuideOpen({ at }: { at: GuideAt | null }) {
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function BankGuideStep({ at }: { at: GuideAt }) {
+export function BankGuideStep({
+  at,
+  withOpen = false,
+}: {
+  at: GuideAt
+  /** « Ouvrir » under the drawing, where no header holds it. */
+  withOpen?: boolean
+}) {
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
   const path = guide && guidePath(guide, at.place)
@@ -162,6 +180,7 @@ export function BankGuideStep({ at }: { at: GuideAt }) {
       ) : (
         <CapiScreen />
       )}
+      {withOpen && bank && <BankGuideOpen at={at} inCard />}
       <p
         aria-live="polite"
         className="flex min-h-[3.2em] items-center justify-center text-center leading-snug text-balance"
