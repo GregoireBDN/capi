@@ -13,7 +13,7 @@ export function FilterSum({ summary }: { summary: TransactionSummaryDto }) {
   return (
     <span
       data-slot="filter-sum"
-      className="flex items-baseline gap-2 text-[15px] @[672px]:text-sm"
+      className="flex items-baseline gap-2 text-[15px] whitespace-nowrap @[672px]:text-sm"
     >
       <span className="text-muted-foreground @[672px]:sr-only">Somme</span>
       <span

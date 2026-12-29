@@ -310,7 +310,7 @@ spacing:
 
 Depth replaces every divider. There are four levels, from the page up:
 
-1. **Flat fill:** fields when empty, the month toolbar's bars, a segmented track, a bar's track: `glass-fill`, no inner shadow since E (`field-fill`, `track-surface`).
+1. **Flat fill:** fields when empty (but white with the small card shadow in a toolbar laid straight on the page, Opérations), the month toolbar's bars, a segmented track, a bar's track: `glass-fill`, no inner shadow since E (`field-fill`, `track-surface`).
 2. **Card:** cards, a filled field, the segmented thumb: opaque `card` and one soft shadow (`--glass-shadow-md`, `card-surface`; `-sm` for `raised-surface`, `field-filled`). No sheen, no blur.
 3. **Chrome:** the computer's header, column and frame: `bg-glass-chrome`, 16px blur, one shadow below that ends the block (`shadow-glass-chrome`). No sheen, so two chrome blocks meet without a line; on a computer header, column and frame are one flat layer in front (`chrome-surface`, a shade apart from the page), the page's panel below it with a soft shadow falling in from their edge (#932).
 4. **Floating:** the phone's tab bar (`glass-lens`, frosted), popovers, menus, floating action bars: `glass-panel`; sheets and dialogs: `panel-surface`, pale blue with white cards on it (#1251); blur, the only sheen left (`--glass-panel-edge`) and the large shadow, over `glass-overlay` (a light veil, 2px blur).

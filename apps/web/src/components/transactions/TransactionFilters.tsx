@@ -203,7 +203,9 @@ export function TransactionFilters({
         <div
           ref={toolbarRef}
           data-slot="transactions-toolbar"
-          className="flex flex-wrap items-center gap-2"
+          // White keys with the soft shadow: the empty fields' pale fill
+          // was lost on the grey page (the owner, 2026-12-29).
+          className="flex flex-wrap items-center gap-2 [--control-fill:var(--card)] [--field-shadow:var(--glass-shadow-sm)]"
         >
           {/* The search fills its row, « À revoir » at its end; the
               filters follow on the next. */}

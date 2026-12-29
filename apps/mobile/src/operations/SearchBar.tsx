@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { plural } from '@capi/shared/plural'
 import { haptic } from '#/lib/haptics'
-import { mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { CountBadge } from '#/ui/CountBadge'
 import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
@@ -69,7 +69,9 @@ export function SearchBar({
           gap: 10,
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: theme.control,
+          // White as a card: the pale fill was lost on the grey page.
+          backgroundColor: theme.card,
+          boxShadow: theme.shadow,
         }}
       >
         <Search size={20} color={theme.muted} />
@@ -146,7 +148,7 @@ function ReviewKey({
 }) {
   const theme = useTheme()
   const counted = !on && count !== null && count > 0
-  const ink = !on && theme.dark ? theme.warning : theme.onWarning
+  const ink = on ? theme.onWarning : theme.foreground
   const Mark = on ? X : ChevronRight
   return (
     <Press
@@ -164,9 +166,9 @@ function ReviewKey({
         gap: 6,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: on
-          ? theme.warning
-          : mix(theme.warning, theme.card, 0.22),
+        // Off, a white key as on the web: a pale amber was lost on the page.
+        backgroundColor: on ? theme.warning : theme.card,
+        boxShadow: theme.shadow,
       }}
     >
       {counted ? (
