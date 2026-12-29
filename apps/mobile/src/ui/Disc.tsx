@@ -4,6 +4,10 @@ import type { ViewStyle } from 'react-native'
 import { ink, pale, useTheme } from '#/lib/theme'
 import { T } from './T'
 
+/** The size of its letters, a share of the disc: a ticker has four. */
+const lettersSize = (count: number) =>
+  count > 2 ? 0.28 : count === 2 ? 0.38 : 0.44
+
 /** An icon, or a name's first letter, in its colour on a pale disc of it. */
 export function Disc({
   icon: Icon,
@@ -18,7 +22,7 @@ export function Disc({
   icon?: LucideIcon
   /** A name whose first letter is drawn when there is no icon. */
   monogram?: string
-  /** Letters drawn as they are (an account's two initials), over `monogram`. */
+  /** Letters drawn as they are (two initials, a ticker), over `monogram`. */
   letters?: string
   color: string | null
   /** The colour itself under a white glyph. */
@@ -51,7 +55,7 @@ export function Disc({
         <Icon size={size * 0.46} color={glyph} strokeWidth={2} />
       ) : (
         <T
-          size={size * (letters && letters.length > 1 ? 0.38 : 0.44)}
+          size={size * lettersSize(letters?.length ?? 1)}
           weight={600}
           color={glyph}
           allowFontScaling={false}

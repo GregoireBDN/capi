@@ -10,8 +10,9 @@ import type {
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { afterHoldingsChanged } from '#/components/crypto'
 import { currentDay } from '@capi/shared/calendar'
-import { investedSourceText, investedStart } from '@capi/shared/invested'
-import type { InvestedFigures } from '@capi/shared/invested'
+import { investedStart } from '@capi/shared/invested'
+import { investedFacts } from '@capi/shared/panel-facts'
+import { accountBadge } from '#/components/shared'
 import { AmountDateSheet } from '#/components/sheets'
 import {
   accountErrorMessage,
@@ -45,11 +46,11 @@ function useSaveInvested(account: AccountDto, onSaved: () => void) {
 
 /**
  * « Montant investi » (#360), from the account's summary: the amount and the
- * day it was right, the latest value's by default, and where the amount known
- * comes from. Saved as the account's invested base: what is linked to the
- * account after that day adds on top. A PEA, a compte-titres, a life
- * insurance or employee savings only: a crypto account's cost follows its
- * coins (#373).
+ * day it was right (« Versé jusqu’au »), the latest value's by default, with
+ * what it leaves gained (#1634). Saved as the account's invested base: the
+ * transfers to the account after that day add on top. A PEA, a
+ * compte-titres, a life insurance or employee savings only: a crypto
+ * account's cost follows its coins (#373).
  */
 export function InvestedSheet({
   open,
@@ -60,18 +61,20 @@ export function InvestedSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
   account: AccountDto
-  performance: InvestedFigures & Pick<AccountPerformanceDto, 'valueDate'>
+  performance: Pick<
+    AccountPerformanceDto,
+    'valueCents' | 'valueDate' | 'contributionsCents' | 'linkedTransfersCount'
+  >
 }) {
   const today = currentDay()
   const current = investedBaseOf(account)
-  const source = investedSourceText(account, performance)
+  const start = investedStart(account, performance, today)
   const [amount, setAmount] = useState('')
   const [on, setOn] = useState(today)
 
   // Each opening starts over from what is known.
   useEffect(() => {
     if (!open) return
-    const start = investedStart(account, performance, today)
     setAmount(start.amountCents === null ? '' : centsToInput(start.amountCents))
     setOn(start.on)
     // Only when it opens.
@@ -85,11 +88,14 @@ export function InvestedSheet({
       open={open}
       onClose={() => onOpenChange(false)}
       title="Montant investi"
-      description={
-        source ??
-        'Le total versé moins les retraits, au jour choisi. Les virements liés ensuite s’y ajoutent.'
-      }
-      about={source !== null}
+      description="Le total versé moins les retraits, au jour choisi. Ce qui est viré ensuite s’y ajoute."
+      badge={accountBadge(account.type)}
+      name={account.name}
+      gesture="Montant investi"
+      facts={investedFacts(account.type, performance, {
+        start,
+        typed: { cents, on },
+      })}
       amount={{
         label: 'Versements moins retraits',
         value: amount,
@@ -99,7 +105,7 @@ export function InvestedSheet({
             ? 'Montant invalide.'
             : undefined,
       }}
-      day={{ label: 'Investi au', value: on, onChange: setOn }}
+      day={{ label: 'Versé jusqu’au', value: on, onChange: setOn }}
       today={today}
       disabled={cents === null}
       loading={save.isPending}

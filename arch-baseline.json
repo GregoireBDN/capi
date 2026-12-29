@@ -214,9 +214,9 @@
       "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 15, "out": 4 },
       "bank-connections": { "in": 4, "out": 3 },
-      "brand": { "in": 3, "out": 0 },
+      "brand": { "in": 5, "out": 0 },
       "budget": { "in": 5, "out": 11 },
-      "capture": { "in": 0, "out": 9 },
+      "capture": { "in": 0, "out": 8 },
       "categories": { "in": 13, "out": 3 },
       "crypto": { "in": 2, "out": 9 },
       "dashboard": { "in": 3, "out": 17 },
@@ -225,12 +225,12 @@
       "dates": { "in": 2, "out": 0 },
       "documents": { "in": 5, "out": 6 },
       "drive": { "in": 3, "out": 1 },
-      "envelopes": { "in": 10, "out": 6 },
+      "envelopes": { "in": 9, "out": 6 },
       "errors": { "in": 21, "out": 0 },
       "expenses": { "in": 4, "out": 8 },
       "forecast": { "in": 0, "out": 7 },
       "fuel": { "in": 1, "out": 2 },
-      "import": { "in": 5, "out": 15 },
+      "import": { "in": 5, "out": 16 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 1 },
       "modules-settings": { "in": 2, "out": 0 },
@@ -240,7 +240,7 @@
       "net-worth": { "in": 0, "out": 7 },
       "notifications": { "in": 0, "out": 3 },
       "oauth": { "in": 1, "out": 1 },
-      "oidc": { "in": 1, "out": 1 },
+      "oidc": { "in": 1, "out": 2 },
       "owed": { "in": 8, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
       "payslips": { "in": 1, "out": 10 },
@@ -257,9 +257,9 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 7, "out": 2 },
-      "shared": { "in": 33, "out": 0 },
+      "shared": { "in": 34, "out": 0 },
       "shared-budget": { "in": 3, "out": 9 },
-      "sheets": { "in": 32, "out": 2 },
+      "sheets": { "in": 32, "out": 3 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 2 },
@@ -333,7 +333,7 @@
       "apps/api/src/imports/dto/import.dto.ts": 429,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 512,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 501,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
       "apps/api/src/month-close/month-close.service.ts": 511,
@@ -544,7 +544,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          435
+          426
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
@@ -1017,7 +1017,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          66
+          64
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],

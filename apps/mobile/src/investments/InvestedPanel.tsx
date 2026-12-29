@@ -1,23 +1,19 @@
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
-import {
-  investedBaseOf,
-  investedSourceText,
-  investedStart,
-} from '@capi/shared/invested'
+import { investedBaseOf, investedStart } from '@capi/shared/invested'
+import { investedFacts } from '@capi/shared/panel-facts'
 import { useState } from 'react'
-import { WeekCard } from '#/add/WeekCard'
+import { accountBadge } from '#/amount/account-badge'
+import { MoneyForm } from '#/amount/MoneyForm'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
-import { Named, PanelPage, Refused } from '#/crypto/PanelParts'
-import { SaveDock } from '#/ui/KeyboardDock'
-import { BigAmount, useSave } from './Forms'
+import { useTheme } from '#/lib/theme'
 import { saveInvestedBase } from './queries'
+import { useSave } from './use-save'
 
 /**
  * What the owner invested in the account up to a day (#360, #1279): the
- * amount and its day « Investi au » (the base's, else the latest value's,
- * else today) on one page, « Retirer » when there is a base. Where the
- * amount shown comes from is said here, not on the account's page. Saved
- * as the invested base, with « Annuler » in its toast.
+ * amount and its day « Versé jusqu’au » (the base's, else the latest value's,
+ * else today), with what it leaves gained (#1634), « Retirer » when there is
+ * a base. Saved as the invested base, with « Annuler » in its toast.
  */
 export function InvestedPanel({
   account,
@@ -28,6 +24,7 @@ export function InvestedPanel({
   performance: AccountPerformanceDto
   today: string
 }) {
+  const theme = useTheme()
   const current = investedBaseOf(account)
   const [start] = useState(() => investedStart(account, performance, today))
   const [amount, setAmount] = useState(
@@ -38,46 +35,44 @@ export function InvestedPanel({
   const cents = parseAmountToCents(amount)
   const undo = () => saveInvestedBase(account.id, current)
   return (
-    <>
-      <PanelPage
-        title="Montant investi"
-        about={investedSourceText(account, performance) ?? undefined}
-        foot={current ? 250 : 190}
-      >
-        <BigAmount
-          label="Versements moins retraits"
-          value={amount}
-          onChange={setAmount}
-          autoFocus={start.amountCents === null}
-        />
-        <Named name="Investi au">
-          <WeekCard value={on} today={today} onChange={setOn} />
-        </Named>
-      </PanelPage>
-      <SaveDock
-        onSave={() => {
+    <MoneyForm
+      badge={accountBadge(account.type, theme)}
+      name={account.name}
+      gesture="Montant investi"
+      facts={investedFacts(account.type, performance, {
+        start,
+        typed: { cents, on },
+      })}
+      amount={{
+        label: 'Versements moins retraits',
+        value: amount,
+        onChange: setAmount,
+        autoFocus: start.amountCents === null,
+      }}
+      day={{ label: 'Versé jusqu’au', value: on, onChange: setOn }}
+      today={today}
+      refusal={refusal}
+      save={{
+        busy,
+        disabled: cents === null || cents < 0,
+        onSave: () => {
           if (cents === null) return
           void run(
             () => saveInvestedBase(account.id, { amountCents: cents, on }),
             'Montant enregistré',
             undo,
           )
-        }}
-        busy={busy}
-        disabled={cents === null || cents < 0}
-        above={<Refused text={refusal} />}
-        deleteLabel="Retirer"
-        onDelete={
-          current
-            ? () =>
-                void run(
-                  () => saveInvestedBase(account.id, null),
-                  'Montant retiré',
-                  undo,
-                )
-            : undefined
-        }
-      />
-    </>
+        },
+        deleteLabel: 'Retirer',
+        onDelete: current
+          ? () =>
+              void run(
+                () => saveInvestedBase(account.id, null),
+                'Montant retiré',
+                undo,
+              )
+          : undefined,
+      }}
+    />
   )
 }

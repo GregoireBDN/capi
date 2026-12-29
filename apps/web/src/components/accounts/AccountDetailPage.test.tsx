@@ -21,7 +21,7 @@ import type {
 } from '#/api/types.gen'
 import type { AccountSearch } from '#/components/account-core/account-origin'
 import { AccountDetailPage } from './AccountDetailPage'
-import { pickStripDay } from '#/test/date-field'
+import { pickPanelDay } from '#/test/date-field'
 
 const api = vi.hoisted(() => ({
   accountsControllerFindOne: vi.fn(),
@@ -389,7 +389,7 @@ describe('AccountDetailPage', () => {
     expect(content).toContain('Sur 1 an+2 500 € · +25 %')
     // Where the invested amount comes from is said in its editor (#413),
     // which the « Investi » row opens.
-    expect(content).not.toContain('Saisi sur la valeur')
+    expect(content).not.toContain('Versé jusqu’au')
     expect(
       within(summary).getByRole('button', {
         name: 'Modifier le montant investi',
@@ -486,7 +486,7 @@ describe('AccountDetailPage', () => {
           .getAllByRole('button')
           .map((row) => text(row.textContent)),
       ).toEqual([
-        'Virements liés1 · le dernier le 4 nov.',
+        'Virements1 · le dernier le 4 nov.',
         'Historique des valeurs3 valeurs',
       ]),
     )
@@ -497,10 +497,10 @@ describe('AccountDetailPage', () => {
       ),
     ).not.toBeInTheDocument()
 
-    const transfers = await openDetail('Virements liés', user)
+    const transfers = await openDetail('Virements', user)
     expect(text(transfers.textContent)).toContain('VIR VERS PEA TEST')
     expect(text(transfers.textContent)).toContain('+500,00 €')
-    await closeDetail('Virements liés')
+    await closeDetail('Virements')
 
     // A statement of the lines is its day's row of the values (#1281).
     const values = await openDetail('Historique des valeurs', user)
@@ -620,11 +620,19 @@ describe('AccountDetailPage', () => {
     const save = within(dialog).getByRole('button', { name: 'Enregistrer' })
     expect(save).toBeDisabled()
     await user.type(within(dialog).getByLabelText('Montant net'), '12,34')
-    await user.selectOptions(
-      within(dialog).getByLabelText('Ligne'),
-      'ZZ00EMMKT008',
+    // The line is a field of its own, its list in the panel's place (#1631).
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Versé par Action ou fonds' }),
     )
-    await user.click(save)
+    await user.click(
+      within(dialog).getByRole('radio', { name: /ETF Émergents/ }),
+    )
+    expect(
+      within(dialog).getByRole('button', { name: /^Versé par ETF Émergents/ }),
+    ).toBeInTheDocument()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Enregistrer' }),
+    )
     await waitFor(() =>
       expect(api.dividendsControllerCreate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -715,8 +723,8 @@ describe('AccountDetailPage', () => {
       await screen.findByRole('button', { name: 'Mettre à jour la valeur' }),
     )
     const dialog = await screen.findByRole('dialog')
-    const date = within(dialog).getByRole('group', { name: 'Date' })
-    expect(date).toHaveTextContent('Vendredi 6 nov.')
+    const day = () => within(dialog).getByRole('button', { name: /^Jour/ })
+    expect(day()).toHaveTextContent('Aujourd’hui')
     // The invested amount is folded under « Plus d’options » (#360),
     // prefilled with the latest one typed on the values.
     expect(within(dialog).queryByLabelText('Investi à cette date')).toBeNull()
@@ -728,17 +736,12 @@ describe('AccountDetailPage', () => {
     )
 
     // The days after today are not offered (#488).
-    await user.click(
-      within(date).getByRole('button', { name: 'Choisir dans le calendrier' }),
-    )
-    const calendar = await screen.findByRole('grid')
+    await user.click(day())
     expect(
-      calendar.querySelector('[data-day="2026-11-07"] button'),
+      dialog.querySelector('[data-day="2026-11-07"] button'),
     ).toBeDisabled()
-    await user.click(
-      within(date).getByRole('button', { name: 'Fermer le calendrier' }),
-    )
-    expect(date).toHaveTextContent('Vendredi 6 nov.')
+    await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
+    expect(day()).toHaveTextContent('Aujourd’hui')
     // Letters never reach the field (#326): the value stays to fill, and
     // « Enregistrer » stays greyed out until it is.
     await user.type(within(dialog).getByLabelText('Valeur'), 'beaucoup')
@@ -748,7 +751,7 @@ describe('AccountDetailPage', () => {
     ).toBeDisabled()
     expect(api.accountSnapshotsControllerUpsert).not.toHaveBeenCalled()
 
-    await pickStripDay(user, date, '2026-10-31')
+    await pickPanelDay(user, 'Jour', '2026-10-31')
     const value = within(dialog).getByLabelText('Valeur')
     await user.clear(value)
     await user.type(value, '12 750,50')

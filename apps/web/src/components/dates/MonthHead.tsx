@@ -5,7 +5,7 @@ import {
   ChevronRightIcon,
 } from 'lucide-react'
 
-/* The month's head of `DayStrip`: local midnights of calendar days, as the
+/* The month's head of `DayStrip` and `DayCalendar`: local midnights of calendar days, as the
    date picker reads them, never through a time zone. */
 
 /** The picker's local date back to `YYYY-MM-DD`. */
@@ -33,12 +33,17 @@ interface MonthHeadProps {
   onMonth: (month: Date) => void
   /** Today in Europe/Paris: no month after its own. */
   today: string
-  /** The month and the year are lists. */
-  distant: boolean
+  /** The month and the year are lists: the day may be years back (#1556). */
+  distant?: boolean
 }
 
 /** ‹ › then the month's name, or its month and its year to choose. */
-export function MonthHead({ month, onMonth, today, distant }: MonthHeadProps) {
+export function MonthHead({
+  month,
+  onMonth,
+  today,
+  distant = false,
+}: MonthHeadProps) {
   const show = (year: number, index: number) => {
     const next = new Date(year, index, 1)
     onMonth(

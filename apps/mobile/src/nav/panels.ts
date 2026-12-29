@@ -54,7 +54,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'ligne-commune' },
   { name: 'ligne-estimation' },
   { name: 'ligne-releve' },
-  { name: 'liquidites', height: 0.6 },
+  { name: 'liquidites', height: 0.8 },
   { name: 'matelas', height: 0.7 },
   { name: 'mettre-de-cote', height: 0.7 },
   { name: 'mot-de-passe' },

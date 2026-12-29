@@ -1,0 +1,64 @@
+# The money panels (#1631) from a PEA: « Montant investi », its day, then a
+# new value over the keyboard. Nothing is saved.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Menu.*'
+- runFlow: menu-pret.yaml
+# A row low in Menu may sit under the fold or behind the tab bar.
+- scrollUntilVisible:
+    element: 'Patrimoine'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Patrimoine'
+- extendedWaitUntil:
+    visible: 'Liquidités'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'PEA, .*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'PEA, .*'
+- extendedWaitUntil:
+    visible: 'Investi, .*'
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: 'Investi, .*'
+- extendedWaitUntil:
+    visible: 'Versé jusqu’au, .*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: placement-1-montant-investi
+- tapOn: 'Versé jusqu’au, .*'
+- extendedWaitUntil:
+    visible: 'Choisir'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: placement-2-jour
+# The day as it was: ‹ turns back to the form.
+- tapOn: 'Retour'
+- extendedWaitUntil:
+    visible: 'Enregistrer'
+    timeout: 30000
+- waitForAnimationToEnd
+- repeat:
+    while:
+      visible: 'Enregistrer'
+    commands:
+      - swipe:
+          start: 50%, 22%
+          end: 50%, 95%
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element: 'Mettre à jour la valeur'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Mettre à jour la valeur'
+- extendedWaitUntil:
+    visible: 'Nouvelle valeur'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: placement-3-nouvelle-valeur

@@ -53,7 +53,7 @@ export function useLinkedTransfersDetail({
   return {
     id: 'linked-transfers',
     icon: ArrowLeftRightIcon,
-    label: 'Virements liés',
+    label: 'Virements',
     summary: `${total} · le dernier le ${formatShortDay(items[0].bookingDate, year)}`,
     description: (
       <>
@@ -64,7 +64,7 @@ export function useLinkedTransfersDetail({
       </>
     ),
     content: (
-      <ul className="space-y-1" aria-label="Virements liés">
+      <ul className="space-y-1" aria-label="Virements">
         {items.map((item) => (
           <li
             key={item.id}

@@ -10,6 +10,13 @@ export {
 } from './amounts/entry'
 export { parseEurosToCents, targetError } from './amounts/euros'
 export {
+  FIGURE_UNIT,
+  figureSize,
+  figureWidth,
+  groupedAmount,
+  typedFigure,
+} from './amounts/figure'
+export {
   type AmountSign,
   LARGE_AMOUNT_CENTS,
   readAmountInput,

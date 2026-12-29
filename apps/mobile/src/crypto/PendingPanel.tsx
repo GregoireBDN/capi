@@ -27,7 +27,7 @@ import { SaveDock } from '#/ui/KeyboardDock'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
-import { AnswerKey, PanelPage } from './PanelParts'
+import { AnswerKey, PanelPage } from '#/ui/PanelParts'
 import {
   afterCostChanged,
   answerMovement,
