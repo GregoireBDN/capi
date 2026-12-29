@@ -6,6 +6,7 @@ import { NativeDevicesController } from './native-devices.controller'
 import { apnsKeyFrom } from './apns.config'
 import { APNS_KEY, NativePushService } from './native-push.service'
 import { NotificationSettingsService } from './notification-settings.service'
+import { NotificationSubjectsService } from './notification-subjects.service'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsJob } from './notifications.job'
 import { NotificationsService } from './notifications.service'
@@ -31,6 +32,7 @@ import { WebPushService } from './web-push.service'
     PushService,
     NotificationsService,
     NotificationSettingsService,
+    NotificationSubjectsService,
     NotificationsJob,
     NoteMyDayReminder,
     FriendNoticesService,

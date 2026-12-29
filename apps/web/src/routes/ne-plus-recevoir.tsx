@@ -5,7 +5,7 @@ import { BellOffIcon, CheckIcon } from 'lucide-react'
 import { z } from 'zod'
 import { unsubscribeControllerUnsubscribe } from '#/api'
 import { AuthFrame, AuthPanel } from '#/components/auth'
-import { kindCopy } from '#/components/notifications'
+import { kindWords } from '@capi/shared/notifications'
 import { unwrap } from '#/lib/queries'
 import { ErrorScreen } from '#/components/errors'
 import { ROUTES } from '#/lib/routes'
@@ -26,7 +26,7 @@ export const Route = createFileRoute('/ne-plus-recevoir')({
  */
 function UnsubscribePage() {
   const { u, k, t } = Route.useSearch()
-  const name = k ? kindCopy(k)?.title : undefined
+  const name = k ? kindWords(k)?.title : undefined
   const stop = useMutation({
     mutationFn: () =>
       unwrap(

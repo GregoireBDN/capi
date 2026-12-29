@@ -1,29 +1,11 @@
 import { Button } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DownloadIcon, Trash2Icon } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { SETTINGS_TONES } from '#/components/settings'
-import type { SettingsTone } from '#/components/settings'
+import { SettingsIcon } from '#/components/settings'
 import { ROUTES } from '#/lib/routes'
 import { useModuleOn } from '#/lib/modules'
 import { PRIVACY_FACTS } from './privacy-facts'
-
-function Tint({ icon: Icon, tone }: { icon: LucideIcon; tone: SettingsTone }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        // 32px whatever the root size (the app's rem is 22px), like Réglages.
-        'flex size-[32px] shrink-0 items-center justify-center rounded-[8px] [&_svg]:size-[18px]',
-        SETTINGS_TONES[tone],
-      )}
-    >
-      <Icon />
-    </span>
-  )
-}
 
 /**
  * One row per question, its whole answer under its title. Also shown in the
@@ -40,7 +22,7 @@ export function PrivacyFactRows({ brief = false }: { brief?: boolean }) {
     >
       {PRIVACY_FACTS.filter((f) => assistant || f.key !== 'claude').map((f) => (
         <li key={f.key} className="flex items-start gap-3 px-3 py-2.5">
-          <Tint icon={f.icon} tone={f.tone} />
+          <SettingsIcon icon={f.icon} tone={f.tone} />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">{f.title}</span>
             <span className="text-muted-foreground block text-xs text-pretty">
@@ -63,7 +45,7 @@ function Leave() {
             Télécharger mes données
           </Link>
         </Button>
-        <Button asChild size="lg" variant="danger" ghost>
+        <Button asChild size="lg" variant="danger" outline>
           <Link to={ROUTES.settingsDanger}>
             <Trash2Icon />
             Supprimer mon compte
@@ -84,7 +66,7 @@ function Leave() {
 }
 
 /**
- * Réglages › Vos données ici (#552): the testers' notice, read before a
+ * Réglages › Confidentialité (#552): the testers' notice, read before a
  * friend imports anything. The owner's direction « B · Une ligne par
  * question » (2026-11-29): what, where, who, trackers, Claude, how long,
  * each answer written in full; then the database accesses (#743,

@@ -1,3 +1,4 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import {
   accessTime,
   DATABASE_ACCESS_LABELS,
@@ -113,7 +114,7 @@ function Transparency() {
 }
 
 /**
- * Réglages › Vos données ici (#552): the testers' notice, « B · Une ligne
+ * Réglages › Confidentialité (#552): the testers' notice, « B · Une ligne
  * par question »: what, where, who, trackers, Claude, how long, each answer
  * in full; then the database accesses (#743) and how to leave.
  */
@@ -128,8 +129,8 @@ export default function PrivacyPage() {
   return (
     <Screen>
       <PageHeader
-        title="Vos données ici"
-        icon={Eye}
+        title="Confidentialité"
+        icon={SETTING_ICONS.privacy}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       <Card accessibilityLabel="Vos données" style={{ padding: 16, gap: 18 }}>

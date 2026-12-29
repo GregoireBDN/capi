@@ -100,7 +100,7 @@ export default function DevicesPanel() {
     })
   return (
     <Sheet>
-      <PanelPage title="Appareils" foot={40}>
+      <PanelPage title="Mes appareils" foot={40}>
         {fresh.stale ? (
           <Identity label="Déconnecter l’appareil" onDone={fresh.again} />
         ) : sessions.data ? (

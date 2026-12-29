@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AccountSettings } from '#/components/settings/AccountSettings'
+import { AccountSettings } from '#/components/settings'
 import { getOidcProviders } from '#/lib/auth'
 import { useAuth } from '#/lib/auth-context'
 

@@ -1,18 +1,8 @@
-import {
-  CHANNEL_WORDS,
-  FAMILY_WORDS,
-  kindWords,
-} from '@capi/shared/notifications'
-import type { NotificationChannel } from '@capi/shared/notifications'
+import { kindGlyph } from '@capi/shared/notification-subjects'
+import { kindWords } from '@capi/shared/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
-import {
-  Clock,
-  Mail,
-  MailPlus,
-  PencilLine,
-  Smartphone,
-} from 'lucide-react-native'
+import { Clock, PencilLine } from 'lucide-react-native'
 import { View } from 'react-native'
 import type {
   NotificationKindSettingDto,
@@ -20,18 +10,17 @@ import type {
 } from '#/api/types.gen'
 import { PanelPage } from '#/budget/PanelPage'
 import { useTheme } from '#/lib/theme'
+import { ChannelChoice } from '#/notifications/ChannelChoice'
 import { MonthDay, WeekDays } from '#/notifications/Days'
-import { KIND_ICONS, TONES } from '#/notifications/icons'
 import { KindOptions, Label } from '#/notifications/Options'
 import { changeKind, notificationSettingsQuery } from '#/notifications/queries'
 import { TimeRow } from '#/notifications/TimeRow'
 import { Card } from '#/ui/Card'
-import { ChoiceRows } from '#/ui/Choices'
-import { SwitchRow } from '#/ui/SettingRow'
 import { Sheet } from '#/ui/Sheet'
+import { SwitchRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
+import { TileSwitchRow } from '#/ui/TileSwitchRow'
 
-const CHANNEL_ICONS = { push: Smartphone, email: Mail, both: MailPlus } as const
 const CARD = { paddingHorizontal: 16, paddingVertical: 4 } as const
 
 /** A reminder's time, its days or its day of the month (#723, #724). */
@@ -124,19 +113,18 @@ export default function NotificationPanel() {
     (each) => each.kind === kind,
   )
   const words = kindWords(kind)
-  if (!setting || !words || !Object.hasOwn(KIND_ICONS, kind))
-    return <Sheet>{null}</Sheet>
-  const color = theme[TONES[FAMILY_WORDS[setting.family].tone]]
+  if (!setting || !words) return <Sheet>{null}</Sheet>
+  const color = theme.primary
   const onChange = (next: Partial<UpdateNotificationKindDto>) =>
     void changeKind(setting, next)
   return (
     <Sheet>
       <PanelPage title={words.title} foot={40}>
-        <Card style={CARD}>
-          <SwitchRow
-            icon={KIND_ICONS[kind]}
+        <Card style={{ paddingVertical: 4 }}>
+          <TileSwitchRow
+            glyph={kindGlyph(kind)}
             color={color}
-            label={setting.locked ? 'Toujours activée' : 'Activée'}
+            title={setting.locked ? 'Toujours activée' : 'Activée'}
             value={setting.enabled}
             disabled={setting.locked}
             onChange={(enabled) => onChange({ enabled })}
@@ -144,19 +132,12 @@ export default function NotificationPanel() {
         </Card>
         <View style={{ gap: 6 }}>
           <Label>Où</Label>
-          <Card style={{ padding: 6 }}>
-            <ChoiceRows<NotificationChannel>
-              options={(['push', 'email', 'both'] as const).map((value) => ({
-                value,
-                label: CHANNEL_WORDS[value],
-                icon: CHANNEL_ICONS[value],
-                // A security notification never goes to the phone alone.
-                disabled: value === 'push' && setting.locked,
-              }))}
-              value={setting.channel}
-              onChange={(channel) => onChange({ channel })}
-            />
-          </Card>
+          <ChannelChoice
+            value={setting.channel}
+            // A security notification never goes to the phone alone.
+            pushLocked={setting.locked}
+            onChange={(channel) => onChange({ channel })}
+          />
         </View>
         <When setting={setting} color={color} onChange={onChange} />
         <KindOptions setting={setting} onChange={onChange} />

@@ -36,3 +36,20 @@ ignoredOptionalDependencies:
   # pdfjs-dist's canvas binding renders pages; Capi only reads PDF text (#790),
   # so no native binary is installed.
   - '@napi-rs/canvas'
+# These two read React's types without naming them, so pnpm gave them any of
+# the two versions installed (the phone app has its own) and the type checks
+# failed one install out of several (#1643): always the one of the package
+# that uses them.
+packageExtensions:
+  lucide-react:
+    peerDependencies:
+      '@types/react': '*'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+  react-day-picker:
+    peerDependencies:
+      '@types/react': '*'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true

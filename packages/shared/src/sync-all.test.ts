@@ -48,7 +48,11 @@ describe('lastImportDay', () => {
 })
 
 describe('walletChanges', () => {
-  const account = (accountId: string, valueCents: number, source = 'wallet') => ({
+  const account = (
+    accountId: string,
+    valueCents: number,
+    source = 'wallet',
+  ) => ({
     accountId,
     name: accountId,
     source,

@@ -3,7 +3,8 @@ import { cn } from '@capi/ui/lib/utils'
 import { BanIcon, CheckIcon, ShieldCheckIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { moduleColour } from '#/components/modules-settings'
+import { moduleTone } from '@capi/shared/module-settings'
+import { BLOCK_COLORS } from '#/components/settings'
 import { useModules } from '#/lib/modules'
 import { ASSISTANT_RULES } from '@capi/shared/access-labels'
 import { CAPABILITY_ICONS } from './capabilities'
@@ -27,7 +28,9 @@ function Tinted({ icon: Icon, colour }: { icon: LucideIcon; colour?: string }) {
 }
 
 const colourOf = (capability: Capability) =>
-  capability.module ? moduleColour(capability.module) : 'var(--primary)'
+  capability.module
+    ? BLOCK_COLORS[moduleTone(capability.module)]
+    : 'var(--primary)'
 
 /** Every part an assistant can reach, all modules counted. */
 const ALL_PARTS = CAPABILITY_PANELS.flatMap((panel) => panel.items)

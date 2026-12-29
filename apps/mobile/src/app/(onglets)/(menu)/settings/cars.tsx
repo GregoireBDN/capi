@@ -1,4 +1,4 @@
-import { Car } from 'lucide-react-native'
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { View } from 'react-native'
 import { useFuelShares } from '#/cars/queries'
 import { Share } from '#/cars/Share'
@@ -33,7 +33,7 @@ function Page() {
     <Screen>
       <PageHeader
         title="Voitures"
-        icon={Car}
+        icon={SETTING_ICONS.cars}
         back={{ label: 'Réglages', href: '/settings' }}
       />
       {!shares.data && (

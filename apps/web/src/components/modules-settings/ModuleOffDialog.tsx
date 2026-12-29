@@ -8,14 +8,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@capi/ui'
+import { MODULE_GLYPHS, moduleTone } from '@capi/shared/module-settings'
 import { MODULES } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { PowerOffIcon } from 'lucide-react'
-import { ModulePicture } from './ModulePicture'
+import { SettingsTile } from '#/components/settings'
 
 /**
  * Before a parent takes its children off with it (ADR 0013 § 4, #981): the
- * pictures of what goes off, greyed, rather than a sentence (the owner:
+ * icons of what goes off, greyed, rather than a sentence (the owner:
  * « plus visuel »). Nothing is deleted.
  */
 export function ModuleOffDialog({
@@ -50,9 +51,11 @@ export function ModuleOffDialog({
               className="flex w-[88px] flex-col items-center gap-1.5 text-center"
             >
               <span className="relative">
-                <ModulePicture
-                  id={id}
-                  className="h-[44px] w-[64px] opacity-60 grayscale"
+                <SettingsTile
+                  glyph={MODULE_GLYPHS[id]}
+                  tone={moduleTone(id)}
+                  off
+                  className="size-[48px] [&_svg]:size-[28px]"
                 />
                 <span
                   aria-hidden

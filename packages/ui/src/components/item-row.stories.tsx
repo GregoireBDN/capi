@@ -185,6 +185,24 @@ export const OwnCard: Story = {
   ),
 }
 
+/** `wrapTitle`: a setting's name on two lines before it is cut (#1543). */
+export const WrappedTitle: Story = {
+  render: () => (
+    <ItemRow
+      variant="card"
+      wrapTitle
+      className="w-[13rem]"
+      onClick={() => {}}
+      leading={
+        <IconDisc color="var(--primary)" tone="tint">
+          <ShieldCheckIcon />
+        </IconDisc>
+      }
+      title="Double authentification"
+    />
+  ),
+}
+
 export const Compact: Story = {
   render: () => (
     <ul className="w-[18rem] space-y-1">

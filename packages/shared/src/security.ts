@@ -1,27 +1,4 @@
-/**
- * The big figure of Réglages › Sécurité (« 4 sur 5 », the owner's
- * « C · Grand chiffre », #1097): how many of its safeguards are in place.
- * The password, the second step (the email code at least) and the devices
- * list are always there; the data key adds two that can be missing: the
- * data open on this device and the recovery key kept.
- */
-export function securityScore(dataKey: {
-  hasKey: boolean
-  unlocked: boolean
-  recoveryKey: string
-}): { done: number; total: number } {
-  const always = 3
-  if (!dataKey.hasKey) return { done: always, total: always }
-  return {
-    done:
-      always +
-      (dataKey.unlocked ? 1 : 0) +
-      (dataKey.recoveryKey === 'confirmed' ? 1 : 0),
-    total: always + 2,
-  }
-}
-
-/** What the top of Réglages › Sécurité says: all fine, or the one thing to do. */
+/** All fine, or the one thing to do on Réglages › Sécurité. */
 export function securityState(dataKey: {
   hasKey: boolean
   unlocked: boolean
@@ -31,12 +8,6 @@ export function securityState(dataKey: {
   if (!dataKey.unlocked) return 'locked'
   return dataKey.recoveryKey === 'confirmed' ? 'ok' : 'key'
 }
-
-export const SECURITY_WORDS = {
-  ok: 'Tout est en ordre',
-  locked: 'Données fermées ici',
-  key: 'Code de secours à garder',
-} as const
 
 /**
  * Whether the recovery key is offered by itself now (#745, #1568): the data
@@ -90,7 +61,7 @@ export const RECOVERY_KEY_PREVIEW = {
 /** The words of each screen of the welcome's key: title, note, its keys. */
 export const RECOVERY_KEY_WORDS = {
   create: {
-    title: 'Et si tu oublies ton mot de passe ?',
+    title: 'Et si tu oublies ton mot de passe\u00a0?',
     note: 'Par e-mail, tu retrouves tes montants, pas le nom de tes dépenses.',
     action: 'Créer mon code',
     other: 'Plus tard',
@@ -123,10 +94,6 @@ export function sameRecoveryKey(a: string, b: string): boolean {
 /** `JBSWY3DPEHPK3PXP` → `JBSW Y3DP EHPK 3PXP`: easier to type by hand. */
 export const groupSecret = (secret: string) =>
   secret.replace(/(.{4})/g, '$1 ').trim()
-
-/** How many ways through the second step: the email, the app, Face ID. */
-export const secondStepWays = (totp: boolean, passkeys: number): number =>
-  1 + (totp ? 1 : 0) + (passkeys > 0 ? 1 : 0)
 
 /** A session's device as it is named in the list. */
 export const deviceName = (session: { device: string | null }): string =>
@@ -170,7 +137,7 @@ interface SecondStepWay {
 const ADD: SecondStepKey = { label: 'Ajouter', main: true }
 
 /**
- * The four ways of « Double authentification », on the web and in the app
+ * The four ways of « Code à la connexion », on the web and in the app
  * (the owner, 2026-12-25: names and discs alone were not clear): what each
  * is, whether it is in place, and its key in a word.
  */

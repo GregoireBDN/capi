@@ -11,9 +11,7 @@ export const Route = createFileRoute('/_app/_settings/settings/contacts')({
 function ContactsRoute() {
   return (
     <div className="@container space-y-6">
-      <PageHeader
-        title="Contacts"
-      />
+      <PageHeader title="Contacts" />
       <ContactsSettings />
     </div>
   )

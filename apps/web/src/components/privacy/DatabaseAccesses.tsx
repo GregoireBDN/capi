@@ -6,6 +6,7 @@ import { transparencyControllerDatabaseAccesses } from '#/api'
 import type { DatabaseAccessesDto } from '#/api'
 import { SettingsIcon } from '#/components/settings'
 import type { SettingsTone } from '#/components/settings'
+import { SectionTitle } from '#/components/shared'
 import { unwrap } from '#/lib/queries'
 
 const databaseAccessesQuery = queryOptions({
@@ -37,13 +38,8 @@ const ACCESS_KINDS: Record<
 export function DatabaseAccessesView({ data }: { data: DatabaseAccessesDto }) {
   if (!data.recorded) return null
   return (
-    <section aria-labelledby="transparency-title" className="space-y-2">
-      <h2
-        id="transparency-title"
-        className="text-muted-foreground px-1 text-xs font-medium"
-      >
-        Transparence
-      </h2>
+    <section aria-labelledby="transparency-title">
+      <SectionTitle id="transparency-title" title="Transparence" />
       <ul
         aria-labelledby="transparency-title"
         className="card-surface rounded-card overflow-hidden py-1"

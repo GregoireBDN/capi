@@ -148,6 +148,11 @@ export const notificationSettingsTable = pgTable(
     userId: ownerColumn(),
     kind: text('kind').notNull(),
     enabled: boolean('enabled').notNull(),
+    /**
+     * Switched off with its whole subject (#1645), so it comes back with it;
+     * a kind the user switched off alone is not paused.
+     */
+    paused: boolean('paused').notNull().default(false),
     channel: notificationChannelEnum('channel').notNull(),
     remindAtMinute: smallint('remind_at_minute'),
     remindDays: smallint('remind_days'),
@@ -188,6 +193,10 @@ export const notificationSettingsTable = pgTable(
     delayDays: smallint('delay_days'),
   },
   (t) => [
+    check(
+      'notification_settings_paused_is_off',
+      sql`not (${t.paused} and ${t.enabled})`,
+    ),
     unique('notification_settings_kind_unique').on(t.userId, t.kind),
     check(
       'notification_settings_kind_format',

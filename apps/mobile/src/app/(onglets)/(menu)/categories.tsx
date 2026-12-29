@@ -1,6 +1,7 @@
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Plus, Tags } from 'lucide-react-native'
+import { Plus } from 'lucide-react-native'
 import { View } from 'react-native'
 import {
   KIND_GROUP_LABELS,
@@ -83,7 +84,7 @@ export default function CategoriesPage() {
   const header = (
     <PageHeader
       title="Catégories"
-      icon={Tags}
+      icon={SETTING_ICONS.categories}
       back={{ label: 'Réglages', href: '/settings' }}
     />
   )
