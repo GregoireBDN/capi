@@ -11,9 +11,14 @@ import {
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useQueryClient } from '@tanstack/react-query'
-import { MailCheckIcon, MailWarningIcon, UserPlusIcon } from 'lucide-react'
+import {
+  LinkIcon,
+  MailCheckIcon,
+  MailWarningIcon,
+  SendIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from '#/lib/toast'
 import { z } from 'zod'
 import type { IssuedInvitationDto } from '#/api/types.gen'
@@ -29,19 +34,20 @@ import {
   FORM_SHEET_SCREEN,
   FormSheetBody,
 } from '#/components/sheets'
+import { InvitationLink } from './InvitationLink'
 import { adminUsersKeys } from './queries'
 
 const inviteSchema = z.object({
-  name: z.string().trim().min(1, 'Nom requis').max(255),
-  email: z.email('Email invalide'),
+  name: z.string().trim().min(1, 'Prénom requis').max(255),
+  email: z.union([z.literal(''), z.email('Email invalide')]),
 })
 type InviteValues = z.infer<typeof inviteSchema>
 
 /**
- * « Inviter » (#546, in the users page since #560): a name and an email; the
- * link goes to them by email only, never shown here, so the admin can't
- * open their sign-up page (owner's rule, 2026-11-30). Then what happened to
- * the email, in the same sheet.
+ * « Inviter » (#546, in the users page since #560). A first name is enough
+ * (#1693): it makes a link to share by any message, shown once. With an
+ * email, the invitation is sent to them instead and its link never comes
+ * here (the owner's rule of 2026-11-30); then what happened to the email.
  */
 export function InviteSheet({
   open,
@@ -65,9 +71,14 @@ export function InviteSheet({
     }
   }, [open, form])
 
-  async function onSubmit(values: InviteValues) {
+  async function onSubmit({ name, email }: InviteValues) {
     try {
-      setIssued(await createInvitation(values))
+      setIssued(
+        await createInvitation({
+          name,
+          email: email === '' ? undefined : email,
+        }),
+      )
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: invitationKeys.all }),
         queryClient.invalidateQueries({ queryKey: adminUsersKeys.all }),
@@ -78,6 +89,7 @@ export function InviteSheet({
   }
 
   const errors = form.formState.errors
+  const byEmail = useWatch({ control: form.control, name: 'email' }) !== ''
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -92,12 +104,17 @@ export function InviteSheet({
         >
           <EditorHeader title="Inviter" />
           <FormSheetBody>
-            {issued ? (
+            {issued?.link ? (
+              <InvitationLink
+                name={issued.invitation.name}
+                link={issued.link}
+              />
+            ) : issued ? (
               <SentNotice issued={issued} />
             ) : (
               <>
                 <Field data-invalid={!!errors.name}>
-                  <FieldLabel htmlFor="invite-name">Nom</FieldLabel>
+                  <FieldLabel htmlFor="invite-name">Prénom</FieldLabel>
                   <Input
                     id="invite-name"
                     autoComplete="off"
@@ -109,7 +126,9 @@ export function InviteSheet({
                   )}
                 </Field>
                 <Field data-invalid={!!errors.email}>
-                  <FieldLabel htmlFor="invite-email">Email</FieldLabel>
+                  <FieldLabel htmlFor="invite-email">
+                    Email (facultatif)
+                  </FieldLabel>
                   <Input
                     id="invite-email"
                     type="email"
@@ -127,9 +146,9 @@ export function InviteSheet({
                   size="lg"
                   fullWidth
                   loading={form.formState.isSubmitting}
-                  iconStart={<UserPlusIcon />}
+                  iconStart={byEmail ? <SendIcon /> : <LinkIcon />}
                 >
-                  Envoyer l’invitation
+                  {byEmail ? 'Envoyer l’invitation' : 'Créer son lien'}
                 </Button>
               </>
             )}
@@ -140,7 +159,7 @@ export function InviteSheet({
   )
 }
 
-/** What happened to the email; the link itself never reaches this page. */
+/** What happened to the email; its link never reaches this page. */
 function SentNotice({ issued }: { issued: IssuedInvitationDto }) {
   const { name, email } = issued.invitation
   return (

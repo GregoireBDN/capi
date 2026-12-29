@@ -13,6 +13,7 @@ import {
   InvitationSignUpController,
   InvitationsController,
 } from '#/auth/invitations/invitations.controller'
+import { InvitationSignUpService } from '#/auth/invitations/invitation-sign-up.service'
 import { InvitationsService } from '#/auth/invitations/invitations.service'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { REMOTE_MCP_CONFIG } from '#/config/remote-mcp'
@@ -72,6 +73,7 @@ import { env } from '#/config/env'
     SessionsService,
     SecondFactorService,
     InvitationsService,
+    InvitationSignUpService,
     AdminGuard,
     SecurityEvents,
     ProofOfWorkService,

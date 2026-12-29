@@ -58,6 +58,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
   let smtpOn = true
   let mailbox: { to: string; link: string }[] = []
   let welcomed: { to: string; name: string }[] = []
+  let toVerify: { to: string; link: string }[] = []
   let jwt: JwtService
 
   beforeAll(async () => {
@@ -80,7 +81,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         get enabled() {
           return smtpOn
         },
-        sendEmailVerification: () => Promise.resolve(),
+        sendEmailVerification: (to: string, link: string) => {
+          toVerify.push({ to, link })
+          return Promise.resolve()
+        },
         sendPasswordReset: () => Promise.resolve(),
         sendInvitation: (to: string, link: string) => {
           mailbox.push({ to, link })
@@ -152,6 +156,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         smtpOn = true
         mailbox = []
         welcomed = []
+        toVerify = []
         const [admin, user] = await tx
           .insert(usersTable)
           .values([
@@ -233,7 +238,12 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         })
         expect(res.statusCode).toBe(201)
         // The admin never gets the link or the code.
-        expect(Object.keys(res.json())).toEqual(['invitation', 'emailed'])
+        expect(Object.keys(res.json())).toEqual([
+          'invitation',
+          'emailed',
+          'link',
+        ])
+        expect(res.json<{ link: string | null }>().link).toBeNull()
         expect(res.json<{ emailed: boolean }>().emailed).toBe(true)
         expect(res.body).not.toContain('code=')
         const [mail] = mailbox
@@ -368,6 +378,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           name: 'Ami Fictif',
           invitedBy: 'Admin Test',
           tester: true,
+          installUrl: null,
         })
 
         const res = await accept({ code, name: 'Ami', password: PASSWORD })
@@ -508,6 +519,189 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           statuses.push(res.statusCode)
         }
         expect(statuses.at(-1)).toBe(429)
+      })
+    })
+  })
+
+  describe('a link to share (#1693)', () => {
+    async function share(world: World, extra: object = {}) {
+      const res = await call('POST', '/api/invitations', {
+        cookie: world.admin,
+        payload: { name: ' Camille ', ...extra },
+      })
+      expect(res.statusCode, res.body).toBe(201)
+      const body = res.json<{ invitation: { id: string }; link: string }>()
+      return { ...body, code: codeOf(body.link), raw: res.body }
+    }
+    const codeOf = (link: string) =>
+      decodeURIComponent(link.split('/inscription#code=')[1])
+    const guest = { name: 'Camille', password: PASSWORD }
+    const EMAIL = 'camille@example.test'
+
+    it('answers the link once, makes no user and sends no email', async () => {
+      await inWorld(async (world) => {
+        const { invitation, code } = await share(world)
+        expect(invitation).toMatchObject({
+          name: 'Camille',
+          email: null,
+          shared: true,
+          state: 'pending',
+        })
+        expect(mailbox).toEqual([])
+        const [row] = await world.tx.select().from(invitationsTable)
+        expect(row).toMatchObject({ userId: null, firstName: 'Camille' })
+        expect(JSON.stringify(row)).not.toContain(code)
+        for (const url of ['/api/invitations', '/api/admin/users']) {
+          const list = await call('GET', url, { cookie: world.admin })
+          expect(list.body).toContain('Camille')
+          expect(list.body).not.toContain(code)
+        }
+      })
+    })
+
+    it('makes the account of the email the guest gives, still to verify', async () => {
+      await inWorld(async (world) => {
+        const { code } = await share(world)
+        const preview = await call('POST', '/api/auth/invitation', {
+          payload: { code },
+        })
+        expect(preview.json()).toEqual({
+          email: null,
+          name: 'Camille',
+          invitedBy: 'Admin Test',
+          tester: true,
+          installUrl: null,
+        })
+        // Looking, as a chat's preview might, spends nothing.
+        expect((await accept({ code, ...guest })).statusCode).toBe(400)
+
+        const res = await accept({ code, ...guest, email: EMAIL })
+        expect(res.statusCode, res.body).toBe(201)
+        const cookie = res.cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+        const read = async () => {
+          const [user] = await world.tx
+            .select()
+            .from(usersTable)
+            .where(eq(usersTable.email, EMAIL))
+          return user
+        }
+        expect(await read()).toMatchObject({
+          status: 'active',
+          name: 'Camille',
+          emailVerifiedAt: null,
+          testerSince: expect.any(Date),
+        })
+        expect(welcomed).toEqual([])
+        expect(toVerify).toHaveLength(1)
+        expect(toVerify[0].to).toBe(EMAIL)
+        const accounts = () => call('GET', '/api/accounts', { cookie })
+        expect((await accounts()).statusCode).toBe(403)
+
+        const token = toVerify[0].link.split('token=')[1]
+        await call('POST', '/api/auth/verify-email', { payload: { token } })
+        expect((await read()).emailVerifiedAt).not.toBeNull()
+        expect((await accounts()).statusCode).toBe(200)
+        // Used once.
+        const again = { code, ...guest, email: 'autre@example.test' }
+        expect((await accept(again)).statusCode).toBe(400)
+      })
+    })
+
+    it('takes a passkey, and another address before the end', async () => {
+      await inWorld(async (world) => {
+        const { code } = await share(world, { tester: false })
+        const options = (email?: string) =>
+          call('POST', '/api/auth/invitation/passkey-options', {
+            payload: { code, email },
+          })
+        expect((await options()).statusCode).toBe(400)
+        expect((await options('faute@example.test')).statusCode).toBe(200)
+        const creation = (
+          await options(EMAIL)
+        ).json<PublicKeyCredentialCreationOptionsJSON>()
+        expect(creation.user.name).toBe(EMAIL)
+        const res = await accept({
+          code,
+          name: 'Camille',
+          email: EMAIL,
+          passkey: new SoftAuthenticator().register(creation),
+        })
+        expect(res.statusCode, res.body).toBe(201)
+        const users = await world.tx
+          .select({ email: usersTable.email, tester: usersTable.testerSince })
+          .from(usersTable)
+          .where(eq(usersTable.name, 'Camille'))
+        expect(users).toEqual([{ email: EMAIL, tester: null }])
+      })
+    })
+
+    it('answers a used address like a wrong code, and stays usable', async () => {
+      await inWorld(async (world) => {
+        const { code } = await share(world)
+        const message = (res: { json: <T>() => T }) =>
+          res.json<{ message: unknown }>().message
+        const wrong = await accept({ code: 'faux', ...guest, email: EMAIL })
+        for (const email of ['user@example.test', 'USER@example.test']) {
+          const taken = await accept({ code, ...guest, email })
+          expect(taken.statusCode).toBe(400)
+          expect(message(taken)).toEqual(message(wrong))
+        }
+        const res = await accept({ code, ...guest, email: EMAIL })
+        expect(res.statusCode).toBe(201)
+      })
+    })
+
+    it('gives a new link, and the old one stops', async () => {
+      await inWorld(async (world) => {
+        const { invitation, code } = await share(world)
+        const res = await call(
+          'POST',
+          `/api/invitations/${invitation.id}/resend`,
+          { cookie: world.admin },
+        )
+        expect(res.statusCode, res.body).toBe(200)
+        const { link } = res.json<{ link: string }>()
+        const attempt = { ...guest, email: EMAIL }
+        expect((await accept({ code, ...attempt })).statusCode).toBe(400)
+        // Given an address then renewed: still the same guest.
+        const renewed = codeOf(link)
+        await call('POST', '/api/auth/invitation/passkey-options', {
+          payload: { code: renewed, email: EMAIL },
+        })
+        const [live] = (
+          await call('GET', '/api/invitations', { cookie: world.admin })
+        ).json<{ id: string; shared: boolean }[]>()
+        expect(live).toMatchObject({ id: invitation.id, shared: true })
+        const last = await call('POST', `/api/invitations/${live.id}/resend`, {
+          cookie: world.admin,
+        })
+        const code3 = codeOf(last.json<{ link: string }>().link)
+        const done = await accept({ code: code3, ...attempt })
+        expect(done.statusCode, done.body).toBe(201)
+      })
+    })
+
+    it('stops once cancelled, with or without its guest', async () => {
+      await inWorld(async (world) => {
+        for (const claimed of [false, true]) {
+          const { invitation, code } = await share(world)
+          if (claimed) {
+            await call('POST', '/api/auth/invitation/passkey-options', {
+              payload: { code, email: EMAIL },
+            })
+          }
+          const res = await call(
+            'DELETE',
+            `/api/invitations/${invitation.id}`,
+            {
+              cookie: world.admin,
+            },
+          )
+          expect(res.statusCode).toBe(204)
+          const after = await accept({ code, ...guest, email: EMAIL })
+          expect(after.statusCode).toBe(400)
+        }
+        expect(await world.tx.select().from(invitationsTable)).toEqual([])
       })
     })
   })

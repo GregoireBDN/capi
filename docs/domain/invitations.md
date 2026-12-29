@@ -4,6 +4,7 @@ Sign-up stays closed after the first account (the admin, ADR 0009); everyone els
 Rules shared with every auth route: [`auth-and-sessions.md`](auth-and-sessions.md).
 
 **Invitations** (`apps/api/src/auth/invitations/`, migration `0062`): the admin invites from Réglages › Utilisateurs (« Inviter », `InviteSheet`, admin only, #560).
+A first name alone makes [a link to share](#a-link-to-share-1693); with an email, the invitation is sent to it, as follows.
 `POST /api/invitations` (name, email; session only, admin only: `AdminGuard` answers 404 to anyone else) creates the user with `users.status = 'invited'` (no password, no passkey) and an `invitations` row: the SHA-256 of a 32-byte code (`code_hash`, unique), who invited, `expires_at` (7 days, `INVITATION_TTL_MS`), `used_at`, `revoked_at`.
 The link `<APP_URL>/inscription#code=…` is **emailed to the invited person only** (`InvitationEmail`, no tracking, no redirect) and **never returned to the admin**, who can't open a friend's sign-up page (owner's rule, 2026-11-30): the answer says only whether the email left (`emailed`); without SMTP (staging, previews) or when sending fails, the invitation waits and « Renvoyer » sends it later. The code travels **in the fragment**, which no browser sends to a server, so no API, web or Caddy log can hold it, and the page removes it from the address bar.
 `GET /api/invitations` lists the pending ones (never a code), `POST /api/invitations/:id/resend` revokes the old code and emails a new one, `DELETE /api/invitations/:id` deletes the invited user (and the invitation with it).
@@ -12,11 +13,27 @@ Wrong, used, expired or revoked codes all get the same 400 (`Invalid or expired 
 **Never accepted** (#759, GDPR register entry 5): `ExpiredInvitationsJob` (`admin/`, daily at 00:20 Europe/Paris and 30 s after boot, `main.ts` only) deletes every invited user (`status = 'invited'`, role `user`) whose last invitation, revoked ones included, expired more than `INVITATION_REMOVED_AFTER_DAYS` (30) days ago; the invitations go by cascade. Each removal is a `cancel_invitation` line of `admin_audit` with `admin_id` null (done by Capi); the log keeps a count only. Réglages › Utilisateurs shows « Retirée le … » in the sheet of an expired invitation (`invitationRemovedAt` of `GET /api/admin/users`). An active user is never touched.
 **In the database**: an invited user has no password (`users_invited_without_password`), gets no session, passkey or access token (`user_must_be_active` triggers), and never goes back from `active` (`users_stay_active`); an invitation is used or revoked, never both, stays so (`invitations_stay_spent`), and a user has at most one live one (`invitations_one_live_per_user`).
 The forgotten-password flow ignores invited users and lets a passkey-only account (an invitation finished with Face ID) set its first password.
-**The page** (`/inscription`, `InvitationSignUp`, the owner's « B · Face ID d'abord »): the `AuthFrame` card with who invites and the locked email, « Créer avec Face ID » first, « Avec un mot de passe » opening name and password in the same card; without a valid code, « Sur invitation ».
+**The page** (`/inscription`, `InvitationSignUp`, then `InvitationSignUpCard`, the owner's « B · Face ID d'abord »): the `AuthFrame` card with who invites and the locked email, « Créer avec Face ID » first, « Avec un mot de passe » opening name and password in the same card; without a valid code, « Sur invitation ».
 On an iPhone with the app installed, a tap on the link opens the app instead (#1666); the link can also be pasted in its « Sur invitation » screen. The app takes a password only ([phone app](mobile/session.md#an-invitations-link-opens-the-app-1666)): an account made here with Face ID alone needs a first password (« Mot de passe oublié ») before the app lets it in.
 After it, `/bienvenue` is the welcome in four steps ([below](#the-welcome-1536)).
 **Demo**: `pnpm db:demo` adds a pending invitation from the demo owner (`DEMO_INVITATION`, `invitetest@finances.test`, code `demo-invitation`, 30 days), so a preview, which sends no email, can open `/inscription#code=demo-invitation`.
 `invitations` is an identity table (outside row-level security, ADR 0009).
+
+## A link to share (#1693)
+
+The owner's ask of 2026-12-29: « Il faut que je puisse envoyer un lien, genre par message, par WhatsApp, par Insta », to a page with the friend's name. It ends, for these links only, his rule of 2026-11-30 that the admin never sees one: he is the one who sends it.
+
+- **The admin types a first name**, no email: `POST /api/invitations` answers the link **once** (`link`, null for an emailed invitation), and « Inviter » offers « Partager le lien » (the phone's share sheet, with « <name>, j'aimerais ton avis sur mon app. ») and « Copier » (`InvitationLink`). Capi keeps the code's SHA-256 only: later, the friend's sheet has « Nouveau lien » (`resend`), which stops the old one and keeps the invitation's id.
+- **No user until the friend gives their email** (`invitations.user_id` null, `first_name` and `tester` kept on the row, migration `0138`): `accept` and `passkey-options` take an `email`, `claimSharedInvitation` makes the invited user under a lock, so two tries make one user. Réglages › Utilisateurs lists such a link by the invitation's own id, without an address (`invitationShared`).
+- **The address is not proven by the link**, unlike an emailed one: the account starts unverified, gets the usual verification email and reads nothing before it (#567), then opens on the welcome (`welcomeFollowsEmail`, `lib/welcome-resume.ts`). Contacts waiting for this friend are told only then.
+- **An address that already has an account** gets the same 400 as a wrong code, so the link can't be used to ask who is on Capi; the page's sentence names both causes.
+- **In the database**: a user or a first name, used only with a user, and never moved to another user (`invitations_user_or_first_name`, `invitations_used_by_someone`, `invitations_keep_their_user`); a shared link never verifies an address (`users_shared_link_unverified`).
+- **The page** (`SharedInvitation`, his « exactement ça qu'il faut »): « Invitation », the first name in big, one sentence signed by who invites, Capi's phone of the invitation email (`public/invitation/telephone.webp`), then « 1. Installer l'app » when `TESTFLIGHT_URL` is set (never on Android) and « 2. Créer mon compte », which opens the card with an email to type. One screen on a phone; on a computer two columns, with a QR code to scan (`QrCode`, drawn in the page: no service sees the link). With the app to install, only a password is offered: the app takes no Face ID account.
+- **The code stays in the tab** (`sessionStorage`) until the account exists: the friend goes to TestFlight and back, and the phone may have loaded the page again.
+- **What a chat shows of the link** is the same for everyone (`head` of `routes/inscription.tsx`, `public/invitation/apercu.png`): the name is behind the code, which no server sees.
+- **In the app** (`auth/SignUpForm.tsx`), the same link opens the sign-up with the email to type.
+- **A link nobody used** goes 30 days after it expired, like the others (`ExpiredInvitationsJob`).
+- **Demo**: Camille's, `/inscription#code=demo-lien` (`DEMO_SHARED_LINK`).
 
 ## The welcome (#1536)
 

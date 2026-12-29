@@ -16,7 +16,7 @@ import { AssistantLogo } from './AssistantLogo'
 import { askLabel, askLinks, askText } from '@capi/shared/ask-phrases'
 import { isMac } from './is-mac'
 import type { AskContext, AskPhraseId } from '@capi/shared/ask-phrases'
-import { writeClipboard } from './CopyBlock'
+import { writeClipboard } from '#/lib/clipboard'
 
 /** What the sheet asks: a phrase and the page's month, nothing else. */
 export interface Asking {

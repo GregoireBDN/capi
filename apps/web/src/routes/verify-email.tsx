@@ -16,12 +16,16 @@ import { CheckCircle2Icon, MailIcon, RefreshCwIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
+import { welcomeFollowsEmail } from '#/lib/welcome-resume'
 import { z } from 'zod'
 
 export const Route = createFileRoute('/verify-email')({
   validateSearch: z.object({ token: z.string().optional() }),
   component: VerifyEmailPage,
 })
+
+/** The welcome for an account just made (#1693), else the dashboard. */
+const nextPage = () => (welcomeFollowsEmail() ? ROUTES.welcome : ROUTES.home)
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -51,7 +55,7 @@ function VerifyEmailPage() {
   useEffect(() => {
     if (token || !user?.emailVerifiedAt) return
     forgetCurrentUser()
-    void navigate({ to: ROUTES.home })
+    void navigate({ to: nextPage() })
   }, [token, user?.emailVerifiedAt, navigate])
   const [resending, setResending] = useState(false)
   const [resendSent, setResendSent] = useState(false)
@@ -139,7 +143,7 @@ function VerifyEmailPage() {
             onClick={() => {
               // The guard's cached answer still says « not verified ».
               forgetCurrentUser()
-              void navigate({ to: ROUTES.home })
+              void navigate({ to: nextPage() })
             }}
           >
             Continuer

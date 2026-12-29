@@ -11,6 +11,7 @@ import {
   DEMO_EMAIL,
   DEMO_FRIEND,
   DEMO_INVITATION,
+  DEMO_SHARED_LINK,
   DEMO_PASSWORD,
   generateDemoData,
   hasExistingData,
@@ -140,7 +141,7 @@ async function main() {
     )
     console.log(
       `\nSign in with:\n  email:    ${DEMO_EMAIL} (or ${DEMO_FRIEND.email}, a second user with data of their own;
-            ${DEMO_ADMIN_EMAIL}, the admin account, no data)\n  password: ${DEMO_PASSWORD}\n\nInvited friend's sign-up page: /inscription#code=${DEMO_INVITATION.code}`,
+            ${DEMO_ADMIN_EMAIL}, the admin account, no data)\n  password: ${DEMO_PASSWORD}\n\nInvited friend's sign-up page: /inscription#code=${DEMO_INVITATION.code}\nA link to share: /inscription#code=${DEMO_SHARED_LINK.code}`,
     )
   } finally {
     await client.end()

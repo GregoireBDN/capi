@@ -4,7 +4,7 @@ import {
   newPasswordProblem,
   PASSWORD_MIN_LENGTH,
 } from '@capi/shared/password'
-import { KeyRound, Lock, UserRound } from 'lucide-react-native'
+import { KeyRound, Lock, Mail, UserRound } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { invitationSignUpControllerAccept } from '#/api'
@@ -18,9 +18,14 @@ import { TextField } from '#/ui/TextField'
 import { Failure } from './AuthFrame'
 import { useAttempt } from './use-attempt'
 
+/** A typo caught before the trip: the API has the last word. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 /**
- * The invited friend's account (#546): who invites, the locked email, a name
- * and a password. The API signs in at once.
+ * The invited friend's account (#546): who invites, a name, the email and a
+ * password. The email is locked when the invitation was sent to it; from a
+ * link the owner shared (#1693), the friend types their own. The API signs
+ * in at once.
  */
 export function SignUpForm({
   code,
@@ -32,22 +37,34 @@ export function SignUpForm({
   onSignedUp: () => Promise<void>
 }) {
   const [name, setName] = useState(invitation.name)
+  const ownEmail = invitation.email === null
+  const [email, setEmail] = useState(invitation.email ?? '')
+  const [emailRefused, setEmailRefused] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [refused, setRefused] = useState<string | null>(null)
   const { busy, failure, run } = useAttempt()
 
   const create = () => {
     const problem = newPasswordProblem(password)
+    const typo = !EMAIL.test(email.trim())
     setRefused(problem)
-    if (problem) return
+    setEmailRefused(typo ? 'Email invalide' : null)
+    if (problem || typo) return
     void run(
       async () => {
         await invitationSignUpControllerAccept<true>({
-          body: { code, name: name.trim(), password },
+          body: {
+            code,
+            name: name.trim(),
+            email: ownEmail ? email.trim() : undefined,
+            password,
+          },
         })
         await onSignedUp()
       },
-      'Le lien a peut-être expiré : demande-en un nouveau',
+      ownEmail
+        ? 'Cet email a déjà un compte, ou le lien a expiré'
+        : 'Le lien a peut-être expiré : demande-en un nouveau',
       (error) => {
         if (!(error instanceof ApiError) || !isBreachedPassword(error.body))
           return false
@@ -69,10 +86,18 @@ export function SignUpForm({
         maxLength={255}
       />
       <TextField
-        icon={Lock}
+        icon={ownEmail ? Mail : Lock}
         label="Email"
-        value={invitation.email}
-        locked
+        value={email}
+        onChange={(typed) => {
+          setEmail(typed)
+          setEmailRefused(null)
+        }}
+        locked={!ownEmail}
+        error={emailRefused}
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
         textContentType="username"
       />
       <TextField
@@ -94,7 +119,7 @@ export function SignUpForm({
       <Button
         label="Créer mon compte"
         busy={busy}
-        disabled={!name.trim() || !password}
+        disabled={!name.trim() || !email.trim() || !password}
         onPress={create}
       />
     </>

@@ -163,6 +163,94 @@ describe.skipIf(!process.env.DATABASE_URL)('invitations (database)', () => {
     })
   })
 
+  describe('a link to share (#1693, migration 0138)', () => {
+    async function shared(tx: Tx, n: string) {
+      const [row] = await tx
+        .insert(invitationsTable)
+        .values({
+          firstName: 'Camille',
+          tester: true,
+          codeHash: n.repeat(64),
+          expiresAt: LATER(),
+        })
+        .returning({ id: invitationsTable.id })
+      return row.id
+    }
+
+    it('has a user, a first name or both, and never a blank one', async () => {
+      await inRollback(async (tx) => {
+        const code = { codeHash: '1'.repeat(64), expiresAt: LATER() }
+        await refused(tx, (n) => n.insert(invitationsTable).values(code))
+        await refused(tx, (n) =>
+          n.insert(invitationsTable).values({ ...code, firstName: '  ' }),
+        )
+        await shared(tx, '1')
+      })
+    })
+
+    it('keeps « tester » for a shared link: the user says it otherwise', async () => {
+      await inRollback(async (tx) => {
+        const { invitationId } = await invited(tx, 'f@example.test')
+        await refused(tx, (n) =>
+          n
+            .update(invitationsTable)
+            .set({ tester: true })
+            .where(eq(invitationsTable.id, invitationId)),
+        )
+      })
+    })
+
+    it('is not used without a user, nor given another one', async () => {
+      await inRollback(async (tx) => {
+        const id = await shared(tx, '2')
+        const { userId } = await invited(tx, 'g@example.test')
+        const [guest] = await tx
+          .insert(usersTable)
+          .values({ email: 'h@example.test', name: 'C', status: 'invited' })
+          .returning({ id: usersTable.id })
+        const set = (
+          n: Tx,
+          values: Partial<typeof invitationsTable.$inferInsert>,
+        ) =>
+          n
+            .update(invitationsTable)
+            .set(values)
+            .where(eq(invitationsTable.id, id))
+        await refused(tx, (n) => set(n, { usedAt: new Date() }))
+        await set(tx, { userId: guest.id })
+        await refused(tx, (n) => set(n, { userId }))
+        await refused(tx, (n) => set(n, { userId: null }))
+        await refused(tx, (n) => set(n, { firstName: null, tester: false }))
+      })
+    })
+
+    it('never makes an account whose address is already verified', async () => {
+      await inRollback(async (tx) => {
+        const id = await shared(tx, '3')
+        const [guest] = await tx
+          .insert(usersTable)
+          .values({ email: 'i@example.test', name: 'C', status: 'invited' })
+          .returning({ id: usersTable.id })
+        await tx
+          .update(invitationsTable)
+          .set({ userId: guest.id })
+          .where(eq(invitationsTable.id, id))
+        const activate = (n: Tx, emailVerifiedAt: Date | null) =>
+          n
+            .update(usersTable)
+            .set({ ...acceptedTerms(), status: 'active', emailVerifiedAt })
+            .where(eq(usersTable.id, guest.id))
+        await refused(tx, (n) => activate(n, new Date()))
+        await activate(tx, null)
+        // The emailed link, once the account is there.
+        await tx
+          .update(usersTable)
+          .set({ emailVerifiedAt: new Date() })
+          .where(eq(usersTable.id, guest.id))
+      })
+    })
+  })
+
   it('lets only one of two concurrent uses spend a code', async () => {
     const email = `race-${crypto.randomUUID()}@example.test`
     const { invitationId, userId } = await invited(db, email)

@@ -74,7 +74,7 @@ export const TESTER_NOTICE = {
   detail:
     'La personne qui vous a invité voit votre prénom, où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Si vous dites non, tout est effacé.',
   signUp:
-    'Vous testez Capi : la personne qui vous invite verra où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Vous pourrez dire non dans Réglages › Confidentialité.',
+    'Vous testez Capi : la personne qui vous invite verra où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Vous pourrez dire non dans Réglages › Confidentialité.',
 } as const
 
 /** How the person who runs the server opened the database (#743). */

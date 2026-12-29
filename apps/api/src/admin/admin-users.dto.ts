@@ -9,14 +9,23 @@ export type AdminUserState = (typeof ADMIN_USER_STATES)[number]
  * of an account or any other row of the user (ADR 0009).
  */
 export class AdminUserDto {
-  @ApiProperty({ type: String, format: 'uuid' })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description:
+      'The user; the invitation itself while a shared link has no user yet.',
+  })
   id!: string
 
   @ApiProperty({ type: String })
   name!: string
 
-  @ApiProperty({ type: String })
-  email!: string
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Null for a shared link nobody gave an email to yet (#1693).',
+  })
+  email!: string | null
 
   @ApiProperty({ enum: ['admin', 'user'] })
   role!: 'admin' | 'user'
@@ -61,6 +70,12 @@ export class AdminUserDto {
     description: 'The pending invitation of an invited user.',
   })
   invitationId!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Invited by a link the admin shares (#1693), not by email.',
+  })
+  invitationShared!: boolean
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   invitationExpiresAt!: string | null
