@@ -1,13 +1,15 @@
 import { Plus } from 'lucide-react-native'
 import { useWindowDimensions } from 'react-native'
 import { useTheme } from '#/lib/theme'
-import { Press } from '#/ui/Press'
-import { T } from '#/ui/T'
-import { NARROW } from './Lines'
+import { Press } from './Press'
+import { T } from './T'
+
+/** A phone this narrow gets the « + » alone. */
+const NARROW = 360
 
 /**
- * « + Ajouter », level with a section's title; the « + » alone on a small
- * phone, where the title needs the room.
+ * « + Ajouter », level with a section's title or at the end of a card; the
+ * « + » alone on a small phone, where the name needs the room.
  */
 export function AddPill({
   label,

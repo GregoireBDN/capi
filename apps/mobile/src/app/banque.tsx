@@ -20,7 +20,7 @@ import type {
   BankConnectionDto,
   ConnectedBankAccountDto,
 } from '#/api/types.gen'
-import { RenewSoon } from '#/bank/BankCard'
+import { RenewSoon } from '#/bank/BankRow'
 import { BankChoices } from '#/bank/BankChoices'
 import { BankTile } from '#/bank/BankTile'
 import { goToBank } from '#/bank/consent'

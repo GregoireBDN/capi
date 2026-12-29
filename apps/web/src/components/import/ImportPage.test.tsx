@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
   accountsControllerList: vi.fn(),
   bankConnectionsControllerList: vi.fn(),
   bankSyncControllerSync: vi.fn(),
+  coverageControllerStatements: vi.fn(),
   accountsControllerCreate: vi.fn(),
   accountsControllerBalanceHistory: vi.fn(),
   categoriesControllerList: vi.fn(),
@@ -194,6 +195,9 @@ beforeEach(() => {
   api.accountsControllerBalanceHistory.mockResolvedValue(
     ok({ to: '2026-02-28', gaps: [] }),
   )
+  api.coverageControllerStatements.mockResolvedValue(
+    ok({ lastOperation: null, months: [] }),
+  )
 })
 
 describe('ImportPage — first account', () => {
@@ -218,7 +222,9 @@ describe('ImportPage — first account', () => {
     expect(
       await screen.findByLabelText('Fichier CSV ou PDF'),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Compte')).toHaveValue(account.id)
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un relevé' }),
+    ).toBeVisible()
   })
 
   it('ignores investment accounts', async () => {
@@ -358,9 +364,7 @@ describe('ImportPage — upload errors', () => {
       await screen.findByLabelText('Fichier CSV ou PDF'),
       csv('releve.xlsx', 'application/vnd.ms-excel.sheet'),
     )
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /\.csv ou un relevé \.pdf/,
-    )
+    expect(await screen.findByText('Ni CSV ni PDF.')).toBeVisible()
     expect(api.importsControllerPreview).not.toHaveBeenCalled()
   })
 })
@@ -765,7 +769,10 @@ describe('ImportPage — a file in no known format (#431)', () => {
     api.importProfilesControllerRemove.mockResolvedValue(ok(undefined))
     const { user } = setup()
 
-    const formats = await screen.findByRole('region', {
+    await user.click(
+      await screen.findByRole('button', { name: /Formats enregistrés/ }),
+    )
+    const formats = await screen.findByRole('dialog', {
       name: 'Formats enregistrés',
     })
     expect(within(formats).getByText('Banque fictive')).toBeInTheDocument()
@@ -1142,7 +1149,7 @@ describe('ImportPage — preview', () => {
 
 /** The account's row opens its imports; then the import's « Annuler ». */
 describe('ImportPage — accounts', () => {
-  it('shows each account as one line, with what is missing', async () => {
+  it('shows each account as a card, with what it lacks', async () => {
     vi.useFakeTimers({
       toFake: ['Date'],
       now: new Date('2026-04-10T10:00:00Z'),
@@ -1151,7 +1158,10 @@ describe('ImportPage — accounts', () => {
     setup()
     const row = await screen.findByRole('link', { name: /Compte test/ })
     // March missing, said under the name; the rest is on the account's page.
-    expect(row).toHaveTextContent('Manque mars')
+    expect(row).toHaveTextContent('Mars manque')
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un relevé à Compte test' }),
+    ).toBeVisible()
     expect(row).toHaveAttribute('href', `/import/account/${account.id}`)
     expect(
       screen.queryByRole('list', { name: 'Mois importés' }),
@@ -1162,7 +1172,7 @@ describe('ImportPage — accounts', () => {
     vi.useRealTimers()
   })
 
-  it('says ✓ and the day of the last import when nothing is missing', async () => {
+  it('says « À jour » when nothing is missing, with nothing to add', async () => {
     vi.useFakeTimers({
       toFake: ['Date'],
       now: new Date('2026-03-05T10:00:00Z'),
@@ -1170,12 +1180,14 @@ describe('ImportPage — accounts', () => {
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     setup()
     const row = await screen.findByRole('link', { name: /Compte test/ })
-    expect(within(row).getByLabelText('Dernier import')).toBeInTheDocument()
-    expect(row).toHaveTextContent(/1 mars/)
+    expect(row).toHaveTextContent('À jour')
+    expect(
+      screen.queryByRole('button', { name: /Ajouter un relevé à/ }),
+    ).toBeNull()
     vi.useRealTimers()
   })
 
-  it('counts the balance gaps on the line (#1277)', async () => {
+  it('counts the balance gaps on the card (#1277)', async () => {
     vi.useFakeTimers({
       toFake: ['Date'],
       now: new Date('2026-03-05T10:00:00Z'),
@@ -1206,9 +1218,7 @@ describe('ImportPage — accounts', () => {
     )
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     setup({ accountId: 'other-account' })
-    const list = await screen.findByRole('region', {
-      name: 'Imports par compte',
-    })
+    const list = await screen.findByRole('list', { name: 'Comptes' })
     expect(
       within(list)
         .getAllByRole('link')
@@ -1220,5 +1230,82 @@ describe('ImportPage — accounts', () => {
     expect(
       screen.getByRole('link', { name: 'Retour à Livret test' }),
     ).toHaveAttribute('href', '/accounts/other-account')
+  })
+
+  it('adds a statement to the account its card names, whatever the file is called', async () => {
+    api.accountsControllerList.mockResolvedValue(
+      ok([account, { ...account, id: 'other-account', name: 'Livret test' }]),
+    )
+    api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
+    const { user } = setup()
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Ajouter un relevé à Livret test',
+      }),
+    )
+    await user.upload(screen.getByLabelText('Fichier CSV ou PDF'), csv())
+    await waitFor(() =>
+      expect(api.importsControllerPreview).toHaveBeenCalledWith({
+        body: { file: expect.any(File), accountId: 'other-account' },
+        throwOnError: false,
+      }),
+    )
+  })
+
+  it('asks for the account of an export nothing names', async () => {
+    api.accountsControllerList.mockResolvedValue(
+      ok([account, { ...account, id: 'other-account', name: 'Livret test' }]),
+    )
+    api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
+    const { user } = setup()
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
+    await user.click(await screen.findByRole('button', { name: /Livret test/ }))
+    await screen.findByRole('region', { name: 'Opérations du relevé' })
+    expect(api.importsControllerPreview).toHaveBeenCalledWith({
+      body: { file: expect.any(File), accountId: 'other-account' },
+      throwOnError: false,
+    })
+  })
+})
+
+/** « L'année dans la carte » (#1650). */
+describe('ImportPage — the year on its card', () => {
+  const months = Array.from({ length: 12 }, (_, i) => ({
+    month: `2026-${String(i + 1).padStart(2, '0')}`,
+    operations: i === 11 ? 0 : i + 1,
+  }))
+  beforeEach(() =>
+    api.coverageControllerStatements.mockResolvedValue(
+      ok({ lastOperation: '2026-11-20', months }),
+    ),
+  )
+
+  it('names the last month with operations, then the one chosen', async () => {
+    const { user } = setup()
+    const year = await screen.findByRole('slider', {
+      name: 'Opérations par mois',
+    })
+    expect(screen.getByText(/^20 nov\./)).toBeVisible()
+    expect(year).toHaveAttribute('aria-valuetext', 'Novembre, 11 opérations')
+    year.focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(year).toHaveTextContent('Octobre10 opérations')
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+    expect(year).toHaveTextContent('DécembreAucune opération')
+  })
+
+  it('is there without a bank to connect', async () => {
+    setup()
+    expect(await screen.findByText('Dernière opération')).toBeVisible()
+    expect(screen.queryByText('Relier')).toBeNull()
+  })
+
+  it('has no card with neither an operation nor a bank', async () => {
+    api.coverageControllerStatements.mockResolvedValue(
+      ok({ lastOperation: null, months: [] }),
+    )
+    setup()
+    await screen.findByRole('list', { name: 'Comptes' })
+    expect(screen.queryByRole('region', { name: 'Mes relevés' })).toBeNull()
   })
 })

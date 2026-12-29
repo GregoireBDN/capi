@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, max, sql } from 'drizzle-orm'
+import { and, count, eq, isNotNull, lte, max, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import * as schema from '#/database/schema'
 import {
@@ -8,7 +8,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { type MonthPeriod, monthPeriod } from './period'
-import { parisToday, monthOf } from '#/common/calendar'
+import { monthOf, monthsUntil, parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -187,5 +187,48 @@ export async function coverageSummary(
     currentMonth: current,
     defaultMonth: monthPeriod(current, until, today).defaultMonth,
     months: rows.map((row) => row.month).filter((month) => month <= current),
+  }
+}
+
+/** The months of « L'année dans la carte », the top of Relevés. */
+const STATEMENT_MONTHS = 12
+
+/** What the top of Relevés says of every account together (#1650). */
+export interface StatementYear {
+  /** Day of the latest operation the bank booked, or null without any. */
+  lastOperation: string | null
+  /** The last twelve months, oldest first, and their operations. */
+  months: { month: string; operations: number }[]
+}
+
+/**
+ * How many operations each of the last twelve months has and the day of the
+ * latest one, every account together. Bank rows only, up to today: an expense
+ * noted by hand is not on a statement.
+ */
+export async function statementYear(
+  executor: Executor,
+  now: Date = new Date(),
+): Promise<StatementYear> {
+  const today = parisToday(now)
+  const t = transactionsTable
+  const bookingMonth = sql<string>`to_char(${t.bookingDate}, 'YYYY-MM')`
+  const rows = await executor
+    .select({
+      month: bookingMonth,
+      operations: count(),
+      last: max(t.bookingDate),
+    })
+    .from(t)
+    .where(and(eq(t.manual, false), lte(t.bookingDate, today)))
+    .groupBy(bookingMonth)
+    .orderBy(bookingMonth)
+  const counted = new Map(rows.map((row) => [row.month, row.operations]))
+  return {
+    lastOperation: rows.at(-1)?.last ?? null,
+    months: monthsUntil(monthOf(today), STATEMENT_MONTHS).map((month) => ({
+      month,
+      operations: counted.get(month) ?? 0,
+    })),
   }
 }

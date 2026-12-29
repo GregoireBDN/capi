@@ -1,4 +1,5 @@
 import { currentDay } from '@capi/shared/calendar'
+import { onlyBank } from '@capi/shared/statement-year'
 import { groupByAccount } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
@@ -8,35 +9,42 @@ import { View } from 'react-native'
 import { AskRow } from '#/assistants/AskRow'
 import { haptic } from '#/lib/haptics'
 import { openImports } from '#/accounts/open'
-import { AnotherBank, BankSection } from '#/bank/BankSection'
+import type { AccountDto, ImportSummaryDto } from '#/api/types.gen'
+import { AnotherBank, BankSection, useBanks } from '#/bank/BankSection'
 import { accountsQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { AccountLines } from '#/statements/AccountLines'
+import { AccountCards } from '#/statements/AccountCards'
 import { TryShare } from '#/filing/TryShare'
-import { AddFiles } from '#/statements/AddFiles'
+import {
+  AddFiles,
+  NextStepsRow,
+  useAddFiles,
+  useFileAlone,
+} from '#/statements/AddFiles'
 import { importsQuery, takesImports } from '#/statements/queries'
 import { SavedFormatsRow } from '#/statements/SavedFormatsRow'
+import { StepCard } from '#/statements/StepCard'
+import { YearCard } from '#/statements/YearCard'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
-import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 
 /**
- * Relevés (#540, #1277): a bank export or a statement added from the
- * phone's files, read by the server and shown as a preview before anything
- * is written, under the banks connected (#1502, the owner's « Carte banque
- * en haut »); then one line per bank account (the owner's « Une ligne par
- * compte », 2026-12-26), which opens the account's page of Relevés.
+ * Relevés (#540, #1277, #1650), the web's own: the year on its pale blue
+ * card with the bank, a card per account, then « Ajouter un relevé » above
+ * the tab bar. A file is read by the server and shown as a preview before
+ * anything is written; alone, it takes the page's place while it is read.
  */
 export default function Statements() {
   const theme = useTheme()
   const accounts = useQuery(accountsQuery)
   const history = useQuery(importsQuery)
+  const alone = useFileAlone()
   const header = (
     <PageHeader
       title="Relevés"
@@ -91,22 +99,54 @@ export default function Statements() {
   return (
     <Screen>
       {header}
-      <BankSection />
-      <AddFiles accounts={bank} />
+      {alone ? (
+        <StepCard list={alone} accounts={bank} alone />
+      ) : (
+        <Page accounts={bank} imports={history.data} />
+      )}
+    </Screen>
+  )
+}
+
+function Page({
+  accounts,
+  imports,
+}: {
+  accounts: AccountDto[]
+  imports: ImportSummaryDto[]
+}) {
+  const files = useAddFiles(accounts)
+  const banks = useBanks()
+  return (
+    <>
+      <NextStepsRow />
+      <YearCard
+        waits={banks.isPending}
+        bank={
+          banks.available || banks.given.length > 0 ? (
+            <BankSection ownBank={onlyBank(accounts)} />
+          ) : null
+        }
+      />
+      <AccountCards
+        groups={groupByAccount(accounts, imports)}
+        today={currentDay()}
+        busy={files.busy}
+        onOpen={openImports}
+        // An archived account keeps its imports and takes no other.
+        onAdd={(id) =>
+          accounts.some((account) => account.id === id)
+            ? () => void files.add(id)
+            : undefined
+        }
+      />
+      <AddFiles accounts={accounts} files={files} />
       <TryShare />
-      <View style={{ gap: 11 }}>
-        <SectionTitle>Comptes</SectionTitle>
-        <AccountLines
-          groups={groupByAccount(bank, history.data)}
-          today={currentDay()}
-          onOpen={openImports}
-        />
-      </View>
       <AskRow phrase="import-pdf" title="Lire un PDF avec l’IA" />
       <SavedFormatsRow />
       <HowItWorks />
       <AnotherBank />
-    </Screen>
+    </>
   )
 }
 

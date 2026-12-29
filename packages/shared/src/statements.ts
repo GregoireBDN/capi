@@ -244,40 +244,6 @@ export function groupByAccount<T extends ImportItem>(
   )
 }
 
-/** What an account's card says of its imports. */
-export interface ImportsStatus {
-  /** The months a statement is missing for, « mars », « juin ». */
-  missing: string[]
-  /** A preview waits to be validated (not the one open now). */
-  waiting: boolean
-  /** The day of the last import, « 8 déc. »; null without one. */
-  last: string | null
-}
-
-export function importsStatus(
-  group: Pick<AccountImports, 'imports'>,
-  today: string,
-  activeId?: string,
-): ImportsStatus {
-  const last = group.imports.find((item) => item.status === 'committed')
-  return {
-    missing: missingMonths(coverageMonths(group.imports, today)),
-    waiting: group.imports.some(
-      (item) => item.status === 'pending' && item.id !== activeId,
-    ),
-    last: last
-      ? formatShortDay(currentDay(new Date(writtenAt(last))), today.slice(0, 4))
-      : null,
-  }
-}
-
-/** « Manque mars, juin », « 8 déc. », « Aucun »: the line under the name. */
-export function statusLine({ missing, waiting, last }: ImportsStatus): string {
-  if (missing.length > 0) return `Manque ${missing.join(', ')}`
-  if (last) return last
-  return waiting ? 'Aperçu en attente' : 'Aucun'
-}
-
 /**
  * What is wrong with an account's statements, in a few words for a pill
  * (the owner, 2026-12-26): the month missing, how many are, else how many
@@ -336,22 +302,6 @@ export function guessAccountId(
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .at(0)
   return match?.accountId
-}
-
-/** The account shown first: the page's, else the last import's, else the first. */
-export function firstAccountId(
-  accounts: readonly { id: string }[],
-  imports: readonly Sent[] | undefined,
-  defaultAccountId: string | undefined,
-): string {
-  const known = (id: string | undefined) =>
-    accounts.some((a) => a.id === id) ? id : undefined
-  const latest = [...(imports ?? [])]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .find((item) => known(item.accountId))
-  return (
-    known(defaultAccountId) ?? latest?.accountId ?? accounts.at(0)?.id ?? ''
-  )
 }
 
 const TYPE_LABEL: Partial<Record<AccountKind, string>> = {

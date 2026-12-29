@@ -12,7 +12,7 @@ import {
 import { FileUpIcon, InfoIcon, ListChecksIcon } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { AccountDto } from '#/api'
 import {
   accountPageLead,
@@ -28,10 +28,13 @@ import { useAuth } from '#/lib/auth-context'
 import { ModuleGate } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
 import { accountsQuery, importsQuery, isImportedAccount } from './api'
-import { ImportHistory } from './ImportHistory'
+import { AccountCards } from './AccountCards'
+import { useAddFiles } from './add-files'
+import type { OnDocuments } from './add-files'
 import { severalSteps, useImportRun } from './import-run'
-import { useOpenPreview, useOpenReads } from './open-reads'
-import { UploadStep } from './UploadStep'
+import { useOpenReads } from './open-reads'
+import { SavedFormats } from './SavedFormats'
+import { YearCard } from './YearCard'
 import { ROUTES } from '#/lib/routes'
 import { StepCard } from './StepCard'
 
@@ -44,12 +47,12 @@ function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
 }
 
 /**
- * `/import`: the bank or a file, then the accounts and what was imported.
- * A statement read is confirmed on its own page (`/import/<id>`).
- * `accountId` (from an account page) preselects the account, lists its
- * imports first and makes the account the way back (#1277). `bankId`: the
- * bank just connected, whose panel opens (#1314). `onDocuments`: files to
- * file first (#1647).
+ * `/import` (#1650): the year on its pale blue card with the bank, a card
+ * per account, then « Ajouter un relevé » at the bottom of the screen. A
+ * statement read is confirmed on its own page (`/import/<id>`). `accountId`
+ * (from an account page) lists the account first, takes the files and is the
+ * way back (#1277). `bankId`: the bank just connected, whose panel opens
+ * (#1314). `onDocuments`: files to file first (#1647).
  */
 export function ImportPage({
   accountId,
@@ -61,30 +64,17 @@ export function ImportPage({
   bankId?: string
   /** The documents not filed yet, to come back to (#1647). */
   waiting?: ReactNode
-} & Pick<ComponentProps<typeof UploadStep>, 'onDocuments'>) {
+  onDocuments: OnDocuments
+}) {
   const accounts = useQuery(accountsQuery)
-  const navigate = useNavigate()
-  const { user } = useAuth()
-  const history = useQuery(importsQuery)
-  /** Closed for this visit (« J'ai compris » also dates it on the server). */
-  const [noticeClosed, setNoticeClosed] = useState(false)
-  const showNotice =
-    !noticeClosed && offersFirstImportNotice(user, history.data?.length)
   const transactional = (accounts.data ?? []).filter(
     (a) => isImportedAccount(a) && !a.archivedAt,
   )
   const { list } = useImportRun()
   const waits = list !== null && currentStep(list) !== undefined
-  const toNext = () => void navigate({ to: ROUTES.importNext })
 
-  const openPreview = useOpenPreview()
-  const openReads = useOpenReads()
-
-  let main: React.ReactNode
-  if (waits && !severalSteps(list)) {
-    // One file alone: read in place, its preview opens by itself.
-    main = <StepCard list={list} accounts={transactional} alone />
-  } else if (accounts.isPending) {
+  let main: ReactNode
+  if (accounts.isPending) {
     main = (
       <Skeleton className="h-64 w-full" aria-label="Chargement des comptes" />
     )
@@ -92,16 +82,17 @@ export function ImportPage({
     main = (
       <LoadError error={accounts.error} onRetry={() => accounts.refetch()} />
     )
+  } else if (waits && !severalSteps(list)) {
+    // One file alone: read in place, its preview opens by itself.
+    main = <StepCard list={list} accounts={transactional} alone />
   } else if (transactional.length === 0) {
     main = <AccountSetupForm />
   } else {
     main = (
-      <UploadStep
+      <Statements
         accounts={transactional}
-        defaultAccountId={accountId}
+        accountId={accountId}
         bankId={bankId}
-        onReads={openReads}
-        onPreview={openPreview}
         onDocuments={onDocuments}
       />
     )
@@ -115,26 +106,75 @@ export function ImportPage({
         titleAddon={<HowItWorks />}
       />
       {waiting}
-      {waits && severalSteps(list) && (
-        <ItemRow
-          variant="card"
-          leading={
-            <IconDisc color="var(--primary)" tone="tint" size="lg">
-              <ListChecksIcon />
-            </IconDisc>
-          }
-          title="La suite"
-          subtitle={doneWords(list)}
-          onClick={toNext}
-        />
-      )}
+      {waits && severalSteps(list) && <NextSteps words={doneWords(list)} />}
       {main}
-      {showNotice && (
-        <FirstImportNotice onClose={() => setNoticeClosed(true)} />
-      )}
-      <ImportHistory accounts={transactional} firstId={accountId} />
     </div>
   )
+}
+
+/** Files added together, not done with yet: back to « La suite ». */
+function NextSteps({ words }: { words: string }) {
+  const navigate = useNavigate()
+  return (
+    <ItemRow
+      variant="card"
+      leading={
+        <IconDisc color="var(--primary)" tone="tint" size="lg">
+          <ListChecksIcon />
+        </IconDisc>
+      }
+      title="La suite"
+      subtitle={words}
+      onClick={() => void navigate({ to: ROUTES.importNext })}
+    />
+  )
+}
+
+/** The page itself, once an account takes a statement. */
+function Statements({
+  accounts,
+  accountId,
+  bankId,
+  onDocuments,
+}: {
+  accounts: AccountDto[]
+  accountId?: string
+  bankId?: string
+  onDocuments: OnDocuments
+}) {
+  const files = useAddFiles({ accounts, accountId, onDocuments })
+  const openReads = useOpenReads()
+  return (
+    <div
+      {...files.drop}
+      className="flex flex-col gap-6 max-md:min-h-[calc(100svh-15rem)]"
+    >
+      <div className="space-y-3">
+        <YearCard accounts={accounts} bankId={bankId} onReads={openReads} />
+        <AccountCards
+          accounts={accounts}
+          firstId={accountId}
+          onAdd={files.add}
+        />
+        <SavedFormats />
+        {files.link}
+      </div>
+      <Notice />
+      {files.place}
+      {files.foot}
+    </div>
+  )
+}
+
+/** The testers' notice, before a first import (#670). */
+function Notice() {
+  const { user } = useAuth()
+  const history = useQuery(importsQuery)
+  /** Closed for this visit (« J'ai compris » also dates it on the server). */
+  const [closed, setClosed] = useState(false)
+  if (closed || !offersFirstImportNotice(user, history.data?.length))
+    return null
+  return <FirstImportNotice onClose={() => setClosed(true)} />
 }
 
 /**

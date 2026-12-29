@@ -9,7 +9,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { Legend } from '#/ui/Legend'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { SplitBar } from '#/ui/SplitBar'
-import { AddPill } from './AddPill'
+import { AddPill } from '#/ui/AddPill'
 import { SharedLine } from './Shared'
 
 /**

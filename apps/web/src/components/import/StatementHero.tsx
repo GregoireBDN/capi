@@ -1,4 +1,3 @@
-import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import { formatSignedWholeEuros } from '@capi/shared/money'
 import {
   balancesLine,
@@ -9,39 +8,12 @@ import {
 import { formatShortPeriod } from '@capi/shared/statements'
 import { cn } from '@capi/ui'
 import type { AccountDto, ImportDetailDto } from '#/api'
+import { BankDisc } from '#/components/bank-connections'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { PALE_CARD, paleBlue } from './pale-blue'
 
 /** A column's height: a foot always seen, then its share. */
 const COLUMN = { foot: 14, grows: 76 }
-
-/** The account's bank on a white disc, its type's icon without a logo. */
-function AccountDisc({
-  bank,
-  account,
-}: {
-  bank: string
-  account?: AccountDto
-}) {
-  const logo = bankLogo(bank)
-  const { icon: Icon } = ACCOUNT_TYPE_ICONS[account?.type ?? 'checking']
-  return (
-    <span
-      aria-hidden
-      className="grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[#2f63e1] shadow-[0_1px_3px_#0f172a26]"
-    >
-      {logo ? (
-        <img
-          src={`/banks/${logo}.png`}
-          alt=""
-          className={logoFillsDisc(logo) ? 'size-full' : 'size-[28px]'}
-        />
-      ) : (
-        <Icon className="size-[20px]" />
-      )}
-    </span>
-  )
-}
 
 /** The figure as large as the columns beside it leave room for. */
 function figureSize(length: number): string {
@@ -81,13 +53,13 @@ export function StatementHero({
       style={{ background: PALE_CARD }}
     >
       <div className="flex items-center gap-2.5">
-        <AccountDisc
-          bank={
+        <BankDisc
+          name={
             detail.source === 'bank_connection'
               ? detail.fileName
               : (account?.institution ?? '')
           }
-          account={account}
+          icon={ACCOUNT_TYPE_ICONS[account?.type ?? 'checking'].icon}
         />
         <div className="min-w-0 leading-tight">
           <p className="truncate font-semibold">{detail.accountName}</p>
