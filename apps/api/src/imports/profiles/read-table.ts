@@ -1,5 +1,6 @@
 import { type CsvRecord, headerKey, readCsv } from '#/common/files/read-csv'
 import { decodeWindows1252 } from '#/imports/parsers/windows-1252'
+import { filledLines, headerBelowTop } from './header-line'
 import {
   CSV_DELIMITERS,
   type CsvDelimiter,
@@ -24,10 +25,15 @@ const UTF8_BOM = [0xef, 0xbb, 0xbf] as const
 export interface CsvTable {
   encoding: CsvEncoding
   delimiter: CsvDelimiter
-  /** The first non-blank record. */
+  /**
+   * The first non-blank record, or the line naming the columns below the
+   * account's own lines (`headerBelowTop`).
+   */
   header: CsvRecord
   /** Header fields normalized with `headerKey`. */
   headerKeys: string[]
+  /** Lines left out above the names (#1653); 0 when the header comes first. */
+  linesAbove: number
   /** Non-blank records after the header, in file order. */
   records: CsvRecord[]
   /** Lines whose quoted field is never closed (reported, never read). */
@@ -63,7 +69,8 @@ export function decodeCsv(
  * fields outside quotes (`;` first on a tie, the CIC's and the French one).
  */
 export function detectDelimiter(text: string): CsvDelimiter {
-  const firstLine = firstNonBlankLine(text)
+  const [first] = filledLines(text, 1)
+  const firstLine = first ? text.slice(first.at, first.end) : ''
   let best: CsvDelimiter = ';'
   let bestCount = 0
   for (const delimiter of CSV_DELIMITERS) {
@@ -74,29 +81,6 @@ export function detectDelimiter(text: string): CsvDelimiter {
     }
   }
   return best
-}
-
-/**
- * The first line holding more than whitespace (a BOM dropped), found without
- * splitting the whole text: 5 MB of line breaks would be millions of
- * strings (#859).
- */
-function firstNonBlankLine(text: string): string {
-  let start = text.charCodeAt(0) === 0xfeff ? 1 : 0
-  while (start < text.length) {
-    let end = start
-    while (
-      end < text.length &&
-      text.charCodeAt(end) !== 0x0a &&
-      text.charCodeAt(end) !== 0x0d
-    ) {
-      end++
-    }
-    const line = text.slice(start, end)
-    if (line.trim() !== '') return line
-    start = end + 1
-  }
-  return ''
 }
 
 function countOutsideQuotes(line: string, char: string): number {
@@ -111,7 +95,8 @@ function countOutsideQuotes(line: string, char: string): number {
 
 /**
  * Reads `bytes` as a table: decoded, split on the delimiter (detected when
- * null), the first non-blank record as the header.
+ * null), the first non-blank record as the header unless a line below names
+ * the columns.
  *
  * @throws {CsvFormatError} when the file is empty or not decodable.
  */
@@ -123,38 +108,75 @@ export function readCsvTable(
   return tableOf(text, encoding, options.delimiter)
 }
 
+interface TableOptions {
+  headerOnly?: boolean
+  topOnly?: boolean
+}
+
 /**
  * The table of already decoded text. With `headerOnly`, only the header is
  * read (`records` is empty): what format detection needs, at the cost of the
- * first lines whatever the file's length (#859).
+ * first lines whatever the file's length (#859). With `topOnly`, the header
+ * is the first record whatever is below.
  *
- * @throws {CsvFormatError} when the text is empty or its header unreadable.
+ * @throws {CsvFormatError} when the text is empty, its header unreadable, or
+ *   when it holds the tables of several accounts.
  */
 export function tableOf(
   text: string,
   encoding: CsvEncoding,
   delimiterOption: CsvDelimiter | null,
-  { headerOnly = false }: { headerOnly?: boolean } = {},
+  { headerOnly = false, topOnly = false }: TableOptions = {},
 ): CsvTable {
-  const delimiter = delimiterOption ?? detectDelimiter(text)
-  const { records, unterminatedLines } = readCsv(
-    text,
-    delimiter,
-    headerOnly ? { maxRecords: 1 } : {},
-  )
+  const below = topOnly
+    ? null
+    : headerBelowTop(text, delimiterOption ? [delimiterOption] : CSV_DELIMITERS)
+  const delimiter = below?.delimiter ?? delimiterOption ?? detectDelimiter(text)
+  const { records, unterminatedLines } = readCsv(text, delimiter, {
+    ...(headerOnly ? { maxRecords: 1 } : {}),
+    ...(below ? { from: below } : {}),
+  })
   const header = records[0]
   if (!header) throw new CsvFormatError('The file is empty')
   if (unterminatedLines.some((line) => line <= header.lineNumber)) {
     throw new CsvFormatError('The header has an unterminated quoted field')
   }
+  const headerKeys = header.fields.map(headerKey)
+  if (below) refuseSecondTable(headerKeys, records)
   return {
     encoding,
     delimiter,
     header,
-    headerKeys: header.fields.map(headerKey),
+    headerKeys,
+    linesAbove: below ? below.lineNumber - 1 : 0,
     records: records.slice(1),
     unterminatedLines,
   }
+}
+
+/**
+ * A bank that writes the account above the columns may put several accounts
+ * one after the other (Crédit Agricole): the rows would go to one account.
+ */
+function refuseSecondTable(headerKeys: string[], records: CsvRecord[]): void {
+  const names = headerKeys.join('\n')
+  if (
+    records.some(
+      (record, i) => i > 0 && record.fields.map(headerKey).join('\n') === names,
+    )
+  ) {
+    throw new CsvFormatError(SEVERAL_ACCOUNTS)
+  }
+}
+
+/** The 400 of a file holding several accounts. */
+export const SEVERAL_ACCOUNTS =
+  'The file holds several accounts: export one account at a time'
+
+/** « lignes 1 à 7 », listed with the columns not read; [] when none. */
+export function linesAboveName(table: CsvTable): string[] {
+  if (table.linesAbove === 0) return []
+  return [table.linesAbove === 1 ? 'ligne 1' : `lignes 1 à ${table.linesAbove}`]
 }
 
 /**

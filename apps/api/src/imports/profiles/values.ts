@@ -65,6 +65,32 @@ export function parseAmountToCents(
 }
 
 /**
+ * The exact sum in integer cents of plain signed decimals (`-3.200000`,
+ * point only): any number of decimals as long as the sum is whole cents.
+ * Nothing is rounded.
+ *
+ * @throws {Error} on another writing, or a fraction of a cent left.
+ */
+export function sumExactToCents(texts: string[]): number {
+  let digits = 0n
+  for (const text of texts) {
+    const match = /^([+-]?)(\d{1,15}(?:\.\d{1,18})?)$/.exec(text.trim())
+    const value = match && parseDecimal(match[2])
+    if (!value) throw new Error('Invalid amount')
+    const scaled = value.digits * 10n ** BigInt(SUM_SCALE - value.scale)
+    digits += match[1] === '-' ? -scaled : scaled
+  }
+  const cent = 10n ** BigInt(SUM_SCALE - 2)
+  if (digits % cent !== 0n) throw new Error('Not whole cents')
+  const cents = Number(digits / cent)
+  if (!Number.isSafeInteger(cents)) throw new Error('Amount out of range')
+  return cents
+}
+
+/** Decimals the exact sum keeps: as many as it reads. */
+const SUM_SCALE = 18
+
+/**
  * An exact non-negative decimal (quantity, unit price), canonical with `.`
  * (`"0,50"` → `"0.5"`). `decimalSeparator` null accepts `.` or `,`; a given
  * one refuses the other mark (no thousands separator but spaces, since a

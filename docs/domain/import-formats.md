@@ -2,15 +2,27 @@
 
 The app's standard CSV formats and the import profiles saved per source (#431, [ADR 0007](../adr/0007-import-profiles.md)). The domain rules of [`CLAUDE.md`](../../CLAUDE.md) apply: amounts become integer cents without a float, dates stay calendar dates, imports are idempotent and go through a preview.
 
-Every bank file reaches the same pipeline (`apps/api/src/imports/`): a **reader** turns it into rows (date, value date, signed cents, running balance, label), then dedupe, continuity check, reconciliation and categorization run unchanged. Three readers exist, told apart by the file's header:
+Every bank file reaches the same pipeline (`apps/api/src/imports/`): a **reader** turns it into rows (date, value date, signed cents, running balance, label), then dedupe, continuity check, reconciliation and categorization run unchanged. The CSV readers, told apart by the file's header or its first and last lines, tried in this order:
 
 1. a **saved import profile** whose header is exactly the file's;
 2. the **CIC export** (`Date;Date de valeur;Débit;Crédit;Libellé;Solde`, see CLAUDE.md);
-3. the **standard format** below.
+3. the **standard format** below;
+4. the exports of **BNP Paribas**, **LCL** and **Trade Republic** ([below](#banks-that-write-more-than-a-header-and-rows-1653-1654)).
 
 A file none of them reads is refused with `400 Unrecognised CSV format`; on the Relevés page the owner then maps its columns and the mapping is saved as a profile. Through the MCP, Claude converts the statement (another bank's export, a PDF, a pasted table) into the standard format instead.
 
 A **PDF** (recognised by its first bytes, `%PDF-`) goes to the CIC statement reader instead (#790, below); any other PDF is `400 Unrecognised PDF format`.
+
+## Banks that write more than a header and rows (#1653, #1654)
+
+**No real file of these five banks was seen**: the layouts come from public pages (named in each parser, read 2026-12-29) and the specs from synthetic files (`imports/testing/bank-files-fixture.ts`). So each layout is recognised strictly: a file that differs is « format inconnu » and mapped or refused, never read askew. A real anonymised sample is worth more than any of this: fix the layout from it.
+
+- **Column names below the account's own lines** (La Banque Postale, Crédit Agricole, a version of BNP Paribas): the header is the first line that names a date, a label and an amount (or a debit and a credit), followed by a line whose date reads, or by nothing (`profiles/header-line.ts`, among the first 20 filled lines). A file whose first line names them reads as before. The file is then mapped once like any other bank's, and its profile holds those names. The lines above are named by their numbers in the ignored columns (« lignes 1 à 7 »): their account and balance are never shown, stored or logged. The names found a second time further down are a second account: the file is refused (`holds several accounts`).
+- **BNP Paribas, no column names** (`bnp_csv`): a first line with the account, its masked number (`****1234`), a date and the balance, then `date;code;short label;label;signed amount`, `;`, `dd/mm/yyyy`, `,` or `.` as decimal mark. The label is the short one then the long one (`PRLV SEPA` + who).
+- **LCL, no column names** (`lcl_csv`): a last line, often a first one too, with a date, a balance and the account's number; between them `date;signed amount;type;cheque number;…label…`, the label's column changing with the type (the first text after the cheque's number, and the text beside it). A cheque without text is « Chèque <number> ». Two account numbers: refused. The `;` and the empty cells are assumed.
+- **Trade Republic** (`trade_republic_csv`), one CSV for the cash and the securities, recognised by its columns: the cash effect is `amount + fee + tax`, each signed with six decimals, summed exactly (`sumExactToCents`); a sum that is not whole cents is an invalid line, never rounded. `CASH` rows are operations. `TRADING` and `CORPORATE_ACTION` rows with money are moves to or from the investments: a `transfer` to review, never an expense or an income, unless a rule files them (`ParsedRow.ownMove`). Rows of securities without money (`DELIVERY`, a split) and rows of another account than `DEFAULT` are left out, their count listed with the ignored columns (« Pas importé de ce fichier » once lines are among them, `ignoredTitle`). Another currency, an unknown category, a delivery with money or a buy that brings money in are invalid lines. **The other person's IBAN is never kept**: neither its column nor its copy in the description, on a row or on an invalid line. Positions are not fed from this file.
+- What these files say of the balance does not feed the continuity check: nothing tells which rows it covers.
+- Sources `bnp_csv`, `lcl_csv`, `trade_republic_csv`: migration `0136`. Re-importing a file finds every row already imported.
 
 ## CIC statement PDF (#790)
 

@@ -9,6 +9,7 @@ For a checking or savings account (the bank accounts). Two steps, like the app's
 ## 2. The file
 
 - **CIC CSV export** as downloaded: pass it as is. On the local connection (Claude Desktop, Claude Code), `filePath` with the file's path on the machine (`~/Downloads/export.csv`, 5 MB at most). On the remote connection (claude.ai, phone), `content` with the file's text: never `filePath`.
+- **CSV of BNP Paribas, LCL or Trade Republic** as downloaded: the same way. Their layouts were built from public descriptions, not a real file: check the first rows with the owner. « Unrecognised » means the file differs: convert it to the standard format. A file of several accounts is refused: one account at a time.
 - **CSV in a format already saved** in the app (another bank mapped once on the « Relevés » page): as is, the app recognises its header.
 - **Any other statement** (PDF, another bank's export, a table pasted in the conversation): convert it to the **standard format** below and pass it in `content`. The owner checks it in the usual preview.
 

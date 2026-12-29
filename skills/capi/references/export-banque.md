@@ -32,7 +32,7 @@ From here on, public pages read on 2026-12-29, never tried by the owner:
 - **Revolut**, app: « Comptes », the euro account › « Plus » › « Relevé » › Excel (the file is a CSV) › the dates › « Générer ». Website: « Relevé » above the operations, then the same.
 - **Trade Republic**, app: the profile › « Relevés » › « Exportation de transactions » › the dates › « Créer ». Cash and securities are mixed.
 
-The files of La Banque Postale, Crédit Agricole, BNP Paribas, LCL and Trade Republic are not read as they are: convert them to the standard format.
+Capi reads the files of BNP Paribas (separator « ; », dates as DD/MM/YYYY), LCL and Trade Republic as they are; those of La Banque Postale and Crédit Agricole once their columns are mapped on « Relevés ». Built from public descriptions, not real files: if one is « Unrecognised », convert it to the standard format. One account per file.
 
 None was tested end to end yet: say the path may differ and ask what they see when it does.
 

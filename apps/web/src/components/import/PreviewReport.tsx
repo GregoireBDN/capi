@@ -1,10 +1,11 @@
 import { Alert, AlertDescription, AlertTitle, AnswerFigure } from '@capi/ui'
 import { Columns3Icon, CopyIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ContinuityReportDto, ImportDetailDto } from '#/api'
+import { ignoredTitle } from '@capi/shared/import-lines'
 import { continuityLines } from '@capi/shared/import-preview'
 import { formatSignedWholeEuros } from '@capi/shared/money'
 import { formatShortPeriod } from '@capi/shared/statements'
-import { formatDateTime, plural } from './format'
+import { formatDateTime } from './format'
 
 /**
  * The top of a statement's page: the days it covers and one figure, what
@@ -73,9 +74,7 @@ export function IgnoredColumnsPanel({ columns }: { columns: string[] }) {
   return (
     <Alert>
       <Columns3Icon />
-      <AlertTitle>
-        {plural(columns.length, 'colonne ignorée', 'colonnes ignorées')}
-      </AlertTitle>
+      <AlertTitle>{ignoredTitle(columns)}</AlertTitle>
       <AlertDescription>
         <p>Non lues : {columns.map((name) => `« ${name} »`).join(', ')}.</p>
       </AlertDescription>

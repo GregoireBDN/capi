@@ -70,6 +70,10 @@ const REFUSED_FILES: readonly {
     has: 'several statements',
     text: () => 'Relevé à plusieurs comptes : essayez l’export CSV',
   },
+  {
+    has: 'holds several accounts',
+    text: () => 'Plusieurs comptes dans ce fichier : exportez-les un par un',
+  },
   { has: 'The PDF', text: () => 'Ce PDF n’a pas pu être lu' },
   {
     has: 'investment movements',
