@@ -1,52 +1,29 @@
 import { TESTER_SIGN_UP } from '@capi/shared/privacy'
-import type { TesterSeen } from '@capi/shared/privacy'
-import {
-  Clock,
-  Flag,
-  Lock,
-  Pointer,
-  TriangleAlert,
-  User,
-} from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
-import { ScrollView, View } from 'react-native'
+import { useState } from 'react'
+import { ScrollView, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { pale, useTheme } from '#/lib/theme'
-import { radii } from '#/lib/tokens'
-import { Card } from '#/ui/Card'
+import { haptic } from '#/lib/haptics'
 import { T } from '#/ui/T'
 import { useInk } from './ink'
 import { Key } from './parts'
 import { Drifts, Rise } from './Stage'
+import { TesterDot } from './TesterDot'
 
 const WIDEST = 460
-const DISC = 72
-const RING = 5
-
-const SEEN_ICONS: Record<TesterSeen, LucideIcon> = {
-  name: User,
-  step: Flag,
-  time: Clock,
-  blocked: TriangleAlert,
-}
+const { steps, refuse } = TESTER_SIGN_UP
 
 /**
- * What a tester is told before the account exists (#1523), on a screen of its
- * own in the welcome's blue, as on the web (the owner, 2026-12-29): why, what
- * the person who invites looks at, what stays the tester's, then « D'accord »
- * opens the account.
+ * What a tester is told before the account exists (#1523), three screens in
+ * the welcome's blue with one idea each, as on the web (the owner's « Le
+ * point de Capi », 2026-12-29): thank you, what is seen of them and why,
+ * what never is. The dot of Capi's « i » plays each one; « D'accord » opens
+ * the account.
  */
-export function TesterStep({
-  name,
-  invitedBy,
-  onNext,
-}: {
-  name: string
-  invitedBy: string | null
-  onNext: () => void
-}) {
+export function TesterStep({ onNext }: { onNext: () => void }) {
   const ink = useInk()
   const insets = useSafeAreaInsets()
+  const [step, setStep] = useState(0)
+  const last = step === steps.length - 1
   return (
     <View style={{ flex: 1, backgroundColor: ink.page, overflow: 'hidden' }}>
       <Drifts />
@@ -56,195 +33,96 @@ export function TesterStep({
           alignSelf: 'center',
           width: '100%',
           maxWidth: WIDEST,
-          justifyContent: 'space-between',
-          gap: 16,
-          paddingHorizontal: 20,
-          paddingTop: insets.top + 20,
-          paddingBottom: insets.bottom + 14,
+          paddingTop: insets.top + 10,
+          paddingBottom: insets.bottom + 10,
         }}
       >
-        <Rise at={0}>
-          <Why invitedBy={invitedBy} />
-        </Rise>
-        <Rise at={1}>
-          <View style={{ gap: 10, paddingTop: DISC / 2 }}>
-            <Seen name={name} />
-            <Own />
-          </View>
-        </Rise>
-        <Rise at={2}>
-          <View style={{ gap: 10 }}>
-            <Key label={TESTER_SIGN_UP.go} onPress={onNext} />
+        <View style={{ flex: 1, minHeight: 190 }}>
+          <TesterDot act={step} />
+        </View>
+        <View style={{ paddingHorizontal: 22 }}>
+          <Progress step={step} />
+          <Words key={step} step={step} />
+          <Key
+            label={steps[step].go}
+            onPress={() => {
+              haptic.key()
+              if (last) onNext()
+              else setStep(step + 1)
+            }}
+          />
+          <View
+            style={{ opacity: last ? 1 : 0, paddingTop: 10 }}
+            accessibilityElementsHidden={!last}
+            importantForAccessibility={last ? 'auto' : 'no-hide-descendants'}
+          >
             <T size={16} color={ink.soft} style={{ textAlign: 'center' }}>
-              {TESTER_SIGN_UP.refuse}
+              {refuse}
             </T>
           </View>
-        </Rise>
+        </View>
       </ScrollView>
     </View>
   )
 }
 
-function Why({ invitedBy }: { invitedBy: string | null }) {
+/** One screen's words, as tall for the three: the key never moves. */
+function Words({ step }: { step: number }) {
   const ink = useInk()
+  const small = useWindowDimensions().width < 360
+  const { title, text } = steps[step]
+  const size = small ? 28 : 38
   return (
-    <View style={{ alignItems: 'center', gap: 4 }}>
-      <T
-        size={37}
-        weight={700}
-        color={ink.text}
-        accessibilityRole="header"
-        maxFontSizeMultiplier={1.1}
-        style={{ textAlign: 'center', letterSpacing: -1, lineHeight: 42 }}
-      >
-        {TESTER_SIGN_UP.title}
-      </T>
-      <T
-        size={19}
-        color={ink.soft}
-        style={{ textAlign: 'center', maxWidth: 270 }}
-      >
-        {TESTER_SIGN_UP.why}
-      </T>
-      {invitedBy && (
-        <T size={19} weight={600} color={ink.text}>
-          {invitedBy}
-        </T>
-      )}
-    </View>
-  )
-}
-
-/** The white card under the friend's own initial: everything counted. */
-function Seen({ name }: { name: string }) {
-  const theme = useTheme()
-  const ink = useInk()
-  return (
-    <Card style={{ padding: 12, paddingTop: DISC / 2 + RING + 6, gap: 8 }}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          position: 'absolute',
-          top: -DISC / 2,
-          left: 0,
-          right: 0,
-          alignItems: 'center',
-        }}
-      >
-        <View
-          style={{
-            width: DISC,
-            height: DISC,
-            borderRadius: DISC / 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: ink.page,
-            boxShadow: `0 0 0 ${RING}px ${ink.track}`,
-          }}
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ minHeight: small ? 156 : 192, paddingBottom: 16 }}
+    >
+      <Rise at={0}>
+        <T
+          size={size}
+          weight={700}
+          color={ink.text}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.05}
+          style={{ letterSpacing: size * -0.035, lineHeight: size * 1.06 }}
         >
-          <T size={32} weight={700} color={ink.text} maxFontSizeMultiplier={1}>
-            {name.trim().charAt(0).toUpperCase()}
-          </T>
-        </View>
-      </View>
-      <T
-        size={21}
-        weight={700}
-        accessibilityRole="header"
-        style={{ textAlign: 'center', color: theme.foreground }}
-      >
-        {TESTER_SIGN_UP.seenTitle}
-      </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {TESTER_SIGN_UP.seen.map(({ key, label }) => (
-          <Told key={key} icon={SEEN_ICONS[key]} label={label} />
-        ))}
-        <Told icon={Pointer} {...TESTER_SIGN_UP.used} />
-      </View>
-    </Card>
-  )
-}
-
-/** One thing counted, two on a line; with a `note`, the whole width. */
-function Told({
-  icon: Icon,
-  label,
-  note,
-}: {
-  icon: LucideIcon
-  label: string
-  note?: string
-}) {
-  const theme = useTheme()
-  return (
-    <View
-      accessible
-      style={{
-        flexGrow: 1,
-        flexBasis: note ? '100%' : '40%',
-        minHeight: 48,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 11,
-        paddingVertical: 8,
-        borderRadius: radii.control,
-        backgroundColor: pale(theme.primary, theme.card, theme),
-      }}
-    >
-      <View style={{ flexShrink: 0 }}>
-        <Icon size={19} color={theme.primary} />
-      </View>
-      <View style={{ flexShrink: 1 }}>
-        <T size={16} weight={600}>
-          {label}
+          {title.join('\n')}
         </T>
-        {note && (
-          <T size={15} color={theme.muted}>
-            {note}
-          </T>
-        )}
-      </View>
+      </Rise>
+      <Rise at={1}>
+        <T
+          size={small ? 17 : 20}
+          color={ink.soft}
+          maxFontSizeMultiplier={1.1}
+          style={{ marginTop: 10, lineHeight: small ? 24 : 27 }}
+        >
+          {text.join('\n')}
+        </T>
+      </Rise>
     </View>
   )
 }
 
-function Own() {
+/** Where one is of the three. */
+function Progress({ step }: { step: number }) {
   const ink = useInk()
   return (
     <View
       accessible
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        borderRadius: radii.card,
-        backgroundColor: ink.veil,
-      }}
+      accessibilityLabel={`Étape ${step + 1} sur ${steps.length}`}
+      style={{ flexDirection: 'row', gap: 7, paddingBottom: 18 }}
     >
-      <View
-        style={{
-          width: 42,
-          height: 42,
-          borderRadius: 21,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: ink.text,
-        }}
-      >
-        <Lock size={21} color={ink.page} />
-      </View>
-      <View style={{ flexShrink: 1 }}>
-        <T size={18} weight={600} color={ink.text}>
-          {TESTER_SIGN_UP.own.label}
-        </T>
-        <T size={16} color={ink.soft}>
-          {TESTER_SIGN_UP.own.note}
-        </T>
-      </View>
+      {steps.map(({ title }, at) => (
+        <View
+          key={title[0]}
+          style={{
+            height: 7,
+            width: at === step ? 26 : 7,
+            borderRadius: 4,
+            backgroundColor: at === step ? ink.text : ink.track,
+          }}
+        />
+      ))}
     </View>
   )
 }

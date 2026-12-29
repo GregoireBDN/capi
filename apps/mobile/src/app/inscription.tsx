@@ -62,13 +62,7 @@ export default function SignUp() {
     />
   )
   if (found?.invitation.tester && !told)
-    return (
-      <TesterStep
-        name={found.invitation.name}
-        invitedBy={found.invitation.invitedBy}
-        onNext={() => setTold(true)}
-      />
-    )
+    return <TesterStep onNext={() => setTold(true)} />
   if (found)
     return (
       <AuthFrame

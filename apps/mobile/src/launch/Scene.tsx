@@ -26,7 +26,7 @@ import {
   NAME_C,
   NAME_I,
   NAME_P,
-} from '#/ui/brand'
+} from '@capi/shared/brand'
 import { dotAt, letterAt } from './hops'
 
 /** The launch screen's mark, in points (`imageWidth` in `app.json`). */

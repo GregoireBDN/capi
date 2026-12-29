@@ -76,34 +76,38 @@ export const TESTER_NOTICE = {
 } as const
 
 /**
- * The same, before the account exists: a screen of its own between the
- * invitation and the account, on the web and in the app (the owner,
- * 2026-12-29: « c'est en 2 parties », then everything that is counted, not
- * only a part of it). « Je » is the person who invites: they sign it.
+ * The same, before the account exists: three screens of their own between
+ * the invitation and the account, on the web and in the app (the owner,
+ * 2026-12-29: one idea a screen, « Suivant », and everything that is
+ * counted, not only a part of it). « Je » is the person who invites. What
+ * Capi's dot plays above them is `tester-dot.ts`.
  */
 export const TESTER_SIGN_UP = {
-  title: 'Tu testes Capi',
-  why: 'Pour l’améliorer, j’ai besoin de voir comment tu t’en sers.',
-  seenTitle: 'Ce que je regarde',
-  /** Counted with their first name (`usage_days`, `usage_blocks`). */
-  seen: [
-    { key: 'name', label: 'Ton prénom' },
-    { key: 'step', label: 'Où tu en es' },
-    { key: 'time', label: 'Ton temps' },
-    { key: 'blocked', label: 'Ce qui bloque' },
+  steps: [
+    {
+      title: ['Merci de tester Capi'],
+      text: ['Je la construis seul.', 'Ton aide va vraiment la changer.'],
+      go: 'Suivant',
+    },
+    {
+      // Counted with their first name (`usage_days`, `usage_blocks`), then
+      // without it: the pages and the gestures (`usage_counts`).
+      title: ['Tu coinces ?', 'Je le vois, je répare'],
+      text: [
+        'Ton prénom, ton étape, ton temps.',
+        'Ce que tu utilises, sans ton nom.',
+      ],
+      go: 'Suivant',
+    },
+    {
+      // Never counted, never shown to them.
+      title: ['Ton argent,', 'je ne le vois pas'],
+      text: ['Tes comptes et tes montants', 'restent à toi.'],
+      go: 'D’accord',
+    },
   ],
-  /** Counted without it: the pages and the gestures (`usage_counts`). */
-  used: {
-    label: 'Ce que tu utilises dans l’app',
-    note: 'Compté sans ton nom',
-  },
-  /** Never counted, never shown to them. */
-  own: { label: 'Tes comptes, tes montants', note: 'Ils restent à toi.' },
   refuse: 'Tu peux changer d’avis dans les réglages.',
-  go: 'D’accord',
 } as const
-
-export type TesterSeen = (typeof TESTER_SIGN_UP.seen)[number]['key']
 
 /** How the person who runs the server opened the database (#743). */
 export const DATABASE_ACCESS_LABELS = {

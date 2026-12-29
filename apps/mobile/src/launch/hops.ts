@@ -1,4 +1,4 @@
-import { DOT_AT_FOOT, DOT_ON_I, DOT_RADIUS, LETTER_TOPS } from '#/ui/brand'
+import { DOT_AT_FOOT, DOT_ON_I, DOT_RADIUS, LETTER_TOPS } from '@capi/shared/brand'
 
 /**
  * The way of the dot while the mark opens into the name (#1529): from the

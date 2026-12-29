@@ -64,6 +64,12 @@ beforeEach(() => {
   })
 })
 
+/** The three screens a tester reads before the account (#1523). */
+async function readOn() {
+  for (const key of ['Suivant', 'Suivant', 'D’accord'])
+    await userEvent.click(await screen.findByRole('button', { name: key }))
+}
+
 describe('a link to share (#1693)', () => {
   it('greets the friend by name, then asks for their own email', async () => {
     answers({ ...SHARED, installUrl: INSTALL })
@@ -79,12 +85,12 @@ describe('a link to share (#1693)', () => {
     await userEvent.click(
       screen.getByRole('button', { name: '2. Créer mon compte' }),
     )
-    // Told before the account exists (#1523), on a screen of its own.
+    // Told before the account exists (#1523), one idea a screen.
     expect(
-      screen.getByRole('heading', { name: 'Ce que je regarde' }),
+      screen.getByRole('heading', { name: 'Merci de tester Capi' }),
     ).toBeInTheDocument()
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'D’accord' }))
+    await readOn()
     // The app takes a password: Face ID alone is not offered to its users.
     expect(
       screen.queryByRole('button', { name: /passkey/ }),
@@ -133,7 +139,7 @@ describe('a link to share (#1693)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Créer mon compte' }),
     )
-    await userEvent.click(screen.getByRole('button', { name: 'D’accord' }))
+    await readOn()
     const faceId = screen.getByRole('button', { name: /passkey/ })
     await userEvent.click(faceId)
     expect(mocks.withPasskey).not.toHaveBeenCalled()
@@ -147,6 +153,24 @@ describe('a link to share (#1693)', () => {
 })
 
 describe('an emailed invitation (#546)', () => {
+  it('tells a tester what is seen, then what never is', async () => {
+    answers({ ...SHARED, email: 'ami@example.test' })
+    open()
+    const next = await screen.findByRole('button', { name: 'Suivant' })
+    await userEvent.click(next)
+    expect(
+      screen.getByText(/Ton prénom, ton étape, ton temps\./),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Étape 2 sur 3')).toBeInTheDocument()
+    await userEvent.click(next)
+    expect(
+      screen.getByRole('heading', { name: /Ton argent,/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Tu peux changer d’avis dans les réglages.'),
+    ).toBeInTheDocument()
+  })
+
   it('goes straight to the account when nothing is counted', async () => {
     answers({ ...SHARED, email: 'ami@example.test', tester: false })
     open()
@@ -159,9 +183,7 @@ describe('an emailed invitation (#546)', () => {
     mocks.passkeys = false
     answers({ ...SHARED, email: 'ami@example.test', installUrl: INSTALL })
     open()
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'D’accord' }),
-    )
+    await readOn()
     expect(await screen.findByLabelText('Email')).toHaveAttribute('readonly')
     expect(screen.getByText('Dominique')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)

@@ -20,12 +20,23 @@ appId: ${APP_ID}
 - tapOn: 'Lien de l.invitation'
 - inputText: 'demo-invitation'
 - tapOn: 'Continuer'
-# What is counted of a tester (#1523), before the account.
+# What is counted of a tester (#1523), before the account: three screens
+# with « Suivant ». The dot never rests, so no wait for the animation's end.
 - extendedWaitUntil:
-    visible: 'Tu testes Capi'
+    visible: 'Merci de tester Capi'
+    timeout: 30000
+- takeScreenshot: bienvenue-0-merci
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Tu coinces.*'
+    timeout: 30000
+- takeScreenshot: bienvenue-0-ce-qui-coince
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Ton argent.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-0-testeur
+- takeScreenshot: bienvenue-0-ton-argent
 - tapOn: 'D.accord'
 - extendedWaitUntil:
     visible: 'Créer mon compte'

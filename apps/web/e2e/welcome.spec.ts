@@ -25,6 +25,8 @@ test.use({ viewport: { width: 390, height: 844 } })
 test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   // 0. The invited friend makes their account.
   await page.goto('/inscription#code=demo-invitation')
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
   await page.getByRole('button', { name: 'D’accord' }).click()
   await page.getByRole('button', { name: 'Avec un mot de passe' }).click()
   await page
