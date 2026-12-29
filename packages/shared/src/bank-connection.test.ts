@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   appReturnUrl,
   connectedLabel,
+  beforeDay,
   consentLeft,
   findBanks,
   readBank,
@@ -44,6 +45,12 @@ const held = (id: string, changes: Partial<HeldAccount> = {}): HeldAccount => ({
   type: 'checking',
   institution: 'CIC',
   ...changes,
+})
+
+describe('beforeDay', () => {
+  it('leaves the year out, even over New Year', () => {
+    expect(beforeDay('2027-01-03')).toBe('Avant le 3\u00A0janv.')
+  })
 })
 
 describe('consentLeft', () => {

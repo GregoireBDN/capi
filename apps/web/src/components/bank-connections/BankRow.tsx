@@ -1,24 +1,25 @@
-import { Button, Card } from '@capi/ui'
+import { cn } from '@capi/ui'
 import {
   CheckIcon,
-  ChevronRightIcon,
+  LandmarkIcon,
   LinkIcon,
   RefreshCwIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { BankConnectionDto, ImportDetailDto } from '#/api'
 import { consentLeft, feedsOf, readUntil } from '@capi/shared/bank-connection'
 import { formatShortDay } from '@capi/shared/period'
-import { BankTile, RenewSoon } from './parts'
+import { BankDisc } from './parts'
 import { renewConsent } from './queries'
 import { useBankPage, useBankUpdate } from './use-bank-update'
 
 /**
- * A connected bank (#1314, the owner's « Carte banque en haut »): its name,
- * the last day read, and one key for all its accounts. Its consent only shows
- * in its last week. Its top opens its panel.
+ * A connected bank on the pale blue card of Relevés (#1314, #1650): its logo
+ * and its name, which open its panel, and one white key for all its
+ * accounts. Its consent only shows here once it is over (`RenewCards`).
  */
-export function BankCard({
+export function BankRow({
   connection,
   today,
   onOpen,
@@ -29,39 +30,65 @@ export function BankCard({
   onOpen: () => void
   onReads: (reads: ImportDetailDto[]) => void
 }) {
-  const left = consentLeft(connection, today)
   return (
-    <Card className="gap-4 px-4 py-4">
+    <div className="flex items-center gap-2.5">
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Réglages de ${connection.bankName}`}
-        className="focus-visible:ring-ring/50 rounded-control -m-1 flex min-h-11 flex-wrap items-center gap-3 p-1 text-left outline-none focus-visible:ring-[3px]"
+        className="focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full text-left outline-none focus-visible:ring-[3px]"
       >
-        <BankTile name={connection.bankName} />
-        <span className="min-w-0 flex-1">
+        <BankDisc name={connection.bankName} icon={LandmarkIcon} />
+        <span className="min-w-0">
           <span className="block truncate font-semibold">
             {connection.bankName}
           </span>
-          <LastRead connection={connection} today={today} />
+          {connection.state === 'ended' && (
+            <LastRead connection={connection} today={today} />
+          )}
         </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-        {left?.soon && (
-          <span className="basis-full">
-            <RenewSoon until={formatShortDay(left.until, today.slice(0, 4))} />
-          </span>
-        )}
       </button>
       <BankKey
         connection={connection}
-        over={left === null}
+        over={consentLeft(connection, today) === null}
         onOpen={onOpen}
         onReads={onReads}
       />
-    </Card>
+    </div>
+  )
+}
+
+/** A key on the pale blue card: white, never the same blue twice. */
+export function WhiteKey({
+  icon: Icon,
+  busy = false,
+  label,
+  onClick,
+  children,
+}: {
+  icon: LucideIcon
+  busy?: boolean
+  /** Read out when the word on the key is not enough. */
+  label?: string
+  onClick: () => void
+  children: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-busy={busy}
+      disabled={busy}
+      onClick={onClick}
+      className="touch-hitbox bg-card text-primary focus-visible:ring-ring/50 inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[16px] font-semibold whitespace-nowrap outline-none focus-visible:ring-[3px] max-[350px]:px-3"
+    >
+      <Icon
+        aria-hidden
+        strokeWidth={2.4}
+        className={cn('size-[17px] max-[350px]:hidden', busy && 'animate-spin')}
+      />
+      <span className="cap-trim">{children}</span>
+    </button>
   )
 }
 
@@ -110,34 +137,29 @@ function BankKey({
   const renew = useBankPage(renewConsent)
   if (over) {
     return (
-      <Button
-        size="lg"
-        fullWidth
-        loading={renew.isPending || renew.isSuccess}
+      <WhiteKey
+        icon={RefreshCwIcon}
+        busy={renew.isPending || renew.isSuccess}
         onClick={() => renew.mutate(connection.id)}
       >
-        <RefreshCwIcon aria-hidden />
         Renouveler
-      </Button>
+      </WhiteKey>
     )
   }
   if (feedsOf(connection).length === 0) {
     return (
-      <Button size="lg" fullWidth onClick={onOpen}>
-        <LinkIcon aria-hidden />
+      <WhiteKey icon={LinkIcon} onClick={onOpen}>
         Choisir le compte
-      </Button>
+      </WhiteKey>
     )
   }
   return (
-    <Button
-      size="lg"
-      fullWidth
-      loading={update.isPending}
+    <WhiteKey
+      icon={RefreshCwIcon}
+      busy={update.isPending}
       onClick={() => update.mutate({ connection })}
     >
-      <RefreshCwIcon aria-hidden />
       Mettre à jour
-    </Button>
+    </WhiteKey>
   )
 }

@@ -197,11 +197,7 @@ async function openPaidForMe(page: Page) {
 
 /** Two PDFs added on Relevés (#1647): « Documents importés » lists them. */
 async function addDocuments(page: Page) {
-  const add = page.getByRole('button', { name: 'Ajouter un fichier' })
-  const input = page.locator('input[type="file"]')
-  await add.or(input).first().waitFor({ state: 'attached' })
-  if (await add.isVisible()) await add.click()
-  await input.setInputFiles(
+  await page.getByLabel('Fichier CSV ou PDF').setInputFiles(
     ['fiche.pdf', 'Attestation-de-responsabilite-civile.pdf'].map((name) => ({
       name,
       mimeType: 'application/pdf',
@@ -488,9 +484,20 @@ const SCENARIOS: Array<Scenario> = [
     name: 'import-next',
     path: '/import',
     step: async (page) => {
-      const kinds = ['payslip', 'unknown']
+      // By its name: the two are read at once, in no set order.
       await page.route('**/api/imports/identify', (route) =>
-        route.fulfill({ json: { kind: kinds.shift(), statements: [] } }),
+        route.fulfill({
+          json: {
+            kind: route.request().postDataBuffer()?.includes('fiche.pdf')
+              ? 'payslip'
+              : 'unknown',
+            statements: [],
+          },
+        }),
+      )
+      // The API reads so many a minute: many runs at once would wait.
+      await page.route('**/api/payslips/read', (route) =>
+        route.fulfill({ status: 400, json: { message: 'Unreadable' } }),
       )
       // The statement nothing reads is kept: not in the demo's vault.
       await page.route('**/api/documents', (route) =>

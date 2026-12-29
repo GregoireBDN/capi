@@ -214,7 +214,7 @@ function Statement({
   if (error) {
     return (
       <>
-        <p className="text-destructive text-sm">
+        <p role="alert" className="text-destructive text-sm">
           {uploadErrorMessage(error, assistant)}
         </p>
         <Keys step={step} />
