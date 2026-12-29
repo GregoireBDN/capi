@@ -288,24 +288,6 @@ export class NotificationSettingsDto extends NotificationPreferencesDto {
   kinds!: NotificationKindSettingDto[]
 }
 
-/** A whole subject on or off (#1645). */
-export class SwitchNotificationFamilyDto {
-  @ApiProperty({ type: String, enum: NOTIFICATION_FAMILIES })
-  @IsIn(NOTIFICATION_FAMILIES)
-  family!: NotificationFamily
-
-  @ApiProperty({ type: Boolean })
-  @IsBoolean()
-  enabled!: boolean
-}
-
-/** « Recevoir par », for every notification at once (#1645). */
-export class NotificationChannelDto {
-  @ApiProperty({ type: String, enum: NOTIFICATION_CHANNELS })
-  @IsIn(NOTIFICATION_CHANNELS)
-  channel!: NotificationChannel
-}
-
 /** One notification's new settings. */
 export class UpdateNotificationKindDto {
   @ApiProperty({ type: String })

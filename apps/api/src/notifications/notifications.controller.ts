@@ -31,7 +31,6 @@ import { DatabaseService } from '#/database/database.service'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import { NotificationSettingsService } from './notification-settings.service'
 import {
-  NotificationChannelDto,
   NotificationKindSettingDto,
   NotificationPreferencesDto,
   NotificationSettingsDto,
@@ -39,10 +38,14 @@ import {
   PushKeyDto,
   UpdateNotificationKindDto,
   SubscribePushDto,
-  SwitchNotificationFamilyDto,
   TestPushDto,
   TestPushResultDto,
 } from './notifications.dto'
+import {
+  NotificationChannelDto,
+  SwitchNotificationFamilyDto,
+} from './notification-subjects.dto'
+import { NotificationSubjectsService } from './notification-subjects.service'
 import {
   pushSubscriptionsTable,
   type PushSubscriptionRow,
@@ -72,6 +75,7 @@ export class NotificationsController {
     private readonly database: DatabaseService,
     private readonly push: WebPushService,
     private readonly settings: NotificationSettingsService,
+    private readonly subjects: NotificationSubjectsService,
   ) {}
 
   @Get('settings')
@@ -95,7 +99,7 @@ export class NotificationsController {
   updateKind(
     @Body() body: UpdateNotificationKindDto,
   ): Promise<NotificationKindSettingDto> {
-    return this.settings.updateKind(body)
+    return this.subjects.changeKind(body)
   }
 
   @Put('settings/family')
@@ -109,7 +113,7 @@ export class NotificationsController {
   switchFamily(
     @Body() body: SwitchNotificationFamilyDto,
   ): Promise<NotificationSettingsDto> {
-    return this.settings.switchFamily(body.family, body.enabled)
+    return this.subjects.switchFamily(body.family, body.enabled)
   }
 
   @Put('settings/channel')
@@ -122,7 +126,7 @@ export class NotificationsController {
   setChannel(
     @Body() body: NotificationChannelDto,
   ): Promise<NotificationSettingsDto> {
-    return this.settings.setChannel(body.channel)
+    return this.subjects.setChannel(body.channel)
   }
 
   @Put('settings/preferences')

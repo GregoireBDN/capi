@@ -7,7 +7,6 @@ import {
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { accountsTable } from '#/database/schema'
 import { BANK_ACCOUNT_TYPES } from '#/database/schema/domain-enums'
-import type { NotificationChannel } from '#/database/schema/domain-enums'
 import { categoriesTable } from '#/database/schema'
 import { DatabaseService } from '#/database/database.service'
 import { DEFAULT_PREFERENCES } from './notification-clock'
@@ -17,7 +16,6 @@ import {
   isLockedKind,
   NOTIFICATION_CATALOGUE,
   NOTIFICATION_KINDS,
-  type NotificationFamily,
   type NotificationKindDefinition,
 } from './notification-kinds'
 import type {
@@ -147,7 +145,6 @@ export class NotificationSettingsService {
         : { thresholdCents: body.thresholdCents }),
       ...(body.delayDays === undefined ? {} : { delayDays: body.delayDays }),
     }
-    if (body.enabled) await this.forgetPause(definition.family)
     if (body.scopeIds !== undefined && definition.scope) {
       await this.replaceScope(body.kind, definition.scope, body.scopeIds)
     }
@@ -191,109 +188,6 @@ export class NotificationSettingsService {
       row,
       (await this.scopes(body.kind)).get(body.kind),
     )
-  }
-
-  /**
-   * A kind switched on by hand (#1645): what its subject had paused stays
-   * off, the user now chooses one by one.
-   */
-  private async forgetPause(family: NotificationFamily): Promise<void> {
-    await this.database.db
-      .update(notificationSettingsTable)
-      .set({ paused: false })
-      .where(
-        and(
-          notificationSettingsTable.paused,
-          inArray(notificationSettingsTable.kind, this.kindsOf(family)),
-        ),
-      )
-  }
-
-  private kindsOf(family: NotificationFamily): string[] {
-    return Object.keys(this.kinds).filter(
-      (kind) => this.kinds[kind].family === family,
-    )
-  }
-
-  /**
-   * A whole subject on or off (#1645). Off, the kinds that were on are
-   * paused; on again, they come back as they were. A subject with nothing
-   * paused starts with its default kinds, or all of them when none is on by
-   * default. Security never stops (400).
-   */
-  async switchFamily(
-    family: NotificationFamily,
-    enabled: boolean,
-  ): Promise<NotificationSettingsDto> {
-    if (family === 'security') {
-      throw new BadRequestException('Security notifications stay on')
-    }
-    const kinds = (await this.read()).kinds.filter((k) => k.family === family)
-    const on = kinds.filter((k) => k.enabled)
-    if (enabled && on.length === 0) await this.resume(kinds)
-    if (!enabled && on.length > 0) {
-      for (const { kind, channel } of on)
-        await this.updateKind({ kind, channel, enabled: false })
-      await this.database.db
-        .update(notificationSettingsTable)
-        .set({ paused: true })
-        .where(
-          inArray(
-            notificationSettingsTable.kind,
-            on.map((k) => k.kind),
-          ),
-        )
-    }
-    return this.read()
-  }
-
-  private async resume(
-    kinds: readonly NotificationKindSettingDto[],
-  ): Promise<void> {
-    const back = await this.database.db
-      .update(notificationSettingsTable)
-      .set({ enabled: true, paused: false })
-      .where(
-        and(
-          notificationSettingsTable.paused,
-          inArray(
-            notificationSettingsTable.kind,
-            kinds.map((k) => k.kind),
-          ),
-        ),
-      )
-      .returning({ kind: notificationSettingsTable.kind })
-    if (back.length > 0) return
-    const usual = kinds.filter((k) => this.kinds[k.kind].defaultEnabled)
-    for (const { kind, channel } of usual.length > 0 ? usual : kinds)
-      await this.updateKind({ kind, channel, enabled: true })
-  }
-
-  /**
-   * « Recevoir par » (#1645): one way for every notification but the
-   * security ones, which keep theirs. Each can still be changed after.
-   */
-  async setChannel(
-    channel: NotificationChannel,
-  ): Promise<NotificationSettingsDto> {
-    for (const { kind, enabled, locked, ...now } of (await this.read()).kinds)
-      if (!locked && now.channel !== channel)
-        await this.changeChannel(kind, enabled, channel)
-    return this.read()
-  }
-
-  /** Its row when it has one, so a paused kind stays paused. */
-  private async changeChannel(
-    kind: string,
-    enabled: boolean,
-    channel: NotificationChannel,
-  ): Promise<void> {
-    const changed = await this.database.db
-      .update(notificationSettingsTable)
-      .set({ channel })
-      .where(eq(notificationSettingsTable.kind, kind))
-      .returning({ kind: notificationSettingsTable.kind })
-    if (changed.length === 0) await this.updateKind({ kind, enabled, channel })
   }
 
   /** The categories or accounts each kind was narrowed to (#725). */
