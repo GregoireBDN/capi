@@ -1,0 +1,164 @@
+import { coveredText, namesIn } from '@capi/shared/covered-text'
+import type { CoveredNames } from '@capi/shared/covered-text'
+
+/**
+ * A tester's picture of the page (#1686, docs/domain/feedback.md): the shell
+ * as it stands in the window, redrawn from a copy where every amount and
+ * every name of theirs is covered (`@capi/shared/covered-text`). The page
+ * itself never changes, and nothing leaves the browser: the copy is drawn as
+ * an SVG in a canvas.
+ */
+
+/** The longest side, in the picture's own pixels. */
+const LONGEST_SIDE = 1800
+const MOST_SCALE = 2
+/** Safari draws an SVG's fonts and images only once it has seen them. */
+const SAFARI_REDRAWS = 3
+const SAFARI_REDRAW_MS = 150
+/** Capi's own pictures; any other may show a shop, a bank or a face. */
+const OWN_PICTURE = /^\/(brand|icons|errors)\//
+const BLANK =
+  'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, ms))
+
+async function dataUrl(url: string): Promise<string> {
+  const blob = await (await fetch(url)).blob()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('Font not read'))
+    reader.readAsDataURL(blob)
+  })
+}
+
+/** The page's upright fonts with their files inside, read once. */
+let fonts: Promise<string> | undefined
+
+function fontCss(): Promise<string> {
+  fonts ??= readFonts().catch(() => {
+    fonts = undefined
+    return ''
+  })
+  return fonts
+}
+
+async function readFonts(): Promise<string> {
+  const faces = [...document.styleSheets].flatMap((sheet) =>
+    [...sheet.cssRules]
+      .filter((rule) => rule instanceof CSSFontFaceRule)
+      .filter(({ style }) => style.getPropertyValue('font-style') !== 'italic')
+      .map((rule) => ({
+        text: rule.cssText,
+        base: sheet.href ?? document.baseURI,
+      })),
+  )
+  const embedded = await Promise.all(
+    faces.map(async ({ text, base }) => {
+      const file = /url\(["']?([^"')]+)["']?\)/.exec(text)?.[1]
+      if (!file || file.startsWith('data:')) return text
+      return text.replace(file, await dataUrl(new URL(file, base).href))
+    }),
+  )
+  return embedded.join('\n')
+}
+
+/** Leaves out what the window does not show: what is hidden or below it. */
+function isDrawn(node: Node): boolean {
+  if (!(node instanceof HTMLElement)) return true
+  if (node.getBoundingClientRect().top > window.innerHeight) return false
+  return getComputedStyle(node).display !== 'none'
+}
+
+function withoutScrollbar(copy: Node): void {
+  if (copy instanceof HTMLElement) copy.style.scrollbarWidth = 'none'
+}
+
+function coverField(field: Element): void {
+  field.removeAttribute('value')
+  if (field instanceof HTMLTextAreaElement) field.textContent = ''
+}
+
+function coverPicture(picture: HTMLImageElement): void {
+  const { pathname, protocol } = new URL(picture.src, document.baseURI)
+  if (protocol !== 'data:' && OWN_PICTURE.test(pathname)) return
+  picture.removeAttribute('srcset')
+  picture.src = BLANK
+  picture.style.background = 'rgb(128 128 128 / 0.35)'
+}
+
+/** Covers, in the copy, all that is not Capi's own. */
+export function coverCopy(copy: Node, names: CoveredNames): void {
+  const texts = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text
+    const covered = coveredText(text.data, names)
+    if (covered !== text.data) text.data = covered
+  }
+  if (!(copy instanceof Element)) return
+  for (const field of copy.querySelectorAll('input, textarea'))
+    coverField(field)
+  for (const picture of copy.querySelectorAll('img')) coverPicture(picture)
+}
+
+/** An empty document whose elements have the browser's default look. */
+function plainFrame(): HTMLIFrameElement {
+  const frame = document.createElement('iframe')
+  frame.width = '0'
+  frame.height = '0'
+  frame.style.cssText = 'position:fixed;visibility:hidden'
+  frame.setAttribute('aria-hidden', 'true')
+  document.body.append(frame)
+  return frame
+}
+
+const isSafari = () =>
+  /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent)
+
+async function draw(svg: SVGElement, scale: number) {
+  const image = new Image()
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(window.innerWidth * scale)
+  canvas.height = Math.round(window.innerHeight * scale)
+  const drawing = canvas.getContext('2d')
+  if (!drawing) throw new Error('No canvas')
+  drawing.fillStyle = getComputedStyle(document.body).backgroundColor
+  for (let left = isSafari() ? SAFARI_REDRAWS : 1; left > 0; left -= 1) {
+    drawing.fillRect(0, 0, canvas.width, canvas.height)
+    drawing.drawImage(image, 0, 0, canvas.width, canvas.height)
+    if (left > 1) await pause(SAFARI_REDRAW_MS)
+  }
+  return canvas
+}
+
+/**
+ * The window's page as a picture, names and amounts covered. `answers`: what
+ * the page got from the API, where the names are. Throws when the browser
+ * can't draw it: the words then go alone.
+ */
+export async function pagePicture(
+  page: HTMLElement,
+  answers: readonly unknown[],
+): Promise<HTMLCanvasElement> {
+  const { createContext, domToForeignObjectSvg } =
+    await import('modern-screenshot')
+  const names = namesIn(answers)
+  const context = await createContext(page, {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    font: { cssText: await fontCss() },
+    filter: isDrawn,
+    features: { restoreScrollPosition: true, copyScrollbar: false },
+    onCloneEachNode: withoutScrollbar,
+    onCloneNode: (copy) => coverCopy(copy, names),
+    autoDestruct: true,
+  })
+  // Its own frame is written as HTML, which Trusted Types refuse (#846).
+  context.sandbox = plainFrame()
+  const svg = await domToForeignObjectSvg(context)
+  const longest = Math.max(window.innerWidth, window.innerHeight)
+  return draw(svg, Math.min(MOST_SCALE, LONGEST_SIDE / longest))
+}

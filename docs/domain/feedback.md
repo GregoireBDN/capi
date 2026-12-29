@@ -23,6 +23,17 @@ A tester shows a page and says a few words; the admin reads, sorts and settles t
 - `FeedbackRetentionJob` deletes, every night, what was settled 90 days ago or more. The account's deletion takes them all. « Télécharger mes données » holds them (`tables/tester_feedback.csv`).
 - The API can't tell whether a picture hides the amounts: the web and the phone app do it before sending (#1686, #1687).
 
+## Sending from the web (#1686)
+
+A round key beside the magnifier and the eye (the owner's choice, 2026-12-29), `FeedbackKey`, drawn for a tester only, opens « Un retour »: the page as a picture, the kind, a few words, « Envoyer ». It speaks of a page only: a half panel covers the header.
+
+- **The picture is drawn from a covered copy** (`lib/page-picture.ts`, `modern-screenshot`, loaded when the key is used): the shell's copy is covered, drawn as an SVG in a canvas, then sent as one flat JPEG. The page itself never changes and nothing goes to another service. What is covered is not in the picture any more.
+- **What is covered** is decided in `@capi/shared/covered-text`, refused by default: every figure but a date, a time, a percentage or a count (« 3 jours »), amounts spelled out, initials, and every text that repeats a text of the API's answers held by the page (`namesIn`); categories and page names stay. Fields are emptied; shop, bank and face pictures become a grey disc. The bars' lengths and percentages stay readable.
+- « Cacher une partie » covers more by finger, painted into the picture.
+- **No Content-Security-Policy change**: the library's own frame is replaced (`plainFrame`), its HTML being refused by Trusted Types (#846). A change of the library's version is tried again on a production build.
+- When the browser can't draw the page (« Sans image »), the words go alone.
+- Not there on the screens without the header: the welcome (`/bienvenue`), « Documents » just added on a phone, sign-in.
+
 ## Three versions
 
 Sending: web on a phone and on a computer #1686, Expo app #1687. Reading: the admin site only (#1688).
