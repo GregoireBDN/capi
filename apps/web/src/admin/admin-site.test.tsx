@@ -125,6 +125,12 @@ function Testers({ first = null }: { first?: string | null }) {
   return <TestersPage openId={openId} onOpen={setOpenId} />
 }
 
+/** The page as its route holds it: the month in the address. */
+function Time() {
+  const [month, setMonth] = useState<string>()
+  return <TimePage month={month} onMonth={setMonth} />
+}
+
 function show(page: ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -191,23 +197,49 @@ describe('Accueil', () => {
     ).toEqual(['/dashboard/time', '/blocks'])
   })
 
-  it('has every date since the first tester came, month by month', async () => {
+  it('shows the time a month at a time, back to the first tester', async () => {
     const [camille, ...others] = FIGURES.testers
-    const days = [on('2026-11-30', 12), ...camille.days]
+    const days = [on('2026-11-29', 12), ...camille.days]
     api.adminUsageControllerRead.mockImplementation(() =>
       ok({ ...FIGURES, testers: [{ ...camille, days }, ...others] }),
     )
-    show(<TimePage />)
-    const november = await screen.findByRole('list', {
-      name: 'Temps passé en novembre',
-    })
-    expect(within(november).getAllByRole('listitem')).toHaveLength(1)
-    expect(within(november).getByText('12 min')).toBeVisible()
-    const december = screen.getByRole('list', {
+    const actor = userEvent.setup()
+    show(<Time />)
+    const december = await screen.findByRole('list', {
       name: 'Temps passé en décembre',
     })
+    // The days to come say nothing.
     expect(within(december).getAllByRole('listitem')).toHaveLength(29)
-    expect(screen.getByText('Ensemble, en 30 jours')).toBeVisible()
+    expect(
+      within(december).getByRole('listitem', {
+        name: /^lundi 28 décembre, 9\smin, 1 testeur$/,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(december).getByRole('listitem', {
+        name: 'mardi 29 décembre, aucun passage',
+      }),
+    ).toBeInTheDocument()
+    // 6 + 9 for one, 5 for the other.
+    expect(screen.getByText('20 min')).toBeVisible()
+    const [before, after] = ['Mois précédent', 'Mois suivant'].map((name) =>
+      screen.getByRole('button', { name }),
+    )
+    expect(after).toBeDisabled()
+    await actor.click(before)
+    const november = screen.getByRole('list', {
+      name: 'Temps passé en novembre',
+    })
+    // Nothing before the first visit.
+    expect(within(november).getAllByRole('listitem')).toHaveLength(2)
+    expect(before).toBeDisabled()
+    await actor.keyboard('{ArrowRight}')
+    expect(screen.getByText('Ensemble, en décembre')).toBeVisible()
+  })
+
+  it('opens the current month for one it knows nothing of', async () => {
+    show(<TimePage month="2026-03" onMonth={vi.fn()} />)
+    expect(await screen.findByText('Ensemble, en décembre')).toBeVisible()
   })
 
   it('opens how to read the figure from the gauge', async () => {
@@ -303,8 +335,13 @@ describe('Testeurs', () => {
     expect(rows()).toHaveLength(5)
     expect(within(panel).getByText('28 min')).toBeVisible()
     await actor.click(within(panel).getByRole('button', { name: 'Voir plus' }))
-    expect(rows()).toHaveLength(7)
-    expect(within(panel).getByText('3 déc.')).toBeVisible()
+    const month = within(panel).getByRole('list', {
+      name: 'Temps passé en décembre',
+    })
+    expect(
+      within(month).getAllByRole('listitem', { name: /4\smin/ }),
+    ).toHaveLength(7)
+    expect(within(panel).getByText('28 min')).toBeVisible()
   })
 
   it('opens the panel of the person in the address', async () => {

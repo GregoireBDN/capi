@@ -8,6 +8,7 @@ import {
   formatMonth,
   formatShortMonth,
   isMonth,
+  monthCells,
   shiftMonth,
 } from './calendar'
 
@@ -51,6 +52,19 @@ describe('calendar', () => {
     expect(formatShortMonth('2026-10')).toBe('oct. 2026')
     expect(formatShortMonth('2026-05')).toBe('mai 2026')
     expect(formatShortMonth('2027-09')).toBe('sept. 2027')
+  })
+})
+
+describe('a month as a calendar', () => {
+  it('starts on its weekday, weeks from Monday, and has all its days', () => {
+    const december = monthCells('2026-12')
+    expect(december.slice(0, 3)).toEqual([null, '2026-12-01', '2026-12-02'])
+    expect(december.at(-1)).toBe('2026-12-31')
+    // A 1st on a Sunday, then on a Monday.
+    expect(monthCells('2026-11').indexOf('2026-11-01')).toBe(6)
+    expect(monthCells('2027-02')[0]).toBe('2027-02-01')
+    expect(monthCells('2027-02')).toHaveLength(28)
+    expect(monthCells('2028-02').at(-1)).toBe('2028-02-29')
   })
 })
 

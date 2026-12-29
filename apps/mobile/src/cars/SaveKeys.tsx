@@ -1,3 +1,4 @@
+import { Check, Plus, Trash2 } from 'lucide-react-native'
 import { Refusal } from '#/settle/Parts'
 import type { Act } from '#/settle/act'
 import { Button } from '#/ui/Button'
@@ -25,6 +26,7 @@ export function SaveKeys({
     <>
       <Refusal error={act.error} />
       <Button
+        icon={remove ? Check : Plus}
         label={remove ? 'Enregistrer' : 'Ajouter'}
         busy={act.busy}
         disabled={!valid}
@@ -37,6 +39,7 @@ export function SaveKeys({
       {remove && (
         <Button
           kind="danger"
+          icon={Trash2}
           label="Supprimer"
           disabled={act.busy}
           onPress={() => void act.act(remove, () => ({ text: said.removed }))}

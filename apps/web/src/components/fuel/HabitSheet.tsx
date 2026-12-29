@@ -10,6 +10,7 @@ import {
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  CheckIcon,
   CoinsIcon,
   MinusIcon,
   PlusIcon,
@@ -36,11 +37,13 @@ import {
 } from '#/components/owed'
 import {
   BARE_TEXT,
-  editorSide,
-  FieldLine,
+  FORM_SHEET_KEY,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
+  DeleteKey,
+  FieldLine,
   FormSheetBody,
+  editorSide,
 } from '#/components/sheets'
 import { DriverPage, DriverRow } from './HabitDriver'
 import { RouteKm } from './RouteKm'
@@ -237,22 +240,17 @@ function HabitForm({
           <Button
             type="submit"
             variant="primary"
-            className="w-full"
+            className={FORM_SHEET_KEY}
             disabled={!valid || save.isPending}
           >
+            <CheckIcon aria-hidden strokeWidth={2.6} />
             Enregistrer
           </Button>
           {habit && (
-            <Button
-              type="button"
-              variant="danger"
-              ghost
-              className="w-full"
+            <DeleteKey
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
-            >
-              Supprimer
-            </Button>
+            />
           )}
         </form>
       </FormSheetBody>

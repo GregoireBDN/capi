@@ -123,6 +123,10 @@ export function SheetScroll({ className, ...props }: ComponentProps<'div'>) {
 export const FORM_SHEET_KEY =
   'h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]'
 
+/** A key under it: « Supprimer » alone, or beside « Archiver ». */
+export const FORM_SHEET_SECOND_KEY =
+  'h-[48px] min-w-max flex-1 rounded-full text-[17px] font-semibold whitespace-nowrap [&_svg]:size-[20px]'
+
 /** A `secondary` key inside a panel's body (« Tout »): white there, in blue. */
 export const FORM_SHEET_WHITE_KEY =
   'text-primary h-[52px] w-full rounded-full text-[17px] font-semibold [&_svg]:size-[20px]'
@@ -143,8 +147,6 @@ export interface FormSheetSecondKey {
   /** For screen readers, when the word alone is not enough. */
   name?: string
   variant: 'danger' | 'success' | 'secondary'
-  /** A full key, not words alone (#1265: the owner's « un vrai bouton »). */
-  solid?: boolean
   disabled?: boolean
   onClick: () => void
 }
@@ -161,7 +163,8 @@ export interface FormSheetMainKey {
  * « Enregistrer » across (+ « Ajouter » when `adding`), then the `second`
  * key under it (« Supprimer »), or two that share the line while their words
  * fit (« Archiver », « Supprimer », #1286), put away while the keyboard is
- * open.
+ * open. Each is a full key: red to delete, white beside it, never a coloured
+ * word (#1265, #1705).
  */
 export function FormSheetSave({
   adding = false,
@@ -195,22 +198,19 @@ export function FormSheetSave({
         {main?.label ?? label ?? mainLabel}
       </Button>
       {seconds.length > 0 && (
-        <div
-          className={cn(
-            'flex flex-wrap gap-x-2 gap-y-1 group-data-keyboard-open/sheet:hidden',
-            seconds.some((key) => key.solid) && 'pt-1',
-          )}
-        >
+        <div className="flex flex-wrap gap-2 pt-1 group-data-keyboard-open/sheet:hidden">
           {seconds.map(({ icon: SecondIcon, ...key }) => (
             <Button
               key={key.label}
               type="button"
               variant={key.variant}
-              ghost={!key.solid && key.variant !== 'success'}
               aria-label={key.name}
               disabled={key.disabled || loading}
               onClick={key.onClick}
-              className="h-[48px] min-w-max flex-1 rounded-full text-[17px] font-semibold whitespace-nowrap [&_svg]:size-[20px]"
+              className={cn(
+                FORM_SHEET_SECOND_KEY,
+                key.variant === 'secondary' && 'text-primary',
+              )}
             >
               <SecondIcon aria-hidden />
               {key.label}

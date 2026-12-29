@@ -109,7 +109,6 @@ export function FollowScreen({
           <Button
             type="button"
             variant="danger"
-            ghost
             className={FORM_SHEET_KEY}
             onClick={() => onChange({ cadence: null, termMonths: null })}
           >

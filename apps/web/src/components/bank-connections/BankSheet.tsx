@@ -197,7 +197,6 @@ function EndKey({
     <>
       <Button
         variant="danger"
-        ghost
         className={FORM_SHEET_KEY}
         onClick={() => setAsking(true)}
       >

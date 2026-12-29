@@ -5,14 +5,10 @@ const words = (options: Intl.DateTimeFormatOptions) =>
 const full = words({ weekday: 'long', day: 'numeric', month: 'long' })
 const short = words({ weekday: 'short', day: 'numeric' })
 const dated = words({ day: 'numeric', month: 'short' })
-const month = words({ month: 'long' })
 const at = (day: string) => new Date(`${day}T00:00:00Z`)
 
 /** « mardi 29 décembre » */
 export const longDay = (day: string) => full.format(at(day))
-
-/** « décembre » */
-export const monthOf = (day: string) => month.format(at(day))
 
 /** « aujourd’hui », « hier », « mer. 16 ». */
 export function dayName(today: string, day: string) {
@@ -27,8 +23,10 @@ export const dayOrDate = (today: string, day: string) =>
     ? dayName(today, day)
     : dated.format(at(day))
 
+export const HOUR = 60
+
 /** « 45 min », « 3 h 05 » from an hour up. */
 export const length = (n: number) =>
-  n < 60
+  n < HOUR
     ? `${n}\u00a0min`
-    : `${Math.floor(n / 60)}\u00a0h\u00a0${String(n % 60).padStart(2, '0')}`
+    : `${Math.floor(n / HOUR)}\u00a0h\u00a0${String(n % HOUR).padStart(2, '0')}`

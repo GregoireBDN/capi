@@ -51,7 +51,7 @@ export async function seedBudgets(ctx: DemoContext): Promise<number> {
       categoryId: category('salary').id,
       effectiveFrom: firstMonth,
       monthlyTargetCents: 298_500,
-      note: 'Estimation, à corriger avec la fiche de paie',
+      note: 'À vérifier sur la fiche de paie',
     },
     {
       categoryId: category('meal_vouchers').id,

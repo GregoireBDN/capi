@@ -1,4 +1,4 @@
-import { CalendarDays, List, Pin, StickyNote } from 'lucide-react-native'
+import { CalendarDays, List, Pin } from 'lucide-react-native'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import { asUsual } from '@capi/shared/amount-shortcut'
 import { NOTE_MAX, PLAN_WORDS, planStartName } from '@capi/shared/budget-plan'
@@ -10,7 +10,7 @@ import type { CategoryDto } from '#/api/types.gen'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { SwitchRow, TextRow, ValueRow } from '#/ui/SettingRow'
+import { NoteRow, SwitchRow, ValueRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 
 export type Draft = PlanDraft<CategoryDto>
@@ -98,10 +98,8 @@ export function PlanForm({
             onChange={(tracked) => onChange({ tracked })}
           />
         )}
-        <TextRow
-          icon={StickyNote}
+        <NoteRow
           color={theme.chart3}
-          label="Ajouter une note"
           value={draft.note}
           maxLength={NOTE_MAX}
           onChange={(note) => onChange({ note })}

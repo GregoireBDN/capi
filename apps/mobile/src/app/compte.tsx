@@ -11,6 +11,7 @@ import type { AccountFormValues } from '@capi/shared/account-form'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
+import { Archive, ArchiveRestore } from 'lucide-react-native'
 import { useState } from 'react'
 import { Keyboard } from 'react-native'
 import { ArchivePage } from '#/accounts/editor/ArchivePage'
@@ -101,6 +102,11 @@ function Editor({ account }: { account?: AccountDto }) {
     Keyboard.dismiss()
     setError(null)
     setPage(next)
+  }
+  /** From a key of the foot. */
+  const press = (next: Page) => {
+    haptic.key()
+    go(next)
   }
   const change = (next: Partial<AccountFormValues>) => {
     setTouched(true)
@@ -193,12 +199,8 @@ function Editor({ account }: { account?: AccountDto }) {
         values={values}
         errors={tried ? errors : {}}
         today={today}
-        busy={busy}
         onChange={change}
         onTypes={account ? undefined : () => go('type')}
-        onArchive={() => go('archive')}
-        onDelete={() => go('delete')}
-        onRestore={() => archive(false)}
       />
     ),
     archive: (
@@ -235,6 +237,21 @@ function Editor({ account }: { account?: AccountDto }) {
         <SaveDock
           label={account ? 'Enregistrer' : 'Créer le compte'}
           onSave={save}
+          onDelete={account && (() => press('delete'))}
+          beside={
+            account &&
+            (account.archivedAt === null
+              ? {
+                  icon: Archive,
+                  label: 'Archiver',
+                  onPress: () => press('archive'),
+                }
+              : {
+                  icon: ArchiveRestore,
+                  label: 'Réactiver',
+                  onPress: () => archive(false),
+                })
+          }
           busy={busy}
           above={
             error && (
