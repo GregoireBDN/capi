@@ -9,7 +9,7 @@ import {
   Section,
   Text,
 } from '@react-email/components'
-import { NAME_CID, PHONE_CID } from '#/email/invitation-image'
+import { PHONE_CID } from '#/email/invitation-image'
 import { EMAIL_FONT } from '#/email/layout'
 import { emailTokens, invitationTokens as t } from '#/email/tokens'
 
@@ -51,7 +51,6 @@ export function InvitationEmail({
       <Preview>{words.lead}</Preview>
       <Body style={page}>
         <Container style={container}>
-          <Img src={`cid:${NAME_CID}`} alt="Capi" height={44} style={brand} />
           <Text style={eyebrow}>Invitation</Text>
           <Text style={title}>{name}</Text>
           <Text style={lead}>
@@ -143,8 +142,6 @@ const phone: React.CSSProperties = {
 }
 
 const buttons: React.CSSProperties = { padding: '22px 18px 0' }
-
-const brand: React.CSSProperties = { display: 'block', margin: '0 auto 24px' }
 
 const eyebrow: React.CSSProperties = {
   color: emailTokens.primary,

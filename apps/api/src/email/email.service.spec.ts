@@ -17,7 +17,7 @@ import {
   fromHeader,
   SEND_ATTEMPTS,
 } from './email.service'
-import { NAME_CID, PHONE_CID } from './invitation-image'
+import { PHONE_CID } from './invitation-image'
 import { LOGO_CID } from './logo'
 import { EmailSendError } from './smtp-errors'
 
@@ -87,14 +87,11 @@ describe('EmailService', () => {
     expect(mail.date).toBeInstanceOf(Date)
   })
 
-  it('attaches the invitation its own pictures, not the logo', async () => {
+  it('attaches the invitation its own picture, not the logo', async () => {
     await service.sendInvitation(TO, LINK, { invitedBy: 'Alex', name: 'Ami' })
     const mail = sent()
     expect(mail.subject).toBe('Alex t’invite sur Capi')
-    expect(mail.attachments?.map(({ cid }) => cid)).toEqual([
-      NAME_CID,
-      PHONE_CID,
-    ])
+    expect(mail.attachments?.map(({ cid }) => cid)).toEqual([PHONE_CID])
   })
 
   it('invites a tester to the beta test while TestFlight installs the app', async () => {

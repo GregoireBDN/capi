@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderEmail } from '#/email/email.service'
-import { NAME_CID, PHONE_CID } from '#/email/invitation-image'
+import { PHONE_CID } from '#/email/invitation-image'
 import { LOGO_CID } from '#/email/logo'
 import {
   NOTICE_NOTIFICATION_KIND,
@@ -99,10 +99,8 @@ describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
     const sources = [...html.matchAll(/<img[^>]*\ssrc="([^"]*)"/g)].map(
       (match) => match[1],
     )
-    const images = name.startsWith('invitation')
-      ? [NAME_CID, PHONE_CID]
-      : [LOGO_CID]
-    expect(sources).toEqual(images.map((cid) => `cid:${cid}`))
+    const image = name.startsWith('invitation') ? PHONE_CID : LOGO_CID
+    expect(sources).toEqual([`cid:${image}`])
     expect(html).not.toMatch(/\.svg/)
     expect(html).not.toMatch(/url\(/)
   })
