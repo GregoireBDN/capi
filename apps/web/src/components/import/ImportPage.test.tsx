@@ -206,6 +206,22 @@ describe('ImportPage — first account', () => {
   })
 })
 
+describe('ImportPage — a bank can be connected', () => {
+  it('keeps « Où trouver mon fichier ? » in sight, over the file it opens (#1594)', async () => {
+    api.bankConnectionsControllerList.mockResolvedValue(
+      ok({ available: true, connections: [] }),
+    )
+    const { user } = setup()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Où trouver mon fichier ?' }),
+    )
+
+    expect(await screen.findByRole('dialog')).toBeVisible()
+    expect(screen.getByLabelText('Fichier CSV ou PDF')).toBeInTheDocument()
+  })
+})
+
 describe("ImportPage — testers' notice before a first import (#670)", () => {
   const notice = () => screen.findByRole('dialog', { name: 'Avant d’importer' })
 

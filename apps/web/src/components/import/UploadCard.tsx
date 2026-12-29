@@ -9,13 +9,12 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Button,
   Card,
   CardContent,
   NativeSelect,
   NativeSelectOption,
 } from '@capi/ui'
-import { CircleAlertIcon, CircleHelpIcon } from 'lucide-react'
+import { CircleAlertIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   importProfilesControllerInspect,
@@ -36,6 +35,7 @@ import type {
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
 import { BankGuideSheet } from '#/components/bank-guide'
 import { FileDropzone } from './FileDropzone'
+import { GuideLink } from './GuideLink'
 import { useModuleOn } from '#/lib/modules'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { SavedFormats } from './SavedFormats'
@@ -48,6 +48,8 @@ interface UploadCardProps {
   accounts: AccountDto[]
   /** Account selected first when it is one of `accounts`. */
   defaultAccountId?: string
+  /** The bank's export guide is open at once (#1594). */
+  guideOpen?: boolean
   /** With the file, kept to change its format from the preview (#433). */
   onPreview: (detail: ImportDetailDto, file: File) => void
   /** Several files, or a PDF: one preview each, in order (#793). */
@@ -57,6 +59,7 @@ interface UploadCardProps {
 export function UploadCard({
   accounts,
   defaultAccountId,
+  guideOpen = false,
   onPreview,
   onQueue,
 }: UploadCardProps) {
@@ -79,7 +82,7 @@ export function UploadCard({
   const account = accounts.find((a) => a.id === accountId)
   const queryClient = useQueryClient()
   /** « Où trouver mon fichier ? » (#1594): the bank's export, step by step. */
-  const [guided, setGuided] = useState(false)
+  const [guided, setGuided] = useState(guideOpen)
   const card = useRef<HTMLDivElement>(null)
   /** The guide's last key: back to the file, whose picker opens. */
   function pickFile() {
@@ -237,15 +240,7 @@ export function UploadCard({
           </Alert>
         )}
 
-        <Button
-          variant="secondary"
-          ghost
-          className="mx-auto flex"
-          onClick={() => setGuided(true)}
-        >
-          <CircleHelpIcon aria-hidden />
-          Où trouver mon fichier ?
-        </Button>
+        <GuideLink onOpen={() => setGuided(true)} />
         <BankGuideSheet
           open={guided}
           bankName={account?.institution}
