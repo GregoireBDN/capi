@@ -9,7 +9,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
-import { PanelPage } from './PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 
 /**
  * The user's own expense categories that fill a shared line: several can be

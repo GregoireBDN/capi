@@ -262,9 +262,9 @@ function SheetCornerClose() {
           // A panel with a `SheetBar` has its ✕ there (#385).
           '[[data-slot=sheet-content]:has([data-slot=sheet-bar])_&]:hidden',
           // Stay clear of the notch / status bar on edge-to-edge sides
-          'group-data-[side=left]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
-          'group-data-[side=right]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
-          'group-data-[side=right]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
+          'group-data-[side=left]/sheet:top-[calc(--spacing(4)+env(safe-area-inset-top))]',
+          'group-data-[side=right]/sheet:top-[calc(--spacing(4)+env(safe-area-inset-top))]',
+          'group-data-[side=right]/sheet:right-[calc(--spacing(4)+env(safe-area-inset-right))]',
         )}
       >
         <XIcon aria-hidden />

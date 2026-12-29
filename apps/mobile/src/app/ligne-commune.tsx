@@ -12,7 +12,9 @@ import type {
 import type { SharedLineParams } from '#/budget/open'
 import { sharedLineQuery } from '#/budget/shared-queries'
 import { SharedCategoriesPage } from '#/budget/SharedCategoriesPage'
-import { IconPage, SharedLineForm } from '#/budget/SharedLineForm'
+import { SharedLineForm } from '#/budget/SharedLineForm'
+import { IconPage } from '#/envelopes/EditorPages'
+import { useTheme } from '#/lib/theme'
 import { SharedLinePage } from '#/budget/SharedLinePage'
 import { useLineMapping, useSharedLine } from '#/budget/use-shared-line'
 import { categoriesQuery, sharedMonthQuery } from '#/lib/queries'
@@ -77,6 +79,7 @@ function Editor({
   const pages: Page[] = line
     ? ['line', 'categories', 'form', 'icon']
     : ['form', 'icon']
+  const theme = useTheme()
   const [page, setPage] = useState<Page>(pages[0])
   const form = useSharedLine({ budget: params.budget, month: data.month, line })
   const mapping = useLineMapping(line)
@@ -127,7 +130,7 @@ function Editor({
         existing={line !== undefined}
         errors={form.errors}
         failure={form.failure}
-        back={line ? toLine : undefined}
+        onBack={line ? toLine.onPress : undefined}
         onChange={form.change}
         onIcon={() => go('icon')}
       />
@@ -135,12 +138,10 @@ function Editor({
     icon: (
       <IconPage
         value={form.draft.icon}
-        color={line?.color ?? null}
-        back={toForm}
-        onPick={(icon) => {
-          form.change({ icon })
-          go('form')
-        }}
+        color={line?.color ?? theme.primary}
+        back={toForm.label}
+        onBack={toForm.onPress}
+        onPick={(icon) => form.change({ icon })}
       />
     ),
   }

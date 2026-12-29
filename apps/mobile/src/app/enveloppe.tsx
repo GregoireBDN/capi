@@ -22,7 +22,7 @@ import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { AmountField } from '#/add/AmountField'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
-import { DuePage, IconPage, PaysPage, Swatches } from '#/envelopes/EditorPages'
+import { DuePage, IconPage, PaysPage } from '#/envelopes/EditorPages'
 import { Identity } from '#/envelopes/Identity'
 import {
   envelopeQuery,
@@ -200,13 +200,12 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
               icon={draft.icon}
               color={color}
               name={draft.name}
+              unnamed="Enveloppe"
+              placeholder="Vacances"
               maxLength={NAME_MAX}
               onName={(name) => change({ name })}
               onIcon={() => open('icon')}
-            />
-            <Swatches
-              value={draft.color}
-              onChange={(next) => change({ color: next })}
+              onColor={(next) => change({ color: next })}
             />
             <Settings
               draft={draft}

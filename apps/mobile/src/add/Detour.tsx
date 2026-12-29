@@ -1,9 +1,6 @@
-import { ChevronLeft } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
-import { haptic } from '#/lib/haptics'
-import { RoundKey } from '#/ui/RoundKey'
-import { T } from '#/ui/T'
+import { backTo, PANEL_ROOM, PanelTop } from '#/ui/PanelTop'
 
 /**
  * A screen the steps open in the same panel (who paid, who shares it, my
@@ -24,32 +21,9 @@ export function Detour({
   return (
     <View style={{ flex: 1 }}>
       <View
-        style={{
-          paddingTop: 22,
-          paddingHorizontal: 14,
-          gap: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
+        style={{ paddingTop: PANEL_ROOM.paddingTop, paddingHorizontal: 18 }}
       >
-        <RoundKey
-          label="Retour"
-          icon={ChevronLeft}
-          kind="card"
-          onPress={() => {
-            haptic.key()
-            onBack()
-          }}
-        />
-        <T
-          size={21}
-          weight={600}
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={{ flex: 1 }}
-        >
-          {title}
-        </T>
+        <PanelTop title={title} back={backTo(onBack)} />
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"

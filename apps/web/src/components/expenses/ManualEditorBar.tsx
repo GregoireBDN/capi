@@ -1,4 +1,4 @@
-import { SheetBar } from '@capi/ui'
+import { SheetBar, SheetHiddenBar } from '@capi/ui'
 import { ChevronDownIcon } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { ContactAvatar } from '#/components/owed'
@@ -113,12 +113,15 @@ function DetourBar({
   /** None while who paid is still asked first (#1270). */
   onBack: (() => void) | undefined
 }) {
+  const shown =
+    adding && isAddDetour(detour) ? ADD_DETOUR_TITLES[detour] : title
+  // « Ma part » is on its own card (#1691), under its own ‹.
+  if (detour === 'mine')
+    return <SheetHiddenBar titleRef={stepRef} title={shown} />
   return (
     <SheetBar
       titleRef={stepRef}
-      title={adding && isAddDetour(detour) ? ADD_DETOUR_TITLES[detour] : title}
-      // « Ma part » is on its own card (#1691): the title is for readers.
-      titleControl={detour === 'mine' ? null : undefined}
+      title={shown}
       onBack={onBack}
       backLabel={detour === 'payer' ? 'Retour' : 'Retour aux options'}
     />

@@ -1,27 +1,33 @@
 import { SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
-import { CircleCheckIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from '#/lib/toast'
-import type { CategoryIcon, EnvelopeDetailDto } from '#/api/types.gen'
+import type {
+  CategoryIcon,
+  EnvelopeDetailDto,
+  EstimateLineDto,
+} from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import {
   draftOf,
   LINE_LABEL_MAX,
   LINE_STEP_CENTS,
   lineErrors,
+  paidBy,
   withLine,
   withoutLine,
 } from '@capi/shared/estimate'
 import type { EstimateLineInput } from '@capi/shared/estimate'
 import { formatWholeEuros } from '@capi/shared/money'
-import { IdentityCard } from '#/components/categories'
-import { FIGURE_CARD, HalfFormSheet, PlannedAmount } from '#/components/sheets'
-import type { HalfSheetPage } from '#/components/sheets'
+import { IconBadgeField } from '#/components/categories'
+import {
+  HalfFormSheet,
+  MoneyCard,
+  NameLine,
+  PlannedAmount,
+} from '#/components/sheets'
 import { lineColor, useSaveEstimate } from './estimate-save'
-import { PaidPage, PickPaidPage } from './LinePayments'
-
-/** What takes the form's place in the panel; null, the form itself. */
-type LinePage = 'paid' | 'pick' | null
+import { PaidPage } from './LinePayments'
 
 interface Typed {
   label: string
@@ -38,7 +44,8 @@ const typedOf = (line: EstimateLineInput | undefined): Typed => ({
 /** What is typed for the line since the panel opened, and its page. */
 function useLine(open: boolean, existing: EstimateLineInput | undefined) {
   const [typed, setTyped] = useState(() => typedOf(existing))
-  const [page, setPage] = useState<LinePage>(null)
+  // « Déjà payé », the line as it was when its page opened; null, the form.
+  const [paid, setPaid] = useState<EstimateLineDto | null>(null)
   const [tried, setTried] = useState(false)
   // Before the panel is drawn, or it would open on the last line's values.
   const [wasOpen, setWasOpen] = useState(open)
@@ -46,7 +53,7 @@ function useLine(open: boolean, existing: EstimateLineInput | undefined) {
     setWasOpen(open)
     if (open) {
       setTyped(typedOf(existing))
-      setPage(null)
+      setPaid(null)
       setTried(false)
     }
   }
@@ -58,17 +65,16 @@ function useLine(open: boolean, existing: EstimateLineInput | undefined) {
     typed.label !== from.label ||
     typed.amount !== from.amount ||
     typed.icon !== from.icon
-  return { typed, change, changed, page, setPage, tried, setTried }
+  return { typed, change, changed, paid, setPaid, tried, setTried }
 }
 
 /**
- * One line of an envelope's estimate (#940; a half panel like the app's
- * since #1273): its badge (a tap changes the icon) and its name on its
- * colour, its amount as the big figure between − / + by 10 €, and « Déjà
- * payé », a row that opens the expenses paid for it as a page of the same
- * panel. « Enregistrer » keeps it, « Supprimer » under. `index` null adds a
- * line (the first one starts the estimate: the target then follows the
- * lines).
+ * One line of an envelope's estimate (#940), a half panel on the money
+ * panels' model (#1631): its icon (a tap changes it) and its amount, then its
+ * name and « Déjà payé », which opens the expenses to tick as a page of the
+ * same panel (#1706). ‹ goes back to the envelope (#1707). « Enregistrer »
+ * keeps it, « Supprimer » under. `index` null adds a line (the first one
+ * starts the estimate: the target then follows the lines).
  */
 export function EstimateLineSheet({
   open,
@@ -86,7 +92,7 @@ export function EstimateLineSheet({
   const existing = index === null ? undefined : draft.lines[index]
   const stored = index === null ? undefined : envelope.estimate?.lines[index]
   const color = lineColor(index ?? draft.lines.length)
-  const { typed, change, changed, page, setPage, tried, setTried } = useLine(
+  const { typed, change, changed, paid, setPaid, tried, setTried } = useLine(
     open,
     existing,
   )
@@ -120,34 +126,6 @@ export function EstimateLineSheet({
     })
   }
 
-  function shownPage(): HalfSheetPage | undefined {
-    if (!stored || page === null) return undefined
-    if (page === 'pick')
-      return {
-        title: 'Une dépense payée',
-        onBack: () => setPage('paid'),
-        tall: true,
-        content: (
-          <PickPaidPage
-            envelope={envelope}
-            line={stored}
-            onPicked={() => setPage('paid')}
-          />
-        ),
-      }
-    return {
-      title: 'Déjà payé',
-      onBack: () => setPage(null),
-      content: (
-        <PaidPage
-          envelope={envelope}
-          line={stored}
-          onPick={() => setPage('pick')}
-        />
-      ),
-    }
-  }
-
   return (
     <HalfFormSheet
       open={open}
@@ -159,7 +137,25 @@ export function EstimateLineSheet({
       loading={save.isPending}
       saveLabel={index === null ? 'Ajouter' : undefined}
       onSubmit={submit}
-      page={shownPage()}
+      card
+      onBack={onClose}
+      page={
+        paid
+          ? {
+              title: 'Déjà payé',
+              onBack: () => setPaid(null),
+              tall: true,
+              content: (
+                <PaidPage
+                  envelopeId={envelope.id}
+                  line={paid}
+                  color={color}
+                  onDone={() => setPaid(null)}
+                />
+              ),
+            }
+          : undefined
+      }
       second={
         index === null
           ? undefined
@@ -176,75 +172,103 @@ export function EstimateLineSheet({
       <LineFields
         typed={typed}
         color={color}
-        paidCents={stored?.paidCents ?? null}
+        stored={stored}
         errors={tried ? errors : NO_ERROR}
         onChange={change}
+        onPaid={setPaid}
       />
-      {stored && (
-        <div className={SETTING_GROUP_CLASS}>
-          <SettingRow
-            icon={CircleCheckIcon}
-            color="var(--chart-delta-good)"
-            label="Déjà payé"
-            value={
-              stored.paidCents > 0 ? formatWholeEuros(stored.paidCents) : 'Rien'
-            }
-            onClick={() => setPage('paid')}
-          />
-        </div>
-      )}
     </HalfFormSheet>
   )
 }
 
 const NO_ERROR = { label: null, amount: null }
 
-/** The line's card and its amount, with what is wrong once « Enregistrer » was tried. */
+/** The line's card, then its name and « Déjà payé », a line each. */
 function LineFields({
   typed,
   color,
-  paidCents,
+  stored,
   errors,
   onChange,
+  onPaid,
 }: {
   typed: Typed
   color: string
-  /** What its expenses paid; null for a new line. */
-  paidCents: number | null
+  /** What its expenses paid; none for a new line. */
+  stored: EstimateLineDto | undefined
+  /** What is wrong, once « Enregistrer » was tried. */
   errors: { label: string | null; amount: string | null }
   onChange: (part: Partial<Typed>) => void
+  onPaid: (line: EstimateLineDto) => void
 }) {
   const id = useId()
   return (
     <>
-      {/* A missing name turns its placeholder red: no line added, the
-          panel keeps its height (the owner, #1279). */}
-      <IdentityCard
-        palette={false}
-        placeholder="Logement"
-        value={{ name: typed.label, icon: typed.icon, color }}
-        maxLength={LINE_LABEL_MAX}
-        invalid={errors.label !== null}
-        onChange={({ name, icon }) =>
-          onChange({
-            ...(name !== undefined && { label: name }),
-            ...(icon !== undefined && { icon }),
-          })
+      <MoneyCard
+        iconField={
+          <IconBadgeField
+            value={typed.icon}
+            color={color}
+            onChange={(icon) => onChange({ icon })}
+          />
         }
-      />
-      <div className={FIGURE_CARD}>
+        name={typed.label.trim() || 'Nouvelle ligne'}
+      >
         <PlannedAmount
           id={`${id}-amount`}
           label="Montant"
           stepCents={LINE_STEP_CENTS}
           minCents={LINE_STEP_CENTS}
-          doneCents={paidCents}
+          doneCents={stored?.paidCents ?? null}
           color={color}
           value={typed.amount}
           onChange={(amount) => onChange({ amount })}
           error={errors.amount}
         />
+      </MoneyCard>
+      <div className={SETTING_GROUP_CLASS}>
+        <NameLine
+          value={typed.label}
+          placeholder="Logement"
+          maxLength={LINE_LABEL_MAX}
+          error={errors.label ?? undefined}
+          onChange={(label) => onChange({ label })}
+        />
+        {stored && <PaidRow line={stored} onOpen={() => onPaid(stored)} />}
       </div>
     </>
+  )
+}
+
+/** « Déjà payé », « Choisir » or « Air France · 420 € », the amount whole. */
+function PaidRow({
+  line,
+  onOpen,
+}: {
+  line: EstimateLineDto
+  onOpen: () => void
+}) {
+  const paid = paidBy(line.payments)
+  return (
+    <SettingRow
+      icon={CheckIcon}
+      color="var(--chart-delta-good)"
+      label="Déjà payé"
+      value={
+        paid ? (
+          <span className="flex min-w-0 justify-end gap-1">
+            {/* A narrow phone keeps the amount alone: no room for a name. */}
+            <span className="truncate max-[359px]:hidden">{paid}</span>
+            <span className="shrink-0">
+              <span className="max-[359px]:hidden">· </span>
+              {formatWholeEuros(line.paidCents)}
+            </span>
+          </span>
+        ) : (
+          'Choisir'
+        )
+      }
+      onClick={onOpen}
+    />
   )
 }

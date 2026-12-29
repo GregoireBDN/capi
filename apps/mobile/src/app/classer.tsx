@@ -3,7 +3,6 @@ import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, router } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
 import { categoryIcon } from '#/lib/icons'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -11,7 +10,7 @@ import { categoryAsked } from '#/statements/ask-category'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
 import { Sheet } from '#/ui/Sheet'
-import { T } from '#/ui/T'
+import { PanelPage } from '#/ui/PanelPage'
 
 /**
  * « Classer dans »: the category of a line of a statement's preview
@@ -30,22 +29,7 @@ export default function ClassIn() {
   ).filter((category) => category.kind === kind)
   return (
     <Sheet>
-      <ScrollView
-        contentContainerStyle={{
-          padding: 18,
-          paddingTop: 30,
-          paddingBottom: 60,
-          gap: 16,
-        }}
-      >
-        <View>
-          <T size={22} weight={600} accessibilityRole="header">
-            Classer dans
-          </T>
-          <T size={16.5} color={theme.muted} numberOfLines={1}>
-            {asked.name}
-          </T>
-        </View>
+      <PanelPage title="Classer dans" about={asked.name}>
         <ChoiceTiles
           options={TRANSACTION_KINDS.map((value) => ({
             value,
@@ -69,7 +53,7 @@ export default function ClassIn() {
             }))}
           />
         </Card>
-      </ScrollView>
+      </PanelPage>
     </Sheet>
   )
 }

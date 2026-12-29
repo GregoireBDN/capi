@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { reportTitle } from '@capi/shared/month-review'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { monthCloseQuery } from '#/review/queries'
 import { Changes, Report } from '#/review/ReportPage'
 import { LoadError } from '#/ui/LoadError'

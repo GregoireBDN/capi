@@ -1,85 +1,24 @@
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { Check, ChevronRight } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
-import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
+import { View } from 'react-native'
+import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
-import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
-
-/**
- * A page of a crypto half panel: its title, ‹ back to the page before when
- * there is one, a few muted words, then its cards and keys.
- */
-export function PanelPage({
-  title,
-  heading,
-  about,
-  onBack,
-  foot = 60,
-  children,
-}: {
-  title: string
-  /** The title drawn another way than its plain words (a name in colour). */
-  heading?: ReactNode
-  about?: string
-  onBack?: () => void
-  /** Room left under the last block: more over a dock of keys. */
-  foot?: number
-  children: ReactNode
-}) {
-  const theme = useTheme()
-  return (
-    <ScrollView
-      keyboardDismissMode="interactive"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{
-        padding: 18,
-        paddingTop: 30,
-        paddingBottom: foot,
-        gap: 16,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {onBack && (
-          <RoundKey
-            kind="card"
-            label="Retour"
-            icon={ChevronLeft}
-            onPress={() => {
-              haptic.key()
-              onBack()
-            }}
-          />
-        )}
-        <T
-          size={22}
-          weight={600}
-          accessibilityRole="header"
-          accessibilityLabel={title}
-          style={{ flex: 1 }}
-        >
-          {heading ?? title}
-        </T>
-      </View>
-      {about && (
-        <T size={16} color={theme.muted} style={{ paddingHorizontal: 6 }}>
-          {about}
-        </T>
-      )}
-      {children}
-    </ScrollView>
-  )
-}
 
 /**
  * The round mark at the end of an answer (#1524): empty, or filled with a
  * check once chosen. The answer's disc stays the same either way.
  */
-function ChosenMark({ chosen, color }: { chosen: boolean; color: string }) {
+export function ChosenMark({
+  chosen,
+  color,
+}: {
+  chosen: boolean
+  color: string
+}) {
   const theme = useTheme()
   return (
     <View
@@ -91,7 +30,7 @@ function ChosenMark({ chosen, color }: { chosen: boolean; color: string }) {
         justifyContent: 'center',
         backgroundColor: chosen ? color : 'transparent',
         borderWidth: chosen ? 0 : 2,
-        borderColor: theme.track,
+        borderColor: mix(theme.muted, theme.card, 0.4),
       }}
     >
       {chosen && <Check size={16} strokeWidth={3} color="#fff" />}
@@ -132,7 +71,7 @@ export function AnswerKey({
     <Press
       sink={0.98}
       disabled={disabled}
-      accessibilityRole={chosen === undefined ? undefined : 'radio'}
+      accessibilityRole={chosen === undefined ? 'button' : 'radio'}
       accessibilityState={
         chosen === undefined ? undefined : { checked: chosen, disabled }
       }

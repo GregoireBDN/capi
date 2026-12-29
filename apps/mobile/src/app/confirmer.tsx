@@ -35,6 +35,7 @@ import { SwitchRow } from '#/ui/SettingRow'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
+import { PANEL_ROOM } from '#/ui/PanelTop'
 
 /** The payment, as the phone captured it. */
 function Payment({ line }: { line: CaptureInboxLineDto }) {
@@ -175,8 +176,7 @@ export default function SheetConfirm() {
     <Sheet>
       <ScrollView
         contentContainerStyle={{
-          padding: 18,
-          paddingTop: 30,
+          ...PANEL_ROOM,
           paddingBottom: 170,
           gap: 18,
         }}

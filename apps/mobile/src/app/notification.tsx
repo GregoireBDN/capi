@@ -8,7 +8,7 @@ import type {
   NotificationKindSettingDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { useTheme } from '#/lib/theme'
 import { ChannelChoice } from '#/notifications/ChannelChoice'
 import { MonthDay, WeekDays } from '#/notifications/Days'

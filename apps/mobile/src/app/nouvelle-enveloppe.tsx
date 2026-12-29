@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { STEP_LABELS, TITLES } from '@capi/shared/envelope-steps'
 import type { Step } from '@capi/shared/envelope-steps'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import {
   NameStep,
   ReviewStep,

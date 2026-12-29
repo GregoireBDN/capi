@@ -1,11 +1,5 @@
-import { Button, SettingDisc } from '@capi/ui'
-import {
-  CarIcon,
-  CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  UserIcon,
-} from 'lucide-react'
+import { SettingDisc } from '@capi/ui'
+import { CarIcon, CheckIcon, ChevronRightIcon, UserIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { CarDto, FuelDriver, FuelShareDto } from '#/api/types.gen'
 import { costPerKmText } from '@capi/shared/fuel'
@@ -121,14 +115,12 @@ export function DriverPage({
   carId,
   onDriver,
   onCar,
-  onBack,
 }: {
   share: FuelShareDto
   driver: FuelDriver
   carId: string
   onDriver: (driver: FuelDriver) => void
   onCar: (carId: string) => void
-  onBack: () => void
 }) {
   return (
     <div className="space-y-5">
@@ -161,15 +153,6 @@ export function DriverPage({
           </Choice>
         ))}
       </Group>
-      <Button
-        type="button"
-        variant="secondary"
-        className="w-full"
-        onClick={onBack}
-      >
-        <ChevronLeftIcon />
-        Retour
-      </Button>
     </div>
   )
 }

@@ -176,7 +176,7 @@ export function AccountEditor({
         ),
       }
     return {
-      title: `Supprimer « ${account.name} » ?`,
+      title: `Supprimer «\u00a0${account.name}\u00a0»\u00a0?`,
       onBack,
       content: (
         <DeleteAccountScreen account={account} onDeleted={afterDelete} />

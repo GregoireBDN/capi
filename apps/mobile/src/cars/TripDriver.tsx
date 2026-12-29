@@ -1,12 +1,13 @@
 import { costPerKmText } from '@capi/shared/fuel'
-import { Car, Check, ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { Car, Check, ChevronRight } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { CarDto, FuelDriver, FuelShareDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
-import { FirstPage, Hint } from '#/settle/Parts'
-import { Button } from '#/ui/Button'
+import { Hint } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -128,7 +129,7 @@ export function DriverPage({
   const theme = useTheme()
   const card = { paddingVertical: 4, paddingHorizontal: 14 }
   return (
-    <FirstPage title="Qui conduit">
+    <PanelPage title="Qui conduit" back={backTo(onBack)}>
       <Card accessibilityRole="radiogroup" style={card}>
         {DRIVERS.map((one) => (
           <Choice
@@ -165,7 +166,6 @@ export function DriverPage({
           </Choice>
         ))}
       </Card>
-      <Button kind="quiet" icon={ChevronLeft} label="Retour" onPress={onBack} />
-    </FirstPage>
+    </PanelPage>
   )
 }

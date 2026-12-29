@@ -10,7 +10,7 @@ import { ChoiceRows } from '#/ui/Choices'
 import { EmptyState } from '#/ui/EmptyState'
 import { MonthPicker } from '#/ui/Months'
 import { Tags } from 'lucide-react-native'
-import { PanelPage } from './PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 
 /** A new plan's category: those without one yet, by name. */
 export function CategoryPage({

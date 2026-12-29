@@ -4,7 +4,6 @@ import { formatShortDay } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { Columns3, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView } from 'react-native'
 import type { ImportProfileDto } from '#/api/types.gen'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
@@ -17,8 +16,8 @@ import { LoadError } from '#/ui/LoadError'
 import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
 import { Sheet } from '#/ui/Sheet'
-import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
+import { PanelPage } from '#/ui/PanelPage'
 
 /**
  * « Formats enregistrés » (#431, #1504), a half panel opened from Relevés:
@@ -65,17 +64,7 @@ export default function SavedFormats() {
   const list = formats.data ?? []
   return (
     <Sheet>
-      <ScrollView
-        contentContainerStyle={{
-          padding: 18,
-          paddingTop: 30,
-          paddingBottom: 40,
-          gap: 16,
-        }}
-      >
-        <T size={22} weight={600} accessibilityRole="header">
-          Formats enregistrés
-        </T>
+      <PanelPage title="Formats enregistrés">
         {formats.data && list.length === 0 ? (
           <EmptyState
             icon={Columns3}
@@ -106,7 +95,7 @@ export default function SavedFormats() {
             ))}
           </Card>
         )}
-      </ScrollView>
+      </PanelPage>
     </Sheet>
   )
 }

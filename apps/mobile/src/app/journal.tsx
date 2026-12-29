@@ -17,7 +17,7 @@ import { View } from 'react-native'
 import { JOURNAL_ICONS } from '#/assistants/icons'
 import { assistantJournalQuery } from '#/assistants/queries'
 import { Touched } from '#/assistants/Touched'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -63,19 +63,17 @@ export default function JournalPanel() {
     )
   return (
     <Sheet>
-      <PanelPage title="Journal" foot={40}>
-        {journal.isError ? (
+      <PanelPage
+        title="Journal"
+        about={journal.data && journalWeekLine(entries, now)}
+        foot={40}
+      >
+        {journal.isError && (
           <LoadError
             error={journal.error}
             busy={journal.isFetching}
             onRetry={() => void journal.refetch()}
           />
-        ) : (
-          journal.data && (
-            <T size={16.5} color={theme.muted}>
-              {journalWeekLine(entries, now)}
-            </T>
-          )
         )}
         {journalDays(entries).map(({ day, entries: rows }) => (
           <View key={day} style={{ gap: 8 }}>

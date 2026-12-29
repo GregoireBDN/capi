@@ -22,7 +22,8 @@ describe('the bar under a figure (#1691)', () => {
 
   it('holds with nothing paid, a refund, or no target yet', () => {
     expect(planBar('expense', 80_00, 0).share).toBe(0)
-    expect(plain(planBar('expense', 80_00, -5_00)).said).toBe('0 € payés')
+    expect(planBar('expense', 80_00, -5_00).said).toBe('Rien de payé')
+    expect(planBar('income', 80_00, 0).said).toBe('Rien de reçu')
     expect(planBar('expense', 0, 0)).toMatchObject({ share: 0, over: false })
     expect(planBar('income', 80_00, 80_00)).toMatchObject({
       share: 1,

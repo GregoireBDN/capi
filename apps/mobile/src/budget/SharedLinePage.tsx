@@ -22,7 +22,7 @@ import { Row } from '#/ui/Row'
 import { SwitchRow, ValueRow } from '#/ui/SettingRow'
 import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
-import { PanelPage } from './PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 
 const CARD = { paddingVertical: 6, paddingHorizontal: 14 }
 

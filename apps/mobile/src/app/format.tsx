@@ -22,6 +22,7 @@ import { SaveDock } from '#/ui/KeyboardDock'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
+import { PanelTop } from '#/ui/PanelTop'
 
 /**
  * The format of a CSV no reader knows (#431, #1504), a half panel opened
@@ -110,14 +111,10 @@ export default function FormatPanel() {
             automaticallyAdjustKeyboardInsets
             contentContainerStyle={ROOM}
           >
-            <View style={{ gap: 4 }}>
-              <T size={22} weight={600} accessibilityRole="header">
-                {profile ? 'Changer le format' : 'Nouveau format'}
-              </T>
-              <T size={16.5} color={theme.muted} numberOfLines={1}>
-                {file.name}
-              </T>
-            </View>
+            <PanelTop
+              title={profile ? 'Changer le format' : 'Nouveau format'}
+              about={file.name}
+            />
             <FormatCards
               draft={draft}
               onChange={change}

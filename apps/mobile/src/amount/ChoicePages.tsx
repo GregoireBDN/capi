@@ -7,7 +7,8 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import type { ChoiceLine } from '#/ui/Choices'
-import { PanelPage } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 
 /** One among a list: an account, an envelope, what paid a dividend. */
 export interface ListEntry {
@@ -29,7 +30,7 @@ export function ListPage({
   onBack,
 }: ListEntry & { onBack: () => void }) {
   return (
-    <PanelPage title={label} onBack={onBack}>
+    <PanelPage title={label} back={backTo(onBack)}>
       <Card style={{ padding: 6 }}>
         <ChoiceRows
           options={choices}
@@ -63,7 +64,7 @@ export function DayPage({
 }) {
   const theme = useTheme()
   return (
-    <PanelPage title={title} onBack={onBack}>
+    <PanelPage title={title} back={backTo(onBack)}>
       {Platform.OS === 'ios' ? (
         <Card style={{ padding: 8 }}>
           <DateTimePicker

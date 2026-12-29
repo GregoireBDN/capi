@@ -2,7 +2,7 @@ import { VALUE_HISTORY_WORDS } from '@capi/shared/account-values'
 import type { ValueHistoryKind } from '@capi/shared/account-values'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { FileText, History, Plus } from 'lucide-react-native'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import type { SnapshotDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -11,6 +11,7 @@ import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
+import { PanelPage } from '#/ui/PanelPage'
 
 /**
  * An account's recorded values (#420), newest first: its statement
@@ -32,7 +33,6 @@ export function ValueList({
   /** Absent when the account can't be changed (archived). */
   onEdit?: (snapshot?: SnapshotDto) => void
 }) {
-  const theme = useTheme()
   const words = VALUE_HISTORY_WORDS[kind]
   const open = (snapshot?: SnapshotDto) =>
     onEdit &&
@@ -41,20 +41,7 @@ export function ValueList({
       onEdit(snapshot)
     })
   return (
-    <ScrollView
-      contentContainerStyle={{
-        padding: 18,
-        paddingTop: 30,
-        paddingBottom: 60,
-        gap: 16,
-      }}
-    >
-      <T size={22} weight={600} accessibilityRole="header" numberOfLines={2}>
-        {words.label}
-      </T>
-      <T size={16} color={theme.muted} style={{ paddingHorizontal: 6 }}>
-        {words.about}
-      </T>
+    <PanelPage title={words.label} about={words.about}>
       {onEdit && (
         <Button
           icon={Plus}
@@ -88,7 +75,7 @@ export function ValueList({
           ))}
         </Card>
       )}
-    </ScrollView>
+    </PanelPage>
   )
 }
 
