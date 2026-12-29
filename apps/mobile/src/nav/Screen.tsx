@@ -343,6 +343,9 @@ type ScreenProps = {
   onPull?: () => Promise<unknown>
   /** A row is being dragged: the page stays where it is. */
   still?: boolean
+  /** The page is at least as tall as the screen: its last block can sit
+   *  at the bottom. */
+  fill?: boolean
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
 }
@@ -361,6 +364,7 @@ function Scrolling({
   children,
   scroll: given,
   still = false,
+  fill = false,
   onPull,
   scrolled,
   top,
@@ -375,7 +379,7 @@ function Scrolling({
       onScroll={scrolled}
       scrollEventThrottle={16}
       style={style}
-      contentContainerStyle={{ ...room, gap: 28 }}
+      contentContainerStyle={{ ...room, gap: 28, flexGrow: fill ? 1 : 0 }}
       scrollEnabled={!still}
       refreshControl={pull}
     >

@@ -3,37 +3,8 @@ import { useMemo } from 'react'
 import type { TransactionDto, TransactionKind } from '#/api/types.gen'
 import { manualSuggestionsQuery } from '#/components/categories'
 import { pickableCategories } from '@capi/shared/categories'
-import { useSavedLists } from '#/lib/offline/use-saved-lists'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { isTransactional } from '@capi/shared/manual-entry'
-
-/**
- * The server's lists, else the names kept on the phone (#1294): without a
- * connection, or until the server answers.
- */
-function useLists(open: boolean, kind: TransactionKind) {
-  const categories = useQuery({ ...categoriesQuery, enabled: open })
-  const accounts = useQuery({ ...accountsQuery, enabled: open })
-  const suggestions = useQuery({
-    ...manualSuggestionsQuery(kind),
-    enabled: open,
-  })
-  const missing = !categories.data || !accounts.data || !suggestions.data
-  const saved = useSavedLists(open && missing)
-  const mostUsed = kind === 'transfer' ? [] : saved?.mostUsed[kind]
-  return {
-    categories: { data: categories.data ?? saved?.categories },
-    accounts: {
-      data: accounts.data ?? saved?.accounts,
-      isSuccess: accounts.isSuccess || saved !== null,
-    },
-    suggestions: {
-      data:
-        suggestions.data ?? (mostUsed && { items: [], categoryIds: mostUsed }),
-      isPending: suggestions.isPending && saved === null,
-    },
-  }
-}
 
 /**
  * What `ManualTransactionSheet` offers to choose from: the kind's
@@ -51,7 +22,12 @@ export function useManualLists({
   item: TransactionDto | undefined
   suggestedCategoryIds: readonly string[]
 }) {
-  const { categories, accounts, suggestions } = useLists(open, kind)
+  const categories = useQuery({ ...categoriesQuery, enabled: open })
+  const accounts = useQuery({ ...accountsQuery, enabled: open })
+  const suggestions = useQuery({
+    ...manualSuggestionsQuery(kind),
+    enabled: open,
+  })
 
   const kindCategories = useMemo(() => {
     const all = pickableCategories(

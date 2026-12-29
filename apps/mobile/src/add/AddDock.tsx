@@ -22,7 +22,6 @@ export function AddDock({
   ready,
   busy,
   showAll,
-  done = 'Ajouter',
   onToggleAll,
   onStep,
   onNext,
@@ -32,8 +31,6 @@ export function AddDock({
   ready: boolean
   busy: boolean
   showAll: boolean
-  /** The last step's key: « Enregistrer » for an entry being corrected. */
-  done?: string
   onToggleAll: () => void
   onStep: (step: number) => void
   onNext: () => void
@@ -45,7 +42,7 @@ export function AddDock({
       step={step}
       ready={ready}
       busy={busy}
-      doneLabel={done}
+      doneLabel="Ajouter"
       onStep={onStep}
       onNext={onNext}
       above={

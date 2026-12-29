@@ -10,7 +10,6 @@ import type { TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { swapTabBar } from '#/nav/bar-swap'
 import { PageHeader } from '#/nav/PageHeader'
-import { Pending } from '#/offline/Pending'
 import { ScreenList } from '#/nav/Screen'
 import { askKind } from '#/operations/ask-kind'
 import { changeSelection, keyChange } from '#/operations/bulk'
@@ -201,7 +200,6 @@ function Head({ search, page }: { search: TransactionsSearch; page: Page }) {
       <PageHeader title="Opérations" icon={ArrowRightLeft} />
       <OperationsMonth page={page} onMonth={setMonth} onChange={change} />
       <OperationsSearch search={search} page={page} onChange={change} />
-      <Pending />
       {offer && <RuleOfferCard offer={offer} />}
       {sum && sum.count > 0 && <FilterSum cents={sum.netCents} />}
       {items.length > 0 && (

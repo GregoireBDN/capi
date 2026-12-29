@@ -16,15 +16,11 @@ Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or
 - **CSV exports** (the month report, « Mes données » #548 through its identical API copy `common/csv.ts`, any future one) are written with `apps/web/src/lib/csv.ts`: `text()` cells starting with `=`, `+`, `-`, `@`, a tab or a carriage return are prefixed with `'` and quoted (CSV / formula injection, #175), `amount()` cells are integer cents written with a decimal comma and keep their minus sign.
 - **Encryption at rest** (#569, ADR 0011 option A): wallet public keys, a contact's bank-label words, every free-text note (`transactions`, `receivables` and their let-go note, `receivable_payments`, `shared_claims.dispute_note` (until its link has a key, #750), `crypto_holdings`, `balance_snapshots`, `envelope_movements`, `budgets`, `month_closes`, `recurring_items`) and the server's VAPID private key are encrypted by the API (AES-256-GCM, `common/encryption/field-encryption.ts`, the column as associated data) with a server-side key, `DATA_ENCRYPTION_KEYS`. Postgres holds `enc:v1:<key id>:…` only, which a `<table>_<column>_encrypted` check enforces. It protects a stolen disk, a backup or a raw dump, not data from whoever runs the server (#744 does that). A wallet key stays unique per user through a keyed hash (`public_key_hash`). Read those columns only through Drizzle, never in raw SQL, and never compare or sort them in SQL; a new sensitive column uses `encryptedText()` (`database/schema/encrypted.ts`) with a check in its migration. Rotation and the key's safekeeping: [`secrets-rotation.md`](../runbooks/secrets-rotation.md).
 
-## On the phone (#1294)
+## On the phone
 
-Capi keeps financial data on a device in two cases only. The first is an expense or income noted while the server cannot be reached, until it is sent. It is encrypted in IndexedDB with a key of the user's that the page can use but not read, and deleted once sent or on signing out ([PWA](pwa.md)). The encryption protects a copy of the browser's files, not a phone someone else has unlocked. Nothing of it is logged.
+Capi keeps no financial data on a device: it always needs the network (#1624). The phone app holds in the iPhone's Keychain its session's cookies and the addition being typed, until the panel closes; the web app, only what the open page has in memory.
 
-So that adding works without a connection on any page, the names of the categories and of the accounts used every day are kept there too, under the same key: no balance, no transaction, no label, no contact. They go on signing out, and as soon as the sign-in page finds no session.
-
-The second (#1295, the owner's choice of 2026-12-23) is what Capi shows when it opens without a connection: the checking accounts' balances, the tracked budgets, and the date, label, amount and category of the current month's operations (`@capi/shared/offline-figures`, copied field by field, so nothing new is kept unseen). Never savings, investments, notes, shares or contacts. The same key, the same row and the same end as the names: only the last user's, replaced by newer figures, gone on signing out.
-
-The phone app keeps the same things and nothing more (#1353), in files sealed under a key held by the iPhone's Keychain alone: readable only while the phone is unlocked, never in a backup nor on another phone ([phone app](mobile/offline.md#without-a-network-1353)).
+What an older version kept to work without a network (#1294, #1295, #1353: the entries still to send, the checking balances, the tracked budgets, the month's operations, encrypted) is erased at the first opening of the new one, once the entries are sent ([PWA](pwa.md)).
 
 ## Per-user data key (#745)
 

@@ -14,7 +14,6 @@ export function AmountTop({
   kind,
   payer,
   resumed,
-  own,
   onKind,
   onRestart,
 }: {
@@ -22,8 +21,6 @@ export function AmountTop({
   kind: EntryKind | null
   payer: string | null
   resumed: boolean
-  /** Without a network: no transfer. */
-  own?: boolean
   onKind: (kind: EntryKind) => void
   onRestart: () => void
 }) {
@@ -45,7 +42,7 @@ export function AmountTop({
           </T>
         </View>
       ) : (
-        kind && <KindSwitch kind={kind} own={own} onChange={onKind} />
+        kind && <KindSwitch kind={kind} onChange={onKind} />
       )}
       {resumed && (
         <Press

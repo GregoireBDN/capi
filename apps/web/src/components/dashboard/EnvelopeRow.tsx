@@ -4,20 +4,6 @@ import type { EnvelopeDto } from '#/api/types.gen'
 import { formatBudgetAmount, formatWholeEuros } from '@capi/shared/money'
 import { LeftAmount, OverPill } from '#/components/vivid-row'
 
-/** What a row shows of a budget: all the phone keeps of it offline (#1295). */
-type EnvelopeLine = Pick<
-  EnvelopeDto,
-  | 'categoryId'
-  | 'name'
-  | 'color'
-  | 'icon'
-  | 'targetCents'
-  | 'spentCents'
-  | 'remainingCents'
-  | 'paceCents'
-  | 'aheadOfPace'
->
-
 /** Where a budget's landmark stands: 80 % spent (#1090). */
 const SPENT_MARK = 0.8
 
@@ -39,7 +25,7 @@ export function EnvelopeRow({
   live,
   onAdd,
 }: {
-  item: EnvelopeLine
+  item: EnvelopeDto
   /** The month runs: the pace is today's. */
   live: boolean
   onAdd: () => void

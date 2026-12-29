@@ -45,8 +45,6 @@ interface TransactionsPageProps {
   ) => void
   /** In « À revoir », the investment values to update (from the route). */
   staleValues?: ReactNode
-  /** What waits on this phone to be sent (#1294), above the list. */
-  pending?: ReactNode
 }
 
 /**
@@ -67,7 +65,6 @@ export function TransactionsPage({
   search,
   onSearchChange,
   staleValues,
-  pending,
 }: TransactionsPageProps) {
   // Without a month in the URL, the month the data stops in when the
   // current one has none yet (the coverage rule); the current month if the
@@ -169,8 +166,6 @@ export function TransactionsPage({
         categories={categoryList}
         reviewCount={reviewCount}
       />
-
-      {pending}
 
       {/* Transfers that look like someone's repayment (#359), first. */}
       {reviewing && <RepaymentSuggestionsIfOn />}

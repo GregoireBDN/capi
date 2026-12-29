@@ -23,7 +23,6 @@ import { ManualCategoryStep } from './ManualCategoryStep'
 import { ManualDetailsStep } from './ManualDetailsStep'
 import { owedText } from '#/components/owed'
 import { FormSheetSave } from '#/components/sheets'
-import { onOfflinePage } from '#/lib/network-error'
 import { ManualEditOverview } from './ManualEditOverview'
 import { ManualOptionsStep } from './ManualOptionsStep'
 import { ManualRecap, ManualRecapBlock } from './ManualSheetBar'
@@ -66,8 +65,6 @@ export type ManualStepsView = {
   voucherGauge: ReactNode
   /** A bank row corrected before (#398): « Rétablir » stays offered. */
   legacyCorrected: boolean
-  /** Correcting an entry still on the phone (#1294). */
-  pending: { onRemove: () => void } | undefined
   restore: ComponentProps<typeof ManualOptionsStep>['restore']
   /** An edit's own options (split, share, repayment…), on « Options ». */
   editRows: ReactNode
@@ -382,7 +379,7 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
         )
       }
       bankLocked={bank && !view.legacyCorrected}
-      receipt={onOfflinePage() || monthly ? null : receiptOf(props)}
+      receipt={monthly ? null : receiptOf(props)}
       label={{
         id: view.id,
         bankLabel: bank ? item.rawLabel : null,
@@ -404,11 +401,7 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
       }}
       note={note}
       onNoteChange={manual.setNote}
-      onDelete={
-        item?.manual
-          ? () => flow.setConfirmOpen(true)
-          : (view.pending?.onRemove ?? null)
-      }
+      onDelete={item?.manual ? () => flow.setConfirmOpen(true) : null}
     />
   )
 }

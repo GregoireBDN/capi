@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import {
   ChevronRight,
   HandCoins,
@@ -88,7 +87,6 @@ export function OptionsPage({
   onChange,
   onReceipt,
   onShare,
-  foot,
 }: {
   draft: Draft
   entry: Entry
@@ -103,8 +101,6 @@ export function OptionsPage({
   onReceipt: (receipt: Receipt | null) => void
   /** Opens « Partager », or « Ma part ». */
   onShare: () => void
-  /** Under everything: removing an entry that waits on the phone. */
-  foot?: ReactNode
 }) {
   const theme = useTheme()
   const said = error ?? (tried ? refusal(entry) : null)
@@ -168,7 +164,6 @@ export function OptionsPage({
           {said}
         </T>
       )}
-      {foot}
     </ScrollView>
   )
 }

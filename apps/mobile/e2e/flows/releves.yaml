@@ -37,7 +37,7 @@ appId: ${APP_ID}
     centerElement: true
 - tapOn: 'Documents'
 - extendedWaitUntil:
-    visible: 'Coffre fermé'
+    visible: 'Ouvrir'
     timeout: 30000
-- waitForAnimationToEnd
+# The folder rocks for ever: nothing to wait for.
 - takeScreenshot: releves-3-coffre

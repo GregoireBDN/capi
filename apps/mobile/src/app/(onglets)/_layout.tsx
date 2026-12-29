@@ -5,13 +5,12 @@ import { Tabs } from 'expo-router/js-tabs'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useOfflineLeftovers } from '#/launch/offline-leftovers'
 import { AppTabBar } from '#/nav/AppTabBar'
 import { dataKeyQuery, useDataLocked, useMe } from '#/lib/queries'
 import { recoveryKeyOffered, recoveryKeyWasOffered } from '#/lib/recovery-key'
 import { useTheme } from '#/lib/theme'
 import { takeWelcome, useWelcomeInTheWay, welcomeOpens } from '#/lib/welcome'
-import { useKeptLists } from '#/offline/kept-lists'
-import { useSender } from '#/offline/use-sender'
 import { Redraw } from '#/ui/Redraw'
 import { barRoom } from '#/ui/TabBar'
 import { Toaster } from '#/ui/Toast'
@@ -55,12 +54,9 @@ function useFirstStep(userId: string) {
 export default function TabsLayout() {
   const theme = useTheme()
   const { bottom } = useSafeAreaInsets()
-  // What waits on the phone is sent, and what Capi shows without a network
-  // is kept, while a user is signed in (#1353).
   const userId = useMe().data?.id ?? ''
   useFirstStep(userId)
-  useSender(userId)
-  useKeptLists(userId)
+  useOfflineLeftovers(userId)
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Tabs

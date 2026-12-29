@@ -302,7 +302,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 568,
       "apps/api/src/recurring/recurring.service.ts": 429,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 553,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 547,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 559,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -359,7 +359,7 @@
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 418,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 404,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
@@ -560,7 +560,7 @@
           475
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          467
+          461
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           309

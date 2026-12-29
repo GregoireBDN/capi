@@ -17,6 +17,7 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { FlyIn } from './flight'
 import { KIND_LOOK } from './kinds'
 
 type Section = DocumentSection<DocumentDto>
@@ -31,10 +32,13 @@ export function Folders({
   sections,
   accounts,
   openKey,
+  flyFrom,
   onToggle,
   onOpen,
 }: {
   sections: Section[]
+  /** How many blocks fly out of the folder before these cards. */
+  flyFrom: number
   accounts: readonly AccountDto[]
   openKey: string | null
   onToggle: (section: Section) => void
@@ -43,33 +47,41 @@ export function Folders({
   const theme = useTheme()
   return (
     <View style={{ gap: 12 }}>
-      {sections.map((section) => {
+      {sections.map((section, index) => {
         const { icon, tone } = KIND_LOOK[section.kind]
         const open = section.key === openKey
         return (
-          <Card key={section.key}>
-            <Row
-              leading={<Disc icon={icon} color={theme[tone]} />}
-              title={folderName(section, accounts)}
-              amount={
-                <T color={theme.muted} tabular>
-                  {section.docs.length}
-                </T>
-              }
-              open={open}
-              onPress={() => {
-                haptic.key()
-                onToggle(section)
-              }}
-            />
-            {open && (
-              <View style={{ paddingHorizontal: 8, paddingBottom: 8, gap: 4 }}>
-                {section.docs.map((doc) => (
-                  <FileRow key={doc.id} doc={doc} onOpen={() => onOpen(doc)} />
-                ))}
-              </View>
-            )}
-          </Card>
+          <FlyIn key={section.key} index={flyFrom + index}>
+            <Card>
+              <Row
+                leading={<Disc icon={icon} color={theme[tone]} />}
+                title={folderName(section, accounts)}
+                amount={
+                  <T color={theme.muted} tabular>
+                    {section.docs.length}
+                  </T>
+                }
+                open={open}
+                onPress={() => {
+                  haptic.key()
+                  onToggle(section)
+                }}
+              />
+              {open && (
+                <View
+                  style={{ paddingHorizontal: 8, paddingBottom: 8, gap: 4 }}
+                >
+                  {section.docs.map((doc) => (
+                    <FileRow
+                      key={doc.id}
+                      doc={doc}
+                      onOpen={() => onOpen(doc)}
+                    />
+                  ))}
+                </View>
+              )}
+            </Card>
+          </FlyIn>
         )
       })}
     </View>
@@ -147,36 +159,40 @@ function FileRow({ doc, onOpen }: { doc: DocumentDto; onOpen: () => void }) {
  * straight into it.
  */
 export function EmptyFolders({
+  flyFrom,
   onAdd,
 }: {
+  flyFrom: number
   onAdd: (kind: DocumentKind) => void
 }) {
   const theme = useTheme()
   return (
     <View style={{ gap: 12 }}>
-      {FILED_KINDS.map((kind) => {
+      {FILED_KINDS.map((kind, index) => {
         const { icon, tone } = KIND_LOOK[kind]
         return (
-          <Card key={kind}>
-            <Press
-              sink={0.98}
-              accessibilityLabel={`${KIND_NAMES[kind].many} : ajouter un PDF`}
-              onPress={() => onAdd(kind)}
-              style={{
-                minHeight: 64,
-                paddingHorizontal: 14,
-                gap: 13,
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
-              <Disc icon={icon} color={theme[tone]} />
-              <T weight={500} style={{ flex: 1 }}>
-                {KIND_NAMES[kind].many}
-              </T>
-              <Disc icon={Plus} color={theme.primary} size={36} />
-            </Press>
-          </Card>
+          <FlyIn key={kind} index={flyFrom + index}>
+            <Card>
+              <Press
+                sink={0.98}
+                accessibilityLabel={`${KIND_NAMES[kind].many} : ajouter un PDF`}
+                onPress={() => onAdd(kind)}
+                style={{
+                  minHeight: 64,
+                  paddingHorizontal: 14,
+                  gap: 13,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Disc icon={icon} color={theme[tone]} />
+                <T weight={500} style={{ flex: 1 }}>
+                  {KIND_NAMES[kind].many}
+                </T>
+                <Disc icon={Plus} color={theme.primary} size={36} />
+              </Press>
+            </Card>
+          </FlyIn>
         )
       })}
     </View>

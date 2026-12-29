@@ -5,7 +5,6 @@ import {
   formatSize,
   MONTH_NAMES,
   SHORT_MONTHS,
-  vaultTimeLeft,
   yearSections,
 } from '@capi/shared/documents'
 import { Button, cn, EmptyState } from '@capi/ui'
@@ -33,6 +32,8 @@ import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
 import { DocumentsHead } from './DocumentsHead'
 import { VaultClosed } from './VaultClosed'
+import { useVaultArrival } from './VaultArrival'
+import { VaultTimer } from './VaultTimer'
 import { AddPdfButton, rise, useFolderPick, VaultEmpty } from './VaultEmpty'
 import {
   afterVaultChanged,
@@ -42,26 +43,6 @@ import {
   vaultLockedReason,
   vaultQuery,
 } from './queries'
-
-/** « 4:59 » until the vault closes, ticking; refreshes the status at 0. */
-function VaultTimer({
-  openUntil,
-  onClosed,
-}: {
-  openUntil: string
-  onClosed: () => void
-}) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  const { seconds: left, text } = vaultTimeLeft(openUntil, now)
-  useEffect(() => {
-    if (left === 0) onClosed()
-  }, [left, onClosed])
-  return <span className="tabular-nums">{text}</span>
-}
 
 /**
  * The year's folders, one row each (the owner, 2026-12-09: « juste compte
@@ -282,6 +263,8 @@ function VaultOpen({
     },
   })
 
+  const arrival = useVaultArrival()
+
   const docs = documents.data ?? []
   const shown = shownYear(docs, year)
   const sections = yearSections(docs, shown, accounts.data ?? [])
@@ -340,8 +323,11 @@ function VaultOpen({
   )
 
   return (
-    <div className="space-y-4" style={{ viewTransitionName: 'vault' }}>
-      <div className="flex items-center gap-2">{vaultBar}</div>
+    <div ref={arrival.root} className="relative space-y-4">
+      {arrival.ghost}
+      <div data-fly className="flex items-center gap-2">
+        {vaultBar}
+      </div>
       {headerSlot ? createPortal(timerPill, headerSlot) : timerPill}
 
       <FaceIdNextTime />
@@ -374,7 +360,7 @@ function VaultOpen({
             />
           )}
 
-          <p className="text-muted-foreground text-center text-xs">
+          <p data-fly className="text-muted-foreground text-center text-xs">
             {formatSize(status.usedBytes)} sur {formatSize(status.quotaBytes)}
           </p>
         </>
@@ -392,7 +378,7 @@ function VaultOpen({
 
 /**
  * « Documents » (#789): the vault of PDFs kept, encrypted with the user's
- * own key. Closed, a lock and « Ouvrir » (a fresh sign-in, then 5 minutes
+ * own key. Closed, a folder and its key (a fresh sign-in, then 5 minutes
  * for this session); open, the year in the month bar and its documents
  * by kind.
  */
