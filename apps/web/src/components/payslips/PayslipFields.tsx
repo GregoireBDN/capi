@@ -109,6 +109,7 @@ export function PayslipFields({
             {...LOOK[key]}
             label={label}
             htmlFor={`${id}-${key}`}
+            stacks
             error={shown(key)}
           >
             <BareAmountField

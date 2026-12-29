@@ -7,6 +7,7 @@ dist-ssr
 .turbo
 .nitro
 .output
+.output-admin
 .tanstack
 .wrangler
 .vinxi

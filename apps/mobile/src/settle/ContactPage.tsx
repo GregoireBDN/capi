@@ -3,17 +3,17 @@ import {
   Archive,
   ArchiveRestore,
   ArrowDownLeft,
+  Check,
   Plus,
   Trash2,
   User,
   X,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, useWindowDimensions, View } from 'react-native'
+import { Alert, Platform, View } from 'react-native'
 import type { ContactDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
-import { NARROW } from '#/operations/AmountBox'
 import { PersonDisc } from '#/owed/PersonDisc'
 import {
   createContact,
@@ -23,6 +23,7 @@ import {
   updateContact,
 } from '#/owed/queries'
 import { Button } from '#/ui/Button'
+import { KeyPair } from '#/ui/KeyPair'
 import { Card } from '#/ui/Card'
 import { PHOTO_DISC, PhotoKey } from '#/ui/PhotoKey'
 import { RoundKey } from '#/ui/RoundKey'
@@ -115,6 +116,7 @@ export function ContactPage({
       </View>
       <Refusal error={act.error} />
       <Button
+        icon={contact ? Check : Plus}
         label={contact ? 'Enregistrer' : 'Ajouter'}
         busy={act.busy}
         disabled={!ok}
@@ -220,50 +222,43 @@ function Words({
  */
 function Keys({ contact, act }: { contact: ContactDto; act: Act }) {
   const archived = contact.archivedAt !== null
-  // On a small phone the two keys sit one under the other.
-  const row = useWindowDimensions().width > NARROW
-  const side = row ? { flex: 1 } : undefined
   const remove = () =>
     void act.act(
       () => removeContact(contact.id),
       () => ({ text: 'Contact supprimé' }),
     )
   return (
-    <View style={{ gap: 10, flexDirection: row ? 'row' : 'column' }}>
-      <View style={side}>
-        <Button
-          kind="quiet"
-          icon={archived ? ArchiveRestore : Archive}
-          label={archived ? 'Rétablir' : 'Archiver'}
-          disabled={act.busy}
-          onPress={() => {
-            haptic.key()
-            void act.act(
-              () => updateContact(contact.id, { archived: !archived }),
-              () => ({
-                text: archived ? 'Contact rétabli' : 'Contact archivé',
-              }),
-            )
-          }}
-        />
-      </View>
-      <View style={side}>
-        <Button
-          kind="danger"
-          icon={Trash2}
-          label="Supprimer"
-          disabled={act.busy}
-          onPress={() => {
-            haptic.key()
-            // A browser has no such question: that build is for screenshots only.
-            if (Platform.OS === 'web') return remove()
-            Alert.alert(`Supprimer ${contact.name} ?`, undefined, [
-              { text: 'Garder', style: 'cancel' },
-              { text: 'Supprimer', style: 'destructive', onPress: remove },
-            ])
-          }}
-        />
-      </View>
-    </View>
+    <KeyPair>
+      <Button
+        kind="quiet"
+        icon={archived ? ArchiveRestore : Archive}
+        label={archived ? 'Rétablir' : 'Archiver'}
+        disabled={act.busy}
+        onPress={() => {
+          haptic.key()
+          void act.act(
+            () => updateContact(contact.id, { archived: !archived }),
+            () => ({
+              text: archived ? 'Contact rétabli' : 'Contact archivé',
+            }),
+          )
+        }}
+      />
+      <Button
+        kind="danger"
+        icon={Trash2}
+        label="Supprimer"
+        disabled={act.busy}
+        onPress={() => {
+          haptic.key()
+          // A browser has no such question: that build is for screenshots only.
+          if (Platform.OS === 'web') return remove()
+          Alert.alert(`Supprimer ${contact.name} ?`, undefined, [
+            { text: 'Garder', style: 'cancel' },
+            { text: 'Supprimer', style: 'destructive', onPress: remove },
+          ])
+        }}
+      />
+    </KeyPair>
   )
 }

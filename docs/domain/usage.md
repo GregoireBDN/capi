@@ -47,4 +47,4 @@ The same `UsageRecorder`, words and switch in the three; only what tells it diff
 | A page          | the address                                           | the address, the web's own; a panel keeps the page under it           |
 | An answer       | the client's interceptors                             | the same; a call iOS cut while Capi was behind is not a failure       |
 
-The privacy manifest of the app declares it ([builds](mobile/builds.md)). The admin reads the figures on their own site (#1682, #1683), never in the app.
+The privacy manifest of the app declares it ([builds](mobile/builds.md)). The admin reads the figures on [their own site](admin-site.md), never in the app.

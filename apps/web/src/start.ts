@@ -53,7 +53,7 @@ export const securityHeadersMiddleware = createMiddleware().server(
  * Declaring a Start instance replaces Start's default request middleware, so
  * its CSRF protection for server functions is restated here unchanged.
  */
-const csrfMiddleware = createCsrfMiddleware({
+export const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === 'serverFn',
 })
 

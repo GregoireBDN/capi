@@ -133,4 +133,52 @@ function SettingSwitchRow({
   )
 }
 
-export { SettingDisc, SettingRow, SettingSwitchRow }
+/**
+ * A note typed in the card (#1708): « Ajouter une note » while there is none,
+ * then « Note » over its words, whole, on as many lines as they need. A line
+ * with no title was read as Capi's own words.
+ */
+function SettingNoteRow({
+  icon,
+  color,
+  value,
+  ...props
+}: Omit<React.ComponentProps<'textarea'>, 'value' | 'rows' | 'placeholder'> & {
+  icon: LucideIcon
+  /** The disc's colour; the primary colour by default. */
+  color?: string
+  value: string
+}) {
+  return (
+    <label
+      data-slot="setting-note-row"
+      className={cn(
+        'group/note flex cursor-text items-center gap-3 px-3 py-1.5',
+        SETTING_LINE_CLASS,
+      )}
+    >
+      <SettingDisc icon={icon} color={color} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span
+          aria-hidden
+          className={cn(
+            'text-muted-foreground text-[14px] leading-[18px]',
+            !value && 'hidden group-focus-within/note:block',
+          )}
+        >
+          Note
+        </span>
+        <textarea
+          aria-label="Note"
+          rows={1}
+          placeholder="Ajouter une note"
+          value={value}
+          className="placeholder:text-muted-foreground field-sizing-content max-h-[8lh] w-full resize-none bg-transparent leading-snug outline-none"
+          {...props}
+        />
+      </span>
+    </label>
+  )
+}
+
+export { SettingDisc, SettingNoteRow, SettingRow, SettingSwitchRow }

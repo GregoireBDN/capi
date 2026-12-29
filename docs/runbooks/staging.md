@@ -28,7 +28,9 @@ merge to main
 - **Old images**: after a successful staging deploy, `deploy.sh` removes the `capi-{api,web,mcp}:sha-…` images of every commit but the one deployed and the previous one (one image set per merge filled the server's disk on 2026-12-23). An image a container still uses is refused by Docker and kept; production (`vX.Y.Z`) and preview (`pr-…`) images are never touched, and a failed removal never fails the deploy.
 - **Version**: an image tag `sha-<commit>` (7 to 40 lowercase hex characters); `vX.Y.Z` is refused, as production refuses `sha-…`.
 - **Demo data** (#494): after the seed, `node dist/database/seed-demo.js --if-empty` fills an empty database with the demo data (first deploy, a volume emptied by hand) and leaves one that has data as it is, so what was entered or changed on staging, and the sessions, survive a deploy; the migrations still run on that data, which tests them on something other than a fresh database. `deploy.sh --staging --reset-demo` (Actions › Staging › Run workflow with **reset_demo** ticked) runs `seed-demo.js --reset` instead: every table wiped and the demo data seeded again. Both run in one transaction: if one fails, the previous data stays and the deploy rolls back. The demo seed refuses `NODE_ENV=production`, which the images set, except on the database the override names in `DEMO_STAGING_DATABASE` (`finances_staging`, a name ending in `_staging`); it refuses `finances` whatever that variable says (`apps/api/src/database/demo/guard.ts`).
-- **Safety checks** before anything is pulled: the merged configuration must not give `web` production's `capi-web` or `finances-web` alias on the `proxy` network (Caddy would send production traffic to staging), and the remote MCP adapter must not be in the stack (`COMPOSE_PROFILES` empty).
+- **Safety checks** before anything is pulled: the merged configuration must not keep one of production's aliases (`capi-web`, `finances-web`, `capi-admin`) on the `proxy` network (Caddy would send production traffic to staging), and the remote MCP adapter must not be in the stack (no `remote-mcp` in `COMPOSE_PROFILES`).
+
+- **Admin site** (#1682): `COMPOSE_PROFILES=admin` and `ADMIN_APP_URL=https://admin.capi-staging.<domain>` start it with the demo's invented testers; Caddy targets `capi-staging-admin:3000`, tailnet only ([how](production-stack.md#admin-site-1682)).
 
 What the override fixes, whatever `.env` says:
 
@@ -100,8 +102,8 @@ Merges in a row: the deploy job runs one at a time (`concurrency: deploy-staging
 
 ## Troubleshooting
 
-- **`the staging configuration keeps web's production alias`**: the server's Docker Compose is older than 2.24.4 and doesn't know `!override`; upgrade the compose plugin. Nothing was started.
-- **`the remote MCP adapter never runs on staging`**: empty `COMPOSE_PROFILES` in `/srv/capi-staging/.env`.
+- **`the staging configuration keeps a production alias`**: the server's Docker Compose is older than 2.24.4 and doesn't know `!override`; upgrade the compose plugin. Nothing was started.
+- **`the remote MCP adapter never runs on staging`**: take `remote-mcp` out of `COMPOSE_PROFILES` in `/srv/capi-staging/.env`.
 - **`FAILED: demo data`**: `dcs run --rm -T api node dist/database/seed-demo.js --if-empty` (or `--reset` after a reset) shows the error; `Refusing to seed demo data …` means the override's database name or `DEMO_STAGING_DATABASE` was changed.
 - **Caddy answers 502 on the staging host**: `dcs ps`; `docker network inspect proxy` should list `capi-staging-web`.
 - Everything else is as in production: [production stack runbook § Troubleshooting](production-stack.md#troubleshooting), [deploy runbook § Troubleshooting](deploy.md#troubleshooting).

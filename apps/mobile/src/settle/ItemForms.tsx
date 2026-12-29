@@ -39,7 +39,7 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
-import { TextRow } from '#/ui/SettingRow'
+import { NoteRow, TextRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
@@ -251,10 +251,9 @@ export function ForgivePage({ item, act, onBack }: FormProps) {
             onChange={amount.setText}
           />
         </FieldLine>
-        <TextRow
+        <NoteRow
           icon={NotebookPen}
           color={theme.muted}
-          label="Note"
           value={note}
           maxLength={500}
           onChange={setNote}
