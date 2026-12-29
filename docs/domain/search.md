@@ -40,7 +40,7 @@ One field that finds anything in Capi by a few letters and opens it, and answers
 
 `components/search/` (`SearchPanel`, mounted once by `routes/_app.tsx`; `SearchResults.tsx`; `entries.tsx` one small function per kind; `use-operations.ts`; the conversation: [the assistant](assistant.md#the-conversation-1670); `page-icons.ts`: a page's icon is the navigation's, else its settings screen's). Whether it is open lives in `lib/search-open.ts`, so the header and the sidebar (`app-nav`) open it without importing the panel, which itself reads the navigation. The admin account has no search (it holds no money).
 
-- **Keyboard alone on a computer**: the field keeps the focus; ↑ ↓ move the current row (tinted, read out through `aria-activedescendant`), Entrée opens it, or asks when nothing is found (rows still those of the words before are never opened by it), Échap closes. On a phone no row is current.
+- **Keyboard alone on a computer**: the field keeps the focus; ↑ ↓ move the current row (tinted, read out through `aria-activedescendant`), Entrée opens it, or asks when nothing is found (rows still those of the words before are never opened by it), Échap closes, ⌘K / Ctrl K closes too, or starts a new conversation when there is one. On a phone no row is current.
 - The panel is a `Sheet` (`bottom` on a phone, `center` on a computer) of one steady height.
 
 ## Phone app

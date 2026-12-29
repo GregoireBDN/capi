@@ -37,8 +37,16 @@ export interface Turn<TReply extends ConversationReply> extends Asking<TReply> {
 
 export type TalkEvent<TReply extends ConversationReply> =
   | { readonly type: 'ask'; readonly turn: Turn<TReply> }
-  | { readonly type: 'answer'; readonly id: number; readonly reply: TReply }
-  | { readonly type: 'fail'; readonly id: number }
+  | {
+      readonly type: 'answer'
+      readonly turn: Turn<TReply>
+      readonly reply: TReply
+    }
+  | { readonly type: 'fail'; readonly turn: Turn<TReply> }
+  | { readonly type: 'restart' }
+
+/** What the key that starts over says, on the web and in the app. */
+export const NEW_CONVERSATION = 'Nouvelle conversation'
 
 /** The next turn, or the same one asked again. */
 export function nextTurn<TReply extends ConversationReply>(
@@ -55,10 +63,13 @@ export function talk<TReply extends ConversationReply>(
   turns: readonly Turn<TReply>[],
   event: TalkEvent<TReply>,
 ): readonly Turn<TReply>[] {
+  if (event.type === 'restart') return []
   if (event.type === 'ask')
     return [...turns.filter(({ id }) => id !== event.turn.id), event.turn]
   return turns.map((turn) => {
-    if (turn.id !== event.id) return turn
+    // The very turn that was asked: an answer that comes after a new start
+    // finds nothing to fill.
+    if (turn !== event.turn) return turn
     return event.type === 'answer'
       ? { ...turn, state: 'answered', reply: event.reply }
       : { ...turn, state: 'failed' }
@@ -115,9 +126,9 @@ export async function converse<TReply extends ConversationReply>({
       intent: turn.choice?.intent,
       previous: lastSubject(turns),
     })
-    tell({ type: 'answer', id: turn.id, reply })
+    tell({ type: 'answer', turn, reply })
   } catch {
-    tell({ type: 'fail', id: turn.id })
+    tell({ type: 'fail', turn })
   }
 }
 

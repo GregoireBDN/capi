@@ -47,10 +47,10 @@ export function SearchPanel() {
   const [typed, setTyped] = useState('')
   const entries = useSearchEntries()
   const groups = useGroups(typed, entries, useOperations(typed))
-  const { turns, ask, asking } = useConversation()
+  const { turns, ask, restart, asking } = useConversation()
   const keys = useBubbleKeys(entries, send)
   const [dock, setDock] = useState(FIELD + 40)
-  const { list, onFrame, onContent, onNewest } = useNewestInSight()
+  const { list, onFrame, onContent, onNewest, forget } = useNewestInSight()
   const talking = turns.length > 0
   const finding = !talking && typed.trim() !== ''
 
@@ -60,6 +60,15 @@ export function SearchPanel() {
     // The answer is read whole, not above the keyboard.
     Keyboard.dismiss()
     void ask(next)
+  }
+
+  function startOver() {
+    haptic.choice()
+    setTyped('')
+    // The mosaic is seen whole, from its top.
+    Keyboard.dismiss()
+    forget()
+    restart()
   }
 
   function askTyped() {
@@ -101,7 +110,12 @@ export function SearchPanel() {
       </ScrollView>
       <AskDock onHeight={setDock}>
         {typed === '' && <Pills turns={turns} onAsk={send} />}
-        <AskField value={typed} onChangeText={setTyped} onAsk={askTyped} />
+        <AskField
+          value={typed}
+          onChangeText={setTyped}
+          onAsk={askTyped}
+          onRestart={talking ? startOver : undefined}
+        />
       </AskDock>
     </>
   )
@@ -187,5 +201,9 @@ function useNewestInSight() {
     onFrame: (frame: number) => see({ frame }),
     onContent: (content: number) => see({ content }),
     onNewest: ({ y }: LayoutRectangle) => see({ newest: y }),
+    forget: () => {
+      seen.current.newest = -1
+      list.current?.scrollTo({ y: 0, animated: false })
+    },
   }
 }

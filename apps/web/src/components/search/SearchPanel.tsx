@@ -1,7 +1,14 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { NavigateOptions } from '@tanstack/react-router'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
 import {
   Kbd,
   Sheet,
@@ -12,12 +19,18 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import {
+  NEW_CONVERSATION,
   operationsOf,
   periodSearch,
   pillsAfter,
 } from '@capi/shared/conversation'
 import { SheetScroll } from '#/components/sheets'
-import { setSearchOpen, toggleSearch, useSearchOpen } from '#/lib/search-open'
+import {
+  setSearchOpen,
+  toggleSearch,
+  useSearchOpen,
+  useSearchShortcut,
+} from '#/lib/search-open'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskField } from './AskField'
 import { AskPills } from './AskPills'
@@ -28,7 +41,7 @@ import { Mosaic } from './mosaic'
 import { SearchResults, useGroups } from './SearchResults'
 import type { Row } from './SearchResults'
 import { useConversation } from './use-conversation'
-import type { CapiAsking } from './use-conversation'
+import type { CapiAsking, CapiTurn } from './use-conversation'
 import { useOperations } from './use-operations'
 
 /** One height whatever is found: only the list moves (the owner, #1279). */
@@ -43,19 +56,22 @@ const STEADY = cn(
  * sent, it is a question, answered in bubbles (« En bulles », 2026-12-29).
  * A half panel on a phone, opened by the dashboard's field or the header's
  * magnifier; a centred window on a computer, also opened by the sidebar's
- * row or ⌘K / Ctrl K, driven by the keyboard alone (↑ ↓, Entrée, Échap).
+ * row or ⌘K / Ctrl K, driven by the keyboard alone (↑ ↓, Entrée, Échap;
+ * ⌘K again starts a new conversation).
  * Mounted once by the authenticated layout.
  */
 export function SearchPanel() {
   const open = useSearchOpen()
   const isMobile = useIsMobile()
+  /** Starts over; false when there is no conversation to leave. */
+  const restart = useRef<() => boolean>(null)
 
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key.toLowerCase() !== 'k') return
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return
       event.preventDefault()
-      toggleSearch()
+      if (!restart.current?.()) toggleSearch()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -86,13 +102,19 @@ export function SearchPanel() {
           Une question sur votre argent, ou un mot pour trouver une page, un
           compte, une opération
         </SheetDescription>
-        <SearchBody onPhone={isMobile} />
+        <SearchBody onPhone={isMobile} restartRef={restart} />
       </SheetContent>
     </Sheet>
   )
 }
 
-function SearchBody({ onPhone }: { onPhone: boolean }) {
+function SearchBody({
+  onPhone,
+  restartRef,
+}: {
+  onPhone: boolean
+  restartRef: RefObject<(() => boolean) | null>
+}) {
   const [typed, setTyped] = useState('')
   const [active, setActive] = useState(0)
   const listId = useId()
@@ -101,14 +123,13 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
   const entries = useSearchEntries()
   const operations = useOperations(typed)
   const groups = useGroups(typed, entries, operations.rows)
-  const { turns, ask, asking } = useConversation()
+  const { turns, ask, restart, asking } = useConversation()
   const { openRow, keys } = usePanelKeys(entries, send)
 
   const talking = turns.length > 0
   const finding = !talking && typed.trim() !== ''
   const rows = finding ? groups.flatMap((group) => group.rows) : []
   const current = Math.min(active, rows.length - 1)
-  const pills = pillsAfter(turns)
 
   function change(value: string) {
     setTyped(value)
@@ -123,6 +144,16 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
     else field.current?.focus()
     void ask(next)
   }
+
+  function startOver() {
+    if (!talking) return false
+    change('')
+    restart()
+    if (list.current) list.current.scrollTop = 0
+    if (!onPhone) field.current?.focus()
+    return true
+  }
+  useImperativeHandle(restartRef, () => startOver)
 
   function askTyped() {
     const question = typed.trim()
@@ -187,20 +218,11 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
         )}
       </SheetScroll>
       <div className="shrink-0 space-y-[12px] px-[16px] pt-[4px] pb-[max(16px,env(safe-area-inset-bottom))]">
-        {talking && typed === '' && (
-          <div className="-mx-[16px] flex gap-[12px] overflow-x-auto px-[16px] [scrollbar-width:none] empty:hidden [&::-webkit-scrollbar]:hidden">
-            <AskPills
-              askings={pills.next}
-              onAsk={send}
-              // All in sight on a computer, where nothing says it slides.
-              className="md:flex-wrap"
-            />
-            <AskPills title="Plutôt :" askings={pills.instead} onAsk={send} />
-          </div>
-        )}
+        {typed === '' && <Pills turns={turns} onAsk={send} />}
         <AskField
           ref={field}
           onAsk={askTyped}
+          onRestart={talking ? startOver : undefined}
           value={typed}
           onChange={(event) => change(event.target.value)}
           onKeyDown={onKeyDown}
@@ -214,9 +236,31 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
               rows.length > 0 ? `${listId}-${current}` : undefined,
           })}
         />
-        {!onPhone && <KeyHints rows={rows.length > 0} />}
+        {!onPhone && <KeyHints rows={rows.length > 0} talking={talking} />}
       </div>
     </>
+  )
+}
+
+/** What to ask in one tap after an answer, else nothing. */
+function Pills({
+  turns,
+  onAsk,
+}: {
+  turns: readonly CapiTurn[]
+  onAsk: (asking: CapiAsking) => void
+}) {
+  const { next, instead } = pillsAfter(turns)
+  return (
+    <div className="-mx-[16px] flex gap-[12px] overflow-x-auto px-[16px] [scrollbar-width:none] empty:hidden [&::-webkit-scrollbar]:hidden">
+      <AskPills
+        askings={next}
+        onAsk={onAsk}
+        // All in sight on a computer, where nothing says it slides.
+        className="md:flex-wrap"
+      />
+      <AskPills title="Plutôt :" askings={instead} onAsk={onAsk} />
+    </div>
   )
 }
 
@@ -256,7 +300,8 @@ function usePanelKeys(
   }
 }
 
-function KeyHints({ rows }: { rows: boolean }) {
+function KeyHints({ rows, talking }: { rows: boolean; talking: boolean }) {
+  const shortcut = useSearchShortcut()
   return (
     <div
       aria-hidden
@@ -264,6 +309,9 @@ function KeyHints({ rows }: { rows: boolean }) {
     >
       {rows && <KeyHint keys="↑↓" does="choisir" />}
       <KeyHint keys="↵" does={rows ? 'ouvrir' : 'demander'} />
+      {talking && (
+        <KeyHint keys={shortcut} does={NEW_CONVERSATION.toLowerCase()} />
+      )}
       <KeyHint keys="esc" does="fermer" />
     </div>
   )

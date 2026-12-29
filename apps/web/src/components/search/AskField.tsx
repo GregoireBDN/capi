@@ -1,7 +1,8 @@
 import type { ComponentProps, RefObject } from 'react'
-import { ArrowUpIcon, SearchIcon } from 'lucide-react'
+import { ArrowUpIcon, MessageCirclePlusIcon, SearchIcon } from 'lucide-react'
 import { cn } from '@capi/ui'
 import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
+import { NEW_CONVERSATION } from '@capi/shared/conversation'
 
 /** What the field says before a word, here and on the dashboard. */
 export const ASK_CAPI = 'Demander à Capi'
@@ -12,40 +13,63 @@ export const ASK_PILL =
 
 /**
  * The one field of the panel (#1670): what is typed searches as it goes,
- * the arrow asks. The words are never kept.
+ * the arrow asks. The words are never kept. Once a conversation has begun,
+ * the disc before it starts another (the owner, 2026-12-29).
  */
 export function AskField({
   ref,
   onAsk,
+  onRestart,
   ...props
 }: ComponentProps<'input'> & {
   ref: RefObject<HTMLInputElement | null>
   onAsk: () => void
+  /** Left out when there is no conversation to leave. */
+  onRestart?: () => void
 }) {
   return (
-    <div className={cn(ASK_PILL, 'has-[input:focus]:field-focus pr-[8px]')}>
-      <SearchIcon aria-hidden className="text-primary size-5 shrink-0" />
-      <input
-        ref={ref}
-        type="text"
-        placeholder={ASK_CAPI}
-        maxLength={ASSISTANT_QUESTION_MAX}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="send"
-        className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none"
-        {...props}
-      />
-      <button
-        type="button"
-        aria-label="Demander"
-        title="Demander"
-        onClick={onAsk}
-        className="key-primary touch-hitbox focus-visible:ring-ring/85 relative grid size-[40px] shrink-0 place-items-center rounded-full outline-none focus-visible:ring-3"
+    <div className="flex items-center gap-[10px]">
+      {onRestart && (
+        <button
+          type="button"
+          aria-label={NEW_CONVERSATION}
+          aria-keyshortcuts="Meta+K Control+K"
+          title={NEW_CONVERSATION}
+          onClick={onRestart}
+          className="card-surface text-primary animate-in zoom-in-50 fade-in focus-visible:ring-ring/85 grid size-[56px] shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-200 outline-none focus-visible:ring-3 active:scale-94 motion-reduce:animate-none"
+        >
+          <MessageCirclePlusIcon aria-hidden className="size-6" />
+        </button>
+      )}
+      <div
+        className={cn(
+          ASK_PILL,
+          'has-[input:focus]:field-focus min-w-0 flex-1 pr-[8px]',
+        )}
       >
-        <ArrowUpIcon aria-hidden className="size-5" />
-      </button>
+        <SearchIcon aria-hidden className="text-primary size-5 shrink-0" />
+        <input
+          ref={ref}
+          type="text"
+          placeholder={ASK_CAPI}
+          maxLength={ASSISTANT_QUESTION_MAX}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="send"
+          className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none"
+          {...props}
+        />
+        <button
+          type="button"
+          aria-label="Demander"
+          title="Demander"
+          onClick={onAsk}
+          className="key-primary touch-hitbox focus-visible:ring-ring/85 relative grid size-[40px] shrink-0 place-items-center rounded-full outline-none focus-visible:ring-3"
+        >
+          <ArrowUpIcon aria-hidden className="size-5" />
+        </button>
+      </div>
     </div>
   )
 }

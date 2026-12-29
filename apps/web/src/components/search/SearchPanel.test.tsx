@@ -194,6 +194,40 @@ describe('the assistant in the search panel (#1670)', () => {
     })
   })
 
+  it('starts a new conversation by its key or by ⌘K, then ⌘K closes', async () => {
+    const { panel, field } = await openPanel()
+    const examples = () =>
+      panel.queryByRole('group', { name: 'Vous pouvez demander' })
+    const again = () => userEvent.keyboard('{Meta>}k{/Meta}')
+    async function askOnce() {
+      says(answer())
+      await userEvent.type(field, 'combien en courses{Enter}')
+      await panel.findByText(/415,66/)
+      expect(examples()).toBeNull()
+    }
+
+    await askOnce()
+    await userEvent.click(
+      panel.getByRole('button', { name: 'Nouvelle conversation' }),
+    )
+    expect(examples()).toBeTruthy()
+    expect(document.activeElement).toBe(field)
+    expect(
+      panel.queryByRole('button', { name: 'Nouvelle conversation' }),
+    ).toBeNull()
+
+    await askOnce()
+    await again()
+    expect(examples()).toBeTruthy()
+    // Nothing of the conversation left goes with the next question.
+    expect(sent()).toEqual([
+      { question: 'combien en courses' },
+      { question: 'combien en courses' },
+    ])
+    await again()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('sends a choice with the words already typed', async () => {
     const choices = [{ intent: 'budget' as const, label: 'Mon budget' }]
     says(

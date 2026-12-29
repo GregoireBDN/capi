@@ -24,5 +24,6 @@ export function useConversation() {
       send: (body) =>
         unwrap(assistantControllerAsk({ body, throwOnError: false })),
     })
-  return { turns, ask, asking: isAsking(turns) }
+  const restart = () => tell({ type: 'restart' })
+  return { turns, ask, restart, asking: isAsking(turns) }
 }

@@ -61,6 +61,7 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
   - **On a phone the keyboard waits for a tap on the field**, or it would cover the tiles; on a computer the field has the focus at once.
 - **Over the field**, on one line that slides, once an answer came: what to ask next, then « Plutôt : » what else it may have been. When Capi only offers choices they are in its bubble.
 - **It lasts as long as the panel is open**: nothing is kept, on the phone nor on the server. `@capi/shared/conversation` holds its rules for the two apps: one question at a time, what goes with the next one, a question that got no answer asked again in place.
+- **« Nouvelle conversation »** (the owner, 2026-12-29): a round key before the field once a conversation has begun, and ⌘K / Ctrl K again on a computer, named under the field; the mosaic comes back, nothing of the conversation left goes with the next question, and an answer still on its way is dropped.
 - **On a phone the keyboard goes away once asked**, so the answer is read whole; the newest question comes to the top when its answer is long. On a computer the field keeps the focus.
 - Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.
 - Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).

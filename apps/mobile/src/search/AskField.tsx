@@ -1,8 +1,10 @@
-import { ArrowUp, Search } from 'lucide-react-native'
+import { ArrowUp, MessageCirclePlus, Search } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { TextInput, View } from 'react-native'
 import type { TextInputProps } from 'react-native'
+import Animated, { ZoomIn } from 'react-native-reanimated'
 import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
+import { NEW_CONVERSATION } from '@capi/shared/conversation'
 import { router } from 'expo-router'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -38,52 +40,82 @@ function Pill({ children }: { children: ReactNode }) {
 
 /**
  * The one field of the panel (#1670): what is typed searches as it goes,
- * the arrow and the keyboard's own key ask. The words are never kept.
+ * the arrow and the keyboard's own key ask. The words are never kept. Once
+ * a conversation has begun, the disc before it starts another.
  */
 export function AskField({
   onAsk,
+  onRestart,
   ...props
-}: TextInputProps & { onAsk: () => void }) {
+}: TextInputProps & {
+  onAsk: () => void
+  /** Left out when there is no conversation to leave. */
+  onRestart?: () => void
+}) {
   const theme = useTheme()
   return (
-    <Pill>
-      <TextInput
-        accessibilityLabel="Demander à Capi ou rechercher"
-        placeholder={ASK_CAPI}
-        placeholderTextColor={theme.muted}
-        maxLength={ASSISTANT_QUESTION_MAX}
-        maxFontSizeMultiplier={LARGEST_TEXT}
-        autoCorrect={false}
-        returnKeyType="send"
-        submitBehavior="submit"
-        onSubmitEditing={onAsk}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          height: FIELD,
-          fontSize: 18,
-          fontFamily: face(400),
-          color: theme.foreground,
-        }}
-        {...props}
-      />
-      <Press
-        sink={0.9}
-        hitSlop={4}
-        accessibilityLabel="Demander"
-        onPress={onAsk}
-        style={{
-          width: KEY,
-          height: KEY,
-          borderRadius: KEY / 2,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.primary,
-        }}
-      >
-        <ArrowUp size={21} color={theme.onPrimary} />
-      </Press>
-    </Pill>
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {onRestart && (
+        <Animated.View entering={ZoomIn.duration(200)}>
+          <Press
+            sink={0.9}
+            accessibilityLabel={NEW_CONVERSATION}
+            onPress={onRestart}
+            style={{
+              width: FIELD,
+              height: FIELD,
+              borderRadius: FIELD / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.card,
+              boxShadow: theme.shadow,
+            }}
+          >
+            <MessageCirclePlus size={24} color={theme.primary} />
+          </Press>
+        </Animated.View>
+      )}
+      <View style={{ flex: 1 }}>
+        <Pill>
+          <TextInput
+            accessibilityLabel="Demander à Capi ou rechercher"
+            placeholder={ASK_CAPI}
+            placeholderTextColor={theme.muted}
+            maxLength={ASSISTANT_QUESTION_MAX}
+            maxFontSizeMultiplier={LARGEST_TEXT}
+            autoCorrect={false}
+            returnKeyType="send"
+            submitBehavior="submit"
+            onSubmitEditing={onAsk}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              height: FIELD,
+              fontSize: 18,
+              fontFamily: face(400),
+              color: theme.foreground,
+            }}
+            {...props}
+          />
+          <Press
+            sink={0.9}
+            hitSlop={4}
+            accessibilityLabel="Demander"
+            onPress={onAsk}
+            style={{
+              width: KEY,
+              height: KEY,
+              borderRadius: KEY / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.primary,
+            }}
+          >
+            <ArrowUp size={21} color={theme.onPrimary} />
+          </Press>
+        </Pill>
+      </View>
+    </View>
   )
 }
 

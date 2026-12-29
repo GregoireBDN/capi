@@ -36,3 +36,10 @@ appId: ${APP_ID}
 - tapOn: 'Demander à Capi ou rechercher'
 - waitForAnimationToEnd
 - takeScreenshot: demander-5-clavier-ouvert
+- tapOn: 'Nouvelle conversation'
+- extendedWaitUntil:
+    visible: 'Mes courses sur 6 mois'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: demander-6-nouvelle

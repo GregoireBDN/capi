@@ -43,7 +43,7 @@ function answered(
   const asked = ask(turns, { question })
   return talk(asked, {
     type: 'answer',
-    id: asked[asked.length - 1].id,
+    turn: asked[asked.length - 1],
     reply: reply(rest),
   })
 }
@@ -58,14 +58,20 @@ describe('the conversation (#1670)', () => {
   })
 
   it('asks a failed question again in place', () => {
-    const failed = talk(ask(NONE, { question: 'Mes courses ?' }), {
-      type: 'fail',
-      id: 0,
-    })
+    const asked = ask(NONE, { question: 'Mes courses ?' })
+    const failed = talk(asked, { type: 'fail', turn: asked[0] })
     expect(failed[0].state).toBe('failed')
     const again = ask(failed, failed[0])
     expect(again).toHaveLength(1)
     expect(again[0]).toMatchObject({ id: 0, state: 'asking' })
+  })
+
+  it('starts over, and a late answer never lands in the new conversation', () => {
+    const [late] = ask(NONE, { question: 'Mes courses ?' })
+    expect(talk([late], { type: 'restart' })).toEqual([])
+    const fresh = ask(NONE, { question: 'Mon budget ?' })
+    const told = { type: 'answer', turn: late, reply: reply() } as const
+    expect(talk(fresh, told)).toEqual(fresh)
   })
 
   it('sends the words with what came before, and says when none came', async () => {
