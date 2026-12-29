@@ -27,10 +27,12 @@ import { useModules } from '#/lib/queries'
 import { openNewPayslip } from '#/salary/open'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { askGuide } from '#/bank-guide/ask-guide'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
+import { TextLink } from '#/ui/TextLink'
 import { AccountPills } from './AccountPills'
 import { askFormat } from './ask-format'
 import { KeepPdf } from './KeepPdf'
@@ -115,13 +117,29 @@ function Start({
       setPicking(false)
     }
   }
+  // The account the file goes to, when there is no doubt: its bank's guide.
+  const account =
+    accounts.find(({ id }) => id === accountId) ??
+    (accounts.length === 1 ? accounts[0] : undefined)
   return (
-    <Button
-      icon={FileUp}
-      label="Ajouter un relevé"
-      busy={picking || reading}
-      onPress={() => void add()}
-    />
+    <View style={{ gap: 4 }}>
+      <Button
+        icon={FileUp}
+        label="Ajouter un relevé"
+        busy={picking || reading}
+        onPress={() => void add()}
+      />
+      <TextLink
+        label="Où trouver mon fichier ?"
+        disabled={picking || reading}
+        onPress={() =>
+          askGuide({
+            bankName: account?.institution,
+            onDrop: () => void add(),
+          })
+        }
+      />
+    </View>
   )
 }
 

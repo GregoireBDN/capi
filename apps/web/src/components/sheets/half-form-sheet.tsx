@@ -98,6 +98,7 @@ export function HalfFormSheet({
   description,
   about = false,
   onBack,
+  action,
   disabled = false,
   loading,
   main,
@@ -116,6 +117,8 @@ export function HalfFormSheet({
   /** Shows the description under the title: what no field says. */
   about?: boolean
   onBack?: () => void
+  /** At the right of the title; not on a `page`. */
+  action?: ReactNode
   disabled?: boolean
   loading: boolean
   /** The main key, when it is not « Enregistrer ». */
@@ -144,6 +147,7 @@ export function HalfFormSheet({
         onBack={
           page ? page.onBack : (onBack ?? (inPanel ? onClose : undefined))
         }
+        action={page ? undefined : action}
       />
       {!described && (
         <SheetDescription className="sr-only">{description}</SheetDescription>
