@@ -15,7 +15,12 @@ export interface MakePdfOptions {
   /** Points; A4 by default. */
   width?: number
   height?: number
+  /** It asks for a password nobody knows (#1640). */
+  locked?: boolean
 }
+
+/** The standard 40-bit lock, with keys that no password opens. */
+const LOCK = ` /ID [<00> <00>] /Encrypt << /Filter /Standard /V 1 /R 2 /P -4 /O <${'5a'.repeat(32)}> /U <${'a5'.repeat(32)}> >>`
 
 /** A PDF whose pages hold the given pieces of text. */
 export function makePdf(
@@ -66,7 +71,8 @@ export function makePdf(
   for (const offset of offsets) {
     pdf += `${String(offset).padStart(10, '0')} 00000 n \n`
   }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  const lock = options.locked ? LOCK : ''
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R${lock} >>\nstartxref\n${xref}\n%%EOF\n`
   return Buffer.from(pdf, 'latin1')
 }
 

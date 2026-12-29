@@ -30,7 +30,7 @@ interface Entry {
 }
 
 let queue: Queue | null = null
-/** Files were chosen or shared, and the API is asked what they are. */
+/** Files were chosen, and the API is asked what they are. */
 let reading = false
 let keys = 0
 const listeners = new Set<() => void>()
@@ -101,6 +101,22 @@ export interface QueueContext {
   assistant: boolean
 }
 
+/**
+ * The queue starts on `items`, whose accounts are known: the files just
+ * added, or the statements filed in « Ranger » (#1640). Those that waited
+ * come after them, with « Reprendre » for one whose preview was open.
+ */
+export function queueItems(items: readonly Queued[]) {
+  if (items.length === 0) return
+  const entries = items.map((item) => ({
+    key: (keys += 1),
+    item,
+    importId: null,
+  }))
+  const waiting = queue?.entries.slice(queue.at) ?? []
+  set({ entries: [...entries, ...waiting], at: 0 })
+}
+
 /** What a file is, as far as the phone and the API can say. */
 async function look(
   file: PickedFile,
@@ -123,8 +139,7 @@ async function look(
  * What each file chosen or shared is and where it goes (the web's own
  * rules): a PDF is identified by the API, a bank export goes to the account
  * guessed from its name, else to the only account there is. Then the queue
- * starts. Files shared while others wait (#1640) come first, those after
- * them, with « Reprendre » for one whose preview was open.
+ * starts.
  */
 export async function startQueue(
   files: readonly PickedFile[],
@@ -136,15 +151,7 @@ export async function startQueue(
     for (const file of files) dropped.push(await look(file, assistant))
     const { accounts } = context
     const fallback = accounts.length === 1 ? (accounts[0]?.id ?? '') : ''
-    const items = buildQueue(dropped, { ...context, fallback })
-    if (items.length === 0) return
-    const entries = items.map((item) => ({
-      key: (keys += 1),
-      item,
-      importId: null,
-    }))
-    const waiting = queue?.entries.slice(queue.at) ?? []
-    set({ entries: [...entries, ...waiting], at: 0 })
+    queueItems(buildQueue(dropped, { ...context, fallback }))
   } finally {
     setReading(false)
   }

@@ -24,7 +24,7 @@ import type {
 } from '#/imports/readers/bank-file'
 import { bankReaders } from '#/imports/readers/bank-readers'
 import { assertImportLineCap } from '#/imports/upload/line-cap'
-import type { UploadSource } from './dto/import.dto'
+import type { IdentifiedDocumentDto, UploadSource } from './dto/import.dto'
 
 /** Start of the 400 message for a file no reader recognises. */
 const UNRECOGNISED_FORMAT_MESSAGE = 'Unrecognised CSV format'
@@ -184,13 +184,13 @@ export function parseWith(reader: BankReader, file: BankFile): BankReading {
 }
 
 /**
- * A PDF's text for `identify`, or null when it cannot be read: a scan, a
- * locked or broken file (Claude may read it, never guessed). Too large or
- * the reader busy: an error, like the preview's.
+ * A PDF's text for `identify`, or `unknown` when it cannot be read: a scan, a
+ * file `locked` by a password or broken (Claude may read it, never
+ * guessed). Too large or the reader busy: an error, like the preview's.
  */
 export async function pagesToIdentify(
   buffer: Buffer,
-): Promise<PdfPage[] | null> {
+): Promise<PdfPage[] | IdentifiedDocumentDto> {
   try {
     return await readPdfText(buffer)
   } catch (error) {
@@ -198,6 +198,7 @@ export async function pagesToIdentify(
     if (error.code === 'too_large' || error.code === 'busy') {
       throw pdfReadHttpError(error)
     }
-    return null
+    const locked = error.code === 'encrypted' ? { locked: true } : {}
+    return { kind: 'unknown', ...locked, statements: [] }
   }
 }

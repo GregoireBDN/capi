@@ -510,7 +510,7 @@ export class ImportsService {
       throw new BadRequestException('Not a PDF')
     }
     const pages = await pagesToIdentify(buffer)
-    if (!pages) return { kind: 'unknown', statements: [] }
+    if (!Array.isArray(pages)) return pages
     const document = this.documents?.find({ pages })
     if (document) return { kind: document.format, statements: [] }
     if (!BANK_READERS.get('cic_pdf')?.accepts({ bytes: buffer, pages })) {

@@ -154,6 +154,13 @@ export class IdentifiedDocumentDto {
   })
   kind!: IdentifiedKind
 
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'With `unknown`: the PDF opens with a password only, nobody can read it here (#1640).',
+  })
+  locked?: boolean
+
   @ApiProperty({
     type: [IdentifiedStatementDto],
     description: 'A bank statement: one per account it holds, in order.',

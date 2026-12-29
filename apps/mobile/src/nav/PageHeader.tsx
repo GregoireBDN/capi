@@ -35,6 +35,7 @@ export function PageHeader({
   color,
   picture,
   back,
+  bare = false,
 }: {
   title: string
   subtitle?: string
@@ -48,6 +49,8 @@ export function PageHeader({
     label: string
     href: Href
   }
+  /** Its picture and its name alone: a page over the whole app. */
+  bare?: boolean
 }) {
   const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
@@ -89,7 +92,7 @@ export function PageHeader({
         <UnderTitle subtitle={subtitle} />
       </View>
       {/* In a page the keys go beside « Capi », on the line above. */}
-      {!held && keys}
+      {!held && !bare && keys}
     </View>
   )
   // Once the page has moved: one small line, the way back first.

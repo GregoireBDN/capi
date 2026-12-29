@@ -1,7 +1,8 @@
 # A statement shared from another app (#1640), here « Fichiers »: the iPhone's
-# own share sheet offers Capi, which opens on Relevés with it. Shared once with
-# Capi closed, then another with Capi open behind: both are there, and « Lire »
-# opens the first one's preview. The files are `fixtures/releve-partage.pdf`
+# own share sheet offers Capi, which opens on « Documents importés ». Shared
+# once with Capi closed, then another with Capi open behind: both are there,
+# « Continuer » files them one by one in « Ranger », and « Terminer » opens the
+# first one's preview. The files are `fixtures/releve-partage.pdf`
 # and `releve-octobre.pdf` (made-up statements), put in the phone's files by
 # `screenshots.sh`. Nothing is imported: each preview is dropped.
 appId: ${APP_ID}
@@ -14,8 +15,9 @@ appId: ${APP_ID}
       FICHIER: releve-octobre
       CAPTURE: partager-releve-1-menu
 - extendedWaitUntil:
-    visible: 'Lire le relevé'
+    visible: 'Documents importés'
     timeout: 120000
+- assertVisible: 'releve-octobre.*'
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-2-un
 - runFlow:
@@ -24,18 +26,32 @@ appId: ${APP_ID}
       FICHIER: releve-partage
       CAPTURE: partager-releve-3-menu
 - extendedWaitUntil:
-    visible: 'Lire les 2 relevés'
+    visible: 'releve-partage.*'
     timeout: 90000
 - assertVisible: 'releve-octobre.*'
-- assertVisible: 'releve-partage.*'
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-4-deux
-- tapOn: 'Lire les 2 relevés'
+- tapOn: 'Continuer'
+- extendedWaitUntil:
+    visible: 'Relevé CIC'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-5-ranger
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Terminer'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 'Relevé CIC'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-6-ranger-dernier
+- tapOn: 'Terminer'
 - extendedWaitUntil:
     visible: 'Aperçu'
     timeout: 90000
 - waitForAnimationToEnd
-- takeScreenshot: partager-releve-5-apercu
+- takeScreenshot: partager-releve-7-apercu
 - scrollUntilVisible:
     element: 'Abandonner ce relevé'
     timeout: 60000

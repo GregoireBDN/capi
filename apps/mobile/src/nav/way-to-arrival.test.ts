@@ -1,18 +1,16 @@
 import { expect, it } from 'vitest'
 import { redirectSystemPath } from '../app/+native-intent'
-import { wayToImport } from './way-to-import'
+import { wayToArrival } from './way-to-arrival'
 
-it('reaches Relevés from any page (#1640)', () => {
-  expect(wayToImport('/import')).toBe('there')
-  expect(wayToImport('/import/0f3a')).toBe('back')
-  expect(wayToImport('/import/account/0f3a')).toBe('back')
-  expect(wayToImport('/')).toBe('open')
-  expect(wayToImport('/transactions')).toBe('open')
+it('opens « Documents importés » over any page (#1640)', () => {
+  expect(wayToArrival('/importes')).toBe('there')
+  for (const path of ['/', '/transactions', '/import/0f3a', '/filing'])
+    expect(wayToArrival(path)).toBe('open')
 })
 
 it('closes the half panel first, the months’ too', () => {
-  expect(wayToImport('/ajouter')).toBe('close')
-  expect(wayToImport('/mois')).toBe('close')
+  expect(wayToArrival('/ajouter')).toBe('close')
+  expect(wayToArrival('/mois')).toBe('close')
 })
 
 it('a shared file is not an address, every link still is', () => {

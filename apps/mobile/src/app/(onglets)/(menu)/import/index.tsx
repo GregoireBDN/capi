@@ -17,7 +17,6 @@ import { AccountLines } from '#/statements/AccountLines'
 import { AddFiles } from '#/statements/AddFiles'
 import { importsQuery, takesImports } from '#/statements/queries'
 import { SavedFormatsRow } from '#/statements/SavedFormatsRow'
-import { SharedTray } from '#/statements/SharedTray'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
@@ -91,7 +90,6 @@ export default function Statements() {
   return (
     <Screen>
       {header}
-      <SharedTray accounts={bank} />
       <BankSection />
       <AddFiles accounts={bank} />
       <View style={{ gap: 11 }}>

@@ -16,11 +16,16 @@ export interface QueuedFile {
 /** What the API says of a PDF. */
 export interface IdentifiedDocument {
   kind: 'bank_statement' | 'payslip' | 'unknown'
+  /** With `unknown`: it opens with a password only. */
+  locked?: boolean
   statements: {
     index: number
     accountKind: 'checking' | 'savings'
     accountId: string | null
     matchedBy: 'number' | 'kind' | null
+    /** Its last day, `YYYY-MM-DD`, and how many operations it holds. */
+    periodEnd?: string | null
+    rowCount?: number
   }[]
 }
 

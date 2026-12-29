@@ -5,7 +5,7 @@ import type { PickedFile } from '#/lib/pick-files'
 
 /**
  * The files another app shared with Capi (#1640), a bank's statement above
- * all, gathered until the user has them read: one is shared, then another
+ * all, gathered until each is filed: one is shared, then another
  * from the bank's app again, and both are there (the owner, 2026-12-29:
  * « on a les deux en même temps »).
  *
@@ -32,6 +32,14 @@ function set(next: readonly PickedFile[]) {
   gathered = next
   listeners.forEach((listener) => listener())
 }
+
+/** What tells a gathered file from the others, even once Capi is updated. */
+export const keyOf = ({ uri }: PickedFile): string =>
+  uri.split('/').at(-2) ?? uri
+
+/** The instant it came, from its folder's name. */
+export const cameAt = (file: PickedFile): Date =>
+  new Date(Number(keyOf(file).split('-')[0]) || Date.now())
 
 /** The files gathered, the first shared first. */
 export const useGathered = () =>
@@ -85,6 +93,12 @@ function erase(file: PickedFile) {
   if (parentDirectory.exists) parentDirectory.delete()
 }
 
+/** Joins the ones gathered, in place of the same one shared before. */
+function join(file: PickedFile) {
+  gathered.filter((other) => same(other, file)).forEach(erase)
+  set([...gathered.filter((other) => !same(other, file)), file])
+}
+
 /**
  * Adds what has just come to the files gathered; answers how many. One that
  * cannot be moved stays in the iPhone's folder, for the next opening.
@@ -94,9 +108,7 @@ export async function gatherFiles(userId: string): Promise<number> {
   const came = filesOf(inbox()).sort((a, b) => a.name.localeCompare(b.name))
   for (const { uri } of came) {
     try {
-      const file = await moveInto(gatheredOf(userId), uri)
-      gathered.filter((other) => same(other, file)).forEach(erase)
-      set([...gathered.filter((other) => !same(other, file)), file])
+      join(await moveInto(gatheredOf(userId), uri))
       count += 1
     } catch {
       continue
@@ -111,25 +123,38 @@ export function dropGathered(file: PickedFile) {
   set(gathered.filter(({ uri }) => uri !== file.uri))
 }
 
-/**
- * Hands the files gathered over to `start`, which reads them; they are no
- * longer gathered once it has. One that cannot be moved stays gathered.
- */
-export async function readGathered(
-  start: (files: PickedFile[]) => Promise<void>,
+/** « Annuler l’import »: none is kept. */
+export const dropAllGathered = () => gathered.forEach(dropGathered)
+
+/** Those chosen from the phone's files join the ones gathered. */
+export async function addGathered(
+  userId: string,
+  files: readonly PickedFile[],
 ) {
-  const taken = new Set<string>()
-  const files: PickedFile[] = []
-  for (const { uri } of gathered) {
-    try {
-      files.push(await moveInto(read(), uri))
-      taken.add(uri)
-    } catch {
-      continue
-    }
-  }
-  await start(files)
-  set(gathered.filter(({ uri }) => !taken.has(uri)))
+  for (const { uri } of files) join(await moveInto(gatheredOf(userId), uri))
+}
+
+/**
+ * Hands a gathered file over to be read: it is no longer gathered, and stays
+ * on the phone until the next opening.
+ */
+export async function takeGathered(file: PickedFile): Promise<PickedFile> {
+  const taken = await moveInto(read(), file.uri)
+  set(gathered.filter(({ uri }) => uri !== file.uri))
+  return taken
+}
+
+/** Where the filing stands, beside the files it is about. */
+const progressOf = (userId: string) => new File(gatheredOf(userId), 'suite')
+
+export function keepProgress(userId: string, text: string) {
+  const folder = gatheredOf(userId)
+  if (folder.exists) progressOf(userId).write(text)
+}
+
+export function keptProgress(userId: string): string | null {
+  const file = progressOf(userId)
+  return file.exists ? file.textSync() : null
 }
 
 /** Forgets the files read before Capi was last closed. */

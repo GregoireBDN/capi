@@ -29839,6 +29839,10 @@
               }
             ]
           },
+          "locked": {
+            "type": "boolean",
+            "description": "With `unknown`: the PDF opens with a password only, nobody can read it here (#1640)."
+          },
           "statements": {
             "description": "A bank statement: one per account it holds, in order.",
             "type": "array",

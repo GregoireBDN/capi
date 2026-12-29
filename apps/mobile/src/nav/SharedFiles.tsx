@@ -4,19 +4,22 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { useDataLocked } from '#/lib/queries'
 import { useWelcomeInTheWay } from '#/lib/welcome'
+import { moveProgress, openProgress, useProgress } from '#/filing/progress'
 import {
   filesCame,
   findGathered,
   forgetRead,
   gatherFiles,
-} from './shared-files'
-import { IMPORT, wayToImport } from './way-to-import'
+  useGathered,
+} from '#/filing/shared-files'
+import { ARRIVAL, wayToArrival } from './way-to-arrival'
 
 /**
- * A statement shared from another app (#1640), Capi open, closed or locked:
- * Relevés opens and shows it with those shared before (`SharedTray`). Drawn
- * under the guards, so a file shared signed out waits for the sign-in; it
- * also waits for the welcome to end and for the data to be opened.
+ * A file shared from another app (#1640), Capi open, closed or locked:
+ * « Documents importés » opens over the page open, with those shared before,
+ * and again at the next opening until « Continuer » or « Annuler l'import ».
+ * Drawn under the guards, so a file shared signed out waits for the sign-in;
+ * it also waits for the welcome to end and for the data to be opened.
  */
 export function SharedFiles({ userId }: { userId: string }) {
   return Platform.OS === 'ios' ? <Shared userId={userId} /> : null
@@ -46,35 +49,43 @@ function Shared({ userId }: { userId: string }) {
   const welcome = useWelcomeInTheWay()
   const locked = useDataLocked()
   const free = navigating && !welcome && !locked
-  /** The page left for Relevés: left once, whatever comes meanwhile. */
+  const { stage } = useProgress()
+  const gathered = useGathered().length > 0
+  const arriving = stage === 'arrival' && gathered && free
+  /** The page left for the list: left once, whatever comes meanwhile. */
   const left = useRef<string | null>(null)
   const gathering = useRef(false)
 
   useEffect(() => {
     forgetOnce()
     findGathered(userId)
+    openProgress(userId)
   }, [userId])
 
   useEffect(() => {
     if (!free || gathering.current || !filesCame()) return
-    const way = wayToImport(path)
-    if (way === 'there') {
+    gathering.current = true
+    void gatherFiles(userId).then((count) => {
+      gathering.current = false
+      if (count === 0) return
+      moveProgress({ stage: 'arrival' })
+      // Another one shared meanwhile.
+      if (filesCame()) came()
+    })
+  }, [comings, came, free, userId])
+
+  useEffect(() => {
+    const way = wayToArrival(path)
+    if (!arriving || way === 'there') {
       left.current = null
-      gathering.current = true
-      void gatherFiles(userId).then((count) => {
-        gathering.current = false
-        // Another one shared meanwhile.
-        if (count > 0 && filesCame()) came()
-      })
       return
     }
     if (left.current === path) return
     left.current = path
-    // A panel opened by a link has nothing under it: Relevés opens over it.
+    // A panel opened by a link has nothing under it: the list opens over it.
     if (way === 'close' && router.canDismiss()) router.dismissAll()
-    else if (way === 'back') router.dismissTo(IMPORT)
-    else router.push(IMPORT)
-  }, [comings, came, path, free, userId])
+    else router.push(ARRIVAL)
+  }, [arriving, path])
 
   return null
 }

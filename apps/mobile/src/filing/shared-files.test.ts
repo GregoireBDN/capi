@@ -1,11 +1,15 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import {
+  addGathered,
+  cameAt,
+  dropAllGathered,
   dropGathered,
   filesCame,
   findGathered,
   forgetRead,
   gatherFiles,
-  readGathered,
+  keyOf,
+  takeGathered,
   useGathered,
 } from './shared-files'
 
@@ -141,25 +145,42 @@ it('a file that cannot be moved waits, the others are gathered', async () => {
   expect(filesCame()).toBe(true)
 })
 
-it('read together, in order; one shared meanwhile stays for the next time', async () => {
-  await share(['b.pdf', 1])
+it('those chosen in the phone’s files join them', async () => {
   await share(['a.pdf', 1])
-  const start = vi.fn(async () => void (await share(['c.pdf', 1])))
-  await readGathered(start)
-  expect(start).toHaveBeenCalledWith([
-    expect.objectContaining({ name: 'b.pdf' }),
-    expect.objectContaining({ name: 'a.pdf' }),
+  phone.files.set('cache/choix/b.csv', 2)
+  await addGathered('moi', [
+    { uri: 'cache/choix/b.csv', name: 'b.csv', type: 'text/csv', size: 2 },
   ])
-  expect(names()).toEqual(['c.pdf'])
+  expect(names()).toEqual(['a.pdf', 'b.csv'])
+  findGathered('moi')
+  expect(names()).toEqual(['a.pdf', 'b.csv'])
 })
 
-it('those read are forgotten at the next opening, never those gathered', async () => {
-  await share(['a.pdf', 1])
-  await readGathered(async () => undefined)
-  await share(['b.pdf', 1])
+it('cancelled, none is left on the phone', async () => {
+  await share(['a.pdf', 1], ['b.pdf', 1])
+  dropAllGathered()
+  expect(names()).toEqual([])
+  expect(phone.files.size).toBe(0)
+})
+
+it('one read is no longer gathered, and forgotten at the next opening', async () => {
+  await share(['a.pdf', 1], ['b.pdf', 1])
+  const taken = await takeGathered(useGathered()[0])
+  expect(taken).toMatchObject({ name: 'a.pdf', size: 1 })
+  expect(names()).toEqual(['b.pdf'])
+  expect(phone.files.has(taken.uri)).toBe(true)
   forgetRead()
   findGathered('moi')
   expect(names()).toEqual(['b.pdf'])
   expect(phone.files.size).toBe(1)
   expect(() => forgetRead()).not.toThrow()
+})
+
+it('each has a key and the instant it came, whatever the address before', async () => {
+  const before = Date.now()
+  await share(['a.pdf', 1], ['b.pdf', 1])
+  const [a, b] = useGathered()
+  expect(keyOf(a)).not.toBe(keyOf(b))
+  expect(keyOf({ ...a, uri: `autre/dossier/${keyOf(a)}/a.pdf` })).toBe(keyOf(a))
+  expect(cameAt(a).getTime()).toBeGreaterThanOrEqual(before)
 })

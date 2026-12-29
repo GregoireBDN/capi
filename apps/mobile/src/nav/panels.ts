@@ -50,6 +50,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'investi' },
   { name: 'jetons' },
   { name: 'journal' },
+  { name: 'justificatif' },
   { name: 'ligne' },
   { name: 'ligne-commune' },
   { name: 'ligne-estimation' },

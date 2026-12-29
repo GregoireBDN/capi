@@ -1483,6 +1483,12 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
           ),
         ).toEqual(unknown)
         expect(await service.identify(makePdf([[]]))).toEqual(unknown)
+        // Only a password opens it: said, so that nobody files it blind.
+        expect(
+          await service.identify(
+            makePdf([[{ x: 50, y: 50, text: 'ZZ' }]], { locked: true }),
+          ),
+        ).toEqual({ ...unknown, locked: true })
         await expect(
           service.identify(Buffer.from('date;amount;label')),
         ).rejects.toBeInstanceOf(BadRequestException)
