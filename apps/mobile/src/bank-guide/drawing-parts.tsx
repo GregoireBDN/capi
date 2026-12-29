@@ -1,5 +1,6 @@
 import { guideInk } from '@capi/shared/bank-guides'
 import type { BankGuide } from '@capi/shared/bank-guides'
+import { Check } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { mix } from '#/lib/theme'
@@ -114,6 +115,72 @@ export function PhoneFrame({
           {children}
         </View>
       </View>
+    </View>
+  )
+}
+
+/** The mark before a choice: a round one, or a square one to tick. */
+export function ChoiceMark({
+  as,
+  on,
+  inks,
+}: {
+  as: 'radio' | 'check'
+  on: boolean
+  inks: Inks
+}) {
+  const ticked = on && as === 'check'
+  return (
+    <View
+      style={{
+        width: 15,
+        height: 15,
+        borderWidth: 1.5,
+        borderRadius: as === 'radio' ? 8 : 3,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderColor: on
+          ? inks.accent
+          : mix(inks.theme.foreground, inks.paper, 0.4),
+        backgroundColor: ticked ? inks.accent : 'transparent',
+      }}
+    >
+      {on && as === 'radio' && (
+        <View
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: inks.accent,
+          }}
+        />
+      )}
+      {ticked && <Check size={11} strokeWidth={3} color={inks.onAccent} />}
+    </View>
+  )
+}
+
+/** The page's own title, in a band across the screen. */
+export function TitleBand({
+  guide,
+  children,
+}: {
+  guide: BankGuide
+  children: string
+}) {
+  const color = guide.band ?? guide.color
+  return (
+    <View
+      style={{
+        height: 30,
+        paddingHorizontal: 14,
+        justifyContent: 'center',
+        backgroundColor: color,
+      }}
+    >
+      <Word color={guideInk(color)} weight={600}>
+        {children}
+      </Word>
     </View>
   )
 }

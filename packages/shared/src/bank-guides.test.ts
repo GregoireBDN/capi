@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   BANK_GUIDES,
   bankGuideFor,
+  guideDetour,
   guideInk,
   guideLength,
   guidePath,
@@ -25,8 +26,7 @@ function ringed(step: GuideStep): string | GuidePiece | undefined {
   if (step.ring.at === 'nav') return step.nav[step.ring.index]
   const piece = step.body.at(step.ring.index)
   if (step.ring.item === undefined) return piece
-  if (piece?.kind !== 'menu' && piece?.kind !== 'chips') return undefined
-  return piece.items[step.ring.item]
+  return piece && 'items' in piece ? piece.items[step.ring.item] : undefined
 }
 
 describe('the registry of export guides', () => {
@@ -81,6 +81,11 @@ describe('the registry of export guides', () => {
           expect(ringed(step)).not.toMatchObject({ kind: 'line' })
           expect(step.say.trim()).not.toBe('')
           expect(step.body.length).toBeGreaterThan(0)
+          if (step.open !== undefined)
+            expect(step.nav.at(step.open)).toBeDefined()
+          for (const piece of step.body)
+            if (piece.kind === 'choices')
+              expect(piece.items.at(piece.chosen)).toBeDefined()
           // A site has a menu; an app's screen is drawn without one.
           if (path.place === 'site') expect(step.nav.length).toBeGreaterThan(0)
         }
@@ -175,6 +180,14 @@ describe('the words and the ring', () => {
     const [site, app] = [path('site'), path('app')]
     expect(guidePath(bank([site, app]), 'app')).toBe(app)
     expect(guidePath(bank([site]), 'app')).toBe(site)
+  })
+
+  it('sends a place without steps through the other one', () => {
+    const [site, app] = [path('site'), path('app')]
+    expect(guideDetour(bank([site]), 'app')).toBe('Passe par le site')
+    expect(guideDetour(bank([app]), 'site')).toBe('Passe par l’appli')
+    expect(guideDetour(bank([site]), 'site')).toBeUndefined()
+    expect(guideDetour(bank([site, app]), 'app')).toBeUndefined()
   })
 
   it('rings a piece, or one entry of it', () => {

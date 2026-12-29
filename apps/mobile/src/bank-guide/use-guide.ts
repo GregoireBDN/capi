@@ -3,7 +3,6 @@ import {
   guideLength,
   guidePath,
   guidePlaceWord,
-  guidePlaces,
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuidePlace } from '@capi/shared/bank-guides'
 import { useState } from 'react'
@@ -30,8 +29,8 @@ export const choiceName = (choice: GuideChoice) =>
 
 /**
  * The guide's state, for the panel and for the welcome's screen: the bank
- * (the account's own at first), then the place when the bank exports from
- * its site and from its app, then the screen.
+ * (the account's own at first), then the place, its site or its app, then
+ * the screen.
  */
 export function useGuide(bankName?: string | null) {
   const [choice, setChoice] = useState<GuideChoice | null>(() =>
@@ -39,11 +38,11 @@ export function useGuide(bankName?: string | null) {
   )
   const [chosen, setChosen] = useState<GuidePlace | null>(null)
   const [step, setStep] = useState(0)
-  const places =
-    choice === null || choice === 'other' ? [] : guidePlaces(choice)
-  // A bank with two paths: the place is chosen first, before any step.
-  const asksPlace = places.length > 1 && chosen === null
-  const place = chosen ?? places.at(0) ?? 'site'
+  const bank = choice === 'other' ? null : choice
+  // The place is chosen first, before any step, whatever the bank.
+  const asksPlace = bank !== null && chosen === null
+  // The place followed: a bank's only one when the other has no steps.
+  const place = bank ? guidePath(bank, chosen ?? 'site').place : 'site'
   const at: GuideAt | null =
     choice === null || asksPlace ? null : { choice, place, step }
   function pick(next: GuideChoice | null) {
@@ -54,7 +53,7 @@ export function useGuide(bankName?: string | null) {
   return {
     choice,
     /** The bank whose place is still to choose, null otherwise. */
-    asks: asksPlace && choice !== 'other' ? choice : null,
+    asks: asksPlace ? bank : null,
     at,
     /** Under the bank's name, once on its steps: the place chosen. */
     placeWords: at && at.choice !== 'other' ? guidePlaceWord(place) : null,
@@ -68,7 +67,7 @@ export function useGuide(bankName?: string | null) {
     /** One screen back; false when there is none before. */
     back() {
       if (step > 0) setStep(step - 1)
-      else if (chosen !== null && places.length > 1) setChosen(null)
+      else if (chosen !== null) setChosen(null)
       else if (choice !== null) pick(null)
       else return false
       return true

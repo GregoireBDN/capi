@@ -1,11 +1,12 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
+  GUIDE_PLACES,
+  guideDetour,
   guideInk,
   guidePath,
   guidePlaceWord,
   guidePlaceWords,
-  guidePlaces,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuidePlace, GuideStep } from '@capi/shared/bank-guides'
@@ -74,8 +75,9 @@ const PLACE_ICON: Record<GuidePlace, typeof MonitorIcon> = {
 }
 
 /**
- * « Où ? »: a bank that exports from its site and from its app asks which
- * one first; the steps that follow are that place's alone.
+ * « Où ? »: its site or its app, asked first for every bank; the steps that
+ * follow are that place's alone. A place without steps says which one it
+ * goes through.
  */
 export function BankGuidePlaces({
   guide,
@@ -86,7 +88,7 @@ export function BankGuidePlaces({
 }) {
   return (
     <ul className="card-surface rounded-card p-2">
-      {guidePlaces(guide).map((place) => {
+      {GUIDE_PLACES.map((place) => {
         const Icon = PLACE_ICON[place]
         return (
           <li key={place}>
@@ -97,6 +99,7 @@ export function BankGuidePlaces({
                 </IconDisc>
               }
               title={guidePlaceWord(place)}
+              subtitle={guideDetour(guide, place)}
               onClick={() => onPick(place)}
             />
           </li>

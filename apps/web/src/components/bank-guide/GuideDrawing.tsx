@@ -6,7 +6,12 @@ import type {
   GuideStep,
 } from '@capi/shared/bank-guides'
 import { cn } from '@capi/ui/lib/utils'
-import { FileUpIcon, SearchIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  FileUpIcon,
+  SearchIcon,
+} from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 
 /*
@@ -115,6 +120,24 @@ function Piece({
           ))}
         </span>
       )
+    case 'choices':
+      return (
+        <span className="flex w-fit flex-col gap-[4px]">
+          {piece.items.map((item, at) => (
+            <span
+              key={item}
+              className={cn(
+                'flex h-[24px] items-center gap-[8px] rounded-[7px] pr-[10px] pl-[4px] text-[12px] font-medium',
+                entry(at) && RING,
+                entry(at) && 'bg-(--guide-paper)',
+              )}
+            >
+              <ChoiceMark as={piece.as} on={at === piece.chosen} />
+              {item}
+            </span>
+          ))}
+        </span>
+      )
     case 'chips':
       return (
         <span className="flex flex-wrap gap-[6px]">
@@ -135,6 +158,27 @@ function Piece({
         </span>
       )
   }
+}
+
+/** The mark before a choice: a round one, or a square one to tick. */
+function ChoiceMark({ as, on }: { as: 'radio' | 'check'; on: boolean }) {
+  return (
+    <span
+      className={cn(
+        'grid size-[15px] shrink-0 place-items-center border-[1.5px]',
+        as === 'radio' ? 'rounded-full' : 'rounded-[3px]',
+        on ? 'border-(--guide-accent)' : 'border-foreground/40',
+        on && as === 'check' && 'bg-(--guide-accent) text-(--guide-accent-ink)',
+      )}
+    >
+      {on && as === 'radio' && (
+        <span className="size-[8px] rounded-full bg-(--guide-accent)" />
+      )}
+      {on && as === 'check' && (
+        <CheckIcon aria-hidden className="size-[11px]" strokeWidth={3} />
+      )}
+    </span>
+  )
 }
 
 function Screen({
@@ -159,21 +203,23 @@ function Screen({
 }
 
 /** The words of the bank's menu, one of them ringed when it is pressed. */
-function MenuWords({ step, tabs }: { step: GuideStep; tabs: boolean }) {
+function MenuWords({ step, light }: { step: GuideStep; light: boolean }) {
   return step.nav.map((word, at) => (
     <span
       key={word}
       className={cn(
         'shrink-0 rounded-[6px] px-[5px] py-[3px] text-[12px] font-medium',
-        tabs && at === 0 && 'shadow-[inset_0_-2px_0_var(--guide-accent)]',
+        light && 'flex items-center gap-[3px]',
+        step.open === at &&
+          'relative text-(--guide-accent) after:absolute after:inset-x-0 after:-bottom-[6px] after:h-[2px] after:bg-(--guide-accent)',
         step.ring.at === 'nav' && step.ring.index === at && RING,
         step.ring.at === 'nav' &&
           step.ring.index === at &&
-          !tabs &&
-          'bg-(--guide-color)',
+          'bg-(--guide-bar) [--guide-paper:var(--guide-bar)]',
       )}
     >
       {word}
+      {light && <ChevronDownIcon aria-hidden className="size-[10px]" />}
     </span>
   ))
 }
@@ -189,10 +235,13 @@ export function BankScreen({
   /** The bank's app: its bar carries no menu words. */
   app?: boolean
 }) {
-  const tabs = guide.menu === 'tabs' && !app
+  const light = guide.menu === 'light'
   const style = {
     '--guide-color': guide.color,
     '--guide-ink': guideInk(guide.color),
+    '--guide-bar': light ? '#ffffff' : guide.color,
+    '--guide-band': guide.band ?? guide.color,
+    '--guide-band-ink': guideInk(guide.band ?? guide.color),
     '--guide-accent': guide.accent,
     '--guide-accent-ink': guideInk(guide.accent),
   } as CSSProperties
@@ -208,18 +257,30 @@ export function BankScreen({
     )
   return (
     <Screen style={style} label={label}>
-      <span className="flex h-[38px] shrink-0 items-center gap-[10px] overflow-hidden bg-(--guide-color) px-[12px] text-(--guide-ink)">
-        <span className="shrink-0 text-[13px] font-bold tracking-tight">
+      <span
+        className={cn(
+          'relative z-1 flex h-[38px] shrink-0 items-center gap-[10px] overflow-hidden bg-(--guide-bar) px-[12px]',
+          light
+            ? 'text-[#1d1d1b] shadow-[0_1px_5px_rgb(0_0_0/0.14)]'
+            : 'text-(--guide-ink)',
+        )}
+      >
+        <span
+          className={cn(
+            'shrink-0 text-[13px] font-bold tracking-tight',
+            light && 'text-(--guide-color)',
+          )}
+        >
           {guide.name}
         </span>
         {/* A word that does not fit goes whole (the next line is hidden). */}
         <span className="-ml-[6px] flex h-[38px] min-w-0 flex-1 flex-wrap content-start items-center gap-x-[10px] gap-y-[20px] overflow-hidden py-[7px] pl-[6px]">
-          {!tabs && <MenuWords step={step} tabs={false} />}
+          <MenuWords step={step} light={light} />
         </span>
       </span>
-      {tabs && (
-        <span className="bg-foreground/5 flex h-[32px] shrink-0 items-center gap-[8px] overflow-hidden px-[10px]">
-          <MenuWords step={step} tabs />
+      {step.title && (
+        <span className="flex h-[30px] shrink-0 items-center bg-(--guide-band) px-[14px] text-[12px] font-semibold text-(--guide-band-ink)">
+          <span className="truncate">{step.title}</span>
         </span>
       )}
       <span className="flex min-h-0 flex-1 flex-col justify-center gap-[10px] px-[14px] py-[12px]">

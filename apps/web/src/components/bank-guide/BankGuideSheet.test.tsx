@@ -71,12 +71,17 @@ describe('BankGuideSheet', () => {
   it('opens on the guide of the account’s bank, with a link to the bank’s site', async () => {
     const user = userEvent.setup()
     const { panel } = open('CIC Est')
+    // Asked for every bank; the place without steps leads to the other.
+    expect(panel.getByRole('button', { name: /^Sur le site/ })).toBeVisible()
+    await user.click(panel.getByRole('button', { name: /^Dans l’appli/ }))
     expect(panel.getByText('Sur le site')).toBeInTheDocument()
     // A plain link to the bank's own site, opened apart.
     const link = panel.getByRole('link', { name: 'Ouvrir cic.fr' })
     expect(link).toHaveTextContent(/^Ouvrir$/)
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
-    // ‹ from the first screen goes to the banks.
+    // ‹ from the first screen goes to the place, then to the banks.
+    await user.click(panel.getByRole('button', { name: 'Retour' }))
+    expect(panel.getByText('Passe par le site')).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Retour' }))
     expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
   })
@@ -91,8 +96,10 @@ describe('BankGuideSheet', () => {
     ).toBeVisible()
   })
 
-  it('draws no image and calls no bank', () => {
+  it('draws no image and calls no bank', async () => {
+    const user = userEvent.setup()
     const { panel } = open('CIC')
+    await user.click(panel.getByRole('button', { name: 'Sur le site' }))
     expect(
       document.querySelector('dialog img, [role=dialog] img[src]'),
     ).toBeNull()

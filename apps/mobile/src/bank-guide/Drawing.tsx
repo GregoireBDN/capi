@@ -5,12 +5,12 @@ import type {
   GuideRing,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import { FileUp, Search } from 'lucide-react-native'
+import { ChevronDown, FileUp, Search } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { DimensionValue, ViewStyle } from 'react-native'
 import { mix, pale, useTheme } from '#/lib/theme'
-import { PhoneFrame, Word } from './drawing-parts'
+import { ChoiceMark, PhoneFrame, TitleBand, Word } from './drawing-parts'
 import type { Inks } from './drawing-parts'
 
 /*
@@ -191,6 +191,38 @@ function Piece({
         </View>
       </Ringed>
     )
+  if (piece.kind === 'choices')
+    return (
+      <View style={{ gap: 4, alignItems: 'flex-start' }}>
+        {piece.items.map((item, entry) => (
+          <Ringed
+            key={item}
+            on={isRinged(ring, at, entry)}
+            radius={7}
+            paper={paper}
+            self
+          >
+            <View
+              style={{
+                gap: 8,
+                height: 24,
+                paddingLeft: 4,
+                paddingRight: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}
+            >
+              <ChoiceMark
+                as={piece.as}
+                on={entry === piece.chosen}
+                inks={inks}
+              />
+              <Word color={theme.foreground}>{item}</Word>
+            </View>
+          </Ringed>
+        ))}
+      </View>
+    )
   if (piece.kind === 'menu')
     return (
       <View
@@ -290,28 +322,46 @@ function Screen({
 function MenuWords({
   step,
   color,
-  under,
+  opened,
+  light,
   paper,
 }: {
   step: GuideStep
   color: string
-  /** As tabs: the first one underlined in this colour. */
-  under?: string
+  /** The open part's word, and the line under it. */
+  opened: string
+  /** On a white bar: each word opens a menu. */
+  light: boolean
   paper: string
 }) {
   return step.nav.map((word, at) => {
     const pressed = step.ring.at === 'nav' && step.ring.index === at
+    const ink = step.open === at ? opened : color
     return (
       <Ringed key={word} on={pressed} radius={6} paper={paper}>
         <View
           style={{
             paddingHorizontal: 5,
             paddingVertical: 3,
-            borderBottomWidth: under && at === 0 && !pressed ? 2 : 0,
-            borderBottomColor: under,
+            gap: 3,
+            flexDirection: 'row',
+            alignItems: 'center',
           }}
         >
-          <Word color={color}>{word}</Word>
+          <Word color={ink}>{word}</Word>
+          {light && <ChevronDown size={10} color={ink} />}
+          {step.open === at && (
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: -8,
+                height: 2,
+                backgroundColor: opened,
+              }}
+            />
+          )}
         </View>
       </Ringed>
     )
@@ -340,8 +390,9 @@ export function BankScreen({
     onAccent: guideInk(guide.accent),
     narrow: app,
   }
-  const onBar = guideInk(guide.color)
-  const tabs = guide.menu === 'tabs' && !app
+  const light = guide.menu === 'light'
+  const bar = light ? '#ffffff' : guide.color
+  const onBar = guideInk(bar)
   const label = `Dessin d’un écran ${app ? 'de l’appli' : 'du site'} ${guide.name} : ${step.say} ${step.quote ?? ''}`
   if (app)
     return (
@@ -368,10 +419,12 @@ export function BankScreen({
           gap: 10,
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: guide.color,
+          backgroundColor: bar,
+          zIndex: 1,
+          boxShadow: light ? '0 1px 5px rgba(0, 0, 0, 0.14)' : undefined,
         }}
       >
-        <Word color={onBar} size={13} weight={700}>
+        <Word color={light ? guide.color : onBar} size={13} weight={700}>
           {guide.name}
         </Word>
         {/* A word that does not fit goes whole (the next line is hidden). */}
@@ -391,28 +444,16 @@ export function BankScreen({
             alignItems: 'center',
           }}
         >
-          {!tabs && <MenuWords step={step} color={onBar} paper={guide.color} />}
-        </View>
-      </View>
-      {tabs && (
-        <View
-          style={{
-            height: 32,
-            paddingHorizontal: 10,
-            gap: 8,
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: inks.soft,
-          }}
-        >
           <MenuWords
             step={step}
-            color={theme.foreground}
-            under={guide.accent}
-            paper={paper}
+            color={onBar}
+            opened={guide.accent}
+            light={light}
+            paper={bar}
           />
         </View>
-      )}
+      </View>
+      {step.title && <TitleBand guide={guide}>{step.title}</TitleBand>}
       <View
         style={{
           flex: 1,

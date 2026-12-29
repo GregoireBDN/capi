@@ -29,12 +29,20 @@ export type GuidePiece =
   | { kind: 'menu'; items: readonly string[] }
   /** A choice of formats, side by side. */
   | { kind: 'chips'; items: readonly string[] }
+  /** One choice in a column: round marks, or square ones to tick. */
+  | {
+      kind: 'choices'
+      as: 'radio' | 'check'
+      items: readonly string[]
+      /** The one marked. */
+      chosen: number
+    }
   /** A round search button (a magnifier), at the end of its line. */
   | { kind: 'search' }
 
 /**
  * The one place to press: a word of the bank's menu bar, or a piece of the
- * screen (`item` for one entry of a menu or of the formats).
+ * screen (`item` for one entry of a menu, of the formats or of a choice).
  */
 export type GuideRing =
   | { at: 'nav'; index: number }
@@ -47,6 +55,10 @@ export interface GuideStep {
   quote?: string
   /** The words of the bank's menu bar on this screen; none in an app. */
   nav: readonly string[]
+  /** The menu word whose part of the site is open, underlined. */
+  open?: number
+  /** The page's own title, in a band across the screen. */
+  title?: string
   body: readonly GuidePiece[]
   ring: GuideRing
 }
@@ -84,8 +96,10 @@ export interface BankGuide {
   color: string
   /** Its second colour, for the main button and the chosen format. */
   accent: string
-  /** Where its site's menu words sit: in the coloured bar, or as tabs. */
-  menu: 'bar' | 'tabs'
+  /** Behind a page's title (`title` of a step); its colour by default. */
+  band?: string
+  /** Its site's top bar: in the bank's colour, or white (« light »). */
+  menu: 'bar' | 'light'
   /** Other names an account's bank may carry, in plain lower case. */
   aliases: readonly string[]
   /**
@@ -102,11 +116,15 @@ export interface BankGuide {
   appStore?: string
   /**
    * One path per place the bank exports from, the site's first: the steps
-   * differ between a bank's site and its app, so with two the place is
-   * chosen first, before any step (the owner, 2026-12-28).
+   * differ between a bank's site and its app, so the place is chosen first,
+   * before any step (the owner, 2026-12-28), for every bank, also one with a
+   * single path (2026-12-29): the other place then leads to it.
    */
   paths: readonly GuidePath[]
 }
+
+/** The first words of CIC's menu, as the owner's captures show them. */
+const CIC_NAV = ['Raccourcis', 'Situation', 'Opérations', 'Services'] as const
 
 export const BANK_GUIDES: readonly BankGuide[] = [
   {
@@ -231,9 +249,10 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     id: 'cic',
     name: 'CIC',
     initials: 'C',
-    color: '#0a3b8f',
-    accent: '#00a886',
-    menu: 'tabs',
+    color: '#25368b',
+    accent: '#007c82',
+    band: '#005257',
+    menu: 'light',
     aliases: ['cic'],
     site: { url: 'https://www.cic.fr/', name: 'cic.fr' },
     paths: [
@@ -243,36 +262,69 @@ export const BANK_GUIDES: readonly BankGuide[] = [
           {
             say: 'Dans le menu,',
             quote: 'Situation',
-            nav: ['Situation', 'Opérations', 'Services'],
+            nav: CIC_NAV,
             body: [
-              { kind: 'row' },
-              { kind: 'row' },
+              { kind: 'row', label: 'Compte courant' },
+              { kind: 'row', label: 'Livret A' },
               { kind: 'line', width: 'medium' },
             ],
-            ring: { at: 'nav', index: 0 },
+            ring: { at: 'nav', index: 1 },
           },
           {
             say: 'Puis',
             quote: 'Téléchargement',
-            nav: ['Situation', 'Opérations', 'Services'],
+            nav: CIC_NAV,
+            open: 1,
             body: [
-              { kind: 'menu', items: ['Comptes', 'Téléchargement', 'Cartes'] },
-              { kind: 'line', width: 'long' },
+              {
+                kind: 'menu',
+                items: [
+                  'Comptes et contrats',
+                  'Avis d’opérés',
+                  'Téléchargement',
+                  'Portefeuilles Titres',
+                ],
+              },
             ],
-            ring: { at: 'body', index: 0, item: 1 },
+            ring: { at: 'body', index: 0, item: 2 },
           },
           {
-            say: 'Format CSV, tes dates, puis',
-            quote: 'Télécharger',
-            nav: ['Situation', 'Opérations', 'Services'],
+            say: 'Choisis le format',
+            quote: 'CSV',
+            nav: CIC_NAV,
+            open: 1,
+            title: 'Téléchargement d’opérations',
             body: [
-              { kind: 'chips', items: ['CSV', 'OFX'] },
-              { kind: 'dates' },
+              {
+                kind: 'choices',
+                as: 'radio',
+                items: ['OFX', 'QIF', 'Excel', 'CSV'],
+                chosen: 3,
+              },
+            ],
+            ring: { at: 'body', index: 0, item: 3 },
+          },
+          {
+            say: 'Plus bas, coche un seul compte, puis',
+            quote: 'Télécharger',
+            nav: CIC_NAV,
+            open: 1,
+            title: 'Téléchargement d’opérations',
+            body: [
+              {
+                kind: 'choices',
+                as: 'check',
+                items: ['Compte courant', 'Livret A'],
+                chosen: 0,
+              },
               { kind: 'button', label: 'Télécharger', filled: true },
             ],
-            ring: { at: 'body', index: 2 },
+            ring: { at: 'body', index: 1 },
           },
         ],
+        // The menu, the formats and « one account only » follow the owner's
+        // own captures of the site, 2026-12-29 (never kept in the
+        // repository); the last button is not on them, it comes from this page.
         source: {
           url: 'https://pilotkine.fr/aide/exporter-son-releve-csv-par-banque',
           site: 'pilotkine.fr',
@@ -295,6 +347,22 @@ const PLACE_WORDS: Record<GuidePlace, string> = {
 /** The places a bank exports from, in the order of its paths. */
 export function guidePlaces(guide: BankGuide): readonly GuidePlace[] {
   return guide.paths.map((path) => path.place)
+}
+
+/** Asked for every bank, in this order. */
+export const GUIDE_PLACES: readonly GuidePlace[] = ['site', 'app']
+
+/**
+ * Said under a place the guide has no steps for: the one it goes through
+ * instead. Never that the bank has no export there: nobody checked.
+ */
+export function guideDetour(
+  guide: BankGuide,
+  place: GuidePlace,
+): string | undefined {
+  const { place: through } = guidePath(guide, place)
+  if (through === place) return undefined
+  return through === 'site' ? 'Passe par le site' : 'Passe par l’appli'
 }
 
 /** Said at once, under the bank's name: where its export is. */
