@@ -1,0 +1,85 @@
+import { Injectable } from '@nestjs/common'
+import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
+import { SEARCH_PAGES } from '@capi/shared/search-pages'
+import type { IntentId } from '../intents'
+import { readName } from '../reading/names'
+import {
+  type Answer,
+  type Answers,
+  type Asked,
+  linkTo,
+  reply,
+  type Reply,
+} from './answer'
+import { PAGE_ANSWERS } from './page.answers'
+import { PlanAnswers } from './plan.answers'
+import { SpendingAnswers } from './spending.answers'
+import { WorthAnswers } from './worth.answers'
+
+/** Every answer the assistant has, by request. */
+@Injectable()
+export class AnswerBook {
+  constructor(
+    private readonly spending: SpendingAnswers,
+    private readonly plan: PlanAnswers,
+    private readonly worth: WorthAnswers,
+  ) {}
+
+  answer(intent: IntentId, asked: Asked): Promise<Reply> {
+    const answers: Answers = {
+      ...this.spending.answers,
+      ...this.plan.answers,
+      ...this.worth.answers,
+      ...TALK,
+    }
+    return (answers[intent] ?? pageAnswer(intent))(asked)
+  }
+}
+
+const TALK: Answers = {
+  open_page: ({ question }) => Promise.resolve(openPage(question)),
+  ask_claude: () =>
+    Promise.resolve(
+      reply('claude', 'Ça, c’est pour Claude.', {
+        link: linkTo('/assistants'),
+      }),
+    ),
+  help: () =>
+    Promise.resolve(
+      reply('text', 'Demandez avec vos mots, par exemple :', {
+        followUps: [...ASSISTANT_STARTERS],
+      }),
+    ),
+  out_of_scope: () =>
+    Promise.resolve(
+      reply('text', 'Je ne parle que de votre argent dans Capi.', {
+        followUps: [...ASSISTANT_STARTERS],
+      }),
+    ),
+}
+
+function openPage(question: string): Reply {
+  const page = readName(
+    question,
+    SEARCH_PAGES.map(({ path, name, also }) => ({ id: path, name, also })),
+  )
+  return page
+    ? reply('text', page.name, {
+        thing: { kind: 'page', id: page.id },
+        link: linkTo(page.id),
+      })
+    : reply('text', 'Quelle page ?')
+}
+
+function pageAnswer(intent: IntentId): Answer {
+  const { says, page } = PAGE_ANSWERS[intent] ?? {
+    says: 'Je ne sais pas encore.',
+  }
+  return () =>
+    Promise.resolve(
+      reply('text', says, {
+        thing: page ? { kind: 'page', id: page } : null,
+        link: page ? linkTo(page) : null,
+      }),
+    )
+}

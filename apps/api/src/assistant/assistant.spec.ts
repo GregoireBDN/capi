@@ -1,3 +1,4 @@
+import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import { describe, expect, it } from 'vitest'
 import { foldForMatch } from '#/common/fold-for-match'
 import { runExam } from './exam/exam'
@@ -49,10 +50,19 @@ describe('the exam', () => {
 })
 
 describe('recogniseByWords', () => {
+  it('understands every question Capi suggests', () => {
+    expect(
+      ASSISTANT_STARTERS.map((one) => recogniseByWords(one).intent),
+    ).toEqual(['spending', 'budget', 'subscriptions', 'todo'])
+    expect(
+      ASSISTANT_STARTERS.map((one) => recogniseByWords(one).confidence),
+    ).not.toContain('lost')
+  })
+
   it('is lost, and says so, when nothing looks like an example', () => {
     expect(recogniseByWords('zzz')).toEqual({
       intent: null,
-      sure: false,
+      confidence: 'lost',
       choices: [],
     })
   })

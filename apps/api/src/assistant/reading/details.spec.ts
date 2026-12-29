@@ -36,7 +36,7 @@ describe('readDetails', () => {
     ['combien en restos', 'c1'],
     ['mes dépenses en restaurent', 'c1'],
     ['le supermarché ce mois-ci', 'c2'],
-    ['combien d’essence', 'c3'],
+    ['combien de parking', 'c3'],
     ['le bricolage en novembre', 'c4'],
     ['combien j’ai dépensé', null],
   ])('finds the category of « %s »', (question, categoryId) => {

@@ -22,11 +22,19 @@ const PIECE_SIZES = [3, 4]
 
 type Weights = Map<string, number>
 
-/** « 45 » and « 120 » say the same thing: an amount, or a number. */
+const MONTHS =
+  /^(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)$/
+const WEEKDAYS = /^(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)$/
+
+/** « 45 » and « 120 », « mars » and « juin » say the same kind of thing. */
 function wordsOf(text: string): string[] {
   return foldForMatch(text)
     .split(' ')
-    .map((word) => (/^\d+$/.test(word) ? '#' : word))
+    .map((word) => {
+      if (/^\d+$/.test(word)) return '#'
+      if (MONTHS.test(word)) return '#mois'
+      return WEEKDAYS.test(word) ? '#jour' : word
+    })
 }
 
 function piecesOf(word: string): string[] {
@@ -71,9 +79,10 @@ export function compareByWords(
     const weighed: Weights = new Map()
     let squares = 0
     for (const [trait, weight] of one) {
-      const rarity = Math.log(
-        (texts.length + 1) / ((seen.get(trait) ?? 0) + 0.5),
-      )
+      // A word no text has (a shop's name) says nothing about which is close.
+      const times = seen.get(trait)
+      if (times === undefined) continue
+      const rarity = Math.log((texts.length + 1) / (times + 0.5))
       weighed.set(trait, weight * rarity)
       squares += (weight * rarity) ** 2
     }
