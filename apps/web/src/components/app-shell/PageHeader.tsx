@@ -72,8 +72,8 @@ interface PageHeaderProps {
  */
 // Each class whole: Tailwind reads them from this file's text.
 const FOLDED = {
-  // From md up a raised white band (`globals.css`), so no fade under it.
-  bar: 'group-data-[folded]/head:pb-1.5 md:group-data-[folded]/head:pt-1.5 md:group-data-[folded]/head:after:hidden',
+  // From md up it is part of the chrome (`globals.css`), so no fill nor fade.
+  bar: 'group-data-[folded]/head:pb-1.5 md:group-data-[folded]/head:pt-1.5 md:group-data-[folded]/head:bg-transparent md:group-data-[folded]/head:after:hidden',
   // From md up the line is as tall as its tile, no more.
   line: 'md:group-data-[folded]/head:min-h-0',
   // The tile and « ‹ » shrink whole, and keep a finger's room: 44px,
@@ -87,7 +87,8 @@ const FOLDED = {
   row: 'group-data-[folded]/head:min-h-0 group-data-[folded]/head:min-w-0 group-data-[folded]/head:flex-nowrap',
   title:
     'group-data-[folded]/head:truncate group-data-[folded]/head:leading-snug md:group-data-[folded]/head:text-lg',
-  keys: 'max-md:group-data-[folded]/head:[zoom:0.55] md:group-data-[folded]/head:[&_button]:size-[1.5rem] md:group-data-[folded]/head:[&_button_svg]:size-[0.95rem]',
+  // Their size changes at once: `fold-scrub.ts` measures it.
+  keys: 'md:[&_button]:transition-colors max-md:group-data-[folded]/head:[zoom:0.55] md:group-data-[folded]/head:[&_button]:size-[1.5rem] md:group-data-[folded]/head:[&_button_svg]:size-[0.95rem]',
 }
 
 /**
@@ -121,8 +122,12 @@ function HeaderLead({
 }) {
   if (!children) return null
   return (
-    <div className={cn('flex shrink-0', phoneOnly && 'lg:hidden', FOLDED.lead)}>
-      {children}
+    // Moved from outside the part that is zoomed (`fold-scrub.ts`).
+    <div
+      data-head-part
+      className={cn('relative z-10 shrink-0', phoneOnly && 'lg:hidden')}
+    >
+      <div className={cn('flex', FOLDED.lead)}>{children}</div>
     </div>
   )
 }
@@ -188,7 +193,10 @@ function HeaderDescription({
 }) {
   if (!description && !under) return null
   return (
-    <div className={cn(under && 'flex items-center gap-2.5')}>
+    <div
+      data-head-part="hops"
+      className={cn(under && 'flex items-center gap-2.5')}
+    >
       {description && (
         <p
           className={cn(
@@ -325,6 +333,7 @@ export function PageHeader({
                 )}
               >
                 <h1
+                  data-head-part
                   title={compactTitle || back ? title : undefined}
                   className={cn(
                     'min-w-0 text-xl font-semibold tracking-tight',
@@ -358,7 +367,11 @@ export function PageHeader({
               />
             </div>
             {beside && (
-              <div ref={fit.keys} className={cn('flex shrink-0', FOLDED.keys)}>
+              <div
+                ref={fit.keys}
+                data-head-part
+                className={cn('flex shrink-0', FOLDED.keys)}
+              >
                 {beside}
               </div>
             )}

@@ -22,6 +22,7 @@ export {
   useSetPageMonthSlot,
 } from './page-actions'
 export { DefaultPageBack, PageBack, type PageBackLink } from './PageBack'
+export { PageEdge } from './PageEdge'
 export { PageHeader } from './PageHeader'
 export { accountPageLead, menuPageLead, PageTile } from './PageTile'
 export { PageTitleEnd } from './PageTitleEnd'
