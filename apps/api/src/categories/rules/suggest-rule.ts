@@ -1,5 +1,5 @@
 import type { CategorizableTransaction } from './categorize'
-import { foldForMatch } from './normalize-text'
+import { foldForMatch } from '#/common/fold-for-match'
 
 /** A rule proposal, shaped like the create-rule payload. Not saved. */
 export interface SuggestedRule {

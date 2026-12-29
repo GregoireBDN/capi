@@ -185,9 +185,8 @@ export function ValueForm({
       day={
         snapshot
           ? undefined
-          : { value: draft.date, onChange: (date) => set({ date }) }
+          : { value: draft.date, onChange: (date) => set({ date }), today }
       }
-      today={today}
       onBack={onBack}
       refusal={error}
       more={

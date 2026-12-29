@@ -130,27 +130,28 @@ export function DividendForm({
         // An empty new form isn't wrong.
         error: amount.trim() === '' ? undefined : errors.amount,
       }}
-      day={{ label: 'Reçu le', value: paidOn, onChange: setPaidOn }}
-      list={
+      day={{ label: 'Reçu le', value: paidOn, onChange: setPaidOn, today }}
+      lists={
         offered.length > 0
-          ? {
-              label: 'Versé par',
-              value: isin,
-              none: { value: NO_LINE, hint: 'Action ou fonds' },
-              onChange: setIsin,
-              choices: [
-                {
-                  value: NO_LINE,
-                  label: 'Sans préciser',
-                  icon: Building2,
-                  color: theme.muted,
-                },
-                ...offered,
-              ],
-            }
-          : undefined
+          ? [
+              {
+                label: 'Versé par',
+                value: isin,
+                none: { value: NO_LINE, hint: 'Action ou fonds' },
+                onChange: setIsin,
+                choices: [
+                  {
+                    value: NO_LINE,
+                    label: 'Sans préciser',
+                    icon: Building2,
+                    color: theme.muted,
+                  },
+                  ...offered,
+                ],
+              },
+            ]
+          : []
       }
-      today={today}
       onBack={onBack}
       refusal={refusal}
       save={{

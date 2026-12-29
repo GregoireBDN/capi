@@ -2,6 +2,7 @@ import { Meter } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { WalletIcon } from 'lucide-react'
 import { categoryIconComponent } from '#/components/categories'
+import type { MoneyBadge } from '#/components/sheets'
 import { envelopeColor, FREE_COLOR } from './colors'
 
 type Size = 'sm' | 'md' | 'lg'
@@ -50,6 +51,18 @@ export function EnvelopeIcon({
 }) {
   const Icon = categoryIconComponent(envelope.icon ?? 'piggy-bank')
   return <Icon />
+}
+
+/** An envelope on a money panel's card (#1631): its icon and full colour. */
+export function envelopeBadge(envelope: {
+  icon: string | null
+  color: string | null
+}): MoneyBadge {
+  const Icon = categoryIconComponent(envelope.icon ?? 'piggy-bank')
+  return {
+    color: envelopeColor(envelope),
+    children: <Icon aria-hidden strokeWidth={1.9} />,
+  }
 }
 
 /** « Libre »'s icon: a wallet, muted. */

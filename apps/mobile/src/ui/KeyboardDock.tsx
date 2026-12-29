@@ -1,4 +1,5 @@
 import { Check, Trash2 } from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -41,6 +42,7 @@ const DELETE = 62
 
 /** « Enregistrer », and « Supprimer » under it. */
 export function SaveDock({
+  icon = Check,
   label = 'Enregistrer',
   onSave,
   onDelete,
@@ -49,6 +51,7 @@ export function SaveDock({
   disabled = false,
   above,
 }: {
+  icon?: LucideIcon
   label?: string
   onSave: () => void
   onDelete?: () => void
@@ -63,7 +66,7 @@ export function SaveDock({
     <KeyboardDock sunk={onDelete ? DELETE : 0}>
       {above}
       <Button
-        icon={Check}
+        icon={icon}
         label={label}
         onPress={onSave}
         busy={busy}

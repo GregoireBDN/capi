@@ -42,6 +42,7 @@ export function MoneyCard({
   facts = [],
   id,
   error,
+  rows,
   children,
 }: {
   badge: MoneyBadge
@@ -50,11 +51,15 @@ export function MoneyCard({
   facts?: readonly PanelFact[]
   /** The amount's own id: the error is read with it. */
   id: string
-  /** Takes the facts' place: the panel keeps its height. */
+  /** Takes the last fact's place: the panel keeps its height. */
   error?: string | null
-  /** The figure (`BigAmountField`), and its shortcut under it. */
+  /** Under the facts: the parts of the amount, each one a tap away. */
+  rows?: ReactNode
+  /** The figure (`BigAmountField`), and its key (`WithShortcut`). */
   children: ReactNode
 }) {
+  const known = facts.filter((fact) => !fact.wrong)
+  const limit = error ? undefined : facts.find((fact) => fact.wrong)
   return (
     <div className="card-surface rounded-card relative mt-[40px] px-3 pt-[50px] pb-[10px]">
       {/* The top of the panel, where a finger takes it down (#1165). */}
@@ -81,36 +86,55 @@ export function MoneyCard({
         </p>
       )}
       <div className="relative py-2">{children}</div>
-      {error ? (
-        <div
-          style={{ minHeight: facts.length * FACT_HEIGHT }}
-          className="grid place-items-center pb-2"
+      <Facts facts={error ? facts.slice(0, -1) : known} />
+      {limit && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className={cn(FACT_CLASS, 'text-destructive px-1.5 font-semibold')}
         >
+          <span className="min-w-0 flex-1">{limit.label}</span>
+          <span className="text-[20px] whitespace-nowrap tabular-nums">
+            {limit.value}
+          </span>
+        </p>
+      )}
+      {error && (
+        <div className={cn(FACT_CLASS, 'justify-center')}>
           <FieldError id={`${id}-error`} className="justify-center text-center">
             {error}
           </FieldError>
         </div>
-      ) : (
-        <Facts facts={facts} />
       )}
+      {rows}
     </div>
   )
 }
 
-const FACT_HEIGHT = 48
+/** Every line under the figure: one in another's place moves nothing. */
+const FACT_CLASS =
+  'flex min-h-[48px] items-center gap-3 text-[17px] leading-tight'
 
 function Facts({ facts }: { facts: readonly PanelFact[] }) {
   if (facts.length === 0) return null
   return (
     <dl className="px-1.5">
-      {facts.map(({ label, value, tone }) => (
-        <div
-          key={label}
-          style={{ minHeight: FACT_HEIGHT }}
-          className="flex items-center gap-3 text-[17px] leading-tight"
-        >
-          <dt className="text-muted-foreground min-w-0 flex-1">{label}</dt>
-          <dd className="font-semibold whitespace-nowrap tabular-nums">
+      {facts.map(({ label, value, tone, strong }) => (
+        <div key={label} className={FACT_CLASS}>
+          <dt
+            className={cn(
+              'min-w-0 flex-1',
+              strong ? 'font-semibold' : 'text-muted-foreground',
+            )}
+          >
+            {label}
+          </dt>
+          <dd
+            className={cn(
+              'font-semibold whitespace-nowrap tabular-nums',
+              strong && 'text-[20px]',
+            )}
+          >
             {tone ? <TonePill tone={tone}>{value}</TonePill> : value}
           </dd>
         </div>

@@ -1,9 +1,12 @@
+import { factsWithin, overLimit, takeMost } from '@capi/shared/amount-shortcut'
+import type { AmountLimit } from '@capi/shared/amount-shortcut'
+import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { chosenDay } from '@capi/shared/panel-facts'
 import type { PanelFact } from '@capi/shared/panel-facts'
 import { CalendarDays, Check } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import { Keyboard, ScrollView, View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import { Refused } from '#/ui/PanelParts'
 import { haptic } from '#/lib/haptics'
 import { Button } from '#/ui/Button'
@@ -16,6 +19,8 @@ import { MoneyCard } from './MoneyCard'
 import type { MoneyBadge } from './MoneyCard'
 import { MoneyFigure } from './MoneyFigure'
 import type { TypedAmount } from './MoneyFigure'
+import { MoneyPage } from './MoneyPage'
+import { WithShortcut } from './WithShortcut'
 
 const DAY = 'Jour'
 
@@ -25,21 +30,32 @@ interface DayEntry {
   /** `YYYY-MM-DD`. */
   value: string
   onChange: (day: string) => void
+  /** Today in Europe/Paris: the latest day offered. */
+  today: string
 }
+
+/** The page beside the form: the day's, or a list's by its place. */
+type Beside = 'day' | number
 
 interface MoneyFormProps {
   badge: MoneyBadge
-  /** What the amount is about: the account, the security. */
+  /** What the amount is about: the account, the security, the envelope. */
   name: string
-  /** « Nouvelle valeur », « Prix d’une part ». */
-  gesture: string
+  /** « Nouvelle valeur », when the key does not say it. */
+  gesture?: string
   facts?: readonly PanelFact[]
-  amount: TypedAmount
+  amount: Omit<TypedAmount, 'error'> & {
+    /** What is wrong, in the last fact's place. */
+    error?: string
+    /**
+     * « Prendre le maximum : 900 € » under the figure; past it, the card says
+     * « Au plus sur Livret A 900 € ».
+     */
+    most?: AmountLimit
+  }
   /** Absent when the day isn't a choice. */
   day?: DayEntry
-  list?: ListEntry
-  /** Today in Europe/Paris: the latest day offered. */
-  today: string
+  lists?: readonly ListEntry[]
   /** Opened from a list: ‹ turns back to it. */
   onBack?: () => void
   /** The keys at the foot. */
@@ -53,24 +69,24 @@ interface MoneyFormProps {
 }
 
 /**
- * « Un montant, une date » (#1279) on the model of every money panel (#1631):
+ * The panel that takes one amount, on the model of every money panel (#1631):
  * the `MoneyCard` with the amount, then a field for the day (never in the
- * future) and one for a `list`, each turning to its page of the same panel.
- * The web's `AmountDateSheet`.
+ * future) and one for each of `lists`, each turning to its page of the same
+ * panel. The web's `MoneySheet`.
  */
 export function MoneyForm({
   day,
-  list,
+  lists = [],
   save,
   refusal,
   children,
   ...form
 }: MoneyFormProps) {
   /** The page beside the form: drawn still while the form slides back. */
-  const [beside, setBeside] = useState<'day' | 'list' | null>(null)
+  const [beside, setBeside] = useState<Beside | null>(null)
   const [step, setStep] = useState(0)
-  const [picked, setPicked] = useState(day?.value ?? form.today)
-  const open = (page: 'day' | 'list') => {
+  const [picked, setPicked] = useState(day?.value ?? '')
+  const open = (page: Beside) => {
     Keyboard.dismiss()
     if (day) setPicked(day.value)
     setBeside(page)
@@ -85,16 +101,22 @@ export function MoneyForm({
           key="form"
           {...form}
           day={day}
-          list={list}
+          lists={lists}
           foot={save.onDelete ? 250 : 190}
           onOpen={open}
         />,
         <BesidePage
           key="beside"
           which={beside}
-          day={day && { title: day.label ?? DAY, picked, onPick: setPicked }}
-          list={list}
-          today={form.today}
+          day={
+            day && {
+              title: day.label ?? DAY,
+              today: day.today,
+              picked,
+              onPick: setPicked,
+            }
+          }
+          lists={lists}
           onBack={back}
         />,
       ]}
@@ -131,9 +153,9 @@ export function MoneyForm({
 /** The card with its amount, then what can be chosen, a field each. */
 function FormPage({
   amount,
+  facts = [],
   day,
-  list,
-  today,
+  lists = [],
   more,
   foot,
   onOpen,
@@ -141,33 +163,40 @@ function FormPage({
 }: Omit<MoneyFormProps, 'save' | 'refusal' | 'children'> & {
   /** Room left under the last field, over the keys. */
   foot: number
-  onOpen: (page: 'day' | 'list') => void
+  onOpen: (page: Beside) => void
 }) {
+  const { most, ...figure } = amount
+  const cents = most ? parseEurosToCents(amount.value) : null
   return (
-    <ScrollView
-      keyboardDismissMode="interactive"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{
-        padding: 18,
-        paddingTop: 24,
-        paddingBottom: foot,
-        gap: 18,
-      }}
-    >
-      <MoneyCard {...card} error={amount.error}>
-        <MoneyFigure {...amount} />
+    <MoneyPage foot={foot}>
+      <MoneyCard
+        {...card}
+        facts={factsWithin(facts, cents, most)}
+        error={amount.error}
+      >
+        <WithShortcut
+          shortcut={most ? takeMost(most, cents) : null}
+          onPress={(all) => amount.onChange(centsToInput(all))}
+        >
+          <MoneyFigure
+            {...figure}
+            error={amount.error ?? overLimit(cents, most)}
+          />
+        </WithShortcut>
       </MoneyCard>
       {day && (
         <ChoiceField
           label={day.label ?? DAY}
           icon={CalendarDays}
-          value={chosenDay(day.value, today)}
+          value={chosenDay(day.value, day.today)}
           onOpen={() => onOpen('day')}
         />
       )}
-      {list && <ListField list={list} onOpen={() => onOpen('list')} />}
+      {lists.map((list, index) => (
+        <ListField key={list.label} list={list} onOpen={() => onOpen(index)} />
+      ))}
       {more}
-    </ScrollView>
+    </MoneyPage>
   )
 }
 
@@ -177,10 +206,11 @@ function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
   return (
     <ChoiceField
       label={list.label}
-      icon={chosen?.icon}
+      icon={chosen?.icon ?? none?.icon}
       letters={chosen?.letters}
       color={chosen?.color}
       value={none?.hint ?? chosen?.label ?? 'Choisir'}
+      note={none ? undefined : chosen?.note}
       hint={none !== undefined}
       onOpen={onOpen}
     />
@@ -190,18 +220,15 @@ function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
 function BesidePage({
   which,
   day,
-  list,
-  today,
+  lists,
   onBack,
 }: {
-  which: 'day' | 'list' | null
-  day?: { title: string; picked: string; onPick: (day: string) => void }
-  list?: ListEntry
-  today: string
+  which: Beside | null
+  day?: Omit<ComponentProps<typeof DayPage>, 'onBack'>
+  lists: readonly ListEntry[]
   onBack: () => void
 }) {
-  if (which === 'day' && day)
-    return <DayPage {...day} today={today} onBack={onBack} />
-  if (which === 'list' && list) return <ListPage {...list} onBack={onBack} />
-  return null
+  if (which === 'day' && day) return <DayPage {...day} onBack={onBack} />
+  const list = typeof which === 'number' ? lists[which] : undefined
+  return list ? <ListPage {...list} onBack={onBack} /> : null
 }
