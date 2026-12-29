@@ -19,7 +19,7 @@ import type { Place } from '#/ui/TabBar'
 /** The four places by the name of their route, and what waits in them. */
 function usePlaces(): Place[] {
   const review = useQuery(reviewCountQuery).data?.count
-  const documents = useWaitingDocuments() ? 1 : 0
+  const documents = useWaitingDocuments().length
   const todos = (useQuery(todosQuery).data?.todos.length ?? 0) + documents
   return [
     { key: 'index', label: 'Accueil', icon: House },

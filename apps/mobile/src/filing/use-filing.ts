@@ -15,7 +15,8 @@ import { accountsQuery, useModules } from '#/lib/queries'
 import { importsQuery, takesImports } from '#/statements/queries'
 import { documentOf, seenQuery } from './look'
 import { useProgress } from './progress'
-import { keyOf, useGathered } from './shared-files'
+import { keyOf } from '#/lib/phone-folders'
+import { useGathered } from './shared-files'
 
 /** A document of « Ranger ». */
 export interface Filed {

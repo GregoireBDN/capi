@@ -16,9 +16,11 @@ import type { PickedFile } from '#/lib/pick-files'
 export function KeepPdf({
   file,
   fields,
+  onKept,
 }: {
   file: PickedFile
   fields: Omit<FileDocumentBodyDto, 'file'>
+  onKept?: () => void
 }) {
   const documents = useModules()('documents')
   const [state, setState] = useState<'idle' | 'busy' | 'kept'>('idle')
@@ -29,6 +31,7 @@ export function KeepPdf({
       await fileInVault(file, fields)
       haptic.done()
       setState('kept')
+      onKept?.()
     } catch {
       haptic.refused()
       setState('idle')

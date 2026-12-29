@@ -8,10 +8,10 @@ import { moveProgress, openProgress, useProgress } from '#/filing/progress'
 import {
   filesCame,
   findGathered,
-  forgetRead,
   gatherFiles,
   useGathered,
 } from '#/filing/shared-files'
+import { openSteps } from '#/statements/queue'
 import { ARRIVAL, wayToArrival } from './way-to-arrival'
 
 /**
@@ -57,9 +57,9 @@ function Shared({ userId }: { userId: string }) {
   const gathering = useRef(false)
 
   useEffect(() => {
-    forgetOnce()
     findGathered(userId)
     openProgress(userId)
+    openSteps(userId)
   }, [userId])
 
   useEffect(() => {
@@ -88,16 +88,4 @@ function Shared({ userId }: { userId: string }) {
   }, [arriving, path])
 
   return null
-}
-
-let forgotten = false
-/** Once per opening: this component is drawn again after a sign-in. */
-function forgetOnce() {
-  if (forgotten) return
-  forgotten = true
-  try {
-    forgetRead()
-  } catch {
-    // The cache is the iPhone's to empty too.
-  }
 }

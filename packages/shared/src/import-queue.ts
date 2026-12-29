@@ -4,6 +4,7 @@
  * what the phone's picker hands over.
  */
 
+import { monthOf } from './calendar'
 import type { PrintedReceipt } from './receipt-operation'
 import { guessAccountId } from './statements'
 
@@ -47,8 +48,11 @@ export type QueueItem<TFile extends QueuedFile = QueuedFile> =
       accountKind?: 'checking' | 'savings'
       /** Where it goes; null: the owner is asked. */
       accountId: string | null
+      /** `YYYY-MM` it ends in and its operations, when the file says so. */
+      month?: string | null
+      rowCount?: number | null
     }
-  | { kind: 'payslip'; file: TFile }
+  | { kind: 'payslip'; file: TFile; month?: string | null }
   /** Capi cannot read it: the Claude route, never a guess. */
   | { kind: 'unknown'; file: TFile }
   /** The file could not be read at all (too large, does not add up…). */
@@ -122,6 +126,8 @@ export function buildQueue<TFile extends QueuedFile>(
         statement: statement.index,
         accountKind: statement.accountKind,
         accountId: byNumber ?? byName ?? known(statement.accountId),
+        month: statement.periodEnd ? monthOf(statement.periodEnd) : null,
+        rowCount: statement.rowCount ?? null,
       }
     })
   })

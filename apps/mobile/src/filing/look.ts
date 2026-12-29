@@ -13,11 +13,11 @@ import type { DroppedFile, IdentifiedDocument } from '@capi/shared/import-queue'
 import type { PrintedReceipt } from '@capi/shared/receipt-operation'
 import { queryOptions } from '@tanstack/react-query'
 import type { AccountDto, ImportSummaryDto } from '#/api/types.gen'
+import { keyOf } from '#/lib/phone-folders'
 import type { PickedFile } from '#/lib/pick-files'
 import { ApiError, isSignedOut } from '#/lib/session-fetch'
 import { readPayslipPdf } from '#/salary/queries'
 import { identifyFile, inspectFile, refusal } from '#/statements/queries'
-import { keyOf } from './shared-files'
 
 /** What the API said of a document, asked once. */
 export interface Seen {

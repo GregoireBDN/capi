@@ -1,12 +1,15 @@
+import { currentStep, doneWords } from '@capi/shared/next-steps'
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
+  IconDisc,
+  ItemRow,
   Popover,
   PopoverContent,
   PopoverTrigger,
   Skeleton,
 } from '@capi/ui'
-import { FileUpIcon, InfoIcon } from 'lucide-react'
+import { FileUpIcon, InfoIcon, ListChecksIcon } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { AccountDto } from '#/api'
@@ -23,26 +26,13 @@ import {
 import { useAuth } from '#/lib/auth-context'
 import { ModuleGate } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
-import {
-  accountsQuery,
-  importsQuery,
-  isImportedAccount,
-} from './api'
+import { accountsQuery, importsQuery, isImportedAccount } from './api'
 import { ImportHistory } from './ImportHistory'
-import {
-  nextOfRun,
-  startQueue,
-  useImportRun,
-} from './import-run'
+import { severalSteps, startSteps, useImportRun } from './import-run'
 import { useOpenPreview, useOpenReads } from './open-reads'
 import { UploadStep } from './UploadStep'
 import { ROUTES } from '#/lib/routes'
-import {
-  PayslipStep,
-  QueueStrip,
-  StatementStep,
-  UnknownStep,
-} from './DocumentQueue'
+import { StepList } from './StepList'
 
 /** « ‹ » to the account the page was opened from (#1277), else to the menu. */
 function pageLead(accounts: AccountDto[] | undefined, accountId?: string) {
@@ -74,50 +64,17 @@ export function ImportPage({
   const transactional = (accounts.data ?? []).filter(
     (a) => isImportedAccount(a) && !a.archivedAt,
   )
-  const { queue } = useImportRun()
-  const current = queue?.items[queue.at]
+  const { list } = useImportRun()
+  const waits = list !== null && currentStep(list) !== undefined
+  const toNext = () => void navigate({ to: ROUTES.importNext })
 
   const openPreview = useOpenPreview()
   const openReads = useOpenReads()
 
   let main: React.ReactNode
-  if (current && queue.importId) {
-    // Its page was left before the end: back to it, or on to the next.
-    main = (
-      <div className="flex flex-col gap-2">
-        <Button
-          size="lg"
-          fullWidth
-          onClick={() =>
-            void navigate({
-              to: ROUTES.importReview,
-              params: { importId: queue.importId! },
-            })
-          }
-        >
-          Reprendre la validation
-        </Button>
-        <Button variant="secondary" ghost fullWidth onClick={nextOfRun}>
-          Plus tard
-        </Button>
-      </div>
-    )
-  } else if (current) {
-    const key = `${queue.at}`
-    main =
-      current.kind === 'statement' ? (
-        <StatementStep
-          key={key}
-          item={current}
-          accounts={transactional}
-          onPreview={openPreview}
-          onSkip={nextOfRun}
-        />
-      ) : current.kind === 'payslip' ? (
-        <PayslipStep key={key} item={current} onDone={nextOfRun} />
-      ) : (
-        <UnknownStep key={key} item={current} onNext={nextOfRun} />
-      )
+  if (waits && !severalSteps(list)) {
+    // One file alone: read in place, its preview opens by itself.
+    main = <StepList list={list} accounts={transactional} alone />
   } else if (accounts.isPending) {
     main = (
       <Skeleton className="h-64 w-full" aria-label="Chargement des comptes" />
@@ -136,7 +93,9 @@ export function ImportPage({
         bankId={bankId}
         onReads={openReads}
         onPreview={openPreview}
-        onQueue={startQueue}
+        onQueue={(items) => {
+          if (startSteps(items)) toNext()
+        }}
       />
     )
   }
@@ -148,8 +107,18 @@ export function ImportPage({
         {...pageLead(accounts.data, accountId)}
         titleAddon={<HowItWorks />}
       />
-      {queue && queue.items.length > 1 && (
-        <QueueStrip items={queue.items} at={queue.at} />
+      {waits && severalSteps(list) && (
+        <ItemRow
+          variant="card"
+          leading={
+            <IconDisc color="var(--primary)" tone="tint" size="lg">
+              <ListChecksIcon />
+            </IconDisc>
+          }
+          title="La suite"
+          subtitle={doneWords(list)}
+          onClick={toNext}
+        />
       )}
       {main}
       {showNotice && (

@@ -6,76 +6,20 @@ import {
   dropGathered,
   filesCame,
   findGathered,
-  forgetRead,
   gatherFiles,
-  keyOf,
-  takeGathered,
   useGathered,
 } from './shared-files'
-
-/** The phone's files, by address. Synthetic names. */
-const phone = vi.hoisted(() => ({
-  files: new Map<string, number>(),
-  stuck: new Set<string>(),
-}))
+import { phone } from '#/lib/phone-files.fake'
+import { keyOf } from '#/lib/phone-folders'
 
 vi.mock('expo-document-picker', () => ({}))
 // Read outside a component: the store's value now.
 vi.mock('react', () => ({
   useSyncExternalStore: (_: unknown, value: () => unknown) => value(),
 }))
-vi.mock('expo-file-system', () => {
-  const join = (parts: (string | { uri: string })[]) =>
-    parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/')
-  class File {
-    uri: string
-    constructor(...parts: (string | { uri: string })[]) {
-      this.uri = join(parts)
-    }
-    get name() {
-      return this.uri.slice(this.uri.lastIndexOf('/') + 1)
-    }
-    get size() {
-      return phone.files.get(this.uri)
-    }
-    get parentDirectory() {
-      return new Directory(this.uri.slice(0, this.uri.lastIndexOf('/')))
-    }
-    move = async (to: File) => {
-      if (phone.stuck.has(this.name)) throw new Error('locked')
-      phone.files.set(to.uri, this.size!)
-      phone.files.delete(this.uri)
-      this.uri = to.uri
-    }
-  }
-  class Directory {
-    uri: string
-    constructor(...parts: (string | { uri: string })[]) {
-      this.uri = join(parts)
-    }
-    get name() {
-      return this.uri.slice(this.uri.lastIndexOf('/') + 1)
-    }
-    private inside = () =>
-      [...phone.files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`))
-    get exists() {
-      return this.inside().length > 0
-    }
-    list = () => {
-      const names = this.inside().map(
-        (uri) => uri.slice(this.uri.length + 1).split('/')[0],
-      )
-      return [...new Set(names)].map((name) =>
-        phone.files.has(`${this.uri}/${name}`)
-          ? new File(this, name)
-          : new Directory(this, name),
-      )
-    }
-    create = () => undefined
-    delete = () => this.inside().forEach((uri) => phone.files.delete(uri))
-  }
-  return { File, Directory, Paths: { document: 'docs', cache: 'cache' } }
-})
+vi.mock('expo-file-system', async () =>
+  (await import('#/lib/phone-files.fake')).phoneFiles(),
+)
 
 const share = async (...files: [string, number][]) => {
   for (const [name, size] of files) phone.files.set(`docs/Inbox/${name}`, size)
@@ -162,19 +106,6 @@ it('cancelled, none is left on the phone', async () => {
   dropAllGathered()
   expect(names()).toEqual([])
   expect(phone.files.size).toBe(0)
-})
-
-it('one read is no longer gathered, and forgotten at the next opening', async () => {
-  await share(['a.pdf', 1], ['b.pdf', 1])
-  const taken = await takeGathered(useGathered()[0])
-  expect(taken).toMatchObject({ name: 'a.pdf', size: 1 })
-  expect(names()).toEqual(['b.pdf'])
-  expect(phone.files.has(taken.uri)).toBe(true)
-  forgetRead()
-  findGathered('moi')
-  expect(names()).toEqual(['b.pdf'])
-  expect(phone.files.size).toBe(1)
-  expect(() => forgetRead()).not.toThrow()
 })
 
 it('each has a key and the instant it came, whatever the address before', async () => {

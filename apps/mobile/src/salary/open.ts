@@ -10,20 +10,26 @@ export function openPayslip(id: string) {
   router.push({ pathname: '/fiche', params: { id } })
 }
 
-let handed: PickedFile | null = null
+/** A payslip among the documents of « La suite ». */
+interface Handed {
+  file: PickedFile
+  /** It is added: its step is done. */
+  onAdded: () => void
+}
+let handed: Handed | null = null
 
 /** The PDF a new payslip was opened on, once: read as the panel opens. */
-export function handedPdf(): PickedFile | null {
-  const file = handed
+export function handedPdf(): Handed | null {
+  const now = handed
   handed = null
-  return file
+  return now
 }
 
 /**
  * A new payslip, for `month` when a month asked for it; with `pdf` (a
- * payslip among the files of « Relevés »), read at once.
+ * payslip among the documents of « La suite »), read at once.
  */
-export function openNewPayslip(month?: string, pdf?: PickedFile) {
+export function openNewPayslip(month?: string, pdf?: Handed) {
   handed = pdf ?? null
   haptic.open()
   router.push({ pathname: '/nouvelle-fiche', params: month ? { month } : {} })

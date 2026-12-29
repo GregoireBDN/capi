@@ -26,6 +26,7 @@ export const ROUTES = {
   importReview: '/import/$importId',
   importAccount: '/import/account/$accountId',
   importSummary: '/import/summary',
+  importNext: '/import/next',
   documents: '/documents',
   assistants: '/assistants',
   menu: '/menu',
