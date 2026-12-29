@@ -259,6 +259,7 @@ describe('welcomeBankFeeds', () => {
 describe('welcomeStepBefore', () => {
   it('goes back to the first screen from its ways', () => {
     expect(welcomeStepBefore('bank', false)).toBe('ways')
+    expect(welcomeStepBefore('guide', false)).toBe('ways')
     expect(welcomeStepBefore('accounts', false)).toBe('ways')
     expect(welcomeStepBefore('balance', false)).toBe('ways')
   })

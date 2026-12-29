@@ -8,11 +8,13 @@ import {
   bankConnectionsQuery,
   BankSection,
 } from '#/components/bank-connections'
+import { GuideLink } from './GuideLink'
 import { UploadCard } from './UploadCard'
 
 /**
  * The top of Relevés: the file, or once a bank can be connected (#1314) the
- * bank first and « Ajouter un fichier » under it, for every account. Opened
+ * bank first and « Ajouter un fichier » under it, for every account, with the
+ * export guide in sight (#1594): it opens over the file it leads to. Opened
  * from an account no bank updates, the file is there at once.
  */
 export function UploadStep({
@@ -26,7 +28,7 @@ export function UploadStep({
   onReads: (reads: ImportDetailDto[]) => void
 }) {
   const banks = useQuery(bankConnectionsQuery)
-  const [asked, setAsked] = useState(false)
+  const [asked, setAsked] = useState<'file' | 'guide' | null>(null)
   if (banks.isPending) {
     return <Skeleton className="h-64 w-full" aria-label="Chargement" />
   }
@@ -49,12 +51,19 @@ export function UploadStep({
         onReads={onReads}
       />
       {asked || byFile ? (
-        <UploadCard {...upload} />
+        <UploadCard {...upload} guideOpen={asked === 'guide'} />
       ) : (
-        <Button variant="secondary" fullWidth onClick={() => setAsked(true)}>
-          <FileUpIcon aria-hidden />
-          Ajouter un fichier
-        </Button>
+        <>
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => setAsked('file')}
+          >
+            <FileUpIcon aria-hidden />
+            Ajouter un fichier
+          </Button>
+          <GuideLink onOpen={() => setAsked('guide')} />
+        </>
       )}
     </div>
   )
