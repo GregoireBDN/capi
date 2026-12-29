@@ -7,7 +7,7 @@ import { ApiRequestError, unwrap } from '#/lib/queries'
 
 export const invitationKeys = { all: ['invitations'] as const }
 
-export const createInvitation = (body: { name: string; email: string }) =>
+export const createInvitation = (body: { name: string; email?: string }) =>
   unwrap(invitationsControllerCreate({ body, throwOnError: false }))
 
 export const resendInvitation = (id: string) =>

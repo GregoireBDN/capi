@@ -1,12 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { invitationsTable } from '#/auth/invitations/invitations.schema'
 import { usersTable } from '#/database/schema'
-import { DEMO_INVITATION, DEMO_INVITATION_DAYS } from './demo-constants'
+import {
+  DEMO_INVITATION,
+  DEMO_INVITATION_DAYS,
+  DEMO_SHARED_LINK,
+} from './demo-constants'
 import type { DemoDb } from './demo-context'
 
 /**
- * Adds `DEMO_INVITATION`, sent by `adminId` (see there), and an expired
- * invitation never accepted (#759).
+ * Adds `DEMO_INVITATION`, sent by `adminId` (see there), `DEMO_SHARED_LINK`,
+ * and an expired invitation never accepted (#759).
  */
 export async function seedDemoInvitation(
   db: DemoDb,
@@ -27,6 +31,15 @@ export async function seedDemoInvitation(
     invitedBy: adminId,
     codeHash: createHash('sha256')
       .update(DEMO_INVITATION.code, 'utf8')
+      .digest('hex'),
+    expiresAt: new Date(Date.now() + DEMO_INVITATION_DAYS * 86_400_000),
+  })
+  await db.insert(invitationsTable).values({
+    firstName: DEMO_SHARED_LINK.firstName,
+    tester: true,
+    invitedBy: adminId,
+    codeHash: createHash('sha256')
+      .update(DEMO_SHARED_LINK.code, 'utf8')
       .digest('hex'),
     expiresAt: new Date(Date.now() + DEMO_INVITATION_DAYS * 86_400_000),
   })

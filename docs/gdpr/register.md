@@ -41,11 +41,11 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 ## 5. Invitations
 
-- **Purpose**: let the admin invite a friend by email (sign-up is by invitation only, ADR 0010).
+- **Purpose**: let the admin invite a friend by email, or by a link he shares himself (#1693); sign-up is by invitation only (ADR 0010).
 - **Legal basis**: legitimate interest of the admin and the invitee (an invitation the invitee is expecting).
-- **Data**: invitee's email and the name the admin typed; a hash of the invitation code.
+- **Data**: the name the admin typed and a hash of the invitation code; the invitee's email, typed by the admin, or for a shared link (a first name only) by the invitee.
 - **Recipients**: email processor.
-- **Retention**: the code is valid 7 days; an invited user who never signs up is deleted with their invitations 30 days after the last code expired (`ExpiredInvitationsJob`, daily, #759), or earlier when the admin cancels it.
+- **Retention**: the code is valid 7 days; an invited user who never signs up, or a shared link nobody used, is deleted with its invitations 30 days after the last code expired (`ExpiredInvitationsJob`, daily, #759), or earlier when the admin cancels it.
 
 ## 6. Backups
 

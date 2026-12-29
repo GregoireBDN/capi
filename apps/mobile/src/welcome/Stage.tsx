@@ -164,6 +164,28 @@ export function Rise({
   )
 }
 
+/** The two circles behind a screen in the welcome's blue. */
+export function Drifts() {
+  const ink = useInk()
+  const { width } = useWindowDimensions()
+  const side = Math.min(width, 600)
+  return (
+    <>
+      <Drift
+        size={side * 0.7}
+        color={ink.circle}
+        place={{ top: 40, right: -side * 0.22 }}
+      />
+      <Drift
+        late
+        size={side * 0.54}
+        color={ink.circle}
+        place={{ bottom: 60, left: -side * 0.2 }}
+      />
+    </>
+  )
+}
+
 /**
  * A screen of the welcome: its background (the action colour, or the pale
  * page for « Ton mois »), its own bar with Capi's name and « Passer », the
@@ -181,21 +203,9 @@ export function Screen({
   const theme = useTheme()
   const ink = useInk()
   const insets = useSafeAreaInsets()
-  const { width } = useWindowDimensions()
-  const side = Math.min(width, 600)
   return (
     <View style={{ flex: 1, backgroundColor: ink.page, overflow: 'hidden' }}>
-      <Drift
-        size={side * 0.7}
-        color={ink.circle}
-        place={{ top: 40, right: -side * 0.22 }}
-      />
-      <Drift
-        late
-        size={side * 0.54}
-        color={ink.circle}
-        place={{ bottom: 60, left: -side * 0.2 }}
-      />
+      <Drifts />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView
           keyboardShouldPersistTaps="handled"

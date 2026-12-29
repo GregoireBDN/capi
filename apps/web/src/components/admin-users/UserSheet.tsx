@@ -9,6 +9,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ClockIcon,
+  LinkIcon,
   PauseIcon,
   PlayIcon,
   RefreshCwIcon,
@@ -29,6 +30,7 @@ import {
 } from '#/components/invitations'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
+import { InvitationLink } from './InvitationLink'
 import { UserAvatar } from './UserAvatar'
 import {
   adminErrorMessage,
@@ -43,7 +45,7 @@ import { accountsLabel, shortDay, signInLabel } from './user-labels'
  * A user's sheet (#560): who, how many accounts, the last sign-in, and the
  * actions: « Suspendre » / « Réactiver » and « Supprimer » (confirmed, a
  * fresh session asked when the last sign-in is too old); for an invitation,
- * « Renvoyer » and « Annuler », and when an expired one goes by itself
+ * « Renvoyer » (« Nouveau lien » for one to share, #1693) and « Annuler », and when an expired one goes by itself
  * (#759). From the bottom on a phone.
  */
 export function UserSheet({
@@ -88,6 +90,48 @@ function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   )
 }
 
+/** « Renvoyer » (« Nouveau lien » for one to share, #1693) and « Annuler ». */
+function InvitationActions({
+  user,
+  renewed,
+  busy,
+  onAct,
+}: {
+  user: AdminUserDto
+  /** Its new link is already shown. */
+  renewed: boolean
+  busy: boolean
+  onAct: (action: 'resend' | 'cancel') => void
+}) {
+  const disabled = busy || !user.invitationId
+  return (
+    <>
+      {!renewed && (
+        <Button
+          size="lg"
+          className="min-w-max!"
+          variant="secondary"
+          disabled={disabled}
+          iconStart={user.invitationShared ? <LinkIcon /> : <RefreshCwIcon />}
+          onClick={() => onAct('resend')}
+        >
+          {user.invitationShared ? 'Nouveau lien' : 'Renvoyer'}
+        </Button>
+      )}
+      <Button
+        size="lg"
+        variant="danger"
+        outline
+        disabled={disabled}
+        iconStart={<XIcon />}
+        onClick={() => onAct('cancel')}
+      >
+        Annuler
+      </Button>
+    </>
+  )
+}
+
 function UserDetail({
   user,
   now,
@@ -101,6 +145,8 @@ function UserDetail({
   const { user: admin } = useAuth()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [reauthOpen, setReauthOpen] = useState(false)
+  /** The new link of a friend invited by one to share (#1693). */
+  const [link, setLink] = useState<string | null>(null)
 
   const refresh = () =>
     Promise.all([
@@ -114,11 +160,14 @@ function UserDetail({
     ) => {
       if (action === 'suspend') await suspendUser(user.id)
       if (action === 'reactivate') await reactivateUser(user.id)
-      if (action === 'resend') await resendInvitation(user.invitationId!)
+      if (action === 'resend')
+        setLink((await resendInvitation(user.invitationId!)).link)
       if (action === 'cancel') await cancelInvitation(user.invitationId!)
       return action
     },
     onSuccess: async (action) => {
+      // The new link is on the screen, which says it.
+      if (action === 'resend' && user.invitationShared) return refresh()
       toast.success(
         {
           suspend: `Compte suspendu · ${user.name}`,
@@ -168,7 +217,7 @@ function UserDetail({
             <span className="min-w-0 truncate">{user.name}</span>
           </span>
         }
-        description={user.email}
+        description={user.email ?? 'Lien à partager'}
       />
       <div className="flex flex-col gap-4 px-4 pt-2 pb-5">
         <ul>
@@ -207,30 +256,17 @@ function UserDetail({
           )}
         </ul>
 
+        {link && <InvitationLink name={user.name} link={link} />}
+
         {/* Side by side, one under the other on the narrowest phones. */}
         <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[140px] [&>*]:flex-1">
           {invited ? (
-            <>
-              <Button
-                size="lg"
-                variant="secondary"
-                disabled={busy || !user.invitationId}
-                iconStart={<RefreshCwIcon />}
-                onClick={() => act.mutate('resend')}
-              >
-                Renvoyer
-              </Button>
-              <Button
-                size="lg"
-                variant="danger"
-                outline
-                disabled={busy || !user.invitationId}
-                iconStart={<XIcon />}
-                onClick={() => act.mutate('cancel')}
-              >
-                Annuler
-              </Button>
-            </>
+            <InvitationActions
+              user={user}
+              renewed={link !== null}
+              busy={busy}
+              onAct={(action) => act.mutate(action)}
+            />
           ) : (
             <>
               {user.state === 'suspended' ? (

@@ -13,7 +13,7 @@ import {
   NAME_P,
   NAME_BOX,
   NAME_C,
-} from './brand'
+} from '@capi/shared/brand'
 
 const BOX = `${NAME_BOX.x} ${NAME_BOX.y} ${NAME_BOX.width} ${NAME_BOX.height}`
 

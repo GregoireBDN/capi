@@ -5,7 +5,7 @@ import type { ViewStyle } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useTheme } from '#/lib/theme'
 import { colors } from '#/lib/tokens'
-import { DOT_AT_FOOT, DOT_RADIUS, MARK_BOX, NAME_C } from './brand'
+import { DOT_AT_FOOT, DOT_RADIUS, MARK_BOX, NAME_C } from '@capi/shared/brand'
 
 const DISC = 104
 const MARK = 50

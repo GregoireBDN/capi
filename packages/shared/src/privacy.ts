@@ -65,7 +65,7 @@ export const PRIVACY_WORDS: readonly PrivacyWords[] = [
 ]
 
 /**
- * What a tester is told of the counters (#1523): on the sign-up page, then in
+ * What a tester is told of the counters (#1523) in
  * Réglages › Confidentialité with the switch that says no.
  */
 export const TESTER_NOTICE = {
@@ -73,8 +73,40 @@ export const TESTER_NOTICE = {
   switch: 'Aider à améliorer Capi',
   detail:
     'La personne qui vous a invité voit votre prénom, où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Si vous dites non, tout est effacé.',
-  signUp:
-    'Vous testez Capi : la personne qui vous invite verra où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Vous pourrez dire non dans Réglages › Confidentialité.',
+} as const
+
+/**
+ * The same, before the account exists: three screens of their own between
+ * the invitation and the account, on the web and in the app (the owner,
+ * 2026-12-29: one idea a screen, « Suivant », and everything that is
+ * counted, not only a part of it). « Je » is the person who invites. What
+ * Capi's dot plays above them is `tester-dot.ts`.
+ */
+export const TESTER_SIGN_UP = {
+  steps: [
+    {
+      title: ['Merci de tester Capi'],
+      text: ['Je la construis seul.', 'Ton aide va vraiment la changer.'],
+      go: 'Suivant',
+    },
+    {
+      // Counted with their first name (`usage_days`, `usage_blocks`), then
+      // without it: the pages and the gestures (`usage_counts`).
+      title: ['Tu coinces ?', 'Je le vois, je répare'],
+      text: [
+        'Ton prénom, ton étape, ton temps.',
+        'Ce que tu utilises, sans ton nom.',
+      ],
+      go: 'Suivant',
+    },
+    {
+      // Never counted, never shown to them.
+      title: ['Ton argent,', 'je ne le vois pas'],
+      text: ['Tes comptes et tes montants', 'restent à toi.'],
+      go: 'D’accord',
+    },
+  ],
+  refuse: 'Tu peux changer d’avis dans les réglages.',
 } as const
 
 /** How the person who runs the server opened the database (#743). */
