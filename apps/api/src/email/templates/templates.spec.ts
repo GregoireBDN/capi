@@ -23,6 +23,7 @@ import { WelcomeEmail } from './welcome'
 // Fixed, so the snapshots never depend on the machine's APP_URL.
 const APP_URL = 'https://capi.exemple.test'
 const LINK = `${APP_URL}/chemin?code=abc`
+const INSTALL = 'https://testflight.apple.com/join/exemple'
 
 const TEMPLATES = {
   'verify-email': VerifyEmail({ verifyUrl: LINK }),
@@ -30,6 +31,13 @@ const TEMPLATES = {
   'sign-in-code': SignInCodeEmail({ code: '042917' }),
   'sign-in-locked': SignInLockedEmail({ resetUrl: LINK }),
   invitation: InvitationEmail({
+    signUpUrl: LINK,
+    installUrl: INSTALL,
+    invitedBy: 'Proprio',
+    name: 'Ami',
+  }),
+  // Before TestFlight's public link exists (#1666).
+  'invitation-sans-lien': InvitationEmail({
     signUpUrl: LINK,
     invitedBy: 'Proprio',
     name: 'Ami',
@@ -95,13 +103,13 @@ describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
     expect(html).not.toMatch(/url\(/)
   })
 
-  it('links only to Capi, never through a tracker', async () => {
+  it('links only to Capi and TestFlight, never through a tracker', async () => {
     const { html } = await renderEmail(element)
     const hrefs = [...html.matchAll(/<a[^>]*\shref="([^"]*)"/g)].map(
       (match) => match[1],
     )
     for (const href of hrefs) {
-      expect(href.startsWith(APP_URL)).toBe(true)
+      expect(href === INSTALL || href?.startsWith(APP_URL)).toBe(true)
     }
   })
 

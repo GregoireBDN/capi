@@ -108,14 +108,21 @@ export function EmailText({ children }: { children: ReactNode }) {
 }
 
 /** Numbered steps: what to do, in order, a few words each. */
-export function EmailSteps({ steps }: { steps: ReactNode[] }) {
+export function EmailSteps({
+  steps,
+  start = 1,
+}: {
+  steps: ReactNode[]
+  /** The first one's number, for steps told apart by their buttons. */
+  start?: number
+}) {
   return (
     <Section style={stepsBlock}>
       {steps.map((step, index) => (
         <Row key={index} style={stepRow}>
           <Column style={numCell}>
             <div className="c-num" style={num}>
-              {index + 1}
+              {start + index}
             </div>
           </Column>
           <Column>
@@ -138,14 +145,17 @@ export function EmailButton({
   children,
   note,
   showLink = true,
+  apart = false,
 }: {
   href: string
   children: ReactNode
   note?: ReactNode
   showLink?: boolean
+  /** Another step follows: room under the button. */
+  apart?: boolean
 }) {
   return (
-    <Section>
+    <Section style={apart ? buttonApart : undefined}>
       <Button href={href} style={button}>
         {children}
       </Button>
@@ -264,6 +274,10 @@ const button: React.CSSProperties = {
   textAlign: 'center',
   textDecoration: 'none',
   width: '100%',
+}
+
+const buttonApart: React.CSSProperties = {
+  paddingBottom: '28px',
 }
 
 const buttonNote: React.CSSProperties = {

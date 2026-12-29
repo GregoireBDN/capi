@@ -239,6 +239,17 @@ describe('env', () => {
       })
     })
 
+    it('takes TestFlight’s public link only (#1666)', async () => {
+      const link = 'https://testflight.apple.com/join/AbCd1234'
+      const { env } = await importEnv({ TESTFLIGHT_URL: link })
+      expect(env.TESTFLIGHT_URL).toBe(link)
+      const without = await importEnv({ TESTFLIGHT_URL: '' })
+      expect(without.env.TESTFLIGHT_URL).toBeUndefined()
+      await expect(
+        importEnv({ TESTFLIGHT_URL: 'https://example.test/join/AbCd1234' }),
+      ).rejects.toThrow(/TESTFLIGHT_URL/)
+    })
+
     it('accepts the admin host under the RP id (#568)', async () => {
       const { env } = await importEnv({
         APP_URL: 'https://capi.example.test',

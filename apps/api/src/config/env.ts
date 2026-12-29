@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { keyringFromEnv } from '#/common/encryption/field-encryption'
 import { z } from 'zod'
+import { emailEnv } from './email-env'
 import { resolveRemoteMcp } from './remote-mcp'
 import {
   compileTrustedProxies,
@@ -173,14 +174,7 @@ const envSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.string().min(1).optional(),
   ),
-  // The sender's address: emails go out as `Capi <EMAIL_FROM>` (#677), with
-  // their Message-ID on its domain. A value with its own name (`Name <a@b>`)
-  // is kept as is. EMAIL_REPLY_TO (optional) receives the answers.
-  EMAIL_FROM: z.string().default('noreply@capi.app'),
-  EMAIL_REPLY_TO: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.string().min(1).optional(),
-  ),
+  ...emailEnv,
 
   // Web Push (#721): the server's VAPID key pair (base64url, as
   // `npx web-push generate-vapid-keys` prints them). Both or neither: without

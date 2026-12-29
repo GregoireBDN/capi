@@ -180,6 +180,8 @@ services:
       GOOGLE_PROJECT_NUMBER: ${GOOGLE_PROJECT_NUMBER:-}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@capi.app}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      # « Installer l'app » in the invitation (#1666): TestFlight's public link.
+      TESTFLIGHT_URL: ${TESTFLIGHT_URL:-}
       # Security alerts to the owner's phone (#570): an ntfy topic URL and
       # its optional token; empty = log lines only (docs/runbooks/incident.md).
       SECURITY_ALERT_URL: ${SECURITY_ALERT_URL:-}

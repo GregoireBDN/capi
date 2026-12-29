@@ -23,6 +23,7 @@ const APP = 'https://capi.exemple.test'
 const EMAIL_PREVIEWS = {
   invitation: InvitationEmail({
     signUpUrl: `${APP}/inscription#code=exemple`,
+    installUrl: 'https://testflight.apple.com/join/exemple',
     invitedBy: 'Alex',
     name: 'Camille',
   }),

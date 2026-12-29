@@ -219,7 +219,12 @@ export class EmailService {
       subject: invitedBy
         ? `${invitedBy} vous invite sur Capi`
         : 'Votre invitation sur Capi',
-      element: InvitationEmail({ signUpUrl, invitedBy, name }),
+      element: InvitationEmail({
+        signUpUrl,
+        installUrl: env.TESTFLIGHT_URL,
+        invitedBy,
+        name,
+      }),
     })
   }
 
