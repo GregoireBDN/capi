@@ -37,6 +37,20 @@ export class AdminUserDto {
   })
   accounts!: number | null
 
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'Since when they are a tester (#1523); null when not one.',
+  })
+  testerSince!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'A tester who refused the counters: nothing is counted.',
+  })
+  usageRefused!: boolean
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string
 

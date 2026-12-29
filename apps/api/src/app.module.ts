@@ -24,6 +24,7 @@ import { AfterImportModule } from '#/common/hooks/after-import'
 import { DatabaseModule } from '#/database/database.module'
 import { OwnerScopeInterceptor } from '#/database/request-scope/owner-scope.interceptor'
 import { AdminModule, EmailAdminModule } from '#/admin'
+import { UsageModule } from '#/usage'
 import { EmailModule } from '#/email'
 import { ForecastModule } from '#/forecast'
 import { HealthModule } from '#/health'
@@ -70,6 +71,7 @@ import { ModulesModule } from '#/modules'
     EmailModule,
     EmailAdminModule,
     AdminModule,
+    UsageModule,
     TransparencyModule,
     NotificationsModule,
     AlertsModule,

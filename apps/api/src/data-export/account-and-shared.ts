@@ -37,7 +37,7 @@ export function extraFiles(now: Date): ExtraFile[] {
                email_verified_at::text, role::text, status::text, theme::text,
                last_sign_in_at::text, privacy_notice_seen_at::text,
                terms_accepted_at::text, terms_version::text,
-               disabled_at::text
+               disabled_at::text, tester_since::text, usage_refused_at::text
           from users where id = ${ME}`,
     },
     {
@@ -90,6 +90,23 @@ export function extraFiles(now: Date): ExtraFile[] {
           ) f
          where live and signed_in_at > ${sessionStart.toISOString()}::timestamptz
          order by last_used_at desc`,
+    },
+    {
+      // What a tester's use of Capi counted with their name (#1523).
+      path: 'compte/temps-dans-capi.csv',
+      tables: ['usage_days'],
+      query: sql`
+        select day::text, platform, seconds::text
+          from usage_days where user_id = ${ME}
+         order by day, platform`,
+    },
+    {
+      path: 'compte/blocages.csv',
+      tables: ['usage_blocks'],
+      query: sql`
+        select day::text, block, screen, cause, times::text
+          from usage_blocks where user_id = ${ME}
+         order by day, block, screen, cause`,
     },
     {
       path: 'compte/jetons-d-acces.csv',
@@ -287,6 +304,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   invitations:
     'the code hash of the invitation; its use is the sign-up date in compte/profil.csv',
   // The instance's, the same for every user.
+  usage_counts:
+    'how many testers opened a page in a week, with nothing that says who (#1523)',
   admin_audit: 'the admin’s journal of the instance, ids only',
   database_accesses: 'the instance’s database access log, no user data',
   instance_claim: 'whether the instance ever had an account',

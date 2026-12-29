@@ -13,6 +13,7 @@ import type {
 import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '#/app.module'
+import { SecurityEvents } from '#/auth/security-events'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
@@ -420,6 +421,23 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
   })
 
   describe('wrong codes', () => {
+    it('are told to who counts them, a right one is not (#1523)', async () => {
+      await asOwner(async ({ id }) => {
+        const events = app.get(SecurityEvents, { strict: false })
+        const told: [string, string][] = []
+        events.listenToFailures((userId, step) => {
+          told.push([userId, step])
+          return Promise.resolve()
+        })
+        const challenge = await emailStep()
+        const right = sentCodes.at(-1)!
+        await verify(challenge.token, right === '000000' ? '000001' : '000000')
+        expect((await verify(challenge.token, right)).statusCode).toBe(200)
+        await events.settled()
+        expect(told).toEqual([[id, 'second_step']])
+      })
+    })
+
     it('make the account wait after five, even for the right code', async () => {
       await asOwner(async ({ id, tx }) => {
         const challenge = await emailStep()

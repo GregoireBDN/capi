@@ -59,6 +59,8 @@ export interface InvitationPreview {
   email: string
   name: string
   invitedBy: string | null
+  /** They will be a tester (#1523): the page says what is counted. */
+  tester: boolean
 }
 
 export interface AcceptInvitation {
@@ -131,7 +133,11 @@ export class InvitationsService {
   /** Creates the invited user and their invitation, then emails the link. */
   async invite(
     adminId: string,
-    { name, email }: { name: string; email: string },
+    {
+      name,
+      email,
+      tester = true,
+    }: { name: string; email: string; tester?: boolean },
     now = new Date(),
   ): Promise<IssuedInvitation> {
     const code = newCode()
@@ -146,6 +152,7 @@ export class InvitationsService {
           // The address the admin typed is the one the code was sent to:
           // using the link proves it, like the verification email would.
           emailVerifiedAt: null,
+          testerSince: tester ? now : null,
         })
         .onConflictDoNothing({ target: usersTable.email })
         .returning({ id: usersTable.id, name: usersTable.name })
@@ -245,6 +252,7 @@ export class InvitationsService {
       email: found.email,
       name: found.name,
       invitedBy: found.invitedBy,
+      tester: found.testerSince !== null,
     }
   }
 
@@ -373,6 +381,7 @@ export class InvitationsService {
         email: usersTable.email,
         name: usersTable.name,
         status: usersTable.status,
+        testerSince: usersTable.testerSince,
         invitedBy: inviter.name,
       })
       .from(invitationsTable)

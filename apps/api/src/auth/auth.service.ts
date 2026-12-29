@@ -251,6 +251,7 @@ export class AuthService {
     const valid = await bcrypt.compare(dto.password, user.passwordHash)
     if (!valid) {
       this.countFailure(verdict.attempt, user)
+      this.security?.signInFailed(user.id, 'password')
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
     }
 

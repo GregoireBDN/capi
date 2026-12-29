@@ -327,6 +327,35 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
   })
 
   describe('sign-up', () => {
+    it.each([
+      [undefined, true],
+      [true, true],
+      [false, false],
+    ])('invited with tester %s: tester %s (#1523)', async (asked, tester) => {
+      await inWorld(async (world) => {
+        const res = await call('POST', '/api/invitations', {
+          cookie: world.admin,
+          payload: {
+            name: 'Ami Fictif',
+            email: 'friend@example.test',
+            ...(asked === undefined ? {} : { tester: asked }),
+          },
+        })
+        expect(res.statusCode, res.body).toBe(201)
+        const code = lastCodeSentTo('friend@example.test')
+        const preview = await call('POST', '/api/auth/invitation', {
+          payload: { code },
+        })
+        expect(preview.json<{ tester: boolean }>().tester).toBe(tester)
+        await accept({ code, name: 'Ami', password: PASSWORD })
+        const [friend] = await world.tx
+          .select({ testerSince: usersTable.testerSince })
+          .from(usersTable)
+          .where(eq(usersTable.email, 'friend@example.test'))
+        expect(friend.testerSince !== null).toBe(tester)
+      })
+    })
+
     it('shows the invitation, then finishes the account with a password', async () => {
       await inWorld(async (world) => {
         const { code } = await invite(world)
@@ -338,6 +367,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           email: 'friend@example.test',
           name: 'Ami Fictif',
           invitedBy: 'Admin Test',
+          tester: true,
         })
 
         const res = await accept({ code, name: 'Ami', password: PASSWORD })

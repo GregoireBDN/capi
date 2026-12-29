@@ -288,6 +288,7 @@ export class SecondFactorService {
       : await this.acceptRecoveryCode(userId, code, now)
     if (!accepted) {
       recordSecuritySignal('second_step_failed')
+      this.security?.signInFailed(userId, 'second_step')
       throw new UnauthorizedException(SECOND_FACTOR_ERRORS.INVALID_CODE)
     }
     await this.db.db
