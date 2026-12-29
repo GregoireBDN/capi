@@ -1,4 +1,3 @@
-import { USAGE_PLACES } from '@capi/shared/usage'
 import type { FeedbackDto } from '#/api/types.gen'
 import { SCREEN_LOOK } from '../pages/usage-look'
 
@@ -6,8 +5,12 @@ import { SCREEN_LOOK } from '../pages/usage-look'
 export const screenName = ({ screen }: FeedbackDto) =>
   screen ? SCREEN_LOOK[screen].name : 'Un retour'
 
-/** « App, iOS 26.1, 393x852, version 0.16.0 ». */
-export const whereFrom = ({ platform, device, appVersion }: FeedbackDto) =>
-  [USAGE_PLACES[platform], device, appVersion && `version ${appVersion}`]
-    .filter(Boolean)
-    .join(', ')
+const SENT_FROM: Record<FeedbackDto['platform'], string> = {
+  app: 'dans l’app',
+  web_phone: 'sur téléphone',
+  web_computer: 'sur ordinateur',
+}
+
+/** « Patrimoine, sur ordinateur »: the rest of the device is for Claude. */
+export const pictureOf = (feedback: FeedbackDto) =>
+  `${screenName(feedback)}, ${SENT_FROM[feedback.platform]}`

@@ -1,21 +1,33 @@
-import { Button, ConfirmDialog, Skeleton, cn } from '@capi/ui'
+import { Button, ConfirmDialog, IconDisc, Skeleton, cn } from '@capi/ui'
 import { FEEDBACK_KINDS } from '@capi/shared/feedback'
 import {
   CheckIcon,
   ListTodoIcon,
   RotateCcwIcon,
   Trash2Icon,
-  UserRoundIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { FeedbackDto } from '#/api/types.gen'
+import { FORM_SHEET_KEY, FORM_SHEET_WHITE_KEY } from '#/components/sheets'
+import { Avatar } from '../charts/bead'
+import { useFigures } from '../figures'
 import { Panel } from '../pages/parts'
 import { KindDisc } from './KindDisc'
 import { useFeedbackPicture, useSettleFeedback } from './queries'
 import { sentLabel } from './sent'
-import { screenName, whereFrom } from './words'
+import { pictureOf } from './words'
 
-/** One of them, whole, and what to do with it. */
+/** As wide as its picture needs: a computer's page, a phone's, none. */
+const widthOf = ({ hasPicture, platform }: FeedbackDto) =>
+  hasPicture &&
+  (platform === 'web_computer'
+    ? 'data-[side=center]:sm:max-w-[52rem]'
+    : 'data-[side=center]:sm:max-w-[34rem]')
+
+/**
+ * One of them, whole, and what to do with it: who, the picture, then the
+ * words and the keys beside it on a computer (the owner reads them there).
+ */
 export function FeedbackPanel({
   feedback,
   now,
@@ -33,65 +45,84 @@ export function FeedbackPanel({
     <Panel
       open={open}
       onClose={onClose}
-      title={screenName(feedback)}
-      description={`${whereFrom(feedback)} · ${sentLabel(feedback, now)}`}
+      title={
+        <Sender
+          name={feedback.name}
+          about={`${pictureOf(feedback)} · ${sentLabel(feedback, now)}`}
+        />
+      }
+      className={widthOf(feedback) || undefined}
     >
-      <Sent feedback={feedback} />
-      <Settle feedback={feedback} onDone={onClose} />
+      <div className="flex flex-col gap-4 md:flex-row md:gap-5">
+        {feedback.hasPicture && <Picture feedback={feedback} />}
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <Words feedback={feedback} />
+          <Settle feedback={feedback} onDone={onClose} />
+        </div>
+      </div>
     </Panel>
   )
 }
 
-/** The picture at its own shape: tall from a phone, wide from a computer. */
-function Sent({ feedback }: { feedback: FeedbackDto }) {
+/** The tester in their colour of every other page. */
+function Sender({ name, about }: { name: string; about: string }) {
+  const tester = useFigures().data?.testers.find((t) => t.name === name)
+  return (
+    <span className="flex items-center gap-2.5">
+      {tester ? (
+        <Avatar tester={tester} />
+      ) : (
+        <IconDisc monogram={name} color="var(--primary)" />
+      )}
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate">{name}</span>
+        <span className="text-muted-foreground mt-0.5 block text-xs font-normal">
+          {about}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** The page at its own shape: wide from a computer, tall from a phone. */
+function Picture({ feedback }: { feedback: FeedbackDto }) {
   const wide = feedback.platform === 'web_computer'
   const picture = useFeedbackPicture(feedback)
-  const size = wide ? 'w-full' : 'w-[8.4rem] shrink-0 self-start'
   return (
-    <div className={cn('flex gap-4', wide && 'flex-col')}>
-      {feedback.hasPicture &&
-        (picture ? (
-          <a
-            href={picture}
-            download={`retour-${feedback.screen}.jpg`}
-            aria-label="Enregistrer l’image"
-            className={cn(
-              'focus-visible:ring-ring/50 rounded-2xl outline-none focus-visible:ring-[3px]',
-              size,
-            )}
-          >
-            <img
-              src={picture}
-              alt="La page, montants et noms cachés"
-              className="shadow-glass-sm w-full rounded-2xl"
-            />
-          </a>
-        ) : (
-          <Skeleton
-            className={cn(
-              'rounded-2xl',
-              size,
-              wide ? 'aspect-[8/5]' : 'aspect-[6/13]',
-            )}
-          />
-        ))}
-      <div className="min-w-0 flex-1 space-y-2.5">
-        {feedback.text && (
-          <p className="text-base leading-snug font-medium break-words whitespace-pre-line">
-            {feedback.text}
-          </p>
-        )}
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          <KindDisc kind={feedback.kind} />
-          {FEEDBACK_KINDS[feedback.kind]}
-        </p>
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          <span className="bg-glass-fill grid size-6 shrink-0 place-items-center rounded-full [&_svg]:size-3.5">
-            <UserRoundIcon aria-hidden />
-          </span>
-          <span className="truncate">{feedback.name}</span>
-        </p>
-      </div>
+    <div
+      className={cn(
+        'shrink-0',
+        wide ? 'md:w-[68%]' : 'mx-auto w-[11rem] md:mx-0 md:w-[15rem]',
+      )}
+    >
+      {picture ? (
+        <img
+          src={picture}
+          alt="La page, montants et noms cachés"
+          className="shadow-glass-sm w-full rounded-xl"
+        />
+      ) : (
+        <Skeleton
+          className={cn(
+            'w-full rounded-xl',
+            wide ? 'aspect-[8/5]' : 'aspect-[6/13]',
+          )}
+        />
+      )}
+    </div>
+  )
+}
+
+function Words({ feedback: { kind, text } }: { feedback: FeedbackDto }) {
+  return (
+    <div className="card-surface rounded-card space-y-2.5 p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <KindDisc kind={kind} />
+        {FEEDBACK_KINDS[kind]}
+      </p>
+      {text && (
+        <p className="leading-snug break-words whitespace-pre-line">{text}</p>
+      )}
     </div>
   )
 }
@@ -110,31 +141,26 @@ function Settle({
   })
   const settled = state === 'done'
   return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        {state === 'new' && (
-          <Button
-            size="lg"
-            variant="secondary"
-            className="flex-1"
-            disabled={busy}
-            iconStart={<ListTodoIcon />}
-            onClick={() => move.mutate({ id, state: 'todo' })}
-          >
-            À faire
-          </Button>
-        )}
+    <div className="mt-auto space-y-2">
+      <Button
+        variant={settled ? 'secondary' : 'primary'}
+        className={settled ? FORM_SHEET_WHITE_KEY : FORM_SHEET_KEY}
+        disabled={busy}
+        onClick={() => move.mutate({ id, state: settled ? 'new' : 'done' })}
+      >
+        {settled ? <RotateCcwIcon aria-hidden /> : <CheckIcon aria-hidden />}
+        {settled ? 'Rouvrir' : 'Réglé'}
+      </Button>
+      {state === 'new' && (
         <Button
-          size="lg"
-          variant={settled ? 'secondary' : 'primary'}
-          className="flex-1"
+          variant="secondary"
+          className={FORM_SHEET_WHITE_KEY}
           disabled={busy}
-          iconStart={settled ? <RotateCcwIcon /> : <CheckIcon />}
-          onClick={() => move.mutate({ id, state: settled ? 'new' : 'done' })}
+          onClick={() => move.mutate({ id, state: 'todo' })}
         >
-          {settled ? 'Rouvrir' : 'Réglé'}
+          <ListTodoIcon aria-hidden />À faire
         </Button>
-      </div>
+      )}
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
@@ -145,14 +171,8 @@ function Settle({
         variant="danger"
         loading={remove.isPending}
         trigger={
-          <Button
-            size="lg"
-            variant="danger"
-            outline
-            fullWidth
-            disabled={busy}
-            iconStart={<Trash2Icon />}
-          >
+          <Button variant="danger" className={FORM_SHEET_KEY} disabled={busy}>
+            <Trash2Icon aria-hidden />
             Supprimer
           </Button>
         }

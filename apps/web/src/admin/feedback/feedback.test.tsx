@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   adminFeedbackControllerSetState: vi.fn(),
   adminFeedbackControllerRemove: vi.fn(),
   reportAccessControllerRead: vi.fn(),
+  adminUsageControllerRead: vi.fn(),
   reportAccessControllerSet: vi.fn(),
 }))
 vi.mock('#/api', () => api)
@@ -87,6 +88,16 @@ describe('Retours (#1688)', () => {
     )
     expect(screen.queryByRole('list', { name: 'À faire' })).toBeNull()
     expect(screen.getByText('1 à traiter')).toBeInTheDocument()
+  })
+
+  it('says who, where and when, never the device', async () => {
+    show()
+    const panel = await openFirst()
+    expect(panel.getByText('Camille')).toBeInTheDocument()
+    expect(
+      panel.getByText('Budget, dans l’app · aujourd’hui'),
+    ).toBeInTheDocument()
+    expect(panel.queryByText(/iOS|390x844/)).toBeNull()
   })
 
   it('settles one, and closes', async () => {
