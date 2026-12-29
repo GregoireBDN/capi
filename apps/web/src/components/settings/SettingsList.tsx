@@ -123,14 +123,13 @@ const BLOCK_COLORS = {
   red: 'var(--destructive)',
 } as const satisfies Record<SettingTone | 'red', string>
 
-/** A white glyph on a solid rounded square, like a phone's own settings. */
-export function SettingsTile({
-  glyph,
-  tone,
-}: {
+export interface SettingsTileLook {
   glyph: GlyphName
   tone: SettingTone | 'red'
-}) {
+}
+
+/** A white glyph on a solid rounded square, like a phone's own settings. */
+export function SettingsTile({ glyph, tone }: SettingsTileLook) {
   return (
     <IconDisc
       color={BLOCK_COLORS[tone]}
@@ -169,12 +168,14 @@ function RowValue({ value }: { value?: SettingValue }) {
 /** A row that opens its own screen: one link, its chevron last. */
 export function SettingsLinkRow({
   to,
+  params,
   glyph,
   tone,
   title,
   value,
 }: {
   to: LinkProps['to']
+  params?: LinkProps['params']
   glyph: GlyphName
   tone: SettingTone | 'red'
   title: string
@@ -182,7 +183,11 @@ export function SettingsLinkRow({
 }) {
   return (
     <li>
-      <Link to={to} className={cn(ROW, 'min-h-[54px]', PRESSED)}>
+      <Link
+        to={to}
+        params={params}
+        className={cn(ROW, 'min-h-[54px]', PRESSED)}
+      >
         <SettingsTile glyph={glyph} tone={tone} />
         <NameAndValue>
           <RowText title={title} /> <RowValue value={value} />
@@ -194,11 +199,12 @@ export function SettingsLinkRow({
 }
 
 /**
- * A narrow phone has the words under the name, never beside half of it.
+ * The words beside the name, or under it where both don't fit: never beside
+ * a name cut in two.
  */
 function NameAndValue({ children }: { children: ReactNode }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-0">
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 [&>span:first-child]:flex-auto">
       {children}
     </span>
   )
@@ -236,8 +242,7 @@ export function SettingsSwitchRow({
  * once.
  */
 export function SettingsSwitchDetailRow({
-  icon,
-  tone = 'muted',
+  tile,
   title,
   state,
   checked,
@@ -245,8 +250,8 @@ export function SettingsSwitchDetailRow({
   onCheckedChange,
   onOpen,
 }: {
-  icon: LucideIcon
-  tone?: SettingsTone
+  /** Its solid icon; a line inside a subject has none. */
+  tile?: SettingsTileLook
   title: string
   state?: ReactNode
   checked: boolean
@@ -261,11 +266,11 @@ export function SettingsSwitchDetailRow({
         type="button"
         onClick={onOpen}
         className={cn(
-          '-my-px flex min-h-[60px] min-w-0 flex-1 items-center gap-[12px] py-2 text-left',
+          '-my-px flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 text-left',
           'focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-[3px]',
         )}
       >
-        <SettingsIcon icon={icon} tone={tone} />
+        {tile && <SettingsTile {...tile} />}
         <RowText title={title} state={state} />
         {/* A 320px phone keeps the width for the name. */}
         <Chevron className="max-[359px]:hidden" />
@@ -288,6 +293,7 @@ export function SettingsSwitchDetailRow({
 export function SettingsButtonRow({
   icon,
   tone = 'muted',
+  tile,
   title,
   state,
   value,
@@ -295,8 +301,10 @@ export function SettingsButtonRow({
   disabled,
   onClick,
 }: {
-  icon: LucideIcon | ComponentType
+  icon?: LucideIcon | ComponentType
   tone?: SettingsTone
+  /** A solid icon, in place of `icon`. */
+  tile?: SettingsTileLook
   title: string
   state?: ReactNode
   /** On the right, never cut; `warn` when it asks for something. */
@@ -314,7 +322,8 @@ export function SettingsButtonRow({
         onClick={onClick}
         className={cn(ROW, PRESSED, 'disabled:opacity-60')}
       >
-        <SettingsIcon icon={icon} tone={tone} />
+        {tile && <SettingsTile {...tile} />}
+        {icon && !tile && <SettingsIcon icon={icon} tone={tone} />}
         <NameAndValue>
           <RowText title={title} state={state} /> <RowValue value={value} />
         </NameAndValue>

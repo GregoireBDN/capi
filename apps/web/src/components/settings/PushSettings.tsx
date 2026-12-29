@@ -75,7 +75,7 @@ export function PushSettings({
   }
 
   return (
-    <SettingsGroup title="Cet appareil">
+    <SettingsGroup label="Cet appareil">
       {push.state === 'install-first' && (
         <SettingsInfoRow
           icon={BellIcon}

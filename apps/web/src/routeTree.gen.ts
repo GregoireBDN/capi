@@ -76,6 +76,7 @@ import { Route as AppSettingsSettingsPrivacyRouteImport } from './routes/_app/_s
 import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_settings/settings.security'
 import { Route as AppSettingsSettingsUsersRouteImport } from './routes/_app/_settings/settings.users'
 import { Route as AppImportAccountAccountIdRouteImport } from './routes/_app/import.account.$accountId'
+import { Route as AppSettingsSettingsNotificationsSubjectRouteImport } from './routes/_app/_settings/settings.notifications_.$subject'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -425,6 +426,12 @@ const AppImportAccountAccountIdRoute =
     path: '/import/account/$accountId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppSettingsSettingsNotificationsSubjectRoute =
+  AppSettingsSettingsNotificationsSubjectRouteImport.update({
+    id: '/settings/notifications_/$subject',
+    path: '/settings/notifications/$subject',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -492,6 +499,7 @@ export interface FileRoutesByFullPath {
   '/settings/users': typeof AppSettingsSettingsUsersRoute
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
+  '/settings/notifications/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -559,6 +567,7 @@ export interface FileRoutesByTo {
   '/settings/users': typeof AppSettingsSettingsUsersRoute
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
+  '/settings/notifications/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -629,6 +638,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/users': typeof AppSettingsSettingsUsersRoute
   '/_app/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
+  '/_app/_settings/settings/notifications_/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -698,6 +708,7 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/import/account/$accountId'
     | '/settings/'
+    | '/settings/notifications/$subject'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -765,6 +776,7 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/import/account/$accountId'
     | '/settings'
+    | '/settings/notifications/$subject'
   id:
     | '__root__'
     | '/'
@@ -834,6 +846,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/users'
     | '/_app/import/account/$accountId'
     | '/_app/_settings/settings/'
+    | '/_app/_settings/settings/notifications_/$subject'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1325,6 +1338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppImportAccountAccountIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/_settings/settings/notifications_/$subject': {
+      id: '/_app/_settings/settings/notifications_/$subject'
+      path: '/settings/notifications/$subject'
+      fullPath: '/settings/notifications/$subject'
+      preLoaderRoute: typeof AppSettingsSettingsNotificationsSubjectRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
   }
 }
 
@@ -1347,6 +1367,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsSecurityRoute: typeof AppSettingsSettingsSecurityRoute
   AppSettingsSettingsUsersRoute: typeof AppSettingsSettingsUsersRoute
   AppSettingsSettingsIndexRoute: typeof AppSettingsSettingsIndexRoute
+  AppSettingsSettingsNotificationsSubjectRoute: typeof AppSettingsSettingsNotificationsSubjectRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
@@ -1368,6 +1389,8 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsSecurityRoute: AppSettingsSettingsSecurityRoute,
   AppSettingsSettingsUsersRoute: AppSettingsSettingsUsersRoute,
   AppSettingsSettingsIndexRoute: AppSettingsSettingsIndexRoute,
+  AppSettingsSettingsNotificationsSubjectRoute:
+    AppSettingsSettingsNotificationsSubjectRoute,
 }
 
 const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(

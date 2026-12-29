@@ -27,10 +27,10 @@ export const FAMILY_WORDS: Record<
   { label: string; tone: FamilyTone }
 > = {
   reminders: { label: 'Rappels', tone: 'primary' },
-  budget: { label: 'Budget et soldes', tone: 'warning' },
+  budget: { label: 'Budget', tone: 'warning' },
   subscriptions: { label: 'Abonnements', tone: 'info' },
-  friends: { label: 'Entre amis', tone: 'success' },
-  investments: { label: 'Placements et crypto', tone: 'green' },
+  friends: { label: 'Amis', tone: 'success' },
+  investments: { label: 'Placements', tone: 'green' },
   security: { label: 'Sécurité', tone: 'danger' },
 }
 

@@ -1,12 +1,19 @@
-import { Sheet, SheetBar, SheetContent, TimeWheel, useIsMobile } from '@capi/ui'
+import {
+  Sheet,
+  SheetBar,
+  SheetContent,
+  Switch,
+  TimeWheel,
+  useIsMobile,
+} from '@capi/ui'
 import { useEffect, useState } from 'react'
 import type { NotificationPreferencesDto } from '#/api/types.gen'
 
 export type PreferenceSheetKind = 'quiet' | 'digest'
 
 /**
- * The times of « Ne pas déranger » (from, to) and « Résumé du jour » (#722),
- * on a wheel each (#908), saved once it stops. Europe/Paris, as the server counts them.
+ * « Ne pas déranger » (from, to) and « Résumé du jour » (#722): on or off,
+ * then the times on a wheel each (#908), saved once it stops. Europe/Paris, as the server counts them.
  */
 export function PreferenceSheet({
   kind,
@@ -37,6 +44,23 @@ export function PreferenceSheet({
           title={shown === 'digest' ? 'Résumé du jour' : 'Ne pas déranger'}
         />
         <div className="flex flex-col gap-5 px-4 pt-2 pb-5">
+          <label className="card-surface rounded-card flex min-h-11 items-center gap-3 py-2 pr-3 pl-4 text-sm">
+            <span className="min-w-0 flex-1">Activé</span>
+            <Switch
+              checked={
+                shown === 'digest'
+                  ? preferences.digestEnabled
+                  : preferences.quietHoursEnabled
+              }
+              onCheckedChange={(on) =>
+                onChange(
+                  shown === 'digest'
+                    ? { digestEnabled: on }
+                    : { quietHoursEnabled: on },
+                )
+              }
+            />
+          </label>
           {shown === 'quiet' && (
             <div className="flex flex-col gap-5">
               <TimeField

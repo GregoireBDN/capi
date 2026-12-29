@@ -7,7 +7,9 @@ export {
   SettingsButtonRow,
   SettingsGroup,
   SettingsIcon,
+  SettingsLinkRow,
   SettingsSwitchDetailRow,
+  SettingsTile,
   type SettingsTone,
 } from './SettingsList'
 export { SettingsNav } from './SettingsNav'

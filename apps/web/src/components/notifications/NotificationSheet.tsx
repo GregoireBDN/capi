@@ -21,16 +21,15 @@ import type {
   NotificationKindSettingDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
-import { SettingsIcon } from '#/components/settings'
 import {
   DAY_NAMES,
   dayOfMonthLabel,
+  kindWords,
   LAST_DAY_OF_MONTH,
   MIN_COUNTS,
   repeatLabel,
   STALE_AFTER_CHOICES,
 } from '@capi/shared/notifications'
-import { FAMILIES, kindCopy } from './kinds'
 import { ChannelChoice } from './ChannelChoice'
 import { DelayChoice } from './DelayChoice'
 import { KindOptions } from './KindOptions'
@@ -93,20 +92,17 @@ function Detail({
   setting: NotificationKindSettingDto
   onChange: (next: Partial<UpdateNotificationKindDto>) => void
 }) {
-  const copy = kindCopy(setting.kind)
-  const family = FAMILIES[setting.family]
+  const copy = kindWords(setting.kind)
   // Kept here so the wheel does not jump back while the save is on its way.
   const [time, setTime] = useState(setting.remindAtMinute ?? 0)
   if (!copy) return null
 
   return (
     <>
-      {/* The name beside the ✕ (#891), the icon and the switch on their own
-          row under it. */}
+      {/* The name beside the ✕ (#891), the switch on its own row under it. */}
       <SheetBar title={copy.title} />
       <div className="flex flex-col gap-5 px-4 pt-2 pb-5">
-        <label className="card-surface rounded-card flex min-h-11 items-center gap-3 py-2 pr-3 pl-2">
-          <SettingsIcon icon={copy.icon} tone={family.tone} />
+        <label className="card-surface rounded-card flex min-h-11 items-center gap-3 py-2 pr-3 pl-4">
           <span className="min-w-0 flex-1 text-sm">
             {setting.locked ? 'Toujours activée' : 'Activée'}
           </span>
