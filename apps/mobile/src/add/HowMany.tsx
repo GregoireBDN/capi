@@ -2,7 +2,7 @@ import { PEOPLE_MAX, PEOPLE_MIN, PEOPLE_SHOWN } from '@capi/shared/my-part'
 import { Ellipsis } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -12,6 +12,9 @@ import { T, TIGHT_TEXT } from '#/ui/T'
 /** On a row: the first five numbers and « … ». */
 const COLUMNS = 6
 const SIZE = 50
+/** What a finger needs: the disc is smaller on a 320 point phone. */
+const TARGET = 44
+const NARROW = 360
 
 const numbers = (last: number) =>
   Array.from({ length: last - PEOPLE_MIN + 1 }, (_, at) => PEOPLE_MIN + at)
@@ -31,14 +34,21 @@ export function HowMany({
   onChange: (people: number) => void
 }) {
   const theme = useTheme()
+  const narrow = useWindowDimensions().width <= NARROW
   const [opened, setOpened] = useState((value ?? 0) > PEOPLE_SHOWN)
   return (
-    <Card style={{ paddingHorizontal: 12, paddingTop: 14, paddingBottom: 12 }}>
+    <Card
+      style={{
+        paddingHorizontal: narrow ? 6 : 12,
+        paddingTop: 14,
+        paddingBottom: 12,
+      }}
+    >
       <T
         size={17.5}
         weight={600}
         accessibilityRole="header"
-        style={{ paddingHorizontal: 4, paddingBottom: 8 }}
+        style={{ paddingHorizontal: narrow ? 10 : 4, paddingBottom: 8 }}
       >
         On était combien{'\u00a0'}?
       </T>
@@ -97,9 +107,17 @@ function Round({
 }) {
   const theme = useTheme()
   return (
-    <View style={{ width: `${100 / COLUMNS}%`, alignItems: 'center' }}>
+    <View
+      style={{
+        width: `${100 / COLUMNS}%`,
+        minHeight: TARGET,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
       <Press
         sink={0.92}
+        hitSlop={2}
         accessibilityRole={chosen === undefined ? 'button' : 'radio'}
         accessibilityLabel={label}
         accessibilityState={
