@@ -67,6 +67,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
               archivedAt: new Date('2021-01-01T00:00:00Z'),
             })
             .returning()
+          // Followed by its balance alone (#775): never the default either.
+          await tx.insert(accountsTable).values({
+            name: 'Balance only',
+            type: 'checking',
+            balanceOnly: true,
+            createdAt: new Date('2020-01-15T00:00:00Z'),
+          })
           const [savings] = await tx
             .insert(accountsTable)
             .values({

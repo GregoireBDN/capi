@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { FileUp } from 'lucide-react-native'
 import { View } from 'react-native'
+import type { AccountDto } from '#/api/types.gen'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -11,23 +12,30 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { AccountImports } from '#/statements/AccountImports'
 import { Gaps, ImportedMonths, StatusPill } from '#/statements/AccountMonths'
-import { AddFiles } from '#/statements/AddFiles'
+import {
+  AddFiles,
+  NextStepsRow,
+  useAddFiles,
+  useFileAlone,
+} from '#/statements/AddFiles'
 import { importsQuery, takesImports } from '#/statements/queries'
+import { StepCard } from '#/statements/StepCard'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
 
 /**
  * One account's statements, a page of its own under Relevés (the owner's
- * « Une ligne par compte », 2026-12-26, as on the web): « Ajouter un
- * relevé » for this account, its twelve months on the page itself with its
- * state as a pill, the days where its balances do not follow on, then each
- * import with « Annuler ».
+ * « Une ligne par compte », 2026-12-26, as on the web): its twelve months on
+ * the page itself with its state as a pill, the days where its balances do
+ * not follow on, each import with « Annuler », and « Ajouter un relevé » for
+ * this account above the tab bar.
  */
 export default function AccountStatements() {
   const theme = useTheme()
   const { accountId } = useLocalSearchParams<{ accountId: string }>()
   const accounts = useQuery(accountsQuery)
   const history = useQuery(importsQuery)
+  const alone = useFileAlone()
   const account = accounts.data?.find(({ id }) => id === accountId)
   const header = (
     <PageHeader
@@ -67,12 +75,17 @@ export default function AccountStatements() {
   ).at(0)
   if (!group) return <Screen>{header}</Screen>
   const bank = accounts.data.filter(takesImports)
+  if (alone)
+    return (
+      <Screen>
+        {header}
+        <StepCard list={alone} accounts={bank} alone />
+      </Screen>
+    )
   return (
     <Screen>
       {header}
-      {bank.some(({ id }) => id === group.id) && (
-        <AddFiles accounts={bank} accountId={group.id} />
-      )}
+      <NextStepsRow />
       <View style={{ gap: 14 }}>
         <SectionTitle end={<StatusPill group={group} today={today} />}>
           Mois
@@ -84,6 +97,14 @@ export default function AccountStatements() {
         <SectionTitle>Imports</SectionTitle>
         <AccountImports group={group} today={today} />
       </View>
+      {bank.some(({ id }) => id === group.id) && (
+        <AddHere accounts={bank} accountId={group.id} />
+      )}
     </Screen>
   )
+}
+
+function AddHere(page: { accounts: AccountDto[]; accountId: string }) {
+  const files = useAddFiles(page.accounts, page.accountId)
+  return <AddFiles {...page} files={files} />
 }

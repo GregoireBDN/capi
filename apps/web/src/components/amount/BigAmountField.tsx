@@ -1,5 +1,4 @@
-import { Button } from '@capi/ui'
-import { MinusIcon, PlusIcon } from 'lucide-react'
+import { cn } from '@capi/ui/lib/utils'
 import { useLayoutEffect, useRef } from 'react'
 import {
   FIGURE_UNIT,
@@ -10,6 +9,7 @@ import {
   typedFigure,
 } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
+import { SIGN_ROOM, SignSwitch } from './SignSwitch'
 
 export interface BigAmountFieldProps {
   id: string
@@ -20,8 +20,8 @@ export interface BigAmountFieldProps {
   /** Something is wrong with it: the caller says what in `${id}-error`. */
   error?: string | boolean | null
   /**
-   * With `onSignChange`, a « − » / « + » key before the amount: a balance may
-   * be below zero. Without, it never is.
+   * With `onSignChange`, a « + » / « − » switch as the sign of the amount: a
+   * balance may be below zero. Without, it never is.
    */
   sign?: AmountSign
   onSignChange?: (sign: AmountSign) => void
@@ -57,6 +57,7 @@ export function BigAmountField({
   const signed = sign !== undefined && onSignChange !== undefined
   const shown = groupedAmount(value)
   const width = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
+  const place = signed ? `(100cqi - ${SIGN_ROOM}px)` : '100cqi'
   const caret = useSteadyCaret()
   function type(input: HTMLInputElement) {
     const text = typedFigure(shown, input.value)
@@ -67,19 +68,23 @@ export function BigAmountField({
     if (read === null || (!signed && read.sign === 'out')) return
     onValueChange(read.amount, signed ? read.sign : null)
   }
-  const field = (
-    <label
-      htmlFor={id}
-      className="@container min-w-0 flex-1 cursor-text overflow-hidden"
-    >
-      <span
+  return (
+    // All the room there is, alone or between two keys: no width of its own.
+    <div className="@container flex min-w-0 flex-1 items-center justify-center gap-[8px]">
+      {/* The sign of the figure, against it: no « − » is written. */}
+      {signed && <SignSwitch sign={sign} onTurn={onSignChange} />}
+      <label
+        htmlFor={id}
         // Never wider than its place (`cqi`): between two keys, at 320px.
         style={{
-          fontSize: `min(${figureSize(shown)}px, ${(94 / width).toFixed(2)}cqi)`,
+          fontSize: `min(${figureSize(shown)}px, calc(${place} * ${(0.94 / width).toFixed(4)}))`,
         }}
         // « € » has more room after it than a digit before: back in the
         // middle by 0.025em, measured on the ink.
-        className="font-figure flex h-[90px] -translate-x-[0.025em] items-baseline justify-center gap-[0.13em] leading-[90px]"
+        className={cn(
+          'font-figure flex h-[90px] -translate-x-[0.025em] cursor-text items-baseline justify-center gap-[0.13em] leading-[90px]',
+          !signed && 'flex-1',
+        )}
       >
         {before && (
           <span aria-hidden className="text-primary text-[0.8em]">
@@ -108,18 +113,7 @@ export function BigAmountField({
         <span aria-hidden className="text-muted-foreground text-[0.62em]">
           €
         </span>
-      </span>
-    </label>
-  )
-  // All the room there is, alone or between two keys: the field has no width
-  // of its own (`@container`).
-  if (!signed) return <div className="flex min-w-0 flex-1">{field}</div>
-  return (
-    <div className="flex items-center gap-2">
-      <SignKey sign={sign} onTurn={onSignChange} />
-      {field}
-      {/* As wide as the key: the figure stays in the middle. */}
-      <span aria-hidden className="size-[48px] shrink-0" />
+      </label>
     </div>
   )
 }
@@ -146,28 +140,4 @@ function useSteadyCaret() {
       after.current = field.value.length - (field.selectionEnd ?? 0)
     },
   }
-}
-
-/** « + » or « − » before a balance: a touch turns it. */
-function SignKey({
-  sign,
-  onTurn,
-}: {
-  sign: AmountSign
-  onTurn: (sign: AmountSign) => void
-}) {
-  const out = sign === 'out'
-  return (
-    <Button
-      type="button"
-      variant={out ? 'primary' : 'secondary'}
-      iconOnly
-      className="size-[48px] min-h-0 shrink-0 rounded-full"
-      aria-label="Montant négatif"
-      aria-pressed={out}
-      onClick={() => onTurn(out ? 'in' : 'out')}
-    >
-      {out ? <MinusIcon /> : <PlusIcon />}
-    </Button>
-  )
 }

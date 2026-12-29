@@ -3,7 +3,7 @@ import { HourglassIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import type { ImportSummaryDto } from '#/api'
 import { ImportLine } from './ImportLine'
-import type { AccountImports } from './ImportAccountRow'
+import type { AccountImports } from './AccountCards'
 
 interface AccountImportsListProps {
   group: AccountImports

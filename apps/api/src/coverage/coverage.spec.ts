@@ -15,6 +15,7 @@ import {
   dataUntil,
   dataUntilByAccount,
   resolvePeriod,
+  statementYear,
 } from './coverage'
 import { bankRows } from '#/transactions/testing/bank-rows'
 
@@ -185,6 +186,35 @@ describe.skipIf(!process.env.DATABASE_URL)('data coverage (database)', () => {
         defaultMonth: '2026-11',
         months: ['2026-08', '2026-10', '2026-11'],
       })
+    })
+  })
+
+  it('counts the bank operations of the last twelve months', async () => {
+    await inRollback(async ({ tx, checking, savings }) => {
+      const empty = await statementYear(tx, NOW)
+      expect(empty.lastOperation).toBeNull()
+      expect(empty.months).toHaveLength(12)
+      expect(empty.months[0]).toEqual({ month: '2025-12', operations: 0 })
+
+      await tx.insert(transactionsTable).values(
+        await bankRows(tx, [
+          // Older than the year: the latest day only looks at the end.
+          row(checking, '2025-11-30'),
+          row(checking, '2026-09-14'),
+          row(savings, '2026-09-20'),
+          row(checking, '2026-11-02'),
+          // By hand, or booked ahead of today: on no statement yet.
+          { ...row(checking, '2026-11-04'), manual: true },
+          row(checking, '2026-11-30'),
+        ]),
+      )
+      const year = await statementYear(tx, NOW)
+      expect(year.lastOperation).toBe('2026-11-02')
+      expect(year.months.filter(({ operations }) => operations > 0)).toEqual([
+        { month: '2026-09', operations: 2 },
+        { month: '2026-11', operations: 1 },
+      ])
+      expect(year.months.at(-1)?.month).toBe('2026-11')
     })
   })
 })

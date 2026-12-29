@@ -18025,6 +18025,37 @@
           "Coverage"
         ]
       }
+    },
+    "/api/coverage/statements": {
+      "get": {
+        "description": "Every account together: how many operations the bank booked each month (none entered by hand) and the day of the latest one.",
+        "operationId": "CoverageController_statements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementYearDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The last twelve months of bank operations, for the top of Relevés",
+        "tags": [
+          "Coverage"
+        ]
+      }
     }
   },
   "info": {
@@ -41697,6 +41728,48 @@
           "dataUntil",
           "currentMonth",
           "defaultMonth",
+          "months"
+        ]
+      },
+      "StatementMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "YYYY-MM."
+          },
+          "operations": {
+            "type": "number",
+            "example": 38,
+            "description": "Operations the bank booked that month, every account."
+          }
+        },
+        "required": [
+          "month",
+          "operations"
+        ]
+      },
+      "StatementYearDto": {
+        "type": "object",
+        "properties": {
+          "lastOperation": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-12-20",
+            "description": "Day of the latest operation the bank booked, never after today in Europe/Paris. Null without any; operations entered by hand do not count."
+          },
+          "months": {
+            "description": "The last twelve months up to the current one, oldest first, each of them present.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementMonthDto"
+            }
+          }
+        },
+        "required": [
+          "lastOperation",
           "months"
         ]
       }

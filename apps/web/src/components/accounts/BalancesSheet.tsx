@@ -1,13 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useState } from 'react'
+import { ChevronRightIcon } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
-import { typedBalances } from '@capi/shared/account-values'
-import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
-import { AmountField, useSignedText } from '#/components/amount'
-import { HalfFormSheet } from '#/components/sheets'
-import { formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
+import {
+  savesBalancesAt,
+  TODAY_BALANCE,
+  typedBalances,
+} from '@capi/shared/account-values'
+import { accountBadge } from '#/components/shared'
+import { MoneySheet } from '#/components/sheets'
+import { lastBalanceFacts } from '@capi/shared/panel-facts'
 import { plural } from '@capi/shared/plural'
 import { currentDay } from '@capi/shared/calendar'
 import {
@@ -17,42 +20,13 @@ import {
   saveSnapshot,
 } from '#/components/account-core'
 
-/**
- * « Mes soldes » (#775, the owner's « B · Par compte + Mes soldes »): every
- * « Solde seul » account on one screen, its last balance under its name and
- * a field for today's, « Enregistrer » across the bottom (#1556). Only the
- * fields typed are saved, each as the account's balance at the end of today.
- * Opened from « À faire » once a month, or from Patrimoine.
- */
-export function BalancesSheet({
-  open,
-  onOpenChange,
-  accounts,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** The « Solde seul » accounts (`balanceOnlyAccounts`). */
-  accounts: readonly AccountDto[]
-}) {
+type Typed = Readonly<Record<string, string | undefined>>
+
+/** Each balance typed is its account's at the end of today. */
+function useBalancesSave(today: string, onSaved: () => void) {
   const queryClient = useQueryClient()
-  const id = useId()
-  const today = currentDay()
-  const [typed, setTyped] = useState<Record<string, string>>({})
-  const [submitted, setSubmitted] = useState(false)
-
-  useEffect(() => {
-    if (!open) return
-    setTyped({})
-    setSubmitted(false)
-  }, [open])
-
-  const entries = typedBalances(accounts, typed)
-  const invalid = new Set(
-    entries.filter((e) => e.cents === null).map((e) => e.account.id),
-  )
-
-  const save = useMutation({
-    mutationFn: async () => {
+  return useMutation({
+    mutationFn: async (entries: ReturnType<typeof typedBalances>) => {
       // Each balance is its own: one that fails leaves the others saved.
       const results = await Promise.allSettled(
         entries.map(({ account, cents }) =>
@@ -79,85 +53,90 @@ export function BalancesSheet({
         return
       }
       toast.success(`${plural(saved, 'solde')} à jour`)
-      onOpenChange(false)
+      onSaved()
     },
   })
+}
 
-  function submit() {
-    setSubmitted(true)
-    if (entries.length > 0 && invalid.size === 0) save.mutate()
+/**
+ * « Mes soldes » (#775): today's balance of every « Solde seul » account, one
+ * at a time in the same panel (the owner's « Un par un », #1635): the account
+ * in the middle of the card's edge, the others beside it with a ✓ once typed,
+ * « Suivant » then « Enregistrer ». Only the balances typed are saved. Opened
+ * from « À faire » once a month, or from Patrimoine.
+ */
+export function BalancesSheet({
+  open,
+  onOpenChange,
+  accounts,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** The « Solde seul » accounts (`balanceOnlyAccounts`). */
+  accounts: readonly AccountDto[]
+}) {
+  const today = currentDay()
+  const [typed, setTyped] = useState<Typed>({})
+  const [at, setAt] = useState(0)
+  const [opened, setOpened] = useState(open)
+  // Fresh at every opening, on the first account.
+  if (opened !== open) {
+    setOpened(open)
+    if (open) {
+      setTyped({})
+      setAt(0)
+    }
   }
+  const save = useBalancesSave(today, () => onOpenChange(false))
+  const account = accounts.at(Math.min(at, accounts.length - 1))
+  if (!account) return null
 
+  const entries = typedBalances(accounts, typed)
+  const done = new Set(entries.map((entry) => entry.account.id))
+  const wrong = new Set(
+    entries.filter(({ cents }) => cents === null).map((e) => e.account.id),
+  )
+  const saves = savesBalancesAt(accounts, typed, at)
   return (
-    <HalfFormSheet
+    <MoneySheet
       open={open}
       onClose={() => onOpenChange(false)}
       title="Mes soldes"
-      description={`Au ${formatShortDay(today, today.slice(0, 4))}`}
-      about
-      disabled={entries.length === 0}
-      loading={save.isPending}
-      onSubmit={submit}
-    >
-      <ul
-        className="card-surface rounded-card px-3 py-1.5"
-        aria-label="Soldes à mettre à jour"
-      >
-        {accounts.map((account) => (
-          <BalanceRow
-            key={account.id}
-            id={`${id}-${account.id}`}
-            account={account}
-            value={typed[account.id] ?? ''}
-            invalid={submitted && invalid.has(account.id)}
-            onChange={(text) =>
-              setTyped((current) => ({ ...current, [account.id]: text }))
+      description="Le solde de chaque compte, tel que votre banque l’affiche."
+      badge={accountBadge(account.type)}
+      walk={
+        accounts.length > 1
+          ? {
+              badges: accounts.map(({ id, name, type }) => ({
+                ...accountBadge(type),
+                id,
+                name,
+                done: done.has(id),
+              })),
+              current: at,
+              onGo: setAt,
             }
-          />
-        ))}
-      </ul>
-    </HalfFormSheet>
-  )
-}
-
-/** One account: its name and last balance, then today's in a field. */
-function BalanceRow({
-  id,
-  account,
-  value,
-  invalid,
-  onChange,
-}: {
-  id: string
-  account: AccountDto
-  value: string
-  invalid: boolean
-  onChange: (text: string) => void
-}) {
-  const field = useSignedText(value, onChange)
-  return (
-    <li className="flex min-h-[64px] items-center gap-3 py-1.5 max-[359px]:gap-1.5">
-      <label htmlFor={id} className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{account.name}</span>
-        <span className="text-muted-foreground block truncate text-xs tabular-nums">
-          {account.balanceCents === null
-            ? 'aucun solde'
-            : formatCents(account.balanceCents)}
-        </span>
-      </label>
-      <AmountField
-        maxCents={LARGE_AMOUNT_CENTS}
-        id={id}
-        groupClassName="w-[7.5rem] shrink-0 max-[359px]:w-[6.9rem]"
-        className="max-[359px]:text-[17px]"
-        placeholder={
-          account.balanceCents === null
-            ? '0,00'
-            : formatCents(account.balanceCents).replace(/\s?€$/, '')
-        }
-        aria-invalid={invalid}
-        {...field}
-      />
-    </li>
+          : undefined
+      }
+      name={account.name}
+      gesture={TODAY_BALANCE}
+      facts={lastBalanceFacts(account, today)}
+      amount={{
+        kind: 'signed',
+        label: `Solde de ${account.name} aujourd’hui`,
+        value: typed[account.id] ?? '',
+        onChange: (text) =>
+          setTyped((before) => ({ ...before, [account.id]: text })),
+        error: wrong.has(account.id)
+          ? 'Montant invalide (ex. 12 345,67)'
+          : undefined,
+      }}
+      main={saves ? undefined : { icon: ChevronRightIcon, label: 'Suivant' }}
+      // An account passed over keeps its balance: « Suivant » always goes on.
+      disabled={saves && (entries.length === 0 || wrong.size > 0)}
+      loading={save.isPending}
+      unsaved={entries.length > 0}
+      onSubmit={() => (saves ? save.mutate(entries) : setAt(at + 1))}
+    />
   )
 }

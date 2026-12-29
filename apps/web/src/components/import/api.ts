@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
+  coverageControllerStatements,
   importProfilesControllerList,
   importsControllerFindOne,
   importsControllerList,
@@ -23,6 +24,16 @@ export const importKeys = {
 export const importsQuery = queryOptions({
   queryKey: importKeys.imports,
   queryFn: () => unwrap(importsControllerList({ throwOnError: false })),
+})
+
+/**
+ * The last twelve months and the day of the last operation (#1650). Under
+ * `coverage`: whatever moves the operations reads it again.
+ */
+export const statementYearQuery = queryOptions({
+  queryKey: ['coverage', 'statements'] as const,
+  queryFn: () => unwrap(coverageControllerStatements({ throwOnError: false })),
+  staleTime: 0,
 })
 
 /** One import: its preview while it waits, what it wrote afterwards. */
