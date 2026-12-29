@@ -4,16 +4,13 @@ import {
   coverageLabel,
   coverageMonths,
   fileStem,
-  firstAccountId,
   formatShortPeriod,
   groupByAccount,
   guessAccountId,
-  importsStatus,
   missingMonths,
   removedWords,
   shortImportLine,
   statementWarning,
-  statusLine,
   undoDescription,
 } from './statements'
 import type { ImportItem, StatementAccount } from './statements'
@@ -128,28 +125,6 @@ describe('groupByAccount', () => {
 })
 
 describe('an account’s card', () => {
-  const today = '2026-03-10'
-
-  it('says the day of the last import', () => {
-    const status = importsStatus({ imports: [summary] }, today)
-    expect(status).toEqual({ missing: [], waiting: false, last: '1 mars' })
-    expect(statusLine(status)).toBe('1 mars')
-  })
-
-  it('says the months missing first', () => {
-    const imports = [committed('2025-12-01', '2025-12-31'), summary]
-    expect(statusLine(importsStatus({ imports }, today))).toBe('Manque janvier')
-  })
-
-  it('says a preview waits, but not the one open', () => {
-    const pending = { ...summary, id: 'p', status: 'pending' as const }
-    expect(importsStatus({ imports: [pending] }, today).waiting).toBe(true)
-    expect(importsStatus({ imports: [pending] }, today, 'p').waiting).toBe(
-      false,
-    )
-    expect(statusLine(importsStatus({ imports: [] }, today))).toBe('Aucun')
-  })
-
   it('says what is wrong in a pill: months first, then balance gaps', () => {
     expect(statementWarning(['août', 'septembre'], 3)).toBe('Manque 2 mois')
     expect(statementWarning(['août'], 0)).toBe('Manque août')
@@ -241,13 +216,6 @@ describe('guessAccountId (#540)', () => {
     expect(
       guessAccountId('releve_livret_2026-03-31.csv', [previous], [account]),
     ).toBeUndefined()
-  })
-
-  it('shows the page’s account first, else the last import’s', () => {
-    const accounts = [account, savings]
-    expect(firstAccountId(accounts, [previous], undefined)).toBe(savings.id)
-    expect(firstAccountId(accounts, [previous], account.id)).toBe(account.id)
-    expect(firstAccountId(accounts, undefined, 'unknown')).toBe(account.id)
   })
 })
 

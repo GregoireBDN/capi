@@ -24,7 +24,7 @@ import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { AddPill } from './AddPill'
+import { AddPill } from '#/ui/AddPill'
 import { Block } from './Block'
 import { NARROW } from './Lines'
 

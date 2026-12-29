@@ -6,6 +6,7 @@
 
 import { currentDay } from './calendar'
 import { DAY_MS } from './durations'
+import { formatShortDay } from './period'
 
 /** What the rules read of an account of the bank. */
 export interface ConnectedAccount {
@@ -62,6 +63,13 @@ export function consentLeft(
     soon: days <= SOON_DAYS,
   }
 }
+
+/**
+ * « Avant le 3 janv. »: within the week, so its year says nothing;
+ * the day and its month stay on one line.
+ */
+export const beforeDay = (until: string): string =>
+  `Avant le ${formatShortDay(until, until.slice(0, 4)).replace(' ', '\u00A0')}`
 
 export const feedsOf = ({ accounts }: Pick<BankConnection, 'accounts'>) =>
   accounts.filter(({ accountId }) => accountId !== null)

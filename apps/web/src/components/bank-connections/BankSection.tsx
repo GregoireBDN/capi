@@ -1,18 +1,20 @@
-import { Button, Card, IconDisc } from '@capi/ui'
 import { useNavigate } from '@tanstack/react-router'
 import { LandmarkIcon, LinkIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { AccountDto, BankConnectionsDto, ImportDetailDto } from '#/api'
 import { useRegisterPageAction } from '#/components/app-shell'
 import { currentDay } from '@capi/shared/calendar'
+import { onlyBank } from '@capi/shared/statement-year'
 import { ROUTES } from '#/lib/routes'
-import { BankCard } from './BankCard'
+import { BankRow, WhiteKey } from './BankRow'
 import { BankPicker } from './BankPicker'
 import { BankSheet } from './BankSheet'
+import { BankDisc } from './parts'
 
 /**
- * The top of Relevés once a provider is set up (#1314): « Relier ma
- * banque », then a card per connected bank. Another bank is in « ⋮ ».
+ * The banks on the pale blue card of Relevés once a provider is set up
+ * (#1314, #1650): « Relier », then a line per connected bank. Another bank
+ * is in « ⋮ ».
  */
 export function BankSection({
   banks: { available, connections },
@@ -33,6 +35,7 @@ export function BankSection({
   const today = currentDay()
   // Asked for but never given at the bank: nothing to show.
   const given = connections.filter(({ state }) => state !== 'pending')
+  const ownBank = onlyBank(accounts)
   // Said once: coming back to the page does not open the panel again.
   useEffect(() => {
     if (openId) void navigate({ to: ROUTES.import, search: {}, replace: true })
@@ -40,7 +43,7 @@ export function BankSection({
   return (
     <>
       {given.map((connection) => (
-        <BankCard
+        <BankRow
           key={connection.id}
           connection={connection}
           today={today}
@@ -49,15 +52,19 @@ export function BankSection({
         />
       ))}
       {given.length === 0 && (
-        <Card className="items-center gap-4 px-4 py-6">
-          <IconDisc color="var(--primary)" tone="tint" size="xl">
-            <LandmarkIcon />
-          </IconDisc>
-          <Button size="lg" fullWidth onClick={() => setPicking(true)}>
-            <LinkIcon aria-hidden />
-            Relier ma banque
-          </Button>
-        </Card>
+        <div className="flex items-center gap-2.5">
+          <BankDisc name={ownBank ?? ''} icon={LandmarkIcon} />
+          <span className="min-w-0 flex-1 truncate font-semibold">
+            {ownBank ?? 'Ma banque'}
+          </span>
+          <WhiteKey
+            icon={LinkIcon}
+            label="Relier ma banque"
+            onClick={() => setPicking(true)}
+          >
+            Relier
+          </WhiteKey>
+        </div>
       )}
       {available && given.length > 0 && (
         <AnotherBank onSelect={() => setPicking(true)} />

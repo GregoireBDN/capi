@@ -35,7 +35,9 @@ vi.mock('@tanstack/react-router', () => ({
 
 function setup() {
   const user = userEvent.setup()
-  renderWithClient(<ImportAccountPage accountId={account.id} />)
+  renderWithClient(
+    <ImportAccountPage accountId={account.id} onDocuments={vi.fn()} />,
+  )
   return { user }
 }
 

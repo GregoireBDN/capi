@@ -1,6 +1,7 @@
-import { bankLogo } from '@capi/shared/bank-logos'
+import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
 import { IconDisc } from '@capi/ui'
 import { ClockIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 /** The bank's logo on a white tile, or its initial when Capi has none. */
 export function BankTile({ name }: { name: string }) {
@@ -16,6 +17,36 @@ export function BankTile({ name }: { name: string }) {
       className="border-border grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-[12px] border bg-white"
     >
       <img src={`/banks/${logo}.png`} alt="" className="size-full" />
+    </span>
+  )
+}
+
+/**
+ * The bank's logo on a white disc, in both themes (the
+ * logos are made for white); without a logo, `icon`.
+ */
+export function BankDisc({
+  name,
+  icon: Icon,
+}: {
+  name: string
+  icon: LucideIcon
+}) {
+  const logo = bankLogo(name)
+  return (
+    <span
+      aria-hidden
+      className="grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[#2f63e1] shadow-[0_1px_3px_#0f172a26]"
+    >
+      {logo ? (
+        <img
+          src={`/banks/${logo}.png`}
+          alt=""
+          className={logoFillsDisc(logo) ? 'size-full' : 'size-[28px]'}
+        />
+      ) : (
+        <Icon className="size-[20px]" />
+      )}
     </span>
   )
 }
