@@ -11,6 +11,10 @@ import { ROUTES } from '#/lib/routes'
 import { SETTING_ROUTES } from './settings-icons'
 import { useSecurityValue, useSettingBlocks } from './use-settings'
 
+/** On the setting's screen, or on one of its own (a notification subject). */
+const isOpen = (path: string, setting: string) =>
+  path === setting || path.startsWith(`${setting}/`)
+
 /**
  * Réglages on a computer (#1643): the same list as the phone's page, beside
  * the open screen, so going from one setting to another is one click. It
@@ -61,7 +65,7 @@ export function SettingsNav({
                 to={SETTING_ROUTES[id]}
                 glyph={SETTINGS[id].glyph}
                 label={SETTINGS[id].label}
-                current={path === SETTING_ROUTES[id]}
+                current={isOpen(path, SETTING_ROUTES[id])}
                 waiting={id === 'security' && waiting}
               />
             ))}

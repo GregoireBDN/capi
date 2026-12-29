@@ -116,11 +116,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('starts a subject with nothing on by its defaults, or all of it', async () => {
       await inRollback(async ({ subjects }) => {
-        // Both are off by default: the switch turns the two on.
+        // All are off by default: the switch turns every one on.
         const { kinds } = await subjects.switchFamily('investments', true)
         expect(
           kinds.filter((k) => k.family === 'investments').map((k) => k.enabled),
-        ).toEqual([true, true])
+        ).toEqual([true, true, true])
         await subjects.changeKind({
           kind: 'price_changed',
           enabled: false,
