@@ -108,6 +108,8 @@ describe('the registry of export guides', () => {
     it('is drawn in two colours, with initials and no logo', () => {
       expect(guide.color).toMatch(/^#[0-9a-f]{6}$/)
       expect(guide.accent).toMatch(/^#[0-9a-f]{6}$/)
+      for (const other of [guide.band, guide.appColor])
+        if (other) expect(other).toMatch(/^#[0-9a-f]{6}$/)
       expect(guide.initials).toMatch(/^\p{Lu}{1,2}$/u)
       expect(guide).not.toHaveProperty('logo')
     })

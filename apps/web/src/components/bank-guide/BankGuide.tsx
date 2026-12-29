@@ -188,7 +188,7 @@ export function BankGuideStep({ at }: { at: GuideAt }) {
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (
-        <CapiScreen />
+        <CapiScreen pdf={path?.file === 'pdf'} />
       )}
       <p
         aria-live="polite"

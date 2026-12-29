@@ -37,6 +37,8 @@ export type GuidePiece =
       /** The one marked. */
       chosen: number
     }
+  /** An app's bar along the bottom of the screen. */
+  | { kind: 'tabs'; items: readonly string[] }
   /** A round search button (a magnifier), at the end of its line. */
   | { kind: 'search' }
 
@@ -57,7 +59,7 @@ export interface GuideStep {
   nav: readonly string[]
   /** The menu word whose part of the site is open, underlined. */
   open?: number
-  /** The page's own title, in a band across the screen. */
+  /** The page's own title: a band across a site, the top bar of an app. */
   title?: string
   body: readonly GuidePiece[]
   ring: GuideRing
@@ -74,6 +76,8 @@ export type GuideSource =
 /** One way to the file: the steps on the site, or the steps in the app. */
 export interface GuidePath {
   place: GuidePlace
+  /** What the file is: a CSV, unless the bank gives only its PDF there. */
+  file?: 'pdf'
   steps: readonly GuideStep[]
   source: GuideSource
   /**
@@ -98,6 +102,8 @@ export interface BankGuide {
   accent: string
   /** Behind a page's title (`title` of a step); its colour by default. */
   band?: string
+  /** Its app's top bar, when it is not in the bank's colour. */
+  appColor?: string
   /** Its site's top bar: in the bank's colour, or white (« light »). */
   menu: 'bar' | 'light'
   /** Other names an account's bank may carry, in plain lower case. */
@@ -252,9 +258,11 @@ export const BANK_GUIDES: readonly BankGuide[] = [
     color: '#25368b',
     accent: '#007c82',
     band: '#005257',
+    appColor: '#39818a',
     menu: 'light',
     aliases: ['cic'],
     site: { url: 'https://www.cic.fr/', name: 'cic.fr' },
+    appStore: 'https://apps.apple.com/fr/app/id1436157872',
     paths: [
       {
         place: 'site',
@@ -330,6 +338,89 @@ export const BANK_GUIDES: readonly BankGuide[] = [
           site: 'pilotkine.fr',
           readOn: '2026-12-28',
         },
+        checkedOn: null,
+      },
+      {
+        place: 'app',
+        file: 'pdf',
+        steps: [
+          {
+            say: 'En bas à droite,',
+            quote: 'Plus',
+            nav: [],
+            title: 'Accueil',
+            body: [
+              { kind: 'row', label: 'Compte courant' },
+              { kind: 'line', width: 'long' },
+              {
+                kind: 'tabs',
+                items: ['Accueil', 'Comptes', 'Virements', 'Plus'],
+              },
+            ],
+            ring: { at: 'body', index: 2, item: 3 },
+          },
+          {
+            say: 'Puis',
+            quote: 'RIB/IBAN et documents',
+            nav: [],
+            title: 'Plus de fonctionnalités',
+            body: [
+              {
+                kind: 'menu',
+                items: [
+                  'Moyens de paiement',
+                  'RIB/IBAN et documents',
+                  'Bourse',
+                ],
+              },
+            ],
+            ring: { at: 'body', index: 0, item: 1 },
+          },
+          {
+            say: 'Ensuite',
+            quote: 'Extraits de comptes et documents',
+            nav: [],
+            title: 'RIB/IBAN et documents',
+            body: [
+              {
+                kind: 'menu',
+                items: [
+                  'RIB/IBAN',
+                  'Extraits de comptes et documents',
+                  'Attestations assurances',
+                ],
+              },
+            ],
+            ring: { at: 'body', index: 0, item: 1 },
+          },
+          {
+            say: 'Onglet Extraits, ouvre le mois voulu :',
+            quote: 'Extrait de comptes',
+            nav: [],
+            title: 'Documents',
+            body: [
+              { kind: 'chips', items: ['Extraits', 'Contrats'] },
+              { kind: 'row', label: 'Extrait de comptes' },
+              { kind: 'row', label: 'Extrait de comptes' },
+            ],
+            ring: { at: 'body', index: 1 },
+          },
+          {
+            say: 'Partage le PDF pour l’enregistrer sur ton téléphone',
+            nav: [],
+            title: 'Extrait de comptes',
+            body: [
+              { kind: 'line', width: 'long' },
+              { kind: 'line', width: 'medium' },
+              { kind: 'button', label: 'Partager', filled: true },
+            ],
+            ring: { at: 'body', index: 2 },
+          },
+        ],
+        // The app gives no CSV, only the monthly statement, which Capi reads
+        // (#790). Drawn after the owner's captures (never kept in the
+        // repository); the opened PDF and its share key are not on them.
+        source: { toldOn: '2026-12-29' },
         checkedOn: null,
       },
     ],

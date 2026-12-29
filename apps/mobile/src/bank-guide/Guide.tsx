@@ -186,7 +186,7 @@ export function GuideStepView({ at }: { at: GuideAt }) {
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (
-        <CapiScreen />
+        <CapiScreen pdf={path?.file === 'pdf'} />
       )}
       <View style={{ minHeight: 52, justifyContent: 'center' }}>
         <T

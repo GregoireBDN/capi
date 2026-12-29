@@ -191,6 +191,38 @@ function Piece({
         </View>
       </Ringed>
     )
+  if (piece.kind === 'tabs')
+    return (
+      <View
+        style={{
+          height: 40,
+          marginTop: 'auto',
+          marginBottom: -10,
+          marginHorizontal: -12,
+          paddingHorizontal: 8,
+          borderTopWidth: 1,
+          borderTopColor: inks.grey,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        {piece.items.map((item, entry) => (
+          <Ringed
+            key={item}
+            on={isRinged(ring, at, entry)}
+            radius={6}
+            paper={paper}
+          >
+            <View style={{ padding: 4 }}>
+              <Word size={10} color={theme.foreground}>
+                {item}
+              </Word>
+            </View>
+          </Ringed>
+        ))}
+      </View>
+    )
   if (piece.kind === 'choices')
     return (
       <View style={{ gap: 4, alignItems: 'flex-start' }}>
@@ -397,7 +429,7 @@ export function BankScreen({
   if (app)
     return (
       <Screen paper={paper} label={label}>
-        <PhoneFrame guide={guide} inks={inks}>
+        <PhoneFrame guide={guide} title={step.title} inks={inks}>
           {step.body.map((piece, at) => (
             <Piece
               key={at}
@@ -472,7 +504,7 @@ export function BankScreen({
 }
 
 /** The last screen is Capi's own: the file goes back where it is read. */
-export function CapiScreen() {
+export function CapiScreen({ pdf = false }: { pdf?: boolean }) {
   const theme = useTheme()
   return (
     <Screen paper={theme.card} label="Capi : déposer le relevé">
@@ -515,7 +547,7 @@ export function CapiScreen() {
           Déposer un relevé
         </Word>
         <Word color={theme.muted} weight={400}>
-          export.csv
+          {pdf ? 'extrait.pdf' : 'export.csv'}
         </Word>
       </View>
     </Screen>

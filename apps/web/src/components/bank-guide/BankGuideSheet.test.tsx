@@ -71,9 +71,7 @@ describe('BankGuideSheet', () => {
   it('opens on the guide of the account’s bank, with a link to the bank’s site', async () => {
     const user = userEvent.setup()
     const { panel } = open('CIC Est')
-    // Asked for every bank; the place without steps leads to the other.
-    expect(panel.getByRole('button', { name: /^Sur le site/ })).toBeVisible()
-    await user.click(panel.getByRole('button', { name: /^Dans l’appli/ }))
+    await user.click(panel.getByRole('button', { name: 'Sur le site' }))
     expect(panel.getByText('Sur le site')).toBeInTheDocument()
     // A plain link to the bank's own site, opened apart.
     const link = panel.getByRole('link', { name: 'Ouvrir cic.fr' })
@@ -81,9 +79,18 @@ describe('BankGuideSheet', () => {
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
     // ‹ from the first screen goes to the place, then to the banks.
     await user.click(panel.getByRole('button', { name: 'Retour' }))
-    expect(panel.getByText('Passe par le site')).toBeVisible()
+    expect(panel.getByRole('button', { name: 'Dans l’appli' })).toBeVisible()
     await user.click(panel.getByRole('button', { name: 'Retour' }))
     expect(panel.getByText('Ta banque ?')).toBeInTheDocument()
+  })
+
+  it('leads to the PDF where the bank’s app has no CSV', async () => {
+    const user = userEvent.setup()
+    const { panel } = open('CIC')
+    await user.click(panel.getByRole('button', { name: 'Dans l’appli' }))
+    for (let step = 0; step < 5; step++)
+      await user.click(panel.getByRole('button', { name: 'Suivant' }))
+    expect(panel.getByText('extrait.pdf')).toBeVisible()
   })
 
   it('has one screen for a bank without a guide', async () => {

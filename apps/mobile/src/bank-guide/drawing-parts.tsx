@@ -54,14 +54,18 @@ export function Word({
  */
 export function PhoneFrame({
   guide,
+  title,
   inks,
   children,
 }: {
   guide: BankGuide
+  /** The page's own title, else the bank's name. */
+  title?: string
   inks: Inks
   children: ReactNode
 }) {
-  const onBar = guideInk(guide.color)
+  const bar = guide.appColor ?? guide.color
+  const onBar = guideInk(bar)
   return (
     <View style={{ flex: 1, alignItems: 'center', backgroundColor: inks.soft }}>
       <View
@@ -78,7 +82,7 @@ export function PhoneFrame({
           backgroundColor: inks.paper,
         }}
       >
-        <View style={{ backgroundColor: guide.color }}>
+        <View style={{ backgroundColor: bar }}>
           <View
             style={{
               width: 52,
@@ -99,7 +103,7 @@ export function PhoneFrame({
             }}
           >
             <Word color={onBar} size={13} weight={700}>
-              {guide.name}
+              {title ?? guide.name}
             </Word>
           </View>
         </View>

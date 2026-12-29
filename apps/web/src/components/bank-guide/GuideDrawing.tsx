@@ -138,6 +138,22 @@ function Piece({
           ))}
         </span>
       )
+    case 'tabs':
+      return (
+        <span className="border-foreground/10 -mx-[12px] mt-auto -mb-[10px] flex h-[40px] shrink-0 items-center justify-between border-t px-[8px]">
+          {piece.items.map((item, at) => (
+            <span
+              key={item}
+              className={cn(
+                'rounded-[6px] px-[4px] py-[4px] text-[10px] font-medium',
+                entry(at) && RING,
+              )}
+            >
+              {item}
+            </span>
+          ))}
+        </span>
+      )
     case 'chips':
       return (
         <span className="flex flex-wrap gap-[6px]">
@@ -236,9 +252,10 @@ export function BankScreen({
   app?: boolean
 }) {
   const light = guide.menu === 'light'
+  const color = app ? (guide.appColor ?? guide.color) : guide.color
   const style = {
-    '--guide-color': guide.color,
-    '--guide-ink': guideInk(guide.color),
+    '--guide-color': color,
+    '--guide-ink': guideInk(color),
     '--guide-bar': light ? '#ffffff' : guide.color,
     '--guide-band': guide.band ?? guide.color,
     '--guide-band-ink': guideInk(guide.band ?? guide.color),
@@ -252,7 +269,7 @@ export function BankScreen({
   if (app)
     return (
       <Screen style={style} label={label}>
-        <PhoneFrame name={guide.name}>{body}</PhoneFrame>
+        <PhoneFrame name={step.title ?? guide.name}>{body}</PhoneFrame>
       </Screen>
     )
   return (
@@ -316,7 +333,7 @@ function PhoneFrame({ name, children }: { name: string; children: ReactNode }) {
 }
 
 /** The last screen is Capi's own: the file goes back where it is read. */
-export function CapiScreen() {
+export function CapiScreen({ pdf = false }: { pdf?: boolean }) {
   return (
     <Screen label="Capi : déposer le relevé">
       <span className="bg-primary text-primary-foreground flex h-[38px] shrink-0 items-center gap-[10px] px-[12px]">
@@ -328,7 +345,9 @@ export function CapiScreen() {
           <FileUpIcon aria-hidden className="size-[22px]" />
         </span>
         <span className="text-[13px] font-semibold">Déposer un relevé</span>
-        <span className="text-muted-foreground text-[12px]">export.csv</span>
+        <span className="text-muted-foreground text-[12px]">
+          {pdf ? 'extrait.pdf' : 'export.csv'}
+        </span>
       </span>
     </Screen>
   )
