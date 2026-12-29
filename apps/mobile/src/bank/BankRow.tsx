@@ -17,7 +17,7 @@ import { updateBank } from './update'
 /**
  * A connected bank on the pale blue card of Relevés (#1314, #1650): its logo
  * and its name, which open its panel, and one white key for all its
- * accounts. Its consent only shows in its last week, or once it is over.
+ * accounts. Its consent only shows here once it is over (`RenewCards`).
  */
 export function BankRow({
   connection,
@@ -27,49 +27,44 @@ export function BankRow({
   today: string
 }) {
   const theme = useTheme()
-  const left = consentLeft(connection, today)
   const over = connection.state === 'ended'
   const open = () => {
     haptic.open()
     openBank(connection.id)
   }
   return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Press
-          sink={0.98}
-          accessibilityLabel={[
-            `Réglages de ${connection.bankName}`,
-            over && OVER,
-            left?.soon && renewWords(left.until, left.until),
-          ]
-            .filter(Boolean)
-            .join(', ')}
-          onPress={open}
-          style={{
-            flex: 1,
-            minHeight: 44,
-            gap: 11,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <BankDisc name={connection.bankName} icon={Landmark} />
-          <View style={{ flex: 1 }}>
-            <T weight={600} numberOfLines={1}>
-              {connection.bankName}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Press
+        sink={0.98}
+        accessibilityLabel={[`Réglages de ${connection.bankName}`, over && OVER]
+          .filter(Boolean)
+          .join(', ')}
+        onPress={open}
+        style={{
+          flex: 1,
+          minHeight: 44,
+          gap: 11,
+          flexDirection: 'row',
+          alignItems: 'center',
+        }}
+      >
+        <BankDisc name={connection.bankName} icon={Landmark} />
+        <View style={{ flex: 1 }}>
+          <T weight={600} numberOfLines={1}>
+            {connection.bankName}
+          </T>
+          {over && (
+            <T size={15.5} color={theme.amber} numberOfLines={1}>
+              {OVER}
             </T>
-            {over && (
-              <T size={15.5} color={theme.amber} numberOfLines={1}>
-                {OVER}
-              </T>
-            )}
-          </View>
-        </Press>
-        <BankKey connection={connection} over={left === null} onOpen={open} />
-      </View>
-      {/* Within the week: its year says nothing. */}
-      {left?.soon && <RenewSoon until={left.until} today={left.until} onBlue />}
+          )}
+        </View>
+      </Press>
+      <BankKey
+        connection={connection}
+        over={consentLeft(connection, today) === null}
+        onOpen={open}
+      />
     </View>
   )
 }
@@ -133,23 +128,11 @@ export function WhiteKey({
   )
 }
 
-const renewWords = (until: string, today: string) =>
-  `À renouveler avant le ${formatShortDay(until, today.slice(0, 4))}`
-
 /**
  * A consent in its last week: what to do, and before when. The owner found
  * days counted down on the card unreadable, ring or figure (2026-12-23).
  */
-export function RenewSoon({
-  until,
-  today,
-  onBlue = false,
-}: {
-  until: string
-  today: string
-  /** On the pale blue card, where a pale amber turns grey: on white. */
-  onBlue?: boolean
-}) {
+export function RenewSoon({ until, today }: { until: string; today: string }) {
   const theme = useTheme()
   return (
     <View
@@ -161,14 +144,12 @@ export function RenewSoon({
         paddingHorizontal: 13,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: onBlue
-          ? theme.card
-          : mix(theme.amber, theme.card, 0.14),
+        backgroundColor: mix(theme.amber, theme.card, 0.14),
       }}
     >
       <Clock size={17} color={theme.amber} />
       <T size={17} weight={600} color={theme.amber} style={{ flex: 1 }}>
-        {renewWords(until, today)}
+        À renouveler avant le {formatShortDay(until, today.slice(0, 4))}
       </T>
     </View>
   )

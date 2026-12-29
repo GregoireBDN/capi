@@ -16,6 +16,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Legend } from '#/ui/Legend'
 import { Meter, MeterBackdrop } from '#/ui/Meter'
+import { PalePill } from '#/ui/PalePill'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { moved, SortList } from '#/ui/SortList'
@@ -69,6 +70,7 @@ export function Rows() {
           <T weight={600} style={{ flex: 1 }}>
             Banque
           </T>
+          <PalePill word="Renouveler" label="Renouveler" onPress={nothing} />
           <AddPill label="Ajouter" onPress={nothing} />
         </Card>
       </Shown>

@@ -19,6 +19,7 @@ import {
   PageHeader,
   menuPageLead,
 } from '#/components/app-shell'
+import { RenewCards } from '#/components/bank-connections'
 import { AccountSetupForm } from './AccountSetupForm'
 import {
   FirstImportNotice,
@@ -151,6 +152,7 @@ function Statements({
     >
       <div className="space-y-3">
         <YearCard accounts={accounts} bankId={bankId} onReads={openReads} />
+        <RenewCards />
         <AccountCards
           accounts={accounts}
           firstId={accountId}

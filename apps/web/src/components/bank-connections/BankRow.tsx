@@ -10,14 +10,14 @@ import type { LucideIcon } from 'lucide-react'
 import type { BankConnectionDto, ImportDetailDto } from '#/api'
 import { consentLeft, feedsOf, readUntil } from '@capi/shared/bank-connection'
 import { formatShortDay } from '@capi/shared/period'
-import { BankDisc, RenewSoon } from './parts'
+import { BankDisc } from './parts'
 import { renewConsent } from './queries'
 import { useBankPage, useBankUpdate } from './use-bank-update'
 
 /**
  * A connected bank on the pale blue card of Relevés (#1314, #1650): its logo
  * and its name, which open its panel, and one white key for all its
- * accounts. Its consent only shows in its last week, or once it is over.
+ * accounts. Its consent only shows here once it is over (`RenewCards`).
  */
 export function BankRow({
   connection,
@@ -30,40 +30,30 @@ export function BankRow({
   onOpen: () => void
   onReads: (reads: ImportDetailDto[]) => void
 }) {
-  const left = consentLeft(connection, today)
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center gap-2.5">
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={`Réglages de ${connection.bankName}`}
-          className="focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full text-left outline-none focus-visible:ring-[3px]"
-        >
-          <BankDisc name={connection.bankName} icon={LandmarkIcon} />
-          <span className="min-w-0">
-            <span className="block truncate font-semibold">
-              {connection.bankName}
-            </span>
-            {connection.state === 'ended' && (
-              <LastRead connection={connection} today={today} />
-            )}
+    <div className="flex items-center gap-2.5">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Réglages de ${connection.bankName}`}
+        className="focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full text-left outline-none focus-visible:ring-[3px]"
+      >
+        <BankDisc name={connection.bankName} icon={LandmarkIcon} />
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">
+            {connection.bankName}
           </span>
-        </button>
-        <BankKey
-          connection={connection}
-          over={left === null}
-          onOpen={onOpen}
-          onReads={onReads}
-        />
-      </div>
-      {left?.soon && (
-        // Within the week: its year says nothing.
-        <RenewSoon
-          until={formatShortDay(left.until, left.until.slice(0, 4))}
-          onBlue
-        />
-      )}
+          {connection.state === 'ended' && (
+            <LastRead connection={connection} today={today} />
+          )}
+        </span>
+      </button>
+      <BankKey
+        connection={connection}
+        over={consentLeft(connection, today) === null}
+        onOpen={onOpen}
+        onReads={onReads}
+      />
     </div>
   )
 }

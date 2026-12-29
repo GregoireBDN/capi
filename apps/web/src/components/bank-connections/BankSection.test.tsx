@@ -6,11 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, BankConnectionDto, ImportDetailDto } from '#/api'
 import { AppReturn, BankReturn } from './BankReturn'
 import { BankSection } from './BankSection'
+import { RenewCards } from './RenewCards'
 
 const api = vi.hoisted(() => ({
   bankConnectionsControllerFeed: vi.fn(),
   bankConnectionsControllerFinish: vi.fn(),
   bankConnectionsControllerEnd: vi.fn(),
+  bankConnectionsControllerList: vi.fn(),
   bankConnectionsControllerRenew: vi.fn(),
   bankSyncControllerSync: vi.fn(),
 }))
@@ -140,6 +142,27 @@ describe('BankSection', () => {
     expect(screen.getByText('Accord terminé')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Renouveler' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull()
+  })
+
+  it('gives the last week of a consent its own card, which renews it', async () => {
+    const DAY = 86_400_000
+    const at = (days: number) => new Date(Date.now() + days * DAY).toISOString()
+    api.bankConnectionsControllerList.mockResolvedValue(
+      ok({
+        available: true,
+        connections: [
+          bank({ validUntil: at(3) }),
+          bank({ id: 'bank-2', bankName: 'Autre', validUntil: at(30) }),
+        ],
+      }),
+    )
+    api.bankConnectionsControllerRenew.mockResolvedValue(fail(502))
+    const user = wrap(<RenewCards />)
+    const card = await screen.findByRole('region', { name: 'Accès à CIC' })
+    expect(card).toHaveTextContent(/Avant le \d/)
+    expect(screen.queryByRole('region', { name: 'Accès à Autre' })).toBeNull()
+    await click(user, 'Renouveler l’accès à CIC')
+    expect(api.bankConnectionsControllerRenew).toHaveBeenCalled()
   })
 
   it('shows nothing of a bank never answered', () => {

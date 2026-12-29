@@ -3,6 +3,7 @@
 export { AppReturn, BankReturn } from './BankReturn'
 export { BankChoices, BankPicker } from './BankPicker'
 export { BankSection } from './BankSection'
+export { RenewCards } from './RenewCards'
 export { BankDisc, BankTile } from './parts'
 export {
   bankConnectionsQuery,

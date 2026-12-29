@@ -5,30 +5,30 @@ import { BANK_LOGOS } from '#/lib/bank-logos'
 import { useTheme } from '#/lib/theme'
 import { colors } from '#/lib/tokens'
 
-const DISC = 40
-
 /**
- * On a pale blue card: the bank's logo on a white disc, in both themes (the
+ * The bank's logo on a white disc, in both themes (the
  * logos are made for white); without a logo, `icon`.
  */
 export function BankDisc({
   name,
   icon: Icon,
+  size: disc = 40,
 }: {
   name: string
   icon: LucideIcon
+  size?: number
 }) {
   const theme = useTheme()
   const logo = bankLogo(name)
-  const size = logo && logoFillsDisc(logo) ? DISC : 28
+  const size = logo && logoFillsDisc(logo) ? disc : disc * 0.7
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: DISC,
-        height: DISC,
-        borderRadius: DISC / 2,
+        width: disc,
+        height: disc,
+        borderRadius: disc / 2,
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',

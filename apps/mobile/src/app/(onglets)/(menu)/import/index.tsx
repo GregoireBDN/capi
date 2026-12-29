@@ -11,6 +11,7 @@ import { haptic } from '#/lib/haptics'
 import { openImports } from '#/accounts/open'
 import type { AccountDto, ImportSummaryDto } from '#/api/types.gen'
 import { AnotherBank, BankSection, useBanks } from '#/bank/BankSection'
+import { RenewCards } from '#/bank/RenewCard'
 import { accountsQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
@@ -128,6 +129,7 @@ function Page({
           ) : null
         }
       />
+      <RenewCards />
       <AccountCards
         groups={groupByAccount(accounts, imports)}
         today={currentDay()}
