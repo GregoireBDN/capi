@@ -52,7 +52,7 @@ export interface ManualAdd {
 }
 
 /** What was added: the row shown, and every row the undo deletes. */
-export interface ManualAdded {
+interface ManualAdded {
   /** Null for « Chaque mois »: Capi writes the debts (#1027). */
   saved: TransactionDto | null
   sides: string[]
@@ -139,7 +139,7 @@ async function addPaidByOther(
  */
 export async function addManual(
   add: ManualAdd,
-  key?: string,
+  key: string,
 ): Promise<ManualAdded> {
   if (add.paidBy) return addPaidByOther(add, add.paidBy)
   if (add.transferTo) return addTransfer(add, add.transferTo)

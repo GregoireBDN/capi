@@ -7,7 +7,7 @@ import {
   getRegistrationOpen,
 } from '#/lib/auth'
 import { redirectIfAuthenticated } from '#/lib/auth-guard'
-import { forgetAddLists } from '#/lib/offline/lists'
+import { eraseLeftovers } from '#/lib/offline-leftovers'
 import { safeReturnPath } from '#/lib/post-login'
 
 interface AuthSearch {
@@ -50,9 +50,9 @@ export const Route = createFileRoute('/auth')({
 function AuthPage() {
   const { registrationOpen, demoSignIn, providers } = Route.useLoaderData()
   const { mode, etape, google } = Route.useSearch()
-  // Nobody is signed in: no names stay on this phone (#1294).
-  useEffect(() => void forgetAddLists().catch(() => undefined), [])
   const initialMode = etape === 'google' ? 'google-step' : (mode ?? 'login')
+  // The figures an older Capi kept go even if nobody signs in again (#1624).
+  useEffect(() => void eraseLeftovers().catch(() => undefined), [])
 
   return (
     <AuthCard

@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
+import { useState } from 'react'
 import { toast } from 'sonner'
+import { createAdditionKey } from '@capi/shared/addition-key'
 import {
   documentErrorMessage,
   documentKeys,
@@ -9,17 +11,8 @@ import {
 import { afterOwedChanged, owedErrorMessage } from '#/components/owed'
 import { manualExpenseErrorMessage } from '#/components/transactions'
 import { ApiRequestError } from '#/lib/queries'
-import { EntryGoneError } from '#/lib/offline/queue'
-import type { PendingEntry } from '#/lib/offline/queue'
-import { announceAdded } from './manual-create'
+import { addManual, announceAdded } from './manual-create'
 import type { ManualAdd } from './manual-create'
-import {
-  addOrKeep,
-  announceKept,
-  correctPending,
-  KEPT,
-  NeedsConnectionError,
-} from './manual-offline'
 import { afterManualExpenseChanged } from './queries'
 
 /**
@@ -55,15 +48,13 @@ export async function fileReceiptOf(
  * « Ajouter »: adds `adding`, then `afterAdd` (its receipt), closes and
  * says what was added. Over the meal-voucher card's daily cap (another
  * payment of the day entered elsewhere), `onCapped` refreshes the day so
- * its total shows the error in place. Without a connection it is kept on the
- * phone (#1294); `pending` is one of those, corrected.
+ * its total shows the error in place. Tapped again after a lost answer, it
+ * is written once.
  */
 export function useCreateManual({
   adding,
   names,
   owed,
-  pending,
-  hasReceipt,
   afterAdd,
   onClose,
   onCapped,
@@ -72,27 +63,18 @@ export function useCreateManual({
   names: { from?: string; to?: string; sharedNames: string }
   /** Someone else paid, or it is shared: money owed changes too. */
   owed: boolean
-  /** An entry still on the phone, being corrected. */
-  pending?: PendingEntry
-  hasReceipt: boolean
   afterAdd: (transactionId: string) => Promise<void>
   onClose: () => void
   onCapped: () => void
 }) {
   const queryClient = useQueryClient()
+  const [key] = useState(() => createAdditionKey(() => crypto.randomUUID()))
   return useMutation({
-    // Offline too: the phone keeps the entry.
+    // Without a network it fails at once and says so, never waits in silence.
     networkMode: 'always',
-    mutationFn: () =>
-      pending
-        ? correctPending(pending, adding, hasReceipt)
-        : addOrKeep(adding, hasReceipt),
+    mutationFn: () => addManual(adding, key.of(adding)),
     onSuccess: async (added) => {
-      if (added === KEPT) {
-        onClose()
-        announceKept()
-        return
-      }
+      key.added()
       if (added.saved) await afterAdd(added.saved.id)
       onClose()
       announceAdded(queryClient, { add: adding, added }, names)
@@ -105,15 +87,6 @@ export function useCreateManual({
         error.apiMessage?.includes('capped at 25')
       ) {
         onCapped()
-        return
-      }
-      if (error instanceof NeedsConnectionError) {
-        toast.error(error.message)
-        return
-      }
-      if (error instanceof EntryGoneError) {
-        toast.error('Déjà envoyée : corrigez-la dans Opérations.')
-        onClose()
         return
       }
       toast.error(

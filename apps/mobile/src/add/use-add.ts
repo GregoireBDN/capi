@@ -25,19 +25,15 @@ export function useDraft(
     payer?: Person
     accountId?: string
     kind?: EntryKind
-    /** An entry that waits on the phone, opened to be corrected. */
-    from?: Draft
   } = {},
 ) {
   const [{ draft, resumed }, setState] = useState(() => {
     // Opened on a category (a budget, an envelope), on who paid (their
     // page) or on an account (its page): a new entry, always.
-    const fresh = Boolean(
-      start.from ?? start.categoryId ?? start.payer ?? start.accountId,
-    )
+    const fresh = Boolean(start.categoryId ?? start.payer ?? start.accountId)
     const kept = fresh ? null : draftOf(keptDraft(), today)
     return {
-      draft: start.from ?? kept ?? newDraft(today, start),
+      draft: kept ?? newDraft(today, start),
       resumed: kept !== null,
     }
   })
@@ -67,12 +63,8 @@ export function useDraft(
   }
 }
 
-/**
- * The draft read with what the server knows. `offline`: Capi is open without
- * a network, where sharing and a receipt, which take several calls, are not
- * offered (#1353).
- */
-export function useEntry(draft: Draft, offline = false) {
+/** The draft read with what the server knows. */
+export function useEntry(draft: Draft) {
   const isOn = useModules()
   const categories = useQuery(categoriesQuery).data ?? []
   const accounts = useQuery(accountsQuery).data ?? []
@@ -86,13 +78,8 @@ export function useEntry(draft: Draft, offline = false) {
   const entry = readEntry(draft, {
     categories,
     accounts,
-    sharedOn: !offline && isOn('shared-expenses'),
+    sharedOn: isOn('shared-expenses'),
     voucherPaidCents: voucher ? (paid ?? 0) : 0,
   })
-  return {
-    categories,
-    accounts,
-    entry,
-    receipts: !offline && isOn('documents'),
-  }
+  return { categories, accounts, entry, receipts: isOn('documents') }
 }

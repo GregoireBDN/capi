@@ -11,5 +11,5 @@ The « + » opens `/ajouter`, the web panel's three steps as `PanelPages`: the a
 - **The receipt** (`add/receipt.ts`) is a photo taken, a photo chosen or a file, 10 MB at most, sent to the vault once the operation exists. A receipt that cannot be filed never undoes the operation: a toast says so.
 - **The draft is kept on the phone** (`add/kept-draft.ts`, Keychain) while the panel is open, so an app closed in the middle finds it again (« Brouillon repris · Effacer »). Saving or « Abandonner » forgets it; the receipt is never kept.
 - **« À confirmer »** (`/to-confirm`, reached from « À faire », then the `/confirmer` panel): a payment noted on the phone gets its category, « Toujours » for a rule, the account of a card seen for the first time, or is deleted.
-- The capture key (« Clé de capture ») is made in [Assistants](settings.md#assistants-1347). Without a network, an entry waits on the phone: [Without a network](offline.md#without-a-network-1353).
+- The capture key (« Clé de capture ») is made in [Assistants](settings.md#assistants-1347). Adding needs the network (#1624): with no answer the panel says so and stays open, and ✓ again writes the entry once.
 - **« Quelqu’un a payé pour moi »** from « Dépenses partagées » is this panel: `paidBy=other` opens it on « Qui a payé ? », `payerId` and `payerName` on that person.

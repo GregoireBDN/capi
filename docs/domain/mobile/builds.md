@@ -41,7 +41,7 @@ What the phone app is once it is installed for good, without Expo Go. Everything
 | Location, contacts, tracking | not asked                                                                       | Never                                                                            |
 
 - **Language**: the app is French only (`CFBundleDevelopmentRegion`, `CFBundleLocalizations`), so the iPhone's own buttons in these questions are in French.
-- **Encryption** (`ITSAppUsesNonExemptEncryption: false`): the app uses the iPhone's own encryption only (HTTPS, AES-GCM of the system for what waits offline), which Apple exempts from its export paperwork.
+- **Encryption** (`ITSAppUsesNonExemptEncryption: false`): the app uses the iPhone's own encryption only (HTTPS, and until #1625 AES-GCM of the system to read what an older version kept), which Apple exempts from its export paperwork.
 - **Privacy manifest** (`ios.privacyManifests`, written to `PrivacyInfo.xcprivacy`): no tracking, no tracking domain; collected and linked to the account, for the app to work and nothing else: email, name, user id, financial information, photos (receipts, contacts), other content (notes, documents), the device id (Apple's push token, #1352). The four system APIs React Native and Expo read (user defaults, file timestamps, boot time, disk space) are declared with their reasons. A new native module that reads another one adds its line here; a new kind of data sent to the server adds its line here, in `docs/gdpr/` and on `/confidentialite`.
 
 A spec (`src/lib/app-config.test.ts`) checks the variants, the profiles of `eas.json`, the permission texts and the manifest.
@@ -67,7 +67,7 @@ The API and the web app are deployed together; an installed app is not. Between 
 
 - The app sends `X-Capi-App-Contract: <n>` with every request (`src/lib/session-fetch.ts`), `n` being `APP_CONTRACT` of `src/lib/contract.ts`: a whole number, the same in Expo Go, a preview or an installed app, because it belongs to the code and not to a build. A release's version would not do: main's app and a pull request's have none.
 - The API (`apps/api/src/common/http/app-contract.ts`) answers **426** `app_update_required` to a contract under `MIN_APP_CONTRACT`, on every route and before anything is read or written. No header (the web app, the MCP, an access token) is always served. The web origin's proxy passes the header on.
-- The app, on any 426, shows « Mets à jour Capi » over everything, signed in or not (`src/nav/Outdated.tsx`): the installed app opens TestFlight, Expo Go says to close and reopen Capi. « Réessayer » asks again. What waits on the phone to be sent stays there (a 426 never counts as a refusal of the entry).
+- The app, on any 426, shows « Mets à jour Capi » over everything, signed in or not (`src/nav/Outdated.tsx`): the installed app opens TestFlight, Expo Go says to close and reopen Capi. « Réessayer » asks again.
 
 **The rule for a change to the API**
 

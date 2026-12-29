@@ -56,7 +56,7 @@ At 320 px every page fits its width without a sideways scroll. A long title is c
 
 ## Not checked
 
-A slow network and an account with a single month of data were not played here: the browser build has no offline store ([offline](offline.md)), and the demo data always has fourteen months. The panels were read from their screens' files and the pages that open them; sixteen were then opened on both sides for [the look](#the-look-1532).
+A slow network and an account with a single month of data were not played here: the demo data always has fourteen months. The panels were read from their screens' files and the pages that open them; sixteen were then opened on both sides for [the look](#the-look-1532).
 
 ## The check
 

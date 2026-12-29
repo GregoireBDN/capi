@@ -5,9 +5,7 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { useRepeat } from '#/components/owed'
-import { centsToInput } from '@capi/shared/amounts'
 import { currentDay } from '@capi/shared/calendar'
-import type { PendingFields } from '#/lib/offline/queue'
 import { openingStep } from './manual-steps'
 import { defaultDirection } from '@capi/shared/manual-entry'
 import type { AddDetour, Step } from './manual-steps'
@@ -34,32 +32,11 @@ export type ManualFields = {
   note: string
 }
 
-/** An entry kept on the phone (#1294), as the editor opens it. */
-function fieldsOfPending(pending: PendingFields): ManualFields {
-  return {
-    kind: pending.kind,
-    direction: pending.direction,
-    amount: centsToInput(pending.amountCents),
-    categoryId: pending.categoryId ?? '',
-    date: pending.bookingDate,
-    label: pending.label ?? '',
-    accountId: pending.accountId,
-    isOneOff: pending.isOneOff,
-    needsReview: false,
-    note: pending.note ?? '',
-  }
-}
-
 /** The fields of a new operation (an envelope's « + »: its category). */
 export function addingFields(
   kind: TransactionKind,
-  initial: {
-    categoryId?: string
-    accountId?: string
-    pending?: PendingFields
-  },
+  initial: { categoryId?: string; accountId?: string },
 ): ManualFields {
-  if (initial.pending) return fieldsOfPending(initial.pending)
   return {
     kind,
     direction: defaultDirection(kind),
@@ -225,13 +202,12 @@ export function useManualFlow<TDetour extends string>(date: string) {
       onCategory: boolean
       /** Someone else paid (#1270): asked first when not known yet. */
       paidBy?: { person: Person | null }
-      pending?: boolean
     },
   ) {
     setDiscardOpen(false)
     afterDiscard.current = null
-    setStep(start.pending ? 'options' : openingStep(item, start.onCategory))
-    setCategoryPicked(start.pending ?? false)
+    setStep(openingStep(item, start.onCategory))
+    setCategoryPicked(false)
     setDetour(start.paidBy?.person === null ? 'payer' : null)
     add.resetAdd(start.paidBy?.person ?? null)
     setPickingDay(false)

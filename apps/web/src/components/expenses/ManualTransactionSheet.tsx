@@ -95,7 +95,6 @@ export function ManualTransactionSheet({
   actions,
   startOnCategory = false,
   paidBy: startPaidBy,
-  pending,
 }: TransactionEditorProps) {
   const queryClient = useQueryClient()
   const id = useId()
@@ -131,7 +130,6 @@ export function ManualTransactionSheet({
       : addingFields(initialKind, {
           categoryId: initialCategoryId,
           accountId: initialAccountId,
-          pending: pending?.entry.fields,
         })
     setWas(item ? start : null)
     const options = item ? editDraftOf(item) : null
@@ -141,7 +139,6 @@ export function ManualTransactionSheet({
     flow.resetFlow(item, {
       onCategory: startOnCategory,
       paidBy: startPaidBy,
-      pending: pending !== undefined,
     })
     // Only on opening: an edit applied by a detour must not reset the form.
   }, [open])
@@ -218,8 +215,6 @@ export function ManualTransactionSheet({
     adding,
     names: { from: chosenAccount?.name, to: toAccount?.name, sharedNames },
     owed: paidByOther || sharing,
-    pending: pending?.entry,
-    hasReceipt: receiptFile !== null,
     // The receipt on the operation just added (#889); refused, the
     // operation stays and the toast says so.
     afterAdd: async (transactionId) => {
@@ -430,7 +425,6 @@ export function ManualTransactionSheet({
     labelError,
     voucherGauge,
     legacyCorrected,
-    pending,
     restore:
       legacyCorrected && draft
         ? {

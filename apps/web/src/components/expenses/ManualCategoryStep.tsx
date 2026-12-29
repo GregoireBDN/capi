@@ -11,7 +11,6 @@ import {
 } from '#/components/categories'
 import type { CategoryHabit } from '#/components/categories'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
-import { onOfflinePage } from '#/lib/network-error'
 import { categoriesQuery } from '#/lib/queries'
 import { KIND_ICONS } from './manual-steps'
 
@@ -137,11 +136,7 @@ export function ManualCategoryStep(props: ManualCategoryStepProps) {
       onPickHabit={props.onPickHabit}
       preferred={props.preferred}
       tiles={props.tiles}
-      onCreate={
-        editing || onOfflinePage()
-          ? undefined
-          : (name) => created.mutate({ name, kind })
-      }
+      onCreate={editing ? undefined : (name) => created.mutate({ name, kind })}
       creating={created.isPending}
       none={
         props.allowNone
