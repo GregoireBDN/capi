@@ -3,3 +3,4 @@
 export { DashboardModule } from './dashboard.module'
 export { DashboardService } from './dashboard.service'
 export { TodosModule } from './todos/todos.module'
+export { TodosService } from './todos/todos.service'

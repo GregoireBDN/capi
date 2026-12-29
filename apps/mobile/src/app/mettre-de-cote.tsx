@@ -3,10 +3,10 @@ import { PiggyBank } from 'lucide-react-native'
 import { useState } from 'react'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { currentDay } from '@capi/shared/calendar'
-import { likelySource, moveError } from '@capi/shared/envelopes'
+import { likelySource, moveError, nothingToTake } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
+import { yearFacts } from '@capi/shared/panel-facts'
 import {
-  setAsideNote,
   setAsidePlan,
   YEAR_ENVELOPE,
   yearDueDate,
@@ -15,28 +15,25 @@ import {
 import { yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead } from '@capi/shared/year-ahead'
 import type { EnvelopeSummaryDto } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
-import { Accounts, AmountCard } from '#/envelopes/MoveParts'
-import { PanelNote } from '#/envelopes/PanelNote'
+import { MoneyForm } from '#/amount/MoneyForm'
+import { envelopeBadge } from '#/envelopes/badge'
+import { accountChoices } from '#/envelopes/MoveParts'
 import { moveMoney, removeEnvelope } from '#/envelopes/queries'
 import { useFree } from '#/envelopes/sources'
 import { usePanelSave } from '#/envelopes/use-panel-save'
-import { haptic } from '#/lib/haptics'
 import { envelopesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { createEnvelope } from '#/reserves/queries'
 import { itemsQuery } from '#/subscriptions/queries'
-import { Button } from '#/ui/Button'
-import { KeyboardDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
-import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * « Mettre de côté » (#1250), a half panel from « L'année qui vient »: the
- * amount to add now, already typed, on the account with the most « libre ».
+ * amount to add now, already typed on the envelope's card (#1632), from the
+ * account with the most money outside its envelopes.
  * The envelope « Grosses échéances » is created the first time, with the
  * year as its target, then topped up; « Annuler » in the toast undoes it.
  */
@@ -98,7 +95,6 @@ function SetAside({
   const free = useFree(true)
   const [picked, setPicked] = useState<string | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
-  const [tried, setTried] = useState(false)
   const source = free.ready
     ? (free.sources.find(({ accountId }) => accountId === picked) ??
       likelySource(free.sources))
@@ -109,12 +105,9 @@ function SetAside({
     typed ??
     (available > 0 ? centsToInput(Math.min(plan.nowCents, available)) : '')
   const cents = parseEurosToCents(amount)
-  const error = free.ready ? moveError(true, source, cents) : null
   const letGo = useUnsaved(typed !== null)
   const { busy, failure, save } = usePanelSave(letGo)
   const onSave = () => {
-    setTried(true)
-    if (!free.ready || error) return haptic.refused()
     let undo: (() => Promise<unknown>) | undefined
     void save(
       async () => {
@@ -141,37 +134,43 @@ function SetAside({
     })
   }
   return (
-    <>
-      <PanelPage title="Mettre de côté" foot={110}>
-        <T size={16.5} color={theme.muted} style={{ marginTop: -8 }}>
-          {setAsideNote(plan)}
-        </T>
-        <AmountCard
-          value={amount}
-          onChange={setTyped}
-          refused={tried && error !== null}
-        />
-        {free.sources.length > 0 && (
-          <Accounts
-            sources={free.sources}
-            word="libres"
-            value={source?.accountId ?? null}
-            onChange={(accountId) => {
-              setPicked(accountId)
-              setTyped(null)
-            }}
-          />
-        )}
-      </PanelPage>
-      <KeyboardDock>
-        <PanelNote>{failure ?? (tried ? error : null)}</PanelNote>
-        <Button
-          icon={PiggyBank}
-          label="Mettre de côté"
-          busy={busy}
-          onPress={onSave}
-        />
-      </KeyboardDock>
-    </>
+    <MoneyForm
+      badge={envelopeBadge(envelope ?? YEAR_ENVELOPE, theme)}
+      name={envelope?.name ?? YEAR_ENVELOPE.name}
+      facts={yearFacts(year, plan)}
+      amount={{
+        label: 'Montant',
+        value: amount,
+        onChange: setTyped,
+        before: '+',
+        error: free.ready
+          ? (nothingToTake(true, source) ?? undefined)
+          : undefined,
+        most: { cents: source ? available : null, where: source?.name },
+      }}
+      lists={
+        free.sources.length > 0
+          ? [
+              {
+                label: 'Compte',
+                value: source?.accountId ?? null,
+                onChange: (accountId) => {
+                  setPicked(accountId)
+                  setTyped(null)
+                },
+                choices: accountChoices(free.sources, 'disponibles', theme),
+              },
+            ]
+          : []
+      }
+      refusal={failure ?? null}
+      save={{
+        icon: PiggyBank,
+        label: 'Mettre de côté',
+        busy,
+        disabled: !free.ready || moveError(true, source, cents) !== null,
+        onSave,
+      }}
+    />
   )
 }

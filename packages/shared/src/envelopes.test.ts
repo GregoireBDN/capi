@@ -8,6 +8,7 @@ import {
   monthlyEffort,
   monthsUntil,
   moveError,
+  nothingToTake,
   pagePlanText,
 } from './envelopes'
 import type { EnvelopeFigures } from './envelopes'
@@ -101,12 +102,15 @@ describe('envelopes (#428)', () => {
     const b = { accountId: 'b', cents: 80_00 }
     expect(likelySource([a, b])).toBe(b)
     expect(likelySource([])).toBeUndefined()
-    expect(moveError(true, undefined, 10_00)).toBe(
-      'Aucun compte n’a de « libre ».',
-    )
+    const none = 'Aucun compte n’a d’argent disponible.'
+    expect(moveError(true, undefined, 10_00)).toBe(none)
+    expect(moveError(true, { accountId: 'c', cents: 0 }, 10_00)).toBe(none)
     expect(moveError(false, undefined, 10_00)).toBe('Rien à retirer.')
     expect(moveError(true, a, null)).toBe('Indiquez un montant.')
     expect(moveError(true, a, 60_00)).toBe(`Au plus ${formatCents(50_00)}.`)
     expect(moveError(true, a, 50_00)).toBeNull()
+    // Said as the panel opens, before any amount.
+    expect(nothingToTake(true, a)).toBeNull()
+    expect(nothingToTake(true, undefined)).toBe(none)
   })
 })

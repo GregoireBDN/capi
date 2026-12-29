@@ -17,7 +17,8 @@ export interface BigAmountFieldProps {
   value: string
   /** With the sign typed or pasted before the amount, when it takes one. */
   onValueChange: (amount: string, typedSign: AmountSign | null) => void
-  error?: string | null
+  /** Something is wrong with it: the caller says what in `${id}-error`. */
+  error?: string | boolean | null
   /**
    * With `onSignChange`, a « − » / « + » key before the amount: a balance may
    * be below zero. Without, it never is.
@@ -28,7 +29,12 @@ export interface BigAmountFieldProps {
   maxCents?: number
   /** A price (#326): its decimals are kept as typed, read by the caller. */
   exact?: boolean
+  /** What the panel does with the amount, in front of it: added, taken. */
+  before?: '+' | '−'
 }
+
+/** The width of « + » or « − » and its gap, in the figure's size. */
+const BEFORE = 0.62
 
 /**
  * An amount typed as the panel's big figure (#1265, #1631): no field around
@@ -46,9 +52,11 @@ export function BigAmountField({
   onSignChange,
   maxCents,
   exact = false,
+  before,
 }: BigAmountFieldProps) {
   const signed = sign !== undefined && onSignChange !== undefined
   const shown = groupedAmount(value)
+  const width = figureWidth(shown) + FIGURE_UNIT + (before ? BEFORE : 0)
   const caret = useSteadyCaret()
   function type(input: HTMLInputElement) {
     const text = typedFigure(shown, input.value)
@@ -67,12 +75,17 @@ export function BigAmountField({
       <span
         // Never wider than its place (`cqi`): between two keys, at 320px.
         style={{
-          fontSize: `min(${figureSize(shown)}px, ${(94 / (figureWidth(shown) + FIGURE_UNIT)).toFixed(2)}cqi)`,
+          fontSize: `min(${figureSize(shown)}px, ${(94 / width).toFixed(2)}cqi)`,
         }}
         // « € » has more room after it than a digit before: back in the
         // middle by 0.025em, measured on the ink.
         className="font-figure flex h-[90px] -translate-x-[0.025em] items-baseline justify-center gap-[0.13em] leading-[90px]"
       >
+        {before && (
+          <span aria-hidden className="text-primary text-[0.8em]">
+            {before}
+          </span>
+        )}
         {/* A hidden copy of the text gives the field its exact width. */}
         <span
           data-shown={shown || '0'}

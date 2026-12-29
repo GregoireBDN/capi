@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { YearAhead } from './year-ahead'
-import {
-  setAsideNote,
-  setAsidePlan,
-  yearDueDate,
-  yearEnvelope,
-} from './set-aside'
+import { setAsidePlan, yearDueDate, yearEnvelope } from './set-aside'
 
 /** A synthetic year: `{ 3: 12_000 }` is 120 € in its third month. */
 function year(
@@ -95,15 +90,6 @@ describe('the envelope of the year', () => {
     ).toBe('2027-02-28')
     expect(yearDueDate({ months: [{ month: '2027-12' }] as never })).toBe(
       '2027-12-31',
-    )
-  })
-
-  it('says a catch-up first, else where the money comes from', () => {
-    expect(setAsideNote({ monthlyCents: 50_00, nowCents: 120_00 })).toMatch(
-      /maintenant, puis/,
-    )
-    expect(setAsideNote({ monthlyCents: 50_00, nowCents: 50_00 })).toMatch(
-      /libre/,
     )
   })
 })

@@ -9,7 +9,7 @@ import type { AccountDetail } from '#/components/account-core'
 import { currentDay } from '@capi/shared/calendar'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { accountBadge, DatedAmountList } from '#/components/shared'
-import { AmountDateSheet } from '#/components/sheets'
+import { MoneySheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { dividendFacts } from '@capi/shared/panel-facts'
@@ -231,7 +231,7 @@ export function DividendSheet({
 
   return (
     <>
-      <AmountDateSheet
+      <MoneySheet
         open={open}
         onClose={() => onOpenChange(false)}
         title={dividend ? 'Modifier le dividende' : 'Ajouter un dividende'}
@@ -262,19 +262,20 @@ export function DividendSheet({
           // An empty new form isn't wrong.
           error: amount.trim() === '' ? undefined : errors.amount,
         }}
-        day={{ label: 'Reçu le', value: paidOn, onChange: setPaidOn }}
-        list={
+        day={{ label: 'Reçu le', value: paidOn, onChange: setPaidOn, today }}
+        lists={
           options.length > 0
-            ? {
-                label: 'Versé par',
-                value: isin,
-                none: { id: NO_LINE, hint: 'Action ou fonds' },
-                onChange: setIsin,
-                choices: lineChoices(options),
-              }
-            : undefined
+            ? [
+                {
+                  label: 'Versé par',
+                  value: isin,
+                  none: { id: NO_LINE, hint: 'Action ou fonds' },
+                  onChange: setIsin,
+                  choices: lineChoices(options),
+                },
+              ]
+            : []
         }
-        today={today}
         disabled={Object.keys(errors).length > 0}
         loading={save.isPending}
         second={

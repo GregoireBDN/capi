@@ -1,14 +1,18 @@
-import { Button, Field, FieldError, FieldLabel } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useState } from 'react'
+import { ArrowLeftRightIcon, MailIcon, WalletIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { IconDisc } from '@capi/ui'
 import { toast } from '#/lib/toast'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { AmountField } from '#/components/amount'
+import { parseEurosToCents } from '@capi/shared/amounts'
 import { FREE, moveBetweenError } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
-import { ChoiceList } from '#/components/shared'
-import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
-import { EnvelopeSheet } from './EnvelopeSheet'
+import { envelopeMoveFacts } from '@capi/shared/panel-facts'
+import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
+import type { Choice } from '#/components/shared'
+import { MoneySheet } from '#/components/sheets'
+import type { MoneyBadge } from '#/components/sheets'
+import { FREE_COLOR } from './colors'
+import { envelopeBadge, EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import {
   accountEnvelopesQuery,
   afterEnvelopesChanged,
@@ -17,102 +21,110 @@ import {
   moveEnvelopeMoney,
 } from './queries'
 
-/**
- * « Déplacer » (#428): money moves between an envelope and « libre » or
- * another envelope, on one account; the balance does not change. From the
- * envelope's page, the account is chosen first among those it is on.
- */
-export function MoveSheet({
-  open,
-  onOpenChange,
-  accountId: fixedAccountId,
-  accounts,
-  from: initialFrom,
-  to: initialTo,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** The account the money is on; else chosen among `accounts`. */
-  accountId?: string
-  accounts?: readonly { accountId: string; accountName: string }[]
-  /** The envelope it leaves (null: « libre »). */
-  from?: string | null
-  /** The envelope it goes to (null: « libre »). */
-  to?: string | null
-}) {
-  const id = useId()
-  const queryClient = useQueryClient()
-  const [accountId, setAccountId] = useState<string | null>(
-    fixedAccountId ?? null,
-  )
-  const [from, setFrom] = useState<string | null>(null)
-  const [to, setTo] = useState<string | null>(null)
-  const [amount, setAmount] = useState('')
-  const [tried, setTried] = useState(false)
+const LIBRE = {
+  id: FREE,
+  icon: <FreeAvatar size="sm" />,
+  label: 'Libre',
+}
 
-  useEffect(() => {
-    if (!open) return
-    setAccountId(fixedAccountId ?? accounts?.[0]?.accountId ?? null)
-    setFrom(initialFrom === undefined ? null : (initialFrom ?? FREE))
-    setTo(initialTo === undefined ? null : (initialTo ?? FREE))
-    setAmount('')
-    setTried(false)
-    // Fresh on every opening.
-  }, [open])
-
-  const split = useQuery({
-    ...accountEnvelopesQuery(accountId ?? ''),
-    enabled: open && accountId !== null,
-  })
-  const all = useQuery({ ...envelopesQuery(), enabled: open })
-
-  const held = new Map(
-    (split.data?.envelopes ?? []).map((e) => [e.envelopeId, e.amountCents]),
-  )
-  const free = Math.max(0, split.data?.freeCents ?? 0)
-  const available = from === FREE ? free : (held.get(from ?? '') ?? 0)
-  const sources = [
-    ...(split.data?.envelopes ?? []).map((e) => ({
+/** « De » and « Vers » as rows, « Libre » last. */
+function endsOf(
+  split: AccountEnvelopesDto | undefined,
+  all: readonly EnvelopeSummaryDto[],
+  from: string | null,
+) {
+  const own = split?.envelopes ?? []
+  const held = new Map(own.map((e) => [e.envelopeId, e.amountCents]))
+  const free = Math.max(0, split?.freeCents ?? 0)
+  const sources: Choice[] = [
+    ...own.map((e) => ({
       id: e.envelopeId,
       icon: <EnvelopeAvatar envelope={e} size="sm" />,
       label: e.name,
-      value: formatCents(e.amountCents),
+      note: `${formatCents(e.amountCents)} de côté`,
       disabled: e.amountCents <= 0,
     })),
     {
-      id: FREE,
-      icon: <FreeAvatar size="sm" />,
-      label: 'Libre',
-      value: formatCents(split.data?.freeCents ?? 0),
+      ...LIBRE,
+      note: `${formatCents(split?.freeCents ?? 0)} disponibles`,
       disabled: free <= 0,
     },
   ]
-  const targets = [
-    ...(all.data ?? [])
+  const targets: Choice[] = [
+    ...all
       .filter((e) => e.id !== from)
       .map((e) => ({
         id: e.id,
         icon: <EnvelopeAvatar envelope={e} size="sm" />,
         label: e.name,
-        value: held.has(e.id) ? formatCents(held.get(e.id)!) : undefined,
+        note: held.has(e.id)
+          ? `${formatCents(held.get(e.id)!)} de côté`
+          : undefined,
       })),
-    ...(from === FREE
-      ? []
-      : [{ id: FREE, icon: <FreeAvatar size="sm" />, label: 'Libre' }]),
+    ...(from === FREE ? [] : [LIBRE]),
   ]
+  const available = from === FREE ? free : (held.get(from ?? '') ?? 0)
+  return { sources, targets, available }
+}
 
-  const cents = parseEurosToCents(amount)
-  const error = moveBetweenError({
+/** What the money leaves, on the panel's card. */
+function sourceCard(
+  split: AccountEnvelopesDto | undefined,
+  from: string | null,
+): { name: string; badge: MoneyBadge } {
+  const envelope = split?.envelopes.find((e) => e.envelopeId === from)
+  if (envelope) return { name: envelope.name, badge: envelopeBadge(envelope) }
+  return {
+    name: LIBRE.label,
+    badge: {
+      color: FREE_COLOR,
+      children: <WalletIcon aria-hidden strokeWidth={1.9} />,
+    },
+  }
+}
+
+/**
+ * « Déplacer » (#428): money moves between an envelope and « libre » or
+ * another envelope, on one account; the balance does not change. The card is
+ * what it leaves (#1632), the fullest envelope until another is chosen.
+ */
+export function MoveSheet({
+  open,
+  onOpenChange,
+  accountId,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** The account the money is on. */
+  accountId: string
+}) {
+  const queryClient = useQueryClient()
+  const [picked, setPicked] = useState<string | null>(null)
+  const [to, setTo] = useState<string | null>(null)
+  const [amount, setAmount] = useState('')
+  useEffect(() => {
+    if (!open) return
+    setPicked(null)
+    setTo(null)
+    setAmount('')
+  }, [open])
+
+  const split = useQuery({ ...accountEnvelopesQuery(accountId), enabled: open })
+  const all = useQuery({ ...envelopesQuery(), enabled: open })
+  // The envelopes come largest first.
+  const from = picked ?? firstHeld(split.data)
+  const { sources, targets, available } = endsOf(
+    split.data,
+    all.data ?? [],
     from,
-    to,
-    cents,
-    availableCents: available,
-  })
+  )
+  const cents = parseEurosToCents(amount)
+  const error = moveBetweenError({ from, to, cents, availableCents: available })
 
   const move = useMutation({
     mutationFn: () =>
       moveEnvelopeMoney({
-        accountId: accountId!,
+        accountId,
         fromEnvelopeId: from === FREE ? null : from,
         toEnvelopeId: to === FREE ? null : to,
         amountCents: cents!,
@@ -126,79 +138,59 @@ export function MoveSheet({
   })
 
   return (
-    <EnvelopeSheet
+    <MoneySheet
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Déplacer"
       description="Le solde du compte ne change pas."
-      actionLabel="Déplacer"
-      loading={move.isPending}
-      onSubmit={() => {
-        setTried(true)
-        if (!error) move.mutate()
-      }}
-    >
-      {!fixedAccountId && accounts && accounts.length > 1 && (
-        <section className="space-y-2">
-          <h3 className="text-sm font-medium">Compte</h3>
-          <ChoiceList
-            label="Compte"
-            value={accountId}
-            onChange={(next) => {
-              setAccountId(next)
-              setAmount('')
-            }}
-            choices={accounts.map((a) => ({
-              id: a.accountId,
-              icon: null,
-              label: a.accountName,
-            }))}
-          />
-        </section>
+      {...sourceCard(split.data, from)}
+      facts={envelopeMoveFacts(
+        'move',
+        { cents: available, free: from === FREE },
+        cents,
       )}
-      <section className="space-y-2">
-        <h3 className="text-sm font-medium">De</h3>
-        <ChoiceList
-          label="De"
-          value={from}
-          onChange={(next) => {
-            setFrom(next)
+      amount={{
+        label: 'Montant',
+        value: amount,
+        onChange: setAmount,
+        most: { cents: split.data ? available : null },
+      }}
+      lists={[
+        {
+          label: 'De',
+          value: from,
+          onChange: (next) => {
+            setPicked(next)
             if (next === to) setTo(null)
-          }}
-          choices={sources}
-        />
-      </section>
-      <section className="space-y-2">
-        <h3 className="text-sm font-medium">Vers</h3>
-        <ChoiceList
-          label="Vers"
-          value={to}
-          onChange={setTo}
-          choices={targets}
-        />
-      </section>
-      <Field data-invalid={tried && error !== null}>
-        <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
-        <div className="flex items-center gap-2">
-          <AmountField
-            id={`${id}-amount`}
-            groupClassName="flex-1"
-            value={amount}
-            placeholder={available > 0 ? centsToInput(available) : '0'}
-            onValueChange={(typed) => setAmount(typed)}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            outline
-            disabled={available <= 0}
-            onClick={() => setAmount(centsToInput(available))}
-          >
-            Tout
-          </Button>
-        </div>
-        {tried && error && <FieldError>{error}</FieldError>}
-      </Field>
-    </EnvelopeSheet>
+          },
+          choices: sources,
+        },
+        {
+          label: 'Vers',
+          value: to,
+          none: {
+            id: null,
+            hint: 'Choisir une enveloppe',
+            icon: (
+              <IconDisc size="lg">
+                <MailIcon />
+              </IconDisc>
+            ),
+          },
+          onChange: setTo,
+          choices: targets,
+        },
+      ]}
+      main={{ icon: ArrowLeftRightIcon, label: 'Déplacer' }}
+      disabled={error !== null}
+      loading={move.isPending}
+      onSubmit={() => move.mutate()}
+    />
   )
+}
+
+/** The fullest envelope of the account, « Libre » when none holds anything. */
+function firstHeld(split: AccountEnvelopesDto | undefined): string {
+  const fullest = split?.envelopes.find((e) => e.amountCents > 0)
+  return fullest?.envelopeId ?? FREE
 }

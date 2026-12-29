@@ -4,7 +4,7 @@ import {
   type CategorizableTransaction,
   validateRulePattern,
 } from '#/categories/rules/categorize'
-import { foldForMatch } from '#/categories/rules/normalize-text'
+import { foldForMatch } from '#/common/fold-for-match'
 import {
   categorizationRulesTable,
   type SelectCategorizationRule,

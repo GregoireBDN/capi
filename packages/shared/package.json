@@ -16,6 +16,16 @@
       "import": "./src/modules.ts",
       "require": "./dist/modules.js"
     },
+    "./ask-capi": {
+      "types": "./src/ask-capi.ts",
+      "import": "./src/ask-capi.ts",
+      "require": "./dist/ask-capi.js"
+    },
+    "./search-pages": {
+      "types": "./src/search-pages.ts",
+      "import": "./src/search-pages.ts",
+      "require": "./dist/search-pages.js"
+    },
     "./year-ahead": {
       "types": "./src/year-ahead.ts",
       "import": "./src/year-ahead.ts",

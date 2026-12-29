@@ -10,6 +10,7 @@ import { loggerParams } from './config/logger'
 import { APP_THROTTLERS } from './throttlers'
 import { AllExceptionsFilter } from '#/common/filters/all-exceptions.filter'
 import { AccountsModule } from '#/accounts'
+import { AssistantModule } from '#/assistant'
 import { AuthModule, RemoteMcpModule } from '#/auth'
 import { env } from '#/config/env'
 import { BankConnectionsModule } from '#/bank-connections'
@@ -100,6 +101,7 @@ import { ModulesModule } from '#/modules'
     WelcomeModule,
     YearReviewModule,
     ModulesModule,
+    AssistantModule,
     AssistantJournalModule,
     InvestmentsModule,
     PositionsModule,

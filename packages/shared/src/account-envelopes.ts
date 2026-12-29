@@ -1,4 +1,4 @@
-import { formatCents } from './money'
+import { tooMuch } from './envelopes'
 
 /**
  * An account's envelopes (#428): « Libre »'s share, the split key, what to
@@ -96,7 +96,5 @@ export function moveBetweenError(move: {
   if (move.from === null || move.to === null)
     return 'Choisissez d’où et vers où.'
   if (move.cents === null || move.cents <= 0) return 'Indiquez un montant.'
-  if (move.cents > move.availableCents)
-    return `Au plus ${formatCents(move.availableCents)}.`
-  return null
+  return tooMuch(move.cents, move.availableCents)
 }
