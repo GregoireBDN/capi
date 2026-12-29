@@ -58,11 +58,16 @@ export function StepBody({
       {item.kind === 'unknown' && (
         <AskRow phrase="import-pdf" title="Lire avec l’IA" />
       )}
-      <KeepPdf
-        file={item.file}
-        fields={{ kind: 'other', title: pdfTitle(item.file.name, 'Document') }}
-        onKept={() => stepDone(key, 'Dans le coffre')}
-      />
+      {!(item.kind === 'unknown' && item.kept) && (
+        <KeepPdf
+          file={item.file}
+          fields={{
+            kind: 'other',
+            title: pdfTitle(item.file.name, 'Document'),
+          }}
+          onKept={() => stepDone(key, 'Dans le coffre')}
+        />
+      )}
       <Remove step={step} />
     </>
   )

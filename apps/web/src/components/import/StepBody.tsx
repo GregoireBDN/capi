@@ -55,7 +55,7 @@ export function StepBody({ step, accounts, alone }: StepBodyProps) {
       )
     case 'unknown':
       return (
-        <Keys step={step} file={item.file}>
+        <Keys step={step} file={item.kept ? undefined : item.file}>
           {/* The connected assistant with the question typed (#1059), else
               the three steps. */}
           <ModuleGate id="assistant">

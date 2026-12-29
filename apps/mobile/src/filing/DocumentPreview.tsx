@@ -1,4 +1,4 @@
-import type { FilingDocument } from '@capi/shared/document-filing'
+import { recognisedWords } from '@capi/shared/document-filing'
 import type { CsvRows } from '@capi/shared/csv-rows'
 import { monthWord } from '@capi/shared/calendar'
 import { isPdfFile } from '@capi/shared/import-queue'
@@ -20,13 +20,6 @@ const TOP = 26
 const UNDER_PILL = 56
 const SHEET_RADIUS = 14
 
-/** What Capi says it recognised, on the document. */
-function recognised(document: FilingDocument | null): string | null {
-  if (document?.kind === 'payslip') return 'Fiche de paie'
-  if (document?.kind === 'statement' && !document.csv) return 'Relevé CIC'
-  return null
-}
-
 /**
  * The document being filed (#1640), as it is: a PDF's first page, which its
  * key opens whole; an export as the operations it holds, never a page; a
@@ -42,7 +35,7 @@ export function DocumentPreview({
   const theme = useTheme()
   const { file, document, csv } = filed
   const [width, setWidth] = useState(0)
-  const pill = recognised(document)
+  const pill = recognisedWords(document)
   const top = pill ? UNDER_PILL : TOP
   const sheet = Math.round(width * 0.84)
   const blocked = document?.kind === 'blocked'

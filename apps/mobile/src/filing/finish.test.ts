@@ -51,13 +51,15 @@ const blocked = {
   choice: say({}),
 }
 
+const ON = { payslips: true, assistant: true }
+
 beforeEach(() => {
   vi.clearAllMocks()
   did.queueItems.mockResolvedValue(true)
 })
 
 it('keeps in the vault, hands over what is read, leaves the rest', async () => {
-  const done = await fileAll([blocked, other, read, payslip], true)
+  const done = await fileAll([blocked, other, read, payslip], ON)
   expect(done).toEqual({
     kept: 1,
     read: 2,
@@ -86,7 +88,7 @@ it('keeps in the vault, hands over what is read, leaves the rest', async () => {
 it('stops at the one refused: those before it are filed', async () => {
   const error = new Error('Vault full')
   did.fileInVault.mockRejectedValueOnce(error)
-  const done = await fileAll([blocked, read, other, payslip], true)
+  const done = await fileAll([blocked, read, other, payslip], ON)
   // Among those that wait: the blocked one, then it.
   expect(done).toMatchObject({ kept: 0, read: 1, failed: { error, at: 1 } })
   expect(did.dropGathered).toHaveBeenCalledExactlyOnceWith(read.file)
@@ -94,7 +96,7 @@ it('stops at the one refused: those before it are filed', async () => {
 })
 
 it('papers only are all done: no list to go on with', async () => {
-  const done = await fileAll([other], true)
+  const done = await fileAll([other], ON)
   expect(done).toMatchObject({ kept: 1, read: 0, several: false })
   expect(did.queueItems).not.toHaveBeenCalled()
 })

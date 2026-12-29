@@ -5,6 +5,7 @@
  */
 
 import { addDays } from './days'
+import { ALL_MONTHS, toFilters } from './transaction-search'
 import type { TransactionFilters } from './transaction-search'
 
 /** What a receipt or an invoice prints. */
@@ -45,5 +46,32 @@ export function typedSearch(text: string): TransactionFilters {
   return {
     minAmountCents: Number(euros + cents.padEnd(2, '0')),
     maxAmountCents: Number(euros + cents.padEnd(2, '9')),
+  }
+}
+
+/** What narrows the operations, besides what is typed. */
+export interface Narrowed {
+  month?: string
+  category?: string
+  account?: string
+}
+
+/** Whether something is searched: the same amount is then no longer first. */
+export const isSearching = (typed: string, narrowed: Narrowed): boolean =>
+  typed.trim() !== '' || Object.values(narrowed).some(Boolean)
+
+/** The expenses listed: those searched, over every date until « Mois ». */
+export function operationFilters(
+  typed: string,
+  { month, category, account }: Narrowed,
+): TransactionFilters {
+  return {
+    ...toFilters({
+      month: month || ALL_MONTHS,
+      kind: 'expense',
+      ...(category && { category }),
+      ...(account && { account }),
+    }),
+    ...typedSearch(typed),
   }
 }

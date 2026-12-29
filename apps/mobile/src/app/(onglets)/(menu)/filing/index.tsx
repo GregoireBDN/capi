@@ -57,7 +57,7 @@ function leaveTo({ read, kept, several }: Awaited<ReturnType<typeof fileAll>>) {
  * to the same document.
  */
 export default function Filing() {
-  const { documents, accounts, payslips } = useFiling()
+  const { documents, accounts, payslips, assistant } = useFiling()
   const { at: wanted } = useProgress()
   const at = Math.min(wanted, Math.max(documents.length - 1, 0))
   const filed = documents.at(at)
@@ -72,7 +72,10 @@ export default function Filing() {
     const lacking = documents.findIndex((each) => !isReady(each))
     if (lacking >= 0) return moveProgress({ at: lacking })
     setBusy(true)
-    const sent = await fileAll(documents.filter(isSeen), payslips)
+    const sent = await fileAll(documents.filter(isSeen), {
+      payslips,
+      assistant,
+    })
     setBusy(false)
     const { failed } = sent
     if (failed) {

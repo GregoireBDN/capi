@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { samePayment, typedSearch } from './receipt-operation'
+import {
+  isSearching,
+  operationFilters,
+  samePayment,
+  typedSearch,
+} from './receipt-operation'
 
 describe('samePayment', () => {
   it('looks for the same amount around the day printed', () => {
@@ -34,4 +39,17 @@ describe('typedSearch', () => {
   ])('reads « %s »', (text, filters) => {
     expect(typedSearch(text)).toEqual(filters)
   })
+})
+
+it('lists the expenses of every date until a month is chosen', () => {
+  expect(operationFilters('', {})).toEqual({ kind: 'expense' })
+  expect(
+    operationFilters('café', { month: '2026-10', account: 'a' }),
+  ).toMatchObject({
+    q: 'café',
+    month: '2026-10',
+    accountId: 'a',
+  })
+  expect(isSearching(' ', { month: undefined })).toBe(false)
+  expect(isSearching('', { month: '2026-10' })).toBe(true)
 })

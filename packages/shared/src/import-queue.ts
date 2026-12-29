@@ -54,7 +54,12 @@ export type QueueItem<TFile extends QueuedFile = QueuedFile> =
     }
   | { kind: 'payslip'; file: TFile; month?: string | null }
   /** Capi cannot read it: the Claude route, never a guess. */
-  | { kind: 'unknown'; file: TFile }
+  | {
+      kind: 'unknown'
+      file: TFile
+      /** A statement already in the vault, its operations still to be read. */
+      kept?: boolean
+    }
   /** The file could not be read at all (too large, does not add up…). */
   | { kind: 'error'; file: TFile; message: string }
 
