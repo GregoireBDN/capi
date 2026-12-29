@@ -1,25 +1,14 @@
-import { SETTING_ICONS } from '#/settings/setting-pages'
-import { plural } from '@capi/shared/plural'
+import { securityState } from '@capi/shared/security'
 import {
-  secondStepWays,
+  SECURITY_BLOCKS,
+  SECURITY_QUESTIONS,
+  SECURITY_ROWS,
   SECURITY_WORDS,
-  securityScore,
-  securityState,
-} from '@capi/shared/security'
+} from '@capi/shared/security-list'
+import type { SecurityRowId } from '@capi/shared/security-list'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import {
-  Asterisk,
-  KeyRound,
-  LockKeyhole,
-  LockKeyholeOpen,
-  MonitorSmartphone,
-  RectangleEllipsis,
-  ScanFace,
-  ShieldCheck,
-  Terminal,
-} from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
+import type { Href } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { UserKeyStatusDto } from '#/api/types.gen'
@@ -29,6 +18,7 @@ import { jar } from '#/lib/api-client'
 import { locksWithFaceId, setLocksWithFaceId } from '#/lib/device'
 import { askOwner, canAskOwner } from '#/lib/face-id'
 import { haptic } from '#/lib/haptics'
+import { SETTING_TONES } from '#/lib/module-tones'
 import { dataKeyQuery, providersQuery, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
@@ -38,76 +28,75 @@ import {
   secondFactorQuery,
   sessionsQuery,
 } from '#/settings/security-queries'
-import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
+import { SETTING_ICONS } from '#/settings/setting-pages'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
-import { SwitchRow } from '#/ui/SettingRow'
+import { SetRow } from '#/ui/SetRow'
+import { SettingTile } from '#/ui/SettingTile'
 import { T } from '#/ui/T'
+import { TileSwitchRow } from '#/ui/TileSwitchRow'
 import { toastFailed } from '#/ui/Toast'
 
-const HERO = {
-  ok: { icon: ShieldCheck, action: null },
-  locked: {
-    icon: LockKeyhole,
-    action: { icon: LockKeyholeOpen, label: 'Ouvrir', to: '/ouvrir' },
-  },
-  key: {
-    icon: KeyRound,
-    action: { icon: KeyRound, label: 'Garder mon code', to: '/cle-de-secours' },
-  },
-} as const satisfies Record<
-  string,
-  {
-    icon: LucideIcon
-    action: { icon: LucideIcon; label: string; to: string } | null
-  }
->
+const CARD = { paddingVertical: 4 } as const
 
-/**
- * The answer first, flat on the page (the owner's « C · Grand chiffre »,
- * #1097): how many safeguards are in place as the big figure, the state's
- * badge beside it, the words under it, then the one button when something
- * is to do.
- */
-function Hero({ dataKey }: { dataKey: UserKeyStatusDto }) {
-  const theme = useTheme()
+const QUESTION_ROUTES = { locked: '/ouvrir', key: '/cle-de-secours' } as const
+
+/** The one thing to do, as a question; nothing once it is settled. */
+function Question({ dataKey }: { dataKey: UserKeyStatusDto }) {
   const state = securityState(dataKey)
-  const { done, total } = securityScore(dataKey)
-  const { icon, action } = HERO[state]
+  const question = SECURITY_QUESTIONS[state]
+  if (state === 'ok' || !question) return null
   return (
-    <View accessibilityLabel="État" style={{ gap: 12, paddingHorizontal: 5 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-        <T
-          size={52}
-          weight="figure"
-          allowFontScaling={false}
-          style={{ lineHeight: 56 }}
-        >
-          {`${done} sur ${total}`}
-        </T>
-        <Disc
-          icon={icon}
-          solid
-          size={38}
-          color={state === 'ok' ? theme.chart6 : theme.chart4}
-          style={{ marginBottom: 8 }}
-        />
-      </View>
-      <T weight={500} color={theme.muted}>
-        {SECURITY_WORDS[state]}
+    <Card style={{ gap: 14, padding: 18 }}>
+      <T size={20} weight={600} accessibilityRole="header">
+        {question.title}
       </T>
-      {action && (
-        <Button
-          icon={action.icon}
-          label={action.label}
-          onPress={() => {
-            haptic.open()
-            router.push(action.to)
-          }}
-        />
-      )}
-    </View>
+      <Button
+        label={question.action}
+        onPress={() => {
+          haptic.open()
+          router.push(QUESTION_ROUTES[state])
+        }}
+      />
+    </Card>
+  )
+}
+
+function Tile({
+  row,
+  block,
+}: {
+  row: SecurityRowId
+  block: keyof typeof SECURITY_BLOCKS
+}) {
+  const theme = useTheme()
+  return (
+    <SettingTile
+      glyph={SECURITY_ROWS[row].glyph}
+      color={theme[SETTING_TONES[SECURITY_BLOCKS[block].tone]]}
+    />
+  )
+}
+
+/** One line: its icon, its name, one word; a tap opens its half panel. */
+function Line({
+  row,
+  block = 'entry',
+  value,
+  to,
+}: {
+  row: SecurityRowId
+  block?: keyof typeof SECURITY_BLOCKS
+  value?: string
+  to: Href
+}) {
+  return (
+    <SetRow
+      tile={<Tile row={row} block={block} />}
+      title={SECURITY_ROWS[row].label}
+      value={value}
+      onOpen={() => router.push(to)}
+    />
   )
 }
 
@@ -126,31 +115,28 @@ function FaceIdLock() {
   // A browser build keeps no session of its own: nothing to lock.
   if (!jar) return null
   return (
-    <Card
-      style={{ paddingHorizontal: 14, paddingVertical: 4, borderRadius: 30 }}
-    >
-      <SwitchRow
-        icon={ScanFace}
-        color={theme.primary}
-        label="Verrouiller avec Face ID"
-        value={on}
-        onChange={(next) => void change(next)}
-      />
-    </Card>
+    <TileSwitchRow
+      glyph={SECURITY_ROWS.lock.glyph}
+      color={theme.primary}
+      title={SECURITY_ROWS.lock.label}
+      value={on}
+      onChange={(next) => void change(next)}
+    />
   )
 }
 
 /** Google's « G » where the other rows have their icon. */
-function GoogleDisc() {
+function GoogleTile() {
   const theme = useTheme()
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: 34,
+        height: 34,
+        borderRadius: 34 * 0.3,
+        borderCurve: 'continuous',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: theme.control,
@@ -161,26 +147,83 @@ function GoogleDisc() {
   )
 }
 
-/**
- * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): the top says
- * whether anything needs doing, then one line per topic with its state; the
- * rest is in the half panel a tap opens. The recovery key opens its
- * creation at once and the script keys are listed with the assistants'
- * accesses (#1288, #1291). « Google » shows when the server signs in with
- * it and the account is not the admin (ADR 0012), as on the web (#1520).
- * Passkeys come with #1351.
- */
-export default function SecurityPage() {
-  const theme = useTheme()
+/** How I come in: the password, Google, this phone's lock, the code. */
+function Entry({ dataKey }: { dataKey: UserKeyStatusDto | undefined }) {
   const admin = useMe().data?.role === 'admin'
-  const dataKey = useQuery(dataKeyQuery).data
   const second = useQuery(secondFactorQuery).data
-  const sessions = useQuery(sessionsQuery).data
   const providers = useQuery(providersQuery).data?.providers ?? []
   const google = providers.includes('google') && !admin
   const identities = useQuery({ ...identitiesQuery, enabled: google }).data
-  const scripts = useQuery({ ...accessKeysQuery, enabled: !admin }).data?.length
-  const ways = second && secondStepWays(second.totp, second.passkeys)
+  return (
+    <Card accessibilityLabel={SECURITY_BLOCKS.entry.label} style={CARD}>
+      <Line row="password" to="/mot-de-passe" />
+      {google && (
+        <SetRow
+          tile={<GoogleTile />}
+          title="Google"
+          value={
+            identities &&
+            (identities.length > 0
+              ? SECURITY_WORDS.linked
+              : SECURITY_WORDS.link)
+          }
+          onOpen={() => router.push('/google')}
+        />
+      )}
+      <FaceIdLock />
+      <Line
+        row={second?.totp ? 'totp' : 'email'}
+        value={SECURITY_WORDS.on}
+        to="/deuxieme-etape"
+      />
+      {/* While none is kept, the question above asks for it. */}
+      {dataKey?.recoveryKey === 'confirmed' && (
+        <Line
+          row="recovery"
+          value={SECURITY_WORDS.kept}
+          to={dataKey.unlocked ? '/cle-de-secours' : '/ouvrir'}
+        />
+      )}
+    </Card>
+  )
+}
+
+/** What is connected to the account; the admin reads no data (#704). */
+function Connected() {
+  const admin = useMe().data?.role === 'admin'
+  const sessions = useQuery(sessionsQuery).data
+  const tools = useQuery({ ...accessKeysQuery, enabled: !admin }).data?.length
+  return (
+    <Card accessibilityLabel={SECURITY_BLOCKS.connected.label} style={CARD}>
+      <Line
+        row="devices"
+        block="connected"
+        value={sessions && `${sessions.length}`}
+        to="/appareils"
+      />
+      {!admin && (
+        <Line
+          row="tools"
+          block="connected"
+          value={tools ? `${tools}` : undefined}
+          to="/assistants"
+        />
+      )}
+    </Card>
+  )
+}
+
+/**
+ * Réglages › Sécurité (#1644, the owner's « Une question, puis des noms »,
+ * 2026-12-29), the web page's own: the one thing to do asked on top, gone
+ * once settled, then a name a line and one word on its right; the rest is
+ * in the half panel a tap opens. The script keys are listed with the
+ * assistants' accesses (#1291). « Google » shows when the server signs in
+ * with it and the account is not the admin (ADR 0012, #1520). Passkeys
+ * come with #1351.
+ */
+export default function SecurityPage() {
+  const dataKey = useQuery(dataKeyQuery).data
   return (
     <Screen>
       <PageHeader
@@ -188,57 +231,9 @@ export default function SecurityPage() {
         icon={SETTING_ICONS.security}
         back={{ label: 'Réglages', href: '/settings' }}
       />
-      {dataKey && <Hero dataKey={dataKey} />}
-      <SettingsSection>
-        <FaceIdLock />
-        <SettingsLink
-          icon={Asterisk}
-          color={theme.primary}
-          title="Mot de passe"
-          to="/mot-de-passe"
-        />
-        {google && (
-          <SettingsLink
-            mark={<GoogleDisc />}
-            title="Google"
-            state={identities && (identities.length > 0 ? 'Lié' : 'Lier')}
-            to="/google"
-          />
-        )}
-        <SettingsLink
-          icon={RectangleEllipsis}
-          color={theme.primary}
-          title="Double authentification"
-          state={ways ? plural(ways, 'moyen') : undefined}
-          to="/deuxieme-etape"
-        />
-        {dataKey?.hasKey && (
-          <SettingsLink
-            icon={KeyRound}
-            color={theme.primary}
-            title="Code de secours"
-            state={dataKey.recoveryKey === 'confirmed' ? 'Gardé' : 'À garder'}
-            warn={dataKey.recoveryKey !== 'confirmed'}
-            to={dataKey.unlocked ? '/cle-de-secours' : '/ouvrir'}
-          />
-        )}
-        <SettingsLink
-          icon={MonitorSmartphone}
-          color={theme.primary}
-          title="Appareils"
-          state={sessions ? plural(sessions.length, 'appareil') : undefined}
-          to="/appareils"
-        />
-        {!admin && (
-          <SettingsLink
-            icon={Terminal}
-            color={theme.primary}
-            title="Scripts"
-            state={scripts ? `${scripts} accès` : undefined}
-            to="/assistants"
-          />
-        )}
-      </SettingsSection>
+      {dataKey && <Question dataKey={dataKey} />}
+      <Entry dataKey={dataKey} />
+      <Connected />
     </Screen>
   )
 }

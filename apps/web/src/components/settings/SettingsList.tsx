@@ -163,10 +163,23 @@ interface RowLook {
   tone?: SettingsTone
   /** A solid icon, in place of `icon`. */
   tile?: SettingsTileLook
+  /** A mark that is not ours to redraw (Google's « G »), on a pale tile. */
+  mark?: ComponentType
 }
 
-function RowIcon({ icon, tone = 'muted', tile }: RowLook) {
+function RowIcon({ icon, tone = 'muted', tile, mark: Mark }: RowLook) {
   if (tile) return <SettingsTile {...tile} />
+  if (Mark)
+    return (
+      <IconDisc
+        color={null}
+        tone="tint"
+        shape="tile"
+        className="size-[34px] [&_svg]:size-[19px]"
+      >
+        <Mark />
+      </IconDisc>
+    )
   return icon ? <SettingsIcon icon={icon} tone={tone} /> : null
 }
 
@@ -273,7 +286,7 @@ export function SettingsSwitchRow({
 }
 
 /**
- * A row with a switch and its detail one tap away (#722, a notification):
+ * A row with a switch and its detail one tap away (a subject, a module):
  * under the name, a small button of its own says what is set and opens it
  * (the owner, 2026-12-29: a bare › before a switch did not look like
  * something to tap). The name opens it too; the switch saves at once.
@@ -285,21 +298,17 @@ export function SettingsSwitchDetailRow({
   title,
   open,
   checked,
-  disabled,
   onCheckedChange,
   onOpen,
 }: {
   id?: string
   /** The row a link led to. */
   highlighted?: boolean
-  /** Its solid icon; a line inside a subject has none. */
-  tile?: SettingsTileLook
+  tile: SettingsTileLook
   title: string
-  /** The button's words: « 4 sur 7 », « 10 h, le samedi ». */
+  /** The button's words: « 4 sur 7 ». */
   open: string
   checked: boolean
-  /** Locked (security): shown on, not changed. */
-  disabled?: boolean
   onCheckedChange: (checked: boolean) => void
   onOpen: () => void
 }) {
@@ -319,7 +328,7 @@ export function SettingsSwitchDetailRow({
           'focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-[3px]',
         )}
       >
-        {tile && <SettingsTile {...tile} />}
+        <SettingsTile {...tile} />
         <span className="min-w-0 flex-1">
           <span className="block leading-snug font-medium text-pretty hyphens-auto">
             {title}
@@ -333,7 +342,6 @@ export function SettingsSwitchDetailRow({
       <Switch
         aria-label={title}
         checked={checked}
-        disabled={disabled}
         onCheckedChange={onCheckedChange}
       />
     </li>
@@ -371,7 +379,7 @@ export function SettingsButtonRow({
         onClick={onClick}
         className={cn(
           ROW,
-          look.tile && 'min-h-[54px]',
+          (look.tile || look.mark) && 'min-h-[54px]',
           PRESSED,
           'disabled:opacity-60',
         )}

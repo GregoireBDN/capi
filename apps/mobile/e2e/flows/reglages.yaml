@@ -25,14 +25,14 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: reglages-3-modules
 - scrollUntilVisible:
-    element: 'Placements'
+    element: 'Placements, .*'
     direction: DOWN
     centerElement: true
     timeout: 60000
-# The switch carries the module's name too: the one right of the written name.
+# The row's button reads « Placements, 4 sur 4 »; its switch, « Placements ».
 - tapOn:
     text: 'Placements'
-    rightOf: 'Placements'
+    rightOf: 'Placements, .*'
 - extendedWaitUntil:
     visible: 'Rien n’est effacé'
     timeout: 30000
@@ -54,7 +54,7 @@ appId: ${APP_ID}
 - tapOn: 'Retour à Réglages'
 - tapOn: 'Sécurité'
 - extendedWaitUntil:
-    visible: 'Double authentification.*'
+    visible: 'Mes appareils.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-5-securite
@@ -67,7 +67,7 @@ appId: ${APP_ID}
 - swipe:
     start: 50%, 12%
     end: 50%, 98%
-- tapOn: 'Double authentification.*'
+- tapOn: 'Code par e-mail.*'
 - extendedWaitUntil:
     visible: 'Authentificateur.*'
     timeout: 30000

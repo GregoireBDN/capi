@@ -4,8 +4,10 @@ import {
   deliveryWords,
   isSubject,
   isSubjectOn,
+  kindGlyph,
   onCount,
 } from './notification-subjects'
+import { KIND_WORDS } from './notifications'
 
 const push = { channel: 'push', locked: false } as const
 const email = { channel: 'email', locked: false } as const
@@ -30,6 +32,12 @@ describe('notification subjects (#1645)', () => {
   it('knows its own subjects only', () => {
     expect(isSubject('budget')).toBe(true)
     expect(isSubject('toString')).toBe(false)
+  })
+
+  it('draws every notification its own icon', () => {
+    for (const kind of Object.keys(KIND_WORDS))
+      expect(kindGlyph(kind), kind).not.toBe('bell')
+    expect(kindGlyph('toString')).toBe('bell')
   })
 
   it('names the one way they go, security aside', () => {

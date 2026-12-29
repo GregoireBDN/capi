@@ -77,7 +77,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   // The recovery key, the welcome's last screen (#1568): why in three
   // lines, made, shown, typed back.
   await expect(
-    page.getByRole('heading', { name: 'Et si tu oublies ton mot de passe ?' }),
+    page.getByRole('heading', { name: /Et si tu oublies ton mot de passe/ }),
   ).toBeVisible()
   await expect(page.getByText('Avec ce code, tu retrouves tout.')).toBeVisible()
   await page.getByRole('button', { name: 'Créer mon code' }).click()

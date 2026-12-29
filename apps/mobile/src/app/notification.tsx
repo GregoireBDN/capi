@@ -1,3 +1,4 @@
+import { kindGlyph } from '@capi/shared/notification-subjects'
 import { kindWords } from '@capi/shared/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
@@ -11,14 +12,14 @@ import { PanelPage } from '#/budget/PanelPage'
 import { useTheme } from '#/lib/theme'
 import { ChannelChoice } from '#/notifications/ChannelChoice'
 import { MonthDay, WeekDays } from '#/notifications/Days'
-import { KIND_ICONS } from '#/notifications/icons'
 import { KindOptions, Label } from '#/notifications/Options'
 import { changeKind, notificationSettingsQuery } from '#/notifications/queries'
 import { TimeRow } from '#/notifications/TimeRow'
 import { Card } from '#/ui/Card'
-import { SwitchRow } from '#/ui/SettingRow'
 import { Sheet } from '#/ui/Sheet'
+import { SwitchRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
+import { TileSwitchRow } from '#/ui/TileSwitchRow'
 
 const CARD = { paddingHorizontal: 16, paddingVertical: 4 } as const
 
@@ -112,19 +113,18 @@ export default function NotificationPanel() {
     (each) => each.kind === kind,
   )
   const words = kindWords(kind)
-  if (!setting || !words || !Object.hasOwn(KIND_ICONS, kind))
-    return <Sheet>{null}</Sheet>
+  if (!setting || !words) return <Sheet>{null}</Sheet>
   const color = theme.primary
   const onChange = (next: Partial<UpdateNotificationKindDto>) =>
     void changeKind(setting, next)
   return (
     <Sheet>
       <PanelPage title={words.title} foot={40}>
-        <Card style={CARD}>
-          <SwitchRow
-            icon={KIND_ICONS[kind]}
+        <Card style={{ paddingVertical: 4 }}>
+          <TileSwitchRow
+            glyph={kindGlyph(kind)}
             color={color}
-            label={setting.locked ? 'Toujours activée' : 'Activée'}
+            title={setting.locked ? 'Toujours activée' : 'Activée'}
             value={setting.enabled}
             disabled={setting.locked}
             onChange={(enabled) => onChange({ enabled })}

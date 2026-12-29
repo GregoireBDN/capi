@@ -1,5 +1,5 @@
-# Réglages › Notifications: the list by family, a reminder's panel with its
-# time and days, then « Ne pas déranger ».
+# Réglages › Notifications: the five subjects, what is in « Rappels », a
+# reminder's panel with its time and days, then « Ne pas déranger ».
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -15,12 +15,19 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: notifications-1-liste
+# The row's button reads « Rappels, 4 sur 7 »; its switch, « Rappels ».
+- tapOn: 'Rappels, .*'
+- extendedWaitUntil:
+    visible: 'Noter ma journée.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: notifications-2-rappels
 - tapOn: 'Noter ma journée.*'
 - extendedWaitUntil:
     visible: 'Aperçu'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: notifications-2-rappel
+- takeScreenshot: notifications-3-rappel
 - tapOn: 'Répéter.*'
 # The seven days open under it, the last ones below the panel's fold.
 - scrollUntilVisible:
@@ -28,7 +35,7 @@ appId: ${APP_ID}
     direction: DOWN
     timeout: 60000
 - waitForAnimationToEnd
-- takeScreenshot: notifications-3-jours
+- takeScreenshot: notifications-4-jours
 # Drags from the panel's top: its content back up, then the panel closed.
 - repeat:
     times: 3
@@ -38,12 +45,19 @@ appId: ${APP_ID}
           end: 50%, 95%
       - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: 'Rappels'
+    visible: 'En détail'
     timeout: 30000
-# The row, not the section's title « Ne pas déranger et résumé » over it.
-- tapOn: 'Ne pas déranger(?! et).*'
+- tapOn: 'Retour à Notifications'
+- extendedWaitUntil:
+    visible: 'Me prévenir pour'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Ne pas déranger.*'
+    direction: DOWN
+    timeout: 60000
+- tapOn: 'Ne pas déranger.*'
 - extendedWaitUntil:
     visible: 'De.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: notifications-4-ne-pas-deranger
+- takeScreenshot: notifications-5-ne-pas-deranger

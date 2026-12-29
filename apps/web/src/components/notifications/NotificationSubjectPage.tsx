@@ -1,16 +1,16 @@
 import {
   ALWAYS_ON,
   isSubjectOn,
-  OPEN_WORD,
+  kindGlyph,
   SUBJECTS,
 } from '@capi/shared/notification-subjects'
-import { FAMILY_WORDS, kindLine, kindWords } from '@capi/shared/notifications'
+import { FAMILY_WORDS, kindValue, kindWords } from '@capi/shared/notifications'
 import type { NotificationFamily } from '@capi/shared/notifications'
 import { Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { NotificationSettingsDto } from '#/api/types.gen'
-import { SettingsGroup, SettingsSwitchDetailRow } from '#/components/settings'
+import { SettingsButtonRow, SettingsGroup } from '#/components/settings'
 import { useModules } from '#/lib/modules'
 import { NotificationSheet } from './NotificationSheet'
 import { notificationSettingsQuery } from './queries'
@@ -19,9 +19,10 @@ import { SubjectSwitch } from './SubjectSwitch'
 import { useNotificationChanges } from './use-notification-changes'
 
 /**
- * One subject's notifications (#1645): the subject's switch, then a switch
- * each; a tap on a name opens its sheet (where it goes, a reminder's time
- * and days, its own options, how it looks). Saved at once.
+ * One subject's notifications (#1645): the subject's switch, then a line
+ * each saying when it comes, « Non » while off. A tap opens its sheet: its
+ * switch, where it goes, a reminder's time and days, its own options, how
+ * it looks. Saved at once.
  */
 export function NotificationSubjectPage({
   family,
@@ -59,14 +60,13 @@ function Subject({
           const words = kindWords(setting.kind)
           return (
             words && (
-              <SettingsSwitchDetailRow
+              <SettingsButtonRow
                 key={setting.kind}
-                title={words.title}
-                checked={setting.enabled}
-                disabled={setting.locked}
-                onCheckedChange={(enabled) => changeKind(setting, { enabled })}
-                open={kindLine(setting, words) || OPEN_WORD}
-                onOpen={() => setOpen(setting.kind)}
+                tile={{ glyph: kindGlyph(setting.kind), tone: 'blue' }}
+                title={words.short ?? words.title}
+                value={{ words: kindValue(setting, words) }}
+                opens
+                onClick={() => setOpen(setting.kind)}
               />
             )
           )

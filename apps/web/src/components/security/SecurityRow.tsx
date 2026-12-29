@@ -1,30 +1,25 @@
-import type { ComponentType } from 'react'
+import { SECURITY_BLOCKS, SECURITY_ROWS } from '@capi/shared/security-list'
+import type { SecurityRowId } from '@capi/shared/security-list'
 import { SettingsButtonRow } from '#/components/settings'
 
-/**
- * One topic: its icon, its name, what is set in a word or two (« 1 moyen »,
- * « Gardé », the app's words, #1543), a chevron.
- */
+/** One line of Sécurité (#1644): its icon, its name, one word, a chevron. */
 export function SecurityRow({
-  icon,
-  title,
+  row,
+  block = 'entry',
   value,
-  mark = false,
   onClick,
 }: {
-  icon: ComponentType
-  title: string
-  value?: { words: string; warn?: boolean }
-  /** A mark that is not ours to redraw (Google's « G »), on a grey disc. */
-  mark?: boolean
+  row: SecurityRowId
+  block?: keyof typeof SECURITY_BLOCKS
+  value?: string
   onClick: () => void
 }) {
+  const { label, glyph } = SECURITY_ROWS[row]
   return (
     <SettingsButtonRow
-      icon={icon}
-      tone={mark ? 'muted' : 'primary'}
-      title={title}
-      value={value}
+      tile={{ glyph, tone: SECURITY_BLOCKS[block].tone }}
+      title={label}
+      value={value ? { words: value } : undefined}
       opens
       onClick={onClick}
     />

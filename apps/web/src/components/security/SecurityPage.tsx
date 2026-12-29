@@ -1,23 +1,13 @@
-import { plural } from '@capi/shared/plural'
+import { securityState } from '@capi/shared/security'
 import {
-  secondStepWays,
+  SECOND_STEP_TITLE,
+  SECURITY_BLOCKS,
+  SECURITY_QUESTIONS,
+  SECURITY_ROWS,
   SECURITY_WORDS,
-  securityScore,
-  securityState,
-} from '@capi/shared/security'
+} from '@capi/shared/security-list'
 import { Button } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
-import {
-  AsteriskIcon,
-  ChevronLeftIcon,
-  KeyRoundIcon,
-  RectangleEllipsisIcon,
-  LockKeyholeIcon,
-  LockKeyholeOpenIcon,
-  MonitorSmartphoneIcon,
-  ShieldCheckIcon,
-} from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { GoogleIcon } from '#/components/auth'
@@ -34,7 +24,7 @@ import { SecurityRow } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
 import { SessionsCard, sessionsQuery } from '#/components/sessions'
-import { SettingsGroup } from '#/components/settings'
+import { SettingsButtonRow, SettingsGroup } from '#/components/settings'
 
 type Sheet = 'unlock' | 'password' | 'faceid' | 'google' | 'second' | 'devices'
 
@@ -58,20 +48,20 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
     description: 'Google, puis Face ID ou le mot de passe.',
   },
   second: {
-    title: 'Double authentification',
+    title: SECOND_STEP_TITLE,
     description: 'Un code après le mot de passe.',
   },
   devices: {
-    title: 'Appareils',
-    description: 'Où votre compte est ouvert.',
+    title: SECURITY_ROWS.devices.label,
+    description: 'Où ton compte est ouvert.',
   },
 }
 
 /**
- * Réglages › Sécurité, « B · La réponse d'abord » (2026-12-06): the top
- * (flat on the page since #1097, « 4 sur 5 ») says whether anything needs doing, with its one button (data
- * closed on this device, recovery key not kept), then one line per topic
- * with its state in a word or two (the app's, #1543); everything else is in the sheet a tap opens.
+ * Réglages › Sécurité (#1644, the owner's « Une question, puis des noms »,
+ * 2026-12-29): the one thing to do asked on top, gone once settled, then a
+ * line a topic: how I come in, what is connected. Everything else is in the
+ * sheet a tap opens.
  */
 export function SecurityPage({
   email,
@@ -86,10 +76,7 @@ export function SecurityPage({
   const [shown, setShown] = useState<Sheet>('password')
   const [keySheet, setKeySheet] = useState(false)
   const dataKey = useQuery(dataKeyQuery).data
-  const passkeys = useQuery(passkeysQuery).data
-  const secondFactor = useQuery(secondFactorQuery).data
   const sessions = useQuery(sessionsQuery).data
-  const identities = useQuery({ ...identitiesQuery, enabled: google }).data
 
   const show = (sheet: Sheet) => {
     setShown(sheet)
@@ -98,61 +85,27 @@ export function SecurityPage({
   const close = () => setOpen(null)
 
   const locked = !!dataKey?.hasKey && !dataKey.unlocked
-  const ways = secondStepWays(!!secondFactor?.totp, passkeys?.length ?? 0)
+  const onCode = () => (locked ? show('unlock') : setKeySheet(true))
+  const question = dataKey && SECURITY_QUESTIONS[securityState(dataKey)]
 
   return (
     <div className="@container space-y-6">
       <PageHeader title="Sécurité" />
 
-      {dataKey && (
-        <Hero
-          state={securityState(dataKey)}
-          score={securityScore(dataKey)}
-          onAct={() => (locked ? show('unlock') : setKeySheet(true))}
-        />
-      )}
+      {question && <Question {...question} onAct={onCode} />}
 
-      <SettingsGroup label="Sécurité">
+      <EntryRows
+        google={google}
+        codeKept={dataKey?.recoveryKey === 'confirmed'}
+        show={show}
+        onCode={onCode}
+      />
+
+      <SettingsGroup label={SECURITY_BLOCKS.connected.label}>
         <SecurityRow
-          icon={AsteriskIcon}
-          title="Mot de passe"
-          onClick={() => show('password')}
-        />
-        {google && (
-          <SecurityRow
-            icon={GoogleIcon}
-            mark
-            title="Google"
-            value={
-              identities && {
-                words: identities.length > 0 ? 'Lié' : 'Lier',
-              }
-            }
-            onClick={() => show('google')}
-          />
-        )}
-        <SecurityRow
-          icon={RectangleEllipsisIcon}
-          title="Double authentification"
-          value={ways > 0 ? { words: plural(ways, 'moyen') } : undefined}
-          onClick={() => show('second')}
-        />
-        {dataKey?.hasKey && (
-          <SecurityRow
-            icon={KeyRoundIcon}
-            title="Code de secours"
-            value={
-              dataKey.recoveryKey === 'confirmed'
-                ? { words: 'Gardé' }
-                : { words: 'À garder', warn: true }
-            }
-            onClick={() => (locked ? show('unlock') : setKeySheet(true))}
-          />
-        )}
-        <SecurityRow
-          icon={MonitorSmartphoneIcon}
-          title="Appareils"
-          value={sessions && { words: plural(sessions.length, 'appareil') }}
+          row="devices"
+          block="connected"
+          value={sessions && `${sessions.length}`}
           onClick={() => show('devices')}
         />
         <ScriptsRow email={email} />
@@ -169,25 +122,9 @@ export function SecurityPage({
         {shown === 'password' && (
           <ChangePasswordCard email={email} onDone={close} />
         )}
-        {shown === 'faceid' && (
-          <>
-            <Button
-              variant="secondary"
-              link
-              size="sm"
-              className="touch-hitbox -ml-1"
-              iconStart={<ChevronLeftIcon />}
-              onClick={() => show('second')}
-            >
-              Double authentification
-            </Button>
-            <PasskeysCard email={email} />
-          </>
-        )}
+        {shown === 'faceid' && <PasskeysCard email={email} />}
         {shown === 'google' && <GoogleCard email={email} />}
-        {shown === 'second' && (
-          <SecondStepCard email={email} onFaceId={() => show('faceid')} />
-        )}
+        {shown === 'second' && <SecondStepCard email={email} />}
         {shown === 'devices' && <SessionsCard email={email} />}
       </PasskeySheet>
       <RecoveryKeySheet
@@ -200,76 +137,89 @@ export function SecurityPage({
   )
 }
 
-const HERO = {
-  ok: {
-    icon: <ShieldCheckIcon />,
-    title: SECURITY_WORDS.ok,
-    action: null,
-  },
-  locked: {
-    icon: <LockKeyholeIcon />,
-    title: SECURITY_WORDS.locked,
-    action: { icon: <LockKeyholeOpenIcon />, label: 'Ouvrir' },
-  },
-  key: {
-    icon: <KeyRoundIcon />,
-    title: SECURITY_WORDS.key,
-    action: { icon: <KeyRoundIcon />, label: 'Garder mon code' },
-  },
-} as const
-
-/** The state's badge, a solid colour so it reads on the page. */
-const SOLID = {
-  ok: 'bg-chart-6 text-white',
-  locked: 'bg-chart-4 text-white',
-  key: 'bg-chart-4 text-white',
-} as const
+/** How I come in: the password, Google, Face ID, the code. */
+function EntryRows({
+  google,
+  codeKept,
+  show,
+  onCode,
+}: {
+  google: boolean
+  codeKept: boolean
+  show: (sheet: Sheet) => void
+  onCode: () => void
+}) {
+  const passkeys = useQuery(passkeysQuery).data
+  const secondFactor = useQuery(secondFactorQuery).data
+  const identities = useQuery({ ...identitiesQuery, enabled: google }).data
+  return (
+    <SettingsGroup label={SECURITY_BLOCKS.entry.label}>
+      <SecurityRow row="password" onClick={() => show('password')} />
+      {google && (
+        <SettingsButtonRow
+          mark={GoogleIcon}
+          title="Google"
+          value={
+            identities && {
+              words:
+                identities.length > 0
+                  ? SECURITY_WORDS.linked
+                  : SECURITY_WORDS.link,
+            }
+          }
+          opens
+          onClick={() => show('google')}
+        />
+      )}
+      <SecurityRow
+        row="faceId"
+        value={
+          passkeys &&
+          (passkeys.length > 0 ? SECURITY_WORDS.on : SECURITY_WORDS.add)
+        }
+        onClick={() => show('faceid')}
+      />
+      <SecurityRow
+        row={secondFactor?.totp ? 'totp' : 'email'}
+        value={SECURITY_WORDS.on}
+        onClick={() => show('second')}
+      />
+      {/* While none is kept, the question above asks for it. */}
+      {codeKept && (
+        <SecurityRow
+          row="recovery"
+          value={SECURITY_WORDS.kept}
+          onClick={onCode}
+        />
+      )}
+    </SettingsGroup>
+  )
+}
 
 /**
- * The answer first, flat on the page like the top of every screen in
- * direction E, the owner's « C · Grand chiffre » (#1097, 2026-12-18): how
- * many safeguards are in place as the big figure (« 4 sur 5 ») with the
- * state's badge beside it, the words under it, then the one button when
- * something is to do; only the rows below are cards.
+ * The one thing to do, as a question (#1644): no code kept, or data closed
+ * on this device. Nothing at all once it is settled.
  */
-function Hero({
-  state,
-  score,
+function Question({
+  title,
+  action,
   onAct,
 }: {
-  state: keyof typeof HERO
-  score: { done: number; total: number }
+  title: string
+  action: string
   onAct: () => void
 }) {
-  const hero = HERO[state]
   return (
     <section
-      aria-label="État"
-      className="mx-auto w-full max-w-md space-y-3 px-1 pb-2"
+      aria-label="À faire"
+      className="card-surface rounded-card space-y-4 p-4"
     >
-      <div className="flex items-end gap-3">
-        <p className="font-figure text-[52px] leading-none whitespace-nowrap">
-          {score.done} sur {score.total}
-        </p>
-        <span
-          aria-hidden
-          className={cn(
-            'mb-1 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5',
-            SOLID[state],
-          )}
-        >
-          {hero.icon}
-        </span>
-      </div>
-      <p className="text-muted-foreground text-base font-medium">
-        {hero.title}
-      </p>
-      {hero.action && (
-        <Button size="lg" fullWidth onClick={onAct}>
-          {hero.action.icon}
-          {hero.action.label}
-        </Button>
-      )}
+      <h2 className="text-lg leading-snug font-semibold text-balance">
+        {title}
+      </h2>
+      <Button size="lg" fullWidth onClick={onAct}>
+        {action}
+      </Button>
     </section>
   )
 }

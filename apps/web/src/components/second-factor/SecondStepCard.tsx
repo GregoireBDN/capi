@@ -1,4 +1,5 @@
 import { groupSecret, secondStepLines } from '@capi/shared/security'
+import { SECOND_STEP_TITLE } from '@capi/shared/security-list'
 import {
   Alert,
   AlertDescription,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
-import { FaceIdIcon, ReauthSheet } from '#/components/auth'
+import { ReauthSheet } from '#/components/auth'
 import { PasskeySheet } from '#/components/passkeys'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
@@ -55,15 +56,13 @@ const REAUTH: Record<
 }
 
 /**
- * Réglages › Sécurité › « Double authentification » sheet (#566): the ways through
+ * Réglages › Sécurité › « Code à la connexion » sheet (#566): the ways through
  * the second step, one row each with its coloured disc (the sign-in's
- * « B · Pastilles »): the email (always), the authenticator app, Face ID
- * (the passkeys, below) and the recovery codes. Adding or removing the app
- * and new recovery codes need a fresh sign-in (`ReauthSheet`). `onFaceId`
- * opens the passkeys: Face ID is managed from here only (#1288).
+ * « B · Pastilles »): the email (always), the authenticator app and the
+ * recovery codes. Adding or removing the app and new recovery codes need a
+ * fresh sign-in (`ReauthSheet`). Face ID has its own line (#1644).
  */
-type Props = { email: string; onFaceId?: () => void }
-export function SecondStepCard({ email, onFaceId }: Props) {
+export function SecondStepCard({ email }: { email: string }) {
   const queryClient = useQueryClient()
   const status = useQuery(secondFactorQuery)
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(
@@ -104,7 +103,7 @@ export function SecondStepCard({ email, onFaceId }: Props) {
   const ways = secondStepLines(data)
   return (
     <>
-      <ul aria-label="Double authentification">
+      <ul aria-label={SECOND_STEP_TITLE}>
         <Way
           icon={<MailIcon className="size-5" />}
           colour="var(--chart-1)"
@@ -120,13 +119,6 @@ export function SecondStepCard({ email, onFaceId }: Props) {
           onClick={() =>
             data?.totp ? setConfirmRemove(true) : void run('add-app')
           }
-        />
-        <Way
-          icon={<FaceIdIcon className="size-5" />}
-          colour="var(--primary)"
-          label="Face ID"
-          way={ways.faceId}
-          onClick={onFaceId}
         />
         <Way
           icon={<ListOrderedIcon className="size-5" />}

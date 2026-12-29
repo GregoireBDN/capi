@@ -28,6 +28,9 @@ export type NotificationChannel = 'push' | 'email' | 'both'
 /** What the rules read of one notification's setting, as the API gives it. */
 export interface KindSetting {
   kind: string
+  enabled: boolean
+  /** Always on (security). */
+  locked: boolean
   channel: NotificationChannel
   live: boolean
   reminder: boolean
@@ -40,7 +43,9 @@ export interface KindSetting {
 
 export interface KindWords {
   title: string
-  /** When it comes, a few words; a reminder shows its time instead. */
+  /** Its name on its row, under its subject; the panel has the whole one. */
+  short?: string
+  /** When it comes, in two or three words, where nothing sets it. */
   when?: string
   /** What it says, as the preview shows it: never an amount. */
   example: string
@@ -61,7 +66,8 @@ export const KIND_WORDS: Record<string, KindWords> = {
   },
   bank_consent: {
     title: 'Connexion à la banque',
-    when: '7 jours avant la fin',
+    short: 'Ma banque',
+    when: '7 j avant',
     example: 'À renouveler d’ici 7 jours',
   },
   close_month: {
@@ -75,32 +81,38 @@ export const KIND_WORDS: Record<string, KindWords> = {
   },
   to_review: {
     title: 'Opérations à revoir',
-    when: 'À l’heure du résumé',
+    when: 'Au résumé',
     example: '5 opérations à revoir',
   },
   investment_values: {
     title: 'Valeurs des placements',
+    short: 'Mes valeurs',
     example: '2 placements à mettre à jour',
   },
   repayments_to_link: {
     title: 'Remboursements à lier',
-    when: 'À l’heure du résumé',
+    short: 'Remboursements',
+    when: 'Au résumé',
     example: 'Un remboursement à lier',
   },
   budget_almost_reached: {
     title: 'Budget presque atteint',
+    short: 'Presque atteint',
     example: 'Courses : budget presque atteint',
   },
   budget_over: {
     title: 'Budget dépassé',
+    short: 'Dépassé',
     example: 'Budget Restaurants dépassé',
   },
   ahead_of_month: {
     title: 'En avance sur le mois',
+    short: 'En avance',
     example: 'Tu dépenses plus vite que le mois',
   },
   month_end_below_threshold: {
     title: 'Fin de mois sous le seuil',
+    short: 'Fin de mois',
     example: 'Fin de mois : sous ton seuil',
   },
   envelope_filled: {
@@ -109,20 +121,25 @@ export const KIND_WORDS: Record<string, KindWords> = {
   },
   envelope_due: {
     title: 'Échéance d’enveloppe',
-    when: '15 jours avant',
+    short: 'Bientôt l’échéance',
+    when: '15 j avant',
     example: 'Vacances : il reste 15 jours',
   },
   gift_card_expiring: {
     title: 'Carte cadeau bientôt expirée',
-    when: '14 jours avant',
+    short: 'Carte cadeau',
+    when: '14 j avant',
     example: 'Carte Noël expire dans 14 jours',
   },
   debit_tomorrow: {
     title: 'Prélèvement demain',
+    short: 'Prélèvement',
+    when: 'La veille',
     example: 'Demain : Électricité',
   },
   expected_not_arrived: {
     title: '« Prévu » pas arrivé',
+    short: 'Pas encore passé',
     example: 'Assurance : pas encore passé',
   },
   price_changed: {
@@ -135,19 +152,23 @@ export const KIND_WORDS: Record<string, KindWords> = {
   },
   prepaid_renewal: {
     title: 'Renouvellement prépayé',
-    when: '30 jours avant',
+    short: 'À renouveler',
+    when: '30 j avant',
     example: 'Antivirus : renouvellement dans 30 j',
   },
   friend_repaid: {
     title: 'Un ami m’a remboursé',
+    short: 'On me rembourse',
     example: 'Léa a remboursé sa part',
   },
   repayment_requested: {
     title: 'Demande de remboursement',
+    short: 'Ma part demandée',
     example: 'Hugo te demande ta part de « Week-end »',
   },
   shared_expense_added: {
     title: 'Nouvelle dépense partagée',
+    short: 'Dépense ajoutée',
     example: 'Léa a ajouté « Courses » à partager',
   },
   link_requested: {
@@ -164,10 +185,12 @@ export const KIND_WORDS: Record<string, KindWords> = {
   },
   crypto_prices_stale: {
     title: 'Prix crypto en retard',
+    short: 'Prix crypto',
     example: 'Prix crypto : dernière mise à jour lundi',
   },
   wallet_sync_failed: {
     title: 'Portefeuille non synchronisé',
+    short: 'Portefeuille',
     example: 'Un portefeuille n’a pas pu se mettre à jour',
   },
   security_new_sign_in: {
@@ -180,6 +203,7 @@ export const KIND_WORDS: Record<string, KindWords> = {
   },
   security_token_created: {
     title: 'Jeton d’accès créé',
+    short: 'Outil connecté',
     example: 'Un jeton d’accès a été créé',
   },
 }
@@ -199,6 +223,8 @@ export const DAY_NAMES = [
   'dimanche',
 ]
 const EVERY_DAY = 0b1111111
+const WEEKDAYS = 0b0011111
+const WEEKEND = 0b1100000
 
 /**
  * What « Répéter » says of a weekly reminder's days (#908): « Tous les
@@ -207,8 +233,8 @@ const EVERY_DAY = 0b1111111
  */
 export function repeatLabel(days: number): string {
   if (days === EVERY_DAY) return 'Tous les jours'
-  if (days === 0b0011111) return 'En semaine'
-  if (days === 0b1100000) return 'Le week-end'
+  if (days === WEEKDAYS) return 'En semaine'
+  if (days === WEEKEND) return 'Le week-end'
   return DAY_NAMES.filter((_, i) => days & (1 << i))
     .map((name) => name[0].toUpperCase() + name[1])
     .join(' ')
@@ -219,16 +245,6 @@ export function hourLabel(minute: number): string {
   const h = Math.floor(minute / 60)
   const m = minute % 60
   return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`
-}
-
-/** « Tous les jours », « Samedi », « Lun.–Ven. »… in a few words. */
-export function daysLabel(days: number): string {
-  if (days === EVERY_DAY) return 'tous les jours'
-  if (days === 0b0011111) return 'en semaine'
-  if (days === 0b1100000) return 'le week-end'
-  const picked = DAY_NAMES.filter((_, i) => days & (1 << i))
-  if (picked.length === 1) return `le ${picked[0]}`
-  return `${picked.length} jours`
 }
 
 /** « le 1er du mois », « le 3 du mois » (#724). */
@@ -245,42 +261,39 @@ function optionWhen(setting: KindSetting): string | undefined {
     return `Dès ${setting.thresholdPercent} %`
   }
   if (setting.kind === 'envelope_due' && setting.delayDays !== null) {
-    return `${setting.delayDays} jours avant`
+    return `${setting.delayDays} j avant`
   }
   if (setting.kind === 'expected_not_arrived' && setting.delayDays !== null) {
-    return `Après ${setting.delayDays} jours`
+    return `Après ${setting.delayDays} j`
   }
   return undefined
 }
 
-/** The line under a notification's name. */
-export function kindLine(
-  setting: KindSetting,
-  copy: KindWords,
-): string | undefined {
-  const fixed = optionWhen(setting) ?? copy.when
-  const when =
-    setting.reminder &&
-    setting.remindAtMinute !== null &&
-    setting.remindDays !== null
-      ? setting.remindDayOfMonth !== null
-        ? `${dayOfMonthLabel(setting.remindDayOfMonth)}, ${hourLabel(setting.remindAtMinute)}`
-        : fixed
-          ? `${fixed}, ${hourLabel(setting.remindAtMinute)}`
-          : `${hourLabel(setting.remindAtMinute)}, ${daysLabel(setting.remindDays)}`
-      : fixed
-  const channel =
-    setting.channel === 'email'
-      ? 'Email'
-      : setting.channel === 'both'
-        ? 'Téléphone et email'
-        : undefined
-  const parts = [when, channel, setting.live ? undefined : 'bientôt'].filter(
-    Boolean,
-  )
-  if (parts.length === 0) return undefined
-  const line = parts.join(' · ')
-  return line.charAt(0).toUpperCase() + line.slice(1)
+/** « 21 h » every day, « Samedi », « En semaine », « 3 jours », « Le 3 ». */
+function reminderWhen(setting: KindSetting): string | undefined {
+  const { remindAtMinute, remindDays, remindDayOfMonth } = setting
+  if (!setting.reminder || remindAtMinute === null || remindDays === null)
+    return undefined
+  if (remindDayOfMonth !== null)
+    return `Le ${remindDayOfMonth === 1 ? '1er' : remindDayOfMonth}`
+  if (remindDays === EVERY_DAY) return hourLabel(remindAtMinute)
+  const picked = DAY_NAMES.filter((_, i) => remindDays & (1 << i))
+  if (picked.length === 1)
+    return picked[0][0].toUpperCase() + picked[0].slice(1)
+  if (remindDays === WEEKDAYS || remindDays === WEEKEND)
+    return repeatLabel(remindDays)
+  return `${picked.length} jours`
+}
+
+/**
+ * What a notification says on its row's right (#1645): « Non » while off,
+ * else when it comes, else « Oui ». Security, always on, says nothing.
+ */
+export function kindValue(setting: KindSetting, copy: KindWords): string {
+  if (setting.locked) return ''
+  if (!setting.enabled) return 'Non'
+  if (!setting.live) return 'Bientôt'
+  return optionWhen(setting) ?? copy.when ?? reminderWhen(setting) ?? 'Oui'
 }
 
 /**

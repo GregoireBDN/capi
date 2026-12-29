@@ -13,13 +13,7 @@ import { delayLabel } from './DelayChoice'
 import type { NotificationFamily } from '@capi/shared/notifications'
 import { NotificationsPage } from './NotificationsPage'
 import { NotificationSubjectPage } from './NotificationSubjectPage'
-import {
-  daysLabel,
-  hourLabel,
-  KIND_WORDS,
-  kindLine,
-  repeatLabel,
-} from '@capi/shared/notifications'
+import { hourLabel, KIND_WORDS, repeatLabel } from '@capi/shared/notifications'
 
 const api = vi.hoisted(() => ({
   notificationsControllerReadSettings: vi.fn(),
@@ -88,6 +82,7 @@ const SETTINGS: NotificationSettingsDto = {
     kind({
       kind: 'note_my_day',
       family: 'reminders',
+      live: true,
       reminder: true,
       remindAtMinute: 21 * 60,
       remindDays: 127,
@@ -241,12 +236,15 @@ describe('Réglages › Notifications (#722)', () => {
     )
   })
 
-  it('lists a subject’s notifications, each with its line', async () => {
+  it('lists a subject’s notifications, each saying when it comes', async () => {
     renderPage('reminders')
-    expect(await screen.findByText('Noter ma journée')).toBeInTheDocument()
-    expect(
-      screen.getByText('21 h, tous les jours · bientôt'),
-    ).toBeInTheDocument()
+    const row = (name: string) => screen.findByRole('button', { name })
+    expect(await row('Noter ma journée 21 h')).toBeInTheDocument()
+    expect(await row('Relevé à importer Samedi')).toBeInTheDocument()
+    expect(await row('Clôturer le mois Le 3')).toBeInTheDocument()
+    expect(await row('Opérations à revoir Non')).toBeInTheDocument()
+    // One switch on the page: the subject's. Each one's own is in its sheet.
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
     expect(screen.getByRole('switch', { name: 'Rappels' })).toBeChecked()
     expect(screen.queryByText('Budget dépassé')).toBeNull()
   })
@@ -282,7 +280,10 @@ describe('Réglages › Notifications (#722)', () => {
   it('saves a switch at once', async () => {
     renderPage('budget')
     await userEvent.click(
-      await screen.findByRole('switch', { name: 'Budget dépassé' }),
+      await screen.findByRole('button', { name: 'Dépassé Oui' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('switch', { name: 'Activée' }),
     )
     expect(api.notificationsControllerUpdateKind).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -294,8 +295,14 @@ describe('Réglages › Notifications (#722)', () => {
   it('keeps security on', async () => {
     renderPage('security')
     expect(
-      await screen.findByRole('switch', { name: 'Nouvelle connexion' }),
+      await screen.findByRole('switch', { name: 'Toujours activé' }),
     ).toBeDisabled()
+    await userEvent.click(
+      screen.getByRole('button', { name: /^Nouvelle connexion/ }),
+    )
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).queryByRole('switch')).toBeNull()
+    expect(within(sheet).getByLabelText('Toujours activée')).toBeVisible()
   })
 
   it('opens a reminder’s sheet: channel, time, days, preview', async () => {
@@ -354,9 +361,8 @@ describe('Réglages › Notifications (#722)', () => {
 
   it('« Clôturer le mois »: a day of the month instead of days (#724)', async () => {
     renderPage('reminders')
-    expect(await screen.findByText('Le 3 du mois, 10 h')).toBeInTheDocument()
     await userEvent.click(
-      screen.getByRole('button', { name: /Clôturer le mois/ }),
+      await screen.findByRole('button', { name: /Clôturer le mois/ }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).queryByRole('button', { name: 'samedi' })).toBeNull()
@@ -376,9 +382,8 @@ describe('Réglages › Notifications (#722)', () => {
 
   it('« Relevé à importer » and « Opérations à revoir »: their own option (#724)', async () => {
     renderPage('reminders')
-    expect(await screen.findByText('À l’heure du résumé')).toBeInTheDocument()
     await userEvent.click(
-      screen.getByRole('button', { name: /Relevé à importer/ }),
+      await screen.findByRole('button', { name: /Relevé à importer/ }),
     )
     let sheet = await screen.findByRole('dialog')
     // One row with the delay in words, opening the choices (#909).
@@ -411,7 +416,7 @@ describe('Réglages › Notifications (#722)', () => {
   it('« Budget presque atteint »: its threshold and categories (#725)', async () => {
     renderPage('budget')
     await userEvent.click(
-      await screen.findByRole('button', { name: /Budget presque atteint/ }),
+      await screen.findByRole('button', { name: /Presque atteint/ }),
     )
     const sheet = await screen.findByRole('dialog')
     // A slider from 50 to 95 % by 5 (#910), saved once let go.
@@ -444,7 +449,7 @@ describe('Réglages › Notifications (#722)', () => {
   it('offers the option only where it exists', async () => {
     renderPage('budget')
     await userEvent.click(
-      await screen.findByRole('button', { name: /Budget dépassé/ }),
+      await screen.findByRole('button', { name: /Dépassé/ }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(
@@ -454,31 +459,11 @@ describe('Réglages › Notifications (#722)', () => {
 })
 
 describe('notification labels', () => {
-  it('says hours, days and the channel in a few words', () => {
+  it('says hours and days in a few words', () => {
     expect(hourLabel(21 * 60)).toBe('21 h')
     expect(hourLabel(8 * 60 + 5)).toBe('8 h 05')
-    expect(daysLabel(127)).toBe('tous les jours')
     expect(repeatLabel(0b0011111)).toBe('En semaine')
     expect(repeatLabel(0b0010101)).toBe('Lu Me Ve')
-    expect(daysLabel(1 << 5)).toBe('le samedi')
-    expect(daysLabel(0b11)).toBe('2 jours')
-    expect(
-      kindLine(
-        kind({ kind: 'budget_over', family: 'budget', live: true }),
-        KIND_WORDS.budget_over,
-      ),
-    ).toBeUndefined()
-    expect(
-      kindLine(
-        kind({
-          kind: 'security_new_sign_in',
-          family: 'security',
-          live: true,
-          channel: 'both',
-        }),
-        KIND_WORDS.security_new_sign_in,
-      ),
-    ).toBe('Téléphone et email')
   })
 
   it('names every kind the API lists', () => {

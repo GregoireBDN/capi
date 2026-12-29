@@ -19,8 +19,44 @@ export const SUBJECTS: Record<NotificationFamily, { glyph: GlyphName }> = {
 /** What security says instead of a switch. */
 export const ALWAYS_ON = 'Toujours activé'
 
-/** The button of a notification that has nothing set to say. */
-export const OPEN_WORD = 'Régler'
+/** Each notification's own icon, on its row. */
+const KIND_GLYPHS: Record<string, GlyphName> = {
+  note_my_day: 'pencil-simple',
+  statement_to_import: 'file-arrow-down',
+  bank_consent: 'bank',
+  close_month: 'calendar-check',
+  prepare_budget: 'chart-pie-slice',
+  to_review: 'list-magnifying-glass',
+  investment_values: 'chart-line-up',
+  repayments_to_link: 'hand-coins',
+  budget_almost_reached: 'gauge',
+  budget_over: 'warning',
+  ahead_of_month: 'trend-up',
+  month_end_below_threshold: 'chart-line-down',
+  envelope_filled: 'piggy-bank',
+  envelope_due: 'hourglass-medium',
+  gift_card_expiring: 'gift',
+  debit_tomorrow: 'calendar-dot',
+  expected_not_arrived: 'clock',
+  price_changed: 'tag',
+  subscription_detected: 'repeat',
+  prepaid_renewal: 'arrows-clockwise',
+  friend_repaid: 'hand-coins',
+  repayment_requested: 'hand-withdraw',
+  shared_expense_added: 'receipt',
+  link_requested: 'link',
+  shared_budget_changed: 'chart-pie-slice',
+  invitation_accepted: 'user-check',
+  crypto_prices_stale: 'currency-btc',
+  wallet_sync_failed: 'wallet',
+  security_new_sign_in: 'sign-in',
+  security_sign_in_changed: 'fingerprint',
+  security_token_created: 'key',
+}
+
+/** A notification's icon; the bell for one the apps do not know yet. */
+export const kindGlyph = (kind: string): GlyphName =>
+  Object.hasOwn(KIND_GLYPHS, kind) ? KIND_GLYPHS[kind] : 'bell'
 
 export const isSubject = (family: string): family is NotificationFamily =>
   Object.hasOwn(SUBJECTS, family)

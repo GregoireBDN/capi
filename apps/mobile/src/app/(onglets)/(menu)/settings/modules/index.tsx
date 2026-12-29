@@ -1,7 +1,6 @@
 import { moduleParent } from '@capi/shared/module-settings'
 import { isModuleId } from '@capi/shared/modules'
 import { Redirect, useLocalSearchParams } from 'expo-router'
-import type { Href } from 'expo-router'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ModulesList } from '#/settings/ModulesList'
@@ -14,9 +13,7 @@ export default function ModulesPage() {
   // A module inside another has its switch on that one's page.
   const parent = marked && moduleParent(marked)
   if (parent)
-    return (
-      <Redirect href={`/settings/modules/${parent}?module=${marked}`} />
-    )
+    return <Redirect href={`/settings/modules/${parent}?module=${marked}`} />
   return (
     <Screen>
       <PageHeader

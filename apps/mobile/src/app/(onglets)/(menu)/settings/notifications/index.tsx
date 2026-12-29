@@ -12,7 +12,6 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import type { Href } from 'expo-router'
 import type { NotificationSettingsDto } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
@@ -24,10 +23,9 @@ import { SETTING_ICONS } from '#/settings/setting-pages'
 import { SettingsSection } from '#/settings/SettingsRows'
 import { Card } from '#/ui/Card'
 import { LoadError } from '#/ui/LoadError'
-import { Row } from '#/ui/Row'
+import { SetRow } from '#/ui/SetRow'
 import { SettingTile } from '#/ui/SettingTile'
 import { SwitchDetailRow } from '#/ui/SwitchDetailRow'
-import { T } from '#/ui/T'
 
 const PANELS: Record<DeliveryRow, Href> = {
   quiet: '/horaires?on=quiet',
@@ -96,36 +94,6 @@ function Delivery({ settings }: { settings: NotificationSettingsDto }) {
         ))}
       </Card>
     </SettingsSection>
-  )
-}
-
-function SetRow({
-  tile,
-  title,
-  value,
-  onOpen,
-}: {
-  tile: React.ReactNode
-  title: string
-  value: string
-  onOpen: () => void
-}) {
-  const theme = useTheme()
-  return (
-    <Row
-      slim
-      leading={tile}
-      title={title}
-      amount={
-        <T size={16.5} color={theme.muted} numberOfLines={1}>
-          {value}
-        </T>
-      }
-      onPress={() => {
-        haptic.open()
-        onOpen()
-      }}
-    />
   )
 }
 

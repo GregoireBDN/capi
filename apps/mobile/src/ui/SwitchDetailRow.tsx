@@ -8,27 +8,25 @@ import { T } from './T'
 import { Toggle } from './Toggle'
 
 /**
- * A subject, or one notification of a subject: under the name, a small
+ * A subject of notifications, or a module with parts: under the name, a small
  * button of its own says what is set and opens it (the owner, 2026-12-29: a
  * bare › before a switch did not look like something to tap). The switch
- * turns it on or off at once. `locked`: always on (security).
+ * turns it on or off at once.
  */
 export function SwitchDetailRow({
   leading,
   title,
   open,
   on,
-  locked = false,
   onSwitch,
   onOpen,
 }: {
-  /** In front: a subject's tile. */
-  leading?: ReactNode
+  /** In front: its tile. */
+  leading: ReactNode
   title: string
-  /** The button's words: « 4 sur 7 », « 10 h, le samedi ». */
+  /** The button's words: « 4 sur 7 ». */
   open: string
   on: boolean
-  locked?: boolean
   onSwitch: (on: boolean) => void
   onOpen: () => void
 }) {
@@ -91,7 +89,7 @@ export function SwitchDetailRow({
           </View>
         </View>
       </Press>
-      <Toggle label={title} value={on} disabled={locked} onChange={onSwitch} />
+      <Toggle label={title} value={on} onChange={onSwitch} />
     </View>
   )
 }

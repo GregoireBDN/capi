@@ -6,7 +6,6 @@ import {
 import { MODULE_GROUPS, MODULES } from '@capi/shared/modules'
 import type { ModuleId, ModuleStates } from '@capi/shared/modules'
 import { router } from 'expo-router'
-import type { Href } from 'expo-router'
 import { moduleTone } from '#/lib/module-tones'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
