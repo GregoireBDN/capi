@@ -1,17 +1,14 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
-  GUIDE_PLACES,
-  guideDetour,
   guideInk,
   guidePath,
-  guidePlaceWord,
   guidePlaceWords,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
-import type { BankGuide, GuidePlace, GuideStep } from '@capi/shared/bank-guides'
+import type { BankGuide, GuideStep } from '@capi/shared/bank-guides'
 import { bankLogo } from '@capi/shared/bank-logos'
-import { ExternalLink, Monitor, Search, Smartphone } from 'lucide-react-native'
+import { ExternalLink, Search } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, Platform, View } from 'react-native'
 import { BankTile } from '#/bank/BankTile'
@@ -86,38 +83,6 @@ function stepWords(other: boolean, words?: GuideStep): [string, string?] {
     ]
   if (!words) return ['Reviens dans Capi et dépose le fichier.']
   return [words.say, words.quote]
-}
-
-const PLACE_ICON = { site: Monitor, app: Smartphone } as const
-
-/**
- * « Où ? »: its site or its app, asked first for every bank; the steps that
- * follow are that place's alone. A place without steps says which one it
- * goes through.
- */
-export function GuidePlaces({
-  guide,
-  onPick,
-}: {
-  guide: BankGuide
-  onPick: (place: GuidePlace) => void
-}) {
-  return (
-    <Card>
-      {GUIDE_PLACES.map((place) => (
-        <Row
-          key={place}
-          leading={<Disc color={guide.color} icon={PLACE_ICON[place]} solid />}
-          title={guidePlaceWord(place)}
-          subtitle={guideDetour(guide, place)}
-          onPress={() => {
-            haptic.choice()
-            onPick(place)
-          }}
-        />
-      ))}
-    </Card>
-  )
 }
 
 /**

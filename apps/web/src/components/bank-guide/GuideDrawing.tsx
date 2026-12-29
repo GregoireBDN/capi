@@ -8,7 +8,7 @@ import type {
 import { cn } from '@capi/ui/lib/utils'
 import { ChevronDownIcon, FileUpIcon, SearchIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { Choices, RING, Tabs } from './drawing-pieces'
+import { Chips, Choices, Dates, RING, Tabs } from './drawing-pieces'
 
 /*
  * A bank's screen, drawn (#1594): its colour and its menu words, grey lines
@@ -72,18 +72,7 @@ function Piece({
         </span>
       )
     case 'dates':
-      return (
-        <span className={cn('flex w-fit gap-2 rounded-[9px]', whole && RING)}>
-          {['01/12', '28/12'].map((day) => (
-            <span
-              key={day}
-              className="border-foreground/20 text-muted-foreground flex h-[30px] w-[72px] items-center rounded-[8px] border-[1.5px] px-[9px] text-[12px] tabular-nums"
-            >
-              {day}
-            </span>
-          ))}
-        </span>
-      )
+      return <Dates ringed={whole} />
     case 'search':
       return (
         <span
@@ -117,24 +106,7 @@ function Piece({
     case 'tabs':
       return <Tabs piece={piece} rings={entry} />
     case 'chips':
-      return (
-        <span className="flex flex-wrap gap-[6px]">
-          {piece.items.map((item, at) => (
-            <span
-              key={item}
-              className={cn(
-                'flex h-[28px] items-center rounded-full px-[12px] text-[12px] font-semibold',
-                at === 0
-                  ? 'bg-(--guide-accent) text-(--guide-accent-ink)'
-                  : 'bg-foreground/8',
-                entry(at) && RING,
-              )}
-            >
-              {item}
-            </span>
-          ))}
-        </span>
-      )
+      return <Chips piece={piece} rings={entry} />
   }
 }
 

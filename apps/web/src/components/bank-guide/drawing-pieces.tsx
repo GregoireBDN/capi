@@ -83,3 +83,47 @@ export function Tabs({
     </span>
   )
 }
+
+/** The formats a bank offers, or a page's tabs: the first one is chosen. */
+export function Chips({
+  piece,
+  rings,
+}: {
+  piece: PieceOf<'chips'>
+  rings: (item: number) => boolean
+}) {
+  return (
+    <span className="flex flex-wrap gap-[6px]">
+      {piece.items.map((item, at) => (
+        <span
+          key={item}
+          className={cn(
+            'flex h-[28px] items-center rounded-full px-[12px] text-[12px] font-semibold',
+            at === 0
+              ? 'bg-(--guide-accent) text-(--guide-accent-ink)'
+              : 'bg-foreground/8',
+            rings(at) && RING,
+          )}
+        >
+          {item}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** Two days side by side: the period to export. */
+export function Dates({ ringed }: { ringed: boolean }) {
+  return (
+    <span className={cn('flex w-fit gap-2 rounded-[9px]', ringed && RING)}>
+      {['01/12', '28/12'].map((day) => (
+        <span
+          key={day}
+          className="border-foreground/20 text-muted-foreground flex h-[30px] w-[72px] items-center rounded-[8px] border-[1.5px] px-[9px] text-[12px] tabular-nums"
+        >
+          {day}
+        </span>
+      ))}
+    </span>
+  )
+}

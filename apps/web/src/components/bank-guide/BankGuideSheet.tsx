@@ -4,9 +4,9 @@ import {
   BankGuideList,
   BankGuideMark,
   BankGuideOpen,
-  BankGuidePlaces,
   BankGuideStep,
 } from './BankGuide'
+import { BankGuidePlaces } from './PlaceChoice'
 import { useBankGuide } from './useBankGuide'
 
 /**

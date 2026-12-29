@@ -4,8 +4,8 @@ export {
   BankGuideList,
   BankGuideMark,
   BankGuideOpen,
-  BankGuidePlaces,
   BankGuideStep,
 } from './BankGuide'
+export { BankGuidePlaces } from './PlaceChoice'
 export { useBankGuide } from './useBankGuide'
 export { BankGuideSheet } from './BankGuideSheet'

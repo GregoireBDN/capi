@@ -6,9 +6,9 @@ import {
   GuideList,
   GuideMark,
   GuideOpen,
-  GuidePlaces,
   GuideStepView,
 } from '#/bank-guide/Guide'
+import { GuidePlaces } from '#/bank-guide/PlaceChoice'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'

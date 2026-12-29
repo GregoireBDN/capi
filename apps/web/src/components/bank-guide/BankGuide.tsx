@@ -1,19 +1,16 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
-  GUIDE_PLACES,
-  guideDetour,
   guideInk,
   guidePath,
-  guidePlaceWord,
   guidePlaceWords,
   searchBankGuides,
 } from '@capi/shared/bank-guides'
-import type { BankGuide, GuidePlace, GuideStep } from '@capi/shared/bank-guides'
+import type { BankGuide, GuideStep } from '@capi/shared/bank-guides'
 import { bankLogo } from '@capi/shared/bank-logos'
 import { IconDisc, ItemRow, SearchField } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { ExternalLinkIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react'
+import { ExternalLinkIcon } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { BankTile } from '#/components/bank-connections'
 import { BankScreen, CapiScreen } from './GuideDrawing'
@@ -72,46 +69,6 @@ export function BankGuideList({
         </li>
       </ul>
     </>
-  )
-}
-
-const PLACE_ICON: Record<GuidePlace, typeof MonitorIcon> = {
-  site: MonitorIcon,
-  app: SmartphoneIcon,
-}
-
-/**
- * « Où ? »: its site or its app, asked first for every bank; the steps that
- * follow are that place's alone. A place without steps says which one it
- * goes through.
- */
-export function BankGuidePlaces({
-  guide,
-  onPick,
-}: {
-  guide: BankGuide
-  onPick: (place: GuidePlace) => void
-}) {
-  return (
-    <ul className="card-surface rounded-card p-2">
-      {GUIDE_PLACES.map((place) => {
-        const Icon = PLACE_ICON[place]
-        return (
-          <li key={place}>
-            <ItemRow
-              leading={
-                <IconDisc color={guide.color} tone="solid" size="lg">
-                  <Icon aria-hidden />
-                </IconDisc>
-              }
-              title={guidePlaceWord(place)}
-              subtitle={guideDetour(guide, place)}
-              onClick={() => onPick(place)}
-            />
-          </li>
-        )
-      })}
-    </ul>
   )
 }
 
