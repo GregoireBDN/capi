@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { moduleParent } from '@capi/shared/module-settings'
+import { modulePage } from '@capi/shared/module-settings'
 import { isModuleId } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { PageHeader } from '#/components/app-shell'
@@ -17,9 +17,9 @@ export const Route = createFileRoute('/_app/_settings/settings/modules')({
     typeof search.module === 'string' && isModuleId(search.module)
       ? { module: search.module }
       : {},
-  // A module inside another has its switch on that one's page.
+  // A module inside another, or with others in it, has its switch there.
   beforeLoad: ({ search: { module } }) => {
-    const parent = module && moduleParent(module)
+    const parent = module && modulePage(module)
     if (parent)
       throw redirect({
         to: ROUTES.settingsModulesOf,

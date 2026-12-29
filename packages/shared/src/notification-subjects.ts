@@ -65,9 +65,11 @@ export const isSubject = (family: string): family is NotificationFamily =>
 export const isSubjectOn = (kinds: readonly { enabled: boolean }[]): boolean =>
   kinds.some((kind) => kind.enabled)
 
-/** The button under a subject's name: « 4 sur 7 ». */
-export const onCount = (kinds: readonly { enabled: boolean }[]): string =>
-  `${kinds.filter((kind) => kind.enabled).length} sur ${kinds.length}`
+/** On a subject's right: « 4 activées », « Non » while it is off. */
+export function onCount(kinds: readonly { enabled: boolean }[]): string {
+  const on = kinds.filter((kind) => kind.enabled).length
+  return on === 0 ? 'Non' : `${on} activée${on > 1 ? 's' : ''}`
+}
 
 /** « When and where »: its rows, in screen order. */
 export const DELIVERY = {

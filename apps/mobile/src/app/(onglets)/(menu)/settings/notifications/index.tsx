@@ -25,7 +25,6 @@ import { Card } from '#/ui/Card'
 import { LoadError } from '#/ui/LoadError'
 import { SetRow } from '#/ui/SetRow'
 import { SettingTile } from '#/ui/SettingTile'
-import { SwitchDetailRow } from '#/ui/SwitchDetailRow'
 
 const PANELS: Record<DeliveryRow, Href> = {
   quiet: '/horaires?on=quiet',
@@ -34,10 +33,10 @@ const PANELS: Record<DeliveryRow, Href> = {
   devices: '/appareils-prevenus',
 }
 
-/** « Me prévenir pour »: a switch a subject, its name opens what is in it. */
+/** « Me prévenir pour »: a line a subject, how many are on; it opens its page. */
 function Subjects({ settings }: { settings: NotificationSettingsDto }) {
   const theme = useTheme()
-  const { kindsOf, isSubjectOn, switchSubject } = useSubjects(settings)
+  const { kindsOf } = useSubjects(settings)
   return (
     <SettingsSection title="Me prévenir pour">
       <Card style={{ paddingVertical: 4 }}>
@@ -45,27 +44,15 @@ function Subjects({ settings }: { settings: NotificationSettingsDto }) {
           if (kindsOf(family).length === 0) return null
           const { glyph } = SUBJECTS[family]
           const { label } = FAMILY_WORDS[family]
-          const tile = <SettingTile glyph={glyph} color={theme.primary} />
-          const openIt = () => router.push(`/settings/notifications/${family}`)
-          if (family === 'security')
-            return (
-              <SetRow
-                key={family}
-                tile={tile}
-                title={label}
-                value={ALWAYS_ON}
-                onOpen={openIt}
-              />
-            )
           return (
-            <SwitchDetailRow
+            <SetRow
               key={family}
-              leading={tile}
+              tile={<SettingTile glyph={glyph} color={theme.primary} />}
               title={label}
-              open={onCount(kindsOf(family))}
-              on={isSubjectOn(family)}
-              onSwitch={(enabled) => void switchSubject(family, enabled)}
-              onOpen={openIt}
+              value={
+                family === 'security' ? ALWAYS_ON : onCount(kindsOf(family))
+              }
+              onOpen={() => router.push(`/settings/notifications/${family}`)}
             />
           )
         })}

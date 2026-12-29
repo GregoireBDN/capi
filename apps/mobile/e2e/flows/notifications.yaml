@@ -15,8 +15,7 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: notifications-1-liste
-# The row's button reads « Rappels, 4 sur 7 »; its switch, « Rappels ».
-- tapOn: 'Rappels, .*'
+- tapOn: 'Rappels.*'
 - extendedWaitUntil:
     visible: 'Noter ma journée.*'
     timeout: 30000

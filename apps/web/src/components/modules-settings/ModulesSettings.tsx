@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import {
   childrenOn,
   MODULE_GLYPHS,
@@ -10,7 +9,7 @@ import type { ModuleId } from '@capi/shared/modules'
 import { useEffect } from 'react'
 import {
   SettingsGroup,
-  SettingsSwitchDetailRow,
+  SettingsLinkRow,
   SettingsSwitchRow,
 } from '#/components/settings'
 import { ROUTES } from '#/lib/routes'
@@ -42,13 +41,12 @@ function Unread() {
 /**
  * Réglages › Modules (#981; the owner's « Liste, icônes Phosphor », #1646):
  * one row a module, a white open source icon on its section's colour, its
- * few words and its switch. A module with others in it (Placements) has a
- * button under its name, « 3 sur 4 », that opens them on a page of their
- * own: never a tree. `highlight` is the module whose switched-off page led
+ * few words and its switch. A module with others in it (Placements) says
+ * « 3 activés » and opens on a page of its own, where its switch is: never
+ * a tree, nor a badge. `highlight` is the module whose switched-off page led
  * here (ADR 0013 § 5).
  */
 export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
-  const navigate = useNavigate()
   const { states, onSwitch, question } = useModuleSwitch()
   useInSight(highlight)
   if (!states) return <Unread />
@@ -56,35 +54,29 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
     <div className="space-y-4">
       {MODULE_GROUPS.map((group) => (
         <SettingsGroup key={group.label} title={group.label}>
-          {group.modules.map((id) => {
-            const row = {
-              id: `module-${id}`,
-              tile: tileOf(id),
-              title: MODULES[id].label,
-              highlighted: highlight === id,
-              checked: states[id],
-              onCheckedChange: (on: boolean) => onSwitch(id, on),
-            }
-            return moduleChildren(id).length === 0 ? (
+          {group.modules.map((id) =>
+            moduleChildren(id).length === 0 ? (
               <SettingsSwitchRow
                 key={id}
-                {...row}
+                id={`module-${id}`}
+                tile={tileOf(id)}
+                title={MODULES[id].label}
                 state={MODULES[id].explainer}
+                highlighted={highlight === id}
+                checked={states[id]}
+                onCheckedChange={(on) => onSwitch(id, on)}
               />
             ) : (
-              <SettingsSwitchDetailRow
+              <SettingsLinkRow
                 key={id}
-                {...row}
-                open={childrenOn(id, states)}
-                onOpen={() =>
-                  void navigate({
-                    to: ROUTES.settingsModulesOf,
-                    params: { parent: id },
-                  })
-                }
+                to={ROUTES.settingsModulesOf}
+                params={{ parent: id }}
+                {...tileOf(id)}
+                title={MODULES[id].label}
+                value={{ words: childrenOn(id, states) }}
               />
-            )
-          })}
+            ),
+          )}
         </SettingsGroup>
       ))}
       {question}

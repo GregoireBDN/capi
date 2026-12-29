@@ -2,7 +2,6 @@ import {
   ALWAYS_ON,
   DELIVERY,
   deliveryWords,
-  isSubjectOn,
   onCount,
   SUBJECTS,
 } from '@capi/shared/notification-subjects'
@@ -11,7 +10,6 @@ import { FAMILY_WORDS } from '@capi/shared/notifications'
 import type { NotificationFamily } from '@capi/shared/notifications'
 import { Skeleton } from '@capi/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { NotificationSettingsDto } from '#/api/types.gen'
 import {
@@ -19,7 +17,6 @@ import {
   SettingsButtonRow,
   SettingsGroup,
   SettingsLinkRow,
-  SettingsSwitchDetailRow,
 } from '#/components/settings'
 import { useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
@@ -32,9 +29,9 @@ import { useNotificationChanges } from './use-notification-changes'
 
 /**
  * Réglages › Notifications (#722; the owner's « Cinq interrupteurs »,
- * #1645): this device, one switch a subject whose name opens what is in it,
- * then when and where they come. Security stays on. Every change is saved
- * at once.
+ * #1645): this device, a line a subject that says how many are on and opens
+ * its page, where its switch is, then when and where they come. Security
+ * stays on. Every change is saved at once.
  */
 export function NotificationsPage() {
   const queryClient = useQueryClient()
@@ -62,8 +59,6 @@ export function NotificationsPage() {
 
 function Subjects({ settings }: { settings: NotificationSettingsDto }) {
   const isOn = useModules()
-  const navigate = useNavigate()
-  const { switchFamily, switching } = useNotificationChanges()
   return (
     <SettingsGroup title="Me prévenir pour">
       {(Object.keys(SUBJECTS) as NotificationFamily[]).map((family) => {
@@ -71,34 +66,17 @@ function Subjects({ settings }: { settings: NotificationSettingsDto }) {
         if (kinds.length === 0) return null
         const { glyph } = SUBJECTS[family]
         const { label } = FAMILY_WORDS[family]
-        const page = {
-          to: ROUTES.settingsNotificationsSubject,
-          params: { subject: family },
-        }
-        if (family === 'security')
-          return (
-            <SettingsLinkRow
-              key={family}
-              {...page}
-              glyph={glyph}
-              tone="blue"
-              title={label}
-              value={{ words: ALWAYS_ON }}
-            />
-          )
         return (
-          <SettingsSwitchDetailRow
+          <SettingsLinkRow
             key={family}
-            tile={{ glyph, tone: 'blue' }}
+            to={ROUTES.settingsNotificationsSubject}
+            params={{ subject: family }}
+            glyph={glyph}
+            tone="blue"
             title={label}
-            open={onCount(kinds)}
-            checked={
-              switching?.family === family
-                ? switching.enabled
-                : isSubjectOn(kinds)
-            }
-            onCheckedChange={(enabled) => switchFamily({ family, enabled })}
-            onOpen={() => void navigate(page)}
+            value={{
+              words: family === 'security' ? ALWAYS_ON : onCount(kinds),
+            }}
           />
         )
       })}

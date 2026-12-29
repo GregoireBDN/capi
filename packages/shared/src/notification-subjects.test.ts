@@ -26,7 +26,9 @@ describe('notification subjects (#1645)', () => {
   it('is on while one of its notifications is', () => {
     expect(isSubjectOn([{ enabled: false }, { enabled: true }])).toBe(true)
     expect(isSubjectOn([{ enabled: false }])).toBe(false)
-    expect(onCount([{ enabled: false }, { enabled: true }])).toBe('1 sur 2')
+    expect(onCount([{ enabled: false }, { enabled: true }])).toBe('1 activée')
+    expect(onCount([{ enabled: true }, { enabled: true }])).toBe('2 activées')
+    expect(onCount([{ enabled: false }])).toBe('Non')
   })
 
   it('knows its own subjects only', () => {

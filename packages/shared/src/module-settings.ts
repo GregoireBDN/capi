@@ -47,10 +47,15 @@ export function moduleSection(id: ModuleId): number {
 export const moduleTone = (id: ModuleId): SettingTone =>
   TONES[moduleSection(id)] ?? 'blue'
 
-/** The button under a module that has others in it: « 3 sur 4 ». */
+/** The module whose own page has `id`'s switch, if it is not on the list. */
+export const modulePage = (id: ModuleId): ModuleId | undefined =>
+  moduleParent(id) ?? (moduleChildren(id).length > 0 ? id : undefined)
+
+/** On the right of a module that has others in it: « 3 activés », « Non ». */
 export function childrenOn(id: ModuleId, states: ModuleStates): string {
-  const kids = moduleChildren(id)
-  return `${kids.filter((kid) => states[kid]).length} sur ${kids.length}`
+  if (!states[id]) return 'Non'
+  const on = moduleChildren(id).filter((kid) => states[kid]).length
+  return on === 0 ? 'Oui' : `${on} activé${on > 1 ? 's' : ''}`
 }
 
 /** The switches as the API lists them, every module answered. */

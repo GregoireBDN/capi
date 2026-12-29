@@ -9,7 +9,6 @@ export {
   SettingsGroup,
   SettingsIcon,
   SettingsLinkRow,
-  SettingsSwitchDetailRow,
   SettingsSwitchRow,
   SettingsTile,
   type SettingsTone,

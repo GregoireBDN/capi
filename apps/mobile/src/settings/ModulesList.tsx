@@ -10,8 +10,8 @@ import { moduleTone } from '#/lib/module-tones'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { LoadError } from '#/ui/LoadError'
+import { SetRow } from '#/ui/SetRow'
 import { SettingTile } from '#/ui/SettingTile'
-import { SwitchDetailRow } from '#/ui/SwitchDetailRow'
 import { TileSwitchRow } from '#/ui/TileSwitchRow'
 import { SettingsSection } from './SettingsRows'
 import { useModuleSwitch } from './use-module-switch'
@@ -41,18 +41,16 @@ function ModuleRow({ id, states, marked, onSwitch }: ModuleRowProps) {
   )
 }
 
-/** A module with others in it: a button under its name opens them. */
-function ParentRow({ id, states, onSwitch }: ModuleRowProps) {
+/** A module with others in it: how many are on; it opens its own page. */
+function ParentRow({ id, states }: ModuleRowProps) {
   const theme = useTheme()
   return (
-    <SwitchDetailRow
-      leading={
+    <SetRow
+      tile={
         <SettingTile glyph={MODULE_GLYPHS[id]} color={theme[moduleTone(id)]} />
       }
       title={MODULES[id].label}
-      open={childrenOn(id, states)}
-      on={states[id]}
-      onSwitch={(on) => onSwitch(id, on)}
+      value={childrenOn(id, states)}
       onOpen={() => router.push(`/settings/modules/${id}`)}
     />
   )
@@ -61,8 +59,8 @@ function ParentRow({ id, states, onSwitch }: ModuleRowProps) {
 /**
  * Réglages › Modules (#981; the owner's « Liste, icônes Phosphor », #1646),
  * the web page's own: one row a module in its section's card, a white open
- * source icon on the section's colour. A module with others in it has a
- * button, « 3 sur 4 », that opens them on their own page: never a tree.
+ * source icon on the section's colour. A module with others in it says
+ * « 3 activés » and opens on its own page, where its switch is: never a tree.
  */
 export function ModulesList({ marked }: { marked?: ModuleId }) {
   const { modules, states, onSwitch } = useModuleSwitch()

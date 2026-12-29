@@ -37,10 +37,8 @@ const push = vi.hoisted(() => ({
 }))
 vi.mock('#/api', () => api)
 vi.mock('#/lib/pwa/push', () => push)
-const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<object>()),
-  useNavigate: () => navigate,
   Link: ({ to, children }: { to: string; children: ReactNode }) => (
     <a href={to}>{children}</a>
   ),
@@ -171,35 +169,30 @@ beforeEach(() => {
 })
 
 describe('Réglages › Notifications (#722)', () => {
-  it('shows one switch a subject, never the 31 notifications (#1645)', async () => {
+  it('shows a line a subject, never the 31 notifications (#1645)', async () => {
     renderPage()
     const subjects = await screen.findByRole('region', {
       name: 'Me prévenir pour',
     })
     expect(
       within(subjects)
-        .getAllByRole('switch')
-        .map((each) => each.getAttribute('aria-label')),
-    ).toEqual(['Rappels', 'Budget'])
-    expect(within(subjects).getByRole('link')).toHaveTextContent(
+        .getAllByRole('link')
+        .map((each) => each.textContent.replace(/\s+/g, ' ')),
+    ).toEqual([
+      'Rappels 3 activées',
+      'Budget 1 activée',
       'Sécurité Toujours activé',
-    )
+    ])
+    expect(within(subjects).queryByRole('switch')).toBeNull()
     expect(screen.queryByText('Noter ma journée')).toBeNull()
-    await userEvent.click(
-      within(subjects).getByRole('button', { name: /^Budget/ }),
-    )
-    expect(navigate).toHaveBeenCalledWith({
-      to: '/settings/notifications/$subject',
-      params: { subject: 'budget' },
-    })
   })
 
-  it('switches a whole subject, as the server answers (#1645)', async () => {
+  it('switches a whole subject on its page, as the server answers (#1645)', async () => {
     const off = structuredClone(SETTINGS)
     for (const each of off.kinds)
       if (each.family === 'budget') each.enabled = false
     api.notificationsControllerSwitchFamily.mockImplementation(() => ok(off))
-    renderPage()
+    renderPage('budget')
     const budget = await screen.findByRole('switch', { name: 'Budget' })
     expect(budget).toBeChecked()
     await userEvent.click(budget)
@@ -207,6 +200,7 @@ describe('Réglages › Notifications (#722)', () => {
       expect.objectContaining({ body: { family: 'budget', enabled: false } }),
     )
     await waitFor(() => expect(budget).not.toBeChecked())
+    expect(screen.getByRole('button', { name: 'Dépassé Non' })).toBeVisible()
   })
 
   it('says when and where, each row opening its choice (#1645)', async () => {

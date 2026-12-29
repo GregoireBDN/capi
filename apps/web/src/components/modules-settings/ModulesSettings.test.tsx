@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MODULE_IDS, OFFERED_MODULES } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModulesProvider } from '#/lib/modules'
 import { ModuleParts, ModulesSettings } from './ModulesSettings'
@@ -11,11 +12,15 @@ const api = vi.hoisted(() => ({ modulesControllerSwitch: vi.fn() }))
 vi.mock('#/api', () => api)
 
 const invalidate = vi.fn()
-const navigate = vi.fn()
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate }),
-  useNavigate: () => navigate,
-  Link: () => null,
+  Link: ({
+    params,
+    children,
+  }: {
+    params?: { parent: string }
+    children: ReactNode
+  }) => <a href={params?.parent}>{children}</a>,
 }))
 
 const states = (off: ModuleId[] = []) =>
@@ -51,26 +56,25 @@ beforeEach(() => {
 describe('ModulesSettings (#981)', () => {
   it('shows one row a module without a parent, its few words under it', () => {
     renderPage()
-    expect(screen.getAllByRole('switch')).toHaveLength(OFFERED_MODULES.length)
+    // Two of them have others in them: their switch is on their own page.
+    expect(screen.getAllByRole('switch')).toHaveLength(
+      OFFERED_MODULES.length - 2,
+    )
     expect(toggle(/Enveloppes/)).toHaveAccessibleName(/De côté pour un projet/)
   })
 
   it('groups the modules under titled sections', () => {
     renderPage()
     const savings = screen.getByRole('region', { name: 'Épargne' })
-    expect(within(savings).getAllByRole('switch')).toHaveLength(2)
+    expect(within(savings).getAllByRole('listitem')).toHaveLength(2)
   })
 
-  it('opens what is in a module on its own page, never a tree (#1646)', async () => {
+  it('opens what is in a module on its own page, never a tree (#1646)', () => {
     renderPage(['crypto'])
     expect(screen.queryByText('Compte-titres')).toBeNull()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Placements 3 sur 4' }),
-    )
-    expect(navigate).toHaveBeenCalledWith({
-      to: '/settings/modules/$parent',
-      params: { parent: 'investments' },
-    })
+    expect(
+      screen.getByRole('link', { name: 'Placements 3 activés' }),
+    ).toHaveAttribute('href', 'investments')
   })
 
   it('switches a part on with its module, on their page (#1646)', async () => {
@@ -118,7 +122,7 @@ describe('ModulesSettings (#981)', () => {
         changed: ['shared-expenses', 'shared-budget'],
       },
     })
-    renderPage()
+    renderPage([], undefined, 'shared-expenses')
     await userEvent.click(toggle(/Dépenses partagées/))
     expect(api.modulesControllerSwitch).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
@@ -135,9 +139,7 @@ describe('ModulesSettings (#981)', () => {
       }),
     )
     await waitFor(() => expect(toggle(/Dépenses partagées/)).not.toBeChecked())
-    expect(
-      screen.getByRole('button', { name: 'Dépenses partagées 0 sur 2' }),
-    ).toBeInTheDocument()
+    expect(toggle(/Budget partagé/)).not.toBeChecked()
   })
 
   it('switches back when the save fails', async () => {

@@ -5,6 +5,7 @@ import {
   moduleChildren,
   moduleParent,
   moduleSection,
+  modulePage,
   moduleTone,
   statesOfModules,
 } from './module-settings'
@@ -42,5 +43,21 @@ it('counts what is on in a module', () => {
   const states = statesOfModules(
     MODULE_IDS.map((id) => ({ id, enabled: id !== 'crypto' })),
   )
-  expect(childrenOn('investments', states)).toBe('3 sur 4')
+  expect(childrenOn('investments', states)).toBe('3 activés')
+  expect(childrenOn('investments', { ...states, investments: false })).toBe(
+    'Non',
+  )
+  expect(
+    childrenOn('shared-expenses', {
+      ...states,
+      'shared-budget': false,
+      fuel: false,
+    }),
+  ).toBe('Oui')
+})
+
+it('knows the page a module’s switch is on', () => {
+  expect(modulePage('crypto')).toBe('investments')
+  expect(modulePage('investments')).toBe('investments')
+  expect(modulePage('envelopes')).toBeUndefined()
 })
