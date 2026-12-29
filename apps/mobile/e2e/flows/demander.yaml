@@ -1,0 +1,35 @@
+# The home screen's field (#1670): the search and the questions, the field
+# riding on the keyboard, then the answers in bubbles.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- tapOn: 'Demander à Capi'
+- extendedWaitUntil:
+    visible: 'Demander à Capi ou rechercher'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: demander-1-clavier
+- inputText: 'netf'
+- extendedWaitUntil:
+    visible: 'Netflix.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: demander-2-recherche
+- eraseText
+- inputText: 'reste pour les courses'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'Courses, ouvrir Budget'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: demander-3-reponse
+- tapOn: 'Et en .*'
+- extendedWaitUntil:
+    visible: '.* en .*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: demander-4-suite
+# The conversation goes up with the keyboard, its last bubble over the field.
+- tapOn: 'Demander à Capi ou rechercher'
+- waitForAnimationToEnd
+- takeScreenshot: demander-5-clavier-ouvert
