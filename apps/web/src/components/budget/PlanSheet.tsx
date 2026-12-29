@@ -1,7 +1,6 @@
 import {
   CategoryIcon,
   ConfirmDialog,
-  FieldError,
   SETTING_GROUP_CLASS,
   SettingDisc,
   SettingRow,
@@ -19,6 +18,7 @@ import {
 import { useId, useState } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
 import { targetError } from '@capi/shared/amounts'
+import { AmountCard } from '#/components/amount'
 import { CategoryPicker } from '#/components/categories'
 import { AmountStepper } from '#/components/envelopes'
 import { MonthPickerPanel } from '#/components/month'
@@ -103,7 +103,7 @@ export function PlanSheet({
         }}
         page={panelPage}
       >
-        <div className="card-surface rounded-card px-3 pt-3 pb-4">
+        <AmountCard id={`${id}-amount`} note="par mois" error={error}>
           <AmountStepper
             big
             id={`${id}-amount`}
@@ -114,16 +114,7 @@ export function PlanSheet({
             onChange={(amount) => set({ amount })}
             error={error}
           />
-          {error ? (
-            <FieldError id={`${id}-amount-error`} className="justify-center">
-              {error}
-            </FieldError>
-          ) : (
-            <p className="text-muted-foreground text-center text-sm">
-              par mois
-            </p>
-          )}
-        </div>
+        </AmountCard>
         <PlanRows
           kind={kind}
           draft={draft}

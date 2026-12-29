@@ -23,3 +23,29 @@ export async function pickDay(
   if (!(cell instanceof HTMLElement)) throw new Error(`No ${day} to pick`)
   await user.click(cell)
 }
+
+/**
+ * Picks `day` in a `DayStrip` whose calendar has the month and the year to
+ * choose (`distant`, #1556): `days` is its group (« Investi au », « Date »).
+ */
+export async function pickStripDay(
+  user: UserEvent,
+  days: HTMLElement,
+  day: string,
+): Promise<void> {
+  const inside = within(days)
+  await user.click(
+    inside.getByRole('button', { name: 'Choisir dans le calendrier' }),
+  )
+  await user.selectOptions(
+    inside.getByRole('combobox', { name: "Choisir l'année" }),
+    String(Number(day.slice(0, 4))),
+  )
+  await user.selectOptions(
+    inside.getByRole('combobox', { name: 'Choisir le mois' }),
+    String(Number(day.slice(5, 7)) - 1),
+  )
+  const cell = days.querySelector(`[data-day="${day}"] button`)
+  if (!(cell instanceof HTMLElement)) throw new Error(`No ${day} to pick`)
+  await user.click(cell)
+}

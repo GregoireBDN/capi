@@ -1,13 +1,8 @@
-import {
-  cn,
-  Field,
-  FieldLabel,
-  SETTING_GROUP_CLASS,
-  SETTING_ROW_CLASS,
-} from '@capi/ui'
+import { cn, SETTING_GROUP_CLASS, SETTING_ROW_CLASS } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
+  CheckIcon,
   ChevronRightIcon,
   HistoryIcon,
   MailOpenIcon,
@@ -17,6 +12,7 @@ import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
+import { AmountCard } from '#/components/amount'
 import {
   AmountStepper,
   EnvelopeAvatar,
@@ -26,6 +22,7 @@ import {
 import { saveTarget } from '#/components/savings'
 import { HalfFormSheet } from '#/components/sheets'
 import { formatWholeEuros } from '@capi/shared/money'
+import { monthPart } from '@capi/shared/reserves'
 import { ROUTES } from '#/lib/routes'
 import {
   afterReservesChanged,
@@ -41,7 +38,7 @@ export type MonthlyTarget = 'month' | ReserveDto
 
 /**
  * « Chaque mois » (#996, #1075; one half panel since #1274): the amount put
- * aside each month, then what each reserve gets of it. A row opens that
+ * aside each month as the big figure between − / + (#1273, #1556), then what each reserve gets of it. A row opens that
  * reserve's part in the same panel, where a tap on the reserve's card opens
  * it straight away; ‹ goes to the month. Each amount is saved on its own.
  */
@@ -98,31 +95,31 @@ export function MonthlySheet({
           })}
     >
       {reserve ? (
-        <Field>
-          <FieldLabel htmlFor={`${id}-share`}>Chaque mois</FieldLabel>
+        <AmountCard id={`${id}-share`} note="par mois">
           <AmountStepper
+            big
             id={`${id}-share`}
+            label={`Ce que ${reserve.name} reçoit chaque mois`}
             stepCents={SHARE_STEP_CENTS}
             color={envelopeColor(reserve)}
             value={share}
             onChange={setShare}
           />
-        </Field>
+        </AmountCard>
       ) : (
         <>
-          <Field>
-            <FieldLabel htmlFor={`${id}-month`} className="sr-only">
-              Mis de côté chaque mois
-            </FieldLabel>
+          <AmountCard id={`${id}-month`} note="par mois">
             <AmountStepper
+              big
               id={`${id}-month`}
+              label="Mis de côté chaque mois"
               stepCents={MONTH_STEP_CENTS}
               minCents={MONTH_STEP_CENTS}
               color="var(--primary)"
               value={month}
               onChange={setMonth}
             />
-          </Field>
+          </AmountCard>
           <ShareRows reserves={plan.reserves} onOpen={openShare} />
         </>
       )}
@@ -241,9 +238,9 @@ function ShareRows({
               {reserve.name}
             </span>
             <span className="text-muted-foreground shrink-0 whitespace-nowrap tabular-nums">
-              {reserve.plannedCents > 0
-                ? `+${formatWholeEuros(reserve.plannedCents)}`
-                : '—'}
+              {monthPart(reserve) ?? (
+                <CheckIcon aria-label="pleine" className="size-[18px]" />
+              )}
             </span>
             <ChevronRightIcon
               aria-hidden="true"

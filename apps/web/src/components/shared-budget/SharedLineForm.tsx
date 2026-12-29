@@ -9,6 +9,7 @@ import {
   parseEurosToCents,
   targetError,
 } from '@capi/shared/amounts'
+import { AmountCard } from '#/components/amount'
 import { IconBadgeField } from '#/components/categories'
 import { AmountStepper } from '#/components/envelopes'
 import { HalfFormSheet } from '#/components/sheets'
@@ -194,7 +195,11 @@ export function SharedLineEditor({
             {submitted && nameError && <FieldError>{nameError}</FieldError>}
           </Field>
         </div>
-        <div className="card-surface rounded-card px-3 pt-3 pb-4">
+        <AmountCard
+          id={`${id}-amount`}
+          note="par mois"
+          error={submitted ? amountError : null}
+        >
           <AmountStepper
             big
             id={`${id}-amount`}
@@ -205,16 +210,7 @@ export function SharedLineEditor({
             onChange={(amount) => set({ amount })}
             error={submitted ? amountError : null}
           />
-          {submitted && amountError ? (
-            <FieldError id={`${id}-amount-error`} className="justify-center">
-              {amountError}
-            </FieldError>
-          ) : (
-            <p className="text-muted-foreground text-center text-sm">
-              par mois
-            </p>
-          )}
-        </div>
+        </AmountCard>
         <p className="text-muted-foreground text-center text-sm">
           Pour vous deux, à partir de {monthText}
         </p>

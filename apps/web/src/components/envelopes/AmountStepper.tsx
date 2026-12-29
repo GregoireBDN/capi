@@ -49,7 +49,8 @@ export function AmountStepper({
       id={id}
       label={label}
       value={value}
-      onValueChange={onChange}
+      onValueChange={(typed) => onChange(typed)}
+      maxCents={LARGE_AMOUNT_CENTS}
       error={error}
     />
   ) : (
