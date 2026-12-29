@@ -10,16 +10,23 @@ Being built: a question is understood (#1668), answered (`POST /api/assistant/as
 - **Not sure means asking.** Sure, it answers; likely, it answers and offers what else it may have been; under that (`likelyFrom`), it only offers up to three requests, and « Demander à Claude ».
 - **Nothing found is said, never replaced**: « Rien en décembre avec « Zara » », not the month's total.
 - **A question is never stored nor logged**, whole or in part (Privacy rules): it travels in the body of a `POST`, since the request log keeps addresses.
-- **The exam is never taught.** A phrase of `exam/` never goes into `phrases/` (spec); a wrong answer is fixed by adding _other_ ways of saying it.
+- **The example phrases' exam is never taught.** A phrase of `exam/phrases` never goes into `phrases/` (spec).
 
 ## How a question is understood
 
-Code: `apps/api/src/assistant/`.
+Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). It reads **the whole sentence**, never a nearest example alone (rewritten 2026-12-29 after « j'ai l'impression qu'il est un peu con »: his meal card was answered with the total of every account).
 
-1. **Which request** (`recognise.ts`): the question is compared with the 871 example phrases of `phrases/`; the closest vote for their request. Two ways to compare share those phrases:
-   - **by words** (`words.ts`): shared words, pairs of words and pieces of words, so that a typo or a plural still counts. A few milliseconds, no memory: always there, and enough for tests, staging and previews;
-   - **by the engine** (#1669, not built): a small sentence model on the server.
-2. **The details** (`reading/`): the amount (« 42,50 € », « 12€50 », « cent vingt euros »; exact cents, never `parseFloat`), the days (« hier », « en novembre », « sur 6 mois », in Europe/Paris), and the names: categories, accounts, people, envelopes of the user, typos forgiven, with everyday words for Capi's own categories (`category-words.ts`). A name said as well as another one is left out, never guessed. What is left once the common words are gone (`sought.ts`) is the shop or the words looked for.
+1. **Words are mended** (`typos.ts`, `spelling.ts`): « depenser avce » is « dépensé avec ». The user's own names are never mended into something else.
+2. **What is said is taken out, one after the other** (`sentence.ts`, `details.ts`), so that no word is read twice:
+   - the amount (« 42,50 € », « cent vingt euros »; exact cents, never `parseFloat`), or a range (« plus de 50 € »);
+   - the days (« hier », « en novembre », « sur 6 mois », Europe/Paris);
+   - the account, by its name, its bank or **what people call it** (`account-words.ts`: « ma carte resto », « mon livret », « ma PEA »); several of one type said together are all counted (`accountType`);
+   - the category (`category-words.ts`), the person, the envelope, the subscription, the shop (`shops.ts`: the ones the user really pays, typos forgiven, or the new name after « chez »);
+   - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
+3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 871 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
+4. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
+
+A name said as well as another is left out, never guessed. Labels and names are encrypted, so shops are added up in the API, never in SQL (`transactions/merchant-totals.ts`).
 
 « Fin du mois » and « par mois » are not days: the first is the forecast, the second a rhythm. A month's name is the last one of that name.
 
@@ -44,7 +51,11 @@ Code: `apps/api/src/assistant/`.
 | What is left to do           | À faire                                                               |
 | Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1675 |
 
-- **The answer is data, not a sentence**: a title, an amount in cents, what it is (« dépensés en décembre »), a gauge, rows, a link. No text holds an amount, so « Mode discret » hides them all; a row or a title names a thing by its kind and id, and the app gives it the mark and the page its search gives it.
+What is asked of operations besides their sum is `answers/operations.ts` (how many times, the biggest, the last, by shop) and `summed.ts` (an average, a comparison, « que d'habitude »); of subscriptions, `subscriptions.answers.ts` (how many, a year, the dearest, the next); of a balance, `worth-then.ts` (a past day, since when).
+
+- **The answer is data, not a sentence**: a title, an amount in cents or a few words drawn as big (« 12 fois », « Le 7 janvier »: `words`), what it is (« dépensés en décembre »), a gauge, rows, a link. No text holds an amount, so « Mode discret » hides them all; a row or a title names a thing by its kind and id, and the app gives it the mark and the page its search gives it.
+- **Like for like** (`answers/compared.ts`): a month not all there is compared on the same days, and says which; an average leaves out the months not ended (`known-months.ts`).
+- **What is not found is named**: « Pas de compte « Cartes cadeaux ». », « Personne ne s'appelle « Zoé ». », never the figure of everything.
 - **« Et en novembre ? »**: each answer returns what it was about (`about`), the app sends it back with the next question (`previous`). The API keeps nothing between two questions.
 - **A choice** is the same question sent again with its `intent`.
 - **A month still partial** says how far the statements go (« Relevés jusqu'au 19 décembre »). « Le bilan du mois » is the last ended month; a month or a year with nothing in it says so.
@@ -93,12 +104,10 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 ## The exam
 
-219 phrases never used to build it, written the way people talk. `pnpm --filter @capi/api assistant:exam` prints the score and each mistake; the spec keeps a floor.
+`pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-| 2026-12-29                  | By words | By the engine (measured apart, #1669) |
-| --------------------------- | -------- | ------------------------------------- |
-| Understood at the first try | 74 %     | 87 %                                  |
-| Among the three offered     | 89 %     | 94 %                                  |
-| Sure of itself, and wrong   | 3 %      | 3 % (`sureFrom` 0.6)                  |
+- **The use cases** (`exam/cases/`, 327): what each question must be read as, whole: the request, the account, the days, what is asked of the figure. The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
+- **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
+- **The example phrases alone** (219, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
 
-`sureFrom` and `likelyFrom` were set on the exam, the other settings on the example phrases alone.
+A right reading is not yet a right answer: before a release, put the questions to a running API with the demo data and read what it says.

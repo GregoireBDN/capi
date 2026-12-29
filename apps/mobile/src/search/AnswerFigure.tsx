@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { barTone, chartMonths } from '@capi/shared/conversation'
+import { barTone, chartMonths, saidFigure } from '@capi/shared/conversation'
 import type { ChartMonth } from '@capi/shared/conversation'
-import { formatCents, formatWholeEuros } from '@capi/shared/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import type { AssistantReplyDto } from '#/api/types.gen'
 import { monthShort } from '#/lib/months'
 import { useTheme } from '#/lib/theme'
@@ -25,27 +25,28 @@ export function AnswerFigure({
   const theme = useTheme()
   const [at, setAt] = useState<number | null>(null)
   const months = reply.chart ? chartMonths(reply.chart) : []
-  const marked = at === null ? undefined : months.at(at)
-  const cents = marked ? marked.cents : reply.amountCents
-  const caption = marked ? marked.label : reply.caption
+  const { big, inWords, under } = saidFigure(
+    reply,
+    at === null ? undefined : months.at(at),
+  )
   return (
     <>
-      {reply.amountCents !== null && (
+      {big !== null && (
         <T
-          size={44}
+          size={inWords ? 34 : 44}
           weight="figure"
           tabular
           maxFontSizeMultiplier={1}
           adjustsFontSizeToFit
-          numberOfLines={1}
+          numberOfLines={inWords ? 2 : 1}
           style={{ marginTop: 8 }}
         >
-          {cents === null ? '–' : formatCents(cents)}
+          {big}
         </T>
       )}
-      {caption && (
+      {under && (
         <T size={16} color={theme.muted} style={{ marginTop: 2 }}>
-          {caption}
+          {under}
         </T>
       )}
       {reply.chart && (

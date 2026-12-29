@@ -38208,6 +38208,46 @@
         ],
         "description": "The choice the user made when the assistant was not sure: the same question, taken as this request."
       },
+      "AssistantMeasure": {
+        "type": "string",
+        "enum": [
+          "count",
+          "largest",
+          "smallest",
+          "last",
+          "first",
+          "when",
+          "compare",
+          "share",
+          "over",
+          "coming",
+          "afford",
+          "gain",
+          "invested",
+          "dividends"
+        ],
+        "description": "What was asked of the figure: « combien de fois »."
+      },
+      "AssistantRhythm": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year",
+          "operation"
+        ],
+        "description": "« Par mois », « par an »."
+      },
+      "AssistantSorting": {
+        "type": "string",
+        "enum": [
+          "category",
+          "shop",
+          "month"
+        ],
+        "description": "« Dans quel magasin », « quel mois »."
+      },
       "AssistantPeriodUnit": {
         "type": "string",
         "enum": [
@@ -38215,7 +38255,8 @@
           "week",
           "month",
           "year",
-          "span"
+          "span",
+          "all"
         ]
       },
       "AssistantPeriodDto": {
@@ -38264,6 +38305,15 @@
             "format": "uuid",
             "nullable": true
           },
+          "accountType": {
+            "nullable": true,
+            "description": "« Mes livrets »: every account of the type.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
           "personId": {
             "type": "string",
             "format": "uuid",
@@ -38279,6 +38329,43 @@
             "nullable": true,
             "description": "The shop or the words looked for."
           },
+          "measure": {
+            "nullable": true,
+            "description": "What was asked of the figure: « combien de fois ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantMeasure"
+              }
+            ]
+          },
+          "per": {
+            "nullable": true,
+            "description": "« Par mois », « par an ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantRhythm"
+              }
+            ]
+          },
+          "by": {
+            "nullable": true,
+            "description": "« Dans quel magasin », « quel mois ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantSorting"
+              }
+            ]
+          },
+          "minCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "maxCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
           "period": {
             "nullable": true,
             "type": "object",
@@ -38293,9 +38380,15 @@
           "intent",
           "categoryId",
           "accountId",
+          "accountType",
           "personId",
           "envelopeId",
           "sought",
+          "measure",
+          "per",
+          "by",
+          "minCents",
+          "maxCents",
           "period"
         ]
       },
@@ -38347,7 +38440,8 @@
           "person",
           "envelope",
           "category",
-          "operation"
+          "operation",
+          "shop"
         ],
         "description": "With `id`, the mark and the page the search gives the same thing."
       },
@@ -38364,7 +38458,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Its id; the address for a `page`."
+            "description": "Its id; the address for a `page`, the name for a `shop`."
           }
         },
         "required": [
@@ -38455,7 +38549,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Its id; the address for a `page`."
+            "description": "Its id; the address for a `page`, the name for a `shop`."
           },
           "name": {
             "type": "string"
@@ -38605,6 +38699,12 @@
             "nullable": true,
             "description": "The figure of the answer."
           },
+          "words": {
+            "type": "string",
+            "nullable": true,
+            "example": "12 fois",
+            "description": "What answers, in the figure’s place, when it is no amount: how many times, a day, a share. The amount, if any, is then said before the caption."
+          },
           "caption": {
             "type": "string",
             "nullable": true,
@@ -38672,6 +38772,7 @@
           "thing",
           "title",
           "amountCents",
+          "words",
           "caption",
           "gauge",
           "chart",

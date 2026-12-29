@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRightLeft, House } from 'lucide-react-native'
+import { ArrowRightLeft, House, Store } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { monthOf } from '@capi/shared/calendar'
 import { moduleOfAccountType } from '@capi/shared/modules'
 import { formatCents } from '@capi/shared/money'
 import { monthlyWords, owedWords } from '@capi/shared/search-everything'
 import type { SearchItem } from '@capi/shared/search-everything'
+import { formatShortDay } from '@capi/shared/period'
 import { searchPages } from '@capi/shared/search-pages'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
@@ -205,22 +206,28 @@ export function useSearchEntries(): SearchEntry[] {
   ]
 }
 
-const shortDay = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** `2026-12-05` → « 5 déc. », a calendar date never moved by a time zone. */
-export function formatShortDay(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return shortDay.format(new Date(Date.UTC(year, month - 1, day)))
-}
-
 /** An operation's disc, here and in an answer. */
 export function OperationMark() {
   const theme = useTheme()
   return <Disc icon={ArrowRightLeft} color={theme.muted} size={DISC} />
+}
+
+/** What an answer names: its mark, its colour, where it leads. */
+export type NamedThing = Pick<
+  SearchEntry,
+  'mark' | 'color' | 'href' | 'operations'
+>
+
+/** A shop has no page: the operations that say its name. */
+export const shopThing = (name: string): NamedThing => ({
+  mark: <ShopMark />,
+  href: '/transactions',
+  operations: { month: ALL_MONTHS, q: name },
+})
+
+function ShopMark() {
+  const theme = useTheme()
+  return <Disc icon={Store} color={theme.muted} size={DISC} />
 }
 
 /** An operation found by `GET /api/transactions` as a row of the search. */

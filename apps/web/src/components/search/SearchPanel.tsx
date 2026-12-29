@@ -35,7 +35,7 @@ import type { BubbleKeys } from './AnswerBubble'
 import { AskField } from './AskField'
 import { AskPills } from './AskPills'
 import { Conversation } from './Conversation'
-import { operationTarget, useSearchEntries } from './entries'
+import { operationTarget, shopThing, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
 import { Mosaic } from './mosaic'
 import { SearchResults, useGroups } from './SearchResults'
@@ -278,11 +278,13 @@ function usePanelKeys(
     setSearchOpen(false)
     void navigate(target)
   }
+  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }) =>
+    kind === 'shop' ? shopThing(id) : things.get(`${kind}:${id}`)
   return {
     openRow: (row) => go(row.target),
     keys: {
       onAsk,
-      entryOf: ({ kind, id }) => things.get(`${kind}:${id}`),
+      entryOf,
       onOpenLink: ({ page, operations, period }) =>
         go({
           // An address of the web, from `SEARCH_PAGES` or a thing's own.
@@ -293,7 +295,7 @@ function usePanelKeys(
         const target =
           row.kind === 'operation' && row.date
             ? operationTarget(row.date, row.name)
-            : things.get(`${row.kind}:${row.id}`)?.target
+            : entryOf(row)?.target
         if (target) go(target)
       },
     },

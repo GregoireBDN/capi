@@ -83,7 +83,7 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
       )
       expect(reply).toMatchObject({
         shape: 'text',
-        title: 'Rien en novembre avec « Introuvable ».',
+        title: 'Rien en novembre pour « Introuvable ».',
         amountCents: null,
         followUps: ['Combien j’ai dépensé en novembre ?'],
       })
@@ -167,7 +167,7 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
 
   it('offers choices when lost, then answers the one picked', async () => {
     await withData(async ({ assistant }) => {
-      const question = 'le détail de ce paiement en courses'
+      const question = 'regarde ça'
       const lost = await assistant.ask({ question }, NOW)
       expect(lost).toMatchObject({
         shape: 'choices',
@@ -182,13 +182,13 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
       })
       expect(
         await assistant.ask({ question, intent: 'spending' }, NOW),
-      ).toMatchObject({ title: 'Courses', amountCents: 5_750, choices: [] })
+      ).toMatchObject({ title: 'Dépenses', choices: [] })
     })
   })
 
   it('hands over to Claude what it cannot answer, unless switched off', async () => {
     await withData(async ({ assistant, tx }) => {
-      const asked = { question: 'zzz' }
+      const asked = { question: 'et alors' }
       expect(await assistant.ask(asked, NOW)).toMatchObject({
         shape: 'choices',
         title: 'Je n’ai pas compris.',

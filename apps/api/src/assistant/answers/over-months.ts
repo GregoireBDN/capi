@@ -10,13 +10,10 @@ import { dataUntil, type Executor, monthPeriod } from '#/coverage'
 import type { DashboardService } from '#/dashboard'
 import type { AssistantChartDto } from '../dto/reply.dto'
 import type { IntentId } from '../intents'
+import { GRAPH } from '../reading/graph'
 import type { QuestionPeriod } from '../reading/period'
 import type { Asked, Reply } from './answer'
 import { monthWords } from './period-words'
-
-/** « En graphe », « la courbe de… », « évolution de… ». */
-const GRAPH =
-  /\b(?:graph\w*|courbes?|diagrammes?|histogrammes?|evolu\w*|mois par mois)\b/
 
 /** The requests with a figure every month. */
 const BY_MONTH: ReadonlySet<IntentId> = new Set<IntentId>([

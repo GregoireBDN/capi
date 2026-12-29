@@ -33,6 +33,7 @@ export function reply(
     title,
     thing: null,
     amountCents: null,
+    words: null,
     caption: null,
     gauge: null,
     chart: null,

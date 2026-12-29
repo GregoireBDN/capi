@@ -1,40 +1,22 @@
 import { Injectable } from '@nestjs/common'
-import { monthEnd, monthOf, monthStart, shiftMonth } from '#/common/calendar'
+import { monthOf, shiftMonth } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
-import { categoryTotals, TransactionsService } from '#/transactions'
+import { TransactionsService } from '#/transactions'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import type { QuestionPeriod } from '../reading/period'
-import {
-  type Answers,
-  type Asked,
-  capital,
-  reply,
-  type Reply,
-  ROWS_SHOWN,
-} from './answer'
+import { type Answers, type Asked, reply, type Reply } from './answer'
+import { usualMonth } from './known-months'
+import { eurosWords } from './number-words'
+import { nothing, operationsAnswer } from './operations'
 import { barsOf, nextMonths } from './over-months'
 import { monthWords, periodWords } from './period-words'
+import { type Kind, operationRow, Scope } from './scope'
 import { unknownAfter } from './unknown-after'
 
-type Kind = 'expense' | 'income'
-
-/** What an answer about operations is narrowed to. */
-interface Narrowed {
-  categoryId: string | null
-  accountId: string | null
-  q: string | null
+const WORDS: Record<Kind, { caption: string; asked: string }> = {
+  expense: { caption: 'dépensés', asked: 'dépensé' },
+  income: { caption: 'reçus', asked: 'reçu' },
 }
-
-const WORDS: Record<Kind, { title: string; caption: string; asked: string }> = {
-  expense: { title: 'Dépenses', caption: 'dépensés', asked: 'dépensé' },
-  income: { title: 'Revenus', caption: 'reçus', asked: 'reçu' },
-}
-
-const thisMonth = (today: string): QuestionPeriod => ({
-  from: monthStart(monthOf(today)),
-  to: monthEnd(monthOf(today)),
-  unit: 'month',
-})
 
 /** Spending, income and the operations themselves, as Opérations counts. */
 @Injectable()
@@ -45,147 +27,89 @@ export class SpendingAnswers {
   ) {}
 
   readonly answers: Answers = {
-    spending: (asked) => this.total(asked, 'expense'),
-    income: (asked) => this.total(asked, 'income'),
-    search: (asked) => this.search(asked),
+    spending: (asked) =>
+      this.narrowed(asked, 'expense', (scope) => this.total(asked, scope)),
+    income: (asked) =>
+      this.narrowed(asked, 'income', (scope) => this.total(asked, scope)),
+    search: (asked) =>
+      this.narrowed(asked, null, (scope) => this.search(asked, scope)),
   }
 
-  private async total(asked: Asked, kind: Kind): Promise<Reply> {
-    const { today, details } = asked
-    const period = details.period ?? thisMonth(today)
-    const narrowed = this.narrow(asked)
-    const counted = (days: { from: string; to: string }) =>
-      this.transactions.summary({
-        kind,
-        from: days.from,
-        to: days.to,
-        categoryId: narrowed.categoryId ?? undefined,
-        accountId: narrowed.accountId ?? undefined,
-        q: narrowed.q ?? undefined,
-      })
-    const amountOf = (summary: Awaited<ReturnType<typeof counted>>) =>
-      kind === 'expense' ? 0 - summary.expenseCents : summary.incomeCents
-    const summary = await counted(period)
-    if (summary.count === 0 && narrowed.q)
-      return reply(
-        'text',
-        `Rien ${periodWords(period, today)} avec « ${narrowed.q} ».`,
-        {
-          link: this.operations(narrowed, null),
-          followUps: [
-            `Combien j’ai ${WORDS[kind].asked} ${periodWords(period, today)} ?`,
-          ],
+  /** What is asked of the operations, else their sum or their list. */
+  private async narrowed(
+    asked: Asked,
+    kind: Kind | null,
+    usual: (scope: Scope) => Promise<Reply>,
+  ): Promise<Reply> {
+    const scope = new Scope(this.transactions, asked, kind)
+    if (scope.missingAccount)
+      return reply('text', `Pas de compte « ${scope.missingAccount} ».`, {
+        link: {
+          ...scope.link(null)!,
+          label: 'Comptes',
+          page: '/accounts',
+          operations: null,
         },
-      )
-    const everything = Object.values(narrowed).every((value) => value === null)
-    const month = monthOf(period.from)
-    return reply('figure', this.title(asked, narrowed) ?? WORDS[kind].title, {
-      thing: this.thing(narrowed),
-      amountCents: amountOf(summary),
-      caption: `${WORDS[kind].caption} ${periodWords(period, today)}`,
-      chart: await barsOf(this.database.db, asked, async (days) =>
-        amountOf(await counted(days)),
-      ),
-      rows: everything && !asked.drawn ? await this.largest(kind, period) : [],
+      })
+    const everything = new Scope(
+      this.transactions,
+      { ...asked, details: { ...asked.details, ...NOTHING_NAMED } },
+      kind ?? 'expense',
+    )
+    const db = this.database.db
+    return operationsAnswer({ db, asked, scope, everything }) ?? usual(scope)
+  }
+
+  private async total(asked: Asked, scope: Scope): Promise<Reply> {
+    const { today, details, now } = asked
+    const kind = scope.kind ?? 'expense'
+    const period = details.period ?? (await usualMonth(this.database.db, now))
+    const { cents, count } = await scope.total(period)
+    const when = periodWords(period, today)
+    if (count === 0 && !scope.isEverything)
+      return {
+        ...nothing({ asked, scope }, period),
+        thing: scope.thing,
+        followUps: [`Combien j’ai ${WORDS[kind].asked} ${when} ?`],
+      }
+    // « Par catégorie »: the list is asked, not the months.
+    const chart =
+      details.by === 'category'
+        ? null
+        : await barsOf(
+            this.database.db,
+            asked,
+            async (days) => (await scope.total(days)).cents,
+          )
+    return reply('figure', scope.name, {
+      thing: scope.thing,
+      amountCents: cents,
+      caption: `${WORDS[kind].caption} ${when}${amountsSaid(asked)}`,
+      chart,
+      rows: chart ? [] : await this.detail(asked, scope, period),
       note: await unknownAfter(this.database.db, period.to, asked),
-      link: this.operations(narrowed, period),
+      link: scope.link(period),
       followUps: [
-        ...(period.unit === 'month'
-          ? [`Et en ${monthWords(shiftMonth(month, -1), today)} ?`]
-          : []),
+        ...(period.unit === 'month' ? [before(period, today)] : []),
         ...nextMonths(asked),
       ],
     })
   }
 
-  private async search(asked: Asked): Promise<Reply> {
-    const { today, details } = asked
-    const narrowed = this.narrow(asked)
-    const found = await this.transactions.list({
-      from: details.period?.from,
-      to: details.period?.to,
-      categoryId: narrowed.categoryId ?? undefined,
-      accountId: narrowed.accountId ?? undefined,
-      q: narrowed.q ?? undefined,
-      minAmountCents: details.amount ?? undefined,
-      maxAmountCents: details.amount ?? undefined,
-      limit: ROWS_SHOWN,
-    })
-    const link = this.operations(narrowed, details.period)
-    if (found.total === 0)
-      return reply(
-        'text',
-        narrowed.q ? `Rien trouvé avec « ${narrowed.q} ».` : 'Rien trouvé.',
-        { link },
-      )
-    return reply('figure', this.title(asked, narrowed) ?? 'Opérations', {
-      thing: this.thing(narrowed),
-      caption: [
-        `${found.total} opération${found.total > 1 ? 's' : ''}`,
-        details.period && periodWords(details.period, today),
-      ]
-        .filter(Boolean)
-        .join(' '),
-      rows: found.items.map((item) => ({
-        kind: 'operation',
-        id: item.id,
-        name: item.merchant?.trim() || item.rawLabel,
-        amountCents: item.amountCents,
-        date: item.bookingDate,
-      })),
-      link,
-    })
-  }
-
-  /** The words left are the shop's, unless they name a category. */
-  private narrow({ details }: Asked): Narrowed {
-    return {
-      categoryId: details.categoryId,
-      accountId: details.accountId,
-      q: details.categoryId || details.accountId ? null : details.sought,
-    }
-  }
-
-  private title({ known }: Asked, narrowed: Narrowed): string | null {
-    const named =
-      known.categories.find(({ id }) => id === narrowed.categoryId) ??
-      known.accounts.find(({ id }) => id === narrowed.accountId)
-    return named?.name ?? (narrowed.q && capital(narrowed.q))
-  }
-
-  private thing({ categoryId, accountId }: Narrowed): Reply['thing'] {
-    if (categoryId) return { kind: 'category', id: categoryId }
-    if (accountId) return { kind: 'account', id: accountId }
-    return { kind: 'page', id: '/transactions' }
-  }
-
-  /** Opérations on the same figures: it lists one month, or them all. */
-  private operations(
-    narrowed: Narrowed,
-    period: QuestionPeriod | null,
-  ): Reply['link'] {
-    const month = period && monthOf(period.from)
-    return {
-      label: 'Opérations',
-      page: '/transactions',
-      operations: {
-        month: period && month === monthOf(period.to) ? month : null,
-        ...narrowed,
-      },
-      period: null,
-    }
-  }
-
-  /** Where most of it went, in the figures Opérations adds up. */
-  private async largest(
-    kind: Kind,
-    { from, to }: QuestionPeriod,
+  /** Where it went: the categories, or the operations of one thing. */
+  private async detail(
+    { details }: Asked,
+    scope: Scope,
+    period: QuestionPeriod,
   ): Promise<AssistantRowDto[]> {
-    const totals = await categoryTotals(
-      this.database.db,
-      { kind, from, to },
-      ROWS_SHOWN,
+    if (
+      details.categoryId ||
+      details.sought ||
+      hasAmounts(details) ||
+      period.unit === 'day'
     )
+      return (await scope.list(period)).items.map(operationRow)
+    const totals = await scope.categories(this.database.db, period)
     return totals.map(({ categoryId, name, amountCents }) => ({
       kind: 'category',
       id: categoryId,
@@ -194,4 +118,45 @@ export class SpendingAnswers {
       date: null,
     }))
   }
+
+  private async search(asked: Asked, scope: Scope): Promise<Reply> {
+    const { today, details } = asked
+    const { items, total } = await scope.list(details.period ?? {}, {
+      amount: details.amount,
+    })
+    if (total === 0) return nothing({ asked, scope }, details.period)
+    const count = `${total} opération${total > 1 ? 's' : ''}`
+    const when = details.period ? ` ${periodWords(details.period, today)}` : ''
+    return reply('figure', scope.name, {
+      thing: scope.thing,
+      caption: `${count}${when}${amountsSaid(asked)}`,
+      rows: items.map(operationRow),
+      link: scope.link(details.period),
+    })
+  }
+}
+
+const NOTHING_NAMED = {
+  categoryId: null,
+  accountId: null,
+  accountType: null,
+  sought: null,
+  minCents: null,
+  maxCents: null,
+} as const
+
+const before = ({ from }: QuestionPeriod, today: string) =>
+  `Et en ${monthWords(shiftMonth(monthOf(from), -1), today)} ?`
+
+const hasAmounts = ({ minCents, maxCents }: Asked['details']) =>
+  minCents !== null || maxCents !== null
+
+/** « , de plus de 100 € »: the amounts the question kept. */
+function amountsSaid({ details: { minCents, maxCents } }: Asked): string {
+  const [least, most] = [minCents, maxCents].map(
+    (cents) => cents !== null && eurosWords(cents),
+  )
+  if (least && most) return `, entre ${least} et ${most}`
+  if (least) return `, plus de ${least}`
+  return most ? `, moins de ${most}` : ''
 }

@@ -18,17 +18,21 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { usualMonth, wholeMonths } from './known-months'
+import { shareWords } from './number-words'
 import { barsOf, nextMonths } from './over-months'
 import { dayWords, monthWords, periodWords } from './period-words'
+import { operationRow } from './scope'
+import { averaged, byMonth, compared, type Summed } from './summed'
 import { unknownAfter } from './unknown-after'
 
 /** « Mon matelas », « mes réserves »: what is set aside, not what is kept. */
 const RESERVES = /\b(?:reserves?|matelas|d avance)\b/
-/** « Par mois », « en moyenne »: a rhythm. */
-const RHYTHM = /\b(?:par mois|chaque mois|moyenne)\b/
 /** « Le bilan du mois »: the last one ended, not « du mois de novembre ». */
 const LAST_ENDED =
   /\bdu mois(?! (?:de|d|dernier|passe|precedent|ci|en cours)\b)/
+/** More than anyone makes to one account. */
+const EVERY_TRANSFER = 1000
 /** Full months of the average a rhythm is answered with. */
 const AVERAGE_OVER = 6
 
@@ -56,17 +60,14 @@ export class ReviewAnswers {
     const { period, accountId } = details
     const said = foldForMatch(question)
     const account = known.accounts.find(({ id }) => id === accountId)
-    if (account)
-      return reply('text', 'Les versements sont sur la page du compte.', {
-        thing: { kind: 'account', id: account.id },
-        link: linkToThing(account.name, `/accounts/${account.id}`),
-      })
+    if (account) return this.paidInto(asked, account)
     if (RESERVES.test(said))
       return reply('text', 'Vos réserves sont ici.', {
         thing: { kind: 'page', id: '/reserves' },
         link: linkTo('/reserves'),
       })
-    if (!period && RHYTHM.test(said)) return this.average(now)
+    const asks = this.askedOfSavings(asked)
+    if (asks) return asks
     const chart = await barsOf(
       this.database.db,
       asked,
@@ -77,7 +78,8 @@ export class ReviewAnswers {
     if (period?.unit === 'year')
       return { ...(await this.year(asked)), rows: [], ...bare }
 
-    const month = monthOf(period?.from ?? today)
+    const { from } = period ?? (await usualMonth(this.database.db, now))
+    const month = monthOf(from)
     const whole = !period || period.unit === 'month'
     const range = whole
       ? { from: monthStart(month), to: monthEnd(month), unit: 'month' as const }
@@ -95,6 +97,85 @@ export class ReviewAnswers {
         ...(whole ? [andIn(shiftMonth(month, -1), today)] : []),
         ...nextMonths(asked),
       ],
+    })
+  }
+
+  /** « Combien j’ai versé sur mon livret »: its transfers in. */
+  private async paidInto(
+    { details, today }: Asked,
+    { id, name }: { id: string; name: string },
+  ): Promise<Reply> {
+    const { period } = details
+    const { items } = await this.transactions.list({
+      accountId: id,
+      kind: 'transfer',
+      from: period?.from,
+      to: period?.to,
+      limit: EVERY_TRANSFER,
+    })
+    const paid = items.filter(({ amountCents }) => amountCents > 0)
+    const rest: Partial<Reply> = {
+      thing: { kind: 'account', id },
+      link: linkToThing(name, `/accounts/${id}`),
+    }
+    // An investment account has values, no transfer of its own.
+    if (paid.length === 0)
+      return reply('text', 'Les versements sont sur la page du compte.', rest)
+    return reply('figure', name, {
+      ...rest,
+      amountCents: paid.reduce((sum, one) => sum + one.amountCents, 0),
+      caption: `versés ${period ? periodWords(period, today) : 'en tout'}`,
+      rows: paid.slice(0, ROWS_SHOWN).map(operationRow),
+    })
+  }
+
+  /** Besides the sum kept: a rate, a rhythm, the best month, more or less. */
+  private askedOfSavings(asked: Asked): Promise<Reply> | null {
+    const { measure, per, by, period } = asked.details
+    const summed: Summed = {
+      name: 'Épargne',
+      thing: { kind: 'page', id: '/month-review' },
+      total: async (days) => {
+        const { netCents, count } = await this.transactions.summary(days)
+        return { cents: netCents, count }
+      },
+      link: (days) =>
+        days?.unit === 'month'
+          ? linkTo('/month-review', monthOf(days.from))
+          : linkTo('/month-review'),
+    }
+    const of = { db: this.database.db, asked, summed }
+    if (by === 'month') return byMonth(of, 'votre meilleur mois')
+    if (measure === 'compare') return compared(of)
+    if (measure === 'share') return this.rate(asked)
+    if (per === 'month' && !period) return this.average(asked.now)
+    return per && per !== 'operation' ? averaged(of, per) : null
+  }
+
+  /** « Mon taux d’épargne »: of the days said, else of the last months. */
+  private async rate(asked: Asked): Promise<Reply> {
+    const { today, details } = asked
+    const known = details.period
+      ? { ...details.period, months: null }
+      : await wholeMonths(this.database.db, asked, {
+          period: null,
+          usual: AVERAGE_OVER,
+        })
+    const flow = known && (await this.transactions.summary(known))
+    if (!known || !flow || flow.incomeCents <= 0)
+      return reply('text', 'Pas encore de revenu à comparer.', {
+        link: linkTo('/import'),
+      })
+    const when = known.months
+      ? `sur ${known.months.length} mois`
+      : periodWords(details.period!, today)
+    return reply('figure', 'Épargne', {
+      thing: { kind: 'page', id: '/month-review' },
+      words: shareWords(flow.netCents / flow.incomeCents),
+      caption: `de vos revenus mis de côté${known.months ? ',' : ''} ${when}`,
+      gauge: kept(flow, when).gauge,
+      link: linkTo('/month-review'),
+      followUps: ['Et par mois ?'],
     })
   }
 

@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common'
+import { AccountsService } from '#/accounts'
 import { valueInCents } from '#/common/decimal'
 import { foldForMatch } from '#/common/fold-for-match'
 import { CryptoService, KNOWN_COINS } from '#/crypto'
-import type { AccountType } from '#/database/schema/domain-enums'
 import { DashboardService } from '#/dashboard'
 import { InvestmentsService } from '#/investments'
 import type { AssistantRowDto } from '../dto/reply.dto'
+import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import { type Named, readName } from '../reading/names'
 import {
   type Answers,
@@ -18,9 +19,10 @@ import {
 } from './answer'
 import { curveOf, nextMonths, onCurve } from './over-months'
 import { dayWords } from './period-words'
+import { isPast, worthThen } from './worth-then'
 
 /** What is asked of a holding: its worth unless the words say another. */
-type Measure = 'value' | 'gain' | 'invested'
+type Figure = 'value' | 'gain' | 'invested'
 
 /** The figures every holding has: an account, a coin, all of them. */
 interface Holding {
@@ -29,22 +31,7 @@ interface Holding {
   readonly investedCents: number | null
 }
 
-const GAIN =
-  /\b(?:gagn|gain|perd|perte|plus value|moins value|rapport|perf|rendement|mont[ei]|baiss)/
-const INVESTED = /\b(?:investi|verse|verses|mis|mise|place)\b/
 const PRICE = /\b(?:cours|prix)\b/
-
-/** The kinds of investment by the words that say them. */
-const TYPES: readonly [RegExp, AccountType, string][] = [
-  [/\bpea\b|\bplan epargne en actions\b/, 'brokerage', 'PEA'],
-  [/\bassurances? vie\b/, 'life_insurance', 'Assurance vie'],
-  [/\bcomptes? titres?\b/, 'securities', 'Compte-titres'],
-  [
-    /\bepargne salariale\b|\bpee\b|\bpercol?\b|\bparticipation\b|\binteressement\b/,
-    'employee_savings',
-    'Épargne salariale',
-  ],
-]
 
 /** What the investments are worth, coins included. */
 @Injectable()
@@ -53,6 +40,7 @@ export class HoldingsAnswers {
     private readonly investmentsOf: InvestmentsService,
     private readonly cryptoOf: CryptoService,
     private readonly dashboard: DashboardService,
+    private readonly accounts: AccountsService,
   ) {}
 
   readonly answers: Answers = {
@@ -61,10 +49,9 @@ export class HoldingsAnswers {
   }
 
   private async investments(asked: Asked): Promise<Reply> {
-    const { question, details, today, now } = asked
-    const said = foldForMatch(question)
+    const { details, today, now } = asked
     const link = linkTo('/accounts')
-    if (/\bdividendes?\b/.test(said))
+    if (details.measure === 'dividends')
       return reply('text', 'Les dividendes sont sur la page du compte.', {
         thing: { kind: 'page', id: '/accounts' },
         link,
@@ -73,20 +60,20 @@ export class HoldingsAnswers {
       (account) => ({ ...account, investedCents: account.contributionsCents }),
     )
     const named = accounts.filter(({ id }) => id === details.accountId)
-    const type = TYPES.find(([words]) => words.test(said))
+    const type = details.accountType
     const chosen =
       named.length > 0
         ? named
-        : accounts.filter((account) => !type || account.type === type[1])
+        : accounts.filter((account) => !type || account.type === type)
     if (chosen.length === 0)
       return reply(
         'text',
-        `Pas encore ${type ? `de « ${type[2]} »` : 'de placement'}.`,
+        `Pas encore ${type ? `de « ${ACCOUNT_TYPE_TITLES[type]} »` : 'de placement'}.`,
         {
           link,
         },
       )
-    const measure = measureOf(said)
+    const measure = figureOf(asked)
     const ids = new Set(chosen.map(({ id }) => id))
     if (chosen.length === 1) {
       const [{ id, name, valueDate }] = chosen
@@ -103,7 +90,7 @@ export class HoldingsAnswers {
     return this.overMonths(asked, ids, {
       measure,
       now: measured(measure, chosen, {
-        title: type ? type[2] : 'Placements',
+        title: type ? ACCOUNT_TYPE_TITLES[type] : 'Placements',
         thing: { kind: 'page', id: '/accounts' },
         value: 'en tout',
         rows: chosen.map((account) => row(account, account[KEYS[measure]])),
@@ -116,9 +103,19 @@ export class HoldingsAnswers {
   private async overMonths(
     asked: Asked,
     accounts: ReadonlySet<string>,
-    { now, measure }: { now: Reply; measure: Measure },
+    { now, measure }: { now: Reply; measure: Figure },
   ): Promise<Reply> {
     if (measure !== 'value' || now.amountCents === null) return now
+    const { period } = asked.details
+    if (!asked.drawn && isPast(period, asked.today))
+      return worthThen(this.accounts, asked, {
+        period,
+        chosen: {
+          name: now.title,
+          has: (id) => accounts.has(id),
+          rest: { thing: now.thing, link: now.link },
+        },
+      })
     return onCurve(
       {
         ...now,
@@ -138,10 +135,14 @@ export class HoldingsAnswers {
       thing: { kind: 'page', id: '/crypto' },
       link: linkTo('/crypto'),
     } as const
-    const measure = measureOf(said)
+    const measure = figureOf(asked)
     const coin = coinIn(
       question,
-      assets.map((asset) => ({ ...asset, id: asset.assetId })),
+      assets.map((asset) => ({
+        ...asset,
+        id: asset.assetId,
+        also: [asset.symbol],
+      })),
     )
     if (coin && PRICE.test(said) && coin.priceEur !== null)
       return reply('figure', coin.name, {
@@ -172,6 +173,19 @@ export class HoldingsAnswers {
       return reply('text', `Pas de ${other.name} dans vos cryptos.`, page)
     if (accounts.length === 0)
       return reply('text', 'Pas encore de crypto.', page)
+    const place = accounts.find(
+      ({ accountId }) => accountId === asked.details.accountId,
+    )
+    if (place && measure === 'value')
+      return this.overMonths(asked, new Set([place.accountId]), {
+        measure,
+        now: reply('figure', place.name, {
+          thing: { kind: 'account', id: place.accountId },
+          amountCents: place.valueCents,
+          caption: 'aujourd’hui',
+          link: linkToThing(place.name, `/accounts/${place.accountId}`),
+        }),
+      })
     return this.overMonths(
       asked,
       new Set(accounts.map(({ accountId }) => accountId)),
@@ -197,11 +211,10 @@ const KEYS = {
   value: 'valueCents',
   gain: 'gainCents',
   invested: 'investedCents',
-} as const satisfies Record<Measure, keyof Holding>
+} as const satisfies Record<Figure, keyof Holding>
 
-function measureOf(said: string): Measure {
-  if (GAIN.test(said)) return 'gain'
-  return INVESTED.test(said) ? 'invested' : 'value'
+function figureOf({ details: { measure } }: Asked): Figure {
+  return measure === 'gain' || measure === 'invested' ? measure : 'value'
 }
 
 /** « Bitcoin » is Bitcoin, though « Bitcoin Cash » says it too. */
@@ -217,7 +230,7 @@ function coinIn<T extends Named>(question: string, coins: readonly T[]) {
 
 /** The one figure asked of holdings, summed over the ones that have it. */
 function measured(
-  measure: Measure,
+  measure: Figure,
   holdings: readonly Holding[],
   {
     title,

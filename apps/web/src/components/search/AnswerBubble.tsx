@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { ArrowUpRightIcon, ChevronRightIcon } from 'lucide-react'
 import { Meter, cn } from '@capi/ui'
 import { ownAskLink } from '@capi/shared/ask-phrases'
+import { currentMonth } from '@capi/shared/calendar'
 import { choicesOf } from '@capi/shared/conversation'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import type {
   AssistantGaugeDto,
   AssistantReplyDto,
@@ -12,8 +14,8 @@ import type {
 import { AssistantLogo, useConnectedOnceRead } from '#/components/access'
 import { AnswerFigure } from './AnswerFigure'
 import { AskPills } from './AskPills'
-import type { SearchEntry } from './entries'
-import { formatShortDay, operationMark } from './entries'
+import type { NamedThing } from './entries'
+import { operationMark } from './entries'
 import type { CapiAsking, CapiTurn } from './use-conversation'
 
 /** What a bubble may do: ask again, or open a page of Capi. */
@@ -22,7 +24,7 @@ export interface BubbleKeys {
   onOpenLink: (link: NonNullable<AssistantReplyDto['link']>) => void
   onOpenRow: (row: AssistantRowDto) => void
   /** The search's own row of a thing: its mark. */
-  entryOf: (thing: { kind: string; id: string }) => SearchEntry | undefined
+  entryOf: (thing: { kind: string; id: string }) => NamedThing | undefined
 }
 
 /** Every mark of a bubble at one size: a person's is larger elsewhere. */
@@ -254,7 +256,7 @@ function AnswerRow({
           <span className="block truncate font-medium">{row.name}</span>
           {row.date && (
             <span className="text-muted-foreground block text-[13px]">
-              {formatShortDay(row.date)}
+              {formatShortDay(row.date, currentMonth().slice(0, 4))}
             </span>
           )}
         </span>

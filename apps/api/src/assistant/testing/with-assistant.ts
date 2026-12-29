@@ -34,6 +34,7 @@ import { HoldingsAnswers } from '../answers/holdings.answers'
 import { PlanAnswers } from '../answers/plan.answers'
 import { ReviewAnswers } from '../answers/review.answers'
 import { SpendingAnswers } from '../answers/spending.answers'
+import { SubscriptionsAnswers } from '../answers/subscriptions.answers'
 import { WorthAnswers } from '../answers/worth.answers'
 import { AssistantService } from '../assistant.service'
 
@@ -70,13 +71,14 @@ function assistantOn(tx: Tx) {
       new PlanAnswers(
         budgets,
         new ForecastService(database, accounts, recurring, owed),
-        recurring,
+        new SubscriptionsAnswers(recurring),
         new TodosService(database, dashboard, owed, recurring),
       ),
       new WorthAnswers(
         dashboard,
         envelopes,
         new ContactsService(database, new LinkedService(database)),
+        accounts,
       ),
       new ReviewAnswers(
         database,
@@ -86,7 +88,7 @@ function assistantOn(tx: Tx) {
         transactions,
         years,
       ),
-      new HoldingsAnswers(investments, crypto, dashboard),
+      new HoldingsAnswers(investments, crypto, dashboard, accounts),
     ),
   )
   return {

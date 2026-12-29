@@ -19,7 +19,7 @@ import { AskDock } from './AskDock'
 import { AskField, FIELD } from './AskField'
 import { AskPill, PillLine } from './AskPills'
 import { Conversation } from './Conversation'
-import { useSearchEntries } from './entries'
+import { shopThing, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
 import { Mosaic } from './mosaic'
 import { Results, useGroups } from './Results'
@@ -158,9 +158,11 @@ function useBubbleKeys(
     () => new Map(entries.map((one) => [`${one.kind}:${one.id}`, one])),
     [entries],
   )
+  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }) =>
+    kind === 'shop' ? shopThing(id) : things.get(`${kind}:${id}`)
   return {
     onAsk,
-    entryOf: ({ kind, id }) => things.get(`${kind}:${id}`),
+    entryOf,
     onOpenLink: ({ page, operations, period }) => {
       const params = periodSearch(period)
       leaveFor(
@@ -172,7 +174,7 @@ function useBubbleKeys(
       )
     },
     onOpenRow: ({ kind, id, name, date }) => {
-      const entry = things.get(`${kind}:${id}`)
+      const entry = entryOf({ kind, id })
       if (kind === 'operation' && date)
         leaveFor('/transactions', { month: monthOf(date), q: name })
       else if (entry) leaveFor(entry.href, entry.operations)

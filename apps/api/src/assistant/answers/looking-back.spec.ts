@@ -204,7 +204,7 @@ describe.skipIf(!process.env.DATABASE_URL)('looking back', () => {
       })
       expect(await ask('mon compte-titres')).toMatchObject({
         shape: 'text',
-        title: 'Pas encore de « Compte-titres ».',
+        title: 'Pas encore de « Comptes-titres ».',
         amountCents: null,
       })
     })

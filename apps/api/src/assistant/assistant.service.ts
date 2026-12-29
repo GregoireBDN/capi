@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common'
 import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import { MODULES, moduleOfPath, type ModuleId } from '@capi/shared/modules'
 import { parisToday } from '#/common/calendar'
-import { foldForMatch } from '#/common/fold-for-match'
 import { DatabaseService } from '#/database/database.service'
 import { ownModuleIsOn } from '#/database/request-scope/module-switches'
 import { type Asked, linkTo, reply, type Reply } from './answers/answer'
@@ -13,8 +12,8 @@ import type { AssistantReplyDto } from './dto/reply.dto'
 import type { AssistantSubjectDto } from './dto/subject.dto'
 import { intentOf, type IntentId } from './intents'
 import { readKnownNames } from './known-names'
-import { type QuestionDetails, readDetails } from './reading/details'
-import { recogniseByWords, type Recognised } from './recognise'
+import type { QuestionDetails } from './reading/details'
+import { readQuestion, type Reading } from './reading/read'
 import { CHOICE_LABELS } from './wording'
 
 /**
@@ -36,22 +35,15 @@ export class AssistantService {
   ): Promise<AssistantReplyDto> {
     const today = parisToday(now)
     const known = await readKnownNames(this.database.db)
-    const read = readDetails(question, known, today)
-    const heard = recogniseByWords(question)
-    const following =
-      !chosen && continues(question, heard) ? previous : undefined
-    const intent =
-      chosen ??
-      following?.intent ??
-      (heard.confidence === 'lost' ? null : heard.intent)
-    if (intent === null || intent === 'follow_up')
-      return { ...(await this.unsure(heard)), about: null }
+    const heard = readQuestion(question, { known, today, previous, chosen })
+    const { intent } = heard
+    if (intent === null) return { ...(await this.unsure(heard)), about: null }
     const others =
-      !chosen && !following && heard.confidence === 'likely'
+      heard.confidence === 'likely'
         ? offered(heard).filter((choice) => choice.intent !== intent)
         : []
 
-    const said = following ? carryOn(read, following) : read
+    const said = heard.details
     const drawn = drawnPeriod(intent, question, { period: said.period, today })
     // Kept in what the answer was about: « Et en restaurants ? » draws too.
     const details = drawn ? { ...said, period: drawn } : said
@@ -84,7 +76,7 @@ export class AssistantService {
    * Better three choices than a wrong figure, and the user's own Claude for
    * what is none of them.
    */
-  private async unsure(heard: Recognised): Promise<Reply> {
+  private async unsure(heard: Reading): Promise<Reply> {
     const known = offered(heard).filter(({ intent }) => intent !== ASK_CLAUDE)
     const off = await this.switchedOff(intentOf(ASK_CLAUDE).module)
     const choices = off
@@ -106,49 +98,15 @@ export class AssistantService {
 
 const ASK_CLAUDE: IntentId = 'ask_claude'
 
-/** « Et en novembre ? »: the same request, with what the question changes. */
-function continues(question: string, heard: Recognised): boolean {
-  if (heard.confidence === 'sure') return heard.intent === 'follow_up'
-  return heard.intent === 'follow_up' || /^et\b/.test(foldForMatch(question))
-}
-
-/** What the new question says, over what the previous one was about. */
-function carryOn(
-  read: QuestionDetails,
-  previous: AssistantSubjectDto,
-): QuestionDetails {
-  // « Et les restos ? » changes the subject, « Et en novembre ? » the days.
-  const about = read.categoryId || read.accountId || read.sought
-  const { categoryId, accountId, sought } = about ? read : previous
-  return {
-    ...read,
-    categoryId,
-    accountId,
-    sought,
-    personId: read.personId ?? previous.personId,
-    envelopeId: read.envelopeId ?? previous.envelopeId,
-    period: read.period ?? previous.period,
-  }
-}
-
+/** What the next question goes on from: neither the sum nor the other days. */
 function subject(
   intent: IntentId,
-  details: QuestionDetails,
+  { amount: _amount, against: _against, ...details }: QuestionDetails,
 ): AssistantSubjectDto {
-  const { categoryId, accountId, personId, envelopeId, sought, period } =
-    details
-  return {
-    intent,
-    categoryId,
-    accountId,
-    personId,
-    envelopeId,
-    sought,
-    period,
-  }
+  return { intent, ...details }
 }
 
-function offered({ choices }: Recognised): Reply['choices'] {
+function offered({ choices }: Reading): Reply['choices'] {
   return choices.flatMap((intent) => {
     const label = CHOICE_LABELS[intent]
     return label ? [{ intent, label }] : []

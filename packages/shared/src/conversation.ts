@@ -6,6 +6,7 @@
  */
 
 import { currentMonth, formatMonth } from './calendar'
+import { formatCents } from './money'
 import { ALL_MONTHS } from './transaction-search'
 import type { TransactionsSearch } from './transaction-search'
 
@@ -219,6 +220,45 @@ function monthLabel(shape: ReplyChart['shape'], month: string, now: string) {
   return month === now
     ? 'Aujourd’hui'
     : `Fin ${formatMonth(month).toLowerCase()}`
+}
+
+/** What a bubble says big, and the line under it. */
+export interface SaidFigure {
+  readonly big: string | null
+  /** Words (« 12 fois »), smaller than an amount: they may take two lines. */
+  readonly inWords: boolean
+  readonly under: string | null
+}
+
+/**
+ * The figure of an answer: an amount, or what answers in its place (« 12
+ * fois »), the amount then under it. A month touched on the chart takes both.
+ */
+export function saidFigure(
+  {
+    words,
+    amountCents,
+    caption,
+  }: {
+    readonly words: string | null
+    readonly amountCents: number | null
+    readonly caption: string | null
+  },
+  marked?: ChartMonth,
+): SaidFigure {
+  if (marked)
+    return {
+      big: marked.cents === null ? '–' : formatCents(marked.cents),
+      inWords: false,
+      under: marked.label,
+    }
+  const amount = amountCents === null ? null : formatCents(amountCents)
+  if (words === null) return { big: amount, inWords: false, under: caption }
+  return {
+    big: words,
+    inWords: true,
+    under: [amount, caption].filter(Boolean).join(' ') || null,
+  }
 }
 
 /** What the bars count: the colour the pages give it. */

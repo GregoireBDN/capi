@@ -56,6 +56,7 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   thing: { kind: 'category', id: COURSES },
   title: 'Courses',
   amountCents: 41_566,
+  words: null,
   caption: 'dépensés en décembre',
   gauge: null,
   chart: null,
@@ -237,6 +238,7 @@ describe('the assistant in the search panel (#1670)', () => {
         thing: null,
         title: 'Vous parlez de :',
         amountCents: null,
+        words: null,
         caption: null,
         link: null,
         choices,
@@ -250,6 +252,35 @@ describe('the assistant in the search panel (#1670)', () => {
     )
     await panel.findByText(/415,66/)
     expect(sent()[1]).toEqual({ question: 'mes sous', intent: 'budget' })
+  })
+
+  it('says how many times, and opens a shop on all its operations', async () => {
+    says(
+      answer({
+        thing: { kind: 'shop', id: 'Biocoop' },
+        title: 'Biocoop',
+        words: '12 fois',
+        caption: 'en 2026',
+        link: null,
+        rows: [
+          {
+            kind: 'shop',
+            id: 'Picard',
+            name: 'Picard',
+            amountCents: 7_727,
+            date: null,
+          },
+        ],
+      }),
+    )
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'combien de fois chez biocoop{Enter}')
+    await panel.findByText('12 fois')
+    expect(panel.getByText(/415,66\s€ en 2026/)).toBeTruthy()
+    await userEvent.click(panel.getByRole('button', { name: /Picard/ }))
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ q: 'Picard' }),
+    )
   })
 
   it('opens the operations the figure counts, the panel closed', async () => {
@@ -332,6 +363,7 @@ describe('the assistant in the search panel (#1670)', () => {
         thing: null,
         title: 'Ça, c’est pour une IA comme Claude.',
         amountCents: null,
+        words: null,
         caption: null,
         link: {
           label: 'Assistants',

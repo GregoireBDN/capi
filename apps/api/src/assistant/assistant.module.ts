@@ -15,6 +15,7 @@ import { HoldingsAnswers } from './answers/holdings.answers'
 import { PlanAnswers } from './answers/plan.answers'
 import { ReviewAnswers } from './answers/review.answers'
 import { SpendingAnswers } from './answers/spending.answers'
+import { SubscriptionsAnswers } from './answers/subscriptions.answers'
 import { WorthAnswers } from './answers/worth.answers'
 import { AssistantController } from './assistant.controller'
 import { AssistantService } from './assistant.service'
@@ -41,6 +42,7 @@ import { AssistantService } from './assistant.service'
     AnswerBook,
     SpendingAnswers,
     PlanAnswers,
+    SubscriptionsAnswers,
     WorthAnswers,
     ReviewAnswers,
     HoldingsAnswers,

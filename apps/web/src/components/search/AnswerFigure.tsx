@@ -1,8 +1,8 @@
-import { formatMonthShort } from '@capi/ui'
+import { cn, formatMonthShort } from '@capi/ui'
 import { useState } from 'react'
 import type { ChartMonth } from '@capi/shared/conversation'
-import { barTone, chartMonths } from '@capi/shared/conversation'
-import { formatCents, formatWholeEuros } from '@capi/shared/money'
+import { barTone, chartMonths, saidFigure } from '@capi/shared/conversation'
+import { formatWholeEuros } from '@capi/shared/money'
 import type { AssistantReplyDto } from '#/api/types.gen'
 import { TouchBars, TouchCurve } from '#/components/shared'
 
@@ -21,9 +21,10 @@ export function AnswerFigure({
   const [at, setAt] = useState<number | null>(null)
   const { chart } = reply
   const months = chart ? chartMonths(chart) : []
-  const marked = at === null ? undefined : months.at(at)
-  const cents = marked ? marked.cents : reply.amountCents
-  const caption = marked ? marked.label : reply.caption
+  const { big, inWords, under } = saidFigure(
+    reply,
+    at === null ? undefined : months.at(at),
+  )
   const drawn = {
     label: `${reply.title}, mois par mois`,
     active: at,
@@ -31,13 +32,20 @@ export function AnswerFigure({
   }
   return (
     <>
-      {reply.amountCents !== null && (
-        <p className="font-figure mt-[10px] text-[min(44px,14cqi)] leading-none whitespace-nowrap">
-          {cents === null ? '–' : formatCents(cents)}
+      {big !== null && (
+        <p
+          className={cn(
+            'font-figure mt-[10px]',
+            inWords
+              ? 'text-[min(34px,11cqi)] leading-[1.1] text-balance'
+              : 'text-[min(44px,14cqi)] leading-none whitespace-nowrap',
+          )}
+        >
+          {big}
         </p>
       )}
-      {caption && (
-        <p className="text-muted-foreground mt-[6px] text-[15px]">{caption}</p>
+      {under && (
+        <p className="text-muted-foreground mt-[6px] text-[15px]">{under}</p>
       )}
       {chart && (
         <div className="mt-[16px]">

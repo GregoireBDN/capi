@@ -11,6 +11,7 @@ import {
   periodSearch,
   pillsAfter,
   saidBy,
+  saidFigure,
   talk,
 } from './conversation'
 import type { Asking, Turn } from './conversation'
@@ -164,5 +165,46 @@ describe('the conversation (#1670)', () => {
   it('colours the bars by what they count', () => {
     expect(barTone('income')).toBe('income')
     expect(barTone('spending')).toBe('expense')
+  })
+})
+
+describe('saidFigure', () => {
+  const flat = (text: string | null) => text?.replace(/\s/g, ' ')
+
+  it('draws the amount big, what it is under it', () => {
+    const { big, inWords, under } = saidFigure({
+      words: null,
+      amountCents: 18_472,
+      caption: 'dépensés en décembre',
+    })
+    expect([flat(big), inWords, under]).toEqual([
+      '184,72 €',
+      false,
+      'dépensés en décembre',
+    ])
+  })
+
+  it('draws the words big, their amount before what it is', () => {
+    const figure = {
+      words: '12 fois',
+      amountCents: 18_472,
+      caption: 'en décembre',
+    }
+    expect(saidFigure(figure)).toMatchObject({ big: '12 fois', inWords: true })
+    expect(flat(saidFigure(figure).under)).toBe('184,72 € en décembre')
+    expect(
+      saidFigure({ words: 'Le 7 janvier', amountCents: null, caption: null })
+        .under,
+    ).toBeNull()
+  })
+
+  it('gives its place to the month touched', () => {
+    const month = { month: '2026-10', cents: null, label: 'Octobre 2026' }
+    expect(
+      saidFigure(
+        { words: '12 fois', amountCents: 1, caption: 'par mois' },
+        month as Parameters<typeof saidFigure>[1],
+      ),
+    ).toEqual({ big: '–', inWords: false, under: 'Octobre 2026' })
   })
 })

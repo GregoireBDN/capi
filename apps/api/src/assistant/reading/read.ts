@@ -1,0 +1,204 @@
+import type { IntentId } from '../intents'
+import { type Confidence, recogniseByWords } from '../recognise'
+import {
+  type KnownNames,
+  type QuestionDetails,
+  type QuestionWords,
+  readPeriods,
+  readWords,
+  type SaidThings,
+} from './details'
+import { AFFORD, readMeasure, type SaidMeasure } from './measure'
+import { ruleFor } from './request'
+import type { RuleWords } from './rules/rule'
+
+/** What the question before was about: its request and all it said. */
+export interface Subject extends Omit<QuestionDetails, 'amount' | 'against'> {
+  readonly intent: IntentId
+}
+
+/** A question, understood. */
+export interface Reading {
+  /** `null` when it is not: the choices are offered instead. */
+  readonly intent: IntentId | null
+  readonly confidence: Confidence
+  /** The likely requests, the most likely first. */
+  readonly choices: readonly IntentId[]
+  readonly details: QuestionDetails
+}
+
+/** Too short to be a question of its own: « combien de fois », « en graphe ». */
+const FEW_WORDS = 4
+
+interface Heard {
+  readonly intent: IntentId | null
+  readonly confidence: Confidence
+  readonly choices: readonly IntentId[]
+  /** Its own words say the request, whatever came before. */
+  readonly plain: boolean
+}
+
+/** The rules first, for what they are sure of, then the example phrases. */
+function hear(
+  question: string,
+  words: QuestionWords,
+  known: KnownNames,
+): Heard {
+  const typeSaid =
+    words.accountType ??
+    known.accounts.find(({ id }) => id === words.accountId)?.type ??
+    null
+  const said: RuleWords = {
+    ...words,
+    typeSaid,
+    isSubscription: known.subscriptions.some((name) => name === words.sought),
+  }
+  const rule = ruleFor(said)
+  const voted = recogniseByWords(question)
+  if (!rule) {
+    // « C’est quoi la capitale du Pérou »: nothing to look for in Capi.
+    if (voted.intent === 'search' && !namesOne(words) && words.amount === null)
+      return { ...voted, confidence: 'lost', plain: false }
+    const long = words.text.split(' ').length > FEW_WORDS
+    return { ...voted, plain: long && voted.confidence === 'sure' }
+  }
+  return {
+    intent: rule.intent,
+    confidence: 'sure',
+    choices: [rule.intent, ...voted.choices],
+    plain: !rule.bare,
+  }
+}
+
+const THINGS = [
+  'categoryId',
+  'accountId',
+  'accountType',
+  'personId',
+  'envelopeId',
+  'sought',
+] as const satisfies readonly (keyof SaidThings)[]
+
+const namesOne = (words: SaidThings) =>
+  THINGS.some((thing) => words[thing] !== null)
+
+/** « Dessus », « les », « c’est »: it speaks of what was just said. */
+const POINTS_BACK =
+  /\b(?:dessus|dedans|dessous|celle la|celui la|ceux la|ca)\b|\b(?:montre|liste|detaille|affiche|voir)(?: moi)? les$|^(?:c est|il est|elle est|ca)\b/
+
+/** Whether a question goes on from the last one: « et en novembre ? ». */
+function goesOn(words: QuestionWords, heard: Heard): boolean {
+  if (/^et\b/.test(words.text)) return true
+  if (namesOne(words)) return false
+  if (POINTS_BACK.test(words.text)) return true
+  if (heard.intent === 'follow_up') return true
+  return !heard.plain && words.text.split(' ').length <= FEW_WORDS
+}
+
+/** What the new question says, over what the last one was about. */
+function carryOn(said: QuestionDetails, previous: Subject): QuestionDetails {
+  const things = namesOne(said) ? said : previous
+  const asksAnew =
+    said.measure !== null || said.per !== null || said.by !== null
+  const asked = asksAnew ? said : previous
+  return {
+    ...said,
+    ...pick(things),
+    minCents: said.minCents ?? previous.minCents,
+    maxCents: said.maxCents ?? previous.maxCents,
+    // « Et par mois ? »: over more than the month just answered.
+    period: said.period ?? (said.per === null ? previous.period : null),
+    // « Combien de fois ? », « et par mois ? »: still how many times.
+    measure:
+      asked.measure ??
+      (said.per && previous.measure === 'count' ? 'count' : null),
+    per: said.period && !asksAnew ? null : asked.per,
+    by: asked.by,
+  }
+}
+
+const pick = (things: SaidThings): SaidThings => ({
+  categoryId: things.categoryId,
+  accountId: things.accountId,
+  accountType: things.accountType,
+  personId: things.personId,
+  envelopeId: things.envelopeId,
+  sought: things.sought,
+})
+
+function measuredBy(
+  { left, amount }: QuestionWords,
+  intent: IntentId | null,
+): SaidMeasure {
+  if (intent === 'forecast' && amount !== null) return AFFORD
+  return intent
+    ? readMeasure(intent, left)
+    : { measure: null, per: null, by: null }
+}
+
+function detailsOf(
+  words: QuestionWords,
+  intent: IntentId | null,
+  today: string,
+): QuestionDetails {
+  const measured = measuredBy(words, intent)
+  return {
+    ...pick(words),
+    amount: words.amount,
+    minCents: words.minCents,
+    maxCents: words.maxCents,
+    ...measured,
+    ...readPeriods(words, measured, today),
+  }
+}
+
+/**
+ * Reads a question whole: what is asked, of what, over which days. With
+ * the one before, a question that goes on from it keeps what it does not
+ * change. No database and no figure: the exam reads the same way.
+ */
+export function readQuestion(
+  question: string,
+  {
+    known,
+    today,
+    previous,
+    chosen,
+  }: {
+    known: KnownNames
+    today: string
+    previous?: Subject
+    /** The request, when a choice was tapped. */
+    chosen?: IntentId
+  },
+): Reading {
+  const words = readWords(question, known, today)
+  if (chosen)
+    return {
+      intent: chosen,
+      confidence: 'sure',
+      choices: [],
+      details: detailsOf(words, chosen, today),
+    }
+  const heard = hear(question, words, known)
+  if (previous && goesOn(words, heard)) {
+    const intent =
+      heard.plain && heard.intent !== 'follow_up' && heard.intent
+        ? heard.intent
+        : previous.intent
+    return {
+      intent,
+      confidence: 'sure',
+      choices: [],
+      details: carryOn(detailsOf(words, intent, today), previous),
+    }
+  }
+  const { intent, confidence, choices } = heard
+  const understood = intent === 'follow_up' ? null : intent
+  return {
+    intent: confidence === 'lost' ? null : understood,
+    confidence: understood ? confidence : 'lost',
+    choices,
+    details: detailsOf(words, understood, today),
+  }
+}

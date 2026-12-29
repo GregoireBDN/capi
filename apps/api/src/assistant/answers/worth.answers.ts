@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common'
+import { AccountsService } from '#/accounts'
+import { foldForMatch } from '#/common/fold-for-match'
 import { DashboardService } from '#/dashboard'
 import { EnvelopesService } from '#/envelopes'
 import { ContactsService } from '#/owed'
@@ -12,8 +14,17 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
+import { countWords } from './number-words'
 import { curveOf, nextMonths, onCurve } from './over-months'
 import { dayWords } from './period-words'
+import {
+  accountRow,
+  type Chosen,
+  isPast,
+  worthChange,
+  worthThen,
+} from './worth-then'
 
 /** What the user has, what is set aside, and what people owe. */
 @Injectable()
@@ -22,6 +33,7 @@ export class WorthAnswers {
     private readonly dashboard: DashboardService,
     private readonly envelopes: EnvelopesService,
     private readonly contacts: ContactsService,
+    private readonly accounts: AccountsService,
   ) {}
 
   readonly answers: Answers = {
@@ -37,80 +49,121 @@ export class WorthAnswers {
       now,
     })
     const one = accounts.find(({ id }) => id === details.accountId)
-    if (one)
-      return onCurve(
-        reply(one.balanceCents === null ? 'text' : 'figure', one.name, {
-          thing: { kind: 'account', id: one.id },
-          amountCents: one.balanceCents,
-          caption: one.balanceDate
-            ? `au ${dayWords(one.balanceDate, today)}`
-            : 'Pas encore de solde',
-          link: linkToThing(one.name, `/accounts/${one.id}`),
-          followUps: one.balanceCents === null ? [] : nextMonths(asked),
-        }),
-        await curveOf(this.dashboard, asked, (id) => id === one.id),
-        today,
-      )
+    if (one) return this.balance(asked, one)
     if (accounts.length === 0)
       return reply('text', 'Pas encore de compte.', { link: linkTo('/import') })
-    const cash = accounts.filter(({ group }) => group === 'cash')
+    if (details.measure === 'count') return howMany(accounts)
+    if (details.measure === 'largest') return fullest(accounts)
+    const type = details.accountType
+    const shown = accounts.filter((account) =>
+      type ? account.type === type : account.group === 'cash',
+    )
+    const chosen: Chosen = {
+      name: type ? ACCOUNT_TYPE_TITLES[type] : 'Comptes',
+      has: (id) => shown.some((account) => account.id === id),
+      rest: { thing: PAGE, link: linkTo('/accounts') },
+    }
+    if (shown.length === 0)
+      return reply('text', `Pas de compte « ${chosen.name} ».`, chosen.rest)
+    const other = await this.otherDay(asked, chosen)
+    if (other) return other
     return onCurve(
-      reply('figure', 'Comptes', {
-        thing: { kind: 'page', id: '/accounts' },
-        amountCents: netWorth.cashCents,
-        caption: 'sur vos comptes',
-        rows: drawn
-          ? []
-          : cash
-              .slice(0, ROWS_SHOWN)
-              .map((account) => row('account', account, account.balanceCents)),
-        link: linkTo('/accounts'),
+      reply('figure', chosen.name, {
+        ...chosen.rest,
+        amountCents: type ? sumOf(shown) : netWorth.cashCents,
+        caption: 'en ce moment',
+        rows: drawn ? [] : shown.slice(0, ROWS_SHOWN).map(accountRow),
         followUps: nextMonths(asked),
       }),
-      await curveOf(this.dashboard, asked, (id) =>
-        cash.some((account) => account.id === id),
-      ),
+      await curveOf(this.dashboard, asked, chosen.has),
       today,
     )
+  }
+
+  private async balance(asked: Asked, one: Account): Promise<Reply> {
+    const { id, name, balanceCents, balanceDate } = one
+    const chosen: Chosen = {
+      name,
+      has: (accountId) => accountId === id,
+      rest: {
+        thing: { kind: 'account', id },
+        link: linkToThing(name, `/accounts/${id}`),
+      },
+    }
+    if (balanceCents === null)
+      return reply('text', 'Pas encore de solde.', chosen.rest)
+    const other = await this.otherDay(asked, chosen)
+    if (other) return other
+    return onCurve(
+      reply('figure', name, {
+        ...chosen.rest,
+        amountCents: balanceCents,
+        caption: balanceDate
+          ? `au ${dayWords(balanceDate, asked.today)}`
+          : 'en ce moment',
+        followUps: nextMonths(asked),
+      }),
+      await curveOf(this.dashboard, asked, chosen.has),
+      asked.today,
+    )
+  }
+
+  /** Not what is there now: what was, or what changed since. */
+  private otherDay(asked: Asked, chosen: Chosen): Promise<Reply> | null {
+    const { details, drawn, today } = asked
+    if (details.measure === 'compare')
+      return worthChange(this.accounts, asked, chosen)
+    return !drawn && isPast(details.period, today)
+      ? worthThen(this.accounts, asked, { period: details.period, chosen })
+      : null
   }
 
   private async netWorth(asked: Asked): Promise<Reply> {
     const { today, now, drawn } = asked
+    const chosen: Chosen = {
+      name: 'Patrimoine',
+      has: () => true,
+      rest: { thing: PAGE, link: linkTo('/accounts') },
+    }
+    const other = await this.otherDay(asked, chosen)
+    if (other) return other
     const { accounts, netWorth } = await this.dashboard.overview(undefined, {
       now,
     })
     return onCurve(
-      reply('figure', 'Patrimoine', {
-        thing: { kind: 'page', id: '/accounts' },
+      reply('figure', chosen.name, {
+        ...chosen.rest,
         amountCents: netWorth.totalCents,
         caption: 'en tout, aujourd’hui',
         rows: drawn
           ? []
-          : [...accounts]
-              .sort((a, b) => (b.balanceCents ?? 0) - (a.balanceCents ?? 0))
-              .slice(0, ROWS_SHOWN)
-              .map((account) => row('account', account, account.balanceCents)),
-        link: linkTo('/accounts'),
+          : byBalance(accounts).slice(0, ROWS_SHOWN).map(accountRow),
         followUps: nextMonths(asked),
       }),
-      await curveOf(this.dashboard, asked, () => true),
+      await curveOf(this.dashboard, asked, chosen.has),
       today,
     )
   }
 
-  private async setAside({ details, now }: Asked): Promise<Reply> {
+  private async setAside({ question, details, now }: Asked): Promise<Reply> {
     const envelopes = await this.envelopes.list({}, { now })
     const one = envelopes.find(({ id }) => id === details.envelopeId)
     if (one)
       return reply('figure', one.name, {
         thing: { kind: 'envelope', id: one.id },
-        amountCents: one.totalCents,
-        caption: 'de côté',
+        ...towards(one, foldForMatch(question)),
         gauge:
           one.targetCents === null
             ? null
             : { usedCents: one.totalCents, totalCents: one.targetCents },
         link: linkToThing(one.name, `/envelopes/${one.id}`),
+      })
+    if (details.sought)
+      return reply('text', `Pas d’enveloppe « ${details.sought} ».`, {
+        rows: envelopes
+          .slice(0, ROWS_SHOWN)
+          .map((envelope) => row('envelope', envelope, envelope.totalCents)),
+        link: linkTo('/reserves'),
       })
     if (envelopes.length === 0)
       return reply('text', 'Pas encore d’enveloppe.', {
@@ -139,6 +192,13 @@ export class WorthAnswers {
       .filter((one) => one.owedToMeCents > 0 || one.iOweCents > 0)
       .sort((a, b) => netOf(b) - netOf(a))
     const link = linkTo('/owed')
+    if (details.sought)
+      return reply('text', `Personne ne s’appelle « ${details.sought} ».`, {
+        rows: open
+          .slice(0, ROWS_SHOWN)
+          .map((one) => row('person', one, netOf(one))),
+        link,
+      })
     if (open.length === 0)
       return reply('text', 'Personne ne doit rien.', { link })
     return reply('figure', 'Dépenses partagées', {
@@ -151,6 +211,54 @@ export class WorthAnswers {
       link,
     })
   }
+}
+
+type Account = Awaited<
+  ReturnType<DashboardService['overview']>
+>['accounts'][number]
+
+const PAGE = { kind: 'page', id: '/accounts' } as const
+
+const sumOf = (accounts: readonly Account[]) =>
+  accounts.reduce((sum, { balanceCents }) => sum + (balanceCents ?? 0), 0)
+const byBalance = (accounts: readonly Account[]) =>
+  [...accounts].sort((a, b) => (b.balanceCents ?? 0) - (a.balanceCents ?? 0))
+
+function howMany(accounts: readonly Account[]): Reply {
+  return reply('figure', 'Comptes', {
+    thing: PAGE,
+    words: countWords(accounts.length, 'compte'),
+    rows: byBalance(accounts).slice(0, ROWS_SHOWN).map(accountRow),
+    link: linkTo('/accounts'),
+  })
+}
+
+/** « Quel compte a le plus d’argent ». */
+function fullest(accounts: readonly Account[]): Reply {
+  const [first, ...others] = byBalance(accounts)
+  return reply('figure', first.name, {
+    thing: { kind: 'account', id: first.id },
+    amountCents: first.balanceCents,
+    caption: 'le plus rempli',
+    rows: others.slice(0, ROWS_SHOWN).map(accountRow),
+    link: linkTo('/accounts'),
+  })
+}
+
+/** « Il manque combien pour l’apport »: what is still to set aside. */
+const MISSING = /\b(?:manque\w*|reste|loin|encore)\b/
+
+function towards(
+  {
+    totalCents,
+    targetCents,
+  }: { totalCents: number; targetCents: number | null },
+  said: string,
+): Pick<Reply, 'amountCents' | 'caption'> {
+  const missing = targetCents === null ? 0 : targetCents - totalCents
+  return missing > 0 && MISSING.test(said)
+    ? { amountCents: missing, caption: 'à mettre encore' }
+    : { amountCents: totalCents, caption: 'de côté' }
 }
 
 interface Person {

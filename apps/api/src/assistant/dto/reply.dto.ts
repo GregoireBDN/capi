@@ -11,7 +11,7 @@ import { AssistantSubjectDto } from './subject.dto'
 export const REPLY_SHAPES = ['figure', 'text', 'choices', 'claude'] as const
 export type ReplyShape = (typeof REPLY_SHAPES)[number]
 
-/** What a mark stands for: the kinds of the search, and an operation. */
+/** What a mark stands for: the kinds of the search, an operation, a shop. */
 export const REPLY_KINDS = [
   'page',
   'account',
@@ -20,6 +20,7 @@ export const REPLY_KINDS = [
   'envelope',
   'category',
   'operation',
+  'shop',
 ] as const
 export type ReplyKind = (typeof REPLY_KINDS)[number]
 
@@ -37,7 +38,7 @@ export class AssistantThingDto {
 
   @ApiProperty({
     type: String,
-    description: 'Its id; the address for a `page`.',
+    description: 'Its id; the address for a `page`, the name for a `shop`.',
   })
   id!: string
 }
@@ -173,6 +174,15 @@ export class AssistantReplyDto {
 
   @ApiProperty(CENTS('The figure of the answer.'))
   amountCents!: number | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '12 fois',
+    description:
+      'What answers, in the figure’s place, when it is no amount: how many times, a day, a share. The amount, if any, is then said before the caption.',
+  })
+  words!: string | null
 
   @ApiProperty({
     type: String,

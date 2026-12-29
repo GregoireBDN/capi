@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { linkOptions } from '@tanstack/react-router'
 import type { NavigateOptions } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { ArrowRightLeftIcon } from 'lucide-react'
+import { ArrowRightLeftIcon, StoreIcon } from 'lucide-react'
 import { CategoryIcon, IconDisc } from '@capi/ui'
 import { monthOf } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import type { ModuleId } from '@capi/shared/modules'
+import { formatShortDay } from '@capi/shared/period'
 import { searchPages } from '@capi/shared/search-pages'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
 import { monthlyWords, owedWords } from '@capi/shared/search-everything'
@@ -44,18 +45,6 @@ export interface SearchEntry extends SearchItem {
   /** A few words or a figure at the row's end. */
   detail?: string
   target: Target
-}
-
-const shortDay = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** `2026-12-05` → « 5 déc. », a calendar date never moved by a time zone. */
-export function formatShortDay(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return shortDay.format(new Date(Date.UTC(year, month - 1, day)))
 }
 
 function pageEntries(isOn: (id: ModuleId) => boolean): SearchEntry[] {
@@ -221,6 +210,22 @@ export const operationTarget = (date: string, name: string): Target =>
     to: ROUTES.transactions,
     search: { month: monthOf(date), q: name },
   })
+
+/** What an answer names: its mark, its colour, where it leads. */
+export type NamedThing = Pick<SearchEntry, 'mark' | 'color' | 'target'>
+
+/** A shop has no page: the operations that say its name. */
+export const shopThing = (name: string): NamedThing => ({
+  mark: (
+    <IconDisc size="lg">
+      <StoreIcon />
+    </IconDisc>
+  ),
+  target: linkOptions({
+    to: ROUTES.transactions,
+    search: { month: ALL_MONTHS, q: name },
+  }),
+})
 
 export function operationEntry(transaction: TransactionDto): OperationEntry {
   const name = displayLabel(transaction)

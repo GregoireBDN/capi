@@ -4,8 +4,10 @@ import type { ReactNode } from 'react'
 import { Linking, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { ownAskLink } from '@capi/shared/ask-phrases'
+import { currentMonth } from '@capi/shared/calendar'
 import { choicesOf, saidBy } from '@capi/shared/conversation'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import type {
   AssistantGaugeDto,
   AssistantReplyDto,
@@ -20,8 +22,8 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { AnswerFigure } from './AnswerFigure'
 import { AskPill, PillWrap } from './AskPills'
-import { formatShortDay, OperationMark } from './entries'
-import type { SearchEntry } from './entries'
+import { OperationMark } from './entries'
+import type { NamedThing } from './entries'
 import type { CapiAsking, CapiTurn } from './use-conversation'
 
 /** What a bubble may do: ask again, or open a page of Capi. */
@@ -30,7 +32,7 @@ export interface BubbleKeys {
   onOpenLink: (link: NonNullable<AssistantReplyDto['link']>) => void
   onOpenRow: (row: AssistantRowDto) => void
   /** The search's own row of a thing: its mark. */
-  entryOf: (thing: { kind: string; id: string }) => SearchEntry | undefined
+  entryOf: (thing: { kind: string; id: string }) => NamedThing | undefined
 }
 
 const ROUND = 22
@@ -311,7 +313,7 @@ function AnswerRow({
         </T>
         {row.date && (
           <T size={14} color={theme.muted}>
-            {formatShortDay(row.date)}
+            {formatShortDay(row.date, currentMonth().slice(0, 4))}
           </T>
         )}
       </View>
