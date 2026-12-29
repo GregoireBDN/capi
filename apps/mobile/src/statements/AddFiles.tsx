@@ -36,7 +36,13 @@ import { askFormat } from './ask-format'
 import { KeepPdf } from './KeepPdf'
 import { pickFiles } from '#/lib/pick-files'
 import { importsQuery, inspectFile, previewFile, refusal } from './queries'
-import { queueNext, queuePreviewed, startQueue, useQueue } from './queue'
+import {
+  queueNext,
+  queuePreviewed,
+  startQueue,
+  useQueue,
+  useReading,
+} from './queue'
 import type { Queued } from './queue'
 
 const openPreview = (importId: string) => {
@@ -68,7 +74,7 @@ export function AddFiles({
     <View style={{ gap: 12 }}>
       {queue.items.length > 1 && <Strip items={queue.items} at={queue.at} />}
       <Step
-        key={queue.at}
+        key={`${queue.added}-${queue.at}`}
         item={current}
         importId={queue.importId}
         accounts={accounts}
@@ -86,10 +92,12 @@ function Start({
 }) {
   const history = useQuery(importsQuery)
   const assistant = useModules()('assistant')
-  const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
+  // A file shared from another app (#1640) is read here too.
+  const reading = useReading()
   const add = async () => {
     haptic.key()
-    setBusy(true)
+    setPicking(true)
     try {
       const files = await pickFiles('statements')
       if (files.length > 0)
@@ -97,20 +105,17 @@ function Start({
           accounts,
           imports: history.data ?? [],
           picked: accountId ?? null,
-          // A bank export whose name says nothing: the only account, else
-          // « Quel compte ? ».
-          fallback: accounts.length === 1 ? (accounts[0]?.id ?? '') : '',
           assistant,
         })
     } finally {
-      setBusy(false)
+      setPicking(false)
     }
   }
   return (
     <Button
       icon={FileUp}
       label="Ajouter un relevé"
-      busy={busy}
+      busy={picking || reading}
       onPress={() => void add()}
     />
   )

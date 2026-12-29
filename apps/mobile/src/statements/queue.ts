@@ -21,26 +21,35 @@ export type Queued = QueueItem<PickedFile>
 interface Queue {
   items: Queued[]
   at: number
+  /** Which adding of files it comes from: its entries start afresh. */
+  added: number
   /** The import of the entry shown, once its preview exists. */
   importId: string | null
 }
 
 let queue: Queue | null = null
+/** Files were chosen or shared, and the API is asked what they are. */
+let reading = false
+let added = 0
 const listeners = new Set<() => void>()
+const tell = () => listeners.forEach((listener) => listener())
+const listen = (listener: () => void) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
 
 function set(next: Queue | null) {
   queue = next
-  listeners.forEach((listener) => listener())
+  tell()
 }
 
-export const useQueue = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => queue,
-  )
+function setReading(now: boolean) {
+  reading = now
+  tell()
+}
+
+export const useQueue = () => useSyncExternalStore(listen, () => queue)
+export const useReading = () => useSyncExternalStore(listen, () => reading)
 
 /** The entry shown now has its preview. */
 export function queuePreviewed(importId: string) {
@@ -72,40 +81,59 @@ export const queueHasNext = (importId: string): boolean =>
 export const queuedFile = (importId: string): PickedFile | undefined =>
   queue?.importId === importId ? queue.items[queue.at]?.file : undefined
 
-/**
- * What each file chosen is and where it goes (the web's own rules): a PDF
- * is identified by the API, a bank export goes to the account guessed from
- * its name. Then the queue starts.
- */
-export async function startQueue(
-  files: PickedFile[],
-  context: {
-    accounts: readonly AccountDto[]
-    imports: readonly ImportSummaryDto[]
-    picked: string | null
-    fallback: string
-    assistant: boolean
-  },
-) {
-  const dropped: DroppedFile<PickedFile>[] = []
-  for (const file of files) {
-    if ((file.size ?? 0) > IMPORT_MAX_BYTES) {
-      dropped.push({ file, error: 'Plus de 5 Mo.' })
-    } else if (isPdfFile(file)) {
-      try {
-        dropped.push({ file, identified: await identifyFile(file) })
-      } catch (error) {
-        dropped.push({
-          file,
-          error: uploadErrorMessage(refusal(error), context.assistant),
-        })
-      }
-    } else if (isStatementFile(file)) {
-      dropped.push({ file, csv: true })
-    } else {
-      dropped.push({ file, error: 'Ni CSV ni PDF.' })
+/** What the queue needs to know to send each file to its account. */
+export interface QueueContext {
+  accounts: readonly AccountDto[]
+  imports: readonly ImportSummaryDto[]
+  /** The account of the page the files are added from. */
+  picked: string | null
+  assistant: boolean
+}
+
+/** What a file is, as far as the phone and the API can say. */
+async function look(
+  file: PickedFile,
+  assistant: boolean,
+): Promise<DroppedFile<PickedFile>> {
+  if ((file.size ?? 0) > IMPORT_MAX_BYTES)
+    return { file, error: 'Plus de 5 Mo.' }
+  if (isPdfFile(file)) {
+    try {
+      return { file, identified: await identifyFile(file) }
+    } catch (error) {
+      return { file, error: uploadErrorMessage(refusal(error), assistant) }
     }
   }
-  const items = buildQueue(dropped, context)
-  set(items.length > 0 ? { items, at: 0, importId: null } : null)
+  if (isStatementFile(file)) return { file, csv: true }
+  return { file, error: 'Ni CSV ni PDF.' }
+}
+
+/**
+ * What each file chosen or shared is and where it goes (the web's own
+ * rules): a PDF is identified by the API, a bank export goes to the account
+ * guessed from its name, else to the only account there is. Then the queue
+ * starts. Files shared while others wait (#1640) come first, and the others
+ * after them; the one whose preview is open stays on its account's page,
+ * with « Reprendre ».
+ */
+export async function startQueue(
+  files: readonly PickedFile[],
+  { assistant, ...context }: QueueContext,
+) {
+  setReading(true)
+  try {
+    const dropped: DroppedFile<PickedFile>[] = []
+    for (const file of files) dropped.push(await look(file, assistant))
+    const { accounts } = context
+    const fallback = accounts.length === 1 ? (accounts[0]?.id ?? '') : ''
+    const items = buildQueue(dropped, { ...context, fallback })
+    const waiting = queue
+      ? queue.items.slice(queue.importId ? queue.at + 1 : queue.at)
+      : []
+    if (items.length === 0) return
+    added += 1
+    set({ items: [...items, ...waiting], at: 0, added, importId: null })
+  } finally {
+    setReading(false)
+  }
 }

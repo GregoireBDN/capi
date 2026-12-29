@@ -1,0 +1,13 @@
+# Drops the preview on screen and comes back to Relevés.
+appId: ${APP_ID}
+tags:
+  - part
+---
+- scrollUntilVisible:
+    element: 'Abandonner ce relevé'
+    timeout: 60000
+    centerElement: true
+- tapOn: 'Abandonner ce relevé'
+- extendedWaitUntil:
+    visible: 'Ajouter un relevé'
+    timeout: 90000

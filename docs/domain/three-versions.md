@@ -20,7 +20,7 @@ The owner's rule (2026-12-27, his words: « pour chaque nouvelle fonctionnalité
 Only what is written down:
 
 - **Web only**: the admin page, the legal pages and the public sign-up links ([ADR 0015](../adr/0015-expo-app.md), decision 4).
-- **App only**: what needs the phone itself, such as the Face ID lock and haptics ([`mobile/session.md`](mobile/session.md)).
+- **App only**: what needs the phone itself, such as the Face ID lock and haptics ([`mobile/session.md`](mobile/session.md)), and a statement shared to Capi from another app ([`mobile/statements.md`](mobile/statements.md#relevés-1343), #1640): Safari gives a web app no way to receive one; on a computer a file is dropped on Relevés.
 - **Not built yet in the app**: a page that says « Bientôt dans l’app » opens the web's; it is a gap to close, not a choice.
 
 A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.

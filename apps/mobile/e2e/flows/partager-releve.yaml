@@ -1,0 +1,31 @@
+# A statement shared from another app (#1640), here « Fichiers »: the iPhone's
+# own share sheet offers Capi, which opens on the statement's preview. Shared
+# once with Capi closed, once with Capi open behind. The file is
+# `fixtures/releve-partage.pdf` (a made-up statement), put in the phone's files
+# by `screenshots.sh`. Nothing is imported: each preview is dropped.
+appId: ${APP_ID}
+---
+- runFlow: sign-in.yaml
+- stopApp
+- runFlow:
+    file: partager-fichier.yaml
+    env:
+      FICHIER: releve-partage
+      CAPTURE: partager-releve-1-menu
+- extendedWaitUntil:
+    visible: 'Aperçu'
+    timeout: 120000
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-2-ferme
+- runFlow: abandonner-releve.yaml
+- runFlow:
+    file: partager-fichier.yaml
+    env:
+      FICHIER: releve-partage
+      CAPTURE: partager-releve-3-menu
+- extendedWaitUntil:
+    visible: 'Aperçu'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: partager-releve-4-ouvert
+- runFlow: abandonner-releve.yaml

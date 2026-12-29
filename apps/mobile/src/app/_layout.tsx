@@ -18,6 +18,7 @@ import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
 import { SERVER, ServerStrip, STRIP } from '#/nav/ServerStrip'
+import { SharedFiles } from '#/statements/SharedFiles'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
 import { LoadError } from '#/ui/LoadError'
 import { panelOptions, TALL } from '#/ui/Sheet'
@@ -193,6 +194,7 @@ function Screens({ me, inGallery }: Session) {
         </Stack.Protected>
       </Stack>
       {signedIn && me.data && <NotificationTaps userId={me.data.id} />}
+      {signedIn && <SharedFiles />}
     </>
   )
 }

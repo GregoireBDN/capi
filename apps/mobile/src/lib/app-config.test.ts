@@ -133,6 +133,20 @@ describe('eas.json', () => {
 describe('what the iPhone asks and is told', () => {
   const texts = JSON.stringify(base.plugins)
 
+  it('offers Capi for a PDF or a CSV shared by another app (#1640)', () => {
+    const infoPlist = built('production').ios.infoPlist ?? {}
+    const [type, ...others] = infoPlist.CFBundleDocumentTypes
+    expect(others).toEqual([])
+    expect(type.LSItemContentTypes).toEqual([
+      'com.adobe.pdf',
+      'public.comma-separated-values-text',
+    ])
+    // Never the app that opens every PDF of the phone.
+    expect(type.LSHandlerRank).toBe('Alternate')
+    // A copy is handed over: the other app's file is never touched.
+    expect(infoPlist.LSSupportsOpeningDocumentsInPlace).toBe(false)
+  })
+
   it('explains each permission in French, and asks for no microphone', () => {
     expect(texts).toContain('"cameraPermission":"Capi ')
     expect(texts).toContain('"photosPermission":"Capi ')

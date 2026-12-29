@@ -15,6 +15,10 @@ export interface PickedFile {
 const CSV = ['text/csv', 'text/comma-separated-values', 'application/csv']
 const PDF = 'application/pdf'
 
+/** A file's media type when the phone does not say it: its name's. */
+export const typeOfName = (name: string) =>
+  /\.pdf$/i.test(name) ? PDF : 'text/csv'
+
 /** The phone's files: bank exports and PDFs, several at once. */
 export async function pickFiles(
   kind: 'statements' | 'pdf',
@@ -27,7 +31,7 @@ export async function pickFiles(
   return (assets ?? []).map((asset) => ({
     uri: asset.uri,
     name: asset.name,
-    type: asset.mimeType ?? (/\.pdf$/i.test(asset.name) ? PDF : CSV[0]),
+    type: asset.mimeType ?? typeOfName(asset.name),
     size: asset.size ?? null,
     file: asset.file,
   }))
