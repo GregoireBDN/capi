@@ -12,6 +12,7 @@ import { Failure } from '#/auth/AuthFrame'
 import { SecondStep } from '#/auth/SecondStep'
 import { useAttempt } from '#/auth/use-attempt'
 import { signInAgain } from '#/auth/sign-in-again'
+import { markVaultYes } from '#/documents/flight'
 import { unlockVault } from '#/documents/queries'
 import { haptic } from '#/lib/haptics'
 import { queryClient, signedIn, useMe } from '#/lib/queries'
@@ -44,6 +45,8 @@ export default function OpenVault() {
     await signedIn()
     await queryClient.invalidateQueries({ queryKey: ['data-key'] })
     try {
+      // The folder flies open on the page as the panel leaves.
+      markVaultYes()
       await unlockVault()
       haptic.done()
       router.back()

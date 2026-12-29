@@ -172,46 +172,44 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   }
 }
 
-/* The documents' vault (the owner's « Cadre », 2026-12-26): the face
-   scan's frame breathes at rest, which says it can be touched, and closes
-   on the face while the vault checks. */
-@keyframes vault-breathe {
+/* The documents' vault (the owner's « Dossier », 2026-12-28): the closed
+   folder's sheets and flap rock at rest, each towards the transform its
+   `--vault-peek` holds (VaultFolder.tsx), which says it can be touched; once
+   it said yes the padlock opens, the flap falls and the sheets rise; over
+   the open vault the sheets fade under the blocks that take their place
+   and the empty folder shrinks back and fades where it stands. */
+@keyframes vault-rock {
   to {
-    transform: scale(0.955);
+    transform: var(--vault-peek);
   }
 }
-@keyframes vault-grip {
+@media (prefers-reduced-motion: reduce) {
+  .vault-folder * {
+    animation: none !important;
+  }
+}
+@keyframes vault-open {
+  to {
+    transform: var(--vault-open);
+  }
+}
+@keyframes vault-unlock {
   from {
-    transform: scale(0.955);
+    transform: scale(0.8);
   }
-  to {
-    transform: scale(0.86);
+  60% {
+    transform: scale(1.12);
   }
 }
-
-/* Documents: diving into the opened vault (vault-dive.ts). The green yes,
-   frozen, zooms a little and fades while the folders fade in (the owner,
-   2026-12-18: « un petit zoom et en même temps ça disparaît »). */
-::view-transition-group(vault) {
-  animation: none;
-}
-::view-transition-old(vault) {
-  transform-origin: 50% 50%;
-  animation: vault-dive-out 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-::view-transition-new(vault) {
-  animation: vault-dive-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes vault-dive-out {
+@keyframes vault-fade {
   to {
-    transform: scale(1.15);
     opacity: 0;
   }
 }
-@keyframes vault-dive-in {
-  from {
+@keyframes vault-leave {
+  to {
+    transform: scale(0.9);
     opacity: 0;
-    transform: scale(0.97);
   }
 }
 

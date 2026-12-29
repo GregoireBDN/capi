@@ -359,7 +359,7 @@
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/categories/CategoryPicker.tsx": 423,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
-      "apps/web/src/components/documents/DocumentsPage.tsx": 418,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 404,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
