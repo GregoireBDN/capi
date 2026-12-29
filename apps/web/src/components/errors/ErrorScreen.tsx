@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { cn } from '@capi/ui'
+import { usageFailed } from '#/lib/usage'
 import { ERROR_TITLES } from './error-kind'
 import type { ErrorKind } from './error-kind'
 
@@ -48,6 +50,8 @@ export function ErrorScreen({
   heading?: 'h1' | 'h2'
   className?: string
 }) {
+  // What stops a tester (#1523): its kind, nothing of the error.
+  useEffect(() => usageFailed(kind), [kind])
   return (
     <div
       role="alert"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  causeOfErrorScreen,
   CAUSES_OF,
   keysOf,
   USAGE_BLOCKS,
@@ -100,10 +101,12 @@ describe('usageOf', () => {
     [502, 'server_error'],
     [429, 'too_many_tries'],
     [0, 'no_answer'],
-  ] as const)('a page answered %i failed: %s', (status, cause) => {
-    expect(answer('GET', '/api/budgets', status)).toEqual({
-      blockage: { block: 'page_failed', screen: 'operations', cause },
+  ] as const)('a write answered %i did not save: %s', (status, cause) => {
+    expect(answer('PUT', `/api/budgets/${ID}`, status)).toEqual({
+      blockage: { block: 'action_failed', screen: 'operations', cause },
     })
+    // A read is tried again: its error screen counts, not each try.
+    expect(answer('GET', '/api/budgets', status)).toBeNull()
   })
 
   it('a write refused did not save', () => {
@@ -182,5 +185,20 @@ describe('usageOf', () => {
       const { block, cause } = found.blockage
       expect(CAUSES_OF[block]).toContain(cause)
     }
+  })
+})
+
+describe('causeOfErrorScreen', () => {
+  it.each([
+    ['offline', 'no_answer'],
+    ['server', 'no_answer'],
+    ['limited', 'too_many_tries'],
+    ['unexpected', 'server_error'],
+    ['gone', null],
+    ['page', null],
+    ['forbidden', null],
+  ])('%s: %s', (kind, cause) => {
+    expect(causeOfErrorScreen(kind)).toBe(cause)
+    if (cause) expect(CAUSES_OF.page_failed).toContain(cause)
   })
 })

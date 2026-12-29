@@ -40,6 +40,7 @@ import { PaidForMeProvider } from '#/components/owed'
 import { SearchPanel } from '#/components/search'
 import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
+import { useUsage } from '#/lib/usage'
 import { readSidebarOpen } from '#/lib/sidebar-state'
 import { InstallPrompt, OfflineLeftovers } from '#/components/pwa'
 import { TermsUpdateNotice } from '#/components/legal'
@@ -88,6 +89,7 @@ function AppLayout() {
   // user resolved by the guard while the client auth context is loading.
   const { user } = useAuth()
   const currentUser = user ?? guardUser
+  useUsage(currentUser)
   const discreet = useDiscreetShell()
   const environment = useAppEnvironment()
   const closed = useLocation({

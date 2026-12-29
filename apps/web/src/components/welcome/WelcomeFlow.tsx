@@ -38,6 +38,7 @@ import { MonthStep } from './MonthStep'
 import { StepTitle, WelcomeBar, WelcomeSteps } from './parts'
 import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
+import { useWelcomeLeft } from './use-welcome-left'
 import { AnotherStep, WaysStep } from './WaysStep'
 
 /** A statement to read: for the first account, or another of a kind. */
@@ -78,6 +79,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
   const back: Step = another ? 'month' : 'ways'
+  const left = useWelcomeLeft(step)
   // Back from a statement confirmed elsewhere (the bank, its own page).
   useEffect(() => {
     const bank = takeWelcomeBank()
@@ -207,7 +209,12 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
       <div className={cn('flex flex-1 flex-col', blue && 'welcome-blue')}>
         {/* Left before its last screen: the key is not asked on the page
             after, it waits for the next visit (#1568). */}
-        <WelcomeBar onSkip={putOffRecoveryKey} />
+        <WelcomeBar
+          onSkip={() => {
+            left()
+            putOffRecoveryKey()
+          }}
+        />
         <div
           key={step}
           className="welcome-rise mx-auto flex w-full max-w-md flex-1 flex-col gap-4 pt-[6vh] max-[359px]:gap-2.5 max-[359px]:pt-2 sm:justify-center sm:gap-5 sm:pt-0"

@@ -1,6 +1,6 @@
 # Register of processing activities (Art. 30)
 
-Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-10 (#571, vault #789, Google sign-in #896, Google Drive #898).
+Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-10 (#571, vault #789, Google sign-in #896, Google Drive #898); entry 7 on 2026-12-29 (#1523).
 
 People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Dépenses partagées », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
 
@@ -55,9 +55,18 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Recipients**: the backup storage processor (EU, encrypted before it leaves the server, key held by the owner).
 - **Retention**: 7 daily, 4 weekly, 12 monthly copies (ADR 0001 § 7); a deleted account disappears from the last copy after 12 months. Restoring a backup re-applies deletions made since (see [`rights.md`](rights.md#erasure-and-restores)).
 
+## 7. Counters of the trial (testers only)
+
+- **Purpose**: know which testers use Capi, for how long and what stops them, to fix it before opening further (#1523).
+- **Legal basis**: legitimate interest (Art. 6(1)(f): improving a free service with the people who agreed to try it). Told on the sign-up page and in Réglages › Confidentialité; **a tester refuses at any time with one switch** (Art. 21), which deletes what was counted with their name.
+- **People concerned**: only the users the admin marks as testers (`users.tester_since`); nobody else is counted.
+- **Data**: since when they are a tester, whether they refused; per day, the seconds Capi was in front of them and the kind of device (iPhone app, web on a phone, web on a computer); per day, what stopped them, on which page and why, from closed lists (`usage_blocks`). Per week, without any name or identifier: how many testers opened a page or did a gesture (`usage_counts`). Never an amount, a balance, a label, a file, a typed text, a bank or a time of day (checked by the database). On the tester's own device: the names of the pages and gestures already counted this week.
+- **Recipients**: the admin of the instance. No processor, no outside service.
+- **Retention**: 3 months with a name, 13 months for the weekly counts, deleted every night (`UsageRetentionJob`); deleted with the account, by a refusal, or when the admin takes them off the testers; then backups up to 12 months.
+
 ## Not processed
 
-- No analytics, no tracking, no advertising, no profiling, no automated decision with legal or similar effect (automatic categorization is a suggestion the user corrects).
+- No outside analytics, no tracking across sites, no advertising, no profiling, no automated decision with legal or similar effect (automatic categorization is a suggestion the user corrects).
 - No cookie other than the session cookies, which are strictly necessary (no consent banner needed, Art. 82 of the French Data Protection Act). The phone app keeps the same cookies in the phone's Keychain, out of its backups, and removes them at sign-out (#1332).
 - The crypto price API receives asset ids and the asset search text only: no personal data.
 - Claude, ChatGPT and Gemini (the MCP connectors, ChatGPT since #1055, Gemini since #1056) receive data only when the user connects them, at the user's request, under the user's own agreement with Anthropic, OpenAI or Google: none is Capi's processor.

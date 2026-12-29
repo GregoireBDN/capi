@@ -260,13 +260,10 @@ export function usageOf(
     return done ? { gesture: done[1] } : null
   }
   if (status >= 300 && status < 400) return null
-  if (EXPECTED_REFUSALS.includes(status)) return null
+  // A read that fails is tried again: what counts is the error screen, when
+  // the page ends up showing one (`causeOfErrorScreen`).
+  if (method === 'GET' || EXPECTED_REFUSALS.includes(status)) return null
   const cause = causeOfFailure(status)
-  if (method === 'GET') {
-    // A page that asks for something it may not have is not broken.
-    if (cause === 'refused') return null
-    return { blockage: { block: 'page_failed', screen, cause } }
-  }
   if (STATEMENT_CALL.test(call) && status >= 400 && status < SERVER_ERROR) {
     if (status === TOO_MANY)
       return { blockage: { block: 'action_failed', screen, cause } }
@@ -279,4 +276,14 @@ export function usageOf(
     }
   }
   return { blockage: { block: 'action_failed', screen, cause } }
+}
+
+/**
+ * Why a page shows its error screen, from the kind of screen the web and the
+ * phone app both draw; null for a page that is not there or not theirs.
+ */
+export function causeOfErrorScreen(kind: string): UsageCause | null {
+  if (kind === 'offline' || kind === 'server') return 'no_answer'
+  if (kind === 'limited') return 'too_many_tries'
+  return kind === 'unexpected' ? 'server_error' : null
 }

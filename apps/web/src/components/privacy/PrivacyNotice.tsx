@@ -69,13 +69,21 @@ function Leave() {
  * Réglages › Confidentialité (#552): the testers' notice, read before a
  * friend imports anything. The owner's direction « B · Une ligne par
  * question » (2026-11-29): what, where, who, trackers, Claude, how long,
- * each answer written in full; then the database accesses (#743,
- * `transparency`), then how to leave.
+ * each answer written in full; then what the counters say of a tester
+ * (#1523, `tester`), the database accesses (#743, `transparency`), and how
+ * to leave.
  */
-export function PrivacyNotice({ transparency }: { transparency?: ReactNode }) {
+export function PrivacyNotice({
+  tester,
+  transparency,
+}: {
+  tester?: ReactNode
+  transparency?: ReactNode
+}) {
   return (
     <div className="space-y-5">
       <PrivacyFactRows />
+      {tester}
       {transparency}
       <Leave />
     </div>

@@ -7,6 +7,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { KeyRoundIcon, LockIcon, MailIcon, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { TESTER_NOTICE } from '@capi/shared/privacy'
 import {
   invitationSignUpControllerAccept,
   invitationSignUpControllerPreview,
@@ -246,6 +247,13 @@ function SignUpCard({
     </div>
   )
 
+  /** Told before the account exists (#1523); « non » is in Réglages. */
+  const testerNote = invitation.tester && (
+    <p className="text-muted-foreground px-1 text-sm text-pretty">
+      {TESTER_NOTICE.signUp}
+    </p>
+  )
+
   const lockedEmail = (id?: string) => (
     <div className="relative">
       <Input
@@ -268,6 +276,7 @@ function SignUpCard({
     <AuthFrame brand={view === 'passkey'}>
       <AuthPanel>
         {invitedBy}
+        {testerNote}
         {view === 'passkey' && (
           <>
             {lockedEmail()}

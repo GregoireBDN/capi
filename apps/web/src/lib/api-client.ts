@@ -1,5 +1,6 @@
 import { client } from '#/api/client.gen'
 import { forgetCurrentUser } from '#/lib/current-user'
+import { usageAnswered, usageUnanswered } from '#/lib/usage'
 import {
   createSessionRefresher,
   unavailableResponse,
@@ -60,7 +61,8 @@ client.interceptors.request.use((request) => {
   return request
 })
 
-client.interceptors.response.use(async (response, request) => {
+/** The answer the page gets: replayed once when only the token had expired. */
+async function settled(response: Response, request: Request) {
   const retry = replayable.get(request)
   replayable.delete(request)
 
@@ -81,4 +83,15 @@ client.interceptors.response.use(async (response, request) => {
 
   // Replay with a bypass of these interceptors (raw fetch) to avoid loops.
   return fetch(retry)
+}
+
+client.interceptors.response.use(async (response, request) => {
+  const answer = await settled(response, request)
+  usageAnswered(request, answer)
+  return answer
+})
+
+client.interceptors.error.use((error, response, request) => {
+  if (!response && request) usageUnanswered(request, error)
+  return error
 })
