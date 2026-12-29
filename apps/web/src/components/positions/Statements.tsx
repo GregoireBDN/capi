@@ -52,7 +52,7 @@ export function RemoveStatementDialog({
       onRemoved()
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Impossible de supprimer ce relevé.'),
+    onError: () => toast.error('Relevé pas supprimé, réessayez'),
   })
   return (
     <ConfirmDialog

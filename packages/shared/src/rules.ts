@@ -209,22 +209,22 @@ export function reclassified(updated: number): string {
 
 /** Why the API refused a rule, when it said so; null for any other failure. */
 export function ruleRefusal(refusal: ApiRefusal | null): string | null {
-  if (refusal?.status === 404) return 'Cette règle n’existe plus.'
+  if (refusal?.status === 404) return 'Cette règle n’existe plus'
   if (refusal?.status !== 400) return null
   const message = refusal.apiMessage ?? ''
   if (message.includes('regular expression')) {
-    return 'Cette expression régulière n’est pas valide.'
+    return 'Expression régulière invalide'
   }
   if (message.includes('letter or digit')) {
-    return 'Le motif doit contenir au moins une lettre ou un chiffre.'
+    return 'Il faut au moins une lettre ou un chiffre'
   }
   if (message.includes('minAmountCents')) {
-    return 'Le montant minimum dépasse le maximum.'
+    return 'Le minimum dépasse le maximum'
   }
   if (message.includes('overRuleId') || message.includes('exactly once')) {
-    return 'La liste des règles a changé. Rechargez la page.'
+    return 'Les règles ont changé, rechargez la page'
   }
-  if (message.includes('categoryId')) return 'Cette catégorie n’existe plus.'
-  if (message.includes('accountId')) return 'Ce compte n’existe plus.'
-  return 'Vérifiez les informations saisies.'
+  if (message.includes('categoryId')) return 'Cette catégorie n’existe plus'
+  if (message.includes('accountId')) return 'Ce compte n’existe plus'
+  return 'Vérifiez ce qui est saisi'
 }

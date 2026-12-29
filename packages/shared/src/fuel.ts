@@ -211,7 +211,7 @@ export function odometerInput(text: string): string {
 export function odometerTooLow(previousKm: number | null): string {
   const before =
     previousKm === null ? '' : ` (${previousKm.toLocaleString('fr-FR')} km)`
-  return `Plus bas que le relevé d’avant${before}.`
+  return `Plus bas que le relevé d’avant${before}`
 }
 
 /**

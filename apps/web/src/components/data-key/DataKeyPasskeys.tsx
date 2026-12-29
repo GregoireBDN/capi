@@ -27,7 +27,7 @@ export function DataKeyPasskeys() {
       toast.success('Face ID ouvre aussi vos données')
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
     } else if (result.status === 'unsupported') {
-      toast.error('Ce navigateur ou cette passkey ne le permet pas.')
+      toast.error('Cet appareil ne le permet pas')
     } else if (result.status === 'error') {
       toast.error(result.message)
     }

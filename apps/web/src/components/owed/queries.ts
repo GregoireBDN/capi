@@ -284,59 +284,59 @@ export function afterOwedChanged(queryClient: QueryClient) {
 /** French message for a failed request (the API's are English). */
 export function owedErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError)) {
-    return 'Impossible d’enregistrer. Réessayez.'
+    return 'Pas enregistré, réessayez'
   }
   const message = error.apiMessage ?? ''
-  if (error.status === null) return 'Pas de connexion. Réessayez.'
+  if (error.status === null) return 'Pas de connexion, réessayez'
   if (message.includes('exceed the expense')) {
-    return 'Les parts dépassent la dépense.'
+    return 'Les parts dépassent la dépense'
   }
   if (message.includes('exceeds the transfer')) {
-    return 'C’est plus que le virement.'
+    return 'C’est plus que le virement'
   }
   if (message.includes('exceeds what is left')) {
-    return 'C’est plus que ce qui reste dû.'
+    return 'C’est plus que ce qui reste dû'
   }
   if (message.includes('repaid or let go cannot be removed')) {
-    return 'Une part déjà remboursée ou abandonnée ne peut pas être retirée : déliez d’abord ses remboursements, ou réclamez-la à nouveau.'
+    return 'Cette part est déjà réglée : déliez-la d’abord'
   }
   if (message.includes('less than what was repaid')) {
-    return 'Une part ne peut pas être inférieure à ce qui a été remboursé.'
+    return 'C’est moins que ce qui a été remboursé'
   }
   if (message.includes('partCents cannot exceed billCents')) {
-    return 'Votre part ne peut pas dépasser l’addition.'
+    return 'Votre part dépasse l’addition'
   }
   if (message.includes('already has this name')) {
-    return 'Un contact porte déjà ce nom.'
+    return 'Un contact porte déjà ce nom'
   }
   if (message.includes('has a history')) {
-    return 'Ce contact a un historique : archivez-le plutôt.'
+    return 'Ce contact a servi : archivez-le plutôt'
   }
   if (message.includes('noted by a linked person cannot be removed')) {
-    return 'C’est l’autre personne qui l’a notée : contestez-la plutôt.'
+    return 'Notée par l’autre personne : contestez-la'
   }
   if (message.includes('Only the person a shared claim is owed to')) {
-    return 'C’est à l’autre personne de l’abandonner.'
+    return 'Seule l’autre personne peut l’abandonner'
   }
   if (message.includes('comes from the other person')) {
-    return 'Ce remboursement vient de l’autre personne : elle seule peut le délier.'
+    return 'Seule l’autre personne peut le délier'
   }
   if (message.includes('already linked')) {
-    return 'Ce contact est déjà relié.'
+    return 'Ce contact est déjà relié'
   }
   if (message.includes('archived contact cannot be linked')) {
-    return 'Un contact archivé ne peut pas être relié.'
+    return 'Ce contact est archivé'
   }
   if (message.includes('linked to someone else')) {
-    return 'C’est votre propre adresse.'
+    return 'C’est votre propre adresse'
   }
   if (message.includes('Link request not found')) {
-    return 'Cette demande n’existe plus.'
+    return 'Cette demande n’existe plus'
   }
-  if (message.includes('Already let go')) return 'Déjà abandonné.'
-  if (message.includes('Already repaid')) return 'Déjà remboursé.'
-  if (error.status === 403) return 'Reconnectez-vous pour faire ce changement.'
-  return 'Impossible d’enregistrer. Réessayez.'
+  if (message.includes('Already let go')) return 'Déjà abandonné'
+  if (message.includes('Already repaid')) return 'Déjà remboursé'
+  if (error.status === 403) return 'Reconnectez-vous d’abord'
+  return 'Pas enregistré, réessayez'
 }
 
 // --- « Demander » (#580) ---------------------------------------------------

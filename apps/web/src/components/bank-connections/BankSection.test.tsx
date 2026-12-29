@@ -131,7 +131,7 @@ describe('BankSection', () => {
     await click(user, 'Mettre à jour')
     await waitFor(() => expect(onReads).toHaveBeenCalledWith([read]))
     expect(toast.error).toHaveBeenCalledWith(
-      'La banque ne répond pas. Réessayez plus tard.',
+      'La banque ne répond pas, réessayez plus tard',
     )
   })
 
@@ -219,7 +219,7 @@ describe('BankReturn', () => {
   it('says it when the request is too old', async () => {
     api.bankConnectionsControllerFinish.mockResolvedValue(fail(404))
     back('?state=abc&code=c')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Recommencez')
+    expect(await screen.findByRole('alert')).toHaveTextContent('recommencez')
   })
 })
 

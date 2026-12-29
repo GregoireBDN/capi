@@ -59,15 +59,15 @@ import { coins } from '@capi/shared/crypto-format'
 /** French message for a failed answer. */
 function answerErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (error.status === 404) return 'Ce mouvement n’existe plus.'
-  if (error.status === 409) return 'Ce mouvement est déjà relié à un autre.'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
+  if (error.status === 404) return 'Ce mouvement n’existe plus'
+  if (error.status === 409) return 'Ce mouvement est déjà relié'
   if (error.status === 400) {
-    return 'Réponse refusée : ces deux mouvements ne vont pas ensemble.'
+    return 'Ces deux mouvements ne vont pas ensemble'
   }
-  return 'Une erreur est survenue. Réessayez.'
+  return 'Ça n’a pas marché, réessayez'
 }
 
 /** Everything that reads a cost: holdings, figures, the Crypto page. */

@@ -16,7 +16,7 @@ import {
 import { bodyFromRule } from '@capi/shared/rule-form'
 import { reclassified } from '@capi/shared/rules'
 
-const changedText = (updated: number) => `${reclassified(updated)}.`
+const changedText = (updated: number) => reclassified(updated)
 
 /**
  * Rule changes as the page makes them (#299): every change is applied to the
@@ -77,8 +77,7 @@ export function useRuleActions() {
       await deleteRule(rule.id)
       await afterTransactionsChanged(queryClient)
       toast.success('Règle supprimée', {
-        description:
-          'Ses opérations sont reclassées par les autres règles, ou à revoir.',
+        description: 'Ses opérations suivent les autres règles',
         duration: UNDO_TOAST_MS,
         action: {
           label: 'Annuler',

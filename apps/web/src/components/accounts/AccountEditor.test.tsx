@@ -194,7 +194,7 @@ describe('AccountEditor', () => {
         },
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Compte « PEA » créé')
+    expect(toast.success).toHaveBeenCalledWith('PEA créé')
   })
 
   it('creates a meal-voucher card with its balance at the end of yesterday (#298)', async () => {
@@ -427,9 +427,7 @@ describe('AccountEditor', () => {
 
     // Sync off: a short notice in the owner's terms, details on demand.
     expect(
-      await screen.findByText(
-        /^Synchronisation désactivée sur ce serveur/,
-      ),
+      await screen.findByText(/^Synchronisation désactivée sur ce serveur/),
     ).toBeInTheDocument()
     expect(screen.getByText('En savoir plus')).toBeInTheDocument()
     expect(screen.queryByText(/WALLET_SYNC_ENABLED/)).not.toBeInTheDocument()
@@ -592,7 +590,7 @@ describe('AccountEditor', () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(toast.warning).toHaveBeenCalledWith(
-      expect.stringContaining('sa valeur n’a pas pu être enregistrée'),
+      expect.stringContaining('créé, mais pas sa valeur'),
     )
   })
 
@@ -638,9 +636,7 @@ describe('AccountEditor', () => {
         expect.objectContaining({ body: { archived: true } }),
       ),
     )
-    expect(toast.success).toHaveBeenLastCalledWith(
-      'Compte « Compte test » archivé',
-    )
+    expect(toast.success).toHaveBeenLastCalledWith('Compte test archivé')
   })
 
   it('restores an archived account at once', async () => {
@@ -747,9 +743,7 @@ describe('AccountEditor', () => {
           expect.objectContaining({ path: { id: NEW_ID } }),
         ),
       )
-      expect(toast.success).toHaveBeenCalledWith(
-        'Compte « Compte test » supprimé',
-      )
+      expect(toast.success).toHaveBeenCalledWith('Compte test supprimé')
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/accounts' }),
       )

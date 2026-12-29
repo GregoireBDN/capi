@@ -106,7 +106,7 @@ function PayslipPdfShown({
       await afterPayslipsChanged(queryClient)
       toast.error(
         e instanceof OtherMonth
-          ? 'Ce PDF est la fiche d’un autre mois.'
+          ? 'C’est la fiche d’un autre mois'
           : e instanceof Unreadable
             ? e.message
             : documentErrorMessage(e),

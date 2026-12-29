@@ -13,7 +13,7 @@ import { forgetModules } from '#/lib/module-guard'
 import { useModuleStates } from '#/lib/modules'
 import { PickRow, PickRows, PickTick } from './parts'
 
-const SAVE_ERROR = 'Les modules n’ont pas pu être enregistrés. Réessayez.'
+const SAVE_ERROR = 'Modules pas enregistrés, réessayez'
 
 /**
  * 4. « On garde quoi ? » on the welcome (#985 the owner's « A · Pastilles »,

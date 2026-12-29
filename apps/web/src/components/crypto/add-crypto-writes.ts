@@ -36,7 +36,7 @@ export function useAddWallet({
         ...cryptoSourceBody(source),
       }),
     onSuccess: async (account) => {
-      toast.success(`Wallet « ${account.name} » ajouté`)
+      toast.success(`${account.name} ajouté`)
       onClose()
       await afterHoldingsChanged(queryClient)
       // Its balances are read from its keys on its page.
@@ -100,7 +100,7 @@ export function useAddManualLine({
       return saved
     },
     onSuccess: async (saved) => {
-      toast.success(`${saved.symbol} ajouté à « ${accountName} »`)
+      toast.success(`${saved.symbol} ajouté à ${accountName}`)
       onClose()
       await afterHoldingsChanged(queryClient)
     },

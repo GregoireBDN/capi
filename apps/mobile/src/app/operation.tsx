@@ -55,7 +55,7 @@ import { PanelPages } from '#/ui/PanelPages'
 import { RepaymentPage } from '#/settle/RepaymentPage'
 import { RepaymentRows } from '#/settle/RepaymentRows'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /** The accounts an entry by hand can sit on: a bank's, a card typed by hand. */
 const WITH_ENTRIES = ['checking', 'savings', 'meal_voucher', 'gift_card']
@@ -218,7 +218,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
               haptic.key()
               offerRule(null)
               saveOperation(item.id, undo).catch((failure: unknown) =>
-                toast({ text: saveFailure(failure) }),
+                toastFailed(saveFailure(failure)),
               )
             },
           },

@@ -963,9 +963,7 @@ describe('SubscriptionsPage', () => {
     ).toBeInTheDocument()
     // Once, and quietly.
     expect(api.recurringControllerDetect).toHaveBeenCalledTimes(1)
-    expect(toast.success).not.toHaveBeenCalledWith(
-      'Analyse terminée : aucune nouvelle suggestion',
-    )
+    expect(toast.success).not.toHaveBeenCalledWith('Aucune nouvelle suggestion')
     expect(
       screen.getByRole('link', { name: 'Importer un relevé' }),
     ).toHaveAttribute('href', expect.stringMatching(/^\/import/))

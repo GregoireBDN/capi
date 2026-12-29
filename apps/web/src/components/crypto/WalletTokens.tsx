@@ -105,7 +105,7 @@ function AddWalletTokenSheet({
           : { contract: body.contract, chain: body.chain },
       ),
     onSuccess: async (token) => {
-      toast.success(`${token.symbol} sera lu à la prochaine actualisation`)
+      toast.success(`${token.symbol} ajouté`)
       onOpenChange(false)
       await queryClient.invalidateQueries({
         queryKey: cryptoKeys.walletTokens(accountId),

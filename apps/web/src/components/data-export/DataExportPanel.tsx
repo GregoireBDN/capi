@@ -73,7 +73,7 @@ export function DataExportPanel({ email }: { email: string }) {
       )
     } catch (error) {
       if (needsReauth(error)) setReauthOpen(true)
-      else toast.error('Téléchargement impossible')
+      else toast.error('Pas téléchargé, réessayez')
     } finally {
       setDownloading(false)
     }

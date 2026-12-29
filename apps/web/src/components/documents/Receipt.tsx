@@ -198,7 +198,7 @@ function ReceiptField({
     event.target.value = ''
     if (!chosen) return
     if (chosen.size > RECEIPT_MAX_BYTES) {
-      toast.error('Ce fichier dépasse 10 Mo.')
+      toast.error('Ce fichier dépasse 10 Mo')
       return
     }
     onPick(chosen)

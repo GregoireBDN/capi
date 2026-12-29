@@ -236,7 +236,11 @@ describe('readBank', () => {
         '2': { state: 'up_to_date', import: null },
       }),
     )
-    expect(read).toEqual({ reads: ['import-1'], upToDate: ['b'], problem: null })
+    expect(read).toEqual({
+      reads: ['import-1'],
+      upToDate: ['b'],
+      problem: null,
+    })
   })
 
   it('saves a new bank’s feeds first, and reads those', async () => {
@@ -252,7 +256,7 @@ describe('readBank', () => {
       api({ '1': { state: 'to_confirm', import: 'import-1' }, '2': 503 }),
     )
     expect(read.reads).toEqual(['import-1'])
-    expect(read.problem).toBe('La banque ne répond pas. Réessayez plus tard.')
+    expect(read.problem).toBe('La banque ne répond pas, réessayez plus tard')
   })
 
   it('says when the bank asks for the consent again', async () => {
@@ -271,7 +275,7 @@ describe('readBank', () => {
       () => done++,
     )
     expect(read.reads).toEqual(['import-2'])
-    expect(read.problem).toBe('La banque a refusé. Réessayez plus tard.')
+    expect(read.problem).toBe('La banque a refusé, réessayez plus tard')
     expect(done).toBe(1)
   })
 })

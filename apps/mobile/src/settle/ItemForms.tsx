@@ -215,11 +215,10 @@ export function OtherwisePage({ item, act, onBack }: FormProps) {
 /** What a forgiven amount's toast says, by who lets go. */
 function forgivenText(item: ReceivableDto, cents: number): string {
   const gone = formatCents(cents)
-  if (item.direction === 'owed_to_me')
-    return `${gone} abandonnés : ils reviennent dans vos dépenses`
+  if (item.direction === 'owed_to_me') return `${gone} abandonnés`
   return item.income
-    ? `${item.contactName} vous laisse ${gone} : ils reviennent dans vos revenus`
-    : `${item.contactName} ne veut pas être remboursé de ${gone} : ils sortent de vos dépenses`
+    ? `${item.contactName} vous laisse ${gone}`
+    : `${gone} offerts par ${item.contactName}`
 }
 
 /**

@@ -153,7 +153,7 @@ function MainScreen({
       isApp ? revokeGrant(access.id) : revokeAccessToken(access.id),
     onSuccess: async () => {
       toast.success(
-        isApp ? `${access.name} déconnecté` : `Accès ${access.name} révoqué`,
+        isApp ? `${access.name} déconnecté` : `${access.name} retiré`,
       )
       setConfirmOpen(false)
       onRevoked()

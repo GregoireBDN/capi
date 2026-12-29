@@ -13,7 +13,7 @@ import type {
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useUnsaved } from '#/ui/Sheet'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import type { Draft } from './PlanForm'
 import { removeBudget, saveBudget } from './queries'
 import type { BudgetSave } from './queries'
@@ -84,7 +84,7 @@ function useTrack(
       })
       .catch((why: unknown) => {
         haptic.refused()
-        toast({ text: saveFailure(why) })
+        toastFailed(saveFailure(why))
       })
       .finally(() => setBusy(false))
   }

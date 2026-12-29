@@ -424,7 +424,7 @@ export function refreshedToast(result: RefreshablePortfolio): {
   if (result.refreshFailed)
     return {
       ok: false,
-      text: 'Cours non actualisés : le service ne répond pas.',
+      text: 'Cours pas mis à jour, réessayez plus tard',
     }
   const failedWallet = result.accounts.some(
     (account) => account.source === 'wallet' && account.sync?.failedAt,

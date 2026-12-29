@@ -28,7 +28,7 @@ export function SavedFormats() {
       ),
     onSuccess: (_, profile) => {
       setToDelete(null)
-      toast.success(`Format « ${profile.name} » supprimé`)
+      toast.success(`Format ${profile.name} supprimé`)
       void queryClient.invalidateQueries({ queryKey: importKeys.profiles })
       void queryClient.invalidateQueries({ queryKey: importKeys.imports })
     },

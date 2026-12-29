@@ -56,7 +56,7 @@ export function AccountPhoto({
       queryClient.setQueryData(accountPhotoKey(user.id), next)
       toast.success(next ? 'Photo enregistrée' : 'Photo retirée')
     } catch {
-      toast.error('Impossible d’enregistrer la photo')
+      toast.error('Photo pas enregistrée, réessayez')
     } finally {
       setSending(undefined)
     }

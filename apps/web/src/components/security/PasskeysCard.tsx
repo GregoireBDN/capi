@@ -193,7 +193,7 @@ export function PasskeysCard({ email }: { email: string }) {
   const revoke = useMutation({
     mutationFn: (passkey: PasskeyDto) => revokePasskey(passkey.id),
     onSuccess: async (_data, passkey) => {
-      toast.success(`Passkey ${passkey.name} révoquée`)
+      toast.success(`Passkey ${passkey.name} retirée`)
       setToRevoke(null)
       await queryClient.invalidateQueries({ queryKey: passkeyKeys.all })
     },

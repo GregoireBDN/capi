@@ -64,7 +64,7 @@ export function AccountSetupForm({ onCreated }: AccountSetupFormProps) {
         }),
       ),
     onSuccess: async (account) => {
-      toast.success(`Compte « ${account.name} » créé`)
+      toast.success(`${account.name} créé`)
       await queryClient.invalidateQueries({ queryKey: importKeys.accounts })
       onCreated?.(account)
     },

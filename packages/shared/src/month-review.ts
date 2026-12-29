@@ -550,12 +550,10 @@ export const cleanNote = (note: string) =>
 
 /** French message for a failed request, by its status (null: no answer). */
 export function monthCloseFailure(status: number | null): string {
-  if (status === null || status === 0)
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
-  if (status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (status === 409)
-    return 'Le mois a changé d’état entre-temps. Rechargez la page.'
-  if (status === 400) return 'Ce mois ne peut pas encore être clôturé.'
-  if (status === 429) return 'Trop de requêtes. Réessayez dans un instant.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (status === null || status === 0) return 'Pas de connexion, réessayez'
+  if (status === 401) return 'Session expirée, reconnectez-vous'
+  if (status === 409) return 'Ce mois a changé, rechargez la page'
+  if (status === 400) return 'Ce mois ne peut pas encore être clôturé'
+  if (status === 429) return 'Trop d’essais, réessayez dans un instant'
+  return 'Ça n’a pas marché, réessayez'
 }

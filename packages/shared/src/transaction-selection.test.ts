@@ -86,9 +86,9 @@ describe('describeBulkChange', () => {
   it('says what was done to how many', () => {
     expect(
       describeBulkChange(3, { categoryId: 'c1' }, { name: 'Courses' }),
-    ).toBe('3 opérations classées dans « Courses »')
+    ).toBe('3 opérations classées dans Courses')
     expect(describeBulkChange(1, { kind: 'income' }, undefined)).toBe(
-      'Type « Revenu » appliqué à 1 opération',
+      '1 opération : revenu',
     )
     expect(describeBulkChange(2, { isOneOff: true }, undefined)).toBe(
       '2 opérations marquées exceptionnelles',

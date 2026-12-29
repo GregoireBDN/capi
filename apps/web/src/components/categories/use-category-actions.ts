@@ -39,9 +39,7 @@ export function useCategoryActions(
       onDone()
       if (!saved) return
       toast.success(
-        category
-          ? `Catégorie ${saved.name} modifiée`
-          : `Catégorie ${saved.name} ajoutée`,
+        category ? `${saved.name} modifiée` : `${saved.name} ajoutée`,
       )
       await afterCategoriesChanged(queryClient)
     },
@@ -59,11 +57,11 @@ export function useCategoryActions(
           updateCategory(saved.id, { archived: false })
             .then(() => afterCategoriesChanged(queryClient))
             .catch(onError)
-        toast.success(`Catégorie ${saved.name} archivée`, {
+        toast.success(`${saved.name} archivée`, {
           action: { label: 'Annuler', onClick: () => void undo() },
         })
       } else {
-        toast.success(`Catégorie ${saved.name} restaurée`)
+        toast.success(`${saved.name} restaurée`)
       }
       await afterCategoriesChanged(queryClient)
     },

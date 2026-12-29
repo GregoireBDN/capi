@@ -10,8 +10,8 @@ type GoogleOutcome = 'lie' | 'pris' | 'erreur'
 /** Back from Google after « Lier » (#896): one short toast. */
 const GOOGLE_TOASTS: Record<GoogleOutcome, () => void> = {
   lie: () => toast.success('Google lié'),
-  pris: () => toast.error('Ce compte Google est déjà lié à un autre compte'),
-  erreur: () => toast.error('Google n’a pas été lié. Réessayez.'),
+  pris: () => toast.error('Ce compte Google sert déjà ailleurs'),
+  erreur: () => toast.error('Google pas lié, réessayez'),
 }
 
 export const Route = createFileRoute('/_app/_settings/settings/security')({

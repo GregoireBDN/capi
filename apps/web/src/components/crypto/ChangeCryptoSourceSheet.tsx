@@ -110,8 +110,8 @@ function useChangeSource({
     onSuccess: async (changed) => {
       toast.success(
         changed.cryptoSource === 'wallet'
-          ? 'Compte relié au wallet : ses avoirs seront lus avec ses clés'
-          : 'Compte relié à la plateforme : importez un export',
+          ? 'Compte relié au wallet'
+          : 'Compte relié : importez un export',
       )
       onClose()
       await Promise.all([

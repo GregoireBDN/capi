@@ -140,5 +140,5 @@ function getErrorMessage(error: unknown): string {
   ) {
     return (error as { message: string }).message
   }
-  return 'Une erreur est survenue'
+  return 'Ça n’a pas marché, réessayez'
 }

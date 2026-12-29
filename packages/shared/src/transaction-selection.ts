@@ -90,9 +90,8 @@ export function describeBulkChange(
 ): string {
   const n = plural(count, 'opération', 'opérations')
   if (category)
-    return `${n} ${count > 1 ? 'classées' : 'classée'} dans « ${category.name} »`
-  if (changes.kind)
-    return `Type « ${KIND_LABELS[changes.kind]} » appliqué à ${n}`
+    return `${n} ${count > 1 ? 'classées' : 'classée'} dans ${category.name}`
+  if (changes.kind) return `${n} : ${KIND_LABELS[changes.kind].toLowerCase()}`
   if (changes.isOneOff !== undefined) {
     return changes.isOneOff
       ? `${n} ${count > 1 ? 'marquées exceptionnelles' : 'marquée exceptionnelle'}`

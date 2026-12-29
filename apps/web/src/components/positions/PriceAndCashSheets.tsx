@@ -43,7 +43,7 @@ export function PriceSheet({
       onOpenChange(false)
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Impossible d’enregistrer le cours.'),
+    onError: () => toast.error('Cours pas enregistré, réessayez'),
   })
 
   return (
@@ -98,7 +98,7 @@ export function CashSheet({
       onOpenChange(false)
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Impossible d’enregistrer les liquidités.'),
+    onError: () => toast.error('Liquidités pas enregistrées, réessayez'),
   })
 
   return (

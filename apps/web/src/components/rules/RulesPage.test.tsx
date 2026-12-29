@@ -307,7 +307,7 @@ describe('RulesPage', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         '« FAKEMART » passe avant « FAKEMART EXPRESS »',
-        expect.objectContaining({ description: '4 opérations reclassées.' }),
+        expect.objectContaining({ description: '4 opérations reclassées' }),
       ),
     )
     expect(api.categorizationRulesControllerPrefer).toHaveBeenCalledWith(
@@ -442,7 +442,7 @@ describe('RulesPage', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         'Règle ajoutée',
-        expect.objectContaining({ description: '4 opérations reclassées.' }),
+        expect.objectContaining({ description: '4 opérations reclassées' }),
       ),
     )
     expect(api.categorizationRulesControllerCreate).toHaveBeenCalledWith(
@@ -660,7 +660,7 @@ describe('RulesPage', () => {
     )
     const sheet = await screen.findByRole('dialog')
     expect((await within(sheet).findByRole('alert')).textContent).toBe(
-      'Cette expression régulière n’est pas valide.',
+      'Expression régulière invalide',
     )
   })
 
@@ -749,7 +749,7 @@ describe('RulesPage', () => {
       within(confirm).getByRole('button', { name: 'Réappliquer' }),
     )
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('4 opérations mises à jour.'),
+      expect(toast.success).toHaveBeenCalledWith('4 opérations mises à jour'),
     )
   })
 })
@@ -782,7 +782,7 @@ describe('RulesPage evaluation order, by hand', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         'Ordre modifié',
-        expect.objectContaining({ description: '4 opérations reclassées.' }),
+        expect.objectContaining({ description: '4 opérations reclassées' }),
       ),
     )
     expect(api.categorizationRulesControllerReorder).toHaveBeenCalledWith(

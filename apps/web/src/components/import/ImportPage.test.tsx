@@ -283,7 +283,7 @@ describe('ImportPage — upload errors', () => {
       ),
       /compte courant ou un livret/,
     ],
-    [fail(413, 'The file exceeds the 5 MB limit'), /taille maximale de 5 Mo/],
+    [fail(413, 'The file exceeds the 5 MB limit'), /dépasse 5 Mo/],
     [
       fail(400, 'Unrecognised PDF format: only CIC statements are read'),
       /relevés PDF du CIC.*Claude/,
@@ -295,7 +295,7 @@ describe('ImportPage — upload errors', () => {
       ),
       /rien n’a été importé/,
     ],
-    [networkFailure(), /Impossible de joindre le serveur/],
+    [networkFailure(), /Pas de connexion/],
   ])('shows a clear message (%#)', async (result, message) => {
     api.importsControllerPreview.mockResolvedValue(result)
     const { user } = setup()

@@ -1,21 +1,10 @@
 'use client'
 
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { CheckIcon, Loader2Icon } from 'lucide-react'
 import * as React from 'react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
 import { cn } from '../lib/utils'
-import {
-  bottomBarClearance,
-  STICKY_BOTTOM_BAR_ATTRIBUTE,
-  TOAST_CLEARANCE_VARIABLE,
-} from './toast-clearance'
 
 /* ============================================================================
  * TYPES
@@ -25,64 +14,73 @@ type ToasterComponentProps = ToasterProps
 
 /* ============================================================================
  * STYLE
- * The owner's « B. Teinte douce » (#380): the app's card, the icon on a tile
- * of its tone (like `CategoryIcon`), the message in the text colour, its
- * second line muted, the action a glass-fill button. Errors add a red edge (a ring);
- * no toast is filled with its colour.
+ * The owner's « A · Bulle en haut » (#1628): one small white bubble at the top
+ * of the screen, as wide as its words, the same on a phone, on a computer and
+ * in the Expo app (`apps/mobile/src/ui/Toast.tsx`). A solid disc says what
+ * happened (✓ done, ! failed), then a few words, then the action in blue. No
+ * toast is filled with its colour, and none has an edge.
  * ========================================================================= */
 
-/** Each type's icon and tile, readable on the card in both themes. */
+/** Each type's disc: its shape tells it apart, not its colour alone. */
 const TONE = {
-  success:
-    '[&_[data-icon]]:bg-chart-delta-good/14 [&_[data-icon]]:text-chart-delta-good',
-  error: cn(
-    '[&_[data-icon]]:bg-destructive/14 [&_[data-icon]]:text-destructive',
-    '!ring-1 !ring-destructive/50',
-  ),
-  warning: cn(
-    '[&_[data-icon]]:bg-warning/25 [&_[data-icon]]:text-warning-foreground',
-    'dark:[&_[data-icon]]:text-warning',
-  ),
-  info: cn(
-    '[&_[data-icon]]:bg-info/25 [&_[data-icon]]:text-info-foreground',
-    'dark:[&_[data-icon]]:text-info',
-  ),
+  success: '[&_[data-icon]]:bg-done [&_[data-icon]]:text-done-foreground',
+  error:
+    '[&_[data-icon]]:bg-destructive [&_[data-icon]]:text-destructive-foreground',
+  warning: '[&_[data-icon]]:bg-warning [&_[data-icon]]:text-warning-foreground',
+  info: '[&_[data-icon]]:bg-primary [&_[data-icon]]:text-primary-foreground',
   loading: '[&_[data-icon]]:bg-muted [&_[data-icon]]:text-muted-foreground',
 }
 
+const ACTION = cn(
+  '!m-0 !h-[44px] !shrink-0 !rounded-full !pr-2.5 !pl-1.5 !text-[0.75rem]',
+  '!bg-transparent !font-semibold focus-visible:!ring-3 focus-visible:!ring-ring/50',
+)
+
 const CLASS_NAMES: NonNullable<ToasterProps['toastOptions']>['classNames'] = {
-  // Sonner's own sizes are 13px; these are the app's (22px root).
+  // Sonner's own sizes are 13px; these are the app's (22px root). Centred by
+  // its margins: the bubble takes the width of its words, up to the screen's.
   toast: cn(
-    'font-sans !items-center !gap-2.5 !rounded-card !px-3 !py-2.5',
-    // A frosted panel (#509): no line (errors keep a red edge, a ring), sheen and
-    // a large soft shadow.
+    'font-sans !inset-x-0 !mx-auto !w-fit !max-w-full',
+    // Under 600px Sonner's list is as wide as the screen, moved by `EDGE`.
+    'max-[600px]:!right-[24px] max-[600px]:!max-w-[calc(100%-24px)]',
+    'min-h-[50px] !items-center !gap-2.5 !rounded-[25px] !py-[3px] !pr-5 !pl-[11px]',
+    'has-[[data-button]]:!pr-2 not-has-[[data-icon]]:!pl-5',
     '!border-0 !bg-(--glass-panel) !text-popover-foreground',
     '!shadow-[var(--glass-shadow-lg)]',
     '!backdrop-blur-(--glass-blur)',
   ),
-  content: '!min-w-0 !flex-1',
-  title: '!text-[0.75rem] !font-medium !leading-snug',
+  content: '!min-w-0 !gap-0 py-1.5',
+  title: '!text-[0.75rem] !font-semibold !leading-snug text-balance',
   description: '!text-[0.68rem] !leading-snug !text-glass-muted-foreground',
-  icon: '!m-0 !size-[1.6rem] !justify-center !rounded-lg',
-  // `Button` secondary (a glass fill, no border), 44px high on touch screens.
-  actionButton: cn(
-    '!h-[1.6rem] !shrink-0 !rounded-lg !px-3 !text-[0.75rem] !font-medium',
-    '!border-0 !bg-glass-fill',
-    '!text-foreground hover:!bg-secondary',
-    'focus-visible:!ring-3 focus-visible:!ring-ring/50',
-    'pointer-coarse:!h-[44px]',
-  ),
-  cancelButton: cn(
-    '!h-[1.6rem] !shrink-0 !rounded-lg !px-3 !text-[0.75rem] !font-medium',
-    '!bg-transparent !text-glass-muted-foreground hover:!bg-secondary',
-    'pointer-coarse:!h-[44px]',
-  ),
+  icon: '!m-0 !size-[28px] !justify-center !rounded-full',
+  actionButton: cn(ACTION, '!text-primary hover:!bg-glass-fill'),
+  cancelButton: cn(ACTION, '!text-glass-muted-foreground'),
   ...TONE,
 }
 
-/** The larger of the toaster's own offset and the bars' clearance. */
-const clearOf = (offset: string) =>
-  `max(${offset}, var(${TOAST_CLEARANCE_VARIABLE}, 0px))`
+/** Under the notch, over the header; the sides matter to long words only. */
+const EDGE = {
+  top: 'calc(10px + env(safe-area-inset-top))',
+  right: 'calc(12px + env(safe-area-inset-right))',
+  left: 'calc(12px + env(safe-area-inset-left))',
+}
+
+/** « ! », or « i » once turned over: the disc is its circle. */
+function MarkIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={3.2}
+      strokeLinecap="round"
+      aria-hidden
+      className={className}
+    >
+      <path d="M12 5.5v8M12 18.5v.01" />
+    </svg>
+  )
+}
 
 /* ============================================================================
  * HOOKS
@@ -112,70 +110,25 @@ function useRootTheme() {
   return theme
 }
 
-/**
- * Keeps `--toast-bottom-clearance` on the root equal to the room the sticky
- * bottom bars take at the bottom of the screen, on scroll, resize and when a
- * bar comes or goes (at most once a frame). Written on the root's style, so
- * no render.
- */
-function useBottomBarClearance() {
-  React.useEffect(() => {
-    const root = document.documentElement
-    let frame = 0
-    let current = ''
-
-    const measure = () => {
-      frame = 0
-      const bars = document.querySelectorAll(`[${STICKY_BOTTOM_BAR_ATTRIBUTE}]`)
-      const clearance = bottomBarClearance(
-        Array.from(bars, (bar) => bar.getBoundingClientRect()),
-        window.innerHeight,
-      )
-      const next = clearance > 0 ? `${clearance}px` : ''
-      if (next === current) return
-      current = next
-      if (next) root.style.setProperty(TOAST_CLEARANCE_VARIABLE, next)
-      else root.style.removeProperty(TOAST_CLEARANCE_VARIABLE)
-    }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(measure)
-    }
-
-    measure()
-    const mutations = new MutationObserver(schedule)
-    mutations.observe(document.body, { childList: true, subtree: true })
-    window.addEventListener('scroll', schedule, {
-      passive: true,
-      capture: true,
-    })
-    window.addEventListener('resize', schedule)
-    return () => {
-      if (frame) cancelAnimationFrame(frame)
-      mutations.disconnect()
-      window.removeEventListener('scroll', schedule, { capture: true })
-      window.removeEventListener('resize', schedule)
-      root.style.removeProperty(TOAST_CLEARANCE_VARIABLE)
-    }
-  }, [])
-}
-
 /* ============================================================================
  * COMPONENT
  * ========================================================================= */
 
 function Toaster({ style, ...props }: ToasterComponentProps) {
   const theme = useRootTheme()
-  useBottomBarClearance()
 
   return (
     <Sonner
       theme={theme}
       className="toaster group"
+      position="top-center"
+      // One at a time: the newest takes the place of the one before.
+      visibleToasts={1}
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
+        success: <CheckIcon className="size-4" strokeWidth={3} />,
+        info: <MarkIcon className="size-4 rotate-180" />,
+        warning: <MarkIcon className="size-4" />,
+        error: <MarkIcon className="size-4" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
       style={
@@ -184,28 +137,15 @@ function Toaster({ style, ...props }: ToasterComponentProps) {
           '--normal-text': 'var(--popover-foreground)',
           '--normal-border': 'var(--border)',
           '--border-radius': 'var(--radius)',
-          '--width': '24rem',
+          '--width': '26rem',
           // A modal sheet or dialog sets `pointer-events: none` on the body:
           // toasts stay clickable over it (« Annuler » of an edit made in it).
           pointerEvents: 'auto',
           ...style,
         } as React.CSSProperties
       }
-      // Edge-to-edge (viewport-fit=cover): clear of the notch and the home
-      // indicator, and above a sticky bottom bar. Sonner's defaults are 24px
-      // (desktop) and 16px (phones).
-      offset={{
-        top: 'calc(24px + env(safe-area-inset-top))',
-        right: 'calc(24px + env(safe-area-inset-right))',
-        bottom: clearOf('calc(24px + env(safe-area-inset-bottom))'),
-        left: 'calc(24px + env(safe-area-inset-left))',
-      }}
-      mobileOffset={{
-        top: 'calc(16px + env(safe-area-inset-top))',
-        right: 'calc(16px + env(safe-area-inset-right))',
-        bottom: clearOf('calc(16px + env(safe-area-inset-bottom))'),
-        left: 'calc(16px + env(safe-area-inset-left))',
-      }}
+      offset={EDGE}
+      mobileOffset={EDGE}
       toastOptions={{ classNames: CLASS_NAMES }}
       {...props}
     />

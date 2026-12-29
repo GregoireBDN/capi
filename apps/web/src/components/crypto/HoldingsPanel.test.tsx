@@ -234,7 +234,7 @@ describe('HoldingsPanel', () => {
     )
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Cours non actualisés : le service ne répond pas.',
+        'Cours pas mis à jour, réessayez plus tard',
       ),
     )
     expect(api.accountHoldingsControllerValuate).toHaveBeenCalledWith(
@@ -407,7 +407,7 @@ describe('HoldingsPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Cet actif est déjà enregistré à cet emplacement : modifiez-le plutôt.',
+        'Déjà enregistrée ici : modifiez-la plutôt',
       ),
     )
   })
@@ -498,7 +498,7 @@ describe('row amounts', () => {
       expect(screen.queryByText(/actualisation…/)).toBeNull()
       expect(screen.queryByText('Cours non actualisés')).toBeNull()
       // Silent: no « Cours actualisés » toast for the live step.
-      expect(toast.success).not.toHaveBeenCalledWith('Cours actualisés')
+      expect(toast.success).not.toHaveBeenCalledWith('Cours à jour')
     })
   })
 })

@@ -31,7 +31,7 @@ export function TermsUpdateNotice() {
     const res = await profileControllerAcceptTerms({ throwOnError: false })
     setPending(false)
     if (res.error) {
-      toast.error('Non enregistré : elles reviendront la prochaine fois.')
+      toast.error('Pas enregistré, elles reviendront')
     } else {
       await refresh()
     }

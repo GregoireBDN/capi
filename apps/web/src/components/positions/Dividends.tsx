@@ -207,7 +207,7 @@ export function DividendSheet({
     },
     onSuccess: (saved) =>
       done(saved, dividend ? 'Dividende modifié' : 'Dividende ajouté'),
-    onError: () => toast.error('Impossible d’enregistrer le dividende.'),
+    onError: () => toast.error('Dividende pas enregistré, réessayez'),
   })
   const remove = useMutation({
     mutationFn: () => removeDividend(accountId, dividend!.id),
@@ -215,7 +215,7 @@ export function DividendSheet({
       setConfirmOpen(false)
       done(saved, 'Dividende supprimé')
     },
-    onError: () => toast.error('Impossible de supprimer le dividende.'),
+    onError: () => toast.error('Dividende pas supprimé, réessayez'),
   })
 
   return (

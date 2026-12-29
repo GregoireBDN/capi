@@ -65,7 +65,7 @@ export function Shared({
                   void act.act(
                     () => agreeClaim(item.id),
                     () => ({
-                      text: `${shared.otherName} verra que vous êtes d’accord`,
+                      text: `Accord envoyé à ${shared.otherName}`,
                     }),
                   )
                 }

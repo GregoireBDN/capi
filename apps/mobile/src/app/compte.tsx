@@ -73,10 +73,10 @@ async function saveStart(created: AccountDto, values: AccountFormValues) {
 }
 
 const createdWords = (created: AccountDto, startSaved: boolean) => {
-  if (startSaved) return `Compte « ${created.name} » créé`
+  if (startSaved) return `${created.name} créé`
   return startsWithBalance(created.type)
-    ? `Compte « ${created.name} » créé, sans son solde : ajoute-le depuis sa page`
-    : `Compte « ${created.name} » créé, sans sa valeur : ajoute-la depuis sa page`
+    ? `${created.name} créé, mais pas son solde`
+    : `${created.name} créé, mais pas sa valeur`
 }
 
 function Editor({ account }: { account?: AccountDto }) {
@@ -133,7 +133,7 @@ function Editor({ account }: { account?: AccountDto }) {
     void run(async () => {
       await deleteAccount(account?.id ?? '')
       router.dismissTo('/accounts')
-      return { text: `Compte « ${account?.name} » supprimé`, stay: true }
+      return { text: `${account?.name} supprimé`, stay: true }
     })
   const save = () => {
     setTried(true)
@@ -144,7 +144,7 @@ function Editor({ account }: { account?: AccountDto }) {
           account.id,
           updateAccountBody(account, values),
         )
-        return { text: `Compte « ${saved.name} » enregistré` }
+        return { text: `${saved.name} enregistré` }
       }
       const created = await createAccount(createAccountBody(values))
       return {
@@ -157,9 +157,7 @@ function Editor({ account }: { account?: AccountDto }) {
     void run(async () => {
       const saved = await updateAccount(account?.id ?? '', { archived })
       return {
-        text: archived
-          ? `Compte « ${saved.name} » archivé`
-          : `Compte « ${saved.name} » réactivé`,
+        text: archived ? `${saved.name} archivé` : `${saved.name} réactivé`,
       }
     })
 

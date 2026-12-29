@@ -170,7 +170,7 @@ function Editor({
         : saveDashboardLayout(client, [...draft, ...unseen]))
       onClose()
     } catch {
-      toast.error('Impossible d’enregistrer le tableau de bord.')
+      toast.error('Tableau de bord pas enregistré, réessayez')
     } finally {
       setSaving(false)
     }

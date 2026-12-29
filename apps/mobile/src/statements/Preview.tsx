@@ -22,7 +22,7 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { ChangeFormat } from './ChangeFormat'
 import { MissingChargeRow } from './ExpectedCharges'
 import { ConflictRow } from './PreviewLines'
@@ -105,7 +105,7 @@ export function Preview({
     } catch (error) {
       haptic.refused()
       const refused = refusal(error)
-      toast({ text: commitErrorMessage(refused) })
+      toastFailed(commitErrorMessage(refused))
       // Committed elsewhere or expired: it cannot be tried again.
       if (refused?.status === 404 || refused?.status === 409) onClosed()
     } finally {
@@ -116,11 +116,11 @@ export function Preview({
     setBusy('discard')
     try {
       await removeImport(detail.id)
-      toast({ text: 'Abandonné : rien n’a été enregistré' })
+      toast({ text: 'Import abandonné, rien d’enregistré' })
       onClosed()
     } catch (error) {
       haptic.refused()
-      toast({ text: genericErrorMessage(refusal(error)) })
+      toastFailed(genericErrorMessage(refusal(error)))
     } finally {
       setBusy(null)
     }

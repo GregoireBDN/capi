@@ -100,7 +100,7 @@ function UnfollowedContent({
           undone = true
           void undo()
             .then(() => afterPrepaidChanged(queryClient))
-            .catch(() => toast.error('Impossible d’annuler la modification.'))
+            .catch(() => toast.error('Impossible d’annuler'))
         },
       },
     })

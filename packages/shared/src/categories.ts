@@ -90,12 +90,12 @@ export function categoryChanges<TIcon extends string>(
 
 /** Why the API refused a category, when it said so; null for any other failure. */
 export function categoryRefusal(refusal: ApiRefusal | null): string | null {
-  if (refusal?.status === 404) return 'Cette catégorie n’existe plus.'
+  if (refusal?.status === 404) return 'Cette catégorie n’existe plus'
   if (refusal?.status === 409) {
     return refusal.apiMessage?.includes('name')
-      ? 'Une catégorie porte déjà ce nom.'
-      : 'Cette catégorie est utilisée : choisissez où déplacer ses opérations.'
+      ? 'Une catégorie porte déjà ce nom'
+      : 'Choisissez où déplacer ses opérations'
   }
-  if (refusal?.status === 400) return 'Vérifiez les informations saisies.'
+  if (refusal?.status === 400) return 'Vérifiez ce qui est saisi'
   return null
 }

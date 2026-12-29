@@ -65,7 +65,7 @@ export function AccountSettings({
     })
     saving.current = false
     if (res.error) {
-      toast.error('Impossible d’enregistrer le nom')
+      toast.error('Nom pas enregistré, réessayez')
       setName(previous)
       return
     }

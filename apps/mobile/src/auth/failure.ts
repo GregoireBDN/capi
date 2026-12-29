@@ -33,7 +33,7 @@ export const mustRestart = (error: unknown) =>
  * code reads here.
  */
 export function authFailure(error: unknown, wrong: string): string {
-  if (!(error instanceof ApiError)) return 'Une erreur est survenue, réessaie'
+  if (!(error instanceof ApiError)) return 'Ça n’a pas marché, réessaie'
   if (error.status === 0 || error.status >= 500)
     return `Capi ne répond pas. ${NO_ANSWER_NOTES.server}`
   if (error.status === 429) return waitText(error.retryAfter)

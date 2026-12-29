@@ -25,6 +25,16 @@ Only what is written down:
 
 A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.
 
+## Toasts (#1628)
+
+The owner's « Bulle en haut » (2026-12-29), the same in the three versions: a white bubble centred at the top of the screen, as wide as its words, one at a time. The web calls `toast.success` / `toast.error` (`@capi/ui`'s `Toaster`), the app `toast({ text })` / `toastFailed(text)` (`ui/Toast.tsx`). What it says:
+
+- **A few everyday words, one thought**, on one line of a phone when it can: no explanation, no name in « », no full stop at the end (lint).
+- **Done**: what is now true, « Budget enregistré », « Courses supprimée ». « Annuler » when it can be undone.
+- **Not done**: what did not happen, then what to do, « Budget pas enregistré, réessayez ». Never « Une erreur est survenue », never a code.
+- **The same event says the same words everywhere**: « Pas de connexion, réessayez », « Session expirée, reconnectez-vous », « Trop d’essais, réessayez dans un instant », « Ça n’a pas marché, réessayez » when nothing better is known. The web says « vous », the app « tu ».
+- What needs a sentence to be understood is not a toast: it stays written in the panel or the page it is about.
+
 ## Method
 
 1. **The ticket** names the three versions in its Scope, each with what changes there or « nothing to change » and why (the `capi-ticket` skill).

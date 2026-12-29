@@ -104,8 +104,7 @@ export function lineList(lines: number[]): string {
   return `Lignes ${text}`
 }
 
-const NETWORK =
-  'Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.'
+const NETWORK = 'Pas de connexion, réessayez'
 
 /** French message for a failed upload, commit or discard. */
 export function exchangeImportErrorMessage(error: unknown): string {
@@ -138,16 +137,16 @@ export function exchangeImportErrorMessage(error: unknown): string {
       }
       return 'Le fichier n’a pas pu être importé. Vérifiez qu’il s’agit bien d’un export « Transactions ».'
     case 401:
-      return 'Votre session a expiré. Reconnectez-vous puis réessayez.'
+      return 'Session expirée, reconnectez-vous'
     case 404:
       return 'Cet import n’existe plus. Envoyez à nouveau le fichier.'
     case 409:
       return 'Cet import a déjà été validé ou a expiré. Envoyez à nouveau le fichier.'
     case 413:
-      return 'Le fichier dépasse la taille maximale de 5 Mo.'
+      return 'Ce fichier dépasse 5 Mo'
     case 429:
-      return 'Trop de requêtes. Réessayez dans un instant.'
+      return 'Trop d’essais, réessayez dans un instant'
     default:
-      return 'Le serveur a rencontré une erreur. Réessayez dans un instant.'
+      return 'Ça n’a pas marché, réessayez'
   }
 }

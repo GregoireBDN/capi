@@ -189,10 +189,7 @@ export function CategoriesPage() {
       )}
 
       {!inMenu && (
-        <div
-          data-sticky-bottom-bar
-          className="sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex justify-end"
-        >
+        <div className="sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex justify-end">
           <Button
             className="w-full sm:w-auto"
             onClick={() => edit(null)}

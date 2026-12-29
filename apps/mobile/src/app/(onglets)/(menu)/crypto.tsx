@@ -30,7 +30,7 @@ import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /** A phone this narrow drops what does not fit. */
 const NARROW = 360
@@ -47,7 +47,7 @@ function useRefresh() {
       toast({ text })
     } catch (failure) {
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     } finally {
       setBusy(false)
     }

@@ -144,9 +144,9 @@ describe('fuel shared with a contact (#963)', () => {
     expect(odometerInput('87 630 km')).toBe('87630')
     expect(odometerInput('123456789')).toBe('1234567')
     expect(odometerTooLow(87630)).toBe(
-      'Plus bas que le relevé d’avant (87\u202f630 km).',
+      'Plus bas que le relevé d’avant (87\u202f630 km)',
     )
-    expect(odometerTooLow(null)).toBe('Plus bas que le relevé d’avant.')
+    expect(odometerTooLow(null)).toBe('Plus bas que le relevé d’avant')
   })
 
   it('puts the postcode and the town on a second line', () => {

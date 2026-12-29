@@ -119,7 +119,7 @@ export function WalletKeySheet({
       await navigator.clipboard.writeText(key.publicKey)
       toast.success('Clé copiée')
     } catch {
-      toast.error('Copie impossible sur cet appareil.')
+      toast.error('Pas copié : sélectionnez le texte')
     }
   }
 

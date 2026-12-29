@@ -19,7 +19,7 @@ import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
 import type { PickedFile } from '#/lib/pick-files'
 import { useModules } from '#/lib/queries'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { pdfFailure, payslipFailure, usePayslipAct } from './link'
 import { handedPdf } from './open'
 import { createPayslip, previewPayslip, readPayslipPdf } from './queries'
@@ -57,10 +57,10 @@ async function addPayslip({
       categoryId: salaryCategoryId,
       month: body.payMonth,
       cents: body.netPaidCents,
-    }).catch(() => toast({ text: 'Salaire prévu pas changé' }))
+    }).catch(() => toastFailed('Salaire prévu pas changé'))
   if (pdf)
     await fileInVault(pdf, payslipFiling(body.payMonth)).catch(() =>
-      toast({ text: 'PDF pas gardé dans le coffre' }),
+      toastFailed('PDF pas gardé dans le coffre'),
     )
 }
 
@@ -90,7 +90,7 @@ function useFields(month: string | undefined, assistant: boolean) {
       haptic.done()
     } catch (failure) {
       haptic.refused()
-      toast({ text: pdfFailure(failure, assistant) })
+      toastFailed(pdfFailure(failure, assistant))
     } finally {
       setBusy(null)
     }
@@ -109,7 +109,7 @@ function useFields(month: string | undefined, assistant: boolean) {
       setPreview(await previewPayslip({ ...fields, ...details }))
     } catch (failure) {
       haptic.refused()
-      toast({ text: payslipFailure(failure) })
+      toastFailed(payslipFailure(failure))
     } finally {
       setBusy(null)
     }

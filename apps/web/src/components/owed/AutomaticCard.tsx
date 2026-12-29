@@ -24,8 +24,8 @@ export function AutomaticCard({ data }: { data: ContactOwedDto }) {
       await afterOwedChanged(queryClient)
       toast.success(
         alwaysPayAhead
-          ? `Virements de ${contact.name} réglés d’avance automatiquement`
-          : `Plus de règlement d’avance automatique avec ${contact.name}`,
+          ? `Virements de ${contact.name} réglés d’avance`
+          : `Plus de règlement d’avance avec ${contact.name}`,
       )
     },
     onError: (error) => toast.error(owedErrorMessage(error)),

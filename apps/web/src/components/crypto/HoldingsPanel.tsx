@@ -316,8 +316,8 @@ export function HoldingsPanel({
     onSuccess: (result) => {
       queryClient.setQueryData(cryptoKeys.holdings(accountId), result)
       if (result.refreshFailed) {
-        toast.error('Cours non actualisés : le service ne répond pas.')
-      } else toast.success('Cours actualisés')
+        toast.error('Cours pas mis à jour, réessayez plus tard')
+      } else toast.success('Cours à jour')
     },
     onError: (error) => toast.error(holdingErrorMessage(error)),
   })

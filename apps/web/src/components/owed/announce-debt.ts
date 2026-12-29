@@ -31,8 +31,8 @@ export function announceDebt(saved: Saved): void {
   if (transaction === null) {
     toast.success(
       later
-        ? `Vous devrez ${formatCents(mine)} à ${name} chaque mois, dès le ${shortDay(later)}`
-        : `Vous devez ${formatCents(mine)} à ${name}, chaque mois`,
+        ? `${formatCents(mine)} par mois à ${name}, dès le ${shortDay(later)}`
+        : `${formatCents(mine)} par mois à ${name}`,
     )
     return
   }

@@ -1063,7 +1063,7 @@ describe('TransactionsPage', () => {
       expect(toast.success).toHaveBeenCalledWith(
         'Règle ajoutée',
         expect.objectContaining({
-          description: '2 opérations reclassées.',
+          description: '2 opérations reclassées',
           action: expect.objectContaining({ label: 'Annuler' }),
         }),
       ),
@@ -1290,7 +1290,7 @@ describe('TransactionsPage', () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(expect.any(String), {
-        description: 'Rien n’a été enregistré.',
+        description: 'Rien n’a été enregistré',
       }),
     )
     // The draft stays to try again or drop (#435).
@@ -1363,7 +1363,7 @@ describe('TransactionsPage', () => {
     })
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        '2 opérations classées dans « Courses »',
+        '2 opérations classées dans Courses',
         expect.anything(),
       ),
     )

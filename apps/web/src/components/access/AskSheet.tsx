@@ -50,7 +50,7 @@ export function AskSheet({
       setCopied(true)
       toast.success(then ?? 'Question copiée')
     } catch {
-      toast.error('Copie impossible. Sélectionnez le texte et copiez-le.')
+      toast.error('Pas copié : sélectionnez le texte')
     }
   }
 

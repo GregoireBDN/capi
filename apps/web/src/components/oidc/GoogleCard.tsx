@@ -13,7 +13,7 @@ import {
   unlinkProvider,
 } from './queries'
 
-const ERROR = 'Une erreur est survenue. Réessayez.'
+const ERROR = 'Ça n’a pas marché, réessayez'
 
 /**
  * Réglages › Sécurité › Google (#896): Capi and Google joined or not

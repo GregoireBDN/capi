@@ -29,7 +29,7 @@ export function CopyBlock({
       setCopied(true)
       toast.success(copiedMessage)
     } catch {
-      toast.error('Copie impossible. Sélectionnez le texte et copiez-le.')
+      toast.error('Pas copié : sélectionnez le texte')
     }
   }
 

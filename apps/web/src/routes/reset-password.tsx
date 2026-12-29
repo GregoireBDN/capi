@@ -104,12 +104,12 @@ function ResetPasswordPage() {
         setLinkExpired(true)
         return
       }
-      toast.error('Une erreur est survenue')
+      toast.error('Ça n’a pas marché, réessayez')
       return
     }
 
     setDone(true)
-    toast.success('Mot de passe mis à jour')
+    toast.success('Mot de passe changé')
     setTimeout(() => navigate({ to: ROUTES.auth }), 2000)
   }
 

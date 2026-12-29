@@ -64,7 +64,7 @@ export function CapturePage() {
       await refreshAfterCapture(queryClient)
       toast.success(`Classé dans ${category.name}`)
     },
-    onError: () => toast.error('Impossible de classer ce paiement.'),
+    onError: () => toast.error('Paiement pas classé, réessayez'),
   })
   const remove = useMutation({
     mutationFn: (line: CaptureInboxLineDto) => deleteCapture(line.id),
@@ -73,7 +73,7 @@ export function CapturePage() {
       await refreshAfterCapture(queryClient)
       toast.success('Paiement supprimé')
     },
-    onError: () => toast.error('Impossible de supprimer ce paiement.'),
+    onError: () => toast.error('Paiement pas supprimé, réessayez'),
   })
   const hasKey = (tokens.data ?? []).some((token) => token.scope === 'capture')
 

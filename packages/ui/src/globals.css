@@ -432,6 +432,8 @@
   --color-chart-warning: var(--chart-warning);
   --color-chart-over: var(--chart-over);
   --color-chart-delta-good: var(--chart-delta-good);
+  --color-done: var(--done);
+  --color-done-foreground: var(--done-foreground);
   --color-chart-delta-bad: var(--chart-delta-bad);
 
   /* Sidebar Colors */
@@ -564,6 +566,9 @@
      A loss is written in ink with its « − », never in red (#959, « A ·
      Encre »): a tracking app tells, it does not alarm. */
   --chart-delta-good: #006300;
+  /* The ✓ disc of a toast (#1628): what was asked is done. */
+  --done: #14936a;
+  --done-foreground: #ffffff;
   --chart-delta-bad: #5d6373;
 
   /* Surface the chart sits on (used for marker rings and gaps) */
@@ -720,6 +725,8 @@
   --chart-over: #e0973a;
 
   --chart-delta-good: #3fbf6a;
+  --done: #2bbd88;
+  --done-foreground: #0b0d14;
   --chart-delta-bad: #b9bfcc;
 
   --chart-surface: var(--card);
@@ -830,6 +837,8 @@
     --chart-over: #e0973a;
 
     --chart-delta-good: #3fbf6a;
+    --done: #2bbd88;
+    --done-foreground: #0b0d14;
     --chart-delta-bad: #b9bfcc;
 
     --chart-surface: var(--card);

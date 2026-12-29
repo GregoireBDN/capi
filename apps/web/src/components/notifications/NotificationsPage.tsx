@@ -41,7 +41,7 @@ import {
   updatePreferences,
 } from './queries'
 
-const SAVE_ERROR = 'Pas enregistré. Réessayez.'
+const SAVE_ERROR = 'Pas enregistré, réessayez'
 
 /**
  * Réglages › Notifications (#722, « A · Liste + feuille »): this device and
@@ -279,7 +279,7 @@ function Devices() {
       ])
       if (device.here) window.location.reload()
     },
-    onError: () => toast.error('Pas retiré. Réessayez.'),
+    onError: () => toast.error('Pas retiré, réessayez'),
   })
 
   if (devices.length === 0) return null

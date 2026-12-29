@@ -225,9 +225,7 @@ describe('ChangeCryptoSourceSheet', () => {
     // Same wallet name: the institution is left as it is.
     expect(api.accountsControllerUpdate).not.toHaveBeenCalled()
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith(
-        'Compte relié au wallet : ses avoirs seront lus avec ses clés',
-      ),
+      expect(toast.success).toHaveBeenCalledWith('Compte relié au wallet'),
     )
   })
 

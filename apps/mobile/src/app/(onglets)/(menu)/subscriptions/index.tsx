@@ -45,7 +45,7 @@ import { YearCard } from '#/subscriptions/YearCard'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /** Which list of `groupItems` each debit section shows. */
 const DEBITS = [
@@ -64,6 +64,7 @@ function useSearch() {
       if (automatic && createdCount === 0) return
       haptic.done()
       toast({
+        tone: createdCount > 0 ? 'done' : 'info',
         text:
           createdCount > 0
             ? plural(
@@ -76,7 +77,7 @@ function useSearch() {
     } catch (failure) {
       if (automatic) return
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     } finally {
       setBusy(false)
     }

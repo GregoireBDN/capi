@@ -213,9 +213,7 @@ async function write(values: CryptoSourceValues, account?: AccountDto) {
     return {
       id: created.id,
       said:
-        values.cryptoKind === 'wallet'
-          ? `Wallet « ${name} » ajouté`
-          : `Plateforme « ${name} » ajoutée`,
+        values.cryptoKind === 'wallet' ? `${name} ajouté` : `${name} ajouté`,
     }
   }
   await changeCryptoSource(account.id, body as ChangeCryptoSourceDto)
@@ -228,7 +226,7 @@ async function write(values: CryptoSourceValues, account?: AccountDto) {
     id: account.id,
     said:
       values.cryptoKind === 'wallet'
-        ? 'Compte relié au wallet : ses avoirs seront lus avec ses clés'
+        ? 'Compte relié au wallet'
         : 'Compte relié à la plateforme',
   }
 }
@@ -307,7 +305,7 @@ export function AddPanel({
           institution: manualName.trim() || null,
           cryptoSource: 'manual',
         })
-        return { id: created.id, said: `Compte « ${name} » créé` }
+        return { id: created.id, said: `${name} créé` }
       })
       // Its first line is typed next, in the line's own panel.
       if (id) router.replace({ pathname: '/avoir', params: { account: id } })

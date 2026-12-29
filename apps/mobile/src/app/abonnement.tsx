@@ -65,7 +65,7 @@ import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * One recurring item, a half panel: opened by its row on its editor
@@ -158,7 +158,7 @@ function Editor({
             run: () => {
               haptic.key()
               undo().catch((failure: unknown) =>
-                toast({ text: saveFailure(failure) }),
+                toastFailed(saveFailure(failure)),
               )
             },
           },

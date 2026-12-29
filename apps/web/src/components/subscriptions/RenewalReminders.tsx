@@ -51,9 +51,7 @@ export function RenewalReminders({
               undone = true
               void updateRecurringItem(saved.id, { keepRenewal: false })
                 .then(() => afterRecurringChanged(queryClient))
-                .catch(() =>
-                  toast.error('Impossible d’annuler la modification.'),
-                )
+                .catch(() => toast.error('Impossible d’annuler'))
             },
           },
         },

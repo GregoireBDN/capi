@@ -179,10 +179,10 @@ interface Refusal {
 
 /** A French message for a failed write. */
 export function payslipSaveMessage(refusal: Refusal | null): string {
-  if (refusal?.status === 409) return 'Ce mois a déjà sa fiche de paie.'
+  if (refusal?.status === 409) return 'Ce mois a déjà sa fiche de paie'
   if (refusal?.status === 400) return 'Vérifiez les montants et la date.'
-  if (refusal?.status === 404) return 'Cette fiche n’existe plus.'
-  return 'Impossible d’enregistrer la fiche de paie.'
+  if (refusal?.status === 404) return 'Cette fiche n’existe plus'
+  return 'Fiche pas enregistrée, réessayez'
 }
 
 /**
@@ -196,13 +196,13 @@ export function payslipPdfMessage(
   if (refusal?.status === 400) {
     if (refusal.apiMessage?.startsWith('Unrecognised payslip format')) {
       return assistant
-        ? 'Fiche pas encore reconnue : donnez-la à Claude.'
-        : 'Fiche pas encore reconnue.'
+        ? 'Fiche pas reconnue : donnez-la à Claude'
+        : 'Fiche pas reconnue'
     }
-    return 'PDF illisible.'
+    return 'PDF illisible'
   }
-  if (refusal?.status === 413) return 'PDF trop lourd (5 Mo au plus).'
-  return 'Impossible de lire le PDF.'
+  if (refusal?.status === 413) return 'Ce fichier dépasse 5 Mo'
+  return 'PDF illisible'
 }
 
 /** `2026-11` → « Novembre ». */

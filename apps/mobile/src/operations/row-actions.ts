@@ -3,14 +3,14 @@ import { plural } from '@capi/shared/plural'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import type { RowActions } from './OperationsList'
 import { changeOperation, reviewAgain } from './queries'
 
 /** A save the server refused: the reason in a toast. */
 export const refused = (failure: unknown) => {
   haptic.refused()
-  toast({ text: saveFailure(failure) })
+  toastFailed(saveFailure(failure))
 }
 
 /** « Annuler » of a « Valider »: the rows go back to « À revoir ». */

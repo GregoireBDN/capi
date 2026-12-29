@@ -1710,7 +1710,7 @@ describe('AccountDetailPage', () => {
       ),
     )
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Wallet synchronisé'),
+      expect(toast.success).toHaveBeenCalledWith('Wallet à jour'),
     )
     expect(
       await within(status).findByText('Soldes lus il y a 1 min'),
@@ -2054,7 +2054,7 @@ describe('AccountDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Actualiser' }))
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Synchronisation impossible pour le moment : les derniers avoirs connus sont conservés.',
+        'Wallet : pas de réponse, réessayez plus tard',
       ),
     )
   })
@@ -2103,7 +2103,7 @@ describe('AccountDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Actualiser' }))
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Lecture impossible pour Bitcoin (nouvel essai possible à 11:30) : leurs derniers avoirs connus sont conservés, les autres chaînes sont à jour.',
+        'Bitcoin : pas de réponse, réessayez à 11:30',
       ),
     )
   })

@@ -17,7 +17,7 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { shortCents } from './format'
 import { stopContactCharge } from './queries'
 
@@ -188,7 +188,7 @@ function askStop(item: ContactSharedItemDto, chargeId: string) {
       },
       (error: unknown) => {
         haptic.refused()
-        toast({ text: saveFailure(error) })
+        toastFailed(saveFailure(error))
       },
     )
   haptic.key()

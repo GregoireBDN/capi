@@ -127,7 +127,7 @@ function useTrack(month: string) {
       )
       await afterBudgetsChanged(queryClient)
     },
-    onError: () => toast.error('Le suivi n’a pas pu être changé.'),
+    onError: () => toast.error('Suivi pas changé, réessayez'),
   })
 }
 

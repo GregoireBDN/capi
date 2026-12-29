@@ -348,14 +348,14 @@ const TOKEN_REFUSALS: readonly [RegExp, string][] = [
 /** Why the API refused a token, or null when it is about something else. */
 export function tokenRefusal(refusal: ApiRefusal | null): string | null {
   if (!refusal) return null
-  if (refusal.status === 409) return 'Ce jeton est déjà suivi.'
+  if (refusal.status === 409) return 'Ce jeton est déjà suivi'
   if (refusal.status === 503)
-    return 'La chaîne ne répond pas pour le moment : réessayez dans quelques minutes.'
+    return 'La chaîne ne répond pas, réessayez plus tard'
   if (refusal.status !== 400) return null
   const message = refusal.apiMessage ?? ''
   return (
     TOKEN_REFUSALS.find(([pattern]) => pattern.test(message))?.[1] ??
-    'Ce jeton n’existe sur aucune des chaînes EVM prises en charge.'
+    'Jeton introuvable'
   )
 }
 
@@ -363,8 +363,8 @@ export function tokenRefusal(refusal: ApiRefusal | null): string | null {
 export function sourceChangeRefusal(refusal: ApiRefusal | null): string | null {
   if (refusal?.status !== 409) return null
   return /holdings/i.test(refusal.apiMessage ?? '')
-    ? 'Supprimez d’abord les avoirs saisis à la main : ils seraient comptés deux fois.'
-    : 'Ce compte n’est plus en saisie manuelle : rechargez la page.'
+    ? 'Supprimez d’abord les cryptos saisies à la main'
+    : 'Ce compte a changé, rechargez la page'
 }
 
 /** « Arbitrum · 0xdAC17F…831ec7 · sans cours », under a token's name. */

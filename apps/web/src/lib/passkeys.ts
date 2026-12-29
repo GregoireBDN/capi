@@ -43,8 +43,7 @@ export type PasskeyResult<T = void> =
   | { status: 'error'; message: string }
 
 const ERROR_MESSAGE = 'La passkey n’a pas pu être utilisée. Réessayez.'
-const NETWORK_MESSAGE =
-  'Connexion impossible. Vérifiez votre réseau et réessayez.'
+const NETWORK_MESSAGE = 'Pas de connexion, réessayez'
 
 /** WebAuthn API present (always false during SSR). */
 export function passkeysSupported(): boolean {

@@ -18,7 +18,7 @@ import { Disc } from '#/ui/Disc'
 import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import type { Group } from './AccountMonths'
 import { importQuery, refusal, removeImport } from './queries'
 
@@ -49,7 +49,7 @@ export function AccountImports({
       toast({ text: removedWords(result) })
     } catch (error) {
       haptic.refused()
-      toast({ text: genericErrorMessage(refusal(error)) })
+      toastFailed(genericErrorMessage(refusal(error)))
     } finally {
       setBusyId(null)
     }
@@ -81,7 +81,7 @@ export function AccountImports({
     } catch (error) {
       setBusyId(null)
       haptic.refused()
-      toast({ text: genericErrorMessage(refusal(error)) })
+      toastFailed(genericErrorMessage(refusal(error)))
     }
   }
 

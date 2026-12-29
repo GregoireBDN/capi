@@ -7,7 +7,7 @@ import { useTheme } from '#/lib/theme'
 import { smallJpegOf } from '#/ui/photo-pick'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 const HEIGHT = 44
 
@@ -35,7 +35,7 @@ export function GooglePhotoKey({
       onPicked(await smallJpegOf(await takeGooglePhoto(step)))
     } catch {
       haptic.refused()
-      toast({ text: 'Google n’a pas donné de photo' })
+      toastFailed('Google n’a pas donné de photo')
     } finally {
       setBusy(false)
     }

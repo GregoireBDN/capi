@@ -21,7 +21,7 @@ export function useThemePreference() {
         throwOnError: false,
       })
       if (res.error) {
-        toast.error('Impossible de sauvegarder le thème')
+        toast.error('Thème gardé sur cet appareil seulement')
         return
       }
       await refresh()

@@ -8,10 +8,9 @@ import type { ApiRefusal } from './crypto-sources'
 
 export type { ApiRefusal }
 
-const NETWORK =
-  'Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.'
-const SESSION = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
-const SERVER = 'Le serveur a rencontré une erreur. Réessayez dans un instant.'
+const NETWORK = 'Pas de connexion, réessayez'
+const SESSION = 'Session expirée, reconnectez-vous'
+const SERVER = 'Ça n’a pas marché, réessayez'
 
 /** Start of the API's 400 for a file no format reads (#431). */
 const UNRECOGNISED = 'Unrecognised CSV format'
@@ -88,7 +87,7 @@ const REFUSED_FILES: readonly {
     text: () =>
       'Il manque à ce fichier une colonne du format enregistré pour cette source.',
   },
-  { starts: 'The file is empty', text: () => 'Le fichier est vide.' },
+  { starts: 'The file is empty', text: () => 'Le fichier est vide' },
   {
     has: 'not valid UTF-8',
     text: () =>
@@ -98,7 +97,7 @@ const REFUSED_FILES: readonly {
     starts: 'Not a CIC CSV export',
     text: (message) =>
       message.includes('empty')
-        ? 'Le fichier est vide.'
+        ? 'Le fichier est vide'
         : 'Ce fichier n’est pas un export CSV CIC. Téléchargez les opérations au format CSV depuis votre espace CIC.',
   },
   {
@@ -149,9 +148,9 @@ export function uploadErrorMessage(
     case 401:
       return SESSION
     case 413:
-      return 'Le fichier dépasse la taille maximale de 5 Mo.'
+      return 'Ce fichier dépasse 5 Mo'
     case 415:
-      return 'Le fichier n’a pas pu être envoyé. Réessayez.'
+      return 'Pas envoyé, réessayez'
     case 502:
     case 503:
     case 504:
@@ -196,12 +195,12 @@ export function commitErrorMessage(refusal: ApiRefusal | null): string {
   switch (refusal.status) {
     case 409:
       return refusal.apiMessage?.includes('outdated')
-        ? 'Cet aperçu est périmé : importez à nouveau le fichier.'
-        : 'Cet import a déjà été validé.'
+        ? 'Aperçu périmé : importez à nouveau le fichier'
+        : 'Import déjà validé'
     case 404:
-      return 'Cet aperçu a expiré : importez à nouveau le fichier.'
+      return 'Aperçu périmé : importez à nouveau le fichier'
     case 400:
-      return 'Certains choix ne sont plus valides : importez à nouveau le fichier.'
+      return 'Aperçu périmé : importez à nouveau le fichier'
     case 401:
       return SESSION
     default:
@@ -215,7 +214,7 @@ export function genericErrorMessage(refusal: ApiRefusal | null): string {
     return NETWORK
   }
   if (refusal.status === 401) return SESSION
-  if (refusal.status === 404) return 'Cet import n’existe plus.'
+  if (refusal.status === 404) return 'Cet import n’existe plus'
   return refusal.status >= 502 && refusal.status <= 504 ? NETWORK : SERVER
 }
 
@@ -231,8 +230,8 @@ export function fixLineErrorMessage(refusal: ApiRefusal | null): string {
       return 'Cette ligne ou cet aperçu n’existe plus : importez à nouveau le fichier.'
     case 409:
       return refusal.apiMessage?.includes('outdated')
-        ? 'Cet aperçu est périmé : importez à nouveau le fichier.'
-        : 'Cet import a déjà été validé.'
+        ? 'Aperçu périmé : importez à nouveau le fichier'
+        : 'Import déjà validé'
     case 401:
       return SESSION
     default:

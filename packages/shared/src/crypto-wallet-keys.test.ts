@@ -157,7 +157,7 @@ describe('where a crypto account comes from', () => {
         status: 409,
         apiMessage: 'Remove the holdings first',
       }),
-    ).toMatch(/comptés deux fois/)
+    ).toMatch(/saisies à la main/)
     expect(sourceChangeRefusal({ status: 500, apiMessage: null })).toBeNull()
   })
 })
@@ -227,13 +227,13 @@ describe('a wallet’s tokens', () => {
 
   it('translates the API’s refusals', () => {
     expect(tokenRefusal({ status: 409, apiMessage: null })).toBe(
-      'Ce jeton est déjà suivi.',
+      'Ce jeton est déjà suivi',
     )
     expect(
       tokenRefusal({ status: 400, apiMessage: 'Native coins are always read' }),
     ).toMatch(/toujours lus/)
     expect(tokenRefusal({ status: 400, apiMessage: 'unknown' })).toMatch(
-      /aucune des chaînes/,
+      /introuvable/,
     )
     expect(tokenRefusal({ status: 500, apiMessage: null })).toBeNull()
     expect(tokenRefusal(null)).toBeNull()

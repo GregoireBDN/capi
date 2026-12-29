@@ -20,7 +20,7 @@ import { PillChoice } from '#/ui/PillChoice'
 import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
 import { TextField } from '#/ui/TextField'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { AssetSearch } from './AssetSearch'
 import { CoinLogo } from './CoinLogo'
 import { Named, PanelPage, Refused } from './PanelParts'
@@ -80,7 +80,7 @@ function AddPage({
     addWalletToken(accountId, body)
       .then((token) => {
         haptic.done()
-        toast({ text: `${token.symbol} sera lu à la prochaine actualisation` })
+        toast({ text: `${token.symbol} ajouté` })
         Keyboard.dismiss()
         afterTokensChanged(accountId)
         onBack()
@@ -200,7 +200,7 @@ export function TokensPanel({
       })
       .catch((failure: unknown) => {
         haptic.refused()
-        toast({ text: tokenFailure(failure) })
+        toastFailed(tokenFailure(failure))
       })
       .finally(() => setBusy(null))
   }

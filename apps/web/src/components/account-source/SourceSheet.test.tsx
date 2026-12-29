@@ -129,7 +129,7 @@ describe('SourceSheet', () => {
     await user.click(save())
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Ce compte a déjà des opérations.',
+        'Ce compte a déjà des opérations',
       ),
     )
     expect(onClose).not.toHaveBeenCalled()

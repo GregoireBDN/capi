@@ -44,7 +44,7 @@ import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
 import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 const CARD = { paddingHorizontal: 14, paddingVertical: 2 } as const
 
@@ -100,7 +100,7 @@ function Devices() {
           toast({ text: `${device.name} retiré` })
         } catch (error) {
           haptic.refused()
-          toast({ text: saveFailure(error) })
+          toastFailed(saveFailure(error))
         }
       },
     })

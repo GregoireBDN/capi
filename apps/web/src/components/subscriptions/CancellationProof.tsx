@@ -46,7 +46,7 @@ export function pickedFile(
   const chosen = event.target.files?.[0] ?? null
   event.target.value = ''
   if (chosen && chosen.size > RECEIPT_MAX_BYTES) {
-    toast.error('Ce fichier dépasse 10 Mo.')
+    toast.error('Ce fichier dépasse 10 Mo')
     return null
   }
   return chosen

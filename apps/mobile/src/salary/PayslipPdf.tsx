@@ -39,7 +39,7 @@ async function addPdf(
   if (typeof reading === 'string') return reading
   const read = reading.payslip
   if (read.payMonth !== payslip.payMonth)
-    return 'Ce PDF est la fiche d’un autre mois.'
+    return 'C’est la fiche d’un autre mois'
   try {
     if (!detailed)
       await updatePayslip(payslip.id, {

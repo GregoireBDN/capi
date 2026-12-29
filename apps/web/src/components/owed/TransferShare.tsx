@@ -101,7 +101,7 @@ function ShareFilesButton({ files }: { files: File[] | null }) {
       onClick={() => {
         if (files) {
           shareFiles(files).catch(() =>
-            toast.error('L’image n’a pas pu être partagée'),
+            toast.error('Image pas partagée, réessayez'),
           )
         }
       }}

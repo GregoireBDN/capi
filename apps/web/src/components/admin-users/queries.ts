@@ -35,9 +35,9 @@ export const removeUser = (id: string) =>
 /** French message for a failed admin action. */
 export function adminErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 404) return 'Ce compte n’existe plus.'
-  if (error.status === 409) return 'Pas possible sur ce compte.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (error.status === 404) return 'Ce compte n’existe plus'
+  if (error.status === 409) return 'Pas possible sur ce compte'
+  return 'Ça n’a pas marché, réessayez'
 }

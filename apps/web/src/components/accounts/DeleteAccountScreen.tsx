@@ -154,7 +154,7 @@ export function DeleteAccountScreen({
       else toast.error(accountErrorMessage(error))
       return
     }
-    toast.success(`Compte « ${account.name} » supprimé`)
+    toast.success(`${account.name} supprimé`)
     await onDeleted()
   }
 

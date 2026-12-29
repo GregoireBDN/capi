@@ -383,7 +383,7 @@ export function ExchangeImportSheet({
       return
     }
     if (file.size > MAX_EXPORT_BYTES) {
-      setError('Le fichier dépasse la taille maximale de 5 Mo.')
+      setError('Ce fichier dépasse 5 Mo')
       return
     }
     upload.mutate(file)

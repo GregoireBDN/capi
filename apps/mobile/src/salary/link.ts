@@ -8,7 +8,7 @@ import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
 import { ApiError, saveFailure } from '#/lib/session-fetch'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { updatePayslip } from './queries'
 
 /** The refusals that have words of their own. */
@@ -30,7 +30,7 @@ export async function linkPayslip(id: string, transactionId: string) {
     toast({ text: 'Arrivé sur le compte' })
   } catch (failure) {
     haptic.refused()
-    toast({ text: payslipFailure(failure) })
+    toastFailed(payslipFailure(failure))
   }
 }
 

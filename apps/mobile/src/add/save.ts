@@ -7,7 +7,7 @@ import type { EntryKind, MoneyDirection } from '@capi/shared/manual-entry'
 import { formatCents } from '@capi/shared/money'
 import { personRef, sharesOf } from '@capi/shared/shares'
 import type { Person, ShareDraft } from '@capi/shared/shares'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import {
   createContactCharge,
   createDebt,
@@ -174,7 +174,7 @@ export function announce(adding: Adding, { saved, undo }: Added) {
               .then(refreshAll)
               .catch(() => {
                 haptic.refused()
-                toast({ text: 'Impossible d’annuler' })
+                toastFailed('Impossible d’annuler')
               })
           },
         }

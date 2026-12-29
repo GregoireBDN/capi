@@ -66,8 +66,8 @@ export function DeleteCategoryDialog({
       const moved = targets.find((c) => c.id === target)
       toast.success(
         needsTarget && moved
-          ? `Catégorie ${category!.name} supprimée, contenu déplacé vers ${moved.name}`
-          : `Catégorie ${category!.name} supprimée`,
+          ? `${category!.name} supprimée, rangée dans ${moved.name}`
+          : `${category!.name} supprimée`,
       )
       onClose()
       await afterCategoriesChanged(queryClient)

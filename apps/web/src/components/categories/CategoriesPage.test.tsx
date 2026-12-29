@@ -229,7 +229,7 @@ describe('CategoriesPage', () => {
         }),
       ),
     )
-    expect(toast.success).toHaveBeenCalledWith('Catégorie Vélo ajoutée')
+    expect(toast.success).toHaveBeenCalledWith('Vélo ajoutée')
   })
 
   it('requires a target of the same kind to delete a category in use', async () => {

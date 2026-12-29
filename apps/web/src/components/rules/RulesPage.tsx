@@ -66,8 +66,8 @@ export function RulesPage() {
       setConfirmApply(false)
       toast.success(
         updated === 0
-          ? 'Aucune opération n’a changé.'
-          : `${plural(updated, 'opération mise à jour', 'opérations mises à jour')}.`,
+          ? 'Aucune opération n’a changé'
+          : `${plural(updated, 'opération mise à jour', 'opérations mises à jour')}`,
       )
       await afterTransactionsChanged(queryClient)
     },

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { TextLink } from '#/ui/TextLink'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { askFormat } from './ask-format'
 import { formatsQuery, inspectFile, refusal, removeImport } from './queries'
 import { queuePreviewed, queuedFile } from './queue'
@@ -50,7 +50,7 @@ export function ChangeFormat({
       })
     } catch (failure) {
       haptic.refused()
-      toast({ text: uploadErrorMessage(refusal(failure)) })
+      toastFailed(uploadErrorMessage(refusal(failure)))
     } finally {
       setBusy(false)
     }

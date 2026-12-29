@@ -57,8 +57,7 @@ const SPRING_EASE = SPRING.replaceAll(',', ', ')
  * (`env(safe-area-inset-bottom)`, the capsule sitting over its lower part
  * as Apple's does). Place it at the bottom of a positioned box over the
  * page's scrolling area; the page keeps its end clear of it. Give the
- * `nav` an `aria-label`. Marked as a bottom bar: toasts rise above it
- * (`toast-clearance`).
+ * `nav` an `aria-label`.
  */
 function TabBar({ className, children, ...props }: TabBarProps) {
   const items = React.Children.toArray(children).filter(React.isValidElement)
@@ -75,10 +74,7 @@ function TabBar({ className, children, ...props }: TabBarProps) {
       {...props}
     >
       <TabBarEdge />
-      <ul
-        data-sticky-bottom-bar
-        className="glass-lens pointer-events-auto relative mx-auto grid h-[52px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
-      >
+      <ul className="glass-lens pointer-events-auto relative mx-auto grid h-[52px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]">
         {current >= 0 && (
           // The pill behind the current place, one fifth wide, moved by its slot.
           <span

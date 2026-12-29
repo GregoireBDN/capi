@@ -35,7 +35,7 @@ async function addSubscription(
       })
     } catch {
       // Added all the same: the share is set again from its editor.
-      toast.error(`${created.name} ajouté, mais pas son partage.`)
+      toast.error(`${created.name} ajouté, mais pas son partage`)
     }
   }
   return created

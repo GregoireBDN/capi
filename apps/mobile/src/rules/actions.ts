@@ -2,7 +2,7 @@ import { bodyFromRule } from '@capi/shared/rule-form'
 import { reclassified } from '@capi/shared/rules'
 import type { CategorizationRuleDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import {
   applyRules,
   createRule,
@@ -21,7 +21,7 @@ async function undo(restore: () => Promise<unknown>) {
     const updated = await applyRules()
     toast({ text: `Modification annulée · ${reclassified(updated)}` })
   } catch (failure) {
-    toast({ text: ruleFailure(failure) })
+    toastFailed(ruleFailure(failure))
   }
 }
 

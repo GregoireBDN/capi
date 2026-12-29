@@ -67,7 +67,7 @@ function describeChange(
   category: CategoryDto | undefined,
   accountNames: ReadonlyMap<string, string>,
 ): string {
-  if (category) return `Classée dans « ${category.name} »`
+  if (category) return `Classée dans ${category.name}`
   if (changes.counterpartAccountId !== undefined) {
     const name =
       changes.counterpartAccountId === null
@@ -148,7 +148,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
       void queryClient.invalidateQueries({ queryKey: transactionKeys.lists })
     }
     if (!restored) {
-      toast.error('Impossible d’annuler la modification.')
+      toast.error('Impossible d’annuler')
       void queryClient.invalidateQueries({ queryKey: transactionKeys.all })
       return
     }
@@ -204,7 +204,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         )
         .then(() => afterTransactionEdited(queryClient))
         .catch(() => {
-          toast.error('Impossible d’annuler la modification.')
+          toast.error('Impossible d’annuler')
           void queryClient.invalidateQueries({ queryKey: transactionKeys.all })
         })
     })
@@ -258,7 +258,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
       saved = await saveTransactionEdit(item.id, body)
     } catch (error) {
       toast.error(transactionEditErrorMessage(error), {
-        description: 'Rien n’a été enregistré.',
+        description: 'Rien n’a été enregistré',
       })
       return false
     }
@@ -297,7 +297,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         current?.transaction.id === saved.id ? null : current,
       )
     } catch {
-      toast.error('Impossible d’annuler la modification.')
+      toast.error('Impossible d’annuler')
       void queryClient.invalidateQueries({ queryKey: transactionKeys.all })
     }
   }
@@ -334,7 +334,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         refetchReviewLists(queryClient)
         scheduleReviewCountRefresh()
       }
-      toast.error('La modification n’a pas pu être enregistrée.')
+      toast.error('Pas enregistré, réessayez')
       return
     }
     patchCachedTransactions(queryClient, [data])
@@ -385,7 +385,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         refetchReviewLists(queryClient)
         scheduleReviewCountRefresh()
       }
-      toast.error('Les opérations n’ont pas pu être modifiées.')
+      toast.error('Opérations pas modifiées, réessayez')
       return false
     }
     settled()

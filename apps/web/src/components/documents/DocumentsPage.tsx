@@ -191,7 +191,7 @@ function FaceIdNextTime() {
     if (result.status === 'ok') {
       toast.success('Face ID ouvrira le coffre')
     } else if (result.status === 'unsupported') {
-      toast.error('Cet appareil ne le permet pas.')
+      toast.error('Cet appareil ne le permet pas')
       setSupported(false)
       return
     } else if (result.status === 'error') {

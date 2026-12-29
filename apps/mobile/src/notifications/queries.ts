@@ -19,7 +19,7 @@ import { readPush, sendTestPush, turnPushOff, turnPushOn } from '#/lib/push'
 import type { PushHere } from '#/lib/push'
 import { dataOf, queryClient } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 /** Réglages › Notifications (#722): every notification, quiet hours, digest. */
 export const notificationSettingsQuery = queryOptions({
@@ -49,7 +49,7 @@ async function save(
     await send()
   } catch (error) {
     haptic.refused()
-    toast({ text: saveFailure(error) })
+    toastFailed(saveFailure(error))
     await queryClient.invalidateQueries({ queryKey: KEY })
   }
 }

@@ -17,7 +17,7 @@ async function copyKey(recoveryKey: string) {
     await navigator.clipboard.writeText(recoveryKey)
     toast.success('Copiée')
   } catch {
-    toast.error('Copie impossible : notez-la.')
+    toast.error('Pas copiée : notez-la')
   }
 }
 

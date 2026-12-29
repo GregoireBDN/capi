@@ -8,7 +8,7 @@ import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { setPayAhead } from './queries'
 
 const HEIGHT = 56
@@ -44,7 +44,7 @@ export function Automatic({ data }: { data: ContactOwedDto }) {
           }),
         (error: unknown) => {
           haptic.refused()
-          toast({ text: saveFailure(error) })
+          toastFailed(saveFailure(error))
         },
       )
       .finally(() => setAsked(null))

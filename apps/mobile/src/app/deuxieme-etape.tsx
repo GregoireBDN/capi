@@ -36,7 +36,7 @@ import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 type Line = ReturnType<typeof secondStepLines>['email']
 
@@ -130,7 +130,7 @@ function AddApp({
         onPress={() => {
           haptic.open()
           void Linking.openURL(setup.uri).catch(() =>
-            toast({ text: 'Aucune app d’authentification trouvée' }),
+            toastFailed('Aucune app d’authentification trouvée'),
           )
         }}
       />

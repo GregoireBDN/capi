@@ -128,18 +128,17 @@ export const revokeGrant = (id: string) =>
 /** French message for an authorization request the API refused. */
 export function authorizationErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
   // #748: the session cannot open the data key, so the token would be blind.
   if (error.status === 423)
-    return 'Vos données sont verrouillées sur cet appareil. Déverrouillez-les dans Réglages › Sécurité › Code de secours, puis réessayez.'
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
+    return 'Données verrouillées : ouvrez-les dans Réglages › Sécurité'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
   if (isAssistantOff(error))
     return 'L’assistant IA est éteint dans Capi : allumez-le, puis relancez la connexion.'
   if (error.status === 404)
     return 'L’accès à distance n’est pas activé sur ce serveur.'
-  if (error.status === 429)
-    return 'Trop de requêtes. Réessayez dans un instant.'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
   if (error.status === 400) {
     switch (error.apiMessage) {
       case 'Unknown client':
@@ -152,7 +151,7 @@ export function authorizationErrorMessage(error: unknown): string {
         return 'Demande d’autorisation invalide : relancez la connexion depuis votre assistant.'
     }
   }
-  return 'Une erreur est survenue. Réessayez.'
+  return 'Ça n’a pas marché, réessayez'
 }
 
 /** The user has « Assistant IA » off (#1053): no assistant connects. */
@@ -166,6 +165,6 @@ export function isAssistantOff(error: unknown): boolean {
 
 export function grantErrorMessage(error: unknown): string {
   if (error instanceof ApiRequestError && error.status === 404)
-    return 'Cette connexion n’existe plus.'
+    return 'Cette connexion n’existe plus'
   return authorizationErrorMessage(error)
 }

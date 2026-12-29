@@ -209,14 +209,14 @@ export function sourceStep(
 export function sourceErrorMessage(status: number | null): string {
   switch (status) {
     case null:
-      return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+      return 'Pas de connexion, réessayez'
     case 401:
-      return 'Votre session a expiré. Reconnectez-vous.'
+      return 'Session expirée, reconnectez-vous'
     case 404:
-      return 'Ce compte ou cette banque n’existe plus.'
+      return 'Ce compte ou cette banque n’existe plus'
     case 409:
-      return 'Ce compte a déjà des opérations.'
+      return 'Ce compte a déjà des opérations'
     default:
-      return 'Une erreur est survenue. Réessayez.'
+      return 'Ça n’a pas marché, réessayez'
   }
 }

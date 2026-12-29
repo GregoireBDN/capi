@@ -59,7 +59,7 @@ export function AskLinkSheet({
     onSuccess: async () => {
       onOpenChange(false)
       await afterOwedChanged(queryClient)
-      toast.success(`Demande envoyée : ${contact.name} l’acceptera dans Capi`)
+      toast.success(`Demande envoyée à ${contact.name}`)
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })

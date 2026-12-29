@@ -225,9 +225,7 @@ describe('SessionsCard', () => {
     )
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        'Cette session est déjà terminée.',
-      ),
+      expect(toast.error).toHaveBeenCalledWith('Appareil déjà déconnecté'),
     )
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),

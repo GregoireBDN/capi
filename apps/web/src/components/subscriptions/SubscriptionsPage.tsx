@@ -71,7 +71,7 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
         toast.success(
           result.createdCount > 0
             ? `${plural(result.createdCount, 'nouvelle suggestion', 'nouvelles suggestions')}`
-            : 'Analyse terminée : aucune nouvelle suggestion',
+            : 'Aucune nouvelle suggestion',
         )
       }
       await afterRecurringChanged(queryClient)

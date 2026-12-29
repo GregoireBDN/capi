@@ -48,7 +48,7 @@ import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /** A page of the panel: its title, then what it holds, scrolled. */
 function Page({
@@ -178,7 +178,7 @@ function Connected({
     saveFeed({ id, connectedAccountId: chosen.id, accountId })
       .catch((error: unknown) => {
         haptic.refused()
-        toast({ text: bankError(error) })
+        toastFailed(bankError(error))
       })
       .finally(() => setBusy(false))
   }
@@ -339,13 +339,14 @@ function EndKey({
       haptic.done()
       router.back()
       toast({
+        tone: consentEnded ? 'done' : 'info',
         text: consentEnded
           ? `${connection.bankName} n’est plus reliée`
           : `Retirez aussi l’accès sur le site de ${connection.bankName}`,
       })
     } catch (error) {
       haptic.refused()
-      toast({ text: bankError(error) })
+      toastFailed(bankError(error))
       setBusy(false)
     }
   }

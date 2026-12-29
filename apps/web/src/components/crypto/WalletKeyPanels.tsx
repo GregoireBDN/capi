@@ -37,7 +37,7 @@ export { WalletTokenList } from './WalletTokens'
 
 function syncErrorMessage(error: unknown): string {
   if (error instanceof ApiRequestError && error.status === 400) {
-    return 'La synchronisation est désactivée sur ce serveur.'
+    return 'Lecture des wallets éteinte sur ce serveur'
   }
   return holdingErrorMessage(error)
 }
@@ -61,9 +61,9 @@ export function useWalletSync(accountId: string) {
         syncedBefore !== null &&
         result.sync?.syncedAt === syncedBefore
       ) {
-        toast('Wallet déjà synchronisé il y a quelques secondes')
+        toast('Wallet déjà à jour')
       } else {
-        toast.success('Wallet synchronisé')
+        toast.success('Wallet à jour')
       }
       await afterHoldingsChanged(queryClient)
     },

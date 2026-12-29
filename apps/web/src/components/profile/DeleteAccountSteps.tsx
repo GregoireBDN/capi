@@ -103,7 +103,7 @@ export function DeleteAccountSteps({
       } else if (error instanceof ApiRequestError && error.status === 409) {
         toast.error(LAST_ADMIN)
       } else {
-        toast.error('Impossible de supprimer le compte')
+        toast.error('Compte pas supprimé, réessayez')
       }
       return
     }

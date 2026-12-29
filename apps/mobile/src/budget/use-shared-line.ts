@@ -8,7 +8,7 @@ import { planSince } from '@capi/shared/budget-plan'
 import type { CategoryIcon, SharedLineDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import {
   createSharedLine,
   endSharedLine,
@@ -115,7 +115,7 @@ export function useLineMapping(line: SharedLineDto | undefined) {
       })
       .catch((why: unknown) => {
         haptic.refused()
-        toast({ text: saveFailure(why) })
+        toastFailed(saveFailure(why))
       })
       .finally(() => setBusy(false))
   }

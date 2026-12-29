@@ -19,7 +19,7 @@ import { useModuleStates } from '#/lib/modules'
 import { ModuleOffDialog } from './ModuleOffDialog'
 import { ModulePicture, colourOf } from './ModulePicture'
 
-const SAVE_ERROR = 'Le module n’a pas pu être changé. Réessayez.'
+const SAVE_ERROR = 'Module pas changé, réessayez'
 
 /**
  * One module: its picture, its name, its few words and its switch, saved

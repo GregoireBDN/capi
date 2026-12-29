@@ -33,7 +33,7 @@ export function FirstImportNotice({ onClose }: { onClose: () => void }) {
     })
     setPending(false)
     if (res.error) {
-      toast.error('Non enregistré : il reviendra la prochaine fois.')
+      toast.error('Pas enregistré, il reviendra')
     } else {
       await refresh()
     }

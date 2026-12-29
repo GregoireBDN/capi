@@ -130,7 +130,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
     onSuccess: (result, { file }) => {
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
-        toast.info('Format inconnu : dépose-le ici pour le décrire.')
+        toast.info('Format inconnu : déposez-le ici')
         welcomeWaits()
         return void navigate({ to: ROUTES.import })
       }

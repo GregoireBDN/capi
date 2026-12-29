@@ -225,9 +225,9 @@ export function walletKeyRefusal(refusal: ApiRefusal | null): string | null {
   if (/descriptor/i.test(message)) return DESCRIPTOR_MESSAGE
   if (/^Not a Bitcoin/i.test(message)) return FORMAT_MESSAGE
   if (/address type/i.test(message))
-    return 'Ce type d’adresses ne correspond pas à la clé.'
+    return 'Ce type d’adresses ne va pas avec la clé'
   if (/at least one public key/i.test(message))
-    return 'Un wallet garde au moins une clé : ajoutez-en une autre avant de retirer celle-ci.'
+    return 'Un wallet garde au moins une clé'
   return null
 }
 

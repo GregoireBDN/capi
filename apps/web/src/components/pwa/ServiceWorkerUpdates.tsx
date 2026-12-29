@@ -10,7 +10,7 @@ export function ServiceWorkerUpdates() {
   useEffect(() => {
     registerServiceWorker({
       onUpdateReady: (activate) => {
-        toast('Nouvelle version disponible', {
+        toast('Nouvelle version', {
           id: 'sw-update',
           duration: Infinity,
           action: { label: 'Recharger', onClick: activate },

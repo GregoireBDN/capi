@@ -47,14 +47,14 @@ export function PushSettings({
         const next = await turnPushOn()
         setPush(next)
         if (next.state === 'denied') {
-          toast.error('Notifications refusées dans les réglages du téléphone')
+          toast.error('Autorisez Capi dans les réglages du téléphone')
         }
       } else {
         await turnPushOff()
         setPush({ state: 'off', endpoint: null })
       }
     } catch {
-      toast.error('Impossible d’activer les notifications')
+      toast.error('Notifications pas activées, réessayez')
     } finally {
       setBusy(false)
       onChange?.()

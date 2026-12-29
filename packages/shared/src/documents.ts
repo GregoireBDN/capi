@@ -255,15 +255,15 @@ export function vaultLockedReason(
 /** French message of a refusal (the API's are English, never shown). */
 export function documentErrorMessage(refusal: ApiRefusal | null): string {
   const reason = vaultLockedReason(refusal)
-  if (reason === 'vault') return 'Le coffre s’est refermé.'
-  if (reason) return 'Ouvrez d’abord le coffre (Documents).'
+  if (reason === 'vault') return 'Le coffre s’est refermé'
+  if (reason) return 'Ouvrez d’abord le coffre'
   const message = refusal?.apiMessage ?? ''
   if (message.includes('Not a PDF or a photo'))
-    return 'Ce fichier n’est ni un PDF ni une photo.'
-  if (message.includes('Not a PDF')) return 'Ce fichier n’est pas un PDF.'
-  if (message.includes('Vault full')) return 'Le coffre est plein (1 Go).'
-  if (refusal?.status === 413) return 'Ce fichier dépasse 10 Mo.'
-  return 'Action impossible. Réessayez.'
+    return 'Il faut un PDF ou une photo'
+  if (message.includes('Not a PDF')) return 'Il faut un PDF'
+  if (message.includes('Vault full')) return 'Le coffre est plein (1 Go)'
+  if (refusal?.status === 413) return 'Ce fichier dépasse 10 Mo'
+  return 'Ça n’a pas marché, réessayez'
 }
 
 /**
@@ -275,15 +275,14 @@ export const STILL_LOCKED: Record<
   { title: string; description: string }
 > = {
   key: {
-    title:
-      'Mot de passe accepté, mais la clé des documents ne s’est pas ouverte.',
+    title: 'Documents encore fermés',
     description:
-      'Déconnectez-vous, puis reconnectez-vous avec votre mot de passe : le coffre s’ouvrira ensuite.',
+      'Déconnectez-vous, puis reconnectez-vous avec votre mot de passe',
   },
   'no-key': {
-    title: 'Votre compte n’a pas encore de clé pour les documents.',
+    title: 'Documents pas encore prêts',
     description:
-      'Elle se crée à la prochaine connexion avec le mot de passe : déconnectez-vous, puis reconnectez-vous.',
+      'Déconnectez-vous, puis reconnectez-vous avec votre mot de passe',
   },
 }
 

@@ -136,10 +136,10 @@ function ReceivableContent({
       await afterOwedChanged(queryClient)
       undoToast(
         owedToMe
-          ? `${formatCents(amountCents)} abandonnés : ils reviennent dans vos dépenses`
+          ? `${formatCents(amountCents)} abandonnés`
           : item.income
-            ? `${who} vous laisse ${formatCents(amountCents)} : ils reviennent dans vos revenus`
-            : `${who} ne veut pas être remboursé de ${formatCents(amountCents)} : ils sortent de vos dépenses`,
+            ? `${who} vous laisse ${formatCents(amountCents)}`
+            : `${formatCents(amountCents)} offerts par ${who}`,
         restoreForgiven,
       )
     },

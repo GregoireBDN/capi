@@ -73,7 +73,7 @@ describe('PushSettings (#721)', () => {
       }),
     )
     expect(toast.error).toHaveBeenCalledWith(
-      'Notifications refusées dans les réglages du téléphone',
+      'Autorisez Capi dans les réglages du téléphone',
     )
     expect(
       await screen.findByText('Refusées dans les réglages du téléphone'),

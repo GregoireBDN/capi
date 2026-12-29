@@ -186,7 +186,7 @@ describe('SyncCard', () => {
       }),
     )
     expect(toast.error).toHaveBeenCalledWith(
-      'La banque ne répond pas. Réessayez plus tard.',
+      'La banque ne répond pas, réessayez plus tard',
     )
     expect(readLately()).toBe(false)
   })

@@ -208,7 +208,7 @@ describe('PasskeysCard', () => {
         throwOnError: false,
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Passkey iPhone révoquée')
+    expect(toast.success).toHaveBeenCalledWith('Passkey iPhone retirée')
   })
 
   it('asks for the password before revoking when the session is not fresh', async () => {
@@ -250,7 +250,7 @@ describe('PasskeysCard', () => {
     await waitFor(() =>
       expect(api.passkeysControllerRemove).toHaveBeenCalledTimes(2),
     )
-    expect(toast.success).toHaveBeenCalledWith('Passkey iPhone révoquée')
+    expect(toast.success).toHaveBeenCalledWith('Passkey iPhone retirée')
   })
 
   it('says when the browser cannot add a passkey', async () => {

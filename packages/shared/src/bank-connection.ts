@@ -206,21 +206,21 @@ export function appReturnUrl(query: {
 export function bankErrorMessage(status: number | null): string {
   switch (status) {
     case null:
-      return 'Impossible de joindre le serveur. Réessayez.'
+      return 'Pas de connexion, réessayez'
     case 401:
-      return 'Votre session a expiré. Reconnectez-vous.'
+      return 'Session expirée, reconnectez-vous'
     case 404:
-      return 'Cette demande n’est plus valable. Recommencez.'
+      return 'Demande périmée, recommencez'
     case 409:
-      return 'La banque n’accepte pas cette demande.'
+      return 'La banque n’accepte pas cette demande'
     case 429:
-      return 'Trop d’essais. Réessayez dans une minute.'
+      return 'Trop d’essais, réessayez dans une minute'
     case 502:
-      return 'La banque a refusé. Réessayez plus tard.'
+      return 'La banque a refusé, réessayez plus tard'
     case 503:
-      return 'La banque ne répond pas. Réessayez plus tard.'
+      return 'La banque ne répond pas, réessayez plus tard'
     default:
-      return 'Une erreur est survenue. Réessayez.'
+      return 'Ça n’a pas marché, réessayez'
   }
 }
 

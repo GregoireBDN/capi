@@ -33,7 +33,7 @@ export async function fileReceiptOf(
     })
   } catch (error) {
     toast.error(documentErrorMessage(error), {
-      description: 'Justificatif non rangé.',
+      description: 'Justificatif pas rangé',
     })
     return false
   }

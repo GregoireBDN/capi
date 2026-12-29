@@ -52,8 +52,8 @@ function useLineWrites(
     onError: (error) =>
       toast.error(
         error instanceof ApiRequestError && error.status === 400
-          ? 'Ligne refusée : vérifiez l’ISIN et la quantité.'
-          : 'Impossible d’enregistrer la ligne.',
+          ? 'Vérifiez l’ISIN et la quantité'
+          : 'Ligne pas enregistrée, réessayez',
       ),
   })
   const remove = useMutation({
@@ -63,7 +63,7 @@ function useLineWrites(
       onDone()
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Impossible de retirer la ligne.'),
+    onError: () => toast.error('Ligne pas retirée, réessayez'),
   })
   return { save, remove }
 }

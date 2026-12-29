@@ -114,13 +114,13 @@ describe('ruleRefusal', () => {
     const refused = (apiMessage: string) =>
       ruleRefusal({ status: 400, apiMessage })
     expect(refused('labelPattern is not a valid regular expression')).toBe(
-      'Cette expression régulière n’est pas valide.',
+      'Expression régulière invalide',
     )
     expect(refused('minAmountCents must not exceed maxAmountCents')).toBe(
-      'Le montant minimum dépasse le maximum.',
+      'Le minimum dépasse le maximum',
     )
     expect(ruleRefusal({ status: 404, apiMessage: null })).toBe(
-      'Cette règle n’existe plus.',
+      'Cette règle n’existe plus',
     )
     expect(ruleRefusal({ status: 500, apiMessage: null })).toBeNull()
     expect(ruleRefusal(null)).toBeNull()

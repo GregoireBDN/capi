@@ -38,6 +38,10 @@ function themeOf(c: Tokens, dark: boolean) {
     warning: c.warning,
     onWarning: c.warningForeground,
     good: c.chartDeltaGood,
+    /** The ✓ disc of a toast. */
+    done: c.done,
+    onDone: c.doneForeground,
+    onDestructive: c.destructiveForeground,
     bad: c.chartDeltaBad,
     over: c.chartOver,
     target: c.chartTarget,

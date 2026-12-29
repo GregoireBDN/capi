@@ -28,7 +28,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 const WHITE = '#ffffff'
 
@@ -97,7 +97,7 @@ function Answer({ expense }: { expense: UnfollowedExpenseDto }) {
           run: () => {
             haptic.key()
             undo().catch((failure: unknown) =>
-              toast({ text: saveFailure(failure) }),
+              toastFailed(saveFailure(failure)),
             )
           },
         },

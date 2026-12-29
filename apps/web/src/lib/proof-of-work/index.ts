@@ -127,5 +127,4 @@ export async function signInWithProof(
 }
 
 /** The check could not be solved or arrived too late: try again. */
-export const PROOF_FAILED_MESSAGE =
-  'Vérification anti-robot échouée. Réessayez.'
+export const PROOF_FAILED_MESSAGE = 'Vérification ratée, réessayez'

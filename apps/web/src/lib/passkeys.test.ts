@@ -183,7 +183,7 @@ describe('signInWithPasskey', () => {
     )
     expect(await signInWithPasskey()).toEqual({
       status: 'error',
-      message: expect.stringContaining('réseau'),
+      message: expect.stringContaining('Pas de connexion'),
     })
   })
 })

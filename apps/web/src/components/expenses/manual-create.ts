@@ -171,7 +171,7 @@ export function undoToast(
       onClick: () =>
         void undo()
           .then(() => afterManualExpenseChanged(queryClient))
-          .catch(() => toast.error('Impossible d’annuler la modification.')),
+          .catch(() => toast.error('Impossible d’annuler')),
     },
   })
 }
