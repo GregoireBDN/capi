@@ -224,12 +224,12 @@ describe.skipIf(!process.env.DATABASE_URL)("The testers' report (HTTP)", () => {
             .set({ readsTestersSince: new Date() })
             .where(eq(usersTable.id, id)),
         )
+      await expect(read(admin)).rejects.toMatchObject({
+        cause: { constraint_name: 'users_admin_reads_testers_there' },
+      })
       await read(owner)
       await expect(read(tester)).rejects.toMatchObject({
         cause: { constraint_name: 'users_one_reads_testers' },
-      })
-      await expect(read(admin)).rejects.toMatchObject({
-        cause: { constraint_name: expect.stringContaining('users_') },
       })
     })
   })
