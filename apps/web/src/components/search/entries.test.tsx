@@ -26,7 +26,7 @@ describe('operationEntry', () => {
       search: { month: '2026-12', q: 'Salle de sport' },
     })
     const firstDay = { ...transaction, bookingDate: '2026-01-01' }
-    expect(operationEntry(firstDay).detail).toContain('1 janv.')
+    expect(operationEntry(firstDay).detail).toContain('1er janv.')
   })
 })
 

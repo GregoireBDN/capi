@@ -189,10 +189,13 @@ describe('Permissions-Policy', () => {
     expect(policy.get('publickey-credentials-create')).toBe('(self)')
   })
 
+  it('keeps the microphone on the app origin only', () => {
+    expect(policy.get('microphone')).toBe('(self)')
+  })
+
   it('denies the powerful features the app never uses', () => {
     for (const feature of [
       'camera',
-      'microphone',
       'geolocation',
       'payment',
       'usb',

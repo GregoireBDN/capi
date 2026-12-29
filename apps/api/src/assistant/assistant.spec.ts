@@ -1,4 +1,4 @@
-import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
+import { ASSISTANT_EXAMPLES, ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import { describe, expect, it } from 'vitest'
 import { foldForMatch } from '#/common/fold-for-match'
 import { runExam } from './exam/exam'
@@ -57,6 +57,21 @@ describe('recogniseByWords', () => {
     expect(
       ASSISTANT_STARTERS.map((one) => recogniseByWords(one).confidence),
     ).not.toContain('lost')
+  })
+
+  it('understands each example of the empty conversation', () => {
+    const heard = ASSISTANT_EXAMPLES.map(({ question }) =>
+      recogniseByWords(question),
+    )
+    expect(heard.map(({ intent }) => intent)).toEqual([
+      'spending',
+      'budget',
+      'subscriptions',
+      'net_worth',
+      'owed',
+      'ask_claude',
+    ])
+    expect(heard.map(({ confidence }) => confidence)).not.toContain('lost')
   })
 
   it('is lost, and says so, when nothing looks like an example', () => {

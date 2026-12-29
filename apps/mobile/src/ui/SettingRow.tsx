@@ -1,5 +1,6 @@
-import { ChevronRight } from 'lucide-react-native'
+import { ChevronRight, StickyNote } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
@@ -108,6 +109,62 @@ export function TextRow({
           color: theme.foreground,
         }}
       />
+    </SettingRow>
+  )
+}
+
+/**
+ * A note typed in the card (#1708): « Ajouter une note » while there is none,
+ * then « Note » over its words, whole, on as many lines as they need. A line
+ * with no title was read as Capi's own words.
+ */
+export function NoteRow({
+  value,
+  onChange,
+  maxLength,
+  icon = StickyNote,
+  color,
+}: {
+  value: string
+  onChange: (value: string) => void
+  maxLength: number
+  icon?: LucideIcon
+  color: string
+}) {
+  const theme = useTheme()
+  const [typing, setTyping] = useState(false)
+  return (
+    <SettingRow icon={icon} color={color}>
+      <View style={{ flex: 1, paddingVertical: 7 }}>
+        {(typing || value !== '') && (
+          <T size={15} color={theme.muted}>
+            Note
+          </T>
+        )}
+        <TextInput
+          accessibilityLabel="Note"
+          placeholder="Ajouter une note"
+          placeholderTextColor={theme.muted}
+          multiline
+          scrollEnabled={false}
+          submitBehavior="blurAndSubmit"
+          returnKeyType="done"
+          value={value}
+          maxLength={maxLength}
+          maxFontSizeMultiplier={LARGEST_TEXT}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
+          onChangeText={onChange}
+          style={{
+            paddingTop: 0,
+            paddingBottom: 0,
+            fontSize: 18,
+            lineHeight: 24,
+            fontFamily: face(400),
+            color: theme.foreground,
+          }}
+        />
+      </View>
     </SettingRow>
   )
 }

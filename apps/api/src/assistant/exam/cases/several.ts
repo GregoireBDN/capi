@@ -1,0 +1,113 @@
+import type { UseCase, UseCaseAfter } from './types'
+
+/** « A et b », « tout sauf c »: no part of a question is dropped unsaid. */
+export const severalCases: readonly UseCase[] = [
+  [
+    'combien en courses et restos ce mois',
+    'spending',
+    { cat: 'groceries', also: 'restaurants_cafes', on: '2026-12' },
+  ],
+  [
+    'mes courses, mes restos et l’essence en novembre',
+    'spending',
+    { cat: 'groceries', also: 'restaurants_cafes fuel', on: '2026-11' },
+  ],
+  [
+    'compare mes courses et mes restos',
+    'spending',
+    { cat: 'groceries', also: 'restaurants_cafes', measure: 'compare' },
+  ],
+  [
+    'combien chez carrefour et monoprix',
+    'spending',
+    { shop: 'Carrefour', also: 'Monoprix' },
+  ],
+  [
+    'combien chez Carrefour ou chez Biocoop cette année',
+    'spending',
+    { shop: 'Carrefour', also: 'Biocoop', on: '2026' },
+  ],
+  ['mes dépenses sauf le loyer', 'spending', { also: '-rent' }],
+  [
+    'mes dépenses hors loyer et impôts en novembre',
+    'spending',
+    { also: '-rent -taxes', on: '2026-11' },
+  ],
+  [
+    'combien je dépense par mois sans compter le loyer',
+    'spending',
+    { also: '-rent', per: 'month' },
+  ],
+  [
+    'mes restos sauf Picard ce mois-ci',
+    'spending',
+    { cat: 'restaurants_cafes', also: '-Picard', on: '2026-12' },
+  ],
+  [
+    'ma plus grosse dépense du mois sauf le loyer',
+    'spending',
+    { also: '-rent', on: '2026-12', measure: 'largest' },
+  ],
+  ['mes paiements sans contact', 'search', {}],
+  [
+    'pourquoi j’ai dépensé plus ce mois-ci',
+    'spending',
+    { measure: 'compare', on: '2026-12' },
+  ],
+  [
+    'pourquoi ça me coûte plus cher en courses',
+    'spending',
+    { cat: 'groceries', measure: 'compare' },
+  ],
+  ['mon dernier bulletin de paie', 'file_document'],
+  ['ma fiche de paie de novembre', 'file_document'],
+  [
+    'combien coûte ma voiture par an',
+    'spending',
+    { cat: 'transport', per: 'year' },
+  ],
+  [
+    'est-ce que mes placements ont baissé',
+    'investments',
+    { measure: 'compare' },
+  ],
+  ['combien j’ai dépensé à noël', 'spending', { on: '2026-12' }],
+  ['supprime ma dernière opération', 'search', { measure: 'last' }],
+  [
+    'mes 3 plus grosses dépenses de l’année',
+    'spending',
+    { measure: 'largest', on: '2026' },
+  ],
+  [
+    'combien il me reste pour les courses et les restos',
+    'budget',
+    { cat: 'groceries', also: 'restaurants_cafes' },
+  ],
+]
+
+export const severalAfterCases: readonly UseCaseAfter[] = [
+  [
+    'combien en courses et restos ce mois',
+    'et sans les restos ?',
+    'spending',
+    { cat: 'groceries', on: '2026-12' },
+  ],
+  [
+    'combien en courses et restos ce mois',
+    'et sans les courses ?',
+    'spending',
+    { cat: 'restaurants_cafes', on: '2026-12' },
+  ],
+  [
+    'mes dépenses en novembre',
+    'et sans le loyer ?',
+    'spending',
+    { also: '-rent', on: '2026-11' },
+  ],
+  [
+    'combien en courses et restos ce mois',
+    'et en novembre ?',
+    'spending',
+    { cat: 'groceries', also: 'restaurants_cafes', on: '2026-11' },
+  ],
+]

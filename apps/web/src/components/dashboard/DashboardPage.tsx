@@ -26,6 +26,7 @@ import { MonthFlowsElement } from './layout/MonthFlowsElement'
 import { DashboardEditor } from './layout/DashboardEditor'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
+import { AskCapiKey } from '#/components/search'
 import { defaultElements, shownElements } from '@capi/shared/dashboard'
 import { dashboardLayoutQuery } from './layout/queries'
 import { DayCalendar } from './DayCalendar'
@@ -113,12 +114,15 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
         description={
           // Gone from the folded line on a phone (the owner, 2026-12-27:
           // « pas besoin du dimanche »): the calendar leaf says the day.
-          <span className="max-md:group-data-[folded]/head:hidden">
+          <span className="group-data-[folded]/head:hidden">
             {formatWeekday(today)}
             <span className="sr-only"> {formatToday(today)}</span>
           </span>
         }
       />
+
+      {/* The way to the assistant and the search (#1670). */}
+      <AskCapiKey />
 
       {banner}
 

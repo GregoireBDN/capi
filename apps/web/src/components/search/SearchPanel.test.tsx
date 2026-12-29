@@ -1,0 +1,461 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ASSISTANT_EXAMPLES } from '@capi/shared/ask-capi'
+import type { AssistantReplyDto, AssistantSubjectDto } from '#/api/types.gen'
+import { setSearchOpen } from '#/lib/search-open'
+import { SearchPanel } from './SearchPanel'
+
+const COURSES = '30000000-0000-4000-8000-000000000001'
+
+const api = vi.hoisted(() => ({
+  assistantControllerAsk: vi.fn(),
+  transactionsControllerList: vi.fn(),
+  accessTokensControllerList: vi.fn(),
+  oAuthConsentControllerGrants: vi.fn(),
+}))
+vi.mock('#/api/sdk.gen', async (original) => ({
+  ...(await original<object>()),
+  ...api,
+}))
+vi.mock('./entries', async (original) => ({
+  ...(await original<object>()),
+  useSearchEntries: () => [
+    {
+      kind: 'page',
+      id: '/budget',
+      name: 'Budget',
+      mark: null,
+      target: { to: '/budget' },
+    },
+    {
+      kind: 'category',
+      id: COURSES,
+      name: 'Courses',
+      mark: <svg data-testid="courses-mark" />,
+      target: { to: '/transactions', search: { category: COURSES } },
+    },
+  ],
+}))
+
+const about = { intent: 'spending', categoryId: COURSES } as AssistantSubjectDto
+
+/** A synthetic answer: what the API gives for « Mes courses ? ». */
+const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
+  shape: 'figure',
+  about,
+  thing: { kind: 'category', id: COURSES },
+  title: 'Courses',
+  amountCents: 41_566,
+  words: null,
+  caption: 'dépensés en décembre',
+  gauge: null,
+  chart: null,
+  rows: [],
+  note: null,
+  link: {
+    label: 'Opérations',
+    page: '/transactions',
+    period: null,
+    operations: {
+      month: '2026-12',
+      categoryId: COURSES,
+      accountId: null,
+      q: null,
+    },
+  },
+  choices: [],
+  followUps: [],
+  ...rest,
+})
+
+const says = (reply: AssistantReplyDto) =>
+  api.assistantControllerAsk.mockResolvedValueOnce({
+    data: reply,
+    response: new Response(null, { status: 200 }),
+  })
+const sent = () =>
+  api.assistantControllerAsk.mock.calls.map(([options]) => options.body)
+
+async function openPanel() {
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <SearchPanel />
+        <Outlet />
+      </>
+    ),
+  })
+  const router = createRouter({
+    routeTree: root.addChildren(
+      ['/dashboard', '/budget', '/transactions', '/assistants'].map((path) =>
+        createRoute({ getParentRoute: () => root, path }),
+      ),
+    ),
+    history: createMemoryHistory({ initialEntries: ['/dashboard'] }),
+  })
+  await router.load()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  )
+  act(() => setSearchOpen(true))
+  const panel = within(await screen.findByRole('dialog'))
+  return { router, panel, field: panel.getByRole('combobox') }
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  api.transactionsControllerList.mockResolvedValue({ data: { items: [] } })
+})
+afterEach(() => {
+  act(() => setSearchOpen(false))
+  cleanup()
+})
+
+describe('the assistant in the search panel (#1670)', () => {
+  it('answers a question in a bubble, with its mark and its amount', async () => {
+    says(answer())
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+
+    const talk = within(await panel.findByRole('log'))
+    expect(talk.getByText('combien en courses')).toBeTruthy()
+    expect(await talk.findByText(/415,66/)).toBeTruthy()
+    expect(talk.getByTestId('courses-mark')).toBeTruthy()
+    expect(sent()).toEqual([{ question: 'combien en courses' }])
+  })
+
+  it('shows what can be asked before the first question, one tap away', async () => {
+    says(answer())
+    const { panel, field } = await openPanel()
+    const mosaic = within(
+      panel.getByRole('group', { name: 'Vous pouvez demander' }),
+    )
+    const tiles = mosaic.getAllByRole('button')
+    expect(tiles.map((one) => one.getAttribute('aria-label'))).toEqual(
+      ASSISTANT_EXAMPLES.map(({ question }) => question),
+    )
+    // A word typed gives the place to what it finds.
+    await userEvent.type(field, 'budg')
+    expect(
+      panel.queryByRole('group', { name: 'Vous pouvez demander' }),
+    ).toBeNull()
+    await userEvent.clear(field)
+
+    await userEvent.click(
+      panel.getByRole('button', { name: ASSISTANT_EXAMPLES[0].question }),
+    )
+    expect(await panel.findByText(/415,66/)).toBeTruthy()
+    expect(sent()).toEqual([{ question: ASSISTANT_EXAMPLES[0].question }])
+    expect(
+      panel.queryByRole('group', { name: 'Vous pouvez demander' }),
+    ).toBeNull()
+  })
+
+  it('opens what is found by Entrée, and asks with the arrow', async () => {
+    const { router, field } = await openPanel()
+    await userEvent.type(field, 'budg{Enter}')
+    expect(api.assistantControllerAsk).not.toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/budget'),
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    says(answer())
+    act(() => setSearchOpen(true))
+    await userEvent.type(await screen.findByRole('combobox'), 'budg')
+    await userEvent.click(screen.getByRole('button', { name: 'Demander' }))
+    expect(await screen.findByRole('log')).toBeTruthy()
+    expect(sent()).toEqual([{ question: 'budg' }])
+  })
+
+  it('follows on: the next question carries what the answer was about', async () => {
+    says(answer({ followUps: ['Et en novembre ?'] }))
+    says(answer({ caption: 'dépensés en novembre' }))
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+    await userEvent.click(
+      await panel.findByRole('button', { name: /Et en novembre/ }),
+    )
+    expect(await panel.findByText('dépensés en novembre')).toBeTruthy()
+    expect(sent()[1]).toEqual({
+      question: 'Et en novembre ?',
+      previous: about,
+    })
+  })
+
+  it('starts a new conversation by its key or by ⌘K, then ⌘K closes', async () => {
+    const { panel, field } = await openPanel()
+    const examples = () =>
+      panel.queryByRole('group', { name: 'Vous pouvez demander' })
+    const again = () => userEvent.keyboard('{Meta>}k{/Meta}')
+    async function askOnce() {
+      says(answer())
+      await userEvent.type(field, 'combien en courses{Enter}')
+      await panel.findByText(/415,66/)
+      expect(examples()).toBeNull()
+    }
+
+    await askOnce()
+    await userEvent.click(
+      panel.getByRole('button', { name: 'Nouvelle conversation' }),
+    )
+    expect(examples()).toBeTruthy()
+    expect(document.activeElement).toBe(field)
+    expect(
+      panel.queryByRole('button', { name: 'Nouvelle conversation' }),
+    ).toBeNull()
+
+    await askOnce()
+    await again()
+    expect(examples()).toBeTruthy()
+    // Nothing of the conversation left goes with the next question.
+    expect(sent()).toEqual([
+      { question: 'combien en courses' },
+      { question: 'combien en courses' },
+    ])
+    await again()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('sends a choice with the words already typed', async () => {
+    const choices = [{ intent: 'budget' as const, label: 'Mon budget' }]
+    says(
+      answer({
+        shape: 'choices',
+        about: null,
+        thing: null,
+        title: 'Vous parlez de :',
+        amountCents: null,
+        words: null,
+        caption: null,
+        link: null,
+        choices,
+      }),
+    )
+    says(answer())
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'mes sous{Enter}')
+    await userEvent.click(
+      await panel.findByRole('button', { name: 'Mon budget' }),
+    )
+    await panel.findByText(/415,66/)
+    expect(sent()[1]).toEqual({ question: 'mes sous', intent: 'budget' })
+  })
+
+  it('asks what was said aloud, never opens a page of that name', async () => {
+    let hears = (_: string): void => undefined
+    class Speech {
+      static available = async () => 'available'
+      static install = async () => true
+      onresult: ((event: unknown) => void) | null = null
+      abort = vi.fn()
+      start() {
+        hears = (transcript) => this.onresult?.({ results: [[{ transcript }]] })
+      }
+    }
+    vi.stubGlobal('SpeechRecognition', Speech)
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: { mobile: false, brands: [{ brand: 'Google Chrome' }] },
+    })
+    says(answer())
+    const { router, panel, field } = await openPanel()
+    await userEvent.click(await panel.findByRole('button', { name: 'Parler' }))
+    await panel.findByRole('button', { name: 'Arrêter d’écouter' })
+    act(() => hears('budget'))
+    expect(panel.queryByRole('option')).toBeNull()
+    await userEvent.type(field, '{Enter}')
+    await panel.findByText(/415,66/)
+    expect(sent()).toEqual([{ question: 'budget' }])
+    expect(router.state.location.pathname).toBe('/dashboard')
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(navigator, 'userAgentData')
+  })
+
+  it('says how many times, and opens a shop on all its operations', async () => {
+    says(
+      answer({
+        thing: { kind: 'shop', id: 'Biocoop' },
+        title: 'Biocoop',
+        words: '12 fois',
+        caption: 'en 2026',
+        link: null,
+        rows: [
+          {
+            kind: 'shop',
+            id: 'Picard',
+            name: 'Picard',
+            amountCents: 7_727,
+            date: null,
+          },
+        ],
+      }),
+    )
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'combien de fois chez biocoop{Enter}')
+    await panel.findByText('12 fois')
+    expect(panel.getByText(/415,66\s€ en 2026/)).toBeTruthy()
+    await userEvent.click(panel.getByRole('button', { name: /Picard/ }))
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ q: 'Picard' }),
+    )
+  })
+
+  it('opens the operations the figure counts, the panel closed', async () => {
+    says(answer())
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+    await userEvent.click(
+      await panel.findByRole('button', { name: /ouvrir Opérations/ }),
+    )
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/transactions'),
+    )
+    expect(router.state.location.search).toEqual({
+      month: '2026-12',
+      category: COURSES,
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('puts the month of a bar in the figure’s place (#1674)', async () => {
+    says(
+      answer({
+        caption: 'dépensés depuis le 1er octobre',
+        chart: {
+          shape: 'bars',
+          months: [
+            { month: '2026-10', amountCents: null, partial: false },
+            { month: '2026-11', amountCents: 30_000, partial: false },
+            { month: '2026-12', amountCents: 11_566, partial: true },
+          ],
+        },
+      }),
+    )
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'mes courses en graphe{Enter}')
+    const bars = await panel.findByRole('slider', {
+      name: 'Courses, mois par mois',
+    })
+    expect(bars.getAttribute('aria-valuetext')).toMatch(/^Décembre 2026, 116/)
+    act(() => bars.focus())
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(panel.getByText('Novembre 2026')).toBeTruthy()
+    expect(panel.getByText(/^300,00/)).toBeTruthy()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(bars.getAttribute('aria-valuetext')).toBe(
+      'Octobre 2026, pas de relevé',
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(panel.queryByText(/^415,66/)).toBeTruthy()
+  })
+
+  it('opens the bilan of the month the answer is about', async () => {
+    says(
+      answer({
+        thing: null,
+        title: 'Bilan de novembre 2026',
+        link: {
+          label: 'Bilan',
+          page: '/budget',
+          period: '2026-11',
+          operations: null,
+        },
+      }),
+    )
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'le bilan de novembre{Enter}')
+    await userEvent.click(
+      await panel.findByRole('button', { name: /ouvrir Bilan/ }),
+    )
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toEqual({ month: '2026-11' }),
+    )
+  })
+
+  describe('what it cannot answer goes to an assistant (#1673)', () => {
+    const handOver = () =>
+      answer({
+        shape: 'claude',
+        about: null,
+        thing: null,
+        title: 'Ça, c’est pour une IA comme Claude.',
+        amountCents: null,
+        words: null,
+        caption: null,
+        link: {
+          label: 'Assistants',
+          page: '/assistants',
+          period: null,
+          operations: null,
+        },
+      })
+    const connected = (...names: string[]) => {
+      const response = new Response(null, { status: 200 })
+      api.oAuthConsentControllerGrants.mockResolvedValue({ data: [], response })
+      api.accessTokensControllerList.mockResolvedValue({
+        response,
+        data: names.map((name) => ({
+          id: name,
+          name,
+          scope: 'read',
+          createdAt: '2026-10-01T08:00:00.000Z',
+          expiresAt: '2099-01-01T08:00:00.000Z',
+          lastUsedAt: null,
+          expired: false,
+          skillVersion: null,
+        })),
+      })
+    }
+
+    it('opens Claude with the question typed, sent by the user', async () => {
+      connected('Claude sur Mac')
+      says(handOver())
+      const { panel, field } = await openPanel()
+      await userEvent.type(field, 'je mange trop cher ?{Enter}')
+      const key = await panel.findByRole('link', { name: 'Ouvrir Claude' })
+      expect(key.getAttribute('href')).toBe(
+        'https://claude.ai/new?q=je%20mange%20trop%20cher%20%3F%20Regarde%20dans%20Capi.',
+      )
+      expect(key.getAttribute('target')).toBe('_blank')
+    })
+
+    it('goes where one is connected when none is', async () => {
+      connected()
+      says(handOver())
+      const { router, panel, field } = await openPanel()
+      await userEvent.type(field, 'je mange trop cher ?{Enter}')
+      await userEvent.click(
+        await panel.findByRole('button', { name: 'Brancher Claude' }),
+      )
+      await vi.waitFor(() =>
+        expect(router.state.location.pathname).toBe('/assistants'),
+      )
+      expect(panel.queryByRole('link', { name: /Ouvrir/ })).toBeNull()
+    })
+  })
+
+  it('offers to ask again when no answer came', async () => {
+    api.assistantControllerAsk.mockRejectedValueOnce(new Error('offline'))
+    says(answer())
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+    await userEvent.click(
+      await panel.findByRole('button', { name: 'Réessayer' }),
+    )
+    expect(await panel.findByText(/415,66/)).toBeTruthy()
+    expect(panel.getAllByText('combien en courses')).toHaveLength(1)
+  })
+})

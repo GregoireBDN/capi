@@ -162,7 +162,6 @@ export function SharedLineEditor({
                 label: 'Supprimer',
                 name: `Arrêter ${line.name}`,
                 variant: 'danger',
-                solid: true,
                 onClick: () => setConfirming(true),
               }
             : undefined

@@ -45,7 +45,7 @@ function Leave() {
             Télécharger mes données
           </Link>
         </Button>
-        <Button asChild size="lg" variant="danger" outline>
+        <Button asChild size="lg" variant="danger">
           <Link to={ROUTES.settingsDanger}>
             <Trash2Icon />
             Supprimer mon compte

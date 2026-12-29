@@ -28,6 +28,7 @@ export function monthWords(month: string, today: string): string {
 /** The days a figure covers, after it: « en novembre », « hier ». */
 export function periodWords(period: QuestionPeriod, today: string): string {
   const { from, to, unit } = period
+  if (unit === 'all') return 'depuis le début'
   if (unit === 'month') return `en ${monthWords(monthOf(from), today)}`
   if (unit === 'year') return `en ${yearOf(from)}`
   if (unit === 'day') {
@@ -37,4 +38,10 @@ export function periodWords(period: QuestionPeriod, today: string): string {
   }
   if (to >= today) return `depuis le ${dayWords(from, today)}`
   return `du ${dayWords(from, today)} au ${dayWords(to, today)}`
+}
+
+/** « Qu’en novembre », « que le 12 décembre »: what is compared with. */
+export function thanWords(period: QuestionPeriod, today: string): string {
+  const words = periodWords(period, today)
+  return /^[aeh]/.test(words) ? `qu’${words}` : `que ${words}`
 }

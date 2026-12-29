@@ -1,11 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
-import {
-  Ban,
-  CalendarDays,
-  Check,
-  FileCheck,
-  StickyNote,
-} from 'lucide-react-native'
+import { Ban, CalendarDays, Check, FileCheck } from 'lucide-react-native'
 import { useState } from 'react'
 import { Platform, View } from 'react-native'
 import { formatDayMonth } from '@capi/shared/recurring'
@@ -27,7 +21,7 @@ import { DetailPage } from '#/operations/DetailPage'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
-import { SettingRow, TextRow, ValueRow } from '#/ui/SettingRow'
+import { NoteRow, SettingRow, ValueRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 
 const NOTES_MAX = 1000
@@ -150,10 +144,8 @@ export function EndPage({
           value={endSummary(item, endedOn, today)}
           onPress={() => setChoosing(true)}
         />
-        <TextRow
-          icon={StickyNote}
+        <NoteRow
           color={theme.chart5}
-          label="Note"
           value={notes}
           maxLength={NOTES_MAX}
           onChange={setNotes}

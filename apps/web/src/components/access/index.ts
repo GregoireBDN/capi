@@ -1,8 +1,10 @@
 // Public surface of components/access: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
+export { AssistantLogo } from './AssistantLogo'
 export { AssistantsPage } from './AssistantsPage'
 export { ConnectSheet } from './ConnectSheet'
 export { ScriptKeys } from './ScriptKeys'
 export { AskButton } from './AskButton'
 export { AskCard } from './AskCard'
 export { StepDialog } from './StepDialog'
+export { useConnectedOnceRead } from './use-connected'

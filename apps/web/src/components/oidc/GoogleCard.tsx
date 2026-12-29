@@ -62,7 +62,6 @@ export function GoogleCard({ email }: { email: string }) {
         {identities.isPending ? null : linked ? (
           <Button
             variant="danger"
-            ghost
             size="lg"
             fullWidth
             loading={unlink.isPending}

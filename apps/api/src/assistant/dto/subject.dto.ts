@@ -1,17 +1,32 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsIn,
+  IsInt,
   IsString,
   IsUUID,
   MaxLength,
+  Min,
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
 import { Type } from 'class-transformer'
 import { CalendarDate } from '#/common/calendar-date'
+import { ACCOUNT_TYPES, type AccountType } from '#/database/schema'
 import { INTENT_IDS, type IntentId } from '../intents'
+import {
+  type Measure,
+  MEASURES,
+  type Rhythm,
+  RHYTHMS,
+  type Sorting,
+  SORTINGS,
+} from '../reading/measure'
 import { PERIOD_UNITS, type PeriodUnit } from '../reading/period'
+import { SEVERAL_MOST } from '../reading/several'
 
 const Nullable = () => ValidateIf((_, value) => value !== null)
 
@@ -29,6 +44,27 @@ export class AssistantPeriodDto {
   @ApiProperty({ enum: PERIOD_UNITS, enumName: 'AssistantPeriodUnit' })
   @IsIn(PERIOD_UNITS)
   unit!: PeriodUnit
+}
+
+/** « Courses **et restos** », « tout **sauf le loyer** ». */
+export class AssistantOtherThingDto {
+  @ApiProperty(ID_DOC)
+  @Nullable()
+  @IsUUID()
+  categoryId!: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  @Nullable()
+  @IsString()
+  @MaxLength(ASSISTANT_QUESTION_MAX)
+  sought!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Left out of the figure, not added to it.',
+  })
+  @IsBoolean()
+  out!: boolean
 }
 
 /**
@@ -51,6 +87,16 @@ export class AssistantSubjectDto {
   @IsUUID()
   accountId!: string | null
 
+  @ApiProperty({
+    enum: ACCOUNT_TYPES,
+    enumName: 'AccountType',
+    nullable: true,
+    description: '« Mes livrets »: every account of the type.',
+  })
+  @Nullable()
+  @IsIn(ACCOUNT_TYPES)
+  accountType!: AccountType | null
+
   @ApiProperty(ID_DOC)
   @Nullable()
   @IsUUID()
@@ -70,6 +116,58 @@ export class AssistantSubjectDto {
   @IsString()
   @MaxLength(ASSISTANT_QUESTION_MAX)
   sought!: string | null
+
+  @ApiProperty({
+    type: [AssistantOtherThingDto],
+    description: 'Named beside the category or the shop.',
+  })
+  @IsArray()
+  @ArrayMaxSize(SEVERAL_MOST)
+  @ValidateNested({ each: true })
+  @Type(() => AssistantOtherThingDto)
+  others!: readonly AssistantOtherThingDto[]
+
+  @ApiProperty({
+    enum: MEASURES,
+    enumName: 'AssistantMeasure',
+    nullable: true,
+    description: 'What was asked of the figure: « combien de fois ».',
+  })
+  @Nullable()
+  @IsIn(MEASURES)
+  measure!: Measure | null
+
+  @ApiProperty({
+    enum: RHYTHMS,
+    enumName: 'AssistantRhythm',
+    nullable: true,
+    description: '« Par mois », « par an ».',
+  })
+  @Nullable()
+  @IsIn(RHYTHMS)
+  per!: Rhythm | null
+
+  @ApiProperty({
+    enum: SORTINGS,
+    enumName: 'AssistantSorting',
+    nullable: true,
+    description: '« Dans quel magasin », « quel mois ».',
+  })
+  @Nullable()
+  @IsIn(SORTINGS)
+  by!: Sorting | null
+
+  @ApiProperty({ type: 'integer', nullable: true, minimum: 0 })
+  @Nullable()
+  @IsInt()
+  @Min(0)
+  minCents!: number | null
+
+  @ApiProperty({ type: 'integer', nullable: true, minimum: 0 })
+  @Nullable()
+  @IsInt()
+  @Min(0)
+  maxCents!: number | null
 
   @ApiProperty({ type: AssistantPeriodDto, nullable: true })
   @Nullable()

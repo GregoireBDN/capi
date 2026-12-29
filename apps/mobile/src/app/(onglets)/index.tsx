@@ -24,6 +24,7 @@ import { layoutQuery, overviewQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { Screen } from '#/nav/Screen'
+import { AskCapiKey } from '#/search/AskField'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
@@ -59,6 +60,7 @@ export default function Home() {
   return (
     <Screen>
       <HomeHeader />
+      <AskCapiKey />
       {!ready && <Skeleton />}
       {ready && overview.data.accounts.length === 0 && <NoAccount />}
       {ready && overview.data.accounts.length > 0 && (

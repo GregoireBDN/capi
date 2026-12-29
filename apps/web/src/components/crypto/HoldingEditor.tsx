@@ -31,11 +31,12 @@ import type { ValuedHoldingDto } from '#/api/types.gen'
 import { parseAmountToCents } from '@capi/shared/amounts'
 import {
   FORM_SHEET_FORM,
+  FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
+  DeleteKey,
   FormSheetBody,
   FormSheetMoreActions,
   editorSide,
-  FORM_SHEET_SCREEN,
 } from '#/components/sheets'
 import { AssetBadge } from './AssetBadge'
 import { holdingErrorMessage } from './errors'
@@ -463,14 +464,9 @@ export function HoldingEditor({
               )}
               {holding && (
                 <FormSheetMoreActions>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    outline
-                    onClick={() => setConfirmOpen(true)}
-                  >
+                  <DeleteKey onClick={() => setConfirmOpen(true)}>
                     Supprimer la ligne
-                  </Button>
+                  </DeleteKey>
                 </FormSheetMoreActions>
               )}
             </FormSheetBody>

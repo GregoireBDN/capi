@@ -16469,6 +16469,16 @@
         "description": "Recognises the request by comparing the question with example phrases (no paid AI), reads its amount, days and names, and answers with the figures of the pages. Writes nothing; the question is neither stored nor logged. Not sure: up to three `choices`, sent back as `intent` with the same question.",
         "operationId": "AssistantController_ask",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAssistantDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -38952,15 +38962,6 @@
           "enabled"
         ]
       },
-      "AssistantReplyShape": {
-        "type": "string",
-        "enum": [
-          "figure",
-          "text",
-          "choices",
-          "claude"
-        ]
-      },
       "AssistantIntent": {
         "type": "string",
         "enum": [
@@ -39000,7 +39001,71 @@
           "help",
           "follow_up",
           "out_of_scope"
+        ],
+        "description": "The choice the user made when the assistant was not sure: the same question, taken as this request."
+      },
+      "AssistantOtherThingDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sought": {
+            "type": "string",
+            "nullable": true
+          },
+          "out": {
+            "type": "boolean",
+            "description": "Left out of the figure, not added to it."
+          }
+        },
+        "required": [
+          "categoryId",
+          "sought",
+          "out"
         ]
+      },
+      "AssistantMeasure": {
+        "type": "string",
+        "enum": [
+          "count",
+          "largest",
+          "smallest",
+          "last",
+          "first",
+          "when",
+          "compare",
+          "share",
+          "over",
+          "coming",
+          "afford",
+          "gain",
+          "invested",
+          "dividends"
+        ],
+        "description": "What was asked of the figure: « combien de fois »."
+      },
+      "AssistantRhythm": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year",
+          "operation"
+        ],
+        "description": "« Par mois », « par an »."
+      },
+      "AssistantSorting": {
+        "type": "string",
+        "enum": [
+          "category",
+          "shop",
+          "month"
+        ],
+        "description": "« Dans quel magasin », « quel mois »."
       },
       "AssistantPeriodUnit": {
         "type": "string",
@@ -39009,7 +39074,8 @@
           "week",
           "month",
           "year",
-          "span"
+          "span",
+          "all"
         ]
       },
       "AssistantPeriodDto": {
@@ -39058,6 +39124,15 @@
             "format": "uuid",
             "nullable": true
           },
+          "accountType": {
+            "nullable": true,
+            "description": "« Mes livrets »: every account of the type.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
           "personId": {
             "type": "string",
             "format": "uuid",
@@ -39073,6 +39148,50 @@
             "nullable": true,
             "description": "The shop or the words looked for."
           },
+          "others": {
+            "description": "Named beside the category or the shop.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantOtherThingDto"
+            }
+          },
+          "measure": {
+            "nullable": true,
+            "description": "What was asked of the figure: « combien de fois ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantMeasure"
+              }
+            ]
+          },
+          "per": {
+            "nullable": true,
+            "description": "« Par mois », « par an ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantRhythm"
+              }
+            ]
+          },
+          "by": {
+            "nullable": true,
+            "description": "« Dans quel magasin », « quel mois ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantSorting"
+              }
+            ]
+          },
+          "minCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "maxCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
           "period": {
             "nullable": true,
             "type": "object",
@@ -39087,10 +39206,56 @@
           "intent",
           "categoryId",
           "accountId",
+          "accountType",
           "personId",
           "envelopeId",
           "sought",
+          "others",
+          "measure",
+          "per",
+          "by",
+          "minCents",
+          "maxCents",
           "period"
+        ]
+      },
+      "AskAssistantDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Combien j’ai dépensé en courses ce mois-ci ?",
+            "description": "In the user’s words. Never stored, never logged."
+          },
+          "intent": {
+            "description": "The choice the user made when the assistant was not sure: the same question, taken as this request.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantIntent"
+              }
+            ]
+          },
+          "previous": {
+            "description": "`about` of the previous answer, for « Et en novembre ? ».",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantSubjectDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "AssistantReplyShape": {
+        "type": "string",
+        "enum": [
+          "figure",
+          "text",
+          "choices",
+          "claude"
         ]
       },
       "AssistantThingKind": {
@@ -39102,7 +39267,8 @@
           "person",
           "envelope",
           "category",
-          "operation"
+          "operation",
+          "shop"
         ],
         "description": "With `id`, the mark and the page the search gives the same thing."
       },
@@ -39119,7 +39285,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Its id; the address for a `page`."
+            "description": "Its id; the address for a `page`, the name for a `shop`."
           }
         },
         "required": [
@@ -39142,6 +39308,61 @@
           "totalCents"
         ]
       },
+      "AssistantChartShape": {
+        "type": "string",
+        "enum": [
+          "bars",
+          "curve"
+        ],
+        "description": "`bars`: what each month adds; `curve`: what it was worth at its end."
+      },
+      "AssistantMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Signed cents; null when no statement covers it."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Its statements are not all there yet."
+          }
+        },
+        "required": [
+          "month",
+          "amountCents",
+          "partial"
+        ]
+      },
+      "AssistantChartDto": {
+        "type": "object",
+        "properties": {
+          "shape": {
+            "description": "`bars`: what each month adds; `curve`: what it was worth at its end.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantChartShape"
+              }
+            ]
+          },
+          "months": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMonthDto"
+            }
+          }
+        },
+        "required": [
+          "shape",
+          "months"
+        ]
+      },
       "AssistantRowDto": {
         "type": "object",
         "properties": {
@@ -39155,7 +39376,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Its id; the address for a `page`."
+            "description": "Its id; the address for a `page`, the name for a `shop`."
           },
           "name": {
             "type": "string"
@@ -39231,12 +39452,19 @@
                 "$ref": "#/components/schemas/AssistantOperationsDto"
               }
             ]
+          },
+          "period": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "The month (`YYYY-MM`) or the year (`YYYY`) another page opens on; null: the one it picks."
           }
         },
         "required": [
           "label",
           "page",
-          "operations"
+          "operations",
+          "period"
         ]
       },
       "AssistantChoiceDto": {
@@ -39298,6 +39526,12 @@
             "nullable": true,
             "description": "The figure of the answer."
           },
+          "words": {
+            "type": "string",
+            "nullable": true,
+            "example": "12 fois",
+            "description": "What answers, in the figure’s place, when it is no amount: how many times, a day, a share. The amount, if any, is then said before the caption."
+          },
           "caption": {
             "type": "string",
             "nullable": true,
@@ -39310,6 +39544,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantGaugeDto"
+              }
+            ]
+          },
+          "chart": {
+            "nullable": true,
+            "description": "The figure month by month (« sur 6 mois »).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantChartDto"
               }
             ]
           },
@@ -39355,8 +39599,10 @@
           "thing",
           "title",
           "amountCents",
+          "words",
           "caption",
           "gauge",
+          "chart",
           "rows",
           "note",
           "link",

@@ -10,7 +10,8 @@ import { SavingsService } from './savings.service'
   imports: [AuthModule, AccountsModule, InvestmentsModule],
   controllers: [SavingsController],
   providers: [SavingsService],
-  // The month-end review (#75) reads the target and the goals.
-  exports: [SavingsService],
+  // The month-end review (#75) reads the target and the goals; the
+  // assistant (#1671) the investments savings are made of.
+  exports: [SavingsService, InvestmentsModule],
 })
 export class SavingsModule {}

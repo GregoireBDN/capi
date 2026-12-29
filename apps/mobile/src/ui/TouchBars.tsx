@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
-import { barScale, columnAt } from '#/lib/chart'
+import { barScale, columnAt, namedEvery } from '@capi/shared/bars'
 import { useTheme } from '#/lib/theme'
 import { Hatch } from './Hatch'
 import { T } from './T'
@@ -48,8 +48,7 @@ export function TouchBars({
     HEIGHT,
   )
   const shown = Math.min(active ?? count - 1, count - 1)
-  // Twelve names do not fit on the narrowest phone: every other one then.
-  const every = width / count < 34 ? 2 : 1
+  const every = namedEvery(count, width)
   return (
     <GestureDetector gesture={gesture}>
       <View

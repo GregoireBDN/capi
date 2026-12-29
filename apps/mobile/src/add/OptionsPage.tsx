@@ -3,7 +3,6 @@ import {
   HandCoins,
   PencilLine,
   ReceiptText,
-  StickyNote,
   Zap,
 } from 'lucide-react-native'
 import { ScrollView } from 'react-native'
@@ -12,7 +11,7 @@ import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
-import { SettingRow, SwitchRow, TextRow } from '#/ui/SettingRow'
+import { NoteRow, SettingRow, SwitchRow, TextRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 import type { Draft } from './draft'
 import type { Entry } from './entry'
@@ -142,10 +141,8 @@ export function OptionsPage({
               value={draft.isOneOff}
               onChange={(isOneOff) => onChange({ isOneOff })}
             />
-            <TextRow
-              icon={StickyNote}
+            <NoteRow
               color={theme.chart7}
-              label="Note"
               value={draft.note}
               maxLength={500}
               onChange={(note) => onChange({ note })}
