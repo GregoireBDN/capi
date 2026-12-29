@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Image, ScrollView, View } from 'react-native'
 import { ERROR_TITLES } from '#/lib/error-kind'
 import type { ErrorKind } from '#/lib/error-kind'
 import { useTheme } from '#/lib/theme'
+import { usageFailed } from '#/lib/usage'
 import { ERROR_ART } from './error-art'
 import { T } from './T'
 
@@ -21,6 +23,8 @@ export function ErrorScreen({
   children?: ReactNode
 }) {
   const theme = useTheme()
+  // What stops a tester (#1681): its kind, nothing of the error.
+  useEffect(() => usageFailed(kind), [kind])
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.background }}

@@ -6,6 +6,7 @@ import { useEffect } from 'react'
 import { AppState, Platform, useWindowDimensions, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { UserDto } from '#/api/types.gen'
 import { LockGate } from '#/auth/LockGate'
 import { Opening } from '#/launch/Opening'
 import { useOutdated } from '#/lib/contract'
@@ -14,6 +15,7 @@ import { GALLERY } from '#/lib/gallery'
 import { coverAgain, COVERS_IN_MS, useOpening } from '#/lib/opening'
 import { queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { usageTouched, useUsage } from '#/lib/usage'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
@@ -40,7 +42,7 @@ function useReadAgainOnReturn() {
 
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} onTouchStart={usageTouched}>
       <QueryClientProvider client={queryClient}>
         <Opened />
       </QueryClientProvider>
@@ -105,6 +107,17 @@ function Opened() {
         </ServerStrip>
       )}
     </LockGate>
+  )
+}
+
+/** What the app listens to for someone signed in; it draws nothing. */
+function Listeners({ user }: { user: UserDto }) {
+  useUsage(user)
+  return (
+    <>
+      <NotificationTaps userId={user.id} />
+      <SharedFiles userId={user.id} />
+    </>
   )
 }
 
@@ -202,9 +215,8 @@ function Screens({ me, inGallery }: Session) {
           />
         </Stack.Protected>
       </Stack>
-      {signedIn && me.data && <NotificationTaps userId={me.data.id} />}
+      {signedIn && me.data && <Listeners user={me.data} />}
       <ScreenshotOffer />
-      {signedIn && me.data && <SharedFiles userId={me.data.id} />}
     </>
   )
 }
