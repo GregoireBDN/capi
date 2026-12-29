@@ -2,7 +2,7 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). Left: the engine (#1669), graphs (#1674), entries (#1675), files (#1676), the voice (#1677, #1678).
+Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). Left: the engine (#1669), entries (#1675), files (#1676), the voice (#1677, #1678).
 
 ## In short
 
@@ -59,6 +59,16 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 - **On a phone the keyboard goes away once asked**, so the answer is read whole; the newest question comes to the top when its answer is long. On a computer the field keeps the focus.
 - Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.
 - Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).
+
+## A figure over months (#1674)
+
+`answers/over-months.ts`. « Mes courses sur 6 mois », « mon patrimoine en graphe », « évolution de mon épargne »: the same answer with a `chart`, one amount a month.
+
+- **Drawn** from three months said, without being asked for a graph, up to 24 (more, the figure alone); a graph asked for one month or none draws the six that end there. The months are in what the answer was about, so « et en restaurants ? » draws them again.
+- **`bars`** for what a month adds (spending, income, savings: `TransactionsService.summary`, month by month, so they add up to the figure over them), **`curve`** for what is there (net worth, an account, investments, crypto: the dashboard's own history, today for the last point).
+- A month whose statements are not all there is hatched (`partial`), one without any has no bar (`null`, « pas de relevé »). A month that takes more than it brings goes under the line.
+- **Touched, a month takes the figure's place** (`AnswerFigure`), as on the dashboard. The bars are `TouchBars`, one name in both apps, the curve is the pages' `TouchCurve`; their geometry is `@capi/shared/bars`.
+- No rows nor gauge under a chart: one thing a bubble.
 
 ## The hand-over to Claude (#1673)
 

@@ -11,6 +11,8 @@ export interface Asked {
   /** `YYYY-MM-DD` in Europe/Paris. */
   readonly today: string
   readonly now: Date
+  /** Its period holds months to draw (`over-months.ts`). */
+  readonly drawn: boolean
 }
 
 /** A reply without what the service adds: what it was about. */
@@ -33,6 +35,7 @@ export function reply(
     amountCents: null,
     caption: null,
     gauge: null,
+    chart: null,
     rows: [],
     note: null,
     link: null,

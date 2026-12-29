@@ -10,6 +10,7 @@ export { EstimatedCents } from './EstimatedCents'
 export { ActionPill, SeePill } from './SectionTitle'
 export { AccountLogo } from './AccountLogo'
 export { TileBackBadge } from './TileBackBadge'
+export { type BarColumn, TouchBars } from './TouchBars'
 export { type CurvePoint, TouchCurve } from './TouchCurve'
 export { DashboardCardHeader, SeeLink } from './DashboardCardHeader'
 

@@ -38030,6 +38030,61 @@
           "totalCents"
         ]
       },
+      "AssistantChartShape": {
+        "type": "string",
+        "enum": [
+          "bars",
+          "curve"
+        ],
+        "description": "`bars`: what each month adds; `curve`: what it was worth at its end."
+      },
+      "AssistantMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Signed cents; null when no statement covers it."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Its statements are not all there yet."
+          }
+        },
+        "required": [
+          "month",
+          "amountCents",
+          "partial"
+        ]
+      },
+      "AssistantChartDto": {
+        "type": "object",
+        "properties": {
+          "shape": {
+            "description": "`bars`: what each month adds; `curve`: what it was worth at its end.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantChartShape"
+              }
+            ]
+          },
+          "months": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMonthDto"
+            }
+          }
+        },
+        "required": [
+          "shape",
+          "months"
+        ]
+      },
       "AssistantRowDto": {
         "type": "object",
         "properties": {
@@ -38208,6 +38263,16 @@
               }
             ]
           },
+          "chart": {
+            "nullable": true,
+            "description": "The figure month by month (« sur 6 mois »).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantChartDto"
+              }
+            ]
+          },
           "rows": {
             "type": "array",
             "items": {
@@ -38252,6 +38317,7 @@
           "amountCents",
           "caption",
           "gauge",
+          "chart",
           "rows",
           "note",
           "link",

@@ -18,6 +18,7 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { barsOf, nextMonths } from './over-months'
 import { dayWords, monthWords, periodWords } from './period-words'
 import { unknownAfter } from './unknown-after'
 
@@ -66,8 +67,15 @@ export class ReviewAnswers {
         link: linkTo('/reserves'),
       })
     if (!period && RHYTHM.test(said)) return this.average(now)
+    const chart = await barsOf(
+      this.database.db,
+      asked,
+      async (days) => (await this.transactions.summary(days)).netCents,
+    )
+    // The bars say it already, month by month.
+    const bare = chart ? { chart, gauge: null } : {}
     if (period?.unit === 'year')
-      return { ...(await this.year(asked)), rows: [] }
+      return { ...(await this.year(asked)), rows: [], ...bare }
 
     const month = monthOf(period?.from ?? today)
     const whole = !period || period.unit === 'month'
@@ -80,9 +88,13 @@ export class ReviewAnswers {
         await this.transactions.summary({ from: range.from, to: range.to }),
         periodWords(range, today),
       ),
+      ...bare,
       note: await unknownAfter(this.database.db, range.to, asked),
       link: whole ? linkTo('/month-review', month) : null,
-      followUps: whole ? [andIn(shiftMonth(month, -1), today)] : [],
+      followUps: [
+        ...(whole ? [andIn(shiftMonth(month, -1), today)] : []),
+        ...nextMonths(asked),
+      ],
     })
   }
 

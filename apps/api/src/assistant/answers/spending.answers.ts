@@ -12,6 +12,7 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { barsOf, nextMonths } from './over-months'
 import { monthWords, periodWords } from './period-words'
 import { unknownAfter } from './unknown-after'
 
@@ -53,14 +54,18 @@ export class SpendingAnswers {
     const { today, details } = asked
     const period = details.period ?? thisMonth(today)
     const narrowed = this.narrow(asked)
-    const summary = await this.transactions.summary({
-      kind,
-      from: period.from,
-      to: period.to,
-      categoryId: narrowed.categoryId ?? undefined,
-      accountId: narrowed.accountId ?? undefined,
-      q: narrowed.q ?? undefined,
-    })
+    const counted = (days: { from: string; to: string }) =>
+      this.transactions.summary({
+        kind,
+        from: days.from,
+        to: days.to,
+        categoryId: narrowed.categoryId ?? undefined,
+        accountId: narrowed.accountId ?? undefined,
+        q: narrowed.q ?? undefined,
+      })
+    const amountOf = (summary: Awaited<ReturnType<typeof counted>>) =>
+      kind === 'expense' ? 0 - summary.expenseCents : summary.incomeCents
+    const summary = await counted(period)
     if (summary.count === 0 && narrowed.q)
       return reply(
         'text',
@@ -76,16 +81,20 @@ export class SpendingAnswers {
     const month = monthOf(period.from)
     return reply('figure', this.title(asked, narrowed) ?? WORDS[kind].title, {
       thing: this.thing(narrowed),
-      amountCents:
-        kind === 'expense' ? 0 - summary.expenseCents : summary.incomeCents,
+      amountCents: amountOf(summary),
       caption: `${WORDS[kind].caption} ${periodWords(period, today)}`,
-      rows: everything ? await this.largest(kind, period) : [],
+      chart: await barsOf(this.database.db, asked, async (days) =>
+        amountOf(await counted(days)),
+      ),
+      rows: everything && !asked.drawn ? await this.largest(kind, period) : [],
       note: await unknownAfter(this.database.db, period.to, asked),
       link: this.operations(narrowed, period),
-      followUps:
-        period.unit === 'month'
+      followUps: [
+        ...(period.unit === 'month'
           ? [`Et en ${monthWords(shiftMonth(month, -1), today)} ?`]
-          : [],
+          : []),
+        ...nextMonths(asked),
+      ],
     })
   }
 

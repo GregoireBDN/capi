@@ -7,6 +7,7 @@ import { DatabaseService } from '#/database/database.service'
 import { ownModuleIsOn } from '#/database/request-scope/module-switches'
 import { type Asked, linkTo, reply, type Reply } from './answers/answer'
 import { AnswerBook } from './answers/answer-book'
+import { drawnPeriod } from './answers/over-months'
 import type { AskAssistantDto } from './dto/ask.dto'
 import type { AssistantReplyDto } from './dto/reply.dto'
 import type { AssistantSubjectDto } from './dto/subject.dto'
@@ -50,13 +51,17 @@ export class AssistantService {
         ? offered(heard).filter((choice) => choice.intent !== intent)
         : []
 
-    const details = following ? carryOn(read, following) : read
+    const said = following ? carryOn(read, following) : read
+    const drawn = drawnPeriod(intent, question, { period: said.period, today })
+    // Kept in what the answer was about: « Et en restaurants ? » draws too.
+    const details = drawn ? { ...said, period: drawn } : said
     const answered = await this.answer(intent, {
       question,
       details,
       known,
       today,
       now,
+      drawn: drawn !== null,
     })
     return { ...answered, choices: others, about: subject(intent, details) }
   }

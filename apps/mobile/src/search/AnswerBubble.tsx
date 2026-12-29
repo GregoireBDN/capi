@@ -18,6 +18,7 @@ import { useTheme } from '#/lib/theme'
 import { Meter } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { AnswerFigure } from './AnswerFigure'
 import { AskPill, PillWrap } from './AskPills'
 import { formatShortDay, OperationMark } from './entries'
 import type { SearchEntry } from './entries'
@@ -103,7 +104,7 @@ export function AnswerBubble({
   reply: AssistantReplyDto
   keys: BubbleKeys
 }) {
-  const { shape, link, rows, amountCents } = reply
+  const { shape, link, rows } = reply
   const figure = shape === 'figure'
   const thing = reply.thing ? keys.entryOf(reply.thing) : undefined
   return (
@@ -113,20 +114,7 @@ export function AnswerBubble({
         mark={thing?.mark}
         onOpen={figure && link ? () => keys.onOpenLink(link) : undefined}
       />
-      {amountCents !== null && (
-        <T
-          size={44}
-          weight="figure"
-          tabular
-          maxFontSizeMultiplier={1}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={{ marginTop: 8 }}
-        >
-          {formatCents(amountCents)}
-        </T>
-      )}
-      <Quiet size={16} words={reply.caption} top={2} />
+      <AnswerFigure reply={reply} color={thing?.color} />
       {reply.gauge && <Gauge gauge={reply.gauge} color={thing?.color} />}
       {rows.length > 0 && (
         <View style={{ marginTop: 8 }}>

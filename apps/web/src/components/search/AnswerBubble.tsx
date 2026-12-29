@@ -10,6 +10,7 @@ import type {
   AssistantRowDto,
 } from '#/api/types.gen'
 import { AssistantLogo, useConnectedOnceRead } from '#/components/access'
+import { AnswerFigure } from './AnswerFigure'
 import { AskPills } from './AskPills'
 import type { SearchEntry } from './entries'
 import { formatShortDay, operationMark } from './entries'
@@ -60,31 +61,18 @@ export function AnswerBubble({
   reply: AssistantReplyDto
   keys: BubbleKeys
 }) {
-  const { shape, link, rows, gauge, amountCents } = reply
+  const { shape, link, rows, gauge } = reply
   const figure = shape === 'figure'
+  const thing = reply.thing ? keys.entryOf(reply.thing) : undefined
   return (
     <Said wide={figure || rows.length > 0}>
       <Title
         reply={reply}
-        mark={reply.thing ? keys.entryOf(reply.thing)?.mark : undefined}
+        mark={thing?.mark}
         onOpen={figure && link ? () => keys.onOpenLink(link) : undefined}
       />
-      {amountCents !== null && (
-        <p className="font-figure mt-[10px] text-[min(44px,14cqi)] leading-none whitespace-nowrap">
-          {formatCents(amountCents)}
-        </p>
-      )}
-      {reply.caption && (
-        <p className="text-muted-foreground mt-[6px] text-[15px]">
-          {reply.caption}
-        </p>
-      )}
-      {gauge && (
-        <Gauge
-          gauge={gauge}
-          color={reply.thing ? keys.entryOf(reply.thing)?.color : undefined}
-        />
-      )}
+      <AnswerFigure reply={reply} color={thing?.color} />
+      {gauge && <Gauge gauge={gauge} color={thing?.color} />}
       {rows.length > 0 && (
         <ul className="-mx-[8px] mt-[10px]">
           {rows.map((row) => (

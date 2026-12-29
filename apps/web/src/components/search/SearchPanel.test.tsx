@@ -57,6 +57,7 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   amountCents: 41_566,
   caption: 'dépensés en décembre',
   gauge: null,
+  chart: null,
   rows: [],
   note: null,
   link: {
@@ -204,6 +205,38 @@ describe('the assistant in the search panel (#1670)', () => {
       category: COURSES,
     })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('puts the month of a bar in the figure’s place (#1674)', async () => {
+    says(
+      answer({
+        caption: 'dépensés depuis le 1er octobre',
+        chart: {
+          shape: 'bars',
+          months: [
+            { month: '2026-10', amountCents: null, partial: false },
+            { month: '2026-11', amountCents: 30_000, partial: false },
+            { month: '2026-12', amountCents: 11_566, partial: true },
+          ],
+        },
+      }),
+    )
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'mes courses en graphe{Enter}')
+    const bars = await panel.findByRole('slider', {
+      name: 'Courses, mois par mois',
+    })
+    expect(bars.getAttribute('aria-valuetext')).toMatch(/^Décembre 2026, 116/)
+    act(() => bars.focus())
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(panel.getByText('Novembre 2026')).toBeTruthy()
+    expect(panel.getByText(/^300,00/)).toBeTruthy()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(bars.getAttribute('aria-valuetext')).toBe(
+      'Octobre 2026, pas de relevé',
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(panel.queryByText(/^415,66/)).toBeTruthy()
   })
 
   it('opens the bilan of the month the answer is about', async () => {

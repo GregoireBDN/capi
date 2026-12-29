@@ -5,6 +5,7 @@
  * server, so each question carries what the previous answer was about.
  */
 
+import { currentMonth, formatMonth } from './calendar'
 import { ALL_MONTHS } from './transaction-search'
 import type { TransactionsSearch } from './transaction-search'
 
@@ -166,4 +167,52 @@ export function periodSearch(
 ): { month: string } | { year: string } | undefined {
   if (!period) return undefined
   return period.includes('-') ? { month: period } : { year: period }
+}
+
+/** The figure month by month, as the API gives it. */
+interface ReplyChart {
+  readonly shape: 'bars' | 'curve'
+  readonly months: readonly {
+    readonly month: string
+    readonly amountCents: number | null
+    readonly partial: boolean
+  }[]
+}
+
+/** A month of an answer's chart. */
+export interface ChartMonth {
+  readonly month: string
+  /** Null when no statement covers it. */
+  readonly cents: number | null
+  /** Under the figure while it is touched, and read aloud. */
+  readonly label: string
+  /** Not over, or its statements not all there. */
+  readonly partial: boolean
+}
+
+export function chartMonths(
+  { shape, months }: ReplyChart,
+  now: string = currentMonth(),
+): ChartMonth[] {
+  return months.map(({ month, amountCents, partial }) => ({
+    month,
+    cents: amountCents,
+    label: monthLabel(shape, month, now),
+    partial,
+  }))
+}
+
+/** A curve says what was there at the end of the month. */
+function monthLabel(shape: ReplyChart['shape'], month: string, now: string) {
+  if (shape === 'bars') return formatMonth(month)
+  return month === now
+    ? 'Aujourd’hui'
+    : `Fin ${formatMonth(month).toLowerCase()}`
+}
+
+/** What the bars count: the colour the pages give it. */
+export function barTone(
+  intent: string | undefined,
+): 'expense' | 'income' | 'savings' {
+  return intent === 'income' || intent === 'savings' ? intent : 'expense'
 }

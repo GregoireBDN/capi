@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  barTone,
+  chartMonths,
   choicesOf,
   converse,
   isAsking,
@@ -139,5 +141,22 @@ describe('the conversation (#1670)', () => {
     expect(periodSearch('2026-11')).toEqual({ month: '2026-11' })
     expect(periodSearch('2026')).toEqual({ year: '2026' })
     expect(periodSearch(null)).toBeUndefined()
+  })
+
+  it('names the months of a chart as each kind of chart means them', () => {
+    const months = [
+      { month: '2026-10', amountCents: null, partial: false },
+      { month: '2026-11', amountCents: 5_750, partial: true },
+    ]
+    const labels = (shape: 'bars' | 'curve') =>
+      chartMonths({ shape, months }, '2026-11').map(({ label }) => label)
+    expect(labels('bars')).toEqual(['Octobre 2026', 'Novembre 2026'])
+    expect(labels('curve')).toEqual(['Fin octobre 2026', 'Aujourd’hui'])
+    expect(chartMonths({ shape: 'bars', months })[0].cents).toBeNull()
+  })
+
+  it('colours the bars by what they count', () => {
+    expect(barTone('income')).toBe('income')
+    expect(barTone('spending')).toBe('expense')
   })
 })

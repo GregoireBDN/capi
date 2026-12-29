@@ -66,6 +66,35 @@ export class AssistantGaugeDto {
   totalCents!: number
 }
 
+export const CHART_SHAPES = ['bars', 'curve'] as const
+
+export class AssistantMonthDto {
+  @ApiProperty({ type: String, example: '2026-11' })
+  month!: string
+
+  @ApiProperty(CENTS('Signed cents; null when no statement covers it.'))
+  amountCents!: number | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Its statements are not all there yet.',
+  })
+  partial!: boolean
+}
+
+export class AssistantChartDto {
+  @ApiProperty({
+    enum: CHART_SHAPES,
+    enumName: 'AssistantChartShape',
+    description:
+      '`bars`: what each month adds; `curve`: what it was worth at its end.',
+  })
+  shape!: (typeof CHART_SHAPES)[number]
+
+  @ApiProperty({ type: [AssistantMonthDto], description: 'Oldest first.' })
+  months!: AssistantMonthDto[]
+}
+
 /** The operations a link lists. */
 export class AssistantOperationsDto {
   @ApiProperty({
@@ -155,6 +184,13 @@ export class AssistantReplyDto {
 
   @ApiProperty({ type: AssistantGaugeDto, nullable: true })
   gauge!: AssistantGaugeDto | null
+
+  @ApiProperty({
+    type: AssistantChartDto,
+    nullable: true,
+    description: 'The figure month by month (« sur 6 mois »).',
+  })
+  chart!: AssistantChartDto | null
 
   @ApiProperty({ type: [AssistantRowDto] })
   rows!: AssistantRowDto[]

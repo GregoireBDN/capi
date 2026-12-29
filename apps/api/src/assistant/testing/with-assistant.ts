@@ -86,7 +86,7 @@ function assistantOn(tx: Tx) {
         transactions,
         years,
       ),
-      new HoldingsAnswers(investments, crypto),
+      new HoldingsAnswers(investments, crypto, dashboard),
     ),
   )
   return {

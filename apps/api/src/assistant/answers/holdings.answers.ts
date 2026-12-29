@@ -3,6 +3,7 @@ import { valueInCents } from '#/common/decimal'
 import { foldForMatch } from '#/common/fold-for-match'
 import { CryptoService, KNOWN_COINS } from '#/crypto'
 import type { AccountType } from '#/database/schema/domain-enums'
+import { DashboardService } from '#/dashboard'
 import { InvestmentsService } from '#/investments'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import { type Named, readName } from '../reading/names'
@@ -15,6 +16,7 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { curveOf, nextMonths, onCurve } from './over-months'
 import { dayWords } from './period-words'
 
 /** What is asked of a holding: its worth unless the words say another. */
@@ -50,6 +52,7 @@ export class HoldingsAnswers {
   constructor(
     private readonly investmentsOf: InvestmentsService,
     private readonly cryptoOf: CryptoService,
+    private readonly dashboard: DashboardService,
   ) {}
 
   readonly answers: Answers = {
@@ -84,25 +87,51 @@ export class HoldingsAnswers {
         },
       )
     const measure = measureOf(said)
+    const ids = new Set(chosen.map(({ id }) => id))
     if (chosen.length === 1) {
       const [{ id, name, valueDate }] = chosen
-      return measured(measure, chosen, {
-        title: name,
-        thing: { kind: 'account', id },
-        value: valueDate ? `au ${dayWords(valueDate, today)}` : null,
-        link: linkToThing(name, `/accounts/${id}`),
+      return this.overMonths(asked, ids, {
+        measure,
+        now: measured(measure, chosen, {
+          title: name,
+          thing: { kind: 'account', id },
+          value: valueDate ? `au ${dayWords(valueDate, today)}` : null,
+          link: linkToThing(name, `/accounts/${id}`),
+        }),
       })
     }
-    return measured(measure, chosen, {
-      title: type ? type[2] : 'Placements',
-      thing: { kind: 'page', id: '/accounts' },
-      value: 'en tout',
-      rows: chosen.map((account) => row(account, account[KEYS[measure]])),
-      link,
+    return this.overMonths(asked, ids, {
+      measure,
+      now: measured(measure, chosen, {
+        title: type ? type[2] : 'Placements',
+        thing: { kind: 'page', id: '/accounts' },
+        value: 'en tout',
+        rows: chosen.map((account) => row(account, account[KEYS[measure]])),
+        link,
+      }),
     })
   }
 
-  private async crypto({ question, now }: Asked): Promise<Reply> {
+  /** What they were worth, month after month; a gain is not drawn. */
+  private async overMonths(
+    asked: Asked,
+    accounts: ReadonlySet<string>,
+    { now, measure }: { now: Reply; measure: Measure },
+  ): Promise<Reply> {
+    if (measure !== 'value' || now.amountCents === null) return now
+    return onCurve(
+      {
+        ...now,
+        rows: asked.drawn ? [] : now.rows,
+        followUps: nextMonths(asked),
+      },
+      await curveOf(this.dashboard, asked, (id) => accounts.has(id)),
+      asked.today,
+    )
+  }
+
+  private async crypto(asked: Asked): Promise<Reply> {
+    const { question, now } = asked
     const said = foldForMatch(question)
     const { assets, accounts, totals } = await this.cryptoOf.portfolio(now)
     const page = {
@@ -143,17 +172,24 @@ export class HoldingsAnswers {
       return reply('text', `Pas de ${other.name} dans vos cryptos.`, page)
     if (accounts.length === 0)
       return reply('text', 'Pas encore de crypto.', page)
-    return measured(measure, [totals], {
-      ...page,
-      title: 'Crypto',
-      value: 'aujourd’hui',
-      rows:
-        measure === 'value' && accounts.length > 1
-          ? accounts.map(({ accountId, name, valueCents }) =>
-              row({ id: accountId, name }, valueCents),
-            )
-          : [],
-    })
+    return this.overMonths(
+      asked,
+      new Set(accounts.map(({ accountId }) => accountId)),
+      {
+        measure,
+        now: measured(measure, [totals], {
+          ...page,
+          title: 'Crypto',
+          value: 'aujourd’hui',
+          rows:
+            measure === 'value' && accounts.length > 1
+              ? accounts.map(({ accountId, name, valueCents }) =>
+                  row({ id: accountId, name }, valueCents),
+                )
+              : [],
+        }),
+      },
+    )
   }
 }
 

@@ -12,6 +12,7 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { curveOf, nextMonths, onCurve } from './over-months'
 import { dayWords } from './period-words'
 
 /** What the user has, what is set aside, and what people owe. */
@@ -30,48 +31,71 @@ export class WorthAnswers {
     owed: (asked) => this.owedNow(asked),
   }
 
-  private async balances({ details, today, now }: Asked): Promise<Reply> {
+  private async balances(asked: Asked): Promise<Reply> {
+    const { details, today, now, drawn } = asked
     const { accounts, netWorth } = await this.dashboard.overview(undefined, {
       now,
     })
     const one = accounts.find(({ id }) => id === details.accountId)
     if (one)
-      return reply(one.balanceCents === null ? 'text' : 'figure', one.name, {
-        thing: { kind: 'account', id: one.id },
-        amountCents: one.balanceCents,
-        caption: one.balanceDate
-          ? `au ${dayWords(one.balanceDate, today)}`
-          : 'Pas encore de solde',
-        link: linkToThing(one.name, `/accounts/${one.id}`),
-      })
+      return onCurve(
+        reply(one.balanceCents === null ? 'text' : 'figure', one.name, {
+          thing: { kind: 'account', id: one.id },
+          amountCents: one.balanceCents,
+          caption: one.balanceDate
+            ? `au ${dayWords(one.balanceDate, today)}`
+            : 'Pas encore de solde',
+          link: linkToThing(one.name, `/accounts/${one.id}`),
+          followUps: one.balanceCents === null ? [] : nextMonths(asked),
+        }),
+        await curveOf(this.dashboard, asked, (id) => id === one.id),
+        today,
+      )
     if (accounts.length === 0)
       return reply('text', 'Pas encore de compte.', { link: linkTo('/import') })
-    return reply('figure', 'Comptes', {
-      thing: { kind: 'page', id: '/accounts' },
-      amountCents: netWorth.cashCents,
-      caption: 'sur vos comptes',
-      rows: accounts
-        .filter(({ group }) => group === 'cash')
-        .slice(0, ROWS_SHOWN)
-        .map((account) => row('account', account, account.balanceCents)),
-      link: linkTo('/accounts'),
-    })
+    const cash = accounts.filter(({ group }) => group === 'cash')
+    return onCurve(
+      reply('figure', 'Comptes', {
+        thing: { kind: 'page', id: '/accounts' },
+        amountCents: netWorth.cashCents,
+        caption: 'sur vos comptes',
+        rows: drawn
+          ? []
+          : cash
+              .slice(0, ROWS_SHOWN)
+              .map((account) => row('account', account, account.balanceCents)),
+        link: linkTo('/accounts'),
+        followUps: nextMonths(asked),
+      }),
+      await curveOf(this.dashboard, asked, (id) =>
+        cash.some((account) => account.id === id),
+      ),
+      today,
+    )
   }
 
-  private async netWorth({ now }: Asked): Promise<Reply> {
+  private async netWorth(asked: Asked): Promise<Reply> {
+    const { today, now, drawn } = asked
     const { accounts, netWorth } = await this.dashboard.overview(undefined, {
       now,
     })
-    return reply('figure', 'Patrimoine', {
-      thing: { kind: 'page', id: '/accounts' },
-      amountCents: netWorth.totalCents,
-      caption: 'en tout, aujourd’hui',
-      rows: [...accounts]
-        .sort((a, b) => (b.balanceCents ?? 0) - (a.balanceCents ?? 0))
-        .slice(0, ROWS_SHOWN)
-        .map((account) => row('account', account, account.balanceCents)),
-      link: linkTo('/accounts'),
-    })
+    return onCurve(
+      reply('figure', 'Patrimoine', {
+        thing: { kind: 'page', id: '/accounts' },
+        amountCents: netWorth.totalCents,
+        caption: 'en tout, aujourd’hui',
+        rows: drawn
+          ? []
+          : [...accounts]
+              .sort((a, b) => (b.balanceCents ?? 0) - (a.balanceCents ?? 0))
+              .slice(0, ROWS_SHOWN)
+              .map((account) => row('account', account, account.balanceCents)),
+        link: linkTo('/accounts'),
+        followUps: nextMonths(asked),
+      }),
+      await curveOf(this.dashboard, asked, () => true),
+      today,
+    )
   }
 
   private async setAside({ details, now }: Asked): Promise<Reply> {
