@@ -9,10 +9,11 @@ import {
 import type { AmountSign } from '@capi/shared/amounts'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { TextInput, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { typedText } from '#/add/draft'
 import { mix, useTheme } from '#/lib/theme'
+import { TextInput } from '#/ui/covered'
 import { face, T } from '#/ui/T'
 import { SIGN_GAP, SIGN_ROOM, SignSwitch } from './SignSwitch'
 

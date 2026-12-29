@@ -1,0 +1,36 @@
+import { namesIn } from '@capi/shared/covered-text'
+import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
+import { describe, expect, it } from 'vitest'
+import { coverCopy } from './page-picture'
+
+/** A copy of a page, synthetic figures and names only. */
+function copyOf(html: string): HTMLElement {
+  const copy = document.createElement('div')
+  copy.innerHTML = html
+  coverCopy(copy, namesIn([{ merchant: 'Épicerie fictive' }]))
+  return copy
+}
+
+describe('coverCopy (#1686)', () => {
+  it('covers amounts and names, keeps Capi’s words', () => {
+    const copy = copyOf(
+      '<h1>Budget</h1><p>Épicerie fictive</p><b>42,50 €</b><svg><text>1 234</text></svg>',
+    )
+    expect(copy.textContent).toBe(`Budget${HIDDEN_AMOUNT.repeat(3)}`)
+  })
+
+  it('empties what was typed', () => {
+    const copy = copyOf('<input value="secret"><textarea>secret</textarea>')
+    expect(copy.innerHTML).not.toContain('secret')
+  })
+
+  it('keeps Capi’s own pictures, covers any other', () => {
+    const copy = copyOf(
+      '<img src="/brand/capi-mark.svg"><img src="/brands/shop.svg"><img src="data:image/png;base64,ZmFjZQ" srcset="/face.png 2x">',
+    )
+    const sources = [...copy.querySelectorAll('img')].map((img) => img.src)
+    expect(sources[0]).toMatch(/capi-mark\.svg$/)
+    expect(sources.slice(1).join()).not.toMatch(/shop|ZmFjZQ/)
+    expect(copy.innerHTML).not.toContain('srcset')
+  })
+})

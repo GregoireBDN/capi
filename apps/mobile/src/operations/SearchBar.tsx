@@ -1,11 +1,12 @@
 import { ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import { plural } from '@capi/shared/plural'
 import { haptic } from '#/lib/haptics'
 import { mix, useTheme } from '#/lib/theme'
 import { CountBadge } from '#/ui/CountBadge'
 import { Press } from '#/ui/Press'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
 
 /** Between the last key and the list reading again. */

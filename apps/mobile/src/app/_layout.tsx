@@ -19,6 +19,7 @@ import { usageTouched, useUsage } from '#/lib/usage'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
+import { ScreenshotOffer } from '#/nav/ScreenshotOffer'
 import { SERVER, ServerStrip, STRIP } from '#/nav/ServerStrip'
 import { SharedFiles } from '#/nav/SharedFiles'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
@@ -215,6 +216,7 @@ function Screens({ me, inGallery }: Session) {
         </Stack.Protected>
       </Stack>
       {signedIn && me.data && <Listeners user={me.data} />}
+      <ScreenshotOffer />
     </>
   )
 }

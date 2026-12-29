@@ -6,7 +6,7 @@ import {
   Infinity as InfinityIcon,
   Target,
 } from 'lucide-react-native'
-import { Platform, TextInput, View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { centsToInput } from '@capi/shared/amounts'
 import { NAME_MAX, WHEN_CHOICES } from '@capi/shared/envelope-steps'
 import type { Step, When } from '@capi/shared/envelope-steps'
@@ -25,6 +25,7 @@ import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import { IconGrid } from '../EditorPages'
 import { Accounts, AmountCard } from '../MoveParts'

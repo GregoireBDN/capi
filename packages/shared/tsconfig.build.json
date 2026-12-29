@@ -10,6 +10,7 @@
   },
   "files": [
     "src/ask-capi.ts",
+    "src/feedback.ts",
     "src/modules.ts",
     "src/search-pages.ts",
     "src/usage.ts",

@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
+import { TextInput } from '#/ui/covered'
 import { face, T } from '#/ui/T'
 import { useTheme } from '#/lib/theme'
 import { typedText } from './draft'

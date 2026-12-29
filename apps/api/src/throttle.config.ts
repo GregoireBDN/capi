@@ -76,6 +76,8 @@ export const ACCOUNT_LIMITS = {
   routing: 40,
   /** The testers' counters (#1523): one a minute per device, and on leaving. */
   usage: 20,
+  /** « Un retour » (#1685): a picture and a few words, by hand. */
+  feedback: 5,
   /** Asks a bank connection provider (#1312): banks, consents. */
   bankConsent: 10,
 } as const
