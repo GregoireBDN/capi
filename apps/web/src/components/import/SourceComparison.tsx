@@ -56,9 +56,7 @@ function SourceMark({ detail }: { detail: ImportDetailDto }) {
       <img
         src={`/banks/${logo}.png`}
         alt=""
-        className={
-          logoFillsDisc(logo) ? 'size-[108px] max-w-none' : 'size-[68px]'
-        }
+        className={logoFillsDisc(logo) ? 'size-full' : 'size-[68px]'}
       />
     )
   return (
@@ -82,7 +80,7 @@ function LinkedDiscs({
         other={<SourceMark detail={detail} />}
         otherClassName="card-surface bg-white"
         sign={<LinkIcon strokeWidth={2.8} />}
-        signAt="middle"
+        wide
         behind="var(--background)"
       />
       <p className="mt-4 text-center">

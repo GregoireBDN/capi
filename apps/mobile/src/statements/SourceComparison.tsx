@@ -54,7 +54,7 @@ function SourceMark({ detail }: { detail: ImportDetailDto }) {
     return <FileUp size={44} color={colors.light.chart7} />
   const logo = bankLogo(detail.fileName)
   if (logo) {
-    const size = logoFillsDisc(logo) ? 108 : 68
+    const size = logoFillsDisc(logo) ? 104 : 68
     return (
       <Image source={BANK_LOGOS[logo]} style={{ width: size, height: size }} />
     )
@@ -91,7 +91,7 @@ function LinkedDiscs({
         otherStyle={{ backgroundColor: '#ffffff' }}
         sign={Link}
         strokeWidth={2.8}
-        signAt="middle"
+        wide
       />
       <T
         size={60}

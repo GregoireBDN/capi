@@ -12,26 +12,10 @@ const MARK = 50
 const RING = 5
 const BOX = `${MARK_BOX.x} ${MARK_BOX.y} ${MARK_BOX.width} ${MARK_BOX.height}`
 
-/**
- * Where the sign sits; `under`: how far the other disc goes behind Capi's,
- * `aside`: how far each mark steps aside to leave the sign its room.
- */
-const SIGNS = {
-  foot: { under: 26, aside: 0, badge: 38, icon: 18 },
-  middle: { under: 14, aside: 7, badge: 40, icon: 17 },
-} as const
-
-function placeOf(signAt: keyof typeof SIGNS): ViewStyle {
-  const { under, badge } = SIGNS[signAt]
-  if (signAt === 'foot') return { marginTop: -under }
-  return {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    marginTop: -badge / 2,
-    marginLeft: -badge / 2,
-  }
-}
+const BADGE = 38
+/** How far the other disc goes behind Capi's, and the sign over the two. */
+const JOINT = { under: 26, over: 26 }
+const WIDE_JOINT = { under: 12, over: 36 }
 
 /** Capi's mark, in the theme's colours. */
 function CapiMark() {
@@ -50,17 +34,18 @@ function CapiMark() {
 }
 
 /**
- * Capi's disc in front of another one, stuck together, with a blue sign on
+ * Capi's disc in front of another one, stuck together, with a blue sign under
  * their joint: the owner's « Pastilles collées » (#1520), wherever Capi is
- * linked to something, the web's own. The sign sits under the joint, or in
- * the middle of it (`signAt="middle"`, #1526).
+ * linked to something, the web's own. Each mark sits at the centre of its
+ * disc; a wide one, a bank's logo, overlaps less so that none of it is
+ * hidden (`wide`, #1526).
  */
 export function StuckDiscs({
   other,
   otherStyle,
   sign: Sign,
   strokeWidth = 3.5,
-  signAt = 'foot',
+  wide = false,
 }: {
   /** What Capi is linked to: a mark drawn in the second disc. */
   other: ReactNode
@@ -68,10 +53,10 @@ export function StuckDiscs({
   otherStyle?: ViewStyle
   sign: LucideIcon
   strokeWidth?: number
-  signAt?: keyof typeof SIGNS
+  wide?: boolean
 }) {
   const theme = useTheme()
-  const { under, aside, badge, icon } = SIGNS[signAt]
+  const { under, over } = wide ? WIDE_JOINT : JOINT
   return (
     <View style={{ alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -89,9 +74,7 @@ export function StuckDiscs({
             boxShadow: theme.shadow,
           }}
         >
-          <View style={{ transform: [{ translateX: -aside }] }}>
-            <CapiMark />
-          </View>
+          <CapiMark />
         </View>
         <View
           style={{
@@ -107,24 +90,24 @@ export function StuckDiscs({
             ...otherStyle,
           }}
         >
-          <View style={{ transform: [{ translateX: aside }] }}>{other}</View>
+          {other}
         </View>
       </View>
       <View
         style={{
           zIndex: 3,
-          width: badge,
-          height: badge,
-          borderRadius: badge / 2,
+          marginTop: -over,
+          width: BADGE,
+          height: BADGE,
+          borderRadius: BADGE / 2,
           borderWidth: 4,
           borderColor: theme.background,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: theme.primary,
-          ...placeOf(signAt),
         }}
       >
-        <Sign size={icon} color={theme.onPrimary} strokeWidth={strokeWidth} />
+        <Sign size={18} color={theme.onPrimary} strokeWidth={strokeWidth} />
       </View>
     </View>
   )
