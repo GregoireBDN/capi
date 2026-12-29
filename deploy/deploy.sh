@@ -32,6 +32,9 @@
 # .env): it is then pulled and health-checked too, and a rollback to a version
 # without it removes its container (`--remove-orphans`).
 #
+# The admin site (`admin`, #1682) likewise: `web`'s image started a second
+# time when the `admin` profile is on, health-checked with it.
+#
 # --staging (#421, docs/runbooks/staging.md) deploys a commit of main to the
 # staging project instead: the directory defaults to /srv/capi-staging, the
 # version is an image tag sha-<commit>, the compose project must end in
@@ -88,9 +91,9 @@ MCP_SERVICES=(capi-mcp finances-mcp)
 # Served by the adapter from its configuration: no API call, one log line.
 MCP_HEALTH_URL=http://localhost:4100/.well-known/oauth-protected-resource
 
-# web's aliases on the shared `proxy` network, Caddy's production upstream
-# (finances-web before #464).
-PRODUCTION_WEB_ALIASES=(capi-web finances-web)
+# web's and the admin site's aliases on the shared `proxy` network, Caddy's
+# production upstreams (finances-web before #464).
+PRODUCTION_WEB_ALIASES=(capi-web finances-web capi-admin)
 ENV_FILE=.env
 LOCK_FILE=.deploy.lock
 LOG_FILE=deploy.log
@@ -182,6 +185,13 @@ mcp_enabled() {
   return 1
 }
 
+# Whether the current compose file and .env run the admin site (#1682).
+admin_enabled() {
+  local services
+  services=$(compose config --services) || return 1
+  grep -qx admin <<<"$services"
+}
+
 # Rewrite .env with CAPI_VERSION=$1 and FINANCES_VERSION=$1 (read by compose
 # files before #464), keeping every other line. The file is replaced
 # atomically and stays private (umask 077).
@@ -251,9 +261,13 @@ compose_policy() {
 }
 
 healthy() {
-  timeout 15 docker compose "${compose_args[@]}" exec -T web node -e \
-    "fetch('$HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
-    >/dev/null 2>&1 || return 1
+  local front fronts=(web)
+  if [[ $with_admin == true ]]; then fronts+=(admin); fi
+  for front in "${fronts[@]}"; do
+    timeout 15 docker compose "${compose_args[@]}" exec -T "$front" node -e \
+      "fetch('$HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
+      >/dev/null 2>&1 || return 1
+  done
   if [[ $with_mcp == true ]]; then
     timeout 15 docker compose "${compose_args[@]}" exec -T "$MCP_SERVICE" node -e \
       "fetch('$MCP_HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
@@ -281,6 +295,7 @@ compose_backups=()
 changed=false
 started=false
 with_mcp=false
+with_admin=false
 # The project changes with this release (and the one it replaces was stopped).
 moving=false
 moved=false
@@ -310,9 +325,11 @@ rollback() {
       set_version "$previous"
       log "restored CAPI_VERSION=$previous"
     fi
-    # The previous compose file may not have the adapter.
+    # The previous compose file may not have the adapter or the admin site.
     with_mcp=false
     if mcp_enabled 2>/dev/null; then with_mcp=true; fi
+    with_admin=false
+    if admin_enabled 2>/dev/null; then with_admin=true; fi
   fi
   if [[ $started == true ]]; then
     if [[ -z $previous ]]; then
@@ -370,12 +387,12 @@ use_project "$project"
 compose_policy || rollback "the compose policy refuses this configuration (#918)"
 
 if [[ $mode == staging ]]; then
-  # The override replaces web's alias (`!override`): a Compose that merged the
+  # The override replaces the aliases (`!override`): a Compose that merged the
   # two lists instead would put staging behind Caddy's production upstream.
   config=$(compose config) || rollback "invalid compose configuration"
   for alias in "${PRODUCTION_WEB_ALIASES[@]}"; do
     if grep -Eq "^[[:space:]]*- ${alias}\$" <<<"$config"; then
-      rollback "the staging configuration keeps web's production alias ($alias)"
+      rollback "the staging configuration keeps a production alias ($alias)"
     fi
   done
   if mcp_enabled; then
@@ -395,6 +412,11 @@ if mcp_enabled; then
   with_mcp=true
   images+=("$MCP_SERVICE")
   log "remote MCP adapter on"
+fi
+# The same image as `web`: nothing more to pull.
+if admin_enabled; then
+  with_admin=true
+  log "admin site on"
 fi
 
 log "pulling images"

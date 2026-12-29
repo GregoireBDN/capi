@@ -41,10 +41,10 @@
     ],
     "fan": {
       "accounts": { "in": 18, "out": 5 },
-      "admin": { "in": 1, "out": 6 },
+      "admin": { "in": 1, "out": 7 },
       "assistant": { "in": 0, "out": 11 },
       "assistant-journal": { "in": 0, "out": 3 },
-      "auth": { "in": 39, "out": 8 },
+      "auth": { "in": 40, "out": 8 },
       "bank-connections": { "in": 3, "out": 6 },
       "budgets": { "in": 6, "out": 8 },
       "capture": { "in": 0, "out": 6 },
@@ -55,7 +55,7 @@
       "crypto": { "in": 4, "out": 7 },
       "dashboard": { "in": 4, "out": 14 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 40, "out": 25 },
+      "database": { "in": 41, "out": 25 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 4, "out": 1 },
@@ -85,7 +85,7 @@
       "transaction-edit": { "in": 0, "out": 8 },
       "transactions": { "in": 16, "out": 8 },
       "transparency": { "in": 1, "out": 2 },
-      "usage": { "in": 0, "out": 3 },
+      "usage": { "in": 1, "out": 3 },
       "user": { "in": 6, "out": 6 },
       "welcome": { "in": 0, "out": 8 },
       "year-review": { "in": 0, "out": 8 }
@@ -209,7 +209,7 @@
       "account-core": { "in": 10, "out": 4 },
       "account-source": { "in": 1, "out": 4 },
       "accounts": { "in": 3, "out": 17 },
-      "admin-users": { "in": 0, "out": 4 },
+      "admin-users": { "in": 0, "out": 5 },
       "amount": { "in": 15, "out": 0 },
       "app-nav": { "in": 1, "out": 8 },
       "app-shell": { "in": 31, "out": 1 },
@@ -258,7 +258,7 @@
       "second-factor": { "in": 1, "out": 2 },
       "security": { "in": 0, "out": 11 },
       "sessions": { "in": 1, "out": 1 },
-      "settings": { "in": 9, "out": 4 },
+      "settings": { "in": 10, "out": 4 },
       "shared": { "in": 36, "out": 0 },
       "shared-budget": { "in": 3, "out": 9 },
       "sheets": { "in": 33, "out": 3 },
@@ -892,7 +892,7 @@
       }
     },
     "complex": {
-      "count": 98,
+      "count": 97,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1018,7 +1018,6 @@
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           64
         ],
-        "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27

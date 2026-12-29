@@ -24,9 +24,10 @@ Claude's servers ──internet──▶ Caddy, public host capi-mcp.<domain>
 - **No service publishes a port.** Only Caddy publishes 80/443, bound to the Tailscale IP. Never add `ports:` to this stack: Docker-published ports bypass `ufw`, and the API trusts `X-Forwarded-For` from private addresses (#49).
 - **Images**: `ghcr.io/gregoirebdn/capi-api`, `capi-web` and `capi-mcp`, tag pinned by `CAPI_VERSION` in `.env` (`vX.Y.Z` or `sha-<shortsha>`).
 - **Remote MCP adapter** (`capi-mcp`, #78, #328): only started with `COMPOSE_PROFILES=remote-mcp` in `.env`, and refuses to start unless `REMOTE_MCP_ENABLED=true`. It is the only part of the app on a public host; enabling, checks and the kill switch are in the [remote MCP runbook](remote-mcp.md).
+- **Admin site** (`admin`, #1682): `capi-web`'s image started a second time, on the tailnet only, with the `admin` profile: [below](#admin-site-1682).
 - **Files on the server**: `/srv/capi/docker-compose.prod.yml` (copied from the release tag by each deploy) and `/srv/capi/.env`. Both are owned by `deploy`, and `.env` has mode `600`. Nothing else from the repo is needed there.
 - **Restart policy**: every service is `restart: unless-stopped`. After a reboot, Docker starts the stack again on its own (Docker is enabled at boot and ordered after `tailscaled`, see the `infra` bootstrap). Containers stopped by hand stay stopped.
-- **Container hardening** (#183): `api`, `web` and `capi-mcp` run as the image's `node` user on a read-only root filesystem (only a 16 MB `/tmp` tmpfs is writable), with every Linux capability dropped, `no-new-privileges`, a memory limit (`APP_MEM_LIMIT`, default `512m`, no swap; `capi-mcp`: `MCP_MEM_LIMIT`, default `256m`) and at most 256 processes (`capi-mcp`: 128). `db` keeps only the capabilities its entrypoint needs to fix the data directory's ownership and drop to `postgres`, with `no-new-privileges`, and its own memory limit (`DB_MEM_LIMIT`, default `768m`, no swap; staging `384m`, previews `256m`, #924).
+- **Container hardening** (#183): `api`, `web`, `admin` and `capi-mcp` run as the image's `node` user on a read-only root filesystem (only a 16 MB `/tmp` tmpfs is writable), with every Linux capability dropped, `no-new-privileges`, a memory limit (`APP_MEM_LIMIT`, default `512m`, no swap; `capi-mcp`: `MCP_MEM_LIMIT`, `admin`: `ADMIN_MEM_LIMIT`, default `256m`) and at most 256 processes (`capi-mcp`, `admin`: 128). `db` keeps only the capabilities its entrypoint needs to fix the data directory's ownership and drop to `postgres`, with `no-new-privileges`, and its own memory limit (`DB_MEM_LIMIT`, default `768m`, no swap; staging `384m`, previews `256m`, #924).
 - **Networks** (#924): `db` is only on `backend`, an `internal: true` network that `docker compose up` creates (`capi_backend`): no route to the internet, and only `api` and `migrate` reach it. `api` also joins `default` (with `web` and `capi-mcp`) for its outbound calls (prices, SMTP, Esplora, Google). Check: `dc exec -T db ip route` shows no `default` line, and `dc exec -T web getent hosts db` finds nothing. `dc run` (migrations, seed) gets the same settings as the service.
 - **Health**: `GET /api/health` checks the database, and SMTP only when SMTP is configured (see [Email](#email-smtp)). The `api` and `web` containers have healthchecks. `web` checks the whole chain (web → API → database). `capi-mcp` checks that its port accepts connections (no request, no log line).
 
@@ -180,6 +181,18 @@ Wallet crypto accounts can be read on chain from their public keys (#129). It is
 - **An xpub that finds 0 BTC**: its key lists « 0 adresse utilisée » for its type (`scans` of `GET /api/accounts/:id/wallet-keys`): Ledger Live exports `xpub` for every account type, so pick the right one (« Changer »; Native SegWit `bc1q…` for most accounts) or « Détecter ».
 - **A wallet created as "Saisie manuelle"** (before #207, the Crypto page set up wallets as manual accounts): on its page, « Changer de source » (« Plus d’informations ») turns it into a wallet with its public keys (remove any hand-typed holding first). 0 € values it recorded while empty are dropped.
 - **Turn off**: `WALLET_SYNC_ENABLED=false` and `dc up -d api`. Synced lines stay as they are (shown as last synced); add manual lines to keep the accounts up to date.
+
+## Admin site (#1682)
+
+What it is: [`docs/domain/admin-site.md`](../domain/admin-site.md). Off until its address exists. In this order:
+
+1. **Address** (infra repo): a tailnet-only site block `admin.capi.<domain> → capi-admin:3000`, with `header_up X-Capi-Edge tailnet`, on the same listener as the other tailnet sites, never on the public one.
+2. **`.env`** of `/srv/capi`: `ADMIN_APP_URL=https://admin.capi.<domain>`, and `admin` in `COMPOSE_PROFILES` (`remote-mcp,admin` when the adapter is on, no space).
+3. **Start**: the next deploy, or `dc up -d api admin`. `deploy.sh` then checks it like `web` and rolls back when it does not answer.
+
+Check: `dc exec -T admin node -e "fetch('http://localhost:3000/api/health').then(r=>console.log(r.status))"` prints 200; `https://admin.capi.<domain>` opens « Connexion · Capi Admin » from the owner's devices and does not answer from outside the tailnet. Passkeys made in Capi work there: the relying party stays `capi.<domain>`.
+
+Off again: take `admin` out of `COMPOSE_PROFILES`, then `dc rm -sf admin`. Nothing is lost: the figures are in the database.
 
 ## Client IPs and trusted proxies
 

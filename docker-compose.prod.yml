@@ -305,6 +305,48 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # The admin site (#1682): its own server, from the same image as `web`, on
+  # an address of the tailnet only (ADMIN_APP_URL; Caddy, infra repo, reaches
+  # it as capi-admin:3000). It answers 404 to a request that came through the
+  # public edge (X-Capi-Edge). Only started with the `admin` profile
+  # (COMPOSE_PROFILES in .env, `remote-mcp,admin` for both), once Caddy has
+  # its address.
+  admin:
+    image: ghcr.io/gregoirebdn/capi-web:${CAPI_VERSION:?set CAPI_VERSION in .env}
+    profiles: [admin]
+    <<: *hardening
+    mem_limit: ${ADMIN_MEM_LIMIT:-256m}
+    memswap_limit: ${ADMIN_MEM_LIMIT:-256m}
+    pids_limit: 128
+    command: ['node', 'admin/server/index.mjs']
+    environment:
+      API_URL: http://api:4000
+      # Caddy only, as for `web`.
+      TRUSTED_PROXIES: ${WEB_TRUSTED_PROXIES:-caddy}
+    networks:
+      default: {}
+      proxy:
+        aliases:
+          - capi-admin
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # The whole chain, as for `web`.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    logging: *logging
+
   # Remote MCP adapter (#78, ADR 0003, #328): the only part of the app on a
   # public host (Caddy, infra repo: only its seven paths, from Anthropic's
   # range). It holds no secret and no database access; it checks OAuth tokens

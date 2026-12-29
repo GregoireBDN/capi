@@ -36,6 +36,8 @@
     "apps/web": {
       "entry": [
         "src/sw/worker/service-worker.ts",
+        "src/admin/{router,start}.{ts,tsx}",
+        "src/admin/routes/**/*.{ts,tsx}",
         "plugins/*.ts",
         "scripts/*.mjs"
       ],
