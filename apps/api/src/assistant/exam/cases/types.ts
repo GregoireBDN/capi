@@ -26,6 +26,8 @@ export interface Said {
   readonly measure?: Measure
   readonly per?: Rhythm
   readonly by?: Sorting
+  /** The words said to be left out; none is a mistake when some are. */
+  readonly unused?: string
 }
 
 /** A question, the request (or those as good), and what it says. */

@@ -1,4 +1,5 @@
 import { doingCases } from './doing'
+import { leftOutCases } from './left-out'
 import { operationCases } from './operations'
 import { planCases } from './plan'
 import { spendingCases } from './spending'
@@ -18,4 +19,5 @@ export const USE_CASES: readonly UseCase[] = [
   ...planCases,
   ...doingCases,
   ...severalCases,
+  ...leftOutCases,
 ]

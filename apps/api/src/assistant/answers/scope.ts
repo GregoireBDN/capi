@@ -263,19 +263,23 @@ export class Scope {
       .slice(0, limit)
   }
 
-  /** « Restaurants & cafés », « Carrefour », null for everything. */
+  /** « Courses, Compte courant », « Carrefour », null for everything. */
   get title(): string | null {
-    const { details, known } = this.asked
-    if (this.things.length > 1)
-      return this.things.map((one) => this.named(one).name).join(' et ')
-    const named =
-      known.accounts.find(({ id }) => id === details.accountId) ??
-      known.categories.find(({ id }) => id === details.categoryId)
-    return (
-      (this.q && capital(this.q)) ??
-      named?.name ??
-      (details.accountType && ACCOUNT_TYPE_TITLES[details.accountType])
+    const things = this.things.filter(
+      ({ categoryId, sought }) => categoryId ?? sought,
     )
+    const said = [
+      things.map((one) => this.named(one).name).join(' et '),
+      this.accountName,
+    ]
+    return said.filter(Boolean).join(', ') || null
+  }
+
+  private get accountName(): string | undefined {
+    const { details, known } = this.asked
+    return details.accountType
+      ? ACCOUNT_TYPE_TITLES[details.accountType]
+      : known.accounts.find(({ id }) => id === details.accountId)?.name
   }
 
   /** The same, « Dépenses » or « Revenus » for everything. */
@@ -290,8 +294,8 @@ export class Scope {
     const { categoryId, accountId } = this.asked.details
     if (this.things.length > 1) return EVERYTHING
     if (this.q) return { kind: 'shop', id: this.q }
-    if (accountId) return { kind: 'account', id: accountId }
     if (categoryId) return { kind: 'category', id: categoryId }
+    if (accountId) return { kind: 'account', id: accountId }
     return EVERYTHING
   }
 

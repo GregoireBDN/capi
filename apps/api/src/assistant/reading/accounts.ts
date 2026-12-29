@@ -16,12 +16,15 @@ export interface NamedAccount extends Named {
 export interface SaidAccount {
   readonly accountId: string | null
   readonly accountType: AccountType | null
+  /** The words that say it, folded. */
+  readonly words: string | null
 }
 
-const NONE: SaidAccount = { accountId: null, accountType: null }
-const one = (account: NamedAccount): SaidAccount => ({
+const NONE: SaidAccount = { accountId: null, accountType: null, words: null }
+const one = (account: NamedAccount, words: string): SaidAccount => ({
   accountId: account.id,
   accountType: null,
+  words,
 })
 
 /** Said whole: « livret A », « compte courant ». The longest name first. */
@@ -73,11 +76,14 @@ function takeByType(
 ): SaidAccount | null {
   for (const [accountType, words] of ACCOUNT_WORDS) {
     const before = sentence.left
-    if (!sentence.take(words)) continue
+    const said = sentence.take(words)?.[0]
+    if (!said) continue
     const ofType = accounts.filter(({ type }) => type === accountType)
     const apart = ofType.length > 1 ? mostSaid(before, ofType) : ofType[0]
     dropInstitutions(sentence, accounts)
-    return apart ? one(apart) : { accountId: null, accountType }
+    return apart
+      ? one(apart, said)
+      : { accountId: null, accountType, words: said }
   }
   return null
 }
@@ -88,11 +94,11 @@ export function takeAccount(
   accounts: readonly NamedAccount[],
 ): SaidAccount {
   const whole = takeWhole(sentence, accounts)
-  if (whole) return one(whole)
+  if (whole) return one(whole, foldForMatch(whole.name))
   const byType = takeByType(sentence, accounts)
   if (byType) return byType
   // « Restaurant » alone is no account, « ledger » is one.
   const names = sentence.left.split(' ').filter((word) => !isKnownWord(word))
   const part = readName(names.join(' '), accounts)
-  return part ? one(part) : NONE
+  return part ? one(part, part.name) : NONE
 }

@@ -4,6 +4,7 @@ import { type BudgetMonthDto, BudgetsService } from '#/budgets'
 import { TodosService } from '#/dashboard'
 import { type ForecastDto, ForecastService } from '#/forecast'
 import type { AssistantRowDto } from '../dto/reply.dto'
+import type { QuestionPeriod } from '../reading/period'
 import type { OneThing } from '../reading/several'
 import {
   type Answers,
@@ -16,6 +17,14 @@ import {
 import { countWords } from './number-words'
 import { dayWords, monthWords } from './period-words'
 import { SubscriptionsAnswers } from './subscriptions.answers'
+
+/** A budget is a month's: « cette année » is this one, 2025 its last. */
+function budgetMonth(period: QuestionPeriod | null, today: string): string {
+  if (!period) return monthOf(today)
+  const { from, to } = period
+  if (from > today) return monthOf(from)
+  return monthOf(to < today ? to : today)
+}
 
 /** What is left, what comes: budget, end of the month, subscriptions. */
 @Injectable()
@@ -36,7 +45,7 @@ export class PlanAnswers {
 
   private async budget(asked: Asked): Promise<Reply> {
     const { today, details, now } = asked
-    const month = monthOf(details.period?.from ?? today)
+    const month = budgetMonth(details.period, today)
     const budget = await this.budgets.month(month, undefined, now)
     const link = linkTo('/budget')
     if (budget.items.length === 0)

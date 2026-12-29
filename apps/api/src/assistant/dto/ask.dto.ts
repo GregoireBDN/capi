@@ -10,7 +10,26 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { INTENT_IDS, type IntentId } from '../intents'
-import { AssistantSubjectDto } from './subject.dto'
+import {
+  AssistantAccountDto,
+  AssistantPeriodDto,
+  AssistantSubjectDto,
+} from './subject.dto'
+
+/** What the user changed in how their question was read (#1711). */
+export class AssistantInsteadDto {
+  @ApiPropertyOptional({ type: AssistantAccountDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AssistantAccountDto)
+  account?: AssistantAccountDto
+
+  @ApiPropertyOptional({ type: AssistantPeriodDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AssistantPeriodDto)
+  period?: AssistantPeriodDto
+}
 
 export class AskAssistantDto {
   @ApiProperty({
@@ -45,4 +64,14 @@ export class AskAssistantDto {
   @ValidateNested()
   @Type(() => AssistantSubjectDto)
   previous?: AssistantSubjectDto
+
+  @ApiPropertyOptional({
+    type: AssistantInsteadDto,
+    description:
+      'The same question, with another account or other days than it says.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AssistantInsteadDto)
+  instead?: AssistantInsteadDto
 }

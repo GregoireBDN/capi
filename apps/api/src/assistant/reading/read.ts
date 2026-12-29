@@ -11,6 +11,7 @@ import {
 import { AFFORD, readMeasure, type SaidMeasure } from './measure'
 import { ruleFor } from './request'
 import type { RuleWords } from './rules/rule'
+import { NO_WORDS, type SaidWords, saidWords } from './said-words'
 import { settled } from './several'
 
 /** What the question before was about: its request and all it said. */
@@ -26,6 +27,7 @@ export interface Reading {
   /** The likely requests, the most likely first. */
   readonly choices: readonly IntentId[]
   readonly details: QuestionDetails
+  readonly said: SaidWords
 }
 
 /** Too short to be a question of its own: « combien de fois », « en graphe ». */
@@ -38,6 +40,9 @@ interface Heard {
   /** Its own words say the request, whatever came before. */
   readonly plain: boolean
 }
+
+/** « C’est quoi la capitale du Pérou », not « c’est quoi ce paiement ». */
+const TRIVIA = /^c est quoi (?:la|le|l|les|un|une)\b/
 
 /** The rules first, for what they are sure of, then the example phrases. */
 function hear(
@@ -58,7 +63,8 @@ function hear(
   const voted = recogniseByWords(question)
   if (!rule) {
     // « C’est quoi la capitale du Pérou »: nothing to look for in Capi.
-    if (voted.intent === 'search' && !namesOne(words) && words.amount === null)
+    const nothing = !namesOne(words) && words.amount === null
+    if (voted.intent === 'search' && (nothing || TRIVIA.test(words.text)))
       return { ...voted, confidence: 'lost', plain: false }
     const long = words.text.split(' ').length > FEW_WORDS
     return { ...voted, plain: long && voted.confidence === 'sure' }
@@ -165,27 +171,20 @@ function detailsOf(
   }
 }
 
-/**
- * Reads a question whole: what is asked, of what, over which days. With
- * the one before, a question that goes on from it keeps what it does not
- * change. No database and no figure: the exam reads the same way.
- */
-export function readQuestion(
+interface Context {
+  readonly known: KnownNames
+  readonly today: string
+  readonly previous?: Subject
+  /** The request, when a choice was tapped. */
+  readonly chosen?: IntentId
+}
+
+/** What is asked of what, before its own words are looked at again. */
+function understand(
   question: string,
-  {
-    known,
-    today,
-    previous,
-    chosen,
-  }: {
-    known: KnownNames
-    today: string
-    previous?: Subject
-    /** The request, when a choice was tapped. */
-    chosen?: IntentId
-  },
-): Reading {
-  const words = readWords(question, known, today)
+  words: QuestionWords,
+  { known, today, previous, chosen }: Context,
+): Omit<Reading, 'said'> {
   if (chosen)
     return {
       intent: chosen,
@@ -213,5 +212,23 @@ export function readQuestion(
     confidence: understood ? confidence : 'lost',
     choices,
     details: detailsOf(words, understood, today),
+  }
+}
+
+/**
+ * Reads a question whole: what is asked, of what, over which days. With
+ * the one before, a question that goes on from it keeps what it does not
+ * change. No database and no figure: the exam reads the same way.
+ */
+export function readQuestion(question: string, context: Context): Reading {
+  const { known, today } = context
+  const words = readWords(question, known, today)
+  const reading = understand(question, words, context)
+  const { intent, details } = reading
+  return {
+    ...reading,
+    said: intent
+      ? saidWords(question, words, { intent, details, known, today })
+      : NO_WORDS,
   }
 }

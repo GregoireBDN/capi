@@ -15,8 +15,8 @@ export interface Asked {
   readonly drawn: boolean
 }
 
-/** A reply without what the service adds: what it was about. */
-export type Reply = Omit<AssistantReplyDto, 'about'>
+/** A reply without what the service adds: what it was about, how read. */
+export type Reply = Omit<AssistantReplyDto, 'about' | 'read'>
 export type Answer = (asked: Asked) => Promise<Reply>
 export type Answers = Partial<Record<IntentId, Answer>>
 

@@ -26,7 +26,7 @@ export const wordsOf = (text: string) =>
   foldForMatch(text).split(' ').map(singular)
 
 /** A word Capi knows is no typo: « virement » is not « vêtement ». */
-const sameWord = (said: string, known: string): boolean =>
+export const sameWord = (said: string, known: string): boolean =>
   said === known || (!isKnownWord(said) && meantFor(said, known))
 
 /** How much of a name the sentence says, in letters; 0 when not enough. */

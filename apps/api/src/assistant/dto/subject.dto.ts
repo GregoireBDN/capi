@@ -67,21 +67,8 @@ export class AssistantOtherThingDto {
   out!: boolean
 }
 
-/**
- * What a question was about: returned with each answer and sent back with
- * the next question, so that « Et en novembre ? » is understood. Nothing of
- * the conversation is kept by the API.
- */
-export class AssistantSubjectDto {
-  @ApiProperty({ enum: INTENT_IDS, enumName: 'AssistantIntent' })
-  @IsIn(INTENT_IDS)
-  intent!: IntentId
-
-  @ApiProperty(ID_DOC)
-  @Nullable()
-  @IsUUID()
-  categoryId!: string | null
-
+/** One account, every one of a type, or all of them. */
+export class AssistantAccountDto {
   @ApiProperty(ID_DOC)
   @Nullable()
   @IsUUID()
@@ -96,6 +83,22 @@ export class AssistantSubjectDto {
   @Nullable()
   @IsIn(ACCOUNT_TYPES)
   accountType!: AccountType | null
+}
+
+/**
+ * What a question was about: returned with each answer and sent back with
+ * the next question, so that « Et en novembre ? » is understood. Nothing of
+ * the conversation is kept by the API.
+ */
+export class AssistantSubjectDto extends AssistantAccountDto {
+  @ApiProperty({ enum: INTENT_IDS, enumName: 'AssistantIntent' })
+  @IsIn(INTENT_IDS)
+  intent!: IntentId
+
+  @ApiProperty(ID_DOC)
+  @Nullable()
+  @IsUUID()
+  categoryId!: string | null
 
   @ApiProperty(ID_DOC)
   @Nullable()

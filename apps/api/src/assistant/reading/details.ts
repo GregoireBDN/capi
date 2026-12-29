@@ -2,6 +2,7 @@ import { foldForMatch } from '#/common/fold-for-match'
 import type { AccountType } from '#/database/schema'
 import { type NamedAccount, takeAccount } from './accounts'
 import { readAmounts } from './amount'
+import { takeBeside } from './beside'
 import { CATEGORY_WORDS, WIDER_WORDS } from './category-words'
 import type { SaidMeasure } from './measure'
 import { type Named, readName } from './names'
@@ -9,7 +10,7 @@ import { currentLike, findPeriod, type QuestionPeriod } from './period'
 import { Sentence } from './sentence'
 import { type OneThing, type OtherThing, takeSeveral } from './several'
 import { takeShop } from './shops'
-import { isAside } from './sought'
+import { isAside, isThing } from './sought'
 import { isKnownWord, spellOut } from './spelling'
 
 /** A category of the user; `slug` when it is one of Capi's own. */
@@ -55,8 +56,19 @@ export interface QuestionDetails extends SaidThings, SaidMeasure {
   readonly against: QuestionPeriod | null
 }
 
+/** In which folded words something was read (#1711). */
+export interface ReadIn {
+  readonly account: string | null
+  readonly periods: readonly string[]
+  /** What Capi has nowhere: « en ligne ». */
+  readonly beside: readonly string[]
+  /** What no list knows beside what is named: « à Lyon ». */
+  readonly unknown: string | null
+}
+
 /** A question read once, before its request is known. */
 export interface QuestionWords extends SaidThings {
+  readonly readIn: ReadIn
   readonly amount: number | null
   readonly minCents: number | null
   readonly maxCents: number | null
@@ -74,28 +86,38 @@ const COMPARES = /\b(?:compar\w+|differences?|ecarts?|versus)\b/
 
 const idOf = (one: Named | null) => one?.id ?? null
 
-/** Every word of the user's names: never taken for a typo. */
-function wordsOfNames(known: KnownNames): ReadonlySet<string> {
+/** « À Troyes »: a capital inside a sentence. */
+const PROPER = /(?<=\S\s+)\p{Lu}\p{Ll}+/gu
+
+/** Every word of the user's names, and of others': never a typo. */
+function wordsOfNames(
+  known: KnownNames,
+  question: string,
+): ReadonlySet<string> {
   const { categories, accounts, people, envelopes, shops } = known
   const named = [categories, accounts, people, envelopes].flat()
   return new Set(
-    [...named.map(({ name }) => name), ...shops].flatMap((name) =>
-      foldForMatch(name).split(' '),
-    ),
+    [
+      ...named.map(({ name }) => name),
+      ...shops,
+      ...(question.match(PROPER) ?? []),
+    ].flatMap((name) => foldForMatch(name).split(' ')),
   )
 }
 
-function takePeriods(sentence: Sentence, today: string): QuestionPeriod[] {
+function takePeriods(sentence: Sentence, today: string) {
   // « La différence entre novembre et octobre »: two months, no range.
   if (COMPARES.test(sentence.left)) sentence.takeWords('entre')
   const periods: QuestionPeriod[] = []
+  const said: string[] = []
   while (periods.length < 2) {
     const found = findPeriod(sentence.left, today)
     if (!found || !sentence.takeWords(found.said)) break
     const { from, to, unit } = found
     periods.push({ from, to, unit })
+    said.push(found.said)
   }
-  return periods
+  return { periods, said }
 }
 
 /** « Chez Biocoop », « en plongée », « à la Fnac »: a name stands here. */
@@ -129,7 +151,8 @@ function unknownWords(
     const folded = foldForMatch(word)
     if (!left.has(folded) || folded.length < 2 || /\d/.test(folded))
       return false
-    if (isAside(folded) || isKnownWord(folded)) return false
+    if (isAside(folded)) return false
+    if (isKnownWord(folded) && !isThing(folded)) return false
     return namesSomething(
       word,
       words.slice(0, at).join(' '),
@@ -186,14 +209,18 @@ export function readWords(
   known: KnownNames,
   today: string,
 ): QuestionWords {
-  const names = wordsOfNames(known)
+  const names = wordsOfNames(known, question)
   const amounts = readAmounts(question)
   const sentence = new Sentence(
     // A comma counts as « et »: « courses, restos et essence ».
     spellOut(amounts.rest.replace(/,\s+/g, ' et '), names),
   )
-  const periods = takePeriods(sentence, today)
-  const account = takeAccount(sentence, known.accounts)
+  const { periods, said } = takePeriods(sentence, today)
+  const { words: accountWords, ...account } = takeAccount(
+    sentence,
+    known.accounts,
+  )
+  const beside = takeBeside(sentence, names)
   const people = readName(sentence.left, known.people)
   const envelope = readName(sentence.left, known.envelopes)
   const categories = alsoCalled(
@@ -214,6 +241,12 @@ export function readWords(
     several?.first ??
     takeOne(question, sentence, { known, categories, someone })
   return {
+    readIn: {
+      account: accountWords,
+      periods: said,
+      beside,
+      unknown: unknownWords(question, sentence),
+    },
     amount: amounts.amount,
     minCents: amounts.min,
     maxCents: amounts.max,

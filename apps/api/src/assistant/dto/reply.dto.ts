@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { INTENT_IDS, type IntentId } from '../intents'
+import { AssistantReadDto } from './read.dto'
 import { AssistantSubjectDto } from './subject.dto'
 
 /**
@@ -158,6 +159,9 @@ export class AssistantReplyDto {
     description: 'Sent back with the next question (`previous`).',
   })
   about!: AssistantSubjectDto | null
+
+  @ApiProperty({ type: AssistantReadDto })
+  read!: AssistantReadDto
 
   @ApiProperty({
     type: AssistantThingDto,

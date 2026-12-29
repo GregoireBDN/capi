@@ -48,7 +48,6 @@ export const severalCases: readonly UseCase[] = [
     'spending',
     { also: '-rent', on: '2026-12', measure: 'largest' },
   ],
-  ['mes paiements sans contact', 'search', {}],
   [
     'pourquoi j’ai dépensé plus ce mois-ci',
     'spending',
