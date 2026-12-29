@@ -2,6 +2,7 @@
 // Import it through this file only; its other files are internal (#971).
 export { AccountSettings } from './AccountSettings'
 export { InstallSettings } from './InstallSettings'
+export { SignOutRow } from './PhoneAccountSettings'
 export { PushSettings } from './PushSettings'
 export {
   BLOCK_COLORS,

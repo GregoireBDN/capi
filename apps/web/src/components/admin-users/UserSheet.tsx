@@ -1,11 +1,4 @@
-import {
-  Button,
-  ConfirmDialog,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
+import { Button, ConfirmDialog, Sheet, SheetBar, useIsMobile } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ClockIcon,
@@ -28,9 +21,11 @@ import {
   invitationKeys,
   resendInvitation,
 } from '#/components/invitations'
+import { FormSheetBody, HalfSheetContent } from '#/components/sheets'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
 import { InvitationLink } from './InvitationLink'
+import { TesterSwitch } from './TesterSwitch'
 import { UserAvatar } from './UserAvatar'
 import {
   adminErrorMessage,
@@ -52,11 +47,23 @@ export function UserSheet({
   user,
   now,
   onClose,
+  about,
+  avatar,
+  light,
+  children,
 }: {
   /** The user shown; `null` when closed. */
   user: AdminUserDto | null
   now: Date
   onClose: () => void
+  /** Under the name, in place of the email; empty for nothing (#1683). */
+  about?: string
+  /** In place of the account's own: a tester's colour of the charts. */
+  avatar?: ReactNode
+  /** The admin site's: « Supprimer » as a quiet line, no « Suspendre ». */
+  light?: boolean
+  /** In place of the accounts and the last sign-in: a tester's days. */
+  children?: ReactNode
 }) {
   const isMobile = useIsMobile()
   // Kept while the sheet animates out.
@@ -72,9 +79,20 @@ export function UserSheet({
         if (!open) onClose()
       }}
     >
-      <SheetContent side={isMobile ? 'bottom' : 'center'}>
-        {shown && <UserDetail user={shown} now={now} onDone={onClose} />}
-      </SheetContent>
+      <HalfSheetContent isMobile={isMobile}>
+        {shown && (
+          <UserDetail
+            user={shown}
+            now={now}
+            about={about}
+            avatar={avatar}
+            light={light}
+            onDone={onClose}
+          >
+            {children}
+          </UserDetail>
+        )}
+      </HalfSheetContent>
     </Sheet>
   )
 }
@@ -90,17 +108,55 @@ function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   )
 }
 
+/** What the account says of itself: its invitation, or how it is used. */
+function UserLines({ user, now }: { user: AdminUserDto; now: Date }) {
+  const expiresAt = user.invitationExpiresAt
+  if (user.state !== 'invited')
+    return (
+      <ul>
+        <Line icon={<WalletIcon />}>{accountsLabel(user.accounts ?? 0)}</Line>
+        <Line icon={user.state === 'suspended' ? <PauseIcon /> : <ClockIcon />}>
+          {user.state === 'suspended'
+            ? 'Suspendu'
+            : signInLabel(user.lastSignInAt, now)}
+        </Line>
+      </ul>
+    )
+  const live = expiresAt !== null && Date.parse(expiresAt) > now.getTime()
+  return (
+    <ul>
+      <Line icon={<ClockIcon />}>
+        {live ? `Lien valable jusqu’au ${shortDay(expiresAt)}` : 'Lien expiré'}
+      </Line>
+      {/* Never accepted: it goes by itself 30 days after (#759). */}
+      {expiresAt !== null && !live && user.invitationRemovedAt && (
+        <Line icon={<Trash2Icon />}>
+          {`Retirée le ${shortDay(user.invitationRemovedAt)}`}
+        </Line>
+      )}
+    </ul>
+  )
+}
+
+/** What ends something: a key in Capi's old page, a quiet line in the admin. */
+const dangerLook = (light: boolean) =>
+  light
+    ? ({ size: 'sm', variant: 'danger', link: true } as const)
+    : ({ size: 'lg', variant: 'danger', outline: true } as const)
+
 /** « Renvoyer » (« Nouveau lien » for one to share, #1693) and « Annuler ». */
 function InvitationActions({
   user,
   renewed,
   busy,
+  light,
   onAct,
 }: {
   user: AdminUserDto
   /** Its new link is already shown. */
   renewed: boolean
   busy: boolean
+  light: boolean
   onAct: (action: 'resend' | 'cancel') => void
 }) {
   const disabled = busy || !user.invitationId
@@ -119,15 +175,69 @@ function InvitationActions({
         </Button>
       )}
       <Button
-        size="lg"
-        variant="danger"
-        outline
+        {...dangerLook(light)}
         disabled={disabled}
-        iconStart={<XIcon />}
+        iconStart={light ? undefined : <XIcon />}
         onClick={() => onAct('cancel')}
       >
-        Annuler
+        {light ? 'Annuler l’invitation' : 'Annuler'}
       </Button>
+    </>
+  )
+}
+
+/** « Suspendre » or « Réactiver », and « Supprimer », which asks first. */
+function AccountActions({
+  user,
+  busy,
+  light,
+  onAct,
+  removal,
+}: {
+  user: AdminUserDto
+  busy: boolean
+  light: boolean
+  onAct: (action: 'suspend' | 'reactivate') => void
+  removal: {
+    asking: boolean
+    onAsk: (asking: boolean) => void
+    onConfirm: () => void
+    pending: boolean
+  }
+}) {
+  const suspended = user.state === 'suspended'
+  return (
+    <>
+      {(suspended || !light) && (
+        <Button
+          size="lg"
+          variant="secondary"
+          disabled={busy}
+          iconStart={suspended ? <PlayIcon /> : <PauseIcon />}
+          onClick={() => onAct(suspended ? 'reactivate' : 'suspend')}
+        >
+          {suspended ? 'Réactiver' : 'Suspendre'}
+        </Button>
+      )}
+      <ConfirmDialog
+        open={removal.asking}
+        onOpenChange={removal.onAsk}
+        onConfirm={removal.onConfirm}
+        title={`Supprimer ${user.name} ?`}
+        description="Son compte et toutes ses données. Sans retour."
+        confirmLabel="Supprimer"
+        variant="danger"
+        loading={removal.pending}
+        trigger={
+          <Button
+            {...dangerLook(light)}
+            disabled={busy}
+            iconStart={light ? undefined : <Trash2Icon />}
+          >
+            {light ? 'Supprimer le compte' : 'Supprimer'}
+          </Button>
+        }
+      />
     </>
   )
 }
@@ -135,11 +245,19 @@ function InvitationActions({
 function UserDetail({
   user,
   now,
+  about,
+  avatar,
+  light = false,
   onDone,
+  children,
 }: {
   user: AdminUserDto
   now: Date
+  about?: string
+  avatar?: ReactNode
+  light?: boolean
   onDone: () => void
+  children?: ReactNode
 }) {
   const queryClient = useQueryClient()
   const { user: admin } = useAuth()
@@ -150,7 +268,7 @@ function UserDetail({
 
   const refresh = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: adminUsersKeys.all }),
+      queryClient.invalidateQueries({ queryKey: adminUsersKeys.admin }),
       queryClient.invalidateQueries({ queryKey: invitationKeys.all }),
     ])
 
@@ -213,105 +331,49 @@ function UserDetail({
       <SheetBar
         title={
           <span className="flex items-center gap-2.5">
-            <UserAvatar user={user} />
+            {avatar ?? <UserAvatar user={user} />}
             <span className="min-w-0 truncate">{user.name}</span>
           </span>
         }
-        description={user.email ?? 'Lien à partager'}
+        description={about ?? user.email ?? 'Lien à partager'}
       />
-      <div className="flex flex-col gap-4 px-4 pt-2 pb-5">
-        <ul>
-          {invited ? (
-            <>
-              <Line icon={<ClockIcon />}>
-                {user.invitationExpiresAt &&
-                Date.parse(user.invitationExpiresAt) > now.getTime()
-                  ? `Lien valable jusqu’au ${shortDay(user.invitationExpiresAt)}`
-                  : 'Lien expiré'}
-              </Line>
-              {/* Never accepted: it goes by itself 30 days after (#759). */}
-              {user.invitationExpiresAt &&
-                Date.parse(user.invitationExpiresAt) <= now.getTime() &&
-                user.invitationRemovedAt && (
-                  <Line icon={<Trash2Icon />}>
-                    {`Retirée le ${shortDay(user.invitationRemovedAt)}`}
-                  </Line>
-                )}
-            </>
-          ) : (
-            <>
-              <Line icon={<WalletIcon />}>
-                {accountsLabel(user.accounts ?? 0)}
-              </Line>
-              <Line
-                icon={
-                  user.state === 'suspended' ? <PauseIcon /> : <ClockIcon />
-                }
-              >
-                {user.state === 'suspended'
-                  ? 'Suspendu'
-                  : signInLabel(user.lastSignInAt, now)}
-              </Line>
-            </>
-          )}
-        </ul>
+      <FormSheetBody className="flex flex-col gap-4 space-y-0 pt-2 pb-5 [&>*]:shrink-0">
+        {children ?? <UserLines user={user} now={now} />}
+
+        {/* A link nobody opened has no account to count yet (#1693). */}
+        {user.email !== null && <TesterSwitch user={user} />}
 
         {link && <InvitationLink name={user.name} link={link} />}
 
         {/* Side by side, one under the other on the narrowest phones. */}
-        <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[140px] [&>*]:flex-1">
+        <div
+          className={
+            light
+              ? 'grid justify-items-center gap-2.5 [&>[data-size=lg]]:w-full'
+              : 'flex flex-wrap gap-2.5 [&>*]:min-w-[140px] [&>*]:flex-1'
+          }
+        >
           {invited ? (
             <InvitationActions
               user={user}
               renewed={link !== null}
               busy={busy}
+              light={light}
               onAct={(action) => act.mutate(action)}
             />
           ) : (
-            <>
-              {user.state === 'suspended' ? (
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  disabled={busy}
-                  iconStart={<PlayIcon />}
-                  onClick={() => act.mutate('reactivate')}
-                >
-                  Réactiver
-                </Button>
-              ) : (
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  disabled={busy}
-                  iconStart={<PauseIcon />}
-                  onClick={() => act.mutate('suspend')}
-                >
-                  Suspendre
-                </Button>
-              )}
-              <ConfirmDialog
-                open={confirmOpen}
-                onOpenChange={setConfirmOpen}
-                onConfirm={() => remove.mutate()}
-                title={`Supprimer ${user.name} ?`}
-                description="Son compte et toutes ses données. Sans retour."
-                confirmLabel="Supprimer"
-                variant="danger"
-                loading={remove.isPending}
-                trigger={
-                  <Button
-                    size="lg"
-                    variant="danger"
-                    outline
-                    disabled={busy}
-                    iconStart={<Trash2Icon />}
-                  >
-                    Supprimer
-                  </Button>
-                }
-              />
-            </>
+            <AccountActions
+              user={user}
+              busy={busy}
+              light={light}
+              onAct={(action) => act.mutate(action)}
+              removal={{
+                asking: confirmOpen,
+                onAsk: setConfirmOpen,
+                onConfirm: () => remove.mutate(),
+                pending: remove.isPending,
+              }}
+            />
           )}
         </div>
 
@@ -330,7 +392,7 @@ function UserDetail({
             }}
           />
         )}
-      </div>
+      </FormSheetBody>
     </>
   )
 }

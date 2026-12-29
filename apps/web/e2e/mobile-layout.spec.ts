@@ -547,9 +547,11 @@ const SCENARIOS: Array<Scenario> = [
       const last = answers('Assurance mobile')
       // A tap before hydration does nothing: tap again.
       await expect(async () => {
-        await first
-          .getByRole('button', { name: 'Résilier' })
-          .click({ timeout: 2_000 })
+        // Answered already, on a slow machine: the first card is gone.
+        if (!(await last.isVisible()))
+          await first
+            .getByRole('button', { name: 'Résilier' })
+            .click({ timeout: 2_000 })
         await expect(last).toBeVisible({ timeout: 2_000 })
       }).toPass({ timeout: 20_000 })
       // The answer taken back brings the first card again, then the last one

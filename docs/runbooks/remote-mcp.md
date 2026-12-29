@@ -122,7 +122,7 @@ From a machine **outside** Anthropic's range the allowed paths answer 403 and th
 
   ```bash
   dc stop capi-mcp      # the public host answers 502 at once
-  sed -i 's/^REMOTE_MCP_ENABLED=.*/REMOTE_MCP_ENABLED=false/; s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=/' .env
+  sed -i 's/^REMOTE_MCP_ENABLED=.*/REMOTE_MCP_ENABLED=false/; /^COMPOSE_PROFILES=/s/remote-mcp,\?//' .env
   dc up -d api              # no /api/oauth route, every OAuth token refused
   dc rm -f capi-mcp
   ```

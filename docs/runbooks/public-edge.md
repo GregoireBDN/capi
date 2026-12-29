@@ -4,7 +4,7 @@
 
 - One public site, `capi.<domain>`, on its **own Caddy listener** (public IPv4, port 443), so no tailnet site block answers from the internet whatever the `Host` header. The remote MCP host keeps its listener (8443, Anthropic's range). Everything else (staging, previews and their panel, the portal, other apps, `admin.capi.<domain>`, SSH) stays on the tailnet.
 - Caddy sets `X-Capi-Edge: public` on the public site and `X-Capi-Edge: tailnet` on every tailnet site, **overwriting** the client's; the API refuses the admin on `public` ([edges](../domain/auth-and-sessions.md#public-and-tailnet-edges-568)). Caddy also answers 404 on `/settings/users*` and `/api/admin*` on the public site: two locks.
-- The admin signs in at `admin.capi.<domain>` (tailnet, owner's devices only): `ADMIN_APP_URL` in the production `.env`. Once every site sets the header, `EDGE_HEADER_REQUIRED=true`.
+- The admin signs in at `admin.capi.<domain>` (tailnet, owner's devices only): `ADMIN_APP_URL` in the production `.env`, and Caddy sends it to the [admin site](production-stack.md#admin-site-1682), `capi-admin:3000`, which itself answers 404 to `X-Capi-Edge: public`. Once every site sets the header, `EDGE_HEADER_REQUIRED=true`.
 - Edge limits, TLS and logs below. The Caddyfile, the firewall and DNS live in the infra repo; this page says what Capi needs from them.
 
 ## What Capi needs from Caddy
