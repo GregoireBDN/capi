@@ -35,6 +35,21 @@ export interface ReadCsvOptions {
    * first lines only, never the whole file (#859).
    */
   maxRecords?: number
+  /** Start at this line, `at` its first character (the file's start by default). */
+  from?: CsvLineStart
+}
+
+/** The start of a text, after its BOM if any. */
+function firstLine(text: string): CsvLineStart {
+  return { at: text.charCodeAt(0) === 0xfeff ? 1 : 0, lineNumber: 1 }
+}
+
+/** Where a physical line starts in a text. */
+export interface CsvLineStart {
+  /** Index of its first character. */
+  at: number
+  /** 1-based. */
+  lineNumber: number
 }
 
 /**
@@ -56,8 +71,7 @@ export function readCsv(
   const separatorCode = separator.charCodeAt(0)
   const records: CsvRecord[] = []
   const unterminatedLines: number[] = []
-  let pos = text.charCodeAt(0) === 0xfeff ? 1 : 0
-  let line = 1
+  let { at: pos, lineNumber: line } = options.from ?? firstLine(text)
 
   while (pos < text.length && records.length < maxRecords) {
     // An empty line: skipped without building a record.

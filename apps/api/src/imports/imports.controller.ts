@@ -74,7 +74,7 @@ export class ImportsController {
   @ApiOperation({
     summary: 'Upload a bank export and preview it',
     description:
-      "Reads the file with its format (the CIC export, the standard cash format, a saved import profile, recognised from the header unless `source` / `profileId` say it, or a CIC statement PDF, read on the server, the statement of the account's kind when it holds several), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.",
+      "Reads the file with its format (the CIC, BNP Paribas, LCL or Trade Republic export, the standard cash format, a saved import profile, recognised from the header or layout unless `source` / `profileId` say it, or a CIC statement PDF, read on the server, the statement of the account's kind when it holds several), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.",
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: PreviewImportBodyDto })

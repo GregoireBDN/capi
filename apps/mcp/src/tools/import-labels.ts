@@ -48,6 +48,12 @@ export function formatLabel(detail: ImportDetailDto): string {
       return detail.profileName
         ? `format enregistré « ${detail.profileName} »`
         : 'format enregistré'
+    case 'bnp_csv':
+      return 'export BNP Paribas'
+    case 'lcl_csv':
+      return 'export LCL'
+    case 'trade_republic_csv':
+      return 'export Trade Republic'
     case 'bank_connection':
       return 'connexion bancaire'
     default:

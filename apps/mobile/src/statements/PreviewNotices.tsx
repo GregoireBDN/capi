@@ -1,5 +1,5 @@
+import { ignoredTitle } from '@capi/shared/import-lines'
 import { continuityLines } from '@capi/shared/import-preview'
-import { plural } from '@capi/shared/plural'
 import { formatShortDay } from '@capi/shared/statements'
 import { Columns3, Copy, TriangleAlert } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
@@ -83,7 +83,7 @@ export function PreviewNotices({
         <Notice
           quiet
           icon={Columns3}
-          title={plural(ignored.length, 'colonne ignorée', 'colonnes ignorées')}
+          title={ignoredTitle(ignored)}
           lines={[`Non lues : ${ignored.map((n) => `« ${n} »`).join(', ')}.`]}
         />
       )}
