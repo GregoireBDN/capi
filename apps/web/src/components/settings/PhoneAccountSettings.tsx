@@ -3,11 +3,22 @@ import { useState } from 'react'
 import { useSignOut } from '#/lib/use-sign-out'
 
 /**
- * « Se déconnecter » on the phone's Réglages (#714), a block of its
- * own, last (#1643), « Se déconnecter ? » first since it sits under the thumb. The computer signs out from
- * the header's account menu.
+ * « Se déconnecter » on the phone's Réglages (#714). The computer signs out
+ * from the header's account menu.
  */
 export function PhoneSignOut() {
+  return (
+    <div className="md:hidden">
+      <SignOutRow />
+    </div>
+  )
+}
+
+/**
+ * « Se déconnecter », a block of its own, last (#1643); « Se déconnecter ? »
+ * first since it sits under the thumb.
+ */
+export function SignOutRow() {
   const signOut = useSignOut()
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
@@ -24,7 +35,7 @@ export function PhoneSignOut() {
   }
 
   return (
-    <div className="md:hidden">
+    <>
       <button
         type="button"
         disabled={pending}
@@ -44,6 +55,6 @@ export function PhoneSignOut() {
         description="Vous devrez vous reconnecter pour revoir vos comptes."
         confirmLabel="Se déconnecter"
       />
-    </div>
+    </>
   )
 }

@@ -1,14 +1,20 @@
 import { queryOptions } from '@tanstack/react-query'
 import {
+  adminUsersControllerAddTester,
   adminUsersControllerList,
   adminUsersControllerReactivate,
   adminUsersControllerRemove,
+  adminUsersControllerRemoveTester,
   adminUsersControllerSuspend,
   emailAdminControllerStatus,
 } from '#/api'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
-export const adminUsersKeys = { all: ['admin', 'users'] as const }
+export const adminUsersKeys = {
+  /** The accounts and the testers' figures (#1683): they change together. */
+  admin: ['admin'] as const,
+  all: ['admin', 'users'] as const,
+}
 
 /** Réglages › Utilisateurs (#560): every account, admin only. */
 export const adminUsersQuery = queryOptions({
@@ -31,6 +37,14 @@ export const reactivateUser = (id: string) =>
 
 export const removeUser = (id: string) =>
   unwrap(adminUsersControllerRemove({ path: { id }, throwOnError: false }))
+
+/** Counted among the testers from now on, or no longer (#1523). */
+export const setTester = (id: string, tester: boolean) =>
+  unwrap(
+    (tester ? adminUsersControllerAddTester : adminUsersControllerRemoveTester)(
+      { path: { id }, throwOnError: false },
+    ),
+  )
 
 /** French message for a failed admin action. */
 export function adminErrorMessage(error: unknown): string {

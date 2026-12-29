@@ -104,6 +104,29 @@ export const Narrowest: Story = {
   },
 }
 
+/** Four places instead of five (the admin site, #1682): the pill keeps to its own. */
+export const FourPlaces: Story = {
+  render: () => (
+    <div className="bg-background relative h-[160px]">
+      <TabBar aria-label="Navigation">
+        <TabBarLink href="#" icon={<HouseIcon />} label="Accueil" />
+        <TabBarLink href="#" icon={<ArrowRightLeftIcon />} label="Mouvements" />
+        <TabBarLink href="#" icon={<ChartPieIcon />} label="Budget" />
+        <TabBarLink href="#" icon={<LayoutGridIcon />} label="Menu" active />
+      </TabBar>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const last = within(canvasElement).getByRole('link', { name: 'Menu' })
+    const pill = canvasElement.querySelector('[data-slot=tab-bar-pill]')
+    const middle = (element: Element) => {
+      const box = element.getBoundingClientRect()
+      return box.left + box.width / 2
+    }
+    await expect(Math.abs(middle(pill!) - middle(last))).toBeLessThan(2)
+  },
+}
+
 export const Phone: Story = {
   render: () => <Bar />,
   globals: { viewport: { value: 'mobile', isRotated: false } },
