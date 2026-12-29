@@ -5,7 +5,7 @@ import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { moved, SortList } from '#/ui/SortList'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { Lane, LANE_HEIGHT } from './Lane'
 import { moveReserves } from './queries'
 
@@ -55,7 +55,7 @@ export function Lanes({
             moveReserves({ ...plan, reserves: [...next, ...fixed] }).catch(
               (failure: unknown) => {
                 haptic.refused()
-                toast({ text: saveFailure(failure) })
+                toastFailed(saveFailure(failure))
               },
             )
           }}

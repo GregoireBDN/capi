@@ -19,7 +19,7 @@ import {
   SparklesIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ExpenseGuessDto, PendingClaimDto } from '#/api/types.gen'
 import {
   editorSide,
@@ -99,11 +99,7 @@ function PendingClaimContent({
       else await agreePendingClaim(claim.claimId)
     },
     onSuccess: () =>
-      done(
-        picked
-          ? `Relié à ${picked.label}`
-          : `${who} verra que vous êtes d’accord`,
-      ),
+      done(picked ? `Relié à ${picked.label}` : `Accord envoyé à ${who}`),
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
 

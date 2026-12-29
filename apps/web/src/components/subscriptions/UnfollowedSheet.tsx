@@ -7,7 +7,7 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { BanIcon, CheckIcon, RepeatIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringStatus, UnfollowedExpenseDto } from '#/api/types.gen'
 import {
   FORM_SHEET_KEY,
@@ -100,7 +100,7 @@ function UnfollowedContent({
           undone = true
           void undo()
             .then(() => afterPrepaidChanged(queryClient))
-            .catch(() => toast.error('Impossible d’annuler la modification.'))
+            .catch(() => toast.error('Impossible d’annuler'))
         },
       },
     })
@@ -117,8 +117,8 @@ function UnfollowedContent({
       await afterPrepaidChanged(queryClient)
       undoToast(
         keep
-          ? `${item.name} suivi chaque mois`
-          : `${item.name} : pas un abonnement`,
+          ? `Suivi chaque mois · ${item.name}`
+          : `Pas un abonnement · ${item.name}`,
         () => undoFollow(item.id, previousStatus),
       )
     },

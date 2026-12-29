@@ -65,7 +65,7 @@ import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * One recurring item, a half panel: opened by its row on its editor
@@ -140,25 +140,30 @@ function Editor({
   /** One request, then the panel closes on what it did, with its undo. */
   async function act(
     kind: Exclude<Sending, null>,
-    run: () => Promise<{ text: string; undo?: () => Promise<unknown> }>,
+    run: () => Promise<{
+      text: string
+      tone?: 'failed'
+      undo?: () => Promise<unknown>
+    }>,
   ) {
     if (busy) return
     setSending(kind)
     setError(null)
     try {
-      const { text, undo } = await run()
+      const { text, tone, undo } = await run()
       haptic.done()
       letGo()
       router.back()
       toast({
         text,
+        tone,
         ...(undo && {
           action: {
             label: 'Annuler',
             run: () => {
               haptic.key()
               undo().catch((failure: unknown) =>
-                toast({ text: saveFailure(failure) }),
+                toastFailed(saveFailure(failure)),
               )
             },
           },
@@ -212,11 +217,12 @@ function Editor({
         onSave={(end, proof) =>
           void act('end', async () => {
             const saved = await updateItem(item.id, end)
-            const ended = `${saved.name} résilié · fin le ${formatDayMonth(end.endedOn, today)}`
+            const ended = `Résilié au ${formatDayMonth(end.endedOn, today)} · ${saved.name}`
             // Its own request: the cancellation stands even if the file fails.
             const kept = await fileProof(saved, proof)
             return {
-              text: kept ? ended : `${ended}. La preuve n’a pas été gardée.`,
+              text: kept ? ended : `Résilié, mais sans la preuve`,
+              tone: kept ? undefined : 'failed',
               undo: () =>
                 updateItem(item.id, {
                   endedOn: item.endedOn,
@@ -245,13 +251,13 @@ function Editor({
         onBack={back}
         onSave={(body) =>
           void act('share', async () => ({
-            text: `${item.name} partagé avec ${(await shareItem(item.id, body)).contactName}`,
+            text: `Partage enregistré · ${item.name}, avec ${(await shareItem(item.id, body)).contactName}`,
           }))
         }
         onClear={() =>
           void act('unshare', async () => {
             await unshareItem(item.id)
-            return { text: `${item.name} n’est plus partagé` }
+            return { text: `Partage arrêté · ${item.name}` }
           })
         }
       />
@@ -269,7 +275,7 @@ function Editor({
             sending={sending}
             onKeep={() =>
               void send('keep', { keepRenewal: true }, (saved) => ({
-                text: `${saved.name} gardé`,
+                text: `Abonnement gardé · ${saved.name}`,
                 undo: { keepRenewal: false },
               }))
             }
@@ -304,7 +310,7 @@ function Editor({
           onStatus={(next) => status('status', next)}
           onReactivate={() =>
             void send('status', { endedOn: null }, (saved) => ({
-              text: `${saved.name} réactivé`,
+              text: `Réactivé · ${saved.name}`,
               undo: { endedOn: item.endedOn },
             }))
           }

@@ -16,7 +16,7 @@ import {
   SmartphoneIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { FaceIdIcon, ReauthSheet } from '#/components/auth'
 import { PasskeySheet } from '#/components/passkeys'
 import { ApiRequestError } from '#/lib/queries'
@@ -337,8 +337,8 @@ function RecoveryCodesSheet({
 
 function errorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null)
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (error.status === 429) return 'Trop d’essais. Réessayez dans un instant.'
-  return 'Une erreur est survenue. Réessayez.'
+    return 'Pas de connexion, réessayez'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
+  return 'Ça n’a pas marché, réessayez'
 }

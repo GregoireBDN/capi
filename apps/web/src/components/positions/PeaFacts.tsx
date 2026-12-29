@@ -3,7 +3,7 @@ import { CalendarIcon, GaugeIcon, HourglassIcon } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useId } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
 import {
   afterAccountsChanged,
@@ -80,7 +80,7 @@ function OpeningDay({
       )
       await afterAccountsChanged(queryClient)
     },
-    onError: () => toast.error('Impossible d’enregistrer la date.'),
+    onError: () => toast.error('Date pas enregistrée, réessayez'),
   })
   return (
     <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">

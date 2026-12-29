@@ -120,8 +120,8 @@ const reclaim = (item: ReceivableDto, act: Act) =>
     () => ({
       text:
         item.direction === 'owed_to_me'
-          ? `${item.contactName} vous doit à nouveau ${formatCents(item.forgivenCents)}`
-          : `Vous devez à nouveau ${formatCents(item.forgivenCents)} à ${item.contactName}`,
+          ? `Dette remise : ${item.contactName} vous doit ${formatCents(item.forgivenCents)}`
+          : `Dette remise : ${formatCents(item.forgivenCents)} à ${item.contactName}`,
       undo: () =>
         forgiveItem(item.id, {
           amountCents: item.forgivenCents,

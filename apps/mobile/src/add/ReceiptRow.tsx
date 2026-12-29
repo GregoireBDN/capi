@@ -12,7 +12,7 @@ import { useTheme } from '#/lib/theme'
 import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { pickReceipt, receiptWords } from './receipt'
 import type { Receipt, ReceiptSource } from './receipt'
 
@@ -42,13 +42,13 @@ export function ReceiptRow({
     try {
       const picked = await pickReceipt(source)
       if (picked === 'denied')
-        toast({ text: 'Autorise l’appareil photo dans Réglages › Capi' })
-      else if (picked === 'too-big') toast({ text: 'Ce fichier dépasse 10 Mo' })
+        toastFailed('Appareil photo bloqué : autorise-le dans Réglages')
+      else if (picked === 'too-big') toastFailed('Ce fichier dépasse 10 Mo')
       else if (picked) onChange(picked)
       if (typeof picked === 'string') haptic.refused()
     } catch {
       haptic.refused()
-      toast({ text: 'Impossible d’ouvrir ce fichier' })
+      toastFailed('Impossible d’ouvrir ce fichier')
     } finally {
       setBusy(false)
     }

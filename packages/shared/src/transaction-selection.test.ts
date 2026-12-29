@@ -86,21 +86,21 @@ describe('describeBulkChange', () => {
   it('says what was done to how many', () => {
     expect(
       describeBulkChange(3, { categoryId: 'c1' }, { name: 'Courses' }),
-    ).toBe('3 opérations classées dans « Courses »')
+    ).toBe('3 opérations classées dans Courses')
     expect(describeBulkChange(1, { kind: 'income' }, undefined)).toBe(
-      'Type « Revenu » appliqué à 1 opération',
+      '1 opération : revenu',
     )
     expect(describeBulkChange(2, { isOneOff: true }, undefined)).toBe(
-      '2 opérations marquées exceptionnelles',
+      '2 opérations : exceptionnelles',
     )
     expect(describeBulkChange(1, { isOneOff: false }, undefined)).toBe(
-      '1 opération n’est plus exceptionnelle',
+      '1 opération : plus exceptionnelle',
     )
     expect(describeBulkChange(2, { needsReview: false }, undefined)).toBe(
       '2 opérations validées',
     )
     expect(describeBulkChange(1, { needsReview: true }, undefined)).toBe(
-      '1 opération remise à revoir',
+      '1 opération : à revoir',
     )
   })
 })

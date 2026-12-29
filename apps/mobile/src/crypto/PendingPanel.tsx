@@ -26,7 +26,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { AnswerKey, PanelPage } from './PanelParts'
 import {
   afterCostChanged,
@@ -45,7 +45,7 @@ async function attempt(change: () => Promise<unknown>): Promise<boolean> {
     return true
   } catch (failure) {
     haptic.refused()
-    toast({ text: saveFailure(failure) })
+    toastFailed(saveFailure(failure))
     return false
   }
 }
@@ -196,7 +196,7 @@ export function PendingAnswered({
         ? unlinkMovement(item.movementId)
         : clearAnswer(item.movementId),
     )
-    if (undone) toast({ text: 'Réponse annulée : la question revient.' })
+    if (undone) toast({ text: 'Réponse annulée' })
     setBusy(false)
   }
   return (

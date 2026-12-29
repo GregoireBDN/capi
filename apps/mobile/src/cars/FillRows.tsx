@@ -11,7 +11,7 @@ import { useTheme } from '#/lib/theme'
 import { ChoiceTiles } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { change } from './change'
 import { UnitField } from './Fields'
 import {
@@ -113,7 +113,7 @@ function OdometerField({
         haptic.refused()
         setText(was)
         const low = failure instanceof ApiError && failure.status === 409
-        toast({ text: low ? odometerTooLow(previousKm) : saveFailure(failure) })
+        toastFailed(low ? odometerTooLow(previousKm) : saveFailure(failure))
       })
   }
   const shown =

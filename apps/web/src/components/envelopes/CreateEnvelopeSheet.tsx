@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CategoryIcon } from '#/api/types.gen'
 import {
   centsToInput,
@@ -196,7 +196,7 @@ export function CreateEnvelopeSheet({
       }),
     onSuccess: async (envelope) => {
       await afterEnvelopesChanged(queryClient)
-      toast.success(`Enveloppe ${envelope.name} créée`)
+      toast.success(`Enveloppe créée · ${envelope.name}`)
       onOpenChange(false)
       void navigate({
         to: ROUTES.envelope,

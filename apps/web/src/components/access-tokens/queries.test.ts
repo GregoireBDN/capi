@@ -8,7 +8,7 @@ describe('a locked session making a token or a connection (#748)', () => {
     'says where to unlock the data key',
     (message) => {
       expect(message(new ApiRequestError(423, 'Data key locked'))).toBe(
-        'Vos données sont verrouillées sur cet appareil. Déverrouillez-les dans Réglages › Sécurité › Code de secours, puis réessayez.',
+        'Données verrouillées : allez dans Réglages › Sécurité',
       )
     },
   )

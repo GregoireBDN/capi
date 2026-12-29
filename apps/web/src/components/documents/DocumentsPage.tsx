@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { usePageActionsSlot } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'
@@ -191,7 +191,7 @@ function FaceIdNextTime() {
     if (result.status === 'ok') {
       toast.success('Face ID ouvrira le coffre')
     } else if (result.status === 'unsupported') {
-      toast.error('Cet appareil ne le permet pas.')
+      toast.error('Cet appareil ne le permet pas')
       setSupported(false)
       return
     } else if (result.status === 'error') {

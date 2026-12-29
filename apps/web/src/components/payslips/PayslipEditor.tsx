@@ -2,7 +2,7 @@ import { Button, ConfirmDialog, Label, Switch } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, FileTextIcon, PencilIcon, WalletIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   PayslipDto,
   PayslipInputDto,

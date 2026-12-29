@@ -1,7 +1,7 @@
 import { Button, Skeleton } from '@capi/ui'
 import { ShareIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { shortDay } from './format'
 import { drawRecap, shareFiles } from './recap-image'
 import type { RecapPicture } from './recap-image'
@@ -101,7 +101,7 @@ function ShareFilesButton({ files }: { files: File[] | null }) {
       onClick={() => {
         if (files) {
           shareFiles(files).catch(() =>
-            toast.error('L’image n’a pas pu être partagée'),
+            toast.error('Image pas partagée, réessayez'),
           )
         }
       }}

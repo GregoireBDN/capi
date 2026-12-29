@@ -142,7 +142,7 @@ describe('PendingCard (« À préciser », #373)', () => {
       ),
     )
     expect(toast.success).toHaveBeenCalledWith(
-      'Arrivée reliée à son envoi',
+      'Mouvements reliés',
       expect.objectContaining({
         action: expect.objectContaining({ label: 'Annuler' }),
       }),

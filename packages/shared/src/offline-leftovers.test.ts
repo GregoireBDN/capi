@@ -144,9 +144,9 @@ describe('the words', () => {
       leftover('a'),
       leftover('b', { fields: { ...fields, label: null, direction: 'in' } }),
     ])
-    expect(words.title).toBe('2 opérations à ajouter à la main')
+    expect(words.title).toBe('2 opérations à ressaisir')
     expect(words.about.replace(/\s/g, ' ')).toBe(
-      'Boulangerie fictive · -12,50 € · 23 déc. 12,50 € · 23 déc.',
+      '23 déc. · -12,50 € · Boulangerie fictive 23 déc. · 12,50 €',
     )
   })
 })

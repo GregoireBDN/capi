@@ -4,7 +4,7 @@ import { router } from 'expo-router'
 import type { BankConnectionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { openReads } from '#/statements/run'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { bankApi, bankError, banksRead } from './queries'
 
 /**
@@ -21,7 +21,7 @@ export async function updateBank(
     if (feeds && router.canGoBack()) router.back()
     if (problem) {
       haptic.refused()
-      toast({ text: problem })
+      toastFailed(problem)
     } else if (reads.length === 0) {
       haptic.done()
       toast({ text: 'Déjà à jour' })
@@ -29,7 +29,7 @@ export async function updateBank(
     if (reads.length > 0) openReads(reads)
   } catch (error) {
     haptic.refused()
-    toast({ text: bankError(error) })
+    toastFailed(bankError(error))
   } finally {
     void banksRead()
   }

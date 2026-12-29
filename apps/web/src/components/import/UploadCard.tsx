@@ -169,7 +169,7 @@ export function UploadCard({
       return
     }
     if (file.size > IMPORT_MAX_BYTES) {
-      setError('Le fichier dépasse la taille maximale de 5 Mo.')
+      setError('Ce fichier dépasse 5 Mo')
       return
     }
     upload.mutate({ file, to: accountId })

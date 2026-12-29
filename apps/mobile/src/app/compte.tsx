@@ -73,10 +73,10 @@ async function saveStart(created: AccountDto, values: AccountFormValues) {
 }
 
 const createdWords = (created: AccountDto, startSaved: boolean) => {
-  if (startSaved) return `Compte « ${created.name} » créé`
+  if (startSaved) return `Compte créé · ${created.name}`
   return startsWithBalance(created.type)
-    ? `Compte « ${created.name} » créé, sans son solde : ajoute-le depuis sa page`
-    : `Compte « ${created.name} » créé, sans sa valeur : ajoute-la depuis sa page`
+    ? `Créé, mais pas son solde`
+    : `Créé, mais pas sa valeur`
 }
 
 function Editor({ account }: { account?: AccountDto }) {
@@ -108,16 +108,21 @@ function Editor({ account }: { account?: AccountDto }) {
   }
   /** One write, then the panel closes and the pages read again. */
   async function run(
-    write: () => Promise<{ text: string; open?: string; stay?: boolean }>,
+    write: () => Promise<{
+      text: string
+      tone?: 'failed'
+      open?: string
+      stay?: boolean
+    }>,
   ) {
     if (busy) return
     setBusy(true)
     setError(null)
     try {
-      const { text, open, stay } = await write()
+      const { text, tone, open, stay } = await write()
       haptic.done()
       void refreshAll()
-      toast({ text })
+      toast({ text, tone })
       letGo()
       if (!stay) router.back()
       if (open) router.push(`/accounts/${open}`)
@@ -133,7 +138,7 @@ function Editor({ account }: { account?: AccountDto }) {
     void run(async () => {
       await deleteAccount(account?.id ?? '')
       router.dismissTo('/accounts')
-      return { text: `Compte « ${account?.name} » supprimé`, stay: true }
+      return { text: `Compte supprimé · ${account?.name}`, stay: true }
     })
   const save = () => {
     setTried(true)
@@ -144,11 +149,13 @@ function Editor({ account }: { account?: AccountDto }) {
           account.id,
           updateAccountBody(account, values),
         )
-        return { text: `Compte « ${saved.name} » enregistré` }
+        return { text: `Compte enregistré · ${saved.name}` }
       }
       const created = await createAccount(createAccountBody(values))
+      const started = await saveStart(created, values)
       return {
-        text: createdWords(created, await saveStart(created, values)),
+        text: createdWords(created, started),
+        tone: started ? undefined : 'failed',
         open: created.id,
       }
     })
@@ -158,8 +165,8 @@ function Editor({ account }: { account?: AccountDto }) {
       const saved = await updateAccount(account?.id ?? '', { archived })
       return {
         text: archived
-          ? `Compte « ${saved.name} » archivé`
-          : `Compte « ${saved.name} » réactivé`,
+          ? `Compte archivé · ${saved.name}`
+          : `Compte réactivé · ${saved.name}`,
       }
     })
 

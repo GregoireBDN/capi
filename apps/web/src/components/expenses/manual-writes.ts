@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { createAdditionKey } from '@capi/shared/addition-key'
 import {
   documentErrorMessage,
@@ -33,7 +33,7 @@ export async function fileReceiptOf(
     })
   } catch (error) {
     toast.error(documentErrorMessage(error), {
-      description: 'Justificatif non rangé.',
+      description: 'Justificatif pas rangé',
     })
     return false
   }
@@ -60,7 +60,7 @@ export function useCreateManual({
   onCapped,
 }: {
   adding: ManualAdd
-  names: { from?: string; to?: string; sharedNames: string }
+  names: { sharedNames: string }
   /** Someone else paid, or it is shared: money owed changes too. */
   owed: boolean
   afterAdd: (transactionId: string) => Promise<void>

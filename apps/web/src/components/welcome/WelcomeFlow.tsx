@@ -8,7 +8,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ImportDetailDto } from '#/api'
 import { dataKeyQuery, putOffRecoveryKey } from '#/components/data-key'
 import {
@@ -130,7 +130,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
     onSuccess: (result, { file }) => {
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
-        toast.info('Format inconnu : dépose-le ici pour le décrire.')
+        toast.info('Format inconnu : déposez-le ici')
         welcomeWaits()
         return void navigate({ to: ROUTES.import })
       }

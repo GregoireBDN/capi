@@ -15,7 +15,7 @@ import {
   Trash2Icon,
 } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import {

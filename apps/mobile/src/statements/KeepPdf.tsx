@@ -6,7 +6,7 @@ import type { FileDocumentBodyDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
 import { Button } from '#/ui/Button'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import type { PickedFile } from '#/lib/pick-files'
 
 /**
@@ -32,7 +32,7 @@ export function KeepPdf({
     } catch {
       haptic.refused()
       setState('idle')
-      toast({ text: 'Pas rangé dans le coffre, réessaie' })
+      toastFailed('Pas rangé dans le coffre, réessaie')
     }
   }
   return (

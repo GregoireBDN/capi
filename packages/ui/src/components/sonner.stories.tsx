@@ -15,7 +15,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Toast notifications powered by [sonner](https://sonner.emilkowal.ski), in the owner's « B. Teinte douce » (#380): the app's card, the icon on a tile of its tone, the action an outline button (44px on touch screens), errors with a red border. Mount a single `<Toaster />` at the root, then call `toast()`, `toast.success()`, `toast.error()`, `toast.warning()`, `toast.info()`, `toast.loading()` or `toast.promise()` from anywhere. On phones and desktops alike the toasts rise above a bar marked `data-sticky-bottom-bar`.",
+          "Toast notifications powered by [sonner](https://sonner.emilkowal.ski), the owner's « Bulle en haut » (#1628): a white bubble centred at the top of the screen, as wide as its words, a solid disc of its tone, one bold line, the action in blue text (44px to the touch), one at a time. Mount a single `<Toaster />` at the root, then call `toast()`, `toast.success()`, `toast.error()`, `toast.warning()`, `toast.info()`, `toast.loading()` or `toast.promise()` from anywhere. Few words, no full stop: « Budget enregistré », « Budget pas enregistré, réessayez ».",
       },
     },
   },
@@ -56,36 +56,24 @@ export const Variants: Story = {
       </Button>
       <Button
         variant="danger"
-        onClick={() =>
-          toast.error('Import impossible', {
-            description:
-              'Ce fichier n’est pas un export CIC : la colonne « Libellé » est introuvable.',
-          })
-        }
+        onClick={() => toast.error('Budget pas enregistré, réessayez')}
       >
         Erreur
       </Button>
       <Button
         variant="warning"
-        onClick={() =>
-          toast.warning('2 opérations en conflit', {
-            description: 'Vérifiez-les avant de valider l’import.',
-          })
-        }
+        onClick={() => toast.warning('Opération ajoutée, mais pas son reçu')}
       >
         Avertissement
       </Button>
-      <Button
-        variant="info"
-        onClick={() => toast.info('Les cours datent de plus d’une heure.')}
-      >
+      <Button variant="info" onClick={() => toast.info('Rien de nouveau')}>
         Information
       </Button>
       <Button
         variant="secondary"
         outline
         onClick={() =>
-          toast('Nouvelle version disponible', {
+          toast('Nouvelle version', {
             action: { label: 'Recharger', onClick: () => undefined },
           })
         }
@@ -110,7 +98,7 @@ export const Variants: Story = {
   ),
 }
 
-/** Every kind at once, as the owner chose it (#380). */
+/** Every kind at once; the app shows one at a time (#1628). */
 export const AllKinds: Story = {
   parameters: { layout: 'fullscreen' },
   render: function AllKinds() {
@@ -118,21 +106,18 @@ export const AllKinds: Story = {
       const keep = { duration: Infinity }
       const timer = setTimeout(() => {
         toast.loading('Import en cours…', { ...keep, id: 'loading' })
-        toast('Nouvelle version disponible', {
+        toast('Nouvelle version', {
           ...keep,
           id: 'version',
           action: { label: 'Recharger', onClick: () => undefined },
         })
-        toast.warning('2 opérations en conflit', {
+        toast.warning('Opération ajoutée, mais pas son reçu', {
           ...keep,
           id: 'conflict',
-          description: 'Vérifiez-les avant de valider l’import.',
         })
-        toast.error('Import impossible', {
+        toast.error('Budget pas enregistré, réessayez', {
           ...keep,
           id: 'error',
-          description:
-            'Ce fichier n’est pas un export CIC : la colonne « Libellé » est introuvable.',
         })
         toast.success('Budget enregistré', { ...keep, id: 'budget' })
         toast.success('Catégorie modifiée', {
@@ -150,40 +135,6 @@ export const AllKinds: Story = {
     return <div className="bg-background min-h-svh" />
   },
   args: { expand: true, visibleToasts: 6 },
-}
-
-/** A toast rises above a sticky bottom bar instead of covering it. */
-export const AboveStickyBar: Story = {
-  parameters: { layout: 'fullscreen' },
-  render: function AboveStickyBar() {
-    useEffect(() => {
-      const timer = setTimeout(
-        () =>
-          toast.success('3 opérations classées', {
-            id: 'classified',
-            duration: Infinity,
-            description: 'Courses',
-            action: undo,
-          }),
-        100,
-      )
-      return () => {
-        clearTimeout(timer)
-        toast.dismiss()
-      }
-    }, [])
-    return (
-      <div className="bg-background min-h-[200svh] p-4">
-        <div
-          data-sticky-bottom-bar
-          className="bg-card fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-xl border p-3 shadow-lg"
-        >
-          <span className="flex-1 text-sm">3 sélectionnées</span>
-          <Button>Classer</Button>
-        </div>
-      </div>
-    )
-  },
 }
 
 export const ClickShowsToast: Story = {

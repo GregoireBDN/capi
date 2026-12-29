@@ -14,7 +14,7 @@ import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
 import { SwitchRow, ValueRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { pushHereQuery, switchPushHere, testPushHere } from './queries'
 
 const CARD = { paddingHorizontal: 14, paddingVertical: 2 } as const
@@ -101,7 +101,7 @@ export function ThisPhone() {
       await run()
     } catch (error) {
       haptic.refused()
-      toast({ text: saveFailure(error) })
+      toastFailed(saveFailure(error))
     } finally {
       setBusy(false)
     }
@@ -122,9 +122,14 @@ export function ThisPhone() {
         onTest={(id) =>
           void during(async () => {
             const status = await testPushHere(userId, id)
-            if (status === 'sent') haptic.done()
-            else haptic.refused()
-            toast({ text: TEST_PUSH_WORDS[status] })
+            const words = TEST_PUSH_WORDS[status]
+            if (status === 'sent') {
+              haptic.done()
+              toast({ text: words })
+            } else {
+              haptic.refused()
+              toastFailed(words)
+            }
           })
         }
       />

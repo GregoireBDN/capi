@@ -329,7 +329,7 @@ describe('exchange import helpers', () => {
       /déjà été validé/,
     )
     expect(exchangeImportErrorMessage(new Error('offline'))).toMatch(
-      /Impossible de joindre/,
+      /Pas de connexion/,
     )
   })
 })

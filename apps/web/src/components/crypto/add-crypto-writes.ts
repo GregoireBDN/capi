@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { RefObject } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
 import { accountErrorMessage, createAccount } from '#/components/account-core'
 import type { ManualInput, readManualLine } from './AddCryptoManual'
@@ -36,7 +36,7 @@ export function useAddWallet({
         ...cryptoSourceBody(source),
       }),
     onSuccess: async (account) => {
-      toast.success(`Wallet « ${account.name} » ajouté`)
+      toast.success(`Compte ajouté · ${account.name}`)
       onClose()
       await afterHoldingsChanged(queryClient)
       // Its balances are read from its keys on its page.
@@ -100,7 +100,7 @@ export function useAddManualLine({
       return saved
     },
     onSuccess: async (saved) => {
-      toast.success(`${saved.symbol} ajouté à « ${accountName} »`)
+      toast.success(`Crypto ajoutée · ${saved.symbol}, ${accountName}`)
       onClose()
       await afterHoldingsChanged(queryClient)
     },

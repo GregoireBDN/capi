@@ -12,7 +12,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AssetCostDto,
   AccountHoldingsDto,
@@ -265,7 +265,7 @@ export function WalletHoldings({
     mutationFn: (holding: ValuedHoldingDto) =>
       removeHolding(accountId, holding.id),
     onSuccess: async (_, holding) => {
-      toast.success(`${holding.symbol} supprimé`)
+      toast.success(`Crypto supprimée · ${holding.symbol}`)
       setDeleting(undefined)
       await afterHoldingsChanged(queryClient)
     },

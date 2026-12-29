@@ -9,7 +9,7 @@ import {
   WandSparklesIcon,
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import { AmountCard } from '#/components/amount'

@@ -2,7 +2,7 @@ import { cn } from '@capi/ui'
 import { PinIcon } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetHistoryCellDto,
@@ -122,12 +122,12 @@ function useTrack(month: string) {
     onSuccess: async (saved, item) => {
       toast.success(
         saved.tracked
-          ? `${item.name} suivi pendant le mois`
-          : `${item.name} n’est plus suivi`,
+          ? `Suivi pendant le mois · ${item.name}`
+          : `Plus suivi · ${item.name}`,
       )
       await afterBudgetsChanged(queryClient)
     },
-    onError: () => toast.error('Le suivi n’a pas pu être changé.'),
+    onError: () => toast.error('Suivi pas changé, réessayez'),
   })
 }
 

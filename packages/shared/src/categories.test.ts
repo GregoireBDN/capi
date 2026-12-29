@@ -101,9 +101,9 @@ describe('categoryRefusal', () => {
   it('tells a name taken from a category in use', () => {
     expect(
       categoryRefusal({ status: 409, apiMessage: 'name already exists' }),
-    ).toBe('Une catégorie porte déjà ce nom.')
+    ).toBe('Ce nom est déjà pris')
     expect(categoryRefusal({ status: 409, apiMessage: null })).toBe(
-      'Cette catégorie est utilisée : choisissez où déplacer ses opérations.',
+      'Choisissez l’autre catégorie',
     )
     expect(categoryRefusal({ status: 500, apiMessage: null })).toBeNull()
   })

@@ -35,7 +35,7 @@ import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 interface Lists {
   rules: readonly CategorizationRuleDto[]
@@ -139,7 +139,7 @@ function Editor({
       if (draft) offerRule(null)
       letGo()
       router.back()
-      after().catch((failure: unknown) => toast({ text: ruleFailure(failure) }))
+      after().catch((failure: unknown) => toastFailed(ruleFailure(failure)))
     } catch (failure) {
       haptic.refused()
       setError(ruleFailure(failure))

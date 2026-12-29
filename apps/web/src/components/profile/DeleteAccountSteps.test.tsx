@@ -199,7 +199,7 @@ describe('DeleteAccountSteps', () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Impossible de supprimer le compte',
+        'Compte pas supprimé, réessayez',
       ),
     )
     expect(onDeleted).not.toHaveBeenCalled()

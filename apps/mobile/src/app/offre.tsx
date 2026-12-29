@@ -84,8 +84,8 @@ function Plan({ item }: { item: RecurringItemDto | null }) {
       router.back()
       toast({
         text: item
-          ? `${saved.name} : nouvelle offre le ${formatDayMonth(draft.startsOn, today)}`
-          : `${saved.name} ajouté`,
+          ? `Nouvelle offre le ${formatDayMonth(draft.startsOn, today)} · ${saved.name}`
+          : `Abonnement ajouté · ${saved.name}`,
       })
     } catch (failure) {
       haptic.refused()

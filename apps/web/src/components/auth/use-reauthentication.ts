@@ -57,7 +57,7 @@ export function useReauthentication({
     const res = await signInWithProof({ email, password }).catch(() => null)
     setPending(null)
     if (!res?.response) {
-      setError('Connexion impossible. Vérifiez votre réseau et réessayez.')
+      setError('Pas de connexion, réessayez')
     } else if (isRateLimited(res.response)) {
       setError(rateLimitMessage(res.response))
     } else if (res.error) {

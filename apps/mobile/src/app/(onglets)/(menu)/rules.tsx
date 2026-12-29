@@ -27,7 +27,7 @@ import { RuleRows } from '#/rules/RuleRows'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 /** The rule's half panel; without one, a new rule. */
 function open(rule?: CategorizationRuleDto) {
@@ -128,7 +128,7 @@ function Found({
       haptic.done()
     } catch (failure) {
       haptic.refused()
-      toast({ text: ruleFailure(failure) })
+      toastFailed(ruleFailure(failure))
     } finally {
       setPending(null)
     }

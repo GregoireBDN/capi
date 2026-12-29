@@ -64,10 +64,10 @@ export function rateLimitMessage(response?: Response): string {
     // The sign-in lock (#565) waits up to 15 minutes: said in minutes.
     if (retryAfter >= 60) {
       const minutes = Math.ceil(retryAfter / 60)
-      return `Trop de tentatives. Réessayez dans ${minutes} ${minutes > 1 ? 'minutes' : 'minute'}.`
+      return `Trop d’essais, réessayez dans ${minutes} ${minutes > 1 ? 'minutes' : 'minute'}`
     }
     const unit = retryAfter > 1 ? 'secondes' : 'seconde'
-    return `Trop de tentatives. Réessayez dans ${retryAfter} ${unit}.`
+    return `Trop d’essais, réessayez dans ${retryAfter} ${unit}`
   }
-  return 'Trop de tentatives. Réessayez dans quelques instants.'
+  return 'Trop d’essais, réessayez dans un instant'
 }

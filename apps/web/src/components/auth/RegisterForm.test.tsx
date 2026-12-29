@@ -78,7 +78,7 @@ describe('RegisterForm', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/verify-email' })
   })
 
-  it('toasts the API error message and does not navigate on failure', async () => {
+  it('says in plain words that it failed, never the API’s, and does not navigate', async () => {
     authControllerRegister.mockResolvedValue({
       error: {
         message: 'name must be shorter than or equal to 255 characters',
@@ -92,9 +92,7 @@ describe('RegisterForm', () => {
     await user.click(screen.getByRole('button', { name: 'Créer un compte' }))
 
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith(
-        'name must be shorter than or equal to 255 characters',
-      ),
+      expect(toastError).toHaveBeenCalledWith('Compte pas créé, réessayez'),
     )
     expect(navigate).not.toHaveBeenCalled()
   })
@@ -111,9 +109,7 @@ describe('RegisterForm', () => {
     await user.click(screen.getByRole('button', { name: 'Créer un compte' }))
 
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith(
-        'Les inscriptions sont fermées : un compte existe déjà sur cette instance.',
-      ),
+      expect(toastError).toHaveBeenCalledWith('Les inscriptions sont fermées'),
     )
     expect(refresh).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()

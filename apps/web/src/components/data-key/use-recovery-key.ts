@@ -1,7 +1,7 @@
 import { sameRecoveryKey } from '@capi/shared/security'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { confirmRecoveryKey, createRecoveryKey, dataKeyKeys } from './queries'
@@ -17,7 +17,7 @@ async function copyKey(recoveryKey: string) {
     await navigator.clipboard.writeText(recoveryKey)
     toast.success('Copiée')
   } catch {
-    toast.error('Copie impossible : notez-la.')
+    toast.error('Pas copiée : notez-la')
   }
 }
 

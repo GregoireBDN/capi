@@ -1063,7 +1063,7 @@ describe('TransactionsPage', () => {
       expect(toast.success).toHaveBeenCalledWith(
         'Règle ajoutée',
         expect.objectContaining({
-          description: '2 opérations reclassées.',
+          description: '2 opérations reclassées',
           action: expect.objectContaining({ label: 'Annuler' }),
         }),
       ),
@@ -1289,9 +1289,7 @@ describe('TransactionsPage', () => {
     )
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.any(String), {
-        description: 'Rien n’a été enregistré.',
-      }),
+      expect(toast.error).toHaveBeenCalledWith(expect.any(String)),
     )
     // The draft stays to try again or drop (#435).
     expect(screen.getByRole('dialog')).toHaveTextContent(
@@ -1363,7 +1361,7 @@ describe('TransactionsPage', () => {
     })
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        '2 opérations classées dans « Courses »',
+        '2 opérations classées dans Courses',
         expect.anything(),
       ),
     )
@@ -1599,7 +1597,7 @@ describe('TransactionsPage', () => {
       })
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith(
-          'Faketel : abonnement prépayé 12 mois',
+          'Prépayé 12 mois · Faketel',
           expect.objectContaining({
             action: expect.objectContaining({ label: 'Annuler' }),
           }),

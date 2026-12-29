@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type {
   AccountDto,
   AccountPerformanceDto,
@@ -34,10 +34,9 @@ function useSaveInvested(account: AccountDto, onSaved: () => void) {
     mutationFn: write,
     onSuccess: async (_figures, base) => {
       onSaved()
-      toast.success(
-        base ? 'Montant investi enregistré' : 'Montant investi retiré',
-        { action: { label: 'Annuler', onClick: undo } },
-      )
+      toast.success(base ? 'Montant enregistré' : 'Montant retiré', {
+        action: { label: 'Annuler', onClick: undo },
+      })
       await afterHoldingsChanged(queryClient)
     },
     onError: (error) => toast.error(accountErrorMessage(error)),

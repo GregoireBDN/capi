@@ -42,7 +42,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { SwitchRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 const HERO = {
   ok: { icon: ShieldCheck, action: null },
@@ -115,7 +115,7 @@ function FaceIdLock() {
   const [on, setOn] = useState(locksWithFaceId)
   const change = async (next: boolean) => {
     if (!(await canAskOwner()))
-      return toast({ text: 'Ajoute d’abord un code à ton iPhone' })
+      return toastFailed('iPhone sans code : ajoutes-en un')
     // Whoever holds the open phone does not take the lock off.
     if (!(await askOwner())) return
     setLocksWithFaceId(next)

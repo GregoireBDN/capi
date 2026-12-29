@@ -15,7 +15,7 @@ import { Button, Spinner, cn } from '@capi/ui'
 import { CheckCircle2Icon, MailIcon, RefreshCwIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { z } from 'zod'
 
 export const Route = createFileRoute('/verify-email')({
@@ -78,7 +78,7 @@ function VerifyEmailPage() {
       toast.error(
         isRateLimited(res.response)
           ? rateLimitMessage(res.response)
-          : "Impossible d'envoyer l'email",
+          : 'Email pas envoyé, réessayez',
       )
       return
     }

@@ -36,7 +36,7 @@ import { KeyboardDock, SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * `/source?id=` (#1524): where an account's operations come from, to
@@ -113,7 +113,7 @@ function Choices({
       router.back()
     } catch (error) {
       haptic.refused()
-      toast({ text: sourceErrorMessage(refusal(error)?.status ?? null) })
+      toastFailed(sourceErrorMessage(refusal(error)?.status ?? null))
     } finally {
       await Promise.all([bankChanged(), refreshAll()])
       setBusy(false)

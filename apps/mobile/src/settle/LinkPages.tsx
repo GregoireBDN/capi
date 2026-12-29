@@ -41,7 +41,7 @@ export function AskLinkPage({
     void act.act(
       () => askLink(contact.id, email.trim()),
       () => ({
-        text: `Demande envoyée : ${contact.name} l’acceptera dans Capi`,
+        text: `Demande envoyée à ${contact.name}`,
       }),
     )
   return (

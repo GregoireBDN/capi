@@ -3,7 +3,7 @@ import { cn, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PaperclipIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import {
   RECEIPT_ACCEPT,
@@ -46,7 +46,7 @@ export function pickedFile(
   const chosen = event.target.files?.[0] ?? null
   event.target.value = ''
   if (chosen && chosen.size > RECEIPT_MAX_BYTES) {
-    toast.error('Ce fichier dépasse 10 Mo.')
+    toast.error('Ce fichier dépasse 10 Mo')
     return null
   }
   return chosen

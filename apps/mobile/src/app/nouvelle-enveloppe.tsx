@@ -82,7 +82,7 @@ export default function NewEnvelopePanel() {
     try {
       const created = await createEnvelope(envelope.body)
       haptic.done()
-      toast({ text: `Enveloppe ${created.name} créée` })
+      toast({ text: `Enveloppe créée · ${created.name}` })
       letGo()
       router.back()
       router.push(`/envelopes/${created.id}`)

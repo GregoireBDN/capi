@@ -14,7 +14,7 @@ import { ChoiceRows } from '#/ui/Choices'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 /**
  * « Budget commun »: starts a shared budget (#562) with a contact linked to
@@ -35,7 +35,7 @@ export default function StartSharedPanel() {
       })
       .catch((why: unknown) => {
         haptic.refused()
-        toast({ text: saveFailure(why) })
+        toastFailed(saveFailure(why))
         setBusy(null)
       })
   }

@@ -19,7 +19,7 @@ import {
   XIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatSize } from '@capi/shared/documents'
 import {
@@ -236,7 +236,7 @@ export function EndRecurringSheet({
       }
       undoableRecurringToast(
         queryClient,
-        `${saved.name} résilié · fin le ${formatDayMonth(saved.endedOn!, today)}`,
+        `Résilié au ${formatDayMonth(saved.endedOn!, today)} · ${saved.name}`,
         saved.id,
         previous,
       )

@@ -1,7 +1,7 @@
 import { useModuleQuery } from '#/lib/modules'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   recurringControllerAttachCharges,
   recurringControllerChangePlan,
@@ -155,7 +155,7 @@ export function undoablePrepaidToast(
 ) {
   void afterPrepaidChanged(queryClient)
   let undone = false
-  toast.success(`${item.name} : abonnement prépayé ${item.termMonths} mois`, {
+  toast.success(`Prépayé ${item.termMonths} mois · ${item.name}`, {
     duration: UNDO_TOAST_MS,
     action: {
       label: 'Annuler',
@@ -171,7 +171,7 @@ export function undoablePrepaidToast(
               })
         void undo
           .then(() => afterPrepaidChanged(queryClient))
-          .catch(() => toast.error('Impossible d’annuler la modification.'))
+          .catch(() => toast.error('Impossible d’annuler'))
       },
     },
   })
@@ -201,7 +201,7 @@ export function undoableRecurringToast(
         undone = true
         void updateRecurringItem(id, previous)
           .then(() => afterRecurringChanged(queryClient))
-          .catch(() => toast.error('Impossible d’annuler la modification.'))
+          .catch(() => toast.error('Impossible d’annuler'))
       },
     },
   })
@@ -212,24 +212,22 @@ export function undoableRecurringToast(
 export function addErrorMessage(error: unknown, changing: boolean): string {
   const status = (error as { status?: number | null }).status
   if (status === 409 && !changing) {
-    return 'Ce compte suit déjà cet abonnement : changez plutôt son offre.'
+    return 'Abonnement déjà suivi : changez son offre'
   }
-  if (status === 400) return 'Vérifiez la date et les montants.'
+  if (status === 400) return 'Vérifiez la date et les montants'
   return recurringErrorMessage(error)
 }
 
 export function recurringErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (error.status === 404) return 'Cet élément n’existe plus.'
-  if (error.status === 409)
-    return 'Ce paiement est déjà celui d’un abonnement prépayé.'
-  if (error.status === 400) return 'Modification refusée : vérifiez les champs.'
-  if (error.status === 429)
-    return 'Trop de requêtes. Réessayez dans un instant.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
+  if (error.status === 404) return 'Cet abonnement n’existe plus'
+  if (error.status === 409) return 'Abonnement déjà suivi'
+  if (error.status === 400) return 'Vérifiez ce qui est saisi'
+  if (error.status === 429) return 'Trop d’essais, réessayez dans un instant'
+  return 'Ça n’a pas marché, réessayez'
 }
 
 /** The subscriptions, for a core screen: none while their module is off (#982). */

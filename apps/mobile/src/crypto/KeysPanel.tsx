@@ -29,7 +29,7 @@ import { SaveDock } from '#/ui/KeyboardDock'
 import { Row } from '#/ui/Row'
 import { SwitchRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { KeyFields, XPUB_TYPE_LINES } from './KeyFields'
 import { PanelPage, Refused } from './PanelParts'
 import {
@@ -113,7 +113,7 @@ function KeyPage({
       if (said) onBack()
     } catch (failure) {
       haptic.refused()
-      toast({ text: keyFailure(failure) })
+      toastFailed(keyFailure(failure))
     }
     setBusy(false)
   }
@@ -224,7 +224,7 @@ function TypePage({
             })
             .catch((failure: unknown) => {
               haptic.refused()
-              toast({ text: keyFailure(failure) })
+              toastFailed(keyFailure(failure))
               setBusy(false)
             })
         }}

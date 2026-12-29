@@ -23,7 +23,7 @@ import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * A category added or edited (#1286), a half panel: `?id=` edits that one,
@@ -116,27 +116,27 @@ function Editor({
     void send('save', async () => {
       if (!category) {
         const saved = await createCategory({ ...draft, name })
-        return { text: `Catégorie ${saved.name} ajoutée` }
+        return { text: `Catégorie ajoutée · ${saved.name}` }
       }
       const body = categoryChanges(category, { ...draft, name })
       // A name that only lost its spaces: nothing to send.
       if (Object.keys(body).length > 0) await updateCategory(category.id, body)
-      return { text: `Catégorie ${name} modifiée` }
+      return { text: `Catégorie modifiée · ${name}` }
     })
 
   const archive = (existing: CategoryDto) =>
     void send('archive', async () => {
       const archived = !existing.archivedAt
       const saved = await updateCategory(existing.id, { archived })
-      if (!archived) return { text: `Catégorie ${saved.name} restaurée` }
+      if (!archived) return { text: `Catégorie restaurée · ${saved.name}` }
       return {
-        text: `Catégorie ${saved.name} archivée`,
+        text: `Catégorie archivée · ${saved.name}`,
         action: {
           label: 'Annuler',
           run: () => {
             haptic.key()
             updateCategory(saved.id, { archived: false }).catch(
-              (failure: unknown) => toast({ text: categoryFailure(failure) }),
+              (failure: unknown) => toastFailed(categoryFailure(failure)),
             )
           },
         },
@@ -148,8 +148,8 @@ function Editor({
       await removeCategory(existing.id, target?.id)
       return {
         text: target
-          ? `Catégorie ${existing.name} supprimée, contenu déplacé vers ${target.name}`
-          : `Catégorie ${existing.name} supprimée`,
+          ? `Catégorie supprimée · Rangée dans ${target.name}`
+          : `Catégorie supprimée · ${existing.name}`,
       }
     })
 

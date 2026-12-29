@@ -19,7 +19,7 @@ import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
 import { PHOTO_DISC, PhotoKey } from '#/ui/PhotoKey'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * Réglages › Compte: the account's photo on top, a big disc that takes a
@@ -43,7 +43,7 @@ export default function AccountPage() {
       await saveName(next)
     } catch {
       haptic.refused()
-      toast({ text: 'Nom pas enregistré, réessaie' })
+      toastFailed('Nom pas enregistré, réessaie')
       return setName(before)
     }
     if (undo) return
@@ -72,7 +72,7 @@ export default function AccountPage() {
       toast({ text: next ? 'Photo enregistrée' : 'Photo retirée' })
     } catch {
       haptic.refused()
-      toast({ text: 'Photo pas enregistrée, réessaie' })
+      toastFailed('Photo pas enregistrée, réessaie')
     } finally {
       setSending(undefined)
     }

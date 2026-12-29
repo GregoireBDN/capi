@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
 import { envelopeErrorMessage } from '#/components/envelopes'
 import { reorder, useSortable } from '#/components/shared'

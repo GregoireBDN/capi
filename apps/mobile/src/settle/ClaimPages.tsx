@@ -145,7 +145,7 @@ export function ClaimPage({
                 () => ({
                   text: picked
                     ? `Relié à ${picked.label}`
-                    : `${claim.otherName} verra que vous êtes d’accord`,
+                    : `Accord envoyé à ${claim.otherName}`,
                 }),
               )
             }

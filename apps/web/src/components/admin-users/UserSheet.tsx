@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { AdminUserDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import {
@@ -121,8 +121,8 @@ function UserDetail({
     onSuccess: async (action) => {
       toast.success(
         {
-          suspend: `${user.name} suspendu`,
-          reactivate: `${user.name} réactivé`,
+          suspend: `Compte suspendu · ${user.name}`,
+          reactivate: `Compte réactivé · ${user.name}`,
           resend: 'Invitation renvoyée',
           cancel: 'Invitation annulée',
         }[action],
@@ -142,7 +142,7 @@ function UserDetail({
     mutationFn: () => removeUser(user.id),
     onSuccess: async () => {
       setConfirmOpen(false)
-      toast.success(`${user.name} supprimé`)
+      toast.success(`Compte supprimé · ${user.name}`)
       onDone()
       await refresh()
     },

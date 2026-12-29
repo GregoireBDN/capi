@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /** What a change says once done, and how it is taken back. */
 interface Done {
@@ -24,7 +24,7 @@ function undoOf(undo: () => Promise<unknown>) {
       undo()
         .then(refreshAll)
         .then(() => toast({ text: 'Annulé' }))
-        .catch((failure: unknown) => toast({ text: saveFailure(failure) }))
+        .catch((failure: unknown) => toastFailed(saveFailure(failure)))
     },
   }
 }

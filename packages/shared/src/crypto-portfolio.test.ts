@@ -332,6 +332,6 @@ describe('« Actualiser »', () => {
           }),
         ],
       }).text,
-    ).toBe('Un wallet n’a pas pu être lu : ses soldes précédents restent.')
+    ).toBe('Un wallet pas lu, réessayez plus tard')
   })
 })

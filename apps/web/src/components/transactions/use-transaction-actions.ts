@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import {
   transactionsControllerBulkUpdate,
   transactionsControllerUpdate,
@@ -29,7 +29,7 @@ import type { BulkChanges, TransactionChanges } from './changes'
 import {
   counterpartLabel,
   displayLabel,
-  KIND_LABELS,
+  KIND_CHANGED,
 } from '@capi/shared/transaction-labels'
 import {
   afterTransactionsChanged,
@@ -67,7 +67,7 @@ function describeChange(
   category: CategoryDto | undefined,
   accountNames: ReadonlyMap<string, string>,
 ): string {
-  if (category) return `Classée dans « ${category.name} »`
+  if (category) return `Classée dans ${category.name}`
   if (changes.counterpartAccountId !== undefined) {
     const name =
       changes.counterpartAccountId === null
@@ -75,11 +75,9 @@ function describeChange(
         : accountNames.get(changes.counterpartAccountId)
     return name ? `${counterpartLabel(item)} ${name}` : 'Plus liée à un compte'
   }
-  if (changes.kind) return `Type : ${KIND_LABELS[changes.kind]}`
+  if (changes.kind) return KIND_CHANGED[changes.kind]
   if (changes.isOneOff !== undefined) {
-    return changes.isOneOff
-      ? 'Marquée comme exceptionnelle'
-      : 'N’est plus exceptionnelle'
+    return changes.isOneOff ? 'Notée exceptionnelle' : 'Plus exceptionnelle'
   }
   if (changes.needsReview !== undefined) {
     return changes.needsReview ? 'Remise à revoir' : 'Opération validée'
@@ -148,7 +146,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
       void queryClient.invalidateQueries({ queryKey: transactionKeys.lists })
     }
     if (!restored) {
-      toast.error('Impossible d’annuler la modification.')
+      toast.error('Impossible d’annuler')
       void queryClient.invalidateQueries({ queryKey: transactionKeys.all })
       return
     }
@@ -204,7 +202,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         )
         .then(() => afterTransactionEdited(queryClient))
         .catch(() => {
-          toast.error('Impossible d’annuler la modification.')
+          toast.error('Impossible d’annuler')
           void queryClient.invalidateQueries({ queryKey: transactionKeys.all })
         })
     })
@@ -257,9 +255,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
     try {
       saved = await saveTransactionEdit(item.id, body)
     } catch (error) {
-      toast.error(transactionEditErrorMessage(error), {
-        description: 'Rien n’a été enregistré.',
-      })
+      toast.error(transactionEditErrorMessage(error))
       return false
     }
     patchCachedTransactions(queryClient, [saved])
@@ -297,7 +293,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         current?.transaction.id === saved.id ? null : current,
       )
     } catch {
-      toast.error('Impossible d’annuler la modification.')
+      toast.error('Impossible d’annuler')
       void queryClient.invalidateQueries({ queryKey: transactionKeys.all })
     }
   }
@@ -334,7 +330,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         refetchReviewLists(queryClient)
         scheduleReviewCountRefresh()
       }
-      toast.error('La modification n’a pas pu être enregistrée.')
+      toast.error('Pas enregistré, réessayez')
       return
     }
     patchCachedTransactions(queryClient, [data])
@@ -385,7 +381,7 @@ export function useTransactionActions(categories: readonly CategoryDto[]) {
         refetchReviewLists(queryClient)
         scheduleReviewCountRefresh()
       }
-      toast.error('Les opérations n’ont pas pu être modifiées.')
+      toast.error('Opérations pas modifiées, réessayez')
       return false
     }
     settled()

@@ -1,33 +1,13 @@
-import { undoDescription } from '@capi/shared/statements'
+import { removedWords, undoDescription } from '@capi/shared/statements'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog } from '@capi/ui'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { importsControllerFindOne, importsControllerRemove } from '#/api'
 import type { ImportDetailDto, ImportSummaryDto } from '#/api'
 import { bankKeys } from '#/components/bank-connections'
 import { importKeys, unwrap } from './api'
 import { genericErrorMessage } from './errors'
-import { plural } from './format'
-
-/** What the toast says once an import is undone or a preview thrown away. */
-function removedMessage(result: {
-  result: string
-  removedTransactions: number
-  restoredManual: number
-}): string {
-  if (result.result !== 'undone') return 'Aperçu supprimé'
-  const removed = plural(
-    result.removedTransactions,
-    'opération supprimée',
-    'opérations supprimées',
-  )
-  const restored =
-    result.restoredManual > 0
-      ? `, ${plural(result.restoredManual, 'saisie remise', 'saisies remises')}`
-      : ''
-  return `Import annulé : ${removed}${restored}`
-}
 
 /** « Annuler cet import ? », with what undoing loses (#371). */
 function UndoDialog({
@@ -100,7 +80,7 @@ export function useImportActions(onResume: (detail: ImportDetailDto) => void) {
     onSuccess: async (result) => {
       setToUndo(null)
       await refresh()
-      toast.success(removedMessage(result))
+      toast.success(removedWords(result))
     },
     onError: (error) => toast.error(genericErrorMessage(error)),
   })

@@ -7,6 +7,8 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
 import { ErrorScreen } from '#/ui/ErrorScreen'
+import { ToastBubble, toast } from '#/ui/Toast'
+import type { Message } from '#/ui/Toast'
 import { Shown } from './Frame'
 
 const nothing = () => undefined
@@ -44,5 +46,31 @@ export function Errors() {
         )}
       </ErrorScreen>
     </View>
+  ))
+}
+
+const MESSAGES: Record<string, Message> = {
+  Fait: { text: 'Budget enregistré' },
+  'Avec « Annuler »': {
+    text: 'Catégorie archivée · Cadeaux',
+    action: { label: 'Annuler', run: nothing },
+  },
+  'Pas fait': { text: 'Budget pas enregistré, réessaie', tone: 'failed' },
+  'Sur deux lignes': {
+    text: 'Trop d’essais, réessaie dans un instant',
+    tone: 'failed',
+  },
+  'À savoir': { text: 'Rien de nouveau', tone: 'info' },
+}
+
+/** Each message still, and its key to see it come and go. */
+export function Messages() {
+  return Object.entries(MESSAGES).map(([title, message]) => (
+    <Shown key={title} title={title}>
+      <View style={{ alignItems: 'center', gap: 16 }}>
+        <ToastBubble message={message} />
+        <Button kind="quiet" label="Voir" onPress={() => toast(message)} />
+      </View>
+    </Shown>
   ))
 }

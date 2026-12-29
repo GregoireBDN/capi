@@ -14,7 +14,7 @@ import { useTheme } from '#/lib/theme'
 import { openReads } from '#/statements/run'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { bankConnectionsQuery, bankError, banksRead } from './queries'
 import { readEverything } from './sync'
 
@@ -61,7 +61,7 @@ export function SyncKey() {
       )
       if (problem) {
         haptic.refused()
-        toast({ text: problem })
+        toastFailed(problem)
       } else {
         haptic.done()
         const now = Date.now()
@@ -74,7 +74,7 @@ export function SyncKey() {
       openReads(reads, { unchanged, placements })
     } catch (error) {
       haptic.refused()
-      toast({ text: bankError(error) })
+      toastFailed(bankError(error))
     } finally {
       setBusy(false)
       // Balances, values and what is to do may all have moved.

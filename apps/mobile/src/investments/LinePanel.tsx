@@ -270,7 +270,7 @@ export function LineForm({
     if (Object.keys(errors).length > 0) return
     void run(
       () => saveLine(accountId, isin, lineBody(values)),
-      `${name} ${words.saved}`,
+      `Ligne ${words.saved} · ${name}`,
     )
   }
   const remove =
@@ -284,7 +284,7 @@ export function LineForm({
         run: () =>
           void run(
             () => removeLine(accountId, line.isin),
-            `${shortName(line.name)} retirée des lignes`,
+            `Ligne retirée · ${shortName(line.name)}`,
           ),
       }))
 
@@ -378,7 +378,7 @@ export function PriceForm({
           if (price === null) return
           void run(
             () => savePrice(line.isin, day, price),
-            `${shortName(line.name)} : ${formatPrice(price)} au ${formatCalendarDate(day)}`,
+            `${formatPrice(price)} au ${formatCalendarDate(day)} · ${shortName(line.name)}`,
           )
         }}
         busy={busy}

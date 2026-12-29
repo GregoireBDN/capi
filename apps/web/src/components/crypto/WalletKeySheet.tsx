@@ -12,7 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CopyIcon, MoonStarIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { WalletKeyDto } from '#/api/types.gen'
 import { keyErrorMessage, keyScanText } from './WalletKeyPanels'
 import {
@@ -119,7 +119,7 @@ export function WalletKeySheet({
       await navigator.clipboard.writeText(key.publicKey)
       toast.success('Clé copiée')
     } catch {
-      toast.error('Copie impossible sur cet appareil.')
+      toast.error('Pas copié : sélectionnez le texte')
     }
   }
 

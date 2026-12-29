@@ -160,7 +160,7 @@ function AddShareError({ share }: { share: AddShare }) {
     <FieldError>
       {share.paidBy
         ? 'Ma part doit être entre 0 et l’addition.'
-        : 'Les parts dépassent la dépense.'}
+        : 'Les parts dépassent la dépense'}
     </FieldError>
   )
 }

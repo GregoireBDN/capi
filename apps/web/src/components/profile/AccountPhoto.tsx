@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { UserDto } from '#/api/types.gen'
 import { GoogleIcon } from '#/components/auth'
 import { PhotoCropSheet, PhotoDisc } from '#/components/owed'
@@ -56,7 +56,7 @@ export function AccountPhoto({
       queryClient.setQueryData(accountPhotoKey(user.id), next)
       toast.success(next ? 'Photo enregistrée' : 'Photo retirée')
     } catch {
-      toast.error('Impossible d’enregistrer la photo')
+      toast.error('Photo pas enregistrée, réessayez')
     } finally {
       setSending(undefined)
     }

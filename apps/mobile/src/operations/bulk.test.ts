@@ -12,7 +12,10 @@ const api = vi.hoisted(() => ({
   transactionsControllerUpdate: vi.fn(),
   transactionsControllerSplit: vi.fn(),
 }))
-const shown = vi.hoisted(() => ({ toast: vi.fn() }))
+const shown = vi.hoisted(() => ({
+  toast: vi.fn(),
+  toastFailed: vi.fn(),
+}))
 const client: { current?: QueryClient } = vi.hoisted(() => ({}))
 
 vi.mock('#/api', () => api)
@@ -116,7 +119,7 @@ describe('the four keys of a selection (#1510)', () => {
     expect(read(ALL)[1].kind).toBe('expense')
     expect(read(ALL)[0].needsReview).toBe(false)
     expect(shown.toast.mock.lastCall![0].text).toBe(
-      '2 opérations classées dans « Courses »',
+      '2 opérations classées dans Courses',
     )
 
     await undo()
@@ -207,7 +210,7 @@ describe('the four keys of a selection (#1510)', () => {
 
     expect(done).toBe(false)
     expect(read(ALL)).toEqual(ticked)
-    expect(shown.toast.mock.lastCall![0].action).toBeUndefined()
+    expect(shown.toastFailed).toHaveBeenCalledOnce()
   })
 
   it('splits again an operation whose split a category ended', async () => {

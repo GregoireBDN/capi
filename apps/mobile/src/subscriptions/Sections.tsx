@@ -18,7 +18,7 @@ import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { BandCard } from './BandCard'
 import {
   amountText,
@@ -108,7 +108,7 @@ export function Suggestions({
       })
     } catch (failure) {
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     } finally {
       setBusy(false)
     }

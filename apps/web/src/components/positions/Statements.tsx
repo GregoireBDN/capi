@@ -1,7 +1,7 @@
 import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { statementWords } from '@capi/shared/positions'
 import { formatCalendarDate } from '@capi/shared/money'
 import type { PositionsDto } from '#/api/types.gen'
@@ -52,7 +52,7 @@ export function RemoveStatementDialog({
       onRemoved()
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Impossible de supprimer ce relevé.'),
+    onError: () => toast.error('Relevé pas supprimé, réessayez'),
   })
   return (
     <ConfirmDialog

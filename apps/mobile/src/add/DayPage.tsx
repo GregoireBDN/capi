@@ -138,7 +138,7 @@ export function DayPage({
       </Card>
       {entry.accountChoices.length === 0 && !canShare && (
         <T size={16.5} color={theme.muted} style={{ textAlign: 'center' }}>
-          Ajoute d’abord un compte courant
+          Il faut un compte courant
         </T>
       )}
       {limit && (

@@ -85,24 +85,22 @@ describe('a payslip’s form', () => {
 
   it('words the API’s refusals', () => {
     expect(payslipSaveMessage({ status: 409, apiMessage: null })).toBe(
-      'Ce mois a déjà sa fiche de paie.',
+      'Ce mois a déjà sa fiche de paie',
     )
-    expect(payslipSaveMessage(null)).toBe(
-      'Impossible d’enregistrer la fiche de paie.',
-    )
+    expect(payslipSaveMessage(null)).toBe('Fiche pas enregistrée, réessayez')
     const unknown = {
       status: 400,
       apiMessage: 'Unrecognised payslip format: x',
     }
-    expect(payslipPdfMessage(unknown)).toBe('Fiche pas encore reconnue.')
+    expect(payslipPdfMessage(unknown)).toBe('Fiche pas reconnue')
     expect(payslipPdfMessage(unknown, true)).toBe(
-      'Fiche pas encore reconnue : donnez-la à Claude.',
+      'Fiche pas reconnue : donnez-la à Claude',
     )
     expect(payslipPdfMessage({ status: 400, apiMessage: null })).toBe(
-      'PDF illisible.',
+      'PDF illisible',
     )
     expect(payslipPdfMessage({ status: 413, apiMessage: null })).toBe(
-      'PDF trop lourd (5 Mo au plus).',
+      'Ce fichier dépasse 5 Mo',
     )
   })
 

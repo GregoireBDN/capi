@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CategorizationRuleDto } from '#/api/types.gen'
 import { UNDO_TOAST_MS } from '#/components/transactions'
 import { ruleErrorMessage } from './errors'
@@ -16,7 +16,9 @@ import {
 import { bodyFromRule } from '@capi/shared/rule-form'
 import { reclassified } from '@capi/shared/rules'
 
-const changedText = (updated: number) => `${reclassified(updated)}.`
+/** How many operations moved, when some did. */
+const changedText = (updated: number) =>
+  updated === 0 ? undefined : reclassified(updated)
 
 /**
  * Rule changes as the page makes them (#299): every change is applied to the
@@ -77,8 +79,6 @@ export function useRuleActions() {
       await deleteRule(rule.id)
       await afterTransactionsChanged(queryClient)
       toast.success('Règle supprimée', {
-        description:
-          'Ses opérations sont reclassées par les autres règles, ou à revoir.',
         duration: UNDO_TOAST_MS,
         action: {
           label: 'Annuler',
@@ -100,7 +100,7 @@ export function useRuleActions() {
     }) => {
       await preferRule(rule.id, over.id)
       await announce(
-        `« ${rule.labelPattern} » passe avant « ${over.labelPattern} »`,
+        'Ordre modifié',
         // Either priority may have moved: both are put back.
         async () => {
           await updateRule(rule.id, { priority: rule.priority })

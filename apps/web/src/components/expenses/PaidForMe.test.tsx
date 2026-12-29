@@ -206,7 +206,7 @@ describe('« Quelqu’un a payé pour moi » in the « + » flow (#1270)', () =>
     expect(api.receivablesControllerCreateDebt).not.toHaveBeenCalled()
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     expect(plain(toast.success.mock.calls[0][0])).toMatch(
-      /^Vous devrez 30,00 € à Sam chaque mois, dès le /,
+      /^30,00 € par mois à Sam, dès le /,
     )
   })
 

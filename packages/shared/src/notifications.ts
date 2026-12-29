@@ -333,8 +333,8 @@ export const MIN_COUNTS = [1, 10] as const
 /** What « Envoyer un essai » answers, said to the user. */
 export const TEST_PUSH_WORDS = {
   sent: 'Essai envoyé',
-  gone: 'Cet appareil ne reçoit plus rien : réactivez les notifications',
+  gone: 'Notifications coupées : réactivez-les',
   failed: 'L’essai n’est pas parti, réessayez',
-  unknown_device: 'Réactivez les notifications sur cet appareil',
-  off: 'Le serveur n’envoie pas encore vers l’app',
+  unknown_device: 'Notifications coupées : réactivez-les',
+  off: 'Pas encore prêt pour l’app',
 } as const

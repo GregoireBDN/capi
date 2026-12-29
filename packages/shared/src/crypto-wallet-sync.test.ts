@@ -52,12 +52,10 @@ describe('wallet sync status texts', () => {
 
   it('tells after "Synchroniser" what was kept', () => {
     expect(syncFailedToast(failed, NOW)).toBe(
-      'Lecture impossible pour Polygon, BNB Chain (nouvel essai possible le 7 novembre à 09:00) : les derniers avoirs connus sont conservés.',
+      'Polygon, BNB Chain : pas de réponse, réessayez le 7 novembre à 09:00',
     )
     expect(
       syncFailedToast({ ...failed, failedChains: [], retryAt: null }, NOW),
-    ).toBe(
-      'Synchronisation impossible pour le moment : les derniers avoirs connus sont conservés.',
-    )
+    ).toBe('Wallet : pas de réponse, réessayez plus tard')
   })
 })

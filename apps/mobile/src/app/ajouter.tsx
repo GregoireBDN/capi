@@ -29,7 +29,7 @@ import { saveFailure } from '#/lib/session-fetch'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 
 /** A screen opened over the steps, in the same panel. */
 type Detoured = 'payer' | 'mine' | 'share' | null
@@ -160,7 +160,7 @@ export default function Add() {
       letGo()
       router.back()
       announce(adding, added)
-      if (!filed) toast({ text: 'Ajouté, mais le reçu n’a pas pu être rangé' })
+      if (!filed) toastFailed('Ajouté, mais pas son reçu')
     } catch (failure) {
       haptic.refused()
       setError(saveFailure(failure))

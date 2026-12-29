@@ -2,7 +2,7 @@ import { ConfirmDialog, Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { SharedLineDto, SharedOperationDto } from '#/api/types.gen'
 import {
   centsToInput,

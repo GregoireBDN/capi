@@ -7,7 +7,7 @@
  * - the same as the page's: the page already runs that version (it was loaded
  *   after the deploy, its new chunks came from the network), so the worker is
  *   activated at once, without a toast and without reloading this page;
- * - another one, or no answer: the "Nouvelle version disponible" toast; on
+ * - another one, or no answer: the "Nouvelle version" toast; on
  *   "Recharger" the worker takes over and the page reloads.
  * Activating a newer worker behind the user's back (skipWaiting on install)
  * would delete the previous precache while an old page may still lazy-load

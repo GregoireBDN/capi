@@ -281,21 +281,21 @@ describe('ImportPage — upload errors', () => {
         400,
         'Bank exports can only be imported into a checking or savings account',
       ),
-      /compte courant ou un livret/,
+      /compte bancaire/,
     ],
-    [fail(413, 'The file exceeds the 5 MB limit'), /taille maximale de 5 Mo/],
+    [fail(413, 'The file exceeds the 5 MB limit'), /dépasse 5 Mo/],
     [
       fail(400, 'Unrecognised PDF format: only CIC statements are read'),
-      /relevés PDF du CIC.*Claude/,
+      /PDF du CIC seulement.*Claude/,
     ],
     [
       fail(
         400,
         'The statement does not add up to its closing balance: a line was misread',
       ),
-      /rien n’a été importé/,
+      /Relevé mal lu/,
     ],
-    [networkFailure(), /Impossible de joindre le serveur/],
+    [networkFailure(), /Pas de connexion/],
   ])('shows a clear message (%#)', async (result, message) => {
     api.importsControllerPreview.mockResolvedValue(result)
     const { user } = setup()

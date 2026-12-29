@@ -18,7 +18,7 @@ import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * « Formats enregistrés » (#431, #1504), a half panel opened from Relevés:
@@ -42,11 +42,11 @@ export default function SavedFormats() {
         removeFormat(format.id)
           .then(() => {
             haptic.done()
-            toast({ text: `Format « ${format.name} » supprimé` })
+            toast({ text: `Format supprimé · ${format.name}` })
           })
           .catch((failure: unknown) => {
             haptic.refused()
-            toast({ text: genericErrorMessage(refusal(failure)) })
+            toastFailed(genericErrorMessage(refusal(failure)))
           })
           .finally(() => setRemoving(null))
       },

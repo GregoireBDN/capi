@@ -25,7 +25,7 @@ import { LoadError } from '#/ui/LoadError'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { ModulePicture } from './ModulePicture'
 import { switchModuleTo } from './queries'
 
@@ -230,7 +230,7 @@ export function ModulesList({
     setStates(switchModule(states, id, enabled))
     switchModuleTo(id, enabled).catch(() => {
       haptic.refused()
-      toast({ text: 'Module pas changé, réessaie' })
+      toastFailed('Module pas changé, réessaie')
       setStates(before)
     })
   }

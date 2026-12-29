@@ -100,12 +100,12 @@ describe('the vault closing', () => {
     expect(vaultLockedReason(refused('No data key'))).toBe('no-key')
     expect(vaultLockedReason({ status: 403, apiMessage: null })).toBeNull()
     expect(documentErrorMessage(refused('Vault locked'))).toBe(
-      'Le coffre s’est refermé.',
+      'Le coffre s’est refermé',
     )
     expect(documentErrorMessage({ status: 413, apiMessage: null })).toBe(
-      'Ce fichier dépasse 10 Mo.',
+      'Ce fichier dépasse 10 Mo',
     )
-    expect(documentErrorMessage(null)).toBe('Action impossible. Réessayez.')
+    expect(documentErrorMessage(null)).toBe('Ça n’a pas marché, réessayez')
   })
 })
 

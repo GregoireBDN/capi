@@ -22,7 +22,7 @@ import { haptic } from '#/lib/haptics'
 import { ApiError } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { Block, Line, Words } from './Lines'
 import { openPage, openReviewQueue } from './open'
 import { integrityQuery, storeMonth, updateMonthClose } from './queries'
@@ -132,11 +132,9 @@ function Recurring({ review }: { review: MonthCloseDto }) {
     },
     onError: (error) => {
       haptic.refused()
-      toast({
-        text: monthCloseFailure(
-          error instanceof ApiError ? error.status : null,
-        ),
-      })
+      toastFailed(
+        monthCloseFailure(error instanceof ApiError ? error.status : null),
+      )
     },
   })
   const toSubscriptions = () => openPage('/subscriptions', true)

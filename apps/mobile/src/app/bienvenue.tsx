@@ -30,7 +30,7 @@ import {
   welcomeOpens,
   welcomeWaits,
 } from '#/lib/welcome'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import {
   anotherAccount,
   cancelStatement,
@@ -159,7 +159,7 @@ export default function Welcome() {
       const result = await readStatement(file, accountId)
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
-        toast({ text: 'Format inconnu : ajoute-le dans Relevés' })
+        toastFailed('Format inconnu : ajoute-le dans Relevés')
         welcomeWaits()
         leave()
         return router.push('/import')
@@ -177,7 +177,7 @@ export default function Welcome() {
       setDetail(result.read)
     } catch (error) {
       haptic.refused()
-      toast({ text: uploadErrorMessage(refusal(error)) })
+      toastFailed(uploadErrorMessage(refusal(error)))
       setShown((now) =>
         now.step === 'reading' ? { turn: now.turn + 1, step: back } : now,
       )
@@ -197,7 +197,7 @@ export default function Welcome() {
       readNext(queue, 'month')
     } catch {
       haptic.refused()
-      toast({ text: 'Pas enregistré, réessaie' })
+      toastFailed('Pas enregistré, réessaie')
     } finally {
       setBusy(null)
     }

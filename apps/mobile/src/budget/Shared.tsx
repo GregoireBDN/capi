@@ -23,7 +23,7 @@ import { RoundKey } from '#/ui/RoundKey'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { Block, LeftOf, Over } from './Block'
 import { NARROW } from './Lines'
 import { openSharedBudget, openSharedLine } from './open'
@@ -46,7 +46,7 @@ export function Invitations({
       })
       .catch((failure: unknown) => {
         haptic.refused()
-        toast({ text: saveFailure(failure) })
+        toastFailed(saveFailure(failure))
       })
       .finally(() => setBusy(null))
   }

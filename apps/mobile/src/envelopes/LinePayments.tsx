@@ -18,7 +18,7 @@ import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { linkPayment, paidPickQuery, unlinkPayment } from './queries'
 
 /** One request at a time; a failure is said in a toast. */
@@ -32,7 +32,7 @@ function useSend() {
       haptic.done()
     } catch (failure) {
       haptic.refused()
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     }
     setBusy(false)
   }

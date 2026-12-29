@@ -18,7 +18,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { authControllerChangePassword } from '#/api'
 import { accessTokenKeys } from '#/components/access-tokens'
 import { changePasswordSchema, ReauthSheet } from '#/components/auth'
@@ -97,12 +97,12 @@ export function ChangePasswordCard({
         })
       } else if (failure instanceof ApiRequestError && failure.status === 429) {
         // The sign-in lockout (#827) can make it wait up to 15 minutes.
-        setError('Trop de tentatives. Réessayez plus tard.')
+        setError('Trop d’essais, réessayez plus tard')
       } else if (
         failure instanceof ApiRequestError &&
         failure.status === null
       ) {
-        setError('Connexion impossible. Vérifiez votre réseau et réessayez.')
+        setError('Pas de connexion, réessayez')
       } else {
         setError('Le mot de passe n’a pas pu être changé. Réessayez.')
       }
@@ -111,8 +111,8 @@ export function ChangePasswordCard({
     form.reset(emptyValues)
     toast.success(
       values.revokeAccessTokens
-        ? 'Mot de passe changé. Vos autres sessions, vos jetons d’accès et vos applications connectées ont été révoqués.'
-        : 'Mot de passe changé. Vos autres sessions ont été fermées.',
+        ? 'Mot de passe changé, appareils et accès déconnectés'
+        : 'Mot de passe changé, autres appareils déconnectés',
     )
     if (values.revokeAccessTokens) {
       await queryClient.invalidateQueries({ queryKey: accessTokenKeys.all })

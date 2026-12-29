@@ -19,7 +19,7 @@ import { Link } from '@tanstack/react-router'
 import { ArchiveIcon, KeyboardIcon, Trash2Icon } from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import { profileControllerRemove } from '#/api'
 import {
   FaceIdIcon,
@@ -103,7 +103,7 @@ export function DeleteAccountSteps({
       } else if (error instanceof ApiRequestError && error.status === 409) {
         toast.error(LAST_ADMIN)
       } else {
-        toast.error('Impossible de supprimer le compte')
+        toast.error('Compte pas supprimé, réessayez')
       }
       return
     }

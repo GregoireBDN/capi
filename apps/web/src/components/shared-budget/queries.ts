@@ -104,13 +104,13 @@ export function afterSharedBudgetChanged(queryClient: QueryClient) {
 /** French message for a failed shared budget request. */
 export function sharedBudgetErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
-    return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+    return 'Pas de connexion, réessayez'
   }
-  if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
-  if (error.status === 404) return 'Ce budget commun n’existe plus.'
-  if (error.status === 409) return 'Déjà fait de l’autre côté. Rechargez.'
-  if (error.status === 400) return 'Vérifiez les catégories choisies.'
-  return 'Une erreur est survenue. Réessayez.'
+  if (error.status === 401) return 'Session expirée, reconnectez-vous'
+  if (error.status === 404) return 'Budget commun introuvable'
+  if (error.status === 409) return 'Déjà fait par l’autre personne'
+  if (error.status === 400) return 'Vérifiez les catégories choisies'
+  return 'Ça n’a pas marché, réessayez'
 }
 
 /** A shared budget page's search: the current month stays out of the URL. */

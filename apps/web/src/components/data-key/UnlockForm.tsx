@@ -37,7 +37,7 @@ export function UnlockForm({
           ? 'Mot de passe incorrect.'
           : // Under the sign-in lockout (#827): the wait can reach 15 min.
             status === 429
-            ? 'Trop de tentatives. Réessayez plus tard.'
+            ? 'Trop d’essais, réessayez plus tard'
             : 'Non ouvertes. Réessayez.',
       )
     } finally {

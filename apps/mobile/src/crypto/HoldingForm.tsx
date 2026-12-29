@@ -279,14 +279,16 @@ export function HoldingForm({
     }
     void run(
       () => write(asset, quantity),
-      holding ? `${asset.symbol} modifié` : `${asset.symbol} ajouté`,
+      holding
+        ? `Crypto modifiée · ${asset.symbol}`
+        : `Crypto ajoutée · ${asset.symbol}`,
     )
   }
   const remove = () =>
     holding &&
     void run(
       () => removeHolding(accountId, holding.id),
-      `${holding.symbol} supprimé`,
+      `Crypto supprimée · ${holding.symbol}`,
     )
   return (
     <>

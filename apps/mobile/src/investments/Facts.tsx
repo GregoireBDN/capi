@@ -14,7 +14,7 @@ import type { AccountDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { toast } from '#/ui/Toast'
+import { toast, toastFailed } from '#/ui/Toast'
 import { FactRow } from './FactRow'
 import { afterInvestmentChanged, dividendsQuery } from './queries'
 
@@ -53,7 +53,7 @@ export function PeaFacts({
     } catch (failure) {
       haptic.refused()
       setPicked(null)
-      toast({ text: saveFailure(failure) })
+      toastFailed(saveFailure(failure))
     }
   }
   return (

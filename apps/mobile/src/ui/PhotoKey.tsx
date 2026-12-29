@@ -6,7 +6,7 @@ import { useTheme } from '#/lib/theme'
 import { pickPhoto } from './photo-pick'
 import { Press } from './Press'
 import { RoundKey } from './RoundKey'
-import { toast } from './Toast'
+import { toastFailed } from './Toast'
 
 /** Side of the big disc, which its child fills. */
 export const PHOTO_DISC = 112
@@ -35,11 +35,11 @@ export function PhotoKey({
     try {
       const picked = await pickPhoto(source)
       if (picked === 'denied')
-        return toast({ text: 'Autorise l’appareil photo dans Réglages › Capi' })
+        return toastFailed('Appareil photo bloqué : autorise-le dans Réglages')
       if (picked) onChange(picked)
     } catch {
       haptic.refused()
-      toast({ text: 'Cette image ne s’ouvre pas' })
+      toastFailed('Cette image ne s’ouvre pas')
     }
   }
   function ask() {

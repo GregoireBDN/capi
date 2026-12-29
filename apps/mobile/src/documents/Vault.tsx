@@ -42,7 +42,7 @@ import { placeOf } from '#/ui/place-of'
 import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { askFiling } from './ask'
 import { EmptyFolders, Folders } from './Folders'
 import {
@@ -109,7 +109,7 @@ export function VaultClosed({ status }: { status: VaultStatusDto }) {
         askPassword()
       else {
         haptic.refused()
-        toast({ text: documentErrorMessage(refused) })
+        toastFailed(documentErrorMessage(refused))
       }
     }
   }
@@ -271,7 +271,7 @@ export function VaultOpen({ status }: { status: VaultStatusDto }) {
       if (file) askFiling({ file, kind })
     } catch {
       haptic.refused()
-      toast({ text: 'Impossible d’ouvrir ce fichier' })
+      toastFailed('Impossible d’ouvrir ce fichier')
     }
   }
 

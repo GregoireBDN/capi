@@ -7,7 +7,7 @@ import type { ViewInstance } from 'react-native'
 import { captureRef } from 'react-native-view-shot'
 import { haptic } from '#/lib/haptics'
 import { Button } from '#/ui/Button'
-import { toast } from '#/ui/Toast'
+import { toastFailed } from '#/ui/Toast'
 import { RecapPicture } from './RecapPicture'
 
 /** A browser cannot hand a picture of the screen over: that build is for screenshots. */
@@ -46,7 +46,7 @@ export function SharePicture({
       })
     } catch {
       haptic.refused()
-      toast({ text: 'L’image n’a pas pu être partagée' })
+      toastFailed('Image pas partagée, réessaie')
     } finally {
       setBusy(false)
     }

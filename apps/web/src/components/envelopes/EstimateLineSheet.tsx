@@ -1,7 +1,7 @@
 import { SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
 import { CircleCheckIcon, Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '#/lib/toast'
 import type { CategoryIcon, EnvelopeDetailDto } from '#/api/types.gen'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import {
