@@ -1,13 +1,10 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { cn } from '@capi/ui'
-import { EXAMPLES_TITLE } from '@capi/shared/conversation'
 import { searchEverything } from '@capi/shared/search-everything'
 import type { OperationEntry, SearchEntry } from './entries'
-import { useExamples } from './examples'
-import type { ExampleEntry } from './examples'
 
-export type Row = SearchEntry | OperationEntry | ExampleEntry
+export type Row = SearchEntry | OperationEntry
 
 interface Group {
   key: string
@@ -15,30 +12,24 @@ interface Group {
   rows: Row[]
 }
 
-/**
- * What is typed finds, by kind: pages first, operations last. Nothing typed:
- * what can be asked.
- */
+/** What is typed finds, by kind: pages first, operations last. */
 export function useGroups(
   typed: string,
   entries: readonly SearchEntry[],
   operations: OperationEntry[],
 ): Group[] {
-  const examples = useExamples()
-  const found = useMemo<Group[]>(() => {
-    const kinds: Group[] = searchEverything(entries, typed).map((group) => ({
+  return useMemo<Group[]>(() => {
+    if (typed.trim() === '') return []
+    const found: Group[] = searchEverything(entries, typed).map((group) => ({
       key: group.kind,
       label: group.label,
       rows: group.items,
     }))
     if (operations.length > 0) {
-      kinds.push({ key: 'operation', label: 'Opérations', rows: operations })
+      found.push({ key: 'operation', label: 'Opérations', rows: operations })
     }
-    return kinds
+    return found
   }, [entries, operations, typed])
-  return typed.trim() === ''
-    ? [{ key: 'example', label: EXAMPLES_TITLE, rows: examples }]
-    : found
 }
 
 /** The results under a small title per kind (#1570, « Liste par groupes »). */
@@ -56,6 +47,12 @@ export function SearchResults({
   onPoint: (at: number) => void
   onOpen: (row: Row) => void
 }) {
+  if (groups.length === 0)
+    return (
+      <p className="text-muted-foreground py-10 text-center text-sm">
+        Rien à ce nom. Envoyez pour demander.
+      </p>
+    )
   let index = -1
   return groups.map((group) =>
     group.rows.length === 0 ? null : (
@@ -121,7 +118,7 @@ function ResultRow({
       onPointerMove={onPoint}
       onClick={onOpen}
       className={cn(
-        'flex min-h-[52px] w-full items-center gap-[12px] rounded-2xl px-[8px] py-[4px] text-left outline-none md:px-3',
+        'flex min-h-[52px] w-full items-center gap-[12px] rounded-2xl px-[8px] text-left outline-none md:px-3',
         'active:bg-accent md:aria-selected:bg-month-band',
       )}
     >
@@ -131,12 +128,7 @@ function ResultRow({
       >
         {mark}
       </span>
-      <span
-        className={cn(
-          'text-[18px] leading-snug font-semibold',
-          detail ? 'max-w-[62%] shrink-0 truncate' : 'min-w-0 text-balance',
-        )}
-      >
+      <span className="max-w-[62%] shrink-0 truncate text-[18px] font-semibold">
         {name}
       </span>
       {detail && (

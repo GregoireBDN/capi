@@ -24,6 +24,7 @@ import { AskPills } from './AskPills'
 import { Conversation } from './Conversation'
 import { operationTarget, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
+import { Mosaic } from './mosaic'
 import { SearchResults, useGroups } from './SearchResults'
 import type { Row } from './SearchResults'
 import { useConversation } from './use-conversation'
@@ -67,12 +68,13 @@ export function SearchPanel() {
       <SheetContent
         side={isMobile ? 'bottom' : 'center'}
         showCloseButton={isMobile}
-        // The field is what the panel is for: it takes the focus at once,
-        // on a phone too (its keyboard opens with the panel).
+        // On a computer the field takes the focus at once. On a phone its
+        // keyboard waits for a tap: the mosaic is seen whole.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const panel = event.currentTarget as HTMLElement | null
-          panel?.querySelector('input')?.focus()
+          const field = panel?.querySelector('input')
+          ;(isMobile ? panel : field)?.focus()
         }}
         className={cn(
           'flex flex-col gap-0 overflow-hidden outline-none data-[side=bottom]:pb-0 data-[side=center]:overflow-hidden data-[side=center]:p-0',
@@ -103,7 +105,8 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
   const { openRow, keys } = usePanelKeys(entries, send)
 
   const talking = turns.length > 0
-  const rows = talking ? [] : groups.flatMap((group) => group.rows)
+  const finding = !talking && typed.trim() !== ''
+  const rows = finding ? groups.flatMap((group) => group.rows) : []
   const current = Math.min(active, rows.length - 1)
   const pills = pillsAfter(turns)
 
@@ -163,15 +166,14 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
           talking &&
             '[mask-image:linear-gradient(to_bottom,transparent_4px,black_28px)]',
         )}
-        {...(!talking && {
+        {...(finding && {
           id: listId,
           role: 'listbox',
           'aria-label': 'Résultats',
         })}
       >
-        {talking ? (
-          <Conversation turns={turns} keys={keys} scroller={list} />
-        ) : (
+        {talking && <Conversation turns={turns} keys={keys} scroller={list} />}
+        {finding && (
           <SearchResults
             listId={listId}
             groups={groups}
@@ -180,10 +182,8 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
             onOpen={openRow}
           />
         )}
-        {!talking && rows.length === 0 && (
-          <p className="text-muted-foreground py-10 text-center text-sm">
-            Rien à ce nom. Envoyez pour demander.
-          </p>
+        {!talking && !finding && (
+          <Mosaic onAsk={(question) => send({ question })} />
         )}
       </SheetScroll>
       <div className="shrink-0 space-y-[12px] px-[16px] pt-[4px] pb-[max(16px,env(safe-area-inset-bottom))]">
@@ -207,19 +207,14 @@ function SearchBody({ onPhone }: { onPhone: boolean }) {
           aria-label="Demander à Capi ou rechercher"
           {...(!talking && {
             role: 'combobox',
-            'aria-expanded': true,
-            'aria-controls': listId,
+            'aria-expanded': finding,
+            'aria-controls': finding ? listId : undefined,
             'aria-autocomplete': 'list',
             'aria-activedescendant':
               rows.length > 0 ? `${listId}-${current}` : undefined,
           })}
         />
-        {!onPhone && (
-          <KeyHints
-            rows={rows.length > 0}
-            opens={rows.length > 0 && typed.trim() !== ''}
-          />
-        )}
+        {!onPhone && <KeyHints rows={rows.length > 0} />}
       </div>
     </>
   )
@@ -240,8 +235,7 @@ function usePanelKeys(
     void navigate(target)
   }
   return {
-    openRow: (row) =>
-      'question' in row ? onAsk({ question: row.question }) : go(row.target),
+    openRow: (row) => go(row.target),
     keys: {
       onAsk,
       entryOf: ({ kind, id }) => things.get(`${kind}:${id}`),
@@ -262,14 +256,14 @@ function usePanelKeys(
   }
 }
 
-function KeyHints({ rows, opens }: { rows: boolean; opens: boolean }) {
+function KeyHints({ rows }: { rows: boolean }) {
   return (
     <div
       aria-hidden
       className="text-muted-foreground flex items-center gap-4 px-3 text-xs"
     >
       {rows && <KeyHint keys="↑↓" does="choisir" />}
-      <KeyHint keys="↵" does={opens ? 'ouvrir' : 'demander'} />
+      <KeyHint keys="↵" does={rows ? 'ouvrir' : 'demander'} />
       <KeyHint keys="esc" does="fermer" />
     </div>
   )

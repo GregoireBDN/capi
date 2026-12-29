@@ -137,17 +137,29 @@ describe('the assistant in the search panel (#1670)', () => {
 
   it('shows what can be asked before the first question, one tap away', async () => {
     says(answer())
-    const { panel } = await openPanel()
-    const examples = within(
+    const { panel, field } = await openPanel()
+    const mosaic = within(
       panel.getByRole('group', { name: 'Vous pouvez demander' }),
-    ).getAllByRole('option')
-    expect(examples.map((one) => one.textContent)).toEqual(
+    )
+    const tiles = mosaic.getAllByRole('button')
+    expect(tiles.map((one) => one.getAttribute('aria-label'))).toEqual(
       ASSISTANT_EXAMPLES.map(({ question }) => question),
     )
-    await userEvent.click(examples[0])
+    // A word typed gives the place to what it finds.
+    await userEvent.type(field, 'budg')
+    expect(
+      panel.queryByRole('group', { name: 'Vous pouvez demander' }),
+    ).toBeNull()
+    await userEvent.clear(field)
+
+    await userEvent.click(
+      panel.getByRole('button', { name: ASSISTANT_EXAMPLES[0].question }),
+    )
     expect(await panel.findByText(/415,66/)).toBeTruthy()
     expect(sent()).toEqual([{ question: ASSISTANT_EXAMPLES[0].question }])
-    expect(panel.queryByText('Vous pouvez demander')).toBeNull()
+    expect(
+      panel.queryByRole('group', { name: 'Vous pouvez demander' }),
+    ).toBeNull()
   })
 
   it('opens what is found by Entrée, and asks with the arrow', async () => {

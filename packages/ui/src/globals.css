@@ -451,6 +451,16 @@
   --color-done-foreground: var(--done-foreground);
   --color-chart-delta-bad: var(--chart-delta-bad);
 
+  /* Poster Colors */
+  --color-poster-orange: var(--poster-orange);
+  --color-poster-yellow: var(--poster-yellow);
+  --color-poster-violet: var(--poster-violet);
+  --color-poster-blue: var(--poster-blue);
+  --color-poster-green: var(--poster-green);
+  --color-poster-pink: var(--poster-pink);
+  --color-poster-foreground: var(--poster-foreground);
+  --color-poster-ink: var(--poster-ink);
+
   /* Sidebar Colors */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -585,6 +595,18 @@
   --done: #14936a;
   --done-foreground: #ffffff;
   --chart-delta-bad: #5d6373;
+
+  /* Posters (#1670, « La mosaïque »): the charts' hues at full strength, a
+     whole tile of colour under big narrow words, the same in both themes.
+     White on them is 3:1 or more, for 21px bold and up; ink on the yellow. */
+  --poster-orange: #ea5d23;
+  --poster-yellow: #fbbb21;
+  --poster-violet: #6a53e8;
+  --poster-blue: #1f7ae8;
+  --poster-green: #0c9f6c;
+  --poster-pink: #e2508c;
+  --poster-foreground: #ffffff;
+  --poster-ink: #2a1c00;
 
   /* Surface the chart sits on (used for marker rings and gaps) */
   --chart-surface: var(--card);

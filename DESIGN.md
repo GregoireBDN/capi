@@ -54,6 +54,14 @@ colors:
     done: '#14936a'
     done-foreground: '#ffffff'
     chart-delta-bad: '#5d6373'
+    poster-orange: '#ea5d23'
+    poster-yellow: '#fbbb21'
+    poster-violet: '#6a53e8'
+    poster-blue: '#1f7ae8'
+    poster-green: '#0c9f6c'
+    poster-pink: '#e2508c'
+    poster-foreground: '#ffffff'
+    poster-ink: '#2a1c00'
     chart-surface: '#ffffff'
     sidebar: '#eceff4'
     sidebar-foreground: '#14161c'
@@ -127,6 +135,14 @@ colors:
     done: '#2bbd88'
     done-foreground: '#0b0d14'
     chart-delta-bad: '#b9bfcc'
+    poster-orange: '#ea5d23'
+    poster-yellow: '#fbbb21'
+    poster-violet: '#6a53e8'
+    poster-blue: '#1f7ae8'
+    poster-green: '#0c9f6c'
+    poster-pink: '#e2508c'
+    poster-foreground: '#ffffff'
+    poster-ink: '#2a1c00'
     chart-surface: '#171a26'
     sidebar: '#161820'
     sidebar-foreground: '#eef0f5'
@@ -251,6 +267,7 @@ The palette is small: neutrals that carry the brand's warmth, one blue for actio
 - **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (ink at 5 %: tracks, empty fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %: the month's ‹ › discs, the tab bar's current place, the sidebar's current page).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
 - **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). The tug bar of « Le mois », « Argent dû » and an account's month is not a chart: `primary` for money in, `primary` at 25 % for money out, the arrows saying the direction (the owner's « A · Bleu et bleu pâle », 2026-12-26: green against orange there was too aggressive). Budget meters use `chart-warning` and `chart-over` (a deeper amber) with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`. `chart-delta-bad` is **ink**, not red (#959, the owner's « A · Encre »): a loss is told by its « − » and an arrow, a tracking app never alarms.
+- **Posters:** `poster-orange`, `-yellow`, `-violet`, `-blue`, `-green`, `-pink`, the same in both themes, white words on them (`poster-ink` on the yellow): the only full-colour surfaces, for the tiles of « La mosaïque » before the first question to Capi (#1670). Never for a card, a chart or a status.
 - **Environment:** a thin ribbon above the header naming it in the colours of the mark beside the name (emerald staging, violet local, #932), never the header or the column; `env-banner` / `env-banner-local` give the browser's `theme-color`.
 
 Every text token is at least 4.5:1 on the page, cards and panels in both themes; a focus edge or a field's edge at least 3:1.

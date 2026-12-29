@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   barTone,
   chartMonths,
-  examplesFor,
   choicesOf,
   converse,
   isAsking,
@@ -159,13 +158,5 @@ describe('the conversation (#1670)', () => {
   it('colours the bars by what they count', () => {
     expect(barTone('income')).toBe('income')
     expect(barTone('spending')).toBe('expense')
-  })
-
-  it('shows no example of a page switched off', () => {
-    const asked = (off?: string) =>
-      examplesFor((id) => id !== off).map(({ page }) => page)
-    expect(asked()).toContain('/subscriptions')
-    expect(asked('subscriptions')).not.toContain('/subscriptions')
-    expect(asked('assistant')).toHaveLength(asked().length - 1)
   })
 })

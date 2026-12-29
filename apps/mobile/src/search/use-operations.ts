@@ -8,7 +8,7 @@ import {
 import { transactionsControllerList } from '#/api/sdk.gen'
 import { dataOf } from '#/lib/queries'
 import { operationEntry } from './entries'
-import type { FoundRow } from './Results'
+import type { Row } from './Results'
 
 /** `value` once it has stopped changing for the pause. */
 function useSettled(value: string): string {
@@ -25,7 +25,7 @@ function useSettled(value: string): string {
  * month, through the search Opérations uses: labels stay under the user's
  * key and the words never reach a log.
  */
-export function useOperations(typed: string): FoundRow[] {
+export function useOperations(typed: string): Row[] {
   const q = useSettled(typed.trim())
   const found = useQuery({
     queryKey: ['search', 'operations', q],

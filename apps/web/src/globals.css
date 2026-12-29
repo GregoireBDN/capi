@@ -411,6 +411,138 @@ html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
   }
 }
 
+/* The mosaic of an empty conversation (#1670, « La mosaïque »): the tiles
+   spring in one after the other, then each draws what it shows. `--nth` is
+   the part's place, `--wait` when the drawing starts. */
+.poster-grid {
+  --spring: cubic-bezier(0.2, 1.5, 0.35, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --wait: 450ms;
+  grid-template-rows: var(--rows);
+}
+@media (width >= 48rem) {
+  /* Every tile: the first over two rows, the last over three columns. */
+  .poster-grid[data-every] {
+    grid-template: 1fr 1fr 0.5fr / 1.25fr 1fr 1fr;
+  }
+  .poster-grid[data-every] > :first-child {
+    grid-area: span 2 / span 1;
+  }
+  .poster-grid[data-every] > :last-child {
+    grid-column: span 3;
+  }
+}
+.poster-tile {
+  transition: scale 180ms var(--ease);
+  animation: poster-tile 700ms calc(var(--nth) * 70ms + 120ms) var(--spring)
+    backwards;
+}
+.poster-tile:active {
+  scale: 0.96;
+}
+@media (hover: hover) {
+  .poster-tile:not(:active):hover {
+    scale: 1.015;
+  }
+}
+@keyframes poster-tile {
+  from {
+    transform: translateY(60px) scale(0.7) rotate(var(--lean));
+    opacity: 0;
+  }
+}
+.poster-bar,
+.poster-mark,
+.poster-eyes,
+.poster-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.poster-bar {
+  transform-origin: 50% 100%;
+  animation: poster-bar 800ms calc(var(--nth) * 75ms + var(--wait))
+    var(--spring) backwards;
+}
+@keyframes poster-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+.poster-ring {
+  animation: poster-ring 1200ms var(--wait) var(--ease) backwards;
+}
+@keyframes poster-ring {
+  from {
+    stroke-dashoffset: var(--ring);
+  }
+}
+.poster-mark {
+  animation: poster-mark 700ms calc(var(--nth) * 90ms + var(--wait))
+    var(--spring) backwards;
+}
+@keyframes poster-mark {
+  from {
+    transform: translateX(-90px) rotate(-60deg) scale(0.4);
+    opacity: 0;
+  }
+}
+.poster-curve {
+  animation: poster-curve 1400ms var(--wait) var(--ease) backwards;
+}
+@keyframes poster-curve {
+  from {
+    clip-path: inset(-20% 100% 0 0);
+  }
+  to {
+    clip-path: inset(-20% 0 0 0);
+  }
+}
+.poster-face {
+  animation: poster-face 800ms calc(var(--nth) * 130ms + var(--wait))
+    var(--spring) backwards;
+}
+@keyframes poster-face {
+  from {
+    transform: translateY(90px);
+  }
+}
+.poster-eyes {
+  animation: poster-eyes 5s calc(var(--nth) * 500ms + 1500ms) infinite;
+}
+@keyframes poster-eyes {
+  0%,
+  30%,
+  88%,
+  100% {
+    transform: none;
+  }
+  34% {
+    transform: scaleY(0.1);
+  }
+  38%,
+  60% {
+    transform: translateX(-5px);
+  }
+  64%,
+  84% {
+    transform: translateX(5px);
+  }
+}
+.poster-rays {
+  animation: poster-rays 16s linear infinite;
+}
+@keyframes poster-rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster-tile,
+  .poster-tile * {
+    animation: none;
+  }
+}
+
 /* The folded page header on a phone (the owner's « Capsule flottante »,
    2026-12-27, as the tab bar): « Capi » and the page's small line float in
    ONE capsule of glass, one surface with one fill, the rows passing under

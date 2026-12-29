@@ -1,5 +1,5 @@
-# The home screen's field (#1670): the search and the questions, the field
-# riding on the keyboard, then the answers in bubbles.
+# The home screen's field (#1670): what can be asked, the search and the
+# questions, the field riding on the keyboard, then the answers in bubbles.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -7,8 +7,11 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Demander à Capi ou rechercher'
     timeout: 30000
-- waitForAnimationToEnd
-- takeScreenshot: demander-1-clavier
+# Its tiles never stop moving.
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: demander-1-mosaique
+- tapOn: 'Demander à Capi ou rechercher'
 - inputText: 'netf'
 - extendedWaitUntil:
     visible: 'Netflix.*'

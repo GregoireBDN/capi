@@ -60,6 +60,15 @@ function themeOf(c: Tokens, dark: boolean) {
     /** « Autres » in a split, what has no colour of its own. */
     chartOther: c.chartOther,
     onChart: dark ? c.background : c.foreground,
+    /** A whole tile of colour under big narrow words (« La mosaïque »). */
+    posterOrange: c.posterOrange,
+    posterYellow: c.posterYellow,
+    posterViolet: c.posterViolet,
+    posterBlue: c.posterBlue,
+    posterGreen: c.posterGreen,
+    posterPink: c.posterPink,
+    posterForeground: c.posterForeground,
+    posterInk: c.posterInk,
     shadow: dark
       ? '0 10px 24px -14px #000000cc'
       : '0 1px 2px #0f172a0d, 0 8px 20px -14px #0f172a40',

@@ -48,7 +48,6 @@ export function AskField({
   return (
     <Pill>
       <TextInput
-        autoFocus
         accessibilityLabel="Demander à Capi ou rechercher"
         placeholder={ASK_CAPI}
         placeholderTextColor={theme.muted}

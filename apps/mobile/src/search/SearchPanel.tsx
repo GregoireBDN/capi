@@ -21,6 +21,7 @@ import { AskPill, PillLine } from './AskPills'
 import { Conversation } from './Conversation'
 import { useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
+import { Mosaic } from './mosaic'
 import { Results, useGroups } from './Results'
 import { useConversation } from './use-conversation'
 import type { CapiAsking } from './use-conversation'
@@ -51,6 +52,7 @@ export function SearchPanel() {
   const [dock, setDock] = useState(FIELD + 40)
   const { list, onFrame, onContent, onNewest } = useNewestInSight()
   const talking = turns.length > 0
+  const finding = !talking && typed.trim() !== ''
 
   function send(next: CapiAsking) {
     if (asking) return
@@ -82,19 +84,17 @@ export function SearchPanel() {
           paddingHorizontal: 16,
         }}
       >
-        {talking ? (
+        {talking && (
           <Conversation turns={turns} keys={keys} onNewest={onNewest} />
-        ) : (
+        )}
+        {finding && (
           <Results
             groups={groups}
-            onOpen={(row) => {
-              if (!('question' in row)) leaveFor(row.href, row.operations)
-              else {
-                haptic.choice()
-                send({ question: row.question })
-              }
-            }}
+            onOpen={(row) => leaveFor(row.href, row.operations)}
           />
+        )}
+        {!talking && !finding && (
+          <Mosaic onAsk={(question) => send({ question })} />
         )}
         {/* The room of the field and the pills, over the list's end. */}
         <View style={{ height: dock + 8 }} />

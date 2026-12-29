@@ -13,25 +13,64 @@ export const ASSISTANT_STARTERS: readonly string[] = [
   'Qu’est-ce que j’ai à faire ?',
 ]
 
-/** One thing to ask, with the page it is about: its icon, its module. */
+/** One thing to ask, with the page it is about (its module) and its tile. */
 export interface AssistantExample {
   readonly question: string
+  /** The question on its tile, its lines cut by hand. */
+  readonly label: string
   readonly page: string
-  /** One of the eight colours of the charts (`--chart-1`, `chart1`). */
-  readonly hue: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+  /** Its full colour (`--poster-…`, `poster…`). */
+  readonly tone: 'orange' | 'yellow' | 'violet' | 'blue' | 'green' | 'pink'
+  readonly drawing: 'bars' | 'ring' | 'marks' | 'curve' | 'faces' | 'rays'
 }
 
 /**
  * Before the first question (the owner, 2026-12-29): what can be asked, one
- * of each kind of answer, the one for Claude last.
+ * of each kind of answer, the one for Claude last. Drawn by `ask-mosaic`.
  */
 export const ASSISTANT_EXAMPLES: readonly AssistantExample[] = [
-  { question: 'Mes courses sur 6 mois', page: '/transactions', hue: 2 },
-  { question: 'Que reste-t-il au budget\u00a0?', page: '/budget', hue: 4 },
-  { question: 'Le prix de mes abonnements', page: '/subscriptions', hue: 7 },
-  { question: 'La courbe de mon patrimoine', page: '/accounts', hue: 1 },
-  { question: 'Qui me doit de l’argent\u00a0?', page: '/owed', hue: 3 },
-  { question: 'Où faire des économies\u00a0?', page: '/assistants', hue: 5 },
+  {
+    question: 'Mes courses sur 6 mois',
+    label: 'Mes courses\nsur 6 mois',
+    page: '/transactions',
+    tone: 'orange',
+    drawing: 'bars',
+  },
+  {
+    question: 'Que reste-t-il au budget ?',
+    label: 'Que reste-t-il\nau budget\u00a0?',
+    page: '/budget',
+    tone: 'yellow',
+    drawing: 'ring',
+  },
+  {
+    question: 'Le prix de mes abonnements',
+    label: 'Le prix de mes\nabonnements',
+    page: '/subscriptions',
+    tone: 'violet',
+    drawing: 'marks',
+  },
+  {
+    question: 'La courbe de mon patrimoine',
+    label: 'La courbe\nde mon\npatrimoine',
+    page: '/accounts',
+    tone: 'blue',
+    drawing: 'curve',
+  },
+  {
+    question: 'Qui me doit de l’argent ?',
+    label: 'Qui me doit\nde l’argent\u00a0?',
+    page: '/owed',
+    tone: 'green',
+    drawing: 'faces',
+  },
+  {
+    question: 'Où faire des économies ?',
+    label: 'Où faire\ndes économies\u00a0?',
+    page: '/assistants',
+    tone: 'pink',
+    drawing: 'rays',
+  },
 ]
 
 /** Longer than any question said aloud; the API refuses more. */
