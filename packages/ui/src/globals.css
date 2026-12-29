@@ -132,6 +132,21 @@
   }
 }
 
+/* The page's panel, set into the chrome (#932): its inner shadow on a layer
+   over the page. On the panel itself, whatever the page fills (a header
+   pinned at its top) cut it off. */
+@utility chrome-inset-shade {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    border-radius: inherit;
+    box-shadow: var(--chrome-inset-shadow);
+    pointer-events: none;
+  }
+}
+
 @utility touch-hitbox {
   &::after {
     content: '';
