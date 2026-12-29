@@ -6,6 +6,7 @@ import { spendingCases } from './spending'
 import { severalCases } from './several'
 import type { UseCase } from './types'
 import { wealthCases } from './wealth'
+import { yesNoCases } from './yes-no'
 
 export { severalAfterCases } from './several'
 export { afterCases } from './after'
@@ -20,4 +21,5 @@ export const USE_CASES: readonly UseCase[] = [
   ...doingCases,
   ...severalCases,
   ...leftOutCases,
+  ...yesNoCases,
 ]

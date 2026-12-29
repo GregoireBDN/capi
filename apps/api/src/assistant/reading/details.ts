@@ -1,5 +1,5 @@
 import { foldForMatch } from '#/common/fold-for-match'
-import type { AccountType } from '#/database/schema'
+import type { AccountType, TransactionKind } from '#/database/schema'
 import { type NamedAccount, takeAccount } from './accounts'
 import { readAmounts } from './amount'
 import { takeBeside } from './beside'
@@ -16,6 +16,8 @@ import { isKnownWord, spellOut } from './spelling'
 /** A category of the user; `slug` when it is one of Capi's own. */
 export interface NamedCategory extends Named {
   readonly slug: string | null
+  /** What it files: « Salaire » is no expense, whatever is asked of it. */
+  readonly kind: TransactionKind
 }
 
 /** What the user has, by name: a question is read against it alone. */
@@ -125,11 +127,13 @@ const BEFORE_A_NAME =
   /(?:\b(?:chez|enveloppe|au|aux|en|pour|de|du|des|sur|dans|avec|a la|a l)|(?<![\p{L}])(?:à|d))(?: (?:la|le|les|l|ma|mon|mes|un|une))?$/iu
 const FEW_WORDS = 4
 
+/** « Zoé me doit », « Zoé m’a rendu »: who does it stands first. */
+const DOES = /^(?:me|m|nous|lui|doit)$/
+
 /** Where a name stands, with its capital, or next to nothing else. */
-const namesSomething = (word: string, before: string, length: number) =>
-  (before !== '' && /^\p{Lu}/u.test(word)) ||
-  length <= FEW_WORDS ||
-  BEFORE_A_NAME.test(before)
+const namesSomething = (words: readonly string[], at: number) =>
+  (/^\p{Lu}/u.test(words[at]) && (at > 0 || DOES.test(words[at + 1] ?? ''))) ||
+  BEFORE_A_NAME.test(words.slice(0, at).join(' '))
 
 /**
  * What no list of Capi knows, in the words of the question: a shop never
@@ -153,11 +157,7 @@ function unknownWords(
       return false
     if (isAside(folded)) return false
     if (isKnownWord(folded) && !isThing(folded)) return false
-    return namesSomething(
-      word,
-      words.slice(0, at).join(' '),
-      among ?? words.length,
-    )
+    return (among ?? words.length) <= FEW_WORDS || namesSomething(words, at)
   })
   return unknown.length > 0 ? unknown.join(' ') : null
 }
@@ -180,10 +180,12 @@ function takeOne(
   {
     known,
     categories,
+    wider,
     someone,
   }: {
     known: KnownNames
     categories: readonly Named[]
+    wider: readonly Named[]
     /** A person or an envelope is named already. */
     someone: boolean
   },
@@ -192,7 +194,7 @@ function takeOne(
   const category =
     readName(sentence.left, categories) ??
     // « Ma voiture »: its fuel alone when it is said, else all of it.
-    readName(sentence.left, alsoCalled(known.categories, WIDER_WORDS))
+    readName(sentence.left, wider)
   const named = someone || category !== null
   return {
     categoryId: idOf(category),
@@ -223,11 +225,9 @@ export function readWords(
   const beside = takeBeside(sentence, names)
   const people = readName(sentence.left, known.people)
   const envelope = readName(sentence.left, known.envelopes)
-  const categories = alsoCalled(
-    // « Le virement de 300 € » is any of them, not « Virement interne ».
-    known.categories.filter(({ slug }) => !slug?.endsWith('_transfer')),
-    CATEGORY_WORDS,
-  )
+  // « Le virement de 300 € » is any of them, not « Virement interne ».
+  const filing = known.categories.filter(({ kind }) => kind !== 'transfer')
+  const categories = alsoCalled(filing, CATEGORY_WORDS)
   const someone = people !== null || envelope !== null
   const several = someone
     ? null
@@ -239,7 +239,19 @@ export function readWords(
       })
   const one =
     several?.first ??
-    takeOne(question, sentence, { known, categories, someone })
+    takeOne(question, sentence, {
+      known,
+      categories,
+      // « Mes virements » are the ones between accounts, unless one is sought
+      // or an account says which.
+      wider: alsoCalled(
+        amounts.amount === null && accountWords === null
+          ? known.categories
+          : filing,
+        WIDER_WORDS,
+      ),
+      someone,
+    })
   return {
     readIn: {
       account: accountWords,

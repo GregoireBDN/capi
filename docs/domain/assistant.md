@@ -24,6 +24,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
    - the category (`category-words.ts`), the person, the envelope, the subscription, the shop (`shops.ts`: the ones the user really pays, typos forgiven, or the new name after « chez »);
    - **several things at once** (`several.ts`): « courses et restos » are added up, one row each, « tout sauf le loyer » takes the rent out;
    - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
+   - **whether, or the next time** (#1714): « mon loyer est passé ? », « j'ai déjà payé… ? » (`done`), « je tiens mon budget ? » (`within`, `over`), « quand est-ce que je touche mon salaire ? » (`coming`, against « quand j'ai touché », `when`); « quel jour je dépense le plus » is a habit (`weekday`), « quel jour j'ai le plus dépensé » one day (`day`).
 3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 871 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
 4. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
 
@@ -59,6 +60,16 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1675 |
 
 What is asked of operations besides their sum is `answers/operations.ts` (how many times, the biggest, the last, by shop) and `summed.ts` (an average, a comparison, « que d'habitude »); of subscriptions, `subscriptions.answers.ts` (how many, a year, the dearest, the next); of a balance, `worth-then.ts` (a past day, since when).
+
+**Yes or no** (#1714, `answers/happened.ts`), when that is what is asked, in the figure's place:
+
+- « Oui, le 1er décembre », « Oui, 4 fois »: this month, unless days are said.
+- « Pas encore », and the day it is expected, from what comes back (`coming-back.ts`). A row Capi only expects (« Prévu ») is **never a yes**: its day gone, « Pas encore vu », and how far the statements go.
+- « Non », and the last time; « Non, rien en novembre pour « Zara » ».
+- What is paid once a year is a yes with its day, however far (« Oui, le 12 mars », « Prochain le 12 mars 2027 »).
+- A budget, an account, an envelope, a person: « Oui » or « Non » before the same figure as without the question.
+
+The next time (`when.ts`) is the next day of what comes back, else the last one there was. A weekday (`by-day.ts`) is an average over whole weeks, one-offs aside; neither it nor the day with the most counts the rent and the bills when nothing is named, and the answer says so.
 
 - **The answer is data, not a sentence**: a title, an amount in cents or a few words drawn as big (« 12 fois », « Le 7 janvier »: `words`), what it is (« dépensés en décembre »), a gauge, rows, a link. No text holds an amount, so « Mode discret » hides them all; a row or a title names a thing by its kind and id, and the app gives it the mark and the page its search gives it.
 - **Like for like** (`answers/compared.ts`): a month not all there is compared on the same days, and says which; an average leaves out the months not ended (`known-months.ts`).
@@ -118,7 +129,7 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 376): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
+- **The use cases** (`exam/cases/`, 428): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
 - **The example phrases alone** (219, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
 

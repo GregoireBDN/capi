@@ -13,6 +13,7 @@ import {
   reply,
   type Reply,
   ROWS_SHOWN,
+  yesOrNo,
 } from './answer'
 import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import { countWords } from './number-words'
@@ -49,6 +50,11 @@ export class WorthAnswers {
       now,
     })
     const one = accounts.find(({ id }) => id === details.accountId)
+    const checking = one
+      ? [one]
+      : accounts.filter(({ type }) => type === 'checking')
+    if (details.measure === 'over' && checking.length > 0)
+      return overdrawn(checking, today)
     if (one) return this.balance(asked, one)
     if (accounts.length === 0)
       return reply('text', 'Pas encore de compte.', { link: linkTo('/import') })
@@ -152,6 +158,7 @@ export class WorthAnswers {
       return reply('figure', one.name, {
         thing: { kind: 'envelope', id: one.id },
         ...towards(one, foldForMatch(question)),
+        words: enough(one, details.measure === 'within'),
         gauge:
           one.targetCents === null
             ? null
@@ -186,7 +193,8 @@ export class WorthAnswers {
   private async owedNow({ details }: Asked): Promise<Reply> {
     const contacts = await this.contacts.listContacts()
     const person = contacts.find(({ id }) => id === details.personId)
-    if (person) return withPerson(person, netOf(person))
+    if (person)
+      return withPerson(person, netOf(person), details.measure === 'done')
 
     const open = contacts
       .filter((one) => one.owedToMeCents > 0 || one.iOweCents > 0)
@@ -245,20 +253,53 @@ function fullest(accounts: readonly Account[]): Reply {
   })
 }
 
+/** « Je suis à découvert ? »: the lowest of the accounts one pays with. */
+function overdrawn(accounts: readonly Account[], today: string): Reply {
+  const [{ id, name, balanceCents, balanceDate }, ...others] = [
+    ...byBalance(accounts),
+  ].reverse()
+  const red = (balanceCents ?? 0) < 0
+  return reply('figure', name, {
+    thing: { kind: 'account', id },
+    words: yesOrNo(red),
+    amountCents: Math.abs(balanceCents ?? 0),
+    caption: [
+      red ? 'à découvert' : 'sur le compte',
+      balanceDate && `au ${dayWords(balanceDate, today)}`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    rows: others.slice(0, ROWS_SHOWN).map(accountRow),
+    link: linkToThing(name, `/accounts/${id}`),
+    followUps: ['Est-ce que je vais être à découvert ?'],
+  })
+}
+
 /** « Il manque combien pour l’apport »: what is still to set aside. */
-const MISSING = /\b(?:manque\w*|reste|loin|encore)\b/
+const MISSING = /\b(?:manque\w*|reste|loin|encore|assez)\b/
+
+interface SetAside {
+  readonly totalCents: number
+  readonly targetCents: number | null
+}
 
 function towards(
-  {
-    totalCents,
-    targetCents,
-  }: { totalCents: number; targetCents: number | null },
+  { totalCents, targetCents }: SetAside,
   said: string,
 ): Pick<Reply, 'amountCents' | 'caption'> {
   const missing = targetCents === null ? 0 : targetCents - totalCents
   return missing > 0 && MISSING.test(said)
     ? { amountCents: missing, caption: 'à mettre encore' }
     : { amountCents: totalCents, caption: 'de côté' }
+}
+
+/** « J’ai assez pour les vacances ? »: once its goal is there. */
+function enough(
+  { totalCents, targetCents }: SetAside,
+  asked: boolean,
+): string | null {
+  if (!asked || targetCents === null) return null
+  return totalCents >= targetCents ? 'Oui' : 'Pas encore'
 }
 
 interface Person {
@@ -271,12 +312,29 @@ interface Person {
 const netOf = ({ owedToMeCents, iOweCents }: Person) =>
   owedToMeCents - iOweCents
 
-function withPerson({ id, name }: Person, netCents: number): Reply {
+function withPerson(
+  { id, name }: Person,
+  netCents: number,
+  /** « Léa m’a remboursé ? » */
+  whether: boolean,
+): Reply {
   const rest: Partial<Reply> = {
     thing: { kind: 'person', id },
     link: linkToThing(name, `/owed/${id}`),
   }
-  if (netCents === 0) return reply('text', `Tout est réglé avec ${name}.`, rest)
+  if (netCents === 0)
+    return reply(
+      'text',
+      `${whether ? 'Oui, tout' : 'Tout'} est réglé avec ${name}.`,
+      rest,
+    )
+  if (whether && netCents > 0)
+    return reply('figure', name, {
+      ...rest,
+      words: 'Pas encore',
+      amountCents: netCents,
+      caption: 'à recevoir',
+    })
   return reply('figure', name, {
     ...rest,
     amountCents: Math.abs(netCents),

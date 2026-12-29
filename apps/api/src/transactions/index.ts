@@ -15,6 +15,7 @@ export {
   manualDedupeHash,
 } from './manual-transactions.service'
 export { categoryTotals } from './category-totals'
+export { type DayTotal, dayTotals } from './day-totals'
 export {
   type MerchantTotal,
   merchantTotals,

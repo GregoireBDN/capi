@@ -64,5 +64,8 @@ export function linkToThing(label: string, page: string): Reply['link'] {
   return { label, page, operations: null, period: null }
 }
 
+/** What answers a question that only asked whether. */
+export const yesOrNo = (is: boolean) => (is ? 'Oui' : 'Non')
+
 export const capital = (words: string) =>
   words[0].toUpperCase() + words.slice(1)

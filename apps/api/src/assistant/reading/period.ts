@@ -302,6 +302,9 @@ const NOT_PERIODS: readonly RegExp[] = [
   // The end of the month is the forecast's, « par mois » is a rhythm.
   /\bfin (?:du|de|de ce) mois\b/g,
   /\b(?:par|chaque|tous les|toutes les) (?:mois|semaines?|ans?|annees?|jours?)\b/g,
+  /\bjours? de la semaine\b/g,
+  // « Je dépense plus le week-end ? »: a habit, not the last one.
+  /\bplus les? week ?ends?\b/g,
 ]
 
 /** What stands for a period once read (see `Sentence`). */

@@ -130,7 +130,7 @@ export const freshCases: readonly UseCase[] = [
     { cat: 'restaurants_cafes', by: 'shop' },
   ],
 
-  ['ma paie est tombée ?', 'income', { cat: 'salary' }],
+  ['ma paie est tombée ?', 'income', { cat: 'salary', measure: 'done' }],
   ['combien l’employeur m’a versé cette année', 'income', { on: '2026' }],
   ['tout ce qui est rentré en novembre', 'income', { on: '2026-11' }],
   ['je touche combien de la caf', 'income', { cat: 'benefits' }],
@@ -200,7 +200,7 @@ export const freshCases: readonly UseCase[] = [
   ['la crypto m’a fait perdre combien', 'crypto', { measure: 'gain' }],
 
   ['j’ai encore droit à combien en loisirs', 'budget', { cat: 'leisure' }],
-  ['je suis dans mon budget ?', 'budget'],
+  ['je suis dans mon budget ?', 'budget', { measure: 'within' }],
   ['budget shopping dépassé ?', 'budget', { cat: 'shopping', measure: 'over' }],
   ['combien je peux dépenser aujourd’hui', 'budget', { on: '2026-12-29' }],
   ['je vais tenir jusqu’à la paie ?', 'forecast'],
@@ -234,7 +234,7 @@ export const freshCases: readonly UseCase[] = [
   [
     'quand est-ce que free mobile me prélève',
     'subscriptions',
-    { shop: 'Free Mobile', measure: 'when' },
+    { shop: 'Free Mobile', measure: 'coming' },
   ],
   ['mes abonnements ont augmenté ?', 'subscriptions', { measure: 'compare' }],
   [

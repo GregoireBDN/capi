@@ -11,7 +11,9 @@ export const MEASURES = [
   'compare',
   'share',
   'over',
+  'within',
   'coming',
+  'done',
   'afford',
   'gain',
   'invested',
@@ -24,10 +26,12 @@ export const RHYTHMS = ['day', 'week', 'month', 'year', 'operation'] as const
 export type Rhythm = (typeof RHYTHMS)[number]
 
 /** « Dans quel magasin », « quel mois »: what is put in order. */
-export const SORTINGS = ['category', 'shop', 'month'] as const
+export const SORTINGS = ['category', 'shop', 'month', 'day', 'weekday'] as const
 export type Sorting = (typeof SORTINGS)[number]
 
-type Read<T> = readonly (readonly [T, RegExp])[]
+/** What says it: a pattern, or two of them where one must be absent. */
+type Asks<T> = readonly [T, RegExp | ((text: string) => boolean)]
+type Read<T> = readonly Asks<T>[]
 
 const EACH: Read<Rhythm> = [
   [
@@ -50,6 +54,12 @@ const EACH: Read<Rhythm> = [
 ]
 
 const ORDERED: Read<Sorting> = [
+  // « Quel jour j’ai dépensé le plus » was one day, « je dépense » a habit.
+  [
+    'day',
+    /\b(?:quel jour (?:est ce que )?(?:j ai|on a)\b.*\bplus|(?:plus grosse|pire) journee)\b/,
+  ],
+  ['weekday', /\bquels? jours?\b.*\ble plus\b|\bplus les? week ?ends?\b/],
   [
     'month',
     /\b(?:quels? mois|quand (?:est ce que )?j ai le plus|(?:meilleur|pire) mois|mois (?:ou|le plus))\b/,
@@ -89,6 +99,41 @@ const WHEN: readonly [Measure, RegExp] = [
   'when',
   /\b(?:quand|quel jour|quelle date)\b/,
 ]
+/** Of a day gone: « quand est-ce que j’ai payé », « c’était quand ». */
+const GONE =
+  /\b(?:j ai|on a|a t|m a|m ont|etait|etais|a ete|est (?:passe|tombe|arrive)e?|suis (?:alle|parti)e?)\b/
+/** « Quand est-ce que je touche mon salaire »: the next one. */
+const NEXT: Asks<Measure> = [
+  'coming',
+  (text) =>
+    /\bprochain\w*\b/.test(text) || (WHEN[1].test(text) && !GONE.test(text)),
+]
+
+/** It asks for more than a yes: « combien j’ai déjà payé ». */
+const OPEN =
+  /\b(?:combien|quand|quels?|quelles?|quoi|qui|pourquoi|comment|qu est ce|(?<!est )ce que j|^ou (?:est|sont|a|ont))\b/
+/** « Est passé », « a déjà été prélevé », « m’a remboursé ». */
+const HAPPENED =
+  /\b(?:est|sont|a|ont)(?: bien| deja| enfin| ete)* (?:passe|tombe|arrive|preleve|debite|credite|vire|verse|paye|encaisse|rembourse)e?s?\b/
+/** « J’ai reçu », « ai-je déjà payé »: asked, with or without « ? ». */
+const RECEIVED =
+  /^(?:est ce que )?(?:j ai|ai je|on a)(?: bien| deja| ete)* (?:paye|recu|touche|regle|rembourse)\w*\b/
+/** « Je suis allé chez le coiffeur »: told, unless a question says so. */
+const DID =
+  /^(?:est ce que )?(?:j ai|ai je|on a|je suis|on est)(?: deja)? (?:achete|depense|alle|pris|commande|mange|retire|fait|voyage)\w*\b/
+
+/** What is left of a question, and whether it ends with « ? ». */
+export interface Asking {
+  readonly left: string
+  readonly asked: boolean
+}
+
+/** « Mon loyer est passé ? », « est-ce que j’ai payé »: yes, or no. */
+export const asksWhether = ({ left, asked }: Asking) =>
+  !OPEN.test(left) &&
+  (HAPPENED.test(left) ||
+    RECEIVED.test(left) ||
+    (DID.test(left) && (asked || /^(?:est ce que|ai je)\b/.test(left))))
 const SHARE: readonly [Measure, RegExp] = [
   'share',
   /\b(?:pourcentages?|pourcent|quelle part|proportion|taux)\b/,
@@ -99,7 +144,15 @@ const COMING: readonly [Measure, RegExp] = [
 ]
 const OVER: readonly [Measure, RegExp] = [
   'over',
-  /\b(?:depass\w+|explos\w+|creve\w*|trop depense|tiens|respect\w+)\b/,
+  /\b(?:depass\w+|explos\w+|creve\w*|trop depense)\b/,
+]
+const WITHIN: readonly [Measure, RegExp] = [
+  'within',
+  /\b(?:tiens|tient|respect\w+|dans (?:le|mon|mes|les) (?:budgets?|clous)|encore (?:de l argent|du budget|de quoi)|assez)\b/,
+]
+const IN_THE_RED: readonly [Measure, RegExp] = [
+  'over',
+  /\b(?:decouverts?|dans le rouge|en negatif|sous zero)\b/,
 ]
 const GAIN: readonly [Measure, RegExp] = [
   'gain',
@@ -118,6 +171,7 @@ const OPERATIONS = [
   ['smallest', /\b(?:plus petite?s?|moins (?:cher|chere|eleve\w*))\b/],
   LARGEST,
   LAST,
+  NEXT,
   WHEN,
 ] as const satisfies Read<Measure>
 
@@ -126,18 +180,24 @@ const ASKED_OF: Partial<Record<IntentId, Read<Measure>>> = {
   spending: OPERATIONS,
   income: OPERATIONS,
   search: OPERATIONS,
-  balances: [COUNT, COMPARE, LARGEST],
+  balances: [COUNT, COMPARE, LARGEST, IN_THE_RED],
   net_worth: [COMPARE],
   savings: [SHARE, COMPARE],
-  budget: [OVER],
-  forecast: [COMING],
-  subscriptions: [COUNT, FIRST, WHEN, LARGEST, COMPARE, COMING],
+  budget: [OVER, WITHIN],
+  forecast: [COMING, IN_THE_RED],
+  subscriptions: [COUNT, FIRST, NEXT, WHEN, LARGEST, COMPARE, COMING],
+  envelopes: [WITHIN],
+  owed: [['done', /\b(?:rembours\w+|rendu\w*|regle\w*)\b/]],
   investments: [['dividends', /\bdividendes?\b/], COMPARE, GAIN, INVESTED],
   crypto: [GAIN, INVESTED],
 }
 
 function firstRead<T>(text: string, read: Read<T>): T | null {
-  return read.find(([, pattern]) => pattern.test(text))?.[0] ?? null
+  return (
+    read.find(([, says]) =>
+      typeof says === 'function' ? says(text) : says.test(text),
+    )?.[0] ?? null
+  )
 }
 
 /** What a question asks of its request, besides the thing itself. */
@@ -154,18 +214,40 @@ const SORTED: ReadonlySet<IntentId> = new Set<IntentId>([
   'savings',
 ])
 
+/** What an order says already. */
+const IN_ORDER: ReadonlySet<Measure> = new Set<Measure>([
+  'largest',
+  'when',
+  'coming',
+])
+
 /** What a sum adds to a forecast: « je peux me permettre 300 € ? ». */
 export const AFFORD: SaidMeasure = { measure: 'afford', per: null, by: null }
 
-/** `text`: what is left once the days, amounts and accounts are read. */
-export function readMeasure(intent: IntentId, text: string): SaidMeasure {
+/** What a yes answers better than a day: « mon dernier loyer est passé ? ». */
+const WHETHER_FIRST: ReadonlySet<Measure | null> = new Set([
+  null,
+  'last',
+  'coming',
+])
+const LOOKED_FOR: ReadonlySet<IntentId> = new Set<IntentId>([
+  'spending',
+  'income',
+  'search',
+])
+
+/** `left`: once the days, amounts and accounts are read. */
+export function readMeasure(intent: IntentId, asking: Asking): SaidMeasure {
+  const { left: text } = asking
   const by = SORTED.has(intent) ? firstRead(text, ORDERED) : null
-  const measure = firstRead(text, ASKED_OF[intent] ?? [])
+  const said = firstRead(text, ASKED_OF[intent] ?? [])
+  const whether =
+    LOOKED_FOR.has(intent) && WHETHER_FIRST.has(said) && asksWhether(asking)
+  const measure = whether ? 'done' : said
   return {
     by,
     // « Quel mois j’ai le plus dépensé »: the order says it all.
-    measure:
-      by && (measure === 'largest' || measure === 'when') ? null : measure,
+    measure: by && measure && IN_ORDER.has(measure) ? null : measure,
     per: by || measure === 'compare' ? null : firstRead(text, EACH),
   }
 }

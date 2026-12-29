@@ -1,34 +1,17 @@
 import { foldForMatch } from '#/common/fold-for-match'
-import type { Executor } from '#/coverage'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import type { Measure } from '../reading/measure'
-import type { QuestionPeriod } from '../reading/period'
-import { type Asked, reply, type Reply, ROWS_SHOWN } from './answer'
+import { reply, type Reply, ROWS_SHOWN } from './answer'
+import { topDay, topWeekday } from './by-day'
 import type { Compared } from './compared'
+import { happened } from './happened'
 import { lastYear, usualMonth } from './known-months'
 import { shareWords, timesWords } from './number-words'
+import { nothing, type OperationsAsked } from './operations-asked'
 import { dayWords, periodWords } from './period-words'
-import { operationRow, type Scope } from './scope'
+import { operationRow } from './scope'
 import { averaged, byMonth, compared } from './summed'
-
-/** What is needed to answer about operations, whatever is asked. */
-export interface OperationsAsked {
-  readonly db: Executor
-  readonly asked: Asked
-  readonly scope: Scope
-  /** The same, narrowed by nothing: what a share is a part of. */
-  readonly everything: Scope
-}
-
-/** « Rien en novembre pour « Lidl ». ». */
-export const nothing = (
-  { scope, asked: { today } }: Pick<OperationsAsked, 'scope' | 'asked'>,
-  period: QuestionPeriod | null,
-): Reply => {
-  const when = period ? ` ${periodWords(period, today)}` : ''
-  const what = scope.title ? ` pour « ${scope.title} »` : ''
-  return reply('text', `Rien${when}${what}.`, { link: scope.link(null) })
-}
+import { dated, nextTime } from './when'
 
 /** « Combien de fois »: how many, and what they come to. */
 async function counted(of: OperationsAsked): Promise<Reply> {
@@ -89,33 +72,6 @@ async function ranked(of: OperationsAsked): Promise<Reply> {
     caption: `le ${dayWords(first.date!, today)}`,
     rows: others,
     link: scope.link(period),
-  })
-}
-
-/** « La dernière fois », « quand », « depuis quand »: a day. */
-async function dated(of: OperationsAsked): Promise<Reply> {
-  const { asked, scope } = of
-  const { today, details } = asked
-  const first = details.measure === 'first'
-  const { items, total } = await scope.list(details.period ?? {}, {
-    sort: first ? 'date_asc' : 'date_desc',
-  })
-  const [found] = items
-  if (!found) return nothing(of, details.period)
-  const rest: Partial<Reply> = {
-    thing: scope.thing,
-    rows: items.map(operationRow),
-    link: scope.link(details.period),
-  }
-  // « Mes dernières opérations »: the list answers, no day does.
-  if (scope.isEverything && details.measure === 'last')
-    return reply('figure', scope.name, { ...rest, caption: 'Les dernières' })
-  const often = `${timesWords(total)} ${details.period ? periodWords(details.period, today) : 'en tout'}`
-  return reply('figure', scope.title ?? operationRow(found).name, {
-    ...rest,
-    words: `${first ? 'Depuis le' : 'Le'} ${dayWords(found.bookingDate, today)}`,
-    amountCents: Math.abs(found.amountCents),
-    caption: `cette fois-là${total > 1 ? `, ${often}` : ''}`,
   })
 }
 
@@ -208,6 +164,8 @@ const BY_MEASURE: Partial<
   last: dated,
   when: dated,
   first: dated,
+  coming: nextTime,
+  done: happened,
   compare: (of) =>
     compared(
       { ...of, summed: of.scope },
@@ -225,10 +183,14 @@ export function operationsAnswer(of: OperationsAsked): Promise<Reply> | null {
   const summed = { ...of, summed: of.scope }
   if (per) return averaged(summed, per)
   if (by === 'shop') return byShop(of)
+  if (by === 'day') return topDay(of)
+  if (by === 'weekday') return topWeekday(of)
   if (by === 'month') return byMonth(summed, 'votre plus gros mois')
   // « Compare mes courses et mes restos »: one beside the other.
   if (measure === 'compare' && !against && others.some(({ out }) => !out))
     return null
+  // « Mon virement est arrivé ? »: any operation would be a yes.
+  if (measure === 'done' && of.scope.isEverything && !of.scope.kind) return null
   const answer = measure && BY_MEASURE[measure]
   return answer ? answer(of) : null
 }

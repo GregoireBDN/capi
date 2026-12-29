@@ -8,6 +8,8 @@ export interface RuleWords extends QuestionWords {
   readonly typeSaid: AccountType | null
   /** What is said is something they subscribe to. */
   readonly isSubscription: boolean
+  /** What is said is a shop they went to, not a word of nowhere. */
+  readonly isShop: boolean
 }
 
 export type When = (said: RuleWords) => boolean

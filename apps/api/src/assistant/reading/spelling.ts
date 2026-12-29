@@ -38,6 +38,7 @@ const SHORT: readonly (readonly [RegExp, string])[] = [
   [/\bsorties? d argent\b/g, 'depenses'],
   // « J’ai payé » is no salary, « ma paye » is.
   [/\b(ma|mes|la|une|ta) pa[iy]es?\b/g, '$1 salaire'],
+  [/\b(j ai(?: deja)?) ete payee?\b/g, '$1 recu mon salaire'],
   [/\bvs\b/g, 'versus'],
   [/\bds\b/g, 'dans'],
   [/\bpr\b/g, 'pour'],

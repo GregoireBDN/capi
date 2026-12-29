@@ -13,6 +13,7 @@ import { ruleFor } from './request'
 import type { RuleWords } from './rules/rule'
 import { NO_WORDS, type SaidWords, saidWords } from './said-words'
 import { settled } from './several'
+import { isPayer } from './shops'
 
 /** What the question before was about: its request and all it said. */
 export interface Subject extends Omit<QuestionDetails, 'amount' | 'against'> {
@@ -58,6 +59,9 @@ function hear(
     ...words,
     typeSaid,
     isSubscription: known.subscriptions.some((name) => name === words.sought),
+    isShop:
+      isPayer(words.sought) ||
+      known.shops.some((name) => name === words.sought),
   }
   const rule = ruleFor(said)
   const voted = recogniseByWords(question)
@@ -69,10 +73,12 @@ function hear(
     const long = words.text.split(' ').length > FEW_WORDS
     return { ...voted, plain: long && voted.confidence === 'sure' }
   }
+  const intent =
+    rule.intent === 'spending' ? spendingOf(words, known) : rule.intent
   return {
-    intent: rule.intent,
+    intent,
     confidence: 'sure',
-    choices: [rule.intent, ...voted.choices],
+    choices: [intent, ...voted.choices],
     plain: !rule.bare,
   }
 }
@@ -101,6 +107,29 @@ function goesOn(words: QuestionWords, heard: Heard): boolean {
   if (POINTS_BACK.test(words.text)) return true
   if (heard.intent === 'follow_up') return true
   return !heard.plain && words.text.split(' ').length <= FEW_WORDS
+}
+
+/** « La CAF est arrivée ? »: no expense is ever filed there. */
+function spendingOf(words: SaidThings, known: KnownNames): IntentId {
+  const kind = known.categories.find(({ id }) => id === words.categoryId)?.kind
+  if (kind === 'transfer') return 'search'
+  return kind === 'income' ? 'income' : 'spending'
+}
+
+type Way = 'income' | 'expense'
+
+/** Whether what is named is received or paid; `null` when either may be. */
+function kindSaid(words: SaidThings, known: KnownNames): Way | null {
+  if (known.subscriptions.some((name) => name === words.sought))
+    return 'expense'
+  const kind = known.categories.find(({ id }) => id === words.categoryId)?.kind
+  return kind === 'income' || kind === 'expense' ? kind : null
+}
+
+/** « C’est quand la paie », « et le loyer ? »: paid, no more received. */
+function otherWay(before: IntentId, said: Way | null): IntentId {
+  if (before === 'income' && said === 'expense') return 'spending'
+  return before === 'spending' && said === 'income' ? 'income' : before
 }
 
 /** What the new question says, over what the last one was about. */
@@ -146,12 +175,12 @@ const pick = (things: SaidThings): SaidThings => ({
 })
 
 function measuredBy(
-  { left, amount }: QuestionWords,
+  words: QuestionWords,
   intent: IntentId | null,
 ): SaidMeasure {
-  if (intent === 'forecast' && amount !== null) return AFFORD
+  if (intent === 'forecast' && words.amount !== null) return AFFORD
   return intent
-    ? readMeasure(intent, left)
+    ? readMeasure(intent, words)
     : { measure: null, per: null, by: null }
 }
 
@@ -197,7 +226,7 @@ function understand(
     const intent =
       heard.plain && heard.intent !== 'follow_up' && heard.intent
         ? heard.intent
-        : previous.intent
+        : otherWay(previous.intent, kindSaid(words, known))
     return {
       intent,
       confidence: 'sure',

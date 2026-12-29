@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { foldForMatch } from '#/common/fold-for-match'
-import { type RecurringItemDto, RecurringService } from '#/recurring'
+import type { RecurringItemDto } from '#/recurring'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import type { Measure } from '../reading/measure'
-import { readName } from '../reading/names'
 import { type Asked, linkTo, reply, type Reply, ROWS_SHOWN } from './answer'
+import { ComingBack, namedAmong } from './coming-back'
 import { countWords, timesWords } from './number-words'
 import { dayWords } from './period-words'
 
@@ -21,18 +21,18 @@ interface Listed {
 /** What comes back: one item, or all of them, and what is asked of it. */
 @Injectable()
 export class SubscriptionsAnswers {
-  constructor(private readonly recurring: RecurringService) {}
+  constructor(private readonly comingBack: ComingBack) {}
 
   /** What is paid next, whatever the month: used past its end too. */
   async coming(asked: Asked): Promise<Reply> {
-    const items = await this.current(asked.today)
+    const items = await this.comingBack.items(asked.today, 'debit')
     return next({ asked, items, title: 'À venir' })
   }
 
   async answer(asked: Asked): Promise<Reply> {
     const { details } = asked
-    const items = await this.current(asked.today)
-    const { one, several } = said(asked, items)
+    const items = await this.comingBack.items(asked.today, 'debit')
+    const { one, several } = namedAmong(asked, items)
     if (one) return (OF_ONE[details.measure ?? 'share'] ?? price)(one, asked)
     if (details.sought && !several)
       return reply('text', `Pas d’abonnement « ${details.sought} ».`, {
@@ -54,31 +54,6 @@ export class SubscriptionsAnswers {
       return reply('text', 'Pas encore d’abonnement.', { link: LINK })
     return (OF_ALL[details.measure ?? 'share'] ?? total)(listed)
   }
-
-  private async current(today: string): Promise<RecurringItemDto[]> {
-    const items = await this.recurring.list('confirmed', today)
-    return items.filter(
-      ({ direction, active, ended }) =>
-        direction === 'debit' && active && !ended,
-    )
-  }
-}
-
-/** « Netflix » by its name, « mon forfait mobile » by its category. */
-function said(
-  { question, details }: Asked,
-  items: readonly RecurringItemDto[],
-): { one?: RecurringItemDto; several?: RecurringItemDto[] } {
-  const named =
-    items.find(({ name }) => name === details.sought) ??
-    readName(question, items)
-  if (named) return { one: named }
-  const filed = items.filter(
-    ({ categoryId }) =>
-      categoryId !== null && categoryId === details.categoryId,
-  )
-  if (filed.length === 0) return {}
-  return filed.length === 1 ? { one: filed[0] } : { several: filed }
 }
 
 const yearly = ({ details }: Asked) => details.per === 'year'

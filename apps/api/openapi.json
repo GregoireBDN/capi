@@ -39406,7 +39406,9 @@
           "compare",
           "share",
           "over",
+          "within",
           "coming",
+          "done",
           "afford",
           "gain",
           "invested",
@@ -39430,7 +39432,9 @@
         "enum": [
           "category",
           "shop",
-          "month"
+          "month",
+          "day",
+          "weekday"
         ],
         "description": "« Dans quel magasin », « quel mois »."
       },

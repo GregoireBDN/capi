@@ -29,7 +29,7 @@ export const wealthCases: readonly UseCase[] = [
   ['combien j’ai sur mon ldd', 'balances', { acc: 'LDDS' }],
   ['combien sur mes livrets', 'balances', { type: 'savings' }],
   ['combien j’ai sur mon livret', 'balances', { type: 'savings' }],
-  ['je suis à découvert ?', ['balances', 'forecast']],
+  ['je suis à découvert ?', 'balances', { measure: 'over' }],
   [
     'combien j’avais sur mon compte fin juin',
     'balances',

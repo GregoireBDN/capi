@@ -32,7 +32,8 @@ export interface SummedAsked {
 const MONTHS_OF_AVERAGE = 6
 const YEAR = 12
 
-const noMonth = (): Reply =>
+/** Nothing to make an average with yet. */
+export const noMonth = (): Reply =>
   reply('text', 'Il me faut d’abord un mois entier.', {
     link: linkTo('/import'),
   })

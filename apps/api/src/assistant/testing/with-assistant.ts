@@ -30,6 +30,7 @@ import { bankRows } from '#/transactions/testing/bank-rows'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { YearReviewService } from '#/year-review/year-review.service'
 import { AnswerBook } from '../answers/answer-book'
+import { ComingBack } from '../answers/coming-back'
 import { HoldingsAnswers } from '../answers/holdings.answers'
 import { PlanAnswers } from '../answers/plan.answers'
 import { ReviewAnswers } from '../answers/review.answers'
@@ -64,14 +65,15 @@ function assistantOn(tx: Tx) {
   const savings = new SavingsService(database, accounts, investments)
   const years = new YearReviewService(database, accounts, recurring, envelopes)
   years.now = () => NOW
+  const comingBack = new ComingBack(recurring)
   const assistant = new AssistantService(
     database,
     new AnswerBook(
-      new SpendingAnswers(database, transactions),
+      new SpendingAnswers(database, transactions, comingBack),
       new PlanAnswers(
         budgets,
         new ForecastService(database, accounts, recurring, owed),
-        new SubscriptionsAnswers(recurring),
+        new SubscriptionsAnswers(comingBack),
         new TodosService(database, dashboard, owed, recurring),
       ),
       new WorthAnswers(

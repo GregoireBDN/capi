@@ -31,12 +31,32 @@ const CATEGORIES: Readonly<Record<string, string>> = {
   benefits: 'Aides & allocations',
   refunds: 'Remboursements',
   other_income: 'Autres revenus',
+  internal_transfer: 'Virement interne',
+}
+
+const INCOMES: ReadonlySet<string> = new Set([
+  'salary',
+  'family_support',
+  'meal_vouchers',
+  'benefits',
+  'refunds',
+  'other_income',
+])
+
+const kindOf = (slug: string) => {
+  if (slug === 'internal_transfer') return 'transfer'
+  return INCOMES.has(slug) ? 'income' : 'expense'
 }
 
 /** Who the exam asks for: made up, one of each thing Capi keeps. */
 export const EXAM_NAMES: KnownNames = {
   categories: Object.entries(CATEGORIES).map(
-    ([slug, name]): NamedCategory => ({ id: slug, slug, name }),
+    ([slug, name]): NamedCategory => ({
+      id: slug,
+      slug,
+      name,
+      kind: kindOf(slug),
+    }),
   ),
   accounts: [
     { ...named('Compte courant'), type: 'checking', institution: 'CIC' },

@@ -13,6 +13,7 @@ import {
   reply,
   type Reply,
   ROWS_SHOWN,
+  yesOrNo,
 } from './answer'
 import { countWords } from './number-words'
 import { dayWords, monthWords } from './period-words'
@@ -59,6 +60,7 @@ export class PlanAnswers {
     const { targetCents, spentCents } = budget.totals
     return reply('figure', 'Budget', {
       thing: { kind: 'page', id: '/budget' },
+      words: held(asked, budget.totals.remainingCents),
       ...leftOf(asked, budget.month, budget.totals.remainingCents),
       gauge: { usedCents: spentCents, totalCents: targetCents },
       rows: budget.items.slice(0, ROWS_SHOWN).map(budgetRow),
@@ -82,6 +84,7 @@ export class PlanAnswers {
     }
     return reply('figure', line.name, {
       thing: { kind: 'category', id: line.categoryId },
+      words: held(asked, line.remainingCents),
       ...leftOf(asked, month, line.remainingCents),
       gauge: {
         usedCents: line.spentCents,
@@ -116,6 +119,16 @@ export class PlanAnswers {
         amountCents: forecast.endBalanceCents - details.amount,
         caption: `prévus le ${end}, une fois payé`,
       })
+    if (details.measure === 'over') {
+      const { balanceCents, date } = forecast.lowest
+      const red = balanceCents < 0
+      return reply('figure', 'Fin du mois', {
+        ...rest,
+        words: yesOrNo(red),
+        amountCents: Math.abs(balanceCents),
+        caption: `${red ? 'à découvert' : 'au plus bas'}, le ${dayWords(date, today)}`,
+      })
+    }
     return reply('figure', 'Fin du mois', {
       ...rest,
       amountCents: forecast.endBalanceCents,
@@ -229,6 +242,12 @@ function exceeded({ items, month }: BudgetMonthDto, today: string): Reply {
     caption: when,
     rows: over.slice(0, ROWS_SHOWN).map(budgetRow),
   })
+}
+
+/** « Je tiens mon budget ? », « je l’ai dépassé ? »: yes or no, when asked. */
+function held({ details }: Asked, remainingCents: number): string | null {
+  if (details.measure === 'within') return yesOrNo(remainingCents >= 0)
+  return details.measure === 'over' ? yesOrNo(remainingCents < 0) : null
 }
 
 /** What is left, or for each day still to come: « par jour ». */

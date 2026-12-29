@@ -3,6 +3,8 @@ import { foldForMatch } from '#/common/fold-for-match'
 import type { Executor } from '#/coverage'
 import {
   categoryTotals,
+  type DayTotal,
+  dayTotals,
   type MerchantTotal,
   merchantTotals,
   type TransactionDto,
@@ -34,6 +36,15 @@ interface Listing extends Pick<ListQuery, 'sort'> {
   readonly amount?: number | null
   /** Nothing under it, unless the question said an amount. */
   readonly least?: number
+  /** Not those Capi only expects (« Prévu »): said apart. */
+  readonly there?: boolean
+}
+
+export interface Listed {
+  readonly items: readonly TransactionDto[]
+  readonly total: number
+  /** « Prévu », on no statement yet; filled when `there` is asked. */
+  readonly awaited: readonly TransactionDto[]
 }
 
 /**
@@ -193,8 +204,14 @@ export class Scope {
   /** The operations themselves, the first ones of an order. */
   async list(
     days: Days,
-    { sort = 'date_desc', limit = ROWS_SHOWN, amount, least }: Listing = {},
-  ): Promise<{ items: TransactionDto[]; total: number }> {
+    {
+      sort = 'date_desc',
+      limit = ROWS_SHOWN,
+      amount,
+      least,
+      there = false,
+    }: Listing = {},
+  ): Promise<Listed> {
     const { minCents } = this.asked.details
     const between = {
       ...(least && { minAmountCents: minCents ?? least }),
@@ -206,18 +223,36 @@ export class Scope {
         ...between,
         sort,
         // What is left out is among them.
-        limit: this.out.length > 0 ? Math.max(limit, AMONG) : limit,
+        limit: this.out.length > 0 || there ? Math.max(limit, AMONG) : limit,
       }),
     )
     const { count: taken } = await this.sum(days, this.leftOut)
+    const found = pages
+      .flatMap(({ items }) => items)
+      .filter((item) => !this.isLeftOut(filed(item)))
+      .sort(ORDERS[sort])
+    const awaited = there ? found.filter(isAwaited) : []
     return {
-      items: pages
-        .flatMap(({ items }) => items)
-        .filter((item) => !this.isLeftOut(filed(item)))
-        .sort(ORDERS[sort])
-        .slice(0, limit),
-      total: pages.reduce((sum, { total }) => sum + total, 0) - taken,
+      items: found.filter((item) => !awaited.includes(item)).slice(0, limit),
+      total:
+        pages.reduce((sum, { total }) => sum + total, 0) -
+        taken -
+        awaited.length,
+      awaited,
     }
+  }
+
+  /** What each day comes to; the rent hides nothing when all is asked. */
+  async days(db: Executor, days: Days): Promise<DayTotal[]> {
+    const lists = await this.each(days, (filters) => dayTotals(db, filters))
+    const bills = this.isEverything && this.kind === 'expense'
+    return lists
+      .flat()
+      .filter(
+        ({ categoryId }) =>
+          !(bills && this.isBill(categoryId)) &&
+          !this.isLeftOut({ name: '', categoryId }),
+      )
   }
 
   /** The shops they were made at, by their sums or by the visits. */
@@ -239,13 +274,17 @@ export class Scope {
 
   /** Not a rent, an insurance nor a tax: paid to someone, nothing bought. */
   isBought(name: string, categoryId: string | null): boolean {
-    const { categories, subscriptions } = this.asked.known
     const known = foldForMatch(name)
-    const slug = categories.find(({ id }) => id === categoryId)?.slug
     return (
-      !(slug && NO_SHOP.has(slug)) &&
-      !subscriptions.some((one) => foldForMatch(one) === known)
+      !this.isBill(categoryId) &&
+      !this.asked.known.subscriptions.some((one) => foldForMatch(one) === known)
     )
+  }
+
+  private isBill(categoryId: string | null): boolean {
+    const { categories } = this.asked.known
+    const slug = categories.find(({ id }) => id === categoryId)?.slug
+    return Boolean(slug && NO_SHOP.has(slug))
   }
 
   /** The categories they are filed in, the one with the most first. */
@@ -330,6 +369,9 @@ const filed = ({ merchant, rawLabel, categoryId }: TransactionDto): Filed => ({
   name: `${merchant ?? ''} ${rawLabel}`,
   categoryId,
 })
+
+const isAwaited = ({ expectedRecurringItemId }: TransactionDto) =>
+  expectedRecurringItemId !== null
 
 /** Enough to find a few operations once some are left out. */
 const AMONG = 100

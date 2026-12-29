@@ -11,6 +11,7 @@ import { SavingsModule } from '#/savings'
 import { TransactionsModule } from '#/transactions'
 import { YearReviewModule } from '#/year-review'
 import { AnswerBook } from './answers/answer-book'
+import { ComingBack } from './answers/coming-back'
 import { HoldingsAnswers } from './answers/holdings.answers'
 import { PlanAnswers } from './answers/plan.answers'
 import { ReviewAnswers } from './answers/review.answers'
@@ -40,6 +41,7 @@ import { AssistantService } from './assistant.service'
   providers: [
     AssistantService,
     AnswerBook,
+    ComingBack,
     SpendingAnswers,
     PlanAnswers,
     SubscriptionsAnswers,
