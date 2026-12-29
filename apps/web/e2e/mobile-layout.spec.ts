@@ -359,6 +359,21 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'subscriptions', path: '/subscriptions' },
   { name: 'year-ahead', path: '/subscriptions/year' },
   { name: 'reserves', path: '/reserves' },
+  {
+    // An amount between its − / + keys: it has no width of its own, and was
+    // drawn at 0px once (#1631).
+    name: 'reserves-month',
+    path: '/reserves',
+    step: async (page) => {
+      const amount = page.getByRole('textbox', { name: /chaque mois$/ })
+      // A tap before hydration does nothing: tap again.
+      await expect(async () => {
+        if (!(await page.getByRole('dialog').isVisible()))
+          await clickFirst(/^Chaque mois/)(page)
+        await expect(amount).toBeVisible({ timeout: 2_000 })
+      }).toPass({ timeout: 20_000 })
+    },
+  },
   { name: 'crypto', path: '/crypto' },
   {
     name: 'crypto-holding-editor',

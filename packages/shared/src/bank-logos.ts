@@ -5,13 +5,21 @@
  * them. Any other bank keeps its initial.
  */
 const LOGOS: Record<BankLogo, readonly string[]> = {
+  'banque-populaire': ['banque populaire'],
   bnp: ['bnp paribas'],
   bourso: ['boursobank', 'boursorama'],
+  'caisse-epargne': ['caisse d epargne', 'caisse epargne'],
   cic: ['cic'],
+  'credit-agricole': ['credit agricole'],
   'credit-mutuel': ['credit mutuel'],
+  'hello-bank': ['hello bank'],
   'la-banque-postale': ['la banque postale', 'banque postale'],
   lcl: ['lcl'],
+  n26: ['n26'],
+  revolut: ['revolut'],
   'societe-generale': ['societe generale', 'sg'],
+  'trade-republic': ['trade republic'],
+  wise: ['wise', 'transferwise'],
 }
 
 /** Logos drawn on their own full background: they fill a round disc. */
@@ -28,13 +36,21 @@ const words = (name: string) =>
     .trim()
 
 export type BankLogo =
+  | 'banque-populaire'
   | 'bnp'
   | 'bourso'
+  | 'caisse-epargne'
   | 'cic'
+  | 'credit-agricole'
   | 'credit-mutuel'
+  | 'hello-bank'
   | 'la-banque-postale'
   | 'lcl'
+  | 'n26'
+  | 'revolut'
   | 'societe-generale'
+  | 'trade-republic'
+  | 'wise'
 
 /** The bank's logo, found on whole words: « CIC Est » is CIC. */
 export function bankLogo(bankName: string): BankLogo | null {

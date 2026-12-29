@@ -1,6 +1,7 @@
 import {
   BANK_GUIDES,
   GUIDE_SEARCH_FROM,
+  guideHasHint,
   guideInk,
   guidePath,
   guidePlaceWords,
@@ -149,11 +150,17 @@ export function BankGuideStep({ at }: { at: GuideAt }) {
       )}
       <p
         aria-live="polite"
-        className="flex min-h-[3.2em] items-center justify-center text-center leading-snug text-balance"
+        className={cn(
+          'flex flex-col items-center justify-center gap-1 text-center leading-snug text-balance',
+          guideHasHint(path) ? 'min-h-[4.7em]' : 'min-h-[3.2em]',
+        )}
       >
         <span>
           <StepWords words={bank} other={choice === 'other'} />
         </span>
+        {bank?.hint && (
+          <span className="text-muted-foreground text-sm">{bank.hint}</span>
+        )}
       </p>
       {length > 1 && (
         <ol

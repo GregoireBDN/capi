@@ -13,7 +13,7 @@ import { HourglassIcon, PlusIcon, UsersIcon, XIcon } from 'lucide-react'
 import { toast } from '#/lib/toast'
 import type { SharedBudgetsDto, SharedBudgetSummaryDto } from '#/api/types.gen'
 import { useRegisterPageAction } from '#/components/app-shell'
-import { ChoiceList } from '#/components/envelopes'
+import { ChoiceList } from '#/components/shared'
 import {
   editorSide,
   FORM_SHEET_SCREEN,

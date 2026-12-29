@@ -1,15 +1,15 @@
-import { Button, cn } from '@capi/ui'
+import { Button } from '@capi/ui'
 import { MinusIcon, PlusIcon } from 'lucide-react'
-import { readAmountInput } from '@capi/shared/amounts'
+import { useLayoutEffect, useRef } from 'react'
+import {
+  FIGURE_UNIT,
+  figureSize,
+  figureWidth,
+  groupedAmount,
+  readAmountInput,
+  typedFigure,
+} from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
-
-/** The figure's size: smaller as it grows, so it stays between its keys. */
-function figureSize(length: number): string {
-  if (length <= 3) return 'text-[56px] max-[359px]:text-[44px]'
-  if (length <= 5) return 'text-[56px] max-[359px]:text-[34px]'
-  if (length <= 7) return 'text-[42px] max-[359px]:text-[26px]'
-  return 'text-[30px] max-[359px]:text-[20px]'
-}
 
 export interface BigAmountFieldProps {
   id: string
@@ -31,9 +31,10 @@ export interface BigAmountFieldProps {
 }
 
 /**
- * An amount typed as the panel's big figure (#1265): no field around it, as
- * wide as its digits, « € » after them. Reads what is typed like
- * `AmountField`.
+ * An amount typed as the panel's big figure (#1265, #1631): no field around
+ * it, its thousands set apart as it is typed, as wide as its ink, so it sits
+ * in the middle with its « € ». Smaller as it grows, and never wider than its
+ * place. Reads what is typed like `AmountField`.
  */
 export function BigAmountField({
   id,
@@ -47,7 +48,11 @@ export function BigAmountField({
   exact = false,
 }: BigAmountFieldProps) {
   const signed = sign !== undefined && onSignChange !== undefined
-  function type(text: string) {
+  const shown = groupedAmount(value)
+  const caret = useSteadyCaret()
+  function type(input: HTMLInputElement) {
+    const text = typedFigure(shown, input.value)
+    caret.keep()
     if (exact) return onValueChange(text, null)
     const read = readAmountInput(text, maxCents)
     // An unsigned amount never takes a minus.
@@ -57,42 +62,77 @@ export function BigAmountField({
   const field = (
     <label
       htmlFor={id}
-      className="font-figure flex h-[64px] min-w-0 flex-1 cursor-text items-baseline justify-center gap-1.5 max-[359px]:gap-1 leading-[64px]"
+      className="@container min-w-0 flex-1 cursor-text overflow-hidden"
     >
-      <input
-        id={id}
-        aria-label={label}
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="0"
-        value={value}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        // Digits share one width in this font: the input is as wide as them.
-        style={{ width: `${Math.max(value.length, 1) + 0.15}ch` }}
-        className={cn(
-          'placeholder:text-muted-foreground/50 caret-primary aria-invalid:text-destructive min-w-0 bg-transparent text-center tabular-nums outline-none',
-          figureSize(value.length),
-        )}
-        onChange={(event) => type(event.target.value)}
-      />
       <span
-        aria-hidden
-        className="text-muted-foreground text-[28px] max-[359px]:text-[20px]"
+        // Never wider than its place (`cqi`): between two keys, at 320px.
+        style={{
+          fontSize: `min(${figureSize(shown)}px, ${(94 / (figureWidth(shown) + FIGURE_UNIT)).toFixed(2)}cqi)`,
+        }}
+        // « € » has more room after it than a digit before: back in the
+        // middle by 0.025em, measured on the ink.
+        className="font-figure flex h-[90px] -translate-x-[0.025em] items-baseline justify-center gap-[0.13em] leading-[90px]"
       >
-        €
+        {/* A hidden copy of the text gives the field its exact width. */}
+        <span
+          data-shown={shown || '0'}
+          className="relative shrink-0 after:invisible after:whitespace-pre after:content-[attr(data-shown)]"
+        >
+          <input
+            ref={caret.input}
+            id={id}
+            aria-label={label}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0"
+            value={shown}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            className="placeholder:text-foreground/30 caret-primary aria-invalid:text-destructive absolute inset-y-0 -left-[0.1em] w-[calc(100%+0.2em)] bg-transparent text-center outline-none"
+            onChange={(event) => type(event.target)}
+          />
+        </span>
+        <span aria-hidden className="text-muted-foreground text-[0.62em]">
+          €
+        </span>
       </span>
     </label>
   )
-  if (!signed) return field
+  // All the room there is, alone or between two keys: the field has no width
+  // of its own (`@container`).
+  if (!signed) return <div className="flex min-w-0 flex-1">{field}</div>
   return (
     <div className="flex items-center gap-2">
       <SignKey sign={sign} onTurn={onSignChange} />
       {field}
       {/* As wide as the key: the figure stays in the middle. */}
-      <span aria-hidden className="size-11 shrink-0" />
+      <span aria-hidden className="size-[48px] shrink-0" />
     </div>
   )
+}
+
+/**
+ * The caret stays before the same digits while the spaces between the
+ * thousands come and go.
+ */
+function useSteadyCaret() {
+  const input = useRef<HTMLInputElement>(null)
+  const after = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const field = input.current
+    if (after.current === null || !field) return
+    const at = Math.max(0, field.value.length - after.current)
+    after.current = null
+    if (document.activeElement === field) field.setSelectionRange(at, at)
+  })
+  return {
+    input,
+    keep() {
+      const field = input.current
+      if (!field) return
+      after.current = field.value.length - (field.selectionEnd ?? 0)
+    },
+  }
 }
 
 /** « + » or « − » before a balance: a touch turns it. */
@@ -109,7 +149,7 @@ function SignKey({
       type="button"
       variant={out ? 'primary' : 'secondary'}
       iconOnly
-      className="size-11 shrink-0 rounded-full"
+      className="size-[48px] min-h-0 shrink-0 rounded-full"
       aria-label="Montant négatif"
       aria-pressed={out}
       onClick={() => onTurn(out ? 'in' : 'out')}

@@ -108,6 +108,8 @@ export function ChoiceTiles<TValue extends string>({
 export interface ChoiceLine<TValue extends string> extends Choice<TValue> {
   /** One short line under the name. */
   note?: string
+  /** Drawn on its disc in place of an icon: a line's ticker. */
+  letters?: string
   /** A figure on the right, while it is not chosen. */
   cents?: number | null
 }
@@ -122,7 +124,16 @@ export function ChoiceRows<TValue extends string>({
   return (
     <View accessibilityRole="radiogroup" style={{ gap: 3 }}>
       {options.map(
-        ({ value: own, label, note, icon, color, cents, disabled }) => {
+        ({
+          value: own,
+          label,
+          note,
+          icon,
+          letters,
+          color,
+          cents,
+          disabled,
+        }) => {
           const chosen = own === value
           return (
             <Press
@@ -146,9 +157,10 @@ export function ChoiceRows<TValue extends string>({
                   : 'transparent',
               }}
             >
-              {icon && (
+              {(icon || letters) && (
                 <Disc
                   icon={icon}
+                  letters={letters}
                   color={color ?? theme.primary}
                   solid={chosen}
                 />

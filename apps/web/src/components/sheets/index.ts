@@ -1,6 +1,7 @@
 // Public surface of components/sheets: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { AmountDateSheet } from './amount-date-sheet'
+export { ChoiceField } from './choice-field'
 export {
   BARE_DATE,
   BareAmountField,
@@ -28,6 +29,7 @@ export {
   type HalfSheetPage,
   HalfSheetContent,
 } from './half-form-sheet'
+export { type MoneyBadge, MoneyCard } from './money-card'
 export { PanelPages } from './panel-pages'
 export { StepFrame, StepFrameBody } from './step-frame'
 export { useWhileOpen } from './use-while-open'

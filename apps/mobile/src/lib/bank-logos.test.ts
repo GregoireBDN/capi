@@ -15,6 +15,14 @@ describe('the banks’ logos', () => {
     'La Banque Postale',
     'LCL',
     'Société Générale',
+    'Crédit Agricole',
+    'Caisse d’Épargne',
+    'Banque Populaire',
+    'N26',
+    'Wise',
+    'Revolut',
+    'Trade Republic',
+    'Hello bank!',
   ])('%s has its logo, carried by the app', (name) => {
     const file = `assets/banks/${bankLogo(name)}.png`
     expect(existsSync(join(import.meta.dirname, '../..', file))).toBe(true)

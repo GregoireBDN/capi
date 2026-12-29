@@ -9,8 +9,18 @@
  * ticket under #1593); the spec beside this file says what each must hold.
  */
 
+import { BNP_PARIBAS } from './bank-guides/bnp-paribas'
 import { BOURSOBANK } from './bank-guides/boursobank'
+import { BANQUE_POPULAIRE, CAISSE_EPARGNE } from './bank-guides/bpce'
 import { CIC } from './bank-guides/cic'
+import { CREDIT_AGRICOLE } from './bank-guides/credit-agricole'
+import { CREDIT_MUTUEL } from './bank-guides/credit-mutuel'
+import { LA_BANQUE_POSTALE } from './bank-guides/la-banque-postale'
+import { LCL } from './bank-guides/lcl'
+import { N26 } from './bank-guides/n26'
+import { REVOLUT } from './bank-guides/revolut'
+import { TRADE_REPUBLIC } from './bank-guides/trade-republic'
+import { WISE } from './bank-guides/wise'
 import type {
   BankGuide,
   GuidePath,
@@ -20,7 +30,22 @@ import type {
 
 export type * from './bank-guides/types'
 
-export const BANK_GUIDES: readonly BankGuide[] = [BOURSOBANK, CIC]
+/** In the order of the alphabet, as « Ta banque ? » lists them. */
+export const BANK_GUIDES: readonly BankGuide[] = [
+  BANQUE_POPULAIRE,
+  BNP_PARIBAS,
+  BOURSOBANK,
+  CAISSE_EPARGNE,
+  CIC,
+  CREDIT_AGRICOLE,
+  CREDIT_MUTUEL,
+  LA_BANQUE_POSTALE,
+  LCL,
+  N26,
+  REVOLUT,
+  TRADE_REPUBLIC,
+  WISE,
+]
 
 /** The list « Ta banque ? » gets a search from this many banks. */
 export const GUIDE_SEARCH_FROM = 8
@@ -108,6 +133,11 @@ export function searchBankGuides(typed: string): readonly BankGuide[] {
 /** How many screens a path has: the bank's, then Capi's own. */
 export function guideLength(path: GuidePath): number {
   return path.steps.length + 1
+}
+
+/** Whether a path has a quiet line: all its screens then keep its room. */
+export function guideHasHint(path: GuidePath | null): boolean {
+  return path?.steps.some((step) => step.hint !== undefined) ?? false
 }
 
 /** Whether a piece, or one of its entries, is the screen's ringed place. */
