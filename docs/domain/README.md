@@ -42,5 +42,6 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`search.md`](search.md)                             | The search that finds anything: what it finds, the shared rule, where a result leads                             |
 | [`three-versions.md`](three-versions.md)             | Every change looked at in the Expo app, the web on a phone and the web on a computer: the rule and its method    |
 | [`mobile-app.md`](mobile-app.md)                     | The Expo phone app: the index of `mobile/`, one file per screen, one for what they all follow                    |
+| [`assistant.md`](assistant.md)                       | The assistant without a paid AI (#1667): requests, example phrases, reading amounts, days and names, the exam    |
 | [`mcp.md`](mcp.md)                                   | The MCP tools, prompts, output, remote transport, tests                                                          |
 | [`containerisation.md`](containerisation.md)         | Client IP and trusted proxies, the production stack, images                                                      |
