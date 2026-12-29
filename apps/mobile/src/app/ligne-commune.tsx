@@ -123,6 +123,7 @@ function Editor({
         draft={form.draft}
         month={data.month}
         color={line?.color ?? null}
+        spentCents={line?.spentCents ?? null}
         existing={line !== undefined}
         errors={form.errors}
         failure={form.failure}

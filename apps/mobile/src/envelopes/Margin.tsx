@@ -1,17 +1,23 @@
+import { Shield } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import {
   draftOf,
+  linesCents,
   MARGIN_MAX_BP,
   MARGIN_STEP_BP,
   marginCents,
   stepMargin,
 } from '@capi/shared/estimate'
 import { formatBasisPoints } from '@capi/shared/envelopes'
+import { marginSlices } from '@capi/shared/figure-bar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { stepWords } from '@capi/shared/step-keys'
 import type { EnvelopeEstimateDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
+import { useTheme } from '#/lib/theme'
+import { MoneyCard } from '#/amount/MoneyCard'
+import { SliceBar } from '#/amount/SliceBar'
 import { toastFailed } from '#/ui/Toast'
 import { saveEstimate } from './queries'
 import { StepFigure } from './StepFigure'
@@ -71,10 +77,10 @@ function useMargin(envelopeId: string, estimate: EnvelopeEstimateDto) {
 
 /**
  * « Marge » on the envelope's page (#1273, like the web's `MarginCard`),
- * last under the lines: the owner's « C · Grand chiffre » (2026-12-25), the
- * margin as a big figure between − and +, by 5 % up to 50 % (0 % = no
- * margin), over what it adds. No panel and no « Enregistrer »: a tap is
- * kept.
+ * last under the lines: the margin as a big figure between − and +, by 5 % up
+ * to 50 % (0 % = no margin), then what is planned and the margin side by
+ * side, each saying its amount, and the target they make (#1691). No panel
+ * and no « Enregistrer »: a tap is kept.
  */
 export function Margin({
   envelopeId,
@@ -84,14 +90,28 @@ export function Margin({
   estimate: EnvelopeEstimateDto
 }) {
   const { bp, step } = useMargin(envelopeId, estimate)
-  const cents = marginCents({ ...draftOf(estimate), marginBp: bp })
+  const theme = useTheme()
+  const draft = { ...draftOf(estimate), marginBp: bp }
+  const planned = linesCents(draft)
+  const margin = marginCents(draft)
+  const total = formatWholeEuros(planned + margin)
   return (
-    <StepFigure
-      value={`${bp / 100}\u00a0%`}
-      note={`Marge · + ${formatWholeEuros(cents)}`}
-      less={{ label: STEP.less, off: bp <= 0 }}
-      more={{ label: STEP.more, off: bp >= MARGIN_MAX_BP }}
-      onStep={step}
-    />
+    <MoneyCard
+      badge={{ icon: Shield, color: theme.primary }}
+      name="Marge"
+      facts={[{ label: 'Objectif', value: total, strong: true }]}
+    >
+      <StepFigure
+        value={`${bp / 100}\u00a0%`}
+        less={{ label: STEP.less, off: bp <= 0 }}
+        more={{ label: STEP.more, off: bp >= MARGIN_MAX_BP }}
+        onStep={step}
+      />
+      <SliceBar
+        slices={marginSlices(planned, margin)}
+        color={theme.primary}
+        label={`${formatWholeEuros(margin)} de marge sur ${total}`}
+      />
+    </MoneyCard>
   )
 }

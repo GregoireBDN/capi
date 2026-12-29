@@ -25,7 +25,7 @@ const AROUND = 60
 const BEFORE_SIZE = 0.8
 const BEFORE = 0.62
 /** « € » beside the figure, and what puts it on the same line (its font's). */
-const UNIT_SIZE = 0.62
+export const UNIT_SIZE = 0.62
 const DESCENT = 0.25
 
 /** An amount as typed in a money panel. */
@@ -68,7 +68,7 @@ function useBeside(step?: StepKeys, onTurn?: TypedAmount['onTurn']) {
 }
 
 /** « € », « + »: smaller than the figure, on the same line. */
-function Beside({
+export function Beside({
   size,
   scale,
   text,

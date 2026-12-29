@@ -247,15 +247,15 @@ export default function Add() {
         </Detour>
       )}
       {detour === 'mine' && entry.payer && (
-        <Detour title="Ma part" onBack={back} dock={validate}>
-          <MyPart
-            draft={draft}
-            payer={entry.payer.name}
-            billCents={entry.cents}
-            mine={entry.myPart}
-            onChange={change}
-          />
-        </Detour>
+        <MyPart
+          draft={draft}
+          payer={entry.payer.name}
+          billCents={entry.cents}
+          mine={entry.myPart}
+          dock={validate}
+          onChange={change}
+          onBack={back}
+        />
       )}
       {detour === 'share' && (
         <Detour title="Partager" onBack={back} dock={validate}>

@@ -1,5 +1,6 @@
-import { queryOptions } from '@tanstack/react-query'
-import { SUGGEST_MONTHS } from '@capi/shared/budget-plan'
+import { queryOptions, useQuery } from '@tanstack/react-query'
+import { SUGGEST_MONTHS, usualOf } from '@capi/shared/budget-plan'
+import type { PlanKind } from '@capi/shared/budget-plan'
 import {
   budgetsControllerFixedCharges,
   budgetsControllerHistory,
@@ -7,6 +8,7 @@ import {
   budgetsControllerMonth,
   budgetsControllerPrepare,
   budgetsControllerRemove,
+  budgetsControllerSuggest,
   budgetsControllerUpsert,
   envelopesControllerMonth,
   sharedBudgetsControllerJoin,
@@ -76,6 +78,33 @@ export const preparedQuery = (month: string) =>
     staleTime: 0,
     gcTime: 0,
   })
+
+/** « Comme d’habitude »: the average of the last full months, a category each. */
+const usualQuery = (month: string) =>
+  queryOptions({
+    queryKey: ['budgets', 'suggestions', month] as const,
+    queryFn: () =>
+      dataOf(
+        budgetsControllerSuggest<true>({
+          query: { month, months: SUGGEST_MONTHS },
+        }),
+      ),
+  })
+
+/** What a category usually is; undefined until it is known, null without. */
+export function useUsual(
+  kind: PlanKind,
+  month: string,
+  categoryId: string | undefined,
+): number | null | undefined {
+  const spent = useQuery({ ...usualQuery(month), enabled: kind === 'expense' })
+  const income = useQuery({
+    ...incomeSuggestionsQuery(month),
+    enabled: kind === 'income',
+  })
+  const { data, isPending } = kind === 'expense' ? spent : income
+  return isPending ? undefined : usualOf(data?.items, categoryId)
+}
 
 /** « Proposer les revenus » (#315): nothing is saved. */
 export const incomeSuggestionsQuery = (month: string) =>

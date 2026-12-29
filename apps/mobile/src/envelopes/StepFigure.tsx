@@ -1,76 +1,68 @@
 import type { StepKeys } from '@capi/shared/step-keys'
 import { useWindowDimensions, View } from 'react-native'
+import { Beside, UNIT_SIZE } from '#/amount/MoneyFigure'
 import { useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
 import { StepDisc, useStepRoom } from '#/ui/StepDisc'
 import { T } from '#/ui/T'
 
-const FIGURE = 64
-/** Its height at that size: the card never moves. */
-const ROW = 77
-const PADDING = 12
-/** The panel's margins, both sides. */
-const MARGINS = 40
+const FIGURE = 72
+/** As high as an amount typed (`MoneyFigure`): the panels are alike. */
+const ROW = 98
+/** The panel's and the card's margins, both sides. */
+const AROUND = 64
 /** A character's width in the narrow face, at most, in em. */
 const CHARACTER = 0.425
 
 /**
- * One value set by its two keys only, as a white card's big figure (#1275,
- * #1691): a share of the key, a margin, what an envelope gives up. A short
- * line under it says what is left. The web's `StepFigure`.
+ * One value set by its two keys only, as a money card's big figure (#1275,
+ * #1691): a share of the key, a margin, what an envelope gives up. The web's
+ * `StepFigure`.
  */
 export function StepFigure({
   value,
-  note,
   ...keys
 }: StepKeys & {
   /** « 25 % », « 40,00 € ». */
   value: string
-  note: string
 }) {
   const theme = useTheme()
   const { width } = useWindowDimensions()
   const { gap, room } = useStepRoom()
   // As big as the room between the two keys allows.
-  const place = width - MARGINS - 2 * PADDING - room
-  const size = Math.floor(place / (value.length * CHARACTER))
+  const size = Math.min(
+    FIGURE,
+    Math.floor((width - AROUND - room) / (value.length * CHARACTER)),
+  )
+  // « € » is smaller, as beside an amount typed.
+  const euros = value.endsWith('€')
   return (
-    <Card
-      style={{ paddingHorizontal: PADDING, paddingTop: 10, paddingBottom: 14 }}
+    <View
+      style={{
+        gap,
+        height: ROW,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
-      <View
-        style={{
-          gap,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: ROW,
-        }}
-      >
-        <StepDisc by={-1} {...keys} />
+      <StepDisc by={-1} {...keys} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
         <T
-          size={Math.min(FIGURE, size)}
+          size={size}
           weight="figure"
           tabular
           numberOfLines={1}
-          adjustsFontSizeToFit
           maxFontSizeMultiplier={1}
+          accessibilityLabel={value}
           accessibilityLiveRegion="polite"
-          style={{ flexShrink: 1 }}
         >
-          {value}
+          {euros ? value.slice(0, -1).trimEnd() : value}
         </T>
-        <StepDisc by={1} {...keys} />
+        {euros && (
+          <Beside size={size} scale={UNIT_SIZE} text="€" color={theme.muted} />
+        )}
       </View>
-      <T
-        size={16.5}
-        color={theme.muted}
-        tabular
-        accessibilityLiveRegion="polite"
-        style={{ textAlign: 'center' }}
-      >
-        {note}
-      </T>
-    </Card>
+      <StepDisc by={1} {...keys} />
+    </View>
   )
 }

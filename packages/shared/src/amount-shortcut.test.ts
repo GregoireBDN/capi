@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  asUsual,
   factsWithin,
   overLimit,
   retakeLastMonth,
   shortcutWidth,
+  takeMissing,
   takeMost,
 } from './amount-shortcut'
 import { envelopeMoveFacts } from './panel-facts'
@@ -34,6 +36,35 @@ describe('the key under a figure', () => {
         on: false,
         disabled: true,
       })
+  })
+
+  it('offers what is usually spent, when that is known', () => {
+    expect(plain(asUsual(92_00, 80_00)?.label)).toBe('Comme d’habitude : 92 €')
+    expect(asUsual(92_00, 92_00)?.on).toBe(true)
+    for (const cents of [null, 0]) expect(asUsual(cents, 0)).toBeNull()
+    // Not read yet: its place is kept.
+    expect(asUsual(undefined, 0)).toMatchObject({
+      label: 'Comme d’habitude',
+      disabled: true,
+    })
+  })
+
+  it('takes what is missing, never more than the envelope holds', () => {
+    const some = { heldCents: 900_00, cutCents: 20_00, leftCents: 53_50 }
+    expect(plain(takeMissing(some).label)).toBe(
+      'Prendre ce qui manque : 73,50 €',
+    )
+    expect(takeMissing(some)).toMatchObject({ cents: 73_50, on: false })
+    expect(takeMissing({ ...some, cutCents: 73_50, leftCents: 0 }).on).toBe(
+      true,
+    )
+    expect(plain(takeMissing({ ...some, heldCents: 40_00 }).label)).toBe(
+      'Prendre le maximum : 40 €',
+    )
+    // Found elsewhere: nothing to take here.
+    expect(
+      takeMissing({ heldCents: 900_00, cutCents: 0, leftCents: 0 }).disabled,
+    ).toBe(true)
   })
 
   it('offers last month’s amount until the plan follows it', () => {
