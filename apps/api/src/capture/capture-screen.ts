@@ -1,4 +1,8 @@
-import { LEADING_DAY, readDayHeader, readNumericDay } from './capture-days'
+import {
+  LEADING_DAY,
+  readDayHeader,
+  readNumericDay,
+} from '#/common/printed/printed-days'
 
 /**
  * The text iOS reads from a screenshot of a bank app (#1020), turned into

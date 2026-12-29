@@ -1,10 +1,13 @@
 import { applyDecorators } from '@nestjs/common'
-import { Transform } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   IsBoolean,
+  IsInt,
   IsISO8601,
   IsOptional,
   Matches,
+  Max,
+  Min,
   ValidateIf,
 } from 'class-validator'
 import { RECEIVABLE_STATES } from '#/common/receivable-state.rules'
@@ -42,6 +45,16 @@ export const CalendarDate = () =>
     IsOptional(),
     Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' }),
     IsISO8601({ strict: true }),
+  )
+
+/** A bound on an amount, whole cents; no operation is over a billion euros. */
+export const AmountBound = () =>
+  applyDecorators(
+    IsOptional(),
+    Type(() => Number),
+    IsInt(),
+    Min(0),
+    Max(100_000_000_000),
   )
 
 export const KIND_DOC = {

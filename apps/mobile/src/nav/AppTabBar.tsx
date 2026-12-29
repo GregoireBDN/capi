@@ -8,6 +8,7 @@ import {
   LayoutGrid,
 } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useWaitingDocuments } from '#/filing/waiting'
 import { haptic } from '#/lib/haptics'
 import { reviewCountQuery, todosQuery } from '#/lib/queries'
 import { TabBar } from '#/ui/TabBar'
@@ -18,7 +19,8 @@ import type { Place } from '#/ui/TabBar'
 /** The four places by the name of their route, and what waits in them. */
 function usePlaces(): Place[] {
   const review = useQuery(reviewCountQuery).data?.count
-  const todos = useQuery(todosQuery).data?.todos.length
+  const documents = useWaitingDocuments() ? 1 : 0
+  const todos = (useQuery(todosQuery).data?.todos.length ?? 0) + documents
   return [
     { key: 'index', label: 'Accueil', icon: House },
     { key: 'budget', label: 'Budget', icon: ChartPie },

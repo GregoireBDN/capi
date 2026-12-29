@@ -14,6 +14,7 @@ import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { AccountLines } from '#/statements/AccountLines'
+import { TryShare } from '#/filing/TryShare'
 import { AddFiles } from '#/statements/AddFiles'
 import { importsQuery, takesImports } from '#/statements/queries'
 import { SavedFormatsRow } from '#/statements/SavedFormatsRow'
@@ -92,6 +93,7 @@ export default function Statements() {
       {header}
       <BankSection />
       <AddFiles accounts={bank} />
+      <TryShare />
       <View style={{ gap: 11 }}>
         <SectionTitle>Comptes</SectionTitle>
         <AccountLines

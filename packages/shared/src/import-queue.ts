@@ -4,6 +4,7 @@
  * what the phone's picker hands over.
  */
 
+import type { PrintedReceipt } from './receipt-operation'
 import { guessAccountId } from './statements'
 
 /** What the rules read of a file. */
@@ -16,11 +17,18 @@ export interface QueuedFile {
 /** What the API says of a PDF. */
 export interface IdentifiedDocument {
   kind: 'bank_statement' | 'payslip' | 'unknown'
+  /** With `unknown`: it opens with a password only. */
+  locked?: boolean
+  /** With `unknown`: what a receipt or an invoice prints. */
+  receipt?: PrintedReceipt
   statements: {
     index: number
     accountKind: 'checking' | 'savings'
     accountId: string | null
     matchedBy: 'number' | 'kind' | null
+    /** Its last day, `YYYY-MM-DD`, and how many operations it holds. */
+    periodEnd?: string | null
+    rowCount?: number
   }[]
 }
 

@@ -1,11 +1,12 @@
 import { currentDay } from '@capi/shared/calendar'
 import { todoLine } from '@capi/shared/todos'
-import type { Todo, TodoTone } from '@capi/shared/todos'
+import type { Todo, TodoLine, TodoTone } from '@capi/shared/todos'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
   CircleCheck,
   FileUp,
+  FolderInput,
   Handshake,
   Inbox,
   Landmark,
@@ -20,6 +21,8 @@ import {
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
+import { FILING } from '#/filing/leave'
+import { useWaitingDocuments } from '#/filing/waiting'
 import { haptic } from '#/lib/haptics'
 import { todosQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -70,14 +73,41 @@ const TONES: Record<TodoTone, Tone> = {
   info: 'chart1',
 }
 
+function TaskRow({
+  line: { tone, title, aside, count },
+  icon,
+  to,
+}: {
+  line: TodoLine
+  icon: LucideIcon
+  to: string
+}) {
+  const theme = useTheme()
+  return (
+    <Row
+      card
+      leading={<Disc icon={icon} color={theme[TONES[tone]]} size={40} />}
+      title={title}
+      subtitle={aside}
+      trailing={count === undefined ? undefined : <CountBadge value={count} />}
+      onPress={() => {
+        haptic.open()
+        router.push(to)
+      }}
+    />
+  )
+}
+
 /**
  * « À faire » (#949): every task waiting, a card each, the most pressing
  * first (the API's order); a tap opens the page where it is done. Reached
- * from Menu, whose tab carries the count; the dashboard stays calm.
+ * from Menu, whose tab carries the count; the dashboard stays calm. The
+ * documents left in « Ranger » (#1640) come first.
  */
 export default function Todos() {
   const theme = useTheme()
   const query = useQuery(todosQuery)
+  const documents = useWaitingDocuments()
   const today = currentDay()
   if (query.isError && !query.data)
     return (
@@ -107,36 +137,21 @@ export default function Todos() {
           }}
         />
       )}
-      {query.data && todos.length === 0 && (
+      {query.data && todos.length === 0 && !documents && (
         <EmptyState
           icon={CircleCheck}
           title="Tout est à jour"
           color={theme.good}
         />
       )}
-      {todos.length > 0 && (
+      {(documents || todos.length > 0) && (
         <View accessibilityLabel="À faire" style={{ gap: 11 }}>
+          {documents && (
+            <TaskRow line={documents} icon={FolderInput} to={FILING} />
+          )}
           {todos.map((todo) => {
-            const { key, tone, title, aside, count } = todoLine(todo, today)
-            const { icon, to } = place(todo)
-            return (
-              <Row
-                key={key}
-                card
-                leading={
-                  <Disc icon={icon} color={theme[TONES[tone]]} size={40} />
-                }
-                title={title}
-                subtitle={aside}
-                trailing={
-                  count === undefined ? undefined : <CountBadge value={count} />
-                }
-                onPress={() => {
-                  haptic.open()
-                  router.push(to)
-                }}
-              />
-            )
+            const line = todoLine(todo, today)
+            return <TaskRow key={line.key} line={line} {...place(todo)} />
           })}
         </View>
       )}
