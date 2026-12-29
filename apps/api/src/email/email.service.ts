@@ -237,7 +237,7 @@ export class EmailService {
 
 /** A tester's invitation while TestFlight installs the app (#1666). */
 function invitationSubject(invitedBy: string | null): string {
-  if (env.TESTFLIGHT_URL) return 'Ton invitation au bêta-test de Capi'
+  if (env.TESTFLIGHT_URL) return 'J’ai fait une app, tu la testes ?'
   return invitedBy
     ? `${invitedBy} t’invite sur Capi`
     : 'Ton invitation sur Capi'

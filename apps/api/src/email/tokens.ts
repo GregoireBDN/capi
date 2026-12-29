@@ -33,7 +33,7 @@ export const invitationTokens = {
   page: '#ffffff',
   foreground: '#14161c',
   mutedFg: '#565d70',
-  /** The « Bêta-test » pill and « Créer mon compte ». */
+  /** « Créer mon compte », beside « Installer l'app ». */
   pale: '#e3ebfd',
   paleFg: '#2352c9',
 } as const

@@ -33,20 +33,16 @@ Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails 
 `;
 
 exports[`invitation > renders as before 1`] = `
-"Ton invitation au bêta-test
+"Yo Ami, j’ai fait une app
 
-Ami, essaie Capi avant tout le monde
-
-Installe l’app et dis-nous tout.
+Tu me dis ce que t’en penses ?
+Proprio
 
 1. Installer l’app https://testflight.apple.com/join/exemple
 
 2. Créer mon compte https://capi.exemple.test/chemin?code=abc
 
-L’invitation marche une fois, pendant 7 jours.
-Pas pour toi ? Ignore ce mail.
-
-Le bouton ne marche pas ? Copie ce lien : https://capi.exemple.test/chemin?code=abc"
+Ton lien marche 7 jours."
 `;
 
 exports[`invitation-sans-lien > renders as before 1`] = `
@@ -56,10 +52,7 @@ Capi, ton argent en clair.
 
 Créer mon compte https://capi.exemple.test/chemin?code=abc
 
-L’invitation marche une fois, pendant 7 jours.
-Pas pour toi ? Ignore ce mail.
-
-Le bouton ne marche pas ? Copie ce lien : https://capi.exemple.test/chemin?code=abc"
+Ton lien marche 7 jours."
 `;
 
 exports[`notification > renders as before 1`] = `

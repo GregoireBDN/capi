@@ -27,7 +27,8 @@ interface InvitationEmailProps {
  * blue screen, at 9:41 like Apple's, then the buttons.
  *
  * While the app is installed through TestFlight (`installUrl`), whoever is
- * invited is a tester: the beta test's words, the app first. Without it, one
+ * invited is a tester, a friend of the owner's: his own words, signed, the
+ * app first. Without it, one
  * person invites another and one button is left.
  *
  * Nothing tracks it: no pixel, no redirect; the link goes straight to the
@@ -40,7 +41,9 @@ export function InvitationEmail({
   invitedBy,
   name,
 }: InvitationEmailProps) {
-  const words = installUrl ? testerWords(name) : friendWords(name, invitedBy)
+  const words = installUrl
+    ? testerWords(name, invitedBy)
+    : friendWords(name, invitedBy)
   return (
     <Html lang="fr">
       <Head>
@@ -50,13 +53,16 @@ export function InvitationEmail({
       <Preview>{words.preview}</Preview>
       <Body style={page}>
         <Container style={container}>
-          {installUrl ? (
-            <Text style={pillRow}>
-              <span style={pill}>Ton invitation au bêta-test</span>
-            </Text>
-          ) : null}
           <Text style={title}>{words.title}</Text>
-          <Text style={lead}>{words.lead}</Text>
+          <Text style={lead}>
+            {words.lead}
+            {words.signature ? (
+              <>
+                <br />
+                <span style={signature}>{words.signature}</span>
+              </>
+            ) : null}
+          </Text>
           <Img
             src={`cid:${PHONE_CID}`}
             alt="Capi sur iPhone : ce qu’il te reste, tes courses, tes vacances et tes abonnements"
@@ -66,27 +72,19 @@ export function InvitationEmail({
           <Section style={buttons}>
             <Buttons signUpUrl={signUpUrl} installUrl={installUrl} />
           </Section>
-          <Text style={note}>
-            L’invitation marche une fois, pendant 7&nbsp;jours.
-            <br />
-            Pas pour toi ? Ignore ce mail.
-          </Text>
-          <Text style={note}>
-            Le bouton ne marche pas ? Copie ce lien&nbsp;:{' '}
-            <a href={signUpUrl} style={link}>
-              {signUpUrl}
-            </a>
-          </Text>
+          <Text style={note}>Ton lien marche 7&nbsp;jours.</Text>
         </Container>
       </Body>
     </Html>
   )
 }
 
-const testerWords = (name: string) => ({
-  preview: 'Installe l’app, puis crée ton compte.',
-  title: `${name}, essaie Capi avant tout le monde`,
-  lead: 'Installe l’app et dis-nous tout.',
+/** The owner to his friends, in his own voice: few words, signed. */
+const testerWords = (name: string, invitedBy: string | null) => ({
+  preview: 'Tu me dis ce que t’en penses ?',
+  title: `Yo ${name}, j’ai fait une app`,
+  lead: 'Tu me dis ce que t’en penses ?',
+  signature: invitedBy,
 })
 
 const friendWords = (name: string, invitedBy: string | null) => ({
@@ -95,6 +93,7 @@ const friendWords = (name: string, invitedBy: string | null) => ({
     ? `${name}, ${invitedBy} t’invite`
     : `${name}, voici ton invitation`,
   lead: 'Capi, ton argent en clair.',
+  signature: null,
 })
 
 function Buttons({
@@ -138,6 +137,8 @@ const container: React.CSSProperties = {
   maxWidth: `${PHONE_WIDTH}px`,
 }
 
+const signature: React.CSSProperties = { color: t.foreground, fontWeight: 600 }
+
 const phone: React.CSSProperties = {
   display: 'block',
   height: 'auto',
@@ -146,22 +147,6 @@ const phone: React.CSSProperties = {
 }
 
 const buttons: React.CSSProperties = { padding: '22px 18px 0' }
-
-const pillRow: React.CSSProperties = {
-  margin: '0 18px 14px',
-  textAlign: 'center',
-}
-
-const pill: React.CSSProperties = {
-  backgroundColor: t.pale,
-  borderRadius: '999px',
-  color: t.paleFg,
-  display: 'inline-block',
-  fontSize: '15px',
-  fontWeight: 600,
-  lineHeight: '20px',
-  padding: '7px 16px',
-}
 
 const title: React.CSSProperties = {
   color: t.foreground,
@@ -212,5 +197,3 @@ const note: React.CSSProperties = {
   textAlign: 'center',
   wordBreak: 'break-word',
 }
-
-const link: React.CSSProperties = { color: t.paleFg }

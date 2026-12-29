@@ -102,9 +102,9 @@ describe('EmailService', () => {
     env.TESTFLIGHT_URL = 'https://testflight.apple.com/join/exemple'
     await service.sendInvitation(TO, LINK, { invitedBy: 'Alex', name: 'Ami' })
     const mail = sent()
-    expect(mail.subject).toBe('Ton invitation au bêta-test de Capi')
+    expect(mail.subject).toBe('J’ai fait une app, tu la testes ?')
     expect(mail.text).toContain('testflight.apple.com/join/exemple')
-    expect(mail.text).not.toContain('Alex')
+    expect(mail.text).toContain('Alex')
   })
 
   it('tries again on a transient failure, then sends', async () => {
