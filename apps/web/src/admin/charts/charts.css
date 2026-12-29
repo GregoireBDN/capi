@@ -22,11 +22,6 @@
     clip-path: inset(0 0 -20px 0);
   }
 }
-@keyframes rise-in {
-  from {
-    transform: scaleY(0);
-  }
-}
 .bead-in {
   animation: bead-in 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: var(--d, 0ms);
@@ -38,16 +33,10 @@
 .wipe-in {
   animation: wipe-in 900ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
-.rise-in {
-  transform-origin: bottom;
-  animation: rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: var(--d, 0ms);
-}
 @media (prefers-reduced-motion: reduce) {
   .bead-in,
   .fade-in,
-  .wipe-in,
-  .rise-in {
+  .wipe-in {
     animation: none;
   }
 }

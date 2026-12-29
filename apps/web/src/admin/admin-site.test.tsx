@@ -168,13 +168,25 @@ describe('Accueil', () => {
   it('names who is under the pointer, the page’s figures never move', async () => {
     const actor = userEvent.setup()
     show(<HomePage />)
-    const figure = (await screen.findAllByText('20 min'))[0]
+    const figure = (await screen.findAllByText('14 min'))[0]
     const line = await screen.findByRole('listitem', {
       name: 'Noa, Relevé refusé',
     })
     await actor.hover(line)
     expect(screen.getByText('Noa', { selector: '.font-medium' })).toBeVisible()
-    expect(figure).toHaveTextContent('20 min')
+    expect(figure).toHaveTextContent('14 min')
+  })
+
+  it('shows the week’s days, then two weeks when asked', async () => {
+    const actor = userEvent.setup()
+    show(<HomePage />)
+    const days = await screen.findByRole('list', {
+      name: 'Temps passé par jour',
+    })
+    expect(within(days).getAllByRole('listitem')).toHaveLength(7)
+    await actor.click(screen.getByRole('radio', { name: '2 semaines' }))
+    expect(within(days).getAllByRole('listitem')).toHaveLength(14)
+    expect(screen.getAllByText('20 min')[0]).toBeVisible()
   })
 
   it('opens how to read the figure from the gauge', async () => {
@@ -205,6 +217,7 @@ describe('the column of a computer', () => {
     expect(screen.getByRole('link', { name: 'Blocages 1' })).toBeVisible()
     const help = screen.getByRole('region', { name: 'À aider' })
     expect(within(help).getByRole('link', { name: /Noa/ })).toBeVisible()
+    expect(within(help).getByText('Relevé refusé')).toBeVisible()
     expect(within(help).queryByText('Camille')).not.toBeInTheDocument()
   })
 

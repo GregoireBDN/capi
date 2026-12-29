@@ -1,12 +1,18 @@
 import { READING_DAYS, sum } from '@capi/shared/usage-reading'
 import type { Tester } from '@capi/shared/usage-reading'
+import { useState } from 'react'
+import { PillChoice } from '#/components/shared'
 import { ChartBlock } from './ChartBlock'
-import { Columns } from './Columns'
-import { dayName, dayNumber, length, shortDay } from './days'
+import { DayRows, lastDays, whoCame } from './DayRows'
+import { length } from './days'
 
-const LAST = READING_DAYS - 1
+const WEEK = 7
+const PERIODS = [
+  { value: WEEK, label: '1 semaine' },
+  { value: READING_DAYS, label: '2 semaines' },
+]
 
-/** The time everyone spent, a column a day. */
+/** The time everyone spent, a line a day: a week, then two if asked. */
 export function TimeTogether({
   people,
   today,
@@ -14,53 +20,28 @@ export function TimeTogether({
   people: readonly Tester[]
   today: string
 }) {
-  const minutes = Array.from({ length: READING_DAYS }, (_, i) =>
-    sum(people.map((t) => t.minutes[i])),
-  )
+  const [period, setPeriod] = useState(WEEK)
+  const days = lastDays(people, period)
   return (
     <ChartBlock
       title="Temps passé"
-      label="Ensemble, en 2 semaines"
-      figure={length(sum(minutes))}
-    >
-      <div className="card-surface rounded-card px-2 pt-4 pb-3 md:px-4">
-        <Columns
-          height={170}
-          items={minutes.map((n, i) => ({
-            key: String(i),
-            value: n,
-            head: n > 0 && (
-              <span
-                aria-hidden
-                className="text-muted-foreground text-xs tabular-nums max-md:hidden"
-              >
-                {n}
-              </span>
-            ),
-            foot: <Day today={today} at={i} />,
-            said: {
-              title: dayName(today, i),
-              rows: [{ name: 'Temps passé', value: length(n) }],
-            },
-          }))}
+      label={`Ensemble, en ${period === WEEK ? '1 semaine' : '2 semaines'}`}
+      figure={length(sum(days.map((day) => day.minutes)))}
+      legend={
+        <PillChoice
+          label="Période"
+          value={period}
+          options={PERIODS}
+          onChange={setPeriod}
         />
-      </div>
+      }
+    >
+      <DayRows
+        label="Temps passé par jour"
+        days={days}
+        today={today}
+        who={(day) => whoCame(people, day.at)}
+      />
     </ChartBlock>
-  )
-}
-
-/** Every day on a computer, one in two on a phone; the month once. */
-function Day({ today, at }: { today: string; at: number }) {
-  return (
-    <span className="text-muted-foreground whitespace-nowrap">
-      <span className={(LAST - at) % 2 === 0 ? undefined : 'max-md:invisible'}>
-        {dayNumber(today, at)}
-      </span>
-      {at === LAST && (
-        <span className="max-md:hidden">
-          {shortDay(today, at).replace(/^\d+/, '')}
-        </span>
-      )}
-    </span>
   )
 }

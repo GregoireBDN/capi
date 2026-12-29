@@ -10,7 +10,7 @@ import type { StepLine } from '../charts/StepRows'
 import { agoLabel } from './persons'
 
 /** A few words on a person: what stops them, else how far they got. */
-function wordOf(t: Tester, need: Need, today: string): string {
+export function wordOf(t: Tester, need: Need, today: string): string {
   if (t.stop) return USAGE_BLOCKS[t.stop.block]
   if (t.step === 0)
     return `Invitation ${agoLabel(daysBetween(t.invitedOn, today))}`
