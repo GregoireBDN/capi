@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import type { AccountDto, CaptureCardDto } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { captureCardsQuery, forgetCard, moveCard } from '#/capture/queries'
 import { PanelNote } from '#/envelopes/PanelNote'
 import { usePanelSave } from '#/envelopes/use-panel-save'
@@ -61,7 +61,7 @@ function CardAccount({
   const { busy, failure, save } = usePanelSave(letGo)
   return (
     <>
-      <PanelPage title={card.name} titleLines={2} foot={180}>
+      <PanelPage title={card.name} foot={180}>
         <T size={16.5} color={theme.muted}>
           {CAPTURE_WORDS.cardAccount}
         </T>

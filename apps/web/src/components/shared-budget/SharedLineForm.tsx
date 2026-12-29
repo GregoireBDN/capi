@@ -1,4 +1,4 @@
-import { ConfirmDialog, Field, FieldError, FieldLabel, Input } from '@capi/ui'
+import { ConfirmDialog, SETTING_GROUP_CLASS } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -10,7 +10,12 @@ import {
   targetError,
 } from '@capi/shared/amounts'
 import { IconBadgeField } from '#/components/categories'
-import { FIGURE_CARD, HalfFormSheet, PlannedAmount } from '#/components/sheets'
+import {
+  HalfFormSheet,
+  MoneyCard,
+  NameLine,
+  PlannedAmount,
+} from '#/components/sheets'
 import { formatMonth } from '@capi/shared/calendar'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import {
@@ -94,11 +99,10 @@ function useLineDraft(target: SharedLineTarget | null) {
 }
 
 /**
- * A shared line's form (#1267), adding one or changing it: a half panel, the
- * icon as a big badge with its pencil and the name beside it (#1260), the
- * target as the big figure on a white card between − and + (#1265) over what
- * both already spent of it (#1691), then
- * « Enregistrer » and, for a line that exists, a full red « Supprimer » that
+ * A shared line's form (#1267), adding one or changing it, on the money
+ * panels' model (#1631): its icon with its pencil (#1260), the target as the
+ * big figure between − and + (#1265) over what both already spent of it
+ * (#1691), its name on a line under the card (#1707), then « Enregistrer » and, for a line that exists, a full red « Supprimer » that
  * stops it from the month shown on, for both.
  */
 export function SharedLineEditor({
@@ -118,6 +122,7 @@ export function SharedLineEditor({
   const { line, draft, set, submitted, setSubmitted } = useLineDraft(target)
   const [confirming, setConfirming] = useState(false)
   const monthText = formatMonth(month).toLowerCase()
+  const color = line?.color ?? 'var(--primary)'
   const amountError = targetError(draft.amount)
   const nameError = draft.name.trim() === '' ? 'Un nom' : null
   const done = async () => {
@@ -154,6 +159,7 @@ export function SharedLineEditor({
         onClose={onClose}
         title={line ? line.name : 'Nouvelle ligne'}
         description={`Pour vous deux, à partir de ${monthText}.`}
+        card
         loading={save.isPending}
         second={
           line
@@ -171,38 +177,34 @@ export function SharedLineEditor({
           if (!amountError && !nameError) save.mutate()
         }}
       >
-        <div className="flex items-center gap-4">
-          <IconBadgeField
-            value={draft.icon}
-            onChange={(icon) => set({ icon })}
-            color={line?.color ?? 'var(--primary)'}
-          />
-          <Field
-            className="flex-1"
-            data-invalid={submitted && nameError !== null}
-          >
-            <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
-            <Input
-              id={`${id}-name`}
-              value={draft.name}
-              maxLength={NAME_MAX}
-              autoComplete="off"
-              placeholder="Courses"
-              onChange={(event) => set({ name: event.target.value })}
+        <MoneyCard
+          iconField={
+            <IconBadgeField
+              value={draft.icon}
+              onChange={(icon) => set({ icon })}
+              color={color}
             />
-            {submitted && nameError && <FieldError>{nameError}</FieldError>}
-          </Field>
-        </div>
-        <div className={FIGURE_CARD}>
+          }
+          name={draft.name.trim() || 'Nouvelle ligne'}
+        >
           <PlannedAmount
             id={`${id}-amount`}
             label="Objectif par mois"
             stepCents={STEP_CENTS}
             doneCents={line?.spentCents ?? null}
-            color={line?.color ?? 'var(--primary)'}
+            color={color}
             value={draft.amount}
             onChange={(amount) => set({ amount })}
             error={submitted ? amountError : null}
+          />
+        </MoneyCard>
+        <div className={SETTING_GROUP_CLASS}>
+          <NameLine
+            value={draft.name}
+            placeholder="Courses"
+            maxLength={NAME_MAX}
+            error={submitted && nameError ? nameError : undefined}
+            onChange={(name) => set({ name })}
           />
         </div>
         <p className="text-muted-foreground text-center text-sm">

@@ -11,7 +11,7 @@ import type { FixField, LineFixDraft } from '@capi/shared/import-lines'
 import { Redirect, router } from 'expo-router'
 import { CalendarDays, PenLine, Wallet } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { DayRow } from '#/accounts/editor/DayRow'
 import { AmountField } from '#/add/AmountField'
 import { SignSwitch } from '#/amount/SignSwitch'
@@ -25,6 +25,7 @@ import { SaveDock } from '#/ui/KeyboardDock'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
+import { PanelPage } from '#/ui/PanelPage'
 
 /**
  * A line of a statement typed by hand (#433, #1504), a half panel opened
@@ -104,25 +105,11 @@ export default function StatementLine() {
   )
   return (
     <Sheet>
-      <ScrollView
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{
-          padding: 18,
-          paddingTop: 30,
-          paddingBottom: 220,
-          gap: 16,
-        }}
+      <PanelPage
+        title={`Ligne ${lineNumber}`}
+        about={asked.sentence ?? 'Saisie à la main'}
+        foot={220}
       >
-        <View style={{ gap: 4 }}>
-          <T size={22} weight={600} accessibilityRole="header">
-            Ligne {lineNumber}
-          </T>
-          <T size={16.5} color={theme.muted}>
-            {asked.sentence ?? 'Saisie à la main'}
-          </T>
-        </View>
         <View style={{ gap: 4 }}>
           <View
             style={{
@@ -212,7 +199,7 @@ export default function StatementLine() {
             </View>
           </View>
         )}
-      </ScrollView>
+      </PanelPage>
       <SaveDock
         label="Vérifier"
         onSave={() => void send('fix')}

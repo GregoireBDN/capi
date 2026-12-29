@@ -1,4 +1,5 @@
 import {
+  PANEL_FIRST_ROW,
   Sheet,
   SheetBar,
   SheetContent,
@@ -17,7 +18,7 @@ import {
 } from './form-sheet'
 import type { FormSheetMainKey, FormSheetSecondKey } from './form-sheet'
 import { useHeldHeight } from './held-height'
-import { CardCornersContext } from './money-card'
+import { CardBackContext } from './money-card'
 
 /** A list or a calendar shown in place of the form, in the same panel. */
 export interface HalfSheetPage {
@@ -165,11 +166,11 @@ export function HalfFormSheet({
         page.content
       ) : (
         <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
-          <FormSheetBody className={cn('pt-1 pb-2', card && 'pt-[30px]')}>
+          <FormSheetBody className={cn('pt-1 pb-2', card && PANEL_FIRST_ROW)}>
             {inPanel && <FocusFirstField />}
-            <CardCornersContext value={{ onBack: back, closable: !isMobile }}>
+            <CardBackContext value={{ onBack: back }}>
               {children}
-            </CardCornersContext>
+            </CardBackContext>
           </FormSheetBody>
           <FormSheetSave
             disabled={disabled}

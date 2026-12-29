@@ -36,6 +36,7 @@ import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toastFailed } from '#/ui/Toast'
+import { PanelTop } from '#/ui/PanelTop'
 
 interface Lists {
   rules: readonly CategorizationRuleDto[]
@@ -187,9 +188,7 @@ function Editor({
             automaticallyAdjustKeyboardInsets
             contentContainerStyle={ROOM}
           >
-            <T size={22} weight={600} accessibilityRole="header">
-              {rule ? 'Règle' : 'Nouvelle règle'}
-            </T>
+            <PanelTop title={rule ? 'Règle' : 'Nouvelle règle'} />
             <RuleCard editor={editor} onCategory={() => open('category')} />
             <Operations editor={editor} categories={lists.categories} />
             <Overlaps editor={editor} lists={lists} />

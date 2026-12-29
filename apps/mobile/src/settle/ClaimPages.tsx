@@ -21,7 +21,8 @@ import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import type { Act } from './act'
-import { FirstPage, Hint, Refusal } from './Parts'
+import { Hint, Refusal } from './Parts'
+import { PanelPage } from '#/ui/PanelPage'
 
 /** The pages a note's panel turns to. */
 export type ClaimScreen = 'others' | 'dispute'
@@ -76,7 +77,7 @@ export function ClaimPage({
     onOpen(screen)
   }
   return (
-    <FirstPage title={claim.title}>
+    <PanelPage title={claim.title}>
       <Card accessible style={{ padding: 16, gap: 2 }}>
         <T size={16.5} color={theme.muted}>
           {`${contactName} vous doit`}
@@ -152,7 +153,7 @@ export function ClaimPage({
           />
         </View>
       </View>
-    </FirstPage>
+    </PanelPage>
   )
 }
 

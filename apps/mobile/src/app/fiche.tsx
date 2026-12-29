@@ -10,7 +10,7 @@ import { Cascade } from '#/salary/Cascade'
 import { EditPage } from '#/salary/EditPage'
 import { PayslipPdf } from '#/salary/PayslipPdf'
 import { payslipQuery } from '#/salary/queries'
-import { FirstPage } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
@@ -50,7 +50,7 @@ function Pages({ payslip }: { payslip: PayslipDto }) {
     // « Modifier » and « Retour » turn the page: no finger slides to a form.
     <PanelPages step={step} onStep={setStep} locked>
       {[
-        <FirstPage key="payslip" title={formatMonth(payslip.payMonth)}>
+        <PanelPage key="payslip" title={formatMonth(payslip.payMonth)}>
           <PayslipPdf payslip={payslip} detailed={payslip.lines.length > 0} />
           <Cascade payslip={payslip} />
           <BankLink payslip={payslip} />
@@ -60,7 +60,7 @@ function Pages({ payslip }: { payslip: PayslipDto }) {
             label="Modifier"
             onPress={() => setStep(1)}
           />
-        </FirstPage>,
+        </PanelPage>,
         // Only while it shows: its fields take the keyboard.
         step === 1 ? (
           <EditPage

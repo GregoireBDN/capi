@@ -8,7 +8,7 @@ import { CheckPage } from '#/salary/CheckPage'
 import { PayslipForm } from '#/salary/PayslipForm'
 import { payslipsQuery } from '#/salary/queries'
 import { useNewPayslip } from '#/salary/use-new-payslip'
-import { FirstPage } from '#/settle/Parts'
+import { PanelPage } from '#/ui/PanelPage'
 import { Button } from '#/ui/Button'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet } from '#/ui/Sheet'
@@ -34,7 +34,7 @@ export default function NewPayslipPanel() {
       {/* « Vérifier » and « Modifier » turn the page, never a finger. */}
       <PanelPages step={checked ? 1 : 0} onStep={() => undefined} locked>
         {[
-          <FirstPage key="fields" title="Nouvelle fiche de paie">
+          <PanelPage key="fields" title="Nouvelle fiche de paie">
             <Button
               kind={start ? undefined : 'quiet'}
               icon={FileText}
@@ -66,7 +66,7 @@ export default function NewPayslipPanel() {
                 />
               </>
             )}
-          </FirstPage>,
+          </PanelPage>,
           checked ? (
             <CheckPage
               key="check"

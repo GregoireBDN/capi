@@ -1,4 +1,5 @@
 import { formatMonthShort, Meter } from '@capi/ui'
+import type { ReactNode } from 'react'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
 import { describeMonth, lineMonths, usedShare } from '@capi/shared/budget'
 import { formatWholeEuros } from '@capi/shared/money'
@@ -39,9 +40,12 @@ function Bar({
 export function LineMonths({
   months,
   color,
+  chip,
 }: {
   months: readonly BudgetHistoryCellDto[]
   color: string | null
+  /** Beside the month's figure: « Suivre ». */
+  chip?: ReactNode
 }) {
   const shown = lineMonths(months)
   if (!shown) return null
@@ -50,16 +54,19 @@ export function LineMonths({
   return (
     <section aria-label="Derniers mois" className="space-y-3 px-4">
       <div aria-label={describeMonth(now)} role="group" className="space-y-2">
-        <p aria-hidden className="flex items-baseline gap-1.5 tabular-nums">
-          <b className="text-2xl font-bold tracking-tight">
-            {formatWholeEuros(now.spentCents)}
-          </b>
-          {now.targetCents !== null && (
-            <span className="text-muted-foreground text-sm">
-              / {formatWholeEuros(now.targetCents)}
-            </span>
-          )}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p aria-hidden className="flex items-baseline gap-1.5 tabular-nums">
+            <b className="text-2xl font-bold tracking-tight">
+              {formatWholeEuros(now.spentCents)}
+            </b>
+            {now.targetCents !== null && (
+              <span className="text-muted-foreground text-sm">
+                / {formatWholeEuros(now.targetCents)}
+              </span>
+            )}
+          </p>
+          {chip}
+        </div>
         <Bar cell={now} color={ink} className="h-2.5" />
       </div>
       {before.length > 0 && (

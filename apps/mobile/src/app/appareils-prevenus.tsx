@@ -1,7 +1,7 @@
 import { DELIVERY } from '@capi/shared/notification-subjects'
 import { Laptop, Smartphone, Tablet, X } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'

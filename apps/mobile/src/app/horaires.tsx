@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { Clock, ListChecks, Moon, Sunrise, Sunset } from 'lucide-react-native'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { useTheme } from '#/lib/theme'
 import {
   changePreferences,
@@ -40,7 +40,9 @@ export default function TimesPanel() {
             onChange={(enabled) =>
               void changePreferences(
                 data,
-                digest ? { digestEnabled: enabled } : { quietHoursEnabled: enabled },
+                digest
+                  ? { digestEnabled: enabled }
+                  : { quietHoursEnabled: enabled },
               )
             }
           />

@@ -31,7 +31,9 @@ import { SwitchRow } from '#/ui/SettingRow'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
 import { KeyFields, XPUB_TYPE_LINES } from './KeyFields'
-import { PanelPage, Refused } from '#/ui/PanelParts'
+import { Refused } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import {
   addWalletKey,
   afterCostChanged,
@@ -131,7 +133,7 @@ function KeyPage({
     )
   }
   return (
-    <PanelPage title={keyTitle(walletKey)} onBack={onBack}>
+    <PanelPage title={keyTitle(walletKey)} back={backTo(onBack)}>
       <Card style={{ gap: 4, paddingVertical: 12, paddingHorizontal: 16 }}>
         <T size={15.5} color={theme.muted}>
           Clé publique
@@ -209,7 +211,7 @@ function TypePage({
         (line) => line.value === walletKey.addressTypes?.[0],
       )?.value ?? null)
   return (
-    <PanelPage title="Type d’adresses" onBack={onBack}>
+    <PanelPage title="Type d’adresses" back={backTo(onBack)}>
       <ChoiceRows
         options={XPUB_TYPE_LINES.map((line) => ({ ...line, disabled: busy }))}
         value={now}
@@ -269,7 +271,11 @@ function AddPage({
   }
   return (
     <>
-      <PanelPage title="Ajouter une clé publique" onBack={onBack} foot={150}>
+      <PanelPage
+        title="Ajouter une clé publique"
+        back={backTo(onBack)}
+        foot={150}
+      >
         <KeyFields
           values={values}
           errors={tried ? errors : {}}

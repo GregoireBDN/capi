@@ -4,9 +4,8 @@ import { LoaderCircleIcon, PinIcon } from 'lucide-react'
 /**
  * « A · Pastille « Suivi » » (the owner's sheet header, 2026-12-15): one
  * word says whether the budget is followed during the month: « Suivre »
- * outlined, « Suivi » in the action colour. It replaces the round pin key, which
- * read as the sheets' « valider » key. Under 360px the pin alone, so the
- * name keeps its room.
+ * outlined, « Suivi » in the action colour. Beside the month's figure, not in
+ * the panel's bar: only ‹, the title and ✕ are there (#1707).
  */
 export function TrackChip({
   on,
@@ -27,7 +26,7 @@ export function TrackChip({
       disabled={pending}
       onClick={onToggle}
       className={cn(
-        'touch-hitbox relative my-[3px] inline-flex h-[34px] shrink-0 items-center gap-1.5 self-start rounded-full border-[1.5px] pr-3 pl-2.5 max-[359px]:w-[34px] max-[359px]:justify-center max-[359px]:px-0',
+        'touch-hitbox relative inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] pr-3 pl-2.5',
         'text-[15px] leading-none font-semibold whitespace-nowrap transition-colors duration-150 disabled:opacity-70',
         on
           ? 'border-primary bg-primary text-primary-foreground'
@@ -39,9 +38,7 @@ export function TrackChip({
       ) : (
         <PinIcon aria-hidden className="size-4" />
       )}
-      <span className="cap-trim max-[359px]:sr-only">
-        {on ? 'Suivi' : 'Suivre'}
-      </span>
+      <span className="cap-trim">{on ? 'Suivi' : 'Suivre'}</span>
     </button>
   )
 }

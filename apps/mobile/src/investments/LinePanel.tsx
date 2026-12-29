@@ -11,7 +11,9 @@ import { Hash, ScanBarcode, Tag, Type } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { PositionLineDto, SecurityDto } from '#/api/types.gen'
-import { AnswerKey, Named, PanelPage, Refused } from '#/ui/PanelParts'
+import { AnswerKey, Named, Refused } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -289,7 +291,9 @@ export function LineForm({
     <>
       <PanelPage
         title={words.title}
-        onBack={!line && step === 'figures' ? () => setStep('isin') : undefined}
+        back={backTo(
+          !line && step === 'figures' ? () => setStep('isin') : undefined,
+        )}
         foot={words.foot}
       >
         {step === 'isin' ? (

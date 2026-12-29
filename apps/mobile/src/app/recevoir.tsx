@@ -1,6 +1,6 @@
 import { commonChannel, DELIVERY } from '@capi/shared/notification-subjects'
 import { useQuery } from '@tanstack/react-query'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { useTheme } from '#/lib/theme'
 import { ChannelChoice } from '#/notifications/ChannelChoice'
 import { notificationSettingsQuery, setChannel } from '#/notifications/queries'

@@ -142,16 +142,19 @@ export function IconGrid({
 export function IconPage({
   value,
   color,
+  back = BACK,
   onBack,
   onPick,
 }: {
   value: string
   color: string
+  /** What ‹ says to VoiceOver. */
+  back?: string
   onBack: () => void
   onPick: (icon: string) => void
 }) {
   return (
-    <DetailPage title="Icône" back={BACK} onBack={onBack}>
+    <DetailPage title="Icône" back={back} onBack={onBack}>
       <IconGrid
         value={value}
         color={color}

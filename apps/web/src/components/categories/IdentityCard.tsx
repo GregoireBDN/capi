@@ -1,85 +1,66 @@
-import { cn } from '@capi/ui'
+import { SETTING_GROUP_CLASS } from '@capi/ui'
 import type { CategoryIcon } from '#/api/types.gen'
+import { MoneyCard, NameLine } from '#/components/sheets'
 import { ColorPalette } from './ColorPalette'
 import { IconBadgeField } from './IconBadgeField'
 
-/**
- * The name as big as fits beside the badge: the card's width less the badge
- * and the gaps, over its letters (about 0.56em each). Never under 16px, where
- * an iPhone zooms on the field.
- */
-const nameSize = (name: string) =>
-  `clamp(16px, calc((100cqi - 148px) / ${Math.max(name.length, 1) * 0.56}), 27px)`
-
 /** What the card sets: a category's or an envelope's look. */
-export interface Identity {
+interface Identity {
   name: string
   icon: CategoryIcon | null
   /** Lowercase `#rrggbb`, or a colour of the theme (`var(--chart-1)`). */
   color: string
 }
 
-/** What a tap or a key changed: one of the three. */
-export interface IdentityChange {
-  name?: string
-  icon?: CategoryIcon
-  color?: string
-}
-
 /**
- * A category or an envelope as it will look (#1286, #1271): its badge (a tap
- * changes the icon) and its name on its colour, then the colours. An
- * estimate line (#1273) has the same card without the colours.
+ * How a category or an envelope looks (#1286, #1271, #1707): the panels' card
+ * with its badge (a tap changes the icon) and its name, then what changes
+ * them: the name typed on its line, the colours. The app's `Identity`.
  */
 export function IdentityCard({
   value,
+  unnamed,
+  placeholder,
   maxLength,
-  invalid = false,
-  palette = true,
-  placeholder = 'Nom',
+  error,
   onChange,
 }: {
   value: Identity
+  /** What the card says while there is no name: « Nouvelle catégorie ». */
+  unnamed: string
+  /** An example of a name. */
+  placeholder: string
   maxLength: number
-  /** The name is missing. */
-  invalid?: boolean
-  /** Without the colours: what it names takes its colour from elsewhere. */
-  palette?: boolean
-  placeholder?: string
-  onChange: (part: IdentityChange) => void
+  /** What is wrong with the name. */
+  error?: string
+  /** What a tap or a key changed: one of the three. */
+  onChange: (part: {
+    name?: string
+    icon?: CategoryIcon
+    color?: string
+  }) => void
 }) {
   return (
-    <div className="card-surface rounded-card @container overflow-hidden">
-      <div
-        className="flex items-center gap-4 p-4 transition-colors max-[359px]:gap-3 max-[359px]:p-3"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${value.color} 18%, var(--card))`,
-        }}
-      >
-        <IconBadgeField
-          value={value.icon}
-          color={value.color}
-          onChange={(icon) => onChange({ icon })}
-        />
-        <input
-          aria-label="Nom"
-          aria-invalid={invalid}
-          placeholder={placeholder}
-          autoComplete="off"
-          enterKeyHint="done"
-          maxLength={maxLength}
+    <>
+      <MoneyCard
+        iconField={
+          <IconBadgeField
+            value={value.icon}
+            color={value.color}
+            onChange={(icon) => onChange({ icon })}
+          />
+        }
+        name={value.name.trim() || unnamed}
+      />
+      <div className={SETTING_GROUP_CLASS}>
+        <NameLine
           value={value.name}
-          onChange={(event) => onChange({ name: event.target.value })}
-          style={{ fontSize: nameSize(value.name) }}
-          className={cn(
-            'placeholder:text-muted-foreground h-[56px] w-full min-w-0 bg-transparent font-bold tracking-tight outline-none',
-            'focus-visible:ring-ring/50 -mx-2 rounded-xl px-2 focus-visible:ring-[3px]',
-            'aria-invalid:placeholder:text-destructive',
-          )}
+          placeholder={placeholder}
+          maxLength={maxLength}
+          error={error}
+          onChange={(name) => onChange({ name })}
         />
-      </div>
-      {palette && (
-        <div className="px-2 py-5">
+        <div className="px-2 py-3">
           <ColorPalette
             grid
             label="Couleur"
@@ -87,7 +68,7 @@ export function IdentityCard({
             onChange={(color) => onChange({ color })}
           />
         </div>
-      )}
-    </div>
+      </div>
+    </>
   )
 }

@@ -40,7 +40,9 @@ import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
 import { toast } from '#/ui/Toast'
 import { KeyFields } from './KeyFields'
-import { AnswerKey, Named, PanelPage, Refused } from '#/ui/PanelParts'
+import { AnswerKey, Named, Refused } from '#/ui/PanelParts'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo } from '#/ui/PanelTop'
 import {
   afterCostChanged,
   changeCryptoSource,
@@ -390,7 +392,7 @@ export function AddPanel({
               ? 'Saisie manuelle'
               : WORDS[page].title
         }
-        onBack={() => go(page === 'keys' ? 'wallet' : 'source')}
+        back={backTo(() => go(page === 'keys' ? 'wallet' : 'source'))}
         foot={150}
       >
         {page === 'manual' && (

@@ -1,9 +1,4 @@
-import {
-  DateField,
-  FieldError,
-  SETTING_GROUP_CLASS,
-  SettingRow,
-} from '@capi/ui'
+import { DateField, SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -94,9 +89,9 @@ function useEnvelopeActions(envelope: EnvelopeSummaryDto, close: () => void) {
 }
 
 /**
- * « Modifier » an envelope (#1271), a half panel like a category's: a card in
- * its colour holds its badge (a tap changes the icon), its name and the
- * colours, then a row each for what it aims at, for when, and the categories
+ * « Modifier » an envelope (#1271), a half panel like a category's: its badge
+ * (a tap changes the icon) and its name, the name and the colours to change
+ * under it (#1707), then a row each for what it aims at, for when, and the categories
  * it pays for, ticked on a page of the same panel. « Enregistrer » keeps it
  * all at once; archive or delete it under (its money goes back to « libre »).
  */
@@ -150,7 +145,7 @@ export function EnvelopeEditor({
       }
     if (page === 'delete')
       return {
-        title: `Supprimer « ${envelope.name} » ?`,
+        title: `Supprimer «\u00a0${envelope.name}\u00a0»\u00a0?`,
         onBack,
         content: (
           <DeleteEnvelopePage
@@ -168,6 +163,7 @@ export function EnvelopeEditor({
       onClose={close}
       title="Enveloppe"
       description="Son nom, son icône, sa couleur, son objectif et ce qu’elle paie."
+      card
       unsaved={changed}
       disabled={!changed || busy}
       loading={save.isPending}
@@ -194,19 +190,18 @@ export function EnvelopeEditor({
         },
       ]}
     >
-      <div className="space-y-2">
-        <IdentityCard
-          value={{
-            name: draft.name,
-            icon: draft.icon as CategoryIcon,
-            color: draft.color ?? DEFAULT_CATEGORY_COLOR,
-          }}
-          maxLength={NAME_MAX}
-          invalid={tried && noName}
-          onChange={change}
-        />
-        {error && noName && <FieldError className="px-1">{error}</FieldError>}
-      </div>
+      <IdentityCard
+        value={{
+          name: draft.name,
+          icon: draft.icon as CategoryIcon,
+          color: draft.color ?? DEFAULT_CATEGORY_COLOR,
+        }}
+        unnamed="Enveloppe"
+        placeholder="Vacances"
+        maxLength={NAME_MAX}
+        error={error && noName ? error : undefined}
+        onChange={change}
+      />
       <EnvelopeRows
         draft={draft}
         itemised={itemised}

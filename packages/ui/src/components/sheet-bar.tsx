@@ -1,17 +1,13 @@
 'use client'
 
-import { CheckIcon, ChevronLeftIcon, XIcon } from 'lucide-react'
+import { CheckIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
 import * as React from 'react'
 
 import { Button } from './button'
 import { cn } from '../lib/utils'
-import {
-  PANEL_CLOSE,
-  PANEL_CLOSE_FLAT,
-  SheetGrabbedContext,
-  useRegisterPanelBar,
-} from './panel-close'
+import { SheetGrabbedContext, useRegisterPanelBar } from './panel-close'
+import { PanelBackKey, PanelCloseKey } from './panel-keys'
 import { useScrolledUnder } from './sheet-scrolled'
 import {
   isEditorPanel,
@@ -26,7 +22,7 @@ type SheetDescriptionProps = React.ComponentProps<
 type SheetBarProps = Omit<React.ComponentProps<'div'>, 'title'> & {
   title: React.ReactNode
   description?: React.ReactNode
-  /** A step back (‹) in place of closing (✕). */
+  /** The page before: ‹ at the top left (#1707). */
   onBack?: () => void
   backLabel?: string
   closeLabel?: string
@@ -64,45 +60,46 @@ type SheetBarActionProps = Omit<
 const ROUND =
   'size-[40px] min-h-0 shrink-0 aspect-square rounded-full p-0 [&_svg]:size-[18px]'
 
-type BarShape = { back: boolean; stepped: boolean; grabbed: boolean }
-
-/** The bar's row: its padding, by what it holds. */
-function barRowClass({ back, stepped, grabbed }: BarShape) {
+/**
+ * The bar's row (#1707): ‹ against the content's left edge, the title in the
+ * middle, the action and ✕ against the right one. Both sides are as wide, so
+ * a short title is in the middle of the panel, and a long one never passes
+ * under a key.
+ */
+function barRowClass({
+  stepped,
+  grabbed,
+}: {
+  stepped: boolean
+  grabbed: boolean
+}) {
   return cn(
-    'flex min-h-[56px] items-start gap-2 py-2 pr-3',
-    back && !stepped ? 'pl-3' : 'pl-4',
+    'grid grid-cols-[minmax(min-content,1fr)_minmax(0,auto)_minmax(min-content,1fr)] items-start gap-2',
+    'px-4 pt-4 pb-2',
     // Room between the title and a stepped editor's steps (#891).
     stepped && 'pb-4',
-    // An editor (#1212, « A · Alignée »): the buttons on the content's
-    // edges (22px).
-    'group-data-[side=editor]/sheet:pr-4 group-data-[side=editor]/sheet:pl-4',
-    // « B · Aérée » (#1165): the grabber, then 18px of air above the
-    // title, the same side margins as the content.
-    grabbed && 'pt-[33px] pr-4',
+    // « B · Aérée » (#1165): the grabber, then 18px of air above the title.
+    grabbed && 'pt-[33px]',
     // Steps come with the keyboard and a dock: less air, so what the full
     // screen showed above them still shows (#1308).
     grabbed && stepped && 'pt-[25px] pb-1',
   )
 }
 
-/** A ✕ on the right: not beside a step back, never on a bottom sheet. */
-function showsClose({ back, stepped, grabbed }: BarShape) {
-  return !grabbed && (stepped || !back)
-}
-
 /**
  * Sheet Bar
- * The top bar of an editor (`side="editor"`, #385, the owner's
- * « Ronds »): a round ✕ on a computer (or ‹ for a step back), the title in the middle,
- * the main action as a round button (`SheetBarAction`), then the
- * description under it.
+ * The top of every page of a panel (#1707, the owner's « En haut à gauche »,
+ * the app's `PanelTop`): ‹ on the left when there is a page before, the title
+ * in the middle with its description under it, then a round action
+ * (`SheetBarAction`) and, on a computer, ✕. A money card draws the same keys
+ * around its badge (`PanelCorners`).
  */
 function SheetBar({
   title,
   description,
   onBack,
   backLabel = 'Retour',
-  closeLabel = 'Fermer',
+  closeLabel,
   action,
   steps,
   titleRef,
@@ -125,31 +122,6 @@ function SheetBar({
   // A bottom sheet: its grabber closes it, no ✕ here (#1165).
   const grabbed = React.useContext(SheetGrabbedContext)
   useRegisterPanelBar()
-  // `type="button"`: the bar sits inside the editor's form, where a button
-  // without a type would submit it (a step back moved forward again).
-  const leave = (
-    <Button
-      type="button"
-      variant="secondary"
-      iconOnly
-      className={cn(PANEL_CLOSE, PANEL_CLOSE_FLAT)}
-      aria-label={backLabel}
-      onClick={onBack}
-    >
-      <ChevronLeftIcon aria-hidden />
-    </Button>
-  )
-  const close = (
-    <Button
-      type="button"
-      variant="secondary"
-      iconOnly
-      className={cn(PANEL_CLOSE, PANEL_CLOSE_FLAT)}
-      aria-label={closeLabel}
-    >
-      <XIcon aria-hidden />
-    </Button>
-  )
   return (
     <div
       ref={setBar}
@@ -169,43 +141,16 @@ function SheetBar({
       )}
       {...props}
     >
-      {/* #891 (the owner's choice): the title on the left, in full; the
-          main action, then the ✕ on the right. A step back (‹) stays on
-          the left, in place of the ✕. A stepped editor keeps only its
-          title and ✕ up here: ‹ and its action go to `SheetStepNav` (phones)
-          or around the steps (`SheetStepRail`, a modal, #1041). */}
-      <div className={barRowClass({ back: !!onBack, stepped, grabbed })}>
-        {onBack && !stepped && leave}
-        <SheetTitle
-          ref={titleRef}
-          tabIndex={titleRef ? -1 : undefined}
-          className={cn(
-            'outline-none',
-            // Sized in px (the app's root is 22px); never cut, never centred.
-            'min-w-0 flex-1 text-left text-[17px] leading-[20px] font-semibold break-normal',
-            // Two lines at most, never three (the owner, #891): a size
-            // smaller on the narrowest phones, cut beyond that.
-            'max-[359px]:text-[15px] max-[359px]:leading-[19px]',
-            // As tall as the round buttons: one line sits level with their
-            // middle, two lines span them exactly (the owner, #891).
-            'flex min-h-[40px] items-center',
-            // Clear of the buttons.
-            'mr-2',
-            titleControl !== undefined && 'sr-only',
-          )}
-        >
-          <span className="line-clamp-2 min-w-0">{title}</span>
-        </SheetTitle>
-        {titleControl !== undefined && (
-          <div className="mr-2 flex min-h-[40px] min-w-0 flex-1 items-center">
-            {titleControl}
-          </div>
-        )}
-        {!stepped && action}
-        {showsClose({ back: !!onBack, stepped, grabbed }) && (
-          <SheetPrimitive.Close asChild>{close}</SheetPrimitive.Close>
-        )}
-      </div>
+      <BarRow
+        {...{ title, titleRef, titleControl, backLabel, closeLabel }}
+        stepped={stepped}
+        grabbed={grabbed}
+        // A stepped editor keeps only its title and ✕ up here: ‹ and its
+        // action go to `SheetStepNav` (phones) or around the steps
+        // (`SheetStepRail`, a modal, #1041).
+        onBack={stepped ? undefined : onBack}
+        action={stepped ? undefined : action}
+      />
       {inPill ? (
         // The steps sit in the bottom dock (#1212): here, what the earlier
         // ones chose, in a short line under the title.
@@ -221,7 +166,7 @@ function SheetBar({
       {description && (
         <SheetDescription
           className={cn(
-            'px-4 pb-3 text-[15px] leading-snug',
+            'px-4 pb-3 text-center text-[15px] leading-snug text-balance',
             steps !== undefined && 'sr-only',
           )}
         >
@@ -241,20 +186,110 @@ function SheetBar({
   )
 }
 
+/** ‹, the title, the action and ✕. */
+function BarRow({
+  title,
+  titleRef,
+  titleControl,
+  onBack,
+  backLabel,
+  closeLabel,
+  action,
+  stepped,
+  grabbed,
+}: Pick<
+  SheetBarProps,
+  | 'title'
+  | 'titleRef'
+  | 'titleControl'
+  | 'onBack'
+  | 'backLabel'
+  | 'closeLabel'
+  | 'action'
+> & { stepped: boolean; grabbed: boolean }) {
+  // As much room on both sides as soon as one has a key.
+  const room = (onBack || action || !grabbed) && 'min-w-[40px]'
+  return (
+    <div className={barRowClass({ stepped, grabbed })}>
+      <div className={cn('flex', room)}>
+        {onBack && <PanelBackKey label={backLabel} onClick={onBack} />}
+      </div>
+      <BarTitle
+        ref={titleRef}
+        hidden={titleControl !== undefined}
+        focusable={titleRef !== undefined}
+      >
+        {title}
+      </BarTitle>
+      {titleControl !== undefined && (
+        <div className="flex min-h-[40px] min-w-0 items-center justify-center">
+          {titleControl}
+        </div>
+      )}
+      <div className={cn('flex justify-end gap-2', room)}>
+        {action}
+        <PanelCloseKey label={closeLabel} />
+      </div>
+    </div>
+  )
+}
+
+/** The title between the two keys, level with their middle. */
+function BarTitle({
+  ref,
+  hidden,
+  focusable,
+  children,
+}: {
+  ref?: React.Ref<HTMLHeadingElement>
+  /** A control is in its place: for screen readers only. */
+  hidden: boolean
+  focusable: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <SheetTitle
+      ref={ref}
+      tabIndex={focusable ? -1 : undefined}
+      className={cn(
+        'outline-none',
+        // Sized in px (the app's root is 22px); never cut in a word.
+        'min-w-0 text-center text-[18px] leading-[20px] font-semibold break-normal',
+        // Two lines at most, never three (the owner, #891): a size
+        // smaller on the narrowest phones, cut beyond that.
+        'max-[359px]:text-[16px] max-[359px]:leading-[19px]',
+        // As tall as the round buttons: one line sits level with their
+        // middle, two lines span them exactly (the owner, #891).
+        'flex min-h-[40px] items-center justify-center',
+        hidden && 'sr-only',
+      )}
+    >
+      <span className="line-clamp-2 min-w-0 text-balance">{children}</span>
+    </SheetTitle>
+  )
+}
+
 /**
  * Sheet Hidden Bar
  * In place of `SheetBar` when the panel's first card says what it is about
  * (a money panel, #1631): its title and description for screen readers only.
- * The card draws the panel's ‹ and ✕ itself.
+ * The card draws the panel's ‹ and ✕ itself (`PanelCorners`).
  */
 function SheetHiddenBar({
   title,
   description,
-}: Pick<SheetBarProps, 'title' | 'description'>) {
+  titleRef,
+}: Pick<SheetBarProps, 'title' | 'description' | 'titleRef'>) {
   useRegisterPanelBar()
   return (
     <>
-      <SheetTitle className="sr-only">{title}</SheetTitle>
+      <SheetTitle
+        ref={titleRef}
+        tabIndex={titleRef ? -1 : undefined}
+        className="sr-only"
+      >
+        {title}
+      </SheetTitle>
       {description && (
         <SheetDescription className="sr-only">{description}</SheetDescription>
       )}
@@ -274,7 +309,7 @@ function StepSummary({
   const summary = stepSummary(steps)
   if (!summary || replaced) return null
   return (
-    <p className="text-muted-foreground -mt-3 truncate px-4 pb-2 text-[13px] leading-tight">
+    <p className="text-muted-foreground -mt-3 truncate px-4 pb-2 text-center text-[13px] leading-tight">
       {summary}
     </p>
   )

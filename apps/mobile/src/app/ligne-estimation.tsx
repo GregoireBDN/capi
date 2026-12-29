@@ -1,39 +1,45 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { Check } from 'lucide-react-native'
+import { View } from 'react-native'
 import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
 import {
   draftOf,
   LINE_LABEL_MAX,
   LINE_STEP_CENTS,
   lineErrors,
+  paidBy,
   withLine,
   withoutLine,
 } from '@capi/shared/estimate'
 import type { EstimateDraft, EstimateLineInput } from '@capi/shared/estimate'
+import { formatWholeEuros } from '@capi/shared/money'
+import { MoneyCard } from '#/amount/MoneyCard'
+import { MoneyPage } from '#/amount/MoneyPage'
 import { PlannedAmount } from '#/amount/PlannedAmount'
-import type { EnvelopeDetailDto } from '#/api/types.gen'
+import type { EnvelopeDetailDto, EstimateLineDto } from '#/api/types.gen'
 import { IconPage } from '#/envelopes/EditorPages'
 import { lineColor } from '#/envelopes/Estimate'
-import { Identity } from '#/envelopes/Identity'
-import { LinePayments, PickPaidPage } from '#/envelopes/LinePayments'
+import { PaidPage, usePaidTicks } from '#/envelopes/LinePayments'
 import { envelopeQuery, saveEstimate } from '#/envelopes/queries'
 import { haptic } from '#/lib/haptics'
+import { categoryIcon } from '#/lib/icons'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { ROOM } from '#/operations/DetailPage'
 import { Card } from '#/ui/Card'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
+import { NameRow, ValueRow } from '#/ui/SettingRow'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 
 /**
- * One line of an envelope's estimate (#940), a half panel: its icon, name
- * and amount, what was already paid for it, or « Supprimer ». Without
+ * One line of an envelope's estimate (#940), a half panel on the money
+ * panels' model: its icon (a tap changes it), its amount, then its name and
+ * « Déjà payé ». ‹ goes back to the envelope, « Supprimer » ends it. Without
  * `index` it adds a line: the first one starts the estimate, and the target
  * then follows the lines.
  */
@@ -87,9 +93,11 @@ function useSave(envelopeId: string, letGo: () => void) {
   return { sending, failure, send }
 }
 
-type Detail = 'icon' | 'pick'
+type Detail = 'icon' | 'paid'
 
-const FIGURE = { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 }
+const ROWS = { paddingVertical: 6, paddingHorizontal: 14 }
+/** « Enregistrer », and « Supprimer » under it. */
+const FOOT = { save: 150, both: 250 }
 
 /** What is typed for the line, from what it holds, and whether it differs. */
 function useTyped(existing: EstimateLineInput | undefined) {
@@ -118,8 +126,8 @@ function Line({
   const existing = index === null ? undefined : draft.lines[index]
   const stored = index === null ? undefined : envelope.estimate?.lines[index]
   const color = lineColor(index ?? draft.lines.length, theme)
-  const { label, amount, icon, setLabel, setAmount, setIcon, changed } =
-    useTyped(existing)
+  const typed = useTyped(existing)
+  const { label, amount, icon, setIcon, changed } = typed
   const [tried, setTried] = useState(false)
   const [detail, setDetail] = useState<Detail>('icon')
   const [step, setStep] = useState(0)
@@ -128,6 +136,7 @@ function Line({
   const cents = parseEurosToCents(amount)
   const errors = lineErrors(label, cents)
   const back = () => setStep(0)
+  const ticks = usePaidTicks(envelope.id, back)
   const open = (page: Detail) => {
     setDetail(page)
     setStep(1)
@@ -150,55 +159,46 @@ function Line({
   }
 
   const page =
-    detail === 'pick' && stored ? (
-      <PickPaidPage envelopeId={envelope.id} line={stored} onBack={back} />
+    detail === 'paid' && ticks.line ? (
+      <PaidPage
+        line={ticks.line}
+        ticked={ticks.ticked}
+        color={color}
+        onTurn={ticks.turn}
+        onBack={back}
+      />
     ) : (
-      <IconPage value={icon} color={color} onBack={back} onPick={setIcon} />
+      <IconPage
+        value={icon}
+        color={color}
+        back="Retour à la ligne"
+        onBack={back}
+        onPick={setIcon}
+      />
     )
   return (
     <>
       <PanelPages step={step} onStep={setStep} locked={step === 0}>
         {[
-          <ScrollView
+          <LineForm
             key="form"
-            keyboardDismissMode="interactive"
-            keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
-            contentContainerStyle={ROOM}
-          >
-            <Identity
-              icon={icon}
-              color={color}
-              name={label}
-              placeholder="Logement"
-              maxLength={LINE_LABEL_MAX}
-              onName={setLabel}
-              onIcon={() => open('icon')}
-            />
-            <Card style={FIGURE}>
-              <PlannedAmount
-                label="Montant"
-                value={amount}
-                stepCents={LINE_STEP_CENTS}
-                doneCents={stored?.paidCents ?? null}
-                color={color}
-                error={tried ? errors.amount : null}
-                autoFocus={false}
-                onChange={setAmount}
-              />
-            </Card>
-            {stored && (
-              <LinePayments
-                envelopeId={envelope.id}
-                line={stored}
-                onPick={() => open('pick')}
-              />
-            )}
-          </ScrollView>,
+            typed={typed}
+            stored={stored}
+            color={color}
+            error={tried ? errors.amount : null}
+            onIcon={() => open('icon')}
+            onPaid={(line) => {
+              ticks.start(line)
+              open('paid')
+            }}
+          />,
           // Only while it shows: a field in a page out of sight pulls the pager.
           step === 1 ? page : <View key="none" />,
         ]}
       </PanelPages>
+      {step === 1 && detail === 'paid' && (
+        <SaveDock label="Valider" busy={ticks.busy} onSave={ticks.save} />
+      )}
       {step === 0 && (
         <LineDock
           adding={index === null}
@@ -214,6 +214,70 @@ function Line({
         />
       )}
     </>
+  )
+}
+
+/** The line's card, then its name and « Déjà payé », a line each. */
+function LineForm({
+  typed,
+  stored,
+  color,
+  error,
+  onIcon,
+  onPaid,
+}: {
+  typed: ReturnType<typeof useTyped>
+  /** What its expenses paid; none for a new line. */
+  stored: EstimateLineDto | undefined
+  color: string
+  /** What is wrong with the amount. */
+  error: string | null
+  onIcon: () => void
+  onPaid: (line: EstimateLineDto) => void
+}) {
+  const theme = useTheme()
+  const paid = stored ? paidBy(stored.payments) : null
+  return (
+    <MoneyPage foot={stored ? FOOT.both : FOOT.save}>
+      <MoneyCard
+        badge={{ icon: categoryIcon(typed.icon), color }}
+        name={typed.label.trim() || 'Nouvelle ligne'}
+        onIcon={onIcon}
+        onBack={() => router.back()}
+      >
+        <PlannedAmount
+          label="Montant"
+          value={typed.amount}
+          stepCents={LINE_STEP_CENTS}
+          doneCents={stored?.paidCents ?? null}
+          color={color}
+          error={error}
+          autoFocus={false}
+          onChange={typed.setAmount}
+        />
+      </MoneyCard>
+      <Card style={ROWS}>
+        <NameRow
+          color={theme.primary}
+          value={typed.label}
+          placeholder="Logement"
+          maxLength={LINE_LABEL_MAX}
+          onChange={typed.setLabel}
+        />
+        {stored && (
+          <ValueRow
+            icon={Check}
+            color={theme.good}
+            label="Déjà payé"
+            value={paid ?? 'Choisir'}
+            amount={
+              paid ? `· ${formatWholeEuros(stored.paidCents)}` : undefined
+            }
+            onPress={() => onPaid(stored)}
+          />
+        )}
+      </Card>
+    </MoneyPage>
   )
 }
 

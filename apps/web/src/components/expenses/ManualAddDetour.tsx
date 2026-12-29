@@ -1,4 +1,4 @@
-import { Button, cn } from '@capi/ui'
+import { Button, cn, PANEL_FIRST_ROW } from '@capi/ui'
 import { CheckIcon } from 'lucide-react'
 import {
   MyPartFields,
@@ -7,7 +7,11 @@ import {
   ShareFields,
 } from '#/components/owed'
 import type { Repeat } from '#/components/owed'
-import { FORM_SHEET_KEY, FormSheetFooter } from '#/components/sheets'
+import {
+  CardBackContext,
+  FORM_SHEET_KEY,
+  FormSheetFooter,
+} from '#/components/sheets'
 import type { AddDetour } from './manual-steps'
 import type { Person, ShareDraft } from '@capi/shared/shares'
 
@@ -46,15 +50,22 @@ function MyPartScreen({
 }) {
   return (
     <>
-      <div data-sheet-scroll="" className={cn(DETOUR_BODY, 'space-y-4 pt-0')}>
-        <MyPartFields
-          billCents={billCents}
-          payerName={payer.name}
-          people={part.partPeople}
-          onPeopleChange={part.setPartPeople}
-          typed={part.partTyped}
-          onTypedChange={part.setPartTyped}
-        />
+      <div
+        data-sheet-scroll=""
+        className={cn(DETOUR_BODY, 'space-y-4', PANEL_FIRST_ROW)}
+      >
+        <CardBackContext
+          value={{ onBack: onDone, backLabel: 'Retour aux options' }}
+        >
+          <MyPartFields
+            billCents={billCents}
+            payerName={payer.name}
+            people={part.partPeople}
+            onPeopleChange={part.setPartPeople}
+            typed={part.partTyped}
+            onTypedChange={part.setPartTyped}
+          />
+        </CardBackContext>
         <RepeatChoice repeat={part.repeat} date={part.date} />
       </div>
       <FormSheetFooter>

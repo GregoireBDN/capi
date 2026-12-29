@@ -1,8 +1,10 @@
 import {
   ChoiceTiles,
+  cn,
+  PANEL_FIRST_ROW,
   Sheet,
-  SheetBar,
   SheetContent,
+  SheetHiddenBar,
   useIsMobile,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -35,8 +37,8 @@ interface CategoryEditorProps {
 }
 
 /**
- * Adds or edits a category (#1286): a card tinted with its colour holds its
- * badge (a tap changes the icon), its name and the colours, then its type.
+ * Adds or edits a category (#1286): its badge (a tap changes the icon) and its
+ * name, the name and the colours to change under it (#1707), then its type.
  * A bottom sheet on phones, a modal otherwise.
  */
 export function CategoryEditorSheet({
@@ -91,9 +93,17 @@ function CategoryForm({
 
   return (
     <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
-      <SheetBar title={category ? 'Catégorie' : 'Nouvelle catégorie'} />
-      <FormSheetBody className="space-y-5 in-data-keyboard-open:pb-4!">
-        <IdentityCard value={draft} maxLength={NAME_MAX} onChange={change} />
+      <SheetHiddenBar title={category ? 'Catégorie' : 'Nouvelle catégorie'} />
+      <FormSheetBody
+        className={cn(PANEL_FIRST_ROW, 'in-data-keyboard-open:pb-4!')}
+      >
+        <IdentityCard
+          value={draft}
+          unnamed="Nouvelle catégorie"
+          placeholder="Loisirs"
+          maxLength={NAME_MAX}
+          onChange={change}
+        />
         <ChoiceTiles
           aria-label="Type"
           options={TRANSACTION_KINDS.map((kind) => ({

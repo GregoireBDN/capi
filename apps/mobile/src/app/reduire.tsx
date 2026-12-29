@@ -16,7 +16,7 @@ import { MoneyCard } from '#/amount/MoneyCard'
 import { MoneyPage } from '#/amount/MoneyPage'
 import { WithShortcut } from '#/amount/WithShortcut'
 import type { AccountEnvelopeDto, AccountEnvelopesDto } from '#/api/types.gen'
-import { PanelPage } from '#/budget/PanelPage'
+import { PanelPage } from '#/ui/PanelPage'
 import { EnvelopeDisc } from '#/envelopes/AccountEnvelopes'
 import { envelopeBadge } from '#/envelopes/badge'
 import { PanelNote } from '#/envelopes/PanelNote'
@@ -84,7 +84,7 @@ function Reduce({ split }: { split: AccountEnvelopesDto }) {
             color={theme.muted}
             tabular
             accessibilityLiveRegion="polite"
-            style={{ marginTop: -8 }}
+            style={{ marginTop: -10, textAlign: 'center' }}
           >
             {leftText}
           </T>

@@ -2,14 +2,15 @@ import {
   CategoryIcon,
   Sheet,
   SheetBar,
-  SheetContent,
   SheetDescription,
+  useIsMobile,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { BudgetHistoryCellDto, BudgetLineDto } from '#/api/types.gen'
+import { HalfSheetContent } from '#/components/sheets'
 import { ROUTES } from '#/lib/routes'
 import { LineMonths } from './LineMonths'
 import { TrackChip } from './TrackChip'
@@ -37,9 +38,10 @@ export function BudgetLineSheet({
   onEdit: (item: BudgetLineDto) => void
   /** The line's last months, shown under the tiles. */
   months?: readonly BudgetHistoryCellDto[]
-  /** « Suivre pendant le mois »: the pin of the bar, when the line has one. */
+  /** « Suivre », beside the month's figure, when the line has one. */
   track?: { on: boolean; pending: boolean; onToggle: () => void }
 }) {
+  const isMobile = useIsMobile()
   const close = (then: (line: BudgetLineDto) => void) => () => {
     if (!item) return
     onOpenChange(false)
@@ -47,10 +49,7 @@ export function BudgetLineSheet({
   }
   return (
     <Sheet open={item !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
+      <HalfSheetContent isMobile={isMobile}>
         <SheetBar
           title={
             <span className="flex min-w-0 items-center gap-3">
@@ -61,29 +60,32 @@ export function BudgetLineSheet({
                   className="size-[34px] rounded-[10px] [&_svg]:size-[18px]"
                 />
               )}
-              <span className="truncate text-[20px] leading-[24px] max-[359px]:text-[18px] max-[359px]:leading-[22px]">
+              <span className="line-clamp-2 min-w-0">
                 {item?.name ?? 'Budget'}
               </span>
             </span>
-          }
-          action={
-            track && (
-              <TrackChip
-                on={track.on}
-                pending={track.pending}
-                onToggle={track.onToggle}
-              />
-            )
           }
         />
         <SheetDescription className="sr-only">
           Ce que vous voulez faire de ce budget.
         </SheetDescription>
         {item && months && (
-          <LineMonths months={months} color={item.color ?? null} />
+          <LineMonths
+            months={months}
+            color={item.color ?? null}
+            chip={
+              track && (
+                <TrackChip
+                  on={track.on}
+                  pending={track.pending}
+                  onToggle={track.onToggle}
+                />
+              )
+            }
+          />
         )}
         {item && (
-          <div className="flex justify-around gap-2 px-4 pt-5">
+          <div className="flex justify-around gap-2 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <RoundAction
               icon={<PlusIcon />}
               label="Dépense"
@@ -119,7 +121,7 @@ export function BudgetLineSheet({
             </RoundAction>
           </div>
         )}
-      </SheetContent>
+      </HalfSheetContent>
     </Sheet>
   )
 }
