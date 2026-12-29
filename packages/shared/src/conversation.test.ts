@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  type Asking,
   choicesOf,
+  converse,
   isAsking,
   lastSubject,
   nextTurn,
@@ -9,8 +9,8 @@ import {
   pillsAfter,
   saidBy,
   talk,
-  type Turn,
 } from './conversation'
+import type { Asking, Turn } from './conversation'
 
 interface Reply {
   shape: string
@@ -65,6 +65,36 @@ describe('the conversation (#1670)', () => {
     expect(again[0]).toMatchObject({ id: 0, state: 'asking' })
   })
 
+  it('sends the words with what came before, and says when none came', async () => {
+    const first = answered(NONE, 'Mes courses ?')
+    const events: string[] = []
+    const sent: object[] = []
+    const send = (body: object) => {
+      sent.push(body)
+      return sent.length > 1
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve(reply())
+    }
+    const tell = ({ type }: { type: string }) => void events.push(type)
+    await converse({
+      turns: first,
+      asking: { question: 'Et en novembre ?' },
+      tell,
+      send,
+    })
+    await converse({
+      turns: first,
+      asking: { question: 'Et en octobre ?' },
+      tell,
+      send,
+    })
+    expect(events).toEqual(['ask', 'answer', 'ask', 'fail'])
+    expect(sent[0]).toEqual({
+      question: 'Et en novembre ?',
+      previous: { intent: 'spending' },
+    })
+  })
+
   it('carries what the last understood answer was about', () => {
     expect(lastSubject(NONE)).toBeUndefined()
     const first = answered(NONE, 'Mes courses ?')
@@ -79,6 +109,7 @@ describe('the conversation (#1670)', () => {
     expect(instead).toEqual([{ question: 'courses', choice: choices[0] }])
     expect(next).toEqual([])
     expect(saidBy(instead[0])).toBe('Mon budget')
+    expect(saidBy({ question: 'Et hier ?' })).toBe('Et hier\u00a0?')
   })
 
   it('leaves the choices to the bubble when they are the answer', () => {

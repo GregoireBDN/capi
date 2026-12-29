@@ -43,6 +43,8 @@ const DISC = 40
 /** One row of the search: what is matched, what is drawn, where it leads. */
 export interface SearchEntry extends SearchItem {
   mark: ReactNode
+  /** Its own colour, a category's: an answer's bar takes it. */
+  color?: string
   /** A few words or a figure at the row's end. */
   detail?: string
   /** A page's address, or a panel's with its params. */
@@ -164,6 +166,7 @@ function categoryEntries(categories: readonly CategoryDto[]): SearchEntry[] {
           size={DISC}
         />
       ),
+      color: category.color ?? undefined,
       // Its operations, every month.
       href: '/transactions',
       operations: { category: category.id, month: ALL_MONTHS },
@@ -209,21 +212,26 @@ const shortDay = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /** `2026-12-05` → « 5 déc. », a calendar date never moved by a time zone. */
-function formatShortDay(date: string): string {
+export function formatShortDay(date: string): string {
   const [year, month, day] = date.split('-').map(Number)
   return shortDay.format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+/** An operation's disc, here and in an answer. */
+export function OperationMark() {
+  const theme = useTheme()
+  return <Disc icon={ArrowRightLeft} color={theme.muted} size={DISC} />
 }
 
 /** An operation found by `GET /api/transactions` as a row of the search. */
 export function operationEntry(
   transaction: TransactionDto,
-  theme: Theme,
 ): Omit<SearchEntry, 'kind'> {
   const name = displayLabel(transaction)
   return {
     id: transaction.id,
     name,
-    mark: <Disc icon={ArrowRightLeft} color={theme.muted} size={DISC} />,
+    mark: <OperationMark />,
     detail: `${formatShortDay(transaction.bookingDate)} · ${formatCents(transaction.amountCents)}`,
     // Opérations on its month, with the words that find it.
     href: '/transactions',

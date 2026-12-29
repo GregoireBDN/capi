@@ -1,259 +1,181 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Search } from 'lucide-react-native'
-import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, TextInput, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import {
-  SEARCH_GROUP_LIMIT,
-  SEARCH_OPERATIONS_FROM,
-  SEARCH_OPERATIONS_SHOWN,
-  SEARCH_PAUSE_MS,
-  searchEverything,
-} from '@capi/shared/search-everything'
-import { transactionsControllerList } from '#/api/sdk.gen'
+import { useMemo, useRef, useState } from 'react'
+import { Keyboard, ScrollView, View } from 'react-native'
+import type { LayoutRectangle, ScrollViewInstance } from 'react-native'
+import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
+import { monthOf } from '@capi/shared/calendar'
+import { operationsOf, pillsAfter, saidBy } from '@capi/shared/conversation'
+import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { haptic } from '#/lib/haptics'
-import { dataOf } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { setSearch } from '#/operations/search'
-import { Press } from '#/ui/Press'
-import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
-import { operationEntry, useSearchEntries } from './entries'
+import { T } from '#/ui/T'
+import type { BubbleKeys } from './AnswerBubble'
+import { AskDock } from './AskDock'
+import { AskField, FIELD } from './AskField'
+import { AskPill, PillLine } from './AskPills'
+import { Conversation } from './Conversation'
+import { useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
+import { Results, useGroups } from './Results'
+import { useConversation } from './use-conversation'
+import type { CapiAsking } from './use-conversation'
+import { useOperations } from './use-operations'
 
-type Row = Omit<SearchEntry, 'kind'>
+const TOP = 28
+const STARTERS: readonly CapiAsking[] = ASSISTANT_STARTERS.map((question) => ({
+  question,
+}))
 
-interface Group {
-  key: string
-  label: string
-  rows: Row[]
-}
-
-const FIELD = 52
-const ROW = 56
-/** The field's own strip at the top of the panel, under the grabber. */
-const HEAD_TOP = 22
-const HEAD = HEAD_TOP + FIELD + 4
-
-/** `value` once it has stopped changing for the pause. */
-function useSettled(value: string): string {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), SEARCH_PAUSE_MS)
-    return () => clearTimeout(timer)
-  }, [value])
-  return settled
-}
-
-/**
- * The operations whose label holds what is typed, newest first, every
- * month, through the search Opérations uses: labels stay under the user's
- * key and the words never reach a log.
- */
-function useOperations(typed: string): Row[] {
-  const theme = useTheme()
-  const q = useSettled(typed.trim())
-  const found = useQuery({
-    queryKey: ['search', 'operations', q],
-    queryFn: () =>
-      dataOf(
-        transactionsControllerList<true>({
-          query: {
-            q,
-            sort: 'date_desc',
-            page: 1,
-            limit: SEARCH_OPERATIONS_SHOWN,
-          },
-        }),
-      ),
-    enabled: q.length >= SEARCH_OPERATIONS_FROM,
-    placeholderData: keepPreviousData,
-    staleTime: 0,
-  })
-  if (typed.trim().length < SEARCH_OPERATIONS_FROM) return []
-  return (found.data?.items ?? []).map((item) => operationEntry(item, theme))
-}
-
-/** Leaves the panel for what the row names. */
-function open(row: Row) {
+/** Leaves the panel for a page, and what Opérations lists there. */
+function leaveFor(href: SearchEntry['href'], operations?: TransactionsSearch) {
   haptic.open()
   router.back()
-  if (row.operations) setSearch(row.operations)
-  router.push(row.href)
+  if (operations) setSearch(operations)
+  router.push(href)
 }
 
 /**
- * The search that finds anything (#1570, the owner's « Liste par groupes »,
- * 2026-12-27), the web's own: one field, the results under a small title
- * per kind, pages first, operations last. Opened by the magnifier beside
- * the eye, on every page.
+ * The one field of Capi (#1570, #1670), the web's own: what is typed finds
+ * a page, an account, an operation as it goes; sent, it is a question,
+ * answered in bubbles. Opened by the home screen's field and by the
+ * magnifier beside the eye on every other page.
  */
 export function SearchPanel() {
-  const theme = useTheme()
-  const insets = useSafeAreaInsets()
   const [typed, setTyped] = useState('')
   const entries = useSearchEntries()
-  const operations = useOperations(typed)
+  const groups = useGroups(typed, entries, useOperations(typed))
+  const { turns, ask, asking } = useConversation()
+  const keys = useBubbleKeys(entries, send)
+  const [dock, setDock] = useState(FIELD + 40)
+  const { list, onFrame, onContent, onNewest } = useNewestInSight()
+  const talking = turns.length > 0
 
-  const groups = useMemo<Group[]>(() => {
-    // Nothing typed: the first pages, a way to any of them in one tap.
-    if (typed.trim() === '') {
-      const pages = entries
-        .filter((entry) => entry.kind === 'page')
-        .slice(0, SEARCH_GROUP_LIMIT + 1)
-      return [{ key: 'page', label: 'Pages', rows: pages }]
-    }
-    const found: Group[] = searchEverything(entries, typed).map((group) => ({
-      key: group.kind,
-      label: group.label,
-      rows: group.items,
-    }))
-    if (operations.length > 0) {
-      found.push({ key: 'operation', label: 'Opérations', rows: operations })
-    }
-    return found
-  }, [entries, operations, typed])
-  const first = groups.flatMap((group) => group.rows).at(0)
+  function send(next: CapiAsking) {
+    if (asking) return
+    setTyped('')
+    // The answer is read whole, not above the keyboard.
+    Keyboard.dismiss()
+    void ask(next)
+  }
 
-  // The field is laid over the list, never before it: on an iPhone a half
-  // panel gives its scroll view the panel's whole frame, so rows would be
-  // drawn over anything laid out above. The list starts under the field.
+  function askTyped() {
+    const question = typed.trim()
+    if (!question) return
+    haptic.choice()
+    send({ question })
+  }
+
   return (
     <>
       <ScrollView
+        ref={list}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        scrollIndicatorInsets={{ top: HEAD }}
+        onLayout={({ nativeEvent }) => onFrame(nativeEvent.layout.height)}
+        onContentSizeChange={(_, height) => onContent(height)}
         contentContainerStyle={{
-          paddingTop: HEAD,
-          paddingHorizontal: 12,
-          paddingBottom: insets.bottom + 16,
+          flexGrow: 1,
+          paddingTop: TOP,
+          paddingHorizontal: 16,
         }}
       >
-        {!first && (
-          <T
-            size={16.5}
-            color={theme.muted}
-            style={{ textAlign: 'center', paddingVertical: 40 }}
-          >
-            Rien trouvé
-          </T>
-        )}
-        {groups.map((group) =>
-          group.rows.length === 0 ? null : (
-            <View key={group.key}>
-              <T
-                size={14.5}
-                weight={600}
-                color={theme.muted}
-                accessibilityRole="header"
-                style={{
-                  paddingHorizontal: 12,
-                  paddingTop: 14,
-                  paddingBottom: 4,
-                }}
-              >
-                {group.label}
-              </T>
-              {group.rows.map((row) => (
-                <ResultRow key={row.id} row={row} />
-              ))}
-            </View>
-          ),
-        )}
-      </ScrollView>
-      <View
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: HEAD,
-          paddingTop: HEAD_TOP,
-          paddingHorizontal: 12,
-          backgroundColor: theme.panel,
-        }}
-      >
-        <View
-          style={{
-            height: FIELD,
-            borderRadius: 18,
-            paddingHorizontal: 16,
-            gap: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: theme.card,
-          }}
-        >
-          <Search size={20} color={theme.muted} />
-          <TextInput
-            autoFocus
-            accessibilityLabel="Rechercher dans Capi"
-            placeholder="Rechercher"
-            placeholderTextColor={theme.muted}
-            value={typed}
-            onChangeText={setTyped}
-            onSubmitEditing={() => first && open(first)}
-            maxLength={200}
-            maxFontSizeMultiplier={LARGEST_TEXT}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="go"
-            clearButtonMode="while-editing"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              height: FIELD,
-              fontSize: 18,
-              fontFamily: face(400),
-              color: theme.foreground,
-            }}
+        {talking ? (
+          <Conversation turns={turns} keys={keys} onNewest={onNewest} />
+        ) : (
+          <Results
+            groups={groups}
+            onOpen={(row) => leaveFor(row.href, row.operations)}
           />
-        </View>
-      </View>
+        )}
+        {/* The room of the field and the pills, over the list's end. */}
+        <View style={{ height: dock + 8 }} />
+      </ScrollView>
+      <AskDock onHeight={setDock}>
+        {typed === '' && <Pills turns={turns} onAsk={send} />}
+        <AskField value={typed} onChangeText={setTyped} onAsk={askTyped} />
+      </AskDock>
     </>
   )
 }
 
-/** A result: its disc, its name, a few words or a figure at the end. */
-function ResultRow({ row }: { row: Row }) {
+/** What to ask in one tap: at first, then after each answer. */
+function Pills({
+  turns,
+  onAsk,
+}: {
+  turns: ReturnType<typeof useConversation>['turns']
+  onAsk: (asking: CapiAsking) => void
+}) {
   const theme = useTheme()
+  const { instead, next } = pillsAfter(turns)
+  const askings = turns.length > 0 ? next : STARTERS
+  if (askings.length + instead.length === 0) return null
   return (
-    <Press
-      sink={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={row.detail ? `${row.name}, ${row.detail}` : row.name}
-      onPress={() => open(row)}
-      style={{
-        minHeight: ROW,
-        paddingHorizontal: 12,
-        gap: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-      }}
-    >
-      {row.mark}
-      <T
-        size={18}
-        weight={600}
-        numberOfLines={1}
-        style={{ flexShrink: 1, flexGrow: 1 }}
-      >
-        {row.name}
-      </T>
-      {row.detail && (
-        <T
-          size={15}
-          color={theme.muted}
-          tabular
-          numberOfLines={1}
-          maxFontSizeMultiplier={TIGHT_TEXT}
-          style={{ flexShrink: 0 }}
-        >
-          {row.detail}
+    <PillLine>
+      {askings.map((asking) => (
+        <AskPill key={saidBy(asking)} asking={asking} onAsk={onAsk} />
+      ))}
+      {instead.length > 0 && (
+        <T size={16} color={theme.muted}>
+          Plutôt :
         </T>
       )}
-    </Press>
+      {instead.map((asking) => (
+        <AskPill key={saidBy(asking)} asking={asking} onAsk={onAsk} />
+      ))}
+    </PillLine>
   )
+}
+
+/** What a bubble opens, the panel closed first. */
+function useBubbleKeys(
+  entries: readonly SearchEntry[],
+  onAsk: (asking: CapiAsking) => void,
+): BubbleKeys {
+  const things = useMemo(
+    () => new Map(entries.map((one) => [`${one.kind}:${one.id}`, one])),
+    [entries],
+  )
+  return {
+    onAsk,
+    entryOf: ({ kind, id }) => things.get(`${kind}:${id}`),
+    onOpenLink: ({ page, operations }) =>
+      leaveFor(
+        // The app keeps a few of the web's pages at another address.
+        things.get(`page:${page}`)?.href ?? page,
+        operations ? operationsOf(operations) : undefined,
+      ),
+    onOpenRow: ({ kind, id, name, date }) => {
+      const entry = things.get(`${kind}:${id}`)
+      if (kind === 'operation' && date)
+        leaveFor('/transactions', { month: monthOf(date), q: name })
+      else if (entry) leaveFor(entry.href, entry.operations)
+    },
+  }
+}
+
+/**
+ * Brings the newest question in sight with its answer: at the top when the
+ * answer is long, over the field when all fits. Again when the pills under
+ * the answer take their room.
+ */
+function useNewestInSight() {
+  const list = useRef<ScrollViewInstance>(null)
+  const seen = useRef({ frame: 0, content: 0, newest: -1 })
+  function see(change: Partial<typeof seen.current>) {
+    Object.assign(seen.current, change)
+    const { frame, content, newest } = seen.current
+    if (newest < 0) return
+    list.current?.scrollTo({
+      y: Math.max(0, Math.min(newest, content - frame)),
+    })
+  }
+  return {
+    list,
+    onFrame: (frame: number) => see({ frame }),
+    onContent: (content: number) => see({ content }),
+    onNewest: ({ y }: LayoutRectangle) => see({ newest: y }),
+  }
 }

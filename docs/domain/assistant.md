@@ -2,7 +2,7 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668) and most are answered (`POST /api/assistant/ask`, #1671); the field and the conversation are #1670, the engine #1669.
+Being built: a question is understood (#1668), most are answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670); the engine is #1669, the hand-over to Claude #1673.
 
 ## In short
 
@@ -43,6 +43,17 @@ Code: `apps/api/src/assistant/`.
 - **« Et en novembre ? »**: each answer returns what it was about (`about`), the app sends it back with the next question (`previous`). The API keeps nothing between two questions.
 - **A choice** is the same question sent again with its `intent`.
 - **A month still partial** says how far the statements go (« Relevés jusqu'au 19 décembre »).
+
+## The conversation (#1670)
+
+In the search's panel, opened by the dashboard's field « Demander à Capi » ([`search.md`](search.md)), the same in the three versions. The owner's « En bulles, comme des messages » (2026-12-29), chosen over one big answer and over an answer on the dashboard itself.
+
+- **Two bubbles a question**: the user's on the right, blue; Capi's on the left, white: the mark and the name, one figure, its bar, at most five rows, a few words. The name of a figure opens its page (›), a row opens what it names, an answer without a figure has one key for its page.
+- **Over the field**, on one line that slides: what to ask next, then « Plutôt : » what else it may have been. When Capi only offers choices they are in its bubble.
+- **It lasts as long as the panel is open**: nothing is kept, on the phone nor on the server. `@capi/shared/conversation` holds its rules for the two apps: one question at a time, what goes with the next one, a question that got no answer asked again in place.
+- **On a phone the keyboard goes away once asked**, so the answer is read whole; the newest question comes to the top when its answer is long. On a computer the field keeps the focus.
+- Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.
+- Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).
 
 ## The requests
 

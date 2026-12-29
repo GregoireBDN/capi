@@ -13,6 +13,7 @@ import {
   budgetsTable,
   categoriesTable,
   contactsTable,
+  recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
 import { asSpecOwner } from '#/database/testing/spec-owner'
@@ -308,6 +309,38 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
       expect(
         await assistant.ask({ question, intent: 'spending' }, NOW),
       ).toMatchObject({ title: 'Courses', amountCents: 5_750, choices: [] })
+    })
+  })
+
+  it('follows on to one subscription by its name', async () => {
+    await withData(async ({ assistant, tx, accountId }) => {
+      await tx.insert(recurringItemsTable).values(
+        ['Musique Test', 'Films Test'].map((name, at) => ({
+          accountId,
+          merchantKey: name.toUpperCase(),
+          direction: 'debit' as const,
+          name,
+          status: 'confirmed' as const,
+          isFixedCost: true,
+          isSubscription: true,
+          cadence: 'monthly' as const,
+          amountType: 'fixed' as const,
+          typicalAmountCents: 1_000 + at * 500,
+          confidence: 1,
+          lastSeenDate: '2026-11-03',
+        })),
+      )
+      const all = await assistant.ask(
+        { question: 'Combien coûtent mes abonnements ?' },
+        NOW,
+      )
+      expect(all).toMatchObject({ amountCents: 2_500 })
+      expect(
+        await assistant.ask(
+          { question: 'et Musique Test ?', previous: all.about ?? undefined },
+          NOW,
+        ),
+      ).toMatchObject({ title: 'Musique Test', amountCents: 1_000 })
     })
   })
 

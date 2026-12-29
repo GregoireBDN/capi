@@ -12,45 +12,48 @@ import type { TransactionsSearch } from './transaction-search'
 export interface ConversationReply {
   readonly shape: string
   readonly about: object | null
-  readonly choices: readonly { readonly label: string }[]
+  readonly choices: readonly {
+    readonly intent: string
+    readonly label: string
+  }[]
   readonly followUps: readonly string[]
 }
 
-type ChoiceOf<Reply extends ConversationReply> = Reply['choices'][number]
+type ChoiceOf<TReply extends ConversationReply> = TReply['choices'][number]
 
 /** What the user asks: their words, or a choice for the same words. */
-export interface Asking<Reply extends ConversationReply> {
+export interface Asking<TReply extends ConversationReply> {
   readonly question: string
-  readonly choice?: ChoiceOf<Reply>
+  readonly choice?: ChoiceOf<TReply>
 }
 
 /** A question and its answer: two bubbles. */
-export interface Turn<Reply extends ConversationReply> extends Asking<Reply> {
+export interface Turn<TReply extends ConversationReply> extends Asking<TReply> {
   readonly id: number
   readonly state: 'asking' | 'answered' | 'failed'
-  readonly reply: Reply | null
+  readonly reply: TReply | null
 }
 
-export type TalkEvent<Reply extends ConversationReply> =
-  | { readonly type: 'ask'; readonly turn: Turn<Reply> }
-  | { readonly type: 'answer'; readonly id: number; readonly reply: Reply }
+export type TalkEvent<TReply extends ConversationReply> =
+  | { readonly type: 'ask'; readonly turn: Turn<TReply> }
+  | { readonly type: 'answer'; readonly id: number; readonly reply: TReply }
   | { readonly type: 'fail'; readonly id: number }
 
 /** The next turn, or the same one asked again. */
-export function nextTurn<Reply extends ConversationReply>(
-  turns: readonly Turn<Reply>[],
-  asking: Asking<Reply>,
-): Turn<Reply> {
+export function nextTurn<TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
+  asking: Asking<TReply>,
+): Turn<TReply> {
   const last = turns.at(-1)
   // One that failed is asked again in place, not twice in the conversation.
   const id = last ? (last.state === 'failed' ? last.id : last.id + 1) : 0
   return { ...asking, id, state: 'asking', reply: null }
 }
 
-export function talk<Reply extends ConversationReply>(
-  turns: readonly Turn<Reply>[],
-  event: TalkEvent<Reply>,
-): readonly Turn<Reply>[] {
+export function talk<TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
+  event: TalkEvent<TReply>,
+): readonly Turn<TReply>[] {
   if (event.type === 'ask')
     return [...turns.filter(({ id }) => id !== event.turn.id), event.turn]
   return turns.map((turn) => {
@@ -61,29 +64,66 @@ export function talk<Reply extends ConversationReply>(
   })
 }
 
-export const isAsking = <Reply extends ConversationReply>(
-  turns: readonly Turn<Reply>[],
+export const isAsking = <TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
 ): boolean => turns.at(-1)?.state === 'asking'
 
-/** What the user's bubble says: the choice tapped, else their words. */
-export const saidBy = <Reply extends ConversationReply>({
+/**
+ * What the user's bubble says: the choice tapped, else their words, the
+ * « ? » never alone on its line.
+ */
+export const saidBy = <TReply extends ConversationReply>({
   question,
   choice,
-}: Asking<Reply>): string => choice?.label ?? question
+}: Asking<TReply>): string =>
+  (choice?.label ?? question).replace(/ (?=[?!:;])/g, '\u00a0')
 
 /** What the last answer was about, for « Et en novembre ? ». */
-export function lastSubject<Reply extends ConversationReply>(
-  turns: readonly Turn<Reply>[],
-): Exclude<Reply['about'], null> | undefined {
+export function lastSubject<TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
+): Exclude<TReply['about'], null> | undefined {
   for (const { reply } of [...turns].reverse())
-    if (reply?.about) return reply.about as Exclude<Reply['about'], null>
+    if (reply?.about) return reply.about as Exclude<TReply['about'], null>
   return undefined
 }
 
+/** What a question sends: nothing of it is kept on the other side. */
+export interface AskedBody<TReply extends ConversationReply> {
+  question: string
+  intent?: ChoiceOf<TReply>['intent']
+  previous?: Exclude<TReply['about'], null>
+}
+
+/** Asks, then tells the conversation what came back. */
+export async function converse<TReply extends ConversationReply>({
+  turns,
+  asking,
+  tell,
+  send,
+}: {
+  turns: readonly Turn<TReply>[]
+  asking: Asking<TReply>
+  tell: (event: TalkEvent<TReply>) => void
+  send: (body: AskedBody<TReply>) => Promise<TReply>
+}): Promise<void> {
+  const turn = nextTurn(turns, asking)
+  tell({ type: 'ask', turn })
+  try {
+    const reply = await send({
+      question: turn.question,
+      intent: turn.choice?.intent,
+      previous: lastSubject(turns),
+    })
+    tell({ type: 'answer', id: turn.id, reply })
+  } catch {
+    tell({ type: 'fail', id: turn.id })
+  }
+}
+
 /** The pills over the field: what else it may have been, what to ask next. */
-export function pillsAfter<Reply extends ConversationReply>(
-  turns: readonly Turn<Reply>[],
-): { instead: Asking<Reply>[]; next: Asking<Reply>[] } {
+export function pillsAfter<TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
+): { instead: Asking<TReply>[]; next: Asking<TReply>[] } {
   const last = turns.at(-1)
   if (!last?.reply) return { instead: [], next: [] }
   const { shape, choices, followUps } = last.reply
@@ -95,10 +135,10 @@ export function pillsAfter<Reply extends ConversationReply>(
 }
 
 /** Choices are for the words already typed: the same question, sent again. */
-export function choicesOf<Reply extends ConversationReply>(
-  { question }: Asking<Reply>,
-  choices: Reply['choices'],
-): Asking<Reply>[] {
+export function choicesOf<TReply extends ConversationReply>(
+  { question }: Asking<TReply>,
+  choices: TReply['choices'],
+): Asking<TReply>[] {
   return choices.map((choice) => ({ question, choice }))
 }
 

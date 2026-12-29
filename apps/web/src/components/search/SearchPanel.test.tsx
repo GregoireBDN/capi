@@ -109,7 +109,7 @@ async function openPanel() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   api.transactionsControllerList.mockResolvedValue({ data: { items: [] } })
 })
 afterEach(() => {
@@ -153,7 +153,7 @@ describe('the assistant in the search panel (#1670)', () => {
     const { panel, field } = await openPanel()
     await userEvent.type(field, 'combien en courses{Enter}')
     await userEvent.click(
-      await panel.findByRole('button', { name: 'Et en novembre ?' }),
+      await panel.findByRole('button', { name: /Et en novembre/ }),
     )
     expect(await panel.findByText('dépensés en novembre')).toBeTruthy()
     expect(sent()[1]).toEqual({
