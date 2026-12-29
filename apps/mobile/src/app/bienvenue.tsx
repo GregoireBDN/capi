@@ -40,7 +40,6 @@ import {
   welcomeSummaryQuery,
 } from '#/welcome/flow'
 import { AccountsStep } from '#/welcome/AccountsStep'
-import { BankStep } from '#/welcome/BankStep'
 import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { KeyStep } from '#/welcome/KeyStep'
 import { BlueContext } from '#/welcome/ink'
@@ -54,6 +53,7 @@ import {
   ReadingStep,
   WaysStep,
 } from '#/welcome/Steps'
+import { AsideStep } from '#/welcome/GuideStep'
 
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
@@ -249,19 +249,21 @@ export default function Welcome() {
               go('balance')
             }}
             onBank={() => go('bank')}
+            onGuide={() => go('guide')}
           />
         )}
-        {step === 'bank' && (
-          <BankStep
-            onLinked={(id) => {
-              // The app stayed open behind the bank's sheet: no wait left.
-              welcomeBack(false)
-              setBankId(id)
-              go('accounts')
-            }}
-            onBack={() => go('ways')}
-          />
-        )}
+        <AsideStep
+          step={step}
+          reading={busy === 'read'}
+          onFile={() => void take()}
+          onLinked={(id) => {
+            // The app stayed open behind the bank's sheet: no wait left.
+            welcomeBack(false)
+            setBankId(id)
+            go('accounts')
+          }}
+          onBack={() => go('ways')}
+        />
         {step === 'accounts' && bankId && (
           <AccountsStep
             bankId={bankId}
