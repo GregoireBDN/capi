@@ -84,7 +84,7 @@ function Bubble({ said, x, y, left }: Place) {
         transform: `translate(${across}, ${y > ROOM_ABOVE ? '-100%' : '8px'})`,
       }}
     >
-      <span className="font-medium">{said.title}</span>
+      <span className="font-medium first-letter:uppercase">{said.title}</span>
       <span
         className={cn(
           'grid gap-x-4 gap-y-1.5',

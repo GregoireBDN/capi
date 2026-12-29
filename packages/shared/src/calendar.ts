@@ -133,6 +133,26 @@ export function monthOf(date: string): string {
   return date.slice(0, MONTH_LENGTH)
 }
 
+const WEEK = 7
+
+/**
+ * A month as its calendar draws it, weeks from Monday: `null` for each
+ * weekday before the 1st, then its days (`2026-12` opens on a Tuesday).
+ */
+export function monthCells(month: string): (string | null)[] {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const blanks =
+    (new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay() + WEEK - 1) % WEEK
+  const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
+  return [
+    ...Array.from({ length: blanks }, () => null),
+    ...Array.from(
+      { length: days },
+      (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`,
+    ),
+  ]
+}
+
 const shortDayLabel = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'short',
