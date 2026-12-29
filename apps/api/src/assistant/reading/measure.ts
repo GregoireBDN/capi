@@ -18,6 +18,13 @@ export const MEASURES = [
   'gain',
   'invested',
   'dividends',
+  // What a payslip holds besides the pay.
+  'gross',
+  'taxable',
+  'tax',
+  'contributions',
+  // What a trip costs a km.
+  'cost',
 ] as const
 export type Measure = (typeof MEASURES)[number]
 
@@ -190,6 +197,19 @@ const ASKED_OF: Partial<Record<IntentId, Read<Measure>>> = {
   owed: [['done', /\b(?:rembours\w+|rendu\w*|regle\w*)\b/]],
   investments: [['dividends', /\bdividendes?\b/], COMPARE, GAIN, INVESTED],
   crypto: [GAIN, INVESTED],
+  payslips: [
+    ['share', /\btaux\b/],
+    [
+      'count',
+      /\b(?:combien|nombre) d(?:e|es)? (?:bulletins?|fiches?|feuilles?)\b/,
+    ],
+    ['taxable', /\bimposables?\b/],
+    ['tax', /\b(?:impots?|a la source|prelevements?)\b/],
+    ['contributions', /\b(?:cotisations?|charges?)\b/],
+    ['gross', /\bbruts?\b/],
+  ],
+  documents: [['count', /\b(?:combien|nombre)\b/]],
+  trips: [['cost', /\b(?:cout\w*|prix|revien\w+)\b/]],
 }
 
 function firstRead<T>(text: string, read: Read<T>): T | null {

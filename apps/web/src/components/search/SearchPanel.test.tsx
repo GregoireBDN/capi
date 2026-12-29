@@ -100,9 +100,14 @@ async function openPanel() {
   })
   const router = createRouter({
     routeTree: root.addChildren(
-      ['/dashboard', '/budget', '/transactions', '/assistants'].map((path) =>
-        createRoute({ getParentRoute: () => root, path }),
-      ),
+      [
+        '/dashboard',
+        '/budget',
+        '/transactions',
+        '/assistants',
+        '/salary',
+        '/accounts/$accountId',
+      ].map((path) => createRoute({ getParentRoute: () => root, path })),
     ),
     history: createMemoryHistory({ initialEntries: ['/dashboard'] }),
   })
@@ -448,6 +453,39 @@ describe('the assistant in the search panel (#1670)', () => {
       .getByRole('button', { name: /^Démo/ })
       .querySelector('[data-slot=icon-disc]')
     expect(mark?.getAttribute('style')).toContain(color)
+  })
+
+  it('opens a payslip, and with a dividend the account’s page (#1713)', async () => {
+    const row = (kind: 'payslip' | 'dividend', name: string) => ({
+      kind,
+      id: `${kind}-1`,
+      name,
+      amountCents: 298_500,
+      date: null,
+    })
+    const rows = [
+      row('payslip', 'Novembre'),
+      row('dividend', 'ETF Monde (fictif)'),
+    ]
+    const link = {
+      label: 'Titres',
+      page: '/accounts/titres',
+      operations: null,
+      period: null,
+    }
+    for (const [name, path, search] of [
+      ['Novembre', '/salary', { payslip: 'payslip-1' }],
+      ['ETF Monde (fictif)', '/accounts/titres', {}],
+    ] as const) {
+      says(answer({ rows, link }))
+      const { router, panel, field } = await openPanel()
+      await userEvent.type(field, 'une question{Enter}')
+      await userEvent.click(await panel.findByText(name))
+      await vi.waitFor(() =>
+        expect(router.state.location).toMatchObject({ pathname: path, search }),
+      )
+      cleanup()
+    }
   })
 
   it('opens the bilan of the month the answer is about', async () => {

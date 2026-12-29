@@ -2,3 +2,4 @@
 // Import it through this file only; its other files are internal (#971).
 export { FuelModule } from './fuel.module'
 export { FuelMonthsJob } from './fuel.job'
+export { FuelService } from './fuel.service'

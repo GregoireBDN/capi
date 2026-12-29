@@ -11,11 +11,14 @@ import {
   reply,
   type Reply,
 } from './answer'
+import { DocumentsAnswers } from './documents.answers'
 import { HoldingsAnswers } from './holdings.answers'
 import { PAGE_ANSWERS } from './page.answers'
+import { PayslipsAnswers } from './payslips.answers'
 import { PlanAnswers } from './plan.answers'
 import { ReviewAnswers } from './review.answers'
 import { SpendingAnswers } from './spending.answers'
+import { TripsAnswers } from './trips.answers'
 import { WorthAnswers } from './worth.answers'
 
 /** Every answer the assistant has, by request. */
@@ -27,6 +30,9 @@ export class AnswerBook {
     private readonly worth: WorthAnswers,
     private readonly review: ReviewAnswers,
     private readonly holdings: HoldingsAnswers,
+    private readonly payslips: PayslipsAnswers,
+    private readonly documents: DocumentsAnswers,
+    private readonly trips: TripsAnswers,
   ) {}
 
   answer(intent: IntentId, asked: Asked): Promise<Reply> {
@@ -36,6 +42,9 @@ export class AnswerBook {
       ...this.worth.answers,
       ...this.review.answers,
       ...this.holdings.answers,
+      ...this.payslips.answers,
+      ...this.documents.answers,
+      ...this.trips.answers,
       ...TALK,
     }
     return (answers[intent] ?? pageAnswer(intent))(asked)

@@ -89,6 +89,11 @@ describe('readAgain', () => {
     ])
   })
 
+  it('leaves out a month apart, never one that follows', () => {
+    expect(read('mes dépenses de mars et octobre').unused).toEqual(['octobre'])
+    expect(read('mes dépenses d’octobre et novembre').unused).toEqual([])
+  })
+
   it('says nothing of a question that says it all', () => {
     expect(read('mes dépenses')).toMatchObject({
       account: undefined,

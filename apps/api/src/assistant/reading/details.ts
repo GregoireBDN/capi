@@ -6,7 +6,7 @@ import { takeBeside } from './beside'
 import { CATEGORY_WORDS, WIDER_WORDS } from './category-words'
 import type { SaidMeasure } from './measure'
 import { type Named, readName } from './names'
-import { currentLike, findPeriod, type QuestionPeriod } from './period'
+import { currentLike, findPeriod, joined, type QuestionPeriod } from './period'
 import { Sentence } from './sentence'
 import { type OneThing, type OtherThing, takeSeveral } from './several'
 import { takeShop } from './shops'
@@ -107,19 +107,28 @@ function wordsOfNames(
   )
 }
 
+/** « Janvier, février et mars ». */
+const MOST_PERIODS = 6
+const ANY_MONTH =
+  /^(?:(?:d|du|le|mon|au|de|en|l|la|sur|dans) )*(?:mois?|annee|semaine)$/
+
 function takePeriods(sentence: Sentence, today: string) {
   // « La différence entre novembre et octobre »: two months, no range.
   if (COMPARES.test(sentence.left)) sentence.takeWords('entre')
-  const periods: QuestionPeriod[] = []
-  const said: string[] = []
-  while (periods.length < 2) {
+  const all: { period: QuestionPeriod; said: string }[] = []
+  while (all.length < MOST_PERIODS) {
     const found = findPeriod(sentence.left, today)
     if (!found || !sentence.takeWords(found.said)) break
     const { from, to, unit } = found
-    periods.push({ from, to, unit })
-    said.push(found.said)
+    all.push({ period: { from, to, unit }, said: found.said })
   }
-  return { periods, said }
+  // « Du mois de novembre », « de l’année 2025 »: not this one.
+  const named = all.filter(({ said }) => !ANY_MONTH.test(said))
+  const kept = named.length > 0 ? named : all
+  return {
+    periods: kept.map(({ period }) => period),
+    said: kept.map(({ said }) => said),
+  }
 }
 
 /** « Chez Biocoop », « en plongée », « à la Fnac »: a name stands here. */
@@ -286,7 +295,8 @@ export function readPeriods(
   today: string,
 ): Pick<QuestionDetails, 'period' | 'against'> {
   const [first = null, second = null] = periods
-  if (measure !== 'compare') return { period: first, against: null }
+  if (measure !== 'compare')
+    return { period: joined(periods) ?? first, against: null }
   if (second) return { period: first, against: second }
   const now = first && currentLike(first, today)
   if (first && now && first.to < now.from && AGAINST.test(left))

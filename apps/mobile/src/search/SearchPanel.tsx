@@ -24,6 +24,7 @@ import { AskPill, PillLine } from './AskPills'
 import { Conversation } from './Conversation'
 import { shopThing, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
+import { keptThing, monthPanel } from './kept-things'
 import { Mosaic } from './mosaic'
 import { Results, useGroups } from './Results'
 import { useConversation } from './use-conversation'
@@ -191,26 +192,35 @@ function useBubbleKeys(
     () => new Map(entries.map((one) => [`${one.kind}:${one.id}`, one])),
     [entries],
   )
-  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }, color = plain) =>
-    kind === 'shop' ? shopThing(id, color) : things.get(`${kind}:${id}`)
+  const entryOf: BubbleKeys['entryOf'] = (thing, color = plain) =>
+    thing.kind === 'shop'
+      ? shopThing(thing.id, color)
+      : (things.get(`${thing.kind}:${thing.id}`) ?? keptThing(thing, color))
+  const onOpenLink: BubbleKeys['onOpenLink'] = ({
+    page,
+    operations,
+    period,
+  }) => {
+    const params = periodSearch(period)
+    // The app keeps a few of the web's pages at another address.
+    const there = params
+      ? { pathname: page, params }
+      : (things.get(`page:${page}`)?.href ?? page)
+    leaveFor(
+      monthPanel(page, period) ?? there,
+      operations ? operationsOf(operations) : undefined,
+    )
+  }
   return {
     onAsk,
     entryOf,
-    onOpenLink: ({ page, operations, period }) => {
-      const params = periodSearch(period)
-      leaveFor(
-        // The app keeps a few of the web's pages at another address.
-        params
-          ? { pathname: page, params }
-          : (things.get(`page:${page}`)?.href ?? page),
-        operations ? operationsOf(operations) : undefined,
-      )
-    },
-    onOpenRow: ({ kind, id, name, date }) => {
+    onOpenLink,
+    onOpenRow: ({ kind, id, name, date }, link) => {
       const entry = entryOf({ kind, id })
       if (kind === 'operation' && date)
         leaveFor('/transactions', { month: monthOf(date), q: name })
-      else if (entry) leaveFor(entry.href, entry.operations)
+      else if (entry?.href) leaveFor(entry.href, entry.operations)
+      else if (link) onOpenLink(link)
     },
   }
 }

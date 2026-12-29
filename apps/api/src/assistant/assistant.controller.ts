@@ -1,4 +1,11 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -8,10 +15,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth'
+import type { FastifyRequest } from 'fastify'
+import { CurrentUser, JwtGuard, type RequestUser } from '#/auth'
 import { AssistantService } from './assistant.service'
 import { AskAssistantDto } from './dto/ask.dto'
 import { AssistantReplyDto } from './dto/reply.dto'
+import { SessionDocuments } from './session-documents'
 
 @ApiTags('Assistant')
 @ApiCookieAuth('token')
@@ -19,7 +28,10 @@ import { AssistantReplyDto } from './dto/reply.dto'
 @UseGuards(JwtGuard)
 @Controller('assistant')
 export class AssistantController {
-  constructor(private readonly assistant: AssistantService) {}
+  constructor(
+    private readonly assistant: AssistantService,
+    private readonly documents: SessionDocuments,
+  ) {}
 
   // A POST so that the question is in the body: an address is logged.
   @Post('ask')
@@ -32,7 +44,15 @@ export class AssistantController {
   @ApiBody({ type: AskAssistantDto })
   @ApiOkResponse({ type: AssistantReplyDto })
   @ApiBadRequestResponse({ description: 'Empty or too long a question.' })
-  ask(@Body() dto: AskAssistantDto): Promise<AssistantReplyDto> {
-    return this.assistant.ask(dto)
+  ask(
+    @Body() dto: AskAssistantDto,
+    @CurrentUser() user: RequestUser,
+    @Req() request: FastifyRequest,
+  ): Promise<AssistantReplyDto> {
+    return this.assistant.ask(
+      dto,
+      new Date(),
+      this.documents.of(user.sub, request),
+    )
   }
 }

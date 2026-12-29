@@ -15,6 +15,7 @@ import { readKnownNames } from './known-names'
 import { NOTHING_READ, readAgain } from './read-again'
 import type { QuestionDetails } from './reading/details'
 import { readQuestion, type Reading } from './reading/read'
+import type { ReadDocuments } from './session-documents'
 import { CHOICE_LABELS } from './wording'
 
 /**
@@ -33,6 +34,7 @@ export class AssistantService {
   async ask(
     { question, intent: chosen, previous, instead }: AskAssistantDto,
     now: Date = new Date(),
+    readDocuments: ReadDocuments = CLOSED,
   ): Promise<AssistantReplyDto> {
     const today = parisToday(now)
     const known = await readKnownNames(this.database.db)
@@ -60,6 +62,7 @@ export class AssistantService {
       today,
       now,
       drawn: drawn !== null,
+      readDocuments,
     })
     return {
       ...answered,
@@ -106,6 +109,9 @@ export class AssistantService {
     return (await ownModuleIsOn(this.database.db, module)) ? null : module
   }
 }
+
+/** Without a session, no vault. */
+const CLOSED: ReadDocuments = () => Promise.resolve(null)
 
 const ASK_CLAUDE: IntentId = 'ask_claude'
 

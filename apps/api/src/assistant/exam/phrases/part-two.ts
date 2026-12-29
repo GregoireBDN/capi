@@ -335,4 +335,16 @@ export const PART_TWO: readonly ExamPhrase[] = [
     expected: ['todo'],
   },
   { text: 'Merci de me dire ce qui doit être fait.', expected: ['todo'] },
+  { text: 'Je cherche ma paie en PDF.', expected: ['payslips', 'documents'] },
+  { text: 'Il y a combien de brut sur mon bulletin ?', expected: ['payslips'] },
+  { text: 'Dis, le bail est rangé où ?', expected: ['documents'] },
+  {
+    text: 'Pourriez-vous me retrouver un papier important ?',
+    expected: ['documents'],
+  },
+  { text: 'On a roulé combien, à nous deux ?', expected: ['trips'] },
+  {
+    text: 'Je voudrais savoir ma part pour le carburant.',
+    expected: ['trips'],
+  },
 ]

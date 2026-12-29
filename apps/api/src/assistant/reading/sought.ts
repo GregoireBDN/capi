@@ -45,7 +45,7 @@ export const ASIDE_WORDS = (
   'proviennent dessus dedans dessous compare comparer comparaison versus ' +
   'rapport pourcent pourcentage proportion habitude habituellement vers ' +
   'pile tellement panier ticket prix plutot normalement souvent parfois ' +
-  'jamais toujours ici la bas cote contact'
+  'jamais toujours ici la bas cote contact etf etfs'
 ).split(' ')
 
 const ASIDE = new Set(ASIDE_WORDS)

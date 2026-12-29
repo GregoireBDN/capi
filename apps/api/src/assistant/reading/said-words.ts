@@ -4,6 +4,7 @@ import { CATEGORY_WORDS } from './category-words'
 import type { KnownNames, QuestionDetails, QuestionWords } from './details'
 import { type Named, wordsOf } from './names'
 import { NARROWED_BY, type Narrowing } from './narrowed-by'
+import { joined } from './period'
 import { LEADS, Typed } from './typed'
 
 /**
@@ -74,18 +75,23 @@ interface Read {
 /** The words that say the account and the days, whatever is done with them. */
 function placed(
   typed: Typed,
-  { readIn }: QuestionWords,
+  { readIn, periods: all }: QuestionWords,
   { against }: QuestionDetails,
 ) {
   const { account, periods } = readIn
   // « Novembre et octobre »: two of them are not one to change.
   const alone = periods.length === 1 && !against
+  const apart = !against && !joined(all)
   return {
     account:
       account &&
       (typed.find(account, LEADS.account) ??
         typed.naming([account], LEADS.account)),
     period: alone ? typed.find(periods[0], LEADS.period) : null,
+    // « Mars et octobre »: the figure is of the first.
+    otherPeriods: (apart ? periods.slice(1) : []).map((said) =>
+      typed.find(said, LEADS.period),
+    ),
   }
 }
 
@@ -98,17 +104,22 @@ export function saidWords(
   if (intentOf(intent).kind !== 'answer') return NO_WORDS
   const uses = (kind: Narrowing) => NARROWED_BY[intent]?.includes(kind) ?? false
   const typed = new Typed(question)
-  const { account, period } = placed(typed, words, details)
+  const { account, period, otherPeriods } = placed(typed, words, details)
   const names = named(words, known).map(
     ([kind, all]) => [kind, typed.naming(all, LEADS.other), all] as const,
   )
   const used = names.filter(([kind]) => uses(kind)).map(([, said]) => said)
-  const unused = [
-    ...words.readIn.beside.map((said) => typed.find(said, LEADS.other)),
+  const nowhere = [
+    ...words.readIn.beside,
     ...strangers(
       words,
       names.flatMap(([, , all]) => all),
-    ).map((said) => typed.find(foldForMatch(said), LEADS.other)),
+    ).map(foldForMatch),
+  ]
+  const unused = [
+    ...(uses('words') ? [] : nowhere).map((said) =>
+      typed.find(said, LEADS.other),
+    ),
     // « Vacances » is an envelope and a category: one of them is enough.
     ...names
       .filter(([kind, said]) => !uses(kind) && !used.includes(said))
@@ -117,6 +128,7 @@ export function saidWords(
       ? null
       : account,
     uses('period') || isNow(words, today) ? null : period,
+    ...otherPeriods,
   ]
   // « 150 € de chaussures »: what the sum is for changes nothing, and it
   // is no mistake.

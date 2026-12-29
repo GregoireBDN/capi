@@ -22,6 +22,10 @@ export const REPLY_KINDS = [
   'category',
   'operation',
   'shop',
+  'payslip',
+  'document',
+  'trip',
+  'dividend',
 ] as const
 export type ReplyKind = (typeof REPLY_KINDS)[number]
 
@@ -33,7 +37,7 @@ export class AssistantThingDto {
     enum: REPLY_KINDS,
     enumName: 'AssistantThingKind',
     description:
-      'With `id`, the mark and the page the search gives the same thing.',
+      'With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.',
   })
   kind!: ReplyKind
 
@@ -55,7 +59,7 @@ export class AssistantRowDto extends AssistantThingDto {
     type: String,
     format: 'date',
     nullable: true,
-    description: 'The day of an `operation`.',
+    description: 'The day of an `operation`, a `document`, a `dividend`.',
   })
   date!: string | null
 }

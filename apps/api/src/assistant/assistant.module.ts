@@ -3,23 +3,31 @@ import { AccountsModule } from '#/accounts'
 import { AuthModule } from '#/auth'
 import { BudgetsModule } from '#/budgets'
 import { DashboardModule, TodosModule } from '#/dashboard'
+import { DocumentsModule } from '#/documents'
 import { EnvelopesModule } from '#/envelopes'
 import { ForecastModule } from '#/forecast'
+import { FuelModule } from '#/fuel'
 import { ContactsService, LinkedService } from '#/owed'
+import { PayslipsModule } from '#/payslips'
+import { PositionsModule } from '#/positions'
 import { RecurringModule } from '#/recurring'
 import { SavingsModule } from '#/savings'
 import { TransactionsModule } from '#/transactions'
 import { YearReviewModule } from '#/year-review'
 import { AnswerBook } from './answers/answer-book'
 import { ComingBack } from './answers/coming-back'
+import { DocumentsAnswers } from './answers/documents.answers'
 import { HoldingsAnswers } from './answers/holdings.answers'
+import { PayslipsAnswers } from './answers/payslips.answers'
 import { PlanAnswers } from './answers/plan.answers'
 import { ReviewAnswers } from './answers/review.answers'
 import { SpendingAnswers } from './answers/spending.answers'
 import { SubscriptionsAnswers } from './answers/subscriptions.answers'
+import { TripsAnswers } from './answers/trips.answers'
 import { WorthAnswers } from './answers/worth.answers'
 import { AssistantController } from './assistant.controller'
 import { AssistantService } from './assistant.service'
+import { SessionDocuments } from './session-documents'
 
 @Module({
   imports: [
@@ -27,8 +35,12 @@ import { AssistantService } from './assistant.service'
     AuthModule,
     BudgetsModule,
     DashboardModule,
+    DocumentsModule,
     EnvelopesModule,
     ForecastModule,
+    FuelModule,
+    PayslipsModule,
+    PositionsModule,
     RecurringModule,
     SavingsModule,
     TodosModule,
@@ -48,6 +60,10 @@ import { AssistantService } from './assistant.service'
     WorthAnswers,
     ReviewAnswers,
     HoldingsAnswers,
+    PayslipsAnswers,
+    DocumentsAnswers,
+    TripsAnswers,
+    SessionDocuments,
     ContactsService,
     LinkedService,
   ],

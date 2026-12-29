@@ -40,10 +40,13 @@ const USED: Partial<Record<IntentId, readonly Field[]>> = {
   subscriptions: ['shop', 'measure', 'per'],
   owed: ['who'],
   envelopes: ['env'],
-  investments: ['acc', 'measure'],
+  investments: ['acc', 'on', 'measure'],
   crypto: ['acc', 'measure'],
   month: ['on'],
   year: ['on'],
+  payslips: ['on', 'measure'],
+  documents: ['on', 'measure'],
+  trips: ['who', 'on', 'measure'],
 }
 
 /** A period as the use cases write it. */

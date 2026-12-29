@@ -43,7 +43,7 @@ import { pageIcon } from './page-icons'
 type Target = NavigateOptions
 
 /** What Capi's answers about everything are in. */
-const PLAIN = TONE_COLORS[ANSWER_TONE]
+export const PLAIN = TONE_COLORS[ANSWER_TONE]
 
 /** One row of the search: what is matched, what is drawn, where it leads. */
 export interface SearchEntry extends SearchItem {
@@ -224,7 +224,8 @@ export const operationTarget = (date: string, name: string): Target =>
   })
 
 /** What an answer names: its mark, its colour, where it leads. */
-export type NamedThing = Pick<SearchEntry, 'mark' | 'color' | 'target'>
+export type NamedThing = Pick<SearchEntry, 'mark' | 'color'> &
+  Partial<Pick<SearchEntry, 'target'>>
 
 /** A shop has no page: the operations that say its name. */
 export const shopThing = (name: string, color = PLAIN): NamedThing => ({

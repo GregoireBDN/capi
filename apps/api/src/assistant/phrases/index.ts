@@ -2,6 +2,7 @@ import type { IntentId } from '../intents'
 import { INTENT_IDS } from '../intents'
 import { asides } from './asides'
 import { entries } from './entries'
+import { kept } from './kept'
 import { money } from './money'
 import { review } from './review'
 import type { IntentPhrases } from './types'
@@ -11,7 +12,13 @@ export interface ExamplePhrase {
   readonly intent: IntentId
 }
 
-const ALL: IntentPhrases = { ...money, ...review, ...entries, ...asides }
+const ALL: IntentPhrases = {
+  ...money,
+  ...review,
+  ...kept,
+  ...entries,
+  ...asides,
+}
 
 /**
  * What the assistant learned (#1668): about 900 phrases, each with its

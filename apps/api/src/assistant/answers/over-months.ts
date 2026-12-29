@@ -24,6 +24,7 @@ const BY_MONTH: ReadonlySet<IntentId> = new Set<IntentId>([
   'net_worth',
   'investments',
   'crypto',
+  'payslips',
 ])
 
 /** Drawn from this many months, up to what a phone shows. */

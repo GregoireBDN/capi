@@ -23,7 +23,14 @@ import { nameOf, SalaryCalendar } from './SalaryCalendar'
 import { YearBar } from './SalaryBars'
 import { PayslipEditor } from './PayslipEditor'
 import { PayslipSheet } from './PayslipSheet'
-import { afterPayslipsChanged, payslipsQuery } from './queries'
+import { afterPayslipsChanged, payslipQuery, payslipsQuery } from './queries'
+
+/** What the address says: a year, the cheque's month, a payslip opened. */
+export interface SalarySearch {
+  year?: number
+  month?: string
+  payslip?: string
+}
 
 type Editing = { kind: 'payslip'; payslip?: PayslipDto; month?: string } | null
 
@@ -38,18 +45,18 @@ type Editing = { kind: 'payslip'; payslip?: PayslipDto; month?: string } | null
  * income) stays behind « Salaire prévu », never compared month by month.
  */
 export function SalaryPage({
-  year,
-  onYearChange,
+  search,
+  onSearch,
 }: {
-  year?: number
-  onYearChange: (year: number) => void
+  search: SalarySearch
+  onSearch: (search: SalarySearch) => void
 }) {
-  const query = useQuery(payslipsQuery(year))
+  const onYearChange = (year: number) => onSearch({ year })
+  const query = useQuery(payslipsQuery(search.year ?? yearOf(search.month)))
   const data = query.data
   const [editing, setEditing] = useState<Editing>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
-  const opened = data?.payslips.find((p) => p.id === openId) ?? null
-  const { month, monthKeys } = useChequeMonth(data, onYearChange)
+  const { opened, setOpenId } = useOpenedPayslip(data, search, onSearch)
+  const { month, monthKeys } = useChequeMonth(data, search.month, onSearch)
   const queryClient = useQueryClient()
   const [salaryPlan, setSalaryPlan] = useState<Plan | null>(null)
   const currentSalary = useCurrentSalary(data)
@@ -152,6 +159,31 @@ function useCurrentSalary(data: PayslipYearDto | undefined): Plan | null {
   }
 }
 
+const yearOf = (month?: string) =>
+  month ? Number(month.slice(0, 4)) : undefined
+
+/**
+ * The payslip shown from its gross down to its net: a tap's, else the one
+ * an answer of Capi leads to (#1713), whatever its year.
+ */
+function useOpenedPayslip(
+  data: PayslipYearDto | undefined,
+  { payslip: asked, ...rest }: SalarySearch,
+  onSearch: (search: SalarySearch) => void,
+) {
+  const [tapped, setTapped] = useState<string | null>(null)
+  const id = tapped ?? asked ?? null
+  const alone = useQuery({ ...payslipQuery(asked ?? ''), enabled: !!asked })
+  const opened =
+    data?.payslips.find((one) => one.id === id) ??
+    (alone.data?.id === id ? alone.data : null)
+  function setOpenId(next: string | null) {
+    setTapped(next)
+    if (!next && asked) onSearch(rest)
+  }
+  return { opened: opened ?? null, setOpenId }
+}
+
 /**
  * The cheque's month, in the title like Bilan (the owner, 2026-12-18): the
  * latest payslip's until a key or the picker moves it; a month of another
@@ -159,15 +191,11 @@ function useCurrentSalary(data: PayslipYearDto | undefined): Plan | null {
  */
 function useChequeMonth(
   data: PayslipYearDto | undefined,
-  onYearChange: (year: number) => void,
+  asked: string | undefined,
+  onSearch: (search: SalarySearch) => void,
 ) {
-  const [chosen, setChosen] = useState<string | null>(null)
-  const month = chosen ?? data?.payslips.at(0)?.payMonth ?? null
-  const onMonthChange = (target: string) => {
-    setChosen(target)
-    const targetYear = Number(target.slice(0, 4))
-    if (data?.year && targetYear !== data.year) onYearChange(targetYear)
-  }
+  const month = asked ?? data?.payslips.at(0)?.payMonth ?? null
+  const onMonthChange = (target: string) => onSearch({ month: target })
   const monthKeys = month ? { month, onMonthChange, max: currentMonth() } : null
   return { month, monthKeys }
 }

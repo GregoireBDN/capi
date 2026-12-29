@@ -25,7 +25,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
    - **several things at once** (`several.ts`): « courses et restos » are added up, one row each, « tout sauf le loyer » takes the rent out;
    - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
    - **whether, or the next time** (#1714): « mon loyer est passé ? », « j'ai déjà payé… ? » (`done`), « je tiens mon budget ? » (`within`, `over`), « quand est-ce que je touche mon salaire ? » (`coming`, against « quand j'ai touché », `when`); « quel jour je dépense le plus » is a habit (`weekday`), « quel jour j'ai le plus dépensé » one day (`day`).
-3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 871 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
+3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 899 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
 4. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
 
 5. **What was read, and what was not, is said** (#1711; `said-words.ts`, `typed.ts`), in the question's own words: those of the account and of the days, and the ones the answer leaves out.
@@ -36,7 +36,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
 
 A name said as well as another is left out, never guessed. Labels and names are encrypted, so shops are added up in the API, never in SQL (`transactions/merchant-totals.ts`).
 
-« Fin du mois » and « par mois » are not days: the first is the forecast, the second a rhythm. A month's name is the last one of that name.
+« Fin du mois » and « par mois » are not days: the first is the forecast, the second a rhythm. A month's name is the last one of that name. **Days that follow each other are added up** (« en septembre et octobre », `joined`); « mars et octobre » is March, and « octobre » is said to be left out.
 
 ## How it answers
 
@@ -54,12 +54,22 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | A month, a year              | Its bilan: saved or overspent, spent out of received                  |
 | Investments, one account     | Patrimoine (`answers/holdings.answers.ts`): value, gain or invested   |
 | Crypto, one coin             | Patrimoine; a coin's price is the last known one                      |
+| Payslips                     | Salaire: the payslip's own figures, never the bank's                  |
+| Km and shared fuel           | The fuel month of a person's page (`FuelService.months`)              |
+| Dividends                    | The compte-titres' page: information only, never an income            |
+| Documents                    | Documents, by their name, while the vault is open                     |
 | Statements                   | Relevés: how far each account goes                                    |
 | Who owes what, one person    | Dépenses partagées                                                    |
 | What is left to do           | À faire                                                               |
 | Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1675 |
 
 What is asked of operations besides their sum is `answers/operations.ts` (how many times, the biggest, the last, by shop) and `summed.ts` (an average, a comparison, « que d'habitude »); of subscriptions, `subscriptions.answers.ts` (how many, a year, the dearest, the next); of a balance, `worth-then.ts` (a past day, since when).
+
+**What Capi keeps beside the money** (#1713, `payslips.answers.ts`, `trips.answers.ts`, `dividends.ts`, `documents.answers.ts`):
+
+- « Mon salaire net sur le bulletin de novembre » is the payslip's; « mon salaire de novembre » and « il a augmenté ? » stay what the bank received.
+- A month of km is each one's km and part of the fuel; « combien Léa me doit pour l'essence » gives the part, not the km.
+- **A document is found by its title, and a title is read only while the vault is open** in the session that asks (`session-documents.ts`; it counts as a use, as on Documents). Closed, Capi says to open it and gives nothing but how many there are. An access token never asks. « Ma facture d'électricité » also finds the papers named after the shops of that category; a month is the statement's, else the one the title says, else the day it was filed. No title is ever logged.
 
 **Yes or no** (#1714, `answers/happened.ts`), when that is what is asked, in the figure's place:
 
@@ -121,7 +131,7 @@ For what Capi cannot do: a request of the `claude` kind (advice, a plan, a lette
 
 ## The requests
 
-`intents.ts` lists the 36 requests, what the assistant does with each (answer, prepare an entry, open a page, hand over to Claude, talk) and the module each belongs to. A module switched off hides its answers, it changes no figure ([`modules.md`](modules.md)).
+`intents.ts` lists the 39 requests, what the assistant does with each (answer, prepare an entry, open a page, hand over to Claude, talk) and the module each belongs to. A module switched off hides its answers, it changes no figure ([`modules.md`](modules.md)).
 
 To add one: its line in `INTENTS`, at least ten example phrases, at least two exam phrases. The spec refuses less.
 
@@ -129,8 +139,8 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 428): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
+- **The use cases** (`exam/cases/`, 487): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been.
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
-- **The example phrases alone** (219, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
+- **The example phrases alone** (225, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
 
 A right reading is not yet a right answer: before a release, put the questions to a running API with the demo data and read what it says.

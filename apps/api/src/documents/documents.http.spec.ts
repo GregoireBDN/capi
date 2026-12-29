@@ -23,6 +23,7 @@ import { refreshTokensTable } from '#/auth/auth.schema'
 import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import * as schema from '#/database/schema'
 import { unzip } from '#/data-export/zip'
 import { registerMultipart } from '#/imports/upload/multipart'
@@ -313,6 +314,27 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
       expect(read.headers['content-type']).toBe('application/pdf')
       expect(read.headers['cache-control']).toBe('no-store')
       expect(read.rawPayload.equals(pdf())).toBe(true)
+    })
+  })
+
+  it('tells Capi a title only while the vault is open (#1713)', async () => {
+    await asOwner(async ({ tx }) => {
+      await switchEveryModuleOn(tx)
+      const s = await login()
+      await file(s, pdf())
+      const ask = async () => {
+        const res = await call('POST', '/api/assistant/ask', {
+          cookie: s.cookie,
+          payload: { question: 'mes documents' },
+        })
+        expect(res.statusCode, res.body).toBe(200)
+        return res.body
+      }
+      expect(await ask()).not.toContain(SECRET_TITLE)
+      await unlock(s)
+      expect(await ask()).toContain(SECRET_TITLE)
+      await call('POST', '/api/vault/lock', { cookie: s.cookie })
+      expect(await ask()).not.toContain(SECRET_TITLE)
     })
   })
 

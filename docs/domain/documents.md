@@ -38,6 +38,7 @@
 
 ## Around it
 
+- **Capi's assistant** (#1713) finds a document by its title through the same lock: titles are decrypted only while the vault is open in the session that asks, a question counts as a use, and a closed vault gives only how many documents there are ([`assistant.md`](assistant.md)).
 - **« Ranger »** (#1647, [imports](imports.md#documents-importés-then-ranger-1647)): a receipt, a payslip or any other PDF added on Relevés goes to the vault from there, on its operation, account or month.
 - **« Garder le PDF »** (import done screen): a PDF statement just imported goes to the vault as `bank_statement`, on its account, period and import, titled after its file; the vault need not be open (the key is sealed until the next unlock).
 - **Account deletion** removes the user's folder (`DocumentStorage.removeUser`, from `UserService.remove` and the admin's delete).

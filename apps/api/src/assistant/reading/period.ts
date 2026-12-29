@@ -340,3 +340,24 @@ export function readPeriod(
   const found = findPeriod(question, today)
   return found && { from: found.from, to: found.to, unit: found.unit }
 }
+
+/**
+ * Several periods as one: days that follow each other (« septembre et
+ * octobre ») are one run, « novembre de cette année » is November. Null when
+ * they are apart: no figure is of both.
+ */
+export function joined(
+  periods: readonly QuestionPeriod[],
+): QuestionPeriod | null {
+  const [first, ...others] = [...periods].sort((a, b) =>
+    a.from === b.from ? a.to.localeCompare(b.to) : a.from.localeCompare(b.from),
+  )
+  if (!first) return null
+  return others.reduce<QuestionPeriod | null>((run, next) => {
+    if (!run) return null
+    if (next.to <= run.to) return next
+    if (next.from === run.from) return run
+    if (next.from !== addDays(run.to, 1)) return null
+    return { from: run.from, to: next.to, unit: 'span' }
+  }, first)
+}

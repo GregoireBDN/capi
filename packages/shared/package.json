@@ -51,6 +51,21 @@
       "import": "./src/usage-reading.ts",
       "require": "./dist/usage-reading.js"
     },
+    "./documents": {
+      "types": "./src/documents.ts",
+      "import": "./src/documents.ts",
+      "require": "./dist/documents.js"
+    },
+    "./fuel": {
+      "types": "./src/fuel.ts",
+      "import": "./src/fuel.ts",
+      "require": "./dist/fuel.js"
+    },
+    "./payslip-cascade": {
+      "types": "./src/payslip-cascade.ts",
+      "import": "./src/payslip-cascade.ts",
+      "require": "./dist/payslip-cascade.js"
+    },
     "./*": {
       "import": "./src/*.ts"
     }

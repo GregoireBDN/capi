@@ -16,7 +16,7 @@ import { PositionsService } from './positions.service'
 @Module({
   // AuthModule provides JwtGuard and the JwtService it depends on.
   imports: [AuthModule, AccountsModule],
-  exports: [PositionsService],
+  exports: [PositionsService, DividendsService],
   controllers: [PositionsController, SecuritiesController, DividendsController],
   providers: [PositionsService, DividendsService],
 })

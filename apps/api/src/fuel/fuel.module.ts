@@ -44,6 +44,6 @@ import { ROUTING_PROVIDER, RoutingService } from './routing/routing.service'
     },
     RoutingService,
   ],
-  exports: [FuelMonthsJob],
+  exports: [FuelMonthsJob, FuelService],
 })
 export class FuelModule {}

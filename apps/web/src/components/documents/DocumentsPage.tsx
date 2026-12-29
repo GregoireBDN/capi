@@ -1,40 +1,25 @@
-import {
-  shownYear,
-  fileTile,
-  folderName,
-  formatSize,
-  MONTH_NAMES,
-  SHORT_MONTHS,
-  yearSections,
-} from '@capi/shared/documents'
-import { Button, cn, EmptyState } from '@capi/ui'
+import { formatSize, shownYear, yearSections } from '@capi/shared/documents'
+import { Button, EmptyState } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ChevronRightIcon,
-  FolderOpenIcon,
-  LockOpenIcon,
-  ScanFaceIcon,
-} from 'lucide-react'
+import { FolderOpenIcon, LockOpenIcon, ScanFaceIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from '#/lib/toast'
-import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
+import type { DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { usePageActionsSlot } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
-import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import type { DocumentSection } from '@capi/shared/documents'
 import { DocumentsSkeleton } from './DocumentsSkeleton'
-import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
 import { DocumentsHead } from './DocumentsHead'
+import { FolderList } from './FolderList'
 import { VaultClosed } from './VaultClosed'
 import { useVaultArrival } from './VaultArrival'
 import { VaultTimer } from './VaultTimer'
-import { AddPdfButton, rise, useFolderPick, VaultEmpty } from './VaultEmpty'
+import { AddPdfButton, useFolderPick, VaultEmpty } from './VaultEmpty'
 import {
   afterVaultChanged,
   documentKeys,
@@ -43,127 +28,6 @@ import {
   vaultLockedReason,
   vaultQuery,
 } from './queries'
-
-/**
- * The year's folders, one row each (the owner, 2026-12-09: « juste compte
- * courant, et après on voit les différents mois »): an account's
- * statements, the payslips, the receipts, the rest. A folder opens in
- * place under its row, the chevron turned down, and closes the same way
- * (« A · Accordéon », 2026-12-09: no back button).
- */
-function FolderList({
-  sections,
-  accounts,
-  openKey,
-  onToggle,
-  onOpen,
-}: {
-  sections: DocumentSection<DocumentDto>[]
-  accounts: AccountDto[]
-  openKey: string | null
-  onToggle: (section: DocumentSection<DocumentDto>) => void
-  onOpen: (doc: DocumentDto) => void
-}) {
-  return (
-    <div className="space-y-3">
-      {sections.map((section, index) => {
-        const isOpen = section.key === openKey
-        return (
-          <div key={section.key} {...rise(index)}>
-            <div className={ROW_LIST}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => onToggle(section)}
-                className={cn(
-                  ROW_BUTTON,
-                  'flex items-center gap-3 px-3 py-2.5',
-                )}
-              >
-                <DocumentDisc kind={section.kind} className="size-9" />
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {folderName(section, accounts)}
-                </span>
-                <span className="text-muted-foreground text-sm tabular-nums">
-                  {section.docs.length}
-                </span>
-                <ChevronRightIcon
-                  aria-hidden
-                  className={cn(
-                    'text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none',
-                    isOpen && 'rotate-90',
-                  )}
-                />
-              </button>
-              {isOpen && <FolderFiles section={section} onOpen={onOpen} />}
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-/**
- * An open folder's files, inside its own card (« une liste à l'intérieur
- * du panel »), newest first, each a button (« C · Mois sur le bouton », the
- * owner, 2026-12-09): a tile in the kind's colour with the month (a
- * receipt: its day and month), the name, ›.
- */
-function FolderFiles({
-  section,
-  onOpen,
-}: {
-  section: DocumentSection<DocumentDto>
-  onOpen: (doc: DocumentDto) => void
-}) {
-  const tone = KIND_LOOK[section.kind].tone
-  return (
-    <div className="space-y-1.5 px-2 pt-1 pb-2">
-      {section.docs.map((doc) => {
-        const { day, month } = fileTile(doc)
-        const filed = day === null ? null : { day }
-        return (
-          <button
-            key={doc.id}
-            type="button"
-            onClick={() => onOpen(doc)}
-            className="hover:bg-muted/60 active:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl py-1.5 pr-3 pl-1.5 text-left outline-none focus-visible:ring-[3px]"
-          >
-            <span
-              aria-hidden
-              className="flex size-10 shrink-0 flex-col items-center justify-center rounded-lg leading-none font-bold uppercase"
-              style={{
-                background: `color-mix(in oklab, ${tone} 18%, transparent)`,
-                color: tone,
-              }}
-            >
-              {filed ? (
-                <>
-                  <span className="text-sm tabular-nums">{filed.day}</span>
-                  <span className="text-[0.55rem]">{SHORT_MONTHS[month]}</span>
-                </>
-              ) : (
-                <span className="text-[0.65rem]">{SHORT_MONTHS[month]}</span>
-              )}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">
-              <span className="sr-only">
-                {filed ? `${filed.day} ` : ''}
-                {MONTH_NAMES[month]},{' '}
-              </span>
-              {doc.title || KIND_LOOK[doc.kind].one}
-            </span>
-            <ChevronRightIcon
-              aria-hidden
-              className="text-muted-foreground size-4 shrink-0"
-            />
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 /**
  * Opened with the password because this device's passkey could not open
@@ -214,6 +78,12 @@ function FaceIdNextTime() {
   )
 }
 
+/** The document an answer of Capi leads to (#1713), its panel opened. */
+interface AskedDocument {
+  asked?: string
+  onAskedClosed: () => void
+}
+
 /**
  * The vault open: the year in the month bar (‹ 2026 ›, the owner's
  * « année par année, avec la barre », 2026-12-09), its documents by kind
@@ -223,10 +93,12 @@ function FaceIdNextTime() {
 function VaultOpen({
   status,
   year,
+  asked,
+  onAskedClosed,
 }: {
   status: VaultStatusDto
   year: number | null
-}) {
+} & AskedDocument) {
   const queryClient = useQueryClient()
   const documents = useQuery(documentsQuery)
   const accounts = useQuery(accountsQuery)
@@ -266,6 +138,7 @@ function VaultOpen({
   const arrival = useVaultArrival()
 
   const docs = documents.data ?? []
+  const named = docs.find((doc) => doc.id === asked)
   const shown = shownYear(docs, year)
   const sections = yearSections(docs, shown, accounts.data ?? [])
   // The folder opened, kept from one year to the next while it has documents.
@@ -367,9 +240,11 @@ function VaultOpen({
       )}
 
       <DocumentSheet
-        target={target}
+        target={target ?? (named ? { mode: 'edit', document: named } : null)}
         onOpenChange={(next) => {
-          if (!next) setTarget(null)
+          if (next) return
+          setTarget(null)
+          if (asked) onAskedClosed()
         }}
       />
     </div>
@@ -382,7 +257,10 @@ function VaultOpen({
  * for this session); open, the year in the month bar and its documents
  * by kind.
  */
-export function DocumentsPage({ email }: { email: string }) {
+export function DocumentsPage({
+  email,
+  ...askedDocument
+}: { email: string } & AskedDocument) {
   const vault = useQuery(vaultQuery)
   const [year, setYear] = useState<number | null>(null)
   return (
@@ -395,7 +273,7 @@ export function DocumentsPage({ email }: { email: string }) {
       {vault.isPending && <DocumentsSkeleton />}
       {vault.data &&
         (vault.data.open ? (
-          <VaultOpen status={vault.data} year={year} />
+          <VaultOpen status={vault.data} year={year} {...askedDocument} />
         ) : (
           <VaultClosed status={vault.data} email={email} />
         ))}

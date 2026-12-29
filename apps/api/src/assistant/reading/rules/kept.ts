@@ -1,0 +1,74 @@
+import { both, either, never, type Rule, says, told } from './rule'
+
+/** Done with a paper or a trip, not asked of it: « range ma facture ». */
+export const FILES_IT = told(
+  /\b(?:rang\w+|depos\w+|scann\w+|class\w+|stock\w+|gard\w+|archiv\w+|ajout\w+|enregistr\w+|conserv\w+|organis\w+|sais\w+|not(?:e|er|ez)|import\w*|telecharg\w+|mets|met|mettre|joind\w+|voila)\b/,
+)
+
+/** What is written on a payslip, and nowhere else in Capi. */
+const PAYSLIP =
+  /\b(?:bulletins?|(?:fiches?|feuilles?) de (?:paie|paye|salaire)|(?:net|salaire|revenu) imposable|(?:salaires?|paie) (?:bruts?|nets?)|mon brut|a la source|taux (?:d )?(?:imposition|impots?|prelevement)|impots?\b.*\b(?:paie|salaires?)|cotisations? (?:social|salarial|patronal|retraite)\w*)\b/
+
+const SHEET = /\b(?:bulletins?|(?:fiches?|feuilles?) de)\b/
+/** « Mon salaire net a augmenté ? »: the bank's months compared. */
+const MOVES = /\b(?:augment\w+|baiss\w+|evolu\w+|compar\w+)\b/
+
+const STATEMENT = /\breleves?\b/
+const PAPER =
+  /\b(?:documents?|papiers?|justificatifs?|contrats?|garanties?|attestations?|quittances?|certificats?|devis|factures?|tickets? de caisse|avis d (?:imposition|echeance)|bail|baux|ordonnances?|pdf|coffre|cartes? (?:grise|vitale|d identite)|passeports?|permis de conduire|livret de famille|diplomes?|rib)\b/
+const LOOKED_FOR =
+  /\b(?:as tu|tu as|ai je|avez vous|vous avez|cherch\w+|(?:re)?trouv\w+|montr\w+|affich\w+|voir|ou (?:est|sont|j ai mis|je trouve)|j ai (?:encore |bien |toujours )?(?:un|une|le|la|mon|ma|mes)|(?:mes|mon|combien (?:de|d)) (?:documents?|papiers?|justificatifs?|pdf|coffre)|en pdf)\b/
+/** « Mon contrat d’assurance »: named, nothing else asked. */
+const NAMED =
+  /^(?:(?:et|donc) )?(?:mon|ma|mes|le|la|les|un|une) (?:\S+ )?(?:documents?|papiers?|justificatifs?|contrats?|garanties?|attestations?|quittances?|certificats?|devis|factures?|tickets? de caisse|avis|bail|ordonnances?|carte (?:grise|vitale|d identite)|passeport|permis de conduire|livret de famille|diplomes?|rib)\b(?!.*\b(?:mensuel\w*|par mois|combien)\b)/
+
+/** « Le dernier document ajouté »: asked, not one more to file. */
+const FILED_LAST =
+  /\bderniere?s? (?:documents?|papiers?|justificatifs?|pdf|factures?)\b/
+
+const KM = /\b(?:km|kilometres?|kilometrages?|bornes|trajets?|roul\w+)\b/
+/** « 45 km »: one to note, not one to count. */
+const SAID_KM = /\b\d+ (?:km|kilometres?|bornes)\b/
+/** Paid as a ticket, not shared as a tank. */
+export const PAID_TRIP = says(
+  /\b(?:trains?|tgv|bus|avions?|metro|tram|uber|taxis?|covoiturages?|sncf)\b/,
+)
+const FUEL = /\b(?:essence|carburant|gasoil|diesel|pleins?)\b/
+const EACH_PART =
+  /\b(?:doi[st]|devai\w+|doivent|parts?|partages?|moitie|chacun\w*|qui paie|repartition)\b/
+
+/** What Capi keeps beside the money: payslips, papers, trips. */
+export const KEPT: readonly Rule[] = [
+  {
+    intent: 'payslips',
+    when: both(
+      says(PAYSLIP),
+      never(FILES_IT),
+      never(says(/\bpdf\b/)),
+      either(says(SHEET), never(says(MOVES))),
+    ),
+  },
+  {
+    intent: 'documents',
+    when: both(
+      either(
+        both(says(PAPER), never(says(STATEMENT))),
+        both(says(STATEMENT), says(/\b(?:pdf|coffre|documents?)\b/)),
+      ),
+      either(never(FILES_IT), says(FILED_LAST)),
+      either(says(LOOKED_FOR), says(NAMED), says(STATEMENT), says(FILED_LAST)),
+    ),
+  },
+  {
+    intent: 'trips',
+    when: both(
+      either(
+        both(says(KM), never(says(SAID_KM)), never(PAID_TRIP)),
+        both(says(FUEL), says(EACH_PART), never(told(/^(?:partag|coup)\w*/))),
+      ),
+      never(FILES_IT),
+      // « J’ai pris la voiture d’Alex pour un trajet »: told, to be noted.
+      never(told(/\b(?:j ai|on a) (?:fait|pris)\b/)),
+    ),
+  },
+]

@@ -40,6 +40,10 @@ export function periodWords(period: QuestionPeriod, today: string): string {
   return `du ${dayWords(from, today)} au ${dayWords(to, today)}`
 }
 
+/** « De novembre », « d’octobre ». */
+export const ofWords = (words: string) =>
+  /^[aeho]/.test(words) ? `d’${words}` : `de ${words}`
+
 /** « Qu’en novembre », « que le 12 décembre »: what is compared with. */
 export function thanWords(period: QuestionPeriod, today: string): string {
   const words = periodWords(period, today)

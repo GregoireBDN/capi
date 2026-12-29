@@ -8,6 +8,8 @@ export type Narrowing =
   | 'person'
   | 'envelope'
   | 'period'
+  /** What no list knows: looked for as it is written. */
+  | 'words'
 
 const OPERATIONS: readonly Narrowing[] = [
   'account',
@@ -41,4 +43,17 @@ export const NARROWED_BY: Partial<Record<IntentId, readonly Narrowing[]>> = {
   year: ['period'],
   todo: [],
   imports: ['period'],
+  // « Impôt », « essence »: what is asked there, no category.
+  payslips: ['category', 'period'],
+  // Every word is looked for in their titles.
+  documents: [
+    'account',
+    'category',
+    'shop',
+    'person',
+    'envelope',
+    'period',
+    'words',
+  ],
+  trips: ['category', 'person', 'period'],
 }

@@ -37,8 +37,9 @@ import type { BubbleKeys } from './AnswerBubble'
 import { AskField } from './AskField'
 import { AskPills } from './AskPills'
 import { Conversation } from './Conversation'
-import { operationTarget, shopThing, useSearchEntries } from './entries'
+import { operationTarget, PLAIN, shopThing, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
+import { keptThing } from './kept-things'
 import { Mosaic } from './mosaic'
 import { SearchResults, useGroups } from './SearchResults'
 import type { Row } from './SearchResults'
@@ -324,25 +325,29 @@ function usePanelKeys(
     setSearchOpen(false)
     void navigate(target)
   }
-  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }, color) =>
-    kind === 'shop' ? shopThing(id, color) : things.get(`${kind}:${id}`)
+  const entryOf: BubbleKeys['entryOf'] = (thing, color = PLAIN) =>
+    thing.kind === 'shop'
+      ? shopThing(thing.id, color)
+      : (things.get(`${thing.kind}:${thing.id}`) ?? keptThing(thing, color))
+  const onOpenLink: BubbleKeys['onOpenLink'] = ({ page, operations, period }) =>
+    go({
+      // An address of the web, from `SEARCH_PAGES` or a thing's own.
+      to: page,
+      search: operations ? operationsOf(operations) : periodSearch(period),
+    } as NavigateOptions)
   return {
     openRow: (row) => go(row.target),
     keys: {
       onAsk,
       entryOf,
-      onOpenLink: ({ page, operations, period }) =>
-        go({
-          // An address of the web, from `SEARCH_PAGES` or a thing's own.
-          to: page,
-          search: operations ? operationsOf(operations) : periodSearch(period),
-        } as NavigateOptions),
-      onOpenRow: (row) => {
+      onOpenLink,
+      onOpenRow: (row, link) => {
         const target =
           row.kind === 'operation' && row.date
             ? operationTarget(row.date, row.name)
             : entryOf(row)?.target
         if (target) go(target)
+        else if (link) onOpenLink(link)
       },
     },
   }

@@ -28,6 +28,34 @@ export const severalCases: readonly UseCase[] = [
     { shop: 'Carrefour', also: 'Biocoop', on: '2026' },
   ],
   ['mes dépenses sauf le loyer', 'spending', { also: '-rent' }],
+  // Days that follow each other are added up.
+  [
+    'combien j’ai dépensé en septembre et octobre',
+    'spending',
+    { on: '2026-09-01..2026-10-31' },
+  ],
+  [
+    'combien j’ai gagné en janvier, février et mars',
+    'income',
+    { on: '2026-01-01..2026-03-31' },
+  ],
+  [
+    'mes courses en 2025 et 2026',
+    'spending',
+    { cat: 'groceries', on: '2025-01-01..2026-12-31' },
+  ],
+  [
+    'mes courses en novembre de cette année',
+    'spending',
+    { cat: 'groceries', on: '2026-11' },
+  ],
+  ['le bilan de l’année 2025', 'year', { on: '2025' }],
+  ['mes dépenses du mois de novembre', 'spending', { on: '2026-11' }],
+  [
+    'mes fiches de paie de septembre et octobre',
+    'payslips',
+    { on: '2026-09-01..2026-10-31' },
+  ],
   [
     'mes dépenses hors loyer et impôts en novembre',
     'spending',
@@ -58,8 +86,6 @@ export const severalCases: readonly UseCase[] = [
     'spending',
     { cat: 'groceries', measure: 'compare' },
   ],
-  ['mon dernier bulletin de paie', 'file_document'],
-  ['ma fiche de paie de novembre', 'file_document'],
   [
     'combien coûte ma voiture par an',
     'spending',
