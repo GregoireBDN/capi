@@ -33,9 +33,11 @@ Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails 
 `;
 
 exports[`invitation > renders as before 1`] = `
-"Yo Ami, j’ai fait une app
+"Invitation
 
-Tu me dis ce que t’en penses ?
+Ami
+
+J’aimerais ton avis sur mon app.
 Proprio
 
 1. Installer l’app https://testflight.apple.com/join/exemple
@@ -46,9 +48,11 @@ Ton lien marche 7 jours."
 `;
 
 exports[`invitation-sans-lien > renders as before 1`] = `
-"Ami, Proprio t’invite
+"Invitation
 
-Capi, ton argent en clair.
+Ami
+
+Proprio t’invite sur Capi.
 
 Créer mon compte https://capi.exemple.test/chemin?code=abc
 

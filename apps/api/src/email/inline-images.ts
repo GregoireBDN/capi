@@ -1,10 +1,16 @@
 import type { SendMailOptions } from 'nodemailer'
-import { PHONE_CID, PHONE_PNG_BASE64 } from './invitation-image'
+import {
+  NAME_CID,
+  NAME_PNG_BASE64,
+  PHONE_CID,
+  PHONE_PNG_BASE64,
+} from './invitation-image'
 import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
 
 /** Every picture an email may show: a PNG that travels with it (#677). */
 const INLINE_IMAGES = [
   { cid: LOGO_CID, filename: 'capi.png', content: LOGO_PNG_BASE64 },
+  { cid: NAME_CID, filename: 'capi-nom.png', content: NAME_PNG_BASE64 },
   { cid: PHONE_CID, filename: 'capi-app.png', content: PHONE_PNG_BASE64 },
 ]
 

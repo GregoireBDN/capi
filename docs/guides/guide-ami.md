@@ -2,7 +2,7 @@
 
 > À envoyer **après la mise en ligne publique** (#579), jamais avant : d'ici là, Capi ne répond que sur le réseau privé de l'administrateur.
 
-Ce guide accompagne l'email **« J'ai fait une app, tu la testes ? »**, qui a deux boutons : installer l'app, puis créer votre compte. Comptez cinq minutes, sur votre iPhone.
+Ce guide accompagne l'email **« Invitation à essayer Capi »**, qui a deux boutons : installer l'app, puis créer votre compte. Comptez cinq minutes, sur votre iPhone.
 
 Avant d'importer quoi que ce soit, lisez dans l'app **Réglages › Confidentialité** : où sont vos données, qui peut les lire, combien de temps elles restent.
 

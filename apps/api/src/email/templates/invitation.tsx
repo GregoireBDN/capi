@@ -9,7 +9,7 @@ import {
   Section,
   Text,
 } from '@react-email/components'
-import { PHONE_CID } from '#/email/invitation-image'
+import { NAME_CID, PHONE_CID } from '#/email/invitation-image'
 import { EMAIL_FONT } from '#/email/layout'
 import { emailTokens, invitationTokens as t } from '#/email/tokens'
 
@@ -27,8 +27,8 @@ interface InvitationEmailProps {
  * blue screen, at 9:41 like Apple's, then the buttons.
  *
  * While the app is installed through TestFlight (`installUrl`), whoever is
- * invited is a tester, a friend of the owner's: his own words, signed, the
- * app first. Without it, one
+ * invited is a tester, a friend of the owner's: his own sentence, signed,
+ * the app first. Without it, one
  * person invites another and one button is left.
  *
  * Nothing tracks it: no pixel, no redirect; the link goes straight to the
@@ -41,19 +41,19 @@ export function InvitationEmail({
   invitedBy,
   name,
 }: InvitationEmailProps) {
-  const words = installUrl
-    ? testerWords(name, invitedBy)
-    : friendWords(name, invitedBy)
+  const words = installUrl ? testerWords(invitedBy) : friendWords(invitedBy)
   return (
     <Html lang="fr">
       <Head>
         <meta name="color-scheme" content="light" />
         <meta name="supported-color-schemes" content="light" />
       </Head>
-      <Preview>{words.preview}</Preview>
+      <Preview>{words.lead}</Preview>
       <Body style={page}>
         <Container style={container}>
-          <Text style={title}>{words.title}</Text>
+          <Img src={`cid:${NAME_CID}`} alt="Capi" height={44} style={brand} />
+          <Text style={eyebrow}>Invitation</Text>
+          <Text style={title}>{name}</Text>
           <Text style={lead}>
             {words.lead}
             {words.signature ? (
@@ -79,20 +79,16 @@ export function InvitationEmail({
   )
 }
 
-/** The owner to his friends, in his own voice: few words, signed. */
-const testerWords = (name: string, invitedBy: string | null) => ({
-  preview: 'Tu me dis ce que t’en penses ?',
-  title: `Yo ${name}, j’ai fait une app`,
-  lead: 'Tu me dis ce que t’en penses ?',
+/** The owner to his friends: one sentence, signed. */
+const testerWords = (invitedBy: string | null) => ({
+  lead: 'J’aimerais ton avis sur mon app.',
   signature: invitedBy,
 })
 
-const friendWords = (name: string, invitedBy: string | null) => ({
-  preview: 'Crée ton compte en deux minutes.',
-  title: invitedBy
-    ? `${name}, ${invitedBy} t’invite`
-    : `${name}, voici ton invitation`,
-  lead: 'Capi, ton argent en clair.',
+const friendWords = (invitedBy: string | null) => ({
+  lead: invitedBy
+    ? `${invitedBy} t’invite sur Capi.`
+    : 'Capi, ton argent en clair.',
   signature: null,
 })
 
@@ -148,11 +144,22 @@ const phone: React.CSSProperties = {
 
 const buttons: React.CSSProperties = { padding: '22px 18px 0' }
 
+const brand: React.CSSProperties = { display: 'block', margin: '0 auto 24px' }
+
+const eyebrow: React.CSSProperties = {
+  color: emailTokens.primary,
+  fontSize: '19px',
+  fontWeight: 600,
+  lineHeight: 1.3,
+  margin: '0 18px 2px',
+  textAlign: 'center',
+}
+
 const title: React.CSSProperties = {
   color: t.foreground,
-  fontSize: '36px',
+  fontSize: '50px',
   fontWeight: 700,
-  letterSpacing: '-1px',
+  letterSpacing: '-2px',
   lineHeight: 1.1,
   margin: '0 18px 8px',
   textAlign: 'center',
