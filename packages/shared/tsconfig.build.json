@@ -8,5 +8,10 @@
     "declaration": false,
     "noEmit": false
   },
-  "files": ["src/modules.ts", "src/year-ahead.ts"]
+  "files": [
+    "src/ask-capi.ts",
+    "src/modules.ts",
+    "src/search-pages.ts",
+    "src/year-ahead.ts"
+  ]
 }

@@ -23,5 +23,6 @@ import { TodosService } from './todos.service'
   ],
   controllers: [TodosController],
   providers: [TodosService, TodoReminders],
+  exports: [TodosService],
 })
 export class TodosModule {}

@@ -10,11 +10,14 @@ import {
 import { foldForMatch } from '#/common/fold-for-match'
 import { readNumber } from './number-words'
 
+export const PERIOD_UNITS = ['day', 'week', 'month', 'year', 'span'] as const
+export type PeriodUnit = (typeof PERIOD_UNITS)[number]
+
 /** The days a question is about, both included, in calendar dates. */
 export interface QuestionPeriod {
   readonly from: string
   readonly to: string
-  readonly unit: 'day' | 'week' | 'month' | 'year' | 'span'
+  readonly unit: PeriodUnit
 }
 
 const MONTHS = (
