@@ -687,21 +687,33 @@ describe('ImportPage — preview', () => {
     expect(screen.getByText(/^3 → 4 mars · écart/)).toBeInTheDocument()
     expect(screen.queryByText('Fichier déjà importé')).not.toBeInTheDocument()
 
-    // What needs the owner first, then the duplicates folded into one row,
-    // the new lines by day, and the line already imported folded too.
+    // The page is the statement's own, its question a card of the pile.
+    expect(
+      screen.getByRole('heading', { name: 'Relevé de mars' }),
+    ).toBeInTheDocument()
+    const pile = screen.getByRole('region', { name: 'À décider' })
+    expect(within(pile).getByText('Fake Cinema')).toBeInTheDocument()
+    expect(within(pile).getByText(/^Déjà notée le 3/)).toBeInTheDocument()
+
+    // Every kind of lines folded into one row, one open at a time.
+    expect(within(rows).queryAllByTestId(/^line-/)).toEqual([])
     expect(
       within(rows)
-        .getAllByRole('region')
-        .flatMap((region) => region.getAttribute('aria-label') ?? []),
-    ).toEqual(['Doublons', 'Lundi 2', 'Déjà là'])
-    expect(
-      within(rows).getByRole('button', { name: /^Doublons/ }),
-    ).toHaveAttribute('aria-expanded', 'false')
+        .getAllByRole('button')
+        .map((el) => el.getAttribute('aria-label') ?? el.textContent),
+    ).toEqual(['Nouvelles, 2', 'Illisibles1', 'Déjà là1'])
+    await user.click(within(rows).getByRole('button', { name: /^Nouvelles/ }))
     expect(
       within(rows)
         .getAllByTestId(/^line-/)
         .map((el) => el.dataset.testid),
-    ).toEqual(['line-7', 'line-2', 'line-3'])
+    ).toEqual(['line-2', 'line-3'])
+    await user.click(within(rows).getByRole('button', { name: /^Illisibles/ }))
+    expect(
+      within(rows)
+        .getAllByTestId(/^line-/)
+        .map((el) => el.dataset.testid),
+    ).toEqual(['line-7'])
     // One sentence names the faulty value; the form shows the file's values.
     expect(
       lineEl(7).querySelector('[data-slot="issue-sentence"]'),
@@ -732,12 +744,11 @@ describe('ImportPage — preview', () => {
     ).toBeInTheDocument()
     expect(within(rows).queryByText('CB FAKE GARAGE')).not.toBeInTheDocument()
 
-    const folded = within(rows).getByRole('button', {
-      name: /^Déjà là/,
-    })
-    expect(folded).toHaveAttribute('aria-expanded', 'false')
-    await user.click(folded)
-    expect(folded).toHaveAttribute('aria-expanded', 'true')
+    const folded = () => within(rows).getByRole('button', { name: /^Déjà là/ })
+    expect(folded()).toHaveAttribute('aria-expanded', 'false')
+    await user.click(folded())
+    expect(folded()).toHaveAttribute('aria-expanded', 'true')
+    expect(folded()).toHaveFocus()
     expect(lineEl(5)).toHaveTextContent('CB FAKE GARAGE')
   })
 
@@ -757,6 +768,7 @@ describe('ImportPage — preview', () => {
     const rows = await screen.findByRole('region', {
       name: 'Opérations du relevé',
     })
+    await user.click(within(rows).getByRole('button', { name: /^En attente/ }))
     expect(within(rows).getByText('1 opération en attente')).toBeVisible()
     // A line typed here would come back a second time at the next read.
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
@@ -814,6 +826,7 @@ describe('ImportPage — preview', () => {
       screen.getByText('1 ligne illisible restera de côté'),
     ).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: /^Illisibles/ }))
     const form = screen.getByRole('form', { name: 'Corriger la ligne 7' })
     // Starts from what the file held: the amount and the label.
     expect(within(form).getByLabelText('Libellé')).toHaveValue('CB FAKE KIOSK')
@@ -837,18 +850,20 @@ describe('ImportPage — preview', () => {
         throwOnError: false,
       }),
     )
-    // Now a new transaction, under its day.
+    // Now a new transaction, under its day, and one of those typed by hand.
+    const typedRow = await screen.findByRole('button', {
+      name: /^Saisies à la main/,
+    })
     expect(
-      await within(lineEl(7)).findByText(/saisie à la main/),
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: /^Illisibles/ }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Nouvelles, 3' }))
     expect(
       within(screen.getByRole('region', { name: 'Mardi 31' })).getByTestId(
         'line-7',
       ),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('region', { name: 'À corriger' }),
-    ).not.toBeInTheDocument()
+    await user.click(typedRow)
 
     expect(screen.queryByText(/restera de côté/)).not.toBeInTheDocument()
     // Nothing is written before « Valider ».
@@ -857,10 +872,13 @@ describe('ImportPage — preview', () => {
     // Put back as unreadable.
     api.importsControllerUnfixLine.mockResolvedValue(ok(pendingDetail))
     await user.click(
-      within(lineEl(7)).getByRole('button', { name: 'Ne pas importer' }),
+      within(screen.getByTestId('typed-7')).getByRole('button', {
+        name: 'Ne pas importer',
+      }),
     )
+    await user.click(await screen.findByRole('button', { name: /^Illisibles/ }))
     expect(
-      await screen.findByRole('form', { name: 'Corriger la ligne 7' }),
+      screen.getByRole('form', { name: 'Corriger la ligne 7' }),
     ).toBeInTheDocument()
     expect(api.importsControllerUnfixLine).toHaveBeenCalledWith({
       path: { id: pendingDetail.id, lineNumber: 7 },
@@ -868,26 +886,35 @@ describe('ImportPage — preview', () => {
     })
   })
 
-  it('shows the stored transaction next to a conflict, skipped by default', async () => {
+  it('asks about a maybe-same operation, compared in full by a tap', async () => {
     const { user } = setup()
-    const rows = await uploadPreview(user)
+    await uploadPreview(user)
+    const pile = screen.getByRole('region', { name: 'À décider' })
+    expect(
+      screen.getByRole('button', { name: 'Ajouter les 2 opérations' }),
+    ).toBeInTheDocument()
 
-    // One line in the folded row, left out; a tap puts both side by side.
-    await user.click(within(rows).getByRole('button', { name: /^Doublons/ }))
-    await user.click(
-      within(lineEl(4)).getByRole('button', {
-        name: 'Doublon probable « CB FAKE CINEMA » : pas importée',
-      }),
-    )
+    await user.click(within(pile).getByRole('button', { name: /^Comparer/ }))
     const panel = await screen.findByRole('dialog', {
       name: 'La même opération ?',
     })
     expect(within(panel).getByText('FAKE CINEMA SHEET')).toBeInTheDocument()
-    await user.click(
-      within(panel).getByRole('button', { name: 'Garder les deux' }),
-    )
+    await user.click(within(panel).getByRole('button', { name: 'Une autre' }))
+    expect(await within(pile).findByText('C’est décidé')).toBeInTheDocument()
     expect(
-      await within(lineEl(4)).findByText('Importée en plus'),
+      screen.getByRole('button', { name: 'Ajouter les 3 opérations' }),
+    ).toBeInTheDocument()
+
+    // ↶ takes the answer back: the card is on top again, left out.
+    await user.click(within(pile).getByRole('button', { name: 'Revenir' }))
+    expect(within(pile).getByText('Fake Cinema')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ajouter les 2 opérations' }),
+    ).toBeInTheDocument()
+    await user.click(within(pile).getByRole('button', { name: 'La même' }))
+    expect(within(pile).getByText('C’est décidé')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ajouter les 2 opérations' }),
     ).toBeInTheDocument()
   })
 
@@ -904,7 +931,7 @@ describe('ImportPage — preview', () => {
     )
     await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
     expect(
-      await screen.findByText(/^Déjà importé le 01\/03\/2026/),
+      await screen.findByText(/^Déjà importé le 1 mars/),
     ).toBeInTheDocument()
   })
 
@@ -923,23 +950,18 @@ describe('ImportPage — preview', () => {
 
     // A category picked for a new row; the duplicate said to be another
     // operation keeps the category the rules gave it.
+    await user.click(screen.getByRole('button', { name: /^Nouvelles/ }))
     await chooseCategory(
       user,
       categoryField('Catégorie de « CB FAKE BAKERY »'),
       'Loisirs',
     )
-    await user.click(screen.getByRole('button', { name: /^Doublons/ }))
-    await user.click(
-      screen.getByRole('button', {
-        name: /^Doublon probable « CB FAKE CINEMA »/,
-      }),
-    )
-    await user.click(
-      await screen.findByRole('button', { name: 'Garder les deux' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Une autre' }))
 
     const historyCalls = api.importsControllerList.mock.calls.length
-    await user.click(screen.getByRole('button', { name: 'Valider le relevé' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Ajouter les 3 opérations' }),
+    )
 
     await waitFor(() =>
       expect(api.importsControllerCommit).toHaveBeenCalledWith({

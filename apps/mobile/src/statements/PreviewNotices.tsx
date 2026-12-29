@@ -1,5 +1,4 @@
-import { continuityLines, previewLabel } from '@capi/shared/import-preview'
-import { formatSignedWholeEuros } from '@capi/shared/money'
+import { continuityLines } from '@capi/shared/import-preview'
 import { plural } from '@capi/shared/plural'
 import { formatShortDay } from '@capi/shared/statements'
 import { Columns3, Copy, TriangleAlert } from 'lucide-react-native'
@@ -7,33 +6,10 @@ import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
-import { BigFigure } from '#/ui/BigFigure'
 import { T } from '#/ui/T'
 
 /**
- * The top of the preview (#1019): the account and the days the file covers,
- * and what the rows to import add up to. The counts are on the folded rows
- * under it.
- */
-export function PreviewSummary({
-  detail,
-  netCents,
-  year,
-}: {
-  detail: ImportDetailDto
-  netCents: number
-  year: string
-}) {
-  return (
-    <BigFigure
-      label={previewLabel(detail, year)}
-      value={formatSignedWholeEuros(netCents)}
-    />
-  )
-}
-
-/**
- * What the owner must see before « Valider », in one quiet line: its icon
+ * What the owner must see before « Ajouter », in one quiet line: its icon
  * (amber when it warns) and its facts, or its title when it has none.
  */
 function Notice({
