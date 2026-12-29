@@ -64,7 +64,7 @@ export function DayRows({
                 rows: who(day),
               }))}
             className={cn(
-              'grid grid-cols-[4.6rem_minmax(0,1fr)_3.4rem] items-center gap-x-3 px-2.5 py-1.5 text-sm transition-opacity',
+              'grid grid-cols-[4.6rem_minmax(0,1fr)_3.4rem] items-center gap-x-3 px-2.5 py-1.5 text-sm transition-opacity max-[360px]:grid-cols-[1fr_auto] max-[360px]:gap-y-1.5',
               on !== null && on !== String(day.at) && 'opacity-55',
             )}
           >
@@ -97,7 +97,11 @@ function DayLine({
       >
         {dayName(today, day.at)}
       </span>
-      <span aria-hidden className="flex h-3.5 items-center">
+      {/* Under its day on a very narrow phone, else too short to compare. */}
+      <span
+        aria-hidden
+        className="flex h-3.5 items-center max-[360px]:order-last max-[360px]:col-span-2"
+      >
         <i
           className={cn(
             'rounded-full',
