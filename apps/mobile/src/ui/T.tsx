@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react'
 import { Text } from 'react-native'
 import type { TextProps, TextStyle } from 'react-native'
+import { useCovering } from '#/lib/covering'
 import { useTheme } from '#/lib/theme'
-import { hiddenIn } from './HiddenAmount'
+import { coveredIn, hiddenIn } from './HiddenAmount'
 
 const FACES = {
   400: 'InstrumentSans-Regular',
@@ -45,6 +46,10 @@ export function T({
   const most = props.allowFontScaling === false ? 1 : maxFontSizeMultiplier
   const drawn = size * Math.min(useContext(TextScaleContext), most)
   const hidden = hiddenIn(props.children, drawn)
+  const covering = useCovering()
+  const shown = covering
+    ? coveredIn(props.children, drawn, covering)
+    : (hidden?.drawn ?? props.children)
   return (
     <Text
       maxFontSizeMultiplier={maxFontSizeMultiplier}
@@ -61,7 +66,7 @@ export function T({
         style,
       ]}
     >
-      {hidden ? hidden.drawn : props.children}
+      {shown}
     </Text>
   )
 }

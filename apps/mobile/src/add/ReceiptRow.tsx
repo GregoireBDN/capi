@@ -6,11 +6,12 @@ import {
   X,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow } from '#/ui/SettingRow'
+import { Image } from '#/ui/covered'
 import { T } from '#/ui/T'
 import { toastFailed } from '#/ui/Toast'
 import { pickReceipt, receiptWords } from './receipt'

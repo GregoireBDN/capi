@@ -17,6 +17,7 @@ import { useTheme } from '#/lib/theme'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
+import { ScreenshotOffer } from '#/nav/ScreenshotOffer'
 import { SERVER, ServerStrip, STRIP } from '#/nav/ServerStrip'
 import { SharedFiles } from '#/nav/SharedFiles'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
@@ -202,6 +203,7 @@ function Screens({ me, inGallery }: Session) {
         </Stack.Protected>
       </Stack>
       {signedIn && me.data && <NotificationTaps userId={me.data.id} />}
+      <ScreenshotOffer />
       {signedIn && me.data && <SharedFiles userId={me.data.id} />}
     </>
   )

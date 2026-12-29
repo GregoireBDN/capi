@@ -9,13 +9,14 @@ import {
 } from '@capi/shared/statement-preview'
 import { formatShortPeriod } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
-import { Image, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { BANK_LOGOS } from '#/lib/bank-logos'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery } from '#/lib/queries'
 import { mix, useTheme } from '#/lib/theme'
 import { colors } from '#/lib/tokens'
+import { Image } from '#/ui/covered'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 /** A column's height: a foot always seen, then its share. */

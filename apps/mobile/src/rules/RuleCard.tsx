@@ -1,11 +1,12 @@
 import { ChevronRight, Tag } from 'lucide-react-native'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { ink, pale, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import type { RuleEditor } from './use-rule-editor'
 

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
+import { TextInput } from './covered'
 import { T } from './T'
 
 const LENGTH = 6

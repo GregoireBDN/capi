@@ -1,7 +1,8 @@
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import { typedText } from '#/add/draft'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
+import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 
 /** An amount typed in a line: figures and a comma, on the right. */
