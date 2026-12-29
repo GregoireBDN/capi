@@ -29,6 +29,7 @@ import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { SaveDock } from '#/ui/KeyboardDock'
+import { usePairFits } from '#/ui/KeyPair'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { NameRow, ValueRow } from '#/ui/SettingRow'
@@ -236,7 +237,6 @@ function LineForm({
   onPaid: (line: EstimateLineDto) => void
 }) {
   const theme = useTheme()
-  const paid = stored ? paidBy(stored.payments) : null
   return (
     <MoneyPage foot={stored ? FOOT.both : FOOT.save}>
       <MoneyCard
@@ -264,20 +264,33 @@ function LineForm({
           maxLength={LINE_LABEL_MAX}
           onChange={typed.setLabel}
         />
-        {stored && (
-          <ValueRow
-            icon={Check}
-            color={theme.good}
-            label="Déjà payé"
-            value={paid ?? 'Choisir'}
-            amount={
-              paid ? `· ${formatWholeEuros(stored.paidCents)}` : undefined
-            }
-            onPress={() => onPaid(stored)}
-          />
-        )}
+        {stored && <PaidRow line={stored} onPress={() => onPaid(stored)} />}
       </Card>
     </MoneyPage>
+  )
+}
+
+/** « Déjà payé »: by what and how much, the amount alone on a small phone. */
+function PaidRow({
+  line,
+  onPress,
+}: {
+  line: EstimateLineDto
+  onPress: () => void
+}) {
+  const theme = useTheme()
+  const room = usePairFits()
+  const paid = paidBy(line.payments)
+  const cents = formatWholeEuros(line.paidCents)
+  return (
+    <ValueRow
+      icon={Check}
+      color={theme.good}
+      label="Déjà payé"
+      value={paid ? (room ? paid : '') : 'Choisir'}
+      amount={paid ? (room ? `· ${cents}` : cents) : undefined}
+      onPress={onPress}
+    />
   )
 }
 

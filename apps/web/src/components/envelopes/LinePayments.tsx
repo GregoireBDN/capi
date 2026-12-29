@@ -205,6 +205,7 @@ function ExpenseTick({
       onClick={onTurn}
       leading={<SubscriptionMark name={expense.label} color={color} />}
       title={expense.label}
+      wrapTitle
       subtitle={formatShortDay(expense.day, year)}
       amount={formatWholeEuros(expense.cents)}
       trailing={

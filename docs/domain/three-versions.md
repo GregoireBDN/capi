@@ -26,6 +26,16 @@ Only what is written down:
 
 A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.
 
+## The top of a panel (#1707)
+
+The owner's « En haut à gauche » (2026-12-29, after « les boutons retour, ils sont pas au même endroit […] quand on peut éditer un icône, comment on fait pour faire le retour ? »), the same in the three versions:
+
+- **‹ is at the top left of every panel**, at the same place to the pixel, a round white key. It goes to the page above in the same panel, never further: from « Icône » to the line, from the line to its envelope.
+- **The title is in the middle.** A panel on the money card has none: its card says what it is.
+- **A panel opened straight from a page has no ‹**: it slides down on a phone, and has its ✕ at the top right on a computer, also beside a ‹.
+- **What can be changed about a thing**: its icon in the middle, on the card's edge, with a blue pencil that opens the icons as a page; its name on a line « Nom » under the card. So a pencil never takes the place of the ‹.
+- Drawn by `PanelTop` (`apps/mobile/src/ui/PanelTop.tsx`), and by `SheetBar` and `PanelCorners` of `@capi/ui`. Two tests refuse a ‹ drawn by hand (`panel-top.test.ts`, `panel-back.test.ts`).
+
 ## Money panels (#1631)
 
 The owner's « La pastille » (2026-12-29), the one model of every panel that takes an amount, the same in the three versions:
@@ -35,7 +45,7 @@ The owner's « La pastille » (2026-12-29), the one model of every panel that ta
 - **One key changes the figure**, a pale blue pill centred right under it (the owner, 2026-12-29, after « Tout ajouter », then three keys « −50 € », « −100 € », « Tout 900 € »: « juste un bouton, ça suffit. Faut juste qu’il soit bien positionné et qu’on comprenne bien ce qu’il fasse »). It says what it does and how much, never « Tout » alone (« c’est tout quoi ? »): « Prendre le maximum : 900 € » when money is taken somewhere, « Reprendre le mois dernier : 900 € » for each month's amount, « Comme d’habitude : 49 € » for a budget (the average of the last three full months, `usualOf`; an income without a plan, its known credits), « Prendre ce qui manque : 73,50 € » in « Réduire ». A touch puts the amount, the figure swells, the pill turns solid blue. No − and + around the figures of an envelope's money: the amount is typed.
 - **Too much is said in the last line's place**, in red: « Au plus sur Livret A · 900 € » where « Après le retrait » was. The card keeps its height, no line is left empty, and the panel's key waits.
 - **Every figure says what it is, beside the thing it counts** (the owner, 2026-12-29: « Tout · 6 913,63 € » and « Nouveau total » were not understood). What an account or an envelope holds is on its own field (« Compte courant », « 6 913,63 € disponibles » under it); the card says what is there now, then what will be, the second one bolder and bigger (« Déjà de côté · 1 080 € », « Après l’ajout · 1 180 € », « — » until an amount is typed).
-- **Then the usual key**, and « Supprimer » or « Retirer » under it, a full red key with its icon in the three versions, « Archiver » in white beside it when there is one (the owner, 2026-12-29, on the app's pale red one: « il est pas lisible, il manque de contraste avec l’arrière », #1705). No title above the card; ‹ in its corner when it was opened from a list, ✕ there on a computer.
+- **Then the usual key**, and « Supprimer » or « Retirer » under it, a full red key with its icon in the three versions, « Archiver » in white beside it when there is one (the owner, 2026-12-29, on the app's pale red one: « il est pas lisible, il manque de contraste avec l’arrière », #1705). No title above the card; [‹ and ✕](#the-top-of-a-panel-1707) are above it, never in it.
 - **An amount that is not there yet is not an error**: the key is pale until the panel can be saved. What is wrong (more than there is) is said at once, in place of the last line.
 - **Several amounts, one after the other** (the owner's « Un par un », « Mes soldes »): the same card for each thing in turn, its badge in the middle, the others smaller and paler on each side, a ✓ on those typed, a tap goes straight to one. The key is « Suivant », even with nothing typed (that one is passed over), then « Enregistrer » on the last one, or as soon as all the others are typed. The cursor goes from one amount to the next, so a phone keeps its keyboard; the card keeps its height.
 - **A balance may be below zero** (`SignSwitch` in both, 2026-12-29): one switch is the sign of the figure, against it, and no « + » or « − » is written beside it (the owner: « c’est directement le bouton qui gère ça »). The sign in effect is on a blue disc, level with the figure; the other waits behind it, small and grey, up and to the left. A tap and they trade places, half a turn around each other, so that one sees a second tap turns them back. On « − » the card says « À découvert » under the name. The same switch, smaller, is the sign of a new account's balance on its cheque (`cardInk`) and, in the app, of a statement's line typed by hand (`onPage`).

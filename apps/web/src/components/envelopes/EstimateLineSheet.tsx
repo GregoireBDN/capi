@@ -257,9 +257,11 @@ function PaidRow({
       value={
         paid ? (
           <span className="flex min-w-0 justify-end gap-1">
-            <span className="truncate">{paid}</span>
+            {/* A narrow phone keeps the amount alone: no room for a name. */}
+            <span className="truncate max-[359px]:hidden">{paid}</span>
             <span className="shrink-0">
-              · {formatWholeEuros(line.paidCents)}
+              <span className="max-[359px]:hidden">· </span>
+              {formatWholeEuros(line.paidCents)}
             </span>
           </span>
         ) : (

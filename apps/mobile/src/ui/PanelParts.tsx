@@ -2,7 +2,7 @@ import { Check, ChevronRight } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -30,7 +30,7 @@ export function ChosenMark({
         justifyContent: 'center',
         backgroundColor: chosen ? color : 'transparent',
         borderWidth: chosen ? 0 : 2,
-        borderColor: theme.track,
+        borderColor: mix(theme.muted, theme.card, 0.4),
       }}
     >
       {chosen && <Check size={16} strokeWidth={3} color="#fff" />}

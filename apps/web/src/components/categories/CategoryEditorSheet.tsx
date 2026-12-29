@@ -3,7 +3,6 @@ import {
   cn,
   PANEL_FIRST_ROW,
   Sheet,
-  SheetContent,
   SheetHiddenBar,
   useIsMobile,
 } from '@capi/ui'
@@ -18,6 +17,7 @@ import {
   FORM_SHEET_FORM,
   FormSheetBody,
   FormSheetSave,
+  HalfSheetContent,
 } from '#/components/sheets'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
 import { KIND_TILES } from './CategoryPicker'
@@ -52,19 +52,10 @@ export function CategoryEditorSheet({
   const isMobile = useIsMobile()
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={isMobile ? 'bottom' : 'center'}
-        // The bottom keys bring their own safe area.
-        className="gap-0 overflow-hidden outline-none data-[side=bottom]:pb-0"
-        // The panel, never the name: no keyboard before a tap on it.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          ;(event.currentTarget as HTMLElement | null)?.focus()
-        }}
-      >
+      <HalfSheetContent isMobile={isMobile}>
         {/* Mounted with the panel: a fresh form on every opening. */}
         <CategoryForm {...props} onClose={() => onOpenChange(false)} />
-      </SheetContent>
+      </HalfSheetContent>
     </Sheet>
   )
 }
