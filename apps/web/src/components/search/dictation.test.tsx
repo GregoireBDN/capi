@@ -14,6 +14,12 @@ const available = vi.fn<(what: unknown) => Promise<SpeechReady>>()
 const install = vi.fn<(what: unknown) => Promise<boolean>>()
 let heard: FakeSpeech
 
+const browser = (brand: string, mobile = false) =>
+  Object.defineProperty(navigator, 'userAgentData', {
+    configurable: true,
+    value: { mobile, brands: [{ brand: 'Chromium' }, { brand }] },
+  })
+
 /** The browser's own recognition, told what it hears by the test. */
 class FakeSpeech implements Listening {
   static available = available
@@ -70,9 +76,11 @@ describe('a question said aloud, on a computer', () => {
     available.mockResolvedValue('available')
     install.mockResolvedValue(true)
     vi.stubGlobal('SpeechRecognition', FakeSpeech)
+    browser('Google Chrome')
   })
   afterEach(() => {
     cleanup()
+    Reflect.deleteProperty(navigator, 'userAgentData')
     vi.unstubAllGlobals()
   })
 
@@ -89,6 +97,21 @@ describe('a question said aloud, on a computer', () => {
     render(<Field />)
     await act(async () => undefined)
     expect(screen.queryByRole('button', { name: 'Parler' })).toBeNull()
+  })
+
+  it('asks nothing of a browser that is not Chrome on a computer', async () => {
+    // Only asking can close the tab of the ones built on Chromium.
+    for (const [brand, mobile] of [
+      ['HeadlessChrome', false],
+      ['Google Chrome', true],
+    ] as const) {
+      browser(brand, mobile)
+      const { unmount } = render(<Field />)
+      await act(async () => undefined)
+      expect(screen.queryByRole('button', { name: 'Parler' })).toBeNull()
+      unmount()
+    }
+    expect(available).not.toHaveBeenCalled()
   })
 
   it('writes the words as they come, on the computer only', async () => {

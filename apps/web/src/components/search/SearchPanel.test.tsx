@@ -266,6 +266,10 @@ describe('the assistant in the search panel (#1670)', () => {
       }
     }
     vi.stubGlobal('SpeechRecognition', Speech)
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: { mobile: false, brands: [{ brand: 'Google Chrome' }] },
+    })
     says(answer())
     const { router, panel, field } = await openPanel()
     await userEvent.click(await panel.findByRole('button', { name: 'Parler' }))
@@ -277,6 +281,7 @@ describe('the assistant in the search panel (#1670)', () => {
     expect(sent()).toEqual([{ question: 'budget' }])
     expect(router.state.location.pathname).toBe('/dashboard')
     vi.unstubAllGlobals()
+    Reflect.deleteProperty(navigator, 'userAgentData')
   })
 
   it('says how many times, and opens a shop on all its operations', async () => {

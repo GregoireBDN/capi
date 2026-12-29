@@ -40,8 +40,25 @@ export interface Speech {
 const FRENCH = 'fr-FR'
 const WHAT: OnThisComputer = { langs: [FRENCH], processLocally: true }
 
+interface BrowserKind {
+  mobile: boolean
+  brands: { brand: string }[]
+}
+
+/**
+ * Chrome itself, on a computer. Others built on it carry the same calls with
+ * nothing behind them: only asking whether French is ready can close the tab
+ * (seen on Chromium's headless shell), so they are never asked.
+ */
+function isChromeOnComputer(): boolean {
+  const { userAgentData } = navigator as { userAgentData?: BrowserKind }
+  if (!userAgentData || userAgentData.mobile) return false
+  return userAgentData.brands.some(({ brand }) => brand === 'Google Chrome')
+}
+
 /** Null when the browser only knows how to send the sound away. */
 function browserSpeech(): Speech | null {
+  if (!isChromeOnComputer()) return null
   const speech = (window as { SpeechRecognition?: Partial<Speech> })
     .SpeechRecognition
   return speech?.available && speech.install ? (speech as Speech) : null
