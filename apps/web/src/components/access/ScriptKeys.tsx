@@ -99,7 +99,7 @@ export function AccessList({
   )
 }
 
-/** The keys alone, for Réglages › Sécurité. */
+/** The keys alone, for Réglages › Outils connectés. */
 export function ScriptKeys({ email }: { email: string }) {
   return <AccessList email={email} />
 }

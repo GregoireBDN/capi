@@ -89,7 +89,7 @@ export class RecurringItemDto {
   @ApiProperty({
     type: Boolean,
     description:
-      "Shown in « Abonnements » (#767): set from the `subscriptions` category when created, then the owner's.",
+      "Shown in « Abonnements » (#767): the item's own criterion, whatever its category (#1772); a default when created, then the owner's.",
   })
   isSubscription!: boolean
 
@@ -411,7 +411,7 @@ export class RecurringDebitsSummaryDto extends RecurringTotalDto {
   @ApiProperty({
     type: RecurringTotalDto,
     description:
-      'Items filed under the `subscriptions` category (also in fixed or variable).',
+      'Items shown in « Abonnements » (`isSubscription`; also counted in fixed).',
   })
   subscriptions!: RecurringTotalDto
 }

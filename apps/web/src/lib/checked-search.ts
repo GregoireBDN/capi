@@ -6,12 +6,6 @@ type SearchCheck<T> =
   | { parse: (search: unknown) => T }
 
 /**
- * Keys the whole app reads from the raw address, on any page, and never
- * shows: `installer` (`lib/pwa/install-allowed.ts`). They stay as typed.
- */
-const READ_EVERYWHERE = new Set(['installer'])
-
-/**
  * A route's `validateSearch`, so that the page never sees a value its check
  * refused (#1758). The router lays what the check returns over the raw
  * address (`{ ...raw, ...checked }`): a key the check leaves out keeps its
@@ -36,7 +30,7 @@ export function checkedSearch<T extends object>(
       typeof check === 'function' ? check(search) : check.parse(search)
     const kept: RawSearch = { ...(checked as RawSearch) }
     for (const key of Object.keys(search)) {
-      if (!(key in kept) && !READ_EVERYWHERE.has(key)) kept[key] = undefined
+      if (!(key in kept)) kept[key] = undefined
     }
     return kept as T
   }

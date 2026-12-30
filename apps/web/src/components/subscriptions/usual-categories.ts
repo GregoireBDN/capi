@@ -3,12 +3,13 @@ import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 /** Categories offered first, in « Les plus utilisées » (#279). */
 const USUAL_SLUGS: Record<RecurringItemDto['direction'], readonly string[]> = {
   debit: [
-    'subscriptions',
-    'rent',
-    'insurance',
+    'leisure',
+    'sport',
+    'digital',
     'telecom',
+    'insurance',
     'energy',
-    'transport',
+    'rent',
   ],
   credit: ['salary', 'refunds'],
 }

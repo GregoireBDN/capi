@@ -1,8 +1,15 @@
-import type { BrowserKind } from './install-decision'
+export type BrowserKind =
+  /** Chrome, Edge, Brave, Samsung Internet... */
+  | 'chromium'
+  /** Any browser on an iPhone or iPad (all WebKit). */
+  | 'ios'
+  /** Safari on a Mac. */
+  | 'mac-safari'
+  | 'other'
 
 /**
- * The browser, as far as the install prompt needs it (#539). Read from the
- * user agent: the only signal Safari gives, and nothing is sent anywhere.
+ * The browser, as far as notifications need it. Read from the user agent:
+ * the only signal Safari gives, and nothing is sent anywhere.
  */
 export function detectBrowser(
   userAgent: string,

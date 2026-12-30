@@ -43,7 +43,8 @@ import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { useUsage } from '#/lib/usage'
 import { readSidebarOpen } from '#/lib/sidebar-state'
-import { InstallPrompt, OfflineLeftovers } from '#/components/pwa'
+import { OfflineLeftovers } from '#/components/pwa'
+import { useLaunchQueue } from '#/lib/pwa/launch-queue'
 import { TermsUpdateNotice } from '#/components/legal'
 import { RecoveryKeyPrompt } from '#/components/data-key'
 
@@ -91,6 +92,8 @@ function AppLayout() {
   const { user } = useAuth()
   const currentUser = user ?? guardUser
   useUsage(currentUser)
+  // A website installed before: a link focuses its open window (#539).
+  useLaunchQueue()
   const discreet = useDiscreetShell()
   const environment = useAppEnvironment()
   const closed = useLocation({
@@ -207,8 +210,6 @@ function AppLayout() {
             {!isAdminAccount(currentUser) && <SearchPanel />}
             {/* Capi no longer keeps anything to work without a network (#1624). */}
             <OfflineLeftovers userId={currentUser.id} />
-            {/* Install Capi, or open it in the installed app (#539). */}
-            <InstallPrompt />
             {/* Once, when the terms changed since they were accepted (#761). */}
             {currentUser.termsToAccept && <TermsUpdateNotice />}
             {/* The recovery key of the data key, until it is kept (#745); not
@@ -226,7 +227,7 @@ function AppLayout() {
 /**
  * A screen of its own, without the shell: the welcome (#1536, the owner's
  * « plus fermé, sans le header »). No header, no menu, no tab bar, and none
- * of the shell's prompts (install, recovery key): they wait for the app.
+ * of the shell's prompts (recovery key): they wait for the app.
  */
 function ClosedLayout({
   environment,

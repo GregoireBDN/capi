@@ -16,14 +16,12 @@ import {
   nextExpectedDate,
   seriesMerchantKey,
 } from './detect.rules'
-import { SUBSCRIPTIONS_SLUG } from './detection'
 import type {
   DeclarePrepaidDto,
   FollowTransactionDto,
 } from './dto/recurring.dto'
 import { attachRenewals } from './prepaid-links'
 import { renewalDate } from './prepaid'
-import { categorySlug } from './recurring-items'
 import {
   merchantKeyColumns,
   merchantKeyIs,
@@ -126,9 +124,8 @@ async function newPrepaidItem(
     categoryId: expense.categoryId,
     status: 'confirmed' as const,
     isFixedCost,
-    isSubscription:
-      isFixedCost &&
-      (await categorySlug(tx, expense.categoryId)) === SUBSCRIPTIONS_SLUG,
+    // Declared as a plan by the owner: shown in « Abonnements » (#1772).
+    isSubscription: isFixedCost,
     // Detection columns: the term is what counts for a prepaid item.
     cadence: 'yearly' as const,
     amountType: 'fixed' as const,
@@ -226,8 +223,8 @@ async function newFollowedItem(
     status:
       dto.cadence === null ? ('dismissed' as const) : ('confirmed' as const),
     isFixedCost: true,
-    isSubscription:
-      (await categorySlug(tx, expense.categoryId)) === SUBSCRIPTIONS_SLUG,
+    // Followed by hand as a subscription, whatever its category (#1772).
+    isSubscription: true,
     cadence,
     amountType: 'fixed' as const,
     typicalAmountCents: amountCents,

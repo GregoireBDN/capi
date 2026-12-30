@@ -8,7 +8,7 @@ import type {
   SkillState,
 } from '@capi/shared/assistants'
 import { AssistantCards } from './AssistantCards'
-import { AssistantLogo } from './AssistantLogo'
+import { AssistantLogo } from '#/components/brand'
 import { isMac } from './is-mac'
 import { StepDialog } from './StepDialog'
 import { assistantSteps } from '@capi/shared/assistant-steps'

@@ -1,8 +1,8 @@
 import { cn } from '@capi/ui/lib/utils'
 import { PlusIcon } from 'lucide-react'
 import type { AssistantId, AssistantState } from '@capi/shared/assistants'
-import { AssistantLogo } from './AssistantLogo'
-import type { UpcomingId } from './AssistantLogo'
+import { AssistantLogo } from '#/components/brand'
+import type { UpcomingId } from '#/components/brand'
 import type { AssistantStep } from '@capi/shared/assistant-steps'
 import { WAY_ICONS } from './ways'
 

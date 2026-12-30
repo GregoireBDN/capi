@@ -15,8 +15,8 @@ import { lookAlikeTint } from './look-alike'
 import { UnfollowedSheet } from './UnfollowedSheet'
 
 /**
- * « Catégorie Abonnements, pas suivis » (#784): expenses filed under
- * Abonnements whose series Capi does not follow (one charge, or a series
+ * « Pas suivis » (#784, #1772): expenses that come back, whatever their
+ * category, whose series Capi does not follow (two charges, or a series
  * the detector cannot see). A row opens its sheet (#938, the owner's « A ·
  * La réponse d'abord »): no button on the row, whose ✓ / ✕ read as « OK,
  * vu »; the followed subscription it looks like shows as a chip
@@ -39,7 +39,7 @@ export function UnfollowedSection({
     <BandCard
       id="unfollowed-title"
       section={SECTIONS.unfollowed}
-      hint="Classés Abonnements, pas suivis"
+      hint="Reviennent chaque mois"
       end={<BandCount value={expenses.length} label="pas suivis" />}
     >
       <div className="px-1.5 pb-1.5">

@@ -32,18 +32,17 @@ export interface ItemFlags {
 
 /**
  * The block of an expense: its recurring item's section when it has one
- * (the owner's choice on Abonnements, #767), else its category's default
- * (the same default a detection run gives a new item).
+ * (the owner's choice on Abonnements, #767), else its category's default.
+ * A subscription is an item's criterion, never a category's (#1772).
  */
 export function expenseBlock(
   item: ItemFlags | undefined,
-  category: { isSubscription: boolean; isFixed: boolean },
+  category: { isFixed: boolean },
 ): ExpenseBlock {
   if (item) {
     if (item.isSubscription) return 'subscriptions'
     return item.isFixedCost ? 'fixed' : 'everyday'
   }
-  if (category.isSubscription) return 'subscriptions'
   return category.isFixed ? 'fixed' : 'everyday'
 }
 

@@ -58,7 +58,9 @@ export function SettingsNav({
       </div>
       <nav
         aria-label="Réglages"
-        className="mt-[calc(1rem-var(--fold,0)*2.95rem)] min-h-0 space-y-4 overflow-y-auto pb-6"
+        // In a low window the list scrolls by itself: a thin bar, drawn only
+        // under the pointer, never the browser's thick grey one (#1786).
+        className="mt-[calc(1rem-var(--fold,0)*2.95rem)] min-h-0 space-y-4 overflow-y-auto pb-6 [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--border)_transparent]"
       >
         <ul>
           <NavLink
@@ -107,7 +109,7 @@ function NavLink({
         to={to}
         aria-current={current ? 'page' : undefined}
         className={cn(
-          'focus-visible:ring-ring/50 flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm no-underline outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-ring/50 flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
           current
             ? 'bg-primary/12 text-primary font-semibold'
             : 'text-foreground hover:bg-primary/6',

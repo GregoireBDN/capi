@@ -179,8 +179,8 @@ export function SectionPage({ item, draft, onChange, onBack }: PageProps) {
 const NONE = 'none'
 
 /**
- * « Catégorie »: the categories of the item's side. « Abonnements » also
- * files a debit in that section, as on the web.
+ * « Catégorie »: the categories of the item's side. Never changes the
+ * section: a subscription is a criterion, not a category (#1772).
  */
 export function CategoryPage({
   item,
@@ -201,13 +201,7 @@ export function CategoryPage({
           value={draft.categoryId || NONE}
           onChange={(id) => {
             const picked = offered.find((category) => category.id === id)
-            onChange({
-              categoryId: picked?.id ?? '',
-              ...(debit &&
-                picked?.slug === 'subscriptions' && {
-                  section: 'subscription',
-                }),
-            })
+            onChange({ categoryId: picked?.id ?? '' })
             onBack()
           }}
           options={[

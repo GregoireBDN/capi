@@ -18,10 +18,10 @@ const total = (items: { amountCents: number }[]) =>
   items.reduce((sum, item) => sum + item.amountCents, 0)
 
 describe('expenseBlock', () => {
-  const plain = { isSubscription: false, isFixed: false }
+  const plain = { isFixed: false }
 
   it("follows the recurring item's section first", () => {
-    const category = { isSubscription: false, isFixed: true }
+    const category = { isFixed: true }
     expect(
       expenseBlock({ isSubscription: true, isFixedCost: true }, category),
     ).toBe('subscriptions')
@@ -34,12 +34,8 @@ describe('expenseBlock', () => {
   })
 
   it('falls back on the category without an item', () => {
-    expect(
-      expenseBlock(undefined, { isSubscription: true, isFixed: true }),
-    ).toBe('subscriptions')
-    expect(
-      expenseBlock(undefined, { isSubscription: false, isFixed: true }),
-    ).toBe('fixed')
+    // Never a subscription by its category alone (#1772).
+    expect(expenseBlock(undefined, { isFixed: true })).toBe('fixed')
     expect(expenseBlock(undefined, plain)).toBe('everyday')
   })
 })

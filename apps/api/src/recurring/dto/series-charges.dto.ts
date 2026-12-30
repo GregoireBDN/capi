@@ -15,7 +15,7 @@ import {
 import { RecurringItemDto, RecurringOccurrenceDto } from './recurring.dto'
 
 /*
- * « Catégorie Abonnements, pas suivis » (#784) and joining a charge whose
+ * « Pas suivis » (#784, #1772) and joining a charge whose
  * label lost its merchant to a subscription's series (#938).
  */
 
@@ -72,7 +72,7 @@ export class DetachChargesDto extends AttachChargesDto {
 }
 
 /**
- * An expense filed under « Abonnements » whose series Capi does not follow
+ * An expense that comes back whose series Capi does not follow (#1772)
  * (#784): offered on the Abonnements page with ✓ / ✕.
  */
 export class UnfollowedExpenseDto {

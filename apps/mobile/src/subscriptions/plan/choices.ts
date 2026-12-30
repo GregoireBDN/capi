@@ -40,11 +40,9 @@ export function useChoices(draft: NewSubscription, enabled: boolean) {
       accounts.find((account) => account.id === draft.accountId) ??
       accounts.at(0),
     categories,
-    // Null in the draft stands for « Abonnements ».
-    category: categories.find((category) =>
-      draft.categoryId === null
-        ? category.slug === 'subscriptions'
-        : category.id === draft.categoryId,
+    // None until chosen: a subscription is filed by its subject (#1772).
+    category: categories.find(
+      (category) => category.id === draft.categoryId,
     ),
   }
 }
