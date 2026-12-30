@@ -24,5 +24,10 @@ export {
   SecurityEvents,
   type SignInFailure,
 } from './security-events'
-export { readKeyCookie, readRefreshCookie } from './session-cookies'
+export { signExamplePass } from './example-pass'
+export {
+  readKeyCookie,
+  readRefreshCookie,
+  setExampleCookie,
+} from './session-cookies'
 export { sessionUserThrottler } from './session-user.throttler'

@@ -11,11 +11,13 @@ import { LockGate } from '#/auth/LockGate'
 import { Opening } from '#/launch/Opening'
 import { useOutdated } from '#/lib/contract'
 import { applyTheme, restoreDevice } from '#/lib/device'
+import { isExample } from '#/lib/example'
 import { GALLERY } from '#/lib/gallery'
 import { coverAgain, COVERS_IN_MS, useOpening } from '#/lib/opening'
 import { queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { usageTouched, useUsage } from '#/lib/usage'
+import { ExampleFrame } from '#/nav/ExampleFrame'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
@@ -102,7 +104,9 @@ function Opened() {
       {dressed && (
         <ServerStrip>
           <Outdated>
-            <Screens me={me} inGallery={inGallery} />
+            <ExampleFrame on={isExample(me.data)}>
+              <Screens me={me} inGallery={inGallery} />
+            </ExampleFrame>
           </Outdated>
         </ServerStrip>
       )}
@@ -156,7 +160,7 @@ function Screens({ me, inGallery }: Session) {
   else if (signedIn) open = '(onglets)'
   return (
     <>
-      <StatusBar style={SERVER ? 'light' : 'auto'} />
+      <StatusBar style={SERVER || isExample(me.data) ? 'light' : 'auto'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -215,7 +219,10 @@ function Screens({ me, inGallery }: Session) {
           />
         </Stack.Protected>
       </Stack>
-      {signedIn && me.data && <Listeners user={me.data} />}
+      {/* Nothing of the phone is the example account's (#1538). */}
+      {signedIn && me.data && !isExample(me.data) && (
+        <Listeners user={me.data} />
+      )}
       <ScreenshotOffer />
     </>
   )

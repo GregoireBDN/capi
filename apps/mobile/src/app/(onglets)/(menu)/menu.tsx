@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router'
 import { LayoutGrid, ListChecks, Shapes } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { View } from 'react-native'
+import { isExample } from '#/lib/example'
 import { GALLERY } from '#/lib/gallery'
 import { useWaitingDocuments } from '#/filing/waiting'
 import { haptic } from '#/lib/haptics'
@@ -48,13 +49,17 @@ export default function Menu() {
     <Screen>
       <PageHeader title="Menu" icon={LayoutGrid} />
       <View style={{ gap: 11 }}>
-        <Row
-          card
-          leading={<AccountDisc name={me?.name ?? ''} size={40} />}
-          title={me?.name ?? 'Moi'}
-          subtitle="Réglages · Apparence"
-          onPress={() => open('/settings')}
-        />
+        {/* None in « Voir un exemple » (#1538): the settings are the
+            user's own. */}
+        {!isExample(me) && (
+          <Row
+            card
+            leading={<AccountDisc name={me?.name ?? ''} size={40} />}
+            title={me?.name ?? 'Moi'}
+            subtitle="Réglages · Apparence"
+            onPress={() => open('/settings')}
+          />
+        )}
         {waiting > 0 && (
           <Row
             card

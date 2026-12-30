@@ -56,7 +56,8 @@ export function TabBar({
   current: string
   safeBottom: number
   onPlace: (key: string) => void
-  onAdd: () => void
+  /** « + » between them; without it, the places alone (the example, #1538). */
+  onAdd?: () => void
 }) {
   const middle = places.length / 2
   const index = places.findIndex(({ key }) => key === current)
@@ -86,11 +87,11 @@ export function TabBar({
         <Capsule />
         <View style={{ flex: 1, flexDirection: 'row', padding: INSET }}>
           <Pill
-            slot={index < middle ? index : index + 1}
-            slots={places.length + 1}
+            slot={index < middle || !onAdd ? index : index + 1}
+            slots={places.length + (onAdd ? 1 : 0)}
           />
           {places.slice(0, middle).map(place)}
-          <AddKey onPress={onAdd} />
+          {onAdd && <AddKey onPress={onAdd} />}
           {places.slice(middle).map(place)}
         </View>
       </View>

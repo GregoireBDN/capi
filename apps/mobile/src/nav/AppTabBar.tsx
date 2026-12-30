@@ -10,7 +10,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useWaitingDocuments } from '#/filing/waiting'
 import { haptic } from '#/lib/haptics'
-import { reviewCountQuery, todosQuery } from '#/lib/queries'
+import { isExample } from '#/lib/example'
+import { reviewCountQuery, todosQuery, useMe } from '#/lib/queries'
 import { TabBar } from '#/ui/TabBar'
 import { useTabBarSwapped } from './bar-swap'
 import { pagesOverMenu } from './menu-under'
@@ -55,6 +56,7 @@ export function AppTabBar({
   const pathname = usePathname()
   const places = usePlaces()
   const swapped = useTabBarSwapped()
+  const example = isExample(useMe().data)
   const go = (name: string) => {
     const route = state.routes.find((own) => own.name === name)
     if (!route) return
@@ -86,10 +88,15 @@ export function AppTabBar({
       current={pathname.startsWith('/shared-budgets') ? 'budget' : current.name}
       safeBottom={bottom}
       onPlace={go}
-      onAdd={() => {
-        haptic.open()
-        router.push('/ajouter')
-      }}
+      // Nothing is added while looking at the example (#1538).
+      onAdd={
+        example
+          ? undefined
+          : () => {
+              haptic.open()
+              router.push('/ajouter')
+            }
+      }
     />
   )
 }

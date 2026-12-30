@@ -20,6 +20,19 @@ export const DEMO_FRIEND = {
   seed: 0x5eed_2027,
 } as const
 /**
+ * The example account of « Voir un exemple » (#1538): the same synthetic
+ * figures under dice of their own, on every instance, production too. No
+ * password: nobody signs in to it (`role = 'example'`, database rules); a
+ * signed-in user reads it through the example pass. `.invalid` never
+ * receives mail (RFC 2606).
+ */
+export const EXAMPLE_USER = {
+  email: 'exemple@capi.invalid',
+  name: 'Lou',
+  seed: 0x5eed_1538,
+  example: true,
+} as const
+/**
  * The demo friend accepted older terms (#761), so a preview shows the
  * « Conditions mises à jour » sheet once when signing in as them.
  */

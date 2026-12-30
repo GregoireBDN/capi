@@ -16414,6 +16414,49 @@
         ]
       }
     },
+    "/api/example/enter": {
+      "post": {
+        "description": "Sets the example pass, a cookie of two hours: until it is cleared, every read answers from the example account, an account of synthetic figures that belongs to nobody, and everything else is refused (403). Session only. Makes the example account when there is none or its figures are a week old.",
+        "operationId": "ExampleController_enter",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Already looking at the example."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Look at the example account (« Voir un exemple »)",
+        "tags": [
+          "Example"
+        ]
+      }
+    },
+    "/api/example/leave": {
+      "post": {
+        "description": "Clears the example pass: the next request is the session’s own again. Public: it clears a cookie and nothing else.",
+        "operationId": "ExampleController_leave",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Stop looking at the example account (« Mettre mes chiffres »)",
+        "tags": [
+          "Example"
+        ]
+      }
+    },
     "/api/year-review": {
       "get": {
         "description": "Income, expenses and what was kept over the year and month by month (transfers between own accounts never count, one-offs do), the categories that cost the most and the one that grew the most against the year before (like for like while the year is partial), the net worth at the start of the year and now, and, for the current year, the recurring debits’ yearly cost and the envelopes reached.",
@@ -18677,7 +18720,8 @@
             "type": "string",
             "enum": [
               "admin",
-              "user"
+              "user",
+              "example"
             ]
           },
           "privacyNoticeSeenAt": {

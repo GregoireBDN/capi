@@ -47,6 +47,7 @@ import { EnvelopesModule } from '#/envelopes'
 import { PayslipsModule } from '#/payslips'
 import { SpendingModule } from '#/spending'
 import { MoneyFlowModule } from '#/money-flow'
+import { ExampleModule } from '#/example'
 import { WelcomeModule } from '#/welcome'
 import { TransactionEditModule } from '#/transaction-edit'
 import { TransactionsModule } from '#/transactions'
@@ -105,6 +106,7 @@ import { ModulesModule } from '#/modules'
     SpendingModule,
     MoneyFlowModule,
     WelcomeModule,
+    ExampleModule,
     YearReviewModule,
     ModulesModule,
     AssistantModule,

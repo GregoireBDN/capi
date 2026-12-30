@@ -24,7 +24,8 @@ import {
 } from '#/auth/access-tokens/token-access.decorator'
 import { OAUTH_ACCESS_TOKEN_PREFIX } from '#/auth/oauth/oauth.constants'
 import { OAuthService } from '#/auth/oauth/oauth.service'
-import { readAccessCookie } from '#/auth/session-cookies'
+import { examplePassHolds } from '#/auth/example-pass'
+import { readAccessCookie, readExampleCookie } from '#/auth/session-cookies'
 import { admitAdmin } from '#/auth/admin-door'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
@@ -78,6 +79,10 @@ function sessionEnded(db: DatabaseService['db'], sessionId: string) {
  * - an OAuth access token of the remote MCP connection (`fin_oat_`, #78),
  *   limited exactly like a personal access token of the same scope, and
  *   refused outright while `REMOTE_MCP_ENABLED` is off.
+ *
+ * A browser or phone that holds the example pass (#1538, « Voir un exemple »)
+ * is answered from the example account instead of its session's, and only
+ * where a read token would be: nothing is written while looking.
  *
  * When an `Authorization` header is present it is the only credential looked
  * at: an invalid token is rejected even if a session cookie is also sent.
@@ -171,6 +176,8 @@ export class JwtGuard implements CanActivate {
     if (bearer !== undefined)
       return this.authenticateToken(context, request, bearer)
 
+    if (await this.authenticateExample(context, request)) return true
+
     const token = readAccessCookie(request)
     if (!token) throw new UnauthorizedException()
     try {
@@ -194,6 +201,41 @@ export class JwtGuard implements CanActivate {
     }
   }
 
+  /**
+   * The example pass: the request reads the example account, if there is
+   * one. Whatever a read token may not call is refused (403), so the pass
+   * reaches no write, no session-only route and nobody's own rows.
+   */
+  private async authenticateExample(
+    context: ExecutionContext,
+    request: FastifyRequest,
+  ): Promise<boolean> {
+    if (!this.database || !examplePassHolds(readExampleCookie(request)))
+      return false
+    const [example] = await this.database.db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.role, 'example'))
+      .limit(1)
+    if (!example) return false
+    if (this.requiredLevel(context, request) !== 'read')
+      throw new ForbiddenException(AUTH_ERRORS.EXAMPLE_READ_ONLY)
+    request.user = { sub: example.id }
+    request.example = true
+    return true
+  }
+
+  /** What a token must be allowed to call this route (`@TokenAccess()`). */
+  private requiredLevel(
+    context: ExecutionContext,
+    request: FastifyRequest,
+  ): TokenAccessLevel {
+    const declared = this.reflector.getAllAndOverride<
+      TokenAccessLevel | undefined
+    >(TOKEN_ACCESS_KEY, [context.getHandler(), context.getClass()])
+    return declared ?? (READ_METHODS.has(request.method) ? 'read' : 'none')
+  }
+
   private async authenticateToken(
     context: ExecutionContext,
     request: FastifyRequest,
@@ -205,11 +247,7 @@ export class JwtGuard implements CanActivate {
     // Set before the scope check so a refused call is audited too.
     request.accessToken = token.access
 
-    const declared = this.reflector.getAllAndOverride<
-      TokenAccessLevel | undefined
-    >(TOKEN_ACCESS_KEY, [context.getHandler(), context.getClass()])
-    const required: TokenAccessLevel =
-      declared ?? (READ_METHODS.has(request.method) ? 'read' : 'none')
+    const required = this.requiredLevel(context, request)
     if (required === 'none')
       throw new ForbiddenException(ACCESS_TOKEN_ERRORS.NOT_ALLOWED)
     // A capture key (#1017) reaches the capture route and nothing else, not

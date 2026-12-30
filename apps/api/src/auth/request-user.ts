@@ -39,5 +39,10 @@ declare module 'fastify' {
   interface FastifyRequest {
     user?: RequestUser
     accessToken?: RequestAccessToken
+    /**
+     * Set by `JwtGuard` when the request holds the example pass (#1538):
+     * `user` is then the example account, read only.
+     */
+    example?: true
   }
 }

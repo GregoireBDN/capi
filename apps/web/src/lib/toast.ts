@@ -1,6 +1,7 @@
 import { toastLines } from '@capi/shared/toast-lines'
 import { toast as sonner } from 'sonner'
 import type { ExternalToast } from 'sonner'
+import { EXAMPLE_ONLY, lookingAtExample } from '#/lib/example'
 
 type Kind = 'success' | 'error' | 'info' | 'warning'
 
@@ -16,6 +17,10 @@ function actionLabel(options: ExternalToast | undefined): string | undefined {
  * is cut at its « · », « : » or comma, the rest under it as the description.
  */
 const say = (kind: Kind) => (text: string, options?: ExternalToast) => {
+  // « Voir un exemple » (#1538): nothing is saved there, so what did not
+  // work is said once, as what it is.
+  if (kind === 'error' && lookingAtExample())
+    return sonner.info(EXAMPLE_ONLY, { id: 'example' })
   const { title, detail } = options?.description
     ? { title: text }
     : toastLines(text, {

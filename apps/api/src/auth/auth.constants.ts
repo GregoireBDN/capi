@@ -6,6 +6,8 @@ export const PASSWORD_MIN_LENGTH = 12
 export const PASSWORD_MAX_BYTES = 72
 /** Short-lived access token (JWT) — 15 minutes. */
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 15
+/** How long « Voir un exemple » stays open without being asked again (#1538). */
+export const EXAMPLE_PASS_TTL_SECONDS = 60 * 60 * 2
 /** Long-lived rotating refresh token — 30 days. */
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30
 export const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_SECONDS * SECOND_MS
@@ -51,6 +53,8 @@ export const AUTH_ERRORS = {
    */
   SIGN_IN_TO_VERIFY: 'Sign in to verify this address',
   USER_NOT_FOUND: 'User not found',
+  /** Anything but a read while looking at the example account (#1538). */
+  EXAMPLE_READ_ONLY: 'The example is read only',
   EMAIL_ALREADY_VERIFIED: 'Email already verified',
   INVALID_RESET_TOKEN: 'Invalid or expired token',
   INVALID_REFRESH_TOKEN: 'Invalid or expired session',

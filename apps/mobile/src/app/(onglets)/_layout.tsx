@@ -7,6 +7,7 @@ import { View } from 'react-native'
 import { useOfflineLeftovers } from '#/launch/offline-leftovers'
 import { AppTabBar } from '#/nav/AppTabBar'
 import { dataKeyQuery, useDataLocked, useMe } from '#/lib/queries'
+import { lookingAtExample } from '#/lib/example'
 import { recoveryKeyOffered, recoveryKeyWasOffered } from '#/lib/recovery-key'
 import { useTheme } from '#/lib/theme'
 import { takeWelcome, useWelcomeInTheWay, welcomeOpens } from '#/lib/welcome'
@@ -34,7 +35,8 @@ function useFirstStep(userId: string) {
     router.push('/bienvenue')
   }, [])
   useEffect(() => {
-    if (!home || userId === '') return
+    // Nothing of the kind in « Voir un exemple » (#1538).
+    if (!home || userId === '' || lookingAtExample()) return
     const offered = recoveryKeyOffered(userId)
     if (!offersRecoveryKey({ dataKey, offered, welcome })) return
     recoveryKeyWasOffered(userId)

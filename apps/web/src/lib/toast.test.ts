@@ -1,9 +1,10 @@
 import { toast as sonner } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLookingAtExample } from './example'
 import { toast } from './toast'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
 }))
 
 describe('toast', () => {
@@ -38,5 +39,14 @@ describe('toast', () => {
       'Classée dans Abonnements',
       options,
     )
+  })
+
+  it('says « C’est un exemple » for what is not saved there (#1538)', () => {
+    setLookingAtExample(true)
+    toast.error('Budget pas enregistré, réessayez')
+    setLookingAtExample(false)
+    expect(sonner.info).toHaveBeenLastCalledWith('C’est un exemple', {
+      id: 'example',
+    })
   })
 })

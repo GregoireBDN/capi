@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { FullWindowOverlay } from 'react-native-screens'
+import { EXAMPLE_ONLY, lookingAtExample } from '#/lib/example'
 import { useTheme } from '#/lib/theme'
 import { Press } from './Press'
 import { LARGEST_TEXT, T } from './T'
@@ -41,7 +42,13 @@ export function toast(message: Message | null) {
 }
 
 /** What could not be done, in the words of the failure. */
-export const toastFailed = (text: string) => toast({ text, tone: 'failed' })
+export const toastFailed = (text: string) =>
+  // « Voir un exemple » (#1538): nothing is saved there, said once.
+  toast(
+    lookingAtExample()
+      ? { text: EXAMPLE_ONLY, tone: 'info' }
+      : { text, tone: 'failed' },
+  )
 
 const SHOWN_MS = 4_000
 /** Time to read, then to reach « Annuler » at the top of the screen. */

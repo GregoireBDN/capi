@@ -14,6 +14,7 @@ import { owedSummaryQuery } from '#/components/owed'
 import { AccountAvatar } from '#/components/profile'
 import { useTodos } from '#/components/todos'
 import { useModuleOn, useModules } from '#/lib/modules'
+import { isExampleAccount } from '#/lib/example'
 import { ROUTES } from '#/lib/routes'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { ActionPill, SectionTitle } from '#/components/shared'
@@ -64,22 +65,25 @@ export function MenuPage({ user }: { user: UserDto }) {
       />
 
       {/* A phone's way to Réglages; a computer has it in the sidebar (the
-          owner, 2026-12-30). */}
-      <Link to={ROUTES.settings} className={cn(card, 'md:hidden')}>
-        <AccountAvatar name={user.name} size="sm" />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-foreground truncate font-semibold">
-            {user.name}
+          owner, 2026-12-30). None in « Voir un exemple » (#1538): the
+          settings are the user's own. */}
+      {!isExampleAccount(user) && (
+        <Link to={ROUTES.settings} className={cn(card, 'md:hidden')}>
+          <AccountAvatar name={user.name} size="sm" />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-foreground truncate font-semibold">
+              {user.name}
+            </span>
+            <span className="text-muted-foreground text-sm leading-none">
+              Réglages · Apparence
+            </span>
           </span>
-          <span className="text-muted-foreground text-sm leading-none">
-            Réglages · Apparence
-          </span>
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-5 shrink-0"
-        />
-      </Link>
+          <ChevronRightIcon
+            aria-hidden
+            className="text-muted-foreground size-5 shrink-0"
+          />
+        </Link>
+      )}
 
       {/* What is waiting (#949), only while something waits: its own
           screen, the count the Menu tab carries. */}

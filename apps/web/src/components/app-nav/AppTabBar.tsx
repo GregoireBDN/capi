@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { LayoutGridIcon, SettingsIcon, UsersRoundIcon } from 'lucide-react'
 import { TabBar, TabBarLink } from '@capi/ui'
 import { isAdminAccount } from '#/lib/admin-account'
+import { isExampleAccount } from '#/lib/example'
 import { useAuth } from '#/lib/auth-context'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
@@ -96,7 +97,8 @@ export function AppTabBar() {
   return (
     <TabBar aria-label="Navigation" className="md:hidden">
       {before.map(tab)}
-      <AddButton />
+      {/* Nothing is added while looking at the example (#1538). */}
+      {!isExampleAccount(user) && <AddButton />}
       {after.map(tab)}
       <TabBarLink
         asChild

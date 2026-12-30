@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import type { ImportDetailDto } from '#/api/types.gen'
+import { seeExample } from '#/lib/example-visit'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
 import { dataKeyQuery, queryClient, useMe } from '#/lib/queries'
@@ -89,6 +90,8 @@ export default function Welcome() {
   const [detail, setDetail] = useState<ImportDetailDto>()
   const [another, setAnother] = useState<WelcomeAccountKind>()
   const [busy, setBusy] = useState<'read' | 'confirm' | 'cancel' | null>(null)
+  /** « Voir un exemple » is being opened (#1538). */
+  const [opening, setOpening] = useState(false)
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
   const window = useWindowDimensions()
@@ -251,6 +254,14 @@ export default function Welcome() {
               go('balance')
             }}
             onBank={() => go('bank')}
+            opening={opening}
+            onExample={() => {
+              setOpening(true)
+              seeExample().catch(() => {
+                setOpening(false)
+                toastFailed('Exemple pas ouvert, réessaie')
+              })
+            }}
           />
         )}
         <AsideStep

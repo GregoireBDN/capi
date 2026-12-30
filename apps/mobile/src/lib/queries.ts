@@ -37,8 +37,10 @@ import type {
   CreateManualTransactionDto,
   DashboardWidgetDto,
   UserDto,
+  UserKeyStatusDto,
 } from '#/api/types.gen'
 import { applyTheme, forgetDevice } from './device'
+import { lookingAtExample } from './example'
 import type { ThemeChoice } from './device'
 import type { IsOn } from './pages'
 import { ApiError, isSignedOut, sendAgain } from './session-fetch'
@@ -112,10 +114,22 @@ export async function signOut() {
   forgetDevice()
 }
 
+const NO_KEY: UserKeyStatusDto = {
+  hasKey: false,
+  unlocked: false,
+  recoveryKey: 'none',
+  passkeysProtected: 0,
+  passkeysTotal: 0,
+}
+
 /** Whether this session holds the data key (#745): without it, « Verrouillé ». */
 export const dataKeyQuery = queryOptions({
   queryKey: ['data-key'],
-  queryFn: () => dataOf(userKeysControllerStatus<true>()),
+  // The example account has no key: nothing in it is locked (#1538).
+  queryFn: (): Promise<UserKeyStatusDto> =>
+    lookingAtExample()
+      ? Promise.resolve(NO_KEY)
+      : dataOf(userKeysControllerStatus<true>()),
 })
 /** The account has a key and this session could not open it. */
 export function useDataLocked(): boolean {
