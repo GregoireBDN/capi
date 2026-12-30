@@ -1,5 +1,5 @@
 import { categoryIconComponent, cn, textOn } from '@capi/ui'
-import { ArrowRightIcon, PenLineIcon, TagIcon } from 'lucide-react'
+import { PenLineIcon, TagIcon } from 'lucide-react'
 import type {
   AccountDto,
   CategorizationRuleDto,
@@ -24,8 +24,9 @@ const NO_COLOR = 'var(--muted-foreground)'
 /**
  * One rule (#1782, the owner's « Mot, flèche, bloc de couleur »): the word
  * looked for with how often it was used over 12 months (« Jamais » in
- * amber), an arrow, then its category as a block of its own colour, the
- * list's version of the editor's card. The whole row opens the editor.
+ * amber) on white, pointing into its category on that category's own
+ * colour: the editor's card laid on its side, with the same white point
+ * (his ask, 2026-12-30). The whole row opens the editor.
  */
 export function RuleRow({
   rule,
@@ -43,9 +44,9 @@ export function RuleRow({
         type="button"
         aria-label={`${MATCH_TYPE_LABELS[rule.matchType]} « ${rule.labelPattern} » → ${category?.name ?? 'catégorie inconnue'}`}
         onClick={() => onEdit(rule)}
-        className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[64px] w-full items-stretch p-1.5 text-left outline-none focus-visible:ring-[3px]"
+        className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[64px] w-full items-stretch overflow-hidden text-left outline-none focus-visible:ring-[3px]"
       >
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-1 pr-1 pl-2.5">
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-2.5 pr-2 pl-4">
           <span
             className={cn(
               'text-sm leading-tight font-semibold break-words max-[359px]:text-xs',
@@ -62,18 +63,19 @@ export function RuleRow({
             matchCount={matchCount}
           />
         </span>
-        <ArrowRightIcon
-          aria-hidden
-          style={{ color }}
-          className="mx-1 size-3.5 shrink-0 self-center"
-        />
         <span
-          style={{ backgroundColor: color, color: textOn(color) }}
-          className={cn(
-            'flex w-[43%] shrink-0 items-center gap-[6px] rounded-[calc(var(--radius-card)-0.375rem)] px-[9px] py-1.5 text-[0.7rem] leading-tight font-semibold tracking-tight',
-            !rule.enabled && 'opacity-50',
-          )}
+          style={{
+            backgroundColor: rule.enabled
+              ? color
+              : `color-mix(in oklab, ${color} 50%, var(--card))`,
+            color: textOn(color),
+          }}
+          className="relative flex w-[46%] shrink-0 items-center gap-[6px] py-1.5 pr-[8px] pl-[19px] text-[0.7rem] leading-tight font-semibold tracking-tight"
         >
+          <span
+            aria-hidden
+            className="bg-card absolute top-1/2 left-0 h-[22px] w-[11px] -translate-y-1/2 [clip-path:polygon(0_0,100%_50%,0_100%)]"
+          />
           <Glyph
             aria-hidden
             className="size-[16px] shrink-0 max-[359px]:hidden"
