@@ -297,8 +297,8 @@ describe('MonthEnvelopes', () => {
     expect(row).toHaveTextContent(text('reste 60 €'))
     // « reste » for screen readers only, never on screen (#1090).
     expect(within(row).getByText('reste')).toHaveClass('sr-only')
-    // A tick where 80 % is spent (#1090).
-    expect(row.querySelector('[data-slot="meter-mark"]')).toBeInTheDocument()
+    // No landmark on the row (the owner, 2026-12-30).
+    expect(row.querySelector('[data-slot="meter-mark"]')).toBeNull()
     expect(
       within(row).getByText(text('60 €')).closest('.text-amber-700'),
     ).not.toBeNull()
@@ -915,8 +915,6 @@ describe('MonthEnvelopes', () => {
       name: 'Ajouter une dépense Sorties',
     })
     expect(row).toHaveTextContent(text('12 € dépassés'))
-    // No 80 % tick once over: the whole row is amber.
-    expect(row.querySelector('[data-slot="meter-mark"]')).toBeNull()
     expect(
       text(
         within(row)

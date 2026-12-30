@@ -37,7 +37,6 @@ export function SharedBudgets({ month = currentMonth() }: { month?: string }) {
           max: over ? 1 : targetCents,
           color: over ? theme.over : undefined,
         }}
-        mark={over ? undefined : 0.2}
         onPress={() => openPage(`/budget?avec=${tab.id}`)}
       >
         <LeftFigure remainingCents={remainingCents} />
