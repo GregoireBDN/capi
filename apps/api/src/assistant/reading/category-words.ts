@@ -19,7 +19,9 @@ export const CATEGORY_WORDS: Readonly<Record<string, readonly string[]>> = {
   ],
   fuel: ['essence', 'gasoil', 'gazole', 'diesel', 'plein'],
   transport: ['train', 'métro', 'bus', 'taxi', 'parking', 'péage'],
+  // No longer a starting category (#1772); older accounts may keep theirs.
   subscriptions: ['abonnement'],
+  digital: ['logiciel', 'hébergement', 'stockage'],
   insurance: ['assurance', 'mutuelle'],
   telecom: ['téléphone', 'forfait', 'internet', 'mobile', 'box'],
   health: ['médecin', 'pharmacie', 'dentiste', 'médicament', 'docteur'],

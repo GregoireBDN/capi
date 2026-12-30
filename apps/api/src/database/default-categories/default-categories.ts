@@ -62,13 +62,6 @@ export const DEFAULT_CATEGORIES = [
     icon: 'train-front',
   },
   {
-    slug: 'subscriptions',
-    name: 'Abonnements',
-    kind: 'expense',
-    color: FAMILY_COLORS.leisure,
-    icon: 'repeat',
-  },
-  {
     slug: 'insurance',
     name: 'Assurances',
     kind: 'expense',
@@ -102,6 +95,15 @@ export const DEFAULT_CATEGORIES = [
     kind: 'expense',
     color: FAMILY_COLORS.leisure,
     icon: 'ticket',
+  },
+  // Apps, software, storage, hosting: a subscription is filed by its
+  // subject, never under a category of its own (#1772).
+  {
+    slug: 'digital',
+    name: 'Numérique',
+    kind: 'expense',
+    color: FAMILY_COLORS.leisure,
+    icon: 'wifi',
   },
   {
     slug: 'travel',

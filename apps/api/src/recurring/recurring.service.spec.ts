@@ -65,7 +65,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       service: RecurringService
       checking: string
       savings: string
-      subscriptions: string
+      leisure: string
       rent: string
       groceries: string
       salary: string
@@ -95,12 +95,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
             ])
             .returning()
           const bySlug = new Map(categories.map((c) => [c.slug, c.id]))
-          // The fixed-cost default and `isSubscription` follow the real
+          // The fixed-cost and subscription defaults follow the real
           // slugs: reuse the seeded categories, or create them.
           await tx
             .insert(categoriesTable)
             .values([
-              { slug: 'subscriptions', name: 'Abonnements', kind: 'expense' },
+              { slug: 'leisure', name: 'Loisirs', kind: 'expense' },
               { slug: 'rent', name: 'Loyer', kind: 'expense' },
             ])
             .onConflictDoNothing()
@@ -133,7 +133,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             service: new RecurringService({ db: tx } as never),
             checking: checking.id,
             savings: savings.id,
-            subscriptions: real.get('subscriptions')!,
+            leisure: real.get('leisure')!,
             rent: real.get('rent')!,
             groceries: bySlug.get('test_groceries')!,
             salary: bySlug.get('test_salary')!,
@@ -173,7 +173,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           {
             rawLabel: 'PRLV SEPA STREAMFLIX',
             amountCents: -1_099,
-            categoryId: f.subscriptions,
+            categoryId: f.leisure,
           },
           (i) => (i < 7 ? -1_099 : -1_299),
         ),
@@ -347,7 +347,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(confirmed.confirmedCount).toBe(4)
 
         const summary = await f.service.summary()
-        // Rent 800 + streaming 12.99 fixed; gym 30 not a fixed cost.
+        // Rent 800 fixed by its category; streaming 12.99 a subscription,
+        // filed under Loisirs (#1772), so fixed too; gym 30, without a
+        // category, not a fixed cost.
         expect(summary.debits.fixed).toEqual({
           yearlyCents: (80_000 + 1_299) * 12,
           monthlyCents: 81_299,
@@ -622,7 +624,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
               rawLabel: 'PRLV SEPA STREAMFLIX',
               bookingDate: '2026-11-12',
               amountCents: -1_299,
-              categoryId: f.subscriptions,
+              categoryId: f.leisure,
             },
           ])
           const [charged] = await f.service
@@ -645,7 +647,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
               rawLabel: 'PRLV SEPA STREAMFLIX',
               bookingDate: '2026-11-12',
               amountCents: -1_299,
-              categoryId: f.subscriptions,
+              categoryId: f.leisure,
             },
           ])
           await f.service.detect('2026-11-14')
@@ -756,7 +758,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
               rawLabel: VPS,
               bookingDate: '2025-11-07',
               amountCents: -18_000,
-              categoryId: f.subscriptions,
+              categoryId: f.leisure,
             },
           ])
           const { itemId, previousStatus } = await f.service.declarePrepaid({
@@ -965,7 +967,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
               rawLabel: PAYPAL,
               bookingDate: '2026-10-14',
               amountCents: -1_499,
-              categoryId: f.subscriptions,
+            },
+          ])
+          // Paid once: not known to come back yet (#1772).
+          expect(await f.service.unfollowed(TODAY)).toEqual([])
+          await f.insert([
+            {
+              rawLabel: PAYPAL,
+              bookingDate: '2026-09-14',
+              amountCents: -1_499,
             },
           ])
           expect(await f.service.unfollowed(TODAY)).toMatchObject([
@@ -1011,7 +1021,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
               rawLabel: PAYPAL,
               bookingDate: '2026-10-14',
               amountCents: -1_499,
-              categoryId: f.subscriptions,
+              categoryId: f.leisure,
             },
             {
               rawLabel: 'PRLV SEPA HEBERGEUR VPS EXEMPLE',
@@ -1048,13 +1058,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
           ...monthly('2026-10-12', 4, {
             rawLabel: 'PRLV SEPA MUSICLY',
             amountCents: -799,
-            categoryId: f.subscriptions,
+            categoryId: f.leisure,
           }),
           {
             rawLabel: CUT,
             bookingDate: '2026-11-13',
             amountCents: -799,
-            categoryId: f.subscriptions,
+            categoryId: f.leisure,
           },
         ])
         const rows = await f.tx

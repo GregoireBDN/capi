@@ -25,7 +25,7 @@ Details (computed rule order, the review queue, categories and seed data): [`doc
 | Eating              | orange | Courses, Restaurants & cafés                                        |
 | Home                | blue   | Loyer, Énergie, Assurances, Télécom, Dépenses partagées             |
 | Moving              | aqua   | Transport, Voyages                                                  |
-| Leisure and oneself | pink   | Shopping, Loisirs, Cadeaux, Abonnements, Santé, Carte cadeau perdue |
+| Leisure and oneself | pink   | Shopping, Loisirs, Numérique, Cadeaux, Santé, Carte cadeau perdue   |
 | Bank and State      | violet | Frais bancaires, Retraits d'espèces, Impôts                         |
 | Money in            | green  | every income                                                        |
 | Put aside           | blue   | Épargne                                                             |

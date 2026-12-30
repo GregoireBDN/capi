@@ -104,7 +104,7 @@ function AccountPage({ choices, onPick, onBack }: PageProps) {
     </DetailPage>
   )
 }
-/** Its category; « Abonnements » unless chosen. */
+/** Its category; none unless chosen (#1772). */
 function CategoryPage({ choices, onPick, onBack }: PageProps) {
   const theme = useTheme()
   return (

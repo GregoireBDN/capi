@@ -105,12 +105,12 @@ export const recurringItemsTable = pgTable(
       onDelete: 'set null',
     }),
     status: recurringStatusEnum('status').notNull().default('suggested'),
-    /** Counted as a fixed cost (rent, insurance, telecom, energy, subscriptions by default). */
+    /** Counted as a fixed cost (rent, insurance, telecom, energy and subscriptions by default). */
     isFixedCost: boolean('is_fixed_cost').notNull(),
     /**
-     * Shown in « Abonnements » (#767): set from the category (`subscriptions`)
-     * when the item is created, then the owner's. A subscription is a fixed
-     * cost.
+     * Shown in « Abonnements » (#767): a criterion of the item, never a
+     * category (#1772). Set by `defaultSection` when the item is created,
+     * then the owner's. A subscription is a fixed cost.
      */
     isSubscription: boolean('is_subscription').notNull().default(false),
     /** Detected cadence. */

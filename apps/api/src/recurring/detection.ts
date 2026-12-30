@@ -26,9 +26,37 @@ export const FIXED_COST_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
   'insurance',
   'telecom',
   'energy',
-  'subscriptions',
 ])
-export const SUBSCRIPTIONS_SLUG = 'subscriptions'
+
+/**
+ * The subjects subscriptions are filed under (#1772): a debit at a fixed
+ * price there is shown in « Abonnements » by default.
+ */
+export const SUBSCRIPTION_SUBJECT_SLUGS: ReadonlySet<string> = new Set([
+  'leisure',
+  'digital',
+])
+
+/**
+ * Where a newly detected debit is shown by default (#1772): a subscription
+ * is a criterion of the item, never a category of its own. A fixed-cost
+ * category is a fixed charge; a fixed price filed under a subject where
+ * subscriptions live is a subscription (and so a fixed cost,
+ * `recurring_items_subscription_is_fixed_cost`); the rest is variable.
+ * The owner changes it in « Rangé dans ».
+ */
+export function defaultSection(
+  slug: string | null | undefined,
+  amountType: 'fixed' | 'variable',
+): { isFixedCost: boolean; isSubscription: boolean } {
+  const isSubscription =
+    !!slug && SUBSCRIPTION_SUBJECT_SLUGS.has(slug) && amountType === 'fixed'
+  return {
+    isFixedCost:
+      isSubscription || (!!slug && FIXED_COST_CATEGORY_SLUGS.has(slug)),
+    isSubscription,
+  }
+}
 
 /** What a run stored: the series kept, and how many items it touched. */
 export interface StoredRun {
@@ -47,8 +75,9 @@ function suggestion(series: DetectedSeries, slug: string | null | undefined) {
     ...nameColumns(series.displayName.slice(0, 255)),
     categoryId: series.categoryId,
     status: 'suggested' as const,
-    isFixedCost: debit && !!slug && FIXED_COST_CATEGORY_SLUGS.has(slug),
-    isSubscription: debit && slug === SUBSCRIPTIONS_SLUG,
+    ...(debit
+      ? defaultSection(slug, series.amountType)
+      : { isFixedCost: false, isSubscription: false }),
   }
 }
 
