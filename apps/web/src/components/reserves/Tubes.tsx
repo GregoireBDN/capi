@@ -3,6 +3,7 @@ import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, envelopeColor } from '#/components/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
+import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import {
   fillRatio,
@@ -18,7 +19,8 @@ import { useReservesOrder } from './use-reserves-order'
  * / target » on the right, then its lane: its icon stands as far as it
  * holds towards the flag of its target (a check once full), and the month
  * it arrives under it (late in `chart-over`). A tap sets its part, its
- * handle moves it (#1274). Then « Nouvelle réserve », a bare button.
+ * handle moves it (#1274). Then « Nouvelle réserve », the app's quiet key
+ * (#1553).
  */
 export function Tubes({
   reserves,
@@ -82,14 +84,14 @@ export function Tubes({
       <p className="sr-only" aria-live="polite">
         {announced}
       </p>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        iconStart={<PlusIcon />}
+        className="text-primary w-full"
         onClick={onCreate}
-        className="text-primary focus-visible:ring-ring -ml-1 flex min-h-11 items-center gap-1.5 rounded-2xl px-2 font-semibold outline-none focus-visible:ring-2 [&_svg]:size-5"
       >
-        <PlusIcon aria-hidden />
         Nouvelle réserve
-      </button>
+      </Button>
     </div>
   )
 }

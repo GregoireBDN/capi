@@ -35,10 +35,11 @@ import { reservesQuery } from './queries'
 
 /**
  * Réserves (#996, the owner's « B · Réserves »; #1075; « B · Anneau de
- * côté », #1095): the savings plan, out of Patrimoine. « Chaque mois » is
- * the big figure, « De côté » in the reserves' ring beside it, the month's
- * talk bar under them; then one card per reserve in his order and
- * « Nouvelle réserve », the cushion's row, « À ranger » last (no history: the owner, 2026-12-18).
+ * côté », #1095): the savings plan, out of Patrimoine. « De côté » is the
+ * big figure with « chaque mois » beside it; « À ranger » comes next, what
+ * is to do first, as in the app (#1553); then one card per reserve in his
+ * order with « Nouvelle réserve », and the cushion's row (no history: the
+ * owner, 2026-12-18).
  */
 export function ReservesPage() {
   const plan = useQuery(reservesQuery)
@@ -78,15 +79,19 @@ export function ReservesPage() {
       )}
 
       {data && data.reserves.length === 0 && (
-        <ReservesEmpty
-          onCushion={() => setCushion(true)}
-          onCreate={() => setCreating(true)}
-        />
+        <>
+          <ReservesEmpty
+            onCushion={() => setCushion(true)}
+            onCreate={() => setCreating(true)}
+          />
+          <OffersCard />
+        </>
       )}
 
       {data && data.reserves.length > 0 && (
         <>
           <PlanHead plan={data} onMonthly={() => setMonthly('month')} />
+          <OffersCard />
           <section aria-labelledby="reserves-list" className="space-y-1.5">
             <SectionTitle id="reserves-list" title="Réserves" />
             <Tubes
@@ -99,8 +104,6 @@ export function ReservesPage() {
           <CushionCard plan={data} onOpen={() => setCushion(true)} />
         </>
       )}
-
-      <OffersCard />
 
       <CreateEnvelopeSheet open={creating} onOpenChange={setCreating} />
       {data && (
@@ -123,7 +126,8 @@ export function ReservesPage() {
 
 /**
  * « Matelas » (#996, block 6): how many months of expenses it covers, one
- * segment a month up to what it aims at, « 1,4 · mois sur 3 ».
+ * segment a month up to what it aims at, « 1,4 · mois sur 3 ». A row as
+ * tall as an « À ranger » one, like the app's (#1553).
  */
 function CushionCard({
   plan,
@@ -140,11 +144,11 @@ function CushionCard({
       <button
         type="button"
         onClick={onOpen}
-        className="card-surface focus-visible:ring-ring flex w-full items-center gap-3 rounded-card p-4 text-left outline-none focus-visible:ring-2"
+        className="card-surface focus-visible:ring-ring flex w-full items-center gap-3 rounded-card px-3 py-2.5 text-left outline-none focus-visible:ring-2"
       >
         <span
           aria-hidden="true"
-          className="bg-chart-1/15 text-chart-1 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+          className="bg-chart-1/15 text-chart-1 grid size-10 shrink-0 place-items-center rounded-full max-[359px]:hidden [&_svg]:size-5"
         >
           <ShieldIcon />
         </span>
@@ -167,7 +171,7 @@ function CushionCard({
     <Link
       to={ROUTES.envelope}
       params={{ envelopeId: cushion.envelopeId }}
-      className="card-surface focus-visible:ring-ring flex items-center gap-3 rounded-card p-4 outline-none focus-visible:ring-2"
+      className="card-surface focus-visible:ring-ring flex items-center gap-3 rounded-card px-3 py-2.5 outline-none focus-visible:ring-2"
     >
       <EnvelopeAvatar envelope={cushion} />
       <span className="min-w-0 flex-1 space-y-1.5">

@@ -1,4 +1,4 @@
-import { Button, Sheet, SheetBar, useIsMobile } from '@capi/ui'
+import { Button, CountPill, Sheet, SheetBar, useIsMobile } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowDownLeftIcon,
@@ -76,9 +76,7 @@ export function OffersCard() {
         title={
           <span className="flex items-center gap-2">
             À ranger
-            <span className="bg-chart-4/15 text-chart-4 rounded-full px-2 text-sm font-bold tabular-nums">
-              {items.length}
-            </span>
+            <CountPill value={items.length} label="à ranger" />
           </span>
         }
       />
