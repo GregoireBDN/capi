@@ -1,13 +1,17 @@
 import { Mail, RefreshCw } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ActivityIndicator, View } from 'react-native'
-import { authControllerResendVerification } from '#/api'
+import {
+  authControllerResendVerification,
+  authControllerVerifyEmail,
+} from '#/api'
 import { AuthFrame, Failure } from '#/auth/AuthFrame'
 import { useProof } from '#/auth/proof'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
 import { signedIn, signOut, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { keepVerifyLink, keptVerifyLink, onVerifyLink } from '#/lib/verify-link'
 import { Button } from '#/ui/Button'
 import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
@@ -17,7 +21,9 @@ const ASK_EVERY_MS = 4_000
 
 /**
  * An account whose address is not verified yet reads nothing (#567). The
- * link opens in the browser; this screen asks again and moves on by itself.
+ * link of the email opens the app, which sends it from its own session
+ * (#1747); opened in a browser instead, this screen asks again and moves on
+ * by itself.
  */
 export default function VerifyEmail() {
   const theme = useTheme()
@@ -29,6 +35,17 @@ export default function VerifyEmail() {
     const timer = setInterval(() => void signedIn(), ASK_EVERY_MS)
     return () => clearInterval(timer)
   }, [])
+  // The link tapped in the email (`+native-intent.ts`), sent once.
+  const link = useSyncExternalStore(onVerifyLink, keptVerifyLink)
+  useEffect(() => {
+    if (!link) return
+    keepVerifyLink(null)
+    void run(async () => {
+      await authControllerVerifyEmail<true>({ body: { token: link } })
+      haptic.done()
+      await signedIn()
+    }, 'Ce lien ne marche plus, renvoie l’email')
+  }, [link])
   const resend = () =>
     void run(async () => {
       await authControllerResendVerification<true>({

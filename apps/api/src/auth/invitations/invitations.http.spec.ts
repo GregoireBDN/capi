@@ -5,11 +5,13 @@ import { JwtService } from '@nestjs/jwt'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/server'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '#/app.module'
+import { AUTH_ERRORS } from '#/auth/auth.constants'
+import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { refreshTokensTable } from '#/auth/auth.schema'
 import { webauthnCredentialsTable } from '#/auth/passkeys/passkeys.schema'
 import { SoftAuthenticator } from '#/auth/passkeys/testing/soft-authenticator'
@@ -59,6 +61,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
   let mailbox: { to: string; link: string }[] = []
   let welcomed: { to: string; name: string }[] = []
   let toVerify: { to: string; link: string }[] = []
+  let resetLinks: string[] = []
   let jwt: JwtService
 
   beforeAll(async () => {
@@ -85,7 +88,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           toVerify.push({ to, link })
           return Promise.resolve()
         },
-        sendPasswordReset: () => Promise.resolve(),
+        sendPasswordReset: (_to: string, link: string) => {
+          resetLinks.push(link)
+          return Promise.resolve()
+        },
         sendInvitation: (to: string, link: string) => {
           mailbox.push({ to, link })
           return Promise.resolve()
@@ -157,6 +163,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         mailbox = []
         welcomed = []
         toVerify = []
+        resetLinks = []
         const [admin, user] = await tx
           .insert(usersTable)
           .values([
@@ -597,8 +604,23 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         const accounts = () => call('GET', '/api/accounts', { cookie })
         expect((await accounts()).statusCode).toBe(403)
 
+        // The emailed link alone proves nothing (#1747): the guest typed the
+        // address, so it counts only from the account's own session.
         const token = toVerify[0].link.split('token=')[1]
-        await call('POST', '/api/auth/verify-email', { payload: { token } })
+        const verify = (session?: string) =>
+          call('POST', '/api/auth/verify-email', {
+            payload: { token },
+            cookie: session,
+          })
+        for (const session of [undefined, world.admin]) {
+          const refused = await verify(session)
+          expect(refused.statusCode).toBe(401)
+          expect(refused.body).toContain(AUTH_ERRORS.SIGN_IN_TO_VERIFY)
+        }
+        expect((await read()).emailVerifiedAt).toBeNull()
+        expect((await accounts()).statusCode).toBe(403)
+
+        expect((await verify(cookie)).statusCode).toBe(200)
         expect((await read()).emailVerifiedAt).not.toBeNull()
         expect((await accounts()).statusCode).toBe(200)
         // Used once.
@@ -632,6 +654,70 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           .from(usersTable)
           .where(eq(usersTable.name, 'Camille'))
         expect(users).toEqual([{ email: EMAIL, tester: null }])
+      })
+    })
+
+    it('leaves nothing of the guest once the address takes the account by a reset (#1747)', async () => {
+      await inWorld(async (world) => {
+        const { code } = await share(world)
+        const creation = (
+          await call('POST', '/api/auth/invitation/passkey-options', {
+            payload: { code, email: EMAIL },
+          })
+        ).json<PublicKeyCredentialCreationOptionsJSON>()
+        const res = await accept({
+          code,
+          name: 'Camille',
+          email: EMAIL,
+          passkey: new SoftAuthenticator().register(creation),
+        })
+        expect(res.statusCode, res.body).toBe(201)
+        const [user] = await world.tx
+          .select({ id: usersTable.id })
+          .from(usersTable)
+          .where(eq(usersTable.email, EMAIL))
+        await world.tx.insert(personalAccessTokensTable).values({
+          userId: user.id,
+          name: 'Before',
+          tokenHash: 'a'.repeat(64),
+          tokenPrefix: 'fin_pat_aaaa',
+          scope: 'read',
+        })
+        const left = async () => ({
+          passkeys: (
+            await world.tx
+              .select({ id: webauthnCredentialsTable.id })
+              .from(webauthnCredentialsTable)
+              .where(eq(webauthnCredentialsTable.userId, user.id))
+          ).length,
+          tokens: (
+            await world.tx
+              .select({ id: personalAccessTokensTable.id })
+              .from(personalAccessTokensTable)
+              .where(
+                and(
+                  eq(personalAccessTokensTable.userId, user.id),
+                  isNull(personalAccessTokensTable.revokedAt),
+                ),
+              )
+          ).length,
+        })
+        expect(await left()).toEqual({ passkeys: 1, tokens: 1 })
+
+        // The address's owner, who never opened the link to verify.
+        await call('POST', '/api/auth/forgot-password', {
+          payload: { email: EMAIL },
+        })
+        await vi.waitFor(() => expect(resetLinks).toHaveLength(1))
+        const reset = await call('POST', '/api/auth/reset-password', {
+          payload: {
+            token: resetLinks[0].split('token=')[1],
+            password: 'Une-Phrase-De-Passe-Neuve-73',
+            loseEncryptedText: true,
+          },
+        })
+        expect(reset.statusCode, reset.body).toBe(200)
+        expect(await left()).toEqual({ passkeys: 0, tokens: 0 })
       })
     })
 
