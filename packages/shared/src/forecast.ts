@@ -9,7 +9,7 @@
 import { signedCents, splitSignedCents } from './amounts'
 import type { AmountSign } from './amounts'
 import { formatCents, formatWholeEuros } from './money'
-import { formatRelativeDay, formatShortDay } from './recurring'
+import { formatDayMonth, formatShortDay } from './recurring'
 
 /** A bank account fed by bank exports, not archived: one a forecast projects. */
 export const isProjectedAccount = (account: {
@@ -48,12 +48,15 @@ export function belowThresholdWords(forecast: {
 
 /**
  * The data stops more than `staleAfterDays` before today (#215): the
- * forecast is only indicative. One line and a few words: how far the
- * statements go.
+ * forecast is only indicative. One short line, how far the statements go
+ * (« Relevés au 20 déc. »); `note` is for screen readers.
  */
-export const staleWords = (forecast: { knownUntil: string | null }) => ({
+export const staleWords = (forecast: {
+  knownUntil: string | null
+  today: string
+}) => ({
   title: forecast.knownUntil
-    ? `Relevés au ${formatShortDay(forecast.knownUntil)}`
+    ? `Relevés au ${formatDayMonth(forecast.knownUntil, forecast.today)}`
     : 'Aucun relevé',
   note: 'Prévision indicative',
 })
@@ -76,10 +79,12 @@ export interface ForecastItem {
   expectedDate: string
 }
 
-/** The expected items by day, in order, each day with its two headings. */
+/**
+ * The expected items by day, in order, each day under its date alone (the
+ * owner, 2026-12-30: « il y a 9 jours » beside it was too much).
+ */
 export function itemsByDay<TItem extends ForecastItem>(forecast: {
   items: readonly TItem[]
-  today: string
 }) {
   const days = new Map<string, TItem[]>()
   for (const item of forecast.items)
@@ -87,7 +92,6 @@ export function itemsByDay<TItem extends ForecastItem>(forecast: {
   return [...days].map(([date, items]) => ({
     date,
     day: formatShortDay(date),
-    relative: formatRelativeDay(date, forecast.today),
     items,
   }))
 }

@@ -74,18 +74,15 @@ describe('the forecast in words', () => {
       expectedDate,
     })
     const days = itemsByDay({
-      today: '2026-11-16',
       items: [
         item('a', '2026-11-16', '2026-11-12'),
         item('b', '2026-11-17'),
         item('c', '2026-11-16'),
       ],
     })
-    expect(
-      days.map((day) => [day.day, day.relative, day.items.length]),
-    ).toEqual([
-      ['lun. 16 nov.', 'aujourd’hui', 2],
-      ['mar. 17 nov.', 'demain', 1],
+    expect(days.map((day) => [day.day, day.items.length])).toEqual([
+      ['lun. 16 nov.', 2],
+      ['mar. 17 nov.', 1],
     ])
     expect(lateNote(days[0].items[0])).toBe('Prévu le jeu. 12 nov.')
     expect(lateNote(days[1].items[0])).toBeNull()

@@ -13,9 +13,8 @@ const W = 300
 const H = 120
 
 /**
- * The top of « Prévision »: the blue month-end card (`ForecastHero`, the
- * owner's « C · Carte bleue fin de mois », 2026-12-18, replacing « A ·
- * Barre parlante »), then the day-by-day curve alone in a card, a dot at
+ * The top of « Prévision »: the month-end balance as the page's big figure
+ * (`ForecastHero`), then the day-by-day curve alone in a card, a dot at
  * its end and each end's balance and day under it. Touched, dragged,
  * hovered or moved with ← → the curve marks a day and the big figure shows
  * it. No low point, no note (owner, 2026-12-18).
@@ -25,7 +24,7 @@ export function ForecastCurve({
   action,
 }: {
   forecast: ForecastDto
-  /** At the blue card's top right. */
+  /** Beside the big figure. */
   action?: ReactNode
 }) {
   const [active, setActive] = useState<number | null>(null)

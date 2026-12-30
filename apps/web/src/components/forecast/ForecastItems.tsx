@@ -55,10 +55,6 @@ export function ForecastItems({ forecast }: { forecast: ForecastDto }) {
             <li key={day.date} className="space-y-1.5">
               <h3 className="px-1 text-sm font-semibold first-letter:uppercase">
                 {day.day}
-                <span className="text-muted-foreground font-normal">
-                  {' '}
-                  · {day.relative}
-                </span>
               </h3>
               <ul className="space-y-2">
                 {day.items.map((item) => (

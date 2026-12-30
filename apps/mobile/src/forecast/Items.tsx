@@ -36,10 +36,6 @@ export function Items({ forecast }: { forecast: ForecastDto }) {
               style={{ paddingHorizontal: 5 }}
             >
               {day.day.charAt(0).toUpperCase() + day.day.slice(1)}
-              <T size={16.5} color={theme.muted}>
-                {' '}
-                · {day.relative}
-              </T>
             </T>
             {day.items.map((item) => (
               <Row

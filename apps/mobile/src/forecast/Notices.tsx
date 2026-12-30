@@ -1,31 +1,27 @@
 import { belowThresholdWords, staleWords } from '@capi/shared/forecast'
-import { router } from 'expo-router'
-import { FileUp, History, Plus, TriangleAlert } from 'lucide-react-native'
+import { FileUp, History, TriangleAlert } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import type { ForecastDto } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { openPage } from '#/review/open'
-import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
+import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 
+/** A phone this narrow gets « Importer » as its icon alone. */
 const NARROW = 360
 
-/** A disc, two short lines, at most a pair of keys under them. */
+/** A disc and two short lines in a card. */
 function Notice({
   icon,
   title,
   note,
-  children,
 }: {
   icon: LucideIcon
   title: string
   note: string
-  children?: ReactNode
 }) {
   const theme = useTheme()
   return (
@@ -46,7 +42,6 @@ function Notice({
           </T>
         </View>
       </View>
-      {children}
     </Card>
   )
 }
@@ -59,36 +54,62 @@ export function BelowThreshold({ forecast }: { forecast: ForecastDto }) {
 
 /**
  * The statements stop more than `staleAfterDays` before today (#215): the
- * forecast is only indicative and warns of no low balance. One line and two
- * keys (owner, 2026-12-18: « on a la flemme de lire »): import a statement,
- * or note an expense.
+ * forecast is only indicative and warns of no low balance. One white line
+ * (the owner's « Ligne blanche », 2026-12-30): an amber clock, how far the
+ * statements go, and « Importer ». An expense is noted with the tab bar's
+ * « + ».
  */
 export function Stale({ forecast }: { forecast: ForecastDto }) {
-  // A narrow phone keeps the room for the two words.
-  const small = useWindowDimensions().width < NARROW
+  const theme = useTheme()
+  const wide = useWindowDimensions().width >= NARROW
   if (!forecast.stale) return null
+  const words = staleWords(forecast)
   return (
-    <Notice icon={History} {...staleWords(forecast)}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Button
-            icon={small ? undefined : FileUp}
-            label="Importer"
-            onPress={() => openPage('/import')}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button
-            kind="quiet"
-            icon={small ? undefined : Plus}
-            label="Dépense"
-            onPress={() => {
-              haptic.open()
-              router.push('/ajouter')
-            }}
-          />
-        </View>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 9,
+        minHeight: 48,
+        paddingLeft: 17,
+        paddingRight: 15,
+        borderRadius: 24,
+        backgroundColor: theme.card,
+        boxShadow: theme.shadow,
+      }}
+    >
+      <View
+        accessible
+        accessibilityRole="alert"
+        accessibilityLabel={`${words.title}. ${words.note}`}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }}
+      >
+        <History size={18} color={theme.amber} />
+        <T
+          size={16.5}
+          weight={600}
+          tabular
+          numberOfLines={1}
+          style={{ flex: 1 }}
+        >
+          {words.title}
+        </T>
       </View>
-    </Notice>
+      <Press
+        sink={0.94}
+        hitSlop={8}
+        accessibilityRole="link"
+        accessibilityLabel="Importer un relevé"
+        onPress={() => openPage('/import')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+      >
+        <FileUp size={18} color={theme.primary} />
+        {wide && (
+          <T size={16.5} weight={600} color={theme.primary}>
+            Importer
+          </T>
+        )}
+      </Press>
+    </View>
   )
 }

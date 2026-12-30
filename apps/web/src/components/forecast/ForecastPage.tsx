@@ -5,7 +5,6 @@ import {
   Button,
   Skeleton,
   EmptyState,
-  IconDisc,
   Sheet,
   SheetContent,
   useIsMobile,
@@ -15,7 +14,6 @@ import { Link } from '@tanstack/react-router'
 import {
   FileUpIcon,
   HistoryIcon,
-  PlusIcon,
   RepeatIcon,
   SettingsIcon,
   TrendingUpIcon,
@@ -24,7 +22,6 @@ import {
 import { useState } from 'react'
 import type { ForecastDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
-import { ManualTransactionSheet } from '#/components/expenses'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import {
   belowThresholdWords,
@@ -56,48 +53,31 @@ function BelowThresholdAlert({ forecast }: { forecast: ForecastDto }) {
 
 /**
  * The data stops more than `staleAfterDays` before today (#215): the forecast
- * is only indicative and raises no low-balance alert. Importing a statement
- * or noting the expenses since makes it reliable again.
+ * is only indicative and raises no low-balance alert. One white line (the
+ * owner's « Ligne blanche », 2026-12-30): an amber clock, how far the
+ * statements go, and « Importer ». An expense is noted with the « + ».
  */
 function StaleForecastNotice({ forecast }: { forecast: ForecastDto }) {
-  const [addOpen, setAddOpen] = useState(false)
   if (!forecast.stale) return null
   const words = staleWords(forecast)
-  // One line and two keys (owner, 2026-12-18: « on a la flemme de lire »):
-  // how far the statements go, then import or note an expense.
   return (
     <section
-      aria-label="Prévision indicative"
-      className="card-surface rounded-card space-y-3 p-3"
+      aria-label={words.note}
+      className="card-surface flex items-center gap-1.5 rounded-full py-1 pr-2 pl-3"
     >
-      <div className="flex items-center gap-3 px-1">
-        <IconDisc color="var(--chart-warning)" tone="tint" size="lg">
-          <HistoryIcon />
-        </IconDisc>
-        <p className="min-w-0 flex-1">
-          <span className="block font-semibold">{words.title}</span>
-          <span className="text-muted-foreground block text-xs">
-            {words.note}
-          </span>
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Button asChild>
-          <Link to={ROUTES.import} aria-label="Importer un relevé">
-            <FileUpIcon aria-hidden className="max-[359px]:hidden" />
-            Importer
-          </Link>
-        </Button>
-        <Button
-          variant="secondary"
-          aria-label="Ajouter une dépense"
-          onClick={() => setAddOpen(true)}
-        >
-          <PlusIcon aria-hidden className="max-[359px]:hidden" />
-          Dépense
-        </Button>
-      </div>
-      <ManualTransactionSheet open={addOpen} onOpenChange={setAddOpen} />
+      <HistoryIcon aria-hidden className="text-chart-warning size-4 shrink-0" />
+      <p className="min-w-0 flex-1 truncate text-[0.82rem] font-semibold">
+        {words.title}
+      </p>
+      <Link
+        to={ROUTES.import}
+        aria-label="Importer un relevé"
+        className="text-primary focus-visible:ring-ring/50 touch-hitbox relative inline-flex shrink-0 items-center gap-1 rounded-full px-1 py-1.5 text-[0.82rem] font-semibold outline-none focus-visible:ring-[3px] [&_svg]:size-4"
+      >
+        <FileUpIcon aria-hidden />
+        {/* The icon alone on the narrowest phones, like « + Ajouter ». */}
+        <span className="max-[359px]:sr-only">Importer</span>
+      </Link>
     </section>
   )
 }
@@ -201,18 +181,17 @@ export function ForecastPage() {
           <BelowThresholdAlert forecast={data} />
           <ForecastCurve
             forecast={data}
-            // The settings behind a gear on the blue card, where they act
-            // (owner's « C · Roue sur la carte bleue », 2026-12-18).
+            // The settings behind a round white gear beside the big figure,
+            // where they act.
             action={
-              <Button
-                variant="secondary"
-                iconOnly
-                className="size-9 min-h-0 min-w-0 rounded-full bg-white/15 text-white hover:bg-white/25 [&_svg]:size-[1.1rem]"
+              <button
+                type="button"
+                className="card-surface focus-visible:ring-ring/50 touch-hitbox relative grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-[3px] [&_svg]:size-[1.1rem]"
                 aria-label="Réglages"
                 onClick={() => setSettingsOpen(true)}
               >
-                <SettingsIcon />
-              </Button>
+                <SettingsIcon aria-hidden />
+              </button>
             }
           />
           {data.recurringItemCount === 0 && <NoRecurringItems />}

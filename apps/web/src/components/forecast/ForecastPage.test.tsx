@@ -189,14 +189,17 @@ describe('ForecastPage', () => {
       ),
     )
     renderPage()
-    expect(await screen.findByText('Prévision indicative')).toBeInTheDocument()
-    expect(screen.getByText(/Relevés au sam\. 31 oct\./)).toBeInTheDocument()
+    // One white line: how far the statements go, and « Importer ».
+    const notice = await screen.findByRole('region', {
+      name: 'Prévision indicative',
+    })
+    expect(within(notice).getByText(/Relevés au 31 oct\./)).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Importer un relevé' }),
+      within(notice).getByRole('link', { name: 'Importer un relevé' }),
     ).toHaveAttribute('href', '/import')
     expect(
-      screen.getByRole('button', { name: 'Ajouter une dépense' }),
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: 'Ajouter une dépense' }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByText(/Solde sous/)).not.toBeInTheDocument()
   })
 
