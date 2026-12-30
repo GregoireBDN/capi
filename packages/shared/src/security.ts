@@ -60,11 +60,13 @@ export const RECOVERY_KEY_PREVIEW = {
 
 /**
  * The words of the « Code anti-oubli » panel (the owner's choice
- * 2026-12-30, « Code seul, une phrase »): the blurred code straight on the
- * panel and one line, the same in the app and on the web.
+ * 2026-12-30, « Code sur une carte bleue », after the bare code was « pas
+ * ultra stylé »): the code in white on a card of the primary colour, blurred
+ * until it is made, and one line, the same in the app and on the web.
  */
 export const RECOVERY_KEY_PANEL = {
   title: 'Code anti-oubli',
+  card: 'Ton code',
   create: 'Mot de passe oublié\u00a0? Ce code te rend tout.',
   keep: 'Garde-le hors de Capi\u00a0: gestionnaire de mots de passe ou papier.',
   check: 'Retape-le ou colle-le.',

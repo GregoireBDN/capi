@@ -14,7 +14,7 @@ import { CopyIcon, DownloadIcon, ShieldCheckIcon } from 'lucide-react'
 import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
 import { RECOVERY_KEY_PANEL } from '@capi/shared/security'
-import { BlurredCode } from './CodePreview'
+import { CodeCard } from './CodePreview'
 import { useRecoveryKey } from './use-recovery-key'
 
 /**
@@ -96,7 +96,7 @@ export function RecoveryKeySheet({
 
             {step === 'create' && (
               <div className="flex flex-col gap-2">
-                <BlurredCode />
+                <CodeCard />
                 <p
                   aria-hidden
                   className="pb-2 text-center text-base font-semibold tracking-tight text-balance"
@@ -136,14 +136,7 @@ export function RecoveryKeySheet({
 
             {step === 'keep' && recoveryKey && (
               <div className="flex flex-col gap-3">
-                <p
-                  data-testid="recovery-key"
-                  className="raised-surface grid grid-cols-4 gap-x-3 gap-y-2 rounded-2xl px-4 py-4 text-center font-mono text-base font-semibold tracking-wider select-all"
-                >
-                  {recoveryKey.split('-').map((group, index) => (
-                    <span key={index}>{group}</span>
-                  ))}
-                </p>
+                <CodeCard code={recoveryKey} />
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="secondary" onClick={() => void copy()}>
                     <CopyIcon />

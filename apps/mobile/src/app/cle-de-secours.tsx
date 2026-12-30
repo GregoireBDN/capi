@@ -9,10 +9,9 @@ import { haptic } from '#/lib/haptics'
 import { dataKeyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { shareText } from '#/lib/share-text'
-import { BlurredCode } from '#/settings/CodePreview'
+import { CodeCard } from '#/settings/CodePreview'
 import { useRecoveryKey } from '#/settings/use-recovery-key'
 import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
@@ -59,7 +58,7 @@ export default function RecoveryKeyPanel() {
           <>
             {step === 'create' ? (
               <>
-                <BlurredCode big />
+                <CodeCard />
                 <T size={19} weight={600} style={{ textAlign: 'center' }}>
                   {RECOVERY_KEY_PANEL.create.replace('? ', '?\n')}
                 </T>
@@ -79,29 +78,7 @@ export default function RecoveryKeyPanel() {
             )}
             {step === 'keep' && key && (
               <>
-                <Card
-                  accessible
-                  accessibilityLabel="Code anti-oubli"
-                  style={{
-                    padding: 16,
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    rowGap: 10,
-                  }}
-                >
-                  {key.split('-').map((group, index) => (
-                    <T
-                      key={index}
-                      size={17}
-                      weight={600}
-                      tabular
-                      selectable
-                      style={{ width: '25%', textAlign: 'center' }}
-                    >
-                      {group}
-                    </T>
-                  ))}
-                </Card>
+                <CodeCard code={key} />
                 <Button
                   kind="quiet"
                   icon={Share2}
