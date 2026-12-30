@@ -38,6 +38,7 @@ import {
 } from './dto/capture.dto'
 import {
   CaptureCardsDto,
+  CaptureWaysDto,
   PhoneCaptureDto,
   PhoneCaptureResultDto,
   UpdateCaptureCardDto,
@@ -162,6 +163,17 @@ export class CaptureController {
   @ApiOkResponse({ type: CaptureCardsDto })
   cards(): Promise<CaptureCardsDto> {
     return this.phone.cards()
+  }
+
+  @Get('ways')
+  @ApiOperation({
+    summary: 'Ways of the phone that already noted a payment',
+    description:
+      'Apple Pay, Siri, a screenshot, a photo: each once Capi received a payment by it. Never reachable with a capture key.',
+  })
+  @ApiOkResponse({ type: CaptureWaysDto })
+  ways(): Promise<CaptureWaysDto> {
+    return this.phone.ways()
   }
 
   @Patch('cards/:id')

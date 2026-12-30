@@ -86,6 +86,18 @@ export class CaptureCardsDto {
   cards!: CaptureCardDto[]
 }
 
+/** The ways of the phone that already noted a payment (#1781). */
+export class CaptureWaysDto {
+  @ApiProperty({
+    enum: PHONE_SOURCES,
+    enumName: 'PhoneCaptureSource',
+    isArray: true,
+    description:
+      'Each way Capi received at least one payment by, once and for all.',
+  })
+  sources!: PhoneSource[]
+}
+
 export class UpdateCaptureCardDto {
   @ApiProperty({ type: String, format: 'uuid' })
   @IsUUID()

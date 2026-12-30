@@ -2,18 +2,25 @@ import { describe, expect, it } from 'vitest'
 import {
   CAPTURE_GUIDES,
   captureGuide,
-  hasCaptureKey,
-  shortcutSubtitle,
+  firstWayToDo,
+  stepHeard,
+  waysCount,
+  wayWorks,
 } from './capture-setup'
 
 describe('CAPTURE_GUIDES', () => {
-  it('holds the three things to set up, each with its steps', () => {
+  it('holds the three ways, each starting with its shortcut', () => {
     expect(CAPTURE_GUIDES.map((guide) => guide.key)).toEqual([
       'apple_pay',
       'siri',
       'image',
     ])
-    expect(CAPTURE_GUIDES.map((guide) => guide.steps.length)).toEqual([4, 2, 4])
+    expect(CAPTURE_GUIDES.map((guide) => guide.steps.length)).toEqual([5, 3, 4])
+    expect(CAPTURE_GUIDES.map((guide) => guide.steps[0].installs)).toEqual([
+      'capi',
+      'capi',
+      'image',
+    ])
   })
 
   it('names each step and each gesture once in its guide', () => {
@@ -33,25 +40,54 @@ describe('CAPTURE_GUIDES', () => {
     )
     expect(lines).toEqual(['Montant', 'Marchand', 'Carte ou pass'])
   })
+
+  it('never says « clé » nor « adresse »', () => {
+    expect(JSON.stringify(CAPTURE_GUIDES)).not.toMatch(/clé|adresse/i)
+  })
 })
 
 describe('captureGuide', () => {
   it('finds a guide by its key, and nothing for another word', () => {
-    expect(captureGuide('siri')?.title).toBe('Siri et bouton Action')
+    expect(captureGuide('siri')?.title).toBe('En le disant')
     expect(captureGuide('android')).toBeUndefined()
     expect(captureGuide(undefined)).toBeUndefined()
   })
 })
 
-describe('hasCaptureKey', () => {
-  it('counts the capture key only', () => {
-    expect(hasCaptureKey([{ scope: 'read' }, { scope: 'write' }])).toBe(false)
-    expect(hasCaptureKey([{ scope: 'read' }, { scope: 'capture' }])).toBe(true)
-    expect(hasCaptureKey([])).toBe(false)
+describe('the ways that work', () => {
+  const [pay, siri, image] = CAPTURE_GUIDES
+
+  it('ticks a way once Capi received a payment by it', () => {
+    expect(wayWorks(pay, [])).toBe(false)
+    expect(wayWorks(pay, ['apple_pay'])).toBe(true)
+    expect(wayWorks(siri, ['apple_pay'])).toBe(false)
+    // A screenshot or a receipt photo: the same shortcut.
+    expect(wayWorks(image, ['photo'])).toBe(true)
+    expect(wayWorks(image, ['screenshot'])).toBe(true)
   })
 
-  it('offers a new key once there is one', () => {
-    expect(shortcutSubtitle(false)).toBe('Clé et adresse')
-    expect(shortcutSubtitle(true)).toBe('Nouvelle clé et adresse')
+  it('counts them for the big figure', () => {
+    expect(waysCount([])).toEqual({ done: 0, of: 3 })
+    expect(waysCount(['screenshot', 'photo', 'dictation'])).toEqual({
+      done: 2,
+      of: 3,
+    })
+  })
+
+  it('shows first the first way left to do', () => {
+    expect(firstWayToDo([]).key).toBe('apple_pay')
+    expect(firstWayToDo(['apple_pay']).key).toBe('siri')
+    expect(firstWayToDo(['apple_pay', 'dictation', 'photo']).key).toBe(
+      'apple_pay',
+    )
+  })
+})
+
+describe('stepHeard', () => {
+  it('reads a step with its place, its gestures and its lines', () => {
+    const steps = captureGuide('apple_pay')!.steps
+    expect(stepHeard(steps[3], 3, 5)).toBe(
+      'Étape 4 sur 5\u00a0: Le paiement en texte, Ajoutez Texte, Dedans Montant, Marchand, Carte ou pass',
+    )
   })
 })
