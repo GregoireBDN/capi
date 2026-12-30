@@ -34,10 +34,6 @@ while read -r flow; do
   [ $((index % part_count + 1)) = "$part_number" ] && light_flows+=("$flow")
   index=$((index + 1))
 done < <(grep -L -x '  - part' flows/*.yaml | LC_ALL=C sort)
-# TRIAL, to be removed before the merge: only the flows that failed.
-light_flows=(flows/bilans.yaml flows/demander.yaml flows/operations.yaml
-  flows/partager-releve.yaml flows/reglages.yaml flows/notifications.yaml
-  flows/patrimoine.yaml)
 page=captures-iphone.html
 [ "$part_count" = 1 ] || page=captures-iphone-$part_number.html
 echo "Part $part: ${#light_flows[@]} of $index flows"
