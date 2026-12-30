@@ -15,9 +15,10 @@ const H = 120
 /**
  * The top of « Prévision »: the blue month-end card (`ForecastHero`, the
  * owner's « C · Carte bleue fin de mois », 2026-12-18, replacing « A ·
- * Barre parlante »), then the day-by-day curve alone in a card. Touched, dragged, hovered or
- * moved with ← → the curve marks a day and the big figure shows it. No
- * low point, no note, no day dots (owner, 2026-12-18): the curve alone.
+ * Barre parlante »), then the day-by-day curve alone in a card, a dot at
+ * its end and each end's balance and day under it. Touched, dragged,
+ * hovered or moved with ← → the curve marks a day and the big figure shows
+ * it. No low point, no note (owner, 2026-12-18).
  */
 export function ForecastCurve({
   forecast,
@@ -149,67 +150,35 @@ function Curve({
           style={{ left: `${(x(active) / W) * 100}%` }}
         />
       )}
-      {active !== null && dot(active, 'bg-chart-savings')}
-      {active === null && (
-        <>
-          {dot(0, 'bg-chart-savings')}
-          {dot(last, 'bg-chart-savings')}
-          <EndLabel
-            side="start"
-            top={(y(values[0]) / H) * 100}
-            value={values[0]}
-          />
-          <EndLabel
-            side="end"
-            top={(y(values[last]) / H) * 100}
-            value={values[last]}
-          />
-        </>
-      )}
+      {dot(active ?? last, 'bg-chart-savings')}
     </div>
   )
 }
 
 /**
- * The balance written at each end of the curve (owner, 2026-12-18: the
- * curve « sans aucun chiffre, c'est un peu bizarre »): above its point,
- * under it when the point is near the top. Hidden while a day is shown.
+ * Each end of the curve under it, as in the phone app (#1551): the balance
+ * that day, then the day (owner, 2026-12-18: the curve « sans aucun chiffre,
+ * c'est un peu bizarre »). Nothing is written inside the curve.
  */
-function EndLabel({
-  side,
-  top,
-  value,
-}: {
-  side: 'start' | 'end'
-  top: number
-  value: number
-}) {
-  const below = top < 30
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'pointer-events-none absolute text-xs font-semibold whitespace-nowrap tabular-nums',
-        side === 'start' ? 'left-0' : 'right-0',
-        below ? 'translate-y-2.5' : '-translate-y-[calc(100%+0.5rem)]',
-      )}
-      style={{ top: `${top}%` }}
-    >
-      {formatWholeEuros(value)}
-    </span>
-  )
-}
-
-/** The first and last day under the curve. */
 function DayEnds({ forecast }: { forecast: ForecastDto }) {
   const { points } = forecast
+  const ends = [points[0], points[points.length - 1]]
   return (
-    <div
-      aria-hidden
-      className="text-muted-foreground mt-2 flex justify-between text-xs"
-    >
-      <span>{formatShortDay(points[0].date)}</span>
-      <span>{formatShortDay(points[points.length - 1].date)}</span>
+    <div aria-hidden className="mt-2 flex justify-between gap-3">
+      {ends.map((point, index) => (
+        <p
+          key={index}
+          data-slot="forecast-end"
+          className={cn('min-w-0', index === 1 && 'text-right')}
+        >
+          <span className="block text-sm font-semibold whitespace-nowrap tabular-nums">
+            {formatWholeEuros(point.balanceCents)}
+          </span>
+          <span className="text-muted-foreground block text-xs whitespace-nowrap">
+            {formatShortDay(point.date)}
+          </span>
+        </p>
+      ))}
     </div>
   )
 }

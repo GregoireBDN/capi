@@ -135,6 +135,18 @@ describe('ForecastPage', () => {
       threshold: 0,
       includeVariable: true,
     })
+    // Each end's balance and day under the curve, as in the phone app
+    // (#1551); the tile goes back to the Menu.
+    const ends = [
+      ...answer.querySelectorAll<HTMLElement>('[data-slot=forecast-end]'),
+    ].map((end) => flat(end.textContent))
+    expect(ends).toEqual([
+      flat(`${formatWholeEuros(99_000)}sam. 28 nov.`),
+      flat(`${formatWholeEuros(267_000)}lun. 30 nov.`),
+    ])
+    expect(
+      screen.getByRole('link', { name: 'Retour à Menu' }),
+    ).toBeInTheDocument()
 
     const items = screen.getByRole('list', { name: 'Opérations attendues' })
     expect(within(items).getByText('Loyer test')).toBeInTheDocument()

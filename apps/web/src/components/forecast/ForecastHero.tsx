@@ -41,7 +41,7 @@ export function ForecastHero({
     >
       <p className="text-sm text-white/75">{label}</p>
       {action && <div className="absolute top-3 right-3">{action}</div>}
-      <p className="font-figure text-[min(3.4rem,15cqi)] leading-tight tabular-nums italic">
+      <p className="font-figure text-[min(3.4rem,15cqi)] leading-tight tabular-nums">
         {formatWholeEuros(cents)}
       </p>
       <p className="mt-1 text-sm text-white/75">

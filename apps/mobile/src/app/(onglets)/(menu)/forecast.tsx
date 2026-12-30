@@ -9,6 +9,7 @@ import { BelowThreshold, Stale } from '#/forecast/Notices'
 import { forecastQuery } from '#/forecast/queries'
 import { chosenAccounts, useForecastSettings } from '#/forecast/settings'
 import { Loading } from '#/home/Quiet'
+import { forecastSpan } from '@capi/shared/forecast'
 import { accountsQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
@@ -24,8 +25,8 @@ import { LoadError } from '#/ui/LoadError'
  * confirmed subscriptions still expected this month and, when asked, the
  * usual day-to-day spending, projected day by day until the month's end.
  * The projection is the API's: it starts the day after the last statement,
- * never from today. The days it covers are written at the curve's ends, not
- * under the title, where a phone cuts them.
+ * never from today. The days it covers are under the title, as on the web
+ * (#1551).
  */
 function Forecast() {
   const theme = useTheme()
@@ -43,6 +44,7 @@ function Forecast() {
     <Screen>
       <PageHeader
         title="Prévision"
+        subtitle={data ? forecastSpan(data) : undefined}
         icon={TrendingUp}
         back={{ label: 'Menu', href: '/menu' }}
       />

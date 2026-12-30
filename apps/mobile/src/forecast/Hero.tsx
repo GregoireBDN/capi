@@ -113,7 +113,8 @@ export function Hero({
           </T>
           <T
             size={46}
-            weight={700}
+            // The narrow face of every big figure, upright, as on the web.
+            weight="figure"
             color={WHITE}
             tabular
             numberOfLines={1}

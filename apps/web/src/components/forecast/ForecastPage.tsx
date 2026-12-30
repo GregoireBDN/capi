@@ -163,9 +163,9 @@ export function ForecastPage() {
     <div className="@container space-y-6 pb-4">
       <PageHeader
         title="Prévision"
-        // Under « Accueil » in the menus: its tile goes back there (owner,
-        // 2026-12-18), like Où va l'argent's.
-        back={{ label: 'Accueil', to: ROUTES.dashboard }}
+        // A page of the Menu, as in the phone app (#1551): its tile goes
+        // back there, since no card of the dashboard opens it any more.
+        back={{ label: 'Menu', to: ROUTES.menu }}
         leading={<PageTile icon={<TrendingUpIcon />} back />}
         description={data ? forecastSpan(data) : undefined}
       />

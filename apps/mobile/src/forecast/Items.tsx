@@ -4,7 +4,7 @@ import {
   itemsByDay,
   lateNote,
 } from '@capi/shared/forecast'
-import { ShoppingCart } from 'lucide-react-native'
+import { CircleHelp, ShoppingCart } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { ForecastDto } from '#/api/types.gen'
 import { categoryIcon } from '#/lib/icons'
@@ -47,7 +47,12 @@ export function Items({ forecast }: { forecast: ForecastDto }) {
                 card
                 leading={
                   <Disc
-                    icon={categoryIcon(item.categoryIcon)}
+                    // Without a category: a « ? », as on the web (#288).
+                    icon={
+                      item.categoryName === null
+                        ? CircleHelp
+                        : categoryIcon(item.categoryIcon)
+                    }
                     color={item.categoryColor}
                   />
                 }
