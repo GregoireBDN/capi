@@ -3,10 +3,7 @@ import { formatCents } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import {
   coverageLabel,
-  coverageMonths,
   formatShortDay,
-  missingMonths,
-  statementWarning,
 } from '@capi/shared/statements'
 import type {
   AccountImports,
@@ -14,7 +11,7 @@ import type {
   MonthCoverage,
 } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
-import { Check, TriangleAlert } from 'lucide-react-native'
+import { TriangleAlert } from 'lucide-react-native'
 import { View } from 'react-native'
 import { balanceHistoryQuery } from '#/accounts/queries'
 import type { ImportSummaryDto } from '#/api/types.gen'
@@ -68,46 +65,6 @@ function useGaps(group: Group) {
     enabled: imported,
   })
   return imported && history.data?.to ? history.data.gaps : undefined
-}
-
-/**
- * The account's state as a pill at the end of the calendar's title (the
- * owner, 2026-12-26, as on the web): in amber the month missing or how many
- * balance gaps `Gaps` lists, else green « Complet ».
- */
-export function StatusPill({ group, today }: { group: Group; today: string }) {
-  const theme = useTheme()
-  const gaps = useGaps(group)
-  if (!gaps) return null
-  const warning = statementWarning(
-    missingMonths(coverageMonths(group.imports, today)),
-    gaps.length,
-  )
-  const Sign = warning ? TriangleAlert : Check
-  const ink = warning ? theme.amber : theme.good
-  return (
-    <View
-      style={{
-        flexShrink: 0,
-        gap: 5,
-        borderRadius: 14,
-        paddingHorizontal: 11,
-        paddingVertical: 5,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: mix(
-          warning ? theme.warning : theme.good,
-          theme.background,
-          0.16,
-        ),
-      }}
-    >
-      <Sign size={14} color={ink} />
-      <T size={15} weight={600} color={ink} numberOfLines={1}>
-        {warning ?? 'Complet'}
-      </T>
-    </View>
-  )
 }
 
 /** « +42,00 € », hidden in « Mode discret ». */

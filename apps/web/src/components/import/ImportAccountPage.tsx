@@ -1,8 +1,4 @@
-import {
-  coverageMonths,
-  groupByAccount,
-  missingMonths,
-} from '@capi/shared/statements'
+import { groupByAccount } from '@capi/shared/statements'
 import { currentDay } from '@capi/shared/calendar'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -21,7 +17,7 @@ import {
   isImportedAccount,
 } from './api'
 import { AccountImportsList } from './AccountImportsList'
-import { BalanceGaps, BalanceStatus } from './BalanceGaps'
+import { BalanceGaps } from './BalanceGaps'
 import { useImportActions } from './import-actions'
 import { AccountMonths } from './ImportedMonths'
 
@@ -85,15 +81,9 @@ export function ImportAccountPage({
       {/* On the page itself, no card (the owner, 2026-12-26): the months are
           white discs with their own light shadow. */}
       <section aria-label="Mois importés" className="space-y-2">
-        <SectionTitle
-          title="Mois"
-          end={
-            <BalanceStatus
-              group={group}
-              missing={missingMonths(coverageMonths(group.imports, today))}
-            />
-          }
-        />
+        {/* Nothing beside the title (the owner, 2026-12-30): the month's own
+            « ! » says what is missing. */}
+        <SectionTitle title="Mois" />
         <AccountMonths group={group} today={today} />
         <BalanceGaps group={group} today={today} />
       </section>

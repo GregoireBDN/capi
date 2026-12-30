@@ -112,29 +112,19 @@ describe('ImportAccountPage', () => {
       name: 'Écarts de solde de Compte test',
     })
     expect(gaps).toHaveTextContent('1 écart de solde')
-    expect(screen.getByText('1 écart')).toBeInTheDocument()
     expect(gaps).toHaveTextContent(/10 févr.* – 14 févr/)
     expect(gaps).toHaveTextContent(/-42,00/)
     vi.useRealTimers()
   })
 
-  it('says « Complet » when no month and no transaction is missing', async () => {
-    vi.useFakeTimers({
-      toFake: ['Date'],
-      now: new Date('2026-03-05T10:00:00Z'),
-    })
-    setup()
-    expect(await screen.findByText('Complet')).toBeInTheDocument()
-    vi.useRealTimers()
-  })
-
-  it('names the missing month beside the calendar’s title', async () => {
+  it('says nothing beside the calendar’s title: the month’s « ! » does', async () => {
     vi.useFakeTimers({
       toFake: ['Date'],
       now: new Date('2026-04-10T10:00:00Z'),
     })
     setup()
-    expect(await screen.findByText('Manque mars')).toBeInTheDocument()
+    await screen.findByRole('list', { name: 'Mois importés' })
+    expect(screen.queryByText('Manque mars')).not.toBeInTheDocument()
     expect(screen.queryByText('Complet')).not.toBeInTheDocument()
     vi.useRealTimers()
   })
