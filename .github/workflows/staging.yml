@@ -189,7 +189,6 @@ jobs:
             ServerAliveCountMax 8
           EOF
 
-      # VERSION is validated (sha-<hex>), so expanding it client-side is safe.
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -219,6 +218,7 @@ jobs:
           echo "CAPI_DB_IMAGE_RELEASE=$REGISTRY/capi-db:17@$digest" >>images.env
 
       # Keeps the files of the last 10 deploys under releases/.
+      # VERSION is validated (sha-<hex>), so expanding it client-side is safe.
       - name: Upload the deploy files
         env:
           VERSION: ${{ steps.version.outputs.version }}
