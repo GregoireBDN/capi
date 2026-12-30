@@ -27,6 +27,7 @@ export const REPLY_KINDS = [
   'trip',
   'dividend',
   'car',
+  'forecast',
   'fact',
 ] as const
 export type ReplyKind = (typeof REPLY_KINDS)[number]
@@ -39,7 +40,7 @@ export class AssistantThingDto {
     enum: REPLY_KINDS,
     enumName: 'AssistantThingKind',
     description:
-      'With `id`, the mark and the page the search gives the same thing. A `trip`, a `car` and a `dividend` have a mark only, a `fact` not even one: they open what the title opens.',
+      'With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens.',
   })
   kind!: ReplyKind
 

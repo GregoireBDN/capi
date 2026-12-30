@@ -15,6 +15,7 @@ import {
   ROWS_SHOWN,
   yesOrNo,
 } from './answer'
+import { forecastLines } from './forecast-lines'
 import { countWords } from './number-words'
 import { dayWords, monthWords } from './period-words'
 import { SubscriptionsAnswers } from './subscriptions.answers'
@@ -106,6 +107,7 @@ export class PlanAnswers {
     const end = dayWords(forecast.monthEnd, today)
     // No page behind it (#1551): the answer is the whole forecast.
     const rest: Partial<Reply> = {
+      thing: { kind: 'forecast', id: 'month' },
       knownUntil: forecast.stale ? forecast.knownUntil : null,
       followUps: ['Qu’est-ce qui va encore tomber ?'],
     }
@@ -129,6 +131,7 @@ export class PlanAnswers {
       ...rest,
       amountCents: forecast.endBalanceCents,
       caption: `prévus le ${end}`,
+      rows: forecastLines(forecast),
     })
   }
 

@@ -96,7 +96,12 @@ export function AnswerBubble({
               reply={reply}
               color={color}
               mark={keys.entryOf(row, color)?.mark}
-              onOpen={() => keys.onOpenRow(row, link)}
+              // A fact opens what the title opens: nothing without a page.
+              onOpen={
+                row.kind === 'fact' && !link
+                  ? undefined
+                  : () => keys.onOpenRow(row, link)
+              }
             />
           ))}
         </ul>

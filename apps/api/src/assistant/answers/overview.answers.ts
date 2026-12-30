@@ -82,12 +82,13 @@ function lineOf(
   intent: Under,
   { title, caption, amountCents, link }: Reply,
 ): AssistantRowDto[] {
-  const says = intent === 'todo' ? link : link && amountCents
-  if (!link || !says) return []
+  const says = intent === 'todo' ? link : amountCents
+  // The forecast has no page: its line says it, and opens nothing.
+  if (!says || !(link || intent === 'forecast')) return []
   return [
     {
-      kind: 'page',
-      id: link.page,
+      kind: link ? 'page' : 'fact',
+      id: link?.page ?? intent,
       name: NAMES[intent] ?? title.replace(/\.$/, ''),
       amountCents,
       date: null,

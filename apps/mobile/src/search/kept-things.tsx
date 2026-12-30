@@ -1,4 +1,4 @@
-import { Car, Coins, FileText, Wallet } from 'lucide-react-native'
+import { Car, Coins, FileText, TrendingUp, Wallet } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { Disc } from '#/ui/Disc'
 import { DISC } from './entries'
@@ -20,6 +20,8 @@ const KEPT: Partial<Record<string, KeptKind>> = {
   trip: { icon: Car },
   car: { icon: Car },
   dividend: { icon: Coins },
+  // The end of the month has no page (#1551).
+  forecast: { icon: TrendingUp },
 }
 
 /** A payslip, a paper, a trip, a car or a dividend, in the answer's colour. */

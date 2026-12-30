@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react'
 import { linkOptions } from '@tanstack/react-router'
-import { CarIcon, CoinsIcon, FileTextIcon, WalletIcon } from 'lucide-react'
+import {
+  CarIcon,
+  CoinsIcon,
+  FileTextIcon,
+  TrendingUpIcon,
+  WalletIcon,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { IconDisc } from '@capi/ui'
 import { ROUTES } from '#/lib/routes'
@@ -27,6 +33,8 @@ const KEPT: Partial<Record<string, KeptKind>> = {
   trip: { icon: CarIcon },
   car: { icon: CarIcon },
   dividend: { icon: CoinsIcon },
+  // The end of the month has no page (#1551).
+  forecast: { icon: TrendingUpIcon },
 }
 
 const markOf = (Icon: LucideIcon, color: string): ReactNode => (
