@@ -47,7 +47,7 @@ export function PageHeader({
    * small under the title, and what ends its line (Catégories, the owner's
    * « peut-être un sous-titre », 2026-12-30, `useStuckGroup`).
    */
-  group?: { name: string; end: ReactNode }
+  group?: HeadGroup
   icon?: IconType
   /** The tile's colour: an envelope's own. The primary without one. */
   color?: string
@@ -63,7 +63,6 @@ export function PageHeader({
   /** The magnifier: not on the home screen, which has the field itself. */
   search?: boolean
 }) {
-  const theme = useTheme()
   const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
   const goBack = () => {
@@ -131,47 +130,65 @@ export function PageHeader({
       ) : (
         smallTile
       )}
-      <View style={{ flexShrink: 1 }}>
-        <T
-          size={17}
-          weight={600}
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={group ? { lineHeight: 19 } : undefined}
-        >
-          {title}
-        </T>
-        {group && (
-          <T
-            size={12.5}
-            weight={600}
-            color={theme.primary}
-            numberOfLines={1}
-            style={{ lineHeight: 14 }}
-          >
-            {group.name}
-          </T>
-        )}
-      </View>
+      <SmallTitle title={title} group={group} />
       <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
         {/* A page with its own picture says it there (the home's calendar
             leaf: the owner, 2026-12-27, « pas besoin du dimanche »). */}
-        {group ? (
-          // A step smaller, as the title: clear of the round keys above.
-          <View
-            style={{ transform: [{ scale: 0.88 }], transformOrigin: 'right' }}
-          >
-            {group.end}
-          </View>
-        ) : (
-          <UnderTitle subtitle={picture ? undefined : subtitle} />
-        )}
+        <SmallEnd group={group} subtitle={picture ? undefined : subtitle} />
       </View>
     </View>
   )
   usePinned('small', small)
   usePinned('keys', keys)
   return usePinned('head', bar) ? null : bar
+}
+
+type HeadGroup = { name: string; end: ReactNode }
+
+/** The folded title, the group passing under the top in small under it. */
+function SmallTitle({ title, group }: { title: string; group?: HeadGroup }) {
+  const theme = useTheme()
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <T
+        size={17}
+        weight={600}
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={group ? { lineHeight: 19 } : undefined}
+      >
+        {title}
+      </T>
+      {group && (
+        <T
+          size={12.5}
+          weight={600}
+          color={theme.primary}
+          numberOfLines={1}
+          style={{ lineHeight: 14 }}
+        >
+          {group.name}
+        </T>
+      )}
+    </View>
+  )
+}
+
+/** The end of the folded line: what the group offers, else a few words. */
+function SmallEnd({
+  group,
+  subtitle,
+}: {
+  group?: HeadGroup
+  subtitle?: string
+}) {
+  if (!group) return <UnderTitle subtitle={subtitle} />
+  return (
+    // A step smaller, as the title: clear of the round keys above.
+    <View style={{ transform: [{ scale: 0.88 }], transformOrigin: 'right' }}>
+      {group.end}
+    </View>
+  )
 }
 
 /**

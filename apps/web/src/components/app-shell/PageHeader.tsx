@@ -236,15 +236,25 @@ function HeaderDescription({
  * The group passing under the folded header, under the title. Out of the
  * readers' way: the group's own title says it.
  */
-function GroupName({ name }: { name?: string }) {
-  if (!name) return null
+function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
+  if (!group) return null
   return (
     <p
       aria-hidden
       className="text-primary hidden w-full truncate text-sm leading-tight font-semibold group-data-[folded]/head:block md:text-xs md:leading-[1.15]"
     >
-      {name}
+      {group.name}
     </p>
+  )
+}
+
+/** What the group offers, at the end of the folded title's line. */
+function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
+  if (!group) return null
+  return (
+    <div className="hidden shrink-0 group-data-[folded]/head:block md:-my-2">
+      {group.end}
+    </div>
   )
 }
 
@@ -395,13 +405,9 @@ export function PageHeader({
                 under={fit.under ? trailing : undefined}
                 truncate={Boolean(back)}
               />
-              <GroupName name={group?.name} />
+              <GroupName group={group} />
             </div>
-            {group && (
-              <div className="hidden shrink-0 group-data-[folded]/head:block md:-my-2">
-                {group.end}
-              </div>
-            )}
+            <GroupEnd group={group} />
             {beside && (
               <div
                 ref={fit.keys}
