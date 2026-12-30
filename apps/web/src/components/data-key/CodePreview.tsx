@@ -30,18 +30,36 @@ export function CodePreview() {
   )
 }
 
+/** One of Capi's stars: three bars with round ends, as hidden amounts. */
+function Star() {
+  return (
+    <svg
+      viewBox="-5 -5 10 10"
+      className="size-2 max-[359px]:size-1.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+    >
+      <path d="M0-3.6V3.6M-3.12-1.8 3.12 1.8M-3.12 1.8 3.12-1.8" />
+    </svg>
+  )
+}
+
+const STARS = [0, 1, 2, 3]
+
 /**
  * The code in white on a card filled with the primary colour, on the « Code
- * anti-oubli » sheet (the owner's choice 2026-12-30, « Code sur une carte
- * bleue »): the drawing out of focus until the code is made, then `code`,
- * the real one, to keep.
+ * anti-oubli » sheet (the owner's choice 2026-12-30, « Huit cases », « avec
+ * des étoiles »: blurred letters were « bizarre »): eight cases of four
+ * stars until the code is made, then `code`, the real one, in the same cases.
  */
 export function CodeCard({ code }: { code?: string }) {
   const groups = code ? code.split('-') : RECOVERY_KEY_PREVIEW.groups
   return (
     <div
       aria-hidden={!code}
-      className="key-primary rounded-card shadow-glass-primary space-y-3 px-4 pt-4 pb-5"
+      className="key-primary rounded-card shadow-glass-primary space-y-3 p-4"
     >
       <p
         aria-hidden
@@ -53,12 +71,17 @@ export function CodeCard({ code }: { code?: string }) {
       <p
         data-testid={code ? 'recovery-key' : undefined}
         className={cn(
-          'grid grid-cols-4 gap-x-2 gap-y-3 text-center font-mono text-base font-semibold tracking-wider whitespace-nowrap max-[359px]:gap-x-1 max-[359px]:text-sm max-[359px]:tracking-normal',
-          code ? 'select-all' : 'blur-[5px] select-none',
+          'grid grid-cols-4 gap-2 text-center font-mono text-sm font-semibold tracking-wider whitespace-nowrap max-[359px]:gap-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal',
+          code ? 'select-all' : 'select-none',
         )}
       >
         {groups.map((group, index) => (
-          <span key={index}>{group}</span>
+          <span
+            key={index}
+            className="flex h-8 items-center justify-center gap-0.5 rounded-lg bg-white/20 max-[359px]:gap-px"
+          >
+            {code ? group : STARS.map((star) => <Star key={star} />)}
+          </span>
         ))}
       </p>
     </div>

@@ -61,8 +61,8 @@ export const RECOVERY_KEY_PREVIEW = {
 /**
  * The words of the « Code anti-oubli » panel (the owner's choice
  * 2026-12-30, « Code sur une carte bleue », after the bare code was « pas
- * ultra stylé »): the code in white on a card of the primary colour, blurred
- * until it is made, and one line, the same in the app and on the web.
+ * ultra stylé »): the code in white on a card of the primary colour, eight
+ * cases of stars until it is made, and one line, the same in the app and on the web.
  */
 export const RECOVERY_KEY_PANEL = {
   title: 'Code anti-oubli',
