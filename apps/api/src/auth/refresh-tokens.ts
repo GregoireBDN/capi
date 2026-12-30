@@ -44,7 +44,11 @@ export interface SessionTokens {
  * password change, family already burned).
  */
 type SessionRefreshRefusal =
-  'unknown' | 'expired' | 'reuse' | 'lifetime' | 'revoked'
+  | 'unknown'
+  | 'expired'
+  | 'reuse'
+  | 'lifetime'
+  | 'revoked'
 
 /** The family a new refresh token joins. */
 export interface TokenFamily {

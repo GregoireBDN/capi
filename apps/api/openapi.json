@@ -430,6 +430,7 @@
     },
     "/api/auth/verify-email": {
       "post": {
+        "description": "Public. The link of an account made from a link to share verifies the address only when sent with that account's own session.",
         "operationId": "AuthController_verifyEmail",
         "parameters": [],
         "requestBody": {
@@ -454,8 +455,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid, used or expired link."
+          },
+          "401": {
+            "description": "The account was made from a link to share and the request is not from its session: sign in to it, then send the link again."
           }
         },
+        "summary": "Verify an address with its emailed link",
         "tags": [
           "Auth"
         ]

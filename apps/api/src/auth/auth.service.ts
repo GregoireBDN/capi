@@ -182,8 +182,8 @@ export class AuthService {
     })
   }
 
-  verifyEmail(token: string): Promise<void> {
-    return verifyEmail(this.db.db, token)
+  verifyEmail(token: string, asUser: string | null = null) {
+    return verifyEmail(this.db.db, token, asUser)
   }
 
   private sendVerificationEmail(userId: string, email: string): Promise<void> {
