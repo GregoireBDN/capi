@@ -11,6 +11,7 @@ import {
   never,
   type Rule,
   says,
+  saysEnvelope,
   told,
 } from './rule'
 
@@ -21,7 +22,7 @@ const STATEMENT = says(
 const PAPER = says(
   /\b(?:factures?|documents?|papiers?|justificatifs?|contrats?|garanties?|fiches? de paie|bulletins?|tickets? de caisse|recu|avis d imposition|pdf)\b/,
 )
-const ENVELOPE = either(says(/\benveloppes?\b/), hasEnvelope)
+const ENVELOPE = either(saysEnvelope, hasEnvelope)
 
 /** About Claude, about Capi itself, or nothing Capi does. */
 const TALK: readonly Rule[] = [
@@ -111,7 +112,7 @@ const CHANGES: readonly Rule[] = [
   {
     intent: 'create_envelope',
     when: told(
-      /\b(?:cree\w*|nouvelle|fais|ouvre|demarr\w+|commenc\w+)\b.*\benveloppe\b(?!.*\bdans\b)|^une enveloppe\b/,
+      /\b(?:cree\w*|nouvelle|fais|ouvre|demarr\w+|commenc\w+)\b.*\b(?:enveloppe|reserve)\b(?!.*\bdans\b)|^une (?:enveloppe|reserve)\b/,
     ),
   },
   {
@@ -120,7 +121,7 @@ const CHANGES: readonly Rule[] = [
       either(ENVELOPE, says(/\b(?:de cote|cagnotte)\b/)),
       either(
         told(
-          /\b(?:mets|met|mettre|r?ajout\w+|verse|gliss\w+|transfer\w+|plac\w+|retir\w+|sors|aliment\w+|rang\w+|rempli\w*|reserv\w+|pass\w+)\b/,
+          /\b(?:mets|met|mettre|r?ajout\w+|verse|gliss\w+|transfer\w+|plac\w+|retir\w+|sors|aliment\w+|rang\w+|rempli\w*|(?<!\b(?:ma|la|les|mes|une|en) )reserv\w+|pass\w+)\b/,
         ),
         both(told(/\bdans\b/), hasAmount),
       ),

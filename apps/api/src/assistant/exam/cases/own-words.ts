@@ -62,7 +62,7 @@ export const unknownThingCases: readonly UseCase[] = [
   ],
   ['mon chien me coûte combien', 'spending', { shop: 'chien' }],
   ['combien me coûte la caisse', 'spending', { shop: 'caisse' }],
-  ['combien me coûte la voiture', 'spending', { cat: 'transport' }],
+  ['combien me coûte la voiture', 'cars'],
   // Nothing but the days: what went out.
   ['combien la semaine dernière', 'spending', { on: '2026-12-21..2026-12-27' }],
   ['combien ce mois-ci', 'spending', { on: NOW }],

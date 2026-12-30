@@ -1,6 +1,6 @@
 import type { IntentPhrases } from './types'
 
-/** What Capi keeps beside the money: payslips, papers, trips. */
+/** What Capi keeps beside the money: payslips, papers, trips, cars. */
 export const kept: IntentPhrases = {
   payslips: [
     'ma dernière fiche de paie',
@@ -49,5 +49,18 @@ export const kept: IntentPhrases = {
     'mes trajets de la semaine',
     'pouvez-vous me donner mon kilométrage',
     'on a fait combien de km tous les deux',
+  ],
+  cars: [
+    'mes voitures',
+    'des infos sur ma voiture',
+    'combien me coûte ma voiture',
+    'combien consomme ma voiture',
+    'le compteur de ma voiture',
+    'quelle voiture coûte le plus cher',
+    'où en est ma voiture',
+    'combien d’essence dans chaque voiture',
+    'parle-moi de mes voitures',
+    'l’essence de ma voiture ce mois-ci',
+    'combien de km au compteur',
   ],
 }

@@ -25,6 +25,7 @@ const BY_MONTH: ReadonlySet<IntentId> = new Set<IntentId>([
   'investments',
   'crypto',
   'payslips',
+  'cars',
 ])
 
 /** Drawn from this many months, up to what a phone shows. */
@@ -55,19 +56,24 @@ export function drawnPeriod(
   if (count > MOST) return null
   if (period && count >= LEAST) return period
   if (!GRAPH.test(foldForMatch(question))) return null
-  const last = monthOf(earlier(period?.to ?? today, today))
-  return {
-    from: monthStart(shiftMonth(last, 1 - USUAL)),
-    to: earlier(monthEnd(last), today),
-    unit: 'span',
-  }
+  return monthsUpTo(monthOf(earlier(period?.to ?? today, today)), today)
 }
+
+/** A month and the ones before it, as many as are usually drawn. */
+export const monthsUpTo = (last: string, today: string): QuestionPeriod => ({
+  from: monthStart(shiftMonth(last, 1 - USUAL)),
+  to: earlier(monthEnd(last), today),
+  unit: 'span',
+})
+
+/** More than the usual ones. */
+export const MORE_MONTHS = `Et sur ${YEAR} mois ?`
 
 /** What to ask next: the months, then more of them. */
 export function nextMonths({ drawn, details, today }: Asked): string[] {
   if (!drawn) return [`Et sur ${USUAL} mois ?`]
   const shown = details.period ? monthsOf(details.period, today).length : 0
-  return shown < YEAR ? [`Et sur ${YEAR} mois ?`] : []
+  return shown < YEAR ? [MORE_MONTHS] : []
 }
 
 /** What came in, went out or was kept, a bar a month. */

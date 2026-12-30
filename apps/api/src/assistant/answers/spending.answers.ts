@@ -1,17 +1,18 @@
 import { Injectable } from '@nestjs/common'
-import { monthOf, shiftMonth } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
 import { TransactionsService } from '#/transactions'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import type { QuestionPeriod } from '../reading/period'
 import { type Answers, type Asked, reply, type Reply } from './answer'
 import { ComingBack } from './coming-back'
-import { usualMonth } from './known-months'
+import { atAGlance } from './at-a-glance'
+import { lastYear } from './known-months'
+import { countedIn, foundWords, lastKnown, monthOrSaid } from './last-known'
 import { eurosWords } from './number-words'
 import { operationsAnswer } from './operations'
 import { nothing } from './operations-asked'
-import { barsOf, nextMonths } from './over-months'
-import { dayWords, monthWords, periodWords } from './period-words'
+import { barsOf, MORE_MONTHS, nextMonths } from './over-months'
+import { dayWords, monthBefore, periodWords } from './period-words'
 import { type Kind, operationRow, Scope } from './scope'
 import { unknownAfter } from './unknown-after'
 
@@ -70,9 +71,15 @@ export class SpendingAnswers {
   }
 
   private async total(asked: Asked, scope: Scope): Promise<Reply> {
-    const { today, details, now } = asked
+    const { today } = asked
+    const db = this.database.db
     const kind = scope.kind ?? 'expense'
-    const period = details.period ?? (await usualMonth(this.database.db, now))
+    const found = scope.isEverything
+      ? await monthOrSaid(db, asked)
+      : await lastKnown(db, asked, countedIn(scope))
+    // Nothing for a whole year.
+    if (!found) return nothing({ asked, scope }, lastYear(today))
+    const { period } = found
     const { cents, count } = await scope.total(period)
     if (count === 0 && !scope.isEverything)
       return {
@@ -82,34 +89,49 @@ export class SpendingAnswers {
           `Combien j’ai ${WORDS[kind].asked} ${periodWords(period, today)} ?`,
         ],
       }
-    // « Par catégorie »: the list is asked, not the months.
-    const chart =
-      details.by === 'category'
-        ? null
-        : await barsOf(
-            this.database.db,
-            asked,
-            async (days) => (await scope.total(days)).cents,
-          )
+    const { chart, rows } = await this.beside(asked, scope, period)
     const once =
       !chart && count === 1 && (await onceWords(scope, period, today))
-    const when = once || periodWords(period, today)
+    const when = once || foundWords(found, today)
     return reply('figure', scope.name, {
       thing: scope.thing,
       amountCents: cents,
       caption: `${WORDS[kind].caption} ${when}${amountsSaid(asked)}`,
       chart,
-      rows: chart ? [] : await this.detail(asked, scope, period),
-      ...(await unknownAfter(this.database.db, period, {
-        ...asked,
-        found: count > 0,
-      })),
+      rows,
+      ...(await unknownAfter(db, period, { ...asked, found: count > 0 })),
       link: scope.link(period),
       followUps: [
-        ...(period.unit === 'month' ? [before(period, today)] : []),
-        ...nextMonths(asked),
+        ...(period.unit === 'month' ? [monthBefore(period, today)] : []),
+        // « Des infos sur… » has its six months already.
+        ...(asked.broad && chart ? [MORE_MONTHS] : nextMonths(asked)),
       ],
     })
+  }
+
+  /** What goes with the figure: its months drawn, else what it is made of. */
+  private async beside(
+    asked: Asked,
+    scope: Scope,
+    period: QuestionPeriod,
+  ): Promise<Pick<Reply, 'chart' | 'rows'>> {
+    const { details, broad } = asked
+    const db = this.database.db
+    if (broad && scope.isOneThing && period.unit === 'month')
+      return atAGlance({ db, asked, scope }, period)
+    // « Par catégorie »: the list is asked, not the months.
+    const chart =
+      details.by === 'category'
+        ? null
+        : await barsOf(
+            db,
+            asked,
+            async (days) => (await scope.total(days)).cents,
+          )
+    return {
+      chart,
+      rows: chart ? [] : await this.detail(asked, scope, period),
+    }
   }
 
   /** Where it went: the categories, or the operations of one thing. */
@@ -177,9 +199,6 @@ async function onceWords(
   const day = items.at(0)?.bookingDate
   return day && day <= today ? `le ${dayWords(day, today)}` : null
 }
-
-const before = ({ from }: QuestionPeriod, today: string) =>
-  `Et en ${monthWords(shiftMonth(monthOf(from), -1), today)} ?`
 
 const hasAmounts = ({ minCents, maxCents }: Asked['details']) =>
   minCents !== null || maxCents !== null
