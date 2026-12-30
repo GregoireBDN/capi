@@ -20,7 +20,7 @@ Avant d'importer quoi que ce soit, lisez dans l'app **Réglages › Confidential
 
 ## 3. Sans iPhone
 
-Ouvrez le lien d'invitation dans le navigateur : le site fait la même chose que l'app. Sur Android, menu **⋮** › **Installer l'application**.
+Ouvrez le lien d'invitation dans le navigateur : le site fait la même chose que l'app.
 
 ## 4. Importer un premier relevé
 

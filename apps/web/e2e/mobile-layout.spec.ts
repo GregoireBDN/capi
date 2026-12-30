@@ -568,7 +568,6 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'settings-sign-out', path: '/settings', step: openSignOut },
   { name: 'settings-account', path: '/settings/account' },
   { name: 'settings-appearance', path: '/settings/appearance' },
-  { name: 'settings-install', path: '/settings/install' },
   { name: 'settings-modules', path: '/settings/modules' },
   { name: 'settings-security', path: '/settings/security' },
   { name: 'assistants', path: '/assistants' },

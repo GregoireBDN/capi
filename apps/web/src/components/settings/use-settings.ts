@@ -17,20 +17,17 @@ import type { UserDto } from '#/api/types.gen'
 import { dataKeyQuery } from '#/components/data-key'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useModuleOn, useModuleStates } from '#/lib/modules'
-import { isStandalone } from '#/lib/pwa/browser'
 import { readPushState } from '#/lib/pwa/push'
 import { useTheme } from '#/lib/use-theme'
 
 /** The blocks of Réglages this user has, in this browser. */
 export function useSettingBlocks(user: Pick<UserDto, 'role'>): SettingBlock[] {
   const fuel = useModuleOn('fuel')
-  // Read after hydration: the server cannot tell. From the installed app
-  // « Installer l’app » means nothing (#539).
-  const [standalone, setStandalone] = useState(true)
-  useEffect(() => setStandalone(isStandalone()), [])
+  // One way to the assistants: the Menu's page while it is there (#1780).
+  const assistants = useModuleOn('assistant')
   const hidden: SettingId[] = []
   if (!fuel) hidden.push('cars')
-  if (standalone) hidden.push('install')
+  if (assistants) hidden.push('tools')
   return settingBlocks({ admin: isAdminAccount(user), hidden })
 }
 

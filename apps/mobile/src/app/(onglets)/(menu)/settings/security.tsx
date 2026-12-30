@@ -12,7 +12,6 @@ import type { Href } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { UserKeyStatusDto } from '#/api/types.gen'
-import { accessKeysQuery } from '#/assistants/queries'
 import { GOOGLE_SIGNS_IN } from '#/auth/google-offer'
 import { GoogleMark } from '#/auth/GoogleMark'
 import { jar } from '#/lib/api-client'
@@ -187,11 +186,9 @@ function Entry({ dataKey }: { dataKey: UserKeyStatusDto | undefined }) {
   )
 }
 
-/** What is connected to the account; the admin reads no data (#704). */
+/** What is connected to the account. */
 function Connected() {
-  const admin = useMe().data?.role === 'admin'
   const sessions = useQuery(sessionsQuery).data
-  const tools = useQuery({ ...accessKeysQuery, enabled: !admin }).data?.length
   return (
     <Card accessibilityLabel={SECURITY_BLOCKS.connected.label} style={CARD}>
       <Line
@@ -200,14 +197,6 @@ function Connected() {
         value={sessions && `${sessions.length}`}
         to="/appareils"
       />
-      {!admin && (
-        <Line
-          row="tools"
-          block="connected"
-          value={tools ? `${tools}` : undefined}
-          to="/assistants"
-        />
-      )}
     </Card>
   )
 }

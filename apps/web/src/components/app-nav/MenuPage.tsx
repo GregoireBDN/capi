@@ -32,7 +32,7 @@ import type { NavItem } from './nav-items'
  * The phone's Menu screen (#709, the owner's « B · Le + au centre »): what
  * has no place in the tab bar, two taps from any page. « Moi » on top (the
  * owner's name, to Réglages, where a phone finds the theme and the
- * sign-out since #714), then one row per page, each in its own card, in the
+ * sign-out since #714; never on a computer, whose sidebar holds Réglages), then one row per page, each in its own card, in the
  * sidebar's order (`MENU_ITEMS`; rows since #1584, tiles before). On a computer it is the sidebar's « Menu » entry (#1475): the
  * pages the sidebar does not hold, and « Modifier » to drag every page to
  * its place (`ComputerPages`).
@@ -64,10 +64,11 @@ export function MenuPage({ user }: { user: UserDto }) {
         leading={<PageTile icon={<LayoutGridIcon />} />}
       />
 
-      {/* None in « Voir un exemple » (#1538): the settings are the
-          user's own. */}
+      {/* A phone's way to Réglages; a computer has it in the sidebar (the
+          owner, 2026-12-30). None in « Voir un exemple » (#1538): the
+          settings are the user's own. */}
       {!isExampleAccount(user) && (
-        <Link to={ROUTES.settings} className={card}>
+        <Link to={ROUTES.settings} className={cn(card, 'md:hidden')}>
           <AccountAvatar name={user.name} size="sm" />
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-foreground truncate font-semibold">

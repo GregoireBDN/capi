@@ -4,13 +4,10 @@ import type { Href } from 'expo-router'
 import { glyphIcon } from '#/ui/Glyph'
 import type { IconType } from '#/ui/Glyph'
 
-/** The settings this app has: installing and inviting stay on the web. */
-export type AppSetting = Exclude<SettingId, 'install' | 'users'>
+/** The settings this app has: inviting stays on the web. */
+export type AppSetting = Exclude<SettingId, 'users'>
 
-export const ONLY_ON_WEB = [
-  'install',
-  'users',
-] as const satisfies readonly SettingId[]
+export const ONLY_ON_WEB = ['users'] as const satisfies readonly SettingId[]
 
 /** Each setting's screen. */
 export const SETTING_PAGES: Record<AppSetting, Href> = {
@@ -19,6 +16,7 @@ export const SETTING_PAGES: Record<AppSetting, Href> = {
   appearance: '/settings/appearance',
   modules: '/settings/modules',
   capture: '/settings/capture',
+  tools: '/assistants',
   categories: '/categories',
   rules: '/rules',
   contacts: '/owed/contacts',
@@ -38,6 +36,7 @@ export const SETTING_ICONS: Record<AppSetting | 'account', IconType> = {
   appearance: icon('appearance'),
   modules: icon('modules'),
   capture: icon('capture'),
+  tools: icon('tools'),
   categories: icon('categories'),
   rules: icon('rules'),
   contacts: icon('contacts'),

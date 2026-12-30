@@ -18,8 +18,6 @@ export const SECURITY_ROWS = {
   totp: { label: 'Code d’une app', glyph: 'device-mobile' },
   recovery: { label: 'Code de secours', glyph: 'key' },
   devices: { label: 'Mes appareils', glyph: 'devices' },
-  /** Scripts and other tools that read Capi (#1053). */
-  tools: { label: 'Outils connectés', glyph: 'plugs-connected' },
 } as const satisfies Record<string, { label: string; glyph: GlyphName }>
 
 export type SecurityRowId = keyof typeof SECURITY_ROWS

@@ -20,10 +20,9 @@ describe('settingBlocks', () => {
   it('leaves out what is hidden', () => {
     const shown = settingBlocks({
       admin: false,
-      hidden: ['cars', 'install'],
+      hidden: ['cars'],
     }).flatMap((b) => b.items)
     expect(shown).not.toContain('cars')
-    expect(shown).not.toContain('install')
   })
 
   it('gives the admin account nothing that reads data (#704)', () => {

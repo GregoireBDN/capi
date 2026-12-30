@@ -206,7 +206,11 @@ describe('AuthController session cookies', () => {
       'refresh_token',
       expect.objectContaining({ path: '/api/auth' }),
     )
-    expect(reply.header).toHaveBeenCalledWith('Clear-Site-Data', '"cache"')
+    // Chrome holds the answer while it clears its cache: never ask it to.
+    expect(reply.header).not.toHaveBeenCalledWith(
+      'Clear-Site-Data',
+      expect.anything(),
+    )
   })
 })
 
