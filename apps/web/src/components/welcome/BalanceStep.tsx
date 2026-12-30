@@ -115,16 +115,8 @@ export function BalanceStep({
           {accountErrorMessage(create.error)}
         </FieldError>
       )}
-      <div className="mt-auto space-y-2 sm:mt-0">
-        <Button
-          type="submit"
-          size="lg"
-          fullWidth
-          disabled={cents === null}
-          loading={create.isPending}
-        >
-          Continuer
-        </Button>
+      {/* The way back on the left, the way on beside it, on every screen. */}
+      <div className="mt-auto grid grid-cols-2 gap-2 sm:mt-0">
         <Button
           type="button"
           variant="secondary"
@@ -134,6 +126,15 @@ export function BalanceStep({
           onClick={another ? onBack : () => setChoice(null)}
         >
           Retour
+        </Button>
+        <Button
+          type="submit"
+          size="lg"
+          fullWidth
+          disabled={cents === null}
+          loading={create.isPending}
+        >
+          Continuer
         </Button>
       </div>
     </form>

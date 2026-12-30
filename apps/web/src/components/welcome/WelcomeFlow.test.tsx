@@ -125,7 +125,7 @@ const drop = async (bank: string | RegExp = 'Autre banque') => {
 /** « Taper mon solde », for a bank Capi has no guide for. */
 const toBalance = async () => {
   await userEvent.click(
-    await screen.findByRole('button', { name: 'Taper mon solde' }),
+    await screen.findByRole('button', { name: /Taper mon solde/ }),
   )
   await pick('Autre banque')
 }
@@ -186,7 +186,7 @@ describe('WelcomeFlow (#1536)', () => {
       screen.getByRole('button', { name: /Déposer un relevé/ }),
     ).toBeEnabled()
     expect(
-      screen.getByRole('button', { name: 'Taper mon solde' }),
+      screen.getByRole('button', { name: /Taper mon solde/ }),
     ).toBeEnabled()
   })
 
@@ -205,7 +205,7 @@ describe('WelcomeFlow (#1536)', () => {
       ok({ available: true, connections: [] }),
     )
     renderFlow()
-    const bank = await screen.findByRole('button', { name: 'Relier ma banque' })
+    const bank = await screen.findByRole('button', { name: /Relier ma banque/ })
     await waitFor(() => expect(bank).toBeEnabled())
     expect(bank).not.toHaveTextContent('Bientôt')
   })
@@ -332,7 +332,7 @@ describe('WelcomeFlow (#1536)', () => {
     )
     renderFlow()
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Taper mon solde' }),
+      await screen.findByRole('button', { name: /Taper mon solde/ }),
     )
     await pick(/^CIC/)
     expect(screen.getByRole('heading', { name: /CIC/ })).toBeInTheDocument()
@@ -346,7 +346,7 @@ describe('WelcomeFlow (#1536)', () => {
     ).toBeInTheDocument()
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Taper mon solde' }),
+      screen.getByRole('button', { name: /Taper mon solde/ }),
     )
     await pick(/^CIC/)
     await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '950')
@@ -462,7 +462,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
   it('comes back to the first screen from « Taper mon solde »', async () => {
     renderFlow()
     await user.click(
-      await screen.findByRole('button', { name: 'Taper mon solde' }),
+      await screen.findByRole('button', { name: /Taper mon solde/ }),
     )
     await title('Ta banque ?')
     await user.click(screen.getByRole('button', { name: 'Autre banque' }))
@@ -481,7 +481,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
     )
     renderFlow()
     const bank = await screen.findByRole('button', {
-      name: 'Relier ma banque',
+      name: /Relier ma banque/,
     })
     await waitFor(() => expect(bank).toBeEnabled())
     await user.click(bank)
@@ -489,7 +489,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await goBack()
     await title(/Bienvenue,\s*Léa\./)
 
-    await user.click(screen.getByRole('button', { name: 'Relier ma banque' }))
+    await user.click(screen.getByRole('button', { name: /Relier ma banque/ }))
     await title('Ta banque')
     await user.click(screen.getByRole('button', { name: 'Retour' }))
     await title(/Bienvenue,\s*Léa\./)

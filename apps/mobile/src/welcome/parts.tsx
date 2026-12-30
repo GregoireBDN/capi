@@ -74,7 +74,9 @@ export function Title({
 
 /**
  * A way as a row: a white card on the blue, its icon, its name on one
- * line, an arrow. The `first` one is larger, its disc filled. Not there
+ * line, an arrow. With a few words under its name (`hint`) it is taller;
+ * the ways of one screen all have them or none, so they are the same size
+ * (the owner, 2026-12-30). The `first` one has its disc filled. Not there
  * yet (`soon`): a pale outline of itself, « Bientôt » in the arrow's place.
  */
 export function Way({
@@ -89,7 +91,7 @@ export function Way({
 }: {
   icon: LucideIcon
   label: string
-  /** A few words under the name of the first way. */
+  /** A few words under the name: what touching it does. */
   hint?: string
   color: string
   first?: boolean
@@ -99,7 +101,8 @@ export function Way({
 }) {
   const theme = useTheme()
   const ink = useInk()
-  const height = first ? 84 : 60
+  const tall = hint !== undefined
+  const height = tall ? 72 : 60
   return (
     <Press
       sink={0.98}
@@ -112,7 +115,7 @@ export function Way({
       }}
       style={{
         minHeight: height,
-        borderRadius: first ? 26 : 22,
+        borderRadius: tall ? 26 : 22,
         paddingHorizontal: 14,
         flexDirection: 'row',
         alignItems: 'center',
@@ -125,12 +128,12 @@ export function Way({
         icon={icon}
         color={soon ? ink.text : color}
         solid={first}
-        size={first ? 50 : 36}
+        size={tall ? 44 : 36}
         base={soon ? ink.veil : undefined}
       />
       <View style={{ flex: 1 }}>
         <T
-          size={first ? 21 : 19}
+          size={19}
           weight={600}
           numberOfLines={1}
           color={soon ? ink.text : undefined}
@@ -138,7 +141,7 @@ export function Way({
           {label}
         </T>
         {hint && (
-          <T size={15} color={theme.muted}>
+          <T size={15} color={soon ? ink.soft : theme.muted}>
             {hint}
           </T>
         )}

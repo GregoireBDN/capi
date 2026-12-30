@@ -55,7 +55,7 @@ import { T } from '#/ui/T'
 import { anotherAccount, firstBalance, welcomeSummaryQuery } from './flow'
 import { useInk } from './ink'
 import { FoundLine, Key, PickRow, Ring, Title, Way } from './parts'
-import { Foot, Rise } from './Stage'
+import { Foot, KeyPair, Rise } from './Stage'
 
 /**
  * 1. Where the operations come from, all of it on one screen: the hello as
@@ -101,6 +101,7 @@ export function WaysStep({
           <Way
             icon={Wallet}
             label="Taper mon solde"
+            hint="Un chiffre suffit"
             color={theme.chart3}
             onPress={onBalance}
           />
@@ -109,6 +110,7 @@ export function WaysStep({
           <Way
             icon={Landmark}
             label="Relier ma banque"
+            hint="Tout arrive seul"
             color={theme.chart7}
             soon={!withBank}
             onPress={onBank}
@@ -307,16 +309,22 @@ export function BalanceStep({
       </Rise>
       <Failure>{failure}</Failure>
       <Foot>
-        <Key
-          label="Continuer"
-          busy={busy}
-          disabled={cents === null}
-          onPress={save}
-        />
-        <Key
-          quiet
-          label="Retour"
-          onPress={another ? onBack : () => setChoice(null)}
+        <KeyPair
+          back={
+            <Key
+              quiet
+              label="Retour"
+              onPress={another ? onBack : () => setChoice(null)}
+            />
+          }
+          on={
+            <Key
+              label="Continuer"
+              busy={busy}
+              disabled={cents === null}
+              onPress={save}
+            />
+          }
         />
       </Foot>
     </>
@@ -372,18 +380,24 @@ export function ReadingStep({
       </Rise>
       {found && (
         <Foot>
-          <Key
-            label="Continuer"
-            busy={confirming}
-            disabled={cancelling}
-            onPress={onConfirm}
-          />
-          <Key
-            quiet
-            label="Annuler"
-            busy={cancelling}
-            disabled={confirming}
-            onPress={onCancel}
+          <KeyPair
+            back={
+              <Key
+                quiet
+                label="Annuler"
+                busy={cancelling}
+                disabled={confirming}
+                onPress={onCancel}
+              />
+            }
+            on={
+              <Key
+                label="Continuer"
+                busy={confirming}
+                disabled={cancelling}
+                onPress={onConfirm}
+              />
+            }
           />
         </Foot>
       )}

@@ -25,9 +25,12 @@ const STATEMENT_TYPES =
 
 /**
  * A way as a row: a white card on the blue, its icon, its name on one
- * line, an arrow. The `first` one is larger, its disc filled, with a few
- * words under its name. Not there yet (`soon`): on the page, a pale
- * outline of itself, « Bientôt » in the arrow's place.
+ * line, an arrow. With a few words under its name (`hint`) it is taller;
+ * the ways of one screen all have them or none, so they are the same size
+ * (the owner, 2026-12-30: one and two lines side by side « fait
+ * bizarre »). The `first` one has its disc filled. Not there yet
+ * (`soon`): on the page, a pale outline of itself, « Bientôt » in the
+ * arrow's place.
  */
 export function Way({
   icon,
@@ -40,7 +43,7 @@ export function Way({
 }: {
   icon: ReactNode
   label: string
-  /** A few words under the name of the first way. */
+  /** A few words under the name: what touching it does. */
   hint?: string
   /** Its icon's colour (any CSS colour). */
   color: string
@@ -58,8 +61,8 @@ export function Way({
         'flex w-full min-w-0 items-center gap-2 px-2 text-left text-[0.75rem] font-semibold whitespace-nowrap min-[360px]:gap-3 min-[360px]:px-3 min-[360px]:text-base',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
-        first
-          ? 'min-h-14 rounded-[1.2rem] min-[360px]:min-h-[3.8rem] min-[360px]:text-lg'
+        hint
+          ? 'min-h-12 rounded-[1.2rem] min-[360px]:min-h-[3.3rem]'
           : 'rounded-card min-h-11 min-[360px]:min-h-[2.75rem]',
         soon ? 'track-surface text-foreground/85' : 'card-surface',
       )}
@@ -67,7 +70,7 @@ export function Way({
       <IconDisc
         color={soon ? null : color}
         tone={soon ? 'muted' : first ? 'solid' : 'tint'}
-        size={first ? 'lg' : 'md'}
+        size={hint ? 'lg' : 'md'}
         className={cn(soon && 'bg-foreground/15 text-foreground')}
       >
         {icon}
@@ -75,7 +78,12 @@ export function Way({
       <span className="min-w-0 flex-1">
         <span className={cn('block', !hint && 'cap-trim')}>{label}</span>
         {hint && (
-          <span className="text-muted-foreground block text-sm font-normal">
+          <span
+            className={cn(
+              'block text-[0.7rem] font-normal min-[360px]:text-sm',
+              soon ? 'text-foreground/70' : 'text-muted-foreground',
+            )}
+          >
             {hint}
           </span>
         )}
@@ -162,12 +170,14 @@ export function WaysStep({
         <Way
           icon={<WalletIcon />}
           label="Taper mon solde"
+          hint="Un chiffre suffit"
           color="var(--chart-3)"
           onSelect={onBalance}
         />
         <Way
           icon={<LandmarkIcon />}
           label="Relier ma banque"
+          hint="Tout arrive seul"
           color="var(--chart-7)"
           soon={!withBank}
           onSelect={onBank}

@@ -14,7 +14,7 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { BankStep } from './BankStep'
 import { Key, Title, Way } from './parts'
-import { Foot, Rise } from './Stage'
+import { Foot, KeyPair, Rise } from './Stage'
 
 /**
  * « Déposer un relevé » on the welcome's own blue screens (#1594; never a
@@ -83,12 +83,12 @@ export function GuideStep({
         {choice === null && <GuideList onPick={guide.pick} />}
       </Rise>
       <Foot>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Key quiet label={at ? 'Précédent' : 'Retour'} onPress={back} />
-          </View>
-          {at !== null && (
-            <View style={{ flex: 1 }}>
+        {at === null ? (
+          <Key quiet label="Retour" onPress={back} />
+        ) : (
+          <KeyPair
+            back={<Key quiet label="Précédent" onPress={back} />}
+            on={
               <Key
                 label={last ? 'Déposer' : 'Suivant'}
                 busy={reading}
@@ -98,9 +98,9 @@ export function GuideStep({
                   guide.next()
                 }}
               />
-            </View>
-          )}
-        </View>
+            }
+          />
+        )}
       </Foot>
     </>
   )
