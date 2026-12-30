@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Check, PiggyBank } from 'lucide-react-native'
+import { Check, ChevronRight, PiggyBank } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
 import { setAsidePlan, yearEnvelope } from '@capi/shared/set-aside'
@@ -12,6 +12,7 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Meter } from '#/ui/Meter'
+import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 
 const NARROW = 360
@@ -19,7 +20,8 @@ const NARROW = 360
 /**
  * « Mettre de côté » (#1250): what the year's charges make a month and,
  * once the envelope « Grosses échéances » exists, what it holds towards the
- * year. The key opens the panel that puts money in it; nothing is created
+ * year, a line that opens the envelope (as on the web, #1553). The key
+ * opens the panel that puts money in it; nothing is created
  * before « Mettre de côté » there.
  */
 export function SetAside({ year }: { year: YearAhead }) {
@@ -69,7 +71,20 @@ export function SetAside({ year }: { year: YearAhead }) {
         />
       )}
       {envelope && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Press
+          sink={0.98}
+          accessibilityLabel={`${held}, voir l’enveloppe`}
+          onPress={() => {
+            haptic.open()
+            router.push(`/envelopes/${envelope.id}`)
+          }}
+          style={{
+            minHeight: 44,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
           <View style={{ flex: 1 }}>
             <Meter
               value={heldCents}
@@ -82,7 +97,8 @@ export function SetAside({ year }: { year: YearAhead }) {
           <T size={16} tabular>
             {held}
           </T>
-        </View>
+          <ChevronRight size={18} color={theme.muted} />
+        </Press>
       )}
     </Card>
   )
