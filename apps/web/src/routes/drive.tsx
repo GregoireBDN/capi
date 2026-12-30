@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { Spinner } from '@capi/ui'
 import { useEffect } from 'react'
@@ -19,10 +20,10 @@ import { unwrap } from '#/lib/queries'
  * which ones were picked, and the screen fetches them through the API.
  */
 export const Route = createFileRoute('/drive')({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: checkedSearch((search: Record<string, unknown>) => ({
     pour: isDriveAccept(search['pour']) ? search['pour'] : ('releve' as const),
     plusieurs: search['plusieurs'] === true || search['plusieurs'] === 'true',
-  }),
+  })),
   head: () => ({ meta: [{ name: 'robots', content: 'noindex' }] }),
   component: DrivePickerPage,
 })

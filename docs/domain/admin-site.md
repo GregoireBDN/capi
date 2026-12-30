@@ -6,7 +6,7 @@ Where the owner runs the test of Capi: who is a tester, how far each one got, ho
 
 - **Nothing of anyone's money**: no amount, balance, label, bank, file or typed text, on any page or in `GET /api/admin/usage`. The only thing read from an account is that one exists, and since when.
 - **A figure says of how many people** (« 6/10 »), never a percentage; its goal is in the panel a tap opens. One person's gap never says « Ça bloque ».
-- **On the tailnet only** (ADR 0010): the site answers 404 to a request from the public edge, and the API refuses `/api/admin/*` there as before.
+- **On the tailnet only** (ADR 0010): the site answers 404 to a request from the public edge (`X-Capi-Edge: public`, even beside another value), and the API refuses `/api/admin/*` there as before. With `EDGE_HEADER_REQUIRED=true` in its container, the same setting as the API, it fails closed (#1749): only `tailnet`, alone, is served, and a request with no edge or one Caddy never names answers 404 (the container's healthcheck names the tailnet itself).
 - **Drawn with Capi's own shapes** ([the charts](#the-charts)); a person and a blockage keep one colour each, everywhere.
 
 ## The site
@@ -16,7 +16,8 @@ A second front built from the web app's code (`apps/web/src/admin/`), so it has 
 - `vite build --mode admin` (part of `pnpm build`) reads `src/admin/routes/` and writes `.output-admin`; `pnpm --filter @capi/web dev:admin` serves it on port 3100 beside the API. Its own manifest and icons are in `public-admin/`; no service worker, `noindex`.
 - **Never in Capi**: ESLint refuses an import of `#/admin` outside `src/admin`, so no public page carries any of it. The other way round is fine: the site takes what it needs from `components/`.
 - **Same image** as `web` (`/app/admin` in `capi-web`), started by the `admin` service of `docker-compose.prod.yml` with the `admin` profile. Caddy sends `admin.capi.<domain>` to `capi-admin:3000`. Turning it on: [production stack](../runbooks/production-stack.md#admin-site-1682).
-- **Who gets in**: the admin account ([several users](several-users.md#admin-account-704)). Any other account lands on `/refused`, and the API answers it 404.
+- **Who gets in**: the admin account ([several users](several-users.md#admin-account-704)). Any other account lands on `/refused` (« Ici, il faut le compte admin », « Changer de compte »), and the API answers it 404.
+- **The admin account opens here only** (#1764): once this site has served it, Capi and the phone app send it here ([the rule](auth-and-sessions.md#the-admin-accounts-own-site-1764)).
 - **Pages** (`ADMIN_TABS`): Accueil, Testeurs, Retours ([what they send](feedback.md)), Usage, Blocages in the tab bar of a phone, with Réglages (« Claude lit les retours », [#1701](feedback.md#read-by-the-owners-claude-1701)) behind the header's wheel, on the same addresses as Capi's (`/settings/account`, `/settings/security`).
 - **On a computer, a column that says something** (`shell/Column.tsx`, the owner's « Colonne utile », 2026-12-29: the first one was « un peu vide »): « Capi » with a **crown on its i** (`AdminMark.tsx`, « admin » left out as one word too many; the crown alone is the favicon, `public-admin/icons/`), the pages as **Capi's own rows** (`SIDEBAR_ROW`, one look for both columns: « pas la même police et les mêmes icônes »), testers counted in grey, new feedback and blockages in the blue pill of what waits, « À aider » as a card (five people at most, what stops each under their name, a tap opens their panel by `/testers?tester=<id>`), Réglages at the end.
 - The admin pages still in Capi (`/admin`) go once the owner has signed in here in production (#1684).

@@ -5,7 +5,7 @@ How the owner learns that Capi is attacked, and what he does then. Part of the p
 ## In short
 
 - The API **counts** security events per kind (sign-in failures and locks, wrong second-step codes, access changes, admin actions, 401 / 403 / 429 / 5xx answers, ids of another user's rows, row-level security refusals) and, past a threshold in 10 minutes, **sends an alert to the owner's phone** through ntfy (`SECURITY_ALERT_URL`). Counts and the server's host name only: never a user, an address, an email, a label or an amount.
-- From **outside** the server, a probe checks every few minutes that `https://capi.<domain>/api/health` answers and that its certificate has more than 14 days left (infra repo).
+- The server checks every 5 minutes that `https://capi.<domain>/api/health` answers and that its certificate has more than 14 days left, and tells healthchecks.io, which alerts when a check fails or when the server goes silent (infra repo).
 - In an incident: **close the public edge**, **end every session and token**, **rotate the secrets**, look, restore if needed, then the [breach procedure](../gdpr/breach.md).
 - One drill on staging before the public go-live, then one a year: [Drills](#drills).
 
@@ -35,7 +35,7 @@ A kind that alerted stays quiet one hour, unless it grows tenfold. The phone sho
 > Aussi : 4 requêtes freinées (429).
 > Que faire : docs/runbooks/incident.md
 
-Every alert is also a log line (`Security alert: sign_in_failed=23`), and every 10 minutes the non-zero counts are logged (`Security counts (10 min): …`), so the journal (90 days, #760) keeps the history even without ntfy. Each user is also told on their own phone about their own sign-in changes (#726); the owner's alert says how many, not whose.
+Every alert is also a log line (`Security alert: sign_in_failed=23`), and every 10 minutes the non-zero counts are logged (`Security counts (10 min): …`), so the journal keeps the history even without ntfy: 90 days at most and 10 GB on the host (#760), which is about three weeks in practice (the server's answer, 2026-12-30), so look at an alert within that time. Each user is also told on their own phone about their own sign-in changes (#726); the owner's alert says how many, not whose.
 
 To change a threshold, edit `SECURITY_SIGNAL_RULES` (a PR, like any code).
 
@@ -59,12 +59,12 @@ Unset, the API logs `Security alerts go to the logs only (SECURITY_ALERT_URL uns
 
 ## Outside checks (infra repo)
 
-Run from a machine that is **not** the VPS, so that a dead server still alerts. They send to the same ntfy topic.
+How they are installed: the infra repo's `docs/runbooks/monitoring.md`. They reach the same phone through ntfy.
 
-- `GET https://capi.<domain>/api/health` every 5 minutes: alert after 2 failures in a row, and once when it comes back.
-- The certificate of `capi.<domain>` (and `capi-mcp.<domain>`): alert under 14 days left (Caddy renews at 30).
-- Caddy's rate limit on the public site (#568) answers its own `429`s, which never reach the API: alert from Caddy's log past about 200 refusals in 10 minutes.
-- Before the public go-live (#579) the host is on the tailnet only: the probe runs on a tailnet node other than the VPS.
+- **Capi, staging, the portal and the certificates** (`uptime.timer`, on the VPS, every 5 minutes): two failures in a row are reported to healthchecks.io, which alerts, and alerts again when it comes back. healthchecks.io is outside the VPS: without news for about 15 minutes it alerts too, so a dead server is seen.
+- **Certificates**: alert under 14 days left (Caddy renews at 30).
+- **Caddy's rate limit** on the public site (#568) answers its own `429`s, which never reach the API: `edge-refusals.timer` alerts past 200 refusals in 10 minutes.
+- **At the public go-live** (#579): a Cloudflare Worker also asks for the health page from the internet, which the checks above can't do. Not deployed before.
 
 ## In an incident
 
@@ -75,7 +75,7 @@ Do the steps in order; each ends with a check. Write down what you do and when, 
 Puts Capi back on the tailnet only, as before ADR 0010: friends lose access, the owner keeps it from his devices.
 
 ```bash
-ssh deploy@vps 'sudo capi-public off'     # infra repo; `capi-public on` reopens
+ssh ops@vps 'sudo capi-public off'     # infra repo; `capi-public on` reopens
 ```
 
 Check from a phone **off** Tailscale: `https://capi.<domain>` no longer answers. If the attack comes from inside the tailnet too (a friend's shared node, #550), remove the share in the Tailscale admin console.
@@ -126,11 +126,11 @@ On **staging** (demo data only), never production. Once before the public go-liv
    done
    ```
 
-   Expect a few `403` (no proof of work) then `429` (the per-IP throttle). Within 2 minutes the phone shows « Capi · capi-staging… : alerte sécurité », « 5x requêtes freinées (429) ». A spray that solves the proof would show « échecs de connexion » instead (the spec `auth.lockout.http.spec.ts` plays that one).
+   Expect a few `403` (no proof of work), or `401` when the requests are sent in parallel, then `429` (the per-IP throttle). Within 2 minutes the phone shows « Capi · capi-staging… : alerte sécurité », « 5x requêtes freinées (429) ». A spray that solves the proof would show « échecs de connexion » instead (the spec `auth.lockout.http.spec.ts` plays that one).
 
 3. Steps 2 and 3 of [In an incident](#in-an-incident) on staging, timed: `revoke-all.js` with staging's directory (`/srv/capi-staging`) and its project, then a `JWT_SECRET` rotation; the demo user must sign in again.
 4. Write the date, what worked and what to fix below; a `fix` issue for each gap.
 
-| Date | Where | Alert on the phone | Revoke + rotate | Notes |
-| ---- | ----- | ------------------ | --------------- | ----- |
-|      |       |                    |                 |       |
+| Date       | Where   | Alert on the phone                                      | Revoke + rotate                                           | Notes                                                                                                                                                                                                                                                                                                                                               |
+| ---------- | ------- | ------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | Staging | Yes, 11 s after the burst (5 failed sign-ins, 55 `429`) | `revoke-all.js` 1 s, new `JWT_SECRET` and API back in 7 s | 60 wrong sign-ins at 07:32:50. `test-alert.js` received from staging and production. The same day, staging's `web` stopped: reported down after 5 min 42 s, up again on the next check; both received. Fixed here: the runbook named `deploy@vps`, which has no sudo, for `capi-public`. Not tried: `capi-public off` during a real opening (#579). |

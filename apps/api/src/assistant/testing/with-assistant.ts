@@ -45,6 +45,7 @@ import { SubscriptionsAnswers } from '../answers/subscriptions.answers'
 import { TripsAnswers } from '../answers/trips.answers'
 import { WorthAnswers } from '../answers/worth.answers'
 import { AssistantService } from '../assistant.service'
+import { OwnWordsService } from '../own-words.service'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -124,6 +125,7 @@ function assistantOn(tx: Tx) {
     savings,
     transactions,
     years,
+    words: new OwnWordsService(database),
   }
 }
 

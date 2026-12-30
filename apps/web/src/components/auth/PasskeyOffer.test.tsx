@@ -30,16 +30,16 @@ describe('PasskeyOffer', () => {
       screen.getByRole('heading', { name: 'Connexion sans mot de passe' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('La prochaine fois, entrez avec Face ID ou Touch ID.'),
+      screen.getByText('La prochaine fois, entrez avec cet appareil.'),
     ).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Ajouter une passkey' }),
+      screen.getByRole('button', { name: 'Ajouter cet appareil' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Plus tard' }),
     ).toBeInTheDocument()
     // The details wait behind the disclosure.
-    expect(screen.getByText(/trousseau/)).not.toBeVisible()
+    expect(screen.getByText(/vous reconnaît/)).not.toBeVisible()
   })
 
   it('tells the password stays usable under "En savoir plus"', async () => {
@@ -57,14 +57,14 @@ describe('PasskeyOffer', () => {
     render(<PasskeyOffer />)
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter une passkey' }),
+      screen.getByRole('button', { name: 'Ajouter cet appareil' }),
     )
 
     expect(passkeys.addPasskey).toHaveBeenCalledWith('iPhone')
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Passkey ajoutée')
+    expect(toast.success).toHaveBeenCalledWith('Appareil ajouté')
   })
 
   it('stays on the offer when the passkey sheet is closed', async () => {
@@ -73,12 +73,12 @@ describe('PasskeyOffer', () => {
     render(<PasskeyOffer />)
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter une passkey' }),
+      screen.getByRole('button', { name: 'Ajouter cet appareil' }),
     )
 
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Ajouter une passkey' }),
+        screen.getByRole('button', { name: 'Ajouter cet appareil' }),
       ).toBeEnabled(),
     )
     expect(navigate).not.toHaveBeenCalled()
@@ -104,7 +104,7 @@ describe('PasskeyOffer', () => {
     render(<PasskeyOffer />)
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter une passkey' }),
+      screen.getByRole('button', { name: 'Ajouter cet appareil' }),
     )
 
     expect(

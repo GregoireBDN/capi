@@ -109,13 +109,14 @@ function otherPeriods({
 
 /** The words of a question that were read, and what can take their place. */
 export function readAgain(
-  { account, period, unused }: SaidWords,
+  { account, period, unused, unknown }: SaidWords,
   asked: Asked,
 ): AssistantReadDto {
   return {
     account: account ? { said: account, others: otherAccounts(asked) } : null,
     period: period ? { said: period, others: otherPeriods(asked) } : null,
     unused,
+    unknown,
   }
 }
 
@@ -123,4 +124,5 @@ export const NOTHING_READ: AssistantReadDto = {
   account: null,
   period: null,
   unused: [],
+  unknown: null,
 }

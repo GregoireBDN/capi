@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { TransactionsPage } from '#/components/transactions/TransactionsPage'
 import { StaleValuesReminder } from '#/components/review'
@@ -5,7 +6,7 @@ import { parseTransactionsSearch } from '#/components/transactions'
 
 export const Route = createFileRoute('/_app/transactions')({
   // Filters live in the URL: reload, back/forward and shared links keep them.
-  validateSearch: parseTransactionsSearch,
+  validateSearch: checkedSearch(parseTransactionsSearch),
   head: () => ({ meta: [{ title: 'Opérations · Capi' }] }),
   component: TransactionsRoute,
 })

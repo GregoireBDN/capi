@@ -34,7 +34,7 @@ const EARNED = leaves(
 )
 /** « La sécu m’a remboursé »: it came in, whoever paid it back. */
 const PAID_BACK = says(
-  /\b(?:m a|m ont|ete|est ce que (?:j ai|on a)) (?:bien |deja |ete )*rembourse\w*\b/,
+  /\b(?:(?<!\bon )a|ont|ete|est ce que (?:j ai|on a)) (?:bien |deja |ete )*rembourse\w*\b/,
 )
 const HAVE = says(
   /\b(?:soldes?|reste\w*|restant\w*|encore|avais|avait|j ai|il y a|y a|sur|dans|dispo\w*|contient)\b/,
@@ -114,6 +114,10 @@ const PLANNED: readonly Rule[] = [
 
 /** « Où part mon argent » asks nothing of what is left of it. */
 const GONE = /\bou (?:est |sont )?(?:part|passe|va|file)\w*\b/
+
+/** « Combien en tout, la semaine dernière ? », its days taken out. */
+const NOTHING_BUT_DAYS =
+  /^combien(?: (?:en|au|ce|ci|sur|pour|pendant|depuis|de|du|l|la|le|tout|total|#))+$/
 
 /** What comes back, and what is owned. */
 const OWNED: readonly Rule[] = [
@@ -267,6 +271,13 @@ const LOOKED_BACK: readonly Rule[] = [
     intent: 'spending',
     bare: true,
     when: either(hasCategory, both(hasShop, leaves(SHORT))),
+  },
+  {
+    // « Combien la semaine dernière ? »: how much went out, unless another
+    // question came before.
+    intent: 'spending',
+    bare: true,
+    when: both(hasPeriod, leaves(NOTHING_BUT_DAYS)),
   },
 ]
 

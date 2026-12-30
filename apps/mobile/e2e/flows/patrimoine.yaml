@@ -54,10 +54,11 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 60000
 - tapOn: 'Retour à Patrimoine'
-# Patrimoine comes back where it was left. « Liquidités » is also written on
-# « Patrimoine net » and would not tell the two pages apart.
+# « Liquidités » is also written on « Patrimoine net » and would not tell the
+# two pages apart, and Patrimoine may come back at its top: its « ‹ », which
+# stays in sight, says the page is there.
 - extendedWaitUntil:
-    visible: 'Investissements|Ajouter un compte'
+    visible: 'Retour à Menu'
     timeout: 30000
 - scrollUntilVisible:
     element: 'Compte courant.*'
@@ -84,10 +85,11 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 60000
 - tapOn: 'Retour à Patrimoine'
-# Patrimoine comes back where it was left. « Liquidités » is also written on
-# « Patrimoine net » and would not tell the two pages apart.
+# « Liquidités » is also written on « Patrimoine net » and would not tell the
+# two pages apart, and Patrimoine may come back at its top: its « ‹ », which
+# stays in sight, says the page is there.
 - extendedWaitUntil:
-    visible: 'Investissements|Ajouter un compte'
+    visible: 'Retour à Menu'
     timeout: 30000
 - scrollUntilVisible:
     element: 'Ajouter un compte'
@@ -95,8 +97,9 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 60000
 - tapOn: 'Ajouter un compte'
+# The title's space before its « ? » is one that never breaks.
 - extendedWaitUntil:
-    visible: 'Quel compte ?'
+    visible: 'Quel compte.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-8-quel-compte

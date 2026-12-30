@@ -25,7 +25,7 @@ import {
 import { OAUTH_ACCESS_TOKEN_PREFIX } from '#/auth/oauth/oauth.constants'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { readAccessCookie } from '#/auth/session-cookies'
-import { requestEdge } from '#/auth/request-edge.decorator'
+import { admitAdmin } from '#/auth/admin-door'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import type { RequestAccessToken } from '#/auth/request-user'
@@ -114,8 +114,8 @@ export class JwtGuard implements CanActivate {
    * and this one lookup by primary key covers the JWT still in the browser.
    * An account whose email is not verified yet reaches only the routes marked
    * `@AllowUnverifiedEmail()` (#567): no data before the address is proved.
-   * The admin account is served on the tailnet only (ADR 0010, #568): its
-   * session or token is refused through the public edge (`X-Capi-Edge`).
+   * The admin account is served on its own site only, never through the
+   * public edge (`admin-door.ts`, #568, #1764).
    * An access JWT whose session (`sid`, its refresh-token family) has ended
    * is refused at once too (#829): logout, the sessions list, a password
    * reset or change, revoke-all and reuse detection all end the family, and
@@ -134,6 +134,7 @@ export class JwtGuard implements CanActivate {
         disabledAt: usersTable.disabledAt,
         emailVerifiedAt: usersTable.emailVerifiedAt,
         role: usersTable.role,
+        adminSiteOpenedAt: usersTable.adminSiteOpenedAt,
         sessionEnded: sessionId
           ? sessionEnded(this.database.db, sessionId)
           : sql<boolean>`false`,
@@ -146,8 +147,12 @@ export class JwtGuard implements CanActivate {
     if (user.sessionEnded) throw new UnauthorizedException()
     if (user.disabledAt)
       throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
-    if (user.role === 'admin' && requestEdge(request) === 'public')
-      throw new UnauthorizedException(AUTH_ERRORS.ADMIN_TAILNET_ONLY)
+    if (user.role === 'admin')
+      await admitAdmin(
+        this.database.db,
+        { id: userId, adminSiteOpenedAt: user.adminSiteOpenedAt },
+        request,
+      )
     if (
       !user.emailVerifiedAt &&
       !this.reflector.getAllAndOverride<boolean | undefined>(

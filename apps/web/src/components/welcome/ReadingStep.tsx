@@ -51,7 +51,17 @@ export function ReadingStep({
         <FoundLine done={false}>Abonnements</FoundLine>
       </ul>
       {found && (
-        <div className="mt-auto space-y-2 sm:mt-0">
+        <div className="mt-auto grid grid-cols-2 gap-2 sm:mt-0">
+          <Button
+            variant="secondary"
+            size="lg"
+            fullWidth
+            loading={cancelling}
+            disabled={confirming}
+            onClick={onCancel}
+          >
+            Annuler
+          </Button>
           <Button
             size="lg"
             fullWidth
@@ -60,17 +70,6 @@ export function ReadingStep({
             onClick={onConfirm}
           >
             Continuer
-          </Button>
-          <Button
-            variant="secondary"
-            ghost
-            size="lg"
-            fullWidth
-            loading={cancelling}
-            disabled={confirming}
-            onClick={onCancel}
-          >
-            Annuler
           </Button>
         </div>
       )}

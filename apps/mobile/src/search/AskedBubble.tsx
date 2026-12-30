@@ -20,9 +20,14 @@ const SPACE = 5
 export interface PickedWord {
   picked: Changeable | null
   onPick: (part: Changeable) => void
+  /** Opens the page where the word Capi does not know is explained. */
+  onLearn: () => void
+  /** Forgets the word that was just explained. */
+  onUndo: () => void
 }
 
-const isKey = ({ part }: Piece) => part === 'account' || part === 'period'
+const isKey = ({ part, learnable }: Piece) =>
+  learnable || part === 'account' || part === 'period'
 
 /** Plain words one by one, so that they wrap around what was read. */
 const wordsOf = (piece: Piece): Piece[] =>
@@ -100,8 +105,10 @@ function Words({
         columnGap: SPACE,
       }}
     >
-      {pieces.map(({ text, part }, at) =>
-        word && (part === 'account' || part === 'period') ? (
+      {pieces.map(({ text, part, learnable }, at) =>
+        word && learnable ? (
+          <UnknownKey key={at} text={text} onLearn={word.onLearn} />
+        ) : word && (part === 'account' || part === 'period') ? (
           <WordKey key={at} text={text} part={part} word={word} />
         ) : (
           <T
@@ -123,6 +130,39 @@ function Words({
 }
 
 const STRUCK = { opacity: 0.75, textDecorationLine: 'line-through' } as const
+
+/** A word Capi does not know: tapped, the user says what it is (#1712). */
+function UnknownKey({ text, onLearn }: { text: string; onLearn: () => void }) {
+  const theme = useTheme()
+  return (
+    <Press
+      accessibilityLabel={`${text}, dire ce que c’est`}
+      hitSlop={10}
+      onPress={() => {
+        haptic.open()
+        onLearn()
+      }}
+      style={{
+        maxWidth: '100%',
+        marginVertical: 1,
+        paddingHorizontal: 7,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: theme.onPrimary,
+      }}
+    >
+      <T
+        size={SIZE}
+        weight={600}
+        color={theme.onPrimary}
+        style={{ textDecorationLine: 'line-through' }}
+      >
+        {text}
+      </T>
+    </Press>
+  )
+}
 
 /** A word Capi read: tapped, what can take its place is over the field. */
 function WordKey({

@@ -8,7 +8,7 @@ appId: ${APP_ID}
 # Réglages has no row of its own: its way in is the account's row, at the top of Menu.
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Sécurité'
+    visible: 'Sécurité.*'
     timeout: 30000
 - scrollUntilVisible:
     element: 'Catégories'

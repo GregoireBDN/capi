@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { SharedBudgetPage } from '#/components/shared-budget'
@@ -10,10 +11,10 @@ const searchSchema = z.object({
 
 /** A shared budget's own page (#1267), « Avec … » of the Budget page. */
 export const Route = createFileRoute('/_app/shared-budgets/$budgetId')({
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: checkedSearch((search: Record<string, unknown>) => {
     const { month } = searchSchema.parse(search)
     return month ? { month } : {}
-  },
+  }),
   head: () => ({ meta: [{ title: 'Budget commun · Capi' }] }),
   component: SharedBudgetRoute,
 })

@@ -90,7 +90,6 @@ export function SharedLineRow({
           meCents={line.meCents}
           partnerCents={line.partnerCents}
           targetCents={line.targetCents}
-          mark80
           className="h-1.5"
         />
       }

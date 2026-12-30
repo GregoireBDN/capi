@@ -32,8 +32,6 @@ interface MeterProps {
   label?: string
   /** « reste 182 € », read after the label. */
   valueText?: string
-  /** A landmark across the bar, as a share of it (0.8). */
-  mark?: number
 }
 
 const accessible = ({ label, valueText }: MeterProps) =>
@@ -57,7 +55,7 @@ export function Meter({
   height?: number
 }) {
   const theme = useTheme()
-  const { value, max, mark } = props
+  const { value, max } = props
   const color = props.color ?? theme.primary
   const filled = shareOf(value, max)
   const fill = useGlide(filled)
@@ -99,21 +97,6 @@ export function Meter({
           />
         )}
       </View>
-      {mark !== undefined && (
-        <View
-          style={{
-            position: 'absolute',
-            left: `${shareOf(mark, 1) * 100}%`,
-            top: -2,
-            bottom: -2,
-            width: 2,
-            marginLeft: -1,
-            borderRadius: 1,
-            backgroundColor: theme.foreground,
-            opacity: 0.55,
-          }}
-        />
-      )}
     </View>
   )
 }
@@ -127,7 +110,7 @@ export function MeterBackdrop({
   ...props
 }: MeterProps & { radius: number }) {
   const theme = useTheme()
-  const { value, max, mark } = props
+  const { value, max } = props
   const fill = useGlide(shareOf(value, max), LEAST)
   return (
     <View
@@ -157,21 +140,6 @@ export function MeterBackdrop({
           fill,
         ]}
       />
-      {mark !== undefined && (
-        <View
-          style={{
-            position: 'absolute',
-            left: `${shareOf(mark, 1) * 100}%`,
-            bottom: 0,
-            width: 2,
-            height: 8,
-            borderTopLeftRadius: 1,
-            borderTopRightRadius: 1,
-            backgroundColor: theme.foreground,
-            opacity: 0.35,
-          }}
-        />
-      )}
     </View>
   )
 }

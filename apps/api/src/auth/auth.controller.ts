@@ -55,6 +55,7 @@ import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import { addressBucket } from '#/common/http/address-bucket'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { VerifyEmailRoute } from '#/auth/verify-email.route'
 import { UserKeysService } from '#/auth/keys/user-keys.service'
 import {
   clearSessionCookies,
@@ -69,7 +70,7 @@ import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { UserDto } from './dto/user.dto'
 import { env } from '#/config/env'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
-import { requestEdge } from '#/auth/request-edge.decorator'
+import { requestDoor } from '#/auth/request-door.decorator'
 
 const demoSignInConfig = () => ({
   enabled: env.DEMO_AUTO_SIGN_IN,
@@ -178,7 +179,7 @@ export class AuthController {
     @Res() reply: FastifyReply,
     @Headers('user-agent') userAgent?: string,
   ) {
-    const edge = requestEdge(req)
+    const door = requestDoor(req)
     // A proof sent anyway (the web always sends one) is spent only when
     // asked for: a valid one stays usable for its next form (#567).
     if (this.signInFailures.proofRequired(addressBucket(req.ip), dto.email))
@@ -194,9 +195,9 @@ export class AuthController {
         this.signInFailures.record(addressBucket(req.ip), dto.email)
       throw error
     }
-    // Before the second step: no code is sent to an admin on the public
-    // edge (#568), its session would be refused anyway.
-    await this.authService.refuseAdminOnPublicEdge(user.id, edge)
+    // Before the second step: no code is sent to an admin who is not on
+    // their own site (#568, #1764), the session would be refused anyway.
+    await this.authService.refuseAdminElsewhere(user.id, door)
     if (
       secondStepRequired(user.email, {
         required: env.secondFactorRequired,
@@ -222,7 +223,7 @@ export class AuthController {
       await this.authService.createSession(user.id, {
         method: 'password',
         userAgent,
-        edge,
+        door,
         dataKey: user.dataKey,
       }),
     )
@@ -244,7 +245,7 @@ export class AuthController {
     const tokens = await this.authService.rotateRefreshToken(
       token,
       new Date(),
-      requestEdge(req),
+      requestDoor(req),
     )
     setSessionCookies(reply, tokens)
     await reply.send({ success: true })
@@ -390,10 +391,9 @@ export class AuthController {
 
   @Post('verify-email')
   @HttpCode(200)
-  @ApiBody({ type: VerifyEmailDto })
-  @ApiOkResponse({ schema: { example: { success: true } } })
-  async verifyEmail(@Body() dto: VerifyEmailDto) {
-    await this.authService.verifyEmail(dto.token)
+  @VerifyEmailRoute()
+  async verifyEmail(@Req() req: FastifyRequest, @Body() dto: VerifyEmailDto) {
+    await this.authService.verifyEmail(dto.token, req.user?.sub ?? null)
     return { success: true }
   }
 

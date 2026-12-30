@@ -408,6 +408,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             payslips: 'payslips',
             documents: 'documents',
             oauth: 'oauth_grants',
+            assistant: 'assistant_words',
             notifications: 'push_subscriptions',
             invitations: 'invitations',
           }

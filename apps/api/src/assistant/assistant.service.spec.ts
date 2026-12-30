@@ -25,7 +25,8 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
         thing: { kind: 'category', id: groceries },
         amountCents: -expenseCents,
         caption: 'dépensés en novembre',
-        note: 'Relevés jusqu’au 12 novembre',
+        note: null,
+        knownUntil: '2026-11-12',
         link: {
           page: '/transactions',
           operations: { month: '2026-11', categoryId: groceries, q: null },
@@ -70,7 +71,9 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
       expect(third).toMatchObject({
         title: 'Superette',
         amountCents: 3_000,
-        caption: 'dépensés en octobre',
+        // Paid there once: its day, and no row to say it again.
+        caption: 'dépensés le 4 octobre',
+        rows: [],
       })
     })
   })
@@ -89,6 +92,7 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
         account: null,
         period: null,
         unused: [],
+        unknown: null,
       })
     })
   })

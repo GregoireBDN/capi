@@ -216,10 +216,19 @@ export class AssistantReplyDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    example: 'Relevés jusqu’au 20 décembre',
-    description: 'What the figure does not know yet.',
+    example: 'Aux mêmes dates, du 1er au 12 novembre',
+    description: 'What else the answer needs to be understood.',
   })
   note!: string | null
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      'The last day the statements know, when the figure goes further: said once in the conversation, not in each answer.',
+  })
+  knownUntil!: string | null
 
   @ApiProperty({ type: AssistantLinkDto, nullable: true })
   link!: AssistantLinkDto | null

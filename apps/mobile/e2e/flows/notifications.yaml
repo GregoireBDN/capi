@@ -7,11 +7,11 @@ appId: ${APP_ID}
 - runFlow: menu-pret.yaml
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Notifications'
+    visible: 'Notifications.*'
     timeout: 30000
-- tapOn: 'Notifications'
+- tapOn: 'Notifications.*'
 - extendedWaitUntil:
-    visible: 'Rappels'
+    visible: 'Rappels.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: notifications-1-liste

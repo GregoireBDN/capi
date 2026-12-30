@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { AuthCard } from '#/components/auth'
@@ -20,8 +21,9 @@ interface AuthSearch {
   google?: 'inconnu' | 'erreur'
 }
 
-export const Route = createFileRoute('/auth')({
-  validateSearch: (search: Record<string, unknown>): AuthSearch => {
+// Its own constant: inside the route's options the page's types are lost.
+const validateSearch = checkedSearch(
+  (search: Record<string, unknown>): AuthSearch => {
     const redirect = safeReturnPath(search['redirect']) ?? undefined
     if (search['mode'] === 'register') return { mode: 'register' }
     const google =
@@ -34,6 +36,10 @@ export const Route = createFileRoute('/auth')({
       ...(google ? { google } : {}),
     }
   },
+)
+
+export const Route = createFileRoute('/auth')({
+  validateSearch,
   beforeLoad: ({ search }) => redirectIfAuthenticated(search.redirect),
   loader: async () => {
     const [registrationOpen, demoSignIn, providers] = await Promise.all([

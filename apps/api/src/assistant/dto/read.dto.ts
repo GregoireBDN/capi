@@ -61,4 +61,13 @@ export class AssistantReadDto {
     description: 'What the answer leaves out: Capi cannot tell it apart.',
   })
   unused!: readonly string[]
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'la salle',
+    description:
+      'What nothing of the user’s is called, when the answer found nothing for it or leaves it out: they can say what it is (`POST /api/assistant/words`), then ask again.',
+  })
+  unknown!: string | null
 }

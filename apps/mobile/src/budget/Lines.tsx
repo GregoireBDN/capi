@@ -22,8 +22,6 @@ import { Charges } from './Charges'
 
 /** Under this width a row shows what is left alone. */
 export const NARROW = 360
-/** Where a budget's landmark stands: 80 % spent (#1090). */
-const SPENT_MARK = 0.8
 
 type Fixed = ReadonlyMap<string, BudgetCategoryFixedChargesDto>
 
@@ -70,7 +68,7 @@ export function Lines({
 }
 
 /**
- * One budget: its bar is what is paid, a tick where 80 % is; never amber before it is over, then « ↑ 3 € ». Its
+ * One budget: its bar is what is paid; never amber before it is over, then « ↑ 3 € ». Its
  * subscriptions and one short line of notes under it.
  */
 function Line({
@@ -110,7 +108,6 @@ function Line({
         value: paid.share,
         max: 1,
         color: paid.over ? theme.over : color,
-        mark: paid.over ? undefined : SPENT_MARK,
       }}
       onPress={onOpen}
     >

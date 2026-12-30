@@ -41,8 +41,15 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Créer mon compte'
     timeout: 30000
+# Shown while it is typed: nothing typed by Maestro ever reached the hidden
+# field (the form came back with « Au moins 12 caractères », every run).
+- tapOn: 'Voir le mot de passe'
 - tapOn: 'Mot de passe'
 - inputText: 'synthetic-e2e-password'
+- extendedWaitUntil:
+    visible: 'synthetic-e2e-password'
+    timeout: 10000
+    optional: true
 # The keyboard goes, so that nothing is over the button.
 - tapOn:
     text: '.*invite sur Capi'
@@ -66,8 +73,22 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-1-chemins
 
-# 2. « Capi lit »: the preview, nothing written yet.
+# The bank is asked first, then where its file is; who has it goes on.
 - tapOn: 'Déposer un relevé'
+- extendedWaitUntil:
+    visible: 'Ta banque.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-1-ta-banque
+- tapOn: 'CIC.*'
+- extendedWaitUntil:
+    visible: 'J.ai déjà mon fichier'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-1-ou-est-le-fichier
+
+# 2. « Capi lit »: the preview, nothing written yet.
+- tapOn: 'J.ai déjà mon fichier'
 - runFlow:
     file: choisir-fichier.yaml
     env:

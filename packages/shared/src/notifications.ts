@@ -198,8 +198,8 @@ export const KIND_WORDS: Record<string, KindWords> = {
     example: 'Nouvelle connexion sur un Mac',
   },
   security_sign_in_changed: {
-    title: 'Face ID ou mot de passe',
-    example: 'Une clé Face ID a été ajoutée',
+    title: 'Mot de passe et connexion',
+    example: 'Connexion sans mot de passe ajoutée',
   },
   security_token_created: {
     title: 'Jeton d’accès créé',

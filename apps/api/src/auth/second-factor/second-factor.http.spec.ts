@@ -10,7 +10,7 @@ import type {
   PublicKeyCredentialCreationOptionsJSON,
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/server'
-import { randomBytes } from 'node:crypto'
+import crypto, { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '#/app.module'
 import { SecurityEvents } from '#/auth/security-events'
@@ -27,6 +27,7 @@ import {
   recoveryCodesTable,
   totpFactorsTable,
 } from './second-factor.schema'
+import { storedRecoveryCode } from './recovery-codes'
 import { base32Decode, totpCode, totpStep } from './totp'
 
 /**
@@ -172,10 +173,23 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
   const appCode = (secret: string, offset = 0) =>
     totpCode(base32Decode(secret), totpStep(new Date()) + offset)
 
+  /**
+   * The previous step's code is accepted only while its step is the one just
+   * before now: made in the last seconds of a 30 s step and checked in the
+   * next one, it is two steps old and refused. Wait for the next step then.
+   */
+  async function awayFromStepEnd(marginMs = 5_000): Promise<void> {
+    const left = 30_000 - (Date.now() % 30_000)
+    if (left < marginMs) {
+      await new Promise((resolve) => setTimeout(resolve, left + 50))
+    }
+  }
+
   async function addApp(cookie: string): Promise<{
     secret: string
     recoveryCodes: string[] | null
   }> {
+    await awayFromStepEnd()
     const setup = await call('POST', '/api/auth/second-factor/totp/setup', {
       cookie,
     })
@@ -607,6 +621,75 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
         expect(fresh).toHaveLength(10)
         expect((await verify(challenge.token, second!)).statusCode).toBe(401)
         expect((await verify(challenge.token, fresh[0]!)).statusCode).toBe(200)
+      })
+    })
+  })
+
+  describe('how recovery codes are kept (#1751)', () => {
+    const sha256 = (value: string) =>
+      crypto.createHash('sha256').update(value).digest('hex')
+    const plain = (code: string) =>
+      sha256(code.toLowerCase().replace(/[^a-z0-9]/g, ''))
+
+    it('never stores the SHA-256 of a code, but its HMAC under the server key', async () => {
+      await asOwner(async ({ tx }) => {
+        const cookie = await signIn()
+        const { recoveryCodes } = await addApp(cookie)
+        const stored = (await tx.select().from(recoveryCodesTable)).map(
+          (row) => row.codeHash,
+        )
+        expect(stored).toHaveLength(10)
+        for (const code of recoveryCodes!) {
+          expect(stored).not.toContain(plain(code))
+          expect(stored).toContain(storedRecoveryCode(code))
+        }
+      })
+    })
+
+    it('a code given before the change still signs in once, and the others are moved under the key', async () => {
+      await asOwner(async ({ id, tx }) => {
+        const cookie = await signIn()
+        await addApp(cookie)
+        // The account as it was before #1751: plain SHA-256 of each code.
+        const old = ['abcde-fgh23', 'jkmnp-qrs45', 'tuvwx-yz678']
+        await tx
+          .delete(recoveryCodesTable)
+          .where(eq(recoveryCodesTable.userId, id))
+        await tx
+          .insert(recoveryCodesTable)
+          .values(old.map((code) => ({ userId: id, codeHash: plain(code) })))
+
+        const challenge = await passwordStep()
+        // Reaching the second step moved them: nothing plain is left.
+        const stored = (await tx.select().from(recoveryCodesTable)).map(
+          (row) => row.codeHash,
+        )
+        expect(stored.sort()).toEqual(old.map(storedRecoveryCode).sort())
+
+        expect((await verify(challenge.token, old[0]!)).statusCode).toBe(200)
+        expect((await verify(challenge.token, old[0]!)).statusCode).toBe(401)
+        expect((await verify(challenge.token, old[1]!)).statusCode).toBe(200)
+      })
+    })
+
+    it('a code still kept the old way is accepted, once', async () => {
+      await asOwner(async ({ id, tx }) => {
+        const cookie = await signIn()
+        await addApp(cookie)
+        const challenge = await passwordStep()
+        // Written after the move (a row the move could not reach).
+        await tx
+          .delete(recoveryCodesTable)
+          .where(eq(recoveryCodesTable.userId, id))
+        await tx
+          .insert(recoveryCodesTable)
+          .values({ userId: id, codeHash: plain('zzzzz-22222') })
+        expect((await verify(challenge.token, 'zzzzz-22222')).statusCode).toBe(
+          200,
+        )
+        expect((await verify(challenge.token, 'zzzzz-22222')).statusCode).toBe(
+          401,
+        )
       })
     })
   })

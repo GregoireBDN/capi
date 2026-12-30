@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { ConsentCard, authorizeParams } from '#/components/oauth'
 import { requireUserForReturn } from '#/lib/auth-guard'
@@ -9,7 +10,7 @@ import { requireUserForReturn } from '#/lib/auth-guard'
  * servers. Anonymous visitors sign in first and come back here.
  */
 export const Route = createFileRoute('/oauth/authorize')({
-  validateSearch: authorizeParams,
+  validateSearch: checkedSearch(authorizeParams),
   beforeLoad: async ({ location }) => ({
     user: await requireUserForReturn(location.href),
   }),

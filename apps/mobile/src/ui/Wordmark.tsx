@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { ComponentRef } from 'react'
 import { View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { hidesName, setNamePlace, useOpening } from '#/lib/opening'
-import { useTheme } from '#/lib/theme'
+import { SurfaceContext, useTheme } from '#/lib/theme'
 import { placeOf } from './place-of'
 import {
   DOT_ON_I,
@@ -51,7 +51,8 @@ export function Name({
 /**
  * Capi's name at the top of a signed-out screen and on the lock. It tells
  * the opening where it is, which brings its own name there (#1529), and
- * stays unseen until then.
+ * stays unseen until then. On a blue screen it is in the type's one colour,
+ * as on the welcome's blue.
  */
 export function Wordmark({
   width = 150,
@@ -62,12 +63,21 @@ export function Wordmark({
   front?: boolean
 }) {
   const opening = useOpening()
+  const theme = useTheme()
+  const blue = useContext(SurfaceContext) === 'blue'
   const [owner] = useState(() => Symbol('name'))
   const box = useRef<ComponentRef<typeof View>>(null)
   useEffect(() => {
-    setNamePlace(owner, () => placeOf(box.current), front)
+    setNamePlace(
+      owner,
+      async () => {
+        const place = await placeOf(box.current)
+        return place && { ...place, blue }
+      },
+      front,
+    )
     return () => setNamePlace(owner, null)
-  }, [owner, front])
+  }, [owner, front, blue])
   return (
     <View
       ref={box}
@@ -83,7 +93,10 @@ export function Wordmark({
         opacity: hidesName(opening) ? 0 : 1,
       }}
     >
-      <Name height={width * HEIGHT} />
+      <Name
+        height={width * HEIGHT}
+        color={blue ? theme.foreground : undefined}
+      />
     </View>
   )
 }

@@ -24,9 +24,9 @@ import {
   userKeysControllerProtectWithPasskey,
 } from '#/api'
 import type { PasskeyDto } from '#/api/types.gen'
-import { rateLimitMessage } from '#/lib/api-errors'
-import { REAUTH_API_MESSAGE } from '@capi/shared/reauth'
 import { getMovedItem } from '#/lib/legacy-storage'
+import { failure, settled } from '#/lib/passkey-answers'
+import type { PasskeyResult } from '#/lib/passkey-answers'
 
 /**
  * Passkeys (WebAuthn) on the web side: the browser ceremony with
@@ -34,16 +34,9 @@ import { getMovedItem } from '#/lib/legacy-storage'
  * Every outcome is a plain result (never a throw) carrying a French message.
  */
 
-export type PasskeyResult<T = void> =
-  | { status: 'ok'; data: T }
-  /** The user closed the passkey sheet, or a newer ceremony replaced this one. */
-  | { status: 'cancelled' }
-  /** Adding a passkey needs a password or passkey sign-in within 5 minutes. */
-  | { status: 'reauth' }
-  | { status: 'error'; message: string }
+export type { PasskeyResult }
 
-const ERROR_MESSAGE = 'La passkey n’a pas marché, réessayez'
-const NETWORK_MESSAGE = 'Pas de connexion, réessayez'
+const ERROR_MESSAGE = 'Ça n’a pas marché, réessayez'
 
 /** WebAuthn API present (always false during SSR). */
 export function passkeysSupported(): boolean {
@@ -77,7 +70,7 @@ export function defaultPasskeyName(
   if (/Macintosh|Mac OS X/.test(userAgent)) return 'Mac'
   if (/Windows/.test(userAgent)) return 'Windows'
   if (/Linux/.test(userAgent)) return 'Linux'
-  return 'Passkey'
+  return 'Appareil'
 }
 
 /**
@@ -136,47 +129,6 @@ function isCancellation(error: unknown): boolean {
   )
 }
 
-interface ClientResult<T> {
-  data?: T
-  error?: unknown
-  response?: Response
-}
-
-/** A network failure becomes a result without a response. */
-function settled<T>(call: Promise<ClientResult<T>>): Promise<ClientResult<T>> {
-  return call.catch((): ClientResult<T> => ({}))
-}
-
-function apiMessages(error: unknown): string[] {
-  const message =
-    error && typeof error === 'object' && 'message' in error
-      ? error.message
-      : undefined
-  if (typeof message === 'string') return [message]
-  return Array.isArray(message)
-    ? message.filter((m): m is string => typeof m === 'string')
-    : []
-}
-
-function failure(result: ClientResult<unknown>, fallback: string) {
-  const status = result.response?.status
-  if (status === undefined)
-    return { status: 'error', message: NETWORK_MESSAGE } as const
-  if (status === 429) {
-    return {
-      status: 'error',
-      message: rateLimitMessage(result.response),
-    } as const
-  }
-  if (
-    status === 403 &&
-    apiMessages(result.error).includes(REAUTH_API_MESSAGE)
-  ) {
-    return { status: 'reauth' } as const
-  }
-  return { status: 'error', message: fallback } as const
-}
-
 /**
  * Signs in with a discoverable passkey (the API sets the cookies); `autofill`
  * waits for a pick in the `… webauthn` field; `challenge`: Face ID as a
@@ -222,7 +174,7 @@ export async function signInWithPasskey({
   if (!verified.response?.ok) {
     return failure(
       verified,
-      'Cette passkey n’est pas reconnue. Utilisez une autre passkey ou votre mot de passe.',
+      'Appareil pas reconnu. Utilisez votre mot de passe.',
     )
   }
   return { status: 'ok', data: undefined }
@@ -236,7 +188,7 @@ export async function addPasskey(
     passkeysControllerRegistrationOptions({ throwOnError: false }),
   )
   if (!options.response?.ok || !options.data) {
-    return failure(options, 'Passkey pas ajoutée, réessayez')
+    return failure(options, 'Appareil pas ajouté, réessayez')
   }
 
   let response: Awaited<ReturnType<typeof startRegistration>>
@@ -253,8 +205,8 @@ export async function addPasskey(
       status: 'error',
       message:
         code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED'
-          ? 'Cet appareil a déjà sa passkey'
-          : 'Passkey pas créée, réessayez',
+          ? 'Cet appareil est déjà ajouté'
+          : 'Appareil pas ajouté, réessayez',
     }
   }
 
@@ -269,7 +221,7 @@ export async function addPasskey(
     }),
   )
   if (!saved.response?.ok || !saved.data) {
-    return failure(saved, 'Passkey pas enregistrée, réessayez')
+    return failure(saved, 'Appareil pas enregistré, réessayez')
   }
   return { status: 'ok', data: saved.data }
 }
@@ -305,7 +257,7 @@ export async function acceptInvitationWithPasskey(
     if (isCancellation(error)) return { status: 'cancelled' }
     return {
       status: 'error',
-      message: 'Passkey pas créée, réessayez',
+      message: 'Appareil pas ajouté, réessayez',
     }
   }
 

@@ -45,6 +45,11 @@ export const AUTH_ERRORS = {
   REGISTRATION_CLOSED: 'Registration is closed',
   INVALID_CREDENTIALS: 'Invalid credentials',
   INVALID_VERIFICATION_LINK: 'Invalid or expired link',
+  /**
+   * The link of an account made from a link to share (#1747): it verifies
+   * the address only from that account's own session.
+   */
+  SIGN_IN_TO_VERIFY: 'Sign in to verify this address',
   USER_NOT_FOUND: 'User not found',
   EMAIL_ALREADY_VERIFIED: 'Email already verified',
   INVALID_RESET_TOKEN: 'Invalid or expired token',
@@ -69,8 +74,9 @@ export const AUTH_ERRORS = {
   /** Too many password attempts for this address (#565). */
   TOO_MANY_ATTEMPTS: 'Too many attempts',
   /**
-   * The admin account signs in on its tailnet host only (ADR 0010, #568),
-   * never through the public edge. Told only after the right credentials.
+   * The admin account signs in on its own tailnet site only (ADR 0010, #568,
+   * #1764; `admin-door.ts`). Told only after the right credentials; the
+   * sign-in screens of the web and phone apps know this sentence.
    */
   ADMIN_TAILNET_ONLY: 'Admin account signs in on the tailnet only',
 } as const

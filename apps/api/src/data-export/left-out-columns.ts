@@ -6,6 +6,8 @@ export const LEFT_OUT_COLUMNS: Record<string, readonly string[]> = {
   crypto_wallet_keys: ['public_key', 'public_key_hash'],
   // A keyed hash of the contact's name (#746), nothing readable.
   contacts: ['name_index'],
+  // The same of a word taught to the assistant (#1712): the word is there.
+  assistant_words: ['word_index'],
   // The merchant's keyed hash and the names' copies for the jobs (#839,
   // #1027): names and merchants are exported in clear.
   recurring_items: [

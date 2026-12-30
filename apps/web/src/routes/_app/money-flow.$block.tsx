@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import {
   isBlockKey,
@@ -6,8 +7,11 @@ import {
   validateFlowSearch,
 } from '#/components/money-flow'
 
+// Its own constant: inside the route's options the page's types are lost.
+const validateSearch = checkedSearch(validateFlowSearch)
+
 export const Route = createFileRoute('/_app/money-flow/$block')({
-  validateSearch: validateFlowSearch,
+  validateSearch,
   beforeLoad: ({ params }) => {
     if (!isBlockKey(params.block)) throw notFound()
   },

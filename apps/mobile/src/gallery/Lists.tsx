@@ -163,7 +163,7 @@ export function Bars() {
       <Shown title="Jauges">
         <Card style={{ padding: 18, gap: 20 }}>
           <Meter value={55} max={100} color={theme.chart2} />
-          <Meter value={40} max={100} coming={25} mark={0.8} />
+          <Meter value={40} max={100} coming={25} />
           <Meter value={120} max={100} color={theme.over} />
           <Meter value={0} max={100} />
         </Card>
@@ -172,7 +172,6 @@ export function Bars() {
             radius={30}
             value={62}
             max={100}
-            mark={0.8}
             color={theme.chart3}
           />
           <Row

@@ -215,7 +215,7 @@ export function useSearchEntries(): SearchEntry[] {
 }
 
 /** An operation's disc, here and, in its colour, in an answer. */
-export function OperationMark({ color }: { color?: string }) {
+function OperationMark({ color }: { color?: string }) {
   const theme = useTheme()
   return <Disc icon={ArrowRightLeft} color={color ?? theme.muted} size={DISC} />
 }

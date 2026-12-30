@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ConversationReply, Turn } from './conversation'
-import { changesOf, leftOutWords, piecesOf } from './conversation-words'
+import {
+  askedAfter,
+  changesOf,
+  leftOutWords,
+  piecesOf,
+} from './conversation-words'
 
 const checking = {
   name: 'Compte courant',
@@ -27,9 +32,10 @@ const turn = (
   reply: {
     shape: 'figure',
     about: null,
-    read: { account: null, period: null, unused: [], ...read },
+    read: { account: null, period: null, unused: [], unknown: null, ...read },
     choices: [],
     followUps: [],
+    knownUntil: null,
   },
   ...rest,
 })
@@ -39,6 +45,7 @@ const READ = {
   account: { said: 'ma carte resto', others: [checking] },
   period: { said: 'en novembre', others: [october] },
   unused: ['en ligne'],
+  unknown: null,
 }
 
 describe('piecesOf', () => {
@@ -79,6 +86,27 @@ describe('piecesOf', () => {
     expect(
       piecesOf(turn('En ligne', { unused: ['En ligne', 'ligne'] })),
     ).toEqual([{ text: 'En ligne', part: 'unused' }])
+  })
+})
+
+describe('a word nobody told Capi of (#1712)', () => {
+  it('is one the user can explain, among those left out', () => {
+    const asked = turn('Combien en ligne à la salle', {
+      unused: ['en ligne', 'à la salle'],
+      unknown: 'la salle',
+    })
+    expect(piecesOf(asked).filter(({ part }) => part)).toEqual([
+      { text: 'en ligne', part: 'unused' },
+      { text: 'à la salle', part: 'unused', learnable: true },
+    ])
+  })
+
+  it('is asked again as it was, once explained, then once forgotten', () => {
+    const learnt = { id: 'w', word: 'la salle', name: 'Basic-Fit' }
+    const asked = turn(QUESTION, READ, { instead: { account: checking } })
+    const again = { question: QUESTION, instead: { account: checking } }
+    expect(askedAfter(asked, learnt)).toMatchObject({ ...again, learnt })
+    expect(askedAfter(asked, null)).toMatchObject({ ...again, learnt: null })
   })
 })
 

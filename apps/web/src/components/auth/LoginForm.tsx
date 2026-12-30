@@ -3,8 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { KeyRoundIcon, X } from 'lucide-react'
-import { FaceIdIcon } from './FaceIdIcon'
+import { KeyRoundIcon, X, FingerprintIcon } from 'lucide-react'
+import { adminElsewhere } from '@capi/shared/admin-site'
+import type { AdminElsewhere as AdminRefusal } from '@capi/shared/admin-site'
+import { AdminElsewhere } from './AdminElsewhere'
 import { SecondFactorStep } from './SecondFactorStep'
 import type { OidcProvider, SecondFactorChallengeDto } from '#/api/types.gen'
 import { oidcStartUrl } from '#/lib/oidc'
@@ -56,6 +58,18 @@ const GOOGLE_ERRORS = {
   erreur: 'Connexion Google interrompue. Réessayez.',
 } as const
 
+/** Why the password did not open the session, in a few words. */
+function passwordRefusal(error: unknown, response?: Response): string {
+  if (isRateLimited(response)) return rateLimitMessage(response)
+  // Suspended by the admin (#560): said only after the right password.
+  if (JSON.stringify(error).includes('Account suspended'))
+    return 'Compte suspendu'
+  const warning = rateLimitWarning(response)
+  return warning
+    ? `Email ou mot de passe incorrect. ${warning}`
+    : 'Email ou mot de passe incorrect'
+}
+
 export function LoginForm({
   onSwitchToForgot,
   onPasskeyOffer,
@@ -78,6 +92,8 @@ export function LoginForm({
   const [challenge, setChallenge] = useState<SecondFactorChallengeDto | null>(
     null,
   )
+  /** The admin account: it opens on its own site (#1764). */
+  const [admin, setAdmin] = useState<AdminRefusal | null>(null)
   const navigate = useNavigate()
   const { refresh } = useAuth()
   /** False once unmounted: late ceremony results are then ignored. */
@@ -106,7 +122,10 @@ export function LoginForm({
         await enterApp()
         return true
       }
-      if (result.status === 'error') setError(result.message)
+      if (result.status === 'error') {
+        if (result.admin) setAdmin(result.admin)
+        else setError(result.message)
+      }
       return false
     },
     [enterApp],
@@ -153,26 +172,9 @@ export function LoginForm({
     setError(null)
     const res = await signInWithProof(values, proof.ready())
     if (res.error) {
-      if (isRateLimited(res.response)) {
-        setError(rateLimitMessage(res.response))
-        return
-      }
-      if (JSON.stringify(res.error).includes('Account suspended')) {
-        // Suspended by the admin (#560): said only after the right password.
-        setError('Compte suspendu')
-        return
-      }
-      if (JSON.stringify(res.error).includes('signs in on the tailnet only')) {
-        // The admin account works on its tailnet host only (#568).
-        setError('Compte admin : connexion depuis son adresse privée')
-        return
-      }
-      const warning = rateLimitWarning(res.response)
-      setError(
-        warning
-          ? `Email ou mot de passe incorrect. ${warning}`
-          : 'Email ou mot de passe incorrect',
-      )
+      const elsewhere = adminElsewhere(res.error)
+      if (elsewhere) setAdmin(elsewhere)
+      else setError(passwordRefusal(res.error, res.response))
       return
     }
     cancelPasskeyCeremony()
@@ -193,14 +195,30 @@ export function LoginForm({
     await enterApp()
   }
 
+  // On the blue of the sign-in, what failed is said on a white card.
   const errorAlert = error && (
-    <Alert variant="destructive">
-      <AlertDescription>{error}</AlertDescription>
-      <AlertAction onClick={() => setError(null)} aria-label="Fermer">
-        <X className="size-3.5" />
-      </AlertAction>
-    </Alert>
+    <div className="welcome-card rounded-control bg-popover">
+      <Alert variant="destructive">
+        <AlertDescription>{error}</AlertDescription>
+        <AlertAction onClick={() => setError(null)} aria-label="Fermer">
+          <X className="size-3.5" />
+        </AlertAction>
+      </Alert>
+    </div>
   )
+
+  if (admin) {
+    return (
+      <AdminElsewhere
+        {...admin}
+        onBack={() => {
+          form.reset()
+          setPasskeyPending(false)
+          setAdmin(null)
+        }}
+      />
+    )
+  }
 
   if (challenge) {
     return (
@@ -224,12 +242,12 @@ export function LoginForm({
             type="button"
             size="xl"
             fullWidth
-            aria-label="Se connecter avec une passkey"
+            aria-label="Se connecter sans mot de passe"
             loading={passkeyPending}
             disabled={!hydrated}
             onClick={() => void onPasskeyClick()}
           >
-            <FaceIdIcon />
+            <FingerprintIcon />
             Se connecter
           </Button>
           {errorAlert}
@@ -313,8 +331,8 @@ export function LoginForm({
                 setView('passkey')
               }}
             >
-              <FaceIdIcon />
-              Face ID
+              <FingerprintIcon />
+              Sans mot de passe
             </Button>
           )}
           {providers.includes('google') && (

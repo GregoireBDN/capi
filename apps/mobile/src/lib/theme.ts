@@ -3,7 +3,11 @@ import { useColorScheme } from 'react-native'
 import { colors } from './tokens'
 
 /** What the content sits on: it decides the colour of what is laid on it. */
-export type Surface = 'page' | 'panel' | 'panelCard'
+/**
+ * `blue`: a whole screen in the action colour (the signed-out screens, the
+ * owner's « Tout bleu », 2026-12-30).
+ */
+export type Surface = 'page' | 'panel' | 'panelCard' | 'blue'
 export const SurfaceContext = createContext<Surface>('page')
 
 type Tokens = typeof colors.light
@@ -95,10 +99,40 @@ function onPanel(theme: Theme, c: Tokens): Theme {
   }
 }
 
+/**
+ * The same names straight on the action colour, as the web's
+ * `.welcome-blue`: the key turns white with blue text, a quiet text a paler
+ * white, a field a pale veil. What is refused is said in the type's colour:
+ * red cannot be read on blue.
+ */
+function onBlue(theme: Theme): Theme {
+  const on = (share: number) => mix(theme.onPrimary, theme.primary, share)
+  return {
+    ...theme,
+    background: theme.primary,
+    foreground: theme.onPrimary,
+    primary: theme.onPrimary,
+    onPrimary: theme.primary,
+    panel: theme.primary,
+    muted: on(0.82),
+    track: on(0.3),
+    skeleton: on(0.24),
+    fill: on(0.16),
+    control: on(0.16),
+    destructive: theme.onPrimary,
+    onDestructive: theme.primary,
+  }
+}
+
 function surfacesOf(c: Tokens, dark: boolean): Record<Surface, Theme> {
   const page = themeOf(c, dark)
   const panel = onPanel(page, c)
-  return { page, panel, panelCard: { ...panel, control: page.fill } }
+  return {
+    page,
+    panel,
+    panelCard: { ...panel, control: page.fill },
+    blue: onBlue(page),
+  }
 }
 
 const light = surfacesOf(colors.light, false)
@@ -110,8 +144,10 @@ export function useTheme(): Theme {
   return (useColorScheme() === 'dark' ? dark : light)[surface]
 }
 
-const channels = (hex: string) =>
-  [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+// Declared as a function: the themes above mix colours as the file loads.
+function channels(hex: string) {
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+}
 
 /** `share` (0 to 1) of `color` in `base`, both `#rrggbb`. */
 export function mix(color: string, base: string, share: number): string {
@@ -135,6 +171,9 @@ export const PALE = 0.35
 /** The pale disc or fill of a colour. */
 export const pale = (color: string, base: string, theme: Theme) =>
   mix(color, base, theme.dark ? 0.24 : 0.16)
+
+/** A colour gone deep: the third shade of one hue (#1762), the web's `deep`. */
+export const deep = (color: string) => mix(color, '#000000', 0.7)
 
 const linear = (channel: number) =>
   channel <= 10 ? channel / 3295 : ((channel / 255 + 0.055) / 1.055) ** 2.4

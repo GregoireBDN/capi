@@ -31,7 +31,9 @@ import { Mosaic } from './mosaic'
 import { Results, useGroups } from './Results'
 import { useConversation } from './use-conversation'
 import type { CapiAsking, CapiTurn } from './use-conversation'
+import { useLearning } from './use-learning'
 import { useOperations } from './use-operations'
+import { WordPage } from './WordPage'
 
 const TOP = 28
 
@@ -61,6 +63,7 @@ export function SearchPanel() {
   const [picked, setPicked] = useState<Changeable | null>(null)
   /** A question Capi missed, on its page in the conversation's place. */
   const [missed, setMissed] = useState<string | null>(null)
+  const learning = useLearning(send)
   const talking = turns.length > 0
   const finding = !talking && typed.trim() !== ''
 
@@ -101,6 +104,15 @@ export function SearchPanel() {
 
   if (missed !== null)
     return <WrongAnswerPage missed={missed} onBack={() => setMissed(null)} />
+  if (learning.learning)
+    return (
+      <WordPage
+        word={learning.learning.word}
+        entries={entries}
+        onPick={learning.pick}
+        onBack={learning.leave}
+      />
+    )
   return (
     <>
       <ScrollView
@@ -120,7 +132,12 @@ export function SearchPanel() {
           <Conversation
             turns={turns}
             keys={keys}
-            word={{ picked, onPick: pick }}
+            word={{
+              picked,
+              onPick: pick,
+              onLearn: () => learning.start(turns.at(-1)!),
+              onUndo: () => learning.undo(turns.at(-1)!),
+            }}
             onMissed={(turn) => setMissed(missedQuestion(turns, turn))}
             onNewest={onNewest}
           />

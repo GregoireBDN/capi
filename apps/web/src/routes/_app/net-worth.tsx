@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import {
@@ -12,10 +13,10 @@ const searchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_app/net-worth')({
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: checkedSearch((search: Record<string, unknown>) => {
     const { period } = searchSchema.parse(search)
     return period && period !== DEFAULT_NET_WORTH_PERIOD ? { period } : {}
-  },
+  }),
   head: () => ({ meta: [{ title: 'Patrimoine net · Capi' }] }),
   component: NetWorthRoute,
 })

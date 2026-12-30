@@ -38,6 +38,8 @@ import { modulesControllerChoose } from '#/api'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { Failure } from '#/auth/AuthFrame'
 import { useAttempt } from '#/auth/use-attempt'
+import { GuideList, GuideMark } from '#/bank-guide/Guide'
+import type { GuideChoice } from '#/bank-guide/use-guide'
 import { bankConnectionsQuery } from '#/bank/queries'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
@@ -53,29 +55,26 @@ import { T } from '#/ui/T'
 import { anotherAccount, firstBalance, welcomeSummaryQuery } from './flow'
 import { useInk } from './ink'
 import { FoundLine, Key, PickRow, Ring, Title, Way } from './parts'
-import { Foot, Rise } from './Stage'
+import { Foot, KeyPair, Rise } from './Stage'
 
 /**
  * 1. Where the operations come from, all of it on one screen: the hello as
- * a poster, the three ways at its foot. « Relier ma banque » is always
- * shown, paled with « Bientôt » until a bank can be connected.
+ * a poster, the three ways at its foot. Each asks the bank next (the
+ * owner, 2026-12-30): the statement goes on to where its file is found,
+ * step by step. « Relier ma banque » is always shown, paled with
+ * « Bientôt » until a bank can be connected.
  */
 export function WaysStep({
   name,
-  reading,
-  onFile,
+  onStatement,
   onBalance,
   onBank,
-  onGuide,
 }: {
   name: string | undefined
-  /** The file is being picked or sent. */
-  reading: boolean
-  onFile: () => void
+  /** « Déposer un relevé »: the bank, its export, then the file. */
+  onStatement: () => void
   onBalance: () => void
   onBank: () => void
-  /** « Où trouver mon fichier ? »: the bank's export, step by step. */
-  onGuide: () => void
 }) {
   const theme = useTheme()
   const withBank = useQuery(bankConnectionsQuery).data?.available === true
@@ -93,16 +92,16 @@ export function WaysStep({
             first
             icon={FileUp}
             label="Déposer un relevé"
-            hint="CSV ou PDF"
+            hint="Guidé pas à pas"
             color={theme.primary}
-            busy={reading}
-            onPress={onFile}
+            onPress={onStatement}
           />
         </Rise>
         <Rise at={2}>
           <Way
             icon={Wallet}
             label="Taper mon solde"
+            hint="Un chiffre suffit"
             color={theme.chart3}
             onPress={onBalance}
           />
@@ -111,13 +110,11 @@ export function WaysStep({
           <Way
             icon={Landmark}
             label="Relier ma banque"
+            hint="Tout arrive seul"
             color={theme.chart7}
             soon={!withBank}
             onPress={onBank}
           />
-        </Rise>
-        <Rise at={4}>
-          <Key quiet label="Où trouver mon fichier ?" onPress={onGuide} />
         </Rise>
       </Foot>
     </>
@@ -223,9 +220,11 @@ export function AnotherStep({
 }
 
 /**
- * « Taper mon solde »: one figure, and the account is made for the user,
- * followed by its balance alone (#775). `another`: an account added after
- * the first; an investment's figure is its value today.
+ * « Taper mon solde »: the bank first (« Ta banque ? », the owner,
+ * 2026-12-30), then one figure, and the account is made for the user at
+ * that bank, followed by its balance alone (#775). `another`: an account
+ * added after the first, no bank asked; an investment's figure is its
+ * value today.
  */
 export function BalanceStep({
   another,
@@ -238,24 +237,51 @@ export function BalanceStep({
 }) {
   const theme = useTheme()
   const [typed, setTyped] = useState('')
+  const [choice, setChoice] = useState<GuideChoice | null>(null)
   const { busy, failure, run } = useAttempt()
   const cents = parseAmountToCents(typed)
   const kind = another ?? 'checking'
   const bank = kindTakesStatement(kind)
+  /** The first account's bank, once chosen from those Capi knows. */
+  const known = choice && choice !== 'other' ? choice : null
   const save = () =>
     void run(async () => {
       if (cents === null) return
-      await (another ? anotherAccount(another, cents) : firstBalance(cents))
+      await (another
+        ? anotherAccount(another, cents)
+        : firstBalance(cents, known?.name))
       haptic.done()
       onDone()
     }, 'Pas enregistré, réessaie')
+  if (!another && choice === null)
+    return (
+      <>
+        <Rise at={0}>
+          <Title title="Ta banque ?" />
+        </Rise>
+        <Rise at={1}>
+          <GuideList onPick={setChoice} />
+        </Rise>
+        <Foot>
+          <Key quiet label="Retour" onPress={onBack} />
+        </Foot>
+      </>
+    )
   return (
     <>
       <Rise at={0}>
-        <Title
-          title={bank ? 'Ton solde\naujourd’hui' : 'Sa valeur\naujourd’hui'}
-          note={WELCOME_KIND_NAMES[kind]}
-        />
+        {known ? (
+          <Title
+            mark={<GuideMark guide={known} />}
+            title={known.name}
+            note="Ton solde aujourd’hui"
+          />
+        ) : (
+          <Title
+            title={bank ? 'Ton solde\naujourd’hui' : 'Sa valeur\naujourd’hui'}
+            note={WELCOME_KIND_NAMES[kind]}
+          />
+        )}
       </Rise>
       <Rise at={1}>
         <Card
@@ -283,13 +309,23 @@ export function BalanceStep({
       </Rise>
       <Failure>{failure}</Failure>
       <Foot>
-        <Key
-          label="Continuer"
-          busy={busy}
-          disabled={cents === null}
-          onPress={save}
+        <KeyPair
+          back={
+            <Key
+              quiet
+              label="Retour"
+              onPress={another ? onBack : () => setChoice(null)}
+            />
+          }
+          on={
+            <Key
+              label="Continuer"
+              busy={busy}
+              disabled={cents === null}
+              onPress={save}
+            />
+          }
         />
-        <Key quiet label="Retour" onPress={onBack} />
       </Foot>
     </>
   )
@@ -344,18 +380,24 @@ export function ReadingStep({
       </Rise>
       {found && (
         <Foot>
-          <Key
-            label="Continuer"
-            busy={confirming}
-            disabled={cancelling}
-            onPress={onConfirm}
-          />
-          <Key
-            quiet
-            label="Annuler"
-            busy={cancelling}
-            disabled={confirming}
-            onPress={onCancel}
+          <KeyPair
+            back={
+              <Key
+                quiet
+                label="Annuler"
+                busy={cancelling}
+                disabled={confirming}
+                onPress={onCancel}
+              />
+            }
+            on={
+              <Key
+                label="Continuer"
+                busy={confirming}
+                disabled={cancelling}
+                onPress={onConfirm}
+              />
+            }
           />
         </Foot>
       )}

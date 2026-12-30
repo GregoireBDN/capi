@@ -279,6 +279,19 @@ export function kindTakesStatement(kind: WelcomeAccountKind): boolean {
 /** The account the welcome makes first: no form before it. */
 export const FIRST_ACCOUNT_NAME = 'Compte courant'
 
+/**
+ * The first account, as the welcome makes it: a checking account that
+ * carries the bank chosen in « Ta banque ? » (its logo then shows beside
+ * it everywhere); no bank for « Autre banque ».
+ */
+export function firstAccountOf(bank: string | undefined) {
+  return {
+    name: FIRST_ACCOUNT_NAME,
+    type: 'checking' as const,
+    ...(bank ? { institution: bank } : {}),
+  }
+}
+
 /** The name each kind's account gets, and its tile's label. */
 export const WELCOME_KIND_NAMES: Record<WelcomeAccountKind, string> = {
   checking: FIRST_ACCOUNT_NAME,

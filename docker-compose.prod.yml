@@ -150,6 +150,11 @@ services:
       # one once; required by the API in production, except on a demo-only
       # database (DEMO_STAGING_DATABASE). docs/runbooks/secrets-rotation.md.
       DATA_ENCRYPTION_KEYS: ${DATA_ENCRYPTION_KEYS:-}
+      # Labels, notes and names under each user's own key (ADR 0011 B, #1752):
+      # `true` turns it on, to do before the first invited tester
+      # (docs/runbooks/public-edge.md). Empty = off in production (on for a
+      # demo-only database, DEMO_STAGING_DATABASE).
+      USER_TEXT_ENCRYPTION: ${USER_TEXT_ENCRYPTION:-}
       APP_URL: ${APP_URL:?set APP_URL in .env}
       # Passkeys (WebAuthn): empty = APP_URL's host name and origin.
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
@@ -325,6 +330,9 @@ services:
       API_URL: http://api:4000
       # Caddy only, as for `web`.
       TRUSTED_PROXIES: ${WEB_TRUSTED_PROXIES:-caddy}
+      # The same setting as the API: once true, only `X-Capi-Edge: tailnet`
+      # is served (#1749).
+      EDGE_HEADER_REQUIRED: ${EDGE_HEADER_REQUIRED:-false}
     networks:
       default: {}
       proxy:
@@ -334,13 +342,15 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      # The whole chain, as for `web`.
+      # The whole chain, as for `web`; from inside the container, so it names
+      # the tailnet itself (the site refuses a request without an edge once
+      # EDGE_HEADER_REQUIRED is true).
       test:
         [
           'CMD',
           'node',
           '-e',
-          "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+          "fetch('http://localhost:3000/api/health',{headers:{'x-capi-edge':'tailnet'}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 10s
       timeout: 5s

@@ -139,10 +139,13 @@ case "${args[*]}" in
     [[ " ${FAKE_UNHEALTHY:-} " == *" $running "* ]] && exit 1
     exit 0 ;;
   "exec -T admin node -e "*)
-    # Fails unless the installed compose file and .env run the admin site.
+    # Fails unless the installed compose file and .env run the admin site,
+    # and unless the check names the tailnet: the site answers 404 to a
+    # request with no edge once EDGE_HEADER_REQUIRED is true (#1749).
     running=$(cat "$FAKE_STATE/running" 2>/dev/null || echo none)
     echo "health-admin @$running" >>"$FAKE_STATE/calls"
     services | grep -qx admin || exit 1
+    [[ ${args[*]} == *"'x-capi-edge':'tailnet'"* ]] || exit 1
     [[ " ${FAKE_ADMIN_UNHEALTHY:-} " == *" $running "* ]] && exit 1
     exit 0 ;;
   "exec -T capi-mcp node -e "* | "exec -T finances-mcp node -e "*)

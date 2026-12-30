@@ -45,7 +45,9 @@ export const ASIDE_WORDS = (
   'proviennent dessus dedans dessous compare comparer comparaison versus ' +
   'rapport pourcent pourcentage proportion habitude habituellement vers ' +
   'pile tellement panier ticket prix plutot normalement souvent parfois ' +
-  'jamais toujours ici la bas cote contact etf etfs'
+  'jamais toujours ici la bas cote contact etf etfs poids pognon flouze ' +
+  'tendance totalite maximum minimum plupart majorite moitie tiers ' +
+  'periode suite moment chose choses niveau record'
 ).split(' ')
 
 const ASIDE = new Set(ASIDE_WORDS)
@@ -61,7 +63,7 @@ export function isAside(folded: string): boolean {
  */
 const THINGS = new Set(
   (
-    'ami anniversaire billets boulangerie canape cantine chat coiffeur diner ' +
+    'ami anniversaire billets boulangerie caisse canape cantine chat coiffeur diner ' +
     'electricien enfant enfants fils frigo garage garagiste jardin maison ' +
     'mariage mere moto musique ordinateur photo pizza plombier travaux velo'
   ).split(' '),

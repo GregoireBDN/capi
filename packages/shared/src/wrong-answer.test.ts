@@ -11,7 +11,7 @@ import {
 type Asked = Turn<ConversationReply>
 type Read = ConversationReply['read']
 
-const NOTHING: Read = { account: null, period: null, unused: [] }
+const NOTHING: Read = { account: null, period: null, unused: [], unknown: null }
 
 const asked = (question: string, more: Partial<Asked> = {}): Asked => ({
   id: 0,
@@ -23,6 +23,7 @@ const asked = (question: string, more: Partial<Asked> = {}): Asked => ({
     read: NOTHING,
     choices: [],
     followUps: [],
+    knownUntil: null,
   },
   ...more,
 })

@@ -1,3 +1,4 @@
+import { ADMIN_ELSEWHERE_LABEL } from '@capi/shared/admin-site'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addPasskey,
@@ -76,7 +77,7 @@ describe('defaultPasskeyName', () => {
     ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mac'],
     ['Mozilla/5.0 (Linux; Android 15; Pixel 9)', 'Android'],
     ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Windows'],
-    ['curl/8', 'Passkey'],
+    ['curl/8', 'Appareil'],
   ])('%s → %s', (userAgent, name) => {
     expect(defaultPasskeyName(userAgent)).toBe(name)
   })
@@ -161,7 +162,25 @@ describe('signInWithPasskey', () => {
     const result = await signInWithPasskey()
     expect(result).toEqual({
       status: 'error',
-      message: expect.stringContaining('pas reconnue'),
+      message: expect.stringContaining('pas reconnu'),
+    })
+  })
+
+  it('says where the admin’s own passkey opens (#1764)', async () => {
+    browser.startAuthentication.mockResolvedValue(ASSERTION)
+    api.passkeysControllerAuthenticate.mockImplementation(() =>
+      reply(
+        {
+          message: ['Admin account signs in on the tailnet only'],
+          link: 'https://admin.capi.example.test',
+        },
+        401,
+      ),
+    )
+    expect(await signInWithPasskey()).toEqual({
+      status: 'error',
+      message: ADMIN_ELSEWHERE_LABEL,
+      admin: { link: 'https://admin.capi.example.test' },
     })
   })
 
@@ -220,7 +239,7 @@ describe('addPasskey', () => {
     )
     expect(await addPasskey('Mac')).toEqual({
       status: 'error',
-      message: 'Cet appareil a déjà sa passkey',
+      message: 'Cet appareil est déjà ajouté',
     })
   })
 })

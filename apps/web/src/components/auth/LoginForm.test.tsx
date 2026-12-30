@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ADMIN_ELSEWHERE_LABEL } from '@capi/shared/admin-site'
 import { LoginForm } from './LoginForm'
 
 // Hoisted mocks: referenced inside vi.mock factories (which run before imports).
@@ -120,9 +121,11 @@ describe('LoginForm', () => {
       await openPasswordForm(user)
       expect(screen.getByRole('textbox', { name: 'Email' })).toBeVisible()
 
-      await user.click(screen.getByRole('button', { name: 'Face ID' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Sans mot de passe' }),
+      )
       expect(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       ).toBeInTheDocument()
     })
 
@@ -142,7 +145,7 @@ describe('LoginForm', () => {
       const { user } = setup()
 
       await user.click(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       )
 
       await waitFor(() =>
@@ -160,7 +163,7 @@ describe('LoginForm', () => {
       const { user } = setup()
 
       await user.click(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       )
 
       expect(
@@ -174,12 +177,14 @@ describe('LoginForm', () => {
       const { user } = setup()
 
       await user.click(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       )
 
       await waitFor(() =>
         expect(
-          screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+          screen.getByRole('button', {
+            name: 'Se connecter sans mot de passe',
+          }),
         ).toBeEnabled(),
       )
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -190,7 +195,9 @@ describe('LoginForm', () => {
       passkeys.passkeysSupported.mockReturnValue(false)
       setup()
       expect(
-        screen.queryByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.queryByRole('button', {
+          name: 'Se connecter sans mot de passe',
+        }),
       ).not.toBeInTheDocument()
       expect(
         screen.getByRole('button', { name: 'Se connecter' }),
@@ -248,12 +255,70 @@ describe('LoginForm', () => {
     await user.type(screen.getByLabelText('Mot de passe'), 'password123')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
 
-    expect(await screen.findByText('Double authentification')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Double authentification'),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /Code par email/ }),
     ).toBeInTheDocument()
     expect(refresh).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  describe('the admin account (#1764)', () => {
+    const SITE = 'https://admin.capi.example.test'
+    const refusal = {
+      statusCode: 401,
+      message: ['Admin account signs in on the tailnet only'],
+      link: SITE,
+    }
+
+    it('gives way to the key to its own site, then back to the form', async () => {
+      authControllerLogin.mockResolvedValue({ error: refusal })
+      const { user } = setup()
+      await openPasswordForm(user)
+      await user.type(screen.getByLabelText('Email'), 'admin@test.com')
+      await user.type(screen.getByLabelText('Mot de passe'), 'password123')
+      await user.click(screen.getByRole('button', { name: 'Se connecter' }))
+
+      expect(
+        await screen.findByRole('heading', {
+          name: /^Ce compte s’ouvre dans Capi\sAdmin$/,
+        }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('link', { name: 'Ouvrir Capi Admin' }),
+      ).toHaveAttribute('href', SITE)
+      expect(navigate).not.toHaveBeenCalled()
+
+      await user.click(
+        screen.getByRole('button', { name: 'Changer de compte' }),
+      )
+      expect(screen.getByLabelText('Email')).toHaveValue('')
+      expect(screen.getByLabelText('Mot de passe')).toHaveValue('')
+    })
+
+    it('says the same to its passkey, without a key when the server names no site', async () => {
+      passkeys.signInWithPasskey.mockResolvedValue({
+        status: 'error',
+        message: ADMIN_ELSEWHERE_LABEL,
+        admin: { link: null },
+      })
+      const { user } = setup()
+      await user.click(
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
+      )
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Ce compte s’ouvre dans Capi Admin',
+      )
+      expect(screen.queryByRole('link')).toBeNull()
+      await user.click(
+        screen.getByRole('button', { name: 'Changer de compte' }),
+      )
+      expect(
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
+      ).toBeEnabled()
+    })
   })
 
   describe('Google (#896)', () => {

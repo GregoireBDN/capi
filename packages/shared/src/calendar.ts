@@ -58,6 +58,8 @@ const monthLabel = new Intl.DateTimeFormat('fr-FR', {
 
 /** `2026-11` → "Novembre 2026". */
 export function formatMonth(month: string): string {
+  // Not a month: written as it is, never an exception in a page (#1758).
+  if (!isMonth(month)) return month
   const [year, monthNumber] = month.split('-').map(Number)
   const text = monthLabel.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
   return text.charAt(0).toUpperCase() + text.slice(1)
@@ -71,6 +73,7 @@ const shortMonthLabel = new Intl.DateTimeFormat('fr-FR', {
 
 /** `2026-10` → "oct. 2026" (narrow places: the month navigator under 20rem). */
 export function formatShortMonth(month: string): string {
+  if (!isMonth(month)) return month
   const [year, monthNumber] = month.split('-').map(Number)
   return shortMonthLabel.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
 }

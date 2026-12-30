@@ -77,7 +77,9 @@ ${EDITOR:-nano} .env                    # review APP_URL, SMTP_*, ...
 ls -l .env                              # -rw------- deploy deploy
 ```
 
-Copy `POSTGRES_PASSWORD` and `JWT_SECRET` into the password manager. The backups of the `.env` and the database are covered by #30.
+Copy `POSTGRES_PASSWORD`, `JWT_SECRET` and `DATA_ENCRYPTION_KEYS` into the password manager: **the backup does not hold the `.env`**, and without `DATA_ENCRYPTION_KEYS` the encrypted columns of a restored database cannot be read.
+
+The database and the document vault are backed up every night by the infra repo ([backups runbook](https://github.com/GregoireBDN/infra/blob/main/docs/runbooks/backups.md): restore, one user alone, drill log). Last restore drill on production's backup, into a throwaway database (#423): **2026-12-30, 111 tables, every row count identical, 9 seconds** (`sudo /usr/local/lib/backups/restore.sh --drop-after finances`).
 
 Required values: `CAPI_VERSION`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` and `APP_URL` (`https://capi.gbodin.cloud`). `docker compose` refuses to run while any of them is empty. The API also refuses to start with a `JWT_SECRET` shorter than 32 characters (`openssl rand -hex 32` gives 64); if an older `.env` has a shorter one, replace it before deploying (everyone is signed out). Validate the file without printing the secrets:
 
@@ -190,9 +192,11 @@ What it is: [`docs/domain/admin-site.md`](../domain/admin-site.md). Off until it
 2. **`.env`** of `/srv/capi`: `ADMIN_APP_URL=https://admin.capi.<domain>`, and `admin` in `COMPOSE_PROFILES` (`remote-mcp,admin` when the adapter is on, no space).
 3. **Start**: the next deploy, or `dc up -d api admin`. `deploy.sh` then checks it like `web` and rolls back when it does not answer.
 
-Check: `dc exec -T admin node -e "fetch('http://localhost:3000/api/health').then(r=>console.log(r.status))"` prints 200; `https://admin.capi.<domain>` opens « Connexion · Capi Admin » from the owner's devices and does not answer from outside the tailnet. Passkeys made in Capi work there: the relying party stays `capi.<domain>`.
+Check: `dc exec -T admin node -e "fetch('http://localhost:3000/api/health',{headers:{'x-capi-edge':'tailnet'}}).then(r=>console.log(r.status))"` prints 200; `https://admin.capi.<domain>` opens « Connexion · Capi Admin » from the owner's devices and does not answer from outside the tailnet. Passkeys made in Capi work there: the relying party stays `capi.<domain>`.
 
-Off again: take `admin` out of `COMPOSE_PROFILES`, then `dc rm -sf admin`. Nothing is lost: the figures are in the database.
+The first time the admin account opens a page there, Capi stops taking it ([#1764](../domain/auth-and-sessions.md#the-admin-accounts-own-site-1764)).
+
+Off again, or down for long: empty `ADMIN_APP_URL` (Capi then takes the admin account again), take `admin` out of `COMPOSE_PROFILES`, then `dc up -d api` and `dc rm -sf admin`. Nothing is lost: the figures are in the database.
 
 ## Client IPs and trusted proxies
 

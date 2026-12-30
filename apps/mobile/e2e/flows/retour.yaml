@@ -30,7 +30,8 @@ appId: ${APP_ID}
     visible: 'Pas clair'
     timeout: 30000
 - tapOn: 'Pas clair'
-- tapOn: 'Raconte-moi'
+# A field of several lines says its hint, « Raconte-moi… », not its name.
+- tapOn: 'Raconte-moi.*'
 - inputText: 'Je cherche où changer mon budget'
 - waitForAnimationToEnd
 - takeScreenshot: retour-3-mots

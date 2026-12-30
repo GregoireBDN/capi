@@ -18,9 +18,6 @@ import { EmailService } from '#/email/email.service'
 import { usersTable } from '#/database/schema'
 import { DEMO_DOMAIN, onDemoDatabase, secondFactorsOf } from './factors'
 import {
-  RECOVERY_CODE_ALPHABET,
-  RECOVERY_CODE_COUNT,
-  RECOVERY_CODE_LENGTH,
   SECOND_FACTOR_BLOCK_MS,
   SECOND_FACTOR_CHALLENGE_TTL_SECONDS,
   SECOND_FACTOR_ERRORS,
@@ -35,6 +32,11 @@ import {
 } from './second-factor.schema'
 import { matchTotp, newTotpSecret, otpauthUri } from './totp'
 import { recordSecuritySignal } from '#/monitoring'
+import {
+  acceptRecoveryCode,
+  keyRecoveryCodes,
+  writeRecoveryCodes,
+} from './recovery-codes'
 
 type Db = DatabaseService['db']
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -57,26 +59,6 @@ export interface SecondFactorStatus {
 
 /** The audience of the second-step token: never an access token. */
 const CHALLENGE_PURPOSE = 'second_factor'
-
-const sha256 = (value: string) =>
-  crypto.createHash('sha256').update(value).digest('hex')
-
-/** `ABCDE-fghij`, `abcdefghij`, `abcde fghij` → `abcdefghij`. */
-function normaliseRecoveryCode(code: string): string {
-  return code.toLowerCase().replace(/[^a-z0-9]/g, '')
-}
-
-function newRecoveryCode(): string {
-  const bytes = crypto.randomBytes(RECOVERY_CODE_LENGTH)
-  let code = ''
-  // 256 is not a multiple of the alphabet: redraw the bytes that would skew it.
-  const limit = 256 - (256 % RECOVERY_CODE_ALPHABET.length)
-  for (const byte of bytes) {
-    if (byte >= limit) return newRecoveryCode()
-    code += RECOVERY_CODE_ALPHABET[byte % RECOVERY_CODE_ALPHABET.length]
-  }
-  return `${code.slice(0, 5)}-${code.slice(5)}`
-}
 
 /**
  * Mandatory second factor (#566): a passkey or an authenticator app, plus
@@ -116,6 +98,7 @@ export class SecondFactorService {
     userId: string,
     dataKey?: string,
   ): Promise<SecondFactorChallenge> {
+    await keyRecoveryCodes(this.db.db, userId)
     const { passkeys, totp } = await secondFactorsOf(this.db.db, userId)
     const token = this.jwt.sign(
       {
@@ -284,7 +267,7 @@ export class SecondFactorService {
     const accepted = /^\d{6}$/.test(trimmed)
       ? ((await this.acceptTotp(userId, trimmed, now)) ??
         (await this.acceptEmailCode(userId, trimmed, now)))
-      : await this.acceptRecoveryCode(userId, code, now)
+      : await acceptRecoveryCode(this.db.db, { userId, code, now })
     if (!accepted) {
       recordSecuritySignal('second_step_failed')
       this.security?.signInFailed(userId, 'second_step')
@@ -366,28 +349,8 @@ export class SecondFactorService {
     return spent.length > 0 ? 'totp' : null
   }
 
-  private async acceptRecoveryCode(
-    userId: string,
-    code: string,
-    now: Date,
-  ): Promise<'recovery' | null> {
-    const normalised = normaliseRecoveryCode(code)
-    if (normalised.length !== RECOVERY_CODE_LENGTH) return null
-    const spent = await this.db.db
-      .update(recoveryCodesTable)
-      .set({ usedAt: now })
-      .where(
-        and(
-          eq(recoveryCodesTable.userId, userId),
-          eq(recoveryCodesTable.codeHash, sha256(normalised)),
-          isNull(recoveryCodesTable.usedAt),
-        ),
-      )
-      .returning({ id: recoveryCodesTable.id })
-    return spent.length > 0 ? 'recovery' : null
-  }
-
   async status(userId: string): Promise<SecondFactorStatus> {
+    await keyRecoveryCodes(this.db.db, userId)
     const { passkeys, totp } = await secondFactorsOf(this.db.db, userId)
     const [{ left }] = await this.db.db
       .select({ left: sql<number>`count(*)::int` })
@@ -498,34 +461,16 @@ export class SecondFactorService {
       )
       .limit(1)
     if (unused) return null
-    return this.writeRecoveryCodes(executor, userId)
+    return writeRecoveryCodes(executor, userId)
   }
 
   /** A new batch of ten; the old ones (used or not) stop working. */
   async regenerateRecoveryCodes(userId: string): Promise<string[]> {
     const codes = await this.db.db.transaction((tx) =>
-      this.writeRecoveryCodes(tx, userId),
+      writeRecoveryCodes(tx, userId),
     )
     this.security?.emit(userId, { kind: 'recovery_codes_renewed' })
     return codes
-  }
-
-  private async writeRecoveryCodes(
-    executor: Executor,
-    userId: string,
-  ): Promise<string[]> {
-    const codes = new Set<string>()
-    while (codes.size < RECOVERY_CODE_COUNT) codes.add(newRecoveryCode())
-    await executor
-      .delete(recoveryCodesTable)
-      .where(eq(recoveryCodesTable.userId, userId))
-    await executor.insert(recoveryCodesTable).values(
-      [...codes].map((code) => ({
-        userId,
-        codeHash: sha256(normaliseRecoveryCode(code)),
-      })),
-    )
-    return [...codes]
   }
 }
 

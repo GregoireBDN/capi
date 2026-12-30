@@ -7,6 +7,8 @@ export const LEADS = {
   period:
     /(?:^| )((?:(?:(?:au|du|le|pour le|sur le) mois de?|fin|debut|mi|en|au|de|d|du|le|la|les|l|pour|pendant|sur|dans) )+)$/,
   account: /(?:^| )((?:(?:ma|mon|mes|la|le|les|l|ce|cette|deux|trois) )+)$/,
+  /** What it is called alone: « la salle », of « à la salle ». */
+  thing: /(?:^| )((?:(?:la|le|les|l|ma|mon|mes|un|une) )+)$/,
   other:
     /(?:^| )((?:(?:en|a|au|aux|avec|chez|pour|de|du|des|d|sur|dans|par|la|le|les|l|ma|mon|mes|un|une) )+)$/,
 } as const

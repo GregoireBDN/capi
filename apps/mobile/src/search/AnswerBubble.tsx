@@ -3,11 +3,11 @@ import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { Linking, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
+import { answerDay } from '@capi/shared/answer-day'
 import { ownAskLink } from '@capi/shared/ask-phrases'
-import { currentMonth } from '@capi/shared/calendar'
-import { choicesOf, saidBy } from '@capi/shared/conversation'
+import { choicesOf, saidBy, unbroken } from '@capi/shared/conversation'
+import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
 import { ANSWER_TONE } from '@capi/shared/tones'
 import type {
   AssistantGaugeDto,
@@ -23,9 +23,11 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { AnswerFigure } from './AnswerFigure'
 import { AskPill, PillWrap } from './AskPills'
+import type { PickedWord } from './AskedBubble'
 import { POINT, ROUND } from './bubble'
-import { OperationMark } from './entries'
+import { DayMark } from './DayMark'
 import type { NamedThing } from './entries'
+import { Learnt } from './Learnt'
 import type { CapiAsking, CapiTurn } from './use-conversation'
 
 /** What a bubble may do: ask again, or open a page of Capi. */
@@ -82,10 +84,13 @@ export function AnswerBubble({
   turn,
   reply,
   keys,
+  word,
 }: {
   turn: CapiTurn
   reply: AssistantReplyDto
   keys: BubbleKeys
+  /** Null but for the last question's answer. */
+  word: PickedWord | null
 }) {
   const { shape, link, rows } = reply
   const figure = shape === 'figure'
@@ -109,36 +114,62 @@ export function AnswerBubble({
             <AnswerRow
               key={`${row.kind}-${row.id}`}
               row={row}
-              mark={
-                row.kind === 'operation' ? (
-                  <OperationMark color={color} />
-                ) : (
-                  keys.entryOf(row, color)?.mark
-                )
-              }
+              reply={reply}
+              color={color}
+              mark={keys.entryOf(row, color)?.mark}
               onOpen={() => keys.onOpenRow(row, link)}
             />
           ))}
         </View>
       )}
       <Quiet size={15} words={reply.note} top={10} />
-      {shape === 'choices' && (
-        <PillWrap>
-          {choicesOf<AssistantReplyDto>(turn, reply.choices).map((asking) => (
-            <AskPill key={saidBy(asking)} asking={asking} onAsk={keys.onAsk} />
-          ))}
-        </PillWrap>
-      )}
-      {shape === 'claude' && link && (
-        <HandOver
-          question={turn.question}
-          onConnect={() => keys.onOpenLink(link)}
+      <AnswerKeys turn={turn} reply={reply} keys={keys} word={word} />
+      {turn.learnt && <Learnt learnt={turn.learnt} onUndo={word?.onUndo} />}
+    </Said>
+  )
+}
+
+/** What the bubble offers to do, by what kind of answer it is. */
+function AnswerKeys({
+  turn,
+  reply: { shape, choices, link, read },
+  keys,
+  word,
+}: {
+  turn: CapiTurn
+  reply: AssistantReplyDto
+  keys: BubbleKeys
+  word: PickedWord | null
+}) {
+  if (shape === 'choices')
+    return (
+      <PillWrap>
+        {choicesOf<AssistantReplyDto>(turn, choices).map((asking) => (
+          <AskPill key={saidBy(asking)} asking={asking} onAsk={keys.onAsk} />
+        ))}
+      </PillWrap>
+    )
+  // A figure's name is its key already.
+  if (shape === 'figure') return null
+  const open = () => link && keys.onOpenLink(link)
+  if (shape === 'claude')
+    return link && <HandOver question={turn.question} onConnect={open} />
+  // The word nothing is called: said once, understood from then on.
+  const learns = word !== null && read.unknown !== null
+  return (
+    <>
+      {learns && (
+        <LinkKey
+          label="Dire ce que c’est"
+          icon={null}
+          onPress={() => {
+            haptic.open()
+            word.onLearn()
+          }}
         />
       )}
-      {!figure && shape !== 'claude' && link && (
-        <LinkKey label={link.label} onPress={() => keys.onOpenLink(link)} />
-      )}
-    </Said>
+      {link && <LinkKey label={link.label} beside={learns} onPress={open} />}
+    </>
   )
 }
 
@@ -229,7 +260,7 @@ function Title({
         mark
       )}
       <T size={17} weight={600} style={{ flexShrink: 1 }}>
-        {reply.title}
+        {unbroken(reply.title)}
       </T>
     </>
   )
@@ -271,18 +302,31 @@ function Gauge({ gauge, color }: { gauge: AssistantGaugeDto; color: string }) {
 
 function AnswerRow({
   row,
+  reply,
+  color,
   mark,
   onOpen,
 }: {
   row: AssistantRowDto
+  reply: AssistantReplyDto
+  /** The answer's. */
+  color: string
+  /** The thing's own; an operation has its day instead. */
   mark?: ReactNode
   onOpen: () => void
 }) {
   const theme = useTheme()
   const amount = row.amountCents === null ? null : formatCents(row.amountCents)
+  const day = row.date ? answerDay(row.date, reply) : null
+  const isMarked = day !== null && row.kind === 'operation'
+  const under = isMarked ? day.year : day?.spoken
   return (
     <Press
       sink={0.98}
+      accessibilityLabel={[row.name, day?.spoken, amount]
+        .filter(Boolean)
+        .join(', ')
+        .replaceAll(HIDDEN_AMOUNT, 'montant masqué')}
       onPress={onOpen}
       style={{
         minHeight: 48,
@@ -291,14 +335,14 @@ function AnswerRow({
         alignItems: 'center',
       }}
     >
-      {mark}
+      {isMarked ? <DayMark day={day} color={color} /> : mark}
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={17} weight={500} numberOfLines={1}>
           {row.name}
         </T>
-        {row.date && (
+        {under && (
           <T size={14} color={theme.muted}>
-            {formatShortDay(row.date, currentMonth().slice(0, 4))}
+            {under}
           </T>
         )}
       </View>
@@ -321,19 +365,23 @@ function AnswerRow({
 function LinkKey({
   label,
   icon: Icon = ChevronRight,
+  beside = false,
   onPress,
 }: {
   label: string
-  icon?: LucideIcon
+  icon?: LucideIcon | null
+  /** Under a key that matters more: pale. */
+  beside?: boolean
   onPress: () => void
 }) {
   const theme = useTheme()
+  const ink = beside ? theme.primary : theme.onPrimary
   return (
     <Press
       onPress={onPress}
       accessibilityLabel={label}
       style={{
-        marginTop: 14,
+        marginTop: beside ? 8 : 14,
         minHeight: 44,
         borderRadius: 22,
         paddingHorizontal: 16,
@@ -341,13 +389,13 @@ function LinkKey({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: theme.primary,
+        backgroundColor: beside ? theme.band : theme.primary,
       }}
     >
-      <T size={17} weight={600} color={theme.onPrimary}>
+      <T size={17} weight={600} color={ink}>
         {label}
       </T>
-      <Icon size={18} color={theme.onPrimary} />
+      {Icon && <Icon size={18} color={ink} />}
     </Press>
   )
 }

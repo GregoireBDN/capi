@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { YearReviewPage } from '#/components/year-review'
@@ -8,10 +9,10 @@ const searchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_app/year-review')({
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: checkedSearch((search: Record<string, unknown>) => {
     const { year } = searchSchema.parse(search)
     return year ? { year } : {}
-  },
+  }),
   head: () => ({ meta: [{ title: 'Bilan de l’année · Capi' }] }),
   component: YearReviewRoute,
 })

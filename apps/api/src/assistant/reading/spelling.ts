@@ -1,6 +1,6 @@
 import { foldForMatch } from '#/common/fold-for-match'
 import { EXAMPLE_PHRASES } from '../phrases'
-import { CATEGORY_WORDS } from './category-words'
+import { CATEGORY_WORDS, WIDER_WORDS } from './category-words'
 import { ASIDE_WORDS } from './sought'
 import { meantFor, typosBetween } from './typos'
 
@@ -63,6 +63,7 @@ export function knownWords(): ReadonlySet<string> {
         text.split(' ').filter((word) => !isName(word)),
       ),
       ...Object.values(CATEGORY_WORDS).flat(),
+      ...Object.values(WIDER_WORDS).flat(),
     ].flatMap((text) => foldForMatch(text).split(' ')),
   )
   return vocabulary

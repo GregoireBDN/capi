@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
 import { cn } from '@capi/ui'
+import { STATEMENTS_LINK, statementsLine } from '@capi/shared/conversation'
 import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
 import { MissedKey } from './MissedKey'
+import { StatementsLine } from './StatementsLine'
 import type { CapiTurn } from './use-conversation'
 
 /**
@@ -32,6 +34,8 @@ export function Conversation({
     if (box && last.current) box.scrollTop = last.current.offsetTop - 16
   }, [turns])
 
+  const statements = statementsLine(turns)
+
   return (
     <div
       role="log"
@@ -44,11 +48,22 @@ export function Conversation({
           ref={at === turns.length - 1 ? last : undefined}
           className="flex flex-col gap-[12px]"
         >
+          {statements?.turnId === turn.id && (
+            <StatementsLine
+              words={statements.words}
+              onOpen={() => keys.onOpenLink(STATEMENTS_LINK)}
+            />
+          )}
           <AskedBubble
             turn={turn}
             word={at === turns.length - 1 ? word : null}
           />
-          <Answer turn={turn} keys={keys} onMissed={onMissed} />
+          <Answer
+            turn={turn}
+            keys={keys}
+            onMissed={onMissed}
+            word={at === turns.length - 1 ? word : null}
+          />
         </div>
       ))}
     </div>
@@ -59,9 +74,11 @@ function Answer({
   turn,
   keys,
   onMissed,
+  word,
 }: {
   turn: CapiTurn
   keys: BubbleKeys
+  word: PickedWord | null
   onMissed: (turn: CapiTurn) => void
 }) {
   if (turn.reply)
@@ -73,7 +90,7 @@ function Answer({
           turn.state === 'asking' && 'opacity-50',
         )}
       >
-        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} word={word} />
         <MissedKey onPress={() => onMissed(turn)} />
       </div>
     )

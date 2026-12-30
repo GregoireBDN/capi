@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, useWindowDimensions } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import Animated, {
   cancelAnimation,
@@ -10,15 +10,17 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withRepeat,
+  withDelay,
   withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
-import Svg, { Path } from 'react-native-svg'
+import Svg, { Circle, Path } from 'react-native-svg'
 import type { Place } from '#/lib/opening'
 import { COVERS_IN_MS, leavingBy, waitBeforeLeaving } from '#/lib/opening'
 import { useTheme } from '#/lib/theme'
 import {
+  DOT_ON_I,
   DOT_RADIUS,
   MARK_BOX,
   NAME_A,
@@ -60,6 +62,16 @@ const OPEN_MS = 780
 /** The dot settles over the « i » before the name leaves. */
 const SETTLE_MS = 140
 const CARRY_MS = 300
+/** The dot grows until the screen is blue, before a blue page. */
+const FLOOD_MS = 520
+/** The name turns to the blue's type colour as the blue passes under it. */
+const TURNS_AFTER_MS = 120
+const TURNS_MS = 280
+/** Where the dot is over the « i », from the middle of the name. */
+const DOT_FROM_MIDDLE = {
+  x: (DOT_ON_I.x - NAME_BOX.x - NAME_BOX.width / 2) * U,
+  y: (DOT_ON_I.y - NAME_BOX.y - NAME_BOX.height / 2) * U,
+}
 const MELT_MS = 240
 const FADE_MS = 200
 /** How long a page has to say where its name is. */
@@ -98,7 +110,10 @@ function Letter({
  * its dot bouncing while Capi waits; then the mark opens into the name, the
  * dot bouncing on the « a », on the « p », and stopping over the « i », each
  * letter coming up as the dot flies to it (`hops.ts`); and the name goes to
- * the page's own or melts into the page. A failure only fades the mark away.
+ * the page's own or melts into the page. Before a blue page (the sign-in,
+ * the lock: the owner's « Tout bleu », 2026-12-30) the dot first grows from
+ * the « i » until the screen is blue, the name turning to the blue's type
+ * colour. A failure only fades the mark away.
  */
 export function Scene({
   arrived,
@@ -130,6 +145,11 @@ export function Scene({
   const seen = useSharedValue(again ? 0 : 1)
   const veil = useSharedValue(again ? 0 : 1)
   const to = useSharedValue({ x: 0, y: 0, scale: 1 })
+  const flood = useSharedValue(0)
+  const turned = useSharedValue(0)
+  const window = useWindowDimensions()
+  // Wide enough to cover the screen from wherever the dot is.
+  const wide = 2 * Math.hypot(window.width, window.height)
 
   useEffect(() => {
     if (again) {
@@ -155,6 +175,18 @@ export function Scene({
     return () => cancelAnimation(beat)
   }, [again, still, beat, warm, seen, veil])
 
+  /** The dot grows until the screen is blue, the name turning with it. */
+  function turnBlue() {
+    flood.value = withTiming(1, {
+      duration: FLOOD_MS,
+      easing: Easing.bezier(0.6, 0, 0.3, 1),
+    })
+    turned.value = withDelay(
+      TURNS_AFTER_MS,
+      withTiming(1, { duration: TURNS_MS }),
+    )
+  }
+
   useEffect(() => {
     if (!arrived) return
     const timers: ReturnType<typeof setTimeout>[] = []
@@ -174,6 +206,10 @@ export function Scene({
       after(FADE_MS, onGone)
     }
     function carryTo(place: Place) {
+      if (place.blue) {
+        turnBlue()
+        return after(FLOOD_MS, () => carryTo({ ...place, blue: false }))
+      }
       to.value = {
         x: place.x + place.width / 2 - size.current.width / 2,
         y: place.y + place.height / 2 - size.current.height / 2,
@@ -228,6 +264,12 @@ export function Scene({
   }, [arrived])
 
   const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }))
+  const floodStyle = useAnimatedStyle(() => ({
+    opacity: flood.value > 0 ? seen.value : 0,
+    transform: [{ scale: DOT / wide + (1 - DOT / wide) * flood.value }],
+  }))
+  const turnedStyle = useAnimatedStyle(() => ({ opacity: turned.value }))
+  const inkStyle = useAnimatedStyle(() => ({ opacity: 1 - turned.value }))
   const nameStyle = useAnimatedStyle(() => {
     // The « C » makes room for the letters, slow, fast, slow.
     const closed = 1 - open.value * open.value * (3 - 2 * open.value)
@@ -279,21 +321,49 @@ export function Scene({
           veilStyle,
         ]}
       />
+      <Animated.View
+        style={[
+          styles.flood,
+          {
+            width: wide,
+            height: wide,
+            borderRadius: wide / 2,
+            marginLeft: DOT_FROM_MIDDLE.x - wide / 2,
+            marginTop: DOT_FROM_MIDDLE.y - wide / 2,
+            backgroundColor: theme.primary,
+          },
+          floodStyle,
+        ]}
+      />
       <Animated.View style={[styles.name, nameStyle]}>
-        <Svg width={WIDTH} height={HEIGHT} viewBox={BOX}>
-          <Path d={NAME_C} fill={theme.foreground} />
-        </Svg>
-        {LETTERS.map((path, letter) => (
-          <Letter
-            key={path}
-            open={open}
-            letter={letter}
-            fill={theme.foreground}
-          />
-        ))}
+        <Animated.View style={[StyleSheet.absoluteFill, inkStyle]}>
+          <Svg width={WIDTH} height={HEIGHT} viewBox={BOX}>
+            <Path d={NAME_C} fill={theme.foreground} />
+          </Svg>
+          {LETTERS.map((path, letter) => (
+            <Letter
+              key={path}
+              open={open}
+              letter={letter}
+              fill={theme.foreground}
+            />
+          ))}
+        </Animated.View>
         <Animated.View
           style={[styles.dot, { backgroundColor: theme.primary }, dotStyle]}
         />
+        {/* The name as a blue page draws it: one colour, the dot too. */}
+        <Animated.View style={[StyleSheet.absoluteFill, turnedStyle]}>
+          <Svg width={WIDTH} height={HEIGHT} viewBox={BOX}>
+            <Path d={NAME_C + LETTERS.join('')} fill={theme.onPrimary} />
+            <Circle
+              cx={DOT_ON_I.x}
+              cy={DOT_ON_I.y}
+              r={DOT_RADIUS}
+              fill={theme.onPrimary}
+            />
+          </Svg>
+        </Animated.View>
       </Animated.View>
     </View>
   )
@@ -302,6 +372,7 @@ export function Scene({
 const styles = StyleSheet.create({
   middle: { alignItems: 'center', justifyContent: 'center' },
   name: { width: WIDTH, height: HEIGHT },
+  flood: { position: 'absolute', left: '50%', top: '50%' },
   dot: {
     position: 'absolute',
     left: -DOT / 2,

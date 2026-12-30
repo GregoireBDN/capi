@@ -76,10 +76,17 @@ export async function merchantTotals(
 /** More rows than anyone has shops: the older ones are not worth reading. */
 const RECENT_ROWS = 4000
 
-/** Every shop of the latest operations, once each, the latest first. */
-export async function recentMerchants(executor: Executor): Promise<string[]> {
+/**
+ * Every shop of the latest operations, once each, the latest first; with
+ * `spentOnly`, not who paid the user, nor the moves between their accounts.
+ */
+export async function recentMerchants(
+  executor: Executor,
+  { spentOnly = false }: { spentOnly?: boolean } = {},
+): Promise<string[]> {
   const rows = await executor
     .select({
+      kind: transactionsTable.kind,
       merchant: transactionsTable.merchant,
       rawLabel: transactionsTable.rawLabel,
     })
@@ -87,7 +94,8 @@ export async function recentMerchants(executor: Executor): Promise<string[]> {
     .orderBy(desc(transactionsTable.bookingDate))
     .limit(RECENT_ROWS)
   const names = new Map<string, string>()
-  for (const paid of rows) {
+  for (const { kind, ...paid } of rows) {
+    if (spentOnly && kind !== 'expense') continue
     const shop = shopOf(paid) ?? ''
     const key = foldForMatch(shop)
     if (key && !names.has(key)) names.set(key, shop)

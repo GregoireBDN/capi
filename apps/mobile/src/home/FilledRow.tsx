@@ -19,7 +19,6 @@ export function FilledRow({
   name,
   label,
   fill,
-  mark,
   onPress,
   children,
 }: {
@@ -30,7 +29,6 @@ export function FilledRow({
   label: string
   /** No fill without one. */
   fill?: { value: number; max: number; color?: string }
-  mark?: number
   onPress: () => void
   /** The figure, and what goes with it. */
   children: ReactNode
@@ -67,7 +65,6 @@ export function FilledRow({
             value={fill.value}
             max={fill.max}
             color={fill.color ?? color}
-            mark={mark}
           />
         )}
         <View

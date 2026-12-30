@@ -42,6 +42,7 @@ export function reply(
     chart: null,
     rows: [],
     note: null,
+    knownUntil: null,
     link: null,
     choices: [],
     followUps: [],

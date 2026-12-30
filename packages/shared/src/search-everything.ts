@@ -87,7 +87,10 @@ function textRank(text: string, words: readonly string[]): number | null {
  * How well an item matches what was typed: lower is better, `null` when it
  * does not match. The name counts before the other words.
  */
-export function searchRank(item: SearchItem, typed: string): number | null {
+export function searchRank(
+  item: Pick<SearchItem, 'name' | 'also'>,
+  typed: string,
+): number | null {
   const words = foldSearchText(typed).split(' ').filter(Boolean)
   if (words.length === 0) return null
   const byName = textRank(foldSearchText(item.name), words)

@@ -27,6 +27,8 @@ import { TripsAnswers } from './answers/trips.answers'
 import { WorthAnswers } from './answers/worth.answers'
 import { AssistantController } from './assistant.controller'
 import { AssistantService } from './assistant.service'
+import { OwnWordsController } from './own-words.controller'
+import { OwnWordsService } from './own-words.service'
 import { SessionDocuments } from './session-documents'
 
 @Module({
@@ -47,11 +49,12 @@ import { SessionDocuments } from './session-documents'
     TransactionsModule,
     YearReviewModule,
   ],
-  controllers: [AssistantController],
+  controllers: [AssistantController, OwnWordsController],
   // Its own `ContactsService`, as fuel has its `LinkedService`: importing
   // `OwedModule` would go past the owed facade.
   providers: [
     AssistantService,
+    OwnWordsService,
     AnswerBook,
     ComingBack,
     SpendingAnswers,

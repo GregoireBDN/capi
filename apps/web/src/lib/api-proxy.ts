@@ -1,5 +1,4 @@
 import {
-  EDGE_HEADER,
   REFRESH_COOKIES,
   REFRESH_PATH,
   findCookie,
@@ -10,6 +9,7 @@ import {
 import type { ApiTarget } from '#/lib/server-session'
 import { resolveClientIp, trustedProxies } from '#/lib/client-ip'
 import type { TrustProxyFn } from '#/lib/client-ip'
+import { EDGE_HEADER, SITE_HEADER, siteHeader } from '#/lib/forwarded'
 
 /**
  * Same-origin gateway: the web server forwards `/api/*` to the API, so the
@@ -49,6 +49,8 @@ const DROPPED_REQUEST_HEADERS = new Set([
   'x-forwarded-port',
   'x-real-ip',
   'forwarded',
+  // Only the admin site's own server may say so (#1764).
+  SITE_HEADER,
 ])
 
 const DROPPED_RESPONSE_HEADERS = new Set([
@@ -170,6 +172,8 @@ function upstreamHeaders(
   if (clientIp) headers.set('x-forwarded-for', clientIp)
   headers.set('x-forwarded-host', url.host)
   headers.set('x-forwarded-proto', url.protocol.replace(/:$/, ''))
+  for (const [name, value] of Object.entries(siteHeader()))
+    headers.set(name, value)
   return headers
 }
 

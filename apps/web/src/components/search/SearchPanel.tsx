@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { KeyboardEvent, RefObject } from 'react'
+import type { ComponentProps, RefObject } from 'react'
 import {
   Kbd,
   Sheet,
@@ -48,7 +48,10 @@ import type { Row } from './SearchResults'
 import { useConversation } from './use-conversation'
 import type { CapiAsking, CapiTurn } from './use-conversation'
 import { useDictation } from './use-dictation'
+import { useLearning } from './use-learning'
 import { useOperations } from './use-operations'
+import { useRowKeys } from './use-row-keys'
+import { WordPage } from './WordPage'
 
 /** One height whatever is found: only the list moves (the owner, #1279). */
 const STEADY = cn(
@@ -124,7 +127,6 @@ function SearchBody({
   const [typed, setTyped] = useState('')
   /** Said aloud: a question, never the name of a page to find. */
   const [spoken, setSpoken] = useState(false)
-  const [active, setActive] = useState(0)
   const listId = useId()
   const list = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -146,11 +148,12 @@ function SearchBody({
   const [picked, setPicked] = useState<Changeable | null>(null)
   /** A question Capi missed, on its page in the conversation's place. */
   const [missed, setMissed] = useState<string | null>(null)
+  const learning = useLearning(send)
 
   const talking = turns.length > 0
   const finding = !talking && !spoken && typed.trim() !== ''
   const rows = finding ? groups.flatMap((group) => group.rows) : []
-  const current = Math.min(active, rows.length - 1)
+  const { current, setActive, onKeyDown } = useRowKeys(list, rows, enter)
 
   function change(value: string) {
     leave()
@@ -197,34 +200,15 @@ function SearchBody({
     else field.current?.focus()
   }
 
-  function move(by: number) {
-    if (rows.length === 0) return
-    const next = (current + by + rows.length) % rows.length
-    setActive(next)
-    list.current
-      ?.querySelector(`[data-row="${next}"]`)
-      ?.scrollIntoView({ block: 'nearest' })
-  }
-
   /** On a computer the tinted row opens; a phone has none, its key asks. */
-  function enter() {
-    const row = rows.at(current)
+  function enter(row: Row | undefined) {
     const old = operations.old && operations.rows.some((one) => one === row)
     if (row && !onPhone && !old) openRow(row)
     else askTyped()
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return
-    if (event.key === 'ArrowDown') move(1)
-    else if (event.key === 'ArrowUp') move(-1)
-    else if (event.key === 'Enter') enter()
-    else return
-    event.preventDefault()
-  }
-
-  if (missed !== null)
-    return <WrongAnswerPage missed={missed} onBack={comeBack} />
+  const page = pageOver({ missed, comeBack, learning, entries, onPhone })
+  if (page) return page
   return (
     <>
       <SheetScroll
@@ -245,7 +229,12 @@ function SearchBody({
           <Conversation
             turns={turns}
             keys={keys}
-            word={{ picked, onPick: pick }}
+            word={{
+              picked,
+              onPick: pick,
+              onLearn: () => learning.start(turns.at(-1)!),
+              onUndo: () => learning.undo(turns.at(-1)!),
+            }}
             onMissed={(turn) => setMissed(missedQuestion(turns, turn))}
           />
         )}
@@ -278,6 +267,25 @@ function SearchBody({
         {!onPhone && <KeyHints rows={rows.length > 0} talking={talking} />}
       </div>
     </>
+  )
+}
+
+/** What stands in the conversation's place: one page at a time. */
+function pageOver({
+  missed,
+  comeBack,
+  learning: { learning, pick, leave },
+  ...shown
+}: {
+  missed: string | null
+  comeBack: () => void
+  learning: ReturnType<typeof useLearning>
+} & Pick<ComponentProps<typeof WordPage>, 'entries' | 'onPhone'>) {
+  if (missed !== null)
+    return <WrongAnswerPage missed={missed} onBack={comeBack} />
+  if (!learning) return null
+  return (
+    <WordPage word={learning.word} onPick={pick} onBack={leave} {...shown} />
   )
 }
 

@@ -21,6 +21,22 @@ tags:
           notVisible: 'Compte démo'
           timeout: 30000
           optional: true
+# A busy Mac lets the home screen's first request run out (the app gives up
+# after 10 s): « Capi ne répond pas », and « Réessayer » as a user would.
+- extendedWaitUntil:
+    visible: 'Créer mon code|Réessayer'
+    timeout: 60000
+    optional: true
+- repeat:
+    times: 4
+    while:
+      visible: 'Réessayer'
+    commands:
+      - tapOn: 'Réessayer'
+      - extendedWaitUntil:
+          notVisible: 'Réessayer'
+          timeout: 30000
+          optional: true
 # The demo account never kept its recovery key: its panel is offered over
 # the home screen at each opening (#1568). Closed, as a user puts it off.
 - runFlow: fermer-cle-de-secours.yaml

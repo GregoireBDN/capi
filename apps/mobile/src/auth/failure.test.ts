@@ -1,3 +1,4 @@
+import { ADMIN_ELSEWHERE_LABEL } from '@capi/shared/admin-site'
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '#/lib/session-fetch'
 import { authFailure, mustRestart } from './failure'
@@ -16,7 +17,7 @@ describe('authFailure', () => {
     [refused(403, 'Account suspended'), 'Compte suspendu'],
     [
       refused(401, 'Admin account signs in on the tailnet only'),
-      'Compte admin : connexion depuis son adresse privée',
+      ADMIN_ELSEWHERE_LABEL,
     ],
     [new TypeError('bug'), 'Ça n’a pas marché, réessaie'],
   ])('says %s', (error, text) =>

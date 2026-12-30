@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import {
   authControllerResendVerification,
   authControllerVerifyEmail,
@@ -12,22 +13,33 @@ import { ROUTES } from '#/lib/routes'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { AuthFooter, AuthFrame, AuthPanel } from '#/components/auth'
 import { Button, Spinner, cn } from '@capi/ui'
-import { CheckCircle2Icon, MailIcon, RefreshCwIcon } from 'lucide-react'
+import {
+  CheckCircle2Icon,
+  LogInIcon,
+  MailIcon,
+  RefreshCwIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import { welcomeFollowsEmail } from '#/lib/welcome-resume'
+import {
+  forgetVerifyLink,
+  keepVerifyLink,
+  keptVerifyLink,
+} from '#/lib/kept-verify-link'
 import { z } from 'zod'
 
 export const Route = createFileRoute('/verify-email')({
-  validateSearch: z.object({ token: z.string().optional() }),
+  validateSearch: checkedSearch(z.object({ token: z.string().optional() })),
   component: VerifyEmailPage,
 })
 
 /** The welcome for an account just made (#1693), else the dashboard. */
 const nextPage = () => (welcomeFollowsEmail() ? ROUTES.welcome : ROUTES.home)
 
-type Status = 'idle' | 'loading' | 'success' | 'error'
+/** `signIn`: the link counts only from its account's session (#1747). */
+type Status = 'idle' | 'loading' | 'success' | 'error' | 'signIn'
 
 function VerifyEmailPage() {
   const { token } = Route.useSearch()
@@ -60,15 +72,24 @@ function VerifyEmailPage() {
   const [resending, setResending] = useState(false)
   const [resendSent, setResendSent] = useState(false)
 
+  const userId = user?.id
   useEffect(() => {
-    if (!token) return
+    // The link of this address, or the one kept while signing in (#1747).
+    const link = token ?? (userId ? keptVerifyLink() : null)
+    if (!link) return
 
-    authControllerVerifyEmail({ body: { token }, throwOnError: false })
+    authControllerVerifyEmail({ body: { token: link }, throwOnError: false })
       .then((res) => {
+        if (res.response?.status === 401) {
+          keepVerifyLink(link)
+          setStatus('signIn')
+          return
+        }
+        forgetVerifyLink()
         setStatus(res.error ? 'error' : 'success')
       })
       .catch(() => setStatus('error'))
-  }, [token])
+  }, [token, userId])
 
   async function onResend() {
     setResending(true)
@@ -153,6 +174,10 @@ function VerifyEmailPage() {
     )
   }
 
+  if (status === 'signIn') {
+    return <SignInFirst signedIn={!!user} onSignOut={() => void signOut()} />
+  }
+
   if (status === 'error') {
     return (
       <AuthFrame>
@@ -212,6 +237,45 @@ function VerifyEmailPage() {
         </p>
         {resend}
         {home}
+      </AuthPanel>
+    </AuthFrame>
+  )
+}
+
+/**
+ * The link was opened where nobody is signed in to its account (#1747): it
+ * is kept, and counts right after signing in.
+ */
+function SignInFirst({
+  signedIn,
+  onSignOut,
+}: {
+  signedIn: boolean
+  onSignOut: () => void
+}) {
+  return (
+    <AuthFrame>
+      <AuthPanel>
+        <StatusIcon tone="primary">
+          <LogInIcon />
+        </StatusIcon>
+        <h1 className="font-heading text-center text-lg font-semibold">
+          Connectez-vous pour confirmer
+        </h1>
+        <p className="text-muted-foreground text-center text-sm text-balance">
+          {signedIn
+            ? 'Ce lien est celui d’un autre compte.'
+            : 'Votre adresse sera confirmée juste après.'}
+        </p>
+        {signedIn ? (
+          <Button size="lg" fullWidth onClick={onSignOut}>
+            Changer de compte
+          </Button>
+        ) : (
+          <Button asChild size="lg" fullWidth>
+            <Link to={ROUTES.auth}>Se connecter</Link>
+          </Button>
+        )}
       </AuthPanel>
     </AuthFrame>
   )

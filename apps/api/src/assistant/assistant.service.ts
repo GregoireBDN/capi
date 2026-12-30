@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import { MODULES, moduleOfPath, type ModuleId } from '@capi/shared/modules'
 import { parisToday } from '#/common/calendar'
+import { foldForMatch } from '#/common/fold-for-match'
 import { DatabaseService } from '#/database/database.service'
 import { ownModuleIsOn } from '#/database/request-scope/module-switches'
 import { type Asked, linkTo, reply, type Reply } from './answers/answer'
@@ -14,6 +15,7 @@ import { intentOf, type IntentId } from './intents'
 import { readKnownNames } from './known-names'
 import { NOTHING_READ, readAgain } from './read-again'
 import type { QuestionDetails } from './reading/details'
+import { ownKey } from './reading/own-words'
 import { readQuestion, type Reading } from './reading/read'
 import type { ReadDocuments } from './session-documents'
 import { CHOICE_LABELS } from './wording'
@@ -68,7 +70,10 @@ export class AssistantService {
       ...answered,
       choices: others,
       about: subject(intent, details),
-      read: readAgain(heard.said, { intent, details, known, today }),
+      read: readAgain(
+        { ...heard.said, unknown: toLearn(heard, answered) },
+        { intent, details, known, today },
+      ),
     }
   }
 
@@ -132,6 +137,17 @@ function subject(
   { amount: _amount, against: _against, ...details }: QuestionDetails,
 ): AssistantSubjectDto {
   return { intent, ...details }
+}
+
+/** Found by the label of an operation, a word needs no other meaning. */
+function toLearn({ said, details }: Reading, answered: Reply): string | null {
+  const word = ownKey(said.unknown ?? '')
+  if (!word) return null
+  const found = answered.amountCents !== null || answered.words !== null
+  const lookedFor = [details, ...details.others].some(({ sought }) =>
+    foldForMatch(sought ?? '').includes(word),
+  )
+  return found && lookedFor ? null : said.unknown
 }
 
 function offered({ choices }: Reading): Reply['choices'] {

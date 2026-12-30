@@ -15,7 +15,6 @@ interface BlockBar {
   value: number
   max: number
   color: string
-  mark?: number
 }
 
 /**

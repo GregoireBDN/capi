@@ -2,6 +2,7 @@ import { doingCases } from './doing'
 import { keptCases } from './kept'
 import { leftOutCases } from './left-out'
 import { operationCases } from './operations'
+import { ownWordCases, unknownThingCases } from './own-words'
 import { planCases } from './plan'
 import { spendingCases } from './spending'
 import { severalCases } from './several'
@@ -24,4 +25,6 @@ export const USE_CASES: readonly UseCase[] = [
   ...leftOutCases,
   ...yesNoCases,
   ...keptCases,
+  ...ownWordCases,
+  ...unknownThingCases,
 ]

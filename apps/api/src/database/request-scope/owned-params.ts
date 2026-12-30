@@ -1,6 +1,7 @@
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core'
 import {
   accountsTable,
+  assistantWordsTable,
   bankConnectionAccountsTable,
   bankConnectionsTable,
   carsTable,
@@ -96,6 +97,8 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/fuel\/extras\//, fuelTripExtrasTable],
   [/^\/api\/fuel\/away\//, fuelAwayMonthsTable],
   [/^\/api\/payslips\//, payslipsTable],
+  // « La salle », once the user said what it is (#1712).
+  [/^\/api\/assistant\/words\//, assistantWordsTable],
   [/^\/api\/documents\//, documentsTable],
   [/^\/api\/notifications\/devices\//, pushSubscriptionsTable],
   [/^\/api\/notifications\/native-devices\//, nativeDevicesTable],

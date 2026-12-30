@@ -15,6 +15,7 @@ import {
 } from 'class-validator'
 import { Type } from 'class-transformer'
 import { CalendarDate } from '#/common/calendar-date'
+import { Nested } from '#/common/nested'
 import { ACCOUNT_TYPES, type AccountType } from '#/database/schema'
 import { INTENT_IDS, type IntentId } from '../intents'
 import {
@@ -174,7 +175,6 @@ export class AssistantSubjectDto extends AssistantAccountDto {
 
   @ApiProperty({ type: AssistantPeriodDto, nullable: true })
   @Nullable()
-  @ValidateNested()
-  @Type(() => AssistantPeriodDto)
+  @Nested(() => AssistantPeriodDto)
   period!: AssistantPeriodDto | null
 }

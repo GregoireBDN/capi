@@ -24,7 +24,7 @@ export function DataKeyPasskeys() {
     const result = await protectDataWithPasskey()
     setPending(false)
     if (result.status === 'ok') {
-      toast.success('Face ID ouvre vos données')
+      toast.success('Ouverture activée')
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
     } else if (result.status === 'unsupported') {
       toast.error('Cet appareil ne le permet pas')

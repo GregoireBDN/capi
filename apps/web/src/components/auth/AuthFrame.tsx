@@ -5,10 +5,13 @@ import { CapiWordmark } from '#/components/brand'
 import { useAppEnvironment } from '#/lib/app-environment'
 
 /**
- * The frame of the signed-out pages (#543, the owner's « A · Carte de verre »):
- * a soft blue light behind, the name and one line, then one glass card. Sign
- * in, sign up, forgotten password, reset and email check share it, and it
- * fits one phone screen (320×568) with the keyboard closed.
+ * The frame of the signed-out pages (the owner's « Tout bleu », 2026-12-30):
+ * the whole screen in the welcome's blue (`.welcome-blue`), the name in
+ * large, then what the page asks, coming up. Sign in is straight on the
+ * blue; sign up, forgotten password, reset and email check are a white card
+ * on it. On a phone the name takes the room above and the keys sit low; it
+ * fits one phone screen (320×568) with the keyboard closed. A page to read
+ * stays on the pale page.
  */
 export function AuthFrame({
   children,
@@ -22,74 +25,89 @@ export function AuthFrame({
   wide?: boolean
 }) {
   return (
-    <div className="relative isolate flex flex-1 flex-col">
-      <AuthBackdrop />
+    <div className="welcome relative isolate flex flex-1 flex-col">
+      {!wide && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 -z-10 bg-(--w-blue)"
+        />
+      )}
       <main
         className={cn(
           'mx-auto flex w-full flex-1 flex-col items-center gap-5 px-4 py-6',
           wide
             ? 'max-w-xl justify-start'
-            : 'max-w-sm justify-center [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2',
+            : 'welcome-blue max-w-sm justify-center [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2',
         )}
       >
-        {brand && <AuthBrand />}
-        {children}
+        {brand && <AuthBrand large={!wide} />}
+        {wide ? (
+          children
+        ) : (
+          <div className="welcome-rise contents">{children}</div>
+        )}
       </main>
     </div>
   )
 }
 
-/** Without something behind it, glass reads flat: two blurred lights. */
-function AuthBackdrop() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-    >
-      <div className="bg-primary/25 dark:bg-primary/30 absolute -top-[18%] -left-[30%] size-[75vmax] rounded-full blur-3xl" />
-      <div className="absolute -right-[35%] -bottom-[20%] size-[70vmax] rounded-full bg-sky-300/30 blur-3xl dark:bg-sky-500/15" />
-    </div>
-  )
-}
-
-function AuthBrand() {
+function AuthBrand({ large }: { large: boolean }) {
   const environment = useAppEnvironment()
   return (
-    <header className="flex flex-col items-center gap-1.5 text-center">
+    <header
+      className={cn(
+        'flex flex-col items-center gap-1.5 text-center',
+        // On a phone the name has the room above, the keys sit low.
+        large && 'max-sm:flex-1 max-sm:justify-center',
+      )}
+    >
       {/* The environment's mark beside the name, as in the header (#504,
           #581), larger here; none on production. */}
       <div className="flex items-center gap-2">
-        <CapiWordmark className="h-14 [@media(max-height:700px)]:h-10" />
+        <CapiWordmark
+          className={cn(
+            large ? 'h-20' : 'h-14',
+            '[@media(max-height:700px)]:h-11',
+          )}
+        />
         <EnvironmentBadge
           environment={environment}
           className="size-9 [&_svg]:size-[0.9rem]"
         />
       </div>
       <p className="text-muted-foreground text-sm [@media(max-height:700px)]:hidden">
-        Vos comptes, d’un coup d’œil.
+        Tes comptes, d’un coup d’œil.
       </p>
     </header>
   )
 }
 
 /**
- * The glass card of a signed-out page, with an optional short title. Its
- * fields sit straight on the white: filled, they keep the fill of an empty
- * one, never white on white (the owner, 2026-12-29).
+ * What a signed-out page asks, with an optional short title: a white card
+ * on the blue, or (`bare`, the sign-in) straight on the blue. Its fields
+ * sit straight on it: filled, they keep the fill of an empty one, never
+ * white on white (the owner, 2026-12-29).
  */
 export function AuthPanel({
   title,
   children,
   className,
+  bare = false,
 }: {
   title?: ReactNode
   children: ReactNode
   className?: string
+  /** No card: the keys and fields are on the blue itself. */
+  bare?: boolean
 }) {
   return (
     <section
       className={cn(
-        'glass-panel rounded-sheet w-full space-y-3 p-4 [@media(max-height:700px)]:p-3',
+        'w-full space-y-3',
+        bare
+          ? // A field in use is a paler blue, never the card's white.
+            '[--card:color-mix(in_oklab,var(--w-on)_26%,transparent)]'
+          : 'card-surface rounded-sheet p-4 [@media(max-height:700px)]:p-3',
         '[--field-filled-shadow:none] [--field-filled:var(--glass-fill)]',
         className,
       )}

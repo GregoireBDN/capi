@@ -104,4 +104,11 @@ export const EXAM_NAMES: KnownNames = {
     'MAIF',
     'Foncia',
   ],
+  own: [
+    { said: 'muscu', kind: 'shop', thing: 'Basic-Fit' },
+    { said: 'bagnole', kind: 'category', thing: 'fuel' },
+    { said: 'mamie', kind: 'person', thing: 'Léa' },
+    { said: 'baraque', kind: 'account', thing: 'Compte courant' },
+    { said: 'bas de laine', kind: 'envelope', thing: 'Imprévus' },
+  ],
 }

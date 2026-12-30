@@ -77,7 +77,7 @@ export function AuthCard({
   return (
     <AuthFrame>
       {mode === 'login' && demoSignIn && <DemoSignIn />}
-      <AuthPanel title={TITLES[mode]}>
+      <AuthPanel title={TITLES[mode]} bare={mode === 'login'}>
         {mode === 'login' && (
           <LoginForm
             onSwitchToForgot={() => setMode('forgot')}

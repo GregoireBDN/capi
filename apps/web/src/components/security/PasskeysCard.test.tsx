@@ -78,7 +78,7 @@ beforeEach(() => {
 describe('PasskeysCard', () => {
   it('lists the passkeys, one line each', async () => {
     renderCard()
-    const list = await screen.findByRole('list', { name: 'Passkeys' })
+    const list = await screen.findByRole('list', { name: 'Appareils' })
     expect(within(list).getByText('iPhone')).toBeInTheDocument()
     expect(
       within(list).getByRole('img', { name: 'Synchronisée' }),
@@ -93,12 +93,12 @@ describe('PasskeysCard', () => {
     api.passkeysControllerList.mockImplementation(() => ok([IPHONE, MAC]))
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter Face ID' }),
+      screen.getByRole('button', { name: 'Ajouter cet appareil' }),
     )
 
     expect(passkeys.addPasskey).toHaveBeenCalledWith('Mac')
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Passkey ajoutée · Mac'),
+      expect(toast.success).toHaveBeenCalledWith('Appareil ajouté · Mac'),
     )
     expect(await screen.findByText('Mac')).toBeInTheDocument()
   })
@@ -113,13 +113,13 @@ describe('PasskeysCard', () => {
     await screen.findByText('iPhone')
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter Face ID' }),
+      screen.getByRole('button', { name: 'Ajouter cet appareil' }),
     )
     const sheet = await screen.findByRole('dialog', {
       name: 'Confirmez votre identité',
     })
     expect(
-      within(sheet).getByRole('button', { name: 'Utiliser une passkey' }),
+      within(sheet).getByRole('button', { name: 'Cet appareil' }),
     ).toBeInTheDocument()
 
     await user.type(within(sheet).getByLabelText('Mot de passe'), 'secret-pw')
@@ -134,10 +134,10 @@ describe('PasskeysCard', () => {
     })
     expect(passkeys.addPasskey).toHaveBeenCalledTimes(1)
     await user.click(
-      within(confirmed).getByRole('button', { name: 'Ajouter la passkey' }),
+      within(confirmed).getByRole('button', { name: 'Ajouter l’appareil' }),
     )
     await waitFor(() => expect(passkeys.addPasskey).toHaveBeenCalledTimes(2))
-    expect(toast.success).toHaveBeenCalledWith('Passkey ajoutée · Mac')
+    expect(toast.success).toHaveBeenCalledWith('Appareil ajouté · Mac')
   })
 
   it('refuses a wrong password', async () => {
@@ -153,7 +153,7 @@ describe('PasskeysCard', () => {
     await screen.findByText('iPhone')
 
     await user.click(
-      screen.getByRole('button', { name: 'Ajouter Face ID' }),
+      screen.getByRole('button', { name: 'Ajouter cet appareil' }),
     )
     const sheet = await screen.findByRole('dialog')
     await user.type(within(sheet).getByLabelText('Mot de passe'), 'wrong-pw')
@@ -175,7 +175,7 @@ describe('PasskeysCard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Renommer iPhone' }))
     const sheet = await screen.findByRole('dialog', {
-      name: 'Renommer la passkey',
+      name: 'Renommer l’appareil',
     })
     const input = within(sheet).getByLabelText('Nom')
     await user.clear(input)
@@ -197,10 +197,10 @@ describe('PasskeysCard', () => {
     renderCard()
     await screen.findByText('iPhone')
 
-    await user.click(screen.getByRole('button', { name: 'Révoquer iPhone' }))
+    await user.click(screen.getByRole('button', { name: 'Retirer iPhone' }))
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Révoquer la passkey iPhone ?')
-    await user.click(within(dialog).getByRole('button', { name: 'Révoquer' }))
+    expect(dialog).toHaveTextContent('Retirer iPhone ?')
+    await user.click(within(dialog).getByRole('button', { name: 'Retirer' }))
 
     await waitFor(() =>
       expect(api.passkeysControllerRemove).toHaveBeenCalledWith({
@@ -208,7 +208,7 @@ describe('PasskeysCard', () => {
         throwOnError: false,
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Passkey retirée · iPhone')
+    expect(toast.success).toHaveBeenCalledWith('Appareil retiré · iPhone')
   })
 
   it('asks for the password before revoking when the session is not fresh', async () => {
@@ -225,17 +225,17 @@ describe('PasskeysCard', () => {
     renderCard()
     await screen.findByText('iPhone')
 
-    await user.click(screen.getByRole('button', { name: 'Révoquer iPhone' }))
+    await user.click(screen.getByRole('button', { name: 'Retirer iPhone' }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: 'Révoquer',
+        name: 'Retirer',
       }),
     )
 
     const sheet = await screen.findByRole('dialog', {
       name: 'Confirmez votre identité',
     })
-    expect(sheet).toHaveTextContent('Pour révoquer une passkey')
+    expect(sheet).toHaveTextContent('Pour retirer un appareil')
     expect(toast.error).not.toHaveBeenCalled()
     await user.type(within(sheet).getByLabelText('Mot de passe'), 'secret-pw')
     await user.click(within(sheet).getByRole('button', { name: 'Confirmer' }))
@@ -245,12 +245,12 @@ describe('PasskeysCard', () => {
     })
     expect(api.passkeysControllerRemove).toHaveBeenCalledTimes(1)
     await user.click(
-      within(confirmed).getByRole('button', { name: 'Révoquer la passkey' }),
+      within(confirmed).getByRole('button', { name: 'Retirer l’appareil' }),
     )
     await waitFor(() =>
       expect(api.passkeysControllerRemove).toHaveBeenCalledTimes(2),
     )
-    expect(toast.success).toHaveBeenCalledWith('Passkey retirée · iPhone')
+    expect(toast.success).toHaveBeenCalledWith('Appareil retiré · iPhone')
   })
 
   it('says when the browser cannot add a passkey', async () => {
@@ -258,10 +258,10 @@ describe('PasskeysCard', () => {
     renderCard()
     await screen.findByText('iPhone')
     expect(
-      screen.getByText('Ce navigateur ne permet pas d’ajouter une passkey.'),
+      screen.getByText('Ce navigateur ne le permet pas.'),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Ajouter Face ID' }),
+      screen.queryByRole('button', { name: 'Ajouter cet appareil' }),
     ).not.toBeInTheDocument()
   })
 })
