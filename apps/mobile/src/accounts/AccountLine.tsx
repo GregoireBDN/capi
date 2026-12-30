@@ -68,6 +68,8 @@ export function AccountLine({ account }: { account: AccountListItem }) {
             adjustsFontSizeToFit
             minimumFontScale={0.8}
             maxFontSizeMultiplier={TIGHT_TEXT}
+            // An estimate leans, as on the web (#939).
+            style={estimated ? { fontStyle: 'italic' } : undefined}
           >
             {figure}
           </T>

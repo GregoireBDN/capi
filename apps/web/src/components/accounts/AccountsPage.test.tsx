@@ -219,8 +219,8 @@ describe('AccountsPage', () => {
       await screen.findByRole('link', { name: /Ancien livret/ }),
     ).toHaveTextContent(/^Ancien livretBanque test · au 31 déc\. 2025/)
 
-    // Phones (#344): the name, then the value and its rate or the stale
-    // value's date.
+    // Phones (#1546): the name, the value on its right and under it its
+    // rate or the stale value's date.
     expect(peaRow).toHaveTextContent('À mettre à jour, valeur 30 sept.')
     expect(
       screen.getByRole('link', { name: /Contrat test/ }),

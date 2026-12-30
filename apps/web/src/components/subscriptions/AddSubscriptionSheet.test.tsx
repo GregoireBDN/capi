@@ -160,13 +160,13 @@ describe('AddSubscriptionSheet', () => {
     })
   })
 
-  it('declares one paid upfront from its payment', async () => {
+  it('declares one paid every two years from its payment', async () => {
     const { user, onOpenChange } = setup()
     await user.click(button(/^Rythme/))
-    await user.click(screen.getByRole('radio', { name: 'Payé d’avance' }))
+    await user.click(screen.getByRole('radio', { name: 'Tous les 2 ans' }))
     await user.click(await screen.findByRole('button', { name: /^Hébergeur/ }))
     expect(screen.getByLabelText('Nom')).toHaveValue('Hébergeur Exemple')
-    await user.click(screen.getByRole('radio', { name: /^24 mois/ }))
+    expect(button(/^Rythme/)).toHaveTextContent('Tous les 2 ans')
     expect(text(card().textContent)).toContain('7,50 €')
     expect(text(card().textContent)).toContain('Payé 180,00 € le 12 oct.')
     await user.click(save())
@@ -185,7 +185,7 @@ describe('AddSubscriptionSheet', () => {
   it('goes back from the payments without one: nothing to save', async () => {
     const { user } = setup()
     await user.click(button(/^Rythme/))
-    await user.click(screen.getByRole('radio', { name: 'Payé d’avance' }))
+    await user.click(screen.getByRole('radio', { name: 'Chaque année' }))
     await user.click(button('Retour'))
     expect(button(/^Paiement/)).toHaveTextContent('Choisir')
     expect(save()).toBeDisabled()
@@ -202,7 +202,8 @@ describe('AddSubscriptionSheet', () => {
     )
     expect(screen.getByText('Changer d’offre')).toBeInTheDocument()
     await user.click(button(/^Rythme/))
-    expect(screen.queryByRole('radio', { name: 'Payé d’avance' })).toBeNull()
+    expect(screen.getAllByRole('radio')).toHaveLength(2)
+    expect(screen.queryByRole('radio', { name: 'Chaque année' })).toBeNull()
     await user.click(button('Retour'))
     expect(screen.queryByRole('button', { name: /^Compte/ })).toBeNull()
     const price = screen.getByLabelText('Prix de chaque prélèvement')

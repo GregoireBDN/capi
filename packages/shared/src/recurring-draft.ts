@@ -6,6 +6,7 @@ import type {
   RecurringSection,
 } from './recurring'
 import { prepaidMonthlyCents } from './subscription-follow'
+import type { PayPeriod } from './subscription-follow'
 
 /** The editor of a recurring item (#1253): its draft, what it sends. */
 
@@ -151,3 +152,39 @@ export function currentItem<T extends { id: string }>(
 ): T | null {
   return items?.find((item) => item.id === opened?.id) ?? opened
 }
+
+/** The terms a cadence longer than a month stands for (#439). */
+const CADENCE_MONTHS = { quarterly: 3, yearly: 12 } as const
+
+/** A cadence as the one answer of « Rythme »: a quarter is 3 months. */
+export function periodOfCadence(cadence: RecurringCadence): PayPeriod {
+  return cadence === 'weekly' || cadence === 'monthly'
+    ? cadence
+    : CADENCE_MONTHS[cadence]
+}
+
+/** How often the draft says it is paid. */
+export function draftPeriod(draft: RecurringDraft): PayPeriod {
+  return draft.termMonths ?? periodOfCadence(draft.cadence)
+}
+
+/**
+ * The draft once `period` is picked. A quarter or a year is a cadence, as
+ * it always was: the API makes a confirmed debit of it a prepaid item of 3
+ * or 12 months (#439). A debit already paid for a term changes its term,
+ * and a longer period is always a term, priced by its payment.
+ */
+export function periodPatch(
+  item: Pick<RecurringItem, 'direction' | 'termMonths'>,
+  period: PayPeriod,
+): Partial<RecurringDraft> {
+  if (typeof period !== 'number') return { cadence: period, termMonths: null }
+  const cadence = period === 3 ? 'quarterly' : period === 12 ? 'yearly' : null
+  const term = item.direction === 'debit' && item.termMonths !== null
+  return cadence && !term
+    ? { cadence, termMonths: null }
+    : { termMonths: period }
+}
+
+/** The periods « Rythme » offers an income. */
+export const CREDIT_PERIODS: readonly PayPeriod[] = ['weekly', 'monthly', 3, 12]

@@ -9,7 +9,13 @@ import {
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { HourglassIcon, PlusIcon, UsersIcon, XIcon } from 'lucide-react'
+import {
+  ChevronRightIcon,
+  HourglassIcon,
+  PlusIcon,
+  UsersIcon,
+  XIcon,
+} from 'lucide-react'
 import { toast } from '#/lib/toast'
 import type { SharedBudgetsDto, SharedBudgetSummaryDto } from '#/api/types.gen'
 import { useRegisterPageAction } from '#/components/app-shell'
@@ -186,13 +192,14 @@ export function SharedBudgetSection({
           params={{ budgetId: budget.id }}
           search={sharedBudgetSearch(month)}
           aria-label={`Voir le budget avec ${budget.partnerName}`}
-          className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 touch-hitbox relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-xs font-semibold outline-none focus-visible:ring-[3px]"
+          className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 touch-hitbox relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-1.5 pl-1 text-xs font-semibold outline-none focus-visible:ring-[3px] [&_svg]:size-3.5"
         >
           <MemberPair
             me={data.data?.members.find((m) => m.member === 'me')?.name ?? '·'}
             partner={budget.partnerName}
           />
           Voir
+          <ChevronRightIcon aria-hidden className="-ml-1" />
         </Link>
       </div>
       {data.isPending && <Skeleton className="h-20 w-full rounded-xl" />}

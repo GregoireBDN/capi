@@ -14,7 +14,7 @@ import {
   shareWrong,
 } from '@capi/shared/new-subscription'
 import { useNewSubscription } from './use-new-subscription'
-import type { Rhythm } from '@capi/shared/new-subscription'
+import type { PayPeriod } from '@capi/shared/subscription-follow'
 import type { NewSubscription } from './use-new-subscription'
 import { pageOf } from './new-subscription-pages'
 import { ChargeRows, PaymentRowCard } from './NewSubscriptionRows'
@@ -25,7 +25,6 @@ import {
   PlanFigure,
   PlanNameInput,
 } from './PlanCard'
-import { PrepaidTermControl } from './PrepaidTermControl'
 import { useChoices } from './use-choices'
 import { useSaveSubscription } from './use-save-subscription'
 
@@ -156,10 +155,13 @@ export function AddSubscriptionSheet({
   )
   const prepaid = draft.rhythm === 'prepaid'
 
-  function changeRhythm(rhythm: Rhythm) {
-    change({ rhythm })
-    // Nothing to say before its payment is known.
-    setPage(rhythm === 'prepaid' && !draft.payment ? 'payment' : null)
+  function changePeriod(period: PayPeriod) {
+    const long = typeof period === 'number'
+    change(
+      long ? { rhythm: 'prepaid', termMonths: period } : { rhythm: period },
+    )
+    // Paid for several months: nothing to say before its payment is known.
+    setPage(long && !draft.payment ? 'payment' : null)
   }
 
   return (
@@ -182,21 +184,12 @@ export function AddSubscriptionSheet({
         today,
         isMobile,
         changing,
-        onRhythm: changeRhythm,
+        onPeriod: changePeriod,
       })}
     >
       <DraftCard draft={draft} change={change} item={item} today={today} />
       {prepaid ? (
-        <>
-          <PaymentRowCard draft={draft} onOpen={setPage} />
-          {draft.payment && (
-            <PrepaidTermControl
-              value={draft.termMonths}
-              onChange={(termMonths) => change({ termMonths })}
-              amountCents={-draft.payment.amountCents}
-            />
-          )}
-        </>
+        <PaymentRowCard draft={draft} onOpen={setPage} />
       ) : (
         <>
           <ChargeRows

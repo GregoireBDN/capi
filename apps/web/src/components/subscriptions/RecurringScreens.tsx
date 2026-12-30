@@ -1,12 +1,18 @@
-import { Button, FieldError, OptionRow } from '@capi/ui'
+import { Button, FieldError } from '@capi/ui'
 import { RotateCcwIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { centsToInput } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
 import { formatCents } from '@capi/shared/money'
-import { CADENCE_RHYTHMS, CADENCES } from '@capi/shared/recurring'
-import { PrepaidTermControl } from './PrepaidTermControl'
-import { paymentCents } from '@capi/shared/recurring-draft'
+import { PAY_PERIODS } from '@capi/shared/subscription-follow'
+import { PeriodList } from './PeriodList'
+import {
+  CREDIT_PERIODS,
+  draftPeriod,
+  paymentCents,
+  periodOfCadence,
+  periodPatch,
+} from '@capi/shared/recurring-draft'
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
 
 interface ScreenProps {
@@ -65,35 +71,17 @@ export function AmountScreen({
 }
 
 /**
- * « Rythme » (#1253): charged every week, month, quarter or year, or paid
- * upfront for a term (#314); one choice for both.
+ * « Rythme » (#1253): how often it is paid, one list (the owner's « Une
+ * liste », 2026-12-30). An income is offered up to a year.
  */
 export function RhythmScreen({ item, draft, onChange }: ScreenProps) {
   return (
-    <div className="space-y-5">
-      <div
-        role="radiogroup"
-        aria-label="Rythme"
-        className="card-surface rounded-card overflow-hidden py-1.5"
-      >
-        {CADENCES.map((cadence) => (
-          <OptionRow
-            key={cadence}
-            tone="tint"
-            selected={draft.termMonths === null && draft.cadence === cadence}
-            label={CADENCE_RHYTHMS[cadence]}
-            detail={cadence === item.detectedCadence ? 'Détecté' : undefined}
-            onClick={() => onChange({ cadence, termMonths: null })}
-          />
-        ))}
-      </div>
-      {item.direction === 'debit' && (
-        <PrepaidTermControl
-          value={draft.termMonths}
-          onChange={(termMonths) => onChange({ termMonths })}
-          amountCents={paymentCents(item)}
-        />
-      )}
-    </div>
+    <PeriodList
+      value={draftPeriod(draft)}
+      amountCents={paymentCents(item)}
+      offered={item.direction === 'debit' ? PAY_PERIODS : CREDIT_PERIODS}
+      detected={periodOfCadence(item.detectedCadence)}
+      onPick={(period) => onChange(periodPatch(item, period))}
+    />
   )
 }

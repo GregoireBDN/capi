@@ -16,6 +16,7 @@ export function SplitBar({
   total,
   label,
   height = 11,
+  joined = false,
 }: {
   /** Left to right; a part at zero or below is left out. */
   parts: readonly SplitPart[]
@@ -24,6 +25,8 @@ export function SplitBar({
   /** « Bitcoin 60 %, Ether 40 % », for VoiceOver. */
   label?: string
   height?: number
+  /** The parts touch, one bar in several colours: who paid what. */
+  joined?: boolean
 }) {
   const theme = useTheme()
   const shown = parts.filter((part) => part.value > 0)
@@ -36,14 +39,14 @@ export function SplitBar({
       accessibilityLabel={label}
       style={{
         height,
-        gap: 2,
+        gap: joined ? 0 : 2,
         flexDirection: 'row',
         overflow: 'hidden',
         borderRadius: height / 2,
         backgroundColor: rest > 0 || sum === 0 ? theme.track : undefined,
       }}
     >
-      {shown.map(({ key, value, color, fill = 'solid' }) => (
+      {shown.map(({ key, value, color, fill = 'solid' }, at) => (
         <View
           key={key}
           style={{
@@ -51,7 +54,13 @@ export function SplitBar({
             flexBasis: 0,
             minWidth: 3,
             overflow: 'hidden',
-            borderRadius: height / 2,
+            ...(joined
+              ? // Short of `total`, the bar still ends round.
+                at === shown.length - 1 && {
+                  borderTopRightRadius: height / 2,
+                  borderBottomRightRadius: height / 2,
+                }
+              : { borderRadius: height / 2 }),
             backgroundColor: color,
             opacity: fill === 'pale' ? PALE : 1,
           }}

@@ -113,3 +113,43 @@ export function archShade(position: number, count: number): number {
 
 /** From this shade down, the ink on an arc is dark on a light theme. */
 export const ARCH_PALE_SHADE = 0.68
+
+/**
+ * The gauge's drawing, in the units of a view 40 wide and 20 high: the
+ * ring's circumference is 100, so a share of the half ring is a length.
+ * The web's SVG and the phone's are drawn from the same figures (#1546).
+ */
+export const ARCH_VIEW = { width: 40, height: 20, centre: 20 }
+export const ARCH_RING = { radius: 15.915, width: 5.5 }
+/** The top half of the ring: 50 of its 100. */
+export const ARCH_SHAPE: ArchShape = { half: 50, gap: 1.2, min: 1.5 }
+/** The shortest arc that carries its icon. */
+export const ARCH_ICON_ROOM = 5.5
+/** The widest gauge, and its figure's size there, in phone points. */
+export const ARCH_MAX = { width: 352, figure: 57.75 }
+/** The width left to the figure between the arch's feet, out of 100. */
+export const ARCH_INSIDE = 54
+
+/** Widths in the figure's narrow face, in em. */
+const GLYPH_EM = { digit: 0.58, gap: 0.18, other: 0.7 }
+
+/** How wide a figure is written, in em of its own size. */
+export function archFigureWidth(text: string): number {
+  let width = 0
+  for (const glyph of text) {
+    if (/\d/.test(glyph)) width += GLYPH_EM.digit
+    else if (/\s/u.test(glyph)) width += GLYPH_EM.gap
+    else width += GLYPH_EM.other
+  }
+  return Math.max(width, 1)
+}
+
+/**
+ * The figure's size under an arch `width` wide: its full size when it has
+ * the room, smaller so « 1 000 000 € » stays between the arch's feet.
+ */
+export function archFigureSize(text: string, width: number): number {
+  const full = (width * ARCH_MAX.figure) / ARCH_MAX.width
+  const fitting = (width * ARCH_INSIDE) / 100 / archFigureWidth(text)
+  return Math.min(full, fitting)
+}

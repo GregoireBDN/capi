@@ -66,27 +66,12 @@ export interface RecurringItem {
  * them, so no time zone can shift them. "Today" is read in Europe/Paris.
  */
 
-export const CADENCES: readonly RecurringCadence[] = [
-  'weekly',
-  'monthly',
-  'quarterly',
-  'yearly',
-]
-
 /** Suffix of an amount: "12,99 € / mois". */
 export const CADENCE_UNITS: Record<RecurringCadence, string> = {
   weekly: 'sem.',
   monthly: 'mois',
   quarterly: 'trim.',
   yearly: 'an',
-}
-
-/** How often it comes, in the editor's « Rythme » (#1253). */
-export const CADENCE_RHYTHMS: Record<RecurringCadence, string> = {
-  weekly: 'Chaque semaine',
-  monthly: 'Chaque mois',
-  quarterly: 'Chaque trimestre',
-  yearly: 'Chaque année',
 }
 
 /** Suggestions from this confidence are confirmed by "Tout confirmer". */

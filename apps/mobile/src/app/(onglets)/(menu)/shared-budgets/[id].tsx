@@ -99,7 +99,7 @@ function SharedBudgetPage({ id }: { id: string }) {
       )}
       {data && (
         <Button
-          kind="quiet"
+          kind="danger"
           label="Quitter le budget commun"
           busy={leaving}
           onPress={() =>

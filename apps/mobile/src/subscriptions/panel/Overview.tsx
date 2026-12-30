@@ -17,12 +17,13 @@ import type { LucideIcon } from 'lucide-react-native'
 import { ActivityIndicator, View } from 'react-native'
 import { formatCents } from '@capi/shared/money'
 import {
-  CADENCE_RHYTHMS,
   formatDayMonth,
   formatEnd,
   SECTION_LABELS,
 } from '@capi/shared/recurring'
+import { draftPeriod } from '@capi/shared/recurring-draft'
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
+import { periodLabel } from '@capi/shared/subscription-follow'
 import { SECTION_TONES } from '@capi/shared/tones'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -274,10 +275,7 @@ export function Keys({
   )
 }
 
-const rhythmText = (draft: RecurringDraft) =>
-  draft.termMonths === null
-    ? CADENCE_RHYTHMS[draft.cadence]
-    : `${draft.termMonths} mois d’avance`
+const rhythmText = (draft: RecurringDraft) => periodLabel(draftPeriod(draft))
 
 /**
  * One white card of settings (#1253): the name and the note typed in place,

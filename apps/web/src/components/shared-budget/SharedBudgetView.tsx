@@ -7,6 +7,7 @@ import type {
 } from '#/api/types.gen'
 import { formatWholeEuros } from '@capi/shared/money'
 import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
+import { AddPill, SectionTitle } from '#/components/shared'
 import { DuoBar, MEMBER_COLOR } from './DuoBar'
 
 const dayOf = (date: string) => Number(date.slice(8, 10))
@@ -191,6 +192,10 @@ export function SharedBudgetView({
         <MembersLegend members={data.members} />
       </AnswerFigure>
       <section aria-label="Lignes du budget commun" className="space-y-3">
+        <SectionTitle
+          title="Lignes"
+          end={<AddPill label="Ajouter une ligne" onClick={onAddLine} />}
+        />
         <ul className="space-y-2">
           {data.lines.map((line) => (
             <SharedLineRow
