@@ -1,6 +1,6 @@
 // Public surface of components/access: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { AssistantLogo } from './AssistantLogo'
+export { AssistantLogo } from '#/components/brand'
 export { AssistantsPage } from './AssistantsPage'
 export { ConnectSheet } from './ConnectSheet'
 export { ScriptKeys } from './ScriptKeys'

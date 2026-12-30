@@ -299,7 +299,7 @@ export class RecurringService {
     })
   }
 
-  /** « Catégorie Abonnements, pas suivis » (#784, #938): `unfollowedCharges`. */
+  /** « Pas suivis » (#784, #938, #1772): `unfollowedCharges`. */
   unfollowed(today: string = parisToday()): Promise<UnfollowedExpenseDto[]> {
     return unfollowedCharges(this.db, today, (where) =>
       readItems(this.db, where, today),

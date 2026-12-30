@@ -10,7 +10,7 @@ import { SettingsIcon } from '#/components/settings'
 import { formatAge } from '@capi/shared/access-labels'
 import type { AccessItem } from '@capi/shared/accesses'
 import { assistantOfHost } from '@capi/shared/assistants'
-import { AssistantLogo } from './AssistantLogo'
+import { AssistantLogo } from '#/components/brand'
 
 /** What it may do, as an icon and one word (the sentence is in its sheet). */
 const SCOPE_PILLS = {

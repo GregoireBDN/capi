@@ -77,7 +77,6 @@ async function renderPage(user: UserDto = USER, { assistant = true } = {}) {
     '/auth',
     '/settings/users',
     '/settings/appearance',
-    '/settings/install',
   ].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -170,13 +169,14 @@ describe('SettingsPage', () => {
     expect(router.state.location.pathname).toBe('/settings/security')
   })
 
-  it('keeps the install switches on their own screen, one colour per block', async () => {
+  it('shows no switch and no way to install (#1779), one colour per block', async () => {
     await renderPage()
 
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Modules' })).toBeVisible()
     expect(
-      await screen.findByRole('link', { name: 'Installer l’app' }),
-    ).toHaveAttribute('href', '/settings/install')
+      screen.queryByRole('link', { name: 'Installer l’app' }),
+    ).not.toBeInTheDocument()
     const moi = screen.getByRole('list', { name: 'Moi' })
     const tiles = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
       (tile) => tile.getAttribute('style'),

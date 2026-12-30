@@ -12,7 +12,6 @@ import {
 import {
   seriesMerchantKey,
   FIXED_COST_CATEGORY_SLUGS,
-  SUBSCRIPTIONS_SLUG,
 } from '#/recurring'
 import { SavingsService } from '#/savings'
 import { monthBounds } from '#/transactions'
@@ -207,7 +206,6 @@ function sortLines(lines: FlowLine[], items: Item[]) {
       (line.itemId ? byId.get(line.itemId) : undefined) ??
       (key ? byKey.get(`${line.accountId}|${key}`) : undefined)
     const block = expenseBlock(item, {
-      isSubscription: line.categorySlug === SUBSCRIPTIONS_SLUG,
       isFixed: FIXED_COST_CATEGORY_SLUGS.has(line.categorySlug ?? ''),
     })
     const parts = expenses.get(block) ?? new Map<string, number>()

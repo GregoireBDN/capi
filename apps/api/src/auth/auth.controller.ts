@@ -286,13 +286,10 @@ export class AuthController {
   @ApiOkResponse({ schema: { example: { success: true } } })
   async logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
     await this.authService.revokeSession(readRefreshCookie(req))
-    // Drop pages and API responses the browser may still hold in its HTTP
-    // cache. Not "storage": it would also unregister the service worker and
-    // wipe its (non-sensitive) shell cache and the theme preference; not
-    // "cookies": the session cookies are cleared explicitly below.
-    await clearSessionCookies(reply.header('Clear-Site-Data', '"cache"')).send({
-      success: true,
-    })
+    // No `Clear-Site-Data`: Chrome holds the answer while it walks its whole
+    // HTTP cache, which made signing out take many seconds, and nothing
+    // private is in that cache (pages and `/api` answer `no-store`).
+    await clearSessionCookies(reply).send({ success: true })
   }
 
   @Post('forgot-password')

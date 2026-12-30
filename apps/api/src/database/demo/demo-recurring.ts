@@ -80,7 +80,10 @@ interface RecurringWriter {
 /** Usual items confirmed: a quarterly or yearly debit becomes prepaid (#439). */
 const CONFIRM_SLUGS = [
   'rent',
-  'subscriptions',
+  // The subscriptions, filed by subject (#1772).
+  'leisure',
+  'sport',
+  'digital',
   'telecom',
   'insurance',
   'salary',
@@ -99,8 +102,11 @@ export async function seedRecurring(
 ): Promise<void> {
   const { db, category, today } = ctx
   await recurring().detect(today)
-  const toConfirm = await db
-    .select({ id: recurringItemsTable.id })
+  const found = await db
+    .select({
+      id: recurringItemsTable.id,
+      merchantKey: recurringItemsTable.merchantKey,
+    })
     .from(recurringItemsTable)
     .where(
       inArray(
@@ -108,6 +114,8 @@ export async function seedRecurring(
         CONFIRM_SLUGS.map((slug) => category(slug).id),
       ),
     )
+  // The gym stays a suggestion, for « Nouveaux ».
+  const toConfirm = found.filter((item) => !item.merchantKey.includes('BASIC'))
   await recurring().confirm(
     toConfirm.map((item) => item.id),
     today,
@@ -135,7 +143,7 @@ export async function seedRecurring(
  * charge), one from after next month's charge (Spotify, the 12th).
  */
 async function endSubscriptions(ctx: DemoContext): Promise<void> {
-  const { db, category, today } = ctx
+  const { db, today } = ctx
   const subscriptionItems = await db
     .select({
       id: recurringItemsTable.id,
@@ -143,9 +151,6 @@ async function endSubscriptions(ctx: DemoContext): Promise<void> {
       lastSeenDate: recurringItemsTable.lastSeenDate,
     })
     .from(recurringItemsTable)
-    .where(
-      inArray(recurringItemsTable.categoryId, [category('subscriptions').id]),
-    )
   for (const item of subscriptionItems) {
     const endedOn = item.merchantKey.includes('VIDEOPASS')
       ? addDays(item.lastSeenDate, 1)
