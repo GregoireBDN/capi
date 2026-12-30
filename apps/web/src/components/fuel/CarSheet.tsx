@@ -22,7 +22,12 @@ import {
   removeCar,
   updateCar,
 } from '#/components/owed'
-import { parseCostPerKm, parseWearPerKm, perKmInput } from '@capi/shared/fuel'
+import {
+  carRead,
+  parseCostPerKm,
+  parseWearPerKm,
+  perKmInput,
+} from '@capi/shared/fuel'
 import {
   FORM_SHEET_KEY,
   FORM_SHEET_SCREEN,
@@ -112,6 +117,7 @@ function CarForm({
     onSuccess: done,
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
+  const read = car ? carRead(car) : null
   return (
     <>
       <SheetBar title={car ? car.name : 'Nouvelle voiture'} />
@@ -177,6 +183,14 @@ function CarForm({
               </Field>
             )}
           </div>
+          {read && (
+            <p className="flex items-center justify-between gap-3 px-1 text-sm">
+              <span className="text-muted-foreground">{read.label}</span>
+              <span className="whitespace-nowrap tabular-nums">
+                {read.value}
+              </span>
+            </p>
+          )}
           <Button
             type="submit"
             variant="primary"

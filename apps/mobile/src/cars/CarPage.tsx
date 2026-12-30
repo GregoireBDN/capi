@@ -1,6 +1,12 @@
-import { parseCostPerKm, parseWearPerKm, perKmInput } from '@capi/shared/fuel'
+import {
+  carRead,
+  parseCostPerKm,
+  parseWearPerKm,
+  perKmInput,
+} from '@capi/shared/fuel'
 import { Car, User, UserRound } from 'lucide-react-native'
 import { useState } from 'react'
+import { View } from 'react-native'
 import type { CarDto, FuelDriver, FuelShareDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { PanelPage } from '#/ui/PanelPage'
@@ -8,6 +14,7 @@ import type { Act } from '#/settle/act'
 import { Card } from '#/ui/Card'
 import { ChoiceTiles } from '#/ui/Choices'
 import { TextRow } from '#/ui/SettingRow'
+import { T } from '#/ui/T'
 import { UnitField } from './Fields'
 import { addCar, removeCar, updateCar } from './queries'
 import { SaveKeys } from './SaveKeys'
@@ -58,6 +65,7 @@ export function CarPage({
     }
     return car ? updateCar(car.id, body) : addCar(share.id, body)
   }
+  const read = car ? carRead(car) : null
   return (
     <PanelPage title={car ? car.name : 'Nouvelle voiture'}>
       <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
@@ -101,6 +109,24 @@ export function CarPage({
             wrong={!wear.valid}
             onChange={wear.setText}
           />
+        )}
+        {read && (
+          <View
+            accessible
+            style={{
+              minHeight: 56,
+              gap: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <T size={18} color={theme.muted} style={{ flex: 1 }}>
+              {read.label}
+            </T>
+            <T size={18} tabular numberOfLines={1}>
+              {read.value}
+            </T>
+          </View>
         )}
       </Card>
       <SaveKeys

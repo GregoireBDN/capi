@@ -1,4 +1,5 @@
-# Voitures: the fuel share in Réglages, from its pot down to its last key.
+# Voitures: the fuel share in Réglages, from its question down to its last key,
+# then the habitual trips on their own page.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -26,3 +27,14 @@ appId: ${APP_ID}
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: voitures-2-bas
+- scrollUntilVisible:
+    element: 'Trajets habituels.*'
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Trajets habituels.*'
+- extendedWaitUntil:
+    visible: 'Ajouter un trajet'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: voitures-3-trajets

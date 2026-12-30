@@ -80,6 +80,7 @@ import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_
 import { Route as AppSettingsSettingsUsersRouteImport } from './routes/_app/_settings/settings.users'
 import { Route as AppSettingsSettingsWordsRouteImport } from './routes/_app/_settings/settings.words'
 import { Route as AppImportAccountAccountIdRouteImport } from './routes/_app/import.account.$accountId'
+import { Route as AppSettingsSettingsCarsTripsRouteImport } from './routes/_app/_settings/settings.cars_.trips'
 import { Route as AppSettingsSettingsModulesParentRouteImport } from './routes/_app/_settings/settings.modules_.$parent'
 import { Route as AppSettingsSettingsNotificationsSubjectRouteImport } from './routes/_app/_settings/settings.notifications_.$subject'
 
@@ -453,6 +454,12 @@ const AppImportAccountAccountIdRoute =
     path: '/import/account/$accountId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppSettingsSettingsCarsTripsRoute =
+  AppSettingsSettingsCarsTripsRouteImport.update({
+    id: '/settings/cars_/trips',
+    path: '/settings/cars/trips',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsSettingsModulesParentRoute =
   AppSettingsSettingsModulesParentRouteImport.update({
     id: '/settings/modules_/$parent',
@@ -536,6 +543,7 @@ export interface FileRoutesByFullPath {
   '/settings/words': typeof AppSettingsSettingsWordsRoute
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
+  '/settings/cars/trips': typeof AppSettingsSettingsCarsTripsRoute
   '/settings/modules/$parent': typeof AppSettingsSettingsModulesParentRoute
   '/settings/notifications/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -609,6 +617,7 @@ export interface FileRoutesByTo {
   '/settings/words': typeof AppSettingsSettingsWordsRoute
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
+  '/settings/cars/trips': typeof AppSettingsSettingsCarsTripsRoute
   '/settings/modules/$parent': typeof AppSettingsSettingsModulesParentRoute
   '/settings/notifications/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -685,6 +694,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/words': typeof AppSettingsSettingsWordsRoute
   '/_app/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
+  '/_app/_settings/settings/cars_/trips': typeof AppSettingsSettingsCarsTripsRoute
   '/_app/_settings/settings/modules_/$parent': typeof AppSettingsSettingsModulesParentRoute
   '/_app/_settings/settings/notifications_/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -760,6 +770,7 @@ export interface FileRouteTypes {
     | '/settings/words'
     | '/import/account/$accountId'
     | '/settings/'
+    | '/settings/cars/trips'
     | '/settings/modules/$parent'
     | '/settings/notifications/$subject'
   fileRoutesByTo: FileRoutesByTo
@@ -833,6 +844,7 @@ export interface FileRouteTypes {
     | '/settings/words'
     | '/import/account/$accountId'
     | '/settings'
+    | '/settings/cars/trips'
     | '/settings/modules/$parent'
     | '/settings/notifications/$subject'
   id:
@@ -908,6 +920,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/words'
     | '/_app/import/account/$accountId'
     | '/_app/_settings/settings/'
+    | '/_app/_settings/settings/cars_/trips'
     | '/_app/_settings/settings/modules_/$parent'
     | '/_app/_settings/settings/notifications_/$subject'
   fileRoutesById: FileRoutesById
@@ -1429,6 +1442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppImportAccountAccountIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/_settings/settings/cars_/trips': {
+      id: '/_app/_settings/settings/cars_/trips'
+      path: '/settings/cars/trips'
+      fullPath: '/settings/cars/trips'
+      preLoaderRoute: typeof AppSettingsSettingsCarsTripsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/_settings/settings/modules_/$parent': {
       id: '/_app/_settings/settings/modules_/$parent'
       path: '/settings/modules/$parent'
@@ -1466,6 +1486,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsUsersRoute: typeof AppSettingsSettingsUsersRoute
   AppSettingsSettingsWordsRoute: typeof AppSettingsSettingsWordsRoute
   AppSettingsSettingsIndexRoute: typeof AppSettingsSettingsIndexRoute
+  AppSettingsSettingsCarsTripsRoute: typeof AppSettingsSettingsCarsTripsRoute
   AppSettingsSettingsModulesParentRoute: typeof AppSettingsSettingsModulesParentRoute
   AppSettingsSettingsNotificationsSubjectRoute: typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -1490,6 +1511,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsUsersRoute: AppSettingsSettingsUsersRoute,
   AppSettingsSettingsWordsRoute: AppSettingsSettingsWordsRoute,
   AppSettingsSettingsIndexRoute: AppSettingsSettingsIndexRoute,
+  AppSettingsSettingsCarsTripsRoute: AppSettingsSettingsCarsTripsRoute,
   AppSettingsSettingsModulesParentRoute: AppSettingsSettingsModulesParentRoute,
   AppSettingsSettingsNotificationsSubjectRoute:
     AppSettingsSettingsNotificationsSubjectRoute,
