@@ -7,35 +7,49 @@ import type { ReactNode } from 'react'
 /**
  * A section's title on the page, above its card (E: Budget, the dashboard,
  * Dépenses partagées, Abonnements; 2026-12-15): bold, a step under the page title,
- * with what goes at its end (a total, « + Ajouter ») level with it.
+ * with what goes at its end (a total, « + Ajouter ») level with it. A
+ * `note` is a few muted words under the name, as in the app (« 3 lignes ·
+ * au 30 nov. », #1548).
  */
 export function SectionTitle({
   id,
   title,
   end,
+  note,
   level = 2,
   wrap = false,
 }: {
   id?: string
   title: ReactNode
   end?: ReactNode
+  note?: string
   /** A title inside a section (« Fixes ») is an h3, drawn the same. */
   level?: 2 | 3
   /** Wraps on a narrow phone instead of being cut with … (a long title). */
   wrap?: boolean
 }) {
   const Heading = level === 3 ? 'h3' : 'h2'
+  const heading = (
+    <Heading
+      id={id}
+      className={cn(
+        'leading-tight font-bold tracking-tight',
+        wrap ? 'min-w-0 text-balance' : 'truncate',
+      )}
+    >
+      {title}
+    </Heading>
+  )
   return (
     <div className="flex min-h-11 items-center justify-between gap-3 px-1">
-      <Heading
-        id={id}
-        className={cn(
-          'leading-tight font-bold tracking-tight',
-          wrap ? 'min-w-0 text-balance' : 'truncate',
-        )}
-      >
-        {title}
-      </Heading>
+      {note ? (
+        <div className="min-w-0">
+          {heading}
+          <p className="text-muted-foreground truncate text-xs">{note}</p>
+        </div>
+      ) : (
+        heading
+      )}
       {end}
     </div>
   )

@@ -1,5 +1,10 @@
 import { cn, DateField, SettingDisc } from '@capi/ui'
-import { CalendarIcon, GaugeIcon, HourglassIcon } from 'lucide-react'
+import {
+  CalendarIcon,
+  ChevronRightIcon,
+  GaugeIcon,
+  HourglassIcon,
+} from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useId } from 'react'
@@ -56,7 +61,8 @@ export function PeaFacts({
 
 /**
  * « Ouvert le » (#1281): the row opens the calendar itself and the day
- * picked is saved at once; « Effacer » there takes the date off.
+ * picked is saved at once; « Effacer » there takes the date off. The day in
+ * words, muted, before a « › » while it can change, as in the app (#1548).
  */
 function OpeningDay({
   account,
@@ -83,7 +89,7 @@ function OpeningDay({
     onError: () => toast.error('Date pas enregistrée, réessayez'),
   })
   return (
-    <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
+    <div className="relative flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
       <SettingDisc icon={CalendarIcon} color="var(--chart-3)" />
       <label htmlFor={id} className="shrink-0">
         Ouvert le
@@ -91,14 +97,25 @@ function OpeningDay({
       <DateField
         id={id}
         title="Ouvert le"
-        placeholder="Choisir la date"
-        className={cn(BARE_DATE, 'ml-auto w-auto font-semibold')}
+        placeholder="À indiquer"
+        formatValue={formatCalendarDate}
+        className={cn(
+          BARE_DATE,
+          'text-muted-foreground ml-auto w-auto',
+          writable && 'pr-7',
+        )}
         max={today}
         clearable
         disabled={!writable || save.isPending}
         value={account.openedOn ?? ''}
         onChange={(day) => save.mutate(day === '' ? null : day)}
       />
+      {writable && (
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute right-3 size-[18px]"
+        />
+      )}
     </div>
   )
 }
