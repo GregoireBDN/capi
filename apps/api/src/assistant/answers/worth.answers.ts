@@ -166,17 +166,17 @@ export class WorthAnswers {
         link: linkToThing(one.name, `/envelopes/${one.id}`),
       })
     if (details.sought)
-      return reply('text', `Pas d’enveloppe « ${details.sought} ».`, {
+      return reply('text', `Pas de réserve « ${details.sought} ».`, {
         rows: envelopes
           .slice(0, ROWS_SHOWN)
           .map((envelope) => row('envelope', envelope, envelope.totalCents)),
         link: linkTo('/reserves'),
       })
     if (envelopes.length === 0)
-      return reply('text', 'Pas encore d’enveloppe.', {
+      return reply('text', 'Pas encore de réserve.', {
         link: linkTo('/reserves'),
       })
-    return reply('figure', 'Enveloppes', {
+    return reply('figure', 'Réserves', {
       thing: { kind: 'page', id: '/reserves' },
       amountCents: envelopes.reduce(
         (sum, { totalCents }) => sum + totalCents,

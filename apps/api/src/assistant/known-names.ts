@@ -1,7 +1,9 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { foldForMatch } from '#/common/fold-for-match'
+import { ownModuleIsOn } from '#/database/request-scope/module-switches'
 import {
   accountsTable,
+  carsTable,
   categoriesTable,
   contactsTable,
   envelopesTable,
@@ -27,6 +29,12 @@ async function readSubscriptions(db: Executor): Promise<string[]> {
   return items.map(({ name }) => name)
 }
 
+/** The cars of « Voitures »; switched off, a car is only its fuel. */
+async function readCars(db: Executor) {
+  if (!(await ownModuleIsOn(db, 'fuel'))) return []
+  return db.select({ id: carsTable.id, name: carsTable.name }).from(carsTable)
+}
+
 /** What a word can be taught to name: the shops paid, once each. */
 export async function readShopsPaid(db: Executor): Promise<string[]> {
   const [subscriptions, paid] = await Promise.all([
@@ -49,6 +57,7 @@ export async function readKnownNames(db: Executor): Promise<KnownNames> {
     accounts,
     people,
     envelopes,
+    cars,
     merchants,
     subscriptions,
     taught,
@@ -79,6 +88,7 @@ export async function readKnownNames(db: Executor): Promise<KnownNames> {
       .select({ id: envelopesTable.id, name: envelopesTable.name })
       .from(envelopesTable)
       .where(isNull(envelopesTable.archivedAt)),
+    readCars(db),
     recentMerchants(db),
     readSubscriptions(db),
     readOwnWords(db),
@@ -88,6 +98,7 @@ export async function readKnownNames(db: Executor): Promise<KnownNames> {
     accounts,
     people,
     envelopes,
+    cars,
     shops: [...subscriptions, ...merchants],
     subscriptions,
     // What is archived since is no more asked of.

@@ -25,6 +25,7 @@ const KEPT: Partial<Record<string, KeptKind>> = {
       linkOptions({ to: ROUTES.documents, search: { document } }),
   },
   trip: { icon: CarIcon },
+  car: { icon: CarIcon },
   dividend: { icon: CoinsIcon },
 }
 
@@ -34,7 +35,7 @@ const markOf = (Icon: LucideIcon, color: string): ReactNode => (
   </IconDisc>
 )
 
-/** A payslip, a paper, a trip or a dividend, in the answer's colour. */
+/** A payslip, a paper, a trip, a car or a dividend, in the answer's colour. */
 export function keptThing(
   { kind, id }: { kind: string; id: string },
   color: string,

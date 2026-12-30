@@ -19,7 +19,7 @@ export interface AnswerDay {
 }
 
 /** What is read of an answer: the one month it is about, if it is. */
-interface Dated {
+export interface Dated {
   readonly link: {
     readonly operations: { readonly month: string | null } | null
   } | null

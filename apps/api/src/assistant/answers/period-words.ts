@@ -1,4 +1,4 @@
-import { addDays, monthOf } from '#/common/calendar'
+import { addDays, monthOf, shiftMonth } from '#/common/calendar'
 import type { QuestionPeriod } from '../reading/period'
 
 const dayAndMonth = new Intl.DateTimeFormat('fr-FR', {
@@ -39,6 +39,10 @@ export function monthWords(month: string, today: string): string {
   const words = monthName.format(instant(`${month}-01`))
   return yearOf(month) === yearOf(today) ? words : `${words} ${yearOf(month)}`
 }
+
+/** « Et en octobre ? », after an answer about November. */
+export const monthBefore = ({ from }: QuestionPeriod, today: string) =>
+  `Et en ${monthWords(shiftMonth(monthOf(from), -1), today)} ?`
 
 /** The days a figure covers, after it: « en novembre », « hier ». */
 export function periodWords(period: QuestionPeriod, today: string): string {

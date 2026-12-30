@@ -73,6 +73,7 @@ export const EXAM_NAMES: KnownNames = {
   ],
   people: ['Léa', 'Camille Martin', 'Hugo'].map(named),
   envelopes: ['Vacances en Italie', 'Imprévus', 'Apport immobilier'].map(named),
+  cars: ['Scénic', 'Clio de Léa'].map(named),
   shops: [
     'Carrefour',
     'Lidl',

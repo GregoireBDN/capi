@@ -144,6 +144,26 @@ export class OdometerService {
   }
 }
 
+/** What a car's odometer said last. */
+export interface LastReading {
+  readonly carId: string
+  readonly km: number
+  readonly readOn: string
+}
+
+/** The last reading of each car that has one. */
+export async function lastReadings(executor: Executor): Promise<LastReading[]> {
+  const r = fuelOdometerReadingsTable
+  return executor
+    .selectDistinctOn([r.carId], {
+      carId: r.carId,
+      km: r.km,
+      readOn: r.readOn,
+    })
+    .from(r)
+    .orderBy(r.carId, desc(r.readOn), desc(r.km))
+}
+
 /** Each car's last two readings, real km and real cost (#965). */
 export async function carOdometers(
   executor: Executor,

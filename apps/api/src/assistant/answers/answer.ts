@@ -12,6 +12,8 @@ export interface Asked {
   /** `YYYY-MM-DD` in Europe/Paris. */
   readonly today: string
   readonly now: Date
+  /** « Des infos sur… »: all there is on it, not one figure. */
+  readonly broad: boolean
   /** Its period holds months to draw (`over-months.ts`). */
   readonly drawn: boolean
   /** The vault of the session that asks, `null` while it is closed. */

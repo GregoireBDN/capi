@@ -193,7 +193,7 @@ function ResetPasswordPage() {
                   className="flex items-center gap-2"
                 >
                   <KeyRoundIcon className="text-muted-foreground size-4" />
-                  Code de secours
+                  Code anti-oubli
                 </FieldLabel>
                 <Input
                   id="recovery-key"

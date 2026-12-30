@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import type { AssistantWordDto } from '#/api/types.gen'
 import { setSearchOpen } from '#/lib/search-open'
 import { toast } from '#/lib/toast'
-import { MARK } from './AnswerBubble'
+import { MARK } from './AnswerRow'
 import { shopThing, useSearchEntries } from './entries'
 import { forgetWord, learnWord, useNameables, wordsQuery } from './own-words'
 

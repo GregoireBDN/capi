@@ -63,6 +63,7 @@ export class AssistantService {
       known,
       today,
       now,
+      broad: heard.broad,
       drawn: drawn !== null,
       readDocuments,
     })

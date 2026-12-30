@@ -22,7 +22,7 @@ import { Foot, Rise } from './Stage'
  * in Réglages › Sécurité.
  */
 export function KeyStep({ onDone }: { onDone: () => void }) {
-  const recovery = useRecoveryKey('Code de secours gardé')
+  const recovery = useRecoveryKey('Code anti-oubli gardé')
   const { step, key, fresh } = recovery
   const words = RECOVERY_KEY_WORDS[step]
   const check = async () => {
@@ -47,7 +47,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
           {step === 'keep' && key && (
             <Card
               accessible
-              accessibilityLabel="Code de secours"
+              accessibilityLabel="Code anti-oubli"
               style={{
                 padding: 16,
                 flexDirection: 'row',
@@ -74,7 +74,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
               <TextField
                 icon={KeyRound}
                 label="XXXX-XXXX-…"
-                accessibilityLabel="Code de secours"
+                accessibilityLabel="Code anti-oubli"
                 value={recovery.typed}
                 onChange={recovery.setTyped}
                 autoCapitalize="characters"
@@ -116,7 +116,7 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
                 label={words.other}
                 onPress={() => {
                   haptic.open()
-                  void shareText(`Capi · code de secours\n\n${key}\n`)
+                  void shareText(`Capi · code anti-oubli\n\n${key}\n`)
                 }}
               />
             </>

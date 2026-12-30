@@ -86,7 +86,7 @@ export const USAGE_CAUSES = {
   at_balance: 'Au solde à taper',
   at_month: 'À « Ton mois »',
   at_needs: 'Au choix des besoins',
-  at_code: 'Au code de secours',
+  at_code: 'Au code anti-oubli',
   // A sign-in failed.
   password_wrong: 'Mauvais mot de passe',
   second_step_wrong: 'Mauvais code',
