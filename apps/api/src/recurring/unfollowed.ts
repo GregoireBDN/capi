@@ -9,10 +9,9 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm'
-import { addDays } from '#/common/calendar'
+import { addDays, daysBetween } from '#/common/calendar'
 import {
   accountsTable,
-  categoriesTable,
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
@@ -28,29 +27,32 @@ import {
   type RecurringItemDto,
 } from './dto/recurring.dto'
 import { type UnfollowedExpenseDto } from './dto/series-charges.dto'
+import type { Occurrence } from './detect-types'
 import { lookAlike } from './series-charges'
 import { type Executor, seriesTransactions } from './series-transactions'
 
 /**
- * How recent the latest charge of an « Abonnements » expense not followed
- * must be to be offered (#784): a monthly series still running, not one
- * stopped (1.5 months, `STALE_PERIODS`).
+ * How recent the latest charge of an expense not followed must be to be
+ * offered (#784): a monthly series still running, not one stopped
+ * (1.5 months, `STALE_PERIODS`).
  */
 const UNFOLLOWED_WINDOW_DAYS = 45
 
-/** The « Abonnements » category's slug (`recurring.service`). */
-const SUBSCRIPTIONS = 'subscriptions'
+/** Two charges this many days apart were paid a month apart. */
+const MONTH_APART_DAYS = { min: 26, max: 35 }
 
 type Unfollowed = Omit<UnfollowedExpenseDto, 'looksLike' | 'occurrences'>
 
 /**
- * Expenses filed under « Abonnements » in the last
- * `UNFOLLOWED_WINDOW_DAYS` whose series has no item at all (#784): the
- * latest charge of each, newest first. A suggested item is already in
- * « nouveaux », a dismissed one was refused. Each comes with its full
- * label, its account, the charges of its own series and the followed
- * subscription it probably is (#938, `lookAlike`); `items` reads items
- * with their stats (`RecurringService.items`).
+ * « Pas suivis »: expenses of the last `UNFOLLOWED_WINDOW_DAYS` whose
+ * series has no item at all and that come back (#784, #1772): paid twice
+ * at the same price a month apart, or looking like a followed
+ * subscription (#938, `lookAlike`). Whatever their category: a
+ * subscription is a criterion, never a category. The latest charge of
+ * each, newest first; a suggested item is already in « nouveaux », a
+ * dismissed one was refused. Each comes with its full label, its account
+ * and the charges of its own series; `items` reads items with their
+ * stats (`RecurringService.items`).
  */
 export async function unfollowedCharges(
   db: Executor,
@@ -81,21 +83,40 @@ export async function unfollowedCharges(
     ),
   ])
   const groups = groupTransactions(transactions)
-  return [...found.entries()].map(([key, expense]) => ({
-    ...expense,
-    looksLike: lookAlike(expense, followed),
-    occurrences: (groups.get(key)?.occurrences ?? [])
-      .slice(-RECURRING_OCCURRENCES_SHOWN)
-      .reverse()
-      .map((o) => ({
-        transactionId: o.transactionId,
-        date: o.date,
-        amountCents: o.amountCents,
-      })),
-  }))
+  return [...found.entries()].flatMap(([key, expense]) => {
+    const occurrences = groups.get(key)?.occurrences ?? []
+    const looksLike = lookAlike(expense, followed)
+    if (!looksLike && !paidAgain(occurrences, expense.amountCents)) return []
+    return {
+      ...expense,
+      looksLike,
+      occurrences: occurrences
+        .slice(-RECURRING_OCCURRENCES_SHOWN)
+        .reverse()
+        .map((o) => ({
+          transactionId: o.transactionId,
+          date: o.date,
+          amountCents: o.amountCents,
+        })),
+    }
+  })
 }
 
-/** The latest unfollowed « Abonnements » charge of each series, by key. */
+/** Whether two charges in a row at this price are a month apart. */
+export function paidAgain(
+  occurrences: readonly Occurrence[],
+  amountCents: number,
+): boolean {
+  const same = occurrences.filter((o) => o.amountCents === amountCents)
+  return same.some((occurrence, index) => {
+    const previous = same[index - 1]
+    if (!previous) return false
+    const days = daysBetween(previous.date, occurrence.date)
+    return days >= MONTH_APART_DAYS.min && days <= MONTH_APART_DAYS.max
+  })
+}
+
+/** The latest charge of each series without an item, by key. */
 async function latestUnfollowed(
   db: Executor,
   today: string,
@@ -133,7 +154,7 @@ async function latestUnfollowed(
   return found
 }
 
-/** « Abonnements » expenses of the window, newest first. */
+/** The expenses of the window, newest first. */
 function recentCharges(db: Executor, today: string) {
   const t = transactionsTable
   return db
@@ -149,11 +170,9 @@ function recentCharges(db: Executor, today: string) {
       seriesItemId: t.seriesItemId,
     })
     .from(t)
-    .innerJoin(categoriesTable, eq(categoriesTable.id, t.categoryId))
     .innerJoin(accountsTable, eq(accountsTable.id, t.accountId))
     .where(
       and(
-        eq(categoriesTable.slug, SUBSCRIPTIONS),
         eq(t.kind, 'expense'),
         lt(t.amountCents, 0),
         isNotNull(t.accountId),

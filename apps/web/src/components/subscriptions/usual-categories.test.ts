@@ -17,7 +17,7 @@ describe('usualCategoryIds', () => {
   })
   const categories = [
     category('groceries'),
-    category('subscriptions'),
+    category('digital'),
     category('leisure'),
     category('rent'),
     category('salary', 'income'),
@@ -25,7 +25,8 @@ describe('usualCategoryIds', () => {
 
   it('offers the usual categories of the direction, in their order', () => {
     expect(usualCategoryIds(categories, 'debit')).toEqual([
-      'subscriptions',
+      'leisure',
+      'digital',
       'rent',
     ])
     expect(usualCategoryIds(categories, 'credit')).toEqual(['salary'])

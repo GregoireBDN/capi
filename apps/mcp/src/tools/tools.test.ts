@@ -1236,7 +1236,7 @@ describe('subscriptions', () => {
     )
   })
 
-  it('lists unfollowed « Abonnements » charges with the subscription each looks like (#938)', async () => {
+  it('lists unfollowed charges with the subscription each looks like (#938)', async () => {
     const { call } = await connect({
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [item],
@@ -1262,7 +1262,7 @@ describe('subscriptions', () => {
       ],
     })
     const { text } = await call('subscriptions', { upcoming_days: 30 })
-    expect(text).toContain('Catégorie Abonnements, pas suivis')
+    expect(text).toContain('Payés chaque mois, pas suivis')
     expect(text).toContain(
       '- 06/11/2026 · « Eur » · 13,99 € · Compte courant · libellé « PAIEMENT CB 0611 PARIS 13,99 EUR » · ressemble à « Streamflix » (même montant, prélevé vers le 5 du mois)',
     )

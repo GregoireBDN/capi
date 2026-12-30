@@ -31,7 +31,7 @@ if (!('ResizeObserver' in globalThis)) {
 const TODAY = '2026-11-06'
 /** Synthetic data only. */
 const categories = [
-  { id: 'cat-subs', slug: 'subscriptions', name: 'Abonnements' },
+  { id: 'cat-digital', slug: 'digital', name: 'Numérique' },
   { id: 'cat-fun', slug: 'leisure', name: 'Loisirs' },
 ].map((category) => ({
   kind: 'expense',
@@ -148,7 +148,8 @@ describe('AddSubscriptionSheet', () => {
         startsOn: TODAY,
         creditCents: null,
         accountId: 'a2',
-        categoryId: 'cat-subs',
+        // None until chosen: filed by its subject (#1772).
+        categoryId: null,
       },
       throwOnError: false,
     })

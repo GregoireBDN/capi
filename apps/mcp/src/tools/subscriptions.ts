@@ -78,7 +78,7 @@ function itemLine(item: RecurringItemDto): string {
 }
 
 /**
- * An « Abonnements » charge Capi does not follow (#784), with the followed
+ * A charge that comes back and Capi does not follow (#784, #1772), with the followed
  * subscription it probably is (#938: its bank label lost the merchant).
  */
 function unfollowedLine(expense: UnfollowedExpenseDto): string {
@@ -100,7 +100,7 @@ export const subscriptionsTool = defineTool({
   name: 'subscriptions',
   title: 'Abonnements et prélèvements à venir',
   description:
-    'Recurring debits (subscriptions, fixed costs) and income: monthly, yearly cost; debits due. Prepaid: term, renewals by month for 12 months. Unconfirmed flagged; cancelled apart, late charges flagged. Unfollowed « Abonnements » charges.',
+    'Recurring debits (subscriptions, fixed costs) and income: monthly, yearly cost; debits due. Prepaid: term, renewals by month for 12 months. Unconfirmed flagged; cancelled apart, late charges flagged. Unfollowed monthly charges.',
   inputSchema: {
     upcoming_days: z
       .number()
@@ -180,7 +180,7 @@ export const subscriptionsTool = defineTool({
     if (unfollowed.length > 0)
       lines.push(
         '',
-        'Catégorie Abonnements, pas suivis (le propriétaire choisit dans l’application) :',
+        'Payés chaque mois, pas suivis (le propriétaire choisit dans l’application) :',
         ...unfollowed.map(unfollowedLine),
       )
     lines.push('', THIRD_PARTY_NOTE)

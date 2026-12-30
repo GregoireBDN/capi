@@ -20,17 +20,17 @@ Details (computed rule order, the review queue, categories and seed data): [`doc
 
 **Colours by family** (#1722, the owner's « Une couleur par famille », 2026-12-29: 29 categories had 27 colours): the default categories share six hues, `FAMILY_COLORS` of `@capi/shared/palette`, and the icon tells two of a family apart, so no two of them share both.
 
-| Family              | Colour | Default categories                                                  |
-| ------------------- | ------ | ------------------------------------------------------------------- |
-| Eating              | orange | Courses, Restaurants & cafés                                        |
-| Home                | blue   | Loyer, Énergie, Assurances, Télécom, Dépenses partagées             |
-| Moving              | aqua   | Transport, Voyages                                                  |
-| Leisure and oneself | pink   | Shopping, Loisirs, Cadeaux, Abonnements, Santé, Carte cadeau perdue |
-| Bank and State      | violet | Frais bancaires, Retraits d'espèces, Impôts                         |
-| Money in            | green  | every income                                                        |
-| Put aside           | blue   | Épargne                                                             |
-| Invested            | violet | Investissement                                                      |
-| In no family        | grey   | Autres dépenses, Virement interne                                   |
+| Family              | Colour | Default categories                                                       |
+| ------------------- | ------ | ------------------------------------------------------------------------ |
+| Eating              | orange | Courses, Restaurants & cafés                                             |
+| Home                | blue   | Loyer, Énergie, Assurances, Télécom, Dépenses partagées                  |
+| Moving              | aqua   | Transport, Voyages                                                       |
+| Leisure and oneself | pink   | Shopping, Loisirs, Sport, Numérique, Cadeaux, Santé, Carte cadeau perdue |
+| Bank and State      | violet | Frais bancaires, Retraits d'espèces, Impôts                              |
+| Money in            | green  | every income                                                             |
+| Put aside           | blue   | Épargne                                                                  |
+| Invested            | violet | Investissement                                                           |
+| In no family        | grey   | Autres dépenses, Virement interne                                        |
 
 A new default category takes its family's colour (`default-categories.spec.ts` refuses another). The swatches start with the six. Migration `0141_family_colors` moved the categories that still had their first colour; one the user recoloured is never touched.
 

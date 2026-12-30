@@ -24,8 +24,8 @@ export async function seedBudgets(ctx: DemoContext): Promise<number> {
     ['restaurants_cafes', 18_000, true, 'Deux restaurants par semaine max'],
     ['transport', 15_000, true, null],
     ['shopping', 15_000, false, null],
-    ['leisure', 8_000, false, null],
-    ['subscriptions', 4_500, false, null],
+    // Outings and the streaming subscriptions, filed by subject (#1772).
+    ['leisure', 12_500, false, null],
     ['energy', 8_000, false, null],
     ['telecom', 5_000, false, null],
     ['health', 4_000, false, null],
