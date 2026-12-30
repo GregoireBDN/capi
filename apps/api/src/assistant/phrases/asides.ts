@@ -154,7 +154,6 @@ export const asides: IntentPhrases = {
     'où est-ce que je peux faire des économies',
     'aide-moi à préparer mon année prochaine',
     'quel abonnement je devrais arrêter',
-    'fais le point complet sur mes finances',
     'est-ce que mon budget est raisonnable',
     'pourquoi mon patrimoine baisse',
     "qu'est-ce que je dois changer dans mes habitudes",

@@ -99,6 +99,12 @@ export class Scope {
     )
   }
 
+  /** A category or a shop alone: enough to say all there is on it. */
+  get isOneThing(): boolean {
+    const { categoryId } = this.asked.details
+    return this.things.length === 1 && (categoryId ?? this.q) !== null
+  }
+
   /** One shop, by its name: every operation is called like the answer. */
   get isShop(): boolean {
     return this.q !== null && this.things.length === 1

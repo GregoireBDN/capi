@@ -3,9 +3,10 @@ import type { AccountType, TransactionKind } from '#/database/schema'
 import { type NamedAccount, takeAccount } from './accounts'
 import { readAmounts } from './amount'
 import { takeBeside } from './beside'
+import { takeCar } from './cars'
 import { CATEGORY_WORDS, WIDER_WORDS } from './category-words'
 import type { SaidMeasure } from './measure'
-import { type Named, readName } from './names'
+import { type Named, readName, sameWord, wordsOf } from './names'
 import { type OwnWord, ownWordsIn, takeOwn } from './own-words'
 import { currentLike, findPeriod, joined, type QuestionPeriod } from './period'
 import { Sentence } from './sentence'
@@ -32,6 +33,8 @@ export interface KnownNames {
   readonly accounts: readonly NamedAccount[]
   readonly people: readonly Named[]
   readonly envelopes: readonly Named[]
+  /** The cars of « Voitures »; none while the module is off. */
+  readonly cars: readonly Named[]
   /** The shops they went to and what they subscribe to, the latest first. */
   readonly shops: readonly string[]
   /** Those of `shops` they subscribe to. */
@@ -48,6 +51,7 @@ export interface SaidThings {
   readonly accountType: AccountType | null
   readonly personId: string | null
   readonly envelopeId: string | null
+  readonly carId: string | null
   /** A shop, or the words that name nothing known: « Biocoop ». */
   readonly sought: string | null
   /** « Courses et restos », « tout sauf le loyer »: the other ones. */
@@ -106,8 +110,8 @@ function wordsOfNames(
   known: KnownNames,
   question: string,
 ): ReadonlySet<string> {
-  const { categories, accounts, people, envelopes, shops, own } = known
-  const named = [categories, accounts, people, envelopes].flat()
+  const { categories, accounts, people, envelopes, cars, shops, own } = known
+  const named = [categories, accounts, people, envelopes, cars].flat()
   return new Set(
     [
       ...named.map(({ name }) => name),
@@ -142,12 +146,20 @@ function takePeriods(sentence: Sentence, today: string) {
   }
 }
 
+/** Takes out what the sentence says of a name: « les imprévus ». */
+function takeName(sentence: Sentence, name: string): void {
+  const names = wordsOf(name).filter(({ length }) => length > 2)
+  for (const word of sentence.left.split(' '))
+    if (names.some((one) => sameWord(wordsOf(word)[0], one)))
+      sentence.takeWords(word)
+}
+
 /**
  * « Chez Biocoop », « en plongée », « à la Fnac », « coûte la piscine »: a
  * name stands here.
  */
 const BEFORE_A_NAME =
-  /(?:\b(?:chez|enveloppe|au|aux|en|pour|de|du|des|sur|dans|avec|a la|a l)(?: (?:la|le|les|l|ma|mon|mes|un|une))?|(?<![\p{L}])(?:(?:à|d)(?: (?:la|le|les|l|ma|mon|mes|un|une))?|la|le|les|ma|mon|mes))$/iu
+  /(?:\b(?:chez|enveloppe|réserve|au|aux|en|pour|de|du|des|sur|dans|avec|a la|a l)(?: (?:la|le|les|l|ma|mon|mes|un|une))?|(?<![\p{L}])(?:(?:à|d)(?: (?:la|le|les|l|ma|mon|mes|un|une))?|la|le|les|ma|mon|mes))$/iu
 const FEW_WORDS = 4
 
 /** « Zoé me doit », « Zoé m’a rendu »: who does it stands first. */
@@ -218,15 +230,12 @@ function takeOne(
   const theirs = takeOwnThing(sentence, own)
   if (theirs) return theirs
   const shop = takeShop(sentence, known.shops)
-  const category =
-    readName(sentence.left, categories) ??
-    // « Ma voiture »: its fuel alone when it is said, else all of it.
-    readName(sentence.left, wider)
-  const named = someone || category !== null
-  return {
-    categoryId: idOf(category),
-    sought: shop ?? (named ? null : unknownWords(question, sentence)),
-  }
+  const precise = readName(sentence.left, categories)
+  const unknown =
+    shop || someone || precise ? null : unknownWords(question, sentence)
+  // « Ma voiture » is its fuel, but not « le garage de ma voiture ».
+  const category = precise ?? (unknown ? null : readName(sentence.left, wider))
+  return { categoryId: idOf(category), sought: shop ?? unknown }
 }
 
 /**
@@ -252,16 +261,17 @@ export function readWords(
     own,
   )
   const beside = takeBeside(sentence, names)
+  const carId = takeCar(sentence, known)
   const personId =
     takeOwn(sentence, own, ['person'])?.thing ??
     idOf(readName(sentence.left, known.people))
-  const envelopeId =
-    takeOwn(sentence, own, ['envelope'])?.thing ??
-    idOf(readName(sentence.left, known.envelopes))
+  const ownEnvelope = takeOwn(sentence, own, ['envelope'])
+  const envelope = ownEnvelope ? null : readName(sentence.left, known.envelopes)
+  const envelopeId = ownEnvelope?.thing ?? idOf(envelope)
   // « Le virement de 300 € » is any of them, not « Virement interne ».
   const filing = known.categories.filter(({ kind }) => kind !== 'transfer')
   const categories = alsoCalled(filing, CATEGORY_WORDS)
-  const someone = personId !== null || envelopeId !== null
+  const someone = [personId, envelopeId, carId].some((id) => id !== null)
   const several = someone
     ? null
     : takeSeveral(sentence, {
@@ -287,6 +297,8 @@ export function readWords(
       ),
       someone,
     })
+  // Once the category is read: « vacances » may be both.
+  if (envelope) takeName(sentence, envelope.name)
   return {
     readIn: {
       account: accountWords,
@@ -303,6 +315,7 @@ export function readWords(
     categoryId: one.categoryId,
     personId,
     envelopeId,
+    carId,
     sought: one.sought,
     others: several?.others ?? [],
     text: spellOut(question, names),

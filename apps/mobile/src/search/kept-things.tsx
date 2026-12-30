@@ -18,10 +18,11 @@ const KEPT: Partial<Record<string, KeptKind>> = {
   },
   document: { icon: FileText, href: (id) => `/documents/${id}` },
   trip: { icon: Car },
+  car: { icon: Car },
   dividend: { icon: Coins },
 }
 
-/** A payslip, a paper, a trip or a dividend, in the answer's colour. */
+/** A payslip, a paper, a trip, a car or a dividend, in the answer's colour. */
 export function keptThing(
   { kind, id }: { kind: string; id: string },
   color: string,

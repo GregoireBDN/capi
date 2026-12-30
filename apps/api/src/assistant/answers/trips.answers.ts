@@ -1,4 +1,4 @@
-import { costPerKmText, kmText } from '@capi/shared/fuel'
+import { kmText } from '@capi/shared/fuel'
 import { Injectable } from '@nestjs/common'
 import { monthOf } from '#/common/calendar'
 import { foldForMatch } from '#/common/fold-for-match'
@@ -14,9 +14,9 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { ALL_CARS, CARS, carsOf, costs, type Share } from './car-costs'
 import { monthWords, periodWords } from './period-words'
 
-type Share = Awaited<ReturnType<FuelService['list']>>['shares'][number]
 type Month = Awaited<ReturnType<FuelService['months']>>[number]
 
 /** A share, and its months the question is about. */
@@ -28,8 +28,6 @@ interface Shared {
 /** « Ma part d’essence », « combien Léa me doit »: the money, not the km. */
 const PART =
   /\b(?:doi[st]|devai\w+|doivent|parts?|partages?|moitie|chacun\w*|paie|repartition)\b/
-
-const CARS = '/settings/cars'
 
 /** The trips and the fuel shared with someone (#1713), as on their page. */
 @Injectable()
@@ -53,7 +51,7 @@ export class TripsAnswers {
           : 'Pas encore de trajet partagé.',
         { link: linkTo(CARS) },
       )
-    if (measure === 'cost') return costs(chosen)
+    if (measure === 'cost') return costs(carsOf(chosen))
     const all = await Promise.all(
       chosen.map(async (share) => ({
         share,
@@ -129,9 +127,7 @@ function told(
   const theirs = kmBy('contact', all)
   const when = whenWords(period, asked)
   const rest: Partial<Reply> = {
-    thing: alone
-      ? { kind: 'person', id: share.contactId }
-      : { kind: 'page', id: CARS },
+    thing: alone ? { kind: 'person', id: share.contactId } : ALL_CARS,
     rows: rowsOf(shared, all),
     link: alone
       ? {
@@ -184,32 +180,4 @@ function rowsOf(
       date: null,
     },
   ].slice(0, ROWS_SHOWN)
-}
-
-/** « Combien coûte un kilomètre »: in each car, the user's own first. */
-function costs(shares: readonly Share[]): Reply {
-  const [first, ...others] = shares
-    .flatMap(({ cars }) => cars)
-    .sort((a, b) => Number(b.driver === 'me') - Number(a.driver === 'me'))
-    .flatMap(({ id, name, costNow }) => {
-      const cost = costPerKmText(costNow)
-      return cost ? [{ id, name, cost }] : []
-    })
-  if (!first)
-    return reply('text', 'Pas encore assez de pleins pour le savoir.', {
-      link: linkTo(CARS),
-    })
-  return reply('figure', first.name, {
-    thing: { kind: 'page', id: CARS },
-    words: first.cost,
-    caption: 'd’essence',
-    rows: others.map(({ id, name, cost }) => ({
-      kind: 'trip',
-      id,
-      name: `${name}, ${cost}`,
-      amountCents: null,
-      date: null,
-    })),
-    link: linkTo(CARS),
-  })
 }
