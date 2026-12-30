@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { useDataLocked } from '#/lib/queries'
 import { useWelcomeInTheWay } from '#/lib/welcome'
+import { fileHanded } from '#/filing/handed'
 import { moveProgress, useProgress } from '#/filing/progress'
 import { filesCame, gatherFiles, useGathered } from '#/filing/shared-files'
 import { openWaiting } from '#/filing/waiting'
@@ -25,7 +26,11 @@ function useComings(): [number, () => void] {
   const [comings, setComings] = useState(0)
   const came = useCallback(() => setComings((count) => count + 1), [])
   useEffect(() => {
-    const link = Linking.addEventListener('url', came)
+    // The file's address, should this hear of it before `+native-intent`.
+    const link = Linking.addEventListener('url', ({ url }) => {
+      fileHanded(url)
+      came()
+    })
     const state = AppState.addEventListener('change', (now) => {
       if (now === 'active') came()
     })

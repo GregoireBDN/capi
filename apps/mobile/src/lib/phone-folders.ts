@@ -26,12 +26,20 @@ let moves = 0
 export async function moveInto(
   folder: Directory,
   { uri, name }: Pick<PickedFile, 'uri' | 'name'>,
+  /** From a place Capi may only read: a copy is kept, the file stays. */
+  orCopy = false,
 ): Promise<PickedFile> {
   const file = new File(uri)
   const own = new Directory(folder, `${Date.now()}-${(moves += 1)}`)
   own.create({ intermediates: true })
-  await file.move(new File(own, name))
-  return picked(file)
+  const kept = new File(own, name)
+  try {
+    await file.move(kept)
+  } catch (failure) {
+    if (!orCopy) throw failure
+    await file.copy(kept)
+  }
+  return picked(kept)
 }
 
 /** The files kept in a folder, in the order they came. */
