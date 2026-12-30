@@ -90,6 +90,17 @@ else
   echo "::warning::The phone's files were not found: releves-format, partager-releve and bienvenue will fail"
 fi
 
+# TRIAL, removed before the merge.
+mkdir -p "$shots/light"
+(cd trial && xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios18.0-simulator diag.swift -o "$work/diag" &&
+  limit 120 xcrun simctl spawn "$phone" "$work/diag" "$PWD/old.ttf" "$PWD/new.ttf") 2>&1 | tee "$shots/light/diag.txt" || true
+(cd trial && python3 -m http.server 8123 >/dev/null 2>&1 &)
+sleep 2
+xcrun simctl openurl "$phone" http://localhost:8123/index.html || true
+sleep 45
+xcrun simctl io "$phone" screenshot "$shots/light/safari.png" || true
+xcrun simctl terminate "$phone" com.apple.mobilesafari || true
+
 echo "Installing Capi"
 limit 120 xcrun simctl install "$phone" "$app"
 app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
@@ -108,10 +119,10 @@ done
 xcrun simctl terminate "$phone" "$app_id" || true
 
 failed=0
-for mode in light dark; do
+for mode in light; do
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
-  played=(flows)
+  played=(flows/onglets.yaml flows/galerie.yaml flows/retour.yaml)
   seconds=${FLOWS_LIMIT:-4200}
   if [ "$mode" = dark ]; then
     # The welcome spent its invitation in light mode: the demo data again.
