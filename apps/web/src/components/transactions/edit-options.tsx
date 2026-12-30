@@ -25,7 +25,7 @@ import { FuelFillRows } from '#/components/fuel'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
 import { SheetScroll } from '#/components/sheets'
-import { followLabel } from '@capi/shared/subscription-follow'
+import { followLabel, periodLabel } from '@capi/shared/subscription-follow'
 import { formatCents } from '@capi/shared/money'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
@@ -258,7 +258,7 @@ export function EditOptionRows({
       <SettingRow
         key="prepaid"
         icon={CalendarClockIcon}
-        // « Revient » or « Payé d'avance » (#784); short values, so they
+        // How often it is paid (#784); short values, so they
         // stay whole beside the label on a phone.
         label="Abonnement"
         value={
@@ -267,7 +267,7 @@ export function EditOptionRows({
           !draft.recurringCadence &&
           !saved.prepaidItemId &&
           saved.prepaidSuggestion
-            ? `${saved.prepaidSuggestion.termMonths} mois ?`
+            ? `${periodLabel(saved.prepaidSuggestion.termMonths)} ?`
             : followLabel({
                 cadence: draft.recurringCadence,
                 termMonths: draft.prepaidTermMonths,

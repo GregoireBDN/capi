@@ -52,7 +52,7 @@ export function Renewals({
   return (
     <BandCard
       section={section}
-      hint="Payés d’avance, bientôt finis"
+      hint="Bientôt finis"
       end={String(items.length)}
       spoken={`${section.title} : ${items.length}`}
     >

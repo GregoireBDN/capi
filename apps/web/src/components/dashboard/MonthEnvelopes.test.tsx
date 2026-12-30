@@ -1114,19 +1114,18 @@ describe('ManualTransactionSheet (editing)', () => {
     const { onOpenChange, actions } = renderSheet()
     const dialog = await screen.findByRole('dialog')
 
-    // Abonnement › Payé d’avance (#314, #784, #1263): « Suivre » goes back to the options, unsaved.
+    // Abonnement › Chaque année (#314, #784, #1263): « Suivre » goes back to the options, unsaved.
     await user.click(
       within(dialog).getByRole('button', { name: /^Abonnement/ }),
     )
     await user.click(
-      within(dialog).getByRole('radio', { name: 'Payé d’avance' }),
+      within(dialog).getByRole('radio', { name: /^Chaque année/ }),
     )
-    await user.click(within(dialog).getByRole('radio', { name: /^12 mois/ }))
     await user.click(within(dialog).getByRole('button', { name: 'Suivre' }))
     expect(onOverview(dialog)).toBeInTheDocument()
     expect(
       within(dialog).getByRole('button', { name: /^Abonnement/ }),
-    ).toHaveTextContent('12 mois')
+    ).toHaveTextContent('Chaque année')
     await user.type(within(dialog).getByLabelText('Note'), 'Abonnement')
     expect(
       within(dialog).getByText('Modifications non enregistrées'),

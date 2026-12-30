@@ -594,10 +594,10 @@ describe('SubscriptionsPage', () => {
     // Its rhythm, its section and its amount have a screen each (#1253).
     await user.click(button(/^Rythme/))
     expect(
-      within(dialog).getByRole('radio', { name: /^Chaque mois\s*Détecté$/ }),
+      within(dialog).getByRole('radio', { name: /^Chaque mois\s*Détecté/ }),
     ).toBeChecked()
     await user.click(
-      within(dialog).getByRole('radio', { name: 'Chaque année' }),
+      within(dialog).getByRole('radio', { name: /^Chaque année/ }),
     )
     await user.click(button('Retour à Streamflix'))
     expect(button(/^Rythme/)).toHaveTextContent('Chaque année')

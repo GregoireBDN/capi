@@ -16,7 +16,9 @@ import {
   TagIcon,
 } from 'lucide-react'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
-import { CADENCE_RHYTHMS, SECTION_LABELS } from '@capi/shared/recurring'
+import { SECTION_LABELS } from '@capi/shared/recurring'
+import { draftPeriod } from '@capi/shared/recurring-draft'
+import { periodLabel } from '@capi/shared/subscription-follow'
 import { NAME_MAX, NOTES_MAX } from './recurring-editor-props'
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
 import { SECTION_COLORS } from './SectionChoice'
@@ -30,11 +32,9 @@ const FIELD_INPUT =
 const WHOLE_VALUE =
   'max-[359px]:[&_[data-slot=setting-value]]:basis-auto max-[359px]:[&_[data-slot=setting-value]]:text-left'
 
-/** « Chaque mois », or « 24 mois d'avance » once prepaid. */
+/** « Chaque mois », « Tous les 2 ans ». */
 function rhythmText(draft: RecurringDraft): string {
-  return draft.termMonths === null
-    ? CADENCE_RHYTHMS[draft.cadence]
-    : `${draft.termMonths} mois d’avance`
+  return periodLabel(draftPeriod(draft))
 }
 
 /**

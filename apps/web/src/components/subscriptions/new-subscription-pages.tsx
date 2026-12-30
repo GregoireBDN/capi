@@ -3,12 +3,12 @@ import type { CategoryDto } from '#/api/types.gen'
 import { CategoryPicker } from '#/components/categories'
 import { SheetScroll } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
-import { withPayment } from '@capi/shared/new-subscription'
-import type { Rhythm } from '@capi/shared/new-subscription'
+import { planPeriod, withPayment } from '@capi/shared/new-subscription'
+import type { PayPeriod } from '@capi/shared/subscription-follow'
 import type { NewSubscription } from './use-new-subscription'
 import type { NewSubscriptionPage } from './NewSubscriptionRows'
 import { PaymentPicker } from './PaymentPicker'
-import { RhythmList } from './RhythmList'
+import { PeriodList } from './PeriodList'
 import { SharePage } from './SharePage'
 import type { Choices } from './use-choices'
 
@@ -21,8 +21,8 @@ interface PageProps {
   isMobile: boolean
   /** A plan change is never paid upfront. */
   changing: boolean
-  /** A rhythm picked: it says which page comes next. */
-  onRhythm: (rhythm: Rhythm) => void
+  /** A period picked: it says which page comes next. */
+  onPeriod: (period: PayPeriod) => void
   /** ‹ back to the form. */
   toForm: () => void
 }
@@ -92,10 +92,13 @@ export function pageOf(
         onBack,
         content: (
           <SheetScroll className="px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <RhythmList
-              value={draft.rhythm}
-              onPick={props.onRhythm}
-              prepaid={!props.changing}
+            <PeriodList
+              value={planPeriod(draft)}
+              amountCents={
+                draft.payment ? -draft.payment.amountCents : undefined
+              }
+              offered={props.changing ? ['weekly', 'monthly'] : undefined}
+              onPick={props.onPeriod}
             />
           </SheetScroll>
         ),
@@ -109,7 +112,13 @@ export function pageOf(
           <PaymentPicker
             value={draft.payment}
             today={today}
-            onPick={(payment) => pick(props, withPayment(draft, payment))}
+            onPick={(payment) =>
+              // The period was just chosen: it wins over the suggestion.
+              pick(props, {
+                ...withPayment(draft, payment),
+                termMonths: draft.termMonths,
+              })
+            }
           />
         ),
       }
