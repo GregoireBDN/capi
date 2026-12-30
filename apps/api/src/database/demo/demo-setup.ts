@@ -35,15 +35,18 @@ export async function seedDemoUsers(
   options: DemoOptions,
   rounds: number,
 ): Promise<string> {
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, rounds)
+  const example = options.user?.example === true
+  // The example account has no password: nobody signs in to it (#1538).
+  const passwordHash = example ? null : await bcrypt.hash(DEMO_PASSWORD, rounds)
   const [owner] = await db
     .insert(usersTable)
     .values({
       email: options.user?.email ?? DEMO_EMAIL,
       name: options.user?.name ?? DEMO_NAME,
       passwordHash,
+      ...(example ? { role: 'example' as const } : {}),
       emailVerifiedAt: new Date(),
-      ...(options.user
+      ...(options.user && !example
         ? {
             termsAcceptedAt: new Date(),
             termsVersion: DEMO_FRIEND_TERMS_VERSION,

@@ -65,6 +65,8 @@ export class AdminUsersService {
           isNull(invitationsTable.revokedAt),
         ),
       )
+      // The example account is nobody's (#1538).
+      .where(ne(usersTable.role, 'example'))
       .orderBy(
         // The admin first, then the others as they joined.
         asc(sql`${usersTable.role} <> 'admin'`),
@@ -81,7 +83,7 @@ export class AdminUsersService {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role,
+        role: user.role === 'admin' ? 'admin' : 'user',
         state:
           user.status === 'invited'
             ? 'invited'
@@ -224,7 +226,7 @@ export class AdminUsersService {
       .select({ id: usersTable.id, role: usersTable.role })
       .from(usersTable)
       .where(eq(usersTable.id, id))
-    if (!user) throw new NotFoundException()
+    if (!user || user.role === 'example') throw new NotFoundException()
     if (user.id === adminId)
       throw new ConflictException(ADMIN_USERS_ERRORS.SELF)
     if (user.role === 'admin')

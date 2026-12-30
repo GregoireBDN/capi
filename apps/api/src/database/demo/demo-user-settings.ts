@@ -1,6 +1,7 @@
+import { sql } from 'drizzle-orm'
 import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
-import type { DemoDb } from './demo-context'
+import type { DemoDb, DemoOptions } from './demo-context'
 import { seedDemoFeedback } from './demo-feedback'
 import { seedDemoUsage } from './demo-usage'
 import { seedDemoWords } from './demo-words'
@@ -15,10 +16,18 @@ import { seedDemoWords } from './demo-words'
 export async function seedDemoUserSettings(
   db: DemoDb,
   userId: string,
-  today: string,
+  { today, user }: { today: string; user?: DemoOptions['user'] },
 ): Promise<void> {
   await seedDefaultCategories(db, userId)
   await switchEveryModuleOn(db)
+  // The example account is no tester's (#1538, a database rule), and
+  // shows no page of what is the user's own: their files, their assistant.
+  if (user?.example) {
+    await db.execute(sql`
+      update user_modules set enabled = false
+      where module in ('documents', 'assistant')`)
+    return
+  }
   await seedDemoUsage(db, userId, today)
   await seedDemoFeedback(db, today)
   await seedDemoWords(db)

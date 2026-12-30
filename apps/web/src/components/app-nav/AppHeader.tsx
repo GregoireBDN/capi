@@ -4,6 +4,7 @@ import { cn } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useReviewCount } from '#/lib/review-count'
+import { isExampleAccount } from '#/lib/example'
 import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
 import { OfflineMark } from './OfflineMark'
@@ -108,9 +109,12 @@ export function AppHeader({ user }: { user: UserDto }) {
           data-page-actions
           className="flex items-center gap-1 empty:hidden"
         />
-        <div className="flex max-md:hidden">
-          <AccountMenu user={user} />
-        </div>
+        {/* None in « Voir un exemple » (#1538): the band has the way out. */}
+        {!isExampleAccount(user) && (
+          <div className="flex max-md:hidden">
+            <AccountMenu user={user} />
+          </div>
+        )}
       </div>
     </header>
   )

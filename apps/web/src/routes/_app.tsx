@@ -21,9 +21,12 @@ import {
   PageEdge,
   PageActionsSlotProvider,
 } from '#/components/app-shell'
+import type { UserDto } from '#/api/types.gen'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
+import { isExampleAccount, useLookingAtExample } from '#/lib/example'
+import { ExampleFrame } from '#/components/example'
 import { requireUser } from '#/lib/auth-guard'
 import { rememberCurrentUser } from '#/lib/current-user'
 import {
@@ -65,6 +68,11 @@ export const Route = createFileRoute('/_app')({
     if (isAdminAccount(user) && !isAdminPage(location.pathname)) {
       throw redirect({ to: ROUTES.settingsUsers })
     }
+    // « Voir un exemple » (#1538): the example's pages, never the welcome
+    // nor the settings, which are the user's own.
+    if (isExampleAccount(user) && !isExamplePage(location.pathname)) {
+      throw redirect({ to: ROUTES.dashboard })
+    }
     // A page of a module the user switched off (ADR 0013, #980).
     requireModuleOf(location.pathname, modules)
     return {
@@ -91,6 +99,9 @@ function AppLayout() {
   const { user } = useAuth()
   const currentUser = user ?? guardUser
   useUsage(currentUser)
+  // « Voir un exemple » (#1538): the pages show the example account in a
+  // blue frame, and a save says it is an example.
+  const example = useLookingAtExample(currentUser)
   const discreet = useDiscreetShell()
   const environment = useAppEnvironment()
   const closed = useLocation({
@@ -139,6 +150,8 @@ function AppLayout() {
                 // The environment's strip above the header (#932), none on
                 // production (`EnvironmentStrip`).
                 '--env-strip': environment === 'production' ? '0px' : '1.5rem',
+                // The band of « Voir un exemple » under it (#1538).
+                '--example-band': example ? '3rem' : '0px',
                 // Folded to its icons: a column centred under the header's logo
                 // (0.75rem of padding + 0.25rem + half its 1.5rem), with 44px
                 // square buttons around 1.1rem icons (`AppSidebar`, #386).
@@ -154,6 +167,7 @@ function AppLayout() {
             <PageActionsSlotProvider key={discreet ? 'discreet' : 'clear'}>
               <ChromeSurface />
               <EnvironmentStrip environment={environment} />
+              {example && <ExampleFrame />}
               <AppHeader user={currentUser} />
               <div className="flex min-h-0 min-w-0 flex-1">
                 <AppSidebar />
@@ -199,27 +213,51 @@ function AppLayout() {
                 </SidebarInset>
               </div>
             </PageActionsSlotProvider>
-            {/* « Ajouter une dépense » from a link, e.g. the evening reminder
-          (#723); the admin account holds no money (#704). */}
-            {!isAdminAccount(currentUser) && <AddFromLink />}
-            {/* The search that finds anything (#1570), from the header's
-          magnifier, the sidebar's row or ⌘K. */}
-            {!isAdminAccount(currentUser) && <SearchPanel />}
-            {/* Capi no longer keeps anything to work without a network (#1624). */}
-            <OfflineLeftovers userId={currentUser.id} />
-            {/* Install Capi, or open it in the installed app (#539). */}
-            <InstallPrompt />
-            {/* Once, when the terms changed since they were accepted (#761). */}
-            {currentUser.termsToAccept && <TermsUpdateNotice />}
-            {/* The recovery key of the data key, until it is kept (#745); not
-          over the terms, and never for the admin account (no data). */}
-            {!currentUser.termsToAccept && !isAdminAccount(currentUser) && (
-              <RecoveryKeyPrompt email={currentUser.email} />
-            )}
+            <ShellPrompts user={currentUser} example={example} />
           </SidebarProvider>
         </PaidForMeProvider>
       </TransactionEditorProvider>
     </ModulesProvider>
+  )
+}
+
+/**
+ * What rises over the shell by itself. None of it is the admin account's
+ * (no money, #704) nor the example's (#1538), but the search.
+ */
+function ShellPrompts({ user, example }: { user: UserDto; example: boolean }) {
+  const own = !isAdminAccount(user) && !example
+  return (
+    <>
+      {/* « Ajouter une dépense » from a link, e.g. the evening reminder
+          (#723). */}
+      {own && <AddFromLink />}
+      {/* The search that finds anything (#1570), from the header's
+          magnifier, the sidebar's row or ⌘K. */}
+      {!isAdminAccount(user) && <SearchPanel />}
+      {/* Capi no longer keeps anything to work without a network (#1624). */}
+      {!example && <OfflineLeftovers userId={user.id} />}
+      {/* Install Capi, or open it in the installed app (#539). */}
+      {!example && <InstallPrompt />}
+      {/* Once, when the terms changed since they were accepted (#761). */}
+      {user.termsToAccept && <TermsUpdateNotice />}
+      {/* The recovery key of the data key, until it is kept (#745); not
+          over the terms. */}
+      {own && !user.termsToAccept && <RecoveryKeyPrompt email={user.email} />}
+    </>
+  )
+}
+
+/**
+ * Whether « Voir un exemple » shows `pathname` (#1538): every page of
+ * figures, never the welcome (the way out leads there) nor the settings
+ * (the account, its devices and its keys are the user's own).
+ */
+function isExamplePage(pathname: string): boolean {
+  return (
+    pathname !== ROUTES.welcome &&
+    pathname !== ROUTES.settings &&
+    !pathname.startsWith(`${ROUTES.settings}/`)
   )
 }
 

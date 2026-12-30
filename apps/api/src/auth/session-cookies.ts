@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   ACCESS_TOKEN_TTL_SECONDS,
+  EXAMPLE_PASS_TTL_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
   SESSION_MAX_LIFETIME_MS,
 } from '#/auth/auth.constants'
@@ -13,6 +14,11 @@ const UNPREFIXED_ACCESS_COOKIE = 'token'
 const UNPREFIXED_REFRESH_COOKIE = 'refresh_token'
 /** The secret that opens the session's copy of the data key (#745). */
 const UNPREFIXED_KEY_COOKIE = 'data_key'
+/**
+ * The example pass (#1538, `auth/example-pass.ts`): while the browser holds
+ * it, `JwtGuard` answers reads from the example account.
+ */
+const UNPREFIXED_EXAMPLE_COOKIE = 'example'
 /**
  * `__Host-` (ASVS 3.4.4, #217): the browser only accepts such a cookie with
  * `Secure`, `Path=/` and no `Domain`, so a sibling subdomain can't set one for
@@ -49,6 +55,8 @@ export interface SessionCookieConfig {
    * browser holds it; it lives as long as the session can.
    */
   key: string
+  /** The example pass (#1538): signed, two hours, gives reads only. */
+  example: string
 }
 
 /**
@@ -63,6 +71,7 @@ export function sessionCookieConfig(secure: boolean): SessionCookieConfig {
       access: UNPREFIXED_ACCESS_COOKIE,
       refresh: UNPREFIXED_REFRESH_COOKIE,
       key: UNPREFIXED_KEY_COOKIE,
+      example: UNPREFIXED_EXAMPLE_COOKIE,
     }
   }
   return {
@@ -70,6 +79,7 @@ export function sessionCookieConfig(secure: boolean): SessionCookieConfig {
     access: `${HOST_COOKIE_PREFIX}${UNPREFIXED_ACCESS_COOKIE}`,
     refresh: `${HOST_COOKIE_PREFIX}${UNPREFIXED_REFRESH_COOKIE}`,
     key: `${HOST_COOKIE_PREFIX}${UNPREFIXED_KEY_COOKIE}`,
+    example: `${HOST_COOKIE_PREFIX}${UNPREFIXED_EXAMPLE_COOKIE}`,
   }
 }
 
@@ -109,6 +119,29 @@ export function readKeyCookie(
   config: SessionCookieConfig = SESSION_COOKIES,
 ): string | undefined {
   return req.cookies?.[config.key] || undefined
+}
+
+/** The example pass presented by the browser (#1538), if any. */
+export function readExampleCookie(
+  req: FastifyRequest,
+  config: SessionCookieConfig = SESSION_COOKIES,
+): string | undefined {
+  return req.cookies?.[config.example] || undefined
+}
+
+/** Sets (a pass) or clears (null) the example cookie (#1538). */
+export function setExampleCookie(
+  reply: FastifyReply,
+  pass: string | null,
+  config: SessionCookieConfig = SESSION_COOKIES,
+): FastifyReply {
+  const options = cookieOptions(config)
+  return pass === null
+    ? reply.clearCookie(config.example, options)
+    : reply.cookie(config.example, pass, {
+        ...options,
+        maxAge: EXAMPLE_PASS_TTL_SECONDS,
+      })
 }
 
 /** Sets (a string) or clears (null) the data key cookie (#745). */
@@ -160,7 +193,11 @@ export function setSessionCookies(
 ): void {
   const options = cookieOptions(config)
   // A sign-in sets or clears the data key cookie; a refresh leaves it.
-  if (keySecret !== undefined) setKeyCookie(reply, keySecret, config)
+  // And a sign-in opens on the user's own figures, never on the example.
+  if (keySecret !== undefined) {
+    setKeyCookie(reply, keySecret, config)
+    setExampleCookie(reply, null, config)
+  }
   clearLegacyCookies(reply, config)
     .cookie(config.access, accessToken, {
       ...options,
@@ -182,7 +219,8 @@ export function clearSessionCookies(
     reply
       .clearCookie(config.access, options)
       .clearCookie(config.refresh, options)
-      .clearCookie(config.key, options),
+      .clearCookie(config.key, options)
+      .clearCookie(config.example, options),
     config,
   )
 }

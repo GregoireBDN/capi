@@ -12,6 +12,7 @@ import {
   userPhotoControllerSet,
 } from '#/api'
 import { useAuth } from '#/lib/auth-context'
+import { lookingAtExample } from '#/lib/example'
 import { unwrap } from '#/lib/queries'
 
 /**
@@ -28,8 +29,11 @@ export const accountPhotoQuery = (userId: string) =>
   queryOptions({
     queryKey: accountPhotoKey(userId),
     enabled: userId !== '',
+    // The example account has none, and its reads stop at money (#1538).
     queryFn: async () =>
-      (await unwrap(userPhotoControllerGet({ throwOnError: false }))).image,
+      lookingAtExample()
+        ? null
+        : (await unwrap(userPhotoControllerGet({ throwOnError: false }))).image,
     staleTime: Infinity,
     retry: false,
   })

@@ -9,9 +9,10 @@ import {
   bankConnectionsControllerStart,
   bankSyncControllerSync,
 } from '#/api'
-import type { ConnectableBankDto } from '#/api'
+import type { BankConnectionsDto, ConnectableBankDto } from '#/api'
 import { bankErrorMessage as bankErrorText } from '@capi/shared/bank-connection'
 import { MINUTE_MS } from '@capi/shared/durations'
+import { lookingAtExample } from '#/lib/example'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 export const bankKeys = {
@@ -21,7 +22,11 @@ export const bankKeys = {
 
 export const bankConnectionsQuery = queryOptions({
   queryKey: bankKeys.all,
-  queryFn: () => unwrap(bankConnectionsControllerList({ throwOnError: false })),
+  // No bank is linked to the example account (#1538).
+  queryFn: (): Promise<BankConnectionsDto> =>
+    lookingAtExample()
+      ? Promise.resolve({ available: false, connections: [] })
+      : unwrap(bankConnectionsControllerList({ throwOnError: false })),
 })
 
 /** The banks the provider reaches: asked when the list is opened only. */

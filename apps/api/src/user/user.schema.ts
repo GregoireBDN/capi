@@ -19,8 +19,14 @@ export const themeEnum = pgEnum('theme', ['light', 'dark', 'auto'])
  * ADR 0009: the admin invites the others (#546) and manages them (#560).
  * Being admin gives no access to anyone's data, and an admin account holds
  * none (#704, database rule): the owner's money is on a regular account.
+ *
+ * `example` (#1538): the one account « Voir un exemple » shows, filled with
+ * synthetic figures. Nobody signs in to it (no password, session, token or
+ * passkey: database rules); a signed-in user reads it through the example
+ * pass (`auth/example-pass.ts`), never writes to it. It is no `user`: jobs,
+ * seeds and the admin's lists leave it out.
  */
-const USER_ROLES = ['admin', 'user'] as const
+const USER_ROLES = ['admin', 'user', 'example'] as const
 export const userRoleEnum = pgEnum('user_role', USER_ROLES)
 
 /**

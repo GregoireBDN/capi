@@ -25,9 +25,13 @@ export class UserDto {
   })
   emailVerifiedAt!: string | null
 
-  /** `admin` may invite (#546); it gives no access to anyone's data. */
-  @ApiProperty({ enum: ['admin', 'user'] })
-  role!: 'admin' | 'user'
+  /**
+   * `admin` may invite (#546); it gives no access to anyone's data.
+   * `example`: the request reads the example account (#1538), not the
+   * signed-in user's: the apps draw their « Exemple » frame from it.
+   */
+  @ApiProperty({ enum: ['admin', 'user', 'example'] })
+  role!: 'admin' | 'user' | 'example'
 
   /**
    * When the testers' notice was read before a first import (#670); null

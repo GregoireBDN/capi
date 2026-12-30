@@ -19,7 +19,16 @@ export interface DemoOptions {
   /** bcrypt cost of the password hash (lower in specs). */
   bcryptRounds?: number
   /** Another demo user than the main one (`DEMO_FRIEND`), same password. */
-  user?: { email: string; name: string; seed: number }
+  user?: {
+    email: string
+    name: string
+    seed: number
+    /**
+     * The example account (#1538, `EXAMPLE_USER`): no password, the role
+     * `example`, and nothing of a tester (usage, remarks, taught words).
+     */
+    example?: boolean
+  }
 }
 
 interface DemoCounts {

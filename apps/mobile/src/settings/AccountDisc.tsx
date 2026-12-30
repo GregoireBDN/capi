@@ -6,6 +6,7 @@ import {
   userPhotoControllerRemove,
   userPhotoControllerSet,
 } from '#/api'
+import { lookingAtExample } from '#/lib/example'
 import { dataOf, queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
@@ -20,7 +21,11 @@ const PHOTO = ['profile', 'photo'] as const
 
 const accountPhotoQuery = queryOptions({
   queryKey: PHOTO,
-  queryFn: async () => (await dataOf(userPhotoControllerGet<true>())).image,
+  // The example account has none (#1538).
+  queryFn: async () =>
+    lookingAtExample()
+      ? null
+      : (await dataOf(userPhotoControllerGet<true>())).image,
   staleTime: Infinity,
   retry: false,
 })

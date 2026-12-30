@@ -24,6 +24,7 @@ import type {
 } from '@capi/shared/welcome'
 import { useQuery } from '@tanstack/react-query'
 import {
+  Eye,
   FileUp,
   Landmark,
   PiggyBank,
@@ -69,12 +70,17 @@ export function WaysStep({
   onStatement,
   onBalance,
   onBank,
+  onExample,
+  opening,
 }: {
   name: string | undefined
   /** « Déposer un relevé »: the bank, its export, then the file. */
   onStatement: () => void
   onBalance: () => void
   onBank: () => void
+  /** « Voir un exemple », and whether it is being opened. */
+  onExample: () => void
+  opening: boolean
 }) {
   const theme = useTheme()
   const withBank = useQuery(bankConnectionsQuery).data?.available === true
@@ -114,6 +120,16 @@ export function WaysStep({
             color={theme.chart7}
             soon={!withBank}
             onPress={onBank}
+          />
+        </Rise>
+        {/* Nothing at hand: Capi full of example figures (#1538). */}
+        <Rise at={4}>
+          <Key
+            quiet
+            icon={Eye}
+            label="Voir un exemple"
+            busy={opening}
+            onPress={onExample}
           />
         </Rise>
       </Foot>

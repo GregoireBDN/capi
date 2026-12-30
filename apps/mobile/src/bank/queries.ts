@@ -13,7 +13,12 @@ import {
   bankConnectionsControllerStart,
   bankSyncControllerSync,
 } from '#/api'
-import type { ConnectableBankDto, ImportDetailDto } from '#/api/types.gen'
+import type {
+  BankConnectionsDto,
+  ConnectableBankDto,
+  ImportDetailDto,
+} from '#/api/types.gen'
+import { lookingAtExample } from '#/lib/example'
 import { dataOf, queryClient, refreshAll } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
 
@@ -22,7 +27,11 @@ const CONNECTIONS = ['bank-connections'] as const
 /** The banks connected and the accounts they feed. */
 export const bankConnectionsQuery = queryOptions({
   queryKey: CONNECTIONS,
-  queryFn: () => dataOf(bankConnectionsControllerList<true>()),
+  // No bank is linked to the example account (#1538).
+  queryFn: (): Promise<BankConnectionsDto> =>
+    lookingAtExample()
+      ? Promise.resolve({ available: false, connections: [] })
+      : dataOf(bankConnectionsControllerList<true>()),
 })
 
 /** The banks the provider reaches: asked when the list is opened only. */

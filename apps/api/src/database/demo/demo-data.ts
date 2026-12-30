@@ -116,7 +116,7 @@ export async function generateDemoData(
   const ownerId = await seedDemoUsers(db, options, rounds)
   // Every row below is the demo owner's (ADR 0009).
   await setOwner(db, ownerId)
-  await seedDemoUserSettings(db, ownerId, today)
+  await seedDemoUserSettings(db, ownerId, { today, user: options.user })
   const ctx: DemoContext = {
     db,
     today,

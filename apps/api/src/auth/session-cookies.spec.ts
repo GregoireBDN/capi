@@ -95,6 +95,7 @@ describe('session cookies in production', () => {
     expect(names.sort()).toEqual(
       [
         '__Host-data_key',
+        '__Host-example',
         '__Host-refresh_token',
         '__Host-token',
         'refresh_token',

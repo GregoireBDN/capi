@@ -34,6 +34,7 @@ import { SIDEBAR_ROW_LOOK } from '#/components/app-shell'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
+import { isExampleAccount } from '#/lib/example'
 import { useAuth } from '#/lib/auth-context'
 import { useModules } from '#/lib/modules'
 import { setSearchOpen, useSearchShortcut } from '#/lib/search-open'
@@ -188,7 +189,7 @@ export function AppSidebar() {
         collapsible="icon"
         variant="inset"
         // Under the environment's strip, if any, and the header.
-        className="md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--app-header))] md:pt-0"
+        className="md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--example-band,0px)+var(--app-header))] md:pt-0"
       >
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">
@@ -232,25 +233,7 @@ export function AppSidebar() {
             {!admin && queryClient && (
               <TodoEntry active={pathname === ROUTES.todo} />
             )}
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={onSettings}
-                tooltip="Réglages"
-                className={RAIL_BUTTON}
-              >
-                <Link
-                  to={ROUTES.settings}
-                  // Current as `onSettings` says, not on every page below
-                  // /settings (the admin's Utilisateurs has its own entry).
-                  activeOptions={{ exact: true }}
-                  aria-current={onSettings ? 'page' : undefined}
-                >
-                  <SettingsIcon />
-                  <span>Réglages</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            <SettingsEntry active={onSettings} />
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Agrandir le menu"
@@ -356,5 +339,35 @@ function OwedBadge({ to }: { to: string }) {
     >
       {formatWholeEuros(total)}
     </span>
+  )
+}
+
+/**
+ * « Réglages », the one way to the settings pages; none in « Voir un
+ * exemple » (#1538), where the settings are the user's own.
+ */
+function SettingsEntry({ active }: { active: boolean }) {
+  const { user } = useAuth()
+  if (isExampleAccount(user)) return null
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip="Réglages"
+        className={RAIL_BUTTON}
+      >
+        <Link
+          to={ROUTES.settings}
+          // Current as `active` says, not on every page below /settings
+          // (the admin's Utilisateurs has its own entry).
+          activeOptions={{ exact: true }}
+          aria-current={active ? 'page' : undefined}
+        >
+          <SettingsIcon />
+          <span>Réglages</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   )
 }
