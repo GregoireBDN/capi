@@ -1,5 +1,5 @@
 import { CategoryIcon } from '@capi/ui'
-import { CircleHelpIcon, EllipsisIcon } from 'lucide-react'
+import { CircleHelpIcon, ShapesIcon } from 'lucide-react'
 import { OTHER_COLOR, UNCATEGORIZED_COLOR } from './labels'
 
 interface SpendingCategoryIconProps {
@@ -21,7 +21,7 @@ interface SpendingCategoryIconProps {
 
 /**
  * `CategoryIcon` of a Dépenses row or series (#287): a question mark for the
- * expenses without a category, an ellipsis for « Autres ».
+ * expenses without a category, three shapes for « Autres », as in the app.
  */
 export function SpendingCategoryIcon({
   item,
@@ -32,7 +32,7 @@ export function SpendingCategoryIcon({
       <CategoryIcon
         icon={null}
         color={OTHER_COLOR}
-        fallback={EllipsisIcon}
+        fallback={ShapesIcon}
         size={size}
       />
     )
