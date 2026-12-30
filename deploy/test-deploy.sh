@@ -669,6 +669,17 @@ check "exit 0" eq "$rc" 0
 check "pinned" eq "$(pinned)" "$(d 3)"
 check "record updated" has "$srv/digests/$S2" "$(d 3)"
 
+test_case "staging: keeps the newest 20 records"
+setup_staging $S1
+mkdir -p "$srv/digests"
+for n in $(seq 1 25); do touch -d "2026-01-01 00:00:$n" "$srv/digests/old-$n"; done
+images "$release" $S2 3
+deploy --staging $S2 "$release/docker-compose.prod.yml"
+check "exit 0" eq "$rc" 0
+check "20 kept" eq "$(find "$srv/digests" -type f | wc -l)" 20
+check "newest kept" test -e "$srv/digests/$S2" -a -e "$srv/digests/old-25"
+check "oldest removed" test ! -e "$srv/digests/old-1"
+
 test_case "production: removes no image"
 setup v1.0.0
 echo "ghcr.io/gregoirebdn/capi-api sha-0000001 <none>" >"$state/images"

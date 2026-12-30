@@ -244,7 +244,8 @@ record_images() {
   mkdir -p "$DIGESTS_DIR"
   printf '%s\n' "$images_env" >"$DIGESTS_DIR/$version"
   if [[ $mode == staging ]]; then
-    (cd "$DIGESTS_DIR" && ls -1t | tail -n +$((STAGING_RECORDS + 1)) | xargs -r rm -f --)
+    find "$DIGESTS_DIR" -type f -printf '%T@ %p\n' | sort -rn |
+      tail -n +$((STAGING_RECORDS + 1)) | cut -d' ' -f2- | xargs -r rm -f --
   fi
 }
 
