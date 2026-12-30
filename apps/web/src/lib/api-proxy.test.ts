@@ -123,7 +123,7 @@ describe('proxyToApi (/api/* → API)', () => {
     expect(response.headers.get('x-request-id')).toBe('req-1')
   })
 
-  it('forwards the API cache headers and Clear-Site-Data on logout', async () => {
+  it('forwards the API cache headers on logout', async () => {
     const api = upstream(
       () =>
         new Response('{"success":true}', {
@@ -132,7 +132,6 @@ describe('proxyToApi (/api/* → API)', () => {
             'cache-control': 'no-store',
             pragma: 'no-cache',
             expires: '0',
-            'clear-site-data': '"cache"',
           },
         }),
     )
@@ -145,7 +144,6 @@ describe('proxyToApi (/api/* → API)', () => {
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('pragma')).toBe('no-cache')
     expect(response.headers.get('expires')).toBe('0')
-    expect(response.headers.get('clear-site-data')).toBe('"cache"')
   })
 
   it('answers 502 when the API is unreachable', async () => {

@@ -382,7 +382,7 @@
       "apps/web/src/components/transactions/use-transaction-actions.ts": 405,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 427,
-      "apps/api/src/auth/auth.controller.ts": 422,
+      "apps/api/src/auth/auth.controller.ts": 419,
       "apps/api/src/common/labels/label.ts": 422,
       "apps/api/src/accounts/dto/account.dto.ts": 407,
       "apps/mcp/src/tools/subscription-writes.ts": 405

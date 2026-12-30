@@ -29,8 +29,7 @@ export function AccountMenu({ user }: { user: UserDto }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
 
-  // The browser may hold the logout response while it clears its cache
-  // (`Clear-Site-Data`): the row shows a spinner meanwhile.
+  // The row shows a spinner until the API has ended the session.
   async function runSignOut() {
     setPending(true)
     try {
