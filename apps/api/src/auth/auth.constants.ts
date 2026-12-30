@@ -45,6 +45,11 @@ export const AUTH_ERRORS = {
   REGISTRATION_CLOSED: 'Registration is closed',
   INVALID_CREDENTIALS: 'Invalid credentials',
   INVALID_VERIFICATION_LINK: 'Invalid or expired link',
+  /**
+   * The link of an account made from a link to share (#1747): it verifies
+   * the address only from that account's own session.
+   */
+  SIGN_IN_TO_VERIFY: 'Sign in to verify this address',
   USER_NOT_FOUND: 'User not found',
   EMAIL_ALREADY_VERIFIED: 'Email already verified',
   INVALID_RESET_TOKEN: 'Invalid or expired token',

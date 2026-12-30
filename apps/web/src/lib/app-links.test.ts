@@ -3,10 +3,13 @@ import { APP_LINKS, APP_LINKS_PATH } from './app-links'
 import { cacheHeadersFor } from './cache-policy'
 
 describe('the links the iPhone app opens (#1666)', () => {
-  it('hands over the invitation only, never a password’s link', () => {
+  it('hands over the invitation and the link that verifies, never a password’s', () => {
     const [app, ...others] = APP_LINKS.applinks.details
     expect(others).toEqual([])
-    expect(app.components).toEqual([{ '/': '/inscription', '#': 'code=*' }])
+    expect(app.components).toEqual([
+      { '/': '/inscription', '#': 'code=*' },
+      { '/': '/verify-email', '?': { token: '?*' } },
+    ])
   })
 
   it('names production’s app', () => {
