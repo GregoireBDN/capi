@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
+import { rowBar } from '@capi/shared/figure-bar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { openPage } from '#/home/open'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
-import { Block, LeftOf } from './Block'
+import { Block, Target } from './Block'
 import { envelopeMonthQuery } from './queries'
 
 /**
  * The envelopes that paid this month (#428, « C. Une ligne Enveloppe »): a
- * line each among the budgets, « 715 € / 800 € » (paid / put aside) on a bar
- * in its colour. It leads to the envelope.
+ * line each among the budgets, what was put aside beside its name, what it
+ * paid in its bar and what is left at its end. It leads to the envelope.
  */
 export function EnvelopeLines({ month }: { month: string }) {
   const theme = useTheme()
@@ -21,16 +22,12 @@ export function EnvelopeLines({ month }: { month: string }) {
       color={item.color}
       name={item.name}
       label={`Enveloppe ${item.name}, ${formatWholeEuros(item.paidCents)} payés sur ${formatWholeEuros(item.putAsideCents)} mis de côté`}
-      end={
-        <LeftOf
-          left={formatWholeEuros(item.paidCents)}
-          of={formatWholeEuros(item.putAsideCents)}
-          wide
-        />
-      }
+      end={<Target amount={formatWholeEuros(item.putAsideCents)} />}
       bar={{
-        value: item.paidCents,
-        max: item.putAsideCents,
+        bar: rowBar({
+          doneCents: item.paidCents,
+          targetCents: item.putAsideCents,
+        }),
         color: item.color ?? theme.primary,
       }}
       onPress={() => openPage(`/envelopes/${item.envelopeId}`)}

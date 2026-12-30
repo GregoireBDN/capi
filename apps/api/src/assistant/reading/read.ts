@@ -1,5 +1,7 @@
 import type { IntentId } from '../intents'
 import { type Confidence, recogniseByWords } from '../recognise'
+import { takeBroad } from './broad'
+import { CAR } from './cars'
 import {
   type KnownNames,
   type QuestionDetails,
@@ -10,7 +12,7 @@ import {
 } from './details'
 import { AFFORD, readMeasure, type SaidMeasure } from './measure'
 import { ruleFor } from './request'
-import type { RuleWords } from './rules/rule'
+import type { BroadWords, RuleWords } from './rules/rule'
 import { NO_WORDS, type SaidWords, saidWords } from './said-words'
 import { settled } from './several'
 import { isPayer } from './shops'
@@ -29,6 +31,8 @@ export interface Reading {
   readonly choices: readonly IntentId[]
   readonly details: QuestionDetails
   readonly said: SaidWords
+  /** « Des infos sur… »: all there is on it, not one figure. */
+  readonly broad: boolean
 }
 
 /** Too short to be a question of its own: « combien de fois », « en graphe ». */
@@ -45,12 +49,26 @@ interface Heard {
 /** « C’est quoi la capitale du Pérou », not « c’est quoi ce paiement ». */
 const TRIVIA = /^c est quoi (?:la|le|l|les|un|une)\b/
 
+/** « Ma voiture », « la Clio », never « l’assurance de ma voiture ». */
+function isOfCars(
+  { carId, personId, categoryId, sought, text, readIn }: QuestionWords,
+  { cars, categories }: KnownNames,
+): boolean {
+  // « La bagnole », taught to be something else.
+  if (readIn.own.length > 0) return false
+  const says = carId !== null || CAR.test(text) || ODOMETER.test(text)
+  if (cars.length === 0 || !says) return false
+  const filed = categories.find(({ id }) => id === categoryId)
+  // « La voiture de Camille », who may be paid like a shop too.
+  const named = sought === null || personId !== null
+  return named && (!filed || filed.slug === FUEL)
+}
+const FUEL = 'fuel'
+/** « Combien au compteur ? »: only cars have one that Capi knows. */
+const ODOMETER = /\bcompteurs?\b/
+
 /** The rules first, for what they are sure of, then the example phrases. */
-function hear(
-  question: string,
-  words: QuestionWords,
-  known: KnownNames,
-): Heard {
+function hear(question: string, words: BroadWords, known: KnownNames): Heard {
   const typeSaid =
     words.accountType ??
     known.accounts.find(({ id }) => id === words.accountId)?.type ??
@@ -62,6 +80,8 @@ function hear(
     isShop:
       isPayer(words.sought) ||
       known.shops.some((name) => name === words.sought),
+    isOfCars: isOfCars(words, known),
+    namesOne: namesOne(words),
   }
   const rule = ruleFor(said)
   const voted = recogniseByWords(question)
@@ -89,6 +109,7 @@ const THINGS = [
   'accountType',
   'personId',
   'envelopeId',
+  'carId',
   'sought',
 ] as const satisfies readonly (keyof SaidThings)[]
 
@@ -101,7 +122,8 @@ const POINTS_BACK =
   /\b(?:dessus|dedans|dessous|celle la|celui la|ceux la|ca)\b|\b(?:montre|liste|detaille|affiche|voir)(?: moi)? les$|^(?:c est|il est|elle est|ca)\b/
 
 /** Whether a question goes on from the last one: « et en novembre ? ». */
-function goesOn(words: QuestionWords, heard: Heard): boolean {
+function goesOn(words: BroadWords, heard: Heard): boolean {
+  if (words.broad) return POINTS_BACK.test(words.text)
   if (/^et\b/.test(words.text)) return true
   if (namesOne(words)) return false
   if (POINTS_BACK.test(words.text)) return true
@@ -117,6 +139,12 @@ function spendingOf(words: SaidThings, known: KnownNames): IntentId {
 }
 
 type Way = 'income' | 'expense'
+/** What an expense named next is none of: « et les courses ? ». */
+const OF_EXPENSES: ReadonlySet<IntentId> = new Set<IntentId>([
+  'income',
+  'cars',
+  'overview',
+])
 
 /** Whether what is named is received or paid; `null` when either may be. */
 function kindSaid(words: SaidThings, known: KnownNames): Way | null {
@@ -128,7 +156,7 @@ function kindSaid(words: SaidThings, known: KnownNames): Way | null {
 
 /** « C’est quand la paie », « et le loyer ? »: paid, no more received. */
 function otherWay(before: IntentId, said: Way | null): IntentId {
-  if (before === 'income' && said === 'expense') return 'spending'
+  if (OF_EXPENSES.has(before) && said === 'expense') return 'spending'
   return before === 'spending' && said === 'income' ? 'income' : before
 }
 
@@ -170,6 +198,7 @@ const pick = (things: SaidThings): SaidThings => ({
   accountType: things.accountType,
   personId: things.personId,
   envelopeId: things.envelopeId,
+  carId: things.carId,
   sought: things.sought,
   others: things.others,
 })
@@ -211,9 +240,9 @@ interface Context {
 /** What is asked of what, before its own words are looked at again. */
 function understand(
   question: string,
-  words: QuestionWords,
+  words: BroadWords,
   { known, today, previous, chosen }: Context,
-): Omit<Reading, 'said'> {
+): Omit<Reading, 'said' | 'broad'> {
   if (chosen)
     return {
       intent: chosen,
@@ -251,11 +280,14 @@ function understand(
  */
 export function readQuestion(question: string, context: Context): Reading {
   const { known, today } = context
-  const words = readWords(question, known, today)
-  const reading = understand(question, words, context)
+  const asked = takeBroad(question)
+  const { broad } = asked
+  const words = { ...readWords(asked.question, known, today), broad }
+  const reading = understand(asked.question, words, context)
   const { intent, details } = reading
   return {
     ...reading,
+    broad,
     said: intent
       ? saidWords(question, words, { intent, details, known, today })
       : NO_WORDS,

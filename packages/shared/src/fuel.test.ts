@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addressLines,
+  carRead,
   contactPartOf,
   costPerKmText,
   fillShare,
@@ -32,6 +33,17 @@ const pot = {
 }
 
 describe('fuel shared with a contact (#963)', () => {
+  it('says what was read of a car, for its panel', () => {
+    expect(
+      carRead({ odometer: { km: 1140, costPerKm: 95 }, costNow: 80 }),
+    ).toEqual({ label: 'Au compteur', value: '1\u202f140 km · 9,5 cts/km' })
+    expect(carRead({ odometer: null, costNow: 90 })).toEqual({
+      label: 'Coût utilisé',
+      value: '9 cts/km',
+    })
+    expect(carRead({ odometer: null, costNow: null })).toBeNull()
+  })
+
   it('cuts a pot the way the API does, half to even', () => {
     expect(contactPartOf({ ...pot, potCents: 5 }, 'half', null)).toBe(2)
     expect(contactPartOf({ ...pot, potCents: 7 }, 'half', null)).toBe(4)

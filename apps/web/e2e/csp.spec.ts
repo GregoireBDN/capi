@@ -115,7 +115,7 @@ test('signed-in pages load with no CSP violation', async ({
   await expect(page).toHaveURL(/\/dashboard/)
   // Then the recovery key's sheet (#745), until one is saved.
   const recoveryLater = page
-    .getByRole('dialog', { name: 'Code de secours' })
+    .getByRole('dialog', { name: 'Code anti-oubli' })
     .getByRole('button', { name: 'Plus tard' })
   if (
     await recoveryLater

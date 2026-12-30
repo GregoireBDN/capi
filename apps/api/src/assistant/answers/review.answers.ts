@@ -27,8 +27,8 @@ import { operationRow } from './scope'
 import { averaged, byMonth, compared, type Summed } from './summed'
 import { unknownAfter } from './unknown-after'
 
-/** « Mon matelas », « mes réserves »: what is set aside, not what is kept. */
-const RESERVES = /\b(?:reserves?|matelas|d avance)\b/
+/** « Mon matelas »: what is set aside, not what is kept. */
+const RESERVES = /\b(?:matelas|d avance)\b/
 /** « Le bilan du mois »: the last one ended, not « du mois de novembre ». */
 const LAST_ENDED =
   /\bdu mois(?! (?:de|d|dernier|passe|precedent|ci|en cours)\b)/

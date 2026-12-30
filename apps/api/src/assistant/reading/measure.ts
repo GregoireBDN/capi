@@ -25,6 +25,8 @@ export const MEASURES = [
   'contributions',
   // What a trip costs a km.
   'cost',
+  // What a car's odometer says.
+  'odometer',
 ] as const
 export type Measure = (typeof MEASURES)[number]
 
@@ -96,7 +98,7 @@ const COMPARE: readonly [Measure, RegExp] = [
 ]
 const LARGEST: readonly [Measure, RegExp] = [
   'largest',
-  /\b(?:(?:plus|tres) (?:gros|grosse|grosses|grand|grande|grandes|cher|chere|chers|cheres|eleve\w*|importante?s?|rempli|garni)|top|record|maximum|(?:le )?plus d argent|coute le plus)\b/,
+  /\b(?:(?:plus|tres) (?:gros|grosse|grosses|grand|grande|grandes|cher|chere|chers|cheres|eleve\w*|importante?s?|rempli|garni)|top|record|maximum|(?:le )?plus d argent|coute le plus|laquelle\b.*\ble plus)\b/,
 ]
 const FIRST: readonly [Measure, RegExp] = [
   'first',
@@ -209,6 +211,11 @@ const ASKED_OF: Partial<Record<IntentId, Read<Measure>>> = {
     ['gross', /\bbruts?\b/],
   ],
   documents: [['count', /\b(?:combien|nombre)\b/]],
+  cars: [
+    ['odometer', /\b(?:compteurs?|kilometrages?|km|kilometres?)\b/],
+    ['cost', /\b(?:conso|consomm\w*)\b/],
+    LARGEST,
+  ],
   trips: [['cost', /\b(?:cout\w*|prix|revien\w+)\b/]],
 }
 

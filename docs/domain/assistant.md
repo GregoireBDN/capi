@@ -8,7 +8,7 @@ Being built: a question is understood (#1668), answered (`POST /api/assistant/as
 
 - **It recognises, it does not write.** Every answer is built by Capi from the services the pages use, so a figure is right or absent, never made up.
 - **Not sure means asking.** Sure, it answers; likely, it answers and offers what else it may have been; under that (`likelyFrom`), it only offers up to three requests, and « Demander à Claude ».
-- **Nothing found is said, never replaced**: « Rien en décembre avec « Zara » », not the month's total.
+- **Nothing found is said, never replaced**: « Rien depuis le 1er décembre 2025 pour « Zara » », not the month's total.
 - **A question is never stored nor logged**, whole or in part (Privacy rules): it travels in the body of a `POST`, since the request log keeps addresses. The one thing kept is a word the user explains themselves ([below](#the-users-own-words-1712)).
 - **The example phrases' exam is never taught.** A phrase of `exam/phrases` never goes into `phrases/` (spec).
 
@@ -25,14 +25,17 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
    - **several things at once** (`several.ts`): « courses et restos » are added up, one row each, « tout sauf le loyer » takes the rent out;
    - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
    - **whether, or the next time** (#1714): « mon loyer est passé ? », « j'ai déjà payé… ? » (`done`), « je tiens mon budget ? » (`within`, `over`), « quand est-ce que je touche mon salaire ? » (`coming`, against « quand j'ai touché », `when`); « quel jour je dépense le plus » is a habit (`weekday`), « quel jour j'ai le plus dépensé » one day (`day`).
-3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 899 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
-4. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
+3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 919 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
+4. **A broad question** (#1809; `broad.ts`): « des infos sur… », « parle-moi de… », « dis-moi tout sur… » are taken out first, and only say that all there is on a thing is asked. They never go on from the question before, unless they point back (« dis-moi tout là-dessus »).
+5. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
 
-5. **What was read, and what was not, is said** (#1711; `said-words.ts`, `typed.ts`), in the question's own words: those of the account and of the days, and the ones the answer leaves out.
+6. **What was read, and what was not, is said** (#1711; `said-words.ts`, `typed.ts`), in the question's own words: those of the account and of the days, and the ones the answer leaves out.
    - `narrowed-by.ts` says what each request does with what a question names: a budget has no account, so « mon budget courses avec ma carte resto » leaves « ma carte resto » out.
    - `beside.ts` lists what no bank says (« en ligne », « sans contact », « à l'étranger », « pro »). They are taken out before the names are read: « mes achats sur internet » is not the Internet bill.
    - An unknown word beside what is named (« à Lyon », « pour le ski ») is left out and said; alone, it is looked for (« pour le chat », « combien me coûte la piscine »), never replaced by the total. It can be explained ([below](#the-users-own-words-1712)).
    - Nothing is said of what changes nothing: « mes abonnements **ce mois-ci** », « **mon compte** à la fin du mois ».
+
+**« Voiture » is a car first** (#1809, the owner on « donne-moi des infos sur mes voitures », answered « Rien en décembre pour « Transport » »): with cars in Voitures, the word, a car's own name or « compteur » is about them (`cars.ts`, `isOfCars`). What is asked beside it keeps its meaning: « l'assurance de la voiture » is Assurances, « combien coûte ma voiture par mois » is Carburant. Without cars it is Carburant too (`WIDER_WORDS`), and Transport only says « transport ».
 
 A name said as well as another is left out, never guessed. Labels and names are encrypted, so shops are added up in the API, never in SQL (`transactions/merchant-totals.ts`).
 
@@ -42,34 +45,41 @@ A name said as well as another is left out, never guessed. Labels and names are 
 
 `assistant.service.ts` reads the question, checks the module, then asks the `AnswerBook` (`answers/`), one function per request. Each calls the service of the page and says where the figure is (`link`):
 
-| Request                      | Figure of                                                             |
-| ---------------------------- | --------------------------------------------------------------------- |
-| Spending, income, operations | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)  |
-| Budget                       | Budget, the whole month or one category                               |
-| End of the month             | Prévision                                                             |
-| Subscriptions, one of them   | Abonnements (the user's own part of a shared one)                     |
-| Accounts, one of them, worth | The dashboard                                                         |
-| Envelopes, one of them       | Réserves                                                              |
-| Savings of a month           | Bilan (`answers/review.answers.ts`)                                   |
-| A month, a year              | Its bilan: saved or overspent, spent out of received                  |
-| Investments, one account     | Patrimoine (`answers/holdings.answers.ts`): value, gain or invested   |
-| Crypto, one coin             | Patrimoine; a coin's price is the last known one                      |
-| Payslips                     | Salaire: the payslip's own figures, never the bank's                  |
-| Km and shared fuel           | The fuel month of a person's page (`FuelService.months`)              |
-| Dividends                    | The compte-titres' page: information only, never an income            |
-| Documents                    | Documents, by their name, while the vault is open                     |
-| Statements                   | Relevés: how far each account goes                                    |
-| Who owes what, one person    | Remboursements                                                    |
-| What is left to do           | À faire                                                               |
-| Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1675 |
+| Request                         | Figure of                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| Spending, income, operations    | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)           |
+| Budget                          | Budget, the whole month or one category                                        |
+| End of the month                | Prévision                                                                      |
+| Subscriptions, one of them      | Abonnements (the user's own part of a shared one)                              |
+| Accounts, one of them, worth    | The dashboard                                                                  |
+| Envelopes, one of them          | Réserves, under either name (« mes réserves », « mes enveloppes »)             |
+| Savings of a month              | Bilan (`answers/review.answers.ts`)                                            |
+| A month, a year                 | Its bilan: saved or overspent, spent out of received                           |
+| Investments, one account        | Patrimoine (`answers/holdings.answers.ts`): value, gain or invested            |
+| Crypto, one coin                | Patrimoine; a coin's price is the last known one                               |
+| Payslips                        | Salaire: the payslip's own figures, never the bank's                           |
+| Cars, one of them               | Voitures: fuel, last reading, cost a km (`answers/cars.answers.ts`)            |
+| « Comment vont mes finances ? » | Accounts, spent, budget, end of the month, owed, to do (`overview.answers.ts`) |
+| Km and shared fuel              | The fuel month of a person's page (`FuelService.months`)                       |
+| Dividends                       | The compte-titres' page: information only, never an income                     |
+| Documents                       | Documents, by their name, while the vault is open                              |
+| Statements                      | Relevés: how far each account goes                                             |
+| Who owes what, one person       | Remboursements                                                                 |
+| What is left to do              | À faire                                                                        |
+| Everything else                 | No figure: the page where it is done (`page.answers.ts`), until #1675          |
 
 What is asked of operations besides their sum is `answers/operations.ts` (how many times, the biggest, the last, by shop) and `summed.ts` (an average, a comparison, « que d'habitude »); of subscriptions, `subscriptions.answers.ts` (how many, a year, the dearest, the next); of a balance, `worth-then.ts` (a past day, since when).
 
 **What Capi keeps beside the money** (#1713, `payslips.answers.ts`, `trips.answers.ts`, `dividends.ts`, `documents.answers.ts`):
 
 - « Mon salaire net sur le bulletin de novembre » is the payslip's; « mon salaire de novembre » and « il a augmenté ? » stay what the bank received.
+- **The cars** (#1809): the fuel of the month, then a row each with its reading and its cost a km, then the parts of who shares them. Months that are shared are counted from the fills of Voitures, the ones before from Carburant in Opérations; a car alone starts the day the sharing does (nobody knows before which one was filled), and says so.
 - A month of km is each one's km and part of the fuel; « combien Léa me doit pour l'essence » gives the part, not the km.
 - **A document is found by its title, and a title is read only while the vault is open** in the session that asks (`session-documents.ts`; it counts as a use, as on Documents). Closed, Capi says to open it and gives nothing but how many there are. An access token never asks. « Ma facture d'électricité » also finds the papers named after the shops of that category; a month is the statement's, else the one the title says, else the day it was filed. No title is ever logged.
+
+**Never an empty month alone** (#1809, `last-known.ts`): when no day was asked and this month has nothing, the last one with something answers, and says it: « dépensés en octobre, rien encore en novembre ». Nothing for a year: « Rien depuis le 1er décembre 2025 pour « Transport ». ». Days that were asked are kept, even empty.
+
+**All there is on a thing** (#1809, `at-a-glance.ts`), for a broad question: the figure of the month, its last six months drawn, then « La dernière fois », « Par mois » (the average of ended months) and the year so far. A fact is a row without a mark; it is left out when it would say the figure again.
 
 **Yes or no** (#1714, `answers/happened.ts`), when that is what is asked, in the figure's place:
 
@@ -109,7 +119,7 @@ The next time (`when.ts`) is the next day of what comes back, else the last one 
 
 In the search's panel, opened by the dashboard's field « Demander à Capi » ([`search.md`](search.md)), the same in the three versions. The owner's « En bulles, comme des messages » (2026-12-29), chosen over one big answer and over an answer on the dashboard itself.
 
-- **Two bubbles a question**: the user's on the right, blue; Capi's on the left, white: the mark and the name, one figure, its bar, at most five rows, a few words. The name of a figure opens its page (›), a row opens what it names, an answer without a figure has one key for its page.
+- **Two bubbles a question**: the user's on the right, blue; Capi's on the left, white: the mark and the name, one figure, its bar, at most five rows, a few words. A row is `AnswerRow` in both apps, told by `answerRow` of `@capi/shared/answer-row`: an operation keeps one line, a fact or a thing may take two on a small phone. The name of a figure opens its page (›), a row opens what it names, an answer without a figure has one key for its page.
 - **One colour an answer** (#1724, the owner's « Une couleur par famille »): the mark, the chart and the gauge are in the colour of what it is about (`NamedThing.color`), and so are its rows that have none of their own, shops and operations; about nothing in particular, blue (`ANSWER_TONE`). A row that names a category, an account or a person keeps its own.
 - **What was read shows on the question itself** (#1711, `AskedBubble`): under an answer, the words of the account and of the days stand out in the user's bubble, the ones left out are struck through. Nothing else is added, and nothing shows when there is nothing to say.
   - **Two taps to change one**: the word, then another month or account, on the line over the field. The question is asked again **in place**, its old answer pale until the new one comes, and the bubble says the new words. Only the last question has keys.
@@ -135,7 +145,7 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 - **`bars`** for what a month adds (spending, income, savings: `TransactionsService.summary`, month by month, so they add up to the figure over them), **`curve`** for what is there (net worth, an account, investments, crypto: the dashboard's own history, today for the last point).
 - A month whose statements are not all there is pale (`partial`), one without any has no bar (`null`, « pas de relevé »). A month that takes more than it brings goes under the line.
 - **Touched, a month takes the figure's place** (`AnswerFigure`), as on the dashboard. The bars are `TouchBars`, one name in both apps, the curve is the pages' `TouchCurve`; their geometry is `@capi/shared/bars`.
-- No rows nor gauge under a chart: one thing a bubble.
+- No rows nor gauge under a chart, one thing a bubble; except when all there is on a thing was asked (#1809).
 
 ## The hand-over to Claude (#1673)
 
@@ -148,7 +158,7 @@ For what Capi cannot do: a request of the `claude` kind (advice, a plan, a lette
 
 ## The requests
 
-`intents.ts` lists the 39 requests, what the assistant does with each (answer, prepare an entry, open a page, hand over to Claude, talk) and the module each belongs to. A module switched off hides its answers, it changes no figure ([`modules.md`](modules.md)).
+`intents.ts` lists the 41 requests, what the assistant does with each (answer, prepare an entry, open a page, hand over to Claude, talk) and the module each belongs to. A module switched off hides its answers, it changes no figure ([`modules.md`](modules.md)).
 
 To add one: its line in `INTENTS`, at least ten example phrases, at least two exam phrases. The spec refuses less.
 
@@ -156,7 +166,7 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 510): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
+- **The use cases** (`exam/cases/`, 590): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
 - **The example phrases alone** (225, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
 

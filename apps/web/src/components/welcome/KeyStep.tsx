@@ -30,7 +30,7 @@ export function KeyStep({
   const key = useRecoveryKey({
     words: {
       notMade: 'Code pas créé, réessaie.',
-      kept: 'Code de secours gardé',
+      kept: 'Code anti-oubli gardé',
       notChecked: 'Pas vérifié, réessaie.',
     },
     onKept: onDone,
@@ -109,7 +109,7 @@ export function KeyStep({
         >
           <div className="card-surface rounded-card space-y-2 p-3">
             <label htmlFor={`${id}-typed`} className="sr-only">
-              Code de secours
+              Code anti-oubli
             </label>
             <Input
               id={`${id}-typed`}
@@ -150,7 +150,7 @@ export function KeyStep({
         open={key.reauth}
         onOpenChange={key.setReauth}
         email={email}
-        purpose="créer ton code de secours"
+        purpose="créer ton code anti-oubli"
         continueLabel="Créer mon code"
         continueDescription="Identité confirmée."
         onContinue={() => {

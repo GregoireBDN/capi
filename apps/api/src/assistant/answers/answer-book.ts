@@ -11,8 +11,10 @@ import {
   reply,
   type Reply,
 } from './answer'
+import { CarsAnswers } from './cars.answers'
 import { DocumentsAnswers } from './documents.answers'
 import { HoldingsAnswers } from './holdings.answers'
+import { OverviewAnswers } from './overview.answers'
 import { PAGE_ANSWERS } from './page.answers'
 import { PayslipsAnswers } from './payslips.answers'
 import { PlanAnswers } from './plan.answers'
@@ -33,6 +35,8 @@ export class AnswerBook {
     private readonly payslips: PayslipsAnswers,
     private readonly documents: DocumentsAnswers,
     private readonly trips: TripsAnswers,
+    private readonly cars: CarsAnswers,
+    private readonly overview: OverviewAnswers,
   ) {}
 
   answer(intent: IntentId, asked: Asked): Promise<Reply> {
@@ -45,6 +49,8 @@ export class AnswerBook {
       ...this.payslips.answers,
       ...this.documents.answers,
       ...this.trips.answers,
+      ...this.cars.answers,
+      ...this.overview.answers,
       ...TALK,
     }
     return (answers[intent] ?? pageAnswer(intent))(asked)

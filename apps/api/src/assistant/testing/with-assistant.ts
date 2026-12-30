@@ -34,9 +34,11 @@ import { bankRows } from '#/transactions/testing/bank-rows'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { YearReviewService } from '#/year-review/year-review.service'
 import { AnswerBook } from '../answers/answer-book'
+import { CarsAnswers } from '../answers/cars.answers'
 import { ComingBack } from '../answers/coming-back'
 import { DocumentsAnswers } from '../answers/documents.answers'
 import { HoldingsAnswers } from '../answers/holdings.answers'
+import { OverviewAnswers } from '../answers/overview.answers'
 import { PayslipsAnswers } from '../answers/payslips.answers'
 import { PlanAnswers } from '../answers/plan.answers'
 import { ReviewAnswers } from '../answers/review.answers'
@@ -81,22 +83,25 @@ function assistantOn(tx: Tx) {
   const payslips = new PayslipsService(database)
   const documents = new DocumentsService(database, NO_FILES)
   const fuel = new FuelService(database, new LinkedService(database))
+  const spending = new SpendingAnswers(database, transactions, comingBack)
+  const plan = new PlanAnswers(
+    budgets,
+    new ForecastService(database, accounts, recurring, owed),
+    new SubscriptionsAnswers(comingBack),
+    new TodosService(database, dashboard, owed, recurring),
+  )
+  const worth = new WorthAnswers(
+    dashboard,
+    envelopes,
+    new ContactsService(database, new LinkedService(database)),
+    accounts,
+  )
   const assistant = new AssistantService(
     database,
     new AnswerBook(
-      new SpendingAnswers(database, transactions, comingBack),
-      new PlanAnswers(
-        budgets,
-        new ForecastService(database, accounts, recurring, owed),
-        new SubscriptionsAnswers(comingBack),
-        new TodosService(database, dashboard, owed, recurring),
-      ),
-      new WorthAnswers(
-        dashboard,
-        envelopes,
-        new ContactsService(database, new LinkedService(database)),
-        accounts,
-      ),
+      spending,
+      plan,
+      worth,
       new ReviewAnswers(
         database,
         accounts,
@@ -109,6 +114,8 @@ function assistantOn(tx: Tx) {
       new PayslipsAnswers(payslips),
       new DocumentsAnswers(database, documents),
       new TripsAnswers(fuel),
+      new CarsAnswers(database, fuel, transactions),
+      new OverviewAnswers(database, spending, plan, worth),
     ),
   )
   return {

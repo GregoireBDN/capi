@@ -6,6 +6,7 @@ import {
   linePaid,
   shortAmount,
 } from '@capi/shared/budget'
+import { rowBar } from '@capi/shared/figure-bar'
 import { formatWholeEuros } from '@capi/shared/money'
 import type {
   BudgetCategoryFixedChargesDto,
@@ -17,7 +18,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
-import { Block, LeftOf, Over } from './Block'
+import { Block, Over, Target } from './Block'
 import { Charges } from './Charges'
 
 /** Under this width a row shows what is left alone. */
@@ -68,7 +69,8 @@ export function Lines({
 }
 
 /**
- * One budget: its bar is what is paid; never amber before it is over, then « ↑ 3 € ». Its
+ * One budget: its target beside its name, its bar says what is paid and what
+ * is left; never amber before it is over, then « ↑ 3 € ». Its
  * subscriptions and one short line of notes under it.
  */
 function Line({
@@ -81,7 +83,6 @@ function Line({
   onOpen: () => void
 }) {
   const theme = useTheme()
-  const { width } = useWindowDimensions()
   const paid = linePaid(item, fixed)
   const notes = lineNotes(item)
   const charges = fixed?.charges ?? []
@@ -97,17 +98,19 @@ function Line({
         paid.over ? (
           <Over amount={shortAmount(item.remainingCents)} />
         ) : (
-          <LeftOf
-            left={shortAmount(item.remainingCents)}
-            of={shortAmount(item.targetCents)}
-            wide={width > NARROW}
-          />
+          <Target amount={shortAmount(item.targetCents)} />
         )
       }
       bar={{
-        value: paid.share,
-        max: 1,
-        color: paid.over ? theme.over : color,
+        bar: rowBar({
+          doneCents: paid.spentCents,
+          targetCents: item.targetCents,
+          leftCents: item.remainingCents,
+          toComeCents: paid.toComeCents,
+          over: paid.over,
+          format: shortAmount,
+        }),
+        color,
       }}
       onPress={onOpen}
     >

@@ -32,7 +32,7 @@ async function signedIn(browser: Browser, origin: string): Promise<Page> {
     data: { email: EMAIL, password: PASSWORD },
   })
   expect(login.ok(), `sign-in on ${origin}`).toBe(true)
-  // Its recovery key kept, so the « Code de secours » sheet covers nothing.
+  // Its recovery key kept, so the « Code anti-oubli » sheet covers nothing.
   const made = await context.request.post(
     `${origin}/api/auth/keys/recovery-key`,
   )

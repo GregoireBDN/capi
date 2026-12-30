@@ -8,7 +8,8 @@ import {
   TriangleAlert,
 } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
-import { incomeDay, incomeLineState, receivedShare } from '@capi/shared/budget'
+import { incomeDay, incomeLineState } from '@capi/shared/budget'
+import { rowBar } from '@capi/shared/figure-bar'
 import type { IncomeTone } from '@capi/shared/budget'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import type {
@@ -137,8 +138,10 @@ function IncomeRow({
         </View>
       }
       bar={{
-        value: receivedShare(line),
-        max: 1,
+        bar: rowBar({
+          doneCents: line.receivedCents ?? 0,
+          targetCents: line.plannedCents,
+        }),
         color: line.color ?? theme.primary,
       }}
       onPress={onPress}
