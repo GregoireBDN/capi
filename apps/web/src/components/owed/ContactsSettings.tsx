@@ -1,12 +1,7 @@
 import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Button,
-  Card,
-  CardContent,
   EmptyState,
-  ItemList,
-  ItemListGroup,
-  ItemListRow,
   Sheet,
   SheetContent,
   SheetTitle,
@@ -22,16 +17,17 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
 } from '#/components/sheets'
-import { formatCents } from '@capi/shared/money'
-import { ContactAvatar } from './ContactAvatar'
+import { SectionTitle } from '#/components/shared'
+import { ContactCard } from './ContactCard'
 import { ContactForm } from './ContactForm'
 import { contactsQuery } from './queries'
 
 /**
  * Réglages › Contacts (#359): the people money is shared with, created on
- * the fly where a share is entered. Each opens an editor: the name, the
- * words of their bank labels (to suggest their repayments), the usual day
- * their repayments arrive, archive; « Supprimer » only for one never used.
+ * the fly where a share is entered, a card each (#1783), the archived ones
+ * under their title. Each opens an editor: the photo, the name, the words
+ * of their transfers (to suggest their repayments), archive; « Supprimer »
+ * only for one never used.
  */
 export function ContactsSettings() {
   const contacts = useQuery(contactsQuery(true))
@@ -53,32 +49,31 @@ export function ContactsSettings() {
       {list.length === 0 ? (
         <EmptyState icon={<UsersIcon />} title="Pas encore de contact" />
       ) : (
-        <Card size="sm">
-          <CardContent>
-            <ItemList>
-              <ItemListGroup>
-                {active.map((contact) => (
-                  <ContactRow
+        <div className="space-y-2">
+          <ul aria-label="Contacts" className="space-y-3">
+            {active.map((contact) => (
+              <ContactCard
+                key={contact.id}
+                contact={contact}
+                onOpen={setEditing}
+              />
+            ))}
+          </ul>
+          {archived.length > 0 && (
+            <section aria-labelledby="contacts-archived" className="space-y-1">
+              <SectionTitle id="contacts-archived" title="Archivés" />
+              <ul className="space-y-3">
+                {archived.map((contact) => (
+                  <ContactCard
                     key={contact.id}
                     contact={contact}
                     onOpen={setEditing}
                   />
                 ))}
-              </ItemListGroup>
-              {archived.length > 0 && (
-                <ItemListGroup title="Archivés">
-                  {archived.map((contact) => (
-                    <ContactRow
-                      key={contact.id}
-                      contact={contact}
-                      onOpen={setEditing}
-                    />
-                  ))}
-                </ItemListGroup>
-              )}
-            </ItemList>
-          </CardContent>
-        </Card>
+              </ul>
+            </section>
+          )}
+        </div>
       )}
       {!inMenu && (
         <Button
@@ -92,43 +87,6 @@ export function ContactsSettings() {
       )}
       <ContactEditor editing={editing} onClose={() => setEditing(null)} />
     </div>
-  )
-}
-
-function ContactRow({
-  contact,
-  onOpen,
-}: {
-  contact: ContactDto
-  onOpen: (contact: ContactDto) => void
-}) {
-  const owed = [
-    contact.owedToMeCents > 0
-      ? `vous doit ${formatCents(contact.owedToMeCents)}`
-      : null,
-    contact.iOweCents > 0
-      ? `vous lui devez ${formatCents(contact.iOweCents)}`
-      : null,
-  ].filter(Boolean)
-  return (
-    <ItemListRow
-      asChild
-      icon={<ContactAvatar name={contact.name} />}
-      iconClassName="bg-transparent"
-      title={contact.name}
-      subtitle={
-        owed.join(' · ') ||
-        (contact.matchLabels.length > 0
-          ? `Libellés : ${contact.matchLabels.join(', ')}`
-          : 'Tout réglé')
-      }
-    >
-      <button
-        type="button"
-        className="w-full text-left"
-        onClick={() => onOpen(contact)}
-      />
-    </ItemListRow>
   )
 }
 

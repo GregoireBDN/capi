@@ -56,6 +56,7 @@ export function PersonDisc({
   size = 36,
   linked = false,
   ring,
+  fill,
   photo: shown,
 }: {
   name: string
@@ -63,6 +64,8 @@ export function PersonDisc({
   linked?: boolean
   /** A border in this colour: the disc sits on a picture. */
   ring?: string
+  /** Under the initials instead of the person's colour: the disc sits on it. */
+  fill?: string
   /** The editor's own: the photo just picked, or null once taken off. */
   photo?: string | null
 }) {
@@ -85,7 +88,7 @@ export function PersonDisc({
           overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: color,
+          backgroundColor: fill ?? color,
           borderWidth: ring ? 2 : 0,
           borderColor: ring,
         }}
