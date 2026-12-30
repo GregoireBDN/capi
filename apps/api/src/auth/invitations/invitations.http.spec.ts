@@ -712,7 +712,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         const reset = await call('POST', '/api/auth/reset-password', {
           payload: {
             token: resetLinks[0].split('token=')[1],
-            password: 'Une-Phrase-De-Passe-Neuve-73',
+            password: `${PASSWORD} neuf`,
             loseEncryptedText: true,
           },
         })
