@@ -19,7 +19,7 @@ export async function dated(of: OperationsAsked): Promise<Reply> {
   if (!found) return nothing(of, details.period)
   const rest: Partial<Reply> = {
     thing: scope.thing,
-    rows: items.map(operationRow),
+    rows: scope.rows(items, found),
     link: scope.link(details.period),
   }
   // « Mes dernières opérations »: the list answers, no day does.

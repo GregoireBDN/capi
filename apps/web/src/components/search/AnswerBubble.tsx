@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 import { ArrowUpRightIcon, ChevronRightIcon } from 'lucide-react'
 import { Meter, cn } from '@capi/ui'
+import { answerDay } from '@capi/shared/answer-day'
 import { ownAskLink } from '@capi/shared/ask-phrases'
-import { currentMonth } from '@capi/shared/calendar'
-import { choicesOf } from '@capi/shared/conversation'
+import { choicesOf, unbroken } from '@capi/shared/conversation'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
 import { ANSWER_TONE } from '@capi/shared/tones'
 import type {
   AssistantGaugeDto,
@@ -16,8 +15,10 @@ import { AssistantLogo, useConnectedOnceRead } from '#/components/access'
 import { TONE_COLORS } from '#/components/shared'
 import { AnswerFigure } from './AnswerFigure'
 import { AskPills } from './AskPills'
+import type { PickedWord } from './AskedBubble'
+import { DayMark } from './DayMark'
 import type { NamedThing } from './entries'
-import { operationMark } from './entries'
+import { Learnt } from './Learnt'
 import type { CapiAsking, CapiTurn } from './use-conversation'
 
 /** What a bubble may do: ask again, or open a page of Capi. */
@@ -33,11 +34,14 @@ export interface BubbleKeys {
   ) => NamedThing | undefined
 }
 
-/** Every mark of a bubble at one size: a person's is larger elsewhere. */
-const MARK = 'grid size-[40px] shrink-0 place-items-center *:size-[40px]'
+/** Every mark at one size, in a bubble: a person's is larger elsewhere. */
+export const MARK = 'grid size-[40px] shrink-0 place-items-center *:size-[40px]'
 
 const KEY =
-  'key-primary focus-visible:ring-ring/85 mt-[14px] flex min-h-[44px] w-full items-center justify-center gap-[4px] rounded-full px-[16px] text-[16px] font-semibold outline-none focus-visible:ring-3'
+  'focus-visible:ring-ring/85 mt-[14px] flex min-h-[44px] w-full items-center justify-center gap-[4px] rounded-full px-[16px] text-[16px] font-semibold outline-none focus-visible:ring-3'
+/** Beside a key that matters more. */
+const KEY_BESIDE =
+  'bg-primary/10 text-primary active:bg-primary/20 md:hover:bg-primary/15 mt-[8px]'
 
 /** Capi's bubble: on the left, white, its corner towards the field. */
 export function Said({
@@ -64,10 +68,13 @@ export function AnswerBubble({
   turn,
   reply,
   keys,
+  word,
 }: {
   turn: CapiTurn
   reply: AssistantReplyDto
   keys: BubbleKeys
+  /** Null but for the last question's answer. */
+  word: PickedWord | null
 }) {
   const { shape, link, rows, gauge } = reply
   const figure = shape === 'figure'
@@ -90,11 +97,9 @@ export function AnswerBubble({
             <AnswerRow
               key={`${row.kind}-${row.id}`}
               row={row}
-              mark={
-                row.kind === 'operation'
-                  ? operationMark(color)
-                  : keys.entryOf(row, color)?.mark
-              }
+              reply={reply}
+              color={color}
+              mark={keys.entryOf(row, color)?.mark}
               onOpen={() => keys.onOpenRow(row, link)}
             />
           ))}
@@ -105,7 +110,8 @@ export function AnswerBubble({
           {reply.note}
         </p>
       )}
-      <AnswerKeys turn={turn} reply={reply} keys={keys} />
+      <AnswerKeys turn={turn} reply={reply} keys={keys} word={word} />
+      {turn.learnt && <Learnt learnt={turn.learnt} onUndo={word?.onUndo} />}
     </Said>
   )
 }
@@ -113,12 +119,14 @@ export function AnswerBubble({
 /** What the bubble offers to do, by what kind of answer it is. */
 function AnswerKeys({
   turn,
-  reply: { shape, choices, link },
+  reply: { shape, choices, link, read },
   keys,
+  word,
 }: {
   turn: CapiTurn
   reply: AssistantReplyDto
   keys: BubbleKeys
+  word: PickedWord | null
 }) {
   if (shape === 'choices')
     return (
@@ -129,15 +137,34 @@ function AnswerKeys({
       />
     )
   // A figure's name is its key already.
-  if (!link || shape === 'figure') return null
-  const open = () => keys.onOpenLink(link)
+  if (shape === 'figure') return null
+  const open = () => link && keys.onOpenLink(link)
   if (shape === 'claude')
     return <HandOver question={turn.question} onConnect={open} />
+  // The word nothing is called: said once, understood from then on.
+  const learns = word !== null && read.unknown !== null
   return (
-    <button type="button" className={KEY} onClick={open}>
-      {link.label}
-      <ChevronRightIcon aria-hidden className="size-[18px]" />
-    </button>
+    <>
+      {learns && (
+        <button
+          type="button"
+          className={cn(KEY, 'key-primary')}
+          onClick={word.onLearn}
+        >
+          Dire ce que c’est
+        </button>
+      )}
+      {link && (
+        <button
+          type="button"
+          className={cn(KEY, learns ? KEY_BESIDE : 'key-primary')}
+          onClick={open}
+        >
+          {link.label}
+          <ChevronRightIcon aria-hidden className="size-[18px]" />
+        </button>
+      )}
+    </>
   )
 }
 
@@ -167,13 +194,17 @@ function HandOver({
           href={link.href}
           target="_blank"
           rel="noreferrer noopener"
-          className={KEY}
+          className={cn(KEY, 'key-primary')}
         >
           Ouvrir {link.label}
           <ArrowUpRightIcon aria-hidden className="size-[18px]" />
         </a>
       ) : (
-        <button type="button" className={KEY} onClick={onConnect}>
+        <button
+          type="button"
+          className={cn(KEY, 'key-primary')}
+          onClick={onConnect}
+        >
           Brancher Claude
           <ChevronRightIcon aria-hidden className="size-[18px]" />
         </button>
@@ -202,7 +233,7 @@ function Title({
         </span>
       )}
       <span className="min-w-0 text-[16px] leading-snug font-semibold">
-        {reply.title}
+        {unbroken(reply.title)}
       </span>
     </>
   )
@@ -244,13 +275,22 @@ function Gauge({ gauge, color }: { gauge: AssistantGaugeDto; color: string }) {
 
 function AnswerRow({
   row,
+  reply,
+  color,
   mark,
   onOpen,
 }: {
   row: AssistantRowDto
+  reply: AssistantReplyDto
+  /** The answer's. */
+  color: string
+  /** The thing's own; an operation has its day instead. */
   mark?: ReactNode
   onOpen: () => void
 }) {
+  const day = row.date ? answerDay(row.date, reply) : null
+  const isMarked = day !== null && row.kind === 'operation'
+  const under = isMarked ? day.year : day?.spoken
   return (
     <li>
       <button
@@ -259,13 +299,17 @@ function AnswerRow({
         className="active:bg-accent md:hover:bg-month-band focus-visible:ring-ring/85 flex min-h-[48px] w-full items-center gap-[10px] rounded-[14px] px-[8px] text-left text-[16px] outline-none focus-visible:ring-3"
       >
         <span aria-hidden className={MARK}>
-          {mark}
+          {isMarked ? <DayMark day={day} color={color} /> : mark}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{row.name}</span>
-          {row.date && (
-            <span className="text-muted-foreground block text-[13px]">
-              {formatShortDay(row.date, currentMonth().slice(0, 4))}
+          {isMarked && <span className="sr-only">, {day.spoken}</span>}
+          {under && (
+            <span
+              aria-hidden={isMarked}
+              className="text-muted-foreground block text-[13px]"
+            >
+              {under}
             </span>
           )}
         </span>

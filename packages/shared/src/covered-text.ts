@@ -15,7 +15,7 @@ import { USAGE_SCREENS } from './usage'
 
 /** Keys of the API's answers that hold a text of the user's or their bank's. */
 const NAMED =
-  /(name|label|labels|note|notes|title|merchant|employer|email|institution|pattern|text|wallet|card|location|asset|symbol|ticker|provider|reason)$/i
+  /(name|label|labels|note|notes|title|merchant|employer|email|institution|pattern|text|wallet|card|location|asset|symbol|ticker|provider|reason|word)$/i
 /** A category is Capi's own word or close to it: it says where one is. */
 const CATEGORY = /^category/i
 /** « cic_csv », « 2026-12 », an id: a code of the API, never a text. */

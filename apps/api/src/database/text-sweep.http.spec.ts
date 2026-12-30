@@ -357,6 +357,9 @@ describe.skipIf(!process.env.DATABASE_URL)('User text key (HTTP)', () => {
       netTaxableCents: 245_000,
       paidOn: '2026-11-28',
     })
+    await tx
+      .insert(schema.assistantWordsTable)
+      .values({ word: WORDS, shop: MERCHANT })
     return { walletId: wallet.id }
   }
 
@@ -368,7 +371,8 @@ describe.skipIf(!process.env.DATABASE_URL)('User text key (HTTP)', () => {
       union all select row_to_json(i)::text from imports i
       union all select row_to_json(t)::text from transactions t
       union all select row_to_json(k)::text from crypto_wallet_keys k
-      union all select row_to_json(p)::text from payslips p`)
+      union all select row_to_json(p)::text from payslips p
+      union all select row_to_json(w)::text from assistant_words w`)
     return rows.map((r) => r.row).join('\n')
   }
 
@@ -401,6 +405,10 @@ describe.skipIf(!process.env.DATABASE_URL)('User text key (HTTP)', () => {
       const payslips = await call('GET', '/api/payslips', { cookie })
       expect(payslips.statusCode, payslips.body).toBe(200)
       expect(payslips.body).toContain(CONTACT)
+      const taught = await call('GET', '/api/assistant/words', { cookie })
+      expect(taught.json()).toMatchObject({
+        items: [{ word: WORDS, name: MERCHANT }],
+      })
 
       // A second payslip of the same employer and month is still refused:
       // its keyed hash moved with it.

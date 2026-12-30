@@ -16,6 +16,7 @@ export const SETTING_ROUTES = {
   rules: ROUTES.rules,
   contacts: ROUTES.settingsContacts,
   cars: ROUTES.settingsCars,
+  words: ROUTES.settingsWords,
   users: ROUTES.settingsUsers,
   data: ROUTES.settingsData,
   privacy: ROUTES.settingsPrivacy,

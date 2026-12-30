@@ -17,6 +17,7 @@ export type SettingId =
   | 'rules'
   | 'contacts'
   | 'cars'
+  | 'words'
   | 'users'
   | 'data'
   | 'privacy'
@@ -35,6 +36,7 @@ export const SETTINGS: Record<SettingId, { label: string; glyph: GlyphName }> =
     rules: { label: 'Règles', glyph: 'funnel' },
     contacts: { label: 'Contacts', glyph: 'users' },
     cars: { label: 'Voitures', glyph: 'car' },
+    words: { label: 'Mes mots', glyph: 'quotes' },
     users: { label: 'Utilisateurs', glyph: 'users-three' },
     data: { label: 'Mes données', glyph: 'database' },
     privacy: { label: 'Confidentialité', glyph: 'eye' },
@@ -61,7 +63,7 @@ const BLOCKS: readonly SettingBlock[] = [
   {
     label: 'Classement',
     tone: 'orange',
-    items: ['categories', 'rules', 'contacts', 'cars'],
+    items: ['categories', 'rules', 'contacts', 'cars', 'words'],
   },
   { label: 'Données', tone: 'green', items: ['data', 'privacy'] },
 ]

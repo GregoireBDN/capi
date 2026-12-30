@@ -45,6 +45,7 @@ export const ROUTES = {
   settingsDanger: '/settings/danger',
   settingsContacts: '/settings/contacts',
   settingsCars: '/settings/cars',
+  settingsWords: '/settings/words',
   settingsUsers: '/settings/users',
   settingsNotifications: '/settings/notifications',
   settingsNotificationsSubject: '/settings/notifications/$subject',

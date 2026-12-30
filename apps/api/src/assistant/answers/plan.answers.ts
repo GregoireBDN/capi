@@ -106,10 +106,7 @@ export class PlanAnswers {
     const end = dayWords(forecast.monthEnd, today)
     const rest: Partial<Reply> = {
       thing: { kind: 'page', id: '/forecast' },
-      note:
-        forecast.stale && forecast.knownUntil
-          ? `Relevés jusqu’au ${dayWords(forecast.knownUntil, today)}`
-          : null,
+      knownUntil: forecast.stale ? forecast.knownUntil : null,
       link: linkTo('/forecast'),
       followUps: ['Qu’est-ce qui va encore tomber ?'],
     }

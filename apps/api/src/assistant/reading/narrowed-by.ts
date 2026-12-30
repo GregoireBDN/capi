@@ -57,3 +57,21 @@ export const NARROWED_BY: Partial<Record<IntentId, readonly Narrowing[]>> = {
   ],
   trips: ['category', 'person', 'period'],
 }
+
+/**
+ * Asked of what the user names in Capi: there, a word it does not know may
+ * be another name for one of them (#1712). A coin is Capi's word, a document
+ * is found by its title.
+ */
+export const NAMES_THINGS: ReadonlySet<IntentId> = new Set<IntentId>([
+  'spending',
+  'income',
+  'search',
+  'balances',
+  'budget',
+  'subscriptions',
+  'owed',
+  'envelopes',
+  'investments',
+  'trips',
+])

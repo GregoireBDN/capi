@@ -8,10 +8,13 @@ import type { SearchEntry } from './entries'
 
 export type Row = Omit<SearchEntry, 'kind' | 'color'>
 
-interface Group {
+/** What a row shows. */
+type Listed = Pick<Row, 'id' | 'name' | 'mark' | 'detail'>
+
+interface Group<T extends Listed = Row> {
   key: string
   label: string
-  rows: Row[]
+  rows: readonly T[]
 }
 
 const ROW = 56
@@ -37,12 +40,15 @@ export function useGroups(
 }
 
 /** The results under a small title per kind (#1570, « Liste par groupes »). */
-export function Results({
+export function Results<T extends Listed>({
   groups,
   onOpen,
+  none = 'Rien à ce nom. Envoyez pour demander.',
 }: {
-  groups: readonly Group[]
-  onOpen: (row: Row) => void
+  groups: readonly Group<T>[]
+  onOpen: (row: T) => void
+  /** When nothing is found. */
+  none?: string
 }) {
   const theme = useTheme()
   if (groups.length === 0)
@@ -52,7 +58,7 @@ export function Results({
         color={theme.muted}
         style={{ textAlign: 'center', paddingVertical: 40 }}
       >
-        Rien à ce nom. Envoyez pour demander.
+        {none}
       </T>
     )
   return groups.map((group) => (
@@ -67,20 +73,20 @@ export function Results({
         {group.label}
       </T>
       {group.rows.map((row) => (
-        <ResultRow key={row.id} row={row} onOpen={onOpen} />
+        <ResultRow key={row.id} row={row} onOpen={() => onOpen(row)} />
       ))}
     </View>
   ))
 }
 
 /** A result: its disc, its name, a few words or a figure at the end. */
-function ResultRow({ row, onOpen }: { row: Row; onOpen: (row: Row) => void }) {
+function ResultRow({ row, onOpen }: { row: Listed; onOpen: () => void }) {
   const theme = useTheme()
   return (
     <Press
       sink={0.98}
       accessibilityLabel={row.detail ? `${row.name}, ${row.detail}` : row.name}
-      onPress={() => onOpen(row)}
+      onPress={onOpen}
       style={{
         minHeight: ROW,
         paddingHorizontal: 8,

@@ -8,6 +8,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
+import { STATEMENTS_LINK, statementsLine } from '@capi/shared/conversation'
 import { leftOutWords } from '@capi/shared/conversation-words'
 import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { formatCents } from '@capi/shared/money'
@@ -20,6 +21,7 @@ import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
 import { MissedKey } from './MissedKey'
+import { StatementsLine } from './StatementsLine'
 import type { CapiTurn } from './use-conversation'
 
 const GAP = 12
@@ -58,6 +60,7 @@ export function Conversation({
   onNewest: (place: LayoutRectangle) => void
 }) {
   const last = turns.at(-1)?.reply
+  const statements = statementsLine(turns)
   const said = useRef<AssistantReplyDto>(null)
   useEffect(() => {
     if (!last || said.current === last) return
@@ -76,11 +79,22 @@ export function Conversation({
               : undefined
           }
         >
+          {statements?.turnId === turn.id && (
+            <StatementsLine
+              words={statements.words}
+              onOpen={() => keys.onOpenLink(STATEMENTS_LINK)}
+            />
+          )}
           <AskedBubble
             turn={turn}
             word={at === turns.length - 1 ? word : null}
           />
-          <Answer turn={turn} keys={keys} onMissed={onMissed} />
+          <Answer
+            turn={turn}
+            keys={keys}
+            word={at === turns.length - 1 ? word : null}
+            onMissed={onMissed}
+          />
         </View>
       ))}
     </View>
@@ -90,10 +104,12 @@ export function Conversation({
 function Answer({
   turn,
   keys,
+  word,
   onMissed,
 }: {
   turn: CapiTurn
   keys: BubbleKeys
+  word: PickedWord | null
   onMissed: (turn: CapiTurn) => void
 }) {
   if (turn.reply)
@@ -107,7 +123,7 @@ function Answer({
           opacity: turn.state === 'asking' ? 0.5 : 1,
         }}
       >
-        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} word={word} />
         <MissedKey onPress={() => onMissed(turn)} />
       </View>
     )

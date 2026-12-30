@@ -1,4 +1,5 @@
 import { type Named, readName } from './names'
+import { type OwnWord, takeOwn } from './own-words'
 import { Sentence } from './sentence'
 import { takeShop } from './shops'
 
@@ -25,6 +26,7 @@ export interface SeveralThings {
 interface Known {
   readonly categories: readonly Named[]
   readonly shops: readonly string[]
+  readonly own: readonly OwnWord[]
   /** What no list knows, in some words of the question. */
   readonly unknown: (words: Sentence) => string | null
 }
@@ -40,8 +42,22 @@ const AND = / (et|ou|puis) /
 
 const key = ({ categoryId, sought }: OneThing) => categoryId ?? sought
 
+/** « La salle », once the user said what it is. */
+export function takeOwnThing(
+  words: Sentence,
+  own: readonly OwnWord[],
+): OneThing | null {
+  const one = takeOwn(words, own, ['shop', 'category'])
+  if (!one) return null
+  return one.kind === 'shop'
+    ? { categoryId: null, sought: one.thing }
+    : { categoryId: one.thing, sought: null }
+}
+
 /** The one thing some words name, taken out of them. */
 function takeOne(words: Sentence, known: Known): OneThing | null {
+  const own = takeOwnThing(words, known.own)
+  if (own) return own
   const sought = takeShop(words, known.shops)
   if (sought) return { categoryId: null, sought }
   const categoryId = readName(words.left, known.categories)?.id ?? null

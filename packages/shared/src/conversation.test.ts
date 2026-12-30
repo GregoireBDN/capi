@@ -11,6 +11,7 @@ import {
   pillsAfter,
   saidBy,
   saidFigure,
+  statementsLine,
   talk,
 } from './conversation'
 import type { Asking, ConversationReply, Turn } from './conversation'
@@ -21,14 +22,16 @@ interface Reply {
   read: ConversationReply['read']
   choices: { intent: string; label: string }[]
   followUps: string[]
+  knownUntil: string | null
 }
 
 const reply = (rest: Partial<Reply> = {}): Reply => ({
   shape: 'figure',
   about: { intent: 'spending' },
-  read: { account: null, period: null, unused: [] },
+  read: { account: null, period: null, unused: [], unknown: null },
   choices: [],
   followUps: [],
+  knownUntil: null,
   ...rest,
 })
 
@@ -243,5 +246,29 @@ describe('saidFigure', () => {
         month as Parameters<typeof saidFigure>[1],
       ),
     ).toEqual({ big: '–', inWords: false, under: 'Octobre 2026' })
+  })
+})
+
+describe('how far the statements go', () => {
+  it('is said once, over the first question it matters to', () => {
+    const first = answered(NONE, 'Mon solde ?')
+    expect(statementsLine(first)).toBeNull()
+    const until = { knownUntil: '2026-12-19' }
+    const second = answered(first, 'Mes courses ?', until)
+    const line = {
+      turnId: 1,
+      words: 'Vos relevés vont jusqu’au 19 décembre',
+    }
+    expect(statementsLine(second, '2026')).toEqual(line)
+    expect(
+      statementsLine(answered(second, 'Et mes restos ?', until), '2026'),
+    ).toEqual(line)
+  })
+
+  it('names the year when it is not this one', () => {
+    const [turn] = answered(NONE, 'Mes courses ?', { knownUntil: '2025-03-01' })
+    expect(statementsLine([turn], '2026')?.words).toBe(
+      'Vos relevés vont jusqu’au 1er mars 2025',
+    )
   })
 })
