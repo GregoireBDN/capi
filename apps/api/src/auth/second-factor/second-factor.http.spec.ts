@@ -173,10 +173,23 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
   const appCode = (secret: string, offset = 0) =>
     totpCode(base32Decode(secret), totpStep(new Date()) + offset)
 
+  /**
+   * The previous step's code is accepted only while its step is the one just
+   * before now: made in the last seconds of a 30 s step and checked in the
+   * next one, it is two steps old and refused. Wait for the next step then.
+   */
+  async function awayFromStepEnd(marginMs = 5_000): Promise<void> {
+    const left = 30_000 - (Date.now() % 30_000)
+    if (left < marginMs) {
+      await new Promise((resolve) => setTimeout(resolve, left + 50))
+    }
+  }
+
   async function addApp(cookie: string): Promise<{
     secret: string
     recoveryCodes: string[] | null
   }> {
+    await awayFromStepEnd()
     const setup = await call('POST', '/api/auth/second-factor/totp/setup', {
       cookie,
     })
