@@ -21,7 +21,7 @@ mkdir -p "$work" "$shots"
 
 # The flows of this run, in the order of their names: the parts of a flow
 # (tag `part`, `config.yaml` leaves them out) are never played alone.
-part=${FLOWS_PART:-2/2} # TRIAL, back to 1/1 before the merge
+part=${FLOWS_PART:-1/1}
 part_number=${part%/*}
 part_count=${part#*/}
 if ! [[ "$part" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] || [ "$part_number" -gt "$part_count" ]; then
@@ -34,6 +34,10 @@ while read -r flow; do
   [ $((index % part_count + 1)) = "$part_number" ] && light_flows+=("$flow")
   index=$((index + 1))
 done < <(grep -L -x '  - part' flows/*.yaml | LC_ALL=C sort)
+# TRIAL, to be removed before the merge: only the flows that failed.
+light_flows=(flows/bilans.yaml flows/demander.yaml flows/operations.yaml
+  flows/partager-releve.yaml flows/reglages.yaml flows/notifications.yaml
+  flows/patrimoine.yaml)
 page=captures-iphone.html
 [ "$part_count" = 1 ] || page=captures-iphone-$part_number.html
 echo "Part $part: ${#light_flows[@]} of $index flows"
@@ -150,7 +154,8 @@ xcrun simctl terminate "$phone" "$app_id" || true
     if [ $((tick % 75)) = 0 ]; then
       {
         uptime
-        ps -Ao pcpu,comm -r | head -n 6 | awk '{ n = split($0, path, "/"); print "  " $1, path[n] }'
+        ps -Ao pcpu,args -r | head -n 6 | cut -c 1-200 |
+          awk '{ n = split($2, path, "/"); $2 = path[n]; print "  " $0 }'
       } >>"$work/load.log" 2>&1 || true
     fi
   done

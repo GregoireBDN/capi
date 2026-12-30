@@ -97,8 +97,9 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 60000
 - tapOn: 'Ajouter un compte'
+# The title's space before its « ? » is one that never breaks.
 - extendedWaitUntil:
-    visible: 'Quel compte ?'
+    visible: 'Quel compte.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-8-quel-compte

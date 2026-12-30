@@ -14,11 +14,13 @@ appId: ${APP_ID}
     env:
       FICHIER: releve-octobre
       CAPTURE: partager-releve-1-menu
-# Capi was closed: it opens locked, and Face ID lets it in.
+# Capi was closed: it opens locked, and Face ID lets it in. Opened anew, it
+# offers the demo account its recovery key (#1568), put off as at sign-in.
 - runFlow:
     file: face-id.yaml
     env:
-      ATTENDU: 'Documents importés'
+      ATTENDU: 'Créer mon code'
+- runFlow: fermer-cle-de-secours.yaml
 - extendedWaitUntil:
     visible: 'Documents importés'
     timeout: 120000

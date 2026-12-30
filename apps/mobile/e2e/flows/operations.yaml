@@ -35,15 +35,16 @@ appId: ${APP_ID}
 # « Marché du dimanche » is there once. « Supérette Démo » comes back every
 # week: one of them left behind the pinned header took the tap, and nothing
 # opened (PR 1588's run).
+# A row typed by hand says so first (« Saisie à la main », its pencil).
 - scrollUntilVisible:
-    element: 'Marché du dimanche.*'
+    element: '.*Marché du dimanche.*'
     direction: DOWN
     centerElement: true
     timeout: 60000
 - runFlow:
     file: toucher.yaml
     env:
-      CIBLE: 'Marché du dimanche.*'
+      CIBLE: '.*Marché du dimanche.*'
       TITRE: 'Opérations'
 - extendedWaitUntil:
     visible: 'Modifier la dépense'
