@@ -4,8 +4,8 @@ import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
 import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
 import {
   CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
   DownloadIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -164,7 +164,7 @@ export function GuideSteps({
             variant="secondary"
             size="xl"
             className="grow basis-auto whitespace-nowrap"
-            iconStart={<ChevronLeftIcon aria-hidden />}
+            iconStart={<ArrowLeftIcon aria-hidden />}
             onClick={() => onAt(at - 1)}
           >
             {CAPTURE_WORDS.back}
@@ -177,7 +177,7 @@ export function GuideSteps({
             type="button"
             size="xl"
             className="grow-[2] basis-auto whitespace-nowrap"
-            iconEnd={<ChevronRightIcon aria-hidden />}
+            iconEnd={<ArrowRightIcon aria-hidden />}
             onClick={() => onAt(at + 1)}
           >
             {CAPTURE_WORDS.next}
