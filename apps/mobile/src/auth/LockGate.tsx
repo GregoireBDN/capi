@@ -20,8 +20,10 @@ const locks = () => holdsSession() && locksWithFaceId()
 /**
  * Asks for Face ID when Capi opens and after a minute away, over whatever
  * was open, which stays as it was. iOS blurs the app by itself in the app
- * switcher. While Capi opens, Face ID is asked under the opening's cover. It keeps a person who holds the open phone out; the session
- * itself is the Keychain's and the API's to protect.
+ * switcher. While Capi opens, Face ID waits for the opening's cover to go:
+ * the phone's own question (its code, full screen, in Expo Go) would hide
+ * the opening (the owner, 2026-12-30). It keeps a person who holds the open
+ * phone out; the session itself is the Keychain's and the API's to protect.
  */
 export function LockGate({
   children,
@@ -75,10 +77,14 @@ export function LockGate({
   }, [])
 
   useEffect(() => {
-    if (!locked) return
-    Keyboard.dismiss()
-    if (AppState.currentState === 'active') void unlock()
-  }, [locked, unlock])
+    if (locked) Keyboard.dismiss()
+  }, [locked])
+
+  // Asked once the opening's cover is gone, never over it.
+  const covered = Boolean(above)
+  useEffect(() => {
+    if (locked && !covered && AppState.currentState === 'active') void unlock()
+  }, [locked, covered, unlock])
 
   const cover = locked && dressed && (
     <LockScreen
