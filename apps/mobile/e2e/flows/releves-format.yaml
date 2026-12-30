@@ -23,14 +23,15 @@ appId: ${APP_ID}
     file: choisir-fichier.yaml
     env:
       FICHIER: format-inconnu
-# Two bank accounts: the file's name says nothing of its own.
+# Two bank accounts: the file's name says nothing of its own. The step is
+# one text, its title then its question (« Export, Quel compte ? »).
 - extendedWaitUntil:
-    visible: 'Quel compte \?'
+    visible: '.*Quel compte \?'
     timeout: 60000
     optional: true
 - runFlow:
     when:
-      visible: 'Quel compte \?'
+      visible: '.*Quel compte \?'
     commands:
       - tapOn: 'Compte courant · CIC'
 # Played a second time, the format saved by the first pass reads the file.

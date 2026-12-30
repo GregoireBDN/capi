@@ -6,6 +6,10 @@
 # keeps their screenshots in `$SHOTS_DIR/<mode>/`, with one page that shows
 # them all (`captures-iphone.html`). Fails when a flow fails: an app that
 # crashes at start never reaches its first screen.
+# All the flows no longer fit in one job either (#1616, 38 flows of two
+# minutes): `FLOWS_PART=1/2` plays one flow in two, `2/2` the others, each on
+# its own Mac. The last part also plays dark mode, and each part's page has
+# its number (`captures-iphone-1.html`).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,12 +19,32 @@ shots=${SHOTS_DIR:?where to put the screenshots}
 model=${IPHONE:-iPhone 17}
 mkdir -p "$work" "$shots"
 
+# The flows of this run, in the order of their names: the parts of a flow
+# (tag `part`, `config.yaml` leaves them out) are never played alone.
+part=${FLOWS_PART:-1/1}
+part_number=${part%/*}
+part_count=${part#*/}
+if ! [[ "$part" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] || [ "$part_number" -gt "$part_count" ]; then
+  echo "FLOWS_PART is <n>/<of>, not $part" >&2
+  exit 2
+fi
+light_flows=()
+index=0
+while read -r flow; do
+  [ $((index % part_count + 1)) = "$part_number" ] && light_flows+=("$flow")
+  index=$((index + 1))
+done < <(grep -L -x '  - part' flows/*.yaml | LC_ALL=C sort)
+page=captures-iphone.html
+[ "$part_count" = 1 ] || page=captures-iphone-$part_number.html
+echo "Part $part: ${#light_flows[@]} of $index flows"
+
 # A step that hangs fails the run while its logs can still be read.
 limit() { perl -e 'alarm shift; exec @ARGV or die "$!"' "$@"; }
 
 echo "Creating the $model"
 phone=$(xcrun simctl create capi-screenshots "$model")
-trap 'xcrun simctl delete "$phone" >/dev/null 2>&1 || true' EXIT
+face=
+trap '[ -z "$face" ] || kill "$face" 2>/dev/null || true; xcrun simctl delete "$phone" >/dev/null 2>&1 || true' EXIT
 
 echo "Starting it"
 xcrun simctl boot "$phone"
@@ -34,6 +58,13 @@ xcrun simctl spawn "$phone" defaults write -g AppleLanguages -array fr-FR
 xcrun simctl spawn "$phone" defaults write -g AppleLocale -string fr_FR
 xcrun simctl spawn "$phone" defaults write com.apple.keyboard.preferences \
   DidShowContinuousPathIntroduction -bool true
+
+# Face ID is set up on this iPhone, as on its owner's: Capi opened with a
+# session asks for it (`LockGate`), and without a face the iPhone asks for its
+# code, which no flow can type (#1616).
+xcrun simctl spawn "$phone" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1 &&
+  xcrun simctl spawn "$phone" notifyutil -p com.apple.BiometricKit.enrollmentChanged ||
+  echo "::warning::Face ID was not set up: partager-releve will fail"
 
 # Services of the iPhone that Capi never uses, and that keep a small runner busy.
 xcrun simctl spawn "$phone" launchctl list >"$work/services.txt" || true
@@ -107,11 +138,32 @@ for second in $(seq 300); do
 done
 xcrun simctl terminate "$phone" "$app_id" || true
 
+# The owner's face, shown every few seconds while the flows play: a flow that
+# finds Capi locked only waits for it (`flows/face-id.yaml`). And every five
+# minutes, how busy the Mac is and with what: a Mac at a load of 100 answers
+# no sign-in in the app's ten seconds, and the flows fail for no fault of theirs.
+(
+  tick=0
+  while sleep 4; do
+    xcrun simctl spawn "$phone" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
+    tick=$((tick + 1))
+    if [ $((tick % 75)) = 0 ]; then
+      {
+        uptime
+        ps -Ao pcpu,comm -r | head -n 6 | awk '{ n = split($0, path, "/"); print "  " $1, path[n] }'
+      } >>"$work/load.log" 2>&1 || true
+    fi
+  done
+) >/dev/null 2>&1 &
+face=$!
+
 failed=0
 for mode in light dark; do
+  # Dark mode is the last part's.
+  [ "$mode" = dark ] && [ "$part_number" != "$part_count" ] && break
   xcrun simctl ui "$phone" appearance "$mode"
   mkdir -p "$shots/$mode"
-  played=(flows)
+  played=("${light_flows[@]}")
   seconds=${FLOWS_LIMIT:-4200}
   if [ "$mode" = dark ]; then
     # The welcome spent its invitation in light mode: the demo data again.
@@ -123,7 +175,7 @@ for mode in light dark; do
       seconds=1500
     fi
   fi
-  echo "Playing ${played[*]}, $mode"
+  echo "Playing ${#played[@]} flows, $mode: ${played[*]}"
   limit "$seconds" maestro --device "$phone" test -e APP_ID="$app_id" \
     --test-output-dir "$work/maestro-$mode" "${played[@]}" || failed=1
   find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
@@ -165,6 +217,9 @@ for mode in light dark; do
   fi
 done
 
-node gallery.mjs "$shots"
+echo "::group::The Mac's load, every five minutes"
+cat "$work/load.log" 2>/dev/null || true
+echo "::endgroup::"
+node gallery.mjs "$shots" "$page"
 ./log-captures.sh "$shots" || true
 exit "$failed"

@@ -4,6 +4,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
 const shots = process.argv[2]
+// A run played in parts has one page a part (`captures-iphone-1.html`).
+const page = process.argv[3] ?? 'captures-iphone.html'
 const MODES = { light: 'Clair', dark: 'Sombre' }
 
 const figure = (path) => `<figure>
@@ -24,7 +26,7 @@ const sections = Object.entries(MODES).flatMap(([mode, title]) => {
 })
 
 writeFileSync(
-  join(shots, 'captures-iphone.html'),
+  join(shots, page),
   `<!doctype html>
 <html lang="fr">
 <meta charset="utf-8">

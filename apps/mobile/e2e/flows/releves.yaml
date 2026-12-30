@@ -26,7 +26,7 @@ appId: ${APP_ID}
 - takeScreenshot: releves-2-compte
 - tapOn: 'Retour à Relevés'
 - extendedWaitUntil:
-    visible: 'Dernière opération'
+    visible: '.*Dernière opération'
     timeout: 30000
 - tapOn: 'Retour à Menu'
 # Menu comes back scrolled as it was left: « Documents » can then sit under the

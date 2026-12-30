@@ -7,18 +7,19 @@ appId: ${APP_ID}
 - runFlow: menu-pret.yaml
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Sécurité'
+    visible: 'Sécurité.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-1-liste
-- tapOn: 'Compte'
+# The account's row: the name over the email.
+- tapOn: 'Compte démo.*'
 - extendedWaitUntil:
     visible: 'Supprimer le compte'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-2-compte
 - tapOn: 'Retour à Réglages'
-- tapOn: 'Modules'
+- tapOn: 'Modules.*'
 - extendedWaitUntil:
     visible: 'Au quotidien'
     timeout: 30000
@@ -60,7 +61,7 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 60000
 - tapOn: 'Retour à Réglages'
-- tapOn: 'Sécurité'
+- tapOn: 'Sécurité.*'
 - extendedWaitUntil:
     visible: 'Mes appareils.*'
     timeout: 30000
@@ -85,8 +86,10 @@ appId: ${APP_ID}
     start: 50%, 12%
     end: 50%, 98%
 - tapOn: 'Retour à Réglages'
+# The list's last row: brought up, clear of the tab bar.
 - scrollUntilVisible:
     element: 'Mes données'
+    centerElement: true
     timeout: 60000
 - tapOn: 'Mes données'
 - extendedWaitUntil:
