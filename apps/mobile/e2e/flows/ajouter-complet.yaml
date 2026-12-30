@@ -7,6 +7,9 @@ appId: ${APP_ID}
     visible: 'Choisis une catégorie'
     timeout: 30000
 - inputText: '42,80'
+# The tiles still move into place on a busy Mac: a tap made then takes the
+# one beside (« Abonnements », in a run at a load of 150).
+- waitForAnimationToEnd
 - tapOn: 'Courses'
 - extendedWaitUntil:
     visible: 'Payé par'

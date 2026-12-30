@@ -144,8 +144,18 @@ xcrun simctl terminate "$phone" "$app_id" || true
 # no sign-in in the app's ten seconds, and the flows fail for no fault of theirs.
 (
   tick=0
+  shared=
   while sleep 4; do
     xcrun simctl spawn "$phone" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
+    # A file shared with Capi (`partager-releve.yaml`): when the iPhone left it
+    # in Capi's inbox and when Capi took it (the names of made-up files).
+    data=$(xcrun simctl get_app_container "$phone" "$app_id" data 2>/dev/null || true)
+    now=$([ -z "$data" ] || (cd "$data" && find Documents/Inbox Library/Caches/partages -type f 2>/dev/null |
+      sed 's|partages/[^/]*/|partages/<user>/|' | sort | paste -sd ' ' -) || true)
+    if [ "$now" != "$shared" ]; then
+      shared=$now
+      echo "$(date +%H:%M:%S) ${shared:-nothing}" >>"$work/shared.log"
+    fi
     tick=$((tick + 1))
     if [ $((tick % 75)) = 0 ]; then
       {
@@ -218,8 +228,8 @@ for mode in light dark; do
   fi
 done
 
-echo "::group::The Mac's load, every five minutes"
-cat "$work/load.log" 2>/dev/null || true
+echo "::group::The Mac's load, every five minutes, and the files shared with Capi"
+cat "$work/load.log" "$work/shared.log" 2>/dev/null || true
 echo "::endgroup::"
 node gallery.mjs "$shots" "$page"
 ./log-captures.sh "$shots" || true
