@@ -1,4 +1,4 @@
-"""Builds the font of « Mode discret » (#888): one glyph, U+E000, that stands
+"""Builds the sign of « Mode discret » (#888): one glyph, U+E000, that stands
 for a hidden amount (`HIDDEN_AMOUNT`, `packages/shared/src/discreet.ts`).
 
 « Étoiles » (the owner's choice, 2026-12-29, after a blurred pill that an
@@ -9,22 +9,28 @@ colour and the size of the text around it, on a card as on a blue bar.
     pip install fonttools brotli
     python3 scripts/hidden-amount-font.py
 
-writes the same font twice, for the web and for the phone app.
-
-Safari (CoreText) refuses a font whose name table has no full name and no
-PostScript name: it then draws a missing-glyph box « □ » instead (the bug of
-2026-12-11). Keep every name below.
+- The web gets a font of that glyph alone. Safari (CoreText) refuses a font
+  whose name table has no full name and no PostScript name: it then draws a
+  missing-glyph box « □ » instead (the bug of 2026-12-11). Keep every name
+  below.
+- The phone app gets the glyph inside each of its own faces
+  (`InstrumentSans-*.ttf`): beside them, in a font of its own, an iPhone drew
+  the box « □ » of the words' face in its place (2026-12-30). Run it again
+  after changing one of those files.
 """
 
+import glob
 import math
 import os
 
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 WEB = 'packages/ui/src/fonts/capi-hidden-amount.woff2'
-APP = 'apps/mobile/assets/fonts/CapiHiddenAmount.ttf'
+APP = 'apps/mobile/assets/fonts/InstrumentSans-*.ttf'
+GLYPH = 'uniE000'
 
 UPM = 1000
 STARS = 5
@@ -67,14 +73,14 @@ def stars():
     return glyph
 
 
-def build():
+def web():
     fb = FontBuilder(UPM, isTTF=True)
-    fb.setupGlyphOrder(['.notdef', 'uniE000'])
-    fb.setupCharacterMap({0xE000: 'uniE000'})
-    fb.setupGlyf({'.notdef': TTGlyphPen(None).glyph(), 'uniE000': stars()})
+    fb.setupGlyphOrder(['.notdef', GLYPH])
+    fb.setupCharacterMap({0xE000: GLYPH})
+    fb.setupGlyf({'.notdef': TTGlyphPen(None).glyph(), GLYPH: stars()})
     fb.setupHorizontalMetrics({
         name: (advance, fb.font['glyf'][name].xMin if name != '.notdef' else 0)
-        for name, advance in (('.notdef', 500), ('uniE000', ADVANCE))})
+        for name, advance in (('.notdef', 500), (GLYPH, ADVANCE))})
     fb.setupHorizontalHeader(ascent=900, descent=-250)
     fb.setupNameTable({
         'familyName': 'Capi Hidden Amount', 'styleName': 'Regular',
@@ -88,10 +94,28 @@ def build():
     fb.setupHead(unitsPerEm=UPM, fontRevision=3.0, created=3849811200,
                  modified=3849811200)
     fb.font.recalcTimestamp = False
-    fb.save(os.path.join(ROOT, APP))
     fb.font.flavor = 'woff2'
     fb.save(os.path.join(ROOT, WEB))
 
 
+def app(path):
+    """Puts the glyph in one of the app's faces, or replaces it there."""
+    font = TTFont(path, recalcTimestamp=False)
+    if font['head'].unitsPerEm != UPM:
+        raise SystemExit(f'{path}: {UPM} units per em expected')
+    font.ensureDecompiled()  # every table read with the glyphs it was made for
+    glyf = font['glyf']
+    glyf[GLYPH] = stars()
+    glyf[GLYPH].recalcBounds(glyf)
+    font.setGlyphOrder(list(glyf.glyphOrder))
+    font['hmtx'][GLYPH] = (ADVANCE, glyf[GLYPH].xMin)
+    for table in font['cmap'].tables:
+        if table.isUnicode():
+            table.cmap[0xE000] = GLYPH
+    font.save(path)
+
+
 if __name__ == '__main__':
-    build()
+    web()
+    for face in sorted(glob.glob(os.path.join(ROOT, APP))):
+        app(face)

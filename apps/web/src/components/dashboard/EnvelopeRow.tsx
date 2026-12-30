@@ -4,15 +4,12 @@ import type { EnvelopeDto } from '#/api/types.gen'
 import { formatBudgetAmount, formatWholeEuros } from '@capi/shared/money'
 import { LeftAmount, OverPill } from '#/components/vivid-row'
 
-/** Where a budget's landmark stands: 80 % spent (#1090). */
-const SPENT_MARK = 0.8
-
 /**
  * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
  * « C · Remplie »; « B · Teinte vive » since 2026-12-14: the pale tint melted
  * into the grey page): a white card filled from the left with a franker tint
  * of its category's colour (`vivid-fill`) as far as what's left (full and
- * amber once over), a small tick at its foot where 80 % is spent (#1090);
+ * amber once over), with no landmark on it (the owner, 2026-12-30);
  * on it the category icon on a white disc, the name on one line, what's
  * left (« reste » for screen readers only, #1090; the amber « ↑ 12 € »
  * pill once over; in the warning tone when ahead of the pace). The whole row is the button that notes an
@@ -56,8 +53,6 @@ export function EnvelopeRow({
           aria-valuemax={item.targetCents}
           aria-valuenow={item.spentCents}
           color={barColor}
-          // A tick where 80 % is spent: the fill is what is left (#1090).
-          mark={over ? undefined : 1 - SPENT_MARK}
         />
         {/* On the tint, the icon sits on a white disc of its own. */}
         <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">
