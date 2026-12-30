@@ -16,7 +16,7 @@ import {
   yesOrNo,
 } from './answer'
 import { countWords } from './number-words'
-import { dayWords, monthWords } from './period-words'
+import { dayWords, missingWords, monthWords } from './period-words'
 import { SubscriptionsAnswers } from './subscriptions.answers'
 
 /** A budget is a month's: « cette année » is this one, 2025 its last. */
@@ -108,7 +108,11 @@ export class PlanAnswers {
       thing: { kind: 'page', id: '/forecast' },
       note:
         forecast.stale && forecast.knownUntil
-          ? `Relevés jusqu’au ${dayWords(forecast.knownUntil, today)}`
+          ? missingWords(
+              forecast.knownUntil,
+              { from: forecast.monthEnd, to: forecast.monthEnd },
+              today,
+            )
           : null,
       link: linkTo('/forecast'),
       followUps: ['Qu’est-ce qui va encore tomber ?'],

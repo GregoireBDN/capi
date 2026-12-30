@@ -79,6 +79,7 @@ import { Route as AppSettingsSettingsNotificationsRouteImport } from './routes/_
 import { Route as AppSettingsSettingsPrivacyRouteImport } from './routes/_app/_settings/settings.privacy'
 import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_settings/settings.security'
 import { Route as AppSettingsSettingsUsersRouteImport } from './routes/_app/_settings/settings.users'
+import { Route as AppSettingsSettingsWordsRouteImport } from './routes/_app/_settings/settings.words'
 import { Route as AppImportAccountAccountIdRouteImport } from './routes/_app/import.account.$accountId'
 import { Route as AppSettingsSettingsModulesParentRouteImport } from './routes/_app/_settings/settings.modules_.$parent'
 import { Route as AppSettingsSettingsNotificationsSubjectRouteImport } from './routes/_app/_settings/settings.notifications_.$subject'
@@ -446,6 +447,12 @@ const AppSettingsSettingsUsersRoute =
     path: '/settings/users',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppSettingsSettingsWordsRoute =
+  AppSettingsSettingsWordsRouteImport.update({
+    id: '/settings/words',
+    path: '/settings/words',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppImportAccountAccountIdRoute =
   AppImportAccountAccountIdRouteImport.update({
     id: '/import/account/$accountId',
@@ -533,6 +540,7 @@ export interface FileRoutesByFullPath {
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/settings/words': typeof AppSettingsSettingsWordsRoute
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
   '/settings/modules/$parent': typeof AppSettingsSettingsModulesParentRoute
@@ -606,6 +614,7 @@ export interface FileRoutesByTo {
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/settings/words': typeof AppSettingsSettingsWordsRoute
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
   '/settings/modules/$parent': typeof AppSettingsSettingsModulesParentRoute
@@ -682,6 +691,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/_app/_settings/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/_app/_settings/settings/users': typeof AppSettingsSettingsUsersRoute
+  '/_app/_settings/settings/words': typeof AppSettingsSettingsWordsRoute
   '/_app/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
   '/_app/_settings/settings/modules_/$parent': typeof AppSettingsSettingsModulesParentRoute
@@ -757,6 +767,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/security'
     | '/settings/users'
+    | '/settings/words'
     | '/import/account/$accountId'
     | '/settings/'
     | '/settings/modules/$parent'
@@ -830,6 +841,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/security'
     | '/settings/users'
+    | '/settings/words'
     | '/import/account/$accountId'
     | '/settings'
     | '/settings/modules/$parent'
@@ -905,6 +917,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/privacy'
     | '/_app/_settings/settings/security'
     | '/_app/_settings/settings/users'
+    | '/_app/_settings/settings/words'
     | '/_app/import/account/$accountId'
     | '/_app/_settings/settings/'
     | '/_app/_settings/settings/modules_/$parent'
@@ -1422,6 +1435,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsUsersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/_settings/settings/words': {
+      id: '/_app/_settings/settings/words'
+      path: '/settings/words'
+      fullPath: '/settings/words'
+      preLoaderRoute: typeof AppSettingsSettingsWordsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/import/account/$accountId': {
       id: '/_app/import/account/$accountId'
       path: '/import/account/$accountId'
@@ -1464,6 +1484,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsPrivacyRoute: typeof AppSettingsSettingsPrivacyRoute
   AppSettingsSettingsSecurityRoute: typeof AppSettingsSettingsSecurityRoute
   AppSettingsSettingsUsersRoute: typeof AppSettingsSettingsUsersRoute
+  AppSettingsSettingsWordsRoute: typeof AppSettingsSettingsWordsRoute
   AppSettingsSettingsIndexRoute: typeof AppSettingsSettingsIndexRoute
   AppSettingsSettingsModulesParentRoute: typeof AppSettingsSettingsModulesParentRoute
   AppSettingsSettingsNotificationsSubjectRoute: typeof AppSettingsSettingsNotificationsSubjectRoute
@@ -1487,6 +1508,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsPrivacyRoute: AppSettingsSettingsPrivacyRoute,
   AppSettingsSettingsSecurityRoute: AppSettingsSettingsSecurityRoute,
   AppSettingsSettingsUsersRoute: AppSettingsSettingsUsersRoute,
+  AppSettingsSettingsWordsRoute: AppSettingsSettingsWordsRoute,
   AppSettingsSettingsIndexRoute: AppSettingsSettingsIndexRoute,
   AppSettingsSettingsModulesParentRoute: AppSettingsSettingsModulesParentRoute,
   AppSettingsSettingsNotificationsSubjectRoute:

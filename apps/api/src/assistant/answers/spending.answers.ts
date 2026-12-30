@@ -11,7 +11,7 @@ import { eurosWords } from './number-words'
 import { operationsAnswer } from './operations'
 import { nothing } from './operations-asked'
 import { barsOf, nextMonths } from './over-months'
-import { monthWords, periodWords } from './period-words'
+import { dayWords, monthWords, periodWords } from './period-words'
 import { type Kind, operationRow, Scope } from './scope'
 import { unknownAfter } from './unknown-after'
 
@@ -74,12 +74,13 @@ export class SpendingAnswers {
     const kind = scope.kind ?? 'expense'
     const period = details.period ?? (await usualMonth(this.database.db, now))
     const { cents, count } = await scope.total(period)
-    const when = periodWords(period, today)
     if (count === 0 && !scope.isEverything)
       return {
         ...nothing({ asked, scope }, period),
         thing: scope.thing,
-        followUps: [`Combien j’ai ${WORDS[kind].asked} ${when} ?`],
+        followUps: [
+          `Combien j’ai ${WORDS[kind].asked} ${periodWords(period, today)} ?`,
+        ],
       }
     // « Par catégorie »: the list is asked, not the months.
     const chart =
@@ -90,13 +91,16 @@ export class SpendingAnswers {
             asked,
             async (days) => (await scope.total(days)).cents,
           )
+    const once =
+      !chart && count === 1 && (await onceWords(scope, period, today))
+    const when = once || periodWords(period, today)
     return reply('figure', scope.name, {
       thing: scope.thing,
       amountCents: cents,
       caption: `${WORDS[kind].caption} ${when}${amountsSaid(asked)}`,
       chart,
       rows: chart ? [] : await this.detail(asked, scope, period),
-      note: await unknownAfter(this.database.db, period.to, asked),
+      note: await unknownAfter(this.database.db, period, asked),
       link: scope.link(period),
       followUps: [
         ...(period.unit === 'month' ? [before(period, today)] : []),
@@ -118,8 +122,10 @@ export class SpendingAnswers {
       details.sought ||
       hasAmounts(details) ||
       period.unit === 'day'
-    )
-      return (await scope.list(period)).items.map(operationRow)
+    ) {
+      const { items, total } = await scope.list(period)
+      return scope.rows(items, total === 1 ? items[0] : undefined)
+    }
     const totals = await scope.categories(this.database.db, period)
     return totals.map(({ categoryId, name, amountCents }) => ({
       kind: 'category',
@@ -156,6 +162,18 @@ const NOTHING_NAMED = {
   minCents: null,
   maxCents: null,
 } as const
+
+/** « Le 5 décembre »: a shop paid once, its day in the month's place. */
+async function onceWords(
+  scope: Scope,
+  period: QuestionPeriod,
+  today: string,
+): Promise<string | null> {
+  if (!scope.isShop || period.unit === 'day') return null
+  const { items } = await scope.list(period)
+  const day = items.at(0)?.bookingDate
+  return day && day <= today ? `le ${dayWords(day, today)}` : null
+}
 
 const before = ({ from }: QuestionPeriod, today: string) =>
   `Et en ${monthWords(shiftMonth(monthOf(from), -1), today)} ?`

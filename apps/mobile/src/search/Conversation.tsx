@@ -80,7 +80,12 @@ export function Conversation({
             turn={turn}
             word={at === turns.length - 1 ? word : null}
           />
-          <Answer turn={turn} keys={keys} onMissed={onMissed} />
+          <Answer
+            turn={turn}
+            keys={keys}
+            word={at === turns.length - 1 ? word : null}
+            onMissed={onMissed}
+          />
         </View>
       ))}
     </View>
@@ -90,10 +95,12 @@ export function Conversation({
 function Answer({
   turn,
   keys,
+  word,
   onMissed,
 }: {
   turn: CapiTurn
   keys: BubbleKeys
+  word: PickedWord | null
   onMissed: (turn: CapiTurn) => void
 }) {
   if (turn.reply)
@@ -107,7 +114,7 @@ function Answer({
           opacity: turn.state === 'asking' ? 0.5 : 1,
         }}
       >
-        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} word={word} />
         <MissedKey onPress={() => onMissed(turn)} />
       </View>
     )

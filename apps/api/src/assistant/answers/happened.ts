@@ -24,7 +24,7 @@ async function yes(
   const [last] = items
   const rest: Partial<Reply> = {
     thing: scope.thing,
-    rows: items.map(operationRow),
+    rows: scope.rows(items, total === 1 ? last : undefined),
     link: scope.link(period),
   }
   const title = scope.title ?? operationRow(last).name
@@ -97,7 +97,7 @@ async function no(of: OperationsAsked, period: QuestionPeriod): Promise<Reply> {
     words: 'Non',
     amountCents: Math.abs(before.amountCents),
     caption: `la dernière fois, le ${dayWords(before.bookingDate, asked.today)}`,
-    rows: [operationRow(before)],
+    rows: scope.rows([before], before),
     link: scope.link(null),
   })
 }
@@ -137,8 +137,6 @@ export async function happened(of: OperationsAsked): Promise<Reply> {
       : null
   return {
     ...(waited ?? (await no(of, period))),
-    ...(waited?.note
-      ? null
-      : { note: await unknownAfter(db, period.to, asked) }),
+    ...(waited?.note ? null : { note: await unknownAfter(db, period, asked) }),
   }
 }

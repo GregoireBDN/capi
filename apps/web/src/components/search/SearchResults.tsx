@@ -6,10 +6,18 @@ import type { OperationEntry, SearchEntry } from './entries'
 
 export type Row = SearchEntry | OperationEntry
 
-interface Group {
+/** What a row shows. */
+interface Listed {
+  id: string
+  name: string
+  mark: ReactNode
+  detail?: string
+}
+
+export interface Group<T extends Listed = Row> {
   key: string
   label: string
-  rows: Row[]
+  rows: readonly T[]
 }
 
 /** What is typed finds, by kind: pages first, operations last. */
@@ -33,25 +41,26 @@ export function useGroups(
 }
 
 /** The results under a small title per kind (#1570, « Liste par groupes »). */
-export function SearchResults({
+export function SearchResults<T extends Listed>({
   listId,
   groups,
   current,
   onPoint,
   onOpen,
+  none = 'Rien à ce nom. Envoyez pour demander.',
 }: {
   listId: string
-  groups: readonly Group[]
+  groups: readonly Group<T>[]
   /** The keyboard's row. */
   current: number
   onPoint: (at: number) => void
-  onOpen: (row: Row) => void
+  onOpen: (row: T) => void
+  /** When nothing is found. */
+  none?: string
 }) {
   if (groups.length === 0)
     return (
-      <p className="text-muted-foreground py-10 text-center text-sm">
-        Rien à ce nom. Envoyez pour demander.
-      </p>
+      <p className="text-muted-foreground py-10 text-center text-sm">{none}</p>
     )
   let index = -1
   return groups.map((group) =>

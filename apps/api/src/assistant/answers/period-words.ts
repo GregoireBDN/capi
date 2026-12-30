@@ -19,6 +19,21 @@ export function dayWords(date: string, today: string): string {
   return yearOf(date) === yearOf(today) ? words : `${words} ${yearOf(date)}`
 }
 
+/**
+ * What a figure does not know yet: no statement after `until`. The month is
+ * said once: not again when the days `about` name it.
+ */
+export function missingWords(
+  until: string,
+  about: { readonly from: string; readonly to: string },
+  today: string,
+): string {
+  const [month, ...others] = [until, about.from, about.to].map(monthOf)
+  const isSaid = others.every((one) => one === month)
+  const words = dayWords(until, today)
+  return `Après le ${isSaid ? words.split(' ')[0] : words}, il manque votre relevé`
+}
+
 /** « novembre », « novembre 2025 ». */
 export function monthWords(month: string, today: string): string {
   const words = monthName.format(instant(`${month}-01`))
@@ -37,7 +52,10 @@ export function periodWords(period: QuestionPeriod, today: string): string {
     return `le ${dayWords(from, today)}`
   }
   if (to >= today) return `depuis le ${dayWords(from, today)}`
-  return `du ${dayWords(from, today)} au ${dayWords(to, today)}`
+  const first = dayWords(from, today)
+  // The month once: « du 1er au 19 décembre ».
+  const isOneMonth = monthOf(from) === monthOf(to)
+  return `du ${isOneMonth ? first.split(' ')[0] : first} au ${dayWords(to, today)}`
 }
 
 /** « De novembre », « d’octobre ». */

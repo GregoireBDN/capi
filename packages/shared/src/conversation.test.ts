@@ -26,7 +26,7 @@ interface Reply {
 const reply = (rest: Partial<Reply> = {}): Reply => ({
   shape: 'figure',
   about: { intent: 'spending' },
-  read: { account: null, period: null, unused: [] },
+  read: { account: null, period: null, unused: [], unknown: null },
   choices: [],
   followUps: [],
   ...rest,

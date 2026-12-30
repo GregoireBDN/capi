@@ -58,6 +58,7 @@ const ICONS = [
   'piggy-bank',
   'plant',
   'plugs-connected',
+  'quotes',
   'receipt',
   'repeat',
   'robot',

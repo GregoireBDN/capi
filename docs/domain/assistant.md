@@ -9,7 +9,7 @@ Being built: a question is understood (#1668), answered (`POST /api/assistant/as
 - **It recognises, it does not write.** Every answer is built by Capi from the services the pages use, so a figure is right or absent, never made up.
 - **Not sure means asking.** Sure, it answers; likely, it answers and offers what else it may have been; under that (`likelyFrom`), it only offers up to three requests, and « Demander à Claude ».
 - **Nothing found is said, never replaced**: « Rien en décembre avec « Zara » », not the month's total.
-- **A question is never stored nor logged**, whole or in part (Privacy rules): it travels in the body of a `POST`, since the request log keeps addresses.
+- **A question is never stored nor logged**, whole or in part (Privacy rules): it travels in the body of a `POST`, since the request log keeps addresses. The one thing kept is a word the user explains themselves ([below](#the-users-own-words-1712)).
 - **The example phrases' exam is never taught.** A phrase of `exam/phrases` never goes into `phrases/` (spec).
 
 ## How a question is understood
@@ -31,7 +31,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
 5. **What was read, and what was not, is said** (#1711; `said-words.ts`, `typed.ts`), in the question's own words: those of the account and of the days, and the ones the answer leaves out.
    - `narrowed-by.ts` says what each request does with what a question names: a budget has no account, so « mon budget courses avec ma carte resto » leaves « ma carte resto » out.
    - `beside.ts` lists what no bank says (« en ligne », « sans contact », « à l'étranger », « pro »). They are taken out before the names are read: « mes achats sur internet » is not the Internet bill.
-   - An unknown word beside what is named (« à Lyon », « pour le ski ») is left out and said; alone, it is looked for (« pour le chat »), never replaced by the total.
+   - An unknown word beside what is named (« à Lyon », « pour le ski ») is left out and said; alone, it is looked for (« pour le chat », « combien me coûte la piscine »), never replaced by the total. It can be explained ([below](#the-users-own-words-1712)).
    - Nothing is said of what changes nothing: « mes abonnements **ce mois-ci** », « **mon compte** à la fin du mois ».
 
 A name said as well as another is left out, never guessed. Labels and names are encrypted, so shops are added up in the API, never in SQL (`transactions/merchant-totals.ts`).
@@ -86,7 +86,23 @@ The next time (`when.ts`) is the next day of what comes back, else the last one 
 - **What is not found is named**: « Pas de compte « Cartes cadeaux ». », « Personne ne s'appelle « Zoé ». », never the figure of everything.
 - **« Et en novembre ? »**: each answer returns what it was about (`about`), the app sends it back with the next question (`previous`). The API keeps nothing between two questions.
 - **A choice** is the same question sent again with its `intent`; another account or other days, the same question with `instead` (`read-again.ts` lists them: the accounts the request can be asked of, the last six months and this year).
-- **A month still partial** says how far the statements go (« Relevés jusqu'au 19 décembre »). « Le bilan du mois » is the last ended month; a month or a year with nothing in it says so.
+- **Few dates, each said once** (the owner, 2026-12-30: « beaucoup de fois décembre et beaucoup de dates différentes, je comprends pas très bien »), `period-words.ts`:
+  - a month whose statements are not all there says what is missing, « Après le 19, il manque votre relevé » (`missingWords`; the month only when the days asked do not name it), never a range: operations noted by hand can be dated after it;
+  - « du 1er au 19 décembre », the month once;
+  - a shop paid once gives its day in the figure's words (« dépensés le 5 décembre ») and no row that says it again;
+  - an operation's day is a tile before its name, as on a calendar, with its month when it is not the one asked (`answerDay`, `@capi/shared/answer-day`; `DayMark`).
+- « Le bilan du mois » is the last ended month; a month or a year with nothing in it says so.
+
+## The user's own words (#1712)
+
+« La muscu » is « Salle de sport » once the user said so, in every question from then on. Code: `own-words.service.ts`, `own-words.ts`, `reading/own-words.ts`; `GET` / `POST /api/assistant/words`, `DELETE /api/assistant/words/:id`, `GET /api/assistant/shops`; teaching and forgetting are session-only.
+
+- **Said by the user, never guessed.** Under an answer that did not know a word (`read.unknown`), « Dire ce que c'est », or a tap on the word struck through, opens « « La muscu », c'est… », a page of the same panel (`WordPage`): the shops and subscriptions they pay, categories, people, accounts, envelopes.
+- **The question is asked again in its place**, and the answer says « ✓ Retenu : « la muscu » · Annuler » at its foot (`Learnt`; the owner's « Dans la réponse », 2026-12-30, over a word on the question and a message of its own).
+- **Read before Capi's words**, with any small word before it (« à la muscu », « ma muscu »: `ownKey`), as an account, a category, a shop, a person or an envelope, also in « et » and « sauf ». A word every question says (« la », « argent ») is refused.
+- **A word names one thing** (unique index): said again, it takes the new meaning. What it names is archived: the word waits; deleted: the word goes with it.
+- **Réglages › Mes mots** (`/settings/words`, `WordsSettings`) lists them, ✕ forgets one, « Annuler » on the toast gives it back.
+- **Private**: `assistant_words` keeps the word and what it names, under the user's key, never the question; no log has either (`own-words.log.spec.ts`). In « Télécharger mes données », gone with the account.
 
 ## The conversation (#1670)
 
@@ -139,7 +155,7 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 487): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
+- **The use cases** (`exam/cases/`, 510): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
 - **The example phrases alone** (225, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
 

@@ -22,7 +22,7 @@ import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import { usualMonth, wholeMonths } from './known-months'
 import { shareWords } from './number-words'
 import { barsOf, nextMonths } from './over-months'
-import { dayWords, monthWords, periodWords } from './period-words'
+import { dayWords, missingWords, monthWords, periodWords } from './period-words'
 import { operationRow } from './scope'
 import { averaged, byMonth, compared, type Summed } from './summed'
 import { unknownAfter } from './unknown-after'
@@ -94,7 +94,7 @@ export class ReviewAnswers {
         periodWords(range, today),
       ),
       ...bare,
-      note: await unknownAfter(this.database.db, range.to, asked),
+      note: await unknownAfter(this.database.db, range, asked),
       link: whole ? linkTo('/month-review', month) : null,
       followUps: [
         ...(whole ? [andIn(shiftMonth(month, -1), today)] : []),
@@ -234,7 +234,7 @@ export class ReviewAnswers {
         { kind: 'expense', from: monthStart(month), to: end },
         ROWS_SHOWN,
       ),
-      unknownAfter(this.database.db, end, asked),
+      unknownAfter(this.database.db, { from: end, to: end }, asked),
     ])
     const title = capital(monthWords(month, today))
     const link = linkTo('/month-review', month)
@@ -266,6 +266,7 @@ export class ReviewAnswers {
       asked ? Number(asked.from.slice(0, 4)) : undefined,
     )
     const { year, status, until } = review.period
+    const wholeYear = { from: `${year}-01-01`, to: `${year}-12-31` }
     const { incomeCents, expenseCents, savedCents } = review.totals
     if (status === 'empty' || (incomeCents === 0 && expenseCents === 0))
       return reply('text', `Rien en ${year}.`, {
@@ -293,7 +294,7 @@ export class ReviewAnswers {
       ),
       note:
         status === 'partial' && until
-          ? `Relevés jusqu’au ${dayWords(until, `${year}-12-31`)}`
+          ? missingWords(until, wholeYear, wholeYear.to)
           : null,
       link: linkTo('/year-review', String(year)),
       followUps: review.years.includes(year - 1) ? [`Et en ${year - 1} ?`] : [],

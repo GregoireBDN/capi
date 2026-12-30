@@ -7,6 +7,7 @@
 
 import { currentMonth, formatMonth } from './calendar'
 import { formatCents } from './money'
+import type { LearntWord } from './own-words'
 import { ALL_MONTHS } from './transaction-search'
 import type { TransactionsSearch } from './transaction-search'
 
@@ -43,6 +44,8 @@ export interface ConversationReply {
     > | null
     /** What the answer leaves out: « en ligne ». */
     readonly unused: readonly string[]
+    /** What nothing of the user's is called: they can say what it is. */
+    readonly unknown: string | null
   }
   readonly choices: readonly {
     readonly intent: string
@@ -71,6 +74,8 @@ export interface Asking<TReply extends ConversationReply> {
   readonly choice?: ChoiceOf<TReply>
   /** The same question, of another account or on other days. */
   readonly instead?: Instead<TReply>
+  /** The same question, a word of it just learnt; null once forgotten. */
+  readonly learnt?: LearntWord | null
 }
 
 /** A question and its answer: two bubbles. */
@@ -101,7 +106,7 @@ export function nextTurn<TReply extends ConversationReply>(
   const last = turns.at(-1)
   if (!last) return { ...asking, id: 0, state: 'asking', reply: null }
   // One word of it changed: its answer stays in sight until the new one.
-  if (asking.instead)
+  if (asking.instead || asking.learnt !== undefined)
     return { ...asking, id: last.id, state: 'asking', reply: last.reply }
   // One that failed is asked again in place, not twice in the conversation.
   const id = last.state === 'failed' ? last.id : last.id + 1
@@ -129,15 +134,15 @@ export const isAsking = <TReply extends ConversationReply>(
   turns: readonly Turn<TReply>[],
 ): boolean => turns.at(-1)?.state === 'asking'
 
-/**
- * What the user's bubble says: the choice tapped, else their words, the
- * « ? » never alone on its line.
- */
+/** No « ? » nor quote alone on its line. */
+export const unbroken = (text: string): string =>
+  text.replace(/« /g, '«\u00a0').replace(/ (?=[?!:;»])/g, '\u00a0')
+
+/** What the user's bubble says: the choice tapped, else their words. */
 export const saidBy = <TReply extends ConversationReply>({
   question,
   choice,
-}: Asking<TReply>): string =>
-  (choice?.label ?? question).replace(/ (?=[?!:;])/g, '\u00a0')
+}: Asking<TReply>): string => unbroken(choice?.label ?? question)
 
 /** What the last answer was about, for « Et en novembre ? ». */
 export function lastSubject<TReply extends ConversationReply>(

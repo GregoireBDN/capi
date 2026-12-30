@@ -2,6 +2,7 @@ import { foldForMatch } from '#/common/fold-for-match'
 import type { AccountType } from '#/database/schema'
 import { ACCOUNT_WORDS } from './account-words'
 import { lettersSaid, type Named, readName, wordsOf } from './names'
+import { type OwnWord, takeOwn } from './own-words'
 import type { Sentence } from './sentence'
 import { isKnownWord } from './spelling'
 
@@ -92,7 +93,11 @@ function takeByType(
 export function takeAccount(
   sentence: Sentence,
   accounts: readonly NamedAccount[],
+  own: readonly OwnWord[],
 ): SaidAccount {
+  const theirs = takeOwn(sentence, own, ['account'])
+  if (theirs)
+    return { accountId: theirs.thing, accountType: null, words: theirs.said }
   const whole = takeWhole(sentence, accounts)
   if (whole) return one(whole, foldForMatch(whole.name))
   const byType = takeByType(sentence, accounts)

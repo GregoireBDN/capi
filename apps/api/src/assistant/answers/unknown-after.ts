@@ -1,16 +1,16 @@
 import { addDays } from '#/common/calendar'
 import { dataUntil, type Executor } from '#/coverage'
 import type { Asked } from './answer'
-import { dayWords } from './period-words'
+import { missingWords } from './period-words'
 
-/** Statements come by hand: a figure up to `to` says how far it knows. */
+/** Statements come by hand: a figure on those days says what it misses. */
 export async function unknownAfter(
   db: Executor,
-  to: string,
+  days: { readonly from: string; readonly to: string },
   { today, now }: Pick<Asked, 'today' | 'now'>,
 ): Promise<string | null> {
   const until = await dataUntil(db, { now })
-  const wanted = to < today ? to : addDays(today, -1)
+  const wanted = days.to < today ? days.to : addDays(today, -1)
   if (until === null || until >= wanted) return null
-  return `Relevés jusqu’au ${dayWords(until, today)}`
+  return missingWords(until, days, today)
 }

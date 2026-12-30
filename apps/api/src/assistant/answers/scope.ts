@@ -99,6 +99,11 @@ export class Scope {
     )
   }
 
+  /** One shop, by its name: every operation is called like the answer. */
+  get isShop(): boolean {
+    return this.q !== null && this.things.length === 1
+  }
+
   private filters(
     { from, to }: Days,
     accountId?: string,
@@ -336,6 +341,16 @@ export class Scope {
     if (categoryId) return { kind: 'category', id: categoryId }
     if (accountId) return { kind: 'account', id: accountId }
     return EVERYTHING
+  }
+
+  /** Their rows; not the one the figure says already, its shop the title. */
+  rows(
+    items: readonly TransactionDto[],
+    said?: TransactionDto,
+  ): AssistantRowDto[] {
+    return items
+      .filter((item) => !(this.isShop && item === said))
+      .map(operationRow)
   }
 
   /** Opérations on the same figures: it lists one month, or them all. */
