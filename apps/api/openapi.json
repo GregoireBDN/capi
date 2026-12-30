@@ -12815,6 +12815,37 @@
         ]
       }
     },
+    "/api/capture/ways": {
+      "get": {
+        "description": "Apple Pay, Siri, a screenshot, a photo: each once Capi received a payment by it. Never reachable with a capture key.",
+        "operationId": "CaptureController_ways",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureWaysDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Ways of the phone that already noted a payment",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
     "/api/capture/cards/{id}": {
       "patch": {
         "description": "Its lines still in « À confirmer » move with it.",
@@ -33362,6 +33393,21 @@
         },
         "required": [
           "cards"
+        ]
+      },
+      "CaptureWaysDto": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "description": "Each way Capi received at least one payment by, once and for all.",
+            "items": {
+              "$ref": "#/components/schemas/PhoneCaptureSource"
+            }
+          }
+        },
+        "required": [
+          "sources"
         ]
       },
       "UpdateCaptureCardDto": {

@@ -9,6 +9,7 @@ import { DatabaseService } from '#/database/database.service'
 import { captureCardsTable } from '#/database/schema'
 import { CAPTURE_CARD_NAME_MAX } from '#/database/schema'
 import { knownCards, placeCard } from './capture-cards'
+import { markWay, usedWays } from './capture-ways'
 import { parisToday } from '#/common/calendar'
 import { type CapturedAmount, readCapturedAmount } from './capture-amount'
 import { type ImageSource, readImageText } from './capture-image'
@@ -17,8 +18,10 @@ import { CaptureService } from './capture.service'
 import { CAPTURE_MERCHANT_MAX } from './dto/capture.dto'
 import {
   type CaptureCardsDto,
+  type CaptureWaysDto,
   PHONE_TEXT_MAX,
   type PhoneCaptureDto,
+  type PhoneSource,
   type PhoneCaptureResultDto,
 } from './dto/phone-capture.dto'
 
@@ -170,6 +173,7 @@ export class PhoneCaptureService {
       },
       now,
     )
+    await markWay(this.db, dto.source)
     return {
       id: result.lines[0].id,
       noted: `${shownAmount(amount)} · ${merchant}`,
@@ -208,6 +212,8 @@ export class PhoneCaptureService {
       throw new BadRequestException(PHONE_ERRORS.AMOUNT)
     }
     const { created, skipped } = await this.capture.captureNew(lines, now)
+    // The way works even when every payment was already there.
+    await markWay(this.db, reading.source)
     if (blind) {
       return {
         id: null,
@@ -232,6 +238,11 @@ export class PhoneCaptureService {
     const cards = [...(await knownCards(this.db)).values()]
     cards.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
     return { cards }
+  }
+
+  /** The ways that already noted a payment (#1781). */
+  async ways(): Promise<CaptureWaysDto> {
+    return { sources: (await usedWays(this.db)) as PhoneSource[] }
   }
 
   /** A card onto another account: its waiting lines move with it. */
