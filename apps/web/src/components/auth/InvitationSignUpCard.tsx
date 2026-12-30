@@ -15,7 +15,7 @@ import {
 } from '@capi/ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { KeyRoundIcon, LockIcon, X } from 'lucide-react'
+import { KeyRoundIcon, LockIcon, X, FingerprintIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import type { UseFormReturn } from 'react-hook-form'
@@ -35,7 +35,6 @@ import { welcomeAfterEmail } from '#/lib/welcome-resume'
 import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import { invitationSchema } from './auth.schemas'
 import type { InvitationValues } from './auth.schemas'
-import { FaceIdIcon } from './FaceIdIcon'
 import { forgetInvitationCode, installsTheApp } from './invitation-link'
 
 /**
@@ -163,13 +162,13 @@ export function InvitationSignUpCard({
               type="button"
               size="xl"
               fullWidth
-              aria-label="Créer mon compte avec une passkey"
+              aria-label="Créer mon compte avec cet appareil"
               loading={passkeyPending}
               disabled={!hydrated}
               onClick={() => void onPasskeyClick()}
             >
-              <FaceIdIcon />
-              Créer avec Face ID
+              <FingerprintIcon />
+              Créer avec cet appareil
             </Button>
             {errorAlert}
             <Button
@@ -222,8 +221,8 @@ export function InvitationSignUpCard({
                 setView('passkey')
               }}
             >
-              <FaceIdIcon />
-              Face ID
+              <FingerprintIcon />
+              Sans mot de passe
             </Button>
           )}
         </form>

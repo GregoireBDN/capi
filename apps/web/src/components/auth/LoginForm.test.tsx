@@ -120,9 +120,9 @@ describe('LoginForm', () => {
       await openPasswordForm(user)
       expect(screen.getByRole('textbox', { name: 'Email' })).toBeVisible()
 
-      await user.click(screen.getByRole('button', { name: 'Face ID' }))
+      await user.click(screen.getByRole('button', { name: 'Sans mot de passe' }))
       expect(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       ).toBeInTheDocument()
     })
 
@@ -142,7 +142,7 @@ describe('LoginForm', () => {
       const { user } = setup()
 
       await user.click(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       )
 
       await waitFor(() =>
@@ -160,7 +160,7 @@ describe('LoginForm', () => {
       const { user } = setup()
 
       await user.click(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       )
 
       expect(
@@ -174,12 +174,12 @@ describe('LoginForm', () => {
       const { user } = setup()
 
       await user.click(
-        screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
       )
 
       await waitFor(() =>
         expect(
-          screen.getByRole('button', { name: 'Se connecter avec une passkey' }),
+          screen.getByRole('button', { name: 'Se connecter sans mot de passe' }),
         ).toBeEnabled(),
       )
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -190,7 +190,7 @@ describe('LoginForm', () => {
       passkeys.passkeysSupported.mockReturnValue(false)
       setup()
       expect(
-        screen.queryByRole('button', { name: 'Se connecter avec une passkey' }),
+        screen.queryByRole('button', { name: 'Se connecter sans mot de passe' }),
       ).not.toBeInTheDocument()
       expect(
         screen.getByRole('button', { name: 'Se connecter' }),

@@ -23,7 +23,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
     blocks: [
       {
         list: [
-          'Votre compte : nom, adresse e-mail, votre photo si vous en ajoutez une (chiffrée, sans ses données de lieu ni d’appareil), mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), la clé de votre app d’authentification (chiffrée) et vos codes de récupération (jamais en clair), appareils connectés.',
+          'Votre compte : nom, adresse e-mail, votre photo si vous en ajoutez une (chiffrée, sans ses données de lieu ni d’appareil), mot de passe (jamais en clair), clés de connexion sans mot de passe de vos appareils (la partie publique seulement), la clé de votre app d’authentification (chiffrée) et vos codes de récupération (jamais en clair), appareils connectés.',
           'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur chiffré), placements, cryptos (clé publique de portefeuille), contacts et sommes dues (et la photo d’un contact si vous en ajoutez une, chiffrée, sans ses données de lieu ni d’appareil), essence partagée (noms des voitures chiffrés, km d’un trajet, compteur kilométrique si vous le tapez), paiements notés sur le téléphone (nom de la carte chiffré et le compte qu’elle débite), bilans et notes.',
           'Vos documents, si vous en rangez dans le coffre (relevés PDF, fiches de paie, photos de tickets jointes à une opération) : chiffrés avec votre propre clé, que le serveur n’a pas. Personne d’autre que vous ne peut les lire, ni l’hébergeur ni l’administrateur.',
           'Si vous reliez votre banque : le nom de la banque, la date de fin de votre accord et des identifiants techniques chiffrés, jusqu’à ce que vous coupiez la liaison.',
@@ -130,7 +130,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
     id: 'securite',
     title: 'Sécurité',
     blocks: [
-      'Connexion chiffrée uniquement, mots de passe et codes jamais gardés en clair, Face ID, séparation stricte des données de chaque utilisateur dans la base, sauvegardes chiffrées, aucun script de tiers dans les pages.',
+      'Connexion chiffrée uniquement, mots de passe et codes jamais gardés en clair, connexion sans mot de passe, séparation stricte des données de chaque utilisateur dans la base, sauvegardes chiffrées, aucun script de tiers dans les pages.',
       'En cas de fuite qui vous concerne, la CNIL est prévenue sous 72 heures et vous êtes prévenu directement si le risque pour vous est élevé.',
     ],
   },

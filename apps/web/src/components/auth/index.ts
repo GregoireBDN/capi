@@ -7,7 +7,6 @@ export {
 } from './auth.schemas'
 export { AuthCard } from './AuthCard'
 export { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
-export { FaceIdIcon } from './FaceIdIcon'
 export { ForgotForm } from './ForgotForm'
 export { GoogleIcon } from './GoogleIcon'
 export { InvitationSignUp } from './InvitationSignUp'

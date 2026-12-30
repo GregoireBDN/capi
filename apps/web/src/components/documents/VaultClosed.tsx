@@ -142,7 +142,7 @@ export function VaultClosed({
         description={
           ask === 'password'
             ? 'Votre mot de passe, une fois sur cet appareil.'
-            : 'Face ID ou mot de passe.'
+            : 'Cet appareil ou mot de passe.'
         }
         passwordOnly={ask === 'password'}
         onContinue={() => unlock.mutate()}

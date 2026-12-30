@@ -46,13 +46,13 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
     }
     case 'passkey_added':
       return {
-        title: 'Une clé Face ID a été ajoutée',
+        title: 'Connexion sans mot de passe ajoutée',
         body: NOT_YOU,
         url: SECURITY_URL,
       }
     case 'passkey_removed':
       return {
-        title: 'Une clé Face ID a été retirée',
+        title: 'Connexion sans mot de passe retirée',
         body: NOT_YOU,
         url: SECURITY_URL,
       }

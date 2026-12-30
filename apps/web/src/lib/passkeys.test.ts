@@ -76,7 +76,7 @@ describe('defaultPasskeyName', () => {
     ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mac'],
     ['Mozilla/5.0 (Linux; Android 15; Pixel 9)', 'Android'],
     ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Windows'],
-    ['curl/8', 'Passkey'],
+    ['curl/8', 'Appareil'],
   ])('%s → %s', (userAgent, name) => {
     expect(defaultPasskeyName(userAgent)).toBe(name)
   })
@@ -161,7 +161,7 @@ describe('signInWithPasskey', () => {
     const result = await signInWithPasskey()
     expect(result).toEqual({
       status: 'error',
-      message: expect.stringContaining('pas reconnue'),
+      message: expect.stringContaining('pas reconnu'),
     })
   })
 
@@ -220,7 +220,7 @@ describe('addPasskey', () => {
     )
     expect(await addPasskey('Mac')).toEqual({
       status: 'error',
-      message: 'Cet appareil a déjà sa passkey',
+      message: 'Cet appareil est déjà ajouté',
     })
   })
 })

@@ -93,7 +93,7 @@ describe('a link to share (#1693)', () => {
     await readOn()
     // The app takes a password: Face ID alone is not offered to its users.
     expect(
-      screen.queryByRole('button', { name: /passkey/ }),
+      screen.queryByRole('button', { name: /avec cet appareil|sans mot de passe$/i }),
     ).not.toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)
@@ -132,7 +132,7 @@ describe('a link to share (#1693)', () => {
     ).toBeInTheDocument()
   })
 
-  it('asks for the email before Face ID, and sends it', async () => {
+  it('asks for the email before the passkey, and sends it', async () => {
     answers(SHARED)
     mocks.withPasskey.mockResolvedValue({ status: 'ok' })
     open()
@@ -140,7 +140,7 @@ describe('a link to share (#1693)', () => {
       await screen.findByRole('button', { name: 'Créer mon compte' }),
     )
     await readOn()
-    const faceId = screen.getByRole('button', { name: /passkey/ })
+    const faceId = screen.getByRole('button', { name: /avec cet appareil|sans mot de passe$/i })
     await userEvent.click(faceId)
     expect(mocks.withPasskey).not.toHaveBeenCalled()
     await userEvent.type(screen.getByLabelText('Email'), 'camille@example.test')
@@ -175,7 +175,7 @@ describe('an emailed invitation (#546)', () => {
     answers({ ...SHARED, email: 'ami@example.test', tester: false })
     open()
     expect(
-      await screen.findByRole('button', { name: /passkey/ }),
+      await screen.findByRole('button', { name: /avec cet appareil|sans mot de passe$/i }),
     ).toBeInTheDocument()
   })
 

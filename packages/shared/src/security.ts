@@ -159,7 +159,7 @@ export function secondStepLines(status?: {
       hint:
         passkeys > 0
           ? `Sur ${passkeys} appareil${passkeys > 1 ? 's' : ''}`
-          : 'Sans mot de passe ni code',
+          : 'Avec ton appareil',
       on: passkeys > 0,
       key: passkeys > 0 ? { label: 'Gérer', main: false } : ADD,
     },

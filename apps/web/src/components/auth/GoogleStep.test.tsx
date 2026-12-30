@@ -37,7 +37,7 @@ describe('GoogleStep (#896)', () => {
     const user = userEvent.setup()
     render(<GoogleStep onRestart={vi.fn()} />)
     expect(screen.getByText('Ouvrir mes données')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Face ID' }))
+    await user.click(screen.getByRole('button', { name: 'Cet appareil' }))
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
     )

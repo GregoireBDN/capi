@@ -3,8 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { KeyRoundIcon, X } from 'lucide-react'
-import { FaceIdIcon } from './FaceIdIcon'
+import { KeyRoundIcon, X, FingerprintIcon } from 'lucide-react'
 import { SecondFactorStep } from './SecondFactorStep'
 import type { OidcProvider, SecondFactorChallengeDto } from '#/api/types.gen'
 import { oidcStartUrl } from '#/lib/oidc'
@@ -224,12 +223,12 @@ export function LoginForm({
             type="button"
             size="xl"
             fullWidth
-            aria-label="Se connecter avec une passkey"
+            aria-label="Se connecter sans mot de passe"
             loading={passkeyPending}
             disabled={!hydrated}
             onClick={() => void onPasskeyClick()}
           >
-            <FaceIdIcon />
+            <FingerprintIcon />
             Se connecter
           </Button>
           {errorAlert}
@@ -313,8 +312,8 @@ export function LoginForm({
                 setView('passkey')
               }}
             >
-              <FaceIdIcon />
-              Face ID
+              <FingerprintIcon />
+              Sans mot de passe
             </Button>
           )}
           {providers.includes('google') && (

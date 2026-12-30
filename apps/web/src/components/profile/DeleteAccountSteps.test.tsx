@@ -52,7 +52,7 @@ type User = ReturnType<typeof userEvent.setup>
 /** Step 1 then Face ID: lands on the last step. */
 async function reachLastStep(user: User) {
   await user.click(screen.getByRole('button', { name: 'Continuer' }))
-  await user.click(await screen.findByRole('button', { name: 'Face ID' }))
+  await user.click(await screen.findByRole('button', { name: 'Cet appareil' }))
   await screen.findByLabelText(/Tapez/)
 }
 
@@ -136,7 +136,7 @@ describe('DeleteAccountSteps', () => {
     renderSteps()
 
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(screen.queryByRole('button', { name: 'Face ID' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cet appareil' })).toBeNull()
     await user.type(screen.getByLabelText('Mot de passe'), 'secret')
     await user.click(screen.getByRole('button', { name: 'Confirmer' }))
 
@@ -178,7 +178,7 @@ describe('DeleteAccountSteps', () => {
     await typeAndDelete(user)
 
     expect(
-      await screen.findByRole('button', { name: 'Face ID' }),
+      await screen.findByRole('button', { name: 'Cet appareil' }),
     ).toBeInTheDocument()
     expect(onDeleted).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()

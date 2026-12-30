@@ -61,7 +61,6 @@ const ICONS = [
   'receipt',
   'repeat',
   'robot',
-  'scan-smiley',
   'shield-check',
   'sign-in',
   'squares-four',
