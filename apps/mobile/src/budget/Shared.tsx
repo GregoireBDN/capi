@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus, Users, X } from 'lucide-react-native'
 import { useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import { shortAmount } from '@capi/shared/budget'
+import { duoBar } from '@capi/shared/figure-bar'
 import { formatWholeEuros } from '@capi/shared/money'
 import type {
   SharedBudgetMonthDto,
@@ -18,14 +19,12 @@ import { Loading } from '#/home/Quiet'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
-import { Legend } from '#/ui/Legend'
 import { RoundKey } from '#/ui/RoundKey'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
 import { toastFailed } from '#/ui/Toast'
-import { Block, LeftOf, Over } from './Block'
-import { NARROW } from './Lines'
+import { Block, Over, Target } from './Block'
+import { DuoRowBar } from './DuoRowBar'
 import { openSharedBudget, openSharedLine } from './open'
 import { answerInvitation } from './queries'
 
@@ -164,7 +163,12 @@ function MemberPair({ me, partner }: { me: string; partner: string }) {
             backgroundColor: color,
           }}
         >
-          <T size={11} weight={600} color={theme.onPrimary} allowFontScaling={false}>
+          <T
+            size={11}
+            weight={600}
+            color={theme.onPrimary}
+            allowFontScaling={false}
+          >
             {name.slice(0, 1).toUpperCase()}
           </T>
         </View>
@@ -182,11 +186,7 @@ export function SharedLine({
   data: SharedBudgetMonthDto
   onOpen: () => void
 }) {
-  const theme = useTheme()
-  const { width } = useWindowDimensions()
   const over = line.remainingCents < 0
-  const me = Math.max(line.meCents, 0)
-  const partner = Math.max(line.partnerCents, 0)
   return (
     <Block
       icon={categoryIcon(line.icon)}
@@ -197,40 +197,21 @@ export function SharedLine({
         over ? (
           <Over amount={shortAmount(line.remainingCents)} />
         ) : (
-          <LeftOf
-            left={shortAmount(line.remainingCents)}
-            of={shortAmount(line.targetCents)}
-            wide={width > NARROW}
-          />
+          <Target amount={shortAmount(line.targetCents)} />
         )
       }
       bar={
-        <SplitBar
-          joined
-          height={7}
-          total={Math.max(line.targetCents, me + partner, 1)}
-          parts={[
-            { key: 'me', value: me, color: theme.chart1 },
-            { key: 'partner', value: partner, color: theme.chart7 },
-          ]}
+        <DuoRowBar
+          bar={duoBar({
+            meCents: line.meCents,
+            partnerCents: line.partnerCents,
+            targetCents: line.targetCents,
+            me: 'Toi',
+            partner: data.partnerName,
+          })}
         />
       }
       onPress={onOpen}
-    >
-        <Legend
-        items={[
-          {
-            label: 'Toi',
-            color: theme.chart1,
-            amount: formatWholeEuros(line.meCents),
-          },
-          {
-            label: data.partnerName,
-            color: theme.chart7,
-            amount: formatWholeEuros(line.partnerCents),
-          },
-        ]}
-      />
-    </Block>
+    />
   )
 }

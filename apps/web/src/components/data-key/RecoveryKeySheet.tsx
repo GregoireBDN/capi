@@ -13,11 +13,12 @@ import {
 import { CopyIcon, DownloadIcon, ShieldCheckIcon } from 'lucide-react'
 import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
-import { CodePreview } from './CodePreview'
+import { RECOVERY_KEY_PANEL } from '@capi/shared/security'
+import { CodeCard } from './CodePreview'
 import { useRecoveryKey } from './use-recovery-key'
 
 /**
- * « Code de secours » (ADR 0011 B1, #745): the one key that opens the user's
+ * « Code anti-oubli » (ADR 0011 B1, #745): the one key that opens the user's
  * encrypted data if they forget their password. Three steps: make it (a
  * fresh sign-in, asked again if too old), keep it (copy or save as a file),
  * type it back. Until it is typed back the app asks again at each visit.
@@ -57,9 +58,9 @@ export function RecoveryKeySheet({
     setReauth,
   } = useRecoveryKey({
     words: {
-      notMade: 'Le code n’a pas pu être créé. Réessayez.',
-      notChecked: 'Non vérifié. Réessayez.',
-      kept: 'Code de secours gardé',
+      notMade: 'Code pas créé, réessaie.',
+      notChecked: 'Pas vérifié, réessaie.',
+      kept: 'Code anti-oubli gardé',
     },
     onKept: () => close(false),
   })
@@ -78,31 +79,30 @@ export function RecoveryKeySheet({
           showCloseButton={step !== 'keep'}
         >
           <div className="flex flex-col gap-5 px-4 pt-6 pb-5">
-            <div className="flex flex-col items-center gap-2 text-center">
-              <span
-                aria-hidden
-                className="bg-primary/12 text-primary flex size-12 items-center justify-center rounded-full [&_svg]:size-6"
-              >
-                <ShieldCheckIcon />
-              </span>
-              <SheetTitle className="font-heading text-xl font-semibold tracking-tight">
-                Code de secours
+            <div className="flex min-h-9 flex-col items-center justify-center gap-2 text-center">
+              <SheetTitle className="font-heading text-lg font-semibold tracking-tight whitespace-nowrap">
+                {RECOVERY_KEY_PANEL.title}
               </SheetTitle>
-              <SheetDescription className="text-muted-foreground text-sm text-balance">
-                {step === 'create'
-                  ? 'Mot de passe oublié ? Par e-mail, vous retrouvez vos montants, pas le nom de vos dépenses.'
-                  : step === 'keep'
-                    ? 'Gardez-le hors de Capi : gestionnaire de mots de passe ou papier.'
-                    : 'Retapez-le ou collez-le.'}
-              </SheetDescription>
+              {step === 'create' ? (
+                <SheetDescription className="sr-only">
+                  {RECOVERY_KEY_PANEL.create}
+                </SheetDescription>
+              ) : (
+                <SheetDescription className="text-muted-foreground text-sm text-balance">
+                  {RECOVERY_KEY_PANEL[step]}
+                </SheetDescription>
+              )}
             </div>
 
             {step === 'create' && (
               <div className="flex flex-col gap-2">
-                <CodePreview
-                  label="Votre code de secours"
-                  about="Avec ce code, vous retrouvez tout."
-                />
+                <CodeCard />
+                <p
+                  aria-hidden
+                  className="pb-2 text-center text-base font-semibold tracking-tight text-balance"
+                >
+                  {RECOVERY_KEY_PANEL.create}
+                </p>
                 {replaces && (
                   <p className="text-warning-foreground dark:text-warning text-center text-sm font-medium">
                     Il remplace l’ancien, qui ne marchera plus.
@@ -114,6 +114,7 @@ export function RecoveryKeySheet({
                   loading={pending}
                   onClick={() => void create()}
                 >
+                  <ShieldCheckIcon />
                   {replaces ? 'Nouveau code' : 'Créer mon code'}
                 </Button>
                 {onLater && (
@@ -135,14 +136,7 @@ export function RecoveryKeySheet({
 
             {step === 'keep' && recoveryKey && (
               <div className="flex flex-col gap-3">
-                <p
-                  data-testid="recovery-key"
-                  className="raised-surface grid grid-cols-4 gap-x-3 gap-y-2 rounded-2xl px-4 py-4 text-center font-mono text-base font-semibold tracking-wider select-all"
-                >
-                  {recoveryKey.split('-').map((group, index) => (
-                    <span key={index}>{group}</span>
-                  ))}
-                </p>
+                <CodeCard code={recoveryKey} />
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="secondary" onClick={() => void copy()}>
                     <CopyIcon />
@@ -174,7 +168,7 @@ export function RecoveryKeySheet({
               >
                 <Field data-invalid={!!error}>
                   <FieldLabel htmlFor={`${id}-typed`} className="sr-only">
-                    Code de secours
+                    {RECOVERY_KEY_PANEL.title}
                   </FieldLabel>
                   <Input
                     id={`${id}-typed`}
@@ -223,7 +217,7 @@ export function RecoveryKeySheet({
         open={reauth}
         onOpenChange={setReauth}
         email={email}
-        purpose="créer votre code de secours"
+        purpose="créer ton code anti-oubli"
         continueLabel="Créer mon code"
         continueDescription="Identité confirmée."
         onContinue={() => {

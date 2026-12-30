@@ -1,161 +1,134 @@
-import { Button, ConfirmDialog, Skeleton, Slider } from '@capi/ui'
+import { Button, ConfirmDialog, IconDisc, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { ChevronRightIcon, FuelIcon, UserIcon } from 'lucide-react'
-import { useState } from 'react'
+import { Link, Navigate } from '@tanstack/react-router'
+import { ChevronRightIcon, FuelIcon } from 'lucide-react'
+import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import { toast } from '#/lib/toast'
-import type { CarDto, FuelShareDto, FuelShareMode } from '#/api/types.gen'
+import type { CarDto, FuelShareDto } from '#/api/types.gen'
 import {
   afterFuelChanged,
   ContactAvatar,
   owedErrorMessage,
-  PotBar,
   removeFuelShare,
-  updateFuelShare,
   useFuelShares,
 } from '#/components/owed'
-import { formatShortMonth } from '@capi/shared/calendar'
-import { contactPartOf } from '@capi/shared/fuel'
-import { formatCents, formatWholeEuros } from '@capi/shared/money'
+import { SectionTitle } from '#/components/shared'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { CarRows, OdometerCheck } from './CarRows'
+import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
+import { cn } from '@capi/ui/lib/utils'
+import { CarRows } from './CarRows'
 import { CarSheet } from './CarSheet'
 import { CategoriesSheet } from './CategoriesSheet'
 import { FuelStart } from './FuelStart'
 import { HabitsList } from './HabitsList'
-import { ModeTiles } from './ModeTiles'
+import { ShareMode } from './ShareMode'
+
+/** The one fuel share, while it loads, or what went wrong. */
+function useShare() {
+  const shares = useFuelShares()
+  if (shares.isPending) {
+    return { wait: <Skeleton className="h-64 w-full rounded-xl" /> }
+  }
+  if (shares.isError) {
+    return {
+      wait: (
+        <p className="text-destructive text-sm">
+          {owedErrorMessage(shares.error)}
+        </p>
+      ),
+    }
+  }
+  return { share: shares.data.shares.at(0) }
+}
 
 /**
- * Réglages › Voitures (#963, the owner's « B · Cagnotte »): the latest
- * month's pot drawn on top, cut in two by the mode chosen under it (three
- * tiles; saved at once, the bar redraws; « Au km », #964, lists the
- * habitual trips under them), then the cars (with the cost per km « Au km »
- * uses: measured from the fills once there are enough), then who and which
- * categories. Only the months not shared out yet follow a change.
+ * Réglages › Voitures (#963; the owner's « Une question, puis les
+ * voitures », 2026-12-30, #1818: « pas l’impression que ce soit un réglage »):
+ * a page of settings, so no month, no pot, no amount. « Comment
+ * partager ? » on top, answered on the page; then the cars; then with whom
+ * and which categories are fills; « Arrêter le partage » last. A month's
+ * fuel is read on the person's page of Dépenses partagées.
  */
 export function CarsSettings() {
-  const shares = useFuelShares()
-  if (shares.isPending) return <Skeleton className="h-64 w-full rounded-xl" />
-  if (shares.isError) {
-    return (
-      <p className="text-destructive text-sm">
-        {owedErrorMessage(shares.error)}
-      </p>
-    )
-  }
-  const share = shares.data.shares.at(0)
+  const { share, wait } = useShare()
+  if (wait) return wait
   if (!share) return <FuelStart />
-  return <ShareSettings share={share} />
+  // Its own state follows the share: a mode saved elsewhere redraws.
+  return <ShareSettings key={share.id} share={share} />
 }
+
+/** Réglages › Voitures › Trajets habituels (« Au km », #964). */
+export function CarTrips() {
+  const { share, wait } = useShare()
+  if (wait) return wait
+  if (!share) return <Navigate to={ROUTES.settingsCars} replace />
+  return <HabitsList share={share} />
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id}>
+      <SectionTitle id={id} title={title} />
+      {children}
+    </section>
+  )
+}
+
+const ROW = 'flex min-h-[56px] items-center gap-3 px-2'
 
 function ShareSettings({ share }: { share: FuelShareDto }) {
   const queryClient = useQueryClient()
-  const [mode, setMode] = useState(share.mode)
-  const [bps, setBps] = useState(share.contactBps ?? 5_000)
   const [car, setCar] = useState<CarDto | 'new' | null>(null)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [stopping, setStopping] = useState(false)
   const name = share.contactName
-  const save = useMutation({
-    mutationFn: (body: { mode: FuelShareMode; contactBps?: number }) =>
-      updateFuelShare(share.id, body),
-    onSuccess: () => afterFuelChanged(queryClient),
-    onError: (error) => {
-      setMode(share.mode)
-      toast.error(owedErrorMessage(error))
-    },
-  })
   const stop = useMutation({
     mutationFn: () => removeFuelShare(share.id),
     onSuccess: () => afterFuelChanged(queryClient),
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
-  const pot = share.lastPot
-  const contactCents = pot ? contactPartOf(pot, mode, bps) : 0
 
   return (
     <div className="space-y-4">
-      {/* The top flat on the page (direction E, #1097): cards only for what is tapped. */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3 px-1">
-          <span className="flex -space-x-2">
-            <span className="bg-primary text-primary-foreground ring-card flex size-8 items-center justify-center rounded-full ring-2">
-              <UserIcon aria-hidden className="size-[0.7rem]" />
-            </span>
-            <ContactAvatar name={name} className="ring-card ring-2" />
-          </span>
-          <span className="text-muted-foreground min-w-0 truncate text-sm break-normal whitespace-nowrap">
-            {pot ? formatShortMonth(pot.month) : null}
-          </span>
-          <span className="flex items-center gap-1 text-lg font-semibold whitespace-nowrap tabular-nums">
-            <FuelIcon aria-hidden className="size-[0.75rem] text-amber-600" />
-            {pot
-              ? pot.potCents % 100 === 0
-                ? formatWholeEuros(pot.potCents)
-                : formatCents(pot.potCents)
-              : '—'}
-          </span>
-        </div>
-        <PotBar
-          potCents={pot?.potCents ?? 0}
-          contactCents={contactCents}
-          contactName={name}
-        />
-        <ModeTiles
-          mode={mode}
-          bps={bps}
-          onPick={(value) => {
-            setMode(value)
-            save.mutate(
-              value === 'percent'
-                ? { mode: value, contactBps: bps }
-                : { mode: value },
-            )
-          }}
-        />
-        {mode === 'per_km' && <HabitsList share={share} />}
-        {mode === 'per_km' && <OdometerCheck share={share} />}
-        {(mode === 'half' || mode === 'percent') && (
-          <Slider
-            aria-label={`Part de ${name}`}
-            min={0}
-            max={100}
-            step={5}
-            value={[bps / 100]}
-            onValueChange={([value]) => setBps(value * 100)}
-            onValueCommit={([value]) =>
-              save.mutate({ mode: 'percent', contactBps: value * 100 })
-            }
-          />
-        )}
-      </div>
+      <ShareMode share={share} />
 
-      <CarRows share={share} onOpen={setCar} />
+      <Group title="Voitures">
+        <CarRows share={share} onOpen={setCar} />
+      </Group>
 
-      <ul className="card-surface rounded-card p-2">
-        <li>
-          <Link
-            to={ROUTES.owedContact}
-            params={{ contactId: share.contactId }}
-            className="hover:bg-glass-fill flex min-h-12 items-center gap-3 rounded-2xl px-2"
-          >
-            <ContactAvatar name={name} />
-            <span className="flex-1 truncate">{name}</span>
-            <ChevronRightIcon
-              aria-hidden
-              className="text-muted-foreground size-4"
+      <Group title="Avec">
+        <ul className={ROW_LIST}>
+          <li>
+            <Link
+              to={ROUTES.owedContact}
+              params={{ contactId: share.contactId }}
+              className={cn(ROW_BUTTON, ROW)}
+            >
+              <ContactAvatar name={name} className="size-[32px] text-[12px]" />
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {name}
+              </span>
+              <ChevronRightIcon
+                aria-hidden
+                className="text-muted-foreground size-4 shrink-0"
+              />
+            </Link>
+          </li>
+          <li>
+            <CategoriesRow
+              share={share}
+              onOpen={() => setCategoriesOpen(true)}
             />
-          </Link>
-        </li>
-        <li>
-          <CategoriesRow share={share} onOpen={() => setCategoriesOpen(true)} />
-        </li>
-      </ul>
+          </li>
+        </ul>
+      </Group>
 
       <Button
         variant="danger"
-        className="w-full"
+        className="mt-2 w-full"
         onClick={() => setStopping(true)}
       >
         Arrêter le partage
@@ -187,6 +160,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
   )
 }
 
+/** « Pleins »: the categories whose expenses are fills, named at its end. */
 function CategoriesRow({
   share,
   onOpen,
@@ -199,16 +173,18 @@ function CategoriesRow({
     .filter((category) => share.categoryIds.includes(category.id))
     .map((category) => category.name)
   return (
-    <button
-      type="button"
-      className="hover:bg-glass-fill flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 text-left"
-      onClick={onOpen}
-    >
-      <span className="flex size-8 items-center justify-center rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-400">
-        <FuelIcon aria-hidden className="size-[0.7rem]" />
+    <button type="button" className={cn(ROW_BUTTON, ROW)} onClick={onOpen}>
+      <IconDisc shape="tile" size="md" color="var(--chart-2)">
+        <FuelIcon strokeWidth={2.4} />
+      </IconDisc>
+      <span className="shrink-0 font-medium">Pleins</span>
+      <span className="text-muted-foreground min-w-0 flex-1 truncate text-right">
+        {names.join(', ')}
       </span>
-      <span className="flex-1 truncate">{names.join(', ') || 'Pleins'}</span>
-      <ChevronRightIcon aria-hidden className="text-muted-foreground size-4" />
+      <ChevronRightIcon
+        aria-hidden
+        className="text-muted-foreground size-4 shrink-0"
+      />
     </button>
   )
 }

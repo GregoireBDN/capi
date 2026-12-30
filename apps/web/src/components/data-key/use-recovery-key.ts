@@ -23,7 +23,7 @@ async function copyKey(recoveryKey: string) {
 
 /** The key as a small text file, kept by the browser's download. */
 function saveKey(recoveryKey: string) {
-  const text = `Capi · code de secours\n\n${recoveryKey}\n`
+  const text = `Capi · code anti-oubli\n\n${recoveryKey}\n`
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
   const link = document.createElement('a')
   link.href = url

@@ -1,5 +1,7 @@
-import { CategoryIcon, Meter } from '@capi/ui'
+import { CategoryIcon } from '@capi/ui'
+import type { FigureBar as Bar } from '@capi/shared/figure-bar'
 import type { ReactNode } from 'react'
+import { FigureBar } from '#/components/amount'
 
 /** Colour of a row without one. */
 const NO_COLOR = 'var(--primary)'
@@ -11,13 +13,13 @@ export interface VividBlockProps {
   nameAside?: ReactNode
   icon: string | null
   color: string | null
-  /** How far the bar under the name fills, 0 to 1 (what is paid, received). */
-  share: number
-  /** The bar's colour; the row's colour by default. */
-  fill?: string
-  /** In place of the bar: another one (a shared line's two colours). */
-  bar?: ReactNode
-  /** At the end of the row: « 138 € / 450 € », a pill. */
+  /**
+   * The tall bar under the name, with its amounts (what is paid in the fill,
+   * what is left at its end, #1814); or another bar (a shared line's two
+   * colours).
+   */
+  bar: Bar | ReactNode
+  /** At the end of the name's line: the target « 450 € », a pill. */
   end: ReactNode
   /** The row's meter, read by screen readers. */
   meter: { label: string; now: number; max: number; text: string }
@@ -31,9 +33,10 @@ export interface VividBlockProps {
 
 /**
  * One item of Budget as a block of its own (E, the owner's « B2 · Tiroir
- * sous la rangée », then « A · Barre sous le nom », 2026-12-15): a white
- * card, the category's icon, the name and `end` on one line, a thin bar of
- * what is paid in the row's colour under them; `children` under it in the
+ * sous la rangée », then « A · Barre sous le nom », 2026-12-15, then
+ * « Barre avec les montants », 2026-12-30, #1814): a white card, the
+ * category's icon, the name and `end` on one line, a tall bar in the row's
+ * colour under them that carries what is paid and what is left; `children` under it in the
  * same card. Nothing spills out of the row, however small the share. The
  * row is one button that sinks a little under the finger.
  */
@@ -42,8 +45,6 @@ export function VividBlock({
   nameAside,
   icon,
   color,
-  share,
-  fill,
   bar,
   end,
   meter,
@@ -83,10 +84,12 @@ export function VividBlock({
             aria-valuemax={meter.max}
             aria-valuenow={meter.now}
             aria-valuetext={meter.text}
-            className="mt-1.5 block"
+            className="mt-2 block"
           >
-            {bar ?? (
-              <Meter value={share} max={1} color={fill ?? color ?? NO_COLOR} />
+            {isFigureBar(bar) ? (
+              <FigureBar size="row" bar={bar} color={color ?? NO_COLOR} />
+            ) : (
+              bar
             )}
           </span>
         </span>
@@ -95,6 +98,21 @@ export function VividBlock({
         <div className="space-y-1.5 px-4 pt-0.5 pb-3">{children}</div>
       )}
     </li>
+  )
+}
+
+const isFigureBar = (bar: Bar | ReactNode): bar is Bar =>
+  typeof bar === 'object' && bar !== null && 'said' in bar
+
+/**
+ * A row's target, alone beside its name: the bar says the rest.
+ */
+export function TargetAmount({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-muted-foreground font-semibold">
+      <span className="sr-only">sur </span>
+      {children}
+    </span>
   )
 }
 

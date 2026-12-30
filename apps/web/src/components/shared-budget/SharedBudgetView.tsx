@@ -5,10 +5,11 @@ import type {
   SharedLineDto,
   SharedMemberMonthDto,
 } from '#/api/types.gen'
+import { duoBar } from '@capi/shared/figure-bar'
 import { formatWholeEuros } from '@capi/shared/money'
-import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
+import { OverPill, TargetAmount, VividBlock } from '#/components/vivid-row'
 import { AddPill, SectionTitle } from '#/components/shared'
-import { DuoBar, MEMBER_COLOR } from './DuoBar'
+import { DuoBar, DuoRowBar, MEMBER_COLOR } from './DuoBar'
 
 const dayOf = (date: string) => Number(date.slice(8, 10))
 
@@ -65,9 +66,9 @@ const short = (cents: number) => formatWholeEuros(Math.abs(cents))
 
 /**
  * A shared line as a block (the owner's « B · Rangées + qui a payé »,
- * 2026-12-15): like an own budget, its bar under the name in two colours,
- * who paid what against the target, and « Toi 60 € · Alex 29 € » under
- * it. Over its target, an amber « ↑ 3 € » pill.
+ * 2026-12-15): like an own budget, its target beside the name and its tall
+ * bar under it in two colours, « Toi 60 € » then « Alex 29 € » written in
+ * it and what is left at its end (#1814: no legend under it any more). Over its target, an amber « ↑ 3 € » pill.
  */
 export function SharedLineRow({
   line,
@@ -85,16 +86,18 @@ export function SharedLineRow({
       name={line.name}
       icon={line.icon}
       color={line.color}
-      share={0}
       bar={
-        <DuoBar
-          meCents={line.meCents}
-          partnerCents={line.partnerCents}
-          targetCents={line.targetCents}
-          className="h-1.5"
+        <DuoRowBar
+          bar={duoBar({
+            meCents: line.meCents,
+            partnerCents: line.partnerCents,
+            targetCents: line.targetCents,
+            me: 'Toi',
+            partner: partnerName,
+          })}
         />
       }
-      openLabel={`${line.name} : ${formatWholeEuros(line.spentCents)} sur ${formatWholeEuros(line.targetCents)}`}
+      openLabel={`${line.name} : ${formatWholeEuros(line.spentCents)} sur ${formatWholeEuros(line.targetCents)}, toi ${formatWholeEuros(line.meCents)}, ${partnerName} ${formatWholeEuros(line.partnerCents)}`}
       meter={{
         label: `Reste sur ${line.name}`,
         now: Math.max(0, line.remainingCents),
@@ -107,36 +110,11 @@ export function SharedLineRow({
         over ? (
           <OverPill amount={short(line.remainingCents)} />
         ) : (
-          <>
-            <LeftAmount>
-              <b className="font-bold">{short(line.remainingCents)}</b>
-            </LeftAmount>
-            <span className="text-muted-foreground text-xs max-[360px]:sr-only">
-              <span aria-hidden> / </span>
-              {short(line.targetCents)}
-            </span>
-          </>
+          <TargetAmount>{short(line.targetCents)}</TargetAmount>
         )
       }
       onOpen={onOpen}
-    >
-      <Legend
-        items={[
-          {
-            key: 'me',
-            label: 'Toi',
-            color: MEMBER_COLOR.me,
-            amount: formatWholeEuros(line.meCents),
-          },
-          {
-            key: 'partner',
-            label: partnerName,
-            color: MEMBER_COLOR.partner,
-            amount: formatWholeEuros(line.partnerCents),
-          },
-        ]}
-      />
-    </VividBlock>
+    />
   )
 }
 

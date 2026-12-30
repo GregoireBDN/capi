@@ -16,6 +16,11 @@ export interface FigureBar {
   rest: string
   /** Past the figure: amber, never red. */
   over: boolean
+  /**
+   * What is still to come, 0 to 1, drawn pale right after the fill (a row's
+   * subscriptions not charged yet).
+   */
+  coming?: number
 }
 
 const shareOf = (part: number, whole: number) =>
@@ -72,6 +77,87 @@ export function planBar(
     rest: restOf(targetCents - done, words),
     // An income above what was planned is no warning.
     over: over && kind === 'expense',
+  }
+}
+
+/**
+ * The bar of a row (#1814, the owner's « Barre avec les montants »): what is
+ * paid or received in the fill, what is left at its end, as amounts alone
+ * (the word « reste » is never shown on a budget). Over its target it is
+ * full and says what was paid; the row's pill says by how much.
+ */
+export function rowBar({
+  doneCents,
+  targetCents,
+  leftCents = targetCents - doneCents,
+  toComeCents = 0,
+  over = false,
+  format = formatWholeEuros,
+}: {
+  doneCents: number
+  targetCents: number
+  /** When it is not the target less what is done (envelopes paid a part). */
+  leftCents?: number
+  toComeCents?: number
+  over?: boolean
+  format?: (cents: number) => string
+}): FigureBar {
+  const done = Math.max(doneCents, 0)
+  const said = format(done)
+  if (over) return { share: 1, said, rest: '', over: true }
+  const share = shareOf(done, targetCents)
+  return {
+    share,
+    said,
+    rest: leftCents > 0 ? format(leftCents) : '',
+    over: false,
+    coming: Math.min(shareOf(toComeCents, targetCents), 1 - share),
+  }
+}
+
+/** A shared line's bar: who paid what, then what is left for both. */
+export interface DuoBar {
+  /** One slice per member who paid, in the member's colour. */
+  parts: { key: 'me' | 'partner'; size: number; text: string }[]
+  /** At its end: what is left, '' once reached or over. */
+  rest: string
+  /** The width left, on the scale of the parts' sizes. */
+  restSize: number
+}
+
+/**
+ * The bar of a line two people pay (#1814, the owner, 2026-12-30: the same
+ * form as an own budget, so the legend under it goes): « Toi 416 € » then
+ * « Alex 381 € » in their colours, what is left at its end. Over its target
+ * the two fill it whole; the row's pill says by how much.
+ */
+export function duoBar({
+  meCents,
+  partnerCents,
+  targetCents,
+  me,
+  partner,
+}: {
+  meCents: number
+  partnerCents: number
+  targetCents: number
+  /** « Toi ». */
+  me: string
+  partner: string
+}): DuoBar {
+  const paid = { me: Math.max(meCents, 0), partner: Math.max(partnerCents, 0) }
+  const names = { me, partner }
+  const left = targetCents - paid.me - paid.partner
+  return {
+    parts: (['me', 'partner'] as const)
+      .filter((key) => paid[key] > 0)
+      .map((key) => ({
+        key,
+        size: paid[key],
+        text: `${names[key]} ${formatWholeEuros(paid[key])}`,
+      })),
+    rest: left > 0 ? formatWholeEuros(left) : '',
+    restSize: Math.max(left, 0),
   }
 }
 
