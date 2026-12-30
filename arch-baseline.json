@@ -1067,7 +1067,7 @@
         "apps/web/src/components/transactions/row-flags.tsx RowFlags": [19],
         "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],
         "packages/ui/src/components/date-field.tsx DateFieldPanel": [16],
-        "packages/ui/src/components/item-list.tsx ItemListRow": [17]
+        "packages/ui/src/components/item-list.tsx ItemListRow": [16]
       }
     }
   },

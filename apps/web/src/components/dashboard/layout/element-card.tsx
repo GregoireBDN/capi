@@ -1,7 +1,7 @@
 import { Card, cn, Skeleton } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
-import { ChevronRightIcon, ClockIcon, Settings2Icon } from 'lucide-react'
+import { ChevronRightIcon, Settings2Icon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /** The card, rows and empty states every dashboard element shares (#495). */
@@ -82,19 +82,6 @@ export function ElementCard({
         {children}
       </Card>
     </section>
-  )
-}
-
-/**
- * An old figure, said under the account's name (owner, 2026-12-17: the
- * clock alone beside the amount was not telling enough): a small amber
- * clock and « À mettre à jour ».
- */
-export function StaleNote() {
-  return (
-    <span className="text-warning-foreground dark:text-warning mt-0.5 flex items-center gap-1 text-xs font-medium">
-      <ClockIcon aria-hidden className="size-3 shrink-0" />À mettre à jour
-    </span>
   )
 }
 

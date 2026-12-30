@@ -9,22 +9,14 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
+import { StaleNote } from '#/ui/StaleNote'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { gainColor } from './tones'
 
-/** What VoiceOver says of a row's second figure. */
-function spoken(aside: ReturnType<typeof rowAside>): string {
-  if (!aside) return ''
-  if (aside.tone !== 'stale') return `, ${aside.text}`
-  return aside.text === 'à mettre à jour'
-    ? ', à mettre à jour'
-    : `, à mettre à jour, valeur du ${aside.text}`
-}
-
 /**
  * One account of Patrimoine, a card of its own (#344, « D. Nom puis
- * chiffres »): its kind's disc, its name, its value, and under the value
- * its rate in the gain's colour, or the day of a value to update in amber.
+ * chiffres »): its kind's disc, its name, « À mettre à jour » under it when
+ * its value is old, its value and under it its rate in the gain's colour.
  * The card opens the account, or Crypto for the crypto accounts' one row.
  */
 export function AccountLine({ account }: { account: AccountListItem }) {
@@ -46,7 +38,7 @@ export function AccountLine({ account }: { account: AccountListItem }) {
             account.link === 'crypto' ? '/crypto' : `/accounts/${account.id}`,
           )
         }}
-        accessibilityLabel={`${account.name}, ${value}${estimated ? ' (estimé)' : ''}${spoken(aside)}`}
+        accessibilityLabel={`${account.name}, ${value}${estimated ? ' (estimé)' : ''}${account.stale ? ', à mettre à jour' : ''}${aside ? `, ${aside.text}` : ''}`}
         style={{
           minHeight: 64,
           gap: 13,
@@ -57,9 +49,12 @@ export function AccountLine({ account }: { account: AccountListItem }) {
         }}
       >
         <Disc icon={icon} color={theme[tone]} />
-        <T weight={500} numberOfLines={2} style={{ flex: 1 }}>
-          {account.name}
-        </T>
+        <View style={{ flex: 1, gap: 3 }}>
+          <T weight={500} numberOfLines={2}>
+            {account.name}
+          </T>
+          {account.stale && <StaleNote />}
+        </View>
         <View style={{ maxWidth: '62%', alignItems: 'flex-end', gap: 2 }}>
           <T
             weight={600}
@@ -74,34 +69,15 @@ export function AccountLine({ account }: { account: AccountListItem }) {
             {figure}
           </T>
           {aside && (
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            <T
+              size={15.5}
+              tabular
+              numberOfLines={1}
+              maxFontSizeMultiplier={TIGHT_TEXT}
+              color={gainColor(aside.tone, theme)}
             >
-              {aside.tone === 'stale' && (
-                <View
-                  style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: 4,
-                    backgroundColor: theme.amber,
-                  }}
-                />
-              )}
-              <T
-                size={15.5}
-                weight={aside.tone === 'stale' ? 500 : 400}
-                tabular
-                numberOfLines={1}
-                maxFontSizeMultiplier={TIGHT_TEXT}
-                color={
-                  aside.tone === 'stale'
-                    ? theme.amber
-                    : gainColor(aside.tone, theme)
-                }
-              >
-                {aside.text}
-              </T>
-            </View>
+              {aside.text}
+            </T>
           )}
         </View>
       </Press>

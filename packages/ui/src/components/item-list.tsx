@@ -107,6 +107,11 @@ type ItemListRowProps = Omit<React.ComponentProps<'a'>, 'title'> & {
   compactWhenNarrow?: boolean
   /** With `compactWhenNarrow`: under the value on a narrow row. */
   compactDetail?: React.ReactNode
+  /**
+   * With `compactWhenNarrow`: what to do, in a few words (« À mettre à
+   * jour »), under the title; after the subtitle on a wider row.
+   */
+  note?: React.ReactNode
   /** A white card of its own, in a group with `cards`. */
   card?: boolean
 }
@@ -125,6 +130,28 @@ function rowClasses(compact: boolean, card: boolean) {
 }
 
 /**
+ * Under a compact row's title: its note alone when narrow; the subtitle, cut
+ * with … when it doesn't fit, then the note when wide.
+ */
+function CompactSecondLine({
+  subtitle,
+  note,
+}: Pick<ItemListRowProps, 'subtitle' | 'note'>) {
+  return (
+    <span className="flex items-center gap-2 text-xs">
+      {subtitle && (
+        <span className="text-muted-foreground hidden min-w-0 truncate @min-[464px]/item-row:block">
+          {subtitle}
+        </span>
+      )}
+      {note && (
+        <span className="min-w-0 @min-[464px]/item-row:shrink-0">{note}</span>
+      )}
+    </span>
+  )
+}
+
+/**
  * One row, one target (#262, owner's « Pastille + montant »): the badge, the
  * title and its second line (cut with … when they don't fit), the value and
  * its detail on the right, centred on the two lines, then the chevron.
@@ -139,6 +166,7 @@ function ItemListRow({
   detail,
   compactWhenNarrow = false,
   compactDetail,
+  note,
   card = false,
   className,
   children,
@@ -183,11 +211,7 @@ function ItemListRow({
               <span className="line-clamp-2 font-medium @min-[464px]/item-row:block @min-[464px]/item-row:truncate @min-[464px]/item-row:[-webkit-line-clamp:unset]">
                 {title}
               </span>
-              {subtitle && (
-                <span className="text-muted-foreground hidden truncate text-xs @min-[464px]/item-row:block">
-                  {subtitle}
-                </span>
-              )}
+              <CompactSecondLine subtitle={subtitle} note={note} />
             </span>
             {figures && (
               <span className="block max-w-[62%] shrink-0 text-right">

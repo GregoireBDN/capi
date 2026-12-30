@@ -1,7 +1,7 @@
 import { AnswerFigure, CardRow, CardRows, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { ACCOUNT_TYPE_ICONS, StaleNote } from '#/components/shared'
 import { useAccountTypeShown } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import type {
@@ -19,12 +19,7 @@ import {
 } from '@capi/shared/dashboard'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
-import {
-  ElementCard,
-  ElementTitle,
-  NoAccountLeft,
-  StaleNote,
-} from './element-card'
+import { ElementCard, ElementTitle, NoAccountLeft } from './element-card'
 
 /**
  * « Soldes »: in sections (Liquidités, Placements, Crypto; the investments
@@ -150,7 +145,11 @@ export function AccountCard({
           <span className="line-clamp-2 leading-tight font-medium break-normal">
             {account.name}
           </span>
-          {stale && <StaleNote />}
+          {stale && (
+            <span className="mt-0.5 block">
+              <StaleNote />
+            </span>
+          )}
           {left !== undefined && (
             // A thin bar of what is left under the name (owner, 2026-12-14).
             <Meter
