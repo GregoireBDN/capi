@@ -44,6 +44,11 @@ type LedgerEntry = Entry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
 
+/** Small discs, as the app's `TurnLine`, so the title fits beside them on a
+ * phone; the finger still gets 44px (`touch-hitbox`). */
+const MONTH_KEYS =
+  'w-auto shrink-0 max-md:[&>button]:size-[1.4rem] max-md:[&_svg]:size-[0.9rem]'
+
 /** « +12,50 € », « −56 € »: the sign always written. */
 function signedCents(cents: number): string {
   return amountText(cents, { whole: 'auto' })
@@ -122,9 +127,10 @@ function LedgerMonths({
       <SectionTitle
         id="ledger-title"
         title="Les comptes"
+        wrap
         end={
           <PeriodBar
-            className="w-auto shrink-0"
+            className={MONTH_KEYS}
             previous={{
               label: 'Mois précédent',
               disabled: at === steps.length - 1,
@@ -139,7 +145,7 @@ function LedgerMonths({
             <span
               data-slot="ledger-month"
               aria-live="polite"
-              className="min-w-[4.2rem] text-center text-[0.8rem] font-semibold whitespace-nowrap"
+              className="min-w-[4.2rem] text-center text-[0.8rem] max-[359px]:min-w-0 max-[359px]:text-[0.7rem] font-semibold whitespace-nowrap"
             >
               {name}
             </span>
