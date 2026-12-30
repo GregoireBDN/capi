@@ -136,14 +136,14 @@ const createdToken = (overrides: Partial<AccessTokenDto> = {}) =>
     201,
   )
 
-/** Each assistant's button on the drawing, « Claude, connecté ». */
+/** Each assistant's card, « Claude, connecté ». */
 const ROW_NAMES = {
   Claude: /^Claude,/,
   ChatGPT: /^ChatGPT,/,
   Gemini: /^Gemini,/,
 } as const
 
-/** Opens an assistant's sheet from the drawing. */
+/** Opens an assistant's window from its card. */
 async function openAssistant(
   user: ReturnType<typeof userEvent.setup>,
   name: 'Claude' | 'ChatGPT' | 'Gemini',
@@ -151,8 +151,9 @@ async function openAssistant(
   await user.click(await screen.findByRole('button', { name: ROW_NAMES[name] }))
 }
 
-/** « Accès », on the page itself (#1291): its list. */
-function openAccesses(_user?: ReturnType<typeof userEvent.setup>) {
+/** « Accès », a row of the page that unfolds its list (#1291, #1788). */
+async function openAccesses(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: /^Accès/ }))
   return screen.findByRole('list', { name: 'Accès actifs' })
 }
 
@@ -233,7 +234,6 @@ describe('AssistantsPage', () => {
     renderPage()
     await openAssistant(user, 'Gemini')
     const app = screen.getByRole('button', { name: /L’appli Gemini/ })
-    expect(app).toHaveTextContent('Pas encore en France')
     await user.click(app)
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Pas encore disponible en France')
@@ -571,7 +571,7 @@ describe('AssistantsPage', () => {
     expect(dialog).toHaveTextContent('~/.claude/skills/')
   })
 
-  it('says under « Le Skill » whether claude.ai holds the current one (#1057)', async () => {
+  it('says on the methods’ tile whether claude.ai holds the current Skill (#1057)', async () => {
     const user = userEvent.setup()
     api.oAuthConsentControllerGrants.mockImplementation(() =>
       ok([{ ...GRANT, skillVersion: '2026-01-02.0000000' }]),
@@ -581,7 +581,7 @@ describe('AssistantsPage', () => {
     const old = await screen.findByRole('button', {
       name: 'Le Skill Capi, à mettre à jour',
     })
-    expect(old).toHaveTextContent('À mettre à jour')
+    expect(old).toHaveAttribute('data-done', 'false')
     await user.click(old)
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent(/Nouvelle version du \d+ \S+ \d{4}/)
@@ -595,10 +595,10 @@ describe('AssistantsPage', () => {
     await openAssistant(user, 'Claude')
     expect(
       await screen.findByRole('button', { name: 'Le Skill Capi, à jour' }),
-    ).toHaveTextContent('À jour')
+    ).toHaveAttribute('data-done', 'true')
   })
 
-  it('says « Pas installé » when Claude never reported a Skill', async () => {
+  it('leaves the methods to do when Claude never reported a Skill', async () => {
     const user = userEvent.setup()
     renderPage()
     await openAssistant(user, 'Claude')
@@ -606,7 +606,7 @@ describe('AssistantsPage', () => {
       await screen.findByRole('button', {
         name: 'Le Skill Capi, pas encore signalé par Claude',
       }),
-    ).toHaveTextContent('Pas installé')
+    ).toHaveAttribute('data-done', 'false')
   })
 
   it('opens an access: its calls in plain words, then revokes it after confirmation', async () => {
@@ -753,7 +753,7 @@ describe('AssistantsPage', () => {
     renderPage()
     await openAssistant(user, 'Claude')
     const ways = within(
-      screen.getByRole('region', { name: 'Connecter Claude' }),
+      screen.getByRole('list', { name: 'Connecter Claude' }),
     ).getAllByRole('button')
     expect(ways[0]).toHaveAccessibleName('Claude sur ce Mac, cet appareil')
     expect(ways[1]).toHaveAccessibleName('Claude sur le téléphone et claude.ai')
@@ -763,7 +763,9 @@ describe('AssistantsPage', () => {
   it('says when nothing has access', async () => {
     api.accessTokensControllerList.mockImplementation(() => ok([]))
     api.oAuthConsentControllerGrants.mockImplementation(() => ok([]))
+    const user = userEvent.setup()
     renderPage()
+    await user.click(await screen.findByRole('button', { name: /^Accès/ }))
     expect(await screen.findByText('Aucun accès')).toBeInTheDocument()
   })
 })

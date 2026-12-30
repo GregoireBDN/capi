@@ -1,19 +1,21 @@
+import { ItemRow } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
+import { KeyRoundIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { accessTokensQuery } from '#/components/access-tokens'
 import { grantsQuery } from '#/components/oauth'
-import { AskPhrases } from './AskPhrases'
 import { AssistantJournal } from './AssistantJournal'
 import { AssistantsCard } from './AssistantsCard'
 import type { ConnectWay } from './AssistantsCard'
 import { SKILL_VERSION } from '@capi/shared'
+import { mergeAccesses } from '@capi/shared/accesses'
 import { assistantStates, skillStateOf } from '@capi/shared/assistants'
 import { AssistantCapabilities } from './CapabilitySheets'
 import { ConnectorSheet } from './ConnectorSheet'
 import { ConnectSheet } from './ConnectSheet'
+import { DetailTile, DetailWord } from './DetailRow'
 import { AccessList } from './ScriptKeys'
 import { SkillSheet } from './SkillSheet'
-import { SectionTitle } from '#/components/shared'
 
 /** The ways in that open a connector's sheet, and whose. */
 const CONNECTORS: Partial<Record<string, 'claude' | 'chatgpt' | 'gemini'>> = {
@@ -23,17 +25,18 @@ const CONNECTORS: Partial<Record<string, 'claude' | 'chatgpt' | 'gemini'>> = {
 }
 
 /**
- * « Assistants » (#1054, redone with the assistants' own logos): their three
- * app icons, a tap showing one's ways in (this Mac, the phone and claude.ai
- * while remote access is on, the Skill), the ready questions, « En détail »
- * (what an assistant can do, with its rules, #1290, and the journal), then
- * « Accès »: every key and connected app on the page itself, the script keys
- * with them (#1291).
+ * « Assistants » (#1054, redone #1788 on the owner's choices): one card per
+ * assistant, its rounds saying where it is connected, a tap opening its
+ * window of tiles; the ones to come on one line; then one card of three
+ * rows: the journal, what an assistant can do (#1290), and « Accès », which
+ * unfolds every key and connected app, the script keys with them (#1291).
+ * The ready questions left the page (the search takes them).
  */
 export function AssistantsPage({ email }: { email: string }) {
   const tokens = useQuery(accessTokensQuery)
   const grants = useQuery(grantsQuery)
   const [way, setWay] = useState<ConnectWay | null>(null)
+  const [accessesOpen, setAccessesOpen] = useState(false)
 
   // `null`: remote access is off on this server (the API answers 404).
   const remoteOn = grants.data != null
@@ -51,6 +54,10 @@ export function AssistantsPage({ email }: { email: string }) {
       ),
     [tokens.data, grants.data, now],
   )
+  const accessCount = useMemo(
+    () => mergeAccesses(tokens.data ?? [], grants.data ?? null, now).length,
+    [tokens.data, grants.data, now],
+  )
   const close = () => setWay(null)
 
   return (
@@ -62,24 +69,28 @@ export function AssistantsPage({ email }: { email: string }) {
         onConnect={setWay}
       />
 
-      <AskPhrases
-        assistants={states
-          .filter((state) => state.connected)
-          .map((state) => state.assistant.id)}
-      />
+      <div className="card-surface rounded-card py-1">
+        <AssistantJournal />
+        <AssistantCapabilities />
+        <ItemRow
+          leading={<DetailTile icon={KeyRoundIcon} />}
+          title="Accès"
+          trailing={<DetailWord>{accessCount}</DetailWord>}
+          open={accessesOpen}
+          aria-controls="assistant-accesses"
+          onClick={() => setAccessesOpen((open) => !open)}
+        />
+      </div>
 
-      <section className="space-y-2" aria-labelledby="assistant-details">
-        <SectionTitle id="assistant-details" title="En détail" />
-        <div className="card-surface rounded-card py-1">
-          <AssistantCapabilities />
-          <AssistantJournal />
-        </div>
-      </section>
-
-      <section className="space-y-2" aria-labelledby="assistant-accesses">
-        <SectionTitle id="assistant-accesses" title="Accès" />
-        <AccessList email={email} apps={grants.data} />
-      </section>
+      {accessesOpen && (
+        <section
+          id="assistant-accesses"
+          aria-label="Accès"
+          className="space-y-2"
+        >
+          <AccessList email={email} apps={grants.data} />
+        </section>
+      )}
 
       <p className="text-muted-foreground px-1 text-[12px] leading-snug">
         Claude, ChatGPT, Gemini, Mistral, Grok et DeepSeek sont des marques de

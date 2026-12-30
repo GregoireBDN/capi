@@ -1,4 +1,9 @@
-import { SheetBar, SheetBarAction, SheetSteps } from '@capi/ui'
+import {
+  SheetBar,
+  SheetBarAction,
+  SheetDescription,
+  SheetSteps,
+} from '@capi/ui'
 import type { SheetStepsProps } from '@capi/ui'
 import { ChevronRightIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -16,6 +21,8 @@ export function StepDialog({
   onOpenChange,
   label,
   description,
+  quietDescription = false,
+  size = 'sm:max-w-xl',
   title,
   step,
   onBack,
@@ -29,6 +36,10 @@ export function StepDialog({
   /** Accessible name of the dialog. */
   label: string
   description: string
+  /** The description is for screen readers only (a window of tiles). */
+  quietDescription?: boolean
+  /** The dialog's width on a computer. */
+  size?: string
   /** The screen's question. */
   title: string
   /** `[n, of]`, or nothing on a screen outside the count. */
@@ -54,7 +65,11 @@ export function StepDialog({
         titleRef={headingRef}
         title={title}
         description={
-          step ? `${label} · étape ${step[0]} sur ${step[1]}` : description
+          step
+            ? `${label} · étape ${step[0]} sur ${step[1]}`
+            : quietDescription
+              ? undefined
+              : description
         }
         steps={steps ? <SheetSteps {...steps} /> : undefined}
         action={
@@ -69,6 +84,9 @@ export function StepDialog({
         }
         onBack={onBack}
       />
+      {quietDescription && (
+        <SheetDescription className="sr-only">{description}</SheetDescription>
+      )}
       <StepFrameBody>{children}</StepFrameBody>
       {action && (
         <div className="flex shrink-0 gap-2 px-4 py-3 group-data-keyboard-open/sheet:hidden">
@@ -84,7 +102,7 @@ export function StepDialog({
       onOpenChange={onOpenChange}
       focus={() => headingRef.current?.focus()}
       focusOnPhone
-      size="max-h-[min(44rem,calc(100svh-2rem))] sm:max-w-xl"
+      size={`max-h-[min(44rem,calc(100svh-2rem))] ${size}`}
     >
       {content}
     </StepFrame>

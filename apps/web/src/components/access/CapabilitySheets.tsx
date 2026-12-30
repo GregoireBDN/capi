@@ -10,6 +10,7 @@ import { ASSISTANT_RULES } from '@capi/shared/access-labels'
 import { CAPABILITY_ICONS } from './capabilities'
 import { CAPABILITY_PANELS } from '@capi/shared/assistant-capabilities'
 import type { Capability } from '@capi/shared/assistant-capabilities'
+import { DetailTile, DetailWord } from './DetailRow'
 import { StepDialog } from './StepDialog'
 
 /** An icon on its colour's tint (greyed when `colour` is absent). */
@@ -95,8 +96,8 @@ function Tile({
 }
 
 /**
- * « Ce qu’il peut faire » (#1290, the owner's tiles), a row of « En
- * détail »: how many parts of Capi an assistant reaches with the modules
+ * « Ce qu’il peut faire » (#1290, the owner's tiles), a row of the page's
+ * last card: how many parts of Capi an assistant reaches with the modules
  * on. Its panel holds the two rules as pills, then one tile per part, greyed
  * when its module is off; a tap says how and gives something to ask.
  */
@@ -111,9 +112,9 @@ export function AssistantCapabilities() {
   return (
     <>
       <ItemRow
-        leading={<Tinted icon={ShieldCheckIcon} colour="var(--chart-3)" />}
+        leading={<DetailTile icon={ShieldCheckIcon} />}
         title="Ce qu’il peut faire"
-        subtitle={`${reached} parties de Capi`}
+        trailing={<DetailWord>{reached}</DetailWord>}
         onClick={() => setOpen(true)}
       />
       <StepDialog
