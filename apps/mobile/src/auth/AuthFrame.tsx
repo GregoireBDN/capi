@@ -96,7 +96,7 @@ function Screen({
               gap: 10,
             }}
           >
-            <Wordmark width={bare ? 230 : 150} />
+            <Wordmark width={bare ? 260 : 150} />
             {bare && (
               <Arrives at={0}>
                 <T color={theme.muted}>Tes comptes, d’un coup d’œil.</T>

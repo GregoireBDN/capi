@@ -33,7 +33,7 @@ function Lock({ onUnlock, onSignOut }: LockProps) {
       }}
     >
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Wordmark width={190} front />
+        <Wordmark width={260} front />
       </View>
       <View
         style={{ gap: 6, paddingHorizontal: 24, paddingBottom: bottom + 24 }}
