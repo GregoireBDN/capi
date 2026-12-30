@@ -4,7 +4,7 @@
 
 - One public site, `capi.<domain>`, on its **own Caddy listener** (public IPv4, port 443), so no tailnet site block answers from the internet whatever the `Host` header. The remote MCP host keeps its listener (8443, Anthropic's range). Everything else (staging, previews and their panel, the portal, other apps, `admin.capi.<domain>`, SSH) stays on the tailnet.
 - Caddy sets `X-Capi-Edge: public` on the public site and `X-Capi-Edge: tailnet` on every tailnet site, **overwriting** the client's; the API refuses the admin on `public` ([edges](../domain/auth-and-sessions.md#public-and-tailnet-edges-568)). Caddy also answers 404 on `/settings/users*` and `/api/admin*` on the public site: two locks.
-- The admin signs in at `admin.capi.<domain>` (tailnet, owner's devices only): `ADMIN_APP_URL` in the production `.env`, and Caddy sends it to the [admin site](production-stack.md#admin-site-1682), `capi-admin:3000`, which itself answers 404 to `X-Capi-Edge: public`. Once every site sets the header, `EDGE_HEADER_REQUIRED=true`.
+- The admin signs in at `admin.capi.<domain>` (tailnet, owner's devices only): `ADMIN_APP_URL` in the production `.env`, and Caddy sends it to the [admin site](production-stack.md#admin-site-1682), `capi-admin:3000`, which itself answers 404 to `X-Capi-Edge: public`. Once every site sets the header, `EDGE_HEADER_REQUIRED=true`: the API and the admin site both read it (#1749), and then serve the admin only to `X-Capi-Edge: tailnet`.
 - Edge limits, TLS and logs below. The Caddyfile, the firewall and DNS live in the infra repo; this page says what Capi needs from them.
 
 ## What Capi needs from Caddy
@@ -42,3 +42,30 @@ testssl.sh --ip "$IP" https://capi.<domain>                                     
 ```
 
 And the admin: a password or passkey sign-in at `https://capi.<domain>` answers « Compte admin : connexion depuis son adresse privée »; at `https://admin.capi.<domain>` from the owner's devices it works.
+
+## Each user's texts under their key (#1752)
+
+ADR 0011 level B (labels, notes and names under each user's own key, [data key](../domain/data-key.md#labels-notes-and-names-under-the-key-b2-746)) is built, on by default on staging and the previews, and **off in production until the owner turns it on**. His choice is written in #579: on before the first invited tester, or accepted off with its reason.
+
+To turn it on, in the server's `.env`, then a deploy (or `docker compose up -d api`):
+
+```bash
+USER_TEXT_ENCRYPTION=true
+```
+
+What it changes:
+
+- Each account's texts move under its key at its next request with an open session (the owner's own account included): nothing to do by hand.
+- A personal access token or a remote MCP connection made before has no copy of the key: it reads « Verrouillé » until it is made again (Réglages › Assistants).
+- A forgotten password **without the recovery key** makes a new key: the old texts read « Illisible ». Check « Clé de secours » is saved before turning it on.
+- Turning it off again does not bring the texts back in clear: a moved account stays under its key.
+
+To check, as the database owner (counts only, never a label):
+
+```sql
+SELECT count(*) FILTER (WHERE raw_label LIKE 'ut:v1:%'), count(*) FROM transactions;
+SELECT count(*) FILTER (WHERE text_encrypted_at IS NOT NULL), count(*) FROM user_keys;
+```
+
+After the owner's next sign-in the first pair is equal for his rows and his line of `user_keys` is dated.
+
