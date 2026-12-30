@@ -11,19 +11,14 @@ export interface FollowChoice {
   termMonths: number | null
 }
 
-const CADENCE_LABELS: Record<FollowCadence, string> = {
-  monthly: 'Chaque mois',
-  weekly: 'Chaque semaine',
-}
-
 /** The value of the editor's « Abonnement » row (#784). */
 export function followLabel(choice: FollowChoice): string {
-  if (choice.termMonths) return `${choice.termMonths} mois`
-  return choice.cadence ? CADENCE_LABELS[choice.cadence] : 'Non'
+  const period = periodOf(choice)
+  return period === null ? 'Non' : periodLabel(period)
 }
 
-/** Terms offered for a prepaid subscription (#314). */
-export const PREPAID_TERMS = [12, 24, 36] as const
+/** Terms offered beyond a year (#314). */
+const PREPAID_TERMS = [12, 24, 36] as const
 
 /**
  * `amountCents` ÷ `termMonths` rounded half to even, like the API: the
@@ -42,3 +37,69 @@ export function prepaidMonthlyCents(
 
 /** The term a payment upfront starts on. */
 export const DEFAULT_TERM = 12
+
+/**
+ * How often a subscription is paid, one question for every case (the
+ * owner's « Une liste », 2026-12-30): each week, each month, or once for a
+ * number of months. Paid for several months, it counts each month for its
+ * part, which every choice shows.
+ */
+export type PayPeriod = FollowCadence | number
+
+/** The periods offered, the shortest first. */
+export const PAY_PERIODS: readonly PayPeriod[] = [
+  'weekly',
+  'monthly',
+  3,
+  ...PREPAID_TERMS,
+]
+
+/** « Chaque année », « Tous les 3 mois », « Tous les 2 ans ». */
+export function periodLabel(period: PayPeriod): string {
+  if (period === 'weekly') return 'Chaque semaine'
+  if (period === 'monthly' || period === 1) return 'Chaque mois'
+  if (period === 12) return 'Chaque année'
+  return period % 12 === 0
+    ? `Tous les ${period / 12} ans`
+    : `Tous les ${period} mois`
+}
+
+/** What `amountCents` paid each `period` comes to a month. */
+export function periodMonthlyCents(
+  amountCents: number,
+  period: PayPeriod,
+): number {
+  if (period === 'monthly') return amountCents
+  // 52 weeks a year, as the API counts them (`CADENCE_SPECS`).
+  if (period === 'weekly') return prepaidMonthlyCents(amountCents * 52, 12)
+  return prepaidMonthlyCents(amountCents, period)
+}
+
+/** The periods to choose from: `offered`, and the one chosen if unusual. */
+export function periodsWith(
+  chosen: PayPeriod | null,
+  offered: readonly PayPeriod[] = PAY_PERIODS,
+): PayPeriod[] {
+  if (chosen === null || offered.includes(chosen)) return [...offered]
+  const months = (period: PayPeriod) =>
+    period === 'weekly' ? 0 : period === 'monthly' ? 1 : period
+  return [...offered, chosen].sort((a, b) => months(a) - months(b))
+}
+
+/** The period a choice says; null while the expense is not followed. */
+export function periodOf(choice: FollowChoice): PayPeriod | null {
+  return choice.termMonths ?? choice.cadence
+}
+
+/** The choice a period makes: a cadence, or a term in months. */
+export function choiceOf(period: PayPeriod): FollowChoice {
+  return typeof period === 'number'
+    ? { cadence: null, termMonths: period }
+    : { cadence: period, termMonths: null }
+}
+
+/** A period as a list's value, and back. */
+export const periodKey = (period: PayPeriod): string => String(period)
+export function periodOfKey(key: string): PayPeriod {
+  return key === 'weekly' || key === 'monthly' ? key : Number(key)
+}

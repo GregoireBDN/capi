@@ -2,8 +2,12 @@ import { Button } from '@capi/ui'
 import { BanIcon, CheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { TransactionDto } from '#/api/types.gen'
-import { DEFAULT_TERM } from '@capi/shared/subscription-follow'
-import type { FollowChoice } from '@capi/shared/subscription-follow'
+import {
+  choiceOf,
+  DEFAULT_TERM,
+  periodOf,
+} from '@capi/shared/subscription-follow'
+import type { FollowChoice, PayPeriod } from '@capi/shared/subscription-follow'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   FORM_SHEET_KEY,
@@ -14,22 +18,15 @@ import { formatCents } from '@capi/shared/money'
 import { currentDay } from '@capi/shared/calendar'
 import { formatDayMonth } from '@capi/shared/recurring'
 import { planFigures } from '@capi/shared/new-subscription'
-import type { Rhythm } from '@capi/shared/new-subscription'
 import { PlanCard, PlanFigure } from './PlanCard'
-import { PrepaidTermControl } from './PrepaidTermControl'
-import { RhythmList } from './RhythmList'
-
-/** The rhythm shown first: the one chosen, else what the expense suggests. */
-function firstRhythm(value: FollowChoice, suggested: number | null): Rhythm {
-  if (value.cadence) return value.cadence
-  return value.termMonths || suggested ? 'prepaid' : 'monthly'
-}
+import { PeriodList } from './PeriodList'
 
 /**
  * « Abonnement » of the transaction editor (#784): « Nouvel abonnement »
- * filled in from the expense (#1263), its card, its rhythm and, paid
- * upfront, its term. « Suivre » puts the choice in the editor's draft,
- * saved by « Enregistrer »; « Ne plus suivre » takes it out.
+ * filled in from the expense (#1263): its card, and how often it is paid,
+ * one list (`PeriodList`), opened on what is chosen, else on what the
+ * expense suggests, else on the month. « Suivre » puts the choice in the
+ * editor's draft, saved by « Enregistrer »; « Ne plus suivre » takes it out.
  */
 export function FollowScreen({
   item,
@@ -44,22 +41,22 @@ export function FollowScreen({
 }) {
   const today = currentDay()
   const suggested = item.prepaidSuggestion?.termMonths ?? null
-  const [rhythm, setRhythm] = useState(() => firstRhythm(value, suggested))
-  const [termMonths, setTermMonths] = useState(
-    value.termMonths ?? suggested ?? DEFAULT_TERM,
+  const [period, setPeriod] = useState<PayPeriod>(
+    () => periodOf(value) ?? suggested ?? 'monthly',
   )
+  const prepaid = typeof period === 'number'
+  const rhythm = prepaid ? 'prepaid' : period
   const followed = value.cadence !== null || value.termMonths !== null
   const amountCents = -item.amountCents
   const figures = planFigures({
     rhythm,
     amountCents,
-    termMonths,
+    termMonths: prepaid ? period : DEFAULT_TERM,
     from: item.bookingDate,
     today,
     after: true,
   })
   const name = item.recurringItem?.name ?? displayLabel(item)
-  const prepaid = rhythm === 'prepaid'
 
   return (
     <>
@@ -81,26 +78,17 @@ export function FollowScreen({
           }
           today={today}
         />
-        <RhythmList value={rhythm} onPick={setRhythm} />
-        {prepaid && (
-          <PrepaidTermControl
-            value={termMonths}
-            amountCents={amountCents}
-            onChange={setTermMonths}
-          />
-        )}
+        <PeriodList
+          value={period}
+          amountCents={amountCents}
+          onPick={setPeriod}
+        />
       </SheetScroll>
       <FormSheetFooter>
         <Button
           type="button"
           className={FORM_SHEET_KEY}
-          onClick={() =>
-            onChange(
-              prepaid
-                ? { cadence: null, termMonths }
-                : { cadence: rhythm, termMonths: null },
-            )
-          }
+          onClick={() => onChange(choiceOf(period))}
         >
           <CheckIcon aria-hidden strokeWidth={2.6} />
           {followed ? 'Valider' : 'Suivre'}

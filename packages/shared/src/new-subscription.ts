@@ -3,6 +3,7 @@ import { addDays, addMonths } from './days'
 import { CADENCE_PER_YEAR } from './recurring'
 import type { RecurringItem } from './recurring'
 import { DEFAULT_TERM, prepaidMonthlyCents } from './subscription-follow'
+import type { PayPeriod } from './subscription-follow'
 import { displayLabel } from './transaction-labels'
 
 /**
@@ -71,6 +72,11 @@ export function newSubscription<TPayment extends PlanPayment = PlanPayment>(
     payment: null,
     termMonths: DEFAULT_TERM,
   }
+}
+
+/** How often the draft is paid: its rhythm, or its term in months. */
+export function planPeriod(draft: NewSubscription): PayPeriod {
+  return draft.rhythm === 'prepaid' ? draft.termMonths : draft.rhythm
 }
 
 /** The payment chosen, with the name and the term it suggests. */

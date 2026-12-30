@@ -49,8 +49,8 @@ function RhythmPage({ draft, changing, onPick, onBack }: PageProps) {
       </Card>
       {!changing && (
         <T size={16} color={theme.muted}>
-          Payé d’avance pour plusieurs mois ? Ouvrez son paiement dans
-          Opérations, puis « Payé d’avance ».
+          Payé une fois par an ? Ouvre son paiement dans Opérations, puis «
+          Abonnement ».
         </T>
       )}
     </DetailPage>
