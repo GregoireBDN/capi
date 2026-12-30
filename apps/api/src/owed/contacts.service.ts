@@ -26,6 +26,7 @@ import {
   OwedStore,
 } from './owed-store'
 import { leftCents } from '#/common/receivable-state.rules'
+import { isUniqueViolation } from '#/common/unique-violation'
 import { photoDates } from './contact-photos.service'
 
 /** What a contact shows beside its own row. */
@@ -69,54 +70,58 @@ export class ContactsService extends OwedStore {
   }
 
   async createContact(dto: CreateContactDto): Promise<ContactDto> {
-    return this.db.transaction(async (tx) => {
-      await this.assertNameFree(tx, dto.name)
-      const [row] = await tx
-        .insert(contactsTable)
-        .values({
-          ...contactName(dto.name),
-          matchLabels: cleanLabels(dto.matchLabels ?? []),
-          repaymentDay: dto.repaymentDay ?? null,
-        })
-        .returning()
-      return this.toContact(row, new Map())
-    })
+    return nameTakenAs409(() =>
+      this.db.transaction(async (tx) => {
+        await this.assertNameFree(tx, dto.name)
+        const [row] = await tx
+          .insert(contactsTable)
+          .values({
+            ...contactName(dto.name),
+            matchLabels: cleanLabels(dto.matchLabels ?? []),
+            repaymentDay: dto.repaymentDay ?? null,
+          })
+          .returning()
+        return this.toContact(row, new Map())
+      }),
+    )
   }
 
   async updateContact(id: string, dto: UpdateContactDto): Promise<ContactDto> {
-    return this.write(async (tx) => {
-      const current = await requireContact(tx, id)
-      const set: Partial<typeof contactsTable.$inferInsert> = {}
-      if (dto.name !== undefined && dto.name !== current.name) {
-        await this.assertNameFree(tx, dto.name, id)
-        Object.assign(set, contactName(dto.name))
-      }
-      if (dto.matchLabels !== undefined) {
-        set.matchLabels = cleanLabels(dto.matchLabels)
-      }
-      if (dto.repaymentDay !== undefined) set.repaymentDay = dto.repaymentDay
-      if (dto.alwaysPayAhead !== undefined) {
-        set.alwaysPayAhead = dto.alwaysPayAhead
-      }
-      if (dto.archived !== undefined) {
-        set.archivedAt = dto.archived
-          ? (current.archivedAt ?? new Date())
-          : null
-      }
-      const [row] =
-        Object.keys(set).length === 0
-          ? [current]
-          : await tx
-              .update(contactsTable)
-              .set(set)
-              .where(eq(contactsTable.id, id))
-              .returning()
-      return this.toContact(
-        row,
-        await this.balances(tx),
-        await this.extrasOf(tx),
-      )
-    })
+    return nameTakenAs409(() =>
+      this.write(async (tx) => {
+        const current = await requireContact(tx, id)
+        const set: Partial<typeof contactsTable.$inferInsert> = {}
+        if (dto.name !== undefined && dto.name !== current.name) {
+          await this.assertNameFree(tx, dto.name, id)
+          Object.assign(set, contactName(dto.name))
+        }
+        if (dto.matchLabels !== undefined) {
+          set.matchLabels = cleanLabels(dto.matchLabels)
+        }
+        if (dto.repaymentDay !== undefined) set.repaymentDay = dto.repaymentDay
+        if (dto.alwaysPayAhead !== undefined) {
+          set.alwaysPayAhead = dto.alwaysPayAhead
+        }
+        if (dto.archived !== undefined) {
+          set.archivedAt = dto.archived
+            ? (current.archivedAt ?? new Date())
+            : null
+        }
+        const [row] =
+          Object.keys(set).length === 0
+            ? [current]
+            : await tx
+                .update(contactsTable)
+                .set(set)
+                .where(eq(contactsTable.id, id))
+                .returning()
+        return this.toContact(
+          row,
+          await this.balances(tx),
+          await this.extrasOf(tx),
+        )
+      }),
+    )
   }
 
   /** Deletes a contact never used; one with history is archived instead. */
@@ -230,7 +235,24 @@ export class ContactsService extends OwedStore {
         ),
       )
       .limit(1)
-    if (taken) throw new ConflictException('A contact already has this name')
+    if (taken) throw new ConflictException(NAME_TAKEN)
+  }
+}
+
+const NAME_TAKEN = 'A contact already has this name'
+
+/**
+ * Two requests with one name at the same moment both pass `assertNameFree`;
+ * the unique key `contacts_name_unique` then refuses the second one, which
+ * answers the same 409 instead of a 500 (#1748).
+ */
+async function nameTakenAs409<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write()
+  } catch (error) {
+    if (isUniqueViolation(error, 'contacts_name_unique'))
+      throw new ConflictException(NAME_TAKEN)
+    throw error
   }
 }
 

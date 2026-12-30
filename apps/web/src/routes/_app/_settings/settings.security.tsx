@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from '#/lib/toast'
@@ -15,14 +16,14 @@ const GOOGLE_TOASTS: Record<GoogleOutcome, () => void> = {
 }
 
 export const Route = createFileRoute('/_app/_settings/settings/security')({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { google?: GoogleOutcome } => {
-    const google = search['google']
-    return google === 'lie' || google === 'pris' || google === 'erreur'
-      ? { google }
-      : {}
-  },
+  validateSearch: checkedSearch(
+    (search: Record<string, unknown>): { google?: GoogleOutcome } => {
+      const google = search['google']
+      return google === 'lie' || google === 'pris' || google === 'erreur'
+        ? { google }
+        : {}
+    },
+  ),
   loader: async () => ({ providers: await getOidcProviders() }),
   head: () => ({ meta: [{ title: 'Sécurité · Capi' }] }),
   component: SecurityRoute,

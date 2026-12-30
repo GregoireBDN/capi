@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { DocumentsPage } from '#/components/documents/DocumentsPage'
@@ -9,10 +10,12 @@ const searchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_app/documents')({
-  validateSearch: (search: Record<string, unknown>): { document?: string } => {
-    const { document } = searchSchema.parse(search)
-    return document ? { document } : {}
-  },
+  validateSearch: checkedSearch(
+    (search: Record<string, unknown>): { document?: string } => {
+      const { document } = searchSchema.parse(search)
+      return document ? { document } : {}
+    },
+  ),
   head: () => ({ meta: [{ title: 'Documents · Capi' }] }),
   component: DocumentsRoute,
 })

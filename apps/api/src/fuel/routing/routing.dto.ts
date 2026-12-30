@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform, Type } from 'class-transformer'
+import { Transform } from 'class-transformer'
 import {
   IsNumber,
   IsString,
@@ -7,8 +7,8 @@ import {
   MaxLength,
   Min,
   MinLength,
-  ValidateNested,
 } from 'class-validator'
+import { Nested } from '#/common/nested'
 
 /** Address suggestions and road distance of a trip (#1125). */
 
@@ -66,13 +66,11 @@ export class PlacesDto {
 
 export class RoadKmInputDto {
   @ApiProperty({ type: PointDto })
-  @ValidateNested()
-  @Type(() => PointDto)
+  @Nested(() => PointDto)
   from!: PointDto
 
   @ApiProperty({ type: PointDto })
-  @ValidateNested()
-  @Type(() => PointDto)
+  @Nested(() => PointDto)
   to!: PointDto
 }
 

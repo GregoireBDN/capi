@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { AccountsPage } from '#/components/accounts/AccountsPage'
 
@@ -7,10 +8,12 @@ export interface AccountsSearch {
 }
 
 export const Route = createFileRoute('/_app/accounts/')({
-  validateSearch: (search: Record<string, unknown>): AccountsSearch =>
-    search.soldes === 1 || search.soldes === '1' || search.soldes === true
-      ? { soldes: true }
-      : {},
+  validateSearch: checkedSearch(
+    (search: Record<string, unknown>): AccountsSearch =>
+      search.soldes === 1 || search.soldes === '1' || search.soldes === true
+        ? { soldes: true }
+        : {},
+  ),
   // Patrimoine is the accounts alone since Épargne left as Réserves (#996).
   head: () => ({ meta: [{ title: 'Patrimoine · Capi' }] }),
   component: AccountsRoute,

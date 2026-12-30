@@ -19,6 +19,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator'
+import { IsOmittable } from '#/common/omittable'
 import { FUEL_DRIVERS, FUEL_SHARE_MODES } from '#/database/schema'
 import type { FuelDriver, FuelShareMode } from '#/database/schema'
 import {
@@ -69,7 +70,11 @@ const WEAR = {
     'Wear per km (tyres, servicing), tenths of a cent, typed (#1125): added to the car’s cost « Au km ».',
 } as const
 
-/** The share's rule, as created or changed. */
+/**
+ * The share's rule, as created or changed. `categoryIds` is on each child,
+ * never here: an `@IsOptional()` of a parent still applies to a child that
+ * redeclares the field as required, so a creation without it passed (#1748).
+ */
 class FuelRuleDto {
   @ApiPropertyOptional(MODE)
   @IsOptional()
@@ -83,19 +88,6 @@ class FuelRuleDto {
   @Min(0)
   @Max(10_000)
   contactBps?: number | null
-
-  @ApiPropertyOptional({
-    type: [String],
-    format: 'uuid',
-    description: 'The expense categories whose expenses fill the pot.',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(FUEL_CATEGORIES_MAX)
-  @ArrayUnique()
-  @IsUUID('all', { each: true })
-  categoryIds?: string[]
 
   @ApiPropertyOptional({
     type: Boolean,
@@ -122,7 +114,7 @@ export class CreateFuelShareDto extends FuelRuleDto {
   @ArrayMaxSize(FUEL_CATEGORIES_MAX)
   @ArrayUnique()
   @IsUUID('all', { each: true })
-  declare categoryIds: string[]
+  categoryIds!: string[]
 
   @ApiPropertyOptional({
     type: String,
@@ -135,7 +127,20 @@ export class CreateFuelShareDto extends FuelRuleDto {
   startsIn?: string
 }
 
-export class UpdateFuelShareDto extends FuelRuleDto {}
+export class UpdateFuelShareDto extends FuelRuleDto {
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: 'The expense categories whose expenses fill the pot.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(FUEL_CATEGORIES_MAX)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  categoryIds?: string[]
+}
 
 export class CarInputDto {
   @ApiProperty({ type: String, maxLength: CAR_NAME_MAX })
@@ -168,7 +173,7 @@ export class CarInputDto {
 
 export class UpdateCarDto {
   @ApiPropertyOptional({ type: String, maxLength: CAR_NAME_MAX })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MinLength(1)
@@ -176,7 +181,7 @@ export class UpdateCarDto {
   name?: string
 
   @ApiPropertyOptional(DRIVER)
-  @IsOptional()
+  @IsOmittable()
   @IsIn(FUEL_DRIVERS)
   driver?: FuelDriver
 

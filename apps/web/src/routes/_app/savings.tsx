@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { isMonth } from '@capi/shared/calendar'
@@ -13,10 +14,10 @@ const searchSchema = z.object({
  * `/savings` land on the plan.
  */
 export const Route = createFileRoute('/_app/savings')({
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: checkedSearch((search: Record<string, unknown>) => {
     const { month } = searchSchema.parse(search)
     return month ? { month } : {}
-  },
+  }),
   beforeLoad: () => {
     throw redirect({ to: ROUTES.reserves, replace: true })
   },

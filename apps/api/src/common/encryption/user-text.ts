@@ -43,7 +43,8 @@ import {
  * key (`us:v1:`, `sealed-text.ts`), made `ut:v1:` by their next request.
  * Access tokens carry their own copy of the key (B4, #748); shared objects
  * have a key of their own, sealed to each member (B6, #750, `shared-text.ts`). The switch {@link userTextEncryptionOn}
- * stays off in production until it is turned on there.
+ * stays off in production until the owner turns it on there (#1752,
+ * `docs/runbooks/public-edge.md`).
  *
  * Never log a value, a key or an input: errors here say what failed only.
  */

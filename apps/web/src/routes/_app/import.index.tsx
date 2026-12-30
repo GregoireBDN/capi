@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { useFileDocuments, WaitingDocuments } from '#/components/filing'
 import { ImportPage } from '#/components/import'
@@ -15,10 +16,12 @@ function id(key: keyof ImportSearch, search: Record<string, unknown>) {
 }
 
 export const Route = createFileRoute('/_app/import/')({
-  validateSearch: (search: Record<string, unknown>): ImportSearch => ({
-    ...id('account', search),
-    ...id('bank', search),
-  }),
+  validateSearch: checkedSearch(
+    (search: Record<string, unknown>): ImportSearch => ({
+      ...id('account', search),
+      ...id('bank', search),
+    }),
+  ),
   head: () => ({ meta: [{ title: 'Relevés · Capi' }] }),
   component: ImportRoute,
 })

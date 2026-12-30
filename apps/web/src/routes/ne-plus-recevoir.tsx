@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { Button } from '@capi/ui'
 import { useMutation } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
@@ -11,11 +12,13 @@ import { ErrorScreen } from '#/components/errors'
 import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/ne-plus-recevoir')({
-  validateSearch: z.object({
-    u: z.string().optional(),
-    k: z.string().optional(),
-    t: z.string().optional(),
-  }),
+  validateSearch: checkedSearch(
+    z.object({
+      u: z.string().optional(),
+      k: z.string().optional(),
+      t: z.string().optional(),
+    }),
+  ),
   component: UnsubscribePage,
 })
 

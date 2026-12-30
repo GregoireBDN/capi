@@ -1,11 +1,14 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { TestersPage } from '../../pages/TestersPage'
 import type { TestersSearch } from '../../paths'
 
 export const Route = createFileRoute('/_admin/testers')({
   head: () => ({ meta: [{ title: 'Testeurs · Capi Admin' }] }),
-  validateSearch: ({ tester }: Record<string, unknown>): TestersSearch =>
-    typeof tester === 'string' ? { tester } : {},
+  validateSearch: checkedSearch(
+    ({ tester }: Record<string, unknown>): TestersSearch =>
+      typeof tester === 'string' ? { tester } : {},
+  ),
   component: TestersRoute,
 })
 

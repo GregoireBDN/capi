@@ -33804,14 +33804,6 @@
             "description": "`percent` only: the contact’s share in basis points.",
             "nullable": true
           },
-          "categoryIds": {
-            "description": "The expense categories whose expenses fill the pot.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
           "odometerCheck": {
             "type": "boolean",
             "description": "« Vérifier au compteur » (#965, `per_km`): km read but not declared are split half and half."
@@ -33820,6 +33812,14 @@
             "type": "string",
             "format": "uuid"
           },
+          "categoryIds": {
+            "description": "The expense categories whose expenses fill the pot.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "startsIn": {
             "type": "string",
             "example": "2026-11",
@@ -33827,7 +33827,8 @@
           }
         },
         "required": [
-          "contactId"
+          "contactId",
+          "categoryIds"
         ]
       },
       "UpdateFuelShareDto": {
@@ -33848,6 +33849,10 @@
             "description": "`percent` only: the contact’s share in basis points.",
             "nullable": true
           },
+          "odometerCheck": {
+            "type": "boolean",
+            "description": "« Vérifier au compteur » (#965, `per_km`): km read but not declared are split half and half."
+          },
           "categoryIds": {
             "description": "The expense categories whose expenses fill the pot.",
             "type": "array",
@@ -33855,10 +33860,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          "odometerCheck": {
-            "type": "boolean",
-            "description": "« Vérifier au compteur » (#965, `per_km`): km read but not declared are split half and half."
           }
         }
       },

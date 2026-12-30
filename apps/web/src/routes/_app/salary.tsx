@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { SalaryPage } from '#/components/payslips'
@@ -18,14 +19,16 @@ const searchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_app/salary')({
-  validateSearch: (search: Record<string, unknown>): SalarySearch => {
-    const { year, month, payslip } = searchSchema.parse(search)
-    return {
-      ...(year && { year }),
-      ...(month && { month }),
-      ...(payslip && { payslip }),
-    }
-  },
+  validateSearch: checkedSearch(
+    (search: Record<string, unknown>): SalarySearch => {
+      const { year, month, payslip } = searchSchema.parse(search)
+      return {
+        ...(year && { year }),
+        ...(month && { month }),
+        ...(payslip && { payslip }),
+      }
+    },
+  ),
   head: () => ({ meta: [{ title: 'Salaire · Capi' }] }),
   component: SalaryRoute,
 })

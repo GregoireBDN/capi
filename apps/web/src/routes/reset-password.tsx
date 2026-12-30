@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import {
   BREACHED_PASSWORD_LABEL,
   isBreachedPassword,
@@ -32,7 +33,7 @@ import { KeyRoundIcon, TriangleAlertIcon } from 'lucide-react'
 import { useHydrated } from '#/lib/use-hydrated'
 
 export const Route = createFileRoute('/reset-password')({
-  validateSearch: z.object({ token: z.string().optional() }),
+  validateSearch: checkedSearch(z.object({ token: z.string().optional() })),
   component: ResetPasswordPage,
 })
 

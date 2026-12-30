@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Navigate } from '@tanstack/react-router'
 import { moduleOfAccountType } from '@capi/shared/modules'
@@ -8,7 +9,7 @@ import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/_app/accounts/$accountId')({
   // `?from=savings&month=2026-10`: the page it was opened from (#324).
-  validateSearch: validateAccountSearch,
+  validateSearch: checkedSearch(validateAccountSearch),
   head: () => ({ meta: [{ title: 'Compte · Capi' }] }),
   component: AccountRoute,
 })

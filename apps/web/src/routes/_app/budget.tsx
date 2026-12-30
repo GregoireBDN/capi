@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { z } from 'zod'
@@ -14,15 +15,18 @@ const searchSchema = z.object({
   ajouter: z.literal('suivi').optional().catch(undefined),
 })
 
+// Its own constant: inside the route's options the page's types are lost.
+const validateSearch = checkedSearch((search: Record<string, unknown>) => {
+  const { month, avec, ajouter } = searchSchema.parse(search)
+  return {
+    ...(month ? { month } : {}),
+    ...(avec ? { avec } : {}),
+    ...(ajouter ? { ajouter } : {}),
+  }
+})
+
 export const Route = createFileRoute('/_app/budget')({
-  validateSearch: (search: Record<string, unknown>) => {
-    const { month, avec, ajouter } = searchSchema.parse(search)
-    return {
-      ...(month ? { month } : {}),
-      ...(avec ? { avec } : {}),
-      ...(ajouter ? { ajouter } : {}),
-    }
-  },
+  validateSearch,
   beforeLoad: ({ search }) => {
     if (!search.avec) return
     throw redirect({

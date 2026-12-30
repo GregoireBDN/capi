@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { MODULE_GLYPHS, moduleChildren } from '@capi/shared/module-settings'
 import { isModuleId, MODULES } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
@@ -12,13 +13,18 @@ interface ModulePartsSearch {
   module?: ModuleId
 }
 
-export const Route = createFileRoute(
-  '/_app/_settings/settings/modules_/$parent',
-)({
-  validateSearch: (search: Record<string, unknown>): ModulePartsSearch =>
+// Its own constant: inside the route's options the page's types are lost.
+const validateSearch = checkedSearch(
+  (search: Record<string, unknown>): ModulePartsSearch =>
     typeof search.module === 'string' && isModuleId(search.module)
       ? { module: search.module }
       : {},
+)
+
+export const Route = createFileRoute(
+  '/_app/_settings/settings/modules_/$parent',
+)({
+  validateSearch,
   loader: ({ params: { parent } }) => {
     if (!isModuleId(parent) || moduleChildren(parent).length === 0)
       throw notFound()

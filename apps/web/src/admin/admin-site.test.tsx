@@ -161,6 +161,33 @@ describe('the public edge (ADR 0010)', () => {
     expect(refusedOnPublicEdge(from('tailnet'))).toBe(false)
     expect(refusedOnPublicEdge(from())).toBe(false)
   })
+
+  it('refuses public beside another value, in any order', () => {
+    expect(refusedOnPublicEdge(from('public, tailnet'))).toBe(true)
+    expect(refusedOnPublicEdge(from('tailnet, public'))).toBe(true)
+  })
+
+  describe('once every site sets the header (EDGE_HEADER_REQUIRED, #1749)', () => {
+    it.each([undefined, 'internet', 'tailnet, tailnet', 'tailnet, internet'])(
+      'refuses the edge %j, which Caddy never names',
+      (edge) => {
+        expect(refusedOnPublicEdge(from(edge), true)).toBe(true)
+      },
+    )
+
+    it('answers the tailnet alone', () => {
+      expect(refusedOnPublicEdge(from('tailnet'), true)).toBe(false)
+      expect(refusedOnPublicEdge(from(' Tailnet '), true)).toBe(false)
+    })
+
+    it('reads the setting of the server', () => {
+      vi.stubEnv('EDGE_HEADER_REQUIRED', 'true')
+      expect(refusedOnPublicEdge(from())).toBe(true)
+      expect(refusedOnPublicEdge(from('tailnet'))).toBe(false)
+      vi.unstubAllEnvs()
+      expect(refusedOnPublicEdge(from())).toBe(false)
+    })
+  })
 })
 
 describe('Accueil', () => {

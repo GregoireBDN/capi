@@ -6,7 +6,7 @@ Where the owner runs the test of Capi: who is a tester, how far each one got, ho
 
 - **Nothing of anyone's money**: no amount, balance, label, bank, file or typed text, on any page or in `GET /api/admin/usage`. The only thing read from an account is that one exists, and since when.
 - **A figure says of how many people** (« 6/10 »), never a percentage; its goal is in the panel a tap opens. One person's gap never says « Ça bloque ».
-- **On the tailnet only** (ADR 0010): the site answers 404 to a request from the public edge, and the API refuses `/api/admin/*` there as before.
+- **On the tailnet only** (ADR 0010): the site answers 404 to a request from the public edge (`X-Capi-Edge: public`, even beside another value), and the API refuses `/api/admin/*` there as before. With `EDGE_HEADER_REQUIRED=true` in its container, the same setting as the API, it fails closed (#1749): only `tailnet`, alone, is served, and a request with no edge or one Caddy never names answers 404 (the container's healthcheck names the tailnet itself).
 - **Drawn with Capi's own shapes** ([the charts](#the-charts)); a person and a blockage keep one colour each, everywhere.
 
 ## The site

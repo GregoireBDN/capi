@@ -1,11 +1,14 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { isMonth } from '@capi/shared/calendar'
 import { createFileRoute } from '@tanstack/react-router'
 import { TimePage } from '../../pages/TimePage'
 
 export const Route = createFileRoute('/_admin/dashboard/time')({
   head: () => ({ meta: [{ title: 'Temps passé · Capi Admin' }] }),
-  validateSearch: ({ month }: Record<string, unknown>): { month?: string } =>
-    typeof month === 'string' && isMonth(month) ? { month } : {},
+  validateSearch: checkedSearch(
+    ({ month }: Record<string, unknown>): { month?: string } =>
+      typeof month === 'string' && isMonth(month) ? { month } : {},
+  ),
   component: TimeRoute,
 })
 

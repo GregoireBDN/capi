@@ -16,6 +16,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator'
+import { Nested } from '#/common/nested'
 import { IsOmittable } from '#/common/omittable'
 import {
   ENVELOPE_MOVEMENT_REASONS,
@@ -153,9 +154,8 @@ export class CreateEnvelopeDto extends EnvelopeFieldsDto {
     description:
       'Its estimate line by line (#940); the target is then their sum plus the margin.',
   })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SetEstimateDto)
+  @IsOmittable()
+  @Nested(() => SetEstimateDto)
   estimate?: SetEstimateDto
 }
 

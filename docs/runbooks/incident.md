@@ -35,7 +35,7 @@ A kind that alerted stays quiet one hour, unless it grows tenfold. The phone sho
 > Aussi : 4 requêtes freinées (429).
 > Que faire : docs/runbooks/incident.md
 
-Every alert is also a log line (`Security alert: sign_in_failed=23`), and every 10 minutes the non-zero counts are logged (`Security counts (10 min): …`), so the journal (90 days, #760) keeps the history even without ntfy. Each user is also told on their own phone about their own sign-in changes (#726); the owner's alert says how many, not whose.
+Every alert is also a log line (`Security alert: sign_in_failed=23`), and every 10 minutes the non-zero counts are logged (`Security counts (10 min): …`), so the journal keeps the history even without ntfy: 90 days at most and 10 GB on the host (#760), which is about three weeks in practice (the server's answer, 2026-12-30), so look at an alert within that time. Each user is also told on their own phone about their own sign-in changes (#726); the owner's alert says how many, not whose.
 
 To change a threshold, edit `SECURITY_SIGNAL_RULES` (a PR, like any code).
 

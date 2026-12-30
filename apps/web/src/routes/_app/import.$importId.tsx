@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { ImportReviewPage } from '#/components/import'
 
@@ -7,10 +8,10 @@ interface ImportReviewSearch {
 }
 
 export const Route = createFileRoute('/_app/import/$importId')({
-  validateSearch: ({
-    compared,
-  }: Record<string, unknown>): ImportReviewSearch =>
-    compared === true ? { compared } : {},
+  validateSearch: checkedSearch(
+    ({ compared }: Record<string, unknown>): ImportReviewSearch =>
+      compared === true ? { compared } : {},
+  ),
   head: () => ({ meta: [{ title: 'Relevé · Capi' }] }),
   component: ImportReviewRoute,
 })
