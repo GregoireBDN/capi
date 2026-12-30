@@ -60,7 +60,9 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
     name: 'Sécurité',
     also: [
       'Mot de passe',
+      'Sans mot de passe',
       'Face ID',
+      'Touch ID',
       'Code par e-mail',
       'Double authentification',
       'Code de secours',

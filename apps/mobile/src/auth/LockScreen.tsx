@@ -1,4 +1,4 @@
-import { ScanFace } from 'lucide-react-native'
+import { LockKeyholeOpen } from 'lucide-react-native'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '#/lib/theme'
@@ -33,7 +33,11 @@ export function LockScreen({
       <View
         style={{ gap: 6, paddingHorizontal: 24, paddingBottom: bottom + 24 }}
       >
-        <Button icon={ScanFace} label="Déverrouiller" onPress={onUnlock} />
+        <Button
+          icon={LockKeyholeOpen}
+          label="Déverrouiller"
+          onPress={onUnlock}
+        />
         <TextLink label="Se déconnecter" onPress={onSignOut} />
       </View>
     </View>

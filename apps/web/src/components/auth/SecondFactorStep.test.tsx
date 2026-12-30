@@ -65,7 +65,7 @@ describe('SecondFactorStep (#566)', () => {
   it('lists the methods first and sends no email before it is chosen', async () => {
     setup()
     for (const name of [
-      'Face ID',
+      'Cet appareil',
       'Authentificateur',
       'Code par email',
       'Code de récupération',
@@ -79,7 +79,7 @@ describe('SecondFactorStep (#566)', () => {
   it('leaves out Face ID and the app when the account has neither', async () => {
     setup({ token: 't', passkey: false, totp: false })
     await screen.findByRole('button', { name: /Code par email/ })
-    expect(screen.queryByRole('button', { name: /Face ID/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Cet appareil/ })).toBeNull()
     expect(
       screen.queryByRole('button', { name: /Authentificateur/ }),
     ).toBeNull()
@@ -88,7 +88,7 @@ describe('SecondFactorStep (#566)', () => {
   it('passes the step’s token to Face ID, so the password’s data key goes on', async () => {
     passkeys.signInWithPasskey.mockResolvedValue({ status: 'ok' })
     const { user, onSignedIn } = setup()
-    await user.click(await screen.findByRole('button', { name: /Face ID/ }))
+    await user.click(await screen.findByRole('button', { name: /Cet appareil/ }))
     expect(passkeys.signInWithPasskey).toHaveBeenCalledWith({ challenge: 't' })
     await waitFor(() => expect(onSignedIn).toHaveBeenCalled())
   })

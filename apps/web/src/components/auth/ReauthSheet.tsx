@@ -140,7 +140,7 @@ export function ReauthSheet({
           onClick={() => void confirmWithPasskey()}
         >
           <KeyRoundIcon />
-          Utiliser une passkey
+          Cet appareil
         </Button>
       )}
       <form

@@ -40,12 +40,12 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
     description: 'Les autres appareils seront déconnectés.',
   },
   faceid: {
-    title: 'Face ID',
-    description: 'Se connecter sans mot de passe.',
+    title: SECURITY_ROWS.faceId.label,
+    description: 'Se connecter avec ton appareil.',
   },
   google: {
     title: 'Google',
-    description: 'Google, puis Face ID ou le mot de passe.',
+    description: 'Google, puis ton appareil ou le mot de passe.',
   },
   second: {
     title: SECOND_STEP_TITLE,

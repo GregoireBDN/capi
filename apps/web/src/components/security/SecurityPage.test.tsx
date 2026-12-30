@@ -90,7 +90,7 @@ describe('SecurityPage', () => {
     await renderPage()
     const row = (name: string) => screen.findByRole('button', { name })
     expect(await row('Mot de passe')).toBeVisible()
-    expect(await row('Face ID Activé')).toBeVisible()
+    expect(await row('Sans mot de passe Activé')).toBeVisible()
     // The codes come from the authenticator app once there is one.
     expect(await row('Code d’une app Activé')).toBeVisible()
     expect(await row('Code de secours Gardé')).toBeVisible()
@@ -110,9 +110,9 @@ describe('SecurityPage', () => {
       await screen.findByRole('button', { name: 'Code par e-mail Activé' }),
     ).toBeVisible()
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Face ID Ajouter' }),
+      await screen.findByRole('button', { name: 'Sans mot de passe Ajouter' }),
     )
-    expect(await screen.findByRole('dialog', { name: 'Face ID' })).toBeVisible()
+    expect(await screen.findByRole('dialog', { name: 'Sans mot de passe' })).toBeVisible()
   })
 
   it('asks the one question while no code is kept', async () => {

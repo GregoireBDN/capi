@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronDownIcon, X } from 'lucide-react'
+import { ChevronDownIcon, X, FingerprintIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from '#/lib/toast'
 import {
@@ -9,7 +9,6 @@ import {
 } from '#/lib/passkeys'
 import { postLoginReturnPath } from '#/lib/post-login'
 import { ROUTES } from '#/lib/routes'
-import { FaceIdIcon } from './FaceIdIcon'
 import { Alert, AlertAction, AlertDescription, Button } from '@capi/ui'
 
 /**
@@ -37,7 +36,7 @@ export function PasskeyOffer() {
     const result = await addPasskey(defaultPasskeyName())
     setPending(false)
     if (result.status === 'ok') {
-      toast.success('Passkey ajoutée')
+      toast.success('Appareil ajouté')
       await enterApp()
     } else if (result.status === 'error') {
       setError(result.message)
@@ -60,7 +59,7 @@ export function PasskeyOffer() {
         aria-hidden
         className="bg-primary text-primary-foreground grid size-14 place-items-center rounded-2xl shadow-sm"
       >
-        <FaceIdIcon className="size-8" />
+        <FingerprintIcon className="size-8" />
       </div>
 
       <h1
@@ -70,7 +69,7 @@ export function PasskeyOffer() {
         Connexion sans mot de passe
       </h1>
       <p className="text-muted-foreground mt-1.5 text-sm text-balance">
-        La prochaine fois, entrez avec Face ID ou Touch ID.
+        La prochaine fois, entrez avec cet appareil.
       </p>
 
       {error && (
@@ -91,7 +90,7 @@ export function PasskeyOffer() {
           loading={pending}
           onClick={() => void onAdd()}
         >
-          Ajouter une passkey
+          Ajouter cet appareil
         </Button>
         <Button
           type="button"
@@ -116,8 +115,8 @@ export function PasskeyOffer() {
           />
         </summary>
         <p className="text-muted-foreground pt-1 text-xs text-balance">
-          La passkey reste dans le trousseau de l’appareil, synchronisé par
-          iCloud. Votre mot de passe reste utilisable.
+          L’appareil vous reconnaît, rien à retenir. Votre mot de passe reste
+          utilisable.
         </p>
       </details>
     </section>

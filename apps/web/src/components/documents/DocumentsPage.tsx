@@ -53,7 +53,7 @@ function FaceIdNextTime() {
     const result = await protectDataWithPasskey()
     setPending(false)
     if (result.status === 'ok') {
-      toast.success('Face ID ouvrira le coffre')
+      toast.success('Cet appareil ouvrira le coffre')
     } else if (result.status === 'unsupported') {
       toast.error('Cet appareil ne le permet pas')
       setSupported(false)
@@ -73,7 +73,7 @@ function FaceIdNextTime() {
       iconStart={<ScanFaceIcon />}
       onClick={() => void protect()}
     >
-      Face ID la prochaine fois
+      Sans mot de passe la prochaine fois
     </Button>
   )
 }
