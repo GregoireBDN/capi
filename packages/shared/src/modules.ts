@@ -327,7 +327,8 @@ const forecast = defineModule({
   need: 'Prévoir ma fin de mois',
   dependsOn: [],
   defaultOn: true,
-  pages: ['/forecast'],
+  // No page (#1551): the assistant, the notification and the MCP tool only.
+  pages: [],
   dashboardCards: ['forecast'],
   notificationKinds: ['month_end_below_threshold'],
   mcpTools: ['month_end_forecast'],

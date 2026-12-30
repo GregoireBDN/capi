@@ -11,7 +11,6 @@ import type {
   MonthReviewDto,
   RecurringItemDto,
 } from '#/api/types.gen'
-import { forecast } from '#/components/forecast/test-fixtures'
 import { formatWholeEuros } from '@capi/shared/money'
 import { DashboardPage } from './DashboardPage'
 
@@ -286,7 +285,6 @@ beforeEach(() => {
   api.todosControllerTodos.mockImplementation(() =>
     ok({ today: '2026-11-21', todos: [] }),
   )
-  api.forecastControllerForecast.mockImplementation(() => ok(forecast()))
   api.dashboardLayoutControllerGet.mockImplementation(() =>
     ok({ custom: false, widgets: DEFAULT_LAYOUT }),
   )

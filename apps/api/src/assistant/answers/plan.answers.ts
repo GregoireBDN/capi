@@ -104,10 +104,9 @@ export class PlanAnswers {
       })
     if (details.measure === 'coming') return this.coming(asked, forecast)
     const end = dayWords(forecast.monthEnd, today)
+    // No page behind it (#1551): the answer is the whole forecast.
     const rest: Partial<Reply> = {
-      thing: { kind: 'page', id: '/forecast' },
       knownUntil: forecast.stale ? forecast.knownUntil : null,
-      link: linkTo('/forecast'),
       followUps: ['Qu’est-ce qui va encore tomber ?'],
     }
     if (details.measure === 'afford' && details.amount !== null)
@@ -140,7 +139,7 @@ export class PlanAnswers {
     )
     if (debits.length === 0) return this.subscriptions.coming(asked)
     return reply('figure', 'À venir', {
-      thing: { kind: 'page', id: '/forecast' },
+      thing: { kind: 'page', id: '/subscriptions' },
       amountCents: Math.abs(forecast.expectedDebitsCents),
       caption: `d’ici le ${dayWords(forecast.monthEnd, asked.today)}`,
       rows: debits
@@ -152,7 +151,7 @@ export class PlanAnswers {
           amountCents: Math.abs(amountCents),
           date,
         })),
-      link: linkTo('/forecast'),
+      link: linkTo('/subscriptions'),
     })
   }
 

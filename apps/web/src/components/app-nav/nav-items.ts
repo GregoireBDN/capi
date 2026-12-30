@@ -10,7 +10,6 @@ import {
   LandmarkIcon,
   NotebookPenIcon,
   PiggyBankIcon,
-  TrendingUpIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -30,7 +29,6 @@ export interface NavItem {
     | 'subscriptions'
     | 'monthReview'
     | 'yearReview'
-    | 'forecast'
     | 'owed'
     | 'salary'
     | 'accounts'
@@ -132,10 +130,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         // of squares, and two grids looked alike (the owner, 2026-12-26).
         icon: HouseIcon,
         // Its card opens the net worth: still « Accueil ».
-        tab: {
-          label: 'Accueil',
-          alsoActiveOn: [ROUTES.netWorth],
-        },
+        tab: { label: 'Accueil', alsoActiveOn: [ROUTES.netWorth] },
       },
       // Budget then Opérations, on each side of the phone's « + » (the
       // owner, 2026-12-12).
@@ -177,15 +172,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         alsoActiveOn: [ROUTES.yearReview],
         fallbackTo: ROUTES.yearReview,
         tone: 'violet',
-      },
-      // A page of the Menu, as in the phone app (#1551): the dashboard's
-      // « Fin de mois » card is gone and nothing else led to it.
-      {
-        label: 'Prévision',
-        more: true,
-        to: ROUTES.forecast,
-        icon: TrendingUpIcon,
-        tone: 'blue',
       },
     ],
   },

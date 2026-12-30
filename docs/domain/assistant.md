@@ -46,7 +46,7 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | ---------------------------- | --------------------------------------------------------------------- |
 | Spending, income, operations | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)  |
 | Budget                       | Budget, the whole month or one category                               |
-| End of the month             | Prévision                                                             |
+| End of the month             | The forecast (`ForecastService`): it has no page, the answer is it    |
 | Subscriptions, one of them   | Abonnements (the user's own part of a shared one)                     |
 | Accounts, one of them, worth | The dashboard                                                         |
 | Envelopes, one of them       | Réserves                                                              |

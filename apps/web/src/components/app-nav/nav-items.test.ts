@@ -76,8 +76,6 @@ describe('the phone’s tab bar and Menu (#709)', () => {
 
   it('makes the right place current', () => {
     expect(currentPhoneTab('/dashboard')).toBe('/dashboard')
-    // Prévision is a Menu tile, as in the phone app (#1551).
-    expect(currentPhoneTab('/forecast')).toBe('/menu')
     expect(currentPhoneTab('/net-worth')).toBe('/dashboard')
     expect(currentPhoneTab('/transactions')).toBe('/transactions')
     expect(currentPhoneTab('/budget')).toBe('/budget')
@@ -116,7 +114,6 @@ describe('shownNavGroups (#982)', () => {
       'Budget /budget',
       'Opérations /transactions',
       'Bilans /month-review',
-      'Prévision /forecast',
       'Patrimoine /accounts',
       'Réserves /reserves',
       'Relevés /import',
@@ -148,7 +145,7 @@ describe('sidebarEntries (#1475)', () => {
         'Patrimoine',
         'Dépenses partagées',
       ],
-      ['Bilans', 'Prévision', 'Réserves', 'Salaire', 'Relevés', 'Documents', 'Assistants'],
+      ['Bilans', 'Réserves', 'Salaire', 'Relevés', 'Documents', 'Assistants'],
     ])
   })
 
@@ -170,7 +167,7 @@ describe('sidebarEntries (#1475)', () => {
       'Bilans',
       'Opérations',
     ])
-    expect(more.slice(0, 2)).toEqual(['Budget', 'Prévision'])
+    expect(more.slice(0, 2)).toEqual(['Budget', 'Réserves'])
   })
 
   it('knows Bilans by its own page while it opens on the year', () => {

@@ -23,7 +23,6 @@ export const PAGES = {
   '/import': 'Relevés',
   '/documents': 'Documents',
   '/assistants': 'Assistants',
-  '/forecast': 'Prévision',
   '/money-flow': 'Répartition',
   '/todo': 'À faire',
   '/to-confirm': 'À confirmer',
@@ -58,9 +57,6 @@ const ROWS: readonly { path: PagePath; tone: Tone; instead?: PagePath }[] = [
   { path: '/subscriptions', tone: 'chart5' },
   // Without the month close, « Bilans » opens the year.
   { path: '/month-review', tone: 'chart7', instead: '/year-review' },
-  // No page of the app leads to it otherwise (the home's « Fin de mois »
-  // card is gone).
-  { path: '/forecast', tone: 'chart1' },
   { path: '/accounts', tone: 'chart1' },
   { path: '/reserves', tone: 'chart1' },
   { path: '/salary', tone: 'chart6' },

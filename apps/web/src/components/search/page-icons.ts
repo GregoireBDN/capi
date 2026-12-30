@@ -7,7 +7,6 @@ import {
   NotebookPenIcon,
   SettingsIcon,
   SmartphoneIcon,
-  TrendingUpIcon,
   WaypointsIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -22,7 +21,6 @@ const OTHER_PAGES: Partial<Record<string, LucideIcon>> = {
   [ROUTES.yearReview]: NotebookPenIcon,
   [ROUTES.netWorth]: LineChartIcon,
   [ROUTES.crypto]: BitcoinIcon,
-  [ROUTES.forecast]: TrendingUpIcon,
   '/money-flow': WaypointsIcon,
   [ROUTES.todo]: ListChecksIcon,
   [ROUTES.toConfirm]: SmartphoneIcon,

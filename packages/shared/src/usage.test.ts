@@ -57,7 +57,6 @@ describe('usageScreenOf', () => {
       '/envelopes',
       '/owed',
       '/month-review',
-      '/forecast',
       '/money-flow',
       '/salary',
       '/documents',

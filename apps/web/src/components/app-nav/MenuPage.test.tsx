@@ -50,7 +50,6 @@ describe('MenuPage on a computer (#1475)', () => {
     const nav = within(screen.getByRole('navigation', { name: 'Autres pages' }))
     expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Bilans',
-      'Prévision',
       'Réserves',
       'Salaire',
       'Relevés',
@@ -102,7 +101,6 @@ describe('MenuPage on a computer (#1475)', () => {
     ).toEqual({
       bar: ['/budget', '/transactions', '/month-review', '/accounts', '/owed'],
       menu: [
-        '/forecast',
         '/reserves',
         '/salary',
         '/import',
