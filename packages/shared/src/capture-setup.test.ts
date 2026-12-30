@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CAPTURE_GUIDES,
+  numberedScreen,
   captureGuide,
   firstWayToDo,
   stepHeard,
@@ -89,5 +90,24 @@ describe('stepHeard', () => {
     expect(stepHeard(steps[3], 3, 5)).toBe(
       'Étape 4 sur 5\u00a0: Le paiement en texte, Ajoutez Texte, Dedans Montant, Marchand, Carte ou pass',
     )
+  })
+
+  it('draws a screen with words of its step only, what to tap numbered (#1806)', () => {
+    for (const guide of CAPTURE_GUIDES) {
+      for (const step of guide.steps) {
+        if (!step.screen) continue
+        const { groups, actionHit } = numberedScreen(step.screen)
+        const hits = [
+          ...groups.flatMap((group) => group.rows.map((row) => row.hit)),
+          actionHit,
+        ].filter((hit) => hit > 0)
+        expect(hits).toEqual(hits.map((_, i) => i + 1))
+        expect(hits.length).toBeGreaterThan(0)
+        // Never an amount in a drawing.
+        expect(JSON.stringify(step.screen)).not.toMatch(/\d/)
+      }
+    }
+    // A step done in Capi or by voice has nothing of the iPhone to draw.
+    expect(CAPTURE_GUIDES[0].steps[0].screen).toBeUndefined()
   })
 })

@@ -114,6 +114,9 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     expect(dialog).toHaveTextContent('Exécuter immédiatement')
+    // The iPhone's screen is drawn above the chips (#1806), under its app.
+    expect(dialog).toHaveTextContent('Raccourcis')
+    expect(dialog).toHaveTextContent('Exécuter après confirmation')
     expect(dialog).not.toHaveTextContent('Le raccourci Capi')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retour' }))
     expect(dialog).toHaveTextContent('Nouvelle automatisation')

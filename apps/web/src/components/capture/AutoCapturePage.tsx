@@ -1,7 +1,7 @@
 import { IconDisc, ItemRow, pale, useIsMobile } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
-import { CheckIcon, CreditCardIcon } from 'lucide-react'
+import { CheckIcon, CreditCardIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CaptureCardDto } from '#/api/types.gen'
 import { ConnectSheet } from '#/components/access'
@@ -15,6 +15,7 @@ import {
   CAPTURE_WORDS,
   captureGuide,
   firstWayToDo,
+  ON_IPHONE,
   waysCount,
   wayWorks,
 } from '@capi/shared/capture-setup'
@@ -86,8 +87,13 @@ export function AutoCapturePage() {
         {!isMobile && guide && shown && (
           <section
             aria-label={guide.title}
-            className="flex min-h-[520px] min-w-0 flex-col @min-[640px]:row-span-2"
+            className="flex min-h-[520px] min-w-0 flex-col gap-3 @min-[640px]:row-span-2"
           >
+            {/* All of it happens on the iPhone (#1806): said above the steps. */}
+            <p className="bg-primary/12 text-primary flex min-h-[30px] items-center gap-1.5 self-center rounded-full px-3 text-[14.5px] leading-none font-semibold">
+              <SmartphoneIcon aria-hidden className="size-[15px]" />
+              {ON_IPHONE}
+            </p>
             <GuideSteps
               guide={guide}
               at={shown.at}
