@@ -111,7 +111,7 @@ describe('ConsentCard', () => {
     renderCard()
     await user.click(
       await screen.findByRole('switch', {
-        name: 'Autoriser les modifications',
+        name: 'Modifier',
       }),
     )
     await user.click(screen.getByRole('button', { name: 'Autoriser' }))

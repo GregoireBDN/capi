@@ -1,5 +1,6 @@
 import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
+import { AuthFrame } from '#/components/auth'
 import { ConsentCard, authorizeParams } from '#/components/oauth'
 import { requireUserForReturn } from '#/lib/auth-guard'
 
@@ -22,8 +23,8 @@ function AuthorizePage() {
   const params = Route.useSearch()
   const { user } = Route.useRouteContext()
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center px-4 py-8">
+    <AuthFrame brand={false}>
       <ConsentCard params={params} email={user.email} />
-    </div>
+    </AuthFrame>
   )
 }
