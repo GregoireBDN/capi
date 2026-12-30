@@ -28,7 +28,9 @@ export function ImportedMonths({
   return (
     <YearCalendar
       label="Mois importés"
-      className="gap-x-4"
+      // Twelve on one line on a computer (the owner, 2026-12-30: four a line
+      // left too much room between them).
+      className="gap-x-4 md:grid-cols-12 md:gap-x-2"
       months={months.map(({ month, coverage }, index) => {
         const share = RING[coverage]
         return {
