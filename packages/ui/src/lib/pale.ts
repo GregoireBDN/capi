@@ -4,3 +4,10 @@
  */
 export const pale = (color: string) =>
   `color-mix(in oklab, ${color} 35%, transparent)`
+
+/**
+ * A colour gone deep, 70 % of it on black: the third shade of a figure drawn
+ * in one hue (« Bilan »'s saved block, #1762). The app's `deep`.
+ */
+export const deep = (color: string) =>
+  `color-mix(in srgb, ${color} 70%, black)`

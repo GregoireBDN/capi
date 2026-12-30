@@ -2,7 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, PiggyBank } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
-import { useTheme } from '#/lib/theme'
+import { deep, mix, useTheme } from '#/lib/theme'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 const HEIGHT = 48
@@ -11,10 +11,11 @@ const NARROW = 360
 
 /**
  * Money in and money out as two bars on one scale; what the shorter one
- * misses is a block at its end: blue after the expenses when money was
- * saved, red after the income when more went out than came in. The month's
- * and the year's answer (the owner's « A · L'écart », 2026-12-18). Both
- * amounts are positive cents.
+ * misses is a block at its end: after the expenses when money was saved,
+ * red after the income when more went out than came in. The month's and the
+ * year's answer (the owner's « A · L'écart », 2026-12-18). Three shades of
+ * the app's blue (#1762): money in full, money out pale as in `FlowBar`,
+ * what was saved deep. Both amounts are positive cents.
  */
 export function GapBars({
   incomeCents,
@@ -30,7 +31,8 @@ export function GapBars({
       <View style={{ flexDirection: 'row', gap: 4 }}>
         <Bar
           cents={incomeCents}
-          color={theme.income}
+          color={theme.primary}
+          ink={theme.onPrimary}
           icon={ArrowDownLeft}
           label="Revenus"
         />
@@ -41,21 +43,23 @@ export function GapBars({
             icon={PiggyBank}
             label="Pris sur l’épargne"
             sign="−"
-            light
+            ink="#ffffff"
           />
         )}
       </View>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         <Bar
           cents={expenseCents}
-          color={theme.expense}
+          color={mix(theme.primary, theme.background, 0.25)}
+          ink={theme.foreground}
           icon={ArrowUpRight}
           label="Dépenses"
         />
         {gap > 0 && (
           <Bar
             cents={gap}
-            color={theme.savings}
+            color={deep(theme.primary)}
+            ink="#ffffff"
             icon={PiggyBank}
             label="Épargné"
             sign="+"
@@ -69,23 +73,21 @@ export function GapBars({
 function Bar({
   cents,
   color,
+  ink,
   icon: Icon,
   label,
   sign,
-  light = false,
 }: {
   cents: number
   color: string
+  /** The figure and the icon on it. */
+  ink: string
   icon: LucideIcon
   label: string
   /** The gap's block: its sign, and its figure in the middle. */
   sign?: string
-  /** White on it: the red block. */
-  light?: boolean
 }) {
-  const theme = useTheme()
   const { width } = useWindowDimensions()
-  const ink = light ? '#ffffff' : theme.onChart
   const text = `${sign ?? ''}${formatWholeEuros(cents)}`
   return (
     <View
