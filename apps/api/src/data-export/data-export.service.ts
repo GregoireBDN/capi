@@ -13,6 +13,7 @@ import {
 } from '#/database/schema/encrypted'
 import { extraFiles, NOT_EXPORTED } from './account-and-shared'
 import { LEFT_OUT_COLUMNS } from './left-out-columns'
+import { readSummary, type DataExportSummary } from './summary'
 import { zip, type ZipEntry } from './zip'
 import { parisToday } from '#/common/calendar'
 
@@ -83,16 +84,6 @@ const MINE = sql`user_id = app_user_id()`
 /** Account types fed by bank imports (`BANK_ACCOUNT_TYPES`). */
 const BANK_TYPES = ['checking', 'savings'] as const
 
-/** What the « Mes données » screen shows before the download. */
-export interface DataExportSummary {
-  accounts: number
-  transactions: number
-  budgets: number
-  envelopes: number
-  receivables: number
-  investments: number
-}
-
 type Column = {
   name: string
   type: string
@@ -117,31 +108,8 @@ export class DataExportService {
     return this.database.db
   }
 
-  async summary(): Promise<DataExportSummary> {
-    const [row] = await this.db.execute<
-      Record<keyof DataExportSummary, string>
-    >(sql`
-      select
-        (select count(*) from accounts where ${MINE}) as accounts,
-        (select count(*) from transactions where ${MINE}) as transactions,
-        (select count(*) from budgets where ${MINE}) as budgets,
-        (select count(*) from envelopes where ${MINE}) as envelopes,
-        (select count(*) from receivables where ${MINE}) as receivables,
-        (select count(*) from crypto_holdings where ${MINE})
-          + (select count(distinct (s.account_id, l.security_id))
-               from position_lines l
-               join position_statements s on s.id = l.statement_id
-              where l.user_id = app_user_id())
-          as investments
-    `)
-    return {
-      accounts: Number(row.accounts),
-      transactions: Number(row.transactions),
-      budgets: Number(row.budgets),
-      envelopes: Number(row.envelopes),
-      receivables: Number(row.receivables),
-      investments: Number(row.investments),
-    }
+  summary(): Promise<DataExportSummary> {
+    return readSummary(this.db)
   }
 
   /**

@@ -28,6 +28,7 @@ const SUMMARY = {
   envelopes: 3,
   receivables: 9,
   investments: 22,
+  since: '2024-03-14',
 }
 
 beforeAll(() => {
@@ -68,8 +69,9 @@ describe('DataExportPanel (#548)', () => {
   it('shows what the archive holds', async () => {
     renderPanel()
     expect(await screen.findByText('1 248')).toBeInTheDocument()
-    expect(screen.getByText('compte')).toBeInTheDocument()
-    expect(screen.getByText('opérations')).toBeInTheDocument()
+    expect(screen.getByLabelText('1 compte')).toBeInTheDocument()
+    expect(screen.getByLabelText('1 248 opérations')).toBeInTheDocument()
+    expect(screen.getByText('Depuis mars 2024')).toBeInTheDocument()
   })
 
   it('downloads the zip under the name the API gives', async () => {
@@ -89,7 +91,7 @@ describe('DataExportPanel (#548)', () => {
     })
     const user = userEvent.setup()
     renderPanel()
-    await user.click(screen.getByRole('button', { name: 'Télécharger le zip' }))
+    await user.click(screen.getByRole('button', { name: 'Tout télécharger' }))
     await waitFor(() => expect(click).toHaveBeenCalledOnce())
     expect(api.dataExportControllerDownload).toHaveBeenCalledWith({
       parseAs: 'blob',
@@ -104,7 +106,7 @@ describe('DataExportPanel (#548)', () => {
     })
     const user = userEvent.setup()
     renderPanel()
-    await user.click(screen.getByRole('button', { name: 'Télécharger le zip' }))
+    await user.click(screen.getByRole('button', { name: 'Tout télécharger' }))
     expect(
       await screen.findByText(/télécharger vos données/),
     ).toBeInTheDocument()

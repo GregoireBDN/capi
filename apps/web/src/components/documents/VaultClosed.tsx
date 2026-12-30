@@ -2,12 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ScanFaceIcon } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { VaultStatusDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
 import { dataKeyKeys } from '#/components/data-key'
 import { needsReauth } from '#/lib/reauth'
+import { useFillToPageEnd } from '#/lib/use-fill-to-page-end'
 import { STILL_LOCKED, vaultContents } from '@capi/shared/documents'
 import { VAULT_HANDOFF_MS, VAULT_OK_MS } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
@@ -149,33 +150,6 @@ export function VaultClosed({
       />
     </>
   )
-}
-
-/**
- * A section that reaches the end of the page's room: its height is what
- * is left of the app's scroller under it, less the page's own end.
- */
-function useFillToPageEnd() {
-  const section = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const el = section.current
-    const page = el?.closest<HTMLElement>('#main-content')
-    const scroller = page?.parentElement
-    if (!el || !page || !scroller) return
-    const fit = () => {
-      const end = parseFloat(getComputedStyle(page).paddingBottom)
-      const above =
-        el.getBoundingClientRect().top -
-        scroller.getBoundingClientRect().top +
-        scroller.scrollTop
-      el.style.minHeight = `${scroller.clientHeight - above - end}px`
-    }
-    fit()
-    const watch = new ResizeObserver(fit)
-    watch.observe(scroller)
-    return () => watch.disconnect()
-  }, [])
-  return section
 }
 
 function wait(ms: number): Promise<void> {

@@ -2,6 +2,7 @@
 // Import it through this file only; its other files are internal (#971).
 export { formatSize } from '@capi/shared/documents'
 export { DocumentDisc, KIND_LOOK } from './DocumentDisc'
+export { VaultFolder } from './VaultFolder'
 export { PdfCover, PdfViewer } from './PdfViewer'
 export {
   afterVaultChanged,

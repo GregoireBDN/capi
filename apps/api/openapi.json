@@ -30434,6 +30434,12 @@
           "investments": {
             "type": "number",
             "description": "Crypto holdings and the securities held in a PEA or a compte-titres."
+          },
+          "since": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "The first operation's day, null with no operation."
           }
         },
         "required": [
@@ -30442,7 +30448,8 @@
           "budgets",
           "envelopes",
           "receivables",
-          "investments"
+          "investments",
+          "since"
         ]
       },
       "DrivePickerDto": {
