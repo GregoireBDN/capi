@@ -1,4 +1,4 @@
-import { cn, formatWholeEuros } from '@capi/ui'
+import { cn, deep, formatWholeEuros } from '@capi/ui'
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
@@ -7,12 +7,14 @@ import {
 import type { ReactNode } from 'react'
 
 const BAR =
-  'flex h-11 min-w-max items-center gap-1.5 rounded-xl px-3 font-bold text-white tabular-nums [&_svg]:size-4 max-[360px]:px-2.5 max-[360px]:[&_svg]:hidden'
+  'flex h-11 min-w-max items-center gap-1.5 rounded-xl px-3 font-bold tabular-nums [&_svg]:size-4 max-[360px]:px-2.5 max-[360px]:[&_svg]:hidden'
 
 /**
  * Money in and money out as two bars on one scale, what the shorter one
- * misses a block at its end (blue saved, red taken from savings): the
- * month's and the year's answer (owner, 2026-12-18).
+ * misses a block at its end: the month's and the year's answer (owner,
+ * 2026-12-18). Three shades of the app's blue (#1762, no more green against
+ * orange): money in full, money out pale as in `FlowBar`, what was saved
+ * deep; red only for what was taken from savings.
  */
 export function GapBars({
   incomeCents: income,
@@ -26,7 +28,7 @@ export function GapBars({
     <div className="space-y-1.5">
       <Row
         bar={
-          <span className={cn(BAR, 'bg-chart-income')}>
+          <span className={cn(BAR, 'bg-primary text-primary-foreground')}>
             <ArrowDownLeftIcon aria-hidden />
             <span className="sr-only">Revenus </span>
             {formatWholeEuros(income)}
@@ -38,7 +40,7 @@ export function GapBars({
       />
       <Row
         bar={
-          <span className={cn(BAR, 'bg-chart-expense')}>
+          <span className={cn(BAR, 'bg-primary/25 text-foreground')}>
             <ArrowUpRightIcon aria-hidden />
             <span className="sr-only">Dépenses </span>
             {formatWholeEuros(expense)}
@@ -73,10 +75,13 @@ function Row({
         <span
           className={cn(
             BAR,
-            'justify-center gap-1',
-            good ? 'bg-chart-savings' : 'bg-destructive',
+            'justify-center gap-1 text-white',
+            !good && 'bg-destructive',
           )}
-          style={{ flex: `${gap} 1 0` }}
+          style={{
+            flex: `${gap} 1 0`,
+            backgroundColor: good ? deep('var(--primary)') : undefined,
+          }}
         >
           <PiggyBankIcon aria-hidden />
           <span className="sr-only">
