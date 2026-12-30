@@ -56,3 +56,12 @@ export function wordsToSave(words: readonly string[], text: string): string[] {
   const word = text.trim()
   return word && !words.includes(word) ? [...words, word] : [...words]
 }
+
+/**
+ * How many transfer words a contact has, for a row of their settings
+ * (#1783): « Aucun », « 1 mot », « 3 mots ». Short enough never to be cut.
+ */
+export function wordsCount(words: readonly string[]): string {
+  if (words.length === 0) return 'Aucun'
+  return words.length > 1 ? `${words.length} mots` : '1 mot'
+}

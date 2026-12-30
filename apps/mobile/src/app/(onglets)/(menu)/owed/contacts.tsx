@@ -1,45 +1,45 @@
 import { SETTING_ICONS } from '#/settings/setting-pages'
 import { useQuery } from '@tanstack/react-query'
-import { Check, UserPlus, Users } from 'lucide-react-native'
+import { wordsCount } from '@capi/shared/people'
+import {
+  ArrowDownLeft,
+  ChevronRight,
+  HandCoins,
+  Link2,
+  Pencil,
+  UserPlus,
+  Users,
+} from 'lucide-react-native'
+import { useState } from 'react'
 import { View } from 'react-native'
 import type { ContactDto } from '#/api/types.gen'
+import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
+import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
-import { shortCents } from '#/owed/format'
-import { OnCapi } from '#/owed/OnCapi'
-import { openContact } from '#/owed/open'
+import { openContact, openLink } from '#/owed/open'
 import { PersonDisc } from '#/owed/PersonDisc'
-import { everyContactQuery } from '#/owed/queries'
+import { everyContactQuery, setPayAhead } from '#/owed/queries'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
+import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
+import { PalePill } from '#/ui/PalePill'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { T, TIGHT_TEXT } from '#/ui/T'
-
-/** Where a contact stands, both ways, for VoiceOver. */
-function spoken(contact: ContactDto): string {
-  const owed = [
-    contact.link?.state === 'linked' ? 'sur Capi' : null,
-    contact.owedToMeCents > 0
-      ? `vous doit ${shortCents(contact.owedToMeCents)}`
-      : null,
-    contact.iOweCents > 0
-      ? `vous lui devez ${shortCents(contact.iOweCents)}`
-      : null,
-  ].filter(Boolean)
-  return `${contact.name}, ${owed.join(', ') || 'tout réglé'}`
-}
+import { T } from '#/ui/T'
+import { toast, toastFailed } from '#/ui/Toast'
+import { Toggle } from '#/ui/Toggle'
 
 /**
  * Contacts (#359, the web's Réglages › Contacts): the people money is
  * shared with, created on the fly where a share is entered, a card each
- * (#1783, the owner's « Une carte par personne »). Each opens its editor;
+ * with their settings in it (#1783). Each opens its editor;
  * the archived ones under their title.
  */
 export default function Contacts() {
@@ -110,60 +110,129 @@ function Rows({ contacts }: { contacts: readonly ContactDto[] }) {
   )
 }
 
+const ROW = {
+  minHeight: 50,
+  gap: 12,
+  flexDirection: 'row',
+  alignItems: 'center',
+} as const
+
 /**
- * One contact in a card of their own: their disc, their name, « Sur Capi »
- * under it when linked, what is owed each way at the end.
+ * One contact in a card of their own (#1783, the owner's « Réglages dans la
+ * carte »): their disc and name, which open their editor, then what is set
+ * for them, changed where it is read. A page of settings: never an amount.
+ * An archived contact keeps its name alone.
  */
 function ContactCard({ contact }: { contact: ContactDto }) {
+  const theme = useTheme()
+  const archived = contact.archivedAt !== null
   return (
-    <Card style={{ borderRadius: 30, opacity: contact.archivedAt ? 0.6 : 1 }}>
+    <Card
+      style={{
+        borderRadius: 30,
+        paddingVertical: 8,
+        paddingHorizontal: 14,
+        opacity: archived ? 0.6 : 1,
+      }}
+    >
       <Press
         sink={0.98}
-        accessibilityLabel={spoken(contact)}
+        accessibilityLabel={`Modifier ${contact.name}`}
         onPress={() => openContact(contact.id)}
-        style={{
-          minHeight: 76,
-          gap: 13,
-          paddingVertical: 12,
-          paddingHorizontal: 14,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
+        style={{ ...ROW, minHeight: 64, gap: 13 }}
       >
         <PersonDisc name={contact.name} size={48} />
-        <View style={{ flex: 1, gap: 5, alignItems: 'flex-start' }}>
-          <T weight={600} numberOfLines={1}>
-            {contact.name}
-          </T>
-          {contact.link?.state === 'linked' && <OnCapi />}
-        </View>
-        <Figures contact={contact} />
+        <T size={20} weight={600} numberOfLines={1} style={{ flex: 1 }}>
+          {contact.name}
+        </T>
+        <Pencil size={19} color={theme.muted} />
       </Press>
+      {!archived && (
+        <>
+          <LinkRow contact={contact} />
+          <Press
+            sink={0.98}
+            accessibilityLabel={`Ses virements, ${wordsCount(contact.matchLabels)}`}
+            onPress={() => openContact(contact.id)}
+            style={ROW}
+          >
+            <Disc icon={ArrowDownLeft} color={theme.good} size={32} />
+            <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+              Ses virements
+            </T>
+            <T size={16.5} color={theme.muted} numberOfLines={1}>
+              {wordsCount(contact.matchLabels)}
+            </T>
+            <ChevronRight size={19} color={theme.muted} />
+          </Press>
+          <PayAheadRow contact={contact} />
+        </>
+      )}
     </Card>
   )
 }
 
-/** Green what they owe, orange what he owes them, a grey ✓ when even. */
-function Figures({ contact }: { contact: ContactDto }) {
+/** « Sur Capi »: « Relié », the request waiting, or the key that asks. */
+function LinkRow({ contact }: { contact: ContactDto }) {
   const theme = useTheme()
-  const { owedToMeCents, iOweCents } = contact
-  if (owedToMeCents <= 0 && iOweCents <= 0)
-    return <Check size={19} color={theme.muted} strokeWidth={2.4} />
-  const figure = (text: string, color: string) => (
-    <T
-      weight={700}
-      tabular
-      numberOfLines={1}
-      maxFontSizeMultiplier={TIGHT_TEXT}
-      color={color}
-    >
-      {text}
-    </T>
-  )
+  const state = contact.link?.state
   return (
-    <View style={{ alignItems: 'flex-end', gap: 1 }}>
-      {owedToMeCents > 0 && figure(`+${shortCents(owedToMeCents)}`, theme.good)}
-      {iOweCents > 0 && figure(`−${shortCents(iOweCents)}`, theme.amber)}
+    <View style={ROW}>
+      <Disc icon={Link2} color={theme.primary} size={32} />
+      <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+        Sur Capi
+      </T>
+      {state === 'linked' && (
+        <T weight={600} color={theme.primary}>
+          Relié
+        </T>
+      )}
+      {state === 'asked' && <T color={theme.muted}>En attente</T>}
+      {!state && (
+        <PalePill
+          word="Relier"
+          label={`Relier ${contact.name} à son compte Capi`}
+          onPress={() => openLink(contact.id)}
+        />
+      )}
+    </View>
+  )
+}
+
+/** « Régler d’avance » (#1070), turned on and off where it is read. */
+function PayAheadRow({ contact }: { contact: ContactDto }) {
+  const theme = useTheme()
+  // What was just tapped, until the list is read again.
+  const [asked, setAsked] = useState<boolean | null>(null)
+  function flip(next: boolean) {
+    setAsked(next)
+    setPayAhead(contact.id, next)
+      .then(
+        () =>
+          toast({
+            text: next
+              ? `Règlement d’avance activé · ${contact.name}`
+              : `Règlement d’avance arrêté · ${contact.name}`,
+          }),
+        (error: unknown) => {
+          haptic.refused()
+          toastFailed(saveFailure(error))
+        },
+      )
+      .finally(() => setAsked(null))
+  }
+  return (
+    <View style={ROW}>
+      <Disc icon={HandCoins} color={theme.chart2} size={32} />
+      <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+        Régler d’avance
+      </T>
+      <Toggle
+        label="Régler d’avance"
+        value={asked ?? contact.alwaysPayAhead}
+        disabled={asked !== null}
+        onChange={flip}
+      />
     </View>
   )
 }
