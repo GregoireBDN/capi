@@ -55,6 +55,7 @@ import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import { addressBucket } from '#/common/http/address-bucket'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { VerifyEmailRoute } from '#/auth/verify-email.route'
 import { UserKeysService } from '#/auth/keys/user-keys.service'
 import {
   clearSessionCookies,
@@ -390,10 +391,9 @@ export class AuthController {
 
   @Post('verify-email')
   @HttpCode(200)
-  @ApiBody({ type: VerifyEmailDto })
-  @ApiOkResponse({ schema: { example: { success: true } } })
-  async verifyEmail(@Body() dto: VerifyEmailDto) {
-    await this.authService.verifyEmail(dto.token)
+  @VerifyEmailRoute()
+  async verifyEmail(@Req() req: FastifyRequest, @Body() dto: VerifyEmailDto) {
+    await this.authService.verifyEmail(dto.token, req.user?.sub ?? null)
     return { success: true }
   }
 

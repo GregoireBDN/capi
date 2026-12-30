@@ -3,12 +3,14 @@ import * as crypto from 'node:crypto'
 import { and, eq, isNull, ne } from 'drizzle-orm'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { oauthGrantsTable } from '#/auth/oauth/oauth.schema'
+import { webauthnCredentialsTable } from '#/auth/passkeys/passkeys.schema'
 import {
   passwordResetTokensTable,
   refreshTokensTable,
 } from '#/auth/auth.schema'
 import type { DatabaseService } from '#/database/database.service'
 import { env } from '#/config/env'
+import { usersTable } from '#/database/schema'
 import { AUTH_ERRORS, PASSWORD_RESET_TTL_MS } from './auth.constants'
 import { hashToken } from './refresh-tokens'
 
@@ -93,6 +95,15 @@ export async function spendResetLink(
   if (!spent) throw new BadRequestException(AUTH_ERRORS.INVALID_RESET_TOKEN)
 }
 
+/** Whether nobody ever verified the address of this account. */
+async function addressNeverVerified(db: Db, userId: string): Promise<boolean> {
+  const [user] = await db
+    .select({ emailVerifiedAt: usersTable.emailVerifiedAt })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+  return user?.emailVerifiedAt === null
+}
+
 /** What a new password ends besides the other sessions. */
 export interface PasswordChangeEnd {
   now: Date
@@ -107,6 +118,12 @@ export interface PasswordChangeEnd {
  * revokes the personal access tokens and the remote MCP connections (OAuth
  * grants, #78, whose tokens die with them). The access JWTs of the ended
  * sessions are refused at once by `JwtGuard` (their `sid`, #829).
+ *
+ * An account whose address was never verified (#1747) was made from a link
+ * to share by whoever typed that address, and only a reset reaches here for
+ * it (it may not change its password): the address's owner takes it, and
+ * nothing set up before stays. Its passkeys go, each with its copy of the
+ * data key (foreign key), and its access tokens whatever was asked.
  */
 export async function endSessionsAfterPasswordChange(
   deps: { db: Db; logger: Logger },
@@ -114,6 +131,7 @@ export async function endSessionsAfterPasswordChange(
   { now, keepFamilyId, revokeAccessTokens }: PasswordChangeEnd,
 ): Promise<void> {
   const { db, logger } = deps
+  const unproven = await addressNeverVerified(db, userId)
   const ended = await db
     .update(refreshTokensTable)
     .set({ revokedAt: now, revokedReason: 'password' })
@@ -130,7 +148,12 @@ export async function endSessionsAfterPasswordChange(
   const families = new Set(ended.map((row) => row.familyId)).size
   if (families > 0) logger.log(`Sessions ended: password (${families})`)
   await spendResetTokens(db, userId, now)
-  if (!revokeAccessTokens) return
+  if (unproven) {
+    await db
+      .delete(webauthnCredentialsTable)
+      .where(eq(webauthnCredentialsTable.userId, userId))
+  }
+  if (!revokeAccessTokens && !unproven) return
   await db
     .update(personalAccessTokensTable)
     .set({ revokedAt: now })
