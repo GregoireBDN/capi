@@ -13,7 +13,7 @@ const month: SharedBudgetMonthDto = {
   members: [
     {
       member: 'me',
-      name: 'Vous',
+      name: 'Toi',
       status: 'complete',
       dataUntil: null,
       syncedAt: null,

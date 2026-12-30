@@ -102,6 +102,7 @@ export function SharedLinePage({
           </T>
         </View>
         <SplitBar
+          joined
           height={11}
           total={Math.max(line.targetCents, line.spentCents, 1)}
           parts={members.map((m) => ({

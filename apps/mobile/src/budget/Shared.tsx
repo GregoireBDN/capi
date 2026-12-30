@@ -108,6 +108,7 @@ export function SharedSection({
             ? `En attente de ${budget.partnerName}`
             : undefined
         }
+        lead={<MemberPair me="Toi" partner={budget.partnerName} />}
         onOpen={() => openSharedBudget(budget.id)}
       >
         {`Avec ${budget.partnerName}`}
@@ -131,6 +132,43 @@ export function SharedSection({
           onPress={() => openSharedLine({ budget: budget.id, month })}
         />
       )}
+    </View>
+  )
+}
+
+/** The two members' initials on their colours, overlapping (#562). */
+function MemberPair({ me, partner }: { me: string; partner: string }) {
+  const theme = useTheme()
+  const members = [
+    { name: me, color: theme.chart1 },
+    { name: partner, color: theme.chart7 },
+  ]
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ flexDirection: 'row' }}
+    >
+      {members.map(({ name, color }, at) => (
+        <View
+          key={at}
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            marginLeft: at === 0 ? 0 : -6,
+            borderWidth: 2,
+            borderColor: theme.card,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: color,
+          }}
+        >
+          <T size={11} weight={600} color={theme.onPrimary} allowFontScaling={false}>
+            {name.slice(0, 1).toUpperCase()}
+          </T>
+        </View>
+      ))}
     </View>
   )
 }
@@ -168,6 +206,7 @@ export function SharedLine({
       }
       bar={
         <SplitBar
+          joined
           height={7}
           total={Math.max(line.targetCents, me + partner, 1)}
           parts={[
@@ -178,22 +217,20 @@ export function SharedLine({
       }
       onPress={onOpen}
     >
-      <View style={{ paddingLeft: 48 }}>
         <Legend
-          items={[
-            {
-              label: 'Toi',
-              color: theme.chart1,
-              amount: formatWholeEuros(line.meCents),
-            },
-            {
-              label: data.partnerName,
-              color: theme.chart7,
-              amount: formatWholeEuros(line.partnerCents),
-            },
-          ]}
-        />
-      </View>
+        items={[
+          {
+            label: 'Toi',
+            color: theme.chart1,
+            amount: formatWholeEuros(line.meCents),
+          },
+          {
+            label: data.partnerName,
+            color: theme.chart7,
+            amount: formatWholeEuros(line.partnerCents),
+          },
+        ]}
+      />
     </Block>
   )
 }
