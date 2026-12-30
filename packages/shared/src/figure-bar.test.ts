@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { billSlices, cutBar, keyBar, marginSlices, planBar } from './figure-bar'
+import {
+  billSlices,
+  cutBar,
+  keyBar,
+  marginSlices,
+  planBar,
+  rowBar,
+} from './figure-bar'
 
 const plain = <T>(value: T): T =>
   JSON.parse(JSON.stringify(value).replace(/[\u00a0\u202f]/g, ' ')) as T
@@ -95,5 +102,49 @@ describe('the bar under a figure (#1691)', () => {
     ])
     expect(texts(null, 0)).toEqual(['60 €'])
     expect(texts(null, 60_00)).toEqual(['Toi'])
+  })
+})
+
+describe('the bar of a row (#1814)', () => {
+  it('says what is paid and what is left, as amounts alone', () => {
+    expect(plain(rowBar({ doneCents: 312_00, targetCents: 450_00 }))).toEqual({
+      share: 312 / 450,
+      said: '312 €',
+      rest: '138 €',
+      over: false,
+      coming: 0,
+    })
+  })
+
+  it('still says 0 € with nothing paid, and nothing left once reached', () => {
+    const none = rowBar({ doneCents: 0, targetCents: 150_00 })
+    expect(plain(none.said)).toBe('0 €')
+    expect(none.share).toBe(0)
+    expect(rowBar({ doneCents: 80_00, targetCents: 80_00 }).rest).toBe('')
+  })
+
+  it('draws what is to come after the fill, never past the end', () => {
+    expect(
+      rowBar({ doneCents: 45_00, targetCents: 120_00, toComeCents: 30_00 })
+        .coming,
+    ).toBe(0.25)
+    expect(
+      rowBar({ doneCents: 100_00, targetCents: 120_00, toComeCents: 90_00 })
+        .coming,
+    ).toBeCloseTo(1 / 6)
+  })
+
+  it('is full and amber once over, the pill says by how much', () => {
+    expect(
+      plain(rowBar({ doneCents: 83_00, targetCents: 80_00, over: true })),
+    ).toEqual({ share: 1, said: '83 €', rest: '', over: true })
+  })
+
+  it('takes what is left as given when envelopes paid a part', () => {
+    expect(
+      plain(
+        rowBar({ doneCents: 20_00, targetCents: 50_00, leftCents: 40_00 }).rest,
+      ),
+    ).toBe('40 €')
   })
 })

@@ -73,7 +73,7 @@ The owner's « La pastille » (2026-12-29), the one model of every panel that ta
 | What the card says        | `@capi/shared/panel-facts`     | the same                 |
 | What the bar says         | `@capi/shared/figure-bar`      | the same                 |
 
-On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. « Mes soldes » since #1635, one account at a time. A budget, a planned income, the margin, a share of the key, « Réduire » and « Ma part » since #1691; a line of an estimate and of a shared budget keep their name and icon above the white card of the amount.
+On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. « Mes soldes » since #1635, one account at a time. A budget, a planned income, the margin, a share of the key, « Réduire » and « Ma part » since #1691; a line of an estimate and of a shared budget keep their name and icon above the white card of the amount. The same bar at 36px (`size="row"`, `rowBar`) is a Budget row's since #1814, in the app and on the web.
 
 ## Toasts (#1628)
 

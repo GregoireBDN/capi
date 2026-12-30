@@ -16,6 +16,11 @@ export interface FigureBar {
   rest: string
   /** Past the figure: amber, never red. */
   over: boolean
+  /**
+   * What is still to come, 0 to 1, drawn pale right after the fill (a row's
+   * subscriptions not charged yet).
+   */
+  coming?: number
 }
 
 const shareOf = (part: number, whole: number) =>
@@ -72,6 +77,41 @@ export function planBar(
     rest: restOf(targetCents - done, words),
     // An income above what was planned is no warning.
     over: over && kind === 'expense',
+  }
+}
+
+/**
+ * The bar of a row (#1814, the owner's « Barre avec les montants »): what is
+ * paid or received in the fill, what is left at its end, as amounts alone
+ * (the word « reste » is never shown on a budget). Over its target it is
+ * full and says what was paid; the row's pill says by how much.
+ */
+export function rowBar({
+  doneCents,
+  targetCents,
+  leftCents = targetCents - doneCents,
+  toComeCents = 0,
+  over = false,
+  format = formatWholeEuros,
+}: {
+  doneCents: number
+  targetCents: number
+  /** When it is not the target less what is done (envelopes paid a part). */
+  leftCents?: number
+  toComeCents?: number
+  over?: boolean
+  format?: (cents: number) => string
+}): FigureBar {
+  const done = Math.max(doneCents, 0)
+  const said = format(done)
+  if (over) return { share: 1, said, rest: '', over: true }
+  const share = shareOf(done, targetCents)
+  return {
+    share,
+    said,
+    rest: leftCents > 0 ? format(leftCents) : '',
+    over: false,
+    coming: Math.min(shareOf(toComeCents, targetCents), 1 - share),
   }
 }
 

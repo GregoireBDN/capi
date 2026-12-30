@@ -85,7 +85,6 @@ export function SharedLineRow({
       name={line.name}
       icon={line.icon}
       color={line.color}
-      share={0}
       bar={
         <DuoBar
           meCents={line.meCents}
