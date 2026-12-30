@@ -3,8 +3,8 @@ import { EMPTY_CHOICES, buildCommitPayload } from '@capi/shared/import-preview'
 import { isUnrecognisedFormat } from '@capi/shared/import-errors'
 import { moduleOfAccountType } from '@capi/shared/modules'
 import {
-  FIRST_ACCOUNT_NAME,
   anotherAccountName,
+  firstAccountOf,
   kindTakesStatement,
 } from '@capi/shared/welcome'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
@@ -36,35 +36,40 @@ export const welcomeSummaryQuery = queryOptions({
 interface NewAccount {
   name: string
   type: WelcomeAccountKind
+  /** Its bank, as « Ta banque ? » names it. */
+  institution?: string
   /** Followed by its balance alone (« Solde seul », #775). */
   balanceCents?: number
 }
 
-async function makeAccount({ name, type, balanceCents }: NewAccount) {
+async function makeAccount({ balanceCents, ...account }: NewAccount) {
   const created = await createAccount({
-    name,
-    type,
+    ...account,
     ...(balanceCents === undefined ? {} : { balanceOnly: true, balanceCents }),
   })
   await refreshAll()
   return created
 }
 
-/** « Taper mon solde »: the checking account, followed by its balance. */
-export const firstBalance = (balanceCents: number) =>
-  makeAccount({ name: FIRST_ACCOUNT_NAME, type: 'checking', balanceCents })
+/**
+ * « Taper mon solde »: the checking account at the bank chosen, followed
+ * by its balance.
+ */
+export const firstBalance = (balanceCents: number, bank?: string) =>
+  makeAccount({ ...firstAccountOf(bank), balanceCents })
 
 /**
  * The account a first statement goes to: the user's checking account, made
- * now when there is none yet. A savings account is never guessed.
+ * now when there is none yet, at the bank chosen in « Ta banque ? ». A
+ * savings account is never guessed.
  */
-export async function firstAccountId(): Promise<string> {
+export async function firstAccountId(bank?: string): Promise<string> {
   const accounts = await queryClient.fetchQuery(accountsQuery)
   const checking = accounts.find(
     (account) => takesImports(account) && account.type === 'checking',
   )
   if (checking) return checking.id
-  return (await makeAccount({ name: FIRST_ACCOUNT_NAME, type: 'checking' })).id
+  return (await makeAccount(firstAccountOf(bank))).id
 }
 
 /**

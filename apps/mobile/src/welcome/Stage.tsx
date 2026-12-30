@@ -301,3 +301,17 @@ export function Foot({ children }: { children: ReactNode }) {
     </View>
   )
 }
+
+/**
+ * Two keys side by side at the foot of a screen (the owner, 2026-12-30):
+ * the way back on the left, the way on beside it, the same on every
+ * screen that has both.
+ */
+export function KeyPair({ back, on }: { back: ReactNode; on: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flex: 1 }}>{back}</View>
+      <View style={{ flex: 1 }}>{on}</View>
+    </View>
+  )
+}
