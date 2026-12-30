@@ -89,33 +89,6 @@ export function Block({
   )
 }
 
-/** « 22 € / 50 € »: what is left, then the target in small. */
-export function LeftOf({
-  left,
-  of,
-  wide,
-}: {
-  left: string
-  of: string
-  /** Room for the target: a narrow phone shows what is left alone. */
-  wide: boolean
-}) {
-  const theme = useTheme()
-  return (
-    <T tabular numberOfLines={1} style={{ flexShrink: 0 }}>
-      <T weight={700} tabular>
-        {left}
-      </T>
-      {wide && (
-        <T size={15.5} tabular color={theme.muted}>
-          {' / '}
-          {of}
-        </T>
-      )}
-    </T>
-  )
-}
-
 /** A row's target, alone beside its name: the bar says the rest. */
 export function Target({ amount }: { amount: string }) {
   const theme = useTheme()

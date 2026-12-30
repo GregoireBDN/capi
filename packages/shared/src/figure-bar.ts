@@ -115,6 +115,52 @@ export function rowBar({
   }
 }
 
+/** A shared line's bar: who paid what, then what is left for both. */
+export interface DuoBar {
+  /** One slice per member who paid, in the member's colour. */
+  parts: { key: 'me' | 'partner'; size: number; text: string }[]
+  /** At its end: what is left, '' once reached or over. */
+  rest: string
+  /** The width left, on the scale of the parts' sizes. */
+  restSize: number
+}
+
+/**
+ * The bar of a line two people pay (#1814, the owner, 2026-12-30: the same
+ * form as an own budget, so the legend under it goes): « Toi 416 € » then
+ * « Alex 381 € » in their colours, what is left at its end. Over its target
+ * the two fill it whole; the row's pill says by how much.
+ */
+export function duoBar({
+  meCents,
+  partnerCents,
+  targetCents,
+  me,
+  partner,
+}: {
+  meCents: number
+  partnerCents: number
+  targetCents: number
+  /** « Toi ». */
+  me: string
+  partner: string
+}): DuoBar {
+  const paid = { me: Math.max(meCents, 0), partner: Math.max(partnerCents, 0) }
+  const names = { me, partner }
+  const left = targetCents - paid.me - paid.partner
+  return {
+    parts: (['me', 'partner'] as const)
+      .filter((key) => paid[key] > 0)
+      .map((key) => ({
+        key,
+        size: paid[key],
+        text: `${names[key]} ${formatWholeEuros(paid[key])}`,
+      })),
+    rest: left > 0 ? formatWholeEuros(left) : '',
+    restSize: Math.max(left, 0),
+  }
+}
+
 /** « Choisir quoi réduire »: found so far among all that is missing. */
 export function cutBar(missingCents: number, leftCents: number): FigureBar {
   const found = missingCents - leftCents

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   billSlices,
   cutBar,
+  duoBar,
   keyBar,
   marginSlices,
   planBar,
@@ -146,5 +147,27 @@ describe('the bar of a row (#1814)', () => {
         rowBar({ doneCents: 20_00, targetCents: 50_00, leftCents: 40_00 }).rest,
       ),
     ).toBe('40 €')
+  })
+})
+
+describe('the bar of a line two people pay (#1814)', () => {
+  const line = { me: 'Toi', partner: 'Alex', targetCents: 1400_00 }
+  it('names who paid what, then what is left', () => {
+    expect(
+      plain(duoBar({ ...line, meCents: 416_00, partnerCents: 381_00 })),
+    ).toEqual({
+      parts: [
+        { key: 'me', size: 416_00, text: 'Toi 416 €' },
+        { key: 'partner', size: 381_00, text: 'Alex 381 €' },
+      ],
+      rest: '603 €',
+      restSize: 603_00,
+    })
+  })
+  it('leaves out who paid nothing, and the rest once over', () => {
+    const bar = duoBar({ ...line, meCents: 0, partnerCents: 1500_00 })
+    expect(bar.parts.map((part) => part.key)).toEqual(['partner'])
+    expect(bar.rest).toBe('')
+    expect(bar.restSize).toBe(0)
   })
 })
