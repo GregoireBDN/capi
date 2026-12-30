@@ -1,22 +1,17 @@
 import { RECOVERY_KEY_PANEL, RECOVERY_KEY_PREVIEW } from '@capi/shared/security'
 import { ShieldCheck } from 'lucide-react-native'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { mix, useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 
-/** The code not made yet: its drawing, out of focus. */
-const BLURRED = Platform.select({
-  web: { filter: 'blur(5px)' },
-  default: { filter: [{ blur: 5 }] },
-})
-
 /**
  * The recovery code before it is made (#1568, the owner's choice « Le code
- * flouté »): a card with the code drawn out of focus and what it is for in
- * one sentence. The welcome's last screen and the « Code anti-oubli »
+ * flouté »): a card with the code not made yet (eight cases of stars since
+ * 2026-12-30, blurred letters were « bizarre ») and what it is for in one
+ * sentence. The welcome's last screen and the « Code anti-oubli »
  * panel show the same one.
  */
 export function CodePreview() {
@@ -26,43 +21,19 @@ export function CodePreview() {
       <T size={13} weight={600} color={theme.muted}>
         {RECOVERY_KEY_PREVIEW.label}
       </T>
-      <BlurredCode />
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ alignSelf: 'stretch' }}
+      >
+        <PaleCases />
+      </View>
       <T weight={500} style={{ textAlign: 'center' }}>
         {RECOVERY_KEY_PREVIEW.about}
       </T>
     </Card>
   )
 }
-
-/** The drawing alone, out of focus. */
-function BlurredCode() {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[GROUPS, BLURRED]}
-    >
-      {RECOVERY_KEY_PREVIEW.groups.map((group) => (
-        <T
-          key={group}
-          size={17}
-          weight={600}
-          tabular
-          style={{ width: '25%', textAlign: 'center' }}
-        >
-          {group}
-        </T>
-      ))}
-    </View>
-  )
-}
-
-const GROUPS = {
-  alignSelf: 'stretch',
-  flexDirection: 'row',
-  flexWrap: 'wrap',
-  rowGap: 10,
-} as const
 
 const STARS = [0, 1, 2, 3]
 
@@ -109,38 +80,73 @@ export function CodeCard({ code }: { code?: string }) {
           {RECOVERY_KEY_PANEL.card}
         </T>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {groups.map((group, index) => (
-          <View
-            key={index}
-            style={{
-              flexBasis: '22%',
-              flexGrow: 1,
-              height: 36,
-              borderRadius: 12,
-              backgroundColor: mix(theme.onPrimary, theme.primary, 0.2),
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 4,
-            }}
-          >
-            {code ? (
-              <T
-                size={15}
-                weight={600}
-                tabular
-                selectable
-                color={theme.onPrimary}
-              >
-                {group}
-              </T>
-            ) : (
-              STARS.map((star) => <Star key={star} color={theme.onPrimary} />)
-            )}
-          </View>
-        ))}
-      </View>
+      <Cases
+        groups={groups}
+        fill={mix(theme.onPrimary, theme.primary, 0.2)}
+        color={theme.onPrimary}
+        shown={!!code}
+      />
+    </View>
+  )
+}
+
+/** The cases in the card's own colours: read inside it, on a blue screen too. */
+function PaleCases() {
+  const theme = useTheme()
+  return (
+    <Cases
+      groups={RECOVERY_KEY_PREVIEW.groups}
+      fill={mix(theme.primary, theme.card, 0.12)}
+      color={theme.primary}
+    />
+  )
+}
+
+/** Eight cases: four stars each, or the groups of the real code. */
+function Cases({
+  groups,
+  fill,
+  color,
+  shown = false,
+}: {
+  groups: readonly string[]
+  fill: string
+  color: string
+  shown?: boolean
+}) {
+  return (
+    <View
+      style={{
+        alignSelf: 'stretch',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+      }}
+    >
+      {groups.map((group, index) => (
+        <View
+          key={index}
+          style={{
+            flexBasis: '22%',
+            flexGrow: 1,
+            height: 36,
+            borderRadius: 12,
+            backgroundColor: fill,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+          }}
+        >
+          {shown ? (
+            <T size={15} weight={600} tabular selectable color={color}>
+              {group}
+            </T>
+          ) : (
+            STARS.map((star) => <Star key={star} color={color} />)
+          )}
+        </View>
+      ))}
     </View>
   )
 }

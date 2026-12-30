@@ -4,8 +4,9 @@ import { ShieldCheckIcon } from 'lucide-react'
 
 /**
  * The recovery code before it is made (#1568, the owner's choice « Le code
- * flouté »): a card with the code drawn out of focus and what it is for in
- * one sentence. The welcome's last screen and the « Code anti-oubli »
+ * flouté »): a card with the code not made yet and what it is for in one
+ * sentence; since 2026-12-30 the code is eight cases of stars, no longer
+ * blurred letters (« bizarre »). The welcome's last screen and the « Code anti-oubli »
  * sheet show the same drawing; the sheet shows it on its blue card (`CodeCard`).
  */
 export function CodePreview() {
@@ -15,11 +16,16 @@ export function CodePreview() {
       <p className="text-muted-foreground text-xs font-semibold">{label}</p>
       <p
         aria-hidden
-        className="grid grid-cols-4 gap-x-3 gap-y-2 py-1 font-mono text-base font-semibold tracking-wider blur-[5px] select-none max-[359px]:gap-x-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal"
+        className="text-primary grid grid-cols-4 gap-2 py-1 max-[359px]:gap-1"
       >
         {RECOVERY_KEY_PREVIEW.groups.map((group) => (
-          <span key={group} className="max-[359px]:nth-[n+5]:hidden">
-            {group}
+          <span
+            key={group}
+            className="bg-primary/12 flex h-8 items-center justify-center gap-0.5 rounded-lg max-[359px]:gap-px"
+          >
+            {STARS.map((star) => (
+              <Star key={star} />
+            ))}
           </span>
         ))}
       </p>
