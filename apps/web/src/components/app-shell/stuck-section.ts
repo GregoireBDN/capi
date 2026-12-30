@@ -5,7 +5,7 @@ import { APP_SCROLL_ID } from './app-scroll'
  * Which section of a page is passing under its header: each section hands
  * its title's element (`place`), and `current` is the last one whose title
  * has gone under the header's bar, null before the first. The page draws
- * that section's title in the folded header (`PageHeader`'s `stuck`), so
+ * that section's name in the folded header (`PageHeader`'s `group`), so
  * what the title offers (« + Ajouter ») stays at hand down the list.
  */
 export function useStuckSection<TKey extends string>() {

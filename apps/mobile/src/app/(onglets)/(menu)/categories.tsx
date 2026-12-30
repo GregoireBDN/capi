@@ -13,7 +13,6 @@ import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { Stuck } from '#/nav/head-slot'
 import { useStuckGroup } from '#/nav/stuck-group'
 import { AddPill } from '#/ui/AddPill'
 import { Disc } from '#/ui/Disc'
@@ -40,43 +39,29 @@ type GroupOf = {
 }
 
 /** A group's count and, for a kind, « + Ajouter »: a new category of it. */
-function GroupEnd({ group }: { group: GroupOf }) {
+function GroupEnd({
+  group,
+  bare = false,
+}: {
+  group: GroupOf
+  /** In the folded top, without the count: the name alone is enough. */
+  bare?: boolean
+}) {
   const theme = useTheme()
   const kind = group.key === 'archived' ? null : group.key
   return (
     <View style={{ gap: 8, flexDirection: 'row', alignItems: 'center' }}>
-      <T size={16.5} color={theme.muted} tabular>
-        {String(group.categories.length)}
-      </T>
+      {!bare && (
+        <T size={16.5} color={theme.muted} tabular>
+          {String(group.categories.length)}
+        </T>
+      )}
       {kind && (
         <AddPill
           label={`Ajouter une catégorie, ${group.title}`}
           onPress={() => open(undefined, kind)}
         />
       )}
-    </View>
-  )
-}
-
-/**
- * The group passing under the page's top, a line of the folded top under
- * the page's name and no bigger than it: its name, its count, « + Ajouter ».
- */
-function StuckGroup({ group }: { group: GroupOf }) {
-  return (
-    <View
-      style={{
-        gap: 12,
-        minHeight: 36,
-        marginTop: 6,
-        flexDirection: 'row',
-        alignItems: 'center',
-      }}
-    >
-      <T size={17} weight={700} numberOfLines={1} style={{ flex: 1 }}>
-        {group.title}
-      </T>
-      <GroupEnd group={group} />
     </View>
   )
 }
@@ -122,25 +107,25 @@ function Group({
   )
 }
 
+const HEAD = {
+  title: 'Catégories',
+  icon: SETTING_ICONS.categories,
+  back: { label: 'Réglages', href: '/settings' },
+} as const
+
 /**
  * Catégories (Réglages): expenses, income, then internal moves, then the
  * archived ones, absent from every choice but still counted. A tap opens
  * the category's panel, to edit, archive or delete it (#1286). The title of
- * the group passing under the page's top stays in sight with its
- * « + Ajouter » (the owner's « Le titre reste », 2026-12-30): a category
+ * the group passing under the page's top is named in small under the
+ * folded title, its « + Ajouter » at the line's end (the owner's « Le titre
+ * reste », then « peut-être un sous-titre », 2026-12-30): a category
  * can be added from anywhere in the list, with no key at the bottom.
  */
 export default function CategoriesPage() {
   const theme = useTheme()
   const categories = useQuery(categoriesQuery)
   const stuck = useStuckGroup<GroupKey>()
-  const header = (
-    <PageHeader
-      title="Catégories"
-      icon={SETTING_ICONS.categories}
-      back={{ label: 'Réglages', href: '/settings' }}
-    />
-  )
   if (categories.isError && !categories.data)
     return (
       <LoadError
@@ -152,7 +137,7 @@ export default function CategoriesPage() {
   if (!categories.data)
     return (
       <Screen>
-        {header}
+        <PageHeader {...HEAD} />
         <View
           accessibilityLabel="Chargement"
           style={{
@@ -175,8 +160,12 @@ export default function CategoriesPage() {
   const under = groups.find((group) => group.key === stuck.current)
   return (
     <Screen onMoved={stuck.moved}>
-      {header}
-      <Stuck>{under ? <StuckGroup group={under} /> : null}</Stuck>
+      <PageHeader
+        {...HEAD}
+        group={
+          under && { name: under.title, end: <GroupEnd group={under} bare /> }
+        }
+      />
       {groups.map((group) => (
         <Group key={group.key} group={group} onPlace={stuck.place} />
       ))}

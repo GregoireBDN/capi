@@ -62,11 +62,12 @@ interface PageHeaderProps {
    */
   trailing?: ReactNode
   /**
-   * A line of the folded header, under the title: the group of the page
-   * whose rows are passing under it (Catégories, the owner's « Le titre
-   * reste », 2026-12-30, `useStuckSection`). Nothing at the page's top.
+   * Once folded: the group of the page whose rows are passing under the
+   * header, its name in small under the title and what ends its line
+   * (Catégories, the owner's « Sous-titre », 2026-12-30,
+   * `useStuckSection`). Nothing at the page's top.
    */
-  stuck?: ReactNode
+  group?: { name: string; end: ReactNode }
 }
 
 /**
@@ -90,6 +91,9 @@ const FOLDED = {
   // `zoom` from md up: the month's picker is a popover placed on it.
   column:
     'group-data-[folded]/head:flex group-data-[folded]/head:items-center group-data-[folded]/head:justify-between group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
+  // With a group's name under the title: two lines, close together.
+  named:
+    'group-data-[folded]/head:flex-col group-data-[folded]/head:items-start group-data-[folded]/head:justify-center group-data-[folded]/head:gap-0 group-data-[folded]/head:[&_h1]:leading-tight',
   row: 'group-data-[folded]/head:min-h-0 group-data-[folded]/head:min-w-0 group-data-[folded]/head:flex-nowrap',
   title:
     'group-data-[folded]/head:truncate group-data-[folded]/head:leading-snug md:group-data-[folded]/head:text-lg',
@@ -227,6 +231,22 @@ function HeaderDescription({
 }
 
 /**
+ * The group passing under the folded header, under the title. Out of the
+ * readers' way: the group's own title says it.
+ */
+function GroupName({ name }: { name?: string }) {
+  if (!name) return null
+  return (
+    <p
+      aria-hidden
+      className="text-primary hidden w-full truncate text-sm leading-tight font-semibold group-data-[folded]/head:block md:text-xs"
+    >
+      {name}
+    </p>
+  )
+}
+
+/**
  * Title block shared by every page of the authenticated app. On phones the
  * title stays on one line (`text-xl` fits « Prévision fin de mois » at
  * 320px: keep new titles that short) and the description goes below in a
@@ -244,7 +264,7 @@ export function PageHeader({
   compactTitle = false,
   leading: ownLeading,
   trailing,
-  stuck,
+  group,
 }: PageHeaderProps) {
   const { back, leading } = usePageLead(ownBack, ownLeading)
   const inShell = useInShell()
@@ -313,6 +333,7 @@ export function PageHeader({
                 'relative',
                 lead && 'min-w-0 flex-1',
                 FOLDED.column,
+                group && FOLDED.named,
               )}
             >
               {trailing && (
@@ -372,7 +393,13 @@ export function PageHeader({
                 under={fit.under ? trailing : undefined}
                 truncate={Boolean(back)}
               />
+              <GroupName name={group?.name} />
             </div>
+            {group && (
+              <div className="hidden shrink-0 group-data-[folded]/head:block">
+                {group.end}
+              </div>
+            )}
             {beside && (
               <div
                 ref={fit.keys}
@@ -383,11 +410,6 @@ export function PageHeader({
               </div>
             )}
           </div>
-          {stuck && (
-            <div className="-mt-2 hidden basis-full group-data-[folded]/head:block md:absolute md:inset-y-0 md:right-6 md:mt-0 md:content-center">
-              {stuck}
-            </div>
-          )}
           {inShell
             ? // They need JavaScript anyway: the menu appears once the header
               // has mounted.

@@ -32,6 +32,7 @@ const SMALL_PICTURE = 28 / 66
 export function PageHeader({
   title,
   subtitle,
+  group,
   icon,
   color,
   picture,
@@ -41,6 +42,12 @@ export function PageHeader({
 }: {
   title: string
   subtitle?: string
+  /**
+   * Once the page has moved: the group whose rows pass under the top, in
+   * small under the title, and what ends its line (Catégories, the owner's
+   * « peut-être un sous-titre », 2026-12-30, `useStuckGroup`).
+   */
+  group?: { name: string; end: ReactNode }
   icon?: IconType
   /** The tile's colour: an envelope's own. The primary without one. */
   color?: string
@@ -123,19 +130,36 @@ export function PageHeader({
       ) : (
         smallTile
       )}
-      <T
-        size={17}
-        weight={600}
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={{ flexShrink: 1 }}
-      >
-        {title}
-      </T>
+      <View style={{ flexShrink: 1 }}>
+        <T
+          size={17}
+          weight={600}
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={group ? { lineHeight: 19 } : undefined}
+        >
+          {title}
+        </T>
+        {group && (
+          <T
+            size={12.5}
+            weight={600}
+            color={theme.primary}
+            numberOfLines={1}
+            style={{ lineHeight: 14 }}
+          >
+            {group.name}
+          </T>
+        )}
+      </View>
       <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
         {/* A page with its own picture says it there (the home's calendar
             leaf: the owner, 2026-12-27, « pas besoin du dimanche »). */}
-        <UnderTitle subtitle={picture ? undefined : subtitle} />
+        {group ? (
+          group.end
+        ) : (
+          <UnderTitle subtitle={picture ? undefined : subtitle} />
+        )}
       </View>
     </View>
   )

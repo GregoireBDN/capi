@@ -204,7 +204,7 @@ function Fold({
 
 /**
  * How far down the screen the folded top reaches: a group whose title
- * passes it hands that title to the top (`Stuck`, `useStuckGroup`).
+ * passes it hands that title to the top (`PageHeader`'s `group`, `useStuckGroup`).
  */
 export function useFoldedTop(): number {
   // The room over the capsule, its own, « Capi », the gap, the small line,
@@ -346,7 +346,6 @@ function Held({
                   head={parts.head}
                   small={parts.small}
                 />
-                {folded && parts.stuck}
               </Capsule>
             </HeadUnder.Provider>
           </View>

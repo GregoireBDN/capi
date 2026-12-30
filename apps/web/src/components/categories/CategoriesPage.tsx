@@ -55,14 +55,17 @@ function GroupEnd({
   onAdd,
 }: {
   title: string
-  count: number
+  /** Left out in the folded header, where the name alone is enough. */
+  count?: number
   onAdd?: () => void
 }) {
   return (
     <span className="flex shrink-0 items-center gap-2">
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {count}
-      </span>
+      {count !== undefined && (
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {count}
+        </span>
+      )}
       {onAdd && (
         <AddPill label={`Ajouter une catégorie, ${title}`} onClick={onAdd} />
       )}
@@ -131,29 +134,6 @@ function CategorySection({
 }
 
 /**
- * The group passing under the header, a line of the folded header: its
- * name, its count, « + Ajouter » (the owner's « Le titre reste »,
- * 2026-12-30). Out of the readers' way: the group's own title says it.
- */
-function StuckGroup({ group }: { group: GroupOf }) {
-  return (
-    <div className="flex min-h-9 items-center justify-between gap-3">
-      <span
-        aria-hidden
-        className="min-w-0 flex-1 truncate text-sm font-bold tracking-tight"
-      >
-        {group.title}
-      </span>
-      <GroupEnd
-        title={group.title}
-        count={group.categories.length}
-        onAdd={group.onAdd}
-      />
-    </div>
-  )
-}
-
-/**
  * Settings page of the categories, grouped by kind, each group with its
  * « + Ajouter » beside its name. A tap opens one panel to
  * edit, archive or delete it (#1286); deleting one in use asks where its
@@ -204,7 +184,12 @@ export function CategoriesPage() {
     <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
       <PageHeader
         title="Catégories"
-        stuck={under && <StuckGroup group={under} />}
+        group={
+          under && {
+            name: under.title,
+            end: <GroupEnd title={under.title} onAdd={under.onAdd} />,
+          }
+        }
       />
 
       {categories.isPending && (
