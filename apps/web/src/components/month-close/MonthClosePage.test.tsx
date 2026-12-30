@@ -453,7 +453,7 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Tout voir' }))
+    await user.click(await screen.findByRole('button', { name: 'Voir' }))
     const reportCard = await screen.findByRole('region', {
       name: /Rapport d’octobre 2026/,
     })

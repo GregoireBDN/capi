@@ -161,8 +161,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             closed={data.status === 'closed'}
             period={data.period}
           />
-          {/* The assistant, one wide card (owner's « C · Pleine
-              largeur », 2026-12-18), under the answer. */}
+          {/* The assistant, one row under the answer. */}
           <AskCard phrase="month-review" context={{ month }} />
           <MonthBudget report={report} />
 
@@ -197,7 +196,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           <SharedBudgetsCardIfOn month={month} />
           <MonthNote review={data} onSaved={store} />
 
-          <div className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2">
+          {/* The key alone, last on the page, as in the app (#1550). */}
+          <div className="flex">
             {data.status === 'closed' ? (
               <Button
                 variant="secondary"

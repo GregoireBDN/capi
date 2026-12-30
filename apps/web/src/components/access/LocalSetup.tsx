@@ -62,7 +62,7 @@ export function Setup({
         <KeyRoundIcon />
         <AlertDescription>
           {target === 'phone'
-            ? 'La clé n’est affichée qu’une fois\u00a0: copiez-la maintenant. Elle ne lit rien, elle note des paiements «\u00a0à confirmer\u00a0».'
+            ? 'Ce code n’est affiché qu’une fois\u00a0: le raccourci le demande à l’installation, avec le lien.'
             : 'La clé n’est affichée qu’une fois\u00a0: copiez-la maintenant. Elle donne accès à vos finances, gardez-la hors de tout dépôt.'}
         </AlertDescription>
       </Alert>
@@ -70,14 +70,14 @@ export function Setup({
       {target === 'phone' ? (
         <>
           <CopyBlock
-            label="Clé de capture"
+            label="Code"
             text={token}
-            copiedMessage="Clé copiée"
+            copiedMessage="Code copié"
           />
           <CopyBlock
-            label="Adresse"
+            label="Lien"
             text={captureUrl(apiUrl)}
-            copiedMessage="Adresse copiée"
+            copiedMessage="Lien copié"
           />
           {/* The shortcut asks for these two once, at install (#1018). */}
           <Button asChild className="min-h-11 w-full font-medium">

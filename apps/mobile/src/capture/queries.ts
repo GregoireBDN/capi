@@ -5,6 +5,7 @@ import {
   captureControllerForgetCard,
   captureControllerInbox,
   captureControllerMoveCard,
+  captureControllerWays,
   categorizationRulesControllerApply,
   categorizationRulesControllerCreate,
 } from '#/api'
@@ -32,6 +33,13 @@ const refresh = () =>
 export const captureCardsQuery = queryOptions({
   queryKey: CARDS,
   queryFn: async () => (await dataOf(captureControllerCards<true>())).cards,
+  staleTime: 0,
+})
+
+/** The ways that already noted a payment (#1781): their ticks. */
+export const captureWaysQuery = queryOptions({
+  queryKey: ['capture', 'ways'],
+  queryFn: async () => (await dataOf(captureControllerWays<true>())).sources,
   staleTime: 0,
 })
 

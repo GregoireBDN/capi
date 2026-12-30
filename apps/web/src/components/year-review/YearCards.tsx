@@ -74,7 +74,10 @@ function Tile({
       }
       title={label}
       amount={value}
-      subtitle={<span className={noteClassName}>{note}</span>}
+      // A gain is a figure: under the amount, as in the app (#1550).
+      {...(noteClassName
+        ? { amountNote: <span className={noteClassName}>{note}</span> }
+        : { subtitle: note })}
     >
       <Link to={to} />
     </ItemRow>

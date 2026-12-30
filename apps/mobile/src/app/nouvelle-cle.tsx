@@ -1,5 +1,5 @@
 import { captureUrl, KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
-import { SHORTCUT_FILES } from '@capi/shared/capture-setup'
+import { captureGuide, SHORTCUT_FILES } from '@capi/shared/capture-setup'
 import type { AccessScope } from '@capi/shared/accesses'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -40,6 +40,24 @@ const STEPS: readonly StepMark<Step>[] = [
   { key: 'duration', label: 'Durée', icon: Clock },
   { key: 'key', label: 'Clé', icon: KeyRound },
 ]
+/**
+ * Opened from a way's steps (#1781): back to them, on the step after
+ * « Installer ». From anywhere else, back to where one was.
+ */
+const leave = (way: string | undefined) => {
+  if (captureGuide(way)) router.replace(`/raccourci?pour=${way}&etape=2`)
+  else router.back()
+}
+
+/** A page's title: the shortcut's code is never « clé » (#1781). */
+const titleOf = (step: Step, phone: boolean) =>
+  phone && step === 'key' ? 'Ton code' : TITLES[step]
+
+/** The shortcut's code (#1781): never « clé » on screen. */
+const PHONE_STEPS: readonly StepMark<Step>[] = [
+  STEPS[1],
+  { key: 'key', label: 'Code', icon: KeyRound },
+]
 const TITLES: Record<Step, string> = {
   scope: 'Que peut faire ce script ?',
   duration: 'Pour combien de temps ?',
@@ -61,10 +79,12 @@ function Made({
   return (
     <>
       <T size={16.5} color={theme.muted} style={{ textAlign: 'center' }}>
-        Elle ne sera plus jamais affichée.
+        {phone
+          ? 'Il ne sera plus jamais affiché.'
+          : 'Elle ne sera plus jamais affichée.'}
       </T>
-      <Shown label={phone ? 'Clé de capture' : 'Clé d’accès'}>{token}</Shown>
-      {phone && <Shown label="Adresse">{address}</Shown>}
+      <Shown label={phone ? 'Code' : 'Clé d’accès'}>{token}</Shown>
+      {phone && <Shown label="Lien">{address}</Shown>}
       <Button
         kind="quiet"
         icon={Share2}
@@ -76,7 +96,7 @@ function Made({
       />
       {phone && (
         <>
-          {/* Signed for any iPhone (#1018); both ask the key and the address. */}
+          {/* Signed for any iPhone (#1018); both ask the code and the link. */}
           <Button
             kind="quiet"
             icon={Download}
@@ -129,7 +149,10 @@ function Durations({
  * sign-in of the last five minutes, asked when older.
  */
 export default function NewKeyPanel() {
-  const { pour } = useLocalSearchParams<{ pour?: string }>()
+  const { pour, puis } = useLocalSearchParams<{
+    pour?: string
+    puis?: string
+  }>()
   const phone = pour === 'phone'
   const taken = useQuery(accessKeysQuery).data ?? []
   const [step, setStep] = useState<Step>(phone ? 'duration' : 'scope')
@@ -158,7 +181,7 @@ export default function NewKeyPanel() {
   return (
     <Sheet>
       <PanelPage
-        title={phone && step === 'key' ? 'Ta clé de capture' : TITLES[step]}
+        title={titleOf(step, phone)}
         back={
           step === 'duration' && !phone && !fresh.stale
             ? { label: 'Retour à l’accès', onPress: () => setStep('scope') }
@@ -166,9 +189,12 @@ export default function NewKeyPanel() {
         }
         foot={40}
       >
-        <Progress steps={phone ? STEPS.slice(1) : STEPS} step={step} />
+        <Progress steps={phone ? PHONE_STEPS : STEPS} step={step} />
         {fresh.stale ? (
-          <Identity label="Créer la clé" onDone={fresh.again} />
+          <Identity
+            label={phone ? 'Créer le code' : 'Créer la clé'}
+            onDone={fresh.again}
+          />
         ) : (
           <>
             {step === 'scope' && (
@@ -189,7 +215,7 @@ export default function NewKeyPanel() {
                 phone={phone}
                 onDone={() => {
                   letGo()
-                  router.back()
+                  leave(puis)
                 }}
               />
             )}

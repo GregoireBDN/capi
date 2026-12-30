@@ -1,24 +1,25 @@
+import { IconDisc, ItemRow } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { ChevronRightIcon, WaypointsIcon } from 'lucide-react'
+import { WaypointsIcon } from 'lucide-react'
 import { ROUTES } from '#/lib/routes'
 
-/** The way into « Où va l'argent » from Bilans (#998): one row, few words. */
+/**
+ * The way into « Où va l'argent » from Bilans (#998): one row, few words,
+ * drawn like the page's other rows (a pale disc, #1550).
+ */
 export function MoneyFlowLink({ month }: { month: string }) {
   return (
-    <Link
-      to={ROUTES.moneyFlow}
-      search={{ month }}
-      className="card-surface rounded-card flex min-h-14 items-center gap-3 px-4 py-3 active:brightness-95"
+    <ItemRow
+      asChild
+      variant="card"
+      leading={
+        <IconDisc color="var(--chart-income)" tone="tint" size="lg">
+          <WaypointsIcon />
+        </IconDisc>
+      }
+      title="Répartition"
     >
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full text-white"
-        style={{ background: 'var(--chart-income)' }}
-      >
-        <WaypointsIcon className="size-5" />
-      </span>
-      <span className="flex-1 font-semibold">Répartition</span>
-      <ChevronRightIcon aria-hidden className="text-muted-foreground size-5" />
-    </Link>
+      <Link to={ROUTES.moneyFlow} search={{ month }} />
+    </ItemRow>
   )
 }

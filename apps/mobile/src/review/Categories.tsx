@@ -1,4 +1,9 @@
-import { ArrowDown, ArrowUp, CircleHelp } from 'lucide-react-native'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronRight,
+  CircleHelp,
+} from 'lucide-react-native'
 import { View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
 import {
@@ -105,6 +110,8 @@ function CategoryCard({
         >
           {amount}
         </T>
+        {/* It opens its operations: the › of every row that opens (#1550). */}
+        <ChevronRight size={20} color={theme.muted} />
       </Press>
     </Card>
   )

@@ -1,0 +1,220 @@
+import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
+import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
+import { Check, Download } from 'lucide-react-native'
+import { Fragment } from 'react'
+import { View } from 'react-native'
+import { haptic } from '#/lib/haptics'
+import { pale, useTheme } from '#/lib/theme'
+import { Button } from '#/ui/Button'
+import { Card } from '#/ui/Card'
+import { Disc } from '#/ui/Disc'
+import { Press } from '#/ui/Press'
+import { T } from '#/ui/T'
+import { SETUP_ICONS } from './setup-icons'
+
+/*
+ * The steps of a way, one a screen (#1781, the owner's « Dans la page »,
+ * 2026-12-30; the web's `GuideSteps`): numbered rounds linked by a line on
+ * top, the step in a white card, the words to tap in Raccourcis as solid
+ * blue chips. He had found the pale chips and grey verbs hard to read.
+ */
+
+const ROUND = 30
+/** A step's card keeps one height, whatever it holds. */
+const CARD = 330
+
+/** A word to find and tap in Raccourcis. */
+function Chip({ children }: { children: string }) {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        borderRadius: 999,
+        minHeight: 32,
+        justifyContent: 'center',
+        paddingHorizontal: 13,
+        backgroundColor: theme.primary,
+      }}
+    >
+      <T size={16} weight={600} color={theme.onPrimary}>
+        {children}
+      </T>
+    </View>
+  )
+}
+
+/** Where one is: a round per step, those done ticked, a tap goes to one. */
+function Stepper({
+  count,
+  at,
+  onAt,
+}: {
+  count: number
+  at: number
+  onAt: (at: number) => void
+}) {
+  const theme = useTheme()
+  const faint = pale(theme.primary, theme.background, theme)
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 8,
+      }}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <Fragment key={i}>
+          {i > 0 && (
+            <View
+              style={{
+                flex: 1,
+                height: 4,
+                borderRadius: 2,
+                marginHorizontal: 6,
+                backgroundColor: i <= at ? theme.primary : faint,
+              }}
+            />
+          )}
+          <Press
+            hitSlop={8}
+            accessibilityLabel={`Étape ${i + 1}`}
+            accessibilityState={{ selected: i === at }}
+            onPress={() => {
+              haptic.key()
+              onAt(i)
+            }}
+            style={{
+              width: ROUND,
+              height: ROUND,
+              borderRadius: ROUND / 2,
+              flexShrink: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: i <= at ? theme.primary : theme.card,
+              boxShadow: i === at ? `0px 0px 0px 4px ${faint}` : theme.shadow,
+            }}
+          >
+            {i < at ? (
+              <Check size={15} strokeWidth={3.2} color={theme.onPrimary} />
+            ) : (
+              <T
+                size={14}
+                weight={700}
+                color={i === at ? theme.onPrimary : theme.muted}
+              >
+                {String(i + 1)}
+              </T>
+            )}
+          </Press>
+        </Fragment>
+      ))}
+    </View>
+  )
+}
+
+/** A verb, then what to tap: on one line when it fits. */
+function Line({ verb, taps }: { verb: string; taps: readonly string[] }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'center',
+        columnGap: 9,
+        rowGap: 6,
+      }}
+    >
+      <T size={17} weight={500}>
+        {verb}
+      </T>
+      {taps.map((tap) => (
+        <Chip key={tap}>{tap}</Chip>
+      ))}
+    </View>
+  )
+}
+
+/** One step: its icon, its few words, what to tap. */
+function StepCard({
+  step,
+  heard,
+  onInstall,
+}: {
+  step: SetupStep
+  heard: string
+  onInstall: () => void
+}) {
+  const theme = useTheme()
+  return (
+    <Card
+      style={{
+        minHeight: CARD,
+        padding: 18,
+        gap: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        accessible
+        accessibilityLabel={heard}
+        style={{ alignItems: 'center', gap: 16 }}
+      >
+        <Disc
+          icon={SETUP_ICONS[step.icon]}
+          color={theme.primary}
+          size={72}
+          solid
+        />
+        <T size={24} weight={600} style={{ textAlign: 'center' }}>
+          {step.say}
+        </T>
+        <View style={{ gap: 11, alignItems: 'center' }}>
+          {step.does.map(({ verb, tap }) => (
+            <Line key={tap} verb={verb} taps={[tap]} />
+          ))}
+          {step.lines && <Line verb={CAPTURE_WORDS.inside} taps={step.lines} />}
+        </View>
+      </View>
+      {step.installs && (
+        <Button
+          icon={Download}
+          label={CAPTURE_WORDS.install}
+          onPress={onInstall}
+        />
+      )}
+    </Card>
+  )
+}
+
+/**
+ * A way's steps: `at` is the step shown; `onInstall` makes the code the
+ * shortcut asks when it is installed. « Retour » and « Suivant » are the
+ * panel's own keys, docked at its foot.
+ */
+export function GuideSteps({
+  guide,
+  at,
+  onAt,
+  onInstall,
+}: {
+  guide: SetupGuide
+  at: number
+  onAt: (at: number) => void
+  onInstall: () => void
+}) {
+  const count = guide.steps.length
+  const step = guide.steps[at]
+  return (
+    <View style={{ gap: 18 }}>
+      <Stepper count={count} at={at} onAt={onAt} />
+      <StepCard
+        step={step}
+        heard={stepHeard(step, at, count)}
+        onInstall={onInstall}
+      />
+    </View>
+  )
+}

@@ -129,7 +129,7 @@ function Found({ review }: { review: MonthCloseDto }) {
       <Categories report={report} month={month} />
       <Row
         card
-        leading={<Disc icon={Waypoints} color={theme.income} solid />}
+        leading={<Disc icon={Waypoints} color={theme.income} size={40} />}
         title="Répartition"
         onPress={() => openPage(`/money-flow?month=${month}`)}
       />

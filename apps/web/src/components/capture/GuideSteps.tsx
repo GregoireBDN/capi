@@ -1,0 +1,189 @@
+import { Button, IconDisc } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
+import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
+import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
+import {
+  CheckIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  DownloadIcon,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+import { SetupGlyph } from './setup-icons'
+
+/*
+ * The steps of a way, one a screen (#1781, the owner's « Dans la page »,
+ * 2026-12-30): numbered rounds linked by a line on top, the step in a white
+ * card, the words to tap in Raccourcis as solid blue chips, « Retour » and
+ * « Suivant » side by side. He had found the earlier pale chips and grey
+ * verbs on the pale panel hard to read. The same block is a half panel on a
+ * phone and sits in the page on a computer.
+ */
+
+/** A word to find and tap in Raccourcis. */
+const Chip = ({ children }: { children: ReactNode }) => (
+  <span className="key-primary inline-flex min-h-[32px] items-center rounded-full px-3 text-sm font-semibold">
+    {children}
+  </span>
+)
+
+/** Where one is: a round per step, those done ticked, a tap goes to one. */
+function Stepper({
+  count,
+  at,
+  onAt,
+}: {
+  count: number
+  at: number
+  onAt: (at: number) => void
+}) {
+  return (
+    <ol className="flex shrink-0 items-center px-2">
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className={cn('flex items-center', i > 0 && 'flex-1')}>
+          {i > 0 && (
+            <span
+              aria-hidden
+              className={cn(
+                'mx-1.5 h-[4px] flex-1 rounded-full',
+                i <= at ? 'bg-primary' : 'bg-primary/25',
+              )}
+            />
+          )}
+          <button
+            type="button"
+            aria-label={`Étape ${i + 1}`}
+            aria-current={i === at ? 'step' : undefined}
+            onClick={() => onAt(i)}
+            className={cn(
+              'touch-hitbox relative flex size-[30px] shrink-0 items-center justify-center rounded-full text-[14px] leading-none font-bold tabular-nums outline-none',
+              'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2',
+              i <= at
+                ? 'key-primary'
+                : 'card-surface text-muted-foreground',
+              i === at && 'ring-primary/30 ring-4',
+            )}
+          >
+            {i < at ? (
+              <CheckIcon aria-hidden className="size-[15px]" strokeWidth={3.2} />
+            ) : (
+              i + 1
+            )}
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** One step: its icon, its few words, what to tap. */
+function StepCard({
+  step,
+  heard,
+  onInstall,
+}: {
+  step: SetupStep
+  heard: string
+  onInstall: () => void
+}) {
+  return (
+    <section
+      aria-label={heard}
+      className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-4 rounded-3xl px-4 py-6 text-center"
+    >
+      <IconDisc color="var(--primary)" size="xl">
+        <SetupGlyph icon={step.icon} />
+      </IconDisc>
+      <h3 className="w-full text-lg leading-tight font-semibold text-balance">{step.say}</h3>
+      <div className="flex flex-col items-center gap-2.5">
+        {step.does.map(({ verb, tap }) => (
+          <p
+            key={tap}
+            className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm font-medium"
+          >
+            <span>{verb}</span>
+            <Chip>{tap}</Chip>
+          </p>
+        ))}
+        {step.lines && (
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm font-medium">
+            <span>{CAPTURE_WORDS.inside}</span>
+            {step.lines.map((line) => (
+              <Chip key={line}>{line}</Chip>
+            ))}
+          </p>
+        )}
+        {step.installs && (
+          <Button
+            type="button"
+            size="xl"
+            iconStart={<DownloadIcon aria-hidden />}
+            onClick={onInstall}
+          >
+            {CAPTURE_WORDS.install}
+          </Button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * A way's steps: `at` is the step shown, `end` what the last step offers in
+ * place of « Suivant » (« Ouvrir Raccourcis » on a phone), `onInstall` makes
+ * the code the shortcut asks when it is installed.
+ */
+export function GuideSteps({
+  guide,
+  at,
+  onAt,
+  onInstall,
+  end,
+}: {
+  guide: SetupGuide
+  at: number
+  onAt: (at: number) => void
+  onInstall: () => void
+  end?: ReactNode
+}) {
+  const count = guide.steps.length
+  const last = at === count - 1
+  const step = guide.steps[at]
+  return (
+    <div className="flex min-h-full flex-1 flex-col gap-4">
+      <Stepper count={count} at={at} onAt={onAt} />
+      <StepCard
+        step={step}
+        heard={stepHeard(step, at, count)}
+        onInstall={onInstall}
+      />
+      <div className="flex shrink-0 flex-wrap-reverse gap-2">
+        {at > 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="xl"
+            className="grow basis-auto whitespace-nowrap"
+            iconStart={<ArrowLeftIcon aria-hidden />}
+            onClick={() => onAt(at - 1)}
+          >
+            {CAPTURE_WORDS.back}
+          </Button>
+        )}
+        {last ? (
+          end
+        ) : (
+          <Button
+            type="button"
+            size="xl"
+            className="grow-[2] basis-auto whitespace-nowrap"
+            iconEnd={<ArrowRightIcon aria-hidden />}
+            onClick={() => onAt(at + 1)}
+          >
+            {CAPTURE_WORDS.next}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}

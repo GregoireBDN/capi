@@ -51,7 +51,9 @@ function NoteField({
       />
       <Textarea
         aria-label="Note du mois"
-        className="rounded-card min-h-24 resize-none p-4"
+        // White with the cards' shadow, like every field laid straight on
+        // the page (the owner, 2026-12-29).
+        className="rounded-card min-h-24 resize-none p-4 [--control-fill:var(--card)] [--field-shadow:var(--glass-shadow-sm)]"
         value={note.text}
         maxLength={NOTE_MAX_LENGTH}
         placeholder="Ce qui a marqué le mois…"
