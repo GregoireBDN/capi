@@ -1,11 +1,11 @@
 import { assistantSteps } from '@capi/shared/assistant-steps'
-import type { AssistantStep } from '@capi/shared/assistant-steps'
 import { journalWeekLine } from '@capi/shared/assistant-journal'
 import type { AssistantState } from '@capi/shared/assistants'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
   Bot,
+  Check,
   History,
   Plus,
   ShieldCheck,
@@ -18,11 +18,11 @@ import { View } from 'react-native'
 import { AccessRow } from '#/assistants/AccessRow'
 import { AssistantLogo } from '#/assistants/AssistantLogo'
 import { assistantJournalQuery } from '#/assistants/queries'
-import { StepDisc } from '#/assistants/StepMarks'
 import { useAccesses } from '#/assistants/use-accesses'
 import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { radii } from '#/lib/tokens'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { SettingsSection } from '#/settings/SettingsRows'
@@ -31,6 +31,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
+import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
 
@@ -39,67 +40,74 @@ const open = (address: string) => {
   router.push(address)
 }
 
-/** « + Connecter », pale blue, on the card of an assistant not connected yet. */
-function ConnectPill() {
+/** The card's one mark: a ✓ once connected, a + while it is not. */
+function StateMark({ connected }: { connected: boolean }) {
   const theme = useTheme()
+  const Icon = connected ? Check : Plus
   return (
     <View
       style={{
-        minHeight: 30,
-        borderRadius: 15,
-        paddingLeft: 9,
-        paddingRight: 13,
-        gap: 4,
-        flexDirection: 'row',
+        width: 32,
+        height: 32,
+        borderRadius: 16,
         alignItems: 'center',
-        backgroundColor: theme.band,
+        justifyContent: 'center',
+        backgroundColor: connected ? theme.onPrimary : theme.band,
       }}
     >
-      <Plus size={15} color={theme.primary} strokeWidth={2.6} />
-      <T size={15.5} weight={600} color={theme.primary}>
-        Connecter
-      </T>
+      <Icon size={17} color={theme.primary} strokeWidth={2.8} />
     </View>
   )
 }
 
 /**
- * One card per assistant (the owner's choice, 2026-12-30, #1788): its mark,
- * its name, a round per way in and for Capi's methods, blue once done;
- * « + Connecter » while it is not connected. A tap opens its window.
+ * One card per assistant (the owner's choices, 2026-12-30, #1788): its
+ * mark and its name, the whole card blue with a ✓ once it is connected,
+ * white with a + while it is not. A tap opens its window, whose tiles say
+ * where it is connected.
  */
 function Assistants({
   states,
-  stepsFor,
+  canConnect,
 }: {
   states: readonly AssistantState[]
-  stepsFor: (state: AssistantState) => readonly AssistantStep[]
+  /** Whether it has a way in on this server. */
+  canConnect: (state: AssistantState) => boolean
 }) {
+  const theme = useTheme()
   return (
     <View accessibilityLabel="Assistants" style={{ gap: 10 }}>
       {states.map((state) => {
         const { assistant, connected } = state
-        const steps = stepsFor(state)
         return (
-          <Row
+          <Press
             key={assistant.id}
-            card
-            picks
-            leading={<AssistantLogo id={assistant.id} size={48} />}
-            title={assistant.name}
-            trailing={
-              connected ? (
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  {steps.map((step) => (
-                    <StepDisc key={step.way} step={step} />
-                  ))}
-                </View>
-              ) : (
-                steps.length > 0 && <ConnectPill />
-              )
-            }
+            accessibilityLabel={`${assistant.name}, ${connected ? 'connecté' : 'pas connecté'}`}
             onPress={() => open(`/assistant?id=${assistant.id}`)}
-          />
+            style={{
+              minHeight: 72,
+              borderRadius: radii.card,
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              gap: 13,
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: connected ? theme.primary : theme.card,
+              boxShadow: theme.shadow,
+            }}
+          >
+            <AssistantLogo id={assistant.id} size={48} />
+            <T
+              size={19}
+              weight={600}
+              color={connected ? theme.onPrimary : theme.foreground}
+              numberOfLines={1}
+              style={{ flex: 1 }}
+            >
+              {assistant.name}
+            </T>
+            {canConnect(state) && <StateMark connected={connected} />}
+          </Press>
         )
       })}
     </View>
@@ -205,7 +213,7 @@ function Accesses() {
 
 /**
  * Assistants (#1054, redone #1788 like the web page): one card per
- * assistant, a tap opening its window of tiles; then one card of three
+ * assistant, blue once connected, a tap opening its window of tiles; then one card of three
  * rows: the journal, what an assistant can do, and « Accès », which unfolds
  * every access, the script keys with them (#1291). The ready questions left
  * the page (the search takes them). With « Assistant IA » off, the keys
@@ -226,8 +234,9 @@ export default function AssistantsPage() {
       {on && (
         <Assistants
           states={states}
-          stepsFor={(state) =>
-            assistantSteps(state, { remoteOn, skill, device: 'phone' })
+          canConnect={(state) =>
+            assistantSteps(state, { remoteOn, skill, device: 'phone' }).length >
+            0
           }
         />
       )}

@@ -1,10 +1,8 @@
 import { cn } from '@capi/ui/lib/utils'
-import { PlusIcon } from 'lucide-react'
+import { CheckIcon, PlusIcon } from 'lucide-react'
 import type { AssistantId, AssistantState } from '@capi/shared/assistants'
 import { AssistantLogo } from '#/components/brand'
 import type { UpcomingId } from '#/components/brand'
-import type { AssistantStep } from '@capi/shared/assistant-steps'
-import { WAY_ICONS } from './ways'
 
 const UPCOMING: readonly { id: UpcomingId; name: string }[] = [
   { id: 'mistral', name: 'Mistral' },
@@ -12,20 +10,18 @@ const UPCOMING: readonly { id: UpcomingId; name: string }[] = [
   { id: 'deepseek', name: 'DeepSeek' },
 ]
 
-/** A step's round: full blue once done, pale while it is still to do. */
-function StepDisc({ step }: { step: AssistantStep }) {
-  const Icon = WAY_ICONS[step.way]
+/** The card's one mark: a ✓ once connected, a + while it is not. */
+function StateMark({ connected }: { connected: boolean }) {
+  const Icon = connected ? CheckIcon : PlusIcon
   return (
     <span
-      data-done={step.done}
+      aria-hidden
       className={cn(
-        'grid size-[30px] shrink-0 place-items-center rounded-full [&>svg]:size-[15px]',
-        step.done
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-month-band text-primary/55',
+        'grid size-[30px] shrink-0 place-items-center rounded-full [&>svg]:size-[16px]',
+        connected ? 'text-primary bg-white' : 'bg-month-band text-primary',
       )}
     >
-      <Icon />
+      <Icon strokeWidth={2.8} />
     </span>
   )
 }
@@ -33,15 +29,14 @@ function StepDisc({ step }: { step: AssistantStep }) {
 /** One assistant: its mark, its name, where it is connected; a tap opens it. */
 function AssistantCard({
   state,
-  steps,
+  muted,
   onSelect,
 }: {
   state: AssistantState
-  steps: readonly AssistantStep[]
+  muted: boolean
   onSelect: () => void
 }) {
   const { assistant, connected } = state
-  const muted = steps.length === 0
   return (
     <li>
       <button
@@ -49,44 +44,34 @@ function AssistantCard({
         aria-label={`${assistant.name}, ${connected ? 'connecté' : 'pas connecté'}`}
         disabled={muted}
         onClick={onSelect}
-        className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[4.4rem] w-full items-center gap-3 px-3 py-2.5 text-left outline-none focus-visible:ring-3 disabled:opacity-60"
+        data-connected={connected}
+        className={cn(
+          'rounded-card focus-visible:ring-ring/50 flex min-h-[4rem] w-full items-center gap-3 px-3 py-2 text-left outline-none focus-visible:ring-3 disabled:opacity-60',
+          connected
+            ? 'bg-primary text-primary-foreground shadow-[0_14px_24px_-14px_var(--primary)]'
+            : 'card-surface',
+        )}
       >
         <AssistantLogo id={assistant.id} size="md" muted={muted} />
         <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">
           {assistant.name}
         </span>
-        {connected ? (
-          <span aria-hidden className="flex shrink-0 gap-1.5">
-            {steps.map((step) => (
-              <StepDisc key={step.way} step={step} />
-            ))}
-          </span>
-        ) : (
-          !muted && (
-            <span
-              aria-hidden
-              className="bg-month-band text-primary inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full pr-3 pl-2 text-[14px] font-semibold [&>svg]:size-3.5"
-            >
-              <PlusIcon strokeWidth={2.6} />
-              <span className="cap-trim">Connecter</span>
-            </span>
-          )
-        )}
+        {!muted && <StateMark connected={connected} />}
       </button>
     </li>
   )
 }
 
-/** The well-known ones Capi does not connect yet, greyed on one line. */
+/** The well-known ones Capi does not connect yet: one pale card, greyed. */
 function Soon() {
   return (
     <ul
       aria-label="Bientôt"
-      className="flex items-center justify-center gap-2 py-1"
+      className="rounded-card bg-card/55 flex min-h-[3.2rem] items-center gap-2 px-4 py-2"
     >
       <li
         aria-hidden
-        className="text-muted-foreground mr-1 text-[12px] font-semibold tracking-wider uppercase"
+        className="text-muted-foreground min-w-0 flex-1 text-[15px] font-medium"
       >
         Bientôt
       </li>
@@ -96,7 +81,7 @@ function Soon() {
             id={id}
             size="sm"
             muted
-            className="size-[32px] rounded-[10px] [&>svg]:size-[18px]"
+            className="size-[30px] rounded-[9px] [&>svg]:size-[17px]"
           />
         </li>
       ))}
@@ -106,17 +91,18 @@ function Soon() {
 
 /**
  * « Une carte par assistant » (the owner's choice, 2026-12-30, #1788, in
- * place of the « Réseau » drawing): one card each, its rounds saying where
- * it is connected (this Mac, the phone, Capi's methods), « + Connecter »
- * while it is not; then the ones to come on one greyed line.
+ * place of the « Réseau » drawing): one card each, all blue with a ✓ once it
+ * is connected, white with a + while it is not (where it is connected is
+ * said by its window's tiles); then the ones to come in one pale card.
  */
 export function AssistantCards({
   states,
-  stepsFor,
+  canConnect,
   onSelect,
 }: {
   states: readonly AssistantState[]
-  stepsFor: (state: AssistantState) => readonly AssistantStep[]
+  /** Whether it has a way in on this server. */
+  canConnect: (state: AssistantState) => boolean
   onSelect: (id: AssistantId) => void
 }) {
   return (
@@ -126,7 +112,7 @@ export function AssistantCards({
           <AssistantCard
             key={state.assistant.id}
             state={state}
-            steps={stepsFor(state)}
+            muted={!canConnect(state)}
             onSelect={() => onSelect(state.assistant.id)}
           />
         ))}

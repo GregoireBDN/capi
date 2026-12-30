@@ -26,31 +26,6 @@ const WAY_ICONS: Record<ConnectWay, LucideIcon> = {
   skill: BookOpen,
 }
 
-/** A step's round on an assistant's card: full blue once done, pale before. */
-export function StepDisc({ step }: { step: AssistantStep }) {
-  const theme = useTheme()
-  const Icon = WAY_ICONS[step.way]
-  return (
-    <View
-      style={{
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: step.done ? theme.primary : theme.band,
-      }}
-    >
-      <Icon
-        size={15}
-        color={
-          step.done ? theme.onPrimary : mix(theme.primary, theme.card, 0.55)
-        }
-      />
-    </View>
-  )
-}
-
 /**
  * A step as a big tile of an assistant's window (« Trois grandes tuiles »,
  * #1788): blue with ✓ once done, white with + while to do; the chosen one
@@ -77,7 +52,7 @@ export function StepTile({
       style={{
         flex: 1,
         maxWidth: 124,
-        aspectRatio: 1 / 1.1,
+        aspectRatio: 1,
         borderRadius: radii.card,
         alignItems: 'center',
         justifyContent: 'center',

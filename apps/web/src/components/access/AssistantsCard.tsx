@@ -45,7 +45,7 @@ function StepTile({
         data-done={step.done}
         onClick={onOpen}
         className={cn(
-          'rounded-card focus-visible:ring-ring/50 relative flex aspect-[1/1.1] w-full flex-col items-center justify-center gap-2 px-1 outline-none focus-visible:ring-3',
+          'rounded-card focus-visible:ring-ring/50 relative flex aspect-square w-full flex-col items-center justify-center gap-2 px-1 outline-none focus-visible:ring-3',
           step.done
             ? 'bg-primary text-primary-foreground shadow-[0_14px_24px_-14px_var(--primary)]'
             : 'card-surface text-primary',
@@ -155,7 +155,7 @@ export function AssistantsCard({
     <>
       <AssistantCards
         states={states}
-        stepsFor={stepsFor}
+        canConnect={(state) => stepsFor(state).length > 0}
         onSelect={setChosen}
       />
       <AssistantWindow
