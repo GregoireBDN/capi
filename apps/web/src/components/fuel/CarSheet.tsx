@@ -1,8 +1,8 @@
 import {
   Button,
-  ChoiceTiles,
-  Field,
-  FieldLabel,
+  cn,
+  deep,
+  IconDisc,
   Input,
   Sheet,
   SheetBar,
@@ -10,14 +10,26 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, UserIcon } from 'lucide-react'
+import {
+  CarIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  FuelIcon,
+  GaugeIcon,
+  PencilIcon,
+  UserIcon,
+  WrenchIcon,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { ROW_BUTTON } from '#/lib/row-list'
 import { toast } from '#/lib/toast'
 import type { CarDto, FuelDriver, FuelShareDto } from '#/api/types.gen'
 import {
   addCar,
   afterFuelChanged,
   ContactAvatar,
+  contactColor,
   owedErrorMessage,
   removeCar,
   updateCar,
@@ -29,6 +41,7 @@ import {
   perKmInput,
 } from '@capi/shared/fuel'
 import {
+  BARE_TEXT,
   FORM_SHEET_KEY,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
@@ -38,8 +51,11 @@ import {
 } from '#/components/sheets'
 
 /**
- * A car of the fuel share (#963): its name, who usually drives it, what a
- * km costs (for a trip in the other's car). New when `car` is `'new'`.
+ * A car of the fuel share (#963; the owner's « Carte à sa couleur »,
+ * 2026-12-30, #1818): the car as a card filled with its driver's colour,
+ * its name typed there; then, as lines behind solid tiles, who drives it (a
+ * tap turns to the page that chooses), what a km costs in fuel and, « Au
+ * km », in wear; last what was read of it. New when `car` is `'new'`.
  */
 export function CarSheet({
   share,
@@ -117,80 +133,44 @@ function CarForm({
     onSuccess: done,
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
-  const read = car ? carRead(car) : null
+  const [choosing, setChoosing] = useState(false)
+  // A person keeps their colour under a photo: the card is always filled.
+  const color =
+    driver === 'me' ? 'var(--primary)' : contactColor(share.contactName)
   return (
     <>
-      <SheetBar title={car ? car.name : 'Nouvelle voiture'} />
+      <SheetBar
+        title={choosing ? 'Au volant' : car ? 'Voiture' : 'Nouvelle voiture'}
+        onBack={choosing ? () => setChoosing(false) : undefined}
+      />
       <FormSheetBody>
+        {choosing && (
+          <DriverChoice
+            contactName={share.contactName}
+            driver={driver}
+            onPick={(one) => {
+              setDriver(one)
+              setChoosing(false)
+            }}
+          />
+        )}
         <form
-          className="space-y-5"
+          hidden={choosing}
+          className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault()
             if (valid) save.mutate()
           }}
         >
-          <Field>
-            <FieldLabel htmlFor="car-name">Nom</FieldLabel>
-            <Input
-              id="car-name"
-              value={name}
-              maxLength={60}
-              autoFocus={car === null}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <ChoiceTiles
-            aria-label="Conducteur"
-            options={[
-              {
-                value: 'me',
-                label: 'Moi',
-                icon: <UserIcon />,
-                color: 'var(--chart-1)',
-              },
-              {
-                value: 'contact',
-                label: share.contactName,
-                icon: <ContactAvatar name={share.contactName} size="sm" />,
-                color: 'var(--chart-7)',
-              },
-            ]}
-            value={driver}
-            onValueChange={(value) => setDriver(value)}
+          <NameCard color={color} name={name} onName={setName} />
+          <CarLines
+            share={share}
+            driver={driver}
+            cost={cost}
+            wear={wear}
+            read={car ? carRead(car) : null}
+            onChoose={() => setChoosing(true)}
           />
-          <div className="flex gap-3">
-            <Field className="min-w-0 flex-1">
-              <FieldLabel htmlFor="car-cost">cts/km</FieldLabel>
-              <Input
-                id="car-cost"
-                inputMode="decimal"
-                placeholder="9"
-                value={cost.text}
-                onChange={(event) => cost.setText(event.target.value)}
-              />
-            </Field>
-            {share.mode === 'per_km' && (
-              <Field className="min-w-0 flex-1">
-                <FieldLabel htmlFor="car-wear">Usure cts/km</FieldLabel>
-                <Input
-                  id="car-wear"
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={wear.text}
-                  aria-invalid={!wear.valid}
-                  onChange={(event) => wear.setText(event.target.value)}
-                />
-              </Field>
-            )}
-          </div>
-          {read && (
-            <p className="flex items-center justify-between gap-3 px-1 text-sm">
-              <span className="text-muted-foreground">{read.label}</span>
-              <span className="whitespace-nowrap tabular-nums">
-                {read.value}
-              </span>
-            </p>
-          )}
           <Button
             type="submit"
             variant="primary"
@@ -208,6 +188,243 @@ function CarForm({
           )}
         </form>
       </FormSheetBody>
+    </>
+  )
+}
+
+const whoName = (driver: FuelDriver, contactName: string) =>
+  driver === 'me' ? 'Moi' : contactName
+
+const LINE =
+  'flex min-h-[56px] items-center gap-3 px-2 max-[359px]:gap-1.5 max-[359px]:px-1'
+
+/** The owner's blue disc, or the contact's own (their photo when they have one). */
+function Face({
+  driver,
+  name,
+  small = false,
+}: {
+  driver: FuelDriver
+  name: string
+  small?: boolean
+}) {
+  const size = small ? 'size-[26px]' : 'size-[32px]'
+  return driver === 'me' ? (
+    <span
+      aria-hidden
+      className={cn(
+        'bg-primary text-primary-foreground grid shrink-0 place-items-center rounded-full',
+        size,
+      )}
+    >
+      <UserIcon className={small ? 'size-[13px]' : 'size-[16px]'} />
+    </span>
+  ) : (
+    <ContactAvatar
+      name={name}
+      className={cn(size, small ? 'text-[10px]' : 'text-[12px]')}
+    />
+  )
+}
+
+/** A cost per km typed at the end of its line, « cts/km » after it. */
+function PerKmLine({
+  id,
+  icon: Icon,
+  color,
+  label,
+  placeholder,
+  field,
+}: {
+  id: string
+  icon: LucideIcon
+  color: string
+  label: string
+  placeholder: string
+  field: ReturnType<typeof usePerKmField>
+}) {
+  return (
+    <div className={LINE}>
+      <IconDisc shape="tile" size="md" color={color}>
+        <Icon strokeWidth={2.4} />
+      </IconDisc>
+      <label htmlFor={id} className="shrink-0 grow font-medium">
+        {label}
+      </label>
+      <Input
+        id={id}
+        inputMode="decimal"
+        placeholder={placeholder}
+        value={field.text}
+        aria-invalid={!field.valid}
+        className={cn(
+          BARE_TEXT,
+          'w-[4.5rem] shrink-0 font-semibold tabular-nums max-[359px]:w-[2.25rem] max-[359px]:px-0',
+        )}
+        onChange={(event) => field.setText(event.target.value)}
+      />
+      <span className="text-muted-foreground text-sm whitespace-nowrap">
+        cts/km
+      </span>
+    </div>
+  )
+}
+
+/** The car itself, filled with its driver's colour; its name is typed there. */
+function NameCard({
+  color,
+  name,
+  onName,
+}: {
+  color: string
+  name: string
+  onName: (name: string) => void
+}) {
+  return (
+    <label
+      className="rounded-card focus-within:ring-ring/50 flex min-h-[84px] items-center gap-3 px-3.5 text-white focus-within:ring-[3px]"
+      style={{ backgroundColor: deep(color) }}
+    >
+      <span
+        aria-hidden
+        className="grid size-[52px] shrink-0 place-items-center rounded-full bg-white/20"
+      >
+        <CarIcon className="size-[26px]" strokeWidth={2.2} />
+      </span>
+      <input
+        aria-label="Nom"
+        value={name}
+        maxLength={60}
+        placeholder="Nom"
+        className="h-[44px] min-w-0 flex-1 bg-transparent text-xl font-semibold tracking-tight outline-none placeholder:text-white/60"
+        onChange={(event) => onName(event.target.value)}
+      />
+      <span
+        aria-hidden
+        className="grid size-[34px] shrink-0 place-items-center rounded-full bg-white/20"
+      >
+        <PencilIcon className="size-[16px]" strokeWidth={2.2} />
+      </span>
+    </label>
+  )
+}
+
+/** The second page of the car's panel: who drives it. */
+function DriverChoice({
+  contactName,
+  driver,
+  onPick,
+}: {
+  contactName: string
+  driver: FuelDriver
+  onPick: (driver: FuelDriver) => void
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Au volant"
+      className="card-surface rounded-card space-y-0.5 p-1"
+    >
+      {(['me', 'contact'] as const).map((one) => (
+        <button
+          key={one}
+          type="button"
+          role="radio"
+          aria-checked={driver === one}
+          className={cn(ROW_BUTTON, LINE)}
+          onClick={() => onPick(one)}
+        >
+          <Face driver={one} name={contactName} />
+          <span className="min-w-0 flex-1 truncate font-medium">
+            {whoName(one, contactName)}
+          </span>
+          {driver === one && (
+            <CheckIcon
+              aria-hidden
+              strokeWidth={3}
+              className="text-primary mr-1 size-5 shrink-0"
+            />
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** What is set of a car, as lines behind solid tiles, and what was read of it. */
+function CarLines({
+  share,
+  driver,
+  cost,
+  wear,
+  read,
+  onChoose,
+}: {
+  share: FuelShareDto
+  driver: FuelDriver
+  cost: ReturnType<typeof usePerKmField>
+  wear: ReturnType<typeof usePerKmField>
+  read: ReturnType<typeof carRead>
+  onChoose: () => void
+}) {
+  const who = whoName(driver, share.contactName)
+  return (
+    <>
+      <div className="card-surface rounded-card space-y-0.5 p-1">
+        <button
+          type="button"
+          aria-label={`Au volant, ${who} : changer`}
+          className={cn(ROW_BUTTON, LINE)}
+          onClick={() => onChoose()}
+        >
+          <IconDisc shape="tile" size="md" color="var(--primary)">
+            <UserIcon strokeWidth={2.4} />
+          </IconDisc>
+          <span className="shrink-0 grow font-medium">Au volant</span>
+          {/* Under 360px the name alone says who. */}
+          <span className="contents max-[359px]:hidden">
+            <Face driver={driver} name={share.contactName} small />
+          </span>
+          <span className="min-w-0 truncate">{who}</span>
+          <ChevronRightIcon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+          />
+        </button>
+        <PerKmLine
+          id="car-cost"
+          icon={FuelIcon}
+          color="var(--chart-2)"
+          label="Essence"
+          placeholder="9"
+          field={cost}
+        />
+        {share.mode === 'per_km' && (
+          <PerKmLine
+            id="car-wear"
+            icon={WrenchIcon}
+            color="var(--chart-7)"
+            label="Usure"
+            placeholder="0"
+            field={wear}
+          />
+        )}
+      </div>
+      {read && (
+        <div className="card-surface rounded-card p-1">
+          <div className={LINE}>
+            <IconDisc shape="tile" size="md" color="var(--chart-target)">
+              <GaugeIcon strokeWidth={2.4} />
+            </IconDisc>
+            <span className="min-w-0 flex-1 py-2">
+              <span className="block font-medium">{read.label}</span>
+              <span className="text-muted-foreground block text-sm tabular-nums">
+                {read.value}
+              </span>
+            </span>
+          </div>
+        </div>
+      )}
     </>
   )
 }

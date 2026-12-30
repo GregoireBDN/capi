@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 
 const SIZE = 34
 
@@ -42,12 +42,3 @@ export const LINE = {
   flexDirection: 'row',
   alignItems: 'center',
 } as const
-
-/**
- * Under the chosen way: in line with its name, after the tile; from the
- * card's edge on a narrow phone, where the words need the room.
- */
-export function useUnder() {
-  const narrow = useWindowDimensions().width < 360
-  return { ...LINE, paddingLeft: narrow ? 10 : 10 + SIZE + 13 } as const
-}

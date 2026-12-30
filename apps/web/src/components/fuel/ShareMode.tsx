@@ -5,6 +5,8 @@ import {
   CarIcon,
   CheckIcon,
   ChevronRightIcon,
+  GaugeIcon,
+  MapPinIcon,
   MinusIcon,
   PercentIcon,
   PlusIcon,
@@ -15,6 +17,7 @@ import { BPS_STEP, MODE_ORDER, MODE_WORDS, modeTile } from '@capi/shared/fuel'
 import type { FuelShareDto, FuelShareMode } from '#/api/types.gen'
 import {
   afterFuelChanged,
+  ContactAvatar,
   owedErrorMessage,
   updateFuelShare,
 } from '#/components/owed'
@@ -29,19 +32,17 @@ const ICONS = {
   per_km: RouteIcon,
 } as const
 
-/** A line of the card: as tall as a finger, its text in line with the others. */
+/** A line of a card: as tall as a finger, its text in line with the others. */
 const ROW = 'flex min-h-[56px] items-center gap-3 px-2'
-/**
- * What is set for the chosen way, under it, in line with its name; from the
- * card's edge on a narrow phone, where the words need the room.
- */
-const UNDER = cn(ROW, 'pl-[calc(0.5rem+32px+0.75rem)] max-[360px]:pl-2')
 
 /**
  * « Comment partager ? » (the owner's « Une question, puis les voitures », #1818,
  * 2026-12-30): the three ways as lines, a round tick on the chosen one,
- * and right under it what that way needs: each one's part between − and
- * +, or the habitual trips (their own page) and « Vérifier au compteur ».
+ * nothing else in that card (his « un radio mélangé aux trajets, c’est
+ * chelou », same day). What the chosen way needs is a card of its own
+ * under it, each line behind its solid tile: the contact's part between −
+ * and +, or the habitual trips (their own page) and « Vérifier au
+ * compteur ».
  * Saved where it is tapped; only the months not shared out yet follow.
  */
 export function ShareMode({ share }: { share: FuelShareDto }) {
@@ -104,14 +105,19 @@ export function ShareMode({ share }: { share: FuelShareDto }) {
                 </span>
                 <Tick on={on} />
               </button>
-              {on && value === 'percent' && (
-                <PartRow name={share.contactName} bps={bps} onChange={part} />
-              )}
-              {on && value === 'per_km' && <KmRows share={share} />}
             </Fragment>
           )
         })}
       </div>
+      {chosen !== 'own_car' && (
+        <div className="card-surface rounded-card mt-3 space-y-0.5 p-1">
+          {chosen === 'percent' ? (
+            <PartRow name={share.contactName} bps={bps} onChange={part} />
+          ) : (
+            <KmRows share={share} />
+          )}
+        </div>
+      )}
     </section>
   )
 }
@@ -150,9 +156,10 @@ function PartRow({
     <div
       role="group"
       aria-label={`Part de ${name}`}
-      className={cn(UNDER, 'gap-2')}
+      className={cn(ROW, 'gap-2')}
     >
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <ContactAvatar name={name} className="size-[32px] text-[12px]" />
+      <span className="ml-1 min-w-0 flex-1 truncate font-medium">{name}</span>
       <button
         type="button"
         aria-label="Cinq pour cent de moins"
@@ -198,8 +205,13 @@ function KmRows({ share }: { share: FuelShareDto }) {
   })
   return (
     <>
-      <Link to={ROUTES.settingsCarsTrips} className={cn(ROW_BUTTON, UNDER)}>
-        <span className="min-w-0 flex-1">Trajets habituels</span>
+      <Link to={ROUTES.settingsCarsTrips} className={cn(ROW_BUTTON, ROW)}>
+        <IconDisc shape="tile" size="md" color="var(--chart-3)">
+          <MapPinIcon strokeWidth={2.4} />
+        </IconDisc>
+        <span className="min-w-0 flex-1 leading-tight font-medium">
+          Trajets habituels
+        </span>
         <span className="text-muted-foreground tabular-nums">
           {share.habits.length}
         </span>
@@ -208,8 +220,14 @@ function KmRows({ share }: { share: FuelShareDto }) {
           className="text-muted-foreground size-4 shrink-0"
         />
       </Link>
-      <div className={UNDER}>
-        <label htmlFor={id} className="min-w-0 flex-1">
+      <div className={ROW}>
+        <IconDisc shape="tile" size="md" color="var(--chart-7)">
+          <GaugeIcon strokeWidth={2.4} />
+        </IconDisc>
+        <label
+          htmlFor={id}
+          className="min-w-0 flex-1 leading-tight font-medium"
+        >
           Vérifier au compteur
         </label>
         <Switch

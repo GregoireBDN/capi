@@ -4,6 +4,8 @@ import {
   Car,
   Check,
   ChevronRight,
+  Gauge,
+  MapPin,
   Minus,
   Percent,
   Plus,
@@ -21,16 +23,18 @@ import { T, TIGHT_TEXT } from '#/ui/T'
 import { Toggle } from '#/ui/Toggle'
 import { change } from './change'
 import { updateFuelShare } from './queries'
-import { LINE, Tile, useUnder } from './Tile'
+import { LINE, Tile } from './Tile'
+import { Who } from './Who'
 
 const ICONS = { percent: Percent, own_car: Car, per_km: Route } as const
 
 /**
  * « Comment partager ? » (the owner's « Une question, puis les voitures », #1818,
- * 2026-12-30, #1818, the web's card): the three ways as lines, a round tick on the
- * chosen one, and right under it what that way needs: each one's part
- * between − and +, or the habitual trips (their own page) and « Vérifier
- * au compteur ». Saved where it is tapped.
+ * 2026-12-30, #1818, the web's card): the three ways as lines, a round tick
+ * on the chosen one, nothing else in that card. What the chosen way needs
+ * is a card of its own under it, each line behind its tile: the contact's
+ * part between − and +, or the habitual trips (their own page) and
+ * « Vérifier au compteur ». Saved where it is tapped.
  */
 export function Mode({ share }: { share: FuelShareDto }) {
   const theme = useTheme()
@@ -51,50 +55,57 @@ export function Mode({ share }: { share: FuelShareDto }) {
     save({ mode: 'percent', contactBps: next })
   }
   return (
-    <Card style={{ padding: 4, gap: 2 }}>
-      {MODE_ORDER.map((value) => {
-        const on = value === chosen
-        return (
-          <Fragment key={value}>
-            <Press
-              sink={0.98}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={MODE_WORDS[value]}
-              onPress={() => {
-                if (on) return
-                haptic.key()
-                setMode(value)
-                save(
-                  value === 'percent'
-                    ? { mode: value, contactBps: bps }
-                    : { mode: value },
-                )
-              }}
-              style={[LINE, on && { backgroundColor: theme.band }]}
-            >
-              <Tile
-                icon={ICONS[value]}
-                color={on ? theme.chart3 : theme.target}
-              />
-              <T
-                weight={500}
-                color={on ? theme.primary : undefined}
-                numberOfLines={2}
-                style={{ flex: 1 }}
+    <View style={{ gap: 12 }}>
+      <Card style={{ padding: 4, gap: 2 }}>
+        {MODE_ORDER.map((value) => {
+          const on = value === chosen
+          return (
+            <Fragment key={value}>
+              <Press
+                sink={0.98}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={MODE_WORDS[value]}
+                onPress={() => {
+                  if (on) return
+                  haptic.key()
+                  setMode(value)
+                  save(
+                    value === 'percent'
+                      ? { mode: value, contactBps: bps }
+                      : { mode: value },
+                  )
+                }}
+                style={[LINE, on && { backgroundColor: theme.band }]}
               >
-                {MODE_WORDS[value]}
-              </T>
-              <Tick on={on} />
-            </Press>
-            {on && value === 'percent' && (
-              <Part name={share.contactName} bps={bps} onChange={part} />
-            )}
-            {on && value === 'per_km' && <Km share={share} />}
-          </Fragment>
-        )
-      })}
-    </Card>
+                <Tile
+                  icon={ICONS[value]}
+                  color={on ? theme.chart3 : theme.target}
+                />
+                <T
+                  weight={500}
+                  color={on ? theme.primary : undefined}
+                  numberOfLines={2}
+                  style={{ flex: 1 }}
+                >
+                  {MODE_WORDS[value]}
+                </T>
+                <Tick on={on} />
+              </Press>
+            </Fragment>
+          )
+        })}
+      </Card>
+      {chosen !== 'own_car' && (
+        <Card style={{ padding: 4, gap: 2 }}>
+          {chosen === 'percent' ? (
+            <Part name={share.contactName} bps={bps} onChange={part} />
+          ) : (
+            <Km share={share} />
+          )}
+        </Card>
+      )}
+    </View>
   )
 }
 
@@ -130,7 +141,6 @@ function Part({
   bps: number
   onChange: (bps: number) => void
 }) {
-  const under = useUnder()
   const tap = (next: number) => () => {
     haptic.key()
     onChange(next)
@@ -138,9 +148,10 @@ function Part({
   return (
     <View
       accessibilityLabel={`Part de ${name}, ${bps / 100} %`}
-      style={[under, { gap: 6, paddingRight: 2 }]}
+      style={[LINE, { gap: 6, paddingRight: 2 }]}
     >
-      <T numberOfLines={1} style={{ flex: 1 }}>
+      <Who driver="contact" name={name} size={34} />
+      <T weight={500} numberOfLines={1} style={{ flex: 1, marginLeft: 7 }}>
         {name}
       </T>
       <RoundKey
@@ -178,7 +189,6 @@ function Part({
  */
 function Km({ share }: { share: FuelShareDto }) {
   const theme = useTheme()
-  const under = useUnder()
   const [on, setOn] = useState(share.odometerCheck)
   const check = (next: boolean) => {
     setOn(next)
@@ -196,9 +206,10 @@ function Km({ share }: { share: FuelShareDto }) {
           haptic.open()
           router.push('/settings/cars/trips')
         }}
-        style={under}
+        style={LINE}
       >
-        <T numberOfLines={2} style={{ flex: 1 }}>
+        <Tile icon={MapPin} color={theme.chart3} />
+        <T weight={500} numberOfLines={2} style={{ flex: 1 }}>
           Trajets habituels
         </T>
         <T size={17} tabular color={theme.muted}>
@@ -213,9 +224,10 @@ function Km({ share }: { share: FuelShareDto }) {
           haptic.key()
           check(!on)
         }}
-        style={under}
+        style={LINE}
       >
-        <T numberOfLines={2} style={{ flex: 1 }}>
+        <Tile icon={Gauge} color={theme.chart7} />
+        <T weight={500} numberOfLines={2} style={{ flex: 1 }}>
           Vérifier au compteur
         </T>
         <Toggle label="Vérifier au compteur" value={on} onChange={check} />
