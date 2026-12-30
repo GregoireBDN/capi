@@ -1,12 +1,12 @@
-import { CategoryIcon, cn, Switch } from '@capi/ui'
+import { cn, deep, IconDisc, Switch } from '@capi/ui'
 import { wordsCount } from '@capi/shared/people'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowDownLeftIcon,
   ChevronRightIcon,
-  HandCoinsIcon,
   Link2Icon,
   PencilIcon,
+  ZapIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 import type { ContactDto } from '#/api/types.gen'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { toast } from '#/lib/toast'
-import { ContactAvatar } from './ContactAvatar'
+import { ContactAvatar, contactColor } from './ContactAvatar'
 import { AskLinkSheet } from './LinkSheets'
 import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
 
@@ -36,11 +36,11 @@ export function OnCapiPill() {
   )
 }
 
-const ROW = 'flex min-h-11 items-center gap-2 px-2'
+const ROW = 'flex min-h-[52px] items-center gap-2.5 px-2'
 
-/** One setting of a contact: its tinted icon, its name, what goes at the end. */
+/** One setting of a contact: its solid tile, its name, what goes at the end. */
 function SettingLine({
-  icon,
+  icon: Icon,
   color,
   label,
   children,
@@ -52,12 +52,9 @@ function SettingLine({
 }) {
   return (
     <>
-      <CategoryIcon
-        icon={null}
-        color={color}
-        fallback={icon}
-        className="size-6"
-      />
+      <IconDisc color={color} shape="tile" size="md">
+        <Icon strokeWidth={2.4} />
+      </IconDisc>
       {/* Never cut: what follows it gives way. */}
       <span className="shrink-0 grow font-medium whitespace-nowrap">
         {label}
@@ -116,7 +113,7 @@ function PayAheadLine({ contact }: { contact: ContactDto }) {
   return (
     <div className={ROW}>
       <SettingLine
-        icon={HandCoinsIcon}
+        icon={ZapIcon}
         color="var(--chart-2)"
         label={<label htmlFor={id}>Régler d’avance</label>}
       >
@@ -132,11 +129,11 @@ function PayAheadLine({ contact }: { contact: ContactDto }) {
 
 /**
  * One contact of Réglages › Contacts in a card of their own (#1783, the
- * owner's « Réglages dans la carte », 2026-12-30): their disc and name,
- * which open their editor, then what is set for them, changed where it is
- * read: « Sur Capi », « Ses virements », « Régler d’avance ». A page of
- * settings: never an amount (his words). An archived contact keeps its
- * name alone.
+ * owner's « Bandeau à sa couleur », 2026-12-30): a band in their colour
+ * gone deep, with their disc and name in white, which opens their editor,
+ * then what is set for them, changed where it is read: « Sur Capi »,
+ * « Ses virements », « Régler d’avance ». A page of settings: never an
+ * amount (his words). An archived contact keeps its band alone.
  */
 export function ContactCard({
   contact,
@@ -149,24 +146,35 @@ export function ContactCard({
   return (
     <li
       className={cn(
-        'card-surface rounded-card @container space-y-0.5 p-1',
+        'card-surface rounded-card @container overflow-hidden',
         archived && 'opacity-60',
       )}
     >
       <button
         type="button"
         aria-label={`Modifier ${contact.name}`}
-        className={cn(ROW_BUTTON, 'flex min-h-16 items-center gap-3 px-2 py-2')}
+        className="focus-visible:ring-ring/50 flex min-h-[84px] w-full items-center gap-3 px-3.5 py-2 text-left text-white outline-none hover:brightness-110 focus-visible:ring-[3px] focus-visible:ring-inset"
+        style={{ backgroundColor: deep(contactColor(contact.name)) }}
         onClick={() => onOpen(contact)}
       >
-        <ContactAvatar name={contact.name} className="size-11 text-base" />
-        <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+        <ContactAvatar
+          name={contact.name}
+          className="size-[56px] bg-white/20 text-[20px] ring-[3px] ring-white/35"
+        />
+        <span className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
           {contact.name}
         </span>
-        <PencilIcon aria-hidden className="text-muted-foreground size-4" />
+        {!archived && (
+          <span
+            aria-hidden
+            className="grid size-[34px] shrink-0 place-items-center rounded-full bg-white/20"
+          >
+            <PencilIcon className="size-[16px]" strokeWidth={2.2} />
+          </span>
+        )}
       </button>
       {!archived && (
-        <>
+        <div className="space-y-0.5 p-1">
           <LinkLine contact={contact} />
           <button
             type="button"
@@ -190,7 +198,7 @@ export function ContactCard({
             </SettingLine>
           </button>
           <PayAheadLine contact={contact} />
-        </>
+        </div>
       )}
     </li>
   )

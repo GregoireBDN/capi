@@ -4,12 +4,13 @@ import { wordsCount } from '@capi/shared/people'
 import {
   ArrowDownLeft,
   ChevronRight,
-  HandCoins,
   Link2,
   Pencil,
   UserPlus,
   Users,
+  Zap,
 } from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { ContactDto } from '#/api/types.gen'
@@ -17,16 +18,15 @@ import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
-import { useTheme } from '#/lib/theme'
+import { deep, useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
 import { openContact, openLink } from '#/owed/open'
-import { PersonDisc } from '#/owed/PersonDisc'
+import { PersonDisc, usePersonColor } from '#/owed/PersonDisc'
 import { everyContactQuery, setPayAhead } from '#/owed/queries'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { PalePill } from '#/ui/PalePill'
@@ -111,44 +111,93 @@ function Rows({ contacts }: { contacts: readonly ContactDto[] }) {
 }
 
 const ROW = {
-  minHeight: 50,
+  minHeight: 52,
   gap: 12,
   flexDirection: 'row',
   alignItems: 'center',
 } as const
 
+const ON_BAND = 'rgba(255,255,255,0.2)'
+
+/** A setting's white icon on a solid tile, Réglages' own look. */
+function Tile({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
+  return (
+    <View
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: color,
+      }}
+    >
+      <Icon size={17} color="#ffffff" strokeWidth={2.4} />
+    </View>
+  )
+}
+
 /**
- * One contact in a card of their own (#1783, the owner's « Réglages dans la
- * carte »): their disc and name, which open their editor, then what is set
- * for them, changed where it is read. A page of settings: never an amount.
- * An archived contact keeps its name alone.
+ * One contact in a card of their own (#1783, the owner's « Bandeau à sa
+ * couleur »): a band in their colour gone deep, their disc and name in
+ * white, which opens their editor, then what is set for them, changed where
+ * it is read. A page of settings: never an amount. An archived contact
+ * keeps its band alone.
  */
 function ContactCard({ contact }: { contact: ContactDto }) {
   const theme = useTheme()
+  const color = usePersonColor(contact.name)
   const archived = contact.archivedAt !== null
   return (
-    <Card
-      style={{
-        borderRadius: 30,
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        opacity: archived ? 0.6 : 1,
-      }}
-    >
+    <Card style={{ borderRadius: 30, opacity: archived ? 0.6 : 1 }}>
       <Press
         sink={0.98}
         accessibilityLabel={`Modifier ${contact.name}`}
         onPress={() => openContact(contact.id)}
-        style={{ ...ROW, minHeight: 64, gap: 13 }}
+        style={{
+          ...ROW,
+          minHeight: 84,
+          gap: 14,
+          paddingHorizontal: 16,
+          borderTopLeftRadius: 30,
+          borderTopRightRadius: 30,
+          borderBottomLeftRadius: archived ? 30 : 0,
+          borderBottomRightRadius: archived ? 30 : 0,
+          backgroundColor: deep(color),
+        }}
       >
-        <PersonDisc name={contact.name} size={48} />
-        <T size={20} weight={600} numberOfLines={1} style={{ flex: 1 }}>
+        <PersonDisc
+          name={contact.name}
+          size={56}
+          fill={ON_BAND}
+          ring="rgba(255,255,255,0.35)"
+        />
+        <T
+          size={22}
+          weight={600}
+          color="#ffffff"
+          numberOfLines={1}
+          style={{ flex: 1 }}
+        >
           {contact.name}
         </T>
-        <Pencil size={19} color={theme.muted} />
+        {!archived && (
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: ON_BAND,
+            }}
+          >
+            <Pencil size={16} color="#ffffff" strokeWidth={2.2} />
+          </View>
+        )}
       </Press>
       {!archived && (
-        <>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
           <LinkRow contact={contact} />
           <Press
             sink={0.98}
@@ -156,7 +205,7 @@ function ContactCard({ contact }: { contact: ContactDto }) {
             onPress={() => openContact(contact.id)}
             style={ROW}
           >
-            <Disc icon={ArrowDownLeft} color={theme.good} size={32} />
+            <Tile icon={ArrowDownLeft} color={theme.good} />
             <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
               Ses virements
             </T>
@@ -166,7 +215,7 @@ function ContactCard({ contact }: { contact: ContactDto }) {
             <ChevronRight size={19} color={theme.muted} />
           </Press>
           <PayAheadRow contact={contact} />
-        </>
+        </View>
       )}
     </Card>
   )
@@ -178,7 +227,7 @@ function LinkRow({ contact }: { contact: ContactDto }) {
   const state = contact.link?.state
   return (
     <View style={ROW}>
-      <Disc icon={Link2} color={theme.primary} size={32} />
+      <Tile icon={Link2} color={theme.primary} />
       <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
         Sur Capi
       </T>
@@ -223,7 +272,7 @@ function PayAheadRow({ contact }: { contact: ContactDto }) {
   }
   return (
     <View style={ROW}>
-      <Disc icon={HandCoins} color={theme.chart2} size={32} />
+      <Tile icon={Zap} color={theme.chart2} />
       <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
         Régler d’avance
       </T>
