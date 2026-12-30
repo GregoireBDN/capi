@@ -7,9 +7,9 @@
 # them all (`captures-iphone.html`). Fails when a flow fails: an app that
 # crashes at start never reaches its first screen.
 # All the flows no longer fit in one job either (#1616, 38 flows of two
-# minutes): `FLOWS_PART=1/2` plays one flow in two, `2/2` the others, each on
-# its own Mac. The last part also plays dark mode, and each part's page has
-# its number (`captures-iphone-1.html`).
+# minutes): `FLOWS_PART=1/3` plays one flow in three, `2/3` and `3/3` the
+# others, each on its own Mac. The last part also plays dark mode, and each
+# part's page has its number (`captures-iphone-1.html`).
 set -euo pipefail
 cd "$(dirname "$0")"
 
