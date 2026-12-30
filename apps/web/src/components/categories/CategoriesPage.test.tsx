@@ -208,10 +208,13 @@ describe('CategoriesPage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: /Ajouter une catégorie/ }),
+      await screen.findByRole('button', {
+        name: 'Ajouter une catégorie, Revenus',
+      }),
     )
     await user.type(screen.getByRole('textbox', { name: 'Nom' }), ' Vélo ')
-    await user.click(screen.getByRole('radio', { name: 'Revenu' }))
+    // Added from « Revenus »: the panel opens on that type.
+    expect(screen.getByRole('radio', { name: 'Revenu' })).toBeChecked()
     await user.click(screen.getByRole('radio', { name: 'Vert' }))
     await user.click(screen.getByRole('button', { name: /^Icône/ }))
     await user.click(await screen.findByRole('button', { name: 'Vélo' }))

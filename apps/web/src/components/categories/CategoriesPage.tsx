@@ -11,7 +11,7 @@ import {
 } from '@capi/shared/transaction-labels'
 import { categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { SectionTitle } from '#/components/shared'
+import { AddPill, SectionTitle } from '#/components/shared'
 import { CategoryAvatar } from './category-icons'
 import { CategoryEditorSheet } from './CategoryEditorSheet'
 import { DeleteCategoryDialog } from './DeleteCategoryDialog'
@@ -51,11 +51,14 @@ function CategorySection({
   title,
   count,
   note,
+  onAdd,
   children,
 }: {
   title: string
   count: number
   note?: string
+  /** « + Ajouter » at the title's end: a new category of this group. */
+  onAdd?: () => void
   children: ReactNode
 }) {
   const id = useId()
@@ -65,8 +68,16 @@ function CategorySection({
         id={id}
         title={title}
         end={
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {count}
+          <span className="flex shrink-0 items-center gap-3">
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {count}
+            </span>
+            {onAdd && (
+              <AddPill
+                label={`Ajouter une catégorie, ${title}`}
+                onClick={onAdd}
+              />
+            )}
           </span>
         }
       />
@@ -83,13 +94,19 @@ function KindCard({
   kind,
   categories,
   onEdit,
+  onAdd,
 }: {
   kind: TransactionKind
   categories: readonly CategoryDto[]
   onEdit: (category: CategoryDto) => void
+  onAdd: () => void
 }) {
   return (
-    <CategorySection title={KIND_GROUP_LABELS[kind]} count={categories.length}>
+    <CategorySection
+      title={KIND_GROUP_LABELS[kind]}
+      count={categories.length}
+      onAdd={onAdd}
+    >
       {categories.length > 0 ? (
         <CategoryList
           label={KIND_GROUP_LABELS[kind]}
@@ -126,7 +143,8 @@ function ArchivedCard({
 }
 
 /**
- * Settings page of the categories, grouped by kind. A tap opens one panel to
+ * Settings page of the categories, grouped by kind, each group with its
+ * « + Ajouter » beside its name. A tap opens one panel to
  * edit, archive or delete it (#1286); deleting one in use asks where its
  * content goes.
  */
@@ -137,8 +155,15 @@ export function CategoriesPage() {
   const [editing, setEditing] = useState<CategoryDto | null>(null)
   const [deleting, setDeleting] = useState<CategoryDto | null>(null)
 
-  const edit = (category: CategoryDto | null) => {
+  // The group « + Ajouter » was tapped beside; the menu's adds an expense.
+  const [addingKind, setAddingKind] = useState<TransactionKind>('expense')
+
+  const edit = (
+    category: CategoryDto | null,
+    kind: TransactionKind = 'expense',
+  ) => {
     setEditing(category)
+    setAddingKind(kind)
     setEditorOpen(true)
   }
 
@@ -185,6 +210,7 @@ export function CategoriesPage() {
                       (category) => category.kind === kind,
                     )}
                     onEdit={edit}
+                    onAdd={() => edit(null, kind)}
                   />
                 ))}
                 {column === 1 && archived.length > 0 && (
@@ -213,6 +239,7 @@ export function CategoriesPage() {
         open={editorOpen}
         onOpenChange={setEditorOpen}
         category={editing}
+        kind={addingKind}
         onDelete={setDeleting}
       />
       <DeleteCategoryDialog

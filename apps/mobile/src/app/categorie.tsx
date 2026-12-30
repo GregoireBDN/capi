@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { categoryChanges } from '@capi/shared/categories'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
+import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
+import type { TransactionKind } from '@capi/shared/transaction-labels'
 import type { CategoryDto } from '#/api/types.gen'
 import { DeletePage } from '#/categories/DeletePage'
 import { Form } from '#/categories/Form'
@@ -28,10 +30,10 @@ import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * A category added or edited (#1286), a half panel: `?id=` edits that one,
- * none adds one. Its icons and « Supprimer » are pages of the same panel.
+ * none adds one, of the group `?kind=` names. Its icons and « Supprimer » are pages of the same panel.
  */
 export default function CategoryPanel() {
-  const { id } = useLocalSearchParams<{ id?: string }>()
+  const { id, kind } = useLocalSearchParams<{ id?: string; kind?: string }>()
   const categories = useQuery(categoriesQuery)
   // As it opened: a deleted category leaves the list before the panel closes.
   const [category] = useState(
@@ -40,7 +42,11 @@ export default function CategoryPanel() {
   return (
     <Sheet>
       {categories.data ? (
-        <Editor category={category} categories={categories.data} />
+        <Editor
+          category={category}
+          categories={categories.data}
+          kind={TRANSACTION_KINDS.find((own) => own === kind) ?? 'expense'}
+        />
       ) : (
         categories.isError && (
           <LoadError
@@ -54,9 +60,13 @@ export default function CategoryPanel() {
   )
 }
 
-const draftOf = (category: CategoryDto | null): Draft => ({
+/** `kind`: the group a new one was added from. */
+const draftOf = (
+  category: CategoryDto | null,
+  kind: TransactionKind,
+): Draft => ({
   name: category?.name ?? '',
-  kind: category?.kind ?? 'expense',
+  kind: category?.kind ?? kind,
   color: category?.color ?? DEFAULT_CATEGORY_COLOR,
   icon: category ? category.icon : 'tag',
 })
@@ -67,15 +77,17 @@ type Detail = 'icon' | 'remove'
 function Editor({
   category,
   categories,
+  kind,
 }: {
   category: CategoryDto | null
   categories: readonly CategoryDto[]
+  kind: TransactionKind
 }) {
   const theme = useTheme()
-  const [draft, setDraft] = useState(() => draftOf(category))
+  const [draft, setDraft] = useState(() => draftOf(category, kind))
   const [detail, setDetail] = useState<Detail>('icon')
   const [step, setStep] = useState(0)
-  const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(category))
+  const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(category, kind))
   const [sending, setSending] = useState<Sending>(null)
   const [error, setError] = useState<string | null>(null)
   const letGo = useUnsaved(changed && sending === null)
