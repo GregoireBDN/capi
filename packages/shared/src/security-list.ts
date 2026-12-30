@@ -16,7 +16,7 @@ export const SECURITY_ROWS = {
   email: { label: 'Code par e-mail', glyph: 'envelope-simple' },
   /** The same row once an authenticator app gives the codes. */
   totp: { label: 'Code d’une app', glyph: 'device-mobile' },
-  recovery: { label: 'Code de secours', glyph: 'key' },
+  recovery: { label: 'Code anti-oubli', glyph: 'key' },
   devices: { label: 'Mes appareils', glyph: 'devices' },
 } as const satisfies Record<string, { label: string; glyph: GlyphName }>
 
@@ -40,7 +40,7 @@ export const SECURITY_QUESTIONS = {
   },
   key: {
     title: RECOVERY_KEY_WORDS.create.title,
-    action: 'Créer mon code de secours',
+    action: 'Créer mon code anti-oubli',
   },
 } as const
 
