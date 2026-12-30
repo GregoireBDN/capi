@@ -8,20 +8,15 @@ import { useTheme } from '#/lib/theme'
 import { hiddenInk } from './hidden-ink'
 
 /**
- * « Étoiles »: five stars, a glyph of Capi's own font. A letter among the
- * others and never a `View`: an iPhone puts a view on the line's foot and
- * cuts its shadow to a rectangle.
+ * « Étoiles »: five stars, a letter that each of the app's faces holds
+ * (`scripts/hidden-amount-font.py`). Never a `View`: an iPhone puts it on the
+ * line's foot and cuts its shadow to a rectangle. Never a font of its own: an
+ * iPhone drew an empty box in its place.
  */
 function Stars({ color }: { color: unknown }) {
   const ink = hiddenInk(color, useTheme())
   return (
-    <Text
-      style={{
-        fontFamily: 'CapiHiddenAmount-Regular',
-        letterSpacing: 0,
-        ...(ink && { color: ink }),
-      }}
-    >
+    <Text style={{ letterSpacing: 0, ...(ink && { color: ink }) }}>
       {HIDDEN_AMOUNT}
     </Text>
   )
