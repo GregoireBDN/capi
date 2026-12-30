@@ -10,10 +10,40 @@ import { formatCents } from './money'
 import { ALL_MONTHS } from './transaction-search'
 import type { TransactionsSearch } from './transaction-search'
 
+/** Something else a word of the question could have said (#1711). */
+interface Other {
+  /** On its key: « Octobre ». */
+  readonly name: string
+  /** In the question, in the place of what it said: « en octobre ». */
+  readonly words: string
+}
+/** Words of the question, as they were typed, and what can take their place. */
+interface ReadWords<TOther extends Other> {
+  readonly said: string
+  readonly others: readonly TOther[]
+}
+
 /** What the conversation reads of the API's reply. */
 export interface ConversationReply {
   readonly shape: string
   readonly about: object | null
+  readonly read: {
+    readonly account: ReadWords<
+      Other & {
+        readonly accountId: string | null
+        readonly accountType: string | null
+      }
+    > | null
+    readonly period: ReadWords<
+      Other & {
+        readonly from: string
+        readonly to: string
+        readonly unit: string
+      }
+    > | null
+    /** What the answer leaves out: « en ligne ». */
+    readonly unused: readonly string[]
+  }
   readonly choices: readonly {
     readonly intent: string
     readonly label: string
@@ -23,10 +53,24 @@ export interface ConversationReply {
 
 type ChoiceOf<TReply extends ConversationReply> = TReply['choices'][number]
 
+/** The two things of a question that a tap changes. */
+export type Changeable = 'account' | 'period'
+type OtherOf<
+  TReply extends ConversationReply,
+  TPart extends Changeable,
+> = NonNullable<TReply['read'][TPart]>['others'][number]
+
+/** What was tapped in the place of the question's own words. */
+export type Instead<TReply extends ConversationReply> = {
+  readonly [TPart in Changeable]?: OtherOf<TReply, TPart>
+}
+
 /** What the user asks: their words, or a choice for the same words. */
 export interface Asking<TReply extends ConversationReply> {
   readonly question: string
   readonly choice?: ChoiceOf<TReply>
+  /** The same question, of another account or on other days. */
+  readonly instead?: Instead<TReply>
 }
 
 /** A question and its answer: two bubbles. */
@@ -55,8 +99,12 @@ export function nextTurn<TReply extends ConversationReply>(
   asking: Asking<TReply>,
 ): Turn<TReply> {
   const last = turns.at(-1)
+  if (!last) return { ...asking, id: 0, state: 'asking', reply: null }
+  // One word of it changed: its answer stays in sight until the new one.
+  if (asking.instead)
+    return { ...asking, id: last.id, state: 'asking', reply: last.reply }
   // One that failed is asked again in place, not twice in the conversation.
-  const id = last ? (last.state === 'failed' ? last.id : last.id + 1) : 0
+  const id = last.state === 'failed' ? last.id : last.id + 1
   return { ...asking, id, state: 'asking', reply: null }
 }
 
@@ -73,7 +121,7 @@ export function talk<TReply extends ConversationReply>(
     if (turn !== event.turn) return turn
     return event.type === 'answer'
       ? { ...turn, state: 'answered', reply: event.reply }
-      : { ...turn, state: 'failed' }
+      : { ...turn, state: 'failed', reply: null }
   })
 }
 
@@ -105,6 +153,28 @@ export interface AskedBody<TReply extends ConversationReply> {
   question: string
   intent?: ChoiceOf<TReply>['intent']
   previous?: Exclude<TReply['about'], null>
+  instead?: {
+    account?: Pick<OtherOf<TReply, 'account'>, 'accountId' | 'accountType'>
+    period?: Pick<OtherOf<TReply, 'period'>, 'from' | 'to' | 'unit'>
+  }
+}
+
+/** What was tapped, without the words it is said with. */
+function insteadBody<TReply extends ConversationReply>({
+  account,
+  period,
+}: Instead<TReply>): AskedBody<TReply>['instead'] {
+  return {
+    ...(account && {
+      account: {
+        accountId: account.accountId,
+        accountType: account.accountType,
+      },
+    }),
+    ...(period && {
+      period: { from: period.from, to: period.to, unit: period.unit },
+    }),
+  }
 }
 
 /** Asks, then tells the conversation what came back. */
@@ -125,7 +195,9 @@ export async function converse<TReply extends ConversationReply>({
     const reply = await send({
       question: turn.question,
       intent: turn.choice?.intent,
-      previous: lastSubject(turns),
+      // Asked again in place, it goes on from what came before it.
+      previous: lastSubject(turns.filter(({ id }) => id !== turn.id)),
+      instead: turn.instead && insteadBody(turn.instead),
     })
     tell({ type: 'answer', turn, reply })
   } catch {

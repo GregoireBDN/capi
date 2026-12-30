@@ -75,6 +75,70 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
     })
   })
 
+  it('says what it read and what it left out', async () => {
+    await withData(async ({ assistant }) => {
+      const ask = (question: string) => assistant.ask({ question }, NOW)
+      expect(
+        (await ask('mes dépenses en ligne sur mon compte en octobre')).read,
+      ).toMatchObject({
+        account: { said: 'mon compte' },
+        period: { said: 'en octobre' },
+        unused: ['en ligne'],
+      })
+      expect((await ask('mes dépenses')).read).toEqual({
+        account: null,
+        period: null,
+        unused: [],
+      })
+    })
+  })
+
+  it('answers the same question on other days and another account', async () => {
+    await withData(async ({ assistant, accountId }) => {
+      const question = 'combien j’ai dépensé en courses en novembre'
+      const october = {
+        from: '2026-10-01',
+        to: '2026-10-31',
+        unit: 'month' as const,
+      }
+      const changed = await assistant.ask(
+        {
+          question,
+          instead: {
+            period: october,
+            account: { accountId, accountType: null },
+          },
+        },
+        NOW,
+      )
+      expect(changed).toMatchObject({
+        title: 'Courses, Compte Démo',
+        amountCents: 3_000,
+        caption: 'dépensés en octobre',
+        // « Et chez Superette ? » goes on from what it was changed to.
+        about: { period: october, accountId },
+        read: { period: { said: 'en novembre' } },
+      })
+      expect(
+        await assistant.ask(
+          {
+            question,
+            instead: { account: { accountId: null, accountType: 'savings' } },
+          },
+          NOW,
+        ),
+      ).toMatchObject({ about: { accountType: 'savings' } })
+    })
+  })
+
+  it('answers a year’s budget with a month it knows', async () => {
+    await withData(async ({ assistant }) => {
+      expect(
+        await assistant.ask({ question: 'mon budget cette année' }, NOW),
+      ).toMatchObject({ caption: 'restants en novembre' })
+    })
+  })
+
   it('never gives the whole total for a shop it does not find', async () => {
     await withData(async ({ assistant }) => {
       const reply = await assistant.ask(

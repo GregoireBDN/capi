@@ -28,7 +28,7 @@ export const ASIDE_WORDS = (
   'acheter achetes truc trucs facture factures arrive arrivee alle ' +
   'allee reconnais connaitre connais moyen moyens indiquer indique ' +
   'encaisse encaisser regarde regarder balance balancer recapitulatif ' +
-  'recap besoin vite verifier verifie aimerais aimerait souhaite ' +
+  'recap besoin vite verifier verifie arrivent aimerais aimerait souhaite ' +
   'souhaiterais specifique historique recent recente recents recentes ' +
   'depot depots entree entrees financiere financieres financier ' +
   'fournir fourni merci net nette brut mensuel mensuels mensuelle ' +
@@ -45,7 +45,7 @@ export const ASIDE_WORDS = (
   'proviennent dessus dedans dessous compare comparer comparaison versus ' +
   'rapport pourcent pourcentage proportion habitude habituellement vers ' +
   'pile tellement panier ticket prix plutot normalement souvent parfois ' +
-  'jamais toujours ici la bas cote contact'
+  'jamais toujours ici la bas cote contact etf etfs'
 ).split(' ')
 
 const ASIDE = new Set(ASIDE_WORDS)
@@ -54,3 +54,16 @@ const ASIDE = new Set(ASIDE_WORDS)
 export function isAside(folded: string): boolean {
   return folded.split(' ').every((word) => ASIDE.has(word))
 }
+
+/**
+ * What an example phrase may hold and Capi has nowhere: looked for in the
+ * labels, never dropped (« combien pour le chat » gave the total of all).
+ */
+const THINGS = new Set(
+  (
+    'ami anniversaire billets boulangerie canape cantine chat coiffeur diner ' +
+    'electricien enfant enfants fils frigo garage garagiste jardin maison ' +
+    'mariage mere moto musique ordinateur photo pizza plombier travaux velo'
+  ).split(' '),
+)
+export const isThing = (folded: string) => THINGS.has(folded)

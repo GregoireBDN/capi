@@ -11,6 +11,7 @@ import { PayslipsService } from './payslips.service'
   imports: [AuthModule, FileReadersModule],
   controllers: [PayslipsController],
   providers: [PayslipsService],
+  exports: [PayslipsService],
 })
 export class PayslipsModule implements OnModuleInit {
   constructor(private readonly documents: DocumentReaders) {}

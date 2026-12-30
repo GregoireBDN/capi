@@ -5,9 +5,11 @@ import { TransactionsService } from '#/transactions'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import type { QuestionPeriod } from '../reading/period'
 import { type Answers, type Asked, reply, type Reply } from './answer'
+import { ComingBack } from './coming-back'
 import { usualMonth } from './known-months'
 import { eurosWords } from './number-words'
-import { nothing, operationsAnswer } from './operations'
+import { operationsAnswer } from './operations'
+import { nothing } from './operations-asked'
 import { barsOf, nextMonths } from './over-months'
 import { monthWords, periodWords } from './period-words'
 import { type Kind, operationRow, Scope } from './scope'
@@ -18,12 +20,15 @@ const WORDS: Record<Kind, { caption: string; asked: string }> = {
   income: { caption: 'reçus', asked: 'reçu' },
 }
 
+const WAYS = { expense: 'debit', income: 'credit' } as const
+
 /** Spending, income and the operations themselves, as Opérations counts. */
 @Injectable()
 export class SpendingAnswers {
   constructor(
     private readonly database: DatabaseService,
     private readonly transactions: TransactionsService,
+    private readonly comingBack: ComingBack,
   ) {}
 
   readonly answers: Answers = {
@@ -57,7 +62,11 @@ export class SpendingAnswers {
       kind ?? 'expense',
     )
     const db = this.database.db
-    return operationsAnswer({ db, asked, scope, everything }) ?? usual(scope)
+    const expected = () => this.comingBack.expected(asked, kind && WAYS[kind])
+    return (
+      operationsAnswer({ db, asked, scope, everything, expected }) ??
+      usual(scope)
+    )
   }
 
   private async total(asked: Asked, scope: Scope): Promise<Reply> {

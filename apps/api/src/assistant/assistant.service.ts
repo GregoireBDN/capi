@@ -12,8 +12,10 @@ import type { AssistantReplyDto } from './dto/reply.dto'
 import type { AssistantSubjectDto } from './dto/subject.dto'
 import { intentOf, type IntentId } from './intents'
 import { readKnownNames } from './known-names'
+import { NOTHING_READ, readAgain } from './read-again'
 import type { QuestionDetails } from './reading/details'
 import { readQuestion, type Reading } from './reading/read'
+import type { ReadDocuments } from './session-documents'
 import { CHOICE_LABELS } from './wording'
 
 /**
@@ -30,20 +32,26 @@ export class AssistantService {
   ) {}
 
   async ask(
-    { question, intent: chosen, previous }: AskAssistantDto,
+    { question, intent: chosen, previous, instead }: AskAssistantDto,
     now: Date = new Date(),
+    readDocuments: ReadDocuments = CLOSED,
   ): Promise<AssistantReplyDto> {
     const today = parisToday(now)
     const known = await readKnownNames(this.database.db)
     const heard = readQuestion(question, { known, today, previous, chosen })
     const { intent } = heard
-    if (intent === null) return { ...(await this.unsure(heard)), about: null }
+    if (intent === null)
+      return {
+        ...(await this.unsure(heard)),
+        about: null,
+        read: NOTHING_READ,
+      }
     const others =
       heard.confidence === 'likely'
         ? offered(heard).filter((choice) => choice.intent !== intent)
         : []
 
-    const said = heard.details
+    const said = changed(heard.details, instead)
     const drawn = drawnPeriod(intent, question, { period: said.period, today })
     // Kept in what the answer was about: « Et en restaurants ? » draws too.
     const details = drawn ? { ...said, period: drawn } : said
@@ -54,8 +62,14 @@ export class AssistantService {
       today,
       now,
       drawn: drawn !== null,
+      readDocuments,
     })
-    return { ...answered, choices: others, about: subject(intent, details) }
+    return {
+      ...answered,
+      choices: others,
+      about: subject(intent, details),
+      read: readAgain(heard.said, { intent, details, known, today }),
+    }
   }
 
   /** A switched-off module says so instead of answering (ADR 0013). */
@@ -96,7 +110,21 @@ export class AssistantService {
   }
 }
 
+/** Without a session, no vault. */
+const CLOSED: ReadDocuments = () => Promise.resolve(null)
+
 const ASK_CLAUDE: IntentId = 'ask_claude'
+
+/** « Ma carte resto », once another account is tapped in its place. */
+const changed = (
+  details: QuestionDetails,
+  { account, period }: NonNullable<AskAssistantDto['instead']> = {},
+): QuestionDetails => ({
+  ...details,
+  accountId: account ? account.accountId : details.accountId,
+  accountType: account ? account.accountType : details.accountType,
+  period: period ?? details.period,
+})
 
 /** What the next question goes on from: neither the sum nor the other days. */
 function subject(

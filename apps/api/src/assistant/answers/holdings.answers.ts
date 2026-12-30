@@ -6,6 +6,7 @@ import { foldForMatch } from '#/common/fold-for-match'
 import { CryptoService, KNOWN_COINS } from '#/crypto'
 import { DashboardService } from '#/dashboard'
 import { InvestmentsService } from '#/investments'
+import { DividendsService } from '#/positions'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import { type Named, readName } from '../reading/names'
@@ -19,6 +20,7 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { dividendsAnswer } from './dividends'
 import { curveOf, nextMonths, onCurve } from './over-months'
 import { dayWords } from './period-words'
 import { isPast, worthChange, worthThen } from './worth-then'
@@ -43,6 +45,7 @@ export class HoldingsAnswers {
     private readonly cryptoOf: CryptoService,
     private readonly dashboard: DashboardService,
     private readonly accounts: AccountsService,
+    private readonly dividends: DividendsService,
   ) {}
 
   readonly answers: Answers = {
@@ -52,12 +55,9 @@ export class HoldingsAnswers {
 
   private async investments(asked: Asked): Promise<Reply> {
     const { details, today, now } = asked
-    const link = linkTo('/accounts')
     if (details.measure === 'dividends')
-      return reply('text', 'Les dividendes sont sur la page du compte.', {
-        thing: { kind: 'page', id: '/accounts' },
-        link,
-      })
+      return dividendsAnswer(this.dividends, asked)
+    const link = linkTo('/accounts')
     const accounts = (await this.investmentsOf.summary(now)).accounts.map(
       (account) => ({ ...account, investedCents: account.contributionsCents }),
     )

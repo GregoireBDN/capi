@@ -31,11 +31,12 @@ const YEARS_SHOWN = 4
  * as a blue cheque, the year's net taxable over its gross in one bar, then
  * the year's twelve months, each its payslip's ring and whether the pay
  * reached the bank. A month opens on its payslip from the gross down to the
- * net. Information only: income is the bank rows. `?year=` is the web's own.
+ * net. Information only: income is the bank rows. `?year=` and `?month=`
+ * are the web's own.
  */
 function Salary() {
-  const params = useLocalSearchParams<{ year?: string }>()
-  const asked = Number(params.year)
+  const params = useLocalSearchParams<{ year?: string; month?: string }>()
+  const asked = Number(params.year ?? params.month?.slice(0, 4))
   const year = Number.isInteger(asked) && asked > 0 ? asked : undefined
   const read = useQuery(payslipsQuery(year))
   return (
@@ -46,7 +47,7 @@ function Salary() {
         back={{ label: 'Menu', href: '/menu' }}
       />
       {read.data ? (
-        <Found data={read.data} />
+        <Found data={read.data} asked={params.month} />
       ) : read.isError ? (
         <LoadError
           error={read.error}
@@ -63,16 +64,17 @@ function Salary() {
   )
 }
 
-const showYear = (year: number) => router.setParams({ year: String(year) })
+const showYear = (year: number) =>
+  router.setParams({ year: String(year), month: undefined })
 
 /**
  * The cheque's month, under the title like Bilan: the latest payslip's
  * until a key or the picker moves it; a month of another year loads that
  * year.
  */
-function useChequeMonth(data: PayslipYearDto) {
+function useChequeMonth(data: PayslipYearDto, asked?: string) {
   const [chosen, setChosen] = useState<string | null>(null)
-  const month = chosen ?? data.payslips.at(0)?.payMonth ?? null
+  const month = chosen ?? asked ?? data.payslips.at(0)?.payMonth ?? null
   const pick = (target: string) => {
     setChosen(target)
     if (data.year && yearOf(target) !== data.year) showYear(yearOf(target))
@@ -80,9 +82,9 @@ function useChequeMonth(data: PayslipYearDto) {
   return { month, pick }
 }
 
-function Found({ data }: { data: PayslipYearDto }) {
+function Found({ data, asked }: { data: PayslipYearDto; asked?: string }) {
   const today = currentMonth()
-  const { month, pick } = useChequeMonth(data)
+  const { month, pick } = useChequeMonth(data, asked)
   const { categoryId } = data.salary
   return (
     <>

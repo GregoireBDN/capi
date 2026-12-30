@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
-import { saidBy } from '@capi/shared/conversation'
+import { cn } from '@capi/ui'
 import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
+import { AskedBubble } from './AskedBubble'
+import type { PickedWord } from './AskedBubble'
 import type { CapiTurn } from './use-conversation'
 
 /**
@@ -12,10 +14,12 @@ import type { CapiTurn } from './use-conversation'
 export function Conversation({
   turns,
   keys,
+  word,
   scroller,
 }: {
   turns: readonly CapiTurn[]
   keys: BubbleKeys
+  word: PickedWord
   scroller: RefObject<HTMLDivElement | null>
 }) {
   const last = useRef<HTMLDivElement>(null)
@@ -38,9 +42,10 @@ export function Conversation({
           ref={at === turns.length - 1 ? last : undefined}
           className="flex flex-col gap-[12px]"
         >
-          <p className="key-primary bubble-in ml-auto w-fit max-w-[82%] rounded-[22px] rounded-br-[6px] px-[16px] py-[10px] text-[17px] leading-snug break-words">
-            {saidBy(turn)}
-          </p>
+          <AskedBubble
+            turn={turn}
+            word={at === turns.length - 1 ? word : null}
+          />
           <Answer turn={turn} keys={keys} />
         </div>
       ))}
@@ -50,7 +55,17 @@ export function Conversation({
 
 function Answer({ turn, keys }: { turn: CapiTurn; keys: BubbleKeys }) {
   if (turn.reply)
-    return <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+    return (
+      // The same question with another word: its old answer fades meanwhile.
+      <div
+        className={cn(
+          'transition-opacity duration-200',
+          turn.state === 'asking' && 'opacity-50',
+        )}
+      >
+        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+      </div>
+    )
   if (turn.state === 'asking')
     return (
       <div className="bubble-wait">

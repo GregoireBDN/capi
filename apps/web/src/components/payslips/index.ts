@@ -3,3 +3,4 @@
 export { readPayslipPdf } from './queries'
 export { PayslipEditor } from './PayslipEditor'
 export { SalaryPage } from './SalaryPage'
+export type { SalarySearch } from './SalaryPage'

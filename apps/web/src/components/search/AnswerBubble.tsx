@@ -24,7 +24,8 @@ import type { CapiAsking, CapiTurn } from './use-conversation'
 export interface BubbleKeys {
   onAsk: (asking: CapiAsking) => void
   onOpenLink: (link: NonNullable<AssistantReplyDto['link']>) => void
-  onOpenRow: (row: AssistantRowDto) => void
+  /** A row without a page of its own opens the answer's. */
+  onOpenRow: (row: AssistantRowDto, link: AssistantReplyDto['link']) => void
   /** The search's own row of a thing: its mark, a shop's in `color`. */
   entryOf: (
     thing: { kind: string; id: string },
@@ -94,7 +95,7 @@ export function AnswerBubble({
                   ? operationMark(color)
                   : keys.entryOf(row, color)?.mark
               }
-              onOpen={() => keys.onOpenRow(row)}
+              onOpen={() => keys.onOpenRow(row, link)}
             />
           ))}
         </ul>
@@ -122,7 +123,7 @@ function AnswerKeys({
   if (shape === 'choices')
     return (
       <AskPills
-        askings={choicesOf(turn, choices)}
+        pills={choicesOf(turn, choices).map((asking) => ({ asking }))}
         onAsk={keys.onAsk}
         className="mt-[12px] flex-wrap"
       />

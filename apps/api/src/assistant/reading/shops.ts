@@ -46,6 +46,23 @@ function saidFirst(sentence: Sentence, name: string): string | null {
   return first.written
 }
 
+/** Who pays without being a shop, by the word their transfers say. */
+const PAYERS: readonly (readonly [string, readonly string[]])[] = [
+  ['CPAM', ['cpam', 'secu', 'securite sociale', 'assurance maladie', 'ameli']],
+]
+
+function takePayer(sentence: Sentence): string | null {
+  return (
+    PAYERS.find(([, said]) =>
+      said.some((words) => sentence.takeWords(words)),
+    )?.[0] ?? null
+  )
+}
+
+/** Known, whether the user has been paid by them or not. */
+export const isPayer = (name: string | null) =>
+  PAYERS.some(([payer]) => payer === name)
+
 /**
  * One of the shops the user has been to, or what they subscribe to: said
  * whole, by its first word, or badly written. What it returns is what
@@ -62,5 +79,5 @@ export function takeShop(
     const start = saidFirst(sentence, name)
     if (start) return start
   }
-  return null
+  return takePayer(sentence)
 }

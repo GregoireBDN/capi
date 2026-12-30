@@ -1,4 +1,4 @@
-import { eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import {
   accountsTable,
   categoriesTable,
@@ -19,6 +19,7 @@ export async function readKnownNames(db: Executor): Promise<KnownNames> {
           id: categoriesTable.id,
           name: categoriesTable.name,
           slug: categoriesTable.slug,
+          kind: categoriesTable.kind,
         })
         .from(categoriesTable)
         .where(isNull(categoriesTable.archivedAt)),
@@ -43,7 +44,13 @@ export async function readKnownNames(db: Executor): Promise<KnownNames> {
       db
         .select({ name: recurringItemsTable.name })
         .from(recurringItemsTable)
-        .where(eq(recurringItemsTable.status, 'confirmed')),
+        .where(
+          and(
+            eq(recurringItemsTable.status, 'confirmed'),
+            // An income coming back is no subscription.
+            eq(recurringItemsTable.direction, 'debit'),
+          ),
+        ),
     ])
   const subscriptions = items.map(({ name }) => name)
   return {

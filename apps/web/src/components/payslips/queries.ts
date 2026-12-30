@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   payslipsControllerCreate,
+  payslipsControllerGet,
   payslipsControllerList,
   payslipsControllerPreview,
   payslipsControllerRead,
@@ -27,6 +28,7 @@ const payslipKeys = {
   all: ['payslips'] as const,
   year: (year: number | undefined) =>
     ['payslips', 'year', year ?? 'default'] as const,
+  one: (id: string) => ['payslips', 'one', id] as const,
 }
 
 /** A year's payslips; without `year`, the latest year with one. */
@@ -43,6 +45,14 @@ export function payslipsQuery(year?: number) {
     placeholderData: keepPreviousData,
   })
 }
+
+/** One payslip, whatever its year (#1713). */
+export const payslipQuery = (id: string) =>
+  queryOptions({
+    queryKey: payslipKeys.one(id),
+    queryFn: () =>
+      unwrap(payslipsControllerGet({ path: { id }, throwOnError: false })),
+  })
 
 export function previewPayslip(body: PayslipInputDto) {
   return unwrap(payslipsControllerPreview({ body, throwOnError: false }))

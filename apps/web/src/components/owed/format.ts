@@ -23,6 +23,18 @@ export function validateOwedSearch(
   return search.side === 'owe' ? { side: 'owe' } : {}
 }
 
+/** A person's page: `?month=YYYY-MM` opens its fuel month (#1713). */
+export function validateContactSearch(
+  search: Record<string, unknown>,
+): OwedSearch & { month?: string } {
+  const { month } = search
+  return {
+    ...validateOwedSearch(search),
+    ...(typeof month === 'string' &&
+      /^20\d{2}-(?:0[1-9]|1[0-2])$/.test(month) && { month }),
+  }
+}
+
 /** « 31 déc. »: the context says the year. */
 export function shortDay(date: string): string {
   const [year, month, day] = date.split('-').map(Number)

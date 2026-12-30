@@ -18,23 +18,31 @@ import { CryptoPricesService } from '#/crypto/crypto-prices.service'
 import { CryptoService } from '#/crypto/crypto.service'
 import type { PriceProvider } from '#/crypto/price-provider'
 import { WalletSyncService } from '#/crypto/wallet-sync/wallet-sync.service'
+import { DocumentsService } from '#/documents/documents.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
 import { ForecastService } from '#/forecast/forecast.service'
+import { FuelService } from '#/fuel/fuel.service'
 import { InvestmentsService } from '#/investments/investments.service'
 import { ContactsService } from '#/owed/contacts.service'
 import { LinkedService } from '#/owed/linked/linked.service'
 import { OwedService } from '#/owed/owed.service'
+import { PayslipsService } from '#/payslips/payslips.service'
+import { DividendsService } from '#/positions/dividends.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { SavingsService } from '#/savings/savings.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { YearReviewService } from '#/year-review/year-review.service'
 import { AnswerBook } from '../answers/answer-book'
+import { ComingBack } from '../answers/coming-back'
+import { DocumentsAnswers } from '../answers/documents.answers'
 import { HoldingsAnswers } from '../answers/holdings.answers'
+import { PayslipsAnswers } from '../answers/payslips.answers'
 import { PlanAnswers } from '../answers/plan.answers'
 import { ReviewAnswers } from '../answers/review.answers'
 import { SpendingAnswers } from '../answers/spending.answers'
 import { SubscriptionsAnswers } from '../answers/subscriptions.answers'
+import { TripsAnswers } from '../answers/trips.answers'
 import { WorthAnswers } from '../answers/worth.answers'
 import { AssistantService } from '../assistant.service'
 
@@ -44,6 +52,9 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 const ROLLBACK = Symbol('rollback')
 /** 21 November 2026, mid-morning in Paris. */
 export const NOW = new Date('2026-11-21T10:00:00Z')
+
+/** The rows of the vault alone: no spec writes a file. */
+const NO_FILES = {} as never
 
 function assistantOn(tx: Tx) {
   const database = { db: tx } as never
@@ -64,14 +75,19 @@ function assistantOn(tx: Tx) {
   const savings = new SavingsService(database, accounts, investments)
   const years = new YearReviewService(database, accounts, recurring, envelopes)
   years.now = () => NOW
+  const comingBack = new ComingBack(recurring)
+  const dividends = new DividendsService(database, accounts)
+  const payslips = new PayslipsService(database)
+  const documents = new DocumentsService(database, NO_FILES)
+  const fuel = new FuelService(database, new LinkedService(database))
   const assistant = new AssistantService(
     database,
     new AnswerBook(
-      new SpendingAnswers(database, transactions),
+      new SpendingAnswers(database, transactions, comingBack),
       new PlanAnswers(
         budgets,
         new ForecastService(database, accounts, recurring, owed),
-        new SubscriptionsAnswers(recurring),
+        new SubscriptionsAnswers(comingBack),
         new TodosService(database, dashboard, owed, recurring),
       ),
       new WorthAnswers(
@@ -88,7 +104,10 @@ function assistantOn(tx: Tx) {
         transactions,
         years,
       ),
-      new HoldingsAnswers(investments, crypto, dashboard, accounts),
+      new HoldingsAnswers(investments, crypto, dashboard, accounts, dividends),
+      new PayslipsAnswers(payslips),
+      new DocumentsAnswers(database, documents),
+      new TripsAnswers(fuel),
     ),
   )
   return {
@@ -97,8 +116,11 @@ function assistantOn(tx: Tx) {
     budgets,
     crypto,
     dashboard,
+    dividends,
+    fuel,
     investments,
     owed,
+    payslips,
     savings,
     transactions,
     years,

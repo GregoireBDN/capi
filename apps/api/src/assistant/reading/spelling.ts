@@ -37,7 +37,11 @@ const SHORT: readonly (readonly [RegExp, string])[] = [
   [/\babos?\b/g, 'abonnements'],
   [/\bsorties? d argent\b/g, 'depenses'],
   // « J’ai payé » is no salary, « ma paye » is.
-  [/\b(ma|mes|la|une|ta) pa[iy]es?\b/g, '$1 salaire'],
+  [
+    /\b(ma|mes|la|une|ta)( derniere?s?| prochaines?)? pa[iy]es?\b/g,
+    '$1$2 salaire',
+  ],
+  [/\b(j ai(?: deja)?) ete payee?\b/g, '$1 recu mon salaire'],
   [/\bvs\b/g, 'versus'],
   [/\bds\b/g, 'dans'],
   [/\bpr\b/g, 'pour'],
@@ -85,9 +89,16 @@ const swapped = (said: string, word: string) =>
   [...said].sort().join('') === [...word].sort().join('') &&
   typosBetween(said, word) === 1
 
+/** Real words, one or two letters away from one of Capi's. */
+const NO_TYPO = new Set(
+  'athenes coiffure espagne femme massage montagne paris plage poker'.split(
+    ' ',
+  ),
+)
+
 /** The known word a typo was meant for, or the word as it is. */
 function mended(said: string): string {
-  if (said.length < 4 || /\d/.test(said)) return said
+  if (said.length < 4 || /\d/.test(said) || NO_TYPO.has(said)) return said
   let best = said
   let fewest = Number.POSITIVE_INFINITY
   for (const word of knownWords()) {

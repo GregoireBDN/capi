@@ -40,7 +40,7 @@ import { PersonDisc, personColor } from '#/owed/PersonDisc'
 import { Mark } from '#/subscriptions/Mark'
 import { Disc } from '#/ui/Disc'
 
-const DISC = 40
+export const DISC = 40
 
 /** One row of the search: what is matched, what is drawn, where it leads. */
 export interface SearchEntry extends SearchItem {
@@ -221,10 +221,8 @@ export function OperationMark({ color }: { color?: string }) {
 }
 
 /** What an answer names: its mark, its colour, where it leads. */
-export type NamedThing = Pick<
-  SearchEntry,
-  'mark' | 'color' | 'href' | 'operations'
->
+export type NamedThing = Pick<SearchEntry, 'mark' | 'color' | 'operations'> &
+  Partial<Pick<SearchEntry, 'href'>>
 
 /** A shop has no page: the operations that say its name. */
 export const shopThing = (name: string, color: string): NamedThing => ({

@@ -16618,26 +16618,19 @@
         ]
       }
     },
-    "/api/assistant/journal": {
+    "/api/payslips": {
       "get": {
-        "description": "One entry per write an assistant made with a token or a connected app, newest first, over the last twelve months: what kind of rows, how many, their ids, which access. Never a label, an amount or a note.",
-        "operationId": "AssistantJournalController_list",
+        "description": "Information only, never income: the salary counts through its bank row. Each unlinked payslip comes with the bank row of its net paid within 5 days, proposed.",
+        "operationId": "PayslipsController_list",
         "parameters": [
           {
-            "name": "limit",
+            "description": "Calendar year of the pay months; default: the latest one.",
             "required": false,
+            "name": "year",
             "in": "query",
             "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Only entries written before this instant (the next page).",
-            "schema": {
-              "type": "string"
+              "example": 2026,
+              "type": "integer"
             }
           }
         ],
@@ -16647,10 +16640,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AssistantJournalEntryDto"
-                  }
+                  "$ref": "#/components/schemas/PayslipYearDto"
                 }
               }
             }
@@ -16664,9 +16654,286 @@
             "token": []
           }
         ],
-        "summary": "What the assistants wrote",
+        "summary": "A year’s payslips and totals",
         "tags": [
-          "Assistants"
+          "Payslips"
+        ]
+      },
+      "post": {
+        "description": "After its preview. `transactionId` links the salary bank row the preview proposed.",
+        "operationId": "PayslipsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePayslipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "The transaction to link is unknown."
+          },
+          "409": {
+            "description": "This employer’s month already has one."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Add a payslip",
+        "tags": [
+          "Payslips"
+        ]
+      }
+    },
+    "/api/payslips/preview": {
+      "post": {
+        "description": "Writes nothing: says whether this employer’s payslip for the month exists, what does not add up, and the bank row it would be linked to.",
+        "operationId": "PayslipsController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayslipInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Check a payslip before adding it",
+        "tags": [
+          "Payslips"
+        ]
+      }
+    },
+    "/api/payslips/read": {
+      "post": {
+        "description": "Reads the PDF on the server (nothing leaves it, nothing is written) with the reader of its layout (#792), and previews the fields read. Session only. A layout no reader knows is a 400 `Unrecognised payslip format`: Claude fills that payslip in.",
+        "operationId": "PayslipsController_read",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadPayslipPdfBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipPdfReadingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No file, not a PDF, a PDF that cannot be read (scan, password), an unknown layout, or a field missing from it."
+          },
+          "401": {
+            "description": ""
+          },
+          "413": {
+            "description": "The file exceeds 5 MB."
+          },
+          "415": {
+            "description": "Not a multipart body."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Read a payslip PDF",
+        "tags": [
+          "Payslips"
+        ]
+      }
+    },
+    "/api/payslips/{id}": {
+      "get": {
+        "operationId": "PayslipsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A payslip",
+        "tags": [
+          "Payslips"
+        ]
+      },
+      "patch": {
+        "description": "A new net paid that no longer matches the linked row unlinks it.",
+        "operationId": "PayslipsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePayslipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "This employer’s month already has one."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change a payslip, link or unlink its bank row",
+        "tags": [
+          "Payslips"
+        ]
+      },
+      "delete": {
+        "operationId": "PayslipsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a payslip",
+        "tags": [
+          "Payslips"
         ]
       }
     },
@@ -17391,6 +17658,58 @@
         ]
       }
     },
+    "/api/assistant/journal": {
+      "get": {
+        "description": "One entry per write an assistant made with a token or a connected app, newest first, over the last twelve months: what kind of rows, how many, their ids, which access. Never a label, an amount or a note.",
+        "operationId": "AssistantJournalController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Only entries written before this instant (the next page).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantJournalEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the assistants wrote",
+        "tags": [
+          "Assistants"
+        ]
+      }
+    },
     "/api/accounts/{id}/crypto-imports": {
       "post": {
         "description": "Parses a Binance or Coinbase \"Transactions\" CSV export into an exchange account, or a Ledger Live operations history into a wallet account (#426; its holdings stay the chain's, no holdings are projected), detected from its headers; marks every line new or already imported, lists unknown operation types and tickers without a price id, and computes the holdings the account will have. Stores a pending import; nothing else is written until `POST /crypto-imports/{id}/commit`.",
@@ -17767,325 +18086,6 @@
         "summary": "Give a reserve its own share of each month, or take it away",
         "tags": [
           "Reserves"
-        ]
-      }
-    },
-    "/api/payslips": {
-      "get": {
-        "description": "Information only, never income: the salary counts through its bank row. Each unlinked payslip comes with the bank row of its net paid within 5 days, proposed.",
-        "operationId": "PayslipsController_list",
-        "parameters": [
-          {
-            "description": "Calendar year of the pay months; default: the latest one.",
-            "required": false,
-            "name": "year",
-            "in": "query",
-            "schema": {
-              "example": 2026,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayslipYearDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "A year’s payslips and totals",
-        "tags": [
-          "Payslips"
-        ]
-      },
-      "post": {
-        "description": "After its preview. `transactionId` links the salary bank row the preview proposed.",
-        "operationId": "PayslipsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreatePayslipDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayslipDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "The transaction to link is unknown."
-          },
-          "409": {
-            "description": "This employer’s month already has one."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Add a payslip",
-        "tags": [
-          "Payslips"
-        ]
-      }
-    },
-    "/api/payslips/preview": {
-      "post": {
-        "description": "Writes nothing: says whether this employer’s payslip for the month exists, what does not add up, and the bank row it would be linked to.",
-        "operationId": "PayslipsController_preview",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PayslipInputDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayslipPreviewDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Check a payslip before adding it",
-        "tags": [
-          "Payslips"
-        ]
-      }
-    },
-    "/api/payslips/read": {
-      "post": {
-        "description": "Reads the PDF on the server (nothing leaves it, nothing is written) with the reader of its layout (#792), and previews the fields read. Session only. A layout no reader knows is a 400 `Unrecognised payslip format`: Claude fills that payslip in.",
-        "operationId": "PayslipsController_read",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ReadPayslipPdfBodyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayslipPdfReadingDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "No file, not a PDF, a PDF that cannot be read (scan, password), an unknown layout, or a field missing from it."
-          },
-          "401": {
-            "description": ""
-          },
-          "413": {
-            "description": "The file exceeds 5 MB."
-          },
-          "415": {
-            "description": "Not a multipart body."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Read a payslip PDF",
-        "tags": [
-          "Payslips"
-        ]
-      }
-    },
-    "/api/payslips/{id}": {
-      "get": {
-        "operationId": "PayslipsController_get",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayslipDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "A payslip",
-        "tags": [
-          "Payslips"
-        ]
-      },
-      "patch": {
-        "description": "A new net paid that no longer matches the linked row unlinks it.",
-        "operationId": "PayslipsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePayslipDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayslipDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "This employer’s month already has one."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Change a payslip, link or unlink its bank row",
-        "tags": [
-          "Payslips"
-        ]
-      },
-      "delete": {
-        "operationId": "PayslipsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Delete a payslip",
-        "tags": [
-          "Payslips"
         ]
       }
     },
@@ -39349,6 +39349,9 @@
           "month",
           "todo",
           "imports",
+          "payslips",
+          "documents",
+          "trips",
           "add_transaction",
           "add_to_envelope",
           "create_envelope",
@@ -39406,11 +39409,18 @@
           "compare",
           "share",
           "over",
+          "within",
           "coming",
+          "done",
           "afford",
           "gain",
           "invested",
-          "dividends"
+          "dividends",
+          "gross",
+          "taxable",
+          "tax",
+          "contributions",
+          "cost"
         ],
         "description": "What was asked of the figure: « combien de fois »."
       },
@@ -39430,7 +39440,9 @@
         "enum": [
           "category",
           "shop",
-          "month"
+          "month",
+          "day",
+          "weekday"
         ],
         "description": "« Dans quel magasin », « quel mois »."
       },
@@ -39474,18 +39486,6 @@
       "AssistantSubjectDto": {
         "type": "object",
         "properties": {
-          "intent": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AssistantIntent"
-              }
-            ]
-          },
-          "categoryId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
           "accountId": {
             "type": "string",
             "format": "uuid",
@@ -39499,6 +39499,18 @@
                 "$ref": "#/components/schemas/AccountType"
               }
             ]
+          },
+          "intent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantIntent"
+              }
+            ]
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "personId": {
             "type": "string",
@@ -39570,10 +39582,10 @@
           }
         },
         "required": [
-          "intent",
-          "categoryId",
           "accountId",
           "accountType",
+          "intent",
+          "categoryId",
           "personId",
           "envelopeId",
           "sought",
@@ -39585,6 +39597,40 @@
           "maxCents",
           "period"
         ]
+      },
+      "AssistantAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountType": {
+            "nullable": true,
+            "description": "« Mes livrets »: every account of the type.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "accountType"
+        ]
+      },
+      "AssistantInsteadDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AssistantAccountDto"
+          },
+          "period": {
+            "$ref": "#/components/schemas/AssistantPeriodDto"
+          }
+        }
       },
       "AskAssistantDto": {
         "type": "object",
@@ -39610,6 +39656,14 @@
                 "$ref": "#/components/schemas/AssistantSubjectDto"
               }
             ]
+          },
+          "instead": {
+            "description": "The same question, with another account or other days than it says.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantInsteadDto"
+              }
+            ]
           }
         },
         "required": [
@@ -39625,6 +39679,153 @@
           "claude"
         ]
       },
+      "AssistantOtherAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountType": {
+            "nullable": true,
+            "description": "« Mes livrets »: every account of the type.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Compte courant"
+          },
+          "words": {
+            "type": "string",
+            "example": "tous mes comptes",
+            "description": "What takes the place of `said` in the question."
+          }
+        },
+        "required": [
+          "accountId",
+          "accountType",
+          "name",
+          "words"
+        ]
+      },
+      "AssistantReadAccountDto": {
+        "type": "object",
+        "properties": {
+          "said": {
+            "type": "string",
+            "example": "ma carte resto"
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantOtherAccountDto"
+            }
+          }
+        },
+        "required": [
+          "said",
+          "others"
+        ]
+      },
+      "AssistantOtherPeriodDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Included."
+          },
+          "unit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantPeriodUnit"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Octobre"
+          },
+          "words": {
+            "type": "string",
+            "example": "en octobre",
+            "description": "What takes the place of `said` in the question."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "unit",
+          "name",
+          "words"
+        ]
+      },
+      "AssistantReadPeriodDto": {
+        "type": "object",
+        "properties": {
+          "said": {
+            "type": "string",
+            "example": "en novembre"
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantOtherPeriodDto"
+            }
+          }
+        },
+        "required": [
+          "said",
+          "others"
+        ]
+      },
+      "AssistantReadDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantReadAccountDto"
+              }
+            ]
+          },
+          "period": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantReadPeriodDto"
+              }
+            ]
+          },
+          "unused": {
+            "example": [
+              "en ligne"
+            ],
+            "description": "What the answer leaves out: Capi cannot tell it apart.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "account",
+          "period",
+          "unused"
+        ]
+      },
       "AssistantThingKind": {
         "type": "string",
         "enum": [
@@ -39635,15 +39836,19 @@
           "envelope",
           "category",
           "operation",
-          "shop"
+          "shop",
+          "payslip",
+          "document",
+          "trip",
+          "dividend"
         ],
-        "description": "With `id`, the mark and the page the search gives the same thing."
+        "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens."
       },
       "AssistantThingDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -39734,7 +39939,7 @@
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -39757,7 +39962,7 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "The day of an `operation`."
+            "description": "The day of an `operation`, a `document`, a `dividend`."
           }
         },
         "required": [
@@ -39874,6 +40079,9 @@
               }
             ]
           },
+          "read": {
+            "$ref": "#/components/schemas/AssistantReadDto"
+          },
           "thing": {
             "nullable": true,
             "description": "What the title names: its mark.",
@@ -39963,6 +40171,7 @@
         "required": [
           "shape",
           "about",
+          "read",
           "thing",
           "title",
           "amountCents",
@@ -39977,119 +40186,662 @@
           "followUps"
         ]
       },
-      "AssistantJournalAccessDto": {
+      "SalaryDto": {
         "type": "object",
         "properties": {
-          "kind": {
+          "categoryId": {
             "type": "string",
-            "enum": [
-              "token",
-              "app"
-            ],
-            "description": "A personal access token (a key) or a connected app."
+            "format": "uuid",
+            "nullable": true,
+            "description": "The `salary` income category: set the salary with `PUT /api/budgets/:categoryId`, end it with `DELETE`."
           },
-          "id": {
-            "type": "string",
-            "format": "uuid"
+          "currentCents": {
+            "type": "integer",
+            "description": "The salary of the current month; 0 when none is set."
           },
-          "name": {
-            "type": "string",
-            "description": "The key’s name, or the connected app’s."
-          },
-          "host": {
+          "since": {
             "type": "string",
             "nullable": true,
-            "description": "Where a connected app’s sign-in returns (tells which assistant)."
+            "example": "2026-01",
+            "description": "Month the current salary applies from."
           }
         },
         "required": [
-          "kind",
-          "id",
-          "name",
-          "host"
+          "categoryId",
+          "currentCents",
+          "since"
         ]
       },
-      "AssistantJournalEntryDto": {
+      "SalaryMonthStatus": {
+        "type": "string",
+        "enum": [
+          "match",
+          "gap",
+          "none"
+        ],
+        "description": "`match`: the salary, the payslip’s net paid and what was received agree (those known); `gap`: one differs; `none`: nothing received and no payslip."
+      },
+      "SalaryMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "salaryCents": {
+            "type": "integer",
+            "description": "The salary set for the month; 0 when none."
+          },
+          "receivedCents": {
+            "type": "integer",
+            "description": "Income filed under the `salary` category that month (bank rows), 0 when none."
+          },
+          "payslipId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "description": "`match`: the salary, the payslip’s net paid and what was received agree (those known); `gap`: one differs; `none`: nothing received and no payslip.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalaryMonthStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "month",
+          "salaryCents",
+          "receivedCents",
+          "payslipId",
+          "status"
+        ]
+      },
+      "PayslipTotalsDto": {
+        "type": "object",
+        "properties": {
+          "grossCents": {
+            "type": "integer"
+          },
+          "netTaxableCents": {
+            "type": "integer"
+          },
+          "netPaidCents": {
+            "type": "integer"
+          },
+          "incomeTaxCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "grossCents",
+          "netTaxableCents",
+          "netPaidCents",
+          "incomeTaxCents"
+        ]
+      },
+      "PayslipLineGroup": {
+        "type": "string",
+        "enum": [
+          "pay",
+          "health",
+          "mutual",
+          "retirement",
+          "family",
+          "unemployment",
+          "csg",
+          "other_contributions",
+          "relief",
+          "meal_vouchers",
+          "adjustments"
+        ]
+      },
+      "PayslipLineDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipLineGroup"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "baseCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "« Base », in cents (a count × 100 for meal vouchers)."
+          },
+          "employeeRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "6.9000",
+            "description": "The employee’s rate, percent (a unit price for meal vouchers)."
+          },
+          "employeeCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "« A payer » positive, « A déduire » negative."
+          },
+          "employerRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "6.9000",
+            "description": "The employer’s rate."
+          },
+          "employerCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "« Charges patronales »; negative for a relief only."
+          }
+        },
+        "required": [
+          "group",
+          "label",
+          "baseCents",
+          "employeeRate",
+          "employeeCents",
+          "employerRate",
+          "employerCents"
+        ]
+      },
+      "PayslipBankRowDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "createdAt": {
+          "bookingDate": {
             "type": "string",
-            "format": "date-time"
+            "format": "date"
           },
-          "subject": {
+          "amountCents": {
+            "type": "integer"
+          },
+          "label": {
             "type": "string",
-            "enum": [
-              "transactions",
-              "rules",
-              "subscriptions",
-              "accounts",
-              "envelopes",
-              "imports",
-              "months",
-              "budgets",
-              "owed",
-              "payslips",
-              "documents",
-              "savings"
-            ]
+            "description": "The merchant, else the bank label."
           },
-          "verb": {
+          "accountId": {
             "type": "string",
-            "enum": [
-              "added",
-              "changed",
-              "categorized",
-              "split",
-              "confirmed",
-              "detected",
-              "valued",
-              "topped_up",
-              "attached",
-              "previewed",
-              "committed",
-              "closed",
-              "reviewed",
-              "shared",
-              "repaid",
-              "forgiven",
-              "filed"
-            ]
-          },
-          "rowCount": {
-            "type": "integer",
-            "description": "How many rows it touched."
-          },
-          "rowIds": {
-            "description": "Ids of the rows touched, of `subject`’s kind.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "month": {
-            "type": "string",
-            "nullable": true,
-            "example": "2026-11",
-            "description": "A month review’s month."
-          },
-          "access": {
-            "$ref": "#/components/schemas/AssistantJournalAccessDto"
+            "format": "uuid",
+            "nullable": true
           }
         },
         "required": [
           "id",
-          "createdAt",
-          "subject",
-          "verb",
-          "rowCount",
-          "rowIds",
-          "month",
-          "access"
+          "bookingDate",
+          "amountCents",
+          "label",
+          "accountId"
         ]
+      },
+      "PayslipDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payMonth": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "employer": {
+            "type": "string"
+          },
+          "grossCents": {
+            "type": "integer"
+          },
+          "netBeforeTaxCents": {
+            "type": "integer"
+          },
+          "incomeTaxCents": {
+            "type": "integer"
+          },
+          "netPaidCents": {
+            "type": "integer"
+          },
+          "netTaxableCents": {
+            "type": "integer"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "description": "The printed lines, in order; empty when typed by hand.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000"
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "transaction": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipBankRowDto"
+              }
+            ]
+          },
+          "proposedTransaction": {
+            "nullable": true,
+            "description": "Unlinked only: the bank row of the net paid within 5 days of `paidOn`, proposed, never linked without the owner.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipBankRowDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "payMonth",
+          "employer",
+          "grossCents",
+          "netBeforeTaxCents",
+          "incomeTaxCents",
+          "netPaidCents",
+          "netTaxableCents",
+          "paidOn",
+          "lines",
+          "incomeTaxRate",
+          "employerChargesCents",
+          "employerCostCents",
+          "transaction",
+          "proposedTransaction"
+        ]
+      },
+      "PayslipYearDto": {
+        "type": "object",
+        "properties": {
+          "salary": {
+            "$ref": "#/components/schemas/SalaryDto"
+          },
+          "months": {
+            "description": "The year’s months up to the current one, newest first: always a salary (0 when none).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryMonthDto"
+            }
+          },
+          "year": {
+            "type": "integer",
+            "nullable": true,
+            "example": 2026
+          },
+          "years": {
+            "description": "Years with a payslip, newest first.",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "totals": {
+            "description": "The year’s totals: information only, never income.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipTotalsDto"
+              }
+            ]
+          },
+          "payslips": {
+            "description": "Newest month first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipDto"
+            }
+          }
+        },
+        "required": [
+          "salary",
+          "months",
+          "year",
+          "years",
+          "totals",
+          "payslips"
+        ]
+      },
+      "PayslipInputDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "The printed lines, in order; replaces them all when given.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000",
+            "description": "The withholding rate, percent."
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "payMonth": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "Month the pay is for."
+          },
+          "employer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "grossCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "« Salaire brut »."
+          },
+          "netBeforeTaxCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Net à payer avant impôt sur le revenu »."
+          },
+          "incomeTaxCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Impôt sur le revenu prélevé à la source »."
+          },
+          "netPaidCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Net payé », what reaches the bank."
+          },
+          "netTaxableCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Net imposable »."
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Day it was paid."
+          }
+        },
+        "required": [
+          "payMonth",
+          "employer",
+          "grossCents",
+          "netBeforeTaxCents",
+          "incomeTaxCents",
+          "netPaidCents",
+          "netTaxableCents",
+          "paidOn"
+        ]
+      },
+      "PayslipWarning": {
+        "type": "string",
+        "enum": [
+          "net_does_not_add_up",
+          "lines_do_not_add_up",
+          "same_month"
+        ],
+        "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `lines_do_not_add_up`: gross + the lines after it ≠ net before tax. `same_month`: another employer’s payslip for this month exists."
+      },
+      "PayslipPreviewDto": {
+        "type": "object",
+        "properties": {
+          "existingId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "A payslip of the same employer and month already exists: creating is refused (409), edit that one."
+          },
+          "warnings": {
+            "type": "array",
+            "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `lines_do_not_add_up`: gross + the lines after it ≠ net before tax. `same_month`: another employer’s payslip for this month exists.",
+            "items": {
+              "$ref": "#/components/schemas/PayslipWarning"
+            }
+          },
+          "proposedTransaction": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipBankRowDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "existingId",
+          "warnings",
+          "proposedTransaction"
+        ]
+      },
+      "ReadPayslipPdfBodyDto": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "The payslip PDF, at most 5 MB."
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "PayslipPdfReadingDto": {
+        "type": "object",
+        "properties": {
+          "payslip": {
+            "description": "The fields as printed; the owner checks them before adding.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipInputDto"
+              }
+            ]
+          },
+          "preview": {
+            "nullable": true,
+            "description": "The preview of these fields; null when they break a payslip rule (net paid above the gross…), to be corrected by hand.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipPreviewDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "payslip",
+          "preview"
+        ]
+      },
+      "CreatePayslipDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "The printed lines, in order; replaces them all when given.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000",
+            "description": "The withholding rate, percent."
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "payMonth": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "Month the pay is for."
+          },
+          "employer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "grossCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "« Salaire brut »."
+          },
+          "netBeforeTaxCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Net à payer avant impôt sur le revenu »."
+          },
+          "incomeTaxCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Impôt sur le revenu prélevé à la source »."
+          },
+          "netPaidCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Net payé », what reaches the bank."
+          },
+          "netTaxableCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "« Net imposable »."
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Day it was paid."
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The salary bank row to link, as proposed by the preview: money in of exactly the net paid."
+          }
+        },
+        "required": [
+          "payMonth",
+          "employer",
+          "grossCents",
+          "netBeforeTaxCents",
+          "incomeTaxCents",
+          "netPaidCents",
+          "netTaxableCents",
+          "paidOn"
+        ]
+      },
+      "UpdatePayslipDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "The printed lines, in order; replaces them all when given.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000",
+            "description": "The withholding rate, percent."
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "payMonth": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "employer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "grossCents": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "netBeforeTaxCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incomeTaxCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "netPaidCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "netTaxableCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Links the salary bank row; null unlinks."
+          }
+        }
       },
       "PositionLineDto": {
         "type": "object",
@@ -40614,6 +41366,120 @@
         "required": [
           "paidOn",
           "amountCents"
+        ]
+      },
+      "AssistantJournalAccessDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "token",
+              "app"
+            ],
+            "description": "A personal access token (a key) or a connected app."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The key’s name, or the connected app’s."
+          },
+          "host": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where a connected app’s sign-in returns (tells which assistant)."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "host"
+        ]
+      },
+      "AssistantJournalEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "transactions",
+              "rules",
+              "subscriptions",
+              "accounts",
+              "envelopes",
+              "imports",
+              "months",
+              "budgets",
+              "owed",
+              "payslips",
+              "documents",
+              "savings"
+            ]
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "added",
+              "changed",
+              "categorized",
+              "split",
+              "confirmed",
+              "detected",
+              "valued",
+              "topped_up",
+              "attached",
+              "previewed",
+              "committed",
+              "closed",
+              "reviewed",
+              "shared",
+              "repaid",
+              "forgiven",
+              "filed"
+            ]
+          },
+          "rowCount": {
+            "type": "integer",
+            "description": "How many rows it touched."
+          },
+          "rowIds": {
+            "description": "Ids of the rows touched, of `subject`’s kind.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "month": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "A month review’s month."
+          },
+          "access": {
+            "$ref": "#/components/schemas/AssistantJournalAccessDto"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "subject",
+          "verb",
+          "rowCount",
+          "rowIds",
+          "month",
+          "access"
         ]
       },
       "CryptoImportUploadDto": {
@@ -41296,663 +42162,6 @@
           "envelopeId",
           "monthlyCents"
         ]
-      },
-      "SalaryDto": {
-        "type": "object",
-        "properties": {
-          "categoryId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The `salary` income category: set the salary with `PUT /api/budgets/:categoryId`, end it with `DELETE`."
-          },
-          "currentCents": {
-            "type": "integer",
-            "description": "The salary of the current month; 0 when none is set."
-          },
-          "since": {
-            "type": "string",
-            "nullable": true,
-            "example": "2026-01",
-            "description": "Month the current salary applies from."
-          }
-        },
-        "required": [
-          "categoryId",
-          "currentCents",
-          "since"
-        ]
-      },
-      "SalaryMonthStatus": {
-        "type": "string",
-        "enum": [
-          "match",
-          "gap",
-          "none"
-        ],
-        "description": "`match`: the salary, the payslip’s net paid and what was received agree (those known); `gap`: one differs; `none`: nothing received and no payslip."
-      },
-      "SalaryMonthDto": {
-        "type": "object",
-        "properties": {
-          "month": {
-            "type": "string",
-            "example": "2026-11"
-          },
-          "salaryCents": {
-            "type": "integer",
-            "description": "The salary set for the month; 0 when none."
-          },
-          "receivedCents": {
-            "type": "integer",
-            "description": "Income filed under the `salary` category that month (bank rows), 0 when none."
-          },
-          "payslipId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "status": {
-            "description": "`match`: the salary, the payslip’s net paid and what was received agree (those known); `gap`: one differs; `none`: nothing received and no payslip.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SalaryMonthStatus"
-              }
-            ]
-          }
-        },
-        "required": [
-          "month",
-          "salaryCents",
-          "receivedCents",
-          "payslipId",
-          "status"
-        ]
-      },
-      "PayslipTotalsDto": {
-        "type": "object",
-        "properties": {
-          "grossCents": {
-            "type": "integer"
-          },
-          "netTaxableCents": {
-            "type": "integer"
-          },
-          "netPaidCents": {
-            "type": "integer"
-          },
-          "incomeTaxCents": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "grossCents",
-          "netTaxableCents",
-          "netPaidCents",
-          "incomeTaxCents"
-        ]
-      },
-      "PayslipLineGroup": {
-        "type": "string",
-        "enum": [
-          "pay",
-          "health",
-          "mutual",
-          "retirement",
-          "family",
-          "unemployment",
-          "csg",
-          "other_contributions",
-          "relief",
-          "meal_vouchers",
-          "adjustments"
-        ]
-      },
-      "PayslipLineDto": {
-        "type": "object",
-        "properties": {
-          "group": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PayslipLineGroup"
-              }
-            ]
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "baseCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "« Base », in cents (a count × 100 for meal vouchers)."
-          },
-          "employeeRate": {
-            "type": "string",
-            "nullable": true,
-            "example": "6.9000",
-            "description": "The employee’s rate, percent (a unit price for meal vouchers)."
-          },
-          "employeeCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "« A payer » positive, « A déduire » negative."
-          },
-          "employerRate": {
-            "type": "string",
-            "nullable": true,
-            "example": "6.9000",
-            "description": "The employer’s rate."
-          },
-          "employerCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "« Charges patronales »; negative for a relief only."
-          }
-        },
-        "required": [
-          "group",
-          "label",
-          "baseCents",
-          "employeeRate",
-          "employeeCents",
-          "employerRate",
-          "employerCents"
-        ]
-      },
-      "PayslipBankRowDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "bookingDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "amountCents": {
-            "type": "integer"
-          },
-          "label": {
-            "type": "string",
-            "description": "The merchant, else the bank label."
-          },
-          "accountId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "bookingDate",
-          "amountCents",
-          "label",
-          "accountId"
-        ]
-      },
-      "PayslipDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "payMonth": {
-            "type": "string",
-            "example": "2026-11"
-          },
-          "employer": {
-            "type": "string"
-          },
-          "grossCents": {
-            "type": "integer"
-          },
-          "netBeforeTaxCents": {
-            "type": "integer"
-          },
-          "incomeTaxCents": {
-            "type": "integer"
-          },
-          "netPaidCents": {
-            "type": "integer"
-          },
-          "netTaxableCents": {
-            "type": "integer"
-          },
-          "paidOn": {
-            "type": "string",
-            "format": "date"
-          },
-          "lines": {
-            "description": "The printed lines, in order; empty when typed by hand.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PayslipLineDto"
-            }
-          },
-          "incomeTaxRate": {
-            "type": "string",
-            "nullable": true,
-            "example": "5.3000"
-          },
-          "employerChargesCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "employerCostCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "transaction": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PayslipBankRowDto"
-              }
-            ]
-          },
-          "proposedTransaction": {
-            "nullable": true,
-            "description": "Unlinked only: the bank row of the net paid within 5 days of `paidOn`, proposed, never linked without the owner.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PayslipBankRowDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "payMonth",
-          "employer",
-          "grossCents",
-          "netBeforeTaxCents",
-          "incomeTaxCents",
-          "netPaidCents",
-          "netTaxableCents",
-          "paidOn",
-          "lines",
-          "incomeTaxRate",
-          "employerChargesCents",
-          "employerCostCents",
-          "transaction",
-          "proposedTransaction"
-        ]
-      },
-      "PayslipYearDto": {
-        "type": "object",
-        "properties": {
-          "salary": {
-            "$ref": "#/components/schemas/SalaryDto"
-          },
-          "months": {
-            "description": "The year’s months up to the current one, newest first: always a salary (0 when none).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SalaryMonthDto"
-            }
-          },
-          "year": {
-            "type": "integer",
-            "nullable": true,
-            "example": 2026
-          },
-          "years": {
-            "description": "Years with a payslip, newest first.",
-            "type": "array",
-            "items": {
-              "type": "integer"
-            }
-          },
-          "totals": {
-            "description": "The year’s totals: information only, never income.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PayslipTotalsDto"
-              }
-            ]
-          },
-          "payslips": {
-            "description": "Newest month first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PayslipDto"
-            }
-          }
-        },
-        "required": [
-          "salary",
-          "months",
-          "year",
-          "years",
-          "totals",
-          "payslips"
-        ]
-      },
-      "PayslipInputDto": {
-        "type": "object",
-        "properties": {
-          "lines": {
-            "description": "The printed lines, in order; replaces them all when given.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PayslipLineDto"
-            }
-          },
-          "incomeTaxRate": {
-            "type": "string",
-            "nullable": true,
-            "example": "5.3000",
-            "description": "The withholding rate, percent."
-          },
-          "employerChargesCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 0
-          },
-          "employerCostCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 0
-          },
-          "payMonth": {
-            "type": "string",
-            "example": "2026-11",
-            "description": "Month the pay is for."
-          },
-          "employer": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "grossCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100000000,
-            "description": "« Salaire brut »."
-          },
-          "netBeforeTaxCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Net à payer avant impôt sur le revenu »."
-          },
-          "incomeTaxCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Impôt sur le revenu prélevé à la source »."
-          },
-          "netPaidCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Net payé », what reaches the bank."
-          },
-          "netTaxableCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Net imposable »."
-          },
-          "paidOn": {
-            "type": "string",
-            "format": "date",
-            "description": "Day it was paid."
-          }
-        },
-        "required": [
-          "payMonth",
-          "employer",
-          "grossCents",
-          "netBeforeTaxCents",
-          "incomeTaxCents",
-          "netPaidCents",
-          "netTaxableCents",
-          "paidOn"
-        ]
-      },
-      "PayslipWarning": {
-        "type": "string",
-        "enum": [
-          "net_does_not_add_up",
-          "lines_do_not_add_up",
-          "same_month"
-        ],
-        "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `lines_do_not_add_up`: gross + the lines after it ≠ net before tax. `same_month`: another employer’s payslip for this month exists."
-      },
-      "PayslipPreviewDto": {
-        "type": "object",
-        "properties": {
-          "existingId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid",
-            "description": "A payslip of the same employer and month already exists: creating is refused (409), edit that one."
-          },
-          "warnings": {
-            "type": "array",
-            "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `lines_do_not_add_up`: gross + the lines after it ≠ net before tax. `same_month`: another employer’s payslip for this month exists.",
-            "items": {
-              "$ref": "#/components/schemas/PayslipWarning"
-            }
-          },
-          "proposedTransaction": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PayslipBankRowDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "existingId",
-          "warnings",
-          "proposedTransaction"
-        ]
-      },
-      "ReadPayslipPdfBodyDto": {
-        "type": "object",
-        "properties": {
-          "file": {
-            "type": "string",
-            "format": "binary",
-            "description": "The payslip PDF, at most 5 MB."
-          }
-        },
-        "required": [
-          "file"
-        ]
-      },
-      "PayslipPdfReadingDto": {
-        "type": "object",
-        "properties": {
-          "payslip": {
-            "description": "The fields as printed; the owner checks them before adding.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PayslipInputDto"
-              }
-            ]
-          },
-          "preview": {
-            "nullable": true,
-            "description": "The preview of these fields; null when they break a payslip rule (net paid above the gross…), to be corrected by hand.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PayslipPreviewDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "payslip",
-          "preview"
-        ]
-      },
-      "CreatePayslipDto": {
-        "type": "object",
-        "properties": {
-          "lines": {
-            "description": "The printed lines, in order; replaces them all when given.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PayslipLineDto"
-            }
-          },
-          "incomeTaxRate": {
-            "type": "string",
-            "nullable": true,
-            "example": "5.3000",
-            "description": "The withholding rate, percent."
-          },
-          "employerChargesCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 0
-          },
-          "employerCostCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 0
-          },
-          "payMonth": {
-            "type": "string",
-            "example": "2026-11",
-            "description": "Month the pay is for."
-          },
-          "employer": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "grossCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100000000,
-            "description": "« Salaire brut »."
-          },
-          "netBeforeTaxCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Net à payer avant impôt sur le revenu »."
-          },
-          "incomeTaxCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Impôt sur le revenu prélevé à la source »."
-          },
-          "netPaidCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Net payé », what reaches the bank."
-          },
-          "netTaxableCents": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000000,
-            "description": "« Net imposable »."
-          },
-          "paidOn": {
-            "type": "string",
-            "format": "date",
-            "description": "Day it was paid."
-          },
-          "transactionId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The salary bank row to link, as proposed by the preview: money in of exactly the net paid."
-          }
-        },
-        "required": [
-          "payMonth",
-          "employer",
-          "grossCents",
-          "netBeforeTaxCents",
-          "incomeTaxCents",
-          "netPaidCents",
-          "netTaxableCents",
-          "paidOn"
-        ]
-      },
-      "UpdatePayslipDto": {
-        "type": "object",
-        "properties": {
-          "lines": {
-            "description": "The printed lines, in order; replaces them all when given.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PayslipLineDto"
-            }
-          },
-          "incomeTaxRate": {
-            "type": "string",
-            "nullable": true,
-            "example": "5.3000",
-            "description": "The withholding rate, percent."
-          },
-          "employerChargesCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 0
-          },
-          "employerCostCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 0
-          },
-          "payMonth": {
-            "type": "string",
-            "example": "2026-11"
-          },
-          "employer": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "grossCents": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "netBeforeTaxCents": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "incomeTaxCents": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "netPaidCents": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "netTaxableCents": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "paidOn": {
-            "type": "string",
-            "format": "date"
-          },
-          "transactionId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "Links the salary bank row; null unlinks."
-          }
-        }
       },
       "ClosedMonthDto": {
         "type": "object",

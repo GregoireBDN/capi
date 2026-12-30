@@ -55,6 +55,7 @@ const about = { intent: 'spending', categoryId: COURSES } as AssistantSubjectDto
 const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   shape: 'figure',
   about,
+  read: { account: null, period: null, unused: [] },
   thing: { kind: 'category', id: COURSES },
   title: 'Courses',
   amountCents: 41_566,
@@ -99,9 +100,14 @@ async function openPanel() {
   })
   const router = createRouter({
     routeTree: root.addChildren(
-      ['/dashboard', '/budget', '/transactions', '/assistants'].map((path) =>
-        createRoute({ getParentRoute: () => root, path }),
-      ),
+      [
+        '/dashboard',
+        '/budget',
+        '/transactions',
+        '/assistants',
+        '/salary',
+        '/accounts/$accountId',
+      ].map((path) => createRoute({ getParentRoute: () => root, path })),
     ),
     history: createMemoryHistory({ initialEntries: ['/dashboard'] }),
   })
@@ -194,6 +200,53 @@ describe('the assistant in the search panel (#1670)', () => {
     expect(sent()[1]).toEqual({
       question: 'Et en novembre ?',
       previous: about,
+    })
+  })
+
+  it('strikes what it left out, and changes a word it read in two taps', async () => {
+    const read: AssistantReplyDto['read'] = {
+      account: null,
+      period: {
+        said: 'en novembre',
+        others: [
+          {
+            name: 'Octobre',
+            words: 'en octobre',
+            from: '2026-10-01',
+            to: '2026-10-31',
+            unit: 'month',
+          },
+        ],
+      },
+      unused: ['en ligne'],
+    }
+    says(answer({ read, followUps: ['Et sur 6 mois ?'] }))
+    says(answer({ read, caption: 'dépensés en octobre' }))
+    const question = 'mes courses en ligne en novembre'
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, `${question}{Enter}`)
+
+    const word = await panel.findByRole('button', {
+      name: 'en novembre, changer',
+    })
+    expect(panel.getByText('en ligne').tagName).toBe('S')
+    expect(panel.queryByRole('button', { name: 'Octobre' })).toBeNull()
+    await userEvent.click(word)
+    // The other months take the place of what can be asked next.
+    expect(panel.queryByRole('button', { name: /Et sur 6 mois/ })).toBeNull()
+    await userEvent.click(panel.getByRole('button', { name: 'Octobre' }))
+
+    expect(await panel.findByText('dépensés en octobre')).toBeTruthy()
+    expect(
+      panel.getByRole('button', { name: 'en octobre, changer' }),
+    ).toBeTruthy()
+    // In place: one question, one answer.
+    expect(panel.getAllByText('en ligne')).toHaveLength(1)
+    expect(sent()[1]).toEqual({
+      question,
+      instead: {
+        period: { from: '2026-10-01', to: '2026-10-31', unit: 'month' },
+      },
     })
   })
 
@@ -400,6 +453,39 @@ describe('the assistant in the search panel (#1670)', () => {
       .getByRole('button', { name: /^Démo/ })
       .querySelector('[data-slot=icon-disc]')
     expect(mark?.getAttribute('style')).toContain(color)
+  })
+
+  it('opens a payslip, and with a dividend the account’s page (#1713)', async () => {
+    const row = (kind: 'payslip' | 'dividend', name: string) => ({
+      kind,
+      id: `${kind}-1`,
+      name,
+      amountCents: 298_500,
+      date: null,
+    })
+    const rows = [
+      row('payslip', 'Novembre'),
+      row('dividend', 'ETF Monde (fictif)'),
+    ]
+    const link = {
+      label: 'Titres',
+      page: '/accounts/titres',
+      operations: null,
+      period: null,
+    }
+    for (const [name, path, search] of [
+      ['Novembre', '/salary', { payslip: 'payslip-1' }],
+      ['ETF Monde (fictif)', '/accounts/titres', {}],
+    ] as const) {
+      says(answer({ rows, link }))
+      const { router, panel, field } = await openPanel()
+      await userEvent.type(field, 'une question{Enter}')
+      await userEvent.click(await panel.findByText(name))
+      await vi.waitFor(() =>
+        expect(router.state.location).toMatchObject({ pathname: path, search }),
+      )
+      cleanup()
+    }
   })
 
   it('opens the bilan of the month the answer is about', async () => {

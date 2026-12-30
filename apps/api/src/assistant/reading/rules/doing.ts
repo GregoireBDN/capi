@@ -1,3 +1,4 @@
+import { FILES_IT, KEPT, PAID_TRIP } from './kept'
 import {
   both,
   either,
@@ -43,7 +44,7 @@ const TALK: readonly Rule[] = [
   {
     intent: 'ask_claude',
     when: says(
-      /\b(?:claude|conseil\w*|analys\w+|optimis\w+|avis|strategie|tu en penses|penses tu|pourquoi|devrais|vaut mieux|bonne idee|raisonnable|redige|explique moi|gagne assez|une facon de|prepare moi|dans (?:dix|vingt|cinq|\d+) ans|comment (?:je )?(?:reduire|faire (?:des|pour)|depenser moins|economiser|pourrais)|quel placement|compare louer)\b/,
+      /\b(?:claude|conseil\w*|analys\w+|optimis\w+|avis(?! d (?:imposition|echeance))|strategie|tu en penses|penses tu|pourquoi|devrais|vaut mieux|bonne idee|raisonnable|redige|explique moi|gagne assez|une facon de|prepare moi|dans (?:dix|vingt|cinq|\d+) ans|comment (?:je )?(?:reduire|faire (?:des|pour)|depenser moins|economiser|pourrais)|quel placement|compare louer)\b/,
     ),
   },
   {
@@ -81,16 +82,7 @@ const FILES: readonly Rule[] = [
   },
   {
     intent: 'file_document',
-    when: both(
-      PAPER,
-      never(STATEMENT),
-      either(
-        told(
-          /\b(?:rang\w+|depos\w+|scann\w+|class\w+|stock\w+|gard\w+|archiv\w+|ajout\w+|enregistr\w+|organis\w+|sais\w+|mets|met|mettre|joind\w+|voila|montre|retrouve|mes documents|contrat)\b/,
-        ),
-        says(/\bou (?:est|sont)\b|\b(?:bulletins?|fiches? de paie)\b/),
-      ),
-    ),
+    when: both(PAPER, never(STATEMENT), FILES_IT),
   },
   {
     intent: 'import_file',
@@ -218,8 +210,11 @@ const CHANGES: readonly Rule[] = [
   },
   {
     intent: 'fuel_trip',
-    when: says(
-      /\b\d+ (?:km|kilometres?|bornes)\b|\b(?:trajets?|aller retour|kilometres?|kilometre)\b/,
+    when: both(
+      says(
+        /\b\d+ (?:km|kilometres?|bornes)\b|\b(?:trajets?|aller retour|kilometres?|kilometre)\b/,
+      ),
+      never(PAID_TRIP),
     ),
   },
 ]
@@ -265,4 +260,10 @@ const SUMS: readonly Rule[] = [
 ]
 
 /** What the user wants done, before what they want to know. */
-export const DOING: readonly Rule[] = [...TALK, ...FILES, ...CHANGES, ...SUMS]
+export const DOING: readonly Rule[] = [
+  ...TALK,
+  ...KEPT,
+  ...FILES,
+  ...CHANGES,
+  ...SUMS,
+]

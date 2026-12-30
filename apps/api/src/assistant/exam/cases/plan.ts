@@ -23,7 +23,7 @@ export const planCases: readonly UseCase[] = [
   ],
   ['budget du mois', 'budget', { on: NOW }],
   ['j’en suis où de mon budget', 'budget'],
-  ['est-ce que je tiens mon budget', 'budget', { measure: 'over' }],
+  ['est-ce que je tiens mon budget', 'budget', { measure: 'within' }],
   [
     'il me reste combien pour faire les courses',
     'budget',
@@ -33,7 +33,7 @@ export const planCases: readonly UseCase[] = [
   // Forecast.
   ['combien il me restera à la fin du mois', 'forecast'],
   ['je finis le mois à combien', 'forecast'],
-  ['je vais finir dans le rouge ?', 'forecast'],
+  ['je vais finir dans le rouge ?', 'forecast', { measure: 'over' }],
   [
     'qu’est-ce qui va encore tomber ce mois-ci',
     ['forecast', 'subscriptions'],
@@ -83,12 +83,12 @@ export const planCases: readonly UseCase[] = [
   [
     'quand est prélevé Netflix',
     'subscriptions',
-    { shop: 'Netflix', measure: 'when' },
+    { shop: 'Netflix', measure: 'coming' },
   ],
   [
     'c’est quand le prochain prélèvement spotify',
     'subscriptions',
-    { shop: 'Spotify', measure: 'when' },
+    { shop: 'Spotify', measure: 'coming' },
   ],
   ['mon abonnement le plus cher', 'subscriptions', { measure: 'largest' }],
   ['quels abonnements ont augmenté', 'subscriptions', { measure: 'compare' }],

@@ -130,7 +130,7 @@ export function yearSections<T extends VaultDocument>(
 export function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} Ko`
   const mb = bytes / 1024 / 1024
-  if (mb < 1024)
+  if (Math.round(mb) < 1024)
     return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(mb)} Mo`
   return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(mb / 1024)} Go`
 }

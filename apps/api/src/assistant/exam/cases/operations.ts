@@ -8,7 +8,7 @@ export const operationCases: readonly UseCase[] = [
   ['combien j’ai gagné ce mois-ci', 'income', { on: NOW }],
   ['mes revenus de novembre', 'income', { on: '2026-11' }],
   ['combien j’ai touché cette année', 'income', { on: '2026' }],
-  ['mon salaire est arrivé ?', 'income', { cat: 'salary' }],
+  ['mon salaire est arrivé ?', 'income', { cat: 'salary', measure: 'done' }],
   ['quand est tombé mon salaire', 'income', { cat: 'salary', measure: 'when' }],
   [
     'quand est-ce que j’ai reçu ma paie en novembre',
@@ -119,12 +119,12 @@ export const operationCases: readonly UseCase[] = [
   [
     'est-ce que j’ai payé le loyer ce mois-ci',
     ['search', 'spending'],
-    { cat: 'rent', on: NOW },
+    { cat: 'rent', on: NOW, measure: 'done' },
   ],
   [
     'est-ce que edf est passé en décembre',
     ['search', 'spending', 'subscriptions'],
-    { shop: 'EDF', on: NOW },
+    { shop: 'EDF', on: NOW, measure: 'done' },
   ],
   ['je cherche un achat à la fnac', 'search', { shop: 'fnac' }],
   ['un truc à 19,99 en novembre', 'search', { amount: 1999, on: '2026-11' }],

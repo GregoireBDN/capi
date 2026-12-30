@@ -7,11 +7,13 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import type { CapiAsking } from './use-conversation'
 
-/** One thing to ask in a tap. */
+/** One thing to ask in a tap, under a name of its own or as it is said. */
 export function AskPill({
+  name,
   asking,
   onAsk,
 }: {
+  name?: string
   asking: CapiAsking
   onAsk: (asking: CapiAsking) => void
 }) {
@@ -37,7 +39,7 @@ export function AskPill({
         color={theme.primary}
         maxFontSizeMultiplier={TIGHT_TEXT}
       >
-        {saidBy(asking)}
+        {name ?? saidBy(asking)}
       </T>
     </Press>
   )

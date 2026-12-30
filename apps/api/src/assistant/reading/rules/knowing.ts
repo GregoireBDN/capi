@@ -1,5 +1,6 @@
 import type { AccountType } from '#/database/schema'
 import { GRAPH } from '../graph'
+import { asksWhether } from '../measure'
 import {
   both,
   either,
@@ -31,6 +32,10 @@ const SPENT = leaves(
 const EARNED = leaves(
   /\b(?:gagn\w+|salaires?|(?:ma|la|une|mes) paie|paye (?:de|du)|touche\w*|revenus?|rentrees?|rentre|encaiss\w+|recus?|recue|recois|recoit|verse|vire|aides?|allocations?|primes?|remboursements?)\b/,
 )
+/** « La sécu m’a remboursé »: it came in, whoever paid it back. */
+const PAID_BACK = says(
+  /\b(?:m a|m ont|ete|est ce que (?:j ai|on a)) (?:bien |deja |ete )*rembourse\w*\b/,
+)
 const HAVE = says(
   /\b(?:soldes?|reste\w*|restant\w*|encore|avais|avait|j ai|il y a|y a|sur|dans|dispo\w*|contient)\b/,
 )
@@ -51,6 +56,8 @@ const PLANNED: readonly Rule[] = [
         hasPerson,
         either(never(SPENT), says(/\b(?:comptes?|ou|reste|encore)\b/)),
       ),
+      // « Zoé m’a remboursé ? »: nobody they know, and no shop.
+      both(PAID_BACK, hasShop, ({ isShop }) => !isShop),
     ),
   },
   {
@@ -70,7 +77,7 @@ const PLANNED: readonly Rule[] = [
     intent: 'forecast',
     when: both(
       says(
-        /\b(?:fin (?:du|de|de ce) mois(?! d)|fini\w* (?:le|ce) mois|dans le rouge|previsions?|previsionnel|prevus? (?:au|le|pour)|projection|estimer|final|tenir jusqu|va passer|(?:va|vont)(?: encore)? tomber|prelevements? (?:arrivent|qui arrivent|a venir)|paiements? a venir|quels? prelevements?|a decouvert|une fois tout paye|aurai|aura|restera|dans (?:une|deux|trois|\d+) semaines?)\b/,
+        /\b(?:fin (?:du|de|de ce) mois(?! d)|fini\w* (?:le|ce) mois|(?:vais|va|serai|finir\w*)\b.*\bdans le rouge|previsions?|previsionnel|prevus? (?:au|le|pour)|projection|estimer|final|tenir jusqu|va passer|(?:va|vont)(?: encore)? tomber|prelevements? (?:arrivent|qui arrivent|a venir)|paiements? a venir|quels? prelevements?|(?:vais|va|serai|risque\w*|finir\w*|termin\w+)\b.*\b(?:decouvert|negatif)|une fois tout paye|aurai|aura|restera|dans (?:une|deux|trois|\d+) semaines?)\b/,
       ),
       never(says(/\bbudgets?\b|\bpar jour\b|\bchaque mois\b/)),
     ),
@@ -84,7 +91,9 @@ const PLANNED: readonly Rule[] = [
       both(
         hasCategory,
         never(hasAccount),
-        says(/\b(?:reste|restant)\b/),
+        says(
+          /\b(?:reste|restant|encore (?:de l argent|du budget|de quoi)|assez)\b/,
+        ),
         never(says(/\bsalaire\b/)),
       ),
     ),
@@ -110,14 +119,28 @@ const GONE = /\bou (?:est |sont )?(?:part|passe|va|file)\w*\b/
 const OWNED: readonly Rule[] = [
   { intent: 'spending', when: says(GONE) },
   {
+    // « Netflix est passé ? »: the operation is looked for, not its price.
+    intent: 'spending',
+    when: both(
+      either(hasShop, hasCategory),
+      asksWhether,
+      never(either(EARNED, PAID_BACK)),
+    ),
+  },
+  {
     intent: 'subscriptions',
     when: either(
       says(
-        /\b(?:abonnements?|abonne|(?:charges?|frais) fixes?|charges|prelev\w+|recurren\w+|regulieres?|forfaits?|echeances?|se renouvelle|tout seul|tout le temps|automatiquement|quand (?:tombe|passe))\b/,
+        /\b(?:abonnements?|abonne|(?:charges?|frais) fixes?|charges|prelev\w+|recurren\w+|regulieres?|forfaits?|echeances?|se renouvelle|tout seul|tout le temps|automatiquement|quand (?:tombe|passe))\b(?!.*\b(?:salaires?|primes?|aides?)\b)/,
       ),
       both(says(/\b(?:paie|sort|part)\w*\b.*\btous les mois\b/)),
-      both(({ isSubscription }) => isSubscription, never(hasPeriod)),
     ),
+  },
+  {
+    // « Et Netflix ? »: after another question, asked the same.
+    intent: 'subscriptions',
+    bare: true,
+    when: both(({ isSubscription }) => isSubscription, never(hasPeriod)),
   },
   {
     intent: 'crypto',
@@ -187,14 +210,17 @@ const LOOKED_BACK: readonly Rule[] = [
     intent: 'balances',
     when: both(
       says(
-        /\b(?:soldes?|decouvert|(?:mes|de|quel|quels|tous les) comptes?|combien j ai(?: d argent)?$|combien d argent$|(?:en|a la) banque|compte epargne|fonds|mes sous|mon (?:fric|pognon)|ma thune|(?:regarder|voir) (?:les|mes) comptes|reste\w* (?:combien |quoi )?(?:dessus|dedans))\b/,
+        /\b(?:soldes?|decouverts?|dans le rouge|(?:mes|de|quel|quels|tous les) comptes?|combien j ai(?: d argent)?$|combien d argent$|(?:en|a la) banque|compte epargne|fonds|mes sous|mon (?:fric|pognon)|ma thune|(?:regarder|voir) (?:les|mes) comptes|reste\w* (?:combien |quoi )?(?:dessus|dedans))\b/,
       ),
       never(says(/\b(?:depens\w+|sorti\w*|operations?|paiements?)\b/)),
     ),
   },
   {
     intent: 'income',
-    when: both(EARNED, never(says(/\b(?:depens\w+|coute\w*|match)\b/))),
+    when: both(
+      either(EARNED, PAID_BACK),
+      never(says(/\b(?:depens\w+|coute\w*|match)\b/)),
+    ),
   },
   {
     intent: 'balances',
@@ -222,7 +248,9 @@ const LOOKED_BACK: readonly Rule[] = [
     intent: 'spending',
     when: both(
       hasShop,
-      says(/\b(?:combien|total|nombre|moyen\w*|chaque fois|est ce que)\b/),
+      says(
+        /\b(?:combien|total|nombre|moyen\w*|chaque fois|est ce que|est (?:deja |bien )?(?:passee?|tombee?))\b/,
+      ),
     ),
   },
   {

@@ -45,12 +45,12 @@ const day = (date: string): QuestionPeriod => ({
   to: date,
   unit: 'day',
 })
-const month = (of: string): QuestionPeriod => ({
+export const monthPeriod = (of: string): QuestionPeriod => ({
   from: monthStart(of),
   to: monthEnd(of),
   unit: 'month',
 })
-const year = (of: number): QuestionPeriod => ({
+export const yearPeriod = (of: number): QuestionPeriod => ({
   from: `${of}-01-01`,
   to: `${of}-12-31`,
   unit: 'year',
@@ -212,12 +212,12 @@ const READERS: readonly [RegExp, Reader][] = [
   ],
   [
     new RegExp(String.raw`\b${MONTH}(?: ${YEAR})?\b`),
-    ([, name, said], today) => month(namedMonth(name, said, today)),
+    ([, name, said], today) => monthPeriod(namedMonth(name, said, today)),
   ],
   [
     // The presents are bought before the day.
     /\b(?:a|de|pour) noel\b/,
-    (_, today) => month(namedMonth('decembre', undefined, today)),
+    (_, today) => monthPeriod(namedMonth('decembre', undefined, today)),
   ],
   [
     /\b(?:cet|cette|l|en|au) (ete|hiver|automne|printemps)\b/,
@@ -227,7 +227,7 @@ const READERS: readonly [RegExp, Reader][] = [
     /\bil y a (\w+) (mois|ans?)\b/,
     ([, said, of], today) => {
       const count = countOf(said) * (of === 'mois' ? 1 : YEAR_MONTHS)
-      return count ? month(shiftMonth(monthOf(today), -count)) : null
+      return count ? monthPeriod(shiftMonth(monthOf(today), -count)) : null
     },
   ],
   [/\bavant hier\b/, (_, today) => day(addDays(today, -2))],
@@ -272,18 +272,18 @@ const READERS: readonly [RegExp, Reader][] = [
   [/\b(?:ce|du|le) trimestre\b/, (_, today) => quarter(today, 0)],
   [
     new RegExp(String.raw`\b(?:mois ${LAST}|dernier mois)\b`),
-    (_, today) => month(shiftMonth(monthOf(today), -1)),
+    (_, today) => monthPeriod(shiftMonth(monthOf(today), -1)),
   ],
-  [/\b(?:ce|du|mon) mois\b/, (_, today) => month(monthOf(today))],
+  [/\b(?:ce|du|mon) mois\b/, (_, today) => monthPeriod(monthOf(today))],
   [
     new RegExp(String.raw`\b(?:(?:an|annee) ${LAST}|derniere annee)\b`),
-    (_, today) => year(yearOf(today) - 1),
+    (_, today) => yearPeriod(yearOf(today) - 1),
   ],
   [
     /\b(?:cette annee|de l annee|mon annee)\b/,
-    (_, today) => year(yearOf(today)),
+    (_, today) => yearPeriod(yearOf(today)),
   ],
-  [new RegExp(String.raw`\b${YEAR}\b`), ([, said]) => year(Number(said))],
+  [new RegExp(String.raw`\b${YEAR}\b`), ([, said]) => yearPeriod(Number(said))],
 ]
 
 /** This month for a month, this year for a year; `null` for other days. */
@@ -291,8 +291,8 @@ export function currentLike(
   { unit }: QuestionPeriod,
   today: string,
 ): QuestionPeriod | null {
-  if (unit === 'month') return month(monthOf(today))
-  if (unit === 'year') return year(yearOf(today))
+  if (unit === 'month') return monthPeriod(monthOf(today))
+  if (unit === 'year') return yearPeriod(yearOf(today))
   if (unit === 'week') return week(monday(today))
   return unit === 'day' ? day(today) : null
 }
@@ -302,6 +302,9 @@ const NOT_PERIODS: readonly RegExp[] = [
   // The end of the month is the forecast's, « par mois » is a rhythm.
   /\bfin (?:du|de|de ce) mois\b/g,
   /\b(?:par|chaque|tous les|toutes les) (?:mois|semaines?|ans?|annees?|jours?)\b/g,
+  /\bjours? de la semaine\b/g,
+  // « Je dépense plus le week-end ? »: a habit, not the last one.
+  /\bplus les? week ?ends?\b/g,
 ]
 
 /** What stands for a period once read (see `Sentence`). */
@@ -336,4 +339,25 @@ export function readPeriod(
 ): QuestionPeriod | null {
   const found = findPeriod(question, today)
   return found && { from: found.from, to: found.to, unit: found.unit }
+}
+
+/**
+ * Several periods as one: days that follow each other (« septembre et
+ * octobre ») are one run, « novembre de cette année » is November. Null when
+ * they are apart: no figure is of both.
+ */
+export function joined(
+  periods: readonly QuestionPeriod[],
+): QuestionPeriod | null {
+  const [first, ...others] = [...periods].sort((a, b) =>
+    a.from === b.from ? a.to.localeCompare(b.to) : a.from.localeCompare(b.from),
+  )
+  if (!first) return null
+  return others.reduce<QuestionPeriod | null>((run, next) => {
+    if (!run) return null
+    if (next.to <= run.to) return next
+    if (next.from === run.from) return run
+    if (next.from !== addDays(run.to, 1)) return null
+    return { from: run.from, to: next.to, unit: 'span' }
+  }, first)
 }

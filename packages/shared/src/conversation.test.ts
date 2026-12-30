@@ -13,11 +13,12 @@ import {
   saidFigure,
   talk,
 } from './conversation'
-import type { Asking, Turn } from './conversation'
+import type { Asking, ConversationReply, Turn } from './conversation'
 
 interface Reply {
   shape: string
   about: { intent: string } | null
+  read: ConversationReply['read']
   choices: { intent: string; label: string }[]
   followUps: string[]
 }
@@ -25,6 +26,7 @@ interface Reply {
 const reply = (rest: Partial<Reply> = {}): Reply => ({
   shape: 'figure',
   about: { intent: 'spending' },
+  read: { account: null, period: null, unused: [] },
   choices: [],
   followUps: [],
   ...rest,
@@ -55,6 +57,47 @@ describe('the conversation (#1670)', () => {
     const [turn] = answered(NONE, 'Mes courses ?')
     expect(isAsking([turn])).toBe(false)
     expect(turn).toMatchObject({ question: 'Mes courses ?', state: 'answered' })
+  })
+
+  it('asks the same question on other days in place, from what came before', async () => {
+    const first = answered(NONE, 'Mes courses', {
+      about: { intent: 'before' },
+    })
+    const turns = answered(first, 'Et en novembre ?')
+    const october = {
+      name: 'Octobre',
+      words: 'en octobre',
+      from: '2026-10-01',
+      to: '2026-10-31',
+      unit: 'month',
+    }
+    const bodies: unknown[] = []
+    let after = turns
+    await converse<Reply>({
+      turns,
+      asking: { question: 'Et en novembre ?', instead: { period: october } },
+      tell: (event) => {
+        after = talk(after, event)
+        // Its answer stays in sight until the new one comes.
+        if (event.type === 'ask') expect(after.at(-1)?.reply).not.toBeNull()
+      },
+      send: (body) => {
+        bodies.push(body)
+        return Promise.resolve(reply({ shape: 'text' }))
+      },
+    })
+    expect(after).toHaveLength(2)
+    expect(after[1]).toMatchObject({ id: 1, reply: { shape: 'text' } })
+    expect(bodies).toEqual([
+      {
+        question: 'Et en novembre ?',
+        intent: undefined,
+        previous: { intent: 'before' },
+        instead: {
+          period: { from: '2026-10-01', to: '2026-10-31', unit: 'month' },
+        },
+      },
+    ])
   })
 
   it('asks a failed question again in place', () => {

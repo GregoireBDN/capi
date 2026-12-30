@@ -40,10 +40,13 @@ const USED: Partial<Record<IntentId, readonly Field[]>> = {
   subscriptions: ['shop', 'measure', 'per'],
   owed: ['who'],
   envelopes: ['env'],
-  investments: ['acc', 'measure'],
+  investments: ['acc', 'on', 'measure'],
   crypto: ['acc', 'measure'],
   month: ['on'],
   year: ['on'],
+  payslips: ['on', 'measure'],
+  documents: ['on', 'measure'],
+  trips: ['who', 'on', 'measure'],
 }
 
 /** A period as the use cases write it. */
@@ -56,7 +59,7 @@ function written(period: QuestionPeriod | null): string | undefined {
   return from === to ? from : `${from}..${to}`
 }
 
-function saidBy({ details }: Reading): Said {
+function saidBy({ details, said }: Reading): Said {
   return {
     cat: details.categoryId ?? undefined,
     acc: details.accountId ?? undefined,
@@ -78,6 +81,7 @@ function saidBy({ details }: Reading): Said {
     measure: details.measure ?? undefined,
     per: details.per ?? undefined,
     by: details.by ?? undefined,
+    unused: said.unused.join(', ') || undefined,
   }
 }
 
@@ -107,6 +111,7 @@ function mark([ask, intent, said = {}]: Asked, reading: Reading) {
   const right = reading.intent !== null && wanted.includes(reading.intent)
   const fields = new Set([
     ...(Object.keys(said) as Field[]),
+    'unused' as const,
     ...((reading.intent && USED[reading.intent]) ?? []),
   ])
   const wrong = [...fields]

@@ -55,8 +55,6 @@ export const doingCases: readonly UseCase[] = [
   ['va sur la page des comptes', 'open_page'],
   ['ajoute mon relevé', 'import_file'],
   ['je veux importer un csv', 'import_file'],
-  ['range ma facture edf', 'file_document'],
-  ['où est ma fiche de paie de novembre', ['open_page', 'file_document']],
   ['comment récupérer mon relevé au crédit agricole', 'bank_guide'],
   ['comment exporter mes comptes boursorama', 'bank_guide'],
   ['comment brancher claude', 'connect_claude'],

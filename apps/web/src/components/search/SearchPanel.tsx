@@ -24,6 +24,8 @@ import {
   periodSearch,
   pillsAfter,
 } from '@capi/shared/conversation'
+import type { Changeable } from '@capi/shared/conversation'
+import { changesOf } from '@capi/shared/conversation-words'
 import { SheetScroll } from '#/components/sheets'
 import {
   setSearchOpen,
@@ -35,8 +37,9 @@ import type { BubbleKeys } from './AnswerBubble'
 import { AskField } from './AskField'
 import { AskPills } from './AskPills'
 import { Conversation } from './Conversation'
-import { operationTarget, shopThing, useSearchEntries } from './entries'
+import { operationTarget, PLAIN, shopThing, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
+import { keptThing } from './kept-things'
 import { Mosaic } from './mosaic'
 import { SearchResults, useGroups } from './SearchResults'
 import type { Row } from './SearchResults'
@@ -137,6 +140,9 @@ function SearchBody({
     onEnd: () => field.current?.focus(),
   })
 
+  /** The word being changed: its other values are over the field. */
+  const [picked, setPicked] = useState<Changeable | null>(null)
+
   const talking = turns.length > 0
   const finding = !talking && !spoken && typed.trim() !== ''
   const rows = finding ? groups.flatMap((group) => group.rows) : []
@@ -147,6 +153,12 @@ function SearchBody({
     setTyped(value)
     setSpoken(false)
     setActive(0)
+    setPicked(null)
+  }
+
+  function pick(part: Changeable) {
+    change('')
+    if (picked !== part) setPicked(part)
   }
 
   function send(next: CapiAsking) {
@@ -216,7 +228,14 @@ function SearchBody({
           'aria-label': 'Résultats',
         })}
       >
-        {talking && <Conversation turns={turns} keys={keys} scroller={list} />}
+        {talking && (
+          <Conversation
+            turns={turns}
+            keys={keys}
+            word={{ picked, onPick: pick }}
+            scroller={list}
+          />
+        )}
         {finding && (
           <SearchResults
             listId={listId}
@@ -231,7 +250,7 @@ function SearchBody({
         )}
       </SheetScroll>
       <div className="shrink-0 space-y-[12px] px-[16px] pt-[4px] pb-[max(16px,env(safe-area-inset-bottom))]">
-        {typed === '' && <Pills turns={turns} onAsk={send} />}
+        {typed === '' && <Pills turns={turns} picked={picked} onAsk={send} />}
         <AskField
           ref={field}
           onAsk={askTyped}
@@ -259,24 +278,35 @@ const listProps = (listId: string, finding: boolean, current: number) =>
     'aria-activedescendant': current < 0 ? undefined : `${listId}-${current}`,
   }) as const
 
-/** What to ask in one tap after an answer, else nothing. */
+/** What to ask in one tap after an answer, or in the place of a word. */
 function Pills({
   turns,
+  picked,
   onAsk,
 }: {
   turns: readonly CapiTurn[]
+  picked: Changeable | null
   onAsk: (asking: CapiAsking) => void
 }) {
   const { next, instead } = pillsAfter(turns)
+  const last = turns.at(-1)
+  const changes = last && picked ? changesOf(last, picked) : null
+  const asked = (asking: CapiAsking) => ({ asking })
   return (
-    <div className="-mx-[16px] flex gap-[12px] overflow-x-auto px-[16px] [scrollbar-width:none] empty:hidden [&::-webkit-scrollbar]:hidden">
+    <div
+      // Another line of keys starts from its own first one.
+      key={picked}
+      className="-mx-[16px] flex gap-[12px] overflow-x-auto px-[16px] [scrollbar-width:none] empty:hidden [&::-webkit-scrollbar]:hidden"
+    >
       <AskPills
-        askings={next}
+        pills={changes ?? next.map(asked)}
         onAsk={onAsk}
         // All in sight on a computer, where nothing says it slides.
         className="md:flex-wrap"
       />
-      <AskPills title="Plutôt :" askings={instead} onAsk={onAsk} />
+      {!changes && (
+        <AskPills title="Plutôt :" pills={instead.map(asked)} onAsk={onAsk} />
+      )}
     </div>
   )
 }
@@ -295,25 +325,29 @@ function usePanelKeys(
     setSearchOpen(false)
     void navigate(target)
   }
-  const entryOf: BubbleKeys['entryOf'] = ({ kind, id }, color) =>
-    kind === 'shop' ? shopThing(id, color) : things.get(`${kind}:${id}`)
+  const entryOf: BubbleKeys['entryOf'] = (thing, color = PLAIN) =>
+    thing.kind === 'shop'
+      ? shopThing(thing.id, color)
+      : (things.get(`${thing.kind}:${thing.id}`) ?? keptThing(thing, color))
+  const onOpenLink: BubbleKeys['onOpenLink'] = ({ page, operations, period }) =>
+    go({
+      // An address of the web, from `SEARCH_PAGES` or a thing's own.
+      to: page,
+      search: operations ? operationsOf(operations) : periodSearch(period),
+    } as NavigateOptions)
   return {
     openRow: (row) => go(row.target),
     keys: {
       onAsk,
       entryOf,
-      onOpenLink: ({ page, operations, period }) =>
-        go({
-          // An address of the web, from `SEARCH_PAGES` or a thing's own.
-          to: page,
-          search: operations ? operationsOf(operations) : periodSearch(period),
-        } as NavigateOptions),
-      onOpenRow: (row) => {
+      onOpenLink,
+      onOpenRow: (row, link) => {
         const target =
           row.kind === 'operation' && row.date
             ? operationTarget(row.date, row.name)
             : entryOf(row)?.target
         if (target) go(target)
+        else if (link) onOpenLink(link)
       },
     },
   }

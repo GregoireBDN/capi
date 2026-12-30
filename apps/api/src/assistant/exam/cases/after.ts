@@ -99,7 +99,7 @@ export const afterCases: readonly UseCaseAfter[] = [
     'combien coûte Netflix',
     'c’est prélevé quand',
     'subscriptions',
-    { shop: 'Netflix', measure: 'when' },
+    { shop: 'Netflix', measure: 'coming' },
   ],
   [
     'combien j’ai gagné ce mois-ci',
@@ -134,5 +134,19 @@ export const afterCases: readonly UseCaseAfter[] = [
     'ma plus grosse dépense du mois',
     'spending',
     { measure: 'largest', on: NOW },
+  ],
+  // « Et Netflix ? »: asked the same as the rent, not its price.
+  [
+    'mon loyer est passé ?',
+    'et netflix ?',
+    'spending',
+    { shop: 'Netflix', measure: 'done' },
+  ],
+  // From what is received to what is paid.
+  [
+    'c’est quand la paie',
+    'et netflix ?',
+    'spending',
+    { shop: 'Netflix', measure: 'coming' },
   ],
 ]

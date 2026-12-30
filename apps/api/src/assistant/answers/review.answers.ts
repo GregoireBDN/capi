@@ -18,6 +18,7 @@ import {
   type Reply,
   ROWS_SHOWN,
 } from './answer'
+import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import { usualMonth, wholeMonths } from './known-months'
 import { shareWords } from './number-words'
 import { barsOf, nextMonths } from './over-months'
@@ -57,10 +58,12 @@ export class ReviewAnswers {
 
   private async saved(asked: Asked): Promise<Reply> {
     const { question, details, known, today, now } = asked
-    const { period, accountId } = details
+    const { period, accountId, accountType } = details
     const said = foldForMatch(question)
-    const account = known.accounts.find(({ id }) => id === accountId)
-    if (account) return this.paidInto(asked, account)
+    const into = known.accounts.filter(({ id, type }) =>
+      accountType ? type === accountType : id === accountId,
+    )
+    if (into.length > 0) return this.paidInto(asked, into)
     if (RESERVES.test(said))
       return reply('text', 'Vos réserves sont ici.', {
         thing: { kind: 'page', id: '/reserves' },
@@ -100,23 +103,35 @@ export class ReviewAnswers {
     })
   }
 
-  /** « Combien j’ai versé sur mon livret »: its transfers in. */
+  /** « Combien j’ai versé sur mes livrets »: their transfers in. */
   private async paidInto(
     { details, today }: Asked,
-    { id, name }: { id: string; name: string },
+    accounts: readonly { id: string; name: string }[],
   ): Promise<Reply> {
-    const { period } = details
-    const { items } = await this.transactions.list({
-      accountId: id,
-      kind: 'transfer',
-      from: period?.from,
-      to: period?.to,
-      limit: EVERY_TRANSFER,
-    })
-    const paid = items.filter(({ amountCents }) => amountCents > 0)
+    const { period, accountType } = details
+    const lists = await Promise.all(
+      accounts.map(({ id }) =>
+        this.transactions.list({
+          accountId: id,
+          kind: 'transfer',
+          from: period?.from,
+          to: period?.to,
+          limit: EVERY_TRANSFER,
+        }),
+      ),
+    )
+    const paid = lists
+      .flatMap(({ items }) => items)
+      .filter(({ amountCents }) => amountCents > 0)
+      .sort((a, b) => b.bookingDate.localeCompare(a.bookingDate))
+    const [{ id, name: only }] = accounts
+    const alone = accounts.length === 1
+    const name = alone || !accountType ? only : ACCOUNT_TYPE_TITLES[accountType]
     const rest: Partial<Reply> = {
-      thing: { kind: 'account', id },
-      link: linkToThing(name, `/accounts/${id}`),
+      thing: alone
+        ? { kind: 'account', id }
+        : { kind: 'page', id: '/accounts' },
+      link: alone ? linkToThing(name, `/accounts/${id}`) : linkTo('/accounts'),
     }
     // An investment account has values, no transfer of its own.
     if (paid.length === 0)

@@ -1,6 +1,7 @@
 import { SEARCH_PAGES } from '@capi/shared/search-pages'
 import type { AssistantReplyDto, ReplyShape } from '../dto/reply.dto'
 import type { IntentId } from '../intents'
+import type { ReadDocuments } from '../session-documents'
 import type { KnownNames, QuestionDetails } from '../reading/details'
 
 /** A question once read: what every answer is built from. */
@@ -13,10 +14,12 @@ export interface Asked {
   readonly now: Date
   /** Its period holds months to draw (`over-months.ts`). */
   readonly drawn: boolean
+  /** The vault of the session that asks, `null` while it is closed. */
+  readonly readDocuments: ReadDocuments
 }
 
-/** A reply without what the service adds: what it was about. */
-export type Reply = Omit<AssistantReplyDto, 'about'>
+/** A reply without what the service adds: what it was about, how read. */
+export type Reply = Omit<AssistantReplyDto, 'about' | 'read'>
 export type Answer = (asked: Asked) => Promise<Reply>
 export type Answers = Partial<Record<IntentId, Answer>>
 
@@ -63,6 +66,9 @@ export function linkTo(
 export function linkToThing(label: string, page: string): Reply['link'] {
   return { label, page, operations: null, period: null }
 }
+
+/** What answers a question that only asked whether. */
+export const yesOrNo = (is: boolean) => (is ? 'Oui' : 'Non')
 
 export const capital = (words: string) =>
   words[0].toUpperCase() + words.slice(1)

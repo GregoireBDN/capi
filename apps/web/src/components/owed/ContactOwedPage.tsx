@@ -31,13 +31,23 @@ import { SharedMonthlyCard } from './SharedMonthlyCard'
  * month whose sum is what is left, what is shared each month, and
  * « Automatique ».
  */
-export function ContactOwedPage({ contactId }: { contactId: string }) {
+export function ContactOwedPage({
+  contactId,
+  askedMonth,
+  onAskedClosed,
+}: {
+  contactId: string
+  /** The fuel month an answer of Capi leads to (#1713), opened. */
+  askedMonth?: string
+  onAskedClosed: () => void
+}) {
   const detail = useQuery(contactOwedQuery(contactId))
   const [open, setOpen] = useState<ReceivableDto | null>(null)
   const [pendingOpen, setPendingOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [linking, setLinking] = useState(false)
-  const [fuelOpen, setFuelOpen] = useState<string | null>(null)
+  const [tappedMonth, setFuelOpen] = useState<string | null>(null)
+  const fuelOpen = tappedMonth ?? askedMonth
   const fuel = useContactFuel(contactId)
   const [payingAhead, setPayingAhead] = useState(false)
   // Their photo in the tile (#1227).
@@ -153,7 +163,9 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
         share={fuel.share}
         month={fuel.months.find((month) => month.month === fuelOpen) ?? null}
         onOpenChange={(next) => {
-          if (!next) setFuelOpen(null)
+          if (next) return
+          setFuelOpen(null)
+          if (askedMonth) onAskedClosed()
         }}
       />
       <PendingClaimSheet
