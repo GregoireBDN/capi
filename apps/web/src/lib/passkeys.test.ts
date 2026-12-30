@@ -1,3 +1,4 @@
+import { ADMIN_ELSEWHERE_LABEL } from '@capi/shared/admin-site'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addPasskey,
@@ -162,6 +163,24 @@ describe('signInWithPasskey', () => {
     expect(result).toEqual({
       status: 'error',
       message: expect.stringContaining('pas reconnu'),
+    })
+  })
+
+  it('says where the admin’s own passkey opens (#1764)', async () => {
+    browser.startAuthentication.mockResolvedValue(ASSERTION)
+    api.passkeysControllerAuthenticate.mockImplementation(() =>
+      reply(
+        {
+          message: ['Admin account signs in on the tailnet only'],
+          link: 'https://admin.capi.example.test',
+        },
+        401,
+      ),
+    )
+    expect(await signInWithPasskey()).toEqual({
+      status: 'error',
+      message: ADMIN_ELSEWHERE_LABEL,
+      admin: { link: 'https://admin.capi.example.test' },
     })
   })
 

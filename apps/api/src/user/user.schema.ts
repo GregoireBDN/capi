@@ -114,6 +114,14 @@ export const usersTable = pgTable(
     readsTestersSince: timestamp('reads_testers_since', {
       withTimezone: true,
     }),
+    /**
+     * When the admin site first served this admin account (#1764): from then
+     * on the account is refused on Capi (`auth/admin-door.ts`). Null for
+     * everyone else.
+     */
+    adminSiteOpenedAt: timestamp('admin_site_opened_at', {
+      withTimezone: true,
+    }),
   },
   (t) => [
     check(
@@ -127,6 +135,10 @@ export const usersTable = pgTable(
     check(
       'users_admin_reads_testers_there',
       sql`${t.role} <> 'admin' or ${t.readsTestersSince} is null`,
+    ),
+    check(
+      'users_admin_site_admins_only',
+      sql`${t.role} = 'admin' or ${t.adminSiteOpenedAt} is null`,
     ),
     uniqueIndex('users_one_reads_testers')
       .on(sql`(true)`)
@@ -167,6 +179,7 @@ export type PublicUser = Omit<
   | 'secondFactorFailures'
   | 'secondFactorBlockedUntil'
   | 'readsTestersSince'
+  | 'adminSiteOpenedAt'
   | 'termsAcceptedAt'
   | 'termsVersion'
 > & { termsToAccept: boolean }

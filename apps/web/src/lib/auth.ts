@@ -15,7 +15,8 @@ import {
   setRequestCookieHeader,
 } from '#/lib/server-api'
 import { loadCurrentUser } from '#/lib/current-user'
-import { forwardedFor, resolveServerSession } from '#/lib/server-session'
+import { forwardedFor } from '#/lib/forwarded'
+import { resolveServerSession } from '#/lib/server-session'
 import { SessionUnavailableError } from '#/lib/session-errors'
 import type { OidcProvider, UserDto } from '#/api/types.gen'
 

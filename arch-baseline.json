@@ -315,7 +315,7 @@
       "apps/web/src/components/crypto/WalletAccount.tsx": 484,
       "apps/api/src/transactions/transactions.service.ts": 540,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
-      "apps/api/src/auth/auth.service.ts": 568,
+      "apps/api/src/auth/auth.service.ts": 559,
       "apps/api/src/owed/dto/owed.dto.ts": 417,
       "apps/api/src/auth/oauth/oauth.service.ts": 554,
       "apps/api/src/budgets/budgets.service.ts": 548,
@@ -377,7 +377,7 @@
       "apps/api/src/notifications/notifications.dto.ts": 447,
       "apps/api/src/imports/dedupe/dedupe.ts": 446,
       "apps/api/src/dashboard/dashboard.service.ts": 433,
-      "apps/web/src/lib/server-session.ts": 439,
+      "apps/web/src/lib/server-session.ts": 418,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
       "apps/web/src/components/transactions/use-transaction-actions.ts": 405,
       "packages/ui/src/components/button.tsx": 436,
@@ -385,8 +385,7 @@
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
       "apps/api/src/accounts/dto/account.dto.ts": 407,
-      "apps/mcp/src/tools/subscription-writes.ts": 405,
-      "apps/web/src/lib/passkeys.ts": 402
+      "apps/mcp/src/tools/subscription-writes.ts": 405
     }
   },
   "functions": {

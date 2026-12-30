@@ -27,6 +27,8 @@ export interface ErrorResponse {
   timestamp: string
   /** Request path that produced the error. */
   path: string
+  /** Where to go instead: the admin site, for its account (#1764). */
+  link?: string
 }
 
 /**
@@ -53,6 +55,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = ctx.getRequest<FastifyRequest>()
 
     const { status, message } = this.normalise(exception)
+    const link = linkOf(exception)
     const requestId = String(request.id)
     // The body echoes the URL to its own caller; log lines keep the path
     // only (query strings hold search text and filters, #181).
@@ -65,6 +68,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       requestId,
       timestamp: new Date().toISOString(),
       path: request.url,
+      ...(link ? { link } : {}),
     }
 
     // 5xx are unexpected faults: log the full exception (stack included) —
@@ -118,6 +122,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message: ['Internal server error'],
     }
   }
+}
+
+/** The address an exception sends its caller to, if it names one. */
+function linkOf(exception: unknown): string | undefined {
+  if (!(exception instanceof HttpException)) return undefined
+  const response = exception.getResponse()
+  if (typeof response === 'string') return undefined
+  const { link } = response as { link?: unknown }
+  return typeof link === 'string' ? link : undefined
 }
 
 /** Turns an enum key like `BAD_REQUEST` into a label like `Bad Request`. */

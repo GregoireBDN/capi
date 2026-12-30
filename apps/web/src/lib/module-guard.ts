@@ -17,7 +17,7 @@ import {
   serverEdge,
   withServerCookies,
 } from '#/lib/server-api'
-import { forwardedFor } from '#/lib/server-session'
+import { forwardedFor } from '#/lib/forwarded'
 
 /** The signed-in user's modules during SSR, or null when the API can't say. */
 const getModules = createServerFn().handler(

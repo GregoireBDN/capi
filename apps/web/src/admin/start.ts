@@ -4,7 +4,7 @@ import {
   csrfMiddleware,
   securityHeadersMiddleware,
 } from '#/start'
-import { EDGE_HEADER } from '#/lib/server-session'
+import { EDGE_HEADER } from '#/lib/forwarded'
 
 /**
  * The admin's site answers nothing from the internet (ADR 0010, #1682): Caddy

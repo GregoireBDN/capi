@@ -151,7 +151,7 @@ describe('AuthController session cookies', () => {
     expect(authService.rotateRefreshToken).toHaveBeenCalledWith(
       'r1',
       expect.any(Date),
-      'tailnet',
+      { edge: 'tailnet', site: 'capi' },
     )
     expect(reply.cookie).toHaveBeenCalledWith(
       'token',

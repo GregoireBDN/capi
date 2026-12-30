@@ -1,3 +1,4 @@
+import { ADMIN_ELSEWHERE_LABEL } from '@capi/shared/admin-site'
 import { NO_ANSWER_NOTES } from '#/lib/no-answer'
 import { ApiError } from '#/lib/session-fetch'
 
@@ -14,10 +15,7 @@ function waitText(seconds: number | null): string {
 /** Refusals the API tells by a sentence, not by a status of their own. */
 const REFUSALS: readonly [said: string, text: string][] = [
   ['Account suspended', 'Compte suspendu'],
-  [
-    'signs in on the tailnet only',
-    'Compte admin : connexion depuis son adresse privée',
-  ],
+  ['signs in on the tailnet only', ADMIN_ELSEWHERE_LABEL],
   ['Proof of work required', 'Vérification anti-robot échouée, réessaie'],
 ]
 

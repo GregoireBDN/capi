@@ -69,8 +69,9 @@ export const AUTH_ERRORS = {
   /** Too many password attempts for this address (#565). */
   TOO_MANY_ATTEMPTS: 'Too many attempts',
   /**
-   * The admin account signs in on its tailnet host only (ADR 0010, #568),
-   * never through the public edge. Told only after the right credentials.
+   * The admin account signs in on its own tailnet site only (ADR 0010, #568,
+   * #1764; `admin-door.ts`). Told only after the right credentials; the
+   * sign-in screens of the web and phone apps know this sentence.
    */
   ADMIN_TAILNET_ONLY: 'Admin account signs in on the tailnet only',
 } as const

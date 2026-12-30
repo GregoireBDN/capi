@@ -58,7 +58,8 @@ import type {
   LoginDto,
   RegisterDto,
 } from './dto/auth.dto'
-import type { Edge } from '#/common/http/edge'
+import { refuseAdminElsewhere } from './admin-door'
+import type { Door } from '#/common/http/door'
 
 export type { SessionTokens } from './refresh-tokens'
 
@@ -68,10 +69,10 @@ export interface SessionSignIn {
   /** The request's `User-Agent`; only `describeDevice(...)` of it is kept. */
   userAgent?: string
   /**
-   * The edge the sign-in came through (`X-Capi-Edge`, #568): an admin gets
-   * no session on the public one. Left out by sign-ups, which never make one.
+   * The door the sign-in came through (#568, #1764): an admin gets a session
+   * on their own site only. Left out by sign-ups, which never make one.
    */
-  edge?: Edge
+  door?: Door
   /**
    * The user's data key opened by this sign-in (ADR 0011 B1, #745): the
    * session keeps it wrapped by a secret of its cookie. None: a locked
@@ -131,7 +132,7 @@ export class AuthService {
       db,
       jwt,
       logger: this.logger,
-      refuseAdmin: (userId, edge) => this.refuseAdminOnPublicEdge(userId, edge),
+      refuseAdmin: (userId, door) => this.refuseAdminElsewhere(userId, door),
     })
   }
 
@@ -316,22 +317,12 @@ export class AuthService {
   }
 
   /**
-   * The admin account works on the tailnet only (ADR 0010 §1, #568): no
-   * session opened or renewed for it through the public edge. The answer
-   * comes after the right credentials only, like a suspended account's.
+   * No session opened or renewed for the admin account off its own site
+   * (`admin-door.ts`). The answer comes after the right credentials only,
+   * like a suspended account's.
    */
-  async refuseAdminOnPublicEdge(
-    userId: string,
-    edge: Edge | undefined,
-  ): Promise<void> {
-    if (edge !== 'public') return
-    const [user] = await this.db.db
-      .select({ role: usersTable.role })
-      .from(usersTable)
-      .where(eq(usersTable.id, userId))
-      .limit(1)
-    if (user?.role === 'admin')
-      throw new UnauthorizedException(AUTH_ERRORS.ADMIN_TAILNET_ONLY)
+  refuseAdminElsewhere(userId: string, door: Door | undefined): Promise<void> {
+    return refuseAdminElsewhere(this.db.db, userId, door)
   }
 
   /**
@@ -341,9 +332,9 @@ export class AuthService {
    */
   async createSession(
     userId: string,
-    { method, userAgent, edge, dataKey }: SessionSignIn,
+    { method, userAgent, door, dataKey }: SessionSignIn,
   ): Promise<SessionTokens> {
-    await this.refuseAdminOnPublicEdge(userId, edge)
+    await this.refuseAdminElsewhere(userId, door)
     // A suspended account (#560) gets no session, whichever way it signed in
     // (the database refuses the token too). Otherwise the sign-in is dated
     // for the admin's list.
@@ -376,9 +367,9 @@ export class AuthService {
   rotateRefreshToken(
     token: string,
     now = new Date(),
-    edge?: Edge,
+    door?: Door,
   ): Promise<SessionTokens> {
-    return this.refreshTokens.rotate(token, now, edge)
+    return this.refreshTokens.rotate(token, now, door)
   }
 
   /** Logout: revoke the session behind the presented refresh token, if any. */

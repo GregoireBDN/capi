@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   API_BODY_LIMIT_BYTES,
@@ -674,6 +674,55 @@ describe('proxyToApi edge header (X-Capi-Edge, #568)', () => {
     expect(api.calls[0].url).toBe(`${API_URL}/api/auth/refresh`)
     expect(new Headers(api.calls[0].init.headers).get('x-capi-edge')).toBe(
       'public',
+    )
+  })
+})
+
+describe('proxyToApi site header (X-Capi-Site, #1764)', () => {
+  beforeEach(() => {
+    forgetRefreshes()
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  async function siteSent(path: string, method = 'GET') {
+    const api = upstream(() => rotatedResponse())
+    await proxyToApi(
+      new Request(`http://web.test${path}`, {
+        method,
+        headers: { cookie: 'refresh_token=refresh-0', 'x-capi-site': 'admin' },
+      }),
+      { apiUrl: API_URL, fetch: api.fetch },
+      '172.20.0.2',
+    )
+    return new Headers(api.calls[0].init.headers).get('x-capi-site')
+  }
+
+  it.each([
+    ['/api/auth/me', 'GET'],
+    ['/api/auth/refresh', 'POST'],
+  ])('drops it from a visitor of Capi (%s)', async (path, method) => {
+    expect(await siteSent(path, method)).toBeNull()
+  })
+
+  it.each([
+    ['/api/auth/me', 'GET'],
+    ['/api/auth/refresh', 'POST'],
+  ])('is set by the admin site’s own server (%s)', async (path, method) => {
+    vi.stubEnv('MODE', 'admin')
+    expect(await siteSent(path, method)).toBe('admin')
+  })
+
+  it('goes with the server-side session check too', async () => {
+    vi.stubEnv('MODE', 'admin')
+    const api = upstream(() => Response.json({ id: 'user-1' }))
+    await resolveServerSession('token=abc', {
+      apiUrl: API_URL,
+      fetch: api.fetch,
+    })
+    expect(new Headers(api.calls[0].init.headers).get('x-capi-site')).toBe(
+      'admin',
     )
   })
 })

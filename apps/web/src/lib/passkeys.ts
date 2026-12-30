@@ -24,9 +24,9 @@ import {
   userKeysControllerProtectWithPasskey,
 } from '#/api'
 import type { PasskeyDto } from '#/api/types.gen'
-import { rateLimitMessage } from '#/lib/api-errors'
-import { REAUTH_API_MESSAGE } from '@capi/shared/reauth'
 import { getMovedItem } from '#/lib/legacy-storage'
+import { failure, settled } from '#/lib/passkey-answers'
+import type { PasskeyResult } from '#/lib/passkey-answers'
 
 /**
  * Passkeys (WebAuthn) on the web side: the browser ceremony with
@@ -34,16 +34,9 @@ import { getMovedItem } from '#/lib/legacy-storage'
  * Every outcome is a plain result (never a throw) carrying a French message.
  */
 
-export type PasskeyResult<T = void> =
-  | { status: 'ok'; data: T }
-  /** The user closed the passkey sheet, or a newer ceremony replaced this one. */
-  | { status: 'cancelled' }
-  /** Adding a passkey needs a password or passkey sign-in within 5 minutes. */
-  | { status: 'reauth' }
-  | { status: 'error'; message: string }
+export type { PasskeyResult }
 
 const ERROR_MESSAGE = 'Ça n’a pas marché, réessayez'
-const NETWORK_MESSAGE = 'Pas de connexion, réessayez'
 
 /** WebAuthn API present (always false during SSR). */
 export function passkeysSupported(): boolean {
@@ -134,47 +127,6 @@ function isCancellation(error: unknown): boolean {
     error.name === 'AbortError' ||
     code === 'ERROR_CEREMONY_ABORTED'
   )
-}
-
-interface ClientResult<T> {
-  data?: T
-  error?: unknown
-  response?: Response
-}
-
-/** A network failure becomes a result without a response. */
-function settled<T>(call: Promise<ClientResult<T>>): Promise<ClientResult<T>> {
-  return call.catch((): ClientResult<T> => ({}))
-}
-
-function apiMessages(error: unknown): string[] {
-  const message =
-    error && typeof error === 'object' && 'message' in error
-      ? error.message
-      : undefined
-  if (typeof message === 'string') return [message]
-  return Array.isArray(message)
-    ? message.filter((m): m is string => typeof m === 'string')
-    : []
-}
-
-function failure(result: ClientResult<unknown>, fallback: string) {
-  const status = result.response?.status
-  if (status === undefined)
-    return { status: 'error', message: NETWORK_MESSAGE } as const
-  if (status === 429) {
-    return {
-      status: 'error',
-      message: rateLimitMessage(result.response),
-    } as const
-  }
-  if (
-    status === 403 &&
-    apiMessages(result.error).includes(REAUTH_API_MESSAGE)
-  ) {
-    return { status: 'reauth' } as const
-  }
-  return { status: 'error', message: fallback } as const
 }
 
 /**

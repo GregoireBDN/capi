@@ -5,7 +5,7 @@ import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { refreshTokensTable } from '#/auth/auth.schema'
 import type { RefreshToken, RefreshTokenRevokeReason } from '#/auth/auth.schema'
 import type { DatabaseService } from '#/database/database.service'
-import type { Edge } from '#/common/http/edge'
+import type { Door } from '#/common/http/door'
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_ERRORS,
@@ -44,7 +44,11 @@ export interface SessionTokens {
  * password change, family already burned).
  */
 type SessionRefreshRefusal =
-  'unknown' | 'expired' | 'reuse' | 'lifetime' | 'revoked'
+  | 'unknown'
+  | 'expired'
+  | 'reuse'
+  | 'lifetime'
+  | 'revoked'
 
 /** The family a new refresh token joins. */
 export interface TokenFamily {
@@ -65,8 +69,8 @@ export interface RefreshTokensDeps {
   jwt: JwtService
   /** The auth service's logger (reasons and counts only). */
   logger: Logger
-  /** Refuses the admin account on the public edge (#568). */
-  refuseAdmin: (userId: string, edge: Edge | undefined) => Promise<void>
+  /** Refuses the admin account off its own site (#568, #1764). */
+  refuseAdmin: (userId: string, door: Door | undefined) => Promise<void>
 }
 
 export function hashToken(token: string): string {
@@ -174,7 +178,7 @@ export class RefreshTokens {
    *
    * Every refusal is logged with its reason only (never a token, id or user).
    */
-  async rotate(token: string, now: Date, edge?: Edge): Promise<SessionTokens> {
+  async rotate(token: string, now: Date, door?: Door): Promise<SessionTokens> {
     const [record] = await this.db
       .select()
       .from(refreshTokensTable)
@@ -183,7 +187,7 @@ export class RefreshTokens {
     if (!record) throw this.refused('unknown')
     if (record.expiresAt < now) throw this.refused('expired')
     // Left as it is: the admin's session goes on on its own host (#568).
-    await this.deps.refuseAdmin(record.userId, edge)
+    await this.deps.refuseAdmin(record.userId, door)
 
     if (record.revokedAt) return this.rotateRevoked(record, now)
 

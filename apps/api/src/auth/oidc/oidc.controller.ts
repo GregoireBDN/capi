@@ -44,8 +44,8 @@ import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import type { RequestUser } from '#/auth/request-user'
 import { SESSION_COOKIES, setSessionCookies } from '#/auth/session-cookies'
 import { addressBucket } from '#/common/http/address-bucket'
-import type { Edge } from '#/common/http/edge'
-import { RequestEdge } from '#/auth/request-edge.decorator'
+import type { Door } from '#/common/http/door'
+import { RequestDoor } from '#/auth/request-door.decorator'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import {
@@ -449,7 +449,7 @@ export class OidcController {
     @Body() body: OidcPasswordDto,
     @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
-    @RequestEdge() edge: Edge,
+    @RequestDoor() door: Door,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
     const step = this.oidc.readStep(
@@ -475,7 +475,7 @@ export class OidcController {
       await this.auth.createSession(user.id, {
         method: 'google',
         userAgent,
-        edge,
+        door,
         dataKey: user.dataKey,
       }),
     )

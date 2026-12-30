@@ -56,8 +56,8 @@ import {
 import { PasskeysService } from './passkeys.service'
 import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
-import type { Edge } from '#/common/http/edge'
-import { RequestEdge } from '#/auth/request-edge.decorator'
+import type { Door } from '#/common/http/door'
+import { RequestDoor } from '#/auth/request-door.decorator'
 
 const OPTIONS_THROTTLE = {
   default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.passkeyOptions },
@@ -113,7 +113,7 @@ export class PasskeysController {
     @Body() body: AuthenticatePasskeyDto,
     @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
-    @RequestEdge() edge: Edge,
+    @RequestDoor() door: Door,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
     const { userId, passkeyId } = await this.passkeys.authenticateCredential(
@@ -149,7 +149,7 @@ export class PasskeysController {
       await this.auth.createSession(userId, {
         method: 'passkey',
         userAgent,
-        edge,
+        door,
         dataKey,
       }),
     )
