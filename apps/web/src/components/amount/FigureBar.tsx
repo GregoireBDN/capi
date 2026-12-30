@@ -1,7 +1,7 @@
-import { FieldError } from '@capi/ui'
+import { FieldError, textOn } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import type { FigureBar as Bar } from '@capi/shared/figure-bar'
-import { barTextSize, textOn } from './figure-text'
+import { barTextSize } from './figure-text'
 
 /** As high as what is wrong in its place: the card never moves. */
 const HEIGHT = 'min-h-[52px]'

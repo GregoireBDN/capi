@@ -8,7 +8,6 @@ import {
   isAskPhrase,
   ownAskLink,
   ownAskText,
-  PAGE_PHRASES,
 } from './ask-phrases'
 import type { AskContext, AskPhraseId } from './ask-phrases'
 
@@ -97,6 +96,14 @@ describe('ask phrases (#1059)', () => {
   })
 
   it('gives each shortcut a label and its module', () => {
+    const PAGE_PHRASES = [
+      'month-review',
+      'import',
+      'spending',
+      'pea',
+      'trip',
+      'owed',
+    ] as const
     expect(PAGE_PHRASES.map(askLabel)).toEqual([
       'Bilan du mois',
       'Importer un relevé',

@@ -1,172 +1,175 @@
-import { PenLine } from 'lucide-react-native'
+import { ArrowRight, PenLine } from 'lucide-react-native'
 import { View } from 'react-native'
 import { plural } from '@capi/shared/plural'
-import { MATCH_TYPE_LABELS, ruleDetails } from '@capi/shared/rules'
-import type { RuleGroup } from '@capi/shared/rules'
+import { MATCH_TYPE_LABELS, ruleDetails, ruleUse } from '@capi/shared/rules'
 import type {
   AccountDto,
   CategorizationRuleDto,
   CategoryDto,
 } from '#/api/types.gen'
 import { categoryIcon } from '#/lib/icons'
-import { useTheme } from '#/lib/theme'
+import { textOn, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 
 /**
- * A category's rules (#1187, « B · Lignes nettes »): its name above, then
- * one card a rule.
+ * One rule (#1782, the owner's « Mot, flèche, bloc de couleur »): the word
+ * looked for with how often it was used over 12 months (« Jamais » in
+ * amber), an arrow, then its category as a block of its own colour. The
+ * whole row opens its panel.
  */
-export function RuleRows({
-  group,
-  accounts,
-  counts,
-  onOpen,
-}: {
-  group: RuleGroup<CategorizationRuleDto, CategoryDto>
-  accounts: readonly AccountDto[]
-  /** Operations caught over 12 months by rule; undefined while loading. */
-  counts: ReadonlyMap<string, number> | undefined
-  onOpen: (rule: CategorizationRuleDto) => void
-}) {
-  const theme = useTheme()
-  const { category } = group
-  const name = category?.name ?? 'Catégorie inconnue'
-  return (
-    <View style={{ gap: 8 }}>
-      <View
-        style={{
-          minHeight: 44,
-          gap: 10,
-          paddingHorizontal: 5,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <Disc
-          icon={categoryIcon(category?.icon ?? null)}
-          color={category?.color ?? null}
-          size={30}
-          base={theme.background}
-        />
-        <T
-          size={20}
-          weight={700}
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={{ flex: 1 }}
-        >
-          {name}
-        </T>
-        {category?.archivedAt && (
-          <T size={15.5} color={theme.amber}>
-            archivée
-          </T>
-        )}
-      </View>
-      {group.rules.map((rule) => (
-        <RuleRow
-          key={rule.id}
-          rule={rule}
-          to={name}
-          accounts={accounts}
-          count={counts ? (counts.get(rule.id) ?? 0) : undefined}
-          onOpen={() => onOpen(rule)}
-        />
-      ))}
-    </View>
-  )
-}
-
-/**
- * One rule: its keyword, its renaming and rarer conditions on one line
- * under it, and how many operations of the last 12 months it catches (0 in
- * amber). The whole row opens its panel.
- */
-function RuleRow({
+export function RuleRow({
   rule,
-  to,
+  category,
   accounts,
   count,
   onOpen,
 }: {
   rule: CategorizationRuleDto
-  /** Its category's name, for VoiceOver. */
-  to: string
+  /** The category it files into; undefined once it is gone. */
+  category: CategoryDto | undefined
   accounts: readonly AccountDto[]
+  /** Operations caught over 12 months; undefined while loading. */
   count: number | undefined
   onOpen: () => void
 }) {
   const theme = useTheme()
-  const details = [
+  const color = category?.color ?? theme.muted
+  const on = textOn(color, theme)
+  const Glyph = categoryIcon(category?.icon ?? null)
+  const facts = [
     ...(rule.merchant ? [rule.merchant] : []),
     ...ruleDetails(rule, accounts),
+    ...(category?.archivedAt ? ['catégorie archivée'] : []),
   ]
+  return (
+    <Card style={{ borderRadius: 30 }}>
+      <Press
+        sink={0.98}
+        accessibilityLabel={spoken({ rule, category, facts, count })}
+        onPress={onOpen}
+        style={{
+          minHeight: 66,
+          padding: 7,
+          flexDirection: 'row',
+          alignItems: 'stretch',
+        }}
+      >
+        <View
+          style={{
+            flex: 1,
+            gap: 1,
+            paddingLeft: 11,
+            paddingVertical: 4,
+            justifyContent: 'center',
+          }}
+        >
+          <T
+            size={17.5}
+            weight={600}
+            color={rule.enabled ? undefined : theme.muted}
+            numberOfLines={2}
+          >
+            {rule.labelPattern}
+          </T>
+          <Facts count={count} renamed={Boolean(rule.merchant)} facts={facts} />
+        </View>
+        <View style={{ paddingHorizontal: 7, justifyContent: 'center' }}>
+          <ArrowRight size={17} color={color} />
+        </View>
+        <View
+          style={{
+            width: '43%',
+            gap: 7,
+            borderRadius: 23,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: color,
+            opacity: rule.enabled ? 1 : 0.5,
+          }}
+        >
+          <Glyph size={17} color={on} strokeWidth={2} />
+          <T
+            size={15.5}
+            weight={600}
+            color={on}
+            numberOfLines={2}
+            style={{ flex: 1 }}
+          >
+            {category?.name ?? 'Catégorie inconnue'}
+          </T>
+        </View>
+      </Press>
+    </Card>
+  )
+}
+
+/** The row for VoiceOver: the rule as a sentence, then what is under it. */
+function spoken({
+  rule,
+  category,
+  facts,
+  count,
+}: {
+  rule: CategorizationRuleDto
+  category: CategoryDto | undefined
+  /** The renaming first, when there is one. */
+  facts: readonly string[]
+  count: number | undefined
+}): string {
   const caught =
     count === undefined
       ? null
       : count === 0
         ? 'aucune opération'
         : plural(count, 'opération', 'opérations')
+  return [
+    `${MATCH_TYPE_LABELS[rule.matchType]} « ${rule.labelPattern} » → ${category?.name ?? 'catégorie inconnue'}`,
+    ...facts.map((fact, index) =>
+      index === 0 && rule.merchant ? `renommé ${fact}` : fact,
+    ),
+    caught,
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/** How often it was used, then its renaming (✎) and rarer facts, one line. */
+function Facts({
+  count,
+  renamed,
+  facts,
+}: {
+  count: number | undefined
+  renamed: boolean
+  facts: readonly string[]
+}) {
+  const theme = useTheme()
   return (
-    <Card style={{ borderRadius: 30 }}>
-      <Press
-        sink={0.98}
-        accessibilityLabel={[
-          `${MATCH_TYPE_LABELS[rule.matchType]} « ${rule.labelPattern} » → ${to}`,
-          rule.merchant ? `renommé ${rule.merchant}` : null,
-          ...ruleDetails(rule, accounts),
-          caught,
-        ]
-          .filter(Boolean)
-          .join(', ')}
-        onPress={onOpen}
-        style={{
-          minHeight: 64,
-          gap: 12,
-          paddingVertical: 10,
-          paddingHorizontal: 18,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <View style={{ flex: 1, gap: 1 }}>
-          <T
-            weight={500}
-            color={rule.enabled ? undefined : theme.muted}
-            numberOfLines={2}
-          >
-            {rule.labelPattern}
-          </T>
-          {details.length > 0 && (
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
-            >
-              {rule.merchant && <PenLine size={14} color={theme.muted} />}
-              <T
-                size={16.5}
-                color={theme.muted}
-                numberOfLines={1}
-                style={{ flex: 1 }}
-              >
-                {details.join(' · ')}
-              </T>
-            </View>
-          )}
-        </View>
-        {count !== undefined && (
-          <T
-            size={17}
-            weight={count === 0 ? 600 : 500}
-            color={count === 0 ? theme.amber : theme.muted}
-            tabular
-          >
-            {String(count)}
-          </T>
-        )}
-      </Press>
-    </Card>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      {count !== undefined && (
+        <T
+          size={15.5}
+          weight={count === 0 ? 600 : 400}
+          color={count === 0 ? theme.amber : theme.muted}
+        >
+          {ruleUse(count)}
+        </T>
+      )}
+      {renamed && <PenLine size={13} color={theme.muted} />}
+      {facts.length > 0 && (
+        <T
+          size={15.5}
+          color={theme.muted}
+          numberOfLines={1}
+          style={{ flex: 1 }}
+        >
+          {facts.join(' · ')}
+        </T>
+      )}
+    </View>
   )
 }

@@ -12,7 +12,7 @@ export const exportNeedsSignIn = (error: unknown): boolean =>
   error instanceof Error && FORBIDDEN.test(error.message)
 
 /**
- * « Télécharger le zip » (#548): the archive goes to the phone's share sheet
+ * « Tout télécharger » (#548): the archive goes to the phone's share sheet
  * (Fichiers, AirDrop, a mail), then its copy in the app's cache is deleted.
  * Nothing of it stays on the phone unless the owner saves it somewhere.
  */

@@ -1,4 +1,4 @@
-import { IconDisc, ItemRow } from '@capi/ui'
+import { ItemRow } from '@capi/ui'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, HistoryIcon } from 'lucide-react'
@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { assistantJournalControllerList } from '#/api'
 import { unwrap } from '#/lib/queries'
 import { JournalTransactions } from './JournalTransactions'
+import { DetailTile, DetailWord } from './DetailRow'
 import { StepDialog } from './StepDialog'
 import { JOURNAL_ICONS } from './journal-icons'
 import type { JournalEntry } from '@capi/shared/assistant-journal'
@@ -146,7 +147,7 @@ function Days({
 }
 
 /**
- * « Journal » (#1058), a row of the page's « En détail » card: how many
+ * « Journal » (#1058), a row of the page's last card: how many
  * actions this week; a tap opens the days, newest first, in a sheet, and a
  * row there the rows it touched (the transactions in a sheet, else their
  * page). Nothing shows while no assistant ever wrote.
@@ -161,13 +162,9 @@ export function AssistantJournal() {
   return (
     <>
       <ItemRow
-        leading={
-          <IconDisc color="var(--chart-7)" tone="tint" shape="tile" size="lg">
-            <HistoryIcon />
-          </IconDisc>
-        }
+        leading={<DetailTile icon={HistoryIcon} />}
         title="Journal"
-        subtitle={journalWeekLine(entries, now)}
+        trailing={<DetailWord>{journalWeekLine(entries, now)}</DetailWord>}
         onClick={() => setOpen(true)}
       />
       <StepDialog

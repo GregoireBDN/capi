@@ -18,6 +18,7 @@ import type {
   CategoryDto,
 } from '#/api/types.gen'
 import { pickCategory } from '#/test/category-picker'
+import { RuleOverlapsPage } from './RuleOverlapsPage'
 import { RulesPage } from './RulesPage'
 
 const api = vi.hoisted(() => ({
@@ -164,15 +165,11 @@ const fail = (status: number, message: string) =>
     response: new Response(null, { status }),
   })
 
-function renderPage() {
+function renderPage(page: ReactNode = <RulesPage />) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RulesPage />
-    </QueryClientProvider>,
-  )
+  render(<QueryClientProvider client={queryClient}>{page}</QueryClientProvider>)
 }
 
 /** `text` with non-breaking spaces inside its guillemets, as the page writes them. */
@@ -250,32 +247,44 @@ beforeEach(() => {
 })
 
 describe('RulesPage', () => {
-  it('lists the rules as sentences by category, with their match counts', async () => {
+  it('lists the rules, each pointing at its category, with their match counts', async () => {
     renderPage()
 
-    const groups = await screen.findByRole('list', {
-      name: 'Règles par catégorie',
-    })
-    // Expenses by name, then income.
+    const list = await screen.findByRole('list', { name: 'Règles' })
+    // Expenses by category name, then income.
     expect(
-      within(groups)
-        .getAllByRole('heading')
-        .map((heading) => heading.textContent),
-    ).toEqual(['Anciennearchivée', 'Cafés', 'Courses', 'Salaire'])
+      within(list)
+        .getAllByRole('button')
+        .map((row) => row.getAttribute('aria-label')),
+    ).toEqual([
+      'Libellé contient « FLEUR TEST » → Ancienne',
+      'Libellé contient « FAKEMART EXPRESS » → Cafés',
+      'Libellé contient « FAKEMART » → Courses',
+      'Libellé contient « SALAIRE TEST » → Salaire',
+    ])
 
-    const courses = screen.getByRole('list', { name: 'Règles vers Courses' })
-    const row = within(courses).getByRole('button', {
+    const row = within(list).getByRole('button', {
       name: 'Libellé contient « FAKEMART » → Courses',
     })
+    expect(row.textContent).toContain('42 fois')
     expect(row.textContent).toContain('42 opérations')
     expect(row.textContent).toContain('compte Compte test')
     expect(row.textContent).toContain('entre -50,00')
+    expect(row.textContent).toContain('Courses')
 
     const old = screen.getByRole('button', {
       name: 'Libellé contient « FLEUR TEST » → Ancienne',
     })
+    expect(old.textContent).toContain('Jamais')
     expect(old.textContent).toContain('Aucune opération')
     expect(old.textContent).toContain('Désactivée')
+    expect(old.textContent).toContain('catégorie archivée')
+
+    // The overlaps are a page of their own, counted at the foot.
+    expect(screen.queryByRole('button', { name: /Faire gagner/ })).toBeNull()
+    const overlaps = screen.getByRole('link', { name: /À départager/ })
+    expect(overlaps.getAttribute('href')).toBe('/rules/overlaps')
+    expect(overlaps.textContent).toContain('1')
 
     // No manual ordering in the default view.
     expect(screen.queryByRole('button', { name: /Monter/ })).toBeNull()
@@ -283,16 +292,37 @@ describe('RulesPage', () => {
     expect(screen.queryByTitle('Glisser pour déplacer')).toBeNull()
   })
 
+  it('keeps the rules that have what is typed', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const search = await screen.findByRole('searchbox', {
+      name: 'Chercher une règle',
+    })
+    await user.type(search, 'cafés')
+    expect(
+      within(screen.getByRole('list', { name: 'Règles' }))
+        .getAllByRole('button')
+        .map((row) => row.getAttribute('aria-label')),
+    ).toEqual(['Libellé contient « FAKEMART EXPRESS » → Cafés'])
+
+    await user.clear(search)
+    await user.type(search, 'rien de tel')
+    expect(screen.queryByRole('list', { name: 'Règles' })).toBeNull()
+    expect(screen.getByText('Aucune règle trouvée')).toBeTruthy()
+  })
+
   it('makes the overridden rule win in one tap, then applies, with undo', async () => {
     api.categorizationRulesControllerPrefer.mockImplementation(() =>
       ok({ ...FAKEMART, priority: 1, rank: 0 }),
     )
     const user = userEvent.setup()
-    renderPage()
+    renderPage(<RuleOverlapsPage />)
 
     const conflicts = await screen.findByRole('list', {
-      name: 'Règles qui se recouvrent',
+      name: 'Règles à départager',
     })
+    expect(conflicts.textContent).toContain('3 opérations ont les deux mots')
     expect(conflicts.textContent).toContain(
       nbsp(
         '3 opérations correspondent aussi à la règle « FAKEMART » → Courses : « FAKEMART EXPRESS » → Cafés l’emporte.',
@@ -485,7 +515,7 @@ describe('RulesPage', () => {
     )
     const sheet = await screen.findByRole('dialog')
     const overlaps = await within(sheet).findByRole('region', {
-      name: 'Se recouvrent',
+      name: 'À départager',
     })
     expect(overlaps.textContent).toContain(
       nbsp(
@@ -729,7 +759,7 @@ describe('RulesPage', () => {
     expect(rows[2].textContent).toContain('Désactivée')
     expect(rows[0].textContent).not.toContain('priorité')
 
-    await user.click(screen.getByText('Ordre d’évaluation'))
+    await user.click(screen.getByText('Avancé'))
     await user.click(rows[1])
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).getByLabelText('Le libellé contient')).toHaveProperty(

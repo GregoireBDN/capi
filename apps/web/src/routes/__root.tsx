@@ -11,6 +11,7 @@ import {
 } from '../lib/app-environment'
 import { AuthProvider } from '../lib/auth-context'
 import {
+  BROKEN_PICTURE_SCRIPT,
   DISCREET_INIT_SCRIPT,
   NO_INSTALL_BAR_SCRIPT,
   THEME_INIT_SCRIPT,
@@ -104,6 +105,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html: trustedInlineScript(NO_INSTALL_BAR_SCRIPT),
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: trustedInlineScript(BROKEN_PICTURE_SCRIPT),
           }}
         />
         <HeadContent />

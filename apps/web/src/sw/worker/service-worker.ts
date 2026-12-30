@@ -15,6 +15,8 @@ import {
   answeredWithin,
   NAVIGATION_TIMEOUT_MS,
   OFFLINE_URL,
+  PRECACHE_GAP_MS,
+  precacheMode,
   routeRequest,
   shellCacheName,
   staleCaches,
@@ -34,23 +36,29 @@ const manifest = __SW_MANIFEST__
 const CACHE = shellCacheName(manifest.version)
 const precached = new Set(manifest.urls)
 
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms))
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE)
-      await Promise.all(
-        manifest.urls.map(async (url) => {
-          // No cookies on precache requests, and bypass the HTTP cache.
-          const response = await fetch(url, {
-            credentials: 'omit',
-            cache: 'reload',
-          })
-          if (!response.ok || response.redirected) {
-            throw new Error(`Precache failed for ${url} (${response.status})`)
-          }
-          await cache.put(url, response)
-        }),
-      )
+      // One file at a time, never the whole shell at once (`PRECACHE_GAP_MS`).
+      // The cache is named after the shell's content, so what an install cut
+      // short already fetched is kept: the next one goes on from there.
+      for (const url of manifest.urls) {
+        if (await cache.match(url)) continue
+        // No cookies on precache requests.
+        const response = await fetch(url, {
+          credentials: 'omit',
+          cache: precacheMode(url),
+        })
+        if (!response.ok || response.redirected) {
+          throw new Error(`Precache failed for ${url} (${response.status})`)
+        }
+        await cache.put(url, response)
+        await pause(PRECACHE_GAP_MS)
+      }
     })(),
   )
 })

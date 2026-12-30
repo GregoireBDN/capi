@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   answeredWithin,
   OFFLINE_URL,
+  PRECACHE_GAP_MS,
+  precacheMode,
   routeRequest,
   shellCacheName,
   staleCaches,
@@ -121,5 +123,20 @@ describe('answeredWithin (#1295)', () => {
   it('gives up on a server that never answers', async () => {
     const never = new Promise(() => undefined)
     await expect(answeredWithin(never, 5)).rejects.toThrow('No answer')
+  })
+})
+
+describe('the install, one file at a time', () => {
+  it('stays well under the server’s 300 requests a minute', () => {
+    expect(60_000 / PRECACHE_GAP_MS).toBeLessThanOrEqual(100)
+  })
+
+  it('takes a build file from the copy the page just loaded', () => {
+    expect(precacheMode('/assets/main-abc123.js')).toBe('default')
+  })
+
+  it('asks the server for a file whose name never changes', () => {
+    expect(precacheMode(OFFLINE_URL)).toBe('reload')
+    expect(precacheMode('/icons/icon-192.png')).toBe('reload')
   })
 })

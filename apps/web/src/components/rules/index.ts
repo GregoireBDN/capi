@@ -2,3 +2,4 @@
 // Import it through this file only; its other files are internal (#971).
 export { CorrectionRuleSheet } from './CorrectionRuleSheet'
 export { RulesPage } from './RulesPage'
+export { RuleOverlapsPage } from './RuleOverlapsPage'

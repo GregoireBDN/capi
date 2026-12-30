@@ -12,7 +12,11 @@ import {
   VAULT_SHEET_LAG,
 } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
-import { LockKeyholeIcon, LockKeyholeOpenIcon } from 'lucide-react'
+import {
+  DownloadIcon,
+  LockKeyholeIcon,
+  LockKeyholeOpenIcon,
+} from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { KIND_LOOK } from './DocumentDisc'
 
@@ -76,8 +80,16 @@ function SheetHead({ kind }: { kind: (typeof VAULT_SHEETS)[number]['kind'] }) {
  * rock; it stays so while the vault asks who is there; once it said yes the
  * flap falls open and the sheets rise; `leaving`, drawn over the open vault, sinks and fades while the
  * folders fly out of it. With « Réduire les animations » nothing rocks.
+ * `mark` is what the flap carries: the padlock, or the arrow of « Mes
+ * données », the same folder taken away (#1784), which never opens.
  */
-export function VaultFolder({ phase }: { phase: VaultPhase }) {
+export function VaultFolder({
+  phase,
+  mark = 'lock',
+}: {
+  phase: VaultPhase
+  mark?: 'lock' | 'download'
+}) {
   return (
     <div
       aria-hidden
@@ -131,7 +143,9 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
         })}
       >
         {/* The padlock opens first: it is why the flap falls. */}
-        {phase === 'closed' ? (
+        {mark === 'download' ? (
+          <DownloadIcon className="size-[44px]" strokeWidth={2} />
+        ) : phase === 'closed' ? (
           <LockKeyholeIcon className="size-[44px]" strokeWidth={2} />
         ) : (
           <LockKeyholeOpenIcon

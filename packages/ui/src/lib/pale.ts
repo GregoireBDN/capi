@@ -9,5 +9,8 @@ export const pale = (color: string) =>
  * A colour gone deep, 70 % of it on black: the third shade of a figure drawn
  * in one hue (« Bilan »'s saved block, #1762). The app's `deep`.
  */
-export const deep = (color: string) =>
-  `color-mix(in srgb, ${color} 70%, black)`
+export const deep = (color: string) => `color-mix(in srgb, ${color} 70%, black)`
+
+/** White on a colour that can carry it, dark ink on amber and pink. */
+export const textOn = (color: string) =>
+  `oklch(from ${color} clamp(0.18, (0.7 - l) * 1000, 1) 0 0)`

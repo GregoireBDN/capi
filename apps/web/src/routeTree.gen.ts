@@ -63,6 +63,7 @@ import { Route as AppOwedContactIdRouteImport } from './routes/_app/owed.$contac
 import { Route as AppSharedBudgetsBudgetIdRouteImport } from './routes/_app/shared-budgets.$budgetId'
 import { Route as AppSubscriptionsIndexRouteImport } from './routes/_app/subscriptions.index'
 import { Route as AppSubscriptionsYearRouteImport } from './routes/_app/subscriptions.year'
+import { Route as AppSettingsRulesOverlapsRouteImport } from './routes/_app/_settings/rules_.overlaps'
 import { Route as AppSettingsSettingsIndexRouteImport } from './routes/_app/_settings/settings.index'
 import { Route as AppSettingsSettingsAccessRouteImport } from './routes/_app/_settings/settings.access'
 import { Route as AppSettingsSettingsAccountRouteImport } from './routes/_app/_settings/settings.account'
@@ -352,6 +353,12 @@ const AppSubscriptionsYearRoute = AppSubscriptionsYearRouteImport.update({
   path: '/subscriptions/year',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsRulesOverlapsRoute =
+  AppSettingsRulesOverlapsRouteImport.update({
+    id: '/rules_/overlaps',
+    path: '/rules/overlaps',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsSettingsIndexRoute =
   AppSettingsSettingsIndexRouteImport.update({
     id: '/settings/',
@@ -512,6 +519,7 @@ export interface FileRoutesByFullPath {
   '/money-flow/': typeof AppMoneyFlowIndexRoute
   '/owed/': typeof AppOwedIndexRoute
   '/subscriptions/': typeof AppSubscriptionsIndexRoute
+  '/rules/overlaps': typeof AppSettingsRulesOverlapsRoute
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
@@ -584,6 +592,7 @@ export interface FileRoutesByTo {
   '/money-flow': typeof AppMoneyFlowIndexRoute
   '/owed': typeof AppOwedIndexRoute
   '/subscriptions': typeof AppSubscriptionsIndexRoute
+  '/rules/overlaps': typeof AppSettingsRulesOverlapsRoute
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
@@ -659,6 +668,7 @@ export interface FileRoutesById {
   '/_app/money-flow/': typeof AppMoneyFlowIndexRoute
   '/_app/owed/': typeof AppOwedIndexRoute
   '/_app/subscriptions/': typeof AppSubscriptionsIndexRoute
+  '/_app/_settings/rules_/overlaps': typeof AppSettingsRulesOverlapsRoute
   '/_app/_settings/settings/access': typeof AppSettingsSettingsAccessRoute
   '/_app/_settings/settings/account': typeof AppSettingsSettingsAccountRoute
   '/_app/_settings/settings/appearance': typeof AppSettingsSettingsAppearanceRoute
@@ -733,6 +743,7 @@ export interface FileRouteTypes {
     | '/money-flow/'
     | '/owed/'
     | '/subscriptions/'
+    | '/rules/overlaps'
     | '/settings/access'
     | '/settings/account'
     | '/settings/appearance'
@@ -805,6 +816,7 @@ export interface FileRouteTypes {
     | '/money-flow'
     | '/owed'
     | '/subscriptions'
+    | '/rules/overlaps'
     | '/settings/access'
     | '/settings/account'
     | '/settings/appearance'
@@ -879,6 +891,7 @@ export interface FileRouteTypes {
     | '/_app/money-flow/'
     | '/_app/owed/'
     | '/_app/subscriptions/'
+    | '/_app/_settings/rules_/overlaps'
     | '/_app/_settings/settings/access'
     | '/_app/_settings/settings/account'
     | '/_app/_settings/settings/appearance'
@@ -1297,6 +1310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubscriptionsYearRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/_settings/rules_/overlaps': {
+      id: '/_app/_settings/rules_/overlaps'
+      path: '/rules/overlaps'
+      fullPath: '/rules/overlaps'
+      preLoaderRoute: typeof AppSettingsRulesOverlapsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/_settings/settings/': {
       id: '/_app/_settings/settings/'
       path: '/settings'
@@ -1430,6 +1450,7 @@ interface AppSettingsRouteChildren {
   AppSettingsCategoriesRoute: typeof AppSettingsCategoriesRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
   AppSettingsRulesRoute: typeof AppSettingsRulesRoute
+  AppSettingsRulesOverlapsRoute: typeof AppSettingsRulesOverlapsRoute
   AppSettingsSettingsAccessRoute: typeof AppSettingsSettingsAccessRoute
   AppSettingsSettingsAccountRoute: typeof AppSettingsSettingsAccountRoute
   AppSettingsSettingsAppearanceRoute: typeof AppSettingsSettingsAppearanceRoute
@@ -1453,6 +1474,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsCategoriesRoute: AppSettingsCategoriesRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,
   AppSettingsRulesRoute: AppSettingsRulesRoute,
+  AppSettingsRulesOverlapsRoute: AppSettingsRulesOverlapsRoute,
   AppSettingsSettingsAccessRoute: AppSettingsSettingsAccessRoute,
   AppSettingsSettingsAccountRoute: AppSettingsSettingsAccountRoute,
   AppSettingsSettingsAppearanceRoute: AppSettingsSettingsAppearanceRoute,

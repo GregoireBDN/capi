@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   groupRules,
+  listRules,
+  overlapSentence,
   reclassified,
   ruleDetails,
   ruleName,
   ruleOperations,
+  ruleOverlaps,
   ruleRefusal,
+  ruleUse,
 } from './rules'
 import type { Rule } from './rules'
 
@@ -58,7 +62,63 @@ describe('groupRules', () => {
   })
 })
 
+describe('listRules', () => {
+  it('lists every rule beside its category, in the order of the groups', () => {
+    expect(
+      listRules([PAY, FAKEMART], [GROCERIES, SALARY]).map(
+        ({ rule: own, category: to }) => [own.labelPattern, to?.name],
+      ),
+    ).toEqual([
+      ['FAKEMART', 'Courses'],
+      ['SALAIRE TEST', 'Salaire'],
+    ])
+  })
+
+  it('keeps what has the word typed, in its word, renaming or category', () => {
+    const renamed = rule('r6', 5, 'FKM', { merchant: 'Épicerie test' })
+    const all = [PAY, FAKEMART, renamed]
+    const found = (search: string) =>
+      listRules(all, [GROCERIES, SALARY], search).map(({ rule: own }) => own.id)
+    expect(found(' fake ')).toEqual(['r2'])
+    expect(found('epicerie')).toEqual(['r6'])
+    expect(found('salaire')).toEqual(['r4'])
+    expect(found('courses')).toEqual(['r2', 'r6'])
+    expect(found('rien')).toEqual([])
+  })
+})
+
+describe('overlaps', () => {
+  it('keeps the conflicts whose two rules are still there', () => {
+    expect(
+      ruleOverlaps(
+        [
+          { winnerRuleId: 'r2', loserRuleId: 'r4', count: 3 },
+          { winnerRuleId: 'r2', loserRuleId: 'gone', count: 1 },
+        ],
+        [FAKEMART, PAY],
+      ),
+    ).toEqual([{ winner: FAKEMART, loser: PAY, count: 3 }])
+  })
+
+  it('says who wins', () => {
+    expect(
+      overlapSentence({ winner: FAKEMART, loser: PAY, count: 1 }, [
+        GROCERIES,
+        SALARY,
+      ]),
+    ).toBe(
+      '1 opération correspond aussi à la règle «\u00a0SALAIRE TEST\u00a0» → Salaire : «\u00a0FAKEMART\u00a0» → Courses l’emporte.',
+    )
+  })
+})
+
 describe('a rule in words', () => {
+  it('says how often it was used', () => {
+    expect(ruleUse(0)).toBe('Jamais')
+    expect(ruleUse(1)).toBe('1 fois')
+    expect(ruleUse(86)).toBe('86 fois')
+  })
+
   it('names it by its keyword and its category', () => {
     expect(ruleName(FAKEMART, [GROCERIES])).toBe(
       '«\u00a0FAKEMART\u00a0» → Courses',

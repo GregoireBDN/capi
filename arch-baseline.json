@@ -366,7 +366,7 @@
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
-      "apps/api/src/data-export/data-export.service.ts": 462,
+      "apps/api/src/data-export/data-export.service.ts": 430,
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/mcp/src/http/server.ts": 463,

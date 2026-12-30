@@ -252,8 +252,8 @@ function RuleEditorForm({
 }
 
 /**
- * « Se recouvrent »: the rules that catch the same transactions. Where
- * another wins, « Faire gagner » raises the draft's priority, saved with it.
+ * « À départager »: the rules that catch the same transactions. Where
+ * another wins, a tap on the draft's tile raises its priority, saved with it.
  */
 function Overlaps({
   editor,
@@ -279,7 +279,7 @@ function Overlaps({
   if (overlaps.length === 0) return null
   return (
     <section aria-labelledby="rule-overlaps">
-      <SectionTitle level={3} id="rule-overlaps" title="Se recouvrent" />
+      <SectionTitle level={3} id="rule-overlaps" title="À départager" />
       <ul className="space-y-2">
         {overlaps.map(({ other, wins, count }) => (
           <RuleOverlap

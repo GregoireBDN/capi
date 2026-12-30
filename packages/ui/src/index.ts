@@ -1,4 +1,4 @@
-export { deep, pale } from './lib/pale'
+export { deep, pale, textOn } from './lib/pale'
 export { cn } from './lib/utils'
 export {
   fieldButtonSurface,
@@ -47,6 +47,7 @@ export * from './components/option-list'
 export * from './components/pagination'
 export * from './components/password-input'
 export * from './components/period-bar'
+export * from './components/picture'
 export * from './components/popover'
 export * from './components/progress'
 export * from './components/ring-figure'

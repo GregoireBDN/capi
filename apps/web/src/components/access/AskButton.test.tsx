@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccessTokenDto, ModuleStateDto } from '#/api/types.gen'
 import { ModulesProvider } from '#/lib/modules'
 import { AskButton } from './AskButton'
-import { AskPhrases } from './AskPhrases'
 
 const api = vi.hoisted(() => ({
   accessTokensControllerList: vi.fn(),
@@ -96,23 +95,5 @@ describe('AskButton (#1059)', () => {
     )
     expect(await screen.findByText('Trois étapes')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Demander' })).toBeNull()
-  })
-})
-
-describe('AskPhrases (#1059)', () => {
-  it('hides the shortcuts of switched-off modules', () => {
-    renderWith(
-      <AskPhrases assistants={['claude']} />,
-      off('pea', 'envelopes', 'shared-expenses', 'month-close'),
-    )
-    const names = screen
-      .getAllByRole('button')
-      .map((button) => button.textContent)
-    expect(names).toEqual(['Importer un relevé', 'Où part mon argent\u00a0?'])
-  })
-
-  it('is absent while no assistant is connected', () => {
-    renderWith(<AskPhrases assistants={[]} />, null)
-    expect(screen.queryByText('Demander à l’IA')).toBeNull()
   })
 })

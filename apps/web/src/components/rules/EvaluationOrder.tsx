@@ -47,9 +47,9 @@ export function EvaluationOrder({
       <details className="group">
         <summary className="hover:bg-glass-fill focus-visible:ring-ring/50 flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 flex-1">
-            <h2 className="font-semibold">Ordre d’évaluation</h2>
+            <h2 className="font-semibold">Avancé</h2>
             <span className="text-muted-foreground block text-xs">
-              Avancé · {plural(rules.length, 'règle', 'règles')}
+              Ordre des {plural(rules.length, 'règle', 'règles')}
             </span>
           </span>
           <ChevronDownIcon
