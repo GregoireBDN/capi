@@ -126,7 +126,8 @@ jobs:
     # migrations run against a familiar connection string.
     services:
       postgres:
-        image: postgres:17-alpine
+        # Same digest as apps/db/Dockerfile's base (#576): bump both together.
+        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
         env:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
