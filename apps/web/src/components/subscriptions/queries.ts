@@ -1,3 +1,4 @@
+import { DEFAULT_TERM, everyWords } from '@capi/shared/subscription-follow'
 import { useModuleQuery } from '#/lib/modules'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
@@ -155,26 +156,29 @@ export function undoablePrepaidToast(
 ) {
   void afterPrepaidChanged(queryClient)
   let undone = false
-  toast.success(`Prépayé ${item.termMonths} mois · ${item.name}`, {
-    duration: UNDO_TOAST_MS,
-    action: {
-      label: 'Annuler',
-      onClick: () => {
-        if (undone) return
-        undone = true
-        const undo =
-          previousStatus === null
-            ? removePrepaidItem(item.id)
-            : updateRecurringItem(item.id, {
-                status: previousStatus,
-                termMonths: previousTermMonths,
-              })
-        void undo
-          .then(() => afterPrepaidChanged(queryClient))
-          .catch(() => toast.error('Impossible d’annuler'))
+  toast.success(
+    `Payé ${everyWords(item.termMonths ?? DEFAULT_TERM)} · ${item.name}`,
+    {
+      duration: UNDO_TOAST_MS,
+      action: {
+        label: 'Annuler',
+        onClick: () => {
+          if (undone) return
+          undone = true
+          const undo =
+            previousStatus === null
+              ? removePrepaidItem(item.id)
+              : updateRecurringItem(item.id, {
+                  status: previousStatus,
+                  termMonths: previousTermMonths,
+                })
+          void undo
+            .then(() => afterPrepaidChanged(queryClient))
+            .catch(() => toast.error('Impossible d’annuler'))
+        },
       },
     },
-  })
+  )
 }
 
 /** How long a toast offers « Annuler ». */

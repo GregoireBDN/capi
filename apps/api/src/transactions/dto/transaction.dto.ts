@@ -132,7 +132,7 @@ export class TransactionRepaymentDto {
   amountCents!: number
 }
 
-/** « Prépayé 12 mois ? » on a large debit of the review queue (#439). */
+/** « Payé chaque année ? » on a large debit of the review queue (#439). */
 export class TransactionPrepaidSuggestionDto {
   @ApiProperty({
     enum: ['renewal', 'first'],
@@ -341,7 +341,7 @@ export class TransactionDto {
     type: TransactionPrepaidSuggestionDto,
     nullable: true,
     description:
-      'Rows of the review queue only (#439): a large debit that may be a fee paid for a year, offered as « Prépayé 12 mois ? ».',
+      'Rows of the review queue only (#439): a large debit that may be a fee paid for a year, offered as « Payé chaque année ? ».',
   })
   prepaidSuggestion?: TransactionPrepaidSuggestionDto | null
 

@@ -1,3 +1,4 @@
+import { everyWords } from './subscription-follow'
 import { formatMonth } from './calendar'
 import { formatBudgetAmount, formatCents, formatWholeEuros } from './money'
 
@@ -62,7 +63,7 @@ export function shortAmount(cents: number): string {
 export function lineNotes(item: BudgetLine): string[] {
   const prepaid = item.prepaid.map(
     (p) =>
-      `dont ${formatCents(p.amountCents)} prépayés pour ${p.termMonths} mois`,
+      `dont ${formatCents(p.amountCents)} payés ${everyWords(p.termMonths)}`,
   )
   const oneOffs =
     item.spentCents -

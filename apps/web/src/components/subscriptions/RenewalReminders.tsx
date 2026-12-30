@@ -1,3 +1,4 @@
+import { DEFAULT_TERM, everyWords } from '@capi/shared/subscription-follow'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
@@ -93,7 +94,7 @@ export function RenewalReminders({
         color={section.color}
         amount={(item) => formatCents(item.typicalAmountCents)}
         facts={(item) => [
-          `Payé pour ${item.termMonths} mois`,
+          `Payé ${everyWords(item.termMonths ?? DEFAULT_TERM)}`,
           `Fin le ${formatDayMonth(item.renewalDate!, today)}, ${formatRelativeDay(item.renewalDate!, today)}`,
           item.accountName,
         ]}

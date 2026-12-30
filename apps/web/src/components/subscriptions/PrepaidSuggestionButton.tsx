@@ -1,3 +1,4 @@
+import { everyWords } from '@capi/shared/subscription-follow'
 import { Button, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarClockIcon } from 'lucide-react'
@@ -11,11 +12,11 @@ import {
   undoablePrepaidToast,
 } from './queries'
 
-/** « Prépayé 12 mois ? », the question the row asks (#439). */
+/** « Payé chaque année ? », the question the row asks (#439). */
 function prepaidSuggestionText(item: TransactionDto): string | null {
   const suggestion = item.prepaidSuggestion
   if (!suggestion) return null
-  return `Prépayé ${suggestion.termMonths} mois ?`
+  return `Payé ${everyWords(suggestion.termMonths)} ?`
 }
 
 /**
@@ -40,12 +41,12 @@ export const PrepaidSuggestionPillIfOn = withModule(
 function prepaidSuggestionReason(item: TransactionDto): string {
   const suggestion = item.prepaidSuggestion!
   return suggestion.earlierOn
-    ? `Déjà payé le ${formatCalendarDate(suggestion.earlierOn)} : un abonnement payé pour ${suggestion.termMonths} mois ? Compté dans son mois, hors des moyennes.`
-    : `Un abonnement payé pour ${suggestion.termMonths} mois ? Compté dans son mois, hors des moyennes, son renouvellement rappelé.`
+    ? `Déjà payé le ${formatCalendarDate(suggestion.earlierOn)} : un abonnement payé ${everyWords(suggestion.termMonths)} ? Compté dans son mois, hors des moyennes.`
+    : `Un abonnement payé ${everyWords(suggestion.termMonths)} ? Compté dans son mois, hors des moyennes, son renouvellement rappelé.`
 }
 
 /**
- * The answer to « Prépayé 12 mois ? » on a large debit of « À revoir »
+ * The answer to « Payé chaque année ? » on a large debit of « À revoir »
  * (#439): one tap declares it prepaid for the suggested term (#314), the
  * toast offers « Annuler ». « Valider » keeps it an ordinary expense.
  */

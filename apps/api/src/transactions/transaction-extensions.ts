@@ -10,7 +10,7 @@ type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /**
- * « Prépayé 12 mois ? » on the debits to review of a listed page (#439), by
+ * « Payé chaque année ? » on the debits to review of a listed page (#439), by
  * transaction id. The recurring domain provides it.
  */
 export type PrepaidSuggestionsReader = (

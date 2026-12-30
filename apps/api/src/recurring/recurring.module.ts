@@ -21,7 +21,7 @@ export class RecurringModule implements OnModuleInit {
   constructor(private readonly modules: ModuleRef) {}
 
   /**
-   * A listed page of transactions shows « Prépayé 12 mois ? » (#439, #1150).
+   * A listed page of transactions shows « Payé chaque année ? » (#439, #1150).
    * The extensions are looked up rather than imported with
    * `TransactionsModule`: importing it here would load it earlier, which
    * reorders the OpenAPI document's shared enums.

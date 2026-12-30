@@ -602,7 +602,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
               })),
           ).toEqual([
             { label: GROCERIES, categoryId: groceries, needsReview: false },
-            // Categorized, still offered as « Prépayé 12 mois ? ».
+            // Categorized, still offered as « Payé chaque année ? ».
             { label: CLUB, categoryId: groceries, needsReview: true },
           ])
         },

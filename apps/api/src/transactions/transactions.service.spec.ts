@@ -384,7 +384,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         })
       })
 
-      it('offers « Prépayé 12 mois ? » on large debits to review (#439)', async () => {
+      it('offers « Payé chaque année ? » on large debits to review (#439)', async () => {
         await withFixture(async ({ tx, service, checking }) => {
           const CLUB = 'PRLV SEPA CLUB ANNUEL EXEMPLE'
           const GYM = 'PRLV SEPA SALLE MENSUELLE EXEMPLE'
