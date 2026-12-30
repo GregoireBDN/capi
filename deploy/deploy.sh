@@ -53,6 +53,15 @@
 # is installed, else the one shipped next to this script; with neither, a
 # warning (the workflows ship it once their patch is applied).
 #
+# Images run by digest (#921), not by tag: a GHCR tag can be overwritten, a
+# digest cannot. The workflow ships `images.env` next to the compose file, with
+# the digests of what it built (and the database image's, read at release
+# time); they go into .env, which the compose file reads. Once a version is
+# healthy its digests are kept in digests/<version>: a redeploy or a rollback
+# runs exactly those, and in production a build of the same tag with other
+# digests is refused (delete the record to accept it). A version with no record and no images.env (released before #921)
+# is pulled by tag, with a warning.
+#
 # The output is also appended to deploy.log in that directory, and SIGHUP is ignored,
 # so a dropped SSH connection (cancelled CI job) doesn't stop a deploy halfway.
 set -euo pipefail
@@ -95,6 +104,13 @@ MCP_HEALTH_URL=http://localhost:4100/.well-known/oauth-protected-resource
 # production upstreams (finances-web before #464).
 PRODUCTION_WEB_ALIASES=(capi-web finances-web capi-admin)
 ENV_FILE=.env
+# One file per version that was deployed healthy: its images by digest (#921).
+DIGESTS_DIR=digests
+# The .env lines that pin the images. CAPI_DB_IMAGE stays the operator's own
+# pin, which wins over the release's.
+IMAGE_LINES='^(CAPI_IMAGE_API|CAPI_IMAGE_WEB|CAPI_IMAGE_MCP|CAPI_DB_IMAGE_RELEASE)='
+# Records kept on staging, which deploys every commit of main.
+STAGING_RECORDS=20
 LOCK_FILE=.deploy.lock
 LOG_FILE=deploy.log
 
@@ -120,6 +136,24 @@ if [[ -n $new_compose ]]; then
     override=$(dirname "$new_compose")/${COMPOSE_FILES[1]}
     [[ -f $override ]] || { echo "compose file not found: $override" >&2; exit 2; }
     sources+=("$override")
+  fi
+fi
+
+# The digests shipped with the release, checked line by line: only Capi's own
+# images, each app image at this very version.
+given_images=
+if [[ -n $new_compose && -f $(dirname "$new_compose")/images.env ]]; then
+  given_images=$(<"$(dirname "$new_compose")/images.env")
+  registry='ghcr\.io/gregoirebdn/capi'
+  digest='@sha256:[0-9a-f]{64}'
+  for app in api web mcp; do
+    grep -Eqx "CAPI_IMAGE_${app^^}=$registry-$app:${version//./\\.}$digest" <<<"$given_images" ||
+      { echo "images.env: no digest of capi-$app:$version" >&2; exit 1; }
+  done
+  if grep -Evx -e "CAPI_IMAGE_(API|WEB|MCP)=$registry-(api|web|mcp):${version//./\\.}$digest" \
+    -e "CAPI_DB_IMAGE_RELEASE=$registry-db:[A-Za-z0-9._-]+$digest" <<<"$given_images"; then
+    echo "images.env: unexpected line (above)" >&2
+    exit 1
   fi
 fi
 
@@ -193,14 +227,25 @@ admin_enabled() {
 }
 
 # Rewrite .env with CAPI_VERSION=$1 and FINANCES_VERSION=$1 (read by compose
-# files before #464), keeping every other line. The file is replaced
-# atomically and stays private (umask 077).
+# files before #464) and the image lines $2 (#921), keeping every other line.
+# The file is replaced atomically and stays private (umask 077).
 set_version() {
   local tmp
   tmp=$(umask 077 && mktemp "$ENV_FILE.XXXXXX")
-  grep -v -e '^CAPI_VERSION=' -e '^FINANCES_VERSION=' "$ENV_FILE" >"$tmp" || true
+  grep -Ev -e '^CAPI_VERSION=' -e '^FINANCES_VERSION=' -e "$IMAGE_LINES" "$ENV_FILE" >"$tmp" || true
   printf 'CAPI_VERSION=%s\nFINANCES_VERSION=%s\n' "$1" "$1" >>"$tmp"
+  if [[ -n ${2:-} ]]; then printf '%s\n' "$2" >>"$tmp"; fi
   mv -f "$tmp" "$ENV_FILE"
+}
+
+# Keep the digests of the version just deployed; staging keeps the newest ones.
+record_images() {
+  [[ -n $images_env ]] || return 0
+  mkdir -p "$DIGESTS_DIR"
+  printf '%s\n' "$images_env" >"$DIGESTS_DIR/$version"
+  if [[ $mode == staging ]]; then
+    (cd "$DIGESTS_DIR" && ls -1t | tail -n +$((STAGING_RECORDS + 1)) | xargs -r rm -f --)
+  fi
 }
 
 # The password of the API's database role `capi_app` (#557), written into
@@ -289,6 +334,19 @@ wait_healthy() {
 }
 
 previous=$(read_version)
+previous_images=$(grep -E "$IMAGE_LINES" "$ENV_FILE" || true)
+# A version already deployed runs what it ran then.
+images_env=$given_images
+# Staging rebuilds a commit on a manual run (reset of the demo data): there the
+# new build wins. A release is built once.
+if [[ -f $DIGESTS_DIR/$version && ! ($mode == staging && -n $given_images) ]]; then
+  images_env=$(<"$DIGESTS_DIR/$version")
+  if [[ -n $given_images &&
+    $(grep '^CAPI_IMAGE_' <<<"$given_images" | sort) != "$(grep '^CAPI_IMAGE_' <<<"$images_env" | sort)" ]]; then
+    log "the images built for $version are not the ones deployed before ($DIGESTS_DIR/$version): refused"
+    exit 1
+  fi
+fi
 previous_project=$(compose_project)
 use_project "$previous_project"
 compose_backups=()
@@ -322,7 +380,7 @@ rollback() {
     done
     if [[ -n $previous_project ]]; then use_project "$previous_project"; fi
     if [[ -n $previous ]]; then
-      set_version "$previous"
+      set_version "$previous" "$previous_images"
       log "restored CAPI_VERSION=$previous"
     fi
     # The previous compose file may not have the adapter or the admin site.
@@ -356,7 +414,10 @@ for i in "${!sources[@]}"; do
   cp "${sources[$i]}" "$target.tmp"
   mv -f "$target.tmp" "$target"
 done
-set_version "$version"
+set_version "$version" "$images_env"
+if [[ -z $images_env ]]; then
+  log "warning: no digests for $version, its images are pulled by tag (#921)"
+fi
 ensure_app_db_password
 ensure_data_encryption_keys
 check_log_retention
@@ -458,19 +519,25 @@ else
   log "waiting for $HEALTH_URL"
 fi
 wait_healthy || rollback "health check"
+record_images
 
 for backup in "${compose_backups[@]}"; do
   rm -f "$backup"
 done
 # Staging pulls an image per commit of main: left alone they fill the server's
-# disk (it was full on 2026-12-23). Keeps this version and the previous one;
+# disk (it was full on 2026-12-23). Keeps this version and the previous one,
+# found by their tag or, pulled by digest (#921), by their digest;
 # `docker rmi` without -f refuses an image a container still uses, and a
 # failure here never fails the deploy.
 remove_old_staging_images() {
-  local old
-  old=$(docker image ls --format '{{.Repository}}:{{.Tag}}' 2>/dev/null |
-    grep -E '/capi-(api|web|mcp):sha-[0-9a-f]{7,40}$' |
-    grep -v -e ":$version\$" ${previous:+-e ":$previous\$"} || true)
+  local kept old
+  kept=$(printf '%s\n%s\n' "$images_env" "$previous_images" | grep -o 'sha256:[0-9a-f]*$' || true)
+  old=$(docker image ls --digests --format '{{.Repository}} {{.Tag}} {{.Digest}}' 2>/dev/null |
+    awk -v version="$version" -v previous="$previous" -v kept="$kept" '
+      BEGIN { split(kept, list, "\n"); for (i in list) keep[list[i]] = 1 }
+      $1 !~ /\/capi-(api|web|mcp)$/ || $3 in keep { next }
+      $2 ~ /^sha-[0-9a-f]+$/ { if ($2 != version && $2 != previous) print $1 ":" $2; next }
+      $2 == "<none>" && $3 ~ /^sha256:/ { print $1 "@" $3 }' || true)
   [[ -n $old ]] || return 0
   log "removing $(wc -l <<<"$old") old staging image(s)"
   xargs -r docker rmi <<<"$old" >/dev/null 2>&1 || true

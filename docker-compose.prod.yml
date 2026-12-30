@@ -61,8 +61,10 @@ services:
     # CAPI_VERSION: production, staging and the previews run the same tag,
     # pushed by .github/workflows/db-image.yml from main (and weekly, for the
     # base image's fixes), and pulled at each deploy like the former
-    # `postgres:17-alpine`. CAPI_DB_IMAGE pins another one (`capi-db:17-<sha>`).
-    image: ${CAPI_DB_IMAGE:-ghcr.io/gregoirebdn/capi-db:17}
+    # `postgres:17-alpine`. A release pins it by digest (#921,
+    # CAPI_DB_IMAGE_RELEASE); CAPI_DB_IMAGE pins another one and wins. The
+    # app images are pinned the same way (CAPI_IMAGE_*, deploy/deploy.sh).
+    image: ${CAPI_DB_IMAGE:-${CAPI_DB_IMAGE_RELEASE:-ghcr.io/gregoirebdn/capi-db:17}}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-finances}
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
@@ -134,7 +136,7 @@ services:
     logging: *logging
 
   api:
-    image: ghcr.io/gregoirebdn/capi-api:${CAPI_VERSION:?set CAPI_VERSION in .env}
+    image: ${CAPI_IMAGE_API:-ghcr.io/gregoirebdn/capi-api:${CAPI_VERSION:?set CAPI_VERSION in .env}}
     <<: *hardening
     environment: &api-environment
       # Row-level security (#557, ADR 0009): the API connects as `capi_app`,
@@ -250,7 +252,7 @@ services:
   # (`docker compose run --rm migrate node dist/database/migrate.js`); it then
   # creates or updates `capi_app` and its grants.
   migrate:
-    image: ghcr.io/gregoirebdn/capi-api:${CAPI_VERSION:?set CAPI_VERSION in .env}
+    image: ${CAPI_IMAGE_API:-ghcr.io/gregoirebdn/capi-api:${CAPI_VERSION:?set CAPI_VERSION in .env}}
     profiles: [migrate]
     <<: *hardening
     environment:
@@ -267,7 +269,7 @@ services:
     logging: *logging
 
   web:
-    image: ghcr.io/gregoirebdn/capi-web:${CAPI_VERSION:?set CAPI_VERSION in .env}
+    image: ${CAPI_IMAGE_WEB:-ghcr.io/gregoirebdn/capi-web:${CAPI_VERSION:?set CAPI_VERSION in .env}}
     <<: *hardening
     environment:
       # The web server proxies /api/* to the API and calls it during SSR, so the
@@ -312,7 +314,7 @@ services:
   # (COMPOSE_PROFILES in .env, `remote-mcp,admin` for both), once Caddy has
   # its address.
   admin:
-    image: ghcr.io/gregoirebdn/capi-web:${CAPI_VERSION:?set CAPI_VERSION in .env}
+    image: ${CAPI_IMAGE_WEB:-ghcr.io/gregoirebdn/capi-web:${CAPI_VERSION:?set CAPI_VERSION in .env}}
     profiles: [admin]
     <<: *hardening
     mem_limit: ${ADMIN_MEM_LIMIT:-256m}
@@ -353,7 +355,7 @@ services:
   # with the API and calls it with them. Only started with the `remote-mcp`
   # profile, and refuses to start unless REMOTE_MCP_ENABLED=true.
   capi-mcp:
-    image: ghcr.io/gregoirebdn/capi-mcp:${CAPI_VERSION:?set CAPI_VERSION in .env}
+    image: ${CAPI_IMAGE_MCP:-ghcr.io/gregoirebdn/capi-mcp:${CAPI_VERSION:?set CAPI_VERSION in .env}}
     profiles: [remote-mcp]
     <<: *hardening
     mem_limit: ${MCP_MEM_LIMIT:-256m}
