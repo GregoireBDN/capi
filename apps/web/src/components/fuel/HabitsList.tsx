@@ -121,7 +121,7 @@ function TripCard({
   const car = share.cars.find((row) => row.id === habit.carId)
   const otherCar = car && car.driver !== habit.driver ? car : null
   return (
-    <div className="card-surface space-y-2 rounded-2xl p-2.5">
+    <div className="card-surface space-y-2 rounded-card p-2.5">
       <button
         type="button"
         onClick={onOpen}

@@ -45,7 +45,7 @@ export function CarRows({
           key={car.id}
           type="button"
           onClick={() => onOpen(car)}
-          className="card-surface block w-full space-y-2 rounded-2xl p-2.5 text-left"
+          className="card-surface block w-full space-y-2 rounded-card p-2.5 text-left"
         >
           <span className="flex min-h-11 items-center gap-3 px-1.5">
             <CarBadge car={car} contactName={name} />

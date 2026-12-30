@@ -30,7 +30,7 @@ export function YearCard({
   const { width } = useWindowDimensions()
   const max = Math.max(1, ...year.months.map((month) => month.totalCents))
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         accessibilityLabel={`L’année qui vient : ${formatWholeEuros(year.totalCents)}`}

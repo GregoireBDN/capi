@@ -38,7 +38,7 @@ export function PersonCard({ person }: { person: PersonLine }) {
   const theme = useTheme()
   const settled = person.netCents === 0 && person.toComeCents === 0
   return (
-    <Card style={{ borderRadius: 30, opacity: settled ? 0.6 : 1 }}>
+    <Card style={{ opacity: settled ? 0.6 : 1 }}>
       <Press
         sink={0.98}
         onPress={() => openPage(`/owed/${person.contactId}`)}

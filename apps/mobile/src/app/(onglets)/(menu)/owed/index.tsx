@@ -17,6 +17,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { radii } from '#/lib/tokens'
 
 /** « Quelqu’un a payé pour moi »: the « + » panel, on who paid (#1270). */
 function addPaidForMe() {
@@ -65,7 +66,7 @@ function People() {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

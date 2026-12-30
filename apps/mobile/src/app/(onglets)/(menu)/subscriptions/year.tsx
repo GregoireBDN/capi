@@ -24,6 +24,7 @@ import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { SetAside } from '#/subscriptions/SetAside'
 import { YearCalendar } from '#/ui/YearCalendar'
+import { radii } from '#/lib/tokens'
 
 /** « à payer en 2027 », or up to its last month when it spans two years. */
 function periodLabel(months: readonly YearAheadMonth[]): string {
@@ -64,7 +65,7 @@ function YearAheadPage() {
           accessibilityLabel="Chargement"
           style={{
             height: 300,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

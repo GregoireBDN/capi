@@ -45,14 +45,14 @@ function AccountCard({
   const { account, accountId } = row
   if (!account)
     return (
-      <Card style={{ borderRadius: 30 }}>
+      <Card>
         <View accessible accessibilityLabel={label} style={ROW}>
           {children}
         </View>
       </Card>
     )
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         accessibilityLabel={label}

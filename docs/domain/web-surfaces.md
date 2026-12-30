@@ -53,6 +53,8 @@ Storybook « Foundations / Champs ».
 
 Radii: `rounded-card` (1.1rem), `rounded-sheet` (1.4rem, a sheet's top corners), `rounded-control` (0.8rem, fields and buttons; icon buttons round).
 
+**A list whose every row is a card of its own** (accounts, envelopes, people; the owner, 2026-12-30): `CardRows` and `CardRow` of `@capi/ui` (`cardRowSurface` for a row with its own layout, `ItemListGroup cards` + `ItemListRow card` for the account rows): the card's corner (`rounded-card`, never `rounded-2xl`, which turns a one-line row into a pill) and `space-y-2` between the rows, whatever the page and the row's height. The phone app's rows are a plain `Card` (`radii.card`) for the same reason. `tailwind-merge` does not know `rounded-card`: it does not replace another `rounded-*` in `cn()`.
+
 **Buttons and selectors** (#506, the owner's « Voile »): solid buttons `key-shadow`; `secondary` (solid or outline) the glass fill; the other outlines a faint fill of their intent (primary and danger 8 %, others 15 %) with the label in its colour, never a border; ghost text only, the glass fill on hover; `iconOnly` round; pressed: down 1px, the shadow drops.
 `Toggle` and chips (`CHIP_CLASS`, `SpendingTrend`) the glass fill, on tinted `primary/12`; `SegmentedControl` a glass track (`rounded-control`) with a raised `raised-surface`-like thumb; outline `Badge` tinted like the outline buttons.
 Labels ≥ 4.5:1 and the focus ring (`ring/85`) ≥ 3:1 on the page and on a card, light and dark (Storybook « Forms / Button / Intents »).

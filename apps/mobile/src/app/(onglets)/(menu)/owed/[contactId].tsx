@@ -20,6 +20,7 @@ import { contactOwedQuery } from '#/owed/queries'
 import { Summary } from '#/owed/Summary'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
+import { radii } from '#/lib/tokens'
 
 const BACK = { label: 'Dépenses partagées', href: '/owed' } as const
 
@@ -57,7 +58,7 @@ function PersonPage({ contactId }: { contactId: string }) {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

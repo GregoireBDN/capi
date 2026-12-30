@@ -1,4 +1,4 @@
-import { AnswerFigure, Meter } from '@capi/ui'
+import { AnswerFigure, CardRow, CardRows, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
@@ -103,7 +103,7 @@ export function BalancesElement({
                 {section.title}
               </h3>
             )}
-            <ul className="space-y-2">
+            <CardRows>
               {section.accounts.map((account) => (
                 <AccountCard
                   key={account.id}
@@ -113,7 +113,7 @@ export function BalancesElement({
                   left={giftLeft.get(account.id)}
                 />
               ))}
-            </ul>
+            </CardRows>
           </section>
         ))}
       </div>
@@ -143,12 +143,8 @@ export function AccountCard({
   left?: number
 }) {
   return (
-    <li>
-      <Link
-        to={ROUTES.account}
-        params={{ accountId: account.id }}
-        className="card-surface focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]"
-      >
+    <CardRow asChild>
+      <Link to={ROUTES.account} params={{ accountId: account.id }}>
         <AccountTypeBadge type={account.type} />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 leading-tight font-medium break-normal">
@@ -172,6 +168,6 @@ export function AccountCard({
           {cents === null ? '—' : formatWholeEuros(cents)}
         </span>
       </Link>
-    </li>
+    </CardRow>
   )
 }

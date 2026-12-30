@@ -34,6 +34,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
+import { radii } from '#/lib/tokens'
 
 /**
  * Relevés (#540, #1277, #1650), the web's own: the year on its pale blue
@@ -70,7 +71,7 @@ export default function Statements() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

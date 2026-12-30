@@ -46,6 +46,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { toast, toastFailed } from '#/ui/Toast'
+import { radii } from '#/lib/tokens'
 
 /** Which list of `groupItems` each debit section shows. */
 const DEBITS = [
@@ -149,7 +150,7 @@ function Subscriptions() {
           accessibilityLabel="Chargement"
           style={{
             height: 230,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

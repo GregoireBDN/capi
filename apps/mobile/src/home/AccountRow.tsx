@@ -32,7 +32,7 @@ export function AccountRow({
   const { icon, tone } = ACCOUNT_ICONS[account.type]
   const figure = cents === null ? '—' : formatWholeEuros(cents)
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         onPress={() => openPage(`/accounts/${account.id}`)}

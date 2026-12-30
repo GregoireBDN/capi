@@ -89,10 +89,6 @@ function compactDetail(account: AccountListItem): ReactNode {
   )
 }
 
-/** A row as a card: white, round, a little more air. */
-const ROW_CARD =
-  'card-surface rounded-2xl py-2.5 hover:bg-card focus-visible:bg-card @min-[464px]/item-row:px-3'
-
 /**
  * One account: its type badge, name, institution · value date, value, and
  * on the right the gain over contributions or « à mettre à jour ». On a
@@ -136,12 +132,7 @@ function AccountListRow({
   }
   return (
     // Phones: the name, the value and its rate on the right (#1546).
-    <ItemListRow
-      asChild
-      compactWhenNarrow
-      className={card ? ROW_CARD : undefined}
-      {...row}
-    >
+    <ItemListRow asChild compactWhenNarrow card={card} {...row}>
       {account.link === 'crypto' ? (
         <Link to={ROUTES.crypto} title="Voir les cryptos" />
       ) : account.link === 'transactions' ? (
@@ -213,7 +204,7 @@ export function AccountList({
         .map((group) => (
           <ItemListGroup
             key={group.id}
-            className={cards ? 'space-y-2' : undefined}
+            cards={cards}
             title={group.title}
             total={
               group.totalCents === undefined

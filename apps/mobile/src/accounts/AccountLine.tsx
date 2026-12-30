@@ -37,7 +37,7 @@ export function AccountLine({ account }: { account: AccountListItem }) {
   // An estimated month end (#939) after « ≈ », « estimé » for VoiceOver.
   const figure = estimated ? `≈ ${value}` : value
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         onPress={() => {

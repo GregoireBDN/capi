@@ -21,6 +21,7 @@ import { MoreInformation } from './More'
 import { openDividends, openLine } from './open'
 import { positionsQuery } from './queries'
 import { InvestmentResult, InvestmentValue } from './Summary'
+import { radii } from '#/lib/tokens'
 
 /** Three grey cards while the account is read. */
 function Loading() {
@@ -30,7 +31,11 @@ function Loading() {
       {[110, 200, 230].map((height) => (
         <View
           key={height}
-          style={{ height, borderRadius: 30, backgroundColor: theme.skeleton }}
+          style={{
+            height,
+            borderRadius: radii.card,
+            backgroundColor: theme.skeleton,
+          }}
         />
       ))}
     </View>

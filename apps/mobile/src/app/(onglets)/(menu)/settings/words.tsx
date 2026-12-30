@@ -26,6 +26,7 @@ import { LoadError } from '#/ui/LoadError'
 import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
 import { toast, toastFailed } from '#/ui/Toast'
+import { radii } from '#/lib/tokens'
 
 /**
  * Réglages › Mes mots (#1712): the words the user taught Capi, what each
@@ -57,7 +58,7 @@ export default function Words() {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

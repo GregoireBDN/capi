@@ -91,7 +91,7 @@ function PersonRow({ person }: { person: OwedPerson }) {
   const figure =
     balance === 0 ? formatWholeEuros(0) : formatSignedWholeEuros(balance)
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         onPress={() => openPage(`/owed/${person.contactId}`)}

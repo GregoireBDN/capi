@@ -26,6 +26,7 @@ import { RunSteps } from '#/statements/RunSteps'
 import { SourceComparison } from '#/statements/SourceComparison'
 import { Success } from '#/statements/Success'
 import { LoadError } from '#/ui/LoadError'
+import { radii } from '#/lib/tokens'
 
 /** The statement's blue card names the account itself: not said twice. */
 const nameOnCard = (detail: ImportDetailDto | undefined, elsewhere: boolean) =>
@@ -150,7 +151,7 @@ export default function ImportPreviewPage() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />
