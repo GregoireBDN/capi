@@ -10,7 +10,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRightIcon,
   ChevronRightIcon,
-  CircleHelpIcon,
   FileUpIcon,
   LandmarkIcon,
   WalletIcon,
@@ -30,7 +29,7 @@ const STATEMENT_TYPES =
  * words under its name. Not there yet (`soon`): on the page, a pale
  * outline of itself, « Bientôt » in the arrow's place.
  */
-function Way({
+export function Way({
   icon,
   label,
   hint,
@@ -119,27 +118,25 @@ export function useStatementPicker(onFile: (file: File) => void) {
 /**
  * 1. The only choice: where the operations come from, all of it on one
  * screen without scrolling: the hello as a poster, the three ways at the
- * foot of a phone. The statement is the large row and opens the file
- * picker at once; a balance is typed on the next screen; « Relier ma
- * banque » is always shown, on one line, paled with « Bientôt » until a
- * bank can be connected (the owner, 2026-12-27).
+ * foot of a phone. Each asks the bank next (the owner, 2026-12-30: « il
+ * faut que je puisse choisir le nom de ma banque »): the statement, the
+ * large row, goes on to where its file is found, step by step; a balance
+ * is typed after it; « Relier ma banque » is always shown, on one line,
+ * paled with « Bientôt » until a bank can be connected (2026-12-27).
  */
 export function WaysStep({
   name,
-  onFile,
+  onStatement,
   onBalance,
   onBank,
-  onGuide,
 }: {
   name: string
-  onFile: (file: File) => void
+  /** « Déposer un relevé »: the bank, its export, then the file. */
+  onStatement: () => void
   onBalance: () => void
   onBank: () => void
-  /** « Où trouver mon fichier ? »: the bank's export, step by step. */
-  onGuide: () => void
 }) {
   const banks = useQuery(bankConnectionsQuery)
-  const picker = useStatementPicker(onFile)
   const withBank = banks.data?.available === true
   return (
     <>
@@ -158,9 +155,9 @@ export function WaysStep({
           first
           icon={<FileUpIcon />}
           label="Déposer un relevé"
-          hint="CSV ou PDF"
+          hint="Guidé pas à pas"
           color="var(--primary)"
-          onSelect={picker.open}
+          onSelect={onStatement}
         />
         <Way
           icon={<WalletIcon />}
@@ -175,12 +172,7 @@ export function WaysStep({
           soon={!withBank}
           onSelect={onBank}
         />
-        <Button variant="secondary" ghost fullWidth onClick={onGuide}>
-          <CircleHelpIcon aria-hidden />
-          Où trouver mon fichier ?
-        </Button>
       </div>
-      {picker.field}
     </>
   )
 }

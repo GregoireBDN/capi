@@ -1,6 +1,6 @@
 import {
-  FIRST_ACCOUNT_NAME,
   anotherAccountName,
+  firstAccountOf,
   kindTakesStatement,
 } from '@capi/shared/welcome'
 import { moduleOfAccountType } from '@capi/shared/modules'
@@ -17,20 +17,16 @@ import { accountsQuery, isImportedAccount } from '#/lib/queries'
 
 /**
  * The account a first statement goes to: the user's checking account, made
- * now when there is none yet. A savings account is never guessed.
+ * now when there is none yet, at the bank chosen in « Ta banque ? ». A
+ * savings account is never guessed.
  */
-export async function firstAccountId(queryClient: QueryClient) {
+export async function firstAccountId(queryClient: QueryClient, bank?: string) {
   const accounts = await queryClient.fetchQuery(accountsQuery)
   const checking = accounts.find(
     (account) => isImportedAccount(account) && account.type === 'checking',
   )
   if (checking) return checking.id
-  return (
-    await makeAccount(queryClient, {
-      name: FIRST_ACCOUNT_NAME,
-      type: 'checking',
-    })
-  ).id
+  return (await makeAccount(queryClient, firstAccountOf(bank))).id
 }
 
 /**
@@ -69,17 +65,18 @@ export async function anotherAccount(
 interface NewAccount {
   name: string
   type: WelcomeAccountKind
+  /** Its bank, as « Ta banque ? » names it. */
+  institution?: string
   /** Followed by its balance alone (« Solde seul », #775). */
   balanceCents?: number
 }
 
 export async function makeAccount(
   queryClient: QueryClient,
-  { name, type, balanceCents }: NewAccount,
+  { balanceCents, ...account }: NewAccount,
 ) {
   const created = await createAccount({
-    name,
-    type,
+    ...account,
     ...(balanceCents === undefined ? {} : { balanceOnly: true, balanceCents }),
   })
   await afterAccountsChanged(queryClient)

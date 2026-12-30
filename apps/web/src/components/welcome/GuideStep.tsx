@@ -9,26 +9,32 @@ import {
   BankGuideStep,
   useBankGuide,
 } from '#/components/bank-guide'
+import { FileUpIcon } from 'lucide-react'
 import { BankStep } from './BankStep'
 import { StepTitle } from './parts'
-import { useStatementPicker } from './WaysStep'
+import { Way, useStatementPicker } from './WaysStep'
 
 /**
- * « Où trouver mon fichier ? » on the welcome's own blue screen (#1594;
- * never a panel over the welcome): the banks, then the chosen one's drawn
- * screens. The last key opens the file picker, as « Déposer un relevé ».
+ * « Déposer un relevé » on the welcome's own blue screens (#1594; never a
+ * panel over the welcome): the banks, where the file is (its site, its
+ * app, or « J’ai déjà mon fichier »), then the chosen bank's drawn
+ * screens. The last key opens the file picker; the file goes to an
+ * account at that bank.
  */
 export function GuideStep({
   onFile,
   onBack,
 }: {
-  onFile: (file: File) => void
+  /** The statement, and its bank's name (none for « Autre banque »). */
+  onFile: (file: File, bank?: string) => void
   onBack: () => void
 }) {
-  const picker = useStatementPicker(onFile)
   const guide = useBankGuide()
   const { at, last, choice, asks } = guide
   const name = choice === 'other' ? 'Autre banque' : choice?.name
+  const picker = useStatementPicker((file) =>
+    onFile(file, choice && choice !== 'other' ? choice.name : undefined),
+  )
   return (
     <>
       <StepTitle
@@ -52,7 +58,15 @@ export function GuideStep({
       ) : (
         <div className="welcome-card space-y-3">
           {asks ? (
-            <BankGuidePlaces guide={asks} onPick={guide.setPlace} />
+            <>
+              <BankGuidePlaces guide={asks} onPick={guide.setPlace} />
+              <Way
+                icon={<FileUpIcon />}
+                label="J’ai déjà mon fichier"
+                color="var(--primary)"
+                onSelect={picker.open}
+              />
+            </>
           ) : (
             <BankGuideList onPick={guide.pick} />
           )}
@@ -92,7 +106,8 @@ export function GuideStep({
 
 /**
  * The two screens beside the first one's ways: « Ta banque » to connect,
- * and the export guide. Nothing on any other step.
+ * and the statement's (the bank, then its export). Nothing on any other
+ * step.
  */
 export function AsideStep({
   step,
@@ -100,7 +115,7 @@ export function AsideStep({
   onBack,
 }: {
   step: WelcomeStep
-  onFile: (file: File) => void
+  onFile: (file: File, bank?: string) => void
   onBack: () => void
 }) {
   if (step === 'bank') return <BankStep onBack={onBack} />

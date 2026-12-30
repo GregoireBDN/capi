@@ -145,7 +145,7 @@ export default function Welcome() {
     go('reading')
   }
 
-  const take = async (kind?: WelcomeAccountKind) => {
+  const take = async (kind?: WelcomeAccountKind, bank?: string) => {
     setBusy('read')
     try {
       const file = (await pickFiles('statements')).at(0)
@@ -157,7 +157,7 @@ export default function Welcome() {
       if (kind) {
         spare.current[kind] ??= (await anotherAccount(kind)).id
         accountId = spare.current[kind]
-      } else accountId = await firstAccountId()
+      } else accountId = await firstAccountId(bank)
       const result = await readStatement(file, accountId)
       if ('unknown' in result) {
         // Its columns are named in Relevés, where the format is kept.
@@ -245,20 +245,18 @@ export default function Welcome() {
         {step === 'ways' && (
           <WaysStep
             name={name}
-            reading={busy === 'read'}
-            onFile={() => void take()}
+            onStatement={() => go('guide')}
             onBalance={() => {
               setAnother(undefined)
               go('balance')
             }}
             onBank={() => go('bank')}
-            onGuide={() => go('guide')}
           />
         )}
         <AsideStep
           step={step}
           reading={busy === 'read'}
-          onFile={() => void take()}
+          onFile={(bank) => void take(undefined, bank)}
           onLinked={(id) => {
             // The app stayed open behind the bank's sheet: no wait left.
             welcomeBack(false)

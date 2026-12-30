@@ -106,11 +106,29 @@ function renderFlow() {
   )
 }
 
-const drop = () =>
-  userEvent.upload(
+const pick = (name: string | RegExp) =>
+  userEvent.click(screen.getByRole('button', { name }))
+
+/** A statement: from the first screen, its bank, then the file. */
+const drop = async (bank: string | RegExp = 'Autre banque') => {
+  // On the first screen only: another account's statement asks no bank.
+  if (screen.queryByRole('heading', { name: /Bienvenue/ })) {
+    await pick(/Déposer un relevé/)
+    await pick(bank)
+  }
+  await userEvent.upload(
     screen.getByLabelText('Relevé à déposer'),
     new File(['Date;Libellé'], 'releve.csv', { type: 'text/csv' }),
   )
+}
+
+/** « Taper mon solde », for a bank Capi has no guide for. */
+const toBalance = async () => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Taper mon solde' }),
+  )
+  await pick('Autre banque')
+}
 
 /** The browser's back key. */
 const goBack = () => act(() => browser.history.back())
@@ -144,9 +162,7 @@ beforeEach(async () => {
 
 /** From the first screen to « On garde quoi ? », by a typed balance. */
 async function toNeeds() {
-  await userEvent.click(
-    await screen.findByRole('button', { name: /Taper mon solde/ }),
-  )
+  await toBalance()
   await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '1200')
   await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
   await userEvent.click(
@@ -196,6 +212,7 @@ describe('WelcomeFlow (#1536)', () => {
 
   it('writes nothing before « Continuer », then tells the month and the needs', async () => {
     renderFlow()
+    await screen.findByRole('button', { name: /Déposer un relevé/ })
     await drop()
     // The checking account is made for the user, the file only previewed.
     expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
@@ -226,6 +243,7 @@ describe('WelcomeFlow (#1536)', () => {
 
   it('drops the import on « Annuler »', async () => {
     renderFlow()
+    await screen.findByRole('button', { name: /Déposer un relevé/ })
     await drop()
     await userEvent.click(
       await screen.findByRole('button', { name: 'Annuler' }),
@@ -244,6 +262,7 @@ describe('WelcomeFlow (#1536)', () => {
       ok(preview([row(0), row(1, 'conflict')])),
     )
     renderFlow()
+    await screen.findByRole('button', { name: /Déposer un relevé/ })
     await drop()
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({
@@ -259,9 +278,7 @@ describe('WelcomeFlow (#1536)', () => {
       ok({ month: null, recurring: null, savedCents: null, suggested: [] }),
     )
     renderFlow()
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Taper mon solde' }),
-    )
+    await toBalance()
     await userEvent.type(
       screen.getByLabelText('Solde, Compte courant'),
       '1842,50',
@@ -280,8 +297,77 @@ describe('WelcomeFlow (#1536)', () => {
     )
   })
 
+  it('asks the bank before a statement, shows where its file is, and makes the account there', async () => {
+    renderFlow()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Déposer un relevé/ }),
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Ta banque ?' }),
+    ).toBeInTheDocument()
+    // No file is asked before the bank is known.
+    expect(
+      screen.queryByRole('button', { name: 'J’ai déjà mon fichier' }),
+    ).not.toBeInTheDocument()
+    await pick(/^CIC/)
+    expect(screen.getByRole('heading', { name: /CIC/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Sur le site/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'J’ai déjà mon fichier' }),
+    ).toBeInTheDocument()
+    await drop()
+    expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
+    expect(api.accountsControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: { name: 'Compte courant', type: 'checking', institution: 'CIC' },
+      }),
+    )
+  })
+
+  it('asks the bank before a balance, and « Retour » goes one screen back', async () => {
+    api.welcomeControllerSummary.mockResolvedValue(
+      ok({ month: null, recurring: null, savedCents: null, suggested: [] }),
+    )
+    renderFlow()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Taper mon solde' }),
+    )
+    await pick(/^CIC/)
+    expect(screen.getByRole('heading', { name: /CIC/ })).toBeInTheDocument()
+    await pick('Retour')
+    expect(
+      screen.getByRole('heading', { name: 'Ta banque ?' }),
+    ).toBeInTheDocument()
+    await pick('Retour')
+    expect(
+      await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ }),
+    ).toBeInTheDocument()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Taper mon solde' }),
+    )
+    await pick(/^CIC/)
+    await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '950')
+    await pick('Continuer')
+    expect(await screen.findByText('C’est noté')).toBeInTheDocument()
+    expect(api.accountsControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: {
+          name: 'Compte courant',
+          type: 'checking',
+          institution: 'CIC',
+          balanceOnly: true,
+          balanceCents: 95_000,
+        },
+      }),
+    )
+  })
+
   it('adds the other accounts one at a time, each made and named for the user', async () => {
     renderFlow()
+    await screen.findByRole('button', { name: /Déposer un relevé/ })
     await drop()
     await userEvent.click(
       await screen.findByRole('button', { name: 'Continuer' }),
@@ -378,6 +464,8 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Taper mon solde' }),
     )
+    await title('Ta banque ?')
+    await user.click(screen.getByRole('button', { name: 'Autre banque' }))
     await title('Ton solde aujourd’hui')
     await goBack()
     await title(/Bienvenue,\s*Léa\./)
@@ -414,6 +502,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
 
   it('goes one screen back at a time from another account’s balance', async () => {
     renderFlow()
+    await screen.findByRole('button', { name: /Déposer un relevé/ })
     await drop()
     await user.click(await screen.findByRole('button', { name: 'Continuer' }))
     await screen.findByText(/^Dépensé (en|au) /)
@@ -438,6 +527,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
 
   it('holds on « Capi lit », where « Continuer » or « Annuler » decides', async () => {
     renderFlow()
+    await screen.findByRole('button', { name: /Déposer un relevé/ })
     await drop()
     await screen.findByText('Capi lit 3 mois')
     await goBack()

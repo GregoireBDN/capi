@@ -1,4 +1,5 @@
 import type { WelcomeStep } from '@capi/shared/welcome'
+import { FileUp } from 'lucide-react-native'
 import { View } from 'react-native'
 import {
   GuideList,
@@ -9,16 +10,18 @@ import {
 import { GuidePlaces } from '#/bank-guide/PlaceChoice'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
+import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { BankStep } from './BankStep'
-import { Key, Title } from './parts'
+import { Key, Title, Way } from './parts'
 import { Foot, Rise } from './Stage'
 
 /**
- * « Où trouver mon fichier ? » on the welcome's own blue screen (#1594;
- * never a panel over the welcome): the banks, then the chosen one's drawn
- * screens on a white card. The last key opens the file picker, as
- * « Déposer un relevé ».
+ * « Déposer un relevé » on the welcome's own blue screens (#1594; never a
+ * panel over the welcome): the banks, where the file is (its site, its
+ * app, or « J’ai déjà mon fichier »), then the chosen bank's drawn
+ * screens on a white card. The last key opens the file picker; the file
+ * goes to an account at that bank.
  */
 export function GuideStep({
   reading,
@@ -27,11 +30,15 @@ export function GuideStep({
 }: {
   /** The file is being picked or sent. */
   reading: boolean
-  onFile: () => void
+  /** The picker opens; its bank's name (none for « Autre banque »). */
+  onFile: (bank?: string) => void
   onBack: () => void
 }) {
+  const theme = useTheme()
   const guide = useGuide()
   const { at, last, choice, asks } = guide
+  const pick = () =>
+    onFile(choice && choice !== 'other' ? choice.name : undefined)
   const back = () => {
     if (choice === null) return onBack()
     haptic.key()
@@ -61,7 +68,18 @@ export function GuideStep({
             <GuideOpen at={at} onBlue />
           </View>
         )}
-        {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
+        {asks && (
+          <View style={{ gap: 8 }}>
+            <GuidePlaces guide={asks} onPick={guide.setPlace} />
+            <Way
+              icon={FileUp}
+              label="J’ai déjà mon fichier"
+              color={theme.primary}
+              busy={reading}
+              onPress={pick}
+            />
+          </View>
+        )}
         {choice === null && <GuideList onPick={guide.pick} />}
       </Rise>
       <Foot>
@@ -75,7 +93,7 @@ export function GuideStep({
                 label={last ? 'Déposer' : 'Suivant'}
                 busy={reading}
                 onPress={() => {
-                  if (last) return onFile()
+                  if (last) return pick()
                   haptic.open()
                   guide.next()
                 }}
@@ -101,7 +119,7 @@ export function AsideStep({
 }: {
   step: WelcomeStep
   reading: boolean
-  onFile: () => void
+  onFile: (bank?: string) => void
   onLinked: (connectionId: string) => void
   onBack: () => void
 }) {

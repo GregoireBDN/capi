@@ -44,6 +44,13 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
     page.getByRole('button', { name: /Relier ma banque/ }),
   ).toBeDisabled()
 
+  // The bank first, then where its file is; who has it goes on.
+  await page.getByRole('button', { name: /Déposer un relevé/ }).click()
+  await page.getByRole('button', { name: /^CIC/ }).click()
+  await expect(
+    page.getByRole('button', { name: 'J’ai déjà mon fichier' }),
+  ).toBeVisible()
+
   // 2. « Capi lit »: nothing is written before « Continuer ».
   await page.getByLabel('Relevé à déposer').setInputFiles(STATEMENT)
   await expect(page.getByText('Capi lit 3 mois')).toBeVisible()

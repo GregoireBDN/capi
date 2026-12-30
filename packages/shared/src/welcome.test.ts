@@ -6,6 +6,7 @@ import {
   WELCOME_WAIT_MS,
   welcomeStillWaits,
   anotherAccountName,
+  firstAccountOf,
   kindTakesStatement,
   foundLines,
   monthParts,
@@ -70,6 +71,23 @@ const summary: WelcomeSummary = {
   savedCents: 23_000,
   suggested: ['subscriptions', 'envelopes'],
 }
+
+describe('firstAccountOf', () => {
+  it('makes the checking account at the bank chosen', () => {
+    expect(firstAccountOf('CIC')).toEqual({
+      name: 'Compte courant',
+      type: 'checking',
+      institution: 'CIC',
+    })
+  })
+
+  it('names no bank for « Autre banque »', () => {
+    expect(firstAccountOf(undefined)).toEqual({
+      name: 'Compte courant',
+      type: 'checking',
+    })
+  })
+})
 
 describe('the preview of a first statement', () => {
   it('is confirmed from the welcome when nothing is to decide', () => {
