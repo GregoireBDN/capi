@@ -266,6 +266,11 @@ html[data-discreet]
 .welcome-blue [data-slot='wordmark'] > img {
   visibility: hidden;
 }
+/* What a password manager fills in is on the browser's own pale fill:
+   dark type there, never the blue's white. */
+.welcome-blue input:-webkit-autofill {
+  -webkit-text-fill-color: var(--w-ink);
+}
 /* A search field straight on the blue is a white one. */
 .welcome-blue .welcome-card [data-slot='search-field'] > input {
   background: var(--card);

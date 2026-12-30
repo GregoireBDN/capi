@@ -44,6 +44,7 @@ export default function SignIn() {
     )
   return (
     <AuthFrame
+      bare
       foot={
         <>
           <TextLink

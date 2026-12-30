@@ -192,13 +192,16 @@ export function LoginForm({
     await enterApp()
   }
 
+  // On the blue of the sign-in, what failed is said on a white card.
   const errorAlert = error && (
-    <Alert variant="destructive">
-      <AlertDescription>{error}</AlertDescription>
-      <AlertAction onClick={() => setError(null)} aria-label="Fermer">
-        <X className="size-3.5" />
-      </AlertAction>
-    </Alert>
+    <div className="welcome-card rounded-control bg-popover">
+      <Alert variant="destructive">
+        <AlertDescription>{error}</AlertDescription>
+        <AlertAction onClick={() => setError(null)} aria-label="Fermer">
+          <X className="size-3.5" />
+        </AlertAction>
+      </Alert>
+    </div>
   )
 
   if (challenge) {

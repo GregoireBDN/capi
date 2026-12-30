@@ -1,20 +1,26 @@
 import { LockKeyholeOpen } from 'lucide-react-native'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from '#/lib/theme'
+import { SurfaceContext, useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { TextLink } from '#/ui/TextLink'
 import { Wordmark } from '#/ui/Wordmark'
-import { Lights } from './AuthFrame'
 
-/** Over everything while Capi waits for Face ID. */
-export function LockScreen({
-  onUnlock,
-  onSignOut,
-}: {
+interface LockProps {
   onUnlock: () => void
   onSignOut: () => void
-}) {
+}
+
+/** Over everything while Capi waits for Face ID, in the sign-in's blue. */
+export function LockScreen(props: LockProps) {
+  return (
+    <SurfaceContext.Provider value="blue">
+      <Lock {...props} />
+    </SurfaceContext.Provider>
+  )
+}
+
+function Lock({ onUnlock, onSignOut }: LockProps) {
   const theme = useTheme()
   const { bottom } = useSafeAreaInsets()
   return (
@@ -26,7 +32,6 @@ export function LockScreen({
         backgroundColor: theme.background,
       }}
     >
-      <Lights />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Wordmark width={190} front />
       </View>

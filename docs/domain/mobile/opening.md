@@ -8,13 +8,14 @@ From the launch screen to the first page, Capi is never empty (#1529). A cover l
 
 - **One gravity** for the three bounces (`launch/hops.ts`): each lasts as the square root of its height, the dot leaves from where its waiting bounce had it, flattens where it lands, and the letter gives way under it. The « a » only comes once the dot is over it: it stands where the dot waits.
 
-| The first page                       | How the cover leaves                                                      |
-| ------------------------------------ | ------------------------------------------------------------------------- |
-| Draws the name (sign-in, the lock)   | The name travels to the page's own and shrinks to its size (`carry`)      |
-| Does not (home, « Hors ligne »)      | The name melts into the page (`dissolve`)                                 |
-| An error screen                      | The mark fades, unopened: a failure is not announced by the name (`fade`) |
-| Any, with « Réduire les animations » | The cover only fades, and the dot does not bounce                         |
+| The first page                       | How the cover leaves                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Draws the name (sign-in, the lock)   | The dot grows until the screen is blue, then the name travels to the page's own (`carry`) |
+| Does not (home, « Hors ligne »)      | The name melts into the page (`dissolve`)                                                 |
+| An error screen                      | The mark fades, unopened: a failure is not announced by the name (`fade`)                 |
+| Any, with « Réduire les animations » | The cover only fades, and the dot does not bounce                                         |
 
+- **Before a blue page** (the sign-in and the lock, the owner's « Tout bleu », 2026-12-30): the dot grows from the « i » until the whole screen is in the action colour (0.5 second), the name turning to the blue's one type colour, dot included; then the name travels, and the page's parts come up once it has landed (`Arrives` in `auth/AuthFrame.tsx`). A page says it is blue by its surface (`SurfaceContext` `blue`, read by `ui/Wordmark.tsx` into the place it gives).
 - **A fast answer is not held back**: the cover leaves as soon as the page is ready; the three bounces take 0.8 second and the leaving 0.4, and nothing waits for the waiting bounce to end.
 - **« Réessayer »** on the opening's error screen, and on « Mets à jour Capi », brings the loader back over it, then asks the server. It is seen at least 0.6 second (`SEEN_AGAIN_MS`), so it never blinks, and leads to the page or to the error again.
 - **The lock is under the cover**: Face ID is asked while Capi opens, and the name travels to the lock's when it has not passed yet.

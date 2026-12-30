@@ -1,9 +1,13 @@
-import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native'
+import Animated, {
+  Easing,
+  FadeInDown,
+  useReducedMotion,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
-import { useTheme } from '#/lib/theme'
+import { useOpening } from '#/lib/opening'
+import { SurfaceContext, useTheme } from '#/lib/theme'
 import { STRIP } from '#/nav/ServerStrip'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
@@ -11,54 +15,60 @@ import { Wordmark } from '#/ui/Wordmark'
 
 const WIDEST = 440
 
-/** The two soft lights behind the signed-out screens, as on the web (#543). */
-export function Lights() {
-  // One name each: a browser would take another screen's, hidden.
-  const id = useId()
-  const theme = useTheme()
+/**
+ * A part of a signed-out screen: unseen under the opening's cover, it comes
+ * up once the name has landed, after the parts before it.
+ */
+function Arrives({ at, children }: { at: number; children: ReactNode }) {
+  const { covered } = useOpening()
+  const still = useReducedMotion()
+  if (covered) return <View style={{ opacity: 0 }}>{children}</View>
   return (
-    <Svg
-      style={{ position: 'absolute', inset: 0 }}
-      width="100%"
-      height="100%"
-      viewBox="0 0 100 200"
-      preserveAspectRatio="none"
+    <Animated.View
+      entering={
+        still
+          ? undefined
+          : FadeInDown.delay(at * 70)
+              .duration(520)
+              .easing(Easing.bezier(0.2, 0.8, 0.2, 1))
+      }
     >
-      <Defs>
-        <RadialGradient id={`${id}blue`}>
-          <Stop offset="0" stopColor={theme.primary} stopOpacity={0.3} />
-          <Stop offset="1" stopColor={theme.primary} stopOpacity={0} />
-        </RadialGradient>
-        <RadialGradient id={`${id}sky`}>
-          <Stop offset="0" stopColor="#7dd3fc" stopOpacity={0.35} />
-          <Stop offset="1" stopColor="#7dd3fc" stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx="18" cy="30" rx="95" ry="75" fill={`url(#${id}blue)`} />
-      <Ellipse cx="90" cy="175" rx="85" ry="70" fill={`url(#${id}sky)`} />
-    </Svg>
+      {children}
+    </Animated.View>
   )
 }
 
 /**
- * A signed-out screen, the owner's « A · Carte de verre » (#543): the name,
- * one card, quiet links under it. It rises with the keyboard.
+ * A signed-out screen, the owner's « Tout bleu » (2026-12-30), as on the
+ * web: the whole screen in the action colour, the name, then what it asks.
+ * The sign-in (`bare`) is straight on the blue, the name in large above and
+ * its keys low; the others are a white card. It rises with the keyboard.
  */
-export function AuthFrame({
-  title,
-  children,
-  foot,
-}: {
+export function AuthFrame(props: {
   title?: string
   children: ReactNode
   /** Under the card: quiet buttons. */
   foot?: ReactNode
+  /** No card: the fields and keys are on the blue itself. */
+  bare?: boolean
 }) {
+  return (
+    <SurfaceContext.Provider value="blue">
+      <Screen {...props} />
+    </SurfaceContext.Provider>
+  )
+}
+
+function Screen({
+  title,
+  children,
+  foot,
+  bare = false,
+}: Parameters<typeof AuthFrame>[0]) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <Lights />
       <KeyboardAvoidingView
         behavior="padding"
         keyboardVerticalOffset={STRIP}
@@ -78,30 +88,52 @@ export function AuthFrame({
             paddingBottom: insets.bottom + 20,
           }}
         >
-          <View style={{ alignItems: 'center' }}>
-            <Wordmark />
-          </View>
-          <Card style={{ padding: 18, gap: 14 }}>
-            {title && (
-              <T
-                size={22}
-                weight={600}
-                accessibilityRole="header"
-                style={{ textAlign: 'center' }}
-              >
-                {title}
-              </T>
+          <View
+            style={{
+              flexGrow: bare ? 1 : 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10,
+            }}
+          >
+            <Wordmark width={bare ? 230 : 150} />
+            {bare && (
+              <Arrives at={0}>
+                <T color={theme.muted}>Tes comptes, d’un coup d’œil.</T>
+              </Arrives>
             )}
-            {children}
-          </Card>
-          {foot && <View style={{ gap: 4 }}>{foot}</View>}
+          </View>
+          <Arrives at={1}>
+            {bare ? (
+              <View style={{ gap: 14 }}>{children}</View>
+            ) : (
+              <Card style={{ padding: 18, gap: 14 }}>
+                {title && (
+                  <T
+                    size={22}
+                    weight={600}
+                    accessibilityRole="header"
+                    style={{ textAlign: 'center' }}
+                  >
+                    {title}
+                  </T>
+                )}
+                {children}
+              </Card>
+            )}
+          </Arrives>
+          {foot && (
+            <Arrives at={2}>
+              <View style={{ gap: 4 }}>{foot}</View>
+            </Arrives>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
   )
 }
 
-/** Why it did not pass, in the card. */
+/** Why it did not pass, under the fields. */
 export function Failure({ children }: { children: string | null }) {
   const theme = useTheme()
   if (!children) return null
