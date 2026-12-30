@@ -23,8 +23,7 @@ export function SignOutRow() {
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
 
-  // The browser may hold the logout response while it clears its cache
-  // (`Clear-Site-Data`): the key shows a spinner meanwhile.
+  // The key shows a spinner until the API has ended the session.
   async function runSignOut() {
     setPending(true)
     try {
