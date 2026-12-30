@@ -13,7 +13,8 @@ import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { StuckTitle, useStuckGroup } from '#/nav/StuckTitle'
+import { Stuck } from '#/nav/head-slot'
+import { useStuckGroup } from '#/nav/stuck-group'
 import { AddPill } from '#/ui/AddPill'
 import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
@@ -38,32 +39,45 @@ type GroupOf = {
   categories: readonly CategoryDto[]
 }
 
-/**
- * A group's name, its count and, for a kind, « + Ajouter »: a new category
- * of that group. Drawn on the group and again where it stays in sight.
- */
-function GroupTitle({ group }: { group: GroupOf }) {
+/** A group's count and, for a kind, « + Ajouter »: a new category of it. */
+function GroupEnd({ group }: { group: GroupOf }) {
   const theme = useTheme()
-  const { key, title, categories } = group
+  const kind = group.key === 'archived' ? null : group.key
   return (
-    <SectionTitle
-      wrap
-      end={
-        <View style={{ gap: 8, flexDirection: 'row', alignItems: 'center' }}>
-          <T size={16.5} color={theme.muted} tabular>
-            {String(categories.length)}
-          </T>
-          {key !== 'archived' && (
-            <AddPill
-              label={`Ajouter une catégorie, ${title}`}
-              onPress={() => open(undefined, key)}
-            />
-          )}
-        </View>
-      }
+    <View style={{ gap: 8, flexDirection: 'row', alignItems: 'center' }}>
+      <T size={16.5} color={theme.muted} tabular>
+        {String(group.categories.length)}
+      </T>
+      {kind && (
+        <AddPill
+          label={`Ajouter une catégorie, ${group.title}`}
+          onPress={() => open(undefined, kind)}
+        />
+      )}
+    </View>
+  )
+}
+
+/**
+ * The group passing under the page's top, a line of the folded top under
+ * the page's name and no bigger than it: its name, its count, « + Ajouter ».
+ */
+function StuckGroup({ group }: { group: GroupOf }) {
+  return (
+    <View
+      style={{
+        gap: 12,
+        minHeight: 36,
+        marginTop: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
     >
-      {title}
-    </SectionTitle>
+      <T size={17} weight={700} numberOfLines={1} style={{ flex: 1 }}>
+        {group.title}
+      </T>
+      <GroupEnd group={group} />
+    </View>
   )
 }
 
@@ -82,7 +96,9 @@ function Group({
       style={{ gap: 8 }}
       onLayout={(event) => onPlace(group.key, event.nativeEvent.layout.y)}
     >
-      <GroupTitle group={group} />
+      <SectionTitle wrap end={<GroupEnd group={group} />}>
+        {group.title}
+      </SectionTitle>
       {group.categories.length === 0 && (
         <T size={16.5} color={theme.muted} style={{ paddingHorizontal: 5 }}>
           Aucune catégorie
@@ -158,18 +174,12 @@ export default function CategoriesPage() {
     groups.push({ key: 'archived', title: 'Archivées', categories: archived })
   const under = groups.find((group) => group.key === stuck.current)
   return (
-    <View style={{ flex: 1 }}>
-      <Screen onMoved={stuck.moved}>
-        {header}
-        {groups.map((group) => (
-          <Group key={group.key} group={group} onPlace={stuck.place} />
-        ))}
-      </Screen>
-      {under && (
-        <StuckTitle>
-          <GroupTitle group={under} />
-        </StuckTitle>
-      )}
-    </View>
+    <Screen onMoved={stuck.moved}>
+      {header}
+      <Stuck>{under ? <StuckGroup group={under} /> : null}</Stuck>
+      {groups.map((group) => (
+        <Group key={group.key} group={group} onPlace={stuck.place} />
+      ))}
+    </Screen>
   )
 }

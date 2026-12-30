@@ -1,9 +1,12 @@
-import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
+import {
+  useRegisterPageAction,
+  useStuckSection,
+  PageHeader,
+} from '#/components/app-shell'
 import { Button, ItemRow, Skeleton, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { PlusIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import {
   KIND_GROUP_LABELS,
@@ -43,108 +46,110 @@ function CategoryList({
   )
 }
 
-/**
- * A titled group of categories: its name above, on the page, its count at
- * the end of the line (#1543), then one card per category (direction E, #1097: titles above cards).
- */
-function CategorySection({
+type GroupKey = TransactionKind | 'archived'
+
+/** A group's count and, for a kind, « + Ajouter »: a new category of it. */
+function GroupEnd({
   title,
   count,
-  note,
   onAdd,
-  children,
 }: {
   title: string
   count: number
-  note?: string
+  onAdd?: () => void
+}) {
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <span className="text-muted-foreground text-xs tabular-nums">
+        {count}
+      </span>
+      {onAdd && (
+        <AddPill label={`Ajouter une catégorie, ${title}`} onClick={onAdd} />
+      )}
+    </span>
+  )
+}
+
+interface GroupOf {
+  key: GroupKey
+  title: string
+  categories: readonly CategoryDto[]
   /** « + Ajouter » at the title's end: a new category of this group. */
   onAdd?: () => void
-  children: ReactNode
+}
+
+/**
+ * A titled group of categories: its name above, on the page, its count and
+ * its « + Ajouter » at the end of the line (#1543), then one card per
+ * category (direction E, #1097: titles above cards).
+ */
+function CategorySection({
+  group,
+  onEdit,
+  onPlace,
+}: {
+  group: GroupOf
+  onEdit: (category: CategoryDto) => void
+  /** The title's element, for the header to take it once it has passed. */
+  onPlace: (key: GroupKey, title: HTMLElement | null) => void
 }) {
   const id = useId()
+  const { key, title, categories } = group
   return (
     <section aria-labelledby={id}>
-      {/* The title stays in sight under the page's header while its rows
-          scroll (the owner's « Le titre reste », 2026-12-30): « + Ajouter »
-          is always at hand, with no key at the bottom. */}
-      <div className="bg-background sticky top-(--page-header,0px) z-[5] -mx-4 px-4 pb-1 sm:-mx-6 sm:px-6">
+      <div ref={(element) => onPlace(key, element)}>
         <SectionTitle
           id={id}
           title={title}
           wrap
           end={
-            <span className="flex shrink-0 items-center gap-2">
-              <span className="text-muted-foreground text-xs tabular-nums">
-                {count}
-              </span>
-              {onAdd && (
-                <AddPill
-                  label={`Ajouter une catégorie, ${title}`}
-                  onClick={onAdd}
-                />
-              )}
-            </span>
+            <GroupEnd
+              title={title}
+              count={categories.length}
+              onAdd={group.onAdd}
+            />
           }
         />
       </div>
-      {note && (
-        <p className="text-muted-foreground px-1 pb-2 text-xs">{note}</p>
+      {key === 'archived' && (
+        <p className="text-muted-foreground px-1 pb-2 text-xs">
+          Absentes des listes de choix ; leurs opérations, budgets et
+          statistiques restent visibles.
+        </p>
       )}
-      {children}
-    </section>
-  )
-}
-
-/** The active categories of one kind (expenses, income or transfers). */
-function KindCard({
-  kind,
-  categories,
-  onEdit,
-  onAdd,
-}: {
-  kind: TransactionKind
-  categories: readonly CategoryDto[]
-  onEdit: (category: CategoryDto) => void
-  onAdd: () => void
-}) {
-  return (
-    <CategorySection
-      title={KIND_GROUP_LABELS[kind]}
-      count={categories.length}
-      onAdd={onAdd}
-    >
       {categories.length > 0 ? (
         <CategoryList
-          label={KIND_GROUP_LABELS[kind]}
+          label={key === 'archived' ? 'Catégories archivées' : title}
           categories={categories}
           onEdit={onEdit}
         />
       ) : (
         <p className="text-muted-foreground text-sm">Aucune catégorie.</p>
       )}
-    </CategorySection>
+    </section>
   )
 }
 
-function ArchivedCard({
-  categories,
-  onEdit,
-}: {
-  categories: readonly CategoryDto[]
-  onEdit: (category: CategoryDto) => void
-}) {
+/**
+ * The group passing under the header, a line of the folded header: its
+ * name, its count, « + Ajouter » (the owner's « Le titre reste »,
+ * 2026-12-30). Out of the readers' way: the group's own title says it.
+ */
+function StuckGroup({ group }: { group: GroupOf }) {
   return (
-    <CategorySection
-      title="Archivées"
-      count={categories.length}
-      note="Absentes des listes de choix ; leurs opérations, budgets et statistiques restent visibles."
-    >
-      <CategoryList
-        label="Catégories archivées"
-        categories={categories}
-        onEdit={onEdit}
+    <div className="flex min-h-9 items-center justify-between gap-3">
+      <span
+        aria-hidden
+        className="min-w-0 flex-1 truncate text-sm font-bold tracking-tight"
+      >
+        {group.title}
+      </span>
+      <GroupEnd
+        title={group.title}
+        count={group.categories.length}
+        onAdd={group.onAdd}
       />
-    </CategorySection>
+    </div>
   )
 }
 
@@ -177,6 +182,16 @@ export function CategoriesPage() {
   const active = all.filter((category) => !category.archivedAt)
   const archived = all.filter((category) => category.archivedAt)
   // In the page's « ⋮ » inside the shell (#386), not a bar at the bottom.
+  const groups: GroupOf[] = TRANSACTION_KINDS.map((kind) => ({
+    key: kind,
+    title: KIND_GROUP_LABELS[kind],
+    categories: active.filter((category) => category.kind === kind),
+    onAdd: () => edit(null, kind),
+  }))
+  if (archived.length > 0)
+    groups.push({ key: 'archived', title: 'Archivées', categories: archived })
+  const stuck = useStuckSection<GroupKey>()
+  const under = groups.find((group) => group.key === stuck.current)
   const inMenu = useRegisterPageAction({
     label: 'Ajouter une catégorie',
     icon: <TagIcon />,
@@ -187,7 +202,10 @@ export function CategoriesPage() {
 
   return (
     <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
-      <PageHeader title="Catégories" />
+      <PageHeader
+        title="Catégories"
+        stuck={under && <StuckGroup group={under} />}
+      />
 
       {categories.isPending && (
         <div className="space-y-3">
@@ -204,27 +222,15 @@ export function CategoriesPage() {
 
       {/* One column on every screen (the owner's rule, #540). */}
       {categories.isSuccess && (
-        <div className="grid items-start gap-4">
-          {[TRANSACTION_KINDS.slice(0, 1), TRANSACTION_KINDS.slice(1)].map(
-            (kinds, column) => (
-              <div key={column} className="min-w-0 space-y-4">
-                {kinds.map((kind) => (
-                  <KindCard
-                    key={kind}
-                    kind={kind}
-                    categories={active.filter(
-                      (category) => category.kind === kind,
-                    )}
-                    onEdit={edit}
-                    onAdd={() => edit(null, kind)}
-                  />
-                ))}
-                {column === 1 && archived.length > 0 && (
-                  <ArchivedCard categories={archived} onEdit={edit} />
-                )}
-              </div>
-            ),
-          )}
+        <div className="space-y-4">
+          {groups.map((group) => (
+            <CategorySection
+              key={group.key}
+              group={group}
+              onEdit={edit}
+              onPlace={stuck.place}
+            />
+          ))}
         </div>
       )}
 

@@ -61,6 +61,12 @@ interface PageHeaderProps {
    * the title, after the description, drawn small (#1206).
    */
   trailing?: ReactNode
+  /**
+   * A line of the folded header, under the title: the group of the page
+   * whose rows are passing under it (Catégories, the owner's « Le titre
+   * reste », 2026-12-30, `useStuckSection`). Nothing at the page's top.
+   */
+  stuck?: ReactNode
 }
 
 /**
@@ -238,6 +244,7 @@ export function PageHeader({
   compactTitle = false,
   leading: ownLeading,
   trailing,
+  stuck,
 }: PageHeaderProps) {
   const { back, leading } = usePageLead(ownBack, ownLeading)
   const inShell = useInShell()
@@ -376,6 +383,11 @@ export function PageHeader({
               </div>
             )}
           </div>
+          {stuck && (
+            <div className="-mt-2 hidden basis-full group-data-[folded]/head:block md:absolute md:inset-y-0 md:right-6 md:mt-0 md:content-center">
+              {stuck}
+            </div>
+          )}
           {inShell
             ? // They need JavaScript anyway: the menu appears once the header
               // has mounted.

@@ -5,9 +5,11 @@ import type { ReactNode } from 'react'
  * What stays at the top of a page while it scrolls: its header as drawn at
  * the page's top (`head`), the small line it folds into once the page has
  * moved (`small`), the round keys that go beside « Capi » (`keys`), the
- * month's ‹ › (`under`), and at its bottom the page's main key (`foot`).
+ * month's ‹ › (`under`), the title of the group passing under it, a line
+ * of its own in the folded top (`stuck`), and at its bottom the page's main
+ * key (`foot`).
  */
-export type HeadPart = 'head' | 'small' | 'keys' | 'under' | 'foot'
+export type HeadPart = 'head' | 'small' | 'keys' | 'under' | 'stuck' | 'foot'
 
 /**
  * What a page pinned with `Pinned`, for its header to draw under its title:
@@ -42,6 +44,17 @@ export function usePinned(part: HeadPart, node: ReactNode): boolean {
  */
 export function Pinned({ children }: { children: ReactNode }) {
   return usePinned('under', children) ? null : children
+}
+
+/**
+ * The title of the group whose rows are passing under the page's top
+ * (Catégories, the owner's « Le titre reste », 2026-12-30): a line of the
+ * folded top's capsule, under the page's name, so the rows pass under one
+ * piece of glass and nothing cuts them (his remark on a band of its own).
+ */
+export function Stuck({ children }: { children: ReactNode }) {
+  usePinned('stuck', children)
+  return null
 }
 
 /**

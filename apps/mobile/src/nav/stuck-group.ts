@@ -1,11 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { View } from 'react-native'
-import { useTheme } from '#/lib/theme'
 import { useFoldedTop } from './Screen'
-
-/** A page's side room (`Screen`): the band goes from edge to edge. */
-const EDGE = 20
 
 /**
  * Which group of a page is passing under its top: each group tells where
@@ -55,31 +49,4 @@ export function useStuckGroup<TKey extends string>() {
     [settle],
   )
   return { current, place, moved }
-}
-
-/**
- * A group's title kept in sight right under the page's folded top while
- * its rows scroll (Catégories, the owner's « Le titre reste », 2026-12-30):
- * drawn over the page, beside its `Screen`, with the title the group
- * itself draws.
- */
-export function StuckTitle({ children }: { children: ReactNode }) {
-  const theme = useTheme()
-  const top = useFoldedTop()
-  return (
-    <View
-      style={{
-        position: 'absolute',
-        top,
-        left: 0,
-        right: 0,
-        paddingHorizontal: EDGE,
-        paddingTop: 4,
-        paddingBottom: 8,
-        backgroundColor: theme.background,
-      }}
-    >
-      {children}
-    </View>
-  )
 }

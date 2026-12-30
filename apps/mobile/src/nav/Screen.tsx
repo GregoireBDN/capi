@@ -203,8 +203,8 @@ function Fold({
 }
 
 /**
- * How far down the screen the folded top reaches: where a title that stays
- * in sight under it (`StuckTitle`) sits.
+ * How far down the screen the folded top reaches: a group whose title
+ * passes it hands that title to the top (`Stuck`, `useStuckGroup`).
  */
 export function useFoldedTop(): number {
   // The room over the capsule, its own, « Capi », the gap, the small line,
@@ -346,6 +346,7 @@ function Held({
                   head={parts.head}
                   small={parts.small}
                 />
+                {folded && parts.stuck}
               </Capsule>
             </HeadUnder.Provider>
           </View>
@@ -401,7 +402,7 @@ type ScreenProps = {
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
   /** How far the page has scrolled and where its first block starts, for
-   *  what follows it (`StuckTitle`). */
+   *  what follows it (`useStuckGroup`). */
   onMoved?: (y: number, first: number) => void
 }
 
