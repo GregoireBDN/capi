@@ -37,7 +37,7 @@ vi.mock('#/components/app-shell', async (original) => ({
 // « À ranger » and the creation have their own data.
 vi.mock('#/components/envelopes', async (original) => ({
   ...(await original<object>()),
-  OffersCard: () => null,
+  OffersCard: () => <h2>À ranger</h2>,
   CreateEnvelopeSheet: () => null,
 }))
 vi.mock('@tanstack/react-router', () => ({
@@ -149,6 +149,15 @@ describe('the order, on the page (#1274)', () => {
     // The last place with a target: no further.
     await user.keyboard('{ArrowDown}')
     expect(api.reservesControllerSetOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts « À ranger » above the reserves, as the app does', async () => {
+    await renderPage()
+    const titles = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((title) => title.textContent)
+    expect(titles.indexOf('À ranger')).toBeGreaterThanOrEqual(0)
+    expect(titles.indexOf('À ranger')).toBeLessThan(titles.indexOf('Réserves'))
   })
 
   it('gives no handle to a reserve without a target', async () => {
