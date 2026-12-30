@@ -4,7 +4,8 @@
  * the phone app's.
  */
 
-import { type AnswerDay, answerDay, type Dated } from './answer-day'
+import { answerDay } from './answer-day'
+import type { AnswerDay, Dated } from './answer-day'
 import { formatCents } from './money'
 
 interface Row {

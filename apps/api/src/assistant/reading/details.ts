@@ -146,6 +146,18 @@ function takePeriods(sentence: Sentence, today: string) {
   }
 }
 
+/** An envelope, and its name while the sentence still says it. */
+function saidEnvelope(
+  sentence: Sentence,
+  { envelopes }: KnownNames,
+  own: readonly OwnWord[],
+): { envelopeId: string | null; called: string } {
+  const taught = takeOwn(sentence, own, ['envelope'])
+  if (taught) return { envelopeId: taught.thing, called: '' }
+  const envelope = readName(sentence.left, envelopes)
+  return { envelopeId: idOf(envelope), called: envelope?.name ?? '' }
+}
+
 /** Takes out what the sentence says of a name: « les imprévus ». */
 function takeName(sentence: Sentence, name: string): void {
   const names = wordsOf(name).filter(({ length }) => length > 2)
@@ -265,9 +277,7 @@ export function readWords(
   const personId =
     takeOwn(sentence, own, ['person'])?.thing ??
     idOf(readName(sentence.left, known.people))
-  const ownEnvelope = takeOwn(sentence, own, ['envelope'])
-  const envelope = ownEnvelope ? null : readName(sentence.left, known.envelopes)
-  const envelopeId = ownEnvelope?.thing ?? idOf(envelope)
+  const { envelopeId, called } = saidEnvelope(sentence, known, own)
   // « Le virement de 300 € » is any of them, not « Virement interne ».
   const filing = known.categories.filter(({ kind }) => kind !== 'transfer')
   const categories = alsoCalled(filing, CATEGORY_WORDS)
@@ -298,7 +308,7 @@ export function readWords(
       someone,
     })
   // Once the category is read: « vacances » may be both.
-  if (envelope) takeName(sentence, envelope.name)
+  takeName(sentence, called)
   return {
     readIn: {
       account: accountWords,
