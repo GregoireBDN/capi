@@ -13,7 +13,7 @@ import {
   VAULT_SHEET_LAG,
 } from '@capi/shared/vault-folder'
 import type { VaultPhase } from '@capi/shared/vault-folder'
-import { LockKeyhole, LockKeyholeOpen } from 'lucide-react-native'
+import { Download, LockKeyhole, LockKeyholeOpen } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import Animated, {
@@ -121,9 +121,17 @@ function Sheet({
  * 2026-12-28). At rest the sheets and the flap rock; it stays so while the vault asks who is there; once it
  * said yes the flap falls open and the sheets rise; `leaving`, drawn over
  * the open vault, sinks and fades while the folders fly out of it. With
- * « Réduire les animations » nothing rocks.
+ * « Réduire les animations » nothing rocks. `mark` is what the flap
+ * carries: the padlock, or the arrow of « Mes données », the same folder
+ * taken away (#1784), which never opens.
  */
-export function VaultFolder({ phase }: { phase: VaultPhase }) {
+export function VaultFolder({
+  phase,
+  mark = 'lock',
+}: {
+  phase: VaultPhase
+  mark?: 'lock' | 'download'
+}) {
   const theme = useTheme()
   const still = useReducedMotion()
   const opened = phase === 'ok' || phase === 'leaving'
@@ -238,7 +246,9 @@ export function VaultFolder({ phase }: { phase: VaultPhase }) {
           flap,
         ]}
       >
-        {opened ? (
+        {mark === 'download' ? (
+          <Download size={44} color={theme.onPrimary} />
+        ) : opened ? (
           <Animated.View style={lock}>
             <LockKeyholeOpen size={44} color={theme.onPrimary} />
           </Animated.View>

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import type { DataExportSummary } from './data-export.service'
+import type { DataExportSummary } from './summary'
 
 /** What « Mes données » shows before the download (#548). */
 export class DataExportSummaryDto implements DataExportSummary {
@@ -30,4 +30,12 @@ export class DataExportSummaryDto implements DataExportSummary {
       'Crypto holdings and the securities held in a PEA or a compte-titres.',
   })
   investments!: number
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'date',
+    description: "The first operation's day, null with no operation.",
+  })
+  since!: string | null
 }

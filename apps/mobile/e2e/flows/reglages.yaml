@@ -92,7 +92,7 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Mes données'
 - extendedWaitUntil:
-    visible: 'Télécharger le zip'
+    visible: 'Tout télécharger'
     timeout: 30000
-- waitForAnimationToEnd
+# The folder rocks for ever: nothing to wait for.
 - takeScreenshot: reglages-8-donnees

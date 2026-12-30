@@ -252,6 +252,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Data export (database)', () => {
         envelopes: 0,
         receivables: 0,
         investments: 1,
+        since: '2026-10-01',
       })
     })
   })
