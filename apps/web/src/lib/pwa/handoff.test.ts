@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { handoffTarget } from './handoff'
-import { handoffUrl } from './install-events'
 
 describe('handoffTarget (#539)', () => {
   it('follows the page a tab handed over', () => {
-    expect(handoffTarget(handoffUrl('/transactions?month=2026-11'))).toBe(
+    expect(handoffTarget('web+capi:/transactions?month=2026-11')).toBe(
       '/transactions?month=2026-11',
     )
     expect(handoffTarget('WEB+CAPI:/budget')).toBe('/budget')

@@ -19,7 +19,6 @@ import {
 } from '#/components/data-key'
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
 import { PasskeysCard } from './PasskeysCard'
-import { ScriptsRow } from './ScriptsRow'
 import { SecurityRow } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
@@ -108,7 +107,6 @@ export function SecurityPage({
           value={sessions && `${sessions.length}`}
           onClick={() => show('devices')}
         />
-        <ScriptsRow email={email} />
       </SettingsGroup>
 
       <PasskeySheet

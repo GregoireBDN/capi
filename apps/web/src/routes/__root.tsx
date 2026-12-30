@@ -1,5 +1,4 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { useEffect } from 'react'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { Toaster } from '@capi/ui'
@@ -13,23 +12,20 @@ import {
 import { AuthProvider } from '../lib/auth-context'
 import {
   DISCREET_INIT_SCRIPT,
-  INSTALL_EVENT_SCRIPT,
+  NO_INSTALL_BAR_SCRIPT,
   THEME_INIT_SCRIPT,
   ZOD_JITLESS_SCRIPT,
 } from '../lib/inline-scripts'
 import { trustedInlineScript } from '../lib/trusted-types'
 import { ENVIRONMENT_HEAD } from '../lib/pwa/environment-head'
-import { forcedInThisTab, readInstallPrompt } from '../lib/pwa/install-allowed'
 
 import appCss from '../globals.css?url'
 
 export const Route = createRootRoute({
   // Local, staging or production (#454, #581): `APP_ENVIRONMENT`, read
-  // on the server; the client reads back what the server rendered. The same
-  // for whether this server offers to install the app (#539).
+  // on the server; the client reads back what the server rendered.
   loader: () => ({
     environment: readAppEnvironment(),
-    installPrompt: readInstallPrompt(),
   }),
   head: ({ loaderData }) => {
     const env = ENVIRONMENT_HEAD[loaderData?.environment ?? 'production']
@@ -78,21 +74,14 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const { environment, installPrompt } = Route.useLoaderData()
-  // `?installer` on any first page, the sign-in page included: kept for the
-  // tab before a redirect drops it (#539).
-  useEffect(() => {
-    forcedInThisTab(window.location.search)
-  }, [])
+  const { environment } = Route.useLoaderData()
   const { themeColor } = ENVIRONMENT_HEAD[environment]
   return (
-    // `data-environment` and `data-install-prompt`: read back by the client
-    // (`ENVIRONMENT_ATTRIBUTE`, `INSTALL_PROMPT_ATTRIBUTE`).
+    // `data-environment`: read back by the client (`ENVIRONMENT_ATTRIBUTE`).
     <html
       lang="fr"
       suppressHydrationWarning
       data-environment={environment}
-      data-install-prompt={installPrompt ? 'on' : 'off'}
     >
       <head>
         {/* Allowed by their hashes in the CSP (`lib/security-headers.ts`) and
@@ -114,7 +103,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: trustedInlineScript(INSTALL_EVENT_SCRIPT),
+            __html: trustedInlineScript(NO_INSTALL_BAR_SCRIPT),
           }}
         />
         <HeadContent />

@@ -67,9 +67,9 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
       'Double authentification',
       'Code de secours',
       'Appareils',
-      'Outils connectés',
     ],
   },
+  { path: '/settings/access', name: 'Outils connectés' },
   { path: '/settings/notifications', name: 'Notifications' },
   {
     path: '/settings/appearance',
