@@ -19,7 +19,7 @@ Do not open a public issue or PR describing it. Report it privately to the owner
 
 ## Audit
 
-The manual audit lives in [`docs/security/`](docs/security/): the [threat model](docs/security/threat-model.md), the [OWASP ASVS 4.0 level 2 checklist](docs/security/asvs-l2-checklist.md), the latest [report](docs/security/audit-2026-11-14.md) with its owner checklist for the server, and [re-runnable checks](docs/security/pentest/README.md) against a throwaway production-like stack. Re-run them before exposing anything beyond the tailnet (#78) and after changes to authentication, the `/api` proxy or the deployment.
+The manual audit lives in [`docs/security/`](docs/security/): the [threat model](docs/security/threat-model.md), the [OWASP ASVS 4.0 level 2 checklist](docs/security/asvs-l2-checklist.md), the [report](docs/security/audit-2026-11-14.md) with its owner checklist for the server and the go-live pentests of December, the [final audit before going public](docs/security/audit-2026-12-30.md) (2026-12-30, #578), and [re-runnable checks](docs/security/pentest/README.md) against a throwaway production-like stack. Re-run them before exposing anything beyond the tailnet (#78) and after changes to authentication, the `/api` proxy or the deployment.
 
 ## Automated checks
 
