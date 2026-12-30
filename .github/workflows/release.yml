@@ -33,6 +33,7 @@ jobs:
       packages: read
     outputs:
       version: ${{ steps.resolve.outputs.version }}
+      db_image: ${{ steps.db.outputs.image }}
     steps:
       - name: Resolve and validate the version
         id: resolve
@@ -69,12 +70,24 @@ jobs:
           fi
 
       - name: Log in to GHCR
-        if: github.event_name == 'workflow_dispatch'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The database image is not built by the release: pin what `capi-db:17`
+      # is now, so production runs that one and not a later rebuild (#921).
+      - name: Read the database image's digest
+        id: db
+        if: github.event_name == 'push'
+        run: |
+          digest=$(docker buildx imagetools inspect "$REGISTRY/capi-db:17" --format '{{.Manifest.Digest}}')
+          if [[ ! $digest =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::no digest for capi-db:17"
+            exit 1
+          fi
+          echo "image=$REGISTRY/capi-db:17@$digest" >>"$GITHUB_OUTPUT"
 
       # Releases before #328 have no MCP adapter image (nor its service); before #464 the images are finances-*.
       - name: Check the images exist
@@ -282,13 +295,36 @@ jobs:
             exit 1
           fi
 
+      # deploy.sh runs these digests, not the tags (#921). A rollback ships none:
+      # the server has the ones it deployed (digests/<version>).
+      - name: Download the digests
+        if: github.event_name == 'push'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*-${{ needs.version.outputs.version }}
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - name: Write images.env
+        if: github.event_name == 'push'
+        env:
+          DB_IMAGE: ${{ needs.version.outputs.db_image }}
+        run: |
+          for app in api web mcp; do
+            image=$(cat "$RUNNER_TEMP/digests/capi-$app.txt")
+            echo "CAPI_IMAGE_${app^^}=$image" >>images.env
+          done
+          echo "CAPI_DB_IMAGE_RELEASE=$DB_IMAGE" >>images.env
+
       # VERSION is validated (vX.Y.Z), so expanding it client-side is safe.
       - name: Upload the release files
         run: |
           # shellcheck disable=SC2029
           # deploy.sh runs the compose policy shipped next to it (#918), unless
           # the server has its root-owned copy.
-          tar -cf - deploy/deploy.sh deploy/check-compose-policy.sh docker-compose.prod.yml |
+          files=(deploy/deploy.sh deploy/check-compose-policy.sh docker-compose.prod.yml)
+          if [[ -f images.env ]]; then files+=(images.env); fi
+          tar -cf - "${files[@]}" |
             ssh "$DEPLOY_HOST" "rm -rf '$RELEASE_DIR' && mkdir -p '$RELEASE_DIR' && tar -xf - -C '$RELEASE_DIR' &&
               cp '$RELEASE_DIR/deploy/deploy.sh' /srv/capi/deploy.sh.new && mv -f /srv/capi/deploy.sh.new /srv/capi/deploy.sh &&
               cp '$RELEASE_DIR/deploy/check-compose-policy.sh' /srv/capi/check-compose-policy.sh.new &&
