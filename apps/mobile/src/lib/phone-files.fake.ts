@@ -6,6 +6,8 @@ export const phone = {
   files: new Map<string, number>(),
   texts: new Map<string, string>(),
   stuck: new Set<string>(),
+  /** Folders that can be read, not emptied. */
+  readOnly: new Set<string>(),
 }
 
 export function phoneFiles() {
@@ -35,9 +37,15 @@ export function phoneFiles() {
     }
     move = async (to: File) => {
       if (phone.stuck.has(this.name)) throw new Error('locked')
+      if (phone.readOnly.has(this.parentDirectory.uri))
+        throw new Error('read only')
       phone.files.set(to.uri, this.size!)
       phone.files.delete(this.uri)
       this.uri = to.uri
+    }
+    copy = async (to: File) => {
+      if (phone.stuck.has(this.name)) throw new Error('locked')
+      phone.files.set(to.uri, this.size!)
     }
   }
   class Directory {

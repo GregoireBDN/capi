@@ -12,7 +12,7 @@ export type SettingId =
   | 'appearance'
   | 'modules'
   | 'capture'
-  | 'install'
+  | 'tools'
   | 'categories'
   | 'rules'
   | 'contacts'
@@ -31,7 +31,11 @@ export const SETTINGS: Record<SettingId, { label: string; glyph: GlyphName }> =
     appearance: { label: 'Apparence', glyph: 'moon' },
     modules: { label: 'Modules', glyph: 'squares-four' },
     capture: { label: 'Saisie automatique', glyph: 'lightning' },
-    install: { label: 'Installer l’app', glyph: 'download-simple' },
+    /**
+     * The keys a script reads Capi with, no matter of security (#1780): a row
+     * only while « Assistant IA » is off, the Assistants page lists them else.
+     */
+    tools: { label: 'Outils connectés', glyph: 'plugs-connected' },
     categories: { label: 'Catégories', glyph: 'tag' },
     rules: { label: 'Règles', glyph: 'funnel' },
     contacts: { label: 'Contacts', glyph: 'users' },
@@ -58,7 +62,7 @@ const BLOCKS: readonly SettingBlock[] = [
   {
     label: 'Mon Capi',
     tone: 'violet',
-    items: ['modules', 'capture', 'install'],
+    items: ['modules', 'capture', 'tools'],
   },
   {
     label: 'Classement',
@@ -80,7 +84,7 @@ export function settingBlocks({
   hidden = [],
 }: {
   admin: boolean
-  /** « Voitures » without its module, « Installer l’app » once installed. */
+  /** « Voitures » without its module, « Outils connectés » with « Assistant IA ». */
   hidden?: readonly SettingId[]
 }): SettingBlock[] {
   return (admin ? ADMIN_BLOCKS : BLOCKS)

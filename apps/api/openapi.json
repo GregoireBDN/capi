@@ -4761,7 +4761,7 @@
     },
     "/api/recurring/unfollowed": {
       "get": {
-        "description": "Expenses of the « Abonnements » category whose series has no recurring item and was charged in the last 45 days (#784): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).",
+        "description": "Expenses whose series has no recurring item, charged in the last 45 days and coming back (twice at the same price a month apart, or looking like a followed subscription), whatever their category (#784, #1772): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).",
         "operationId": "RecurringController_unfollowed",
         "parameters": [],
         "responses": {
@@ -21934,7 +21934,7 @@
             "description": "What was paid in the category, before what others owe or repaid on it (#359): `spentCents` is the owner’s part (« 400 € sur 800 € payés »). Equal to `spentCents` when nothing is shared."
           },
           "prepaid": {
-            "description": "Prepaid subscriptions paid this month in the category (#314), in `spentCents`: « dont 180,00 € prépayés pour 24 mois ».",
+            "description": "Prepaid subscriptions paid this month in the category (#314), in `spentCents`: « dont 180,00 € payés tous les 2 ans ».",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BudgetPrepaidDto"
@@ -23357,7 +23357,7 @@
           },
           "isSubscription": {
             "type": "boolean",
-            "description": "Shown in « Abonnements » (#767): set from the `subscriptions` category when created, then the owner's."
+            "description": "Shown in « Abonnements » (#767): the item's own criterion, whatever its category (#1772); a default when created, then the owner's."
           },
           "cadence": {
             "description": "Cadence in use: the override, else the detected one.",
@@ -23671,7 +23671,7 @@
             ]
           },
           "subscriptions": {
-            "description": "Items filed under the `subscriptions` category (also in fixed or variable).",
+            "description": "Items shown in « Abonnements » (`isSubscription`; also counted in fixed).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecurringTotalDto"
@@ -26855,7 +26855,7 @@
           },
           "prepaidSuggestion": {
             "nullable": true,
-            "description": "Rows of the review queue only (#439): a large debit that may be a fee paid for a year, offered as « Prépayé 12 mois ? ».",
+            "description": "Rows of the review queue only (#439): a large debit that may be a fee paid for a year, offered as « Payé chaque année ? ».",
             "type": "object",
             "allOf": [
               {

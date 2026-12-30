@@ -113,8 +113,8 @@ function subscriptionRows(m: Month): void {
   })
   m.rows.push(musiclyCharge(m.month, m.fromEnd))
   add(m, 12, { ...cb(m, 12, 'SPOTIFY'), amountCents: -1_199 })
-  // Started last month (#784): too few charges for the detector, filed
-  // under Abonnements, so offered in « Catégorie Abonnements, pas suivis ».
+  // Started last month (#784): too few charges for the detector, paid
+  // twice at the same price, so offered in « Pas suivis » (#1772).
   if (m.fromEnd <= 1) {
     add(m, 4, { amountCents: -899, rawLabel: 'PRLV SEPA STREAMIO EUROPE DEMO' })
   }
@@ -145,7 +145,7 @@ function yearlyRows(m: Month): void {
   if (fromEnd > 0 && fromEnd % 3 === 0 && fromEnd <= 12) {
     add(m, 27, { amountCents: -8_400, rawLabel: 'PRLV SEPA EAU DE PARIS' })
   }
-  // Yearly fees left to review (#439, « Prépayé 12 mois ? »): a club paid
+  // Yearly fees left to review (#439, « Payé chaque année ? »): a club paid
   // 3 weeks later than last year (too late to detect), a first membership.
   const club = 'PRLV SEPA CLUB ALPIN ADHESION'
   if (fromEnd === 13) add(m, 2, { amountCents: -7_500, rawLabel: club })

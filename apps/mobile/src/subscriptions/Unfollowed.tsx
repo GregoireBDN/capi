@@ -7,8 +7,8 @@ import { UnfollowedRow } from './ItemRows'
 import { SECTIONS } from './sections'
 
 /**
- * « Pas suivis » (#784): expenses filed under Abonnements whose series Capi
- * does not follow (one charge, or a series the detector cannot see). A row
+ * « Pas suivis » (#784, #1772): expenses that come back, whatever their
+ * category, whose series Capi does not follow (two charges, or a series the detector cannot see). A row
  * opens its panel (#938): the answer is given there, never on the row.
  */
 export function Unfollowed({
@@ -26,7 +26,7 @@ export function Unfollowed({
   return (
     <BandCard
       section={section}
-      hint="Classés Abonnements, pas suivis"
+      hint="Reviennent chaque mois"
       end={String(expenses.length)}
       spoken={`${section.title} : ${expenses.length}`}
     >

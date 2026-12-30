@@ -41,7 +41,8 @@ export const DEFAULT_SHEET_CATEGORIES: Readonly<
   Record<string, SheetCategoryMapping>
 > = {
   // Expenses
-  abonnements: to('subscriptions'),
+  // No category of that name any more (#1772): a guess, to review.
+  abonnements: { default: guess('digital') },
   assurances: to('insurance'),
   autres_depenses: to('other_expenses'),
   cadeaux: to('gifts'),

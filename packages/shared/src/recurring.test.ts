@@ -166,7 +166,7 @@ describe('subscriptions format helpers', () => {
     expect(text(formatAmountPerPeriod(plan))).toBe('7,50 € / mois')
     expect(text(formatPrepaid(plan))).toBe('payé 180,00 € pour 24 mois')
     expect(formatPrepaid(recurringItem())).toBeNull()
-    expect(describeSchedule(plan)).toBe('tous les 24 mois, payé d’avance')
+    expect(describeSchedule(plan)).toBe('tous les 2 ans')
     expect(upcomingDebits([plan], '2026-11-06').map((u) => u.date)).toEqual([
       '2026-11-20',
     ])

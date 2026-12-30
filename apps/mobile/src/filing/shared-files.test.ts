@@ -9,6 +9,7 @@ import {
   gatherFiles,
   useGathered,
 } from './shared-files'
+import { fileHanded, forgetHanded, handedFiles } from './handed'
 import { phone } from '#/lib/phone-files.fake'
 import { keyOf } from '#/lib/phone-folders'
 
@@ -30,6 +31,8 @@ const names = () => useGathered().map(({ name }) => name)
 beforeEach(() => {
   phone.files.clear()
   phone.stuck.clear()
+  phone.readOnly.clear()
+  forgetHanded()
   findGathered('moi')
 })
 
@@ -115,4 +118,48 @@ it('each has a key and the instant it came, whatever the address before', async 
   expect(keyOf(a)).not.toBe(keyOf(b))
   expect(keyOf({ ...a, uri: `autre/dossier/${keyOf(a)}/a.pdf` })).toBe(keyOf(a))
   expect(cameAt(a).getTime()).toBeGreaterThanOrEqual(before)
+})
+
+// iOS 26 leaves nothing in `Documents/Inbox` (#1768): only the address Capi
+// is opened with says where the file is.
+const TMP = 'file:///app/tmp/capi-Inbox'
+
+it('Capi closed: the file handed waits for the session, then is gathered', async () => {
+  phone.files.set(`${TMP}/octobre.pdf`, 2800)
+  fileHanded(`${TMP}/octobre.pdf`)
+  // Locked or signed out, nothing gathers; it is still known to have come.
+  expect(filesCame()).toBe(true)
+  expect(await gatherFiles('moi')).toBe(1)
+  expect(names()).toEqual(['octobre.pdf'])
+  expect(useGathered()[0].uri).toMatch(/^cache\/partages\/moi\//)
+  expect(filesCame()).toBe(false)
+  expect(handedFiles()).toEqual([])
+})
+
+it('a handed file the folder also holds is there once', async () => {
+  phone.files.set('docs/Inbox/a.pdf', 1)
+  fileHanded('docs/Inbox/a.pdf')
+  expect(await gatherFiles('moi')).toBe(1)
+  expect(names()).toEqual(['a.pdf'])
+  expect(handedFiles()).toEqual([])
+})
+
+it('handed from a place Capi may only read, a copy is kept, once', async () => {
+  phone.readOnly.add(TMP)
+  phone.files.set(`${TMP}/a.pdf`, 1)
+  fileHanded(`${TMP}/a.pdf`)
+  expect(await gatherFiles('moi')).toBe(1)
+  expect(filesCame()).toBe(false)
+  expect(await gatherFiles('moi')).toBe(0)
+  expect(names()).toEqual(['a.pdf'])
+})
+
+it('a handed name is read as written, an address that is no file is not kept', async () => {
+  phone.files.set(`${TMP}/relev%C3%A9%20d'octobre.pdf`, 1)
+  fileHanded(`${TMP}/relev%C3%A9%20d'octobre.pdf`)
+  fileHanded('capi://import/bank')
+  fileHanded(`${TMP}/parti.pdf`)
+  expect(await gatherFiles('moi')).toBe(1)
+  expect(names()).toEqual(["relevé d'octobre.pdf"])
+  expect(handedFiles()).toEqual([])
 })

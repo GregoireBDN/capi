@@ -124,7 +124,7 @@ export function cadenceTermMonths(cadence: RecurringCadence): number | null {
   return CADENCE_PREPAID_TERMS[cadence] ?? null
 }
 
-/** Term offered by « Prépayé 12 mois ? » on a large debit (#439). */
+/** Term offered by « Payé chaque année ? » on a large debit (#439). */
 export const PREPAID_SUGGESTED_TERM = 12
 /** A debit from this many cents on may be a yearly fee (#439). */
 export const PREPAID_SUGGESTION_MIN_CENTS = 5_000

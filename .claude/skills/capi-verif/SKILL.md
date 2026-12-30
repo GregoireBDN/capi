@@ -30,7 +30,7 @@ pnpm --filter @capi/web dev                             # port 3000
 
 - Sign in as `usertest@finances.test` / `usertest` (a second user, `amitest@finances.test`, has data of its own).
 - The dev role `user` is a superuser and bypasses row-level security: both users' rows show. To check isolation, connect the API as `capi_app`.
-- Set `INSTALL_PROMPT=off` on the web process, or the install screen covers pages for iPhone user agents. `PORT` is read by the API too: set it on web only.
+- `PORT` is read by the API too: set it on web only.
 - In a cloud session, launch Playwright's Chromium from `/opt/pw-browsers/chromium` (`launchOptions.executablePath`, never committed).
 
 ## 3. Look at it

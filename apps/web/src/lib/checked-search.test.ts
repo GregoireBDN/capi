@@ -49,8 +49,8 @@ describe('checkedSearch (#1758)', () => {
     })
   })
 
-  it('leaves the keys the whole app reads', () => {
-    expect(seenByPage(month, { installer: '' })).toEqual({ installer: '' })
+  it('drops a key no page reads', () => {
+    expect(seenByPage(month, { installer: '' })).toEqual({})
   })
 })
 

@@ -1,14 +1,14 @@
 /**
  * Demo « Musicly » (#938): 7,99 € by card on the 1st of every month,
  * followed as a subscription; this month the bank cut the merchant
- * (« PAIEMENT CB … PARIS 7,99 EUR »), filed under Abonnements by hand, so
- * Abonnements offers it as « Musicly ? ».
+ * (« PAIEMENT CB … PARIS 7,99 EUR »), so Abonnements offers it as
+ * « Musicly ? ».
  */
 
-/** Its rules: the cut label is filed under Abonnements too. */
+/** Its rules: the cut label is filed under Loisirs too. */
 export const MUSICLY_RULES = [
-  { pattern: 'MUSICLY', slug: 'subscriptions', merchant: 'Musicly' },
-  { pattern: 'PARIS 7,99 EUR', slug: 'subscriptions' },
+  { pattern: 'MUSICLY', slug: 'leisure', merchant: 'Musicly' },
+  { pattern: 'PARIS 7,99 EUR', slug: 'leisure' },
 ]
 
 /** Its charge of `month` (`YYYY-MM`), `fromEnd` months before the last. */

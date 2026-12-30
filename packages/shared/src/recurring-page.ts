@@ -1,3 +1,4 @@
+import { everyWords } from './subscription-follow'
 import { addDays, daysBetween } from './days'
 import { formatCents } from './money'
 import { CADENCE_UNITS, formatDayMonth, formatRelativeDay } from './recurring'
@@ -269,7 +270,7 @@ export function endHint(endedOn: string, today: string): string {
 }
 
 /**
- * « Assurance confirmé », or « … confirmé, prépayé 12 mois » for a
+ * « Assurance confirmé », or « … confirmé, payé chaque année » for a
  * quarterly or yearly debit, which confirming makes prepaid (#439).
  */
 export function confirmedMessage(item: {
@@ -277,7 +278,7 @@ export function confirmedMessage(item: {
   termMonths: number | null
 }): string {
   return item.termMonths
-    ? `Confirmé, prépayé ${item.termMonths} mois · ${item.name}`
+    ? `Confirmé, payé ${everyWords(item.termMonths)} · ${item.name}`
     : `Confirmé · ${item.name}`
 }
 

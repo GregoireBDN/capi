@@ -151,7 +151,7 @@ export const KIND_WORDS: Record<string, KindWords> = {
     example: 'Un abonnement détecté',
   },
   prepaid_renewal: {
-    title: 'Renouvellement prépayé',
+    title: 'Renouvellement à venir',
     short: 'À renouveler',
     when: '30 j avant',
     example: 'Antivirus : renouvellement dans 30 j',

@@ -1564,7 +1564,7 @@ describe('TransactionsPage', () => {
       await screen.findByRole('listitem', { name: 'Faketel' })
     })
 
-    it('offers « Prépayé 12 mois ? » on a large debit to review (#439)', async () => {
+    it('offers « Payé chaque année ? » on a large debit to review (#439)', async () => {
       const yearly = {
         ...filed,
         amountCents: -9_500,
@@ -1577,9 +1577,9 @@ describe('TransactionsPage', () => {
       api.transactionsControllerList.mockReturnValue(listOf([yearly, shopRow]))
       const { user } = setup(review)
       await screen.findByText(yearly.rawLabel)
-      expect(screen.getByText('Prépayé 12 mois ?')).toBeInTheDocument()
+      expect(screen.getByText('Payé chaque année ?')).toBeInTheDocument()
       // Only on the suggested row.
-      expect(screen.getAllByText('Prépayé 12 mois ?')).toHaveLength(1)
+      expect(screen.getAllByText('Payé chaque année ?')).toHaveLength(1)
 
       api.recurringControllerDeclarePrepaid.mockReturnValue(
         ok({
@@ -1588,7 +1588,7 @@ describe('TransactionsPage', () => {
         }),
       )
       await user.click(
-        screen.getByRole('button', { name: 'Prépayé 12 mois ? Faketel' }),
+        screen.getByRole('button', { name: 'Payé chaque année ? Faketel' }),
       )
       expect(api.recurringControllerDeclarePrepaid).toHaveBeenCalledWith({
         body: { transactionId: yearly.id, termMonths: 12 },
@@ -1596,7 +1596,7 @@ describe('TransactionsPage', () => {
       })
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith(
-          'Prépayé 12 mois · Faketel',
+          'Payé chaque année · Faketel',
           expect.objectContaining({
             action: expect.objectContaining({ label: 'Annuler' }),
           }),

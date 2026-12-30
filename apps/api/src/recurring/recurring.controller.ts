@@ -122,7 +122,7 @@ export class RecurringController {
   @ApiOperation({
     summary: 'Subscription expenses Capi does not follow',
     description:
-      'Expenses of the « Abonnements » category whose series has no recurring item and was charged in the last 45 days (#784): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).',
+      'Expenses whose series has no recurring item, charged in the last 45 days and coming back (twice at the same price a month apart, or looking like a followed subscription), whatever their category (#784, #1772): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).',
   })
   @ApiOkResponse({ type: [UnfollowedExpenseDto] })
   unfollowed(): Promise<UnfollowedExpenseDto[]> {

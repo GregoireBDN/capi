@@ -258,15 +258,7 @@ function Pickers({ editor, ...props }: ContentProps & { editor: Editor }) {
         kinds={[debit ? 'expense' : 'income']}
         preferred={usualCategoryIds(categories, item.direction)}
         value={draft.categoryId || null}
-        onPick={(categoryId) => {
-          const slug = categories.find((c) => c.id === categoryId)?.slug
-          change({
-            categoryId,
-            // Filed under Abonnements: shown there too (#767).
-            ...(debit &&
-              slug === 'subscriptions' && { section: 'subscription' }),
-          })
-        }}
+        onPick={(categoryId) => change({ categoryId })}
         none={{
           label: 'Sans catégorie',
           selected: draft.categoryId === '',

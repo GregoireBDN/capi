@@ -1,3 +1,4 @@
+import { everyWords } from '@capi/shared/subscription-follow'
 import { cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -177,12 +178,12 @@ export function RowFlags({
     },
     item.prepaidItemId !== null && {
       key: 'prepaid',
-      short: 'Prépayé',
+      short: 'Abonnement',
       icon: CalendarClockIcon,
       tone: 'text-chart-7',
       label: item.prepaidTermMonths
-        ? `Abonnement prépayé ${item.prepaidTermMonths} mois`
-        : 'Abonnement prépayé',
+        ? `Abonnement payé ${everyWords(item.prepaidTermMonths)}`
+        : 'Abonnement',
     },
     item.isOneOff && {
       key: 'one-off',
@@ -286,10 +287,7 @@ export function AccountCornerBadge({
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        CORNER,
-        className,
-      )}
+      className={cn(CORNER, className)}
       style={{
         color,
         backgroundColor: `color-mix(in srgb, ${color} 22%, var(--card))`,
