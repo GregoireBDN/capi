@@ -192,7 +192,7 @@ What it is: [`docs/domain/admin-site.md`](../domain/admin-site.md). Off until it
 2. **`.env`** of `/srv/capi`: `ADMIN_APP_URL=https://admin.capi.<domain>`, and `admin` in `COMPOSE_PROFILES` (`remote-mcp,admin` when the adapter is on, no space).
 3. **Start**: the next deploy, or `dc up -d api admin`. `deploy.sh` then checks it like `web` and rolls back when it does not answer.
 
-Check: `dc exec -T admin node -e "fetch('http://localhost:3000/api/health').then(r=>console.log(r.status))"` prints 200; `https://admin.capi.<domain>` opens « Connexion · Capi Admin » from the owner's devices and does not answer from outside the tailnet. Passkeys made in Capi work there: the relying party stays `capi.<domain>`.
+Check: `dc exec -T admin node -e "fetch('http://localhost:3000/api/health',{headers:{'x-capi-edge':'tailnet'}}).then(r=>console.log(r.status))"` prints 200; `https://admin.capi.<domain>` opens « Connexion · Capi Admin » from the owner's devices and does not answer from outside the tailnet. Passkeys made in Capi work there: the relying party stays `capi.<domain>`.
 
 The first time the admin account opens a page there, Capi stops taking it ([#1764](../domain/auth-and-sessions.md#the-admin-accounts-own-site-1764)).
 

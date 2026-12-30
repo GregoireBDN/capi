@@ -261,13 +261,17 @@ compose_policy() {
 }
 
 healthy() {
-  local front fronts=(web)
-  if [[ $with_admin == true ]]; then fronts+=(admin); fi
-  for front in "${fronts[@]}"; do
-    timeout 15 docker compose "${compose_args[@]}" exec -T "$front" node -e \
-      "fetch('$HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
+  timeout 15 docker compose "${compose_args[@]}" exec -T web node -e \
+    "fetch('$HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
+    >/dev/null 2>&1 || return 1
+  if [[ $with_admin == true ]]; then
+    # From inside the container, so the check names the tailnet itself, like
+    # the compose healthcheck: the admin site answers 404 to a request with no
+    # edge once EDGE_HEADER_REQUIRED is true (#1749).
+    timeout 15 docker compose "${compose_args[@]}" exec -T admin node -e \
+      "fetch('$HEALTH_URL',{headers:{'x-capi-edge':'tailnet'}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
       >/dev/null 2>&1 || return 1
-  done
+  fi
   if [[ $with_mcp == true ]]; then
     timeout 15 docker compose "${compose_args[@]}" exec -T "$MCP_SERVICE" node -e \
       "fetch('$MCP_HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
