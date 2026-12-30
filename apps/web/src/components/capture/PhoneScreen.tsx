@@ -10,7 +10,11 @@ import type { ReactNode } from 'react'
  * settings or of its share sheet, what to tap ringed in blue and numbered.
  * A drawing, never a copy of iOS: Capi's own type and colours, the words of
  * `@capi/shared/capture-setup`, no card name, no amount. Sizes are in px:
- * the drawing is the same on a phone and on a computer.
+ * the drawing is the same on a phone and on a computer. A step's sentence
+ * is written in the screen's field, its « Copier » on the field's corner
+ * (`corner`, the owner's « La phrase dans l'écran », 2026-12-30): the one
+ * thing of the drawing that is a real key, so the rest alone is hidden
+ * from a screen reader.
  */
 
 /** The number on what to tap, at its corner. */
@@ -93,14 +97,23 @@ const TopKey = ({ children, hit }: { children: ReactNode; hit?: number }) => (
   </span>
 )
 
-export function PhoneScreen({ screen }: { screen: SetupScreen }) {
-  const { groups, actionHit, footHit } = numberedScreen(screen)
+export function PhoneScreen({
+  screen,
+  corner,
+}: {
+  screen: SetupScreen
+  /** The key on the corner of the field the sentence is written in. */
+  corner?: ReactNode
+}) {
+  const { groups, actionHit, footHit, wide } = numberedScreen(screen)
   return (
     <div
-      aria-hidden
-      className="bg-background border-foreground flex w-[250px] max-w-full shrink-0 flex-col gap-[9px] rounded-[26px] border-[5px] px-[11px] pt-[11px] pb-[13px] text-left text-[13px] leading-tight"
+      className={cn(
+        'bg-background border-foreground flex max-w-full shrink-0 flex-col gap-[9px] rounded-[26px] border-[5px] px-[11px] pt-[11px] text-left text-[13px] leading-tight',
+        wide ? 'w-full max-w-[340px] pb-[24px]' : 'w-[250px] pb-[13px]',
+      )}
     >
-      <div className="flex items-center justify-between">
+      <div aria-hidden className="flex items-center justify-between">
         <TopKey>
           {/* iOS's own back mark, drawn here: the panels' ‹ is @capi/ui's. */}
           <svg viewBox="0 0 16 16" className="size-[13px]" fill="none">
@@ -115,13 +128,19 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
         </TopKey>
         {screen.action && <TopKey hit={actionHit}>{screen.action}</TopKey>}
       </div>
-      <p className="px-[4px] text-[19px] leading-none font-bold tracking-tight">
+      <p
+        aria-hidden
+        className="px-[4px] text-[19px] leading-none font-bold tracking-tight"
+      >
         {screen.title}
       </p>
       {groups.map((group, i) => (
         <div key={i} className="flex flex-col gap-[5px]">
           {group.label && (
-            <p className="text-muted-foreground px-[9px] text-[11px] leading-none font-medium">
+            <p
+              aria-hidden
+              className="text-muted-foreground px-[9px] text-[11px] leading-tight font-medium"
+            >
               {group.label}
             </p>
           )}
@@ -131,10 +150,24 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
                 key={row.text}
                 className={cn(
                   'relative flex min-h-[34px] items-center gap-1.5 rounded-[11px] px-[9px]',
-                  row.hit > 0 && RING,
+                  (row.hit > 0 || row.typed) && RING,
+                  row.typed && 'pt-[9px] pb-[24px]',
                 )}
               >
-                <span className="min-w-0 flex-1 truncate">{row.text}</span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    'min-w-0 flex-1',
+                    row.typed ? 'text-[13.5px] leading-snug' : 'truncate',
+                  )}
+                >
+                  {row.text}
+                </span>
+                {row.typed && corner ? (
+                  <span className="absolute -right-[8px] -bottom-[17px]">
+                    {corner}
+                  </span>
+                ) : null}
                 {row.ticked && (
                   <CheckIcon
                     className="text-primary size-[15px] shrink-0"
@@ -149,6 +182,7 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
       ))}
       {screen.foot && (
         <span
+          aria-hidden
           className={cn(
             'bg-card relative mt-[26px] flex size-[38px] items-center justify-center self-center rounded-full text-[20px] leading-none font-medium',
             RING,

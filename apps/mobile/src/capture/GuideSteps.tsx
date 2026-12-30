@@ -139,35 +139,41 @@ function Line({ verb, taps }: { verb: string; taps: readonly string[] }) {
 }
 
 /**
- * The sentence to paste in « Décrire un raccourci »: « Copier » hands it
- * to the iPhone's share sheet, where the copy is.
+ * « Copier », on the corner of the field the sentence is written in (the
+ * owner's « La phrase dans l'écran », 2026-12-30). On a phone it hands the
+ * sentence to the iPhone's share sheet, where the copy is.
  */
-function Sentence({ text }: { text: string }) {
+function CopyKey({ text }: { text: string }) {
   const theme = useTheme()
   return (
-    <>
-      <View
-        style={{
-          alignSelf: 'stretch',
-          borderRadius: 18,
-          paddingHorizontal: 14,
-          paddingVertical: 11,
-          backgroundColor: theme.background,
-        }}
+    <Press
+      accessibilityLabel={CAPTURE_WORDS.copy}
+      hitSlop={6}
+      onPress={() => {
+        haptic.open()
+        void shareText(text)
+      }}
+      style={{
+        height: 38,
+        borderRadius: 19,
+        paddingHorizontal: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 7,
+        backgroundColor: theme.primary,
+        boxShadow: `0px 0px 0px 3px ${theme.background}`,
+      }}
+    >
+      <Copy size={15} strokeWidth={2.6} color={theme.onPrimary} />
+      <T
+        size={14.5}
+        weight={600}
+        color={theme.onPrimary}
+        maxFontSizeMultiplier={1}
       >
-        <T size={16} weight={500}>
-          {text}
-        </T>
-      </View>
-      <Button
-        icon={Copy}
-        label={CAPTURE_WORDS.copy}
-        onPress={() => {
-          haptic.open()
-          void shareText(text)
-        }}
-      />
-    </>
+        {CAPTURE_WORDS.copy}
+      </T>
+    </Press>
   )
 }
 
@@ -187,7 +193,7 @@ function StepCard({
       style={{
         minHeight: CARD,
         padding: 18,
-        gap: 16,
+        gap: 13,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -210,15 +216,24 @@ function StepCard({
         <T size={24} weight={600} style={{ textAlign: 'center' }}>
           {step.say}
         </T>
-        {/* Copied first, pasted after: the sentence sits above the screen. */}
-        {step.describe && <Sentence text={step.describe} />}
-        {step.screen && <PhoneScreen screen={step.screen} />}
-        <View style={{ gap: 11, alignItems: 'center' }}>
+      </View>
+      {step.screen && (
+        <PhoneScreen
+          screen={step.screen}
+          corner={step.describe && <CopyKey text={step.describe} />}
+        />
+      )}
+      {step.does.length > 0 && (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ gap: 11, alignItems: 'center' }}
+        >
           {step.does.map(({ verb, tap }) => (
             <Line key={tap} verb={verb} taps={[tap]} />
           ))}
         </View>
-      </View>
+      )}
       {step.installs && (
         <Button
           icon={Download}

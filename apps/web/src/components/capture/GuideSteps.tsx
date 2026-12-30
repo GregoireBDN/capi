@@ -82,30 +82,27 @@ function Stepper({
   )
 }
 
-/** The sentence to paste in « Décrire un raccourci », and its key. */
-function Sentence({ text }: { text: string }) {
+/**
+ * « Copier », on the corner of the field the sentence is written in
+ * (the owner's « La phrase dans l'écran », 2026-12-30).
+ */
+function CopyKey({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
+  const Icon = copied ? CheckIcon : CopyIcon
   return (
-    <>
-      <p className="field-fill w-full rounded-2xl px-3 py-2.5 text-left text-sm leading-snug font-medium">
-        {text}
-      </p>
-      <Button
-        type="button"
-        size="xl"
-        iconStart={
-          copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />
-        }
-        onClick={() =>
-          void writeClipboard(text).then(
-            () => setCopied(true),
-            () => undefined,
-          )
-        }
-      >
-        {copied ? CAPTURE_WORDS.copied : CAPTURE_WORDS.copy}
-      </Button>
-    </>
+    <button
+      type="button"
+      onClick={() =>
+        void writeClipboard(text).then(
+          () => setCopied(true),
+          () => undefined,
+        )
+      }
+      className="key-primary ring-background touch-hitbox focus-visible:outline-ring relative flex h-[38px] items-center gap-[7px] rounded-full px-[15px] text-[14.5px] leading-none font-semibold ring-[3px] focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <Icon aria-hidden className="size-[15px]" strokeWidth={2.6} />
+      {copied ? CAPTURE_WORDS.copied : CAPTURE_WORDS.copy}
+    </button>
   )
 }
 
@@ -134,9 +131,12 @@ function StepCard({
       <h3 className="w-full text-lg leading-tight font-semibold text-balance">
         {step.say}
       </h3>
-      {/* Copied first, pasted after: the sentence sits above the screen. */}
-      {step.describe && <Sentence text={step.describe} />}
-      {step.screen && <PhoneScreen screen={step.screen} />}
+      {step.screen && (
+        <PhoneScreen
+          screen={step.screen}
+          corner={step.describe && <CopyKey text={step.describe} />}
+        />
+      )}
       <div className="flex flex-col items-center gap-2.5">
         {step.does.map(({ verb, tap }) => (
           <p

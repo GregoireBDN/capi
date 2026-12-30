@@ -13,10 +13,19 @@ import { T } from '#/ui/T'
  * 2026-12-30; the web's `PhoneScreen`): a drawing in few lines of
  * Raccourcis, of the iPhone's settings or of its share sheet, what to tap
  * ringed in blue and numbered. A drawing, never a copy of iOS: the words of
- * `@capi/shared/capture-setup`, no card name, no amount.
+ * `@capi/shared/capture-setup`, no card name, no amount. A step's sentence
+ * is written in the screen's field, its « Copier » on the field's corner
+ * (`corner`, the owner's « La phrase dans l'écran », 2026-12-30): the one
+ * real key of the drawing, so the rest alone is hidden from VoiceOver.
  */
 
 const WIDTH = 250
+const WIDE = 340
+/** Not read aloud: the step's own words say it. */
+const UNREAD = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const
 const BADGE = 22
 
 /** The ring around what to tap. */
@@ -136,16 +145,21 @@ function TopKey({ children, hit = 0 }: { children: ReactNode; hit?: number }) {
   )
 }
 
-export function PhoneScreen({ screen }: { screen: SetupScreen }) {
+export function PhoneScreen({
+  screen,
+  corner,
+}: {
+  screen: SetupScreen
+  /** The key on the corner of the field the sentence is written in. */
+  corner?: ReactNode
+}) {
   const theme = useTheme()
   const ring = useRing()
-  const { groups, actionHit, footHit } = numberedScreen(screen)
+  const { groups, actionHit, footHit, wide } = numberedScreen(screen)
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
       style={{
-        width: WIDTH,
+        width: wide ? WIDE : WIDTH,
         maxWidth: '100%',
         borderRadius: 26,
         borderWidth: 5,
@@ -153,11 +167,14 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
         backgroundColor: theme.background,
         paddingHorizontal: 11,
         paddingTop: 11,
-        paddingBottom: 13,
+        paddingBottom: wide ? 24 : 13,
         gap: 9,
       }}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View
+        {...UNREAD}
+        style={{ flexDirection: 'row', justifyContent: 'space-between' }}
+      >
         <TopKey>
           {/* iOS's own back mark, drawn here: the panels' ‹ is PanelTop's. */}
           <Svg width={13} height={13} viewBox="0 0 16 16" fill="none">
@@ -178,26 +195,30 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
           </TopKey>
         )}
       </View>
-      <T
-        size={19}
-        weight={700}
-        maxFontSizeMultiplier={1}
-        style={{ paddingHorizontal: 4 }}
-      >
-        {screen.title}
-      </T>
+      <View {...UNREAD}>
+        <T
+          size={19}
+          weight={700}
+          maxFontSizeMultiplier={1}
+          style={{ paddingHorizontal: 4 }}
+        >
+          {screen.title}
+        </T>
+      </View>
       {groups.map((group, i) => (
         <View key={i} style={{ gap: 5 }}>
           {group.label && (
-            <T
-              size={11}
-              weight={500}
-              color={theme.muted}
-              maxFontSizeMultiplier={1}
-              style={{ paddingHorizontal: 9 }}
-            >
-              {group.label}
-            </T>
+            <View {...UNREAD}>
+              <T
+                size={11}
+                weight={500}
+                color={theme.muted}
+                maxFontSizeMultiplier={1}
+                style={{ paddingHorizontal: 9 }}
+              >
+                {group.label}
+              </T>
+            </View>
           )}
           <View style={{ backgroundColor: theme.card, borderRadius: 13 }}>
             {group.rows.map((row) => (
@@ -212,17 +233,27 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
                     borderRadius: 11,
                     paddingHorizontal: 9,
                   },
-                  row.hit > 0 && ring,
+                  (row.hit > 0 || row.typed) && ring,
+                  row.typed && { paddingTop: 9, paddingBottom: 24 },
                 ]}
               >
-                <T
-                  size={13}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1}
-                  style={{ flex: 1 }}
-                >
-                  {row.text}
-                </T>
+                <View {...UNREAD} style={{ flex: 1 }}>
+                  <T
+                    size={row.typed ? 13.5 : 13}
+                    numberOfLines={row.typed ? undefined : 1}
+                    maxFontSizeMultiplier={1}
+                    style={row.typed ? { lineHeight: 18.5 } : undefined}
+                  >
+                    {row.text}
+                  </T>
+                </View>
+                {row.typed && corner ? (
+                  <View
+                    style={{ position: 'absolute', right: -8, bottom: -17 }}
+                  >
+                    {corner}
+                  </View>
+                ) : null}
                 {row.ticked && (
                   <Check size={15} strokeWidth={3} color={theme.primary} />
                 )}
@@ -234,6 +265,7 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
       ))}
       {screen.foot && (
         <View
+          {...UNREAD}
           style={[
             {
               width: 38,

@@ -49,6 +49,12 @@ export interface ScreenRow {
   ticked?: boolean
   /** To tap: ringed and numbered. */
   hit?: boolean
+  /**
+   * Written in a field, on as many lines as it takes, ringed, the step's
+   * « Copier » at its corner (the owner's « La phrase dans l'écran »,
+   * 2026-12-30): the screen is then as wide as the card.
+   */
+  typed?: boolean
 }
 
 export interface ScreenGroup {
@@ -172,12 +178,10 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
       {
         icon: 'text',
         say: 'Décris-le',
-        does: [
-          { verb: 'Collez dans', tap: 'Décrire un raccourci' },
-          // Raccourcis then asks which shortcut « Capi » to run (seen on
-          // the owner's iPhone, 2026-12-30).
-          { verb: 'Puis choisissez', tap: 'Capi' },
-        ],
+        // The drawn screen says it all: the sentence in its field, « Copier »
+        // on it. Raccourcis then asks which shortcut « Capi » to run (seen
+        // on the owner's iPhone, 2026-12-30).
+        does: [],
         describe: PAY_SENTENCE,
         screen: {
           app: 'shortcuts',
@@ -186,7 +190,7 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
           groups: [
             {
               label: 'Que voulez-vous que votre raccourci fasse\u00a0?',
-              rows: [{ text: 'Décrire un raccourci', hit: true }],
+              rows: [{ text: PAY_SENTENCE, typed: true }],
             },
           ],
         },
@@ -335,11 +339,13 @@ export function numberedScreen(screen: SetupScreen) {
     rows: group.rows.map((row) => ({
       text: row.text,
       ticked: row.ticked === true,
+      typed: row.typed === true,
       hit: row.hit ? ++count : 0,
     })),
   }))
   const actionHit = screen.actionHit ? ++count : 0
-  return { groups, actionHit, footHit: screen.foot ? ++count : 0 }
+  const wide = groups.some((group) => group.rows.some((row) => row.typed))
+  return { groups, actionHit, footHit: screen.foot ? ++count : 0, wide }
 }
 
 /** What a computer says above the steps: all of it happens on the iPhone. */

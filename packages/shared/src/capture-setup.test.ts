@@ -89,7 +89,7 @@ describe('stepHeard', () => {
   it('reads a step with its place, its gestures and its sentence', () => {
     const steps = captureGuide('apple_pay')!.steps
     expect(stepHeard(steps[3], 3, 4)).toBe(
-      `Étape 4 sur 4\u00a0: Décris-le, Collez dans Décrire un raccourci, Puis choisissez Capi, ${steps[3].describe}`,
+      `Étape 4 sur 4\u00a0: Décris-le, ${steps[3].describe}`,
     )
     // The sentence names the three things the server reads, and the shortcut.
     expect(steps[3].describe).toMatch(/Capi.*montant.*marchand.*carte/)
@@ -99,14 +99,17 @@ describe('stepHeard', () => {
     for (const guide of CAPTURE_GUIDES) {
       for (const step of guide.steps) {
         if (!step.screen) continue
-        const { groups, actionHit, footHit } = numberedScreen(step.screen)
+        const { groups, actionHit, footHit, wide } = numberedScreen(step.screen)
         const hits = [
           ...groups.flatMap((group) => group.rows.map((row) => row.hit)),
           actionHit,
           footHit,
         ].filter((hit) => hit > 0)
         expect(hits).toEqual(hits.map((_, i) => i + 1))
-        expect(hits.length).toBeGreaterThan(0)
+        // The sentence written in its field is ringed with no number, and
+        // only the step that has one to paste widens its screen.
+        expect(hits.length > 0 || wide).toBe(true)
+        expect(wide).toBe(step.describe !== undefined)
         // Never an amount in a drawing.
         expect(JSON.stringify(step.screen)).not.toMatch(/\d/)
       }
