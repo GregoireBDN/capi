@@ -15,7 +15,10 @@ const api = vi.hoisted(() => ({
   ways: [] as string[],
   move: vi.fn(() => Promise.resolve()),
   forget: vi.fn(() => Promise.resolve()),
+  copy: vi.fn((_text: string) => Promise.resolve()),
 }))
+
+vi.mock('#/lib/clipboard', () => ({ writeClipboard: api.copy }))
 
 vi.mock('@capi/ui', async (original) => ({
   ...(await original<object>()),
@@ -96,7 +99,9 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     const pay = screen.getByRole('button', { name: /Quand je paie/ })
     expect(within(pay).getByRole('img', { name: 'Activé' })).toBeInTheDocument()
     const say = screen.getByRole('button', { name: /En le disant/ })
-    expect(within(say).getByRole('img', { name: 'À faire' })).toBeInTheDocument()
+    expect(
+      within(say).getByRole('img', { name: 'À faire' }),
+    ).toBeInTheDocument()
     // Never the owner's rejected words.
     expect(document.body).not.toHaveTextContent(/clé|adresse/i)
   })
@@ -104,11 +109,13 @@ describe('AutoCapturePage (#1018, #1781)', () => {
   it('walks the Apple Pay steps one a screen, in a panel on a phone', async () => {
     setup()
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(await screen.findByRole('button', { name: /Quand je paie/ }))
-    const dialog = screen.getByRole('dialog', { name: 'Quand je paie' })
-    expect(within(dialog).getAllByRole('button', { name: /^Étape/ })).toHaveLength(
-      5,
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Quand je paie/ }),
     )
+    const dialog = screen.getByRole('dialog', { name: 'Quand je paie' })
+    expect(
+      within(dialog).getAllByRole('button', { name: /^Étape/ }),
+    ).toHaveLength(4)
     expect(dialog).toHaveTextContent('Le raccourci Capi')
     expect(within(dialog).queryByRole('button', { name: 'Retour' })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
@@ -120,7 +127,15 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     expect(dialog).not.toHaveTextContent('Le raccourci Capi')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retour' }))
     expect(dialog).toHaveTextContent('Nouvelle automatisation')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Étape 5' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Étape 4' }))
+    // The last step is a sentence to paste in « Décrire un raccourci ».
+    expect(dialog).toHaveTextContent('Exécute le raccourci Capi')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Copier' }))
+    await waitFor(() =>
+      expect(api.copy).toHaveBeenCalledWith(
+        expect.stringContaining('le montant, le marchand'),
+      ),
+    )
     expect(within(dialog).queryByRole('button', { name: 'Suivant' })).toBeNull()
     expect(
       within(dialog).getByRole('link', { name: 'Ouvrir Raccourcis' }),
@@ -129,7 +144,9 @@ describe('AutoCapturePage (#1018, #1781)', () => {
 
   it('makes the code in place of the steps, then gives the next step', async () => {
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: /Avec une photo/ }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Avec une photo/ }),
+    )
     fireEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Installer',

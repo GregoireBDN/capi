@@ -94,7 +94,7 @@ const TopKey = ({ children, hit }: { children: ReactNode; hit?: number }) => (
 )
 
 export function PhoneScreen({ screen }: { screen: SetupScreen }) {
-  const { groups, actionHit } = numberedScreen(screen)
+  const { groups, actionHit, footHit } = numberedScreen(screen)
   return (
     <div
       aria-hidden
@@ -147,6 +147,17 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
           </div>
         </div>
       ))}
+      {screen.foot && (
+        <span
+          className={cn(
+            'bg-card relative mt-[26px] flex size-[38px] items-center justify-center self-center rounded-full text-[20px] leading-none font-medium',
+            RING,
+          )}
+        >
+          {screen.foot}
+          <Hit n={footHit} />
+        </span>
+      )}
     </div>
   )
 }

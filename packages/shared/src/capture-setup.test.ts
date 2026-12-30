@@ -16,7 +16,7 @@ describe('CAPTURE_GUIDES', () => {
       'siri',
       'image',
     ])
-    expect(CAPTURE_GUIDES.map((guide) => guide.steps.length)).toEqual([5, 3, 4])
+    expect(CAPTURE_GUIDES.map((guide) => guide.steps.length)).toEqual([4, 3, 4])
     expect(CAPTURE_GUIDES.map((guide) => guide.steps[0].installs)).toEqual([
       'capi',
       'capi',
@@ -35,11 +35,12 @@ describe('CAPTURE_GUIDES', () => {
     }
   })
 
-  it('types the payment as three lines in the Apple Pay automation', () => {
-    const lines = captureGuide('apple_pay')?.steps.flatMap(
-      (step) => step.lines ?? [],
+  it('asks for the payment as three lines in the Apple Pay automation', () => {
+    const asked = captureGuide('apple_pay')?.steps.flatMap(
+      (step) => step.describe ?? [],
     )
-    expect(lines).toEqual(['Montant', 'Marchand', 'Carte ou pass'])
+    expect(asked).toHaveLength(1)
+    expect(asked?.[0]).toMatch(/trois lignes.*montant.*marchand.*carte/)
   })
 
   it('never says « clé » nor « adresse »', () => {
@@ -85,21 +86,24 @@ describe('the ways that work', () => {
 })
 
 describe('stepHeard', () => {
-  it('reads a step with its place, its gestures and its lines', () => {
+  it('reads a step with its place, its gestures and its sentence', () => {
     const steps = captureGuide('apple_pay')!.steps
-    expect(stepHeard(steps[3], 3, 5)).toBe(
-      'Étape 4 sur 5\u00a0: Le paiement en texte, Ajoutez Texte, Dedans Montant, Marchand, Carte ou pass',
+    expect(stepHeard(steps[3], 3, 4)).toBe(
+      `Étape 4 sur 4\u00a0: Décris-le, Collez dans Décrire un raccourci, Puis choisissez Capi, ${steps[3].describe}`,
     )
+    // The sentence names the three things the server reads, and the shortcut.
+    expect(steps[3].describe).toMatch(/Capi.*montant.*marchand.*carte/)
   })
 
   it('draws a screen with words of its step only, what to tap numbered (#1806)', () => {
     for (const guide of CAPTURE_GUIDES) {
       for (const step of guide.steps) {
         if (!step.screen) continue
-        const { groups, actionHit } = numberedScreen(step.screen)
+        const { groups, actionHit, footHit } = numberedScreen(step.screen)
         const hits = [
           ...groups.flatMap((group) => group.rows.map((row) => row.hit)),
           actionHit,
+          footHit,
         ].filter((hit) => hit > 0)
         expect(hits).toEqual(hits.map((_, i) => i + 1))
         expect(hits.length).toBeGreaterThan(0)

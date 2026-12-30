@@ -1,9 +1,10 @@
 import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
 import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
-import { Check, Download } from 'lucide-react-native'
+import { Check, Copy, Download } from 'lucide-react-native'
 import { Fragment } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
+import { shareText } from '#/lib/share-text'
 import { pale, useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -137,6 +138,39 @@ function Line({ verb, taps }: { verb: string; taps: readonly string[] }) {
   )
 }
 
+/**
+ * The sentence to paste in « Décrire un raccourci »: « Copier » hands it
+ * to the iPhone's share sheet, where the copy is.
+ */
+function Sentence({ text }: { text: string }) {
+  const theme = useTheme()
+  return (
+    <>
+      <View
+        style={{
+          alignSelf: 'stretch',
+          borderRadius: 18,
+          paddingHorizontal: 14,
+          paddingVertical: 11,
+          backgroundColor: theme.background,
+        }}
+      >
+        <T size={16} weight={500}>
+          {text}
+        </T>
+      </View>
+      <Button
+        icon={Copy}
+        label={CAPTURE_WORDS.copy}
+        onPress={() => {
+          haptic.open()
+          void shareText(text)
+        }}
+      />
+    </>
+  )
+}
+
 /** One step: its icon, its few words, what to tap. */
 function StepCard({
   step,
@@ -176,12 +210,13 @@ function StepCard({
         <T size={24} weight={600} style={{ textAlign: 'center' }}>
           {step.say}
         </T>
+        {/* Copied first, pasted after: the sentence sits above the screen. */}
+        {step.describe && <Sentence text={step.describe} />}
         {step.screen && <PhoneScreen screen={step.screen} />}
         <View style={{ gap: 11, alignItems: 'center' }}>
           {step.does.map(({ verb, tap }) => (
             <Line key={tap} verb={verb} taps={[tap]} />
           ))}
-          {step.lines && <Line verb={CAPTURE_WORDS.inside} taps={step.lines} />}
         </View>
       </View>
       {step.installs && (

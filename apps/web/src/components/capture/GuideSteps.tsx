@@ -4,11 +4,14 @@ import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
 import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
 import {
   CheckIcon,
+  CopyIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   DownloadIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { writeClipboard } from '#/lib/clipboard'
 import { PhoneScreen, ScreenApp } from './PhoneScreen'
 import { SetupGlyph } from './setup-icons'
 
@@ -59,14 +62,16 @@ function Stepper({
             className={cn(
               'touch-hitbox relative flex size-[30px] shrink-0 items-center justify-center rounded-full text-[14px] leading-none font-bold tabular-nums outline-none',
               'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2',
-              i <= at
-                ? 'key-primary'
-                : 'card-surface text-muted-foreground',
+              i <= at ? 'key-primary' : 'card-surface text-muted-foreground',
               i === at && 'ring-primary/30 ring-4',
             )}
           >
             {i < at ? (
-              <CheckIcon aria-hidden className="size-[15px]" strokeWidth={3.2} />
+              <CheckIcon
+                aria-hidden
+                className="size-[15px]"
+                strokeWidth={3.2}
+              />
             ) : (
               i + 1
             )}
@@ -74,6 +79,33 @@ function Stepper({
         </li>
       ))}
     </ol>
+  )
+}
+
+/** The sentence to paste in « Décrire un raccourci », and its key. */
+function Sentence({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <>
+      <p className="field-fill w-full rounded-2xl px-3 py-2.5 text-left text-sm leading-snug font-medium">
+        {text}
+      </p>
+      <Button
+        type="button"
+        size="xl"
+        iconStart={
+          copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />
+        }
+        onClick={() =>
+          void writeClipboard(text).then(
+            () => setCopied(true),
+            () => undefined,
+          )
+        }
+      >
+        {copied ? CAPTURE_WORDS.copied : CAPTURE_WORDS.copy}
+      </Button>
+    </>
   )
 }
 
@@ -99,7 +131,11 @@ function StepCard({
           <SetupGlyph icon={step.icon} />
         </IconDisc>
       )}
-      <h3 className="w-full text-lg leading-tight font-semibold text-balance">{step.say}</h3>
+      <h3 className="w-full text-lg leading-tight font-semibold text-balance">
+        {step.say}
+      </h3>
+      {/* Copied first, pasted after: the sentence sits above the screen. */}
+      {step.describe && <Sentence text={step.describe} />}
       {step.screen && <PhoneScreen screen={step.screen} />}
       <div className="flex flex-col items-center gap-2.5">
         {step.does.map(({ verb, tap }) => (
@@ -111,14 +147,6 @@ function StepCard({
             <Chip>{tap}</Chip>
           </p>
         ))}
-        {step.lines && (
-          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm font-medium">
-            <span>{CAPTURE_WORDS.inside}</span>
-            {step.lines.map((line) => (
-              <Chip key={line}>{line}</Chip>
-            ))}
-          </p>
-        )}
         {step.installs && (
           <Button
             type="button"

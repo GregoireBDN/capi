@@ -68,16 +68,22 @@ export interface SetupScreen {
   action?: string
   actionHit?: boolean
   groups: readonly ScreenGroup[]
+  /** The round key at the bottom, in the middle: always to tap. */
+  foot?: string
 }
 
 export interface SetupStep {
   icon: SetupIcon
   say: string
   does: readonly SetupGesture[]
-  /** The lines to type in a Texte action, each one a variable. */
-  lines?: readonly string[]
   /** The step installs this shortcut: its key makes the code it asks. */
   installs?: ShortcutFile
+  /**
+   * The sentence to paste in « Décrire un raccourci » (#1806): since
+   * iOS 26 Raccourcis builds the actions from a few words, which the owner
+   * prefers to looking for them one by one (2026-12-30).
+   */
+  describe?: string
   /** The iPhone's screen at this step, when it has one to draw. */
   screen?: SetupScreen
 }
@@ -95,6 +101,13 @@ export interface SetupGuide {
   sources: readonly string[]
   steps: readonly SetupStep[]
 }
+
+/**
+ * What « Quand je paie » asks Raccourcis to build: the payment as three
+ * lines, handed to the Capi shortcut. Not yet proven on an automation.
+ */
+const PAY_SENTENCE =
+  'Exécute le raccourci Capi avec un texte de trois lignes\u00a0: le montant, le marchand, puis la carte ou le pass de la transaction.'
 
 /** The first step of a way: the shortcut that sends to Capi. */
 const shortcutStep = (installs: ShortcutFile): SetupStep => ({
@@ -120,15 +133,14 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
         icon: 'zap',
         say: 'Nouvelle automatisation',
         does: [
-          { verb: 'Dans Raccourcis\u00a0:', tap: 'Automatisation' },
-          { verb: 'Touchez', tap: '+' },
+          { verb: 'Bibliothèque\u00a0›', tap: 'Automatisation' },
+          { verb: 'En bas, touchez', tap: '+' },
         ],
         screen: {
           app: 'shortcuts',
           title: 'Automatisation',
-          action: '+',
-          actionHit: true,
           groups: [],
+          foot: '+',
         },
       },
       {
@@ -159,40 +171,22 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
       },
       {
         icon: 'text',
-        say: 'Le paiement en texte',
-        does: [{ verb: 'Ajoutez', tap: 'Texte' }],
-        lines: ['Montant', 'Marchand', 'Carte ou pass'],
-        screen: {
-          app: 'shortcuts',
-          title: 'Actions',
-          groups: [
-            { rows: [{ text: 'Texte', hit: true }] },
-            {
-              label: 'Texte',
-              rows: [
-                { text: 'Montant' },
-                { text: 'Marchand' },
-                { text: 'Carte ou pass' },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        icon: 'play',
-        say: 'L’envoyer à Capi',
+        say: 'Décris-le',
         does: [
-          { verb: 'Ajoutez', tap: 'Exécuter le raccourci' },
-          { verb: 'Choisissez', tap: 'Capi' },
+          { verb: 'Collez dans', tap: 'Décrire un raccourci' },
+          // Raccourcis then asks which shortcut « Capi » to run (seen on
+          // the owner's iPhone, 2026-12-30).
+          { verb: 'Puis choisissez', tap: 'Capi' },
         ],
+        describe: PAY_SENTENCE,
         screen: {
           app: 'shortcuts',
-          title: 'Actions',
+          title: 'Nouv. raccourci',
+          action: 'Modifier',
           groups: [
-            { rows: [{ text: 'Exécuter le raccourci', hit: true }] },
             {
-              label: 'Raccourci',
-              rows: [{ text: 'Capi', ticked: true, hit: true }],
+              label: 'Que voulez-vous que votre raccourci fasse\u00a0?',
+              rows: [{ text: 'Décrire un raccourci', hit: true }],
             },
           ],
         },
@@ -288,9 +282,9 @@ export const captureGuide = (key: string | undefined) =>
 export const CAPTURE_WORDS = {
   title: 'Saisie automatique',
   cards: 'Mes cartes',
-  /** Before the words of a Texte action. */
-  inside: 'Dedans',
   install: 'Installer',
+  copy: 'Copier',
+  copied: 'Copié',
   back: 'Retour',
   next: 'Suivant',
   openShortcuts: 'Ouvrir Raccourcis',
@@ -326,13 +320,13 @@ export const stepHeard = (step: SetupStep, at: number, of: number) =>
   [
     `Étape ${at + 1} sur ${of}\u00a0: ${step.say}`,
     ...step.does.map(({ verb, tap }) => `${verb} ${tap}`),
-    ...(step.lines ? [`${CAPTURE_WORDS.inside} ${step.lines.join(', ')}`] : []),
+    ...(step.describe ? [step.describe] : []),
   ].join(', ')
 
 /**
  * A screen's rows with the number of each thing to tap, in the order the
- * eye meets them: the groups from the top, the key at the top right last,
- * since the lists it sits above are read first.
+ * eye meets them: the groups from the top, then the key at the top right,
+ * since the lists it sits above are read first, then the one at the bottom.
  */
 export function numberedScreen(screen: SetupScreen) {
   let count = 0
@@ -344,7 +338,8 @@ export function numberedScreen(screen: SetupScreen) {
       hit: row.hit ? ++count : 0,
     })),
   }))
-  return { groups, actionHit: screen.actionHit ? ++count : 0 }
+  const actionHit = screen.actionHit ? ++count : 0
+  return { groups, actionHit, footHit: screen.foot ? ++count : 0 }
 }
 
 /** What a computer says above the steps: all of it happens on the iPhone. */

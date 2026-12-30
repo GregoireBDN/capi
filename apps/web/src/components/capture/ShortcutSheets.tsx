@@ -45,7 +45,11 @@ export function GuideSheet({
               onAt={onAt}
               onInstall={onInstall}
               end={
-                <Button asChild size="xl" className="grow-[2] basis-auto whitespace-nowrap">
+                <Button
+                  asChild
+                  size="xl"
+                  className="grow-[2] basis-auto whitespace-nowrap"
+                >
                   <a href={SHORTCUTS_APP}>
                     <ExternalLinkIcon aria-hidden />
                     {CAPTURE_WORDS.openShortcuts}

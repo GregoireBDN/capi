@@ -139,7 +139,7 @@ function TopKey({ children, hit = 0 }: { children: ReactNode; hit?: number }) {
 export function PhoneScreen({ screen }: { screen: SetupScreen }) {
   const theme = useTheme()
   const ring = useRing()
-  const { groups, actionHit } = numberedScreen(screen)
+  const { groups, actionHit, footHit } = numberedScreen(screen)
   return (
     <View
       accessibilityElementsHidden
@@ -232,6 +232,27 @@ export function PhoneScreen({ screen }: { screen: SetupScreen }) {
           </View>
         </View>
       ))}
+      {screen.foot && (
+        <View
+          style={[
+            {
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              marginTop: 26,
+              alignSelf: 'center',
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            ring,
+          ]}
+        >
+          <T size={20} weight={500} maxFontSizeMultiplier={1}>
+            {screen.foot}
+          </T>
+          <Hit n={footHit} />
+        </View>
+      )}
     </View>
   )
 }
