@@ -14,7 +14,7 @@ import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
-import { Evolution } from './Evolution'
+import { History } from './History'
 import { PeaFacts, SecuritiesFacts } from './Facts'
 import { Lines } from './Lines'
 import { MoreInformation } from './More'
@@ -127,7 +127,7 @@ function Summary({
  * A PEA, a compte-titres, a life insurance or employee savings (#1340), in
  * the web page's order: the value and its change, what was invested and
  * the result with the account's own facts, the lines of a PEA or a
- * compte-titres, the value over time, « Plus d’informations », then its
+ * compte-titres, its « Historique », « Plus d’informations », then its
  * actions. An archived account only shows.
  */
 export function InvestmentPage({
@@ -177,7 +177,7 @@ export function InvestmentPage({
           writable={writable}
         />
       )}
-      <Evolution performance={figures} today={today} />
+      <History performance={figures} />
       <MoreInformation
         account={account}
         valueCount={figures.snapshots.length}

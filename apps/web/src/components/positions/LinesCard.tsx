@@ -32,13 +32,17 @@ function tone(cents: number) {
 
 const signed = (cents: number) => `${cents > 0 ? '+' : ''}${formatCents(cents)}`
 
-/** The ticker on a disc of the line's colour; hidden on the narrowest cards. */
+/**
+ * The ticker in the line's colour on its pale disc, as in the app (#1548);
+ * only a 320px phone leaves it out, for the name to stay whole.
+ */
 function LineBadge({ line, index }: { line: PositionLineDto; index: number }) {
   return (
     <IconDisc
       color={lineColor(index)}
+      tone="tint"
       size="lg"
-      className="text-[0.5rem] font-bold tracking-tighter @max-[18rem]:hidden"
+      className="text-[0.5rem] font-bold tracking-tighter @max-[14rem]:hidden"
     >
       {tickerOf(line)}
     </IconDisc>
@@ -165,7 +169,7 @@ function PositionLine({
       <div
         id={id}
         hidden={!open}
-        className="mb-3 space-y-3 px-2 pt-1 text-xs @[18rem]:pl-[52px]"
+        className="mb-3 space-y-3 px-2 pt-1 text-xs @[14rem]:pl-[52px]"
       >
         <p className="text-muted-foreground">
           ISIN <span className="text-foreground font-mono">{line.isin}</span>
@@ -263,14 +267,12 @@ export function LinesCard({
       <SectionTitle
         id="account-lines-title"
         title="Lignes"
-        end={
-          <span className="text-muted-foreground text-xs whitespace-nowrap">
-            {linesStatus(data)}
-          </span>
-        }
+        note={linesStatus(data)}
       />
-      <Card className="min-w-0 py-4">
-        <CardContent className="@container space-y-4 px-4">
+      {/* On a phone the rows reach the card's edges, as in the app (#1548):
+          a ticker, a whole name and its amount fit down to 320px. */}
+      <Card className="min-w-0 py-1 md:py-4">
+        <CardContent className="@container space-y-4 px-1 md:px-4">
           {data.lines.length === 0 && data.cashCents === 0 ? (
             <EmptyState
               variant="inline"
@@ -310,11 +312,7 @@ export function LinesCard({
                     onClick={onEditCash}
                     className="gap-2 @min-[400px]:gap-3"
                     leading={
-                      <IconDisc
-                        color="var(--chart-other)"
-                        size="lg"
-                        className="@max-[18rem]:hidden"
-                      >
+                      <IconDisc size="lg" className="@max-[14rem]:hidden">
                         <BanknoteIcon />
                       </IconDisc>
                     }

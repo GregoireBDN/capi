@@ -25,6 +25,14 @@ describe('curvePoints', () => {
     expect(curvePoints([5, 5], box).map(({ y }) => y)).toEqual([30, 30])
     expect(curvePoints([5], box)).toEqual([{ x: 8, y: 30 }])
   })
+
+  it('puts two curves on one scale', () => {
+    const among = [0, 100, 50, 50]
+    expect(curvePoints([50, 50], box, among).map(({ y }) => y)).toEqual([
+      30, 30,
+    ])
+    expect(curvePoints([0, 100], box, among).map(({ y }) => y)).toEqual([52, 8])
+  })
 })
 
 describe('under the finger', () => {

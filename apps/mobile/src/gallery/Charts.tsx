@@ -51,6 +51,20 @@ export function Curves() {
           />
         </Card>
       </Shown>
+      <Shown title="Courbe et montant investi">
+        <Card style={{ paddingVertical: 18, paddingHorizontal: 16 }}>
+          <TouchCurve
+            label="Valeur et montant investi"
+            points={points}
+            active={point}
+            onActive={setPoint}
+            under={{
+              cents: WORTH.map((_, i) => (17_500 + i * 400) * HUNDRED),
+              color: theme.chart2,
+            }}
+          />
+        </Card>
+      </Shown>
       <Shown title="Barres">
         <Card style={{ padding: 16, gap: 14 }}>
           <Legend

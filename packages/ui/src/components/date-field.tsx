@@ -47,6 +47,8 @@ type DateFieldProps = Omit<
   today?: string
   /** Shown while no day is chosen. */
   placeholder?: string
+  /** Writes the chosen day (default « 07/11/2026 »), e.g. in words in a row. */
+  formatValue?: (day: string) => string
   /** The panel's title on phones, e.g. the field's label. */
   title?: string
 }
@@ -193,6 +195,7 @@ function DateField({
   clearable,
   today: todayProp,
   placeholder = 'jj/mm/aaaa',
+  formatValue = formatCalendarDay,
   title = 'Choisir une date',
   className,
   disabled,
@@ -259,7 +262,7 @@ function DateField({
           !value && 'text-muted-foreground',
         )}
       >
-        {value ? formatCalendarDay(value) : placeholder}
+        {value ? formatValue(value) : placeholder}
       </span>
       <CalendarIcon
         aria-hidden
