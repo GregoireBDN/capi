@@ -10,6 +10,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
+import { PhoneScreen, ScreenApp } from './PhoneScreen'
 import { SETUP_ICONS } from './setup-icons'
 
 /*
@@ -160,17 +161,22 @@ function StepCard({
       <View
         accessible
         accessibilityLabel={heard}
-        style={{ alignItems: 'center', gap: 16 }}
+        style={{ alignItems: 'center', gap: 13 }}
       >
-        <Disc
-          icon={SETUP_ICONS[step.icon]}
-          color={theme.primary}
-          size={72}
-          solid
-        />
+        {step.screen ? (
+          <ScreenApp screen={step.screen} />
+        ) : (
+          <Disc
+            icon={SETUP_ICONS[step.icon]}
+            color={theme.primary}
+            size={72}
+            solid
+          />
+        )}
         <T size={24} weight={600} style={{ textAlign: 'center' }}>
           {step.say}
         </T>
+        {step.screen && <PhoneScreen screen={step.screen} />}
         <View style={{ gap: 11, alignItems: 'center' }}>
           {step.does.map(({ verb, tap }) => (
             <Line key={tap} verb={verb} taps={[tap]} />
