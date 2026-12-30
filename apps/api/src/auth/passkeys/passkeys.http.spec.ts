@@ -368,8 +368,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Passkeys (HTTP)', () => {
         const cookies = cookiesOf(res)
         // No PRF output from this authenticator: the data key cookie is
         // cleared (#745).
+        // `example` is only cleared: a sign-in ends « Voir un exemple ».
         expect(Object.keys(cookies).sort()).toEqual([
           'data_key',
+          'example',
           'refresh_token',
           'token',
         ])
