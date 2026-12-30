@@ -34,6 +34,7 @@ export const FIXED_COST_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
  */
 export const SUBSCRIPTION_SUBJECT_SLUGS: ReadonlySet<string> = new Set([
   'leisure',
+  'sport',
   'digital',
 ])
 

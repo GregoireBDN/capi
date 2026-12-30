@@ -115,7 +115,7 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'STREAMIO', slug: 'leisure', merchant: 'Streamio' },
   { pattern: 'NUAGEHOST', slug: 'digital', merchant: 'NuageHost VPS' },
   { pattern: 'SECURIX', slug: 'digital', merchant: 'Securix Antivirus' },
-  { pattern: 'BASIC FIT', slug: 'leisure' },
+  { pattern: 'BASIC FIT', slug: 'sport' },
   { pattern: 'FONCIA', slug: 'rent', merchant: 'Foncia' },
   { pattern: 'EDF', slug: 'energy' },
   { pattern: 'FREE MOBILE', slug: 'telecom' },

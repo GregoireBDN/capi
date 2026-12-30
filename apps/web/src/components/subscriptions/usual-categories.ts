@@ -4,6 +4,7 @@ import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 const USUAL_SLUGS: Record<RecurringItemDto['direction'], readonly string[]> = {
   debit: [
     'leisure',
+    'sport',
     'digital',
     'telecom',
     'insurance',

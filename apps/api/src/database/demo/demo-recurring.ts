@@ -82,6 +82,7 @@ const CONFIRM_SLUGS = [
   'rent',
   // The subscriptions, filed by subject (#1772).
   'leisure',
+  'sport',
   'digital',
   'telecom',
   'insurance',

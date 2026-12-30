@@ -15,7 +15,7 @@ describe('defaultSection', () => {
   })
 
   it('shows a fixed price filed under a subscription subject as one', () => {
-    for (const slug of ['leisure', 'digital'])
+    for (const slug of ['leisure', 'sport', 'digital'])
       expect(defaultSection(slug, 'fixed')).toEqual({
         isFixedCost: true,
         isSubscription: true,
