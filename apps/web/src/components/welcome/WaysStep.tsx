@@ -10,7 +10,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRightIcon,
   ChevronRightIcon,
-  CircleHelpIcon,
   FileUpIcon,
   LandmarkIcon,
   WalletIcon,
@@ -26,11 +25,14 @@ const STATEMENT_TYPES =
 
 /**
  * A way as a row: a white card on the blue, its icon, its name on one
- * line, an arrow. The `first` one is larger, its disc filled, with a few
- * words under its name. Not there yet (`soon`): on the page, a pale
- * outline of itself, « Bientôt » in the arrow's place.
+ * line, an arrow. With a few words under its name (`hint`) it is taller;
+ * the ways of one screen all have them or none, so they are the same size
+ * (the owner, 2026-12-30: one and two lines side by side « fait
+ * bizarre »). The `first` one has its disc filled. Not there yet
+ * (`soon`): on the page, a pale outline of itself, « Bientôt » in the
+ * arrow's place.
  */
-function Way({
+export function Way({
   icon,
   label,
   hint,
@@ -41,7 +43,7 @@ function Way({
 }: {
   icon: ReactNode
   label: string
-  /** A few words under the name of the first way. */
+  /** A few words under the name: what touching it does. */
   hint?: string
   /** Its icon's colour (any CSS colour). */
   color: string
@@ -59,8 +61,8 @@ function Way({
         'flex w-full min-w-0 items-center gap-2 px-2 text-left text-[0.75rem] font-semibold whitespace-nowrap min-[360px]:gap-3 min-[360px]:px-3 min-[360px]:text-base',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
-        first
-          ? 'min-h-14 rounded-[1.2rem] min-[360px]:min-h-[3.8rem] min-[360px]:text-lg'
+        hint
+          ? 'min-h-12 rounded-[1.2rem] min-[360px]:min-h-[3.3rem]'
           : 'rounded-card min-h-11 min-[360px]:min-h-[2.75rem]',
         soon ? 'track-surface text-foreground/85' : 'card-surface',
       )}
@@ -68,7 +70,7 @@ function Way({
       <IconDisc
         color={soon ? null : color}
         tone={soon ? 'muted' : first ? 'solid' : 'tint'}
-        size={first ? 'lg' : 'md'}
+        size={hint ? 'lg' : 'md'}
         className={cn(soon && 'bg-foreground/15 text-foreground')}
       >
         {icon}
@@ -76,7 +78,12 @@ function Way({
       <span className="min-w-0 flex-1">
         <span className={cn('block', !hint && 'cap-trim')}>{label}</span>
         {hint && (
-          <span className="text-muted-foreground block text-sm font-normal">
+          <span
+            className={cn(
+              'block text-[0.7rem] font-normal min-[360px]:text-sm',
+              soon ? 'text-foreground/70' : 'text-muted-foreground',
+            )}
+          >
             {hint}
           </span>
         )}
@@ -119,27 +126,25 @@ export function useStatementPicker(onFile: (file: File) => void) {
 /**
  * 1. The only choice: where the operations come from, all of it on one
  * screen without scrolling: the hello as a poster, the three ways at the
- * foot of a phone. The statement is the large row and opens the file
- * picker at once; a balance is typed on the next screen; « Relier ma
- * banque » is always shown, on one line, paled with « Bientôt » until a
- * bank can be connected (the owner, 2026-12-27).
+ * foot of a phone. Each asks the bank next (the owner, 2026-12-30: « il
+ * faut que je puisse choisir le nom de ma banque »): the statement, the
+ * large row, goes on to where its file is found, step by step; a balance
+ * is typed after it; « Relier ma banque » is always shown, on one line,
+ * paled with « Bientôt » until a bank can be connected (2026-12-27).
  */
 export function WaysStep({
   name,
-  onFile,
+  onStatement,
   onBalance,
   onBank,
-  onGuide,
 }: {
   name: string
-  onFile: (file: File) => void
+  /** « Déposer un relevé »: the bank, its export, then the file. */
+  onStatement: () => void
   onBalance: () => void
   onBank: () => void
-  /** « Où trouver mon fichier ? »: the bank's export, step by step. */
-  onGuide: () => void
 }) {
   const banks = useQuery(bankConnectionsQuery)
-  const picker = useStatementPicker(onFile)
   const withBank = banks.data?.available === true
   return (
     <>
@@ -158,29 +163,26 @@ export function WaysStep({
           first
           icon={<FileUpIcon />}
           label="Déposer un relevé"
-          hint="CSV ou PDF"
+          hint="Guidé pas à pas"
           color="var(--primary)"
-          onSelect={picker.open}
+          onSelect={onStatement}
         />
         <Way
           icon={<WalletIcon />}
           label="Taper mon solde"
+          hint="Un chiffre suffit"
           color="var(--chart-3)"
           onSelect={onBalance}
         />
         <Way
           icon={<LandmarkIcon />}
           label="Relier ma banque"
+          hint="Tout arrive seul"
           color="var(--chart-7)"
           soon={!withBank}
           onSelect={onBank}
         />
-        <Button variant="secondary" ghost fullWidth onClick={onGuide}>
-          <CircleHelpIcon aria-hidden />
-          Où trouver mon fichier ?
-        </Button>
       </div>
-      {picker.field}
     </>
   )
 }

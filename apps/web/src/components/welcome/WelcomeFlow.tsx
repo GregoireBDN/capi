@@ -45,6 +45,8 @@ import { AnotherStep, WaysStep } from './WaysStep'
 interface Dropped {
   file: File
   another?: WelcomeAccountKind
+  /** The first account's bank, as « Ta banque ? » names it. */
+  bank?: string
 }
 
 /**
@@ -91,8 +93,8 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   const setStep = (next: Step) => iris(() => setShown(next))
 
   /** The account a statement goes to, made now when it has to be. */
-  const accountOf = async (kind: WelcomeAccountKind | undefined) => {
-    if (!kind) return firstAccountId(queryClient)
+  const accountOf = async ({ another: kind, bank }: Dropped) => {
+    if (!kind) return firstAccountId(queryClient, bank)
     spare.current[kind] ??= (await anotherAccount(queryClient, kind)).id
     return spare.current[kind]
   }
@@ -123,7 +125,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
 
   const read = useMutation({
     mutationFn: async (dropped: Dropped) =>
-      readFirstStatement(dropped.file, await accountOf(dropped.another)),
+      readFirstStatement(dropped.file, await accountOf(dropped)),
     onMutate: () =>
       iris(() => {
         setDetail(undefined)
@@ -176,11 +178,11 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
     },
   })
 
-  const take = (file: File, kind?: WelcomeAccountKind) => {
+  const take = (file: File, kind?: WelcomeAccountKind, bank?: string) => {
     const refusal = statementFileRefusal(file)
     if (refusal) return void toast.error(refusal)
     setAnother(kind)
-    read.mutate({ file, another: kind })
+    read.mutate({ file, another: kind, bank })
   }
 
   // The browser's back: the screen before, never out but from the first.
@@ -222,9 +224,8 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
           {step === 'ways' && (
             <WaysStep
               name={name}
-              onFile={(file) => take(file)}
+              onStatement={() => setStep('guide')}
               onBank={() => setStep('bank')}
-              onGuide={() => setStep('guide')}
               onBalance={() => {
                 setAnother(undefined)
                 setStep('balance')
@@ -233,7 +234,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
           )}
           <AsideStep
             step={step}
-            onFile={(file) => take(file)}
+            onFile={(file, bank) => take(file, undefined, bank)}
             onBack={() => setStep('ways')}
           />
           {step === 'accounts' && bankId && (
@@ -256,7 +257,11 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
             />
           )}
           {step === 'balance' && (
-            <BalanceStep another={another} onDone={toMonth} />
+            <BalanceStep
+              another={another}
+              onDone={toMonth}
+              onBack={() => setStep(another ? 'another' : 'ways')}
+            />
           )}
           {step === 'reading' && (
             <ReadingStep

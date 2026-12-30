@@ -42,7 +42,7 @@ export type PasskeyResult<T = void> =
   | { status: 'reauth' }
   | { status: 'error'; message: string }
 
-const ERROR_MESSAGE = 'La passkey n’a pas marché, réessayez'
+const ERROR_MESSAGE = 'Ça n’a pas marché, réessayez'
 const NETWORK_MESSAGE = 'Pas de connexion, réessayez'
 
 /** WebAuthn API present (always false during SSR). */
@@ -77,7 +77,7 @@ export function defaultPasskeyName(
   if (/Macintosh|Mac OS X/.test(userAgent)) return 'Mac'
   if (/Windows/.test(userAgent)) return 'Windows'
   if (/Linux/.test(userAgent)) return 'Linux'
-  return 'Passkey'
+  return 'Appareil'
 }
 
 /**
@@ -222,7 +222,7 @@ export async function signInWithPasskey({
   if (!verified.response?.ok) {
     return failure(
       verified,
-      'Cette passkey n’est pas reconnue. Utilisez une autre passkey ou votre mot de passe.',
+      'Appareil pas reconnu. Utilisez votre mot de passe.',
     )
   }
   return { status: 'ok', data: undefined }
@@ -236,7 +236,7 @@ export async function addPasskey(
     passkeysControllerRegistrationOptions({ throwOnError: false }),
   )
   if (!options.response?.ok || !options.data) {
-    return failure(options, 'Passkey pas ajoutée, réessayez')
+    return failure(options, 'Appareil pas ajouté, réessayez')
   }
 
   let response: Awaited<ReturnType<typeof startRegistration>>
@@ -253,8 +253,8 @@ export async function addPasskey(
       status: 'error',
       message:
         code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED'
-          ? 'Cet appareil a déjà sa passkey'
-          : 'Passkey pas créée, réessayez',
+          ? 'Cet appareil est déjà ajouté'
+          : 'Appareil pas ajouté, réessayez',
     }
   }
 
@@ -269,7 +269,7 @@ export async function addPasskey(
     }),
   )
   if (!saved.response?.ok || !saved.data) {
-    return failure(saved, 'Passkey pas enregistrée, réessayez')
+    return failure(saved, 'Appareil pas enregistré, réessayez')
   }
   return { status: 'ok', data: saved.data }
 }
@@ -305,7 +305,7 @@ export async function acceptInvitationWithPasskey(
     if (isCancellation(error)) return { status: 'cancelled' }
     return {
       status: 'error',
-      message: 'Passkey pas créée, réessayez',
+      message: 'Appareil pas ajouté, réessayez',
     }
   }
 

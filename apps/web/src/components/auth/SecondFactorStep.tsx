@@ -8,7 +8,12 @@ import {
   InputOTPSlot,
   IconDisc,
 } from '@capi/ui'
-import { KeyRoundIcon, MailIcon, SmartphoneIcon } from 'lucide-react'
+import {
+  KeyRoundIcon,
+  MailIcon,
+  SmartphoneIcon,
+  FingerprintIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import {
@@ -18,19 +23,18 @@ import {
 import type { SecondFactorChallengeDto } from '#/api/types.gen'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
 import { passkeysSupported, signInWithPasskey } from '#/lib/passkeys'
-import { FaceIdIcon } from './FaceIdIcon'
 
-type Method = 'faceid' | 'app' | 'email' | 'recovery'
+type Method = 'device' | 'app' | 'email' | 'recovery'
 
 /** Each method's disc: its colour and icon (#566). */
 const METHODS: Record<
   Method,
   { label: string; colour: string; icon: ReactNode }
 > = {
-  faceid: {
-    label: 'Face ID',
+  device: {
+    label: 'Cet appareil',
     colour: 'var(--primary)',
-    icon: <FaceIdIcon className="size-6" />,
+    icon: <FingerprintIcon className="size-6" />,
   },
   app: {
     label: 'Authentificateur',
@@ -70,16 +74,16 @@ export function SecondFactorStep({
   const [method, setMethod] = useState<Method | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<Method | null>(null)
-  const [faceId, setFaceId] = useState(false)
+  const [passkey, setPasskey] = useState(false)
   const [demoCode, setDemoCode] = useState<string | null>(null)
 
   useEffect(
-    () => setFaceId(challenge.passkey && passkeysSupported()),
+    () => setPasskey(challenge.passkey && passkeysSupported()),
     [challenge.passkey],
   )
 
   const offered: Method[] = [
-    ...(faceId ? (['faceid'] as const) : []),
+    ...(passkey ? (['device'] as const) : []),
     ...(challenge.totp ? (['app'] as const) : []),
     'email',
     'recovery',
@@ -103,8 +107,8 @@ export function SecondFactorStep({
 
   async function choose(next: Method) {
     setError(null)
-    if (next === 'faceid') {
-      setPending('faceid')
+    if (next === 'device') {
+      setPending('device')
       const result = await signInWithPasskey({ challenge: challenge.token })
       setPending(null)
       if (result.status === 'ok') await onSignedIn()

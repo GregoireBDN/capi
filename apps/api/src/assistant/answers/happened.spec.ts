@@ -122,6 +122,9 @@ describe.skipIf(!process.env.DATABASE_URL)('happened', () => {
         words: 'Non',
         amountCents: 1_500,
         caption: 'la dernière fois, le 12 novembre',
+        // Found nothing, and this may be why: said in the answer itself.
+        note: 'Après le 12, il manque votre relevé',
+        knownUntil: null,
       })
       expect(await ask('j’ai déjà payé les impôts ?')).toMatchObject({
         shape: 'text',

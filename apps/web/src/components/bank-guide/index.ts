@@ -8,4 +8,5 @@ export {
 } from './BankGuide'
 export { BankGuidePlaces } from './PlaceChoice'
 export { useBankGuide } from './useBankGuide'
+export type { GuideChoice } from './useBankGuide'
 export { BankGuideSheet } from './BankGuideSheet'

@@ -11,11 +11,14 @@ import type {
   ConversationReply,
   Turn,
 } from './conversation'
+import type { LearntWord } from './own-words'
 
 /** A run of the question: plain words when `part` is not there. */
 export interface Piece {
   readonly text: string
   readonly part?: Changeable | 'unused'
+  /** Left out, and the user can say what it is (#1712). */
+  readonly learnable?: boolean
 }
 
 const LETTER = /[\p{L}\p{N}]/u
@@ -42,7 +45,7 @@ export function piecesOf<TReply extends ConversationReply>(
   const text = saidBy(turn)
   const read = turn.reply?.read
   if (!read) return [{ text }]
-  const { account, period, unused } = read
+  const { account, period, unused, unknown } = read
   const found = [
     {
       part: 'account' as const,
@@ -65,7 +68,9 @@ export function piecesOf<TReply extends ConversationReply>(
   for (const { part, said, now, at } of found) {
     if (at < done) continue
     pieces.push({ text: text.slice(done, at) })
-    pieces.push({ text: now ?? said, part })
+    const learnable =
+      part === 'unused' && unknown !== null && said.endsWith(unknown)
+    pieces.push({ text: now ?? said, part, ...(learnable && { learnable }) })
     done = at + said.length
   }
   pieces.push({ text: text.slice(done) })
@@ -74,12 +79,17 @@ export function piecesOf<TReply extends ConversationReply>(
 
 /** What can take the place of a word: a name on a key, and what it asks. */
 export function changesOf<TReply extends ConversationReply>(
-  { question, choice, instead, reply }: Turn<TReply>,
+  { question, choice, learnt, instead, reply }: Turn<TReply>,
   part: Changeable,
 ): { name: string; asking: Asking<TReply> }[] {
   return (reply?.read[part]?.others ?? []).map((other) => ({
     name: other.name,
-    asking: { question, choice, instead: { ...instead, [part]: other } },
+    asking: {
+      question,
+      choice,
+      learnt,
+      instead: { ...instead, [part]: other },
+    },
   }))
 }
 
@@ -88,3 +98,11 @@ export const leftOutWords = (unused: readonly string[]): string | null =>
   unused.length > 0
     ? `Sans ${unused.map((words) => `« ${words} »`).join(' ni ')}`
     : null
+
+/** The same question, once what a word of it names is said or forgotten. */
+export function askedAfter<TReply extends ConversationReply>(
+  { question, choice, instead }: Turn<TReply>,
+  learnt: LearntWord | null,
+): Asking<TReply> {
+  return { question, choice, instead, learnt }
+}

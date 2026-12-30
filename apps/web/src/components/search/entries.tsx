@@ -210,7 +210,7 @@ export interface OperationEntry {
   target: Target
 }
 
-export const operationMark = (color?: string): ReactNode => (
+const operationMark = (color?: string): ReactNode => (
   <IconDisc size="lg" color={color} tone="tint">
     <ArrowRightLeftIcon />
   </IconDisc>

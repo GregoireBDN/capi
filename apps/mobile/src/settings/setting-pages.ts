@@ -23,6 +23,7 @@ export const SETTING_PAGES: Record<AppSetting, Href> = {
   rules: '/rules',
   contacts: '/owed/contacts',
   cars: '/settings/cars',
+  words: '/settings/words',
   data: '/settings/data',
   privacy: '/settings/privacy',
 }
@@ -41,6 +42,7 @@ export const SETTING_ICONS: Record<AppSetting | 'account', IconType> = {
   rules: icon('rules'),
   contacts: icon('contacts'),
   cars: icon('cars'),
+  words: icon('words'),
   data: icon('data'),
   privacy: icon('privacy'),
 }

@@ -7,11 +7,11 @@ import {
   Input,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CloudIcon, PlusIcon, XIcon } from 'lucide-react'
+import { CloudIcon, PlusIcon, XIcon, FingerprintIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { PasskeyDto } from '#/api/types.gen'
-import { FaceIdIcon, ReauthSheet } from '#/components/auth'
+import { ReauthSheet } from '#/components/auth'
 import { DataKeyPasskeys } from '#/components/data-key'
 import {
   addPasskey,
@@ -49,7 +49,7 @@ function PasskeyRow({
         aria-hidden
         className="bg-primary grid size-9 shrink-0 place-items-center rounded-full text-white [&_svg]:size-5"
       >
-        <FaceIdIcon />
+        <FingerprintIcon />
       </span>
       <button
         type="button"
@@ -68,7 +68,7 @@ function PasskeyRow({
       </button>
       <button
         type="button"
-        aria-label={`Révoquer ${passkey.name}`}
+        aria-label={`Retirer ${passkey.name}`}
         onClick={onRevoke}
         className="touch-hitbox bg-muted text-muted-foreground hover:bg-destructive/12 hover:text-destructive focus-visible:ring-ring/50 relative grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-[3px] [&_svg]:size-4"
       >
@@ -99,7 +99,7 @@ function RenameSheet({
   const rename = useMutation({
     mutationFn: () => renamePasskey(passkey!.id, name.trim()),
     onSuccess: async () => {
-      toast.success('Passkey renommée')
+      toast.success('Appareil renommé')
       onClose()
       await queryClient.invalidateQueries({ queryKey: passkeyKeys.all })
     },
@@ -107,7 +107,7 @@ function RenameSheet({
   })
 
   const nameError =
-    name.trim() === '' ? 'Donnez un nom à la passkey.' : undefined
+    name.trim() === '' ? 'Donnez un nom à l’appareil.' : undefined
 
   return (
     <PasskeySheet
@@ -115,8 +115,8 @@ function RenameSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Renommer la passkey"
-      description="Un nom pour la reconnaître, par exemple l’appareil qui l’a créée."
+      title="Renommer l’appareil"
+      description="Un nom pour le reconnaître."
     >
       <form
         noValidate
@@ -151,7 +151,7 @@ function RenameSheet({
 type PendingAction = { kind: 'add' } | { kind: 'revoke'; passkey: PasskeyDto }
 
 /**
- * Sécurité › « Face ID » sheet: the owner's passkeys (add, rename, revoke),
+ * Sécurité › « Sans mot de passe » sheet: the owner's passkeys (add, rename, revoke),
  * one line each, and whether they also open the user's data. Adding and
  * revoking need a fresh session; when the last sign-in is too old,
  * `ReauthSheet` asks for the password or a passkey first, then the action
@@ -181,7 +181,7 @@ export function PasskeysCard({ email }: { email: string }) {
     const result = await addPasskey(defaultPasskeyName())
     setAdding(false)
     if (result.status === 'ok') {
-      toast.success(`Passkey ajoutée · ${result.data.name}`)
+      toast.success(`Appareil ajouté · ${result.data.name}`)
       await queryClient.invalidateQueries({ queryKey: passkeyKeys.all })
     } else if (result.status === 'reauth') {
       askReauth({ kind: 'add' })
@@ -193,7 +193,7 @@ export function PasskeysCard({ email }: { email: string }) {
   const revoke = useMutation({
     mutationFn: (passkey: PasskeyDto) => revokePasskey(passkey.id),
     onSuccess: async (_data, passkey) => {
-      toast.success(`Passkey retirée · ${passkey.name}`)
+      toast.success(`Appareil retiré · ${passkey.name}`)
       setToRevoke(null)
       await queryClient.invalidateQueries({ queryKey: passkeyKeys.all })
     },
@@ -219,7 +219,7 @@ export function PasskeysCard({ email }: { email: string }) {
       ) : list.length === 0 ? (
         <p className="text-muted-foreground text-sm">Aucun appareil</p>
       ) : (
-        <ul className="space-y-1" aria-label="Passkeys">
+        <ul className="space-y-1" aria-label="Appareils">
           {list.map((passkey) => (
             <PasskeyRow
               key={passkey.id}
@@ -241,11 +241,11 @@ export function PasskeysCard({ email }: { email: string }) {
           onClick={() => void add()}
         >
           <PlusIcon />
-          Ajouter Face ID
+          Ajouter cet appareil
         </Button>
       ) : (
         <p className="text-muted-foreground text-sm">
-          Ce navigateur ne permet pas d’ajouter une passkey.
+          Ce navigateur ne le permet pas.
         </p>
       )}
       <DataKeyPasskeys />
@@ -256,16 +256,16 @@ export function PasskeysCard({ email }: { email: string }) {
         email={email}
         {...(reauth.kind === 'revoke'
           ? {
-              purpose: 'révoquer une passkey',
-              continueLabel: 'Révoquer la passkey',
-              continueDescription: `Vous pouvez maintenant révoquer la passkey ${reauth.passkey.name}.`,
+              purpose: 'retirer un appareil',
+              continueLabel: 'Retirer l’appareil',
+              continueDescription: `Vous pouvez maintenant retirer ${reauth.passkey.name}.`,
               continueVariant: 'danger' as const,
             }
           : {
-              purpose: 'ajouter une passkey',
-              continueLabel: 'Ajouter la passkey',
+              purpose: 'ajouter un appareil',
+              continueLabel: 'Ajouter l’appareil',
               continueDescription:
-                'Vous pouvez maintenant créer la passkey sur cet appareil.',
+                'Vous pouvez maintenant ajouter cet appareil.',
             })}
         onContinue={() => {
           setReauthOpen(false)
@@ -279,9 +279,9 @@ export function PasskeysCard({ email }: { email: string }) {
         onOpenChange={(open) => {
           if (!open) setToRevoke(null)
         }}
-        title={`Révoquer la passkey ${toRevoke?.name ?? ''} ?`}
-        description="Elle ne pourra plus vous connecter. Supprimez-la aussi de l’app Mots de passe de l’appareil. Votre mot de passe reste utilisable."
-        confirmLabel="Révoquer"
+        title={`Retirer ${toRevoke?.name ?? ''} ?`}
+        description="Il ne pourra plus vous connecter. Supprimez aussi Capi de l’app Mots de passe de cet appareil. Votre mot de passe reste utilisable."
+        confirmLabel="Retirer"
         variant="danger"
         loading={revoke.isPending}
         onConfirm={() => {

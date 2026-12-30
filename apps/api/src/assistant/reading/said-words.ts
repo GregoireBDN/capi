@@ -1,9 +1,10 @@
 import { foldForMatch } from '#/common/fold-for-match'
 import { type IntentId, intentOf } from '../intents'
-import { CATEGORY_WORDS } from './category-words'
+import { CATEGORY_WORDS, WIDER_WORDS } from './category-words'
 import type { KnownNames, QuestionDetails, QuestionWords } from './details'
 import { type Named, wordsOf } from './names'
-import { NARROWED_BY, type Narrowing } from './narrowed-by'
+import { NAMES_THINGS, NARROWED_BY, type Narrowing } from './narrowed-by'
+import type { OwnWordKind } from './own-words'
 import { joined } from './period'
 import { LEADS, Typed } from './typed'
 
@@ -18,9 +19,16 @@ export interface SaidWords {
   readonly period: string | null
   /** « en ligne », « à Lyon ». */
   readonly unused: readonly string[]
+  /** What nothing of the user's is called: « la salle » (#1712). */
+  readonly unknown: string | null
 }
 
-export const NO_WORDS: SaidWords = { account: null, period: null, unused: [] }
+export const NO_WORDS: SaidWords = {
+  account: null,
+  period: null,
+  unused: [],
+  unknown: null,
+}
 
 const nameOf = (id: string | null, among: readonly Named[]) =>
   among.find((one) => one.id === id)?.name
@@ -32,17 +40,24 @@ function named(
 ): readonly (readonly [Narrowing, readonly string[]])[] {
   const category = categories.find(({ id }) => id === words.categoryId)
   const only = (name: string | null | undefined) => (name ? [name] : [])
+  const own = (kind: OwnWordKind) =>
+    words.readIn.own.flatMap((one) => (one.kind === kind ? [one.said] : []))
   return [
     [
       'category',
       [
         ...only(category?.name),
         ...(CATEGORY_WORDS[category?.slug ?? ''] ?? []),
+        ...(WIDER_WORDS[category?.slug ?? ''] ?? []),
+        ...own('category'),
       ],
     ],
-    ['shop', only(words.sought)],
-    ['person', only(nameOf(words.personId, people))],
-    ['envelope', only(nameOf(words.envelopeId, envelopes))],
+    ['shop', [...only(words.sought), ...own('shop')]],
+    ['person', [...only(nameOf(words.personId, people)), ...own('person')]],
+    [
+      'envelope',
+      [...only(nameOf(words.envelopeId, envelopes)), ...own('envelope')],
+    ],
   ]
 }
 
@@ -95,6 +110,18 @@ function placed(
   }
 }
 
+/**
+ * The words the user can say the meaning of: what no list knows, whether
+ * it was looked for as it is or left out. Those next to each other only.
+ */
+function toLearn(typed: Typed, { readIn }: QuestionWords): string | null {
+  const words = (readIn.unknown ?? '').split(' ').map(foldForMatch)
+  return (
+    typed.find(words.join(' '), LEADS.thing) ??
+    typed.find(words[0], LEADS.thing)
+  )
+}
+
 /** Reads a question once more, to find back the words of what was read. */
 export function saidWords(
   question: string,
@@ -137,5 +164,6 @@ export function saidWords(
     account: uses('account') ? account : null,
     period: uses('period') ? period : null,
     unused: afford ? [] : [...new Set(unused.filter((one) => one !== null))],
+    unknown: NAMES_THINGS.has(intent) ? toLearn(typed, words) : null,
   }
 }

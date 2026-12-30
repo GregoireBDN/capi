@@ -22,6 +22,9 @@ const api = vi.hoisted(() => ({
   transactionsControllerList: vi.fn(),
   accessTokensControllerList: vi.fn(),
   oAuthConsentControllerGrants: vi.fn(),
+  ownWordsControllerShops: vi.fn(),
+  ownWordsControllerLearn: vi.fn(),
+  ownWordsControllerForget: vi.fn(),
 }))
 vi.mock('#/api/sdk.gen', async (original) => ({
   ...(await original<object>()),
@@ -62,7 +65,7 @@ const about = { intent: 'spending', categoryId: COURSES } as AssistantSubjectDto
 const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   shape: 'figure',
   about,
-  read: { account: null, period: null, unused: [] },
+  read: { account: null, period: null, unused: [], unknown: null },
   thing: { kind: 'category', id: COURSES },
   title: 'Courses',
   amountCents: 41_566,
@@ -85,6 +88,7 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   },
   choices: [],
   followUps: [],
+  knownUntil: null,
   ...rest,
 })
 
@@ -211,6 +215,23 @@ describe('the assistant in the search panel (#1670)', () => {
     })
   })
 
+  it('says how far the statements go once, and opens them', async () => {
+    const until = { knownUntil: '2025-12-19' }
+    says(answer(until))
+    says(answer({ ...until, caption: 'dépensés en novembre' }))
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+    await panel.findByText('dépensés en décembre')
+    await userEvent.type(field, 'et en novembre{Enter}')
+    await panel.findByText('dépensés en novembre')
+
+    // One key for both answers.
+    await userEvent.click(panel.getByRole('button', { name: /Vos relevés/ }))
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/import'),
+    )
+  })
+
   it('strikes what it left out, and changes a word it read in two taps', async () => {
     const read: AssistantReplyDto['read'] = {
       account: null,
@@ -227,6 +248,7 @@ describe('the assistant in the search panel (#1670)', () => {
         ],
       },
       unused: ['en ligne'],
+      unknown: null,
     }
     says(answer({ read, followUps: ['Et sur 6 mois ?'] }))
     says(answer({ read, caption: 'dépensés en octobre' }))
@@ -632,5 +654,71 @@ describe('an answer beside the point (#1715)', () => {
     })
     expect(body.picture).toBeUndefined()
     expect(body.screen).toBeUndefined()
+  })
+})
+
+describe('a word of the user’s own (#1712)', () => {
+  const question = 'combien pour la bouffe'
+  const lost = answer({
+    shape: 'text',
+    title: 'Rien en décembre pour « Bouffe ».',
+    amountCents: null,
+    caption: null,
+    read: { account: null, period: null, unused: [], unknown: 'la bouffe' },
+  })
+  const word = { id: 'w', word: 'la bouffe', kind: 'category', name: 'Courses' }
+  const learn = { name: 'Dire ce que c’est' }
+
+  beforeEach(() => {
+    const ok = (data?: unknown) => ({
+      data,
+      response: new Response(null, { status: 200 }),
+    })
+    api.ownWordsControllerShops.mockResolvedValue(ok({ names: ['Biocoop'] }))
+    api.ownWordsControllerLearn.mockResolvedValue(ok(word))
+    api.ownWordsControllerForget.mockResolvedValue(ok())
+  })
+
+  it('is explained once, and the question asked again in its place', async () => {
+    says(lost)
+    says(answer())
+    says(lost)
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, `${question}{Enter}`)
+    await userEvent.click(await panel.findByRole('button', learn))
+
+    const list = within(panel.getByRole('listbox'))
+    expect(await list.findByRole('option', { name: 'Biocoop' })).toBeTruthy()
+    // A page of Capi is not what a word means.
+    expect(list.queryByRole('option', { name: 'Budget' })).toBeNull()
+    await userEvent.type(panel.getByLabelText('Chercher'), 'cours')
+    await userEvent.click(list.getByRole('option', { name: 'Courses' }))
+
+    expect(await panel.findByText(/415,66/)).toBeTruthy()
+    expect(panel.getByRole('status').textContent).toContain('Retenu')
+    expect(api.ownWordsControllerLearn.mock.calls[0][0].body).toEqual({
+      word: 'la bouffe',
+      kind: 'category',
+      id: COURSES,
+    })
+    expect(sent()).toEqual([{ question }, { question }])
+    expect(panel.getAllByText(question)).toHaveLength(1)
+
+    await userEvent.click(panel.getByRole('button', { name: 'Annuler' }))
+    expect(await panel.findByRole('button', learn)).toBeTruthy()
+    expect(api.ownWordsControllerForget.mock.calls[0][0].path).toEqual({
+      id: 'w',
+    })
+    expect(panel.queryByRole('status')).toBeNull()
+  })
+
+  it('leaves the conversation as it was on the way back', async () => {
+    says(lost)
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, `${question}{Enter}`)
+    await userEvent.click(await panel.findByRole('button', learn))
+    await userEvent.click(panel.getByRole('button', { name: 'Retour' }))
+    expect(panel.getByText(question)).toBeTruthy()
+    expect(api.ownWordsControllerLearn).not.toHaveBeenCalled()
   })
 })

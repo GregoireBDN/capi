@@ -10,9 +10,9 @@ import type { SettingTone } from './settings-list'
  */
 export const SECURITY_ROWS = {
   password: { label: 'Mot de passe', glyph: 'password' },
-  faceId: { label: 'Face ID', glyph: 'scan-smiley' },
+  faceId: { label: 'Sans mot de passe', glyph: 'fingerprint' },
   /** The door of the app on this phone, the app only (#1332). */
-  lock: { label: 'Verrouiller avec Face ID', glyph: 'scan-smiley' },
+  lock: { label: 'Verrouiller l’application', glyph: 'fingerprint' },
   email: { label: 'Code par e-mail', glyph: 'envelope-simple' },
   /** The same row once an authenticator app gives the codes. */
   totp: { label: 'Code d’une app', glyph: 'device-mobile' },

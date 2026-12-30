@@ -271,7 +271,7 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityNotices', () => {
       })
       await events.settled()
       expect(mails.map((mail) => mail.subject)).toEqual([
-        'Une clé Face ID a été retirée',
+        'Connexion sans mot de passe retirée',
         'Un jeton d’accès a été créé',
       ])
     })

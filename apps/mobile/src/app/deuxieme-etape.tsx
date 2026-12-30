@@ -6,7 +6,7 @@ import {
   Check,
   ListOrdered,
   Mail,
-  ScanFace,
+  Fingerprint,
   Share2,
   Smartphone,
 } from 'lucide-react-native'
@@ -285,9 +285,9 @@ export default function SecondStepPanel() {
               }
             />
             <Way
-              icon={ScanFace}
+              icon={Fingerprint}
               color={theme.primary}
-              label="Face ID"
+              label="Sans mot de passe"
               line={lines.faceId}
             />
             <Way

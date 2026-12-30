@@ -92,7 +92,7 @@ const COUNT: readonly [Measure, RegExp] = [
 ]
 const COMPARE: readonly [Measure, RegExp] = [
   'compare',
-  /\b(?:(?:plus|moins|autant) (?:qu|que)|(?:plus|moins|autant)\b.*\bque?(?: \w+)? #|compar\w+|par rapport|versus|differences?|ecarts?|augment\w+|baiss\w+|diminu\w+|hausse|evolue\w*|d habitude|pourquoi\b.*\b(?:plus|moins|autant|trop))/,
+  /\b(?:(?:plus|moins|autant) (?:qu|que)|(?:plus|moins|autant)\b.*\bque?(?: \w+)? #|compar\w+|par rapport|versus|differences?|ecarts?|augment\w+|baiss\w+|diminu\w+|hausse|evolue\w*|d habitude|(?:trop|beaucoup) (?:depense|paye|claque|crame)\w*|(?:depense|paye|claque|crame)\w* (?:trop|beaucoup)|pourquoi\b.*\b(?:plus|moins|autant|trop))/,
 ]
 const LARGEST: readonly [Measure, RegExp] = [
   'largest',

@@ -73,8 +73,22 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-1-chemins
 
-# 2. « Capi lit »: the preview, nothing written yet.
+# The bank is asked first, then where its file is; who has it goes on.
 - tapOn: 'Déposer un relevé'
+- extendedWaitUntil:
+    visible: 'Ta banque.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-1-ta-banque
+- tapOn: 'CIC.*'
+- extendedWaitUntil:
+    visible: 'J.ai déjà mon fichier'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-1-ou-est-le-fichier
+
+# 2. « Capi lit »: the preview, nothing written yet.
+- tapOn: 'J.ai déjà mon fichier'
 - runFlow:
     file: choisir-fichier.yaml
     env:

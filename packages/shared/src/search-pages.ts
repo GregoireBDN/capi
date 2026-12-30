@@ -60,7 +60,9 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
     name: 'Sécurité',
     also: [
       'Mot de passe',
+      'Sans mot de passe',
       'Face ID',
+      'Touch ID',
       'Code par e-mail',
       'Double authentification',
       'Code de secours',
@@ -84,6 +86,7 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   { path: '/rules', name: 'Règles' },
   { path: '/settings/contacts', name: 'Contacts' },
   { path: '/settings/cars', name: 'Voitures', also: ['Essence'] },
+  { path: '/settings/words', name: 'Mes mots', also: ['Mots retenus'] },
   {
     path: '/settings/data',
     name: 'Mes données',

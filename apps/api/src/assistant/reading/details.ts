@@ -6,9 +6,15 @@ import { takeBeside } from './beside'
 import { CATEGORY_WORDS, WIDER_WORDS } from './category-words'
 import type { SaidMeasure } from './measure'
 import { type Named, readName } from './names'
+import { type OwnWord, ownWordsIn, takeOwn } from './own-words'
 import { currentLike, findPeriod, joined, type QuestionPeriod } from './period'
 import { Sentence } from './sentence'
-import { type OneThing, type OtherThing, takeSeveral } from './several'
+import {
+  type OneThing,
+  type OtherThing,
+  takeOwnThing,
+  takeSeveral,
+} from './several'
 import { takeShop } from './shops'
 import { isAside, isThing } from './sought'
 import { isKnownWord, spellOut } from './spelling'
@@ -30,6 +36,8 @@ export interface KnownNames {
   readonly shops: readonly string[]
   /** Those of `shops` they subscribe to. */
   readonly subscriptions: readonly string[]
+  /** What they said a word of theirs names (#1712): read before the rest. */
+  readonly own: readonly OwnWord[]
 }
 
 /** What an answer narrows its figures to. */
@@ -66,6 +74,8 @@ export interface ReadIn {
   readonly beside: readonly string[]
   /** What no list knows beside what is named: « à Lyon ». */
   readonly unknown: string | null
+  /** The user's own words that it says. */
+  readonly own: readonly OwnWord[]
 }
 
 /** A question read once, before its request is known. */
@@ -96,11 +106,12 @@ function wordsOfNames(
   known: KnownNames,
   question: string,
 ): ReadonlySet<string> {
-  const { categories, accounts, people, envelopes, shops } = known
+  const { categories, accounts, people, envelopes, shops, own } = known
   const named = [categories, accounts, people, envelopes].flat()
   return new Set(
     [
       ...named.map(({ name }) => name),
+      ...own.map(({ said }) => said),
       ...shops,
       ...(question.match(PROPER) ?? []),
     ].flatMap((name) => foldForMatch(name).split(' ')),
@@ -131,9 +142,12 @@ function takePeriods(sentence: Sentence, today: string) {
   }
 }
 
-/** « Chez Biocoop », « en plongée », « à la Fnac »: a name stands here. */
+/**
+ * « Chez Biocoop », « en plongée », « à la Fnac », « coûte la piscine »: a
+ * name stands here.
+ */
 const BEFORE_A_NAME =
-  /(?:\b(?:chez|enveloppe|au|aux|en|pour|de|du|des|sur|dans|avec|a la|a l)|(?<![\p{L}])(?:à|d))(?: (?:la|le|les|l|ma|mon|mes|un|une))?$/iu
+  /(?:\b(?:chez|enveloppe|au|aux|en|pour|de|du|des|sur|dans|avec|a la|a l)(?: (?:la|le|les|l|ma|mon|mes|un|une))?|(?<![\p{L}])(?:(?:à|d)(?: (?:la|le|les|l|ma|mon|mes|un|une))?|la|le|les|ma|mon|mes))$/iu
 const FEW_WORDS = 4
 
 /** « Zoé me doit », « Zoé m’a rendu »: who does it stands first. */
@@ -190,15 +204,19 @@ function takeOne(
     known,
     categories,
     wider,
+    own,
     someone,
   }: {
     known: KnownNames
+    own: readonly OwnWord[]
     categories: readonly Named[]
     wider: readonly Named[]
     /** A person or an envelope is named already. */
     someone: boolean
   },
 ): OneThing {
+  const theirs = takeOwnThing(sentence, own)
+  if (theirs) return theirs
   const shop = takeShop(sentence, known.shops)
   const category =
     readName(sentence.left, categories) ??
@@ -227,22 +245,29 @@ export function readWords(
     spellOut(amounts.rest.replace(/,\s+/g, ' et '), names),
   )
   const { periods, said } = takePeriods(sentence, today)
+  const own = ownWordsIn(sentence, known.own)
   const { words: accountWords, ...account } = takeAccount(
     sentence,
     known.accounts,
+    own,
   )
   const beside = takeBeside(sentence, names)
-  const people = readName(sentence.left, known.people)
-  const envelope = readName(sentence.left, known.envelopes)
+  const personId =
+    takeOwn(sentence, own, ['person'])?.thing ??
+    idOf(readName(sentence.left, known.people))
+  const envelopeId =
+    takeOwn(sentence, own, ['envelope'])?.thing ??
+    idOf(readName(sentence.left, known.envelopes))
   // « Le virement de 300 € » is any of them, not « Virement interne ».
   const filing = known.categories.filter(({ kind }) => kind !== 'transfer')
   const categories = alsoCalled(filing, CATEGORY_WORDS)
-  const someone = people !== null || envelope !== null
+  const someone = personId !== null || envelopeId !== null
   const several = someone
     ? null
     : takeSeveral(sentence, {
         categories,
         shops: known.shops,
+        own,
         unknown: (part) =>
           unknownWords(question, part, part.left.split(' ').length),
       })
@@ -250,6 +275,7 @@ export function readWords(
     several?.first ??
     takeOne(question, sentence, {
       known,
+      own,
       categories,
       // « Mes virements » are the ones between accounts, unless one is sought
       // or an account says which.
@@ -267,6 +293,7 @@ export function readWords(
       periods: said,
       beside,
       unknown: unknownWords(question, sentence),
+      own,
     },
     amount: amounts.amount,
     minCents: amounts.min,
@@ -274,8 +301,8 @@ export function readWords(
     periods,
     ...account,
     categoryId: one.categoryId,
-    personId: idOf(people),
-    envelopeId: idOf(envelope),
+    personId,
+    envelopeId,
     sought: one.sought,
     others: several?.others ?? [],
     text: spellOut(question, names),

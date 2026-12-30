@@ -16618,6 +16618,144 @@
         ]
       }
     },
+    "/api/assistant/words": {
+      "get": {
+        "operationId": "OwnWordsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantWordsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The words the user said the meaning of",
+        "tags": [
+          "Assistant"
+        ]
+      },
+      "post": {
+        "description": "« La salle » is Basic-Fit: read in every question from then on, by this user’s Capi alone. Said again, it takes the new meaning. Only the word and what it names are kept, encrypted; never the question.",
+        "operationId": "OwnWordsController_learn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnWordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantWordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Too common a word (« la », « combien »), or an unknown thing."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Says what a word names",
+        "tags": [
+          "Assistant"
+        ]
+      }
+    },
+    "/api/assistant/shops": {
+      "get": {
+        "operationId": "OwnWordsController_shops",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantShopsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The shops a word can name",
+        "tags": [
+          "Assistant"
+        ]
+      }
+    },
+    "/api/assistant/words/{id}": {
+      "delete": {
+        "operationId": "OwnWordsController_forget",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "No word with this id."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Forgets a word",
+        "tags": [
+          "Assistant"
+        ]
+      }
+    },
     "/api/payslips": {
       "get": {
         "description": "Information only, never income: the salary counts through its bank row. Each unlinked payslip comes with the bank row of its net paid within 5 days, proposed.",
@@ -39821,12 +39959,19 @@
             "items": {
               "type": "string"
             }
+          },
+          "unknown": {
+            "type": "string",
+            "nullable": true,
+            "example": "la salle",
+            "description": "What nothing of the user’s is called, when the answer found nothing for it or leaves it out: they can say what it is (`POST /api/assistant/words`), then ask again."
           }
         },
         "required": [
           "account",
           "period",
-          "unused"
+          "unused",
+          "unknown"
         ]
       },
       "AssistantThingKind": {
@@ -40144,8 +40289,14 @@
           "note": {
             "type": "string",
             "nullable": true,
-            "example": "Relevés jusqu’au 20 décembre",
-            "description": "What the figure does not know yet."
+            "example": "Aux mêmes dates, du 1er au 12 novembre",
+            "description": "What else the answer needs to be understood."
+          },
+          "knownUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last day the statements know, when the figure goes further: said once in the conversation, not in each answer."
           },
           "link": {
             "nullable": true,
@@ -40184,9 +40335,116 @@
           "chart",
           "rows",
           "note",
+          "knownUntil",
           "link",
           "choices",
           "followUps"
+        ]
+      },
+      "AssistantWordKind": {
+        "type": "string",
+        "enum": [
+          "account",
+          "category",
+          "envelope",
+          "person",
+          "shop"
+        ]
+      },
+      "AssistantWordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "word": {
+            "type": "string",
+            "example": "la salle"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantWordKind"
+              }
+            ]
+          },
+          "thing": {
+            "type": "string",
+            "description": "Its id; the name for a `shop`."
+          },
+          "name": {
+            "type": "string",
+            "example": "Basic-Fit"
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "What it names is archived: Capi does not read it meanwhile."
+          }
+        },
+        "required": [
+          "id",
+          "word",
+          "kind",
+          "thing",
+          "name",
+          "archived"
+        ]
+      },
+      "AssistantWordsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantWordDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AssistantShopsDto": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "description": "What the user pays or subscribes to, by name, the latest first.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "names"
+        ]
+      },
+      "LearnWordDto": {
+        "type": "object",
+        "properties": {
+          "word": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "la salle",
+            "description": "As the user says it. Encrypted, never logged."
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantWordKind"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Its id; the name for a `shop`."
+          }
+        },
+        "required": [
+          "word",
+          "kind",
+          "id"
         ]
       },
       "SalaryDto": {

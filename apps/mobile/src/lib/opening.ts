@@ -12,6 +12,8 @@ export interface Place {
   y: number
   width: number
   height: number
+  /** The page is in the action colour: the cover turns blue before it goes. */
+  blue?: boolean
 }
 
 /** How the cover goes away. */

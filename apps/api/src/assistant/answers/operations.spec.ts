@@ -122,7 +122,7 @@ describe.skipIf(!process.env.DATABASE_URL)('operations', () => {
       expect(reply).toMatchObject({
         amountCents: Math.abs(change),
         caption: 'de plus qu’en octobre',
-        note: 'Aux mêmes dates, du 1er novembre au 12 novembre',
+        note: 'Aux mêmes dates, du 1er au 12 novembre',
       })
     })
   })

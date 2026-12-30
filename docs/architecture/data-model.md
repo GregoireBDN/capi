@@ -73,6 +73,10 @@ erDiagram
   accounts ||--o{ envelope_movements : "account_id (cascade)"
   transactions |o--o{ envelope_movements : "transaction_id (cascade)"
   envelopes ||--o{ envelope_split_keys : "envelope_id (cascade)"
+  accounts |o--o{ assistant_words : "account_id (cascade)"
+  categories |o--o{ assistant_words : "category_id (cascade)"
+  contacts |o--o{ assistant_words : "contact_id (cascade)"
+  envelopes |o--o{ assistant_words : "envelope_id (cascade)"
   accounts ||--o{ envelope_split_keys : "account_id (cascade)"
   envelopes ||--o{ envelope_categories : "envelope_id (cascade)"
   envelopes ||--o{ envelope_budget_lines : "envelope_id (cascade)"
@@ -391,6 +395,7 @@ These 13 tables (and `assistant_actions`, #1058, the assistants' journal) are co
 ### Assistants
 
 - **`assistant_actions`** (#1058, [MCP › Journal](../domain/mcp.md)) — private: one row per write an assistant made with a token (`token_id`) or a connected app (`grant_id`), exactly one of them (composite keys on the owner, `ON DELETE CASCADE`); `subject` and `verb` (enums), `row_count`, `row_ids` (`uuid[]`, at most 500), `month` (a month review's first day only). No text column; kept 12 months.
+- **`assistant_words`** (#1712, [assistant](../domain/assistant.md#the-users-own-words-1712)) — private: a word the user explained to the built-in assistant and the one thing it names, exactly one of `account_id`, `category_id`, `contact_id`, `envelope_id` (composite keys on the owner, `ON DELETE CASCADE`) or `shop`, a name (DB check). `word` and `shop` under the user's key, 60 and 255 characters at most, never blank; `word_index` its keyed hash, there with an encrypted word only; unique per user whatever its capitals.
 
 ### Access
 

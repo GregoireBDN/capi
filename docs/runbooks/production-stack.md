@@ -77,7 +77,9 @@ ${EDITOR:-nano} .env                    # review APP_URL, SMTP_*, ...
 ls -l .env                              # -rw------- deploy deploy
 ```
 
-Copy `POSTGRES_PASSWORD` and `JWT_SECRET` into the password manager. The backups of the `.env` and the database are covered by #30.
+Copy `POSTGRES_PASSWORD`, `JWT_SECRET` and `DATA_ENCRYPTION_KEYS` into the password manager: **the backup does not hold the `.env`**, and without `DATA_ENCRYPTION_KEYS` the encrypted columns of a restored database cannot be read.
+
+The database and the document vault are backed up every night by the infra repo ([backups runbook](https://github.com/GregoireBDN/infra/blob/main/docs/runbooks/backups.md): restore, one user alone, drill log). Last restore drill on production's backup, into a throwaway database (#423): **2026-12-30, 111 tables, every row count identical, 9 seconds** (`sudo /usr/local/lib/backups/restore.sh --drop-after finances`).
 
 Required values: `CAPI_VERSION`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` and `APP_URL` (`https://capi.gbodin.cloud`). `docker compose` refuses to run while any of them is empty. The API also refuses to start with a `JWT_SECRET` shorter than 32 characters (`openssl rand -hex 32` gives 64); if an older `.env` has a shorter one, replace it before deploying (everyone is signed out). Validate the file without printing the secrets:
 

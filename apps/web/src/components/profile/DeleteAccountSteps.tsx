@@ -16,16 +16,17 @@ import {
   LAST_ADMIN,
 } from '@capi/shared/profile'
 import { Link } from '@tanstack/react-router'
-import { ArchiveIcon, KeyboardIcon, Trash2Icon } from 'lucide-react'
+import {
+  ArchiveIcon,
+  KeyboardIcon,
+  Trash2Icon,
+  FingerprintIcon,
+} from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
 import { useId, useState } from 'react'
 import { toast } from '#/lib/toast'
 import { profileControllerRemove } from '#/api'
-import {
-  FaceIdIcon,
-  SecondFactorStep,
-  useReauthentication,
-} from '#/components/auth'
+import { SecondFactorStep, useReauthentication } from '#/components/auth'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { ROUTES } from '#/lib/routes'
@@ -37,7 +38,7 @@ type Step = 'what' | 'you' | 'type'
 
 const STEPS = [
   { key: 'what', label: 'Effacé', icon: <Trash2Icon className="size-4" /> },
-  { key: 'you', label: 'Vous', icon: <FaceIdIcon className="size-4" /> },
+  { key: 'you', label: 'Vous', icon: <FingerprintIcon className="size-4" /> },
   { key: 'type', label: 'Taper', icon: <KeyboardIcon className="size-4" /> },
 ] as const
 
@@ -175,7 +176,7 @@ export function DeleteAccountSteps({
 
         {step === 'you' && (
           <div className="space-y-6 text-center">
-            <StepIcon icon={FaceIdIcon} tone="primary" />
+            <StepIcon icon={FingerprintIcon} tone="primary" />
             <h2 className="text-xl font-semibold">C’est bien vous ?</h2>
             {reauth.challenge ? (
               <SecondFactorStep
@@ -192,8 +193,8 @@ export function DeleteAccountSteps({
                     disabled={reauth.pending === 'password'}
                     onClick={() => void reauth.confirmWithPasskey()}
                   >
-                    <FaceIdIcon />
-                    Face ID
+                    <FingerprintIcon />
+                    Cet appareil
                   </Button>
                 )}
                 {reauth.canUsePasskey && !showPassword ? (

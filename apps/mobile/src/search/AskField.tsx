@@ -16,8 +16,8 @@ const ASK_CAPI = 'Demander à Capi'
 export const FIELD = 56
 const KEY = 40
 
-/** The white pill, the panel's field and the home screen's way to it. */
-function Pill({ children }: { children: ReactNode }) {
+/** The white pill: the panel's fields and the home screen's way to them. */
+export function FieldPill({ children }: { children: ReactNode }) {
   const theme = useTheme()
   return (
     <View
@@ -77,7 +77,7 @@ export function AskField({
         </Animated.View>
       )}
       <View style={{ flex: 1 }}>
-        <Pill>
+        <FieldPill>
           <TextInput
             accessibilityLabel="Demander à Capi ou rechercher"
             placeholder={ASK_CAPI}
@@ -114,7 +114,7 @@ export function AskField({
           >
             <ArrowUp size={21} color={theme.onPrimary} />
           </Press>
-        </Pill>
+        </FieldPill>
       </View>
     </View>
   )
@@ -135,11 +135,11 @@ export function AskCapiKey() {
         router.push('/rechercher')
       }}
     >
-      <Pill>
+      <FieldPill>
         <T size={18} color={theme.muted}>
           {ASK_CAPI}
         </T>
-      </Pill>
+      </FieldPill>
     </Press>
   )
 }

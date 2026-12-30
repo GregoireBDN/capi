@@ -12,8 +12,9 @@ export type CapiTurn = Turn<AssistantReplyDto>
 const NONE: readonly CapiTurn[] = []
 
 /** What was asked, and the names answered: a tester's picture covers them. */
-const namesOf = ({ question, reply }: CapiTurn) => ({
+const namesOf = ({ question, reply, learnt }: CapiTurn) => ({
   text: question,
+  word: learnt?.word ?? reply?.read.unknown,
   name: reply?.about?.sought,
   title: reply?.title,
   names: reply?.rows.map(({ name }) => ({ name })),

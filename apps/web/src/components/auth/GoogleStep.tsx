@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { KeyRoundIcon, LockKeyhole, X } from 'lucide-react'
+import { KeyRoundIcon, LockKeyhole, X, FingerprintIcon } from 'lucide-react'
 import {
   Alert,
   AlertAction,
@@ -26,7 +26,6 @@ import { postLoginReturnPath } from '#/lib/post-login'
 import { useProofOfWork } from '#/lib/proof-of-work'
 import { ROUTES } from '#/lib/routes'
 import { useHydrated } from '#/lib/use-hydrated'
-import { FaceIdIcon } from './FaceIdIcon'
 
 /**
  * Back from Google (#896, ADR 0012, the owner's choice): Google said who is
@@ -136,8 +135,8 @@ export function GoogleStep({ onRestart }: { onRestart: () => void }) {
             disabled={!hydrated}
             onClick={() => void onFaceId()}
           >
-            <FaceIdIcon />
-            Face ID
+            <FingerprintIcon />
+            Cet appareil
           </Button>
           <Button
             type="button"
@@ -191,8 +190,8 @@ export function GoogleStep({ onRestart }: { onRestart: () => void }) {
                 setView('passkey')
               }}
             >
-              <FaceIdIcon />
-              Face ID
+              <FingerprintIcon />
+              Cet appareil
             </Button>
           )}
         </form>
