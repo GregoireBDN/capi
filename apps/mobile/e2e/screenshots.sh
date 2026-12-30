@@ -21,7 +21,7 @@ mkdir -p "$work" "$shots"
 
 # The flows of this run, in the order of their names: the parts of a flow
 # (tag `part`, `config.yaml` leaves them out) are never played alone.
-part=${FLOWS_PART:-1/1}
+part=${FLOWS_PART:-1/2} # TRIAL, back to 1/1 before the merge
 part_number=${part%/*}
 part_count=${part#*/}
 if ! [[ "$part" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] || [ "$part_number" -gt "$part_count" ]; then
