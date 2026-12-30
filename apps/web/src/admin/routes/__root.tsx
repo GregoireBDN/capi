@@ -7,7 +7,11 @@ import {
   readAppEnvironment,
 } from '#/lib/app-environment'
 import { AuthProvider } from '#/lib/auth-context'
-import { THEME_INIT_SCRIPT, ZOD_JITLESS_SCRIPT } from '#/lib/inline-scripts'
+import {
+  BROKEN_PICTURE_SCRIPT,
+  THEME_INIT_SCRIPT,
+  ZOD_JITLESS_SCRIPT,
+} from '#/lib/inline-scripts'
 import { trustedInlineScript } from '#/lib/trusted-types'
 import appCss from '../../globals.css?url'
 import chartsCss from '../charts/charts.css?url'
@@ -56,7 +60,7 @@ function AdminDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning data-environment={environment}>
       <head>
-        {[THEME_INIT_SCRIPT, ZOD_JITLESS_SCRIPT].map((script) => (
+        {[THEME_INIT_SCRIPT, ZOD_JITLESS_SCRIPT, BROKEN_PICTURE_SCRIPT].map((script) => (
           <script
             key={script}
             dangerouslySetInnerHTML={{ __html: trustedInlineScript(script) }}

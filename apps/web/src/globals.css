@@ -102,6 +102,11 @@ html[data-discreet]
   :is(.text-chart-delta-good, .text-chart-delta-bad):not(svg) {
   color: inherit;
 }
+/* A picture whose file did not come: never the browser's « broken image »
+ * icon (`BROKEN_PICTURE_SCRIPT`). It keeps its room. */
+img[data-broken] {
+  visibility: hidden;
+}
 /* A month page keeps its bar's room until its month is in (`MonthBarSlot`). */
 [data-page-month]:not(:empty) ~ [data-month-placeholder] {
   display: none;

@@ -22,6 +22,11 @@ const NOT_FOR_ADMIN = [
   ),
 ]
 
+/** A day, then the copy is shown while a newer one is looked for (a week). */
+const LOGO_CACHE_HEADERS = {
+  'cache-control': 'public, max-age=86400, stale-while-revalidate=604800',
+}
+
 const config = defineConfig(({ mode }) => ({
   // A font is never inlined: the pages take fonts from the site only (#1755).
   build: { assetsInlineLimit: keepFontsAsFiles },
@@ -64,6 +69,15 @@ const config = defineConfig(({ mode }) => ({
         '/manifest.json': { headers: { 'cache-control': 'no-cache' } },
         '/manifest-staging.json': { headers: { 'cache-control': 'no-cache' } },
         '/offline.html': { headers: offlinePageHeaders() },
+        // The logos Capi carries: kept a day by the browser, then shown at
+        // once while it checks for a newer one. Without it every logo was
+        // asked again on every page.
+        ...Object.fromEntries(
+          ['banks', 'coins', 'brands'].map((folder) => [
+            `/${folder}/**`,
+            { headers: LOGO_CACHE_HEADERS },
+          ]),
+        ),
       },
       // Keep the workspace's build and test tooling out of the traced
       // `.output/server/node_modules`, and fail the build if anything but

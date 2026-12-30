@@ -1,9 +1,12 @@
 import { bankLogo, logoFillsDisc } from '@capi/shared/bank-logos'
-import { IconDisc } from '@capi/ui'
+import { IconDisc, Picture } from '@capi/ui'
 import { ClockIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-/** The bank's logo on a white tile, or its initial when Capi has none. */
+/**
+ * The bank's logo on a white tile, or its initial when Capi has none or
+ * the logo does not come.
+ */
 export function BankTile({ name }: { name: string }) {
   const logo = bankLogo(name)
   if (!logo) {
@@ -16,7 +19,17 @@ export function BankTile({ name }: { name: string }) {
       aria-hidden
       className="border-border grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-[12px] border bg-white"
     >
-      <img src={`/banks/${logo}.png`} alt="" className="size-full" />
+      <Picture
+        src={`/banks/${logo}.png`}
+        className="size-full"
+        fallback={
+          <IconDisc
+            color="var(--primary)"
+            monogram={name}
+            className="size-full rounded-none text-[16px]"
+          />
+        }
+      />
     </span>
   )
 }
@@ -39,10 +52,10 @@ export function BankDisc({
       className="grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[#2f63e1] shadow-[0_1px_3px_#0f172a26]"
     >
       {logo ? (
-        <img
+        <Picture
           src={`/banks/${logo}.png`}
-          alt=""
           className={logoFillsDisc(logo) ? 'size-full' : 'size-[28px]'}
+          fallback={<Icon className="size-[20px]" />}
         />
       ) : (
         <Icon className="size-[20px]" />

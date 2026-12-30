@@ -1,4 +1,4 @@
-import { IconDisc } from '@capi/ui'
+import { IconDisc, Picture } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { assetColor, isHexColor, textOn } from '@capi/shared/crypto-colors'
 import { coinLogoUrl } from './coin-logo-url'
@@ -23,25 +23,9 @@ export function AssetBadge({
   size?: 'sm' | 'md'
   className?: string
 }) {
-  const logo = coinLogoUrl(symbol)
-  if (logo !== undefined) {
-    return (
-      <img
-        src={logo}
-        alt=""
-        aria-hidden
-        decoding="async"
-        className={cn(
-          'shrink-0 rounded-full',
-          size === 'md' ? 'hidden size-[32px] @[12rem]:block' : 'size-[24px]',
-          className,
-        )}
-      />
-    )
-  }
   const shown = color ?? assetColor(symbol)
   const text = symbol.slice(0, 4)
-  return (
+  const disc = (
     <IconDisc
       size={size === 'md' ? 'md' : 'sm'}
       className={cn(
@@ -71,4 +55,21 @@ export function AssetBadge({
       {text}
     </IconDisc>
   )
+  const logo = coinLogoUrl(symbol)
+  if (logo !== undefined) {
+    return (
+      <Picture
+        src={logo}
+        aria-hidden
+        decoding="async"
+        className={cn(
+          'shrink-0 rounded-full',
+          size === 'md' ? 'hidden size-[32px] @[12rem]:block' : 'size-[24px]',
+          className,
+        )}
+        fallback={disc}
+      />
+    )
+  }
+  return disc
 }
