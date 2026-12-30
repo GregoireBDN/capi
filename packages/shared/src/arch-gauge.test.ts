@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { archArcs, archPoint, archShade } from './arch-gauge'
+import {
+  archArcs,
+  archFigureSize,
+  archFigureWidth,
+  archPoint,
+  archShade,
+} from './arch-gauge'
 
 const shape = { half: 50, gap: 1, min: 1.5 }
 
@@ -42,5 +48,19 @@ describe('archShade', () => {
     expect(archShade(0, 3)).toBe(1)
     expect(archShade(2, 3)).toBeCloseTo(0.42)
     expect(archShade(0, 1)).toBe(1)
+  })
+})
+
+describe('archFigureSize', () => {
+  it('writes a short figure at its full size', () => {
+    expect(archFigureSize('725 €', 352)).toBeCloseTo(57.75)
+    // A narrower arch: the same share of its width.
+    expect(archFigureSize('725 €', 256)).toBeCloseTo(42)
+  })
+
+  it('writes a long figure smaller, between the feet of the arch', () => {
+    const size = archFigureSize('1 000 000 €', 352)
+    expect(size).toBeLessThan(57.75)
+    expect(size * archFigureWidth('1 000 000 €')).toBeCloseTo(352 * 0.54)
   })
 })
