@@ -14,6 +14,7 @@ import { Alert, Platform, View } from 'react-native'
 import type { ContactDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { OnCapi } from '#/owed/OnCapi'
 import { PersonDisc } from '#/owed/PersonDisc'
 import {
   createContact,
@@ -96,6 +97,11 @@ export function ContactPage({
           }
         />
       </PhotoKey>
+      {contact?.link?.state === 'linked' && (
+        <View style={{ alignItems: 'center' }}>
+          <OnCapi />
+        </View>
+      )}
       <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
         <TextRow
           icon={User}
@@ -107,7 +113,7 @@ export function ContactPage({
         />
       </Card>
       <View style={{ gap: 6 }}>
-        <SectionTitle>Virements</SectionTitle>
+        <SectionTitle>Ses virements</SectionTitle>
         <Words
           words={words}
           pending={pending}

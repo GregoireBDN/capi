@@ -105,6 +105,29 @@ describe('ContactsSettings (#359, #440)', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('gives each contact a card: « Sur Capi » when linked, both figures, no bank words (#1783)', async () => {
+    contacts = [
+      {
+        ...contact(SAM, 'Sam', 28_757),
+        iOweCents: 25_000,
+        matchLabels: ['SAM MARTIN'],
+        link: { state: 'linked', email: null, userName: 'Sam' },
+      },
+      { ...contact(DOMINIQUE, 'Dominique'), matchLabels: ['DOMI'] },
+    ]
+    renderWithClient(<ContactsSettings />)
+    const sam = await screen.findByRole('button', { name: /Sam/ })
+    expect(within(sam).getByText('Sur Capi')).toBeInTheDocument()
+    expect(sam).toHaveTextContent(/vous doit \+287,57\s€/)
+    expect(sam).toHaveTextContent(/vous lui devez −250\s€/)
+    const dominique = screen.getByRole('button', { name: /Dominique/ })
+    expect(within(dominique).queryByText('Sur Capi')).not.toBeInTheDocument()
+    expect(dominique).toHaveTextContent('Tout réglé')
+    expect(
+      screen.queryByText(/Libellés|DOMI|SAM MARTIN/),
+    ).not.toBeInTheDocument()
+  })
+
   it('keeps a contact with a history when « Supprimer » is refused, and archives them', async () => {
     renderWithClient(<ContactsSettings />)
     const user = await open(/Sam/)
@@ -135,7 +158,7 @@ describe('ContactsSettings (#359, #440)', () => {
     expect(
       within(archived).getByRole('button', { name: /Sam/ }),
     ).toBeInTheDocument()
-    expect(within(archived).getByText(/vous doit 30,00/)).toBeInTheDocument()
+    expect(within(archived).getByText(/\+30\s€/)).toBeInTheDocument()
   })
 
   it('saves the bank words of the list and clears the old day (#1245)', async () => {
