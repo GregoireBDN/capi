@@ -150,7 +150,8 @@ xcrun simctl terminate "$phone" "$app_id" || true
     # A file shared with Capi (`partager-releve.yaml`): when the iPhone left it
     # in Capi's inbox and when Capi took it (the names of made-up files).
     data=$(xcrun simctl get_app_container "$phone" "$app_id" data 2>/dev/null || true)
-    now=$([ -z "$data" ] || (cd "$data" && find Documents/Inbox Library/Caches/partages -type f 2>/dev/null |
+    # iOS 26 leaves none in `Documents/Inbox` (#1768): wherever one is.
+    now=$([ -z "$data" ] || (cd "$data" && find Documents/Inbox Library/Caches/partages tmp -type f -name 'releve-*' 2>/dev/null |
       sed 's|partages/[^/]*/|partages/<user>/|' | sort | paste -sd ' ' -) || true)
     if [ "$now" != "$shared" ]; then
       shared=$now

@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
+import { forgetHanded, handedFiles } from './handed'
 import {
   eraseKept,
   filesOf,
@@ -16,17 +17,39 @@ import type { PickedFile } from '#/lib/pick-files'
  * from the bank's app again, and both are there (the owner, 2026-12-29:
  * « on a les deux en même temps »).
  *
- * The iPhone copies each one to `Documents/Inbox` before it opens Capi, and
- * iCloud backs that folder up: a file leaves it at once for the cache, in
- * the user's own folder, so nobody else who signs in on the phone sees it.
- * It stays there if the iPhone closes Capi between two shares.
+ * Until iOS 26 the iPhone copied each one to `Documents/Inbox` before it
+ * opened Capi, and iCloud backs that folder up; since then the file is where
+ * the address Capi is opened with says (`handed.ts`, #1768). Both are read.
+ * A file leaves at once for the cache, in the user's own folder, so nobody
+ * else who signs in on the phone sees it. It stays there if the iPhone
+ * closes Capi between two shares.
  */
 const inbox = () => new Directory(Paths.document, 'Inbox')
 const gatheredOf = (userId: string) =>
   new Directory(Paths.cache, 'partages', userFolder(userId))
 
+/** The handed ones still where the iPhone left them; the others are forgotten. */
+function handedLeft(): File[] {
+  return handedFiles().flatMap((address) => {
+    const file = new File(address)
+    if (file.exists) return [file]
+    forgetHanded(address)
+    return []
+  })
+}
+
+/** A name as it is read: an address writes « é » and a space in codes. */
+function plain(name: string): string {
+  try {
+    return decodeURIComponent(name)
+  } catch {
+    return name
+  }
+}
+
 /** Whether another app's file has just come. */
-export const filesCame = (): boolean => filesOf(inbox()).length > 0
+export const filesCame = (): boolean =>
+  filesOf(inbox()).length > 0 || handedLeft().length > 0
 
 let gathered: readonly PickedFile[] = []
 const listeners = new Set<() => void>()
@@ -64,18 +87,29 @@ function join(file: PickedFile) {
 
 /**
  * Adds what has just come to the files gathered; answers how many. One that
- * cannot be moved stays in the iPhone's folder, for the next opening.
+ * cannot be moved stays where the iPhone left it, for the next time.
  */
 export async function gatherFiles(userId: string): Promise<number> {
   let count = 0
-  const came = filesOf(inbox()).sort((a, b) => a.name.localeCompare(b.name))
-  for (const file of came) {
+  const take = async (file: File, handed?: string) => {
     try {
-      join(await moveInto(gatheredOf(userId), file))
+      const { uri, name } = file
+      const from = { uri, name: handed === undefined ? name : plain(name) }
+      join(await moveInto(gatheredOf(userId), from, handed !== undefined))
       count += 1
+      // Kept as a copy, it is still there: never gathered twice.
+      if (handed !== undefined) forgetHanded(handed)
     } catch {
-      continue
+      // It waits.
     }
+  }
+  const came = filesOf(inbox()).sort((a, b) => a.name.localeCompare(b.name))
+  for (const file of came) await take(file)
+  // After the folder's: a handed one may be one of those, moved by now.
+  for (const address of handedFiles()) {
+    const file = new File(address)
+    if (file.exists) await take(file, address)
+    else forgetHanded(address)
   }
   return count
 }
