@@ -33,6 +33,43 @@ export interface SetupGesture {
 /** A signed shortcut the web app serves. */
 export type ShortcutFile = 'capi' | 'image'
 
+/** Where a step happens on the iPhone: the app whose screen is drawn. */
+export type ScreenApp = 'shortcuts' | 'settings' | 'share'
+
+/** The apps' names, as the iPhone writes them. */
+export const SCREEN_APPS: Record<ScreenApp, string> = {
+  shortcuts: 'Raccourcis',
+  settings: 'Réglages',
+  share: 'Partager',
+}
+
+export interface ScreenRow {
+  text: string
+  /** Drawn with its tick, as once chosen. */
+  ticked?: boolean
+  /** To tap: ringed and numbered. */
+  hit?: boolean
+}
+
+export interface ScreenGroup {
+  label?: string
+  rows: readonly ScreenRow[]
+}
+
+/**
+ * The iPhone's screen at a step (#1806, the owner's « Écran et pastilles »,
+ * 2026-12-30): a drawing in few lines, never a copy of iOS, with what to tap
+ * ringed. Words only: no card name, no amount, none of his shortcuts.
+ */
+export interface SetupScreen {
+  app: ScreenApp
+  title: string
+  /** The round key at the top right, and whether it is to tap. */
+  action?: string
+  actionHit?: boolean
+  groups: readonly ScreenGroup[]
+}
+
 export interface SetupStep {
   icon: SetupIcon
   say: string
@@ -41,6 +78,8 @@ export interface SetupStep {
   lines?: readonly string[]
   /** The step installs this shortcut: its key makes the code it asks. */
   installs?: ShortcutFile
+  /** The iPhone's screen at this step, when it has one to draw. */
+  screen?: SetupScreen
 }
 
 export type SetupGuideKey = 'apple_pay' | 'siri' | 'image'
@@ -84,6 +123,13 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
           { verb: 'Dans Raccourcis\u00a0:', tap: 'Automatisation' },
           { verb: 'Touchez', tap: '+' },
         ],
+        screen: {
+          app: 'shortcuts',
+          title: 'Automatisation',
+          action: '+',
+          actionHit: true,
+          groups: [],
+        },
       },
       {
         icon: 'card',
@@ -93,12 +139,44 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
           { verb: 'Cochez', tap: 'Vos cartes' },
           { verb: 'Puis', tap: 'Exécuter immédiatement' },
         ],
+        screen: {
+          app: 'shortcuts',
+          title: 'Transaction',
+          action: 'Suivant',
+          groups: [
+            {
+              label: 'Lorsque je touche',
+              rows: [{ text: 'Vos cartes', ticked: true, hit: true }],
+            },
+            {
+              rows: [
+                { text: 'Exécuter après confirmation' },
+                { text: 'Exécuter immédiatement', ticked: true, hit: true },
+              ],
+            },
+          ],
+        },
       },
       {
         icon: 'text',
         say: 'Le paiement en texte',
         does: [{ verb: 'Ajoutez', tap: 'Texte' }],
         lines: ['Montant', 'Marchand', 'Carte ou pass'],
+        screen: {
+          app: 'shortcuts',
+          title: 'Actions',
+          groups: [
+            { rows: [{ text: 'Texte', hit: true }] },
+            {
+              label: 'Texte',
+              rows: [
+                { text: 'Montant' },
+                { text: 'Marchand' },
+                { text: 'Carte ou pass' },
+              ],
+            },
+          ],
+        },
       },
       {
         icon: 'play',
@@ -107,6 +185,17 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
           { verb: 'Ajoutez', tap: 'Exécuter le raccourci' },
           { verb: 'Choisissez', tap: 'Capi' },
         ],
+        screen: {
+          app: 'shortcuts',
+          title: 'Actions',
+          groups: [
+            { rows: [{ text: 'Exécuter le raccourci', hit: true }] },
+            {
+              label: 'Raccourci',
+              rows: [{ text: 'Capi', ticked: true, hit: true }],
+            },
+          ],
+        },
       },
     ],
   },
@@ -133,6 +222,17 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
           { verb: 'Dans Réglages\u00a0:', tap: 'Raccourci' },
           { verb: 'Choisissez', tap: 'Capi' },
         ],
+        screen: {
+          app: 'settings',
+          title: 'Bouton Action',
+          groups: [
+            { rows: [{ text: 'Raccourci', hit: true }] },
+            {
+              label: 'Raccourci',
+              rows: [{ text: 'Capi', ticked: true, hit: true }],
+            },
+          ],
+        },
       },
     ],
   },
@@ -159,6 +259,18 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
           { verb: 'Touchez', tap: 'Partager' },
           { verb: 'Choisissez', tap: 'Capi\u00a0·\u00a0capture' },
         ],
+        screen: {
+          app: 'share',
+          title: 'Partager',
+          groups: [
+            {
+              rows: [
+                { text: 'Copier' },
+                { text: 'Capi\u00a0·\u00a0capture', hit: true },
+              ],
+            },
+          ],
+        },
       },
       {
         icon: 'inbox',
@@ -216,6 +328,27 @@ export const stepHeard = (step: SetupStep, at: number, of: number) =>
     ...step.does.map(({ verb, tap }) => `${verb} ${tap}`),
     ...(step.lines ? [`${CAPTURE_WORDS.inside} ${step.lines.join(', ')}`] : []),
   ].join(', ')
+
+/**
+ * A screen's rows with the number of each thing to tap, in the order the
+ * eye meets them: the groups from the top, the key at the top right last,
+ * since the lists it sits above are read first.
+ */
+export function numberedScreen(screen: SetupScreen) {
+  let count = 0
+  const groups = screen.groups.map((group) => ({
+    label: group.label,
+    rows: group.rows.map((row) => ({
+      text: row.text,
+      ticked: row.ticked === true,
+      hit: row.hit ? ++count : 0,
+    })),
+  }))
+  return { groups, actionHit: screen.actionHit ? ++count : 0 }
+}
+
+/** What a computer says above the steps: all of it happens on the iPhone. */
+export const ON_IPHONE = 'À faire sur ton iPhone'
 
 /** The app that holds the shortcuts and the automations, on an iPhone. */
 export const SHORTCUTS_APP = 'shortcuts://'
