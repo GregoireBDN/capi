@@ -32,6 +32,7 @@ export function TouchCurve({
   onActive,
   color,
   rim,
+  under,
 }: {
   /** What the curve is, for VoiceOver. */
   label: string
@@ -42,6 +43,11 @@ export function TouchCurve({
   color?: string
   /** Around the dot: what the curve sits on, the card without one. */
   rim?: string
+  /**
+   * A second amount at each point, a plain line on the same scale (an
+   * account's invested amount under its value); null where unknown.
+   */
+  under?: { cents: (number | null)[]; color: string }
 }) {
   const theme = useTheme()
   const tone = color ?? theme.primary
@@ -53,11 +59,20 @@ export function TouchCurve({
     [count, width],
   )
   const gesture = useFinger(at, onActive)
-  const drawn = curvePoints(
-    points.map(({ cents }) => cents),
-    { width, height: HEIGHT, pad: PAD },
+  const box = { width, height: HEIGHT, pad: PAD }
+  const values = points.map(({ cents }) => cents)
+  const known = (under?.cents ?? []).flatMap((cents, index) =>
+    cents === null || index >= count ? [] : [{ cents, index }],
   )
+  const among = [...values, ...known.map(({ cents }) => cents)]
+  const drawn = curvePoints(values, box, among)
   const line = linePath(drawn)
+  // Its own heights, at the same places along the curve.
+  const underLine = linePath(
+    curvePoints(among, box, among)
+      .slice(count)
+      .map(({ y }, i) => ({ x: drawn[known[i].index].x, y })),
+  )
   const shown = Math.min(active ?? count - 1, count - 1)
   const dot = drawn[shown]
   return (
@@ -92,6 +107,16 @@ export function TouchCurve({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
+            {under && known.length > 1 && (
+              <Path
+                d={underLine}
+                fill="none"
+                stroke={under.color}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
             {active !== null && (
               <Line
                 x1={dot.x}

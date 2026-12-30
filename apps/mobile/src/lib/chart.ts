@@ -12,11 +12,18 @@ export interface Box {
   pad: number
 }
 
-/** Where each value sits in the box, the lowest at its foot. */
-export function curvePoints(values: number[], { width, height, pad }: Box) {
+/**
+ * Where each value sits in the box, the lowest at its foot. `among` are the
+ * values of every curve drawn in the box, so two curves share one scale.
+ */
+export function curvePoints(
+  values: number[],
+  { width, height, pad }: Box,
+  among: number[] = values,
+) {
   const last = Math.max(values.length - 1, 1)
-  const low = Math.min(...values)
-  const span = Math.max(...values) - low
+  const low = Math.min(...among)
+  const span = Math.max(...among) - low
   return values.map((value, i) => ({
     x: pad + (i / last) * (width - 2 * pad),
     // All equal: a flat line at mid-height rather than on the floor.
