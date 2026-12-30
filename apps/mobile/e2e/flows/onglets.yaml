@@ -46,7 +46,7 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: '.*Réglages · Apparence.*'
 - extendedWaitUntil:
-    visible: 'Sécurité'
+    visible: 'Sécurité.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: onglets-4-reglages

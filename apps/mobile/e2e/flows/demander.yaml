@@ -32,10 +32,11 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: demander-4-suite
-# A word Capi read, then what can take its place over the field (#1711).
+# A word Capi read, then what can take its place over the field (#1711): for
+# a budget, the other months.
 - tapOn: '.*, changer'
 - extendedWaitUntil:
-    visible: 'Cette année'
+    visible: '(Janvier|Février|Mars|Avril|Mai|Juin|Juillet|Août|Septembre|Octobre|Novembre|Décembre).*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: demander-4-changer

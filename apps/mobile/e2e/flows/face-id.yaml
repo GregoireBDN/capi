@@ -1,0 +1,28 @@
+# Capi comes back locked, opened anew or after a minute behind another app
+# (#1332): Face ID opens it. `screenshots.sh` gives the simulator a face and
+# shows it every few seconds; the iPhone asks once whether Capi may use Face
+# ID, and « Déverrouiller » asks again for a face that was not seen. `ATTENDU`
+# is what shows once Capi is open. Not a flow of its own.
+appId: ${APP_ID}
+tags:
+  - part
+---
+- extendedWaitUntil:
+    visible: 'OK|Autoriser|Allow|Déverrouiller|${ATTENDU}'
+    timeout: 120000
+    optional: true
+- repeat:
+    times: 6
+    while:
+      visible: 'OK|Autoriser|Allow|Déverrouiller'
+    commands:
+      - tapOn:
+          text: 'OK|Autoriser|Allow'
+          optional: true
+      - extendedWaitUntil:
+          notVisible: 'Déverrouiller'
+          timeout: 15000
+          optional: true
+      - tapOn:
+          text: 'Déverrouiller'
+          optional: true

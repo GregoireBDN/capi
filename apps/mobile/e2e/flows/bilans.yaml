@@ -65,9 +65,11 @@ appId: ${APP_ID}
     timeout: 60000
     centerElement: true
 - tapOn: 'Prévision'
+# The forecast is the longest answer of the API: a busy Mac takes more than
+# half a minute to draw it.
 - extendedWaitUntil:
     visible: 'Jour par jour'
-    timeout: 30000
+    timeout: 90000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-6-prevision
 - tapOn: 'Réglages'

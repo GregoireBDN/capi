@@ -20,7 +20,13 @@ appId: ${APP_ID}
     direction: DOWN
     centerElement: true
     timeout: 60000
-- tapOn: 'PEA, .*'
+# The first of the investments, near the page's end: the scroll that tries
+# to centre it can leave it behind the header, where a tap opens nothing.
+- runFlow:
+    file: toucher.yaml
+    env:
+      CIBLE: 'PEA, .*'
+      TITRE: 'Patrimoine'
 - extendedWaitUntil:
     visible: 'Investi, .*'
     timeout: 30000
