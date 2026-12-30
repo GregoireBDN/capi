@@ -1,5 +1,14 @@
 import { cn, wholeEuros } from '@capi/ui'
-import { archArcs, archPoint } from '@capi/shared/arch-gauge'
+import {
+  ARCH_ICON_ROOM as ICON_ROOM,
+  ARCH_INSIDE as INSIDE_CQI,
+  ARCH_RING,
+  ARCH_SHAPE as SHAPE,
+  ARCH_VIEW as VIEW,
+  archArcs,
+  archFigureWidth as figureWidth,
+  archPoint,
+} from '@capi/shared/arch-gauge'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 
@@ -17,33 +26,10 @@ export interface ArchPart {
   flat?: boolean
 }
 
-/** The ring's radius: its circumference is 100, so a share is a length. */
-const RING_RADIUS = 15.915
-/** The gauge is the top half of the ring: 50 of its 100. */
-const SHAPE = { half: 50, gap: 1.2, min: 1.5 }
-const RING_WIDTH = 5.5
-/** The arch ends on the view's bottom edge: the figure stands on that line. */
-const VIEW = { width: 40, height: 20, centre: 20 }
 /** The figure's size when it has the room. */
 const FIGURE_REM = 2.625
-/** The width left to the figure between the arch's feet, out of 100. */
-const INSIDE_CQI = 54
-/** Widths in the figure's narrow face, in em. */
-const GLYPH_EM = { digit: 0.58, gap: 0.18, other: 0.7 }
-
-/** How wide a figure is written, in em of its own size. */
-function figureWidth(text: string): number {
-  let width = 0
-  for (const glyph of text) {
-    if (/\d/.test(glyph)) width += GLYPH_EM.digit
-    else if (/\s/u.test(glyph)) width += GLYPH_EM.gap
-    else width += GLYPH_EM.other
-  }
-  return Math.max(width, 1)
-}
-
-/** The shortest arc that carries its icon. */
-const ICON_ROOM = 5.5
+const RING_RADIUS = ARCH_RING.radius
+const RING_WIDTH = ARCH_RING.width
 
 /**
  * The gauge (« 4 · Jauge », 2026-12-19): a half ring from left to right

@@ -48,13 +48,14 @@ export function SectionTop({
       // A pale arc takes the ink on a light theme, white elsewhere.
       ink:
         shade < ARCH_PALE_SHADE && !theme.dark ? theme.foreground : '#ffffff',
+      flat: true,
     }
   })
   const gainText = gainCents === null ? null : formatSignedWholeEuros(gainCents)
   const tint = gainColor(gainTone(gainCents), theme)
   const Trend = gainCents !== null && gainCents < 0 ? TrendingDown : TrendingUp
   return (
-    <View style={{ paddingTop: 6, paddingBottom: 10 }}>
+    <View style={{ paddingTop: 6, paddingBottom: 16 }}>
       <ArchFigure
         label={`${title} : ${formatWholeEuros(totalCents)}${gainText ? `, résultat ${gainText}` : ''}`}
         value={formatWholeEuros(totalCents)}

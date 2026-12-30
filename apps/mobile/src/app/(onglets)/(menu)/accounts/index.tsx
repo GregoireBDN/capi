@@ -10,8 +10,9 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Landmark, LineChart, PencilLine, Plus } from 'lucide-react-native'
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { AskRow } from '#/assistants/AskRow'
+import { AskKey } from '#/assistants/AskRow'
 import { AccountLine } from '#/accounts/AccountLine'
 import { SectionTop } from '#/accounts/SectionTop'
 import { archivedAccountsQuery } from '#/accounts/queries'
@@ -119,15 +120,13 @@ export default function Accounts() {
           color={theme.chart7}
           totalCents={totals?.valueCents ?? sum(investments)}
           gainCents={totals?.gainCents}
+          end={<AskKey phrase="investments" label="Mettre à jour avec l’IA" />}
           rows={investmentRows(
             investments.map((account) =>
               listItem(account, byId.get(account.id)),
             ),
           )}
         />
-      )}
-      {investments.length > 0 && (
-        <AskRow phrase="investments" title="Mettre à jour avec l’IA" />
       )}
       <Section
         title="Archivés"
@@ -175,6 +174,7 @@ function Section({
   color,
   totalCents,
   gainCents,
+  end,
   rows,
 }: {
   title: string
@@ -182,12 +182,14 @@ function Section({
   color?: string
   totalCents?: number
   gainCents?: number | null
+  /** A small key at the end of the title. */
+  end?: ReactNode
   rows: AccountListItem[]
 }) {
   if (rows.length === 0) return null
   return (
     <View style={{ gap: 6 }}>
-      <SectionTitle>{title}</SectionTitle>
+      <SectionTitle end={end}>{title}</SectionTitle>
       {color !== undefined && totalCents !== undefined && (
         <SectionTop
           title={title}
