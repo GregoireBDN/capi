@@ -43,7 +43,7 @@
 - **« Garder le PDF »** (import done screen): a PDF statement just imported goes to the vault as `bank_statement`, on its account, period and import, titled after its file; the vault need not be open (the key is sealed until the next unlock).
 - **Account deletion** removes the user's folder (`DocumentStorage.removeUser`, from `UserService.remove` and the admin's delete).
 - **« Télécharger mes données »** adds `documents/<day> <title>.pdf` (a receipt's photo with its own extension) when the session's vault is open; otherwise `LISEZMOI.txt` says to open it first. `tables/documents.csv` leaves out the title, the file key and the hash.
-- **Backups**: the volume goes with the database's backup (Serveur project); its files are useless without each user's key.
+- **Backups**: the volume goes with the database's backup (Serveur project); its files are useless without each user's key. In the nightly backup since 2026-12-30 (#551).
 - **Never logged**: a title, a content, a key; the service logs counts only.
 
 ## Screen
