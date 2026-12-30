@@ -1,4 +1,4 @@
-export { deep, pale } from './lib/pale'
+export { deep, pale, textOn } from './lib/pale'
 export { cn } from './lib/utils'
 export {
   fieldButtonSurface,

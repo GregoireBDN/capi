@@ -1,21 +1,26 @@
-import { ArrowUpDown, Check } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { View } from 'react-native'
-import { plural } from '@capi/shared/plural'
-import { quoted, ruleName } from '@capi/shared/rules'
+import {
+  OVERLAP_WORDS,
+  overlapCount,
+  overlapSentence,
+  quoted,
+} from '@capi/shared/rules'
 import type { NamedRule } from '@capi/shared/rules'
 import type { CategoryDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
-import { useTheme } from '#/lib/theme'
-import { Button } from '#/ui/Button'
+import { pale, textOn, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
+import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 
 /**
- * Two rules that catch the same operations (#1187), one card: the winning
- * keyword with a ✓, the other under it, how many operations they share,
- * and « Faire gagner … » to turn it around. On the page and in the panel.
+ * Two rules that catch the same operations (#1782, « À départager »), one
+ * card: how many they share, then the two side by side, each its word over
+ * its category. The one that wins is filled with its category's colour and
+ * ticked, the other pale: a tap on it makes it win. On the page of the
+ * overlaps and in the rule's panel.
  */
 export function Overlap({
   winner,
@@ -32,76 +37,125 @@ export function Overlap({
   categories: readonly CategoryDto[]
   busy?: boolean
   disabled?: boolean
-  /** « Faire gagner » the loser; none, no key. */
+  /** Makes the loser win; none, its tile is not a key. */
   onPrefer?: () => void
 }) {
   const theme = useTheme()
   return (
-    <Card style={{ padding: 14, gap: 12 }}>
-      <View
-        accessible
-        accessibilityLabel={`${plural(count, 'opération correspond', 'opérations correspondent')} aussi à la règle ${ruleName(loser, categories)} : ${ruleName(winner, categories)} l’emporte.`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+    <Card style={{ padding: 13, gap: 11 }}>
+      <T
+        size={17}
+        color={theme.muted}
+        accessibilityLabel={overlapSentence({ winner, loser, count }, categories)}
+        style={{ paddingHorizontal: 3 }}
       >
-        <View style={{ flex: 1, gap: 8 }}>
-          <Line rule={winner} categories={categories} wins />
-          <Line rule={loser} categories={categories} />
-        </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <T size={19} weight={600} tabular>
-            {String(count)}
-          </T>
-          <T size={15} color={theme.muted}>
-            op.
-          </T>
-        </View>
-      </View>
-      {onPrefer && (
-        <Button
-          kind="quiet"
-          icon={ArrowUpDown}
-          label={`Faire gagner ${quoted(loser.labelPattern)}`}
+        <T size={17} weight={600} tabular>
+          {overlapCount(count)}
+        </T>{' '}
+        {OVERLAP_WORDS}
+      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
+        <Tile rule={winner} categories={categories} wins />
+        <Tile
+          rule={loser}
+          categories={categories}
           busy={busy}
           disabled={disabled}
-          onPress={() => {
-            haptic.key()
-            onPrefer()
-          }}
+          onPick={onPrefer}
         />
-      )}
+      </View>
     </Card>
   )
 }
 
-/** A rule of an overlap: its category's icon and its keyword, ✓ if it wins. */
-function Line({
+/** A rule of an overlap: its word over its category, filled when it wins. */
+function Tile({
   rule,
   categories,
   wins = false,
+  busy = false,
+  disabled = false,
+  onPick,
 }: {
   rule: NamedRule
   categories: readonly CategoryDto[]
   wins?: boolean
+  busy?: boolean
+  disabled?: boolean
+  onPick?: () => void
 }) {
   const theme = useTheme()
   const category = categories.find((own) => own.id === rule.categoryId)
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Disc
-        icon={categoryIcon(category?.icon ?? null)}
-        color={category?.color ?? null}
-        size={30}
-      />
-      <T
-        size={18}
-        weight={wins ? 600 : 400}
-        color={wins ? undefined : theme.muted}
-        numberOfLines={1}
-        style={{ flexShrink: 1 }}
+  const color = category?.color ?? theme.muted
+  const on = wins ? textOn(color, theme) : theme.foreground
+  const Glyph = categoryIcon(category?.icon ?? null)
+  const look = {
+    flex: 1,
+    minHeight: 92,
+    gap: 10,
+    padding: 12,
+    borderRadius: 18,
+    justifyContent: 'space-between',
+    backgroundColor: wins ? color : pale(color, theme.card, theme),
+    opacity: busy || (disabled && !wins) ? 0.6 : 1,
+  } as const
+  const body = (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+        <T
+          size={17}
+          weight={600}
+          color={on}
+          numberOfLines={3}
+          style={{ flex: 1 }}
+        >
+          {rule.labelPattern}
+        </T>
+        {wins && (
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: on,
+            }}
+          >
+            <Check size={14} color={color} strokeWidth={3.5} />
+          </View>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        <Glyph size={16} color={on} strokeWidth={2} />
+        <T size={15.5} color={on} numberOfLines={2} style={{ flex: 1 }}>
+          {category?.name ?? 'Catégorie inconnue'}
+        </T>
+      </View>
+    </>
+  )
+  if (!onPick)
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={look}
       >
-        {rule.labelPattern}
-      </T>
-      {wins && <Check size={18} color={theme.good} strokeWidth={3} />}
-    </View>
+        {body}
+      </View>
+    )
+  return (
+    <Press
+      sink={0.97}
+      accessibilityLabel={`Faire gagner ${quoted(rule.labelPattern)}`}
+      disabled={disabled}
+      onPress={() => {
+        haptic.key()
+        onPick()
+      }}
+      style={look}
+    >
+      {body}
+    </Press>
   )
 }

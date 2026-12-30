@@ -159,7 +159,7 @@ export const createRuleTool = defineTool({
               '',
               `Conflits avec des règles existantes (mêmes opérations, autre catégorie) :`,
               ...conflicts,
-              "Pour faire gagner une autre règle : « Faire gagner cette règle » sur la page Règles de l'application.",
+              "Pour faire gagner une autre règle : Règles › « À départager » dans l'application, en touchant la règle qui doit gagner.",
             ]
           : []),
         '',

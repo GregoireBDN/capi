@@ -45,8 +45,8 @@ export function Order({
       <Row
         card
         leading={<Disc icon={ListOrdered} color={theme.chart5} />}
-        title="Ordre d’évaluation"
-        subtitle={plural(rules.length, 'règle', 'règles')}
+        title="Avancé"
+        subtitle={`Ordre des ${plural(rules.length, 'règle', 'règles')}`}
         open={open}
         onPress={() => {
           haptic.key()

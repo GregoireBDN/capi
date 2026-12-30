@@ -1,6 +1,7 @@
+import { textOn } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import type { FigureSlice } from '@capi/shared/figure-bar'
-import { barTextSize, textOn } from './figure-text'
+import { barTextSize } from './figure-text'
 
 /** Past it the slices come closer. */
 const MANY = 8

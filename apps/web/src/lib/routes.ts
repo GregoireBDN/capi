@@ -53,6 +53,7 @@ export const ROUTES = {
   settingsModulesOf: '/settings/modules/$parent',
   categories: '/categories',
   rules: '/rules',
+  rulesOverlaps: '/rules/overlaps',
   verifyEmail: '/verify-email',
   signUp: '/inscription',
   privacyPolicy: '/confidentialite',
