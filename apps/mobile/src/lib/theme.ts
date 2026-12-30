@@ -172,6 +172,9 @@ export const PALE = 0.35
 export const pale = (color: string, base: string, theme: Theme) =>
   mix(color, base, theme.dark ? 0.24 : 0.16)
 
+/** A colour gone deep: the third shade of one hue (#1762), the web's `deep`. */
+export const deep = (color: string) => mix(color, '#000000', 0.7)
+
 const linear = (channel: number) =>
   channel <= 10 ? channel / 3295 : ((channel / 255 + 0.055) / 1.055) ** 2.4
 
