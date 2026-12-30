@@ -85,16 +85,6 @@ const PHRASES: Record<AskPhraseId, AskPhrase> = {
   },
 }
 
-/** The shortcuts of the Assistants page, in order. */
-export const PAGE_PHRASES: readonly AskPhraseId[] = [
-  'month-review',
-  'import',
-  'spending',
-  'pea',
-  'trip',
-  'owed',
-]
-
 /** Whether `id` names a ready question (an address's `?phrase=`). */
 export const isAskPhrase = (id: string | undefined): id is AskPhraseId =>
   id !== undefined && Object.hasOwn(PHRASES, id)

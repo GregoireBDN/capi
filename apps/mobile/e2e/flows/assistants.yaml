@@ -1,5 +1,5 @@
-# Menu › Assistants: the three assistants, what they can do, then a new
-# script key up to the choice of its duration (no key is made).
+# Menu › Assistants: the three assistants, Claude's tiles, what they can do,
+# then « Accès » unfolded and a new script key up to the choice of its duration (no key is made).
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -38,6 +38,11 @@ appId: ${APP_ID}
 - swipe:
     start: 50%, 22%
     end: 50%, 95%
+- scrollUntilVisible:
+    element: 'Accès.*'
+    direction: DOWN
+    timeout: 60000
+- tapOn: 'Accès.*'
 - scrollUntilVisible:
     element: 'Nouvelle clé'
     direction: DOWN

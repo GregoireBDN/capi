@@ -1,12 +1,16 @@
-import { formatAge } from '@capi/shared/access-labels'
 import { CONNECTOR_WORDS } from '@capi/shared/assistant-connectors'
-import type { AssistantId, SkillState } from '@capi/shared/assistants'
+import { assistantSteps, isRemoteWay } from '@capi/shared/assistant-steps'
+import type { ConnectWay } from '@capi/shared/assistant-steps'
+import type { AssistantId } from '@capi/shared/assistants'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
-import { BookOpen, GlobeLock, Share2 } from 'lucide-react-native'
+import { GlobeLock, Share2 } from 'lucide-react-native'
+import { useState } from 'react'
+import { View } from 'react-native'
 import { AssistantLogo } from '#/assistants/AssistantLogo'
 import { Pill, Shown, Steps } from '#/assistants/Bits'
 import { connectorAddressQuery } from '#/assistants/queries'
+import { StepTile } from '#/assistants/StepMarks'
 import { useAccesses } from '#/assistants/use-accesses'
 import { PanelPage } from '#/ui/PanelPage'
 import { haptic } from '#/lib/haptics'
@@ -15,13 +19,6 @@ import { shareText } from '#/lib/share-text'
 import { Button } from '#/ui/Button'
 import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
-
-/** The Skill's state in a few words (#1057). */
-const SKILL_WORDS: Record<SkillState, string> = {
-  current: 'Skill à jour',
-  old: 'Skill à mettre à jour',
-  none: 'Skill pas installé',
-}
 
 /** Where its connector is added, and Capi's address to paste there. */
 function Connector({ id }: { id: AssistantId }) {
@@ -61,45 +58,49 @@ function Connector({ id }: { id: AssistantId }) {
 }
 
 /**
- * One assistant (`?id=`), a half panel: whether it is connected and its
- * last use, then how to connect it from its site (the phone's app follows):
- * the steps and the connector's address. Connecting on a Mac (the Claude
- * app, Gemini CLI) and installing the Skill are done from a computer, in
- * the web app.
+ * One assistant (`?id=`), a half panel (« Trois grandes tuiles », the
+ * owner's choice, 2026-12-30, #1788, the web's own window): its mark, then
+ * one tile per thing to do, the phone's way first, blue with ✓ once done.
+ * The chosen tile's steps are under them: the connector's address for the
+ * way a phone can do; connecting on a Mac (the Claude app, Gemini CLI) and
+ * installing the Skill are done from a computer, in the web app.
  */
 export default function AssistantPanel() {
   const theme = useTheme()
   const { id } = useLocalSearchParams<{ id?: string }>()
-  const { states, remoteOn, skill, now } = useAccesses()
+  const { states, remoteOn, skill } = useAccesses()
+  const [picked, setPicked] = useState<ConnectWay | null>(null)
   const state = states.find(({ assistant }) => assistant.id === id)
   if (!state) return <Sheet>{null}</Sheet>
-  const { assistant, connected, lastSeen } = state
+  const { assistant } = state
+  const steps = assistantSteps(state, { remoteOn, skill, device: 'phone' })
+  const chosen = steps.find((step) => step.way === picked) ?? steps.at(0)
   return (
     <Sheet>
-      <PanelPage
-        title={assistant.name}
-        leading={<AssistantLogo id={assistant.id} size={40} />}
-        foot={40}
-      >
-        <T color={connected ? theme.primary : theme.muted}>
-          {connected
-            ? `Connecté${lastSeen ? `, utilisé ${formatAge(lastSeen, now)}` : ''}`
-            : 'Pas encore connecté'}
-        </T>
-        {assistant.id === 'claude' && connected && (
-          <Pill
-            icon={BookOpen}
-            color={skill === 'current' ? theme.good : theme.amber}
-          >
-            {SKILL_WORDS[skill]}
-          </Pill>
-        )}
-        {remoteOn ? (
+      <PanelPage title={assistant.name} foot={40}>
+        <View style={{ alignItems: 'center' }}>
+          <AssistantLogo id={assistant.id} size={64} />
+        </View>
+        <View
+          style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}
+        >
+          {steps.map((step) => (
+            <StepTile
+              key={step.way}
+              step={step}
+              chosen={step.way === chosen?.way}
+              onPress={() => {
+                haptic.open()
+                setPicked(step.way)
+              }}
+            />
+          ))}
+        </View>
+        {chosen && isRemoteWay(chosen.way) ? (
           <Connector id={assistant.id} />
         ) : (
           <T size={16.5} color={theme.muted}>
-            L’accès à distance n’est pas activé sur ce serveur : cet assistant
-            se connecte depuis un ordinateur, dans Capi sur le web.
+            Depuis un ordinateur, dans Capi sur le web.
           </T>
         )}
       </PanelPage>
