@@ -12,20 +12,23 @@ import { useState } from 'react'
 import { Alert, Platform, View } from 'react-native'
 import type { ImportSummaryDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
+import { PalePill } from '#/ui/PalePill'
 import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
-import { TextLink } from '#/ui/TextLink'
 import { toast, toastFailed } from '#/ui/Toast'
 import type { Group } from './AccountMonths'
 import { importQuery, refusal, removeImport } from './queries'
 
 /**
- * An account's imports on its page of Relevés: a preview that waits with
- * « Reprendre » and its bin, then each import with its days, what it added
- * and the key that undoes it, which says first what undoing loses (#371).
+ * An account's imports on its page of Relevés: a preview that waits is a
+ * white card of its own (the owner's « Carte blanche, touche bleu pâle »,
+ * 2026-12-30, over the beige band), « En attente » in amber over its days,
+ * the pale blue « Reprendre » and its bin; then one card of the imports, each
+ * with its days, what it added and the key that undoes it, which says first
+ * what undoing loses (#371).
  */
 export function AccountImports({
   group,
@@ -94,30 +97,34 @@ export function AccountImports({
   return (
     <View style={{ gap: 12 }}>
       {pending.map((item) => (
-        <View
+        <Card
           key={item.id}
           accessibilityLabel={`Aperçu en attente ${item.fileName}`}
           style={{
-            minHeight: 60,
-            borderRadius: 22,
+            minHeight: 64,
             paddingLeft: 16,
             paddingRight: 8,
-            gap: 10,
+            paddingVertical: 8,
+            gap: 8,
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: mix(theme.warning, theme.background, 0.16),
           }}
         >
-          <Hourglass size={20} color={theme.amber} />
           <View style={{ flex: 1 }}>
-            <T weight={600} numberOfLines={1}>
-              En attente
-            </T>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
+              <Hourglass size={17} color={theme.amber} />
+              <T weight={600} color={theme.amber} numberOfLines={1}>
+                En attente
+              </T>
+            </View>
             <T size={15.5} color={theme.muted} tabular numberOfLines={1}>
               {formatShortPeriod(item.periodStart, item.periodEnd, year)}
             </T>
           </View>
-          <TextLink
+          <PalePill
+            word="Reprendre"
             label="Reprendre"
             disabled={busyId === item.id}
             onPress={() => {
@@ -134,7 +141,7 @@ export function AccountImports({
               void remove(item)
             }}
           />
-        </View>
+        </Card>
       ))}
       {committed.length > 0 && (
         <Card style={{ paddingVertical: 4 }}>
