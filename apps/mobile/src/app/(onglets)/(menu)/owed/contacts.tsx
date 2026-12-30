@@ -66,7 +66,7 @@ function List() {
       <PageHeader
         title="Contacts"
         icon={SETTING_ICONS.contacts}
-        back={{ label: 'Dépenses partagées', href: '/owed' }}
+        back={{ label: 'Remboursements', href: '/owed' }}
       />
       {!query.data && (
         <View

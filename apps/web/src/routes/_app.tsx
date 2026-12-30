@@ -148,7 +148,7 @@ function AppLayout() {
             data-app-shell
             style={
               {
-                // 34vw: « Dépenses partagées » whole on a small tablet (#409).
+                // 34vw: « Remboursements » whole on a small tablet (#409).
                 '--sidebar-width': 'min(16rem, 34vw)',
                 // The environment's strip above the header (#932), none on
                 // production (`EnvironmentStrip`).

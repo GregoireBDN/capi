@@ -25,7 +25,7 @@ function addPaidForMe() {
 }
 
 /**
- * « Dépenses partagées » (#359; the owner's « A · Balance », #1070): one
+ * « Remboursements » (#359; the owner's « A · Balance », #1070): one
  * card per person with where they stand both ways as one signed figure and
  * their shared charges to come beside it, everything entered counted
  * (#1230); the people all settled below. Outside the net worth.
@@ -53,7 +53,7 @@ function People() {
   return (
     <Screen>
       <PageHeader
-        title="Dépenses partagées"
+        title="Remboursements"
         icon={UsersRound}
         back={{ label: 'Menu', href: '/menu' }}
       />

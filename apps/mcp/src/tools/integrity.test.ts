@@ -60,7 +60,7 @@ describe('integrity_checks', () => {
     )
     expect(text).toContain('? Quantités crypto (état actuel) : non vérifié')
     expect(text).toContain(
-      '✓ Dépenses partagées (état actuel) : rien à signaler',
+      '✓ Remboursements (état actuel) : rien à signaler',
     )
     expect(text).toContain(
       'virement entre comptes du propriétaire compté comme dépense',

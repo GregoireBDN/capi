@@ -199,7 +199,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Contacts (database)', () => {
         })
         expect(renamed).toMatchObject({ id: camille, name: 'Camila Fictive' })
 
-        // « Dépenses partagées »: both lists.
+        // « Remboursements »: both lists.
         const summary = await owed.summary(NOW)
         expect(
           summary.owedToMe.contacts.map((c) => [c.contactId, c.name]).sort(),
@@ -393,7 +393,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Contacts (database)', () => {
     })
   })
 
-  it('leaves an archived contact out of the contacts, keeps their history in « Dépenses partagées », and brings them back', async () => {
+  it('leaves an archived contact out of the contacts, keeps their history in « Remboursements », and brings them back', async () => {
     await withFixture(async ({ owed, row, restaurants }) => {
       const dinner = await row(
         '2026-10-10',

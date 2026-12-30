@@ -13,7 +13,7 @@ import { PaidForMeEditor } from './paid-for-me-slot'
 import { owedSummaryQuery } from './queries'
 
 /**
- * « Dépenses partagées » (#359; the owner's « A · Balance », #1070, without
+ * « Remboursements » (#359; the owner's « A · Balance », #1070, without
  * its totals card, 2026-12-13): no tabs, no subtitle, one card per person
  * (the owner, 2026-12-18: « chacun sa carte », no bar, no « Compenser »)
  * with where they stand both ways as one signed figure and their shared
@@ -27,7 +27,7 @@ export function OwedPage() {
   return (
     <div className="@container space-y-6">
       <PageHeader
-        title="Dépenses partagées"
+        title="Remboursements"
         // E (#1096): the Menu tile's icon on a primary tile, like Budget.
         leading={<PageTile icon={<UsersRoundIcon />} />}
         actions={[

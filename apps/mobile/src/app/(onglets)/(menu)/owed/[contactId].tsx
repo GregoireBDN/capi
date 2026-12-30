@@ -21,7 +21,7 @@ import { Summary } from '#/owed/Summary'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 
-const BACK = { label: 'Dépenses partagées', href: '/owed' } as const
+const BACK = { label: 'Remboursements', href: '/owed' } as const
 
 /**
  * A person's page (#359; structure: the owner's « A · À régler d'abord »

@@ -56,7 +56,7 @@ export function ContactOwedPage({
       contactPhotoQuery(detail.data?.contact ?? { id: '', photoAt: null }),
     ).data ?? null
   const back = {
-    label: 'Dépenses partagées',
+    label: 'Remboursements',
     to: ROUTES.owed,
   } as const
 
@@ -78,7 +78,7 @@ export function ContactOwedPage({
           goneTitle="Contact introuvable"
           fallback={
             <Button asChild size="lg">
-              <Link to={ROUTES.owed}>Dépenses partagées</Link>
+              <Link to={ROUTES.owed}>Remboursements</Link>
             </Button>
           }
         />

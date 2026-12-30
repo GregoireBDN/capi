@@ -286,7 +286,7 @@ export class OwedService {
     await syncLinked(this.database, this.linked, new Date())
   }
 
-  /** « Dépenses partagées »: both lists, per person, and this month's expected. */
+  /** « Remboursements »: both lists, per person, and this month's expected. */
   async summary(now: Date = new Date()): Promise<OwedSummaryDto> {
     const today = parisToday(now)
     const month = monthOf(today)

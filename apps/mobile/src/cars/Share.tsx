@@ -188,7 +188,7 @@ function Links({ share }: { share: FuelShareDto }) {
     <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
       <Press
         sink={0.98}
-        accessibilityLabel={`${share.contactName}, dépenses partagées`}
+        accessibilityLabel={`${share.contactName}, remboursements`}
         onPress={() => openPage(`/owed/${share.contactId}`)}
         style={row}
       >

@@ -59,7 +59,7 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | Dividends                    | The compte-titres' page: information only, never an income            |
 | Documents                    | Documents, by their name, while the vault is open                     |
 | Statements                   | Relevés: how far each account goes                                    |
-| Who owes what, one person    | Dépenses partagées                                                    |
+| Who owes what, one person    | Remboursements                                                    |
 | What is left to do           | À faire                                                               |
 | Everything else              | No figure: the page where it is done (`page.answers.ts`), until #1675 |
 

@@ -23,7 +23,7 @@ Details (computed rule order, the review queue, categories and seed data): [`doc
 | Family              | Colour | Default categories                                                       |
 | ------------------- | ------ | ------------------------------------------------------------------------ |
 | Eating              | orange | Courses, Restaurants & cafés                                             |
-| Home                | blue   | Loyer, Énergie, Assurances, Télécom, Dépenses partagées                  |
+| Home                | blue   | Loyer, Énergie, Assurances, Télécom, Remboursements                  |
 | Moving              | aqua   | Transport, Voyages                                                       |
 | Leisure and oneself | pink   | Shopping, Loisirs, Sport, Numérique, Cadeaux, Santé, Carte cadeau perdue |
 | Bank and State      | violet | Frais bancaires, Retraits d'espèces, Impôts                              |

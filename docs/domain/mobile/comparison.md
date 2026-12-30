@@ -29,7 +29,7 @@ The epic's acceptance (#1325) says « same figures as the web app everywhere ».
 | Réserves `/reserves`              | Same    | « À ranger » is above the reserves (under them on the web). In « Ranger » an amount could not be typed to the cent: fixed                           | Fixed        | #1553                                   |
 | Enveloppe `/envelopes/…`          | Same    | A colour outside the ten swatches cannot be chosen (one set on the web is kept)                                                                     | #1519        | Same                                    |
 | Salaire `/salary`                 | Same    | « Novembre · le 27 nov. » said the month twice: now « le 27 », as on the web                                                                        | Fixed        | #1557, #1542                            |
-| Dépenses partagées `/owed`        | Same    | Same                                                                                                                                                |              | #1541, #1557                            |
+| Remboursements `/owed`        | Same    | Same                                                                                                                                                |              | #1541, #1557                            |
 | Relevés `/import`                 | Same    | No file from Google Drive (the iPhone's file picker reaches it)                                                                                     | Kept         | #1554                                   |
 | Documents `/documents`            | Same    | « Sans mot de passe la prochaine fois » waits for passkeys                                                                                          | #1351        | Same                                    |
 | Assistants `/assistants`          | Same    | No « Bientôt » row (Mistral, Grok, DeepSeek); connecting on a computer and the Skill's download stay on the web                                     | Kept         | #1545                                   |
@@ -62,4 +62,4 @@ A placement's page (PEA, compte-titres, life insurance, employee savings) is dra
 
 ## The check
 
-`apps/web/e2e/app-figures.spec.ts` reads the amounts in euros off the screen of the web page and of the app's page, on the dashboard, Budget, Patrimoine and Dépenses partagées, and fails when the two lists differ. How to run it: [Tests](tests.md#the-apps-figures-against-the-webs).
+`apps/web/e2e/app-figures.spec.ts` reads the amounts in euros off the screen of the web page and of the app's page, on the dashboard, Budget, Patrimoine and Remboursements, and fails when the two lists differ. How to run it: [Tests](tests.md#the-apps-figures-against-the-webs).

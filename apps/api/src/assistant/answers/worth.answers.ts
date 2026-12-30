@@ -209,7 +209,7 @@ export class WorthAnswers {
       })
     if (open.length === 0)
       return reply('text', 'Personne ne doit rien.', { link })
-    return reply('figure', 'Dépenses partagées', {
+    return reply('figure', 'Remboursements', {
       thing: { kind: 'page', id: '/owed' },
       amountCents: open.reduce((sum, one) => sum + one.owedToMeCents, 0),
       caption: 'à recevoir',
