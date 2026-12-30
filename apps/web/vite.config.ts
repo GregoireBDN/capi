@@ -8,6 +8,7 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { nitro } from 'nitro/vite'
 import { multipleSetCookieInDev } from './dev/multiple-set-cookie'
+import { keepFontsAsFiles, noInlineFonts } from './plugins/no-inline-fonts'
 import { offlinePageHeaders } from './plugins/offline-csp'
 import { serviceWorker } from './plugins/service-worker'
 import { assertServerTrace, serverTraceDeps } from './plugins/server-trace'
@@ -22,6 +23,8 @@ const NOT_FOR_ADMIN = [
 ]
 
 const config = defineConfig(({ mode }) => ({
+  // A font is never inlined: the pages take fonts from the site only (#1755).
+  build: { assetsInlineLimit: keepFontsAsFiles },
   resolve: {
     tsconfigPaths: true,
     alias: [
@@ -72,6 +75,7 @@ const config = defineConfig(({ mode }) => ({
     tanstackStart(mode === ADMIN ? { srcDirectory: 'src/admin' } : {}),
     viteReact(),
     mode !== ADMIN && serviceWorker(),
+    noInlineFonts(),
   ],
 }))
 
