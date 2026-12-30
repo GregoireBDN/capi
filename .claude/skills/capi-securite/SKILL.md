@@ -9,7 +9,7 @@ Rules: [`SECURITY.md`](../../../SECURITY.md#in-short), [`CLAUDE.md`](../../../CL
 
 ## 1. Reproduce first
 
-- Find the finding in the report [`docs/security/audit-2026-11-14.md`](../../../docs/security/audit-2026-11-14.md) (its § and id) and the `stack.sh` section that found it (`api`, `signin`, `mcp`, `web`, `fuzz`, `edge`…).
+- Find the finding in the report [`docs/security/audit-2026-11-14.md`](../../../docs/security/audit-2026-11-14.md) (its § and id; from F28 on, the final audit [`audit-2026-12-30.md`](../../../docs/security/audit-2026-12-30.md)) and the `stack.sh` section that found it (`api`, `signin`, `mcp`, `web`, `fuzz`, `edge`…).
 - `docs/security/pentest/stack.sh up`, then that section on `main`: note the failing lines (counts only). The fix is done when the same section, on the branch, no longer reports them.
 - A spec that breaks the rule and expects the refusal goes with the fix, like a database rule (the `capi-migration` skill when it is one).
 
