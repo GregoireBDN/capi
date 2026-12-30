@@ -1,5 +1,6 @@
-import { categoryIconComponent, cn, textOn } from '@capi/ui'
+import { categoryIconComponent, cn } from '@capi/ui'
 import { PenLineIcon, TagIcon } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import type {
   AccountDto,
   CategorizationRuleDto,
@@ -25,7 +26,7 @@ const NO_COLOR = 'var(--muted-foreground)'
  * One rule (#1782, the owner's « Mot, flèche, bloc de couleur »): the word
  * looked for with how often it was used over 12 months (« Jamais » in
  * amber) on white, pointing into its category on that category's own
- * colour: the editor's card laid on its side, with the same white point
+ * colour, pale as in the editor (« trop vif » filled): the editor's card laid on its side, with the same white point
  * (his ask, 2026-12-30). The whole row opens the editor.
  */
 export function RuleRow({
@@ -64,13 +65,11 @@ export function RuleRow({
           />
         </span>
         <span
-          style={{
-            backgroundColor: rule.enabled
-              ? color
-              : `color-mix(in oklab, ${color} 50%, var(--card))`,
-            color: textOn(color),
-          }}
-          className="relative flex w-[46%] shrink-0 items-center gap-[6px] py-1.5 pr-[8px] pl-[19px] text-[0.7rem] leading-tight font-semibold tracking-tight"
+          style={{ '--fill': color } as CSSProperties}
+          className={cn(
+            'flat-fill relative flex w-[46%] shrink-0 items-center gap-[6px] py-1.5 pr-[8px] pl-[19px] text-[0.7rem] leading-tight font-semibold tracking-tight',
+            !rule.enabled && 'text-muted-foreground',
+          )}
         >
           <span
             aria-hidden
@@ -78,6 +77,9 @@ export function RuleRow({
           />
           <Glyph
             aria-hidden
+            style={{
+              color: `color-mix(in oklab, ${color} 80%, var(--foreground))`,
+            }}
             className="size-[16px] shrink-0 max-[359px]:hidden"
           />
           <span className="min-w-0 break-words hyphens-auto">{name}</span>

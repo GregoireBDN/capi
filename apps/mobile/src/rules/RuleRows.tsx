@@ -8,7 +8,7 @@ import type {
   CategoryDto,
 } from '#/api/types.gen'
 import { categoryIcon } from '#/lib/icons'
-import { mix, textOn, useTheme } from '#/lib/theme'
+import { ink, pale, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
@@ -17,7 +17,7 @@ import { T } from '#/ui/T'
  * One rule (#1782, the owner's « Mot, flèche, bloc de couleur »): the word
  * looked for with how often it was used over 12 months (« Jamais » in
  * amber) on white, pointing into its category on that category's own
- * colour, like the rule's card in its panel laid on its side (his ask,
+ * colour, pale as in its panel (« trop vif » filled), like the rule's card in its panel laid on its side (his ask,
  * 2026-12-30). The whole row opens its panel.
  */
 export function RuleRow({
@@ -37,7 +37,6 @@ export function RuleRow({
 }) {
   const theme = useTheme()
   const color = category?.color ?? theme.muted
-  const on = textOn(color, theme)
   const Glyph = categoryIcon(category?.icon ?? null)
   const facts = [
     ...(rule.merchant ? [rule.merchant] : []),
@@ -86,7 +85,7 @@ export function RuleRow({
             flexDirection: 'row',
             alignItems: 'center',
             overflow: 'hidden',
-            backgroundColor: rule.enabled ? color : mix(color, theme.card, 0.5),
+            backgroundColor: pale(color, theme.card, theme),
           }}
         >
           <View
@@ -102,12 +101,12 @@ export function RuleRow({
             }}
           />
           <View style={{ flexShrink: 0 }}>
-            <Glyph size={17} color={on} strokeWidth={2} />
+            <Glyph size={17} color={ink(color, theme)} strokeWidth={2} />
           </View>
           <T
             size={15.5}
             weight={600}
-            color={on}
+            color={rule.enabled ? undefined : theme.muted}
             numberOfLines={2}
             style={{ flex: 1 }}
           >
