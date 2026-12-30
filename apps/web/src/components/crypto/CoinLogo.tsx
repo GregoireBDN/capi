@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { Picture } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { assetColor, isHexColor, textOn } from '@capi/shared/crypto-colors'
 import { coinLogoUrl } from './coin-logo-url'
@@ -65,19 +66,6 @@ export function CoinLogo({
     'shadow-[0_4px_10px_-4px_var(--coin)]',
     className,
   )
-  const logo = coinLogoUrl(ticker)
-  if (logo !== undefined) {
-    return (
-      <img
-        src={logo}
-        alt=""
-        aria-hidden
-        decoding="async"
-        className={frame}
-        style={{ ...style, ['--coin' as string]: assetColor(ticker) ?? fill }}
-      />
-    )
-  }
   const sign = ticker === 'ETH' ? undefined : SIGNS[ticker]
   // A sign is drawn white, as on the coins' own logos (it is decoration, the
   // name sits beside it); a ticker takes the readable ink.
@@ -85,7 +73,7 @@ export function CoinLogo({
     ticker !== 'ETH' && sign === undefined && isHexColor(fill)
       ? textOn(fill)
       : '#ffffff'
-  return (
+  const disc = (
     <svg
       aria-hidden
       viewBox="0 0 24 24"
@@ -99,5 +87,17 @@ export function CoinLogo({
         <TextGlyph text={sign ?? ticker.slice(0, 4)} />
       )}
     </svg>
+  )
+  const logo = coinLogoUrl(ticker)
+  if (logo === undefined) return disc
+  return (
+    <Picture
+      src={logo}
+      aria-hidden
+      decoding="async"
+      className={frame}
+      style={{ ...style, ['--coin' as string]: assetColor(ticker) ?? fill }}
+      fallback={disc}
+    />
   )
 }

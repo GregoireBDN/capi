@@ -42,6 +42,23 @@ export function answeredWithin<T>(answer: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+/**
+ * The wait after each shell file fetched at install. All at once, the 220
+ * files of a first visit used up the server's requests of a minute, and the
+ * page's own pictures were refused (the owner, 2026-12-30): one by one, at
+ * most 100 a minute.
+ */
+export const PRECACHE_GAP_MS = 600
+
+/**
+ * How a shell file is asked for at install: a build file carries its
+ * content's hash in its name, so the copy the page has just loaded will do;
+ * any other (the offline page, an icon) comes from the server.
+ */
+export function precacheMode(url: string): RequestCache {
+  return url.startsWith('/assets/') ? 'default' : 'reload'
+}
+
 /** Prefix of the precache name; the suffix is the build's content hash. */
 const CACHE_PREFIX = 'capi-shell-'
 

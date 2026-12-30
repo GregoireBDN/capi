@@ -34,9 +34,19 @@ export const ZOD_JITLESS_SCRIPT = `globalThis.__zod_globalConfig=Object.assign(g
  */
 export const NO_INSTALL_BAR_SCRIPT = `addEventListener('beforeinstallprompt',function(e){e.preventDefault()});`
 
+/**
+ * No picture ever shows the browser's « broken image » icon (the owner,
+ * 2026-12-30): one whose file does not come is marked `data-broken`, which
+ * `globals.css` hides, until it loads. In the head, so it also sees a
+ * picture that fails before the app's modules run; `Picture` of `@capi/ui`
+ * then draws a stand-in and asks again.
+ */
+export const BROKEN_PICTURE_SCRIPT = `(function(){function mark(on){return function(e){var t=e.target;if(t&&t.tagName==='IMG'){if(on){t.setAttribute('data-broken','')}else{t.removeAttribute('data-broken')}}}}addEventListener('error',mark(true),true);addEventListener('load',mark(false),true)})();`
+
 export const INLINE_SCRIPTS = [
   THEME_INIT_SCRIPT,
   DISCREET_INIT_SCRIPT,
   ZOD_JITLESS_SCRIPT,
   NO_INSTALL_BAR_SCRIPT,
+  BROKEN_PICTURE_SCRIPT,
 ] as const
