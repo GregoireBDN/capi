@@ -50,7 +50,8 @@ function TurnKey({ icon: Icon, turn }: { icon: LucideIcon; turn: Turn }) {
 /**
  * ‹ Décembre 2026 › on one small line, in the page's header under its
  * title (the owner, 2026-12-27: no row of its own for the month). Its name
- * opens the picker.
+ * opens the picker; without `onOpen` it is plain words between the arrows
+ * (the months of a person's « Les comptes »).
  */
 export function TurnLine({
   name,
@@ -62,32 +63,41 @@ export function TurnLine({
   name: string
   /** What the name does, for VoiceOver. */
   label: string
-  onOpen: () => void
+  onOpen?: () => void
   before: Turn
   after: Turn
 }) {
   const theme = useTheme()
+  const word = (
+    <T
+      weight={600}
+      color={onOpen ? theme.primary : undefined}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
+      maxFontSizeMultiplier={TIGHT_TEXT}
+    >
+      {name}
+    </T>
+  )
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <TurnKey icon={ChevronLeft} turn={before} />
-      <Press
-        sink={0.97}
-        hitSlop={{ top: REACH, bottom: REACH }}
-        accessibilityLabel={label}
-        onPress={onOpen}
-        style={{ flexShrink: 1 }}
-      >
-        <T
-          weight={600}
-          color={theme.primary}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          maxFontSizeMultiplier={TIGHT_TEXT}
+      {onOpen ? (
+        <Press
+          sink={0.97}
+          hitSlop={{ top: REACH, bottom: REACH }}
+          accessibilityLabel={label}
+          onPress={onOpen}
+          style={{ flexShrink: 1 }}
         >
-          {name}
-        </T>
-      </Press>
+          {word}
+        </Press>
+      ) : (
+        <View accessible accessibilityLabel={label} style={{ flexShrink: 1 }}>
+          {word}
+        </View>
+      )}
       <TurnKey icon={ChevronRight} turn={after} />
     </View>
   )
