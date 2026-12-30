@@ -2,14 +2,23 @@ import type { AccountType } from '#/database/schema'
 import type { IntentId } from '../../intents'
 import type { QuestionWords } from '../details'
 
+/** A question's words, and whether all there is on them is asked. */
+export interface BroadWords extends QuestionWords {
+  readonly broad: boolean
+}
+
 /** What a rule looks at: the question's words, and the names it says. */
-export interface RuleWords extends QuestionWords {
+export interface RuleWords extends BroadWords {
   /** The type of the account said, whether one or all of them. */
   readonly typeSaid: AccountType | null
   /** What is said is something they subscribe to. */
   readonly isSubscription: boolean
   /** What is said is a shop they went to, not a word of nowhere. */
   readonly isShop: boolean
+  /** It is about the cars of « Voitures », or one of them. */
+  readonly isOfCars: boolean
+  /** It names something of the user's, or a word looked for. */
+  readonly namesOne: boolean
 }
 
 export type When = (said: RuleWords) => boolean
@@ -63,11 +72,17 @@ export const never =
   (said) =>
     !rule(said)
 
+/** « Des infos sur… »: all there is on it. */
+export const isBroad: When = ({ broad }) => broad
 export const hasAmount: When = ({ amount }) => amount !== null
 export const hasRange: When = ({ minCents, maxCents }) =>
   minCents !== null || maxCents !== null
 export const hasPerson: When = ({ personId }) => personId !== null
 export const hasEnvelope: When = ({ envelopeId }) => envelopeId !== null
+/** Under either of its two names, never « j’ai réservé un hôtel ». */
+export const saysEnvelope = says(
+  /\b(?:enveloppes?|reserves|(?:ma|la|les|une|cette|quelle|en) reserve)\b/,
+)
 export const hasCategory: When = ({ categoryId }) => categoryId !== null
 export const hasShop: When = ({ sought }) => sought !== null
 export const hasAccount: When = ({ typeSaid }) => typeSaid !== null

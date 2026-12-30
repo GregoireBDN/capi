@@ -164,7 +164,7 @@ function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
         Chacun sert une fois. Ils ne seront plus affichés.
       </T>
       <Card
-        accessibilityLabel="Codes de secours"
+        accessibilityLabel="Codes de récupération"
         style={{
           padding: 16,
           flexDirection: 'row',
@@ -220,7 +220,7 @@ export default function SecondStepPanel() {
     void fresh.run(work)
   }
   const title = codes
-    ? 'Codes de secours'
+    ? 'Codes de récupération'
     : setup
       ? 'Authentificateur'
       : SECOND_STEP_TITLE
@@ -293,7 +293,7 @@ export default function SecondStepPanel() {
             <Way
               icon={ListOrdered}
               color={theme.chart4}
-              label="Codes de secours"
+              label="Codes de récupération"
               line={lines.codes}
               onPress={() =>
                 run(async () => setCodes(await newRecoveryCodes()))

@@ -13,7 +13,8 @@ import type {
   BudgetIncomeLineDto,
   BudgetPlanDto,
 } from '#/api/types.gen'
-import { incomeDay, incomeLineState, receivedShare } from '@capi/shared/budget'
+import { incomeDay, incomeLineState } from '@capi/shared/budget'
+import { rowBar } from '@capi/shared/figure-bar'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { VividBlock } from '#/components/vivid-row'
 import { AddPill, SectionTitle } from '#/components/shared'
@@ -129,7 +130,10 @@ export function IncomePlanCard({
                 name={line.name}
                 icon={line.icon}
                 color={line.color}
-                share={receivedShare(line)}
+                bar={rowBar({
+                  doneCents: line.receivedCents ?? 0,
+                  targetCents: line.plannedCents,
+                })}
                 end={<IncomeEnd line={line} />}
                 meter={{
                   label: `Reçu sur ${line.name}`,

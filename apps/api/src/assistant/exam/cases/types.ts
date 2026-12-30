@@ -11,6 +11,7 @@ export interface Said {
   readonly type?: AccountType
   readonly who?: string
   readonly env?: string
+  readonly car?: string
   /** A shop, or the words looked for. */
   readonly shop?: string
   /** The other ones, « courses et restos »; `-` before one left out. */

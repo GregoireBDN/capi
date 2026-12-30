@@ -8,13 +8,14 @@ import type {
   BudgetHistoryCellDto,
   BudgetLineDto,
 } from '#/api/types.gen'
-import { LeftAmount, OverPill, VividBlock } from '#/components/vivid-row'
+import { OverPill, TargetAmount, VividBlock } from '#/components/vivid-row'
 import {
   isFixedLine,
   lineNotes,
   linePaid,
   shortAmount,
 } from '@capi/shared/budget'
+import { rowBar } from '@capi/shared/figure-bar'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
 import { afterBudgetsChanged, saveBudget } from './queries'
@@ -132,30 +133,11 @@ function useTrack(month: string) {
 }
 
 /**
- * « reste 22 € / 50 € », what is left on the target (the owner, 2026-12-12:
- * not « restants » alone; « reste » for screen readers only, #1090). Once over,
- * `OverPill` says it.
- */
-function LeftToSpend({ item }: { item: BudgetLineDto }) {
-  return (
-    <>
-      <LeftAmount>
-        <b className="font-bold">{shortAmount(item.remainingCents)}</b>
-      </LeftAmount>
-      <span className="sr-only"> sur</span>
-      <span className="text-muted-foreground text-xs max-[360px]:sr-only">
-        <span aria-hidden> / </span>
-        {shortAmount(item.targetCents)}
-      </span>
-    </>
-  )
-}
-
-/**
  * One budget as a block of its own (`VividBlock`, the owner's « B2 · Tiroir
- * sous la rangée », 2026-12-15): filled with its category's colour as far
- * as what is left (never amber before it is over, 2026-12-15), white with an amber « ↑ 3 € » once over
- * (« A · Rangée vide, pastille »); its subscriptions and one short line of
+ * sous la rangée », 2026-12-15): its target beside its name, then a tall
+ * bar in its category's colour that says what is paid and, at its end, what
+ * is left (« Barre avec les montants », 2026-12-30, #1814; never amber
+ * before it is over, then full amber with « ↑ 3 € » beside the name); its subscriptions and one short line of
  * notes under it. The row opens the line's actions (`BudgetLineSheet`).
  */
 function BudgetLineRow({
@@ -186,13 +168,19 @@ function BudgetLineRow({
       }
       icon={item.icon}
       color={item.color}
-      share={paid.share}
-      fill={over ? 'var(--chart-over)' : undefined}
+      bar={rowBar({
+        doneCents: paid.spentCents,
+        targetCents: item.targetCents,
+        leftCents: item.remainingCents,
+        toComeCents: paid.toComeCents,
+        over,
+        format: shortAmount,
+      })}
       end={
         over ? (
           <OverPill amount={shortAmount(item.remainingCents)} />
         ) : (
-          <LeftToSpend item={item} />
+          <TargetAmount>{shortAmount(item.targetCents)}</TargetAmount>
         )
       }
       meter={{

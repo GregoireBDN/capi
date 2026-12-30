@@ -26,6 +26,8 @@ export const CHOICE_LABELS: Partial<Record<IntentId, string>> = {
   payslips: 'Mes fiches de paie',
   documents: 'Mes documents',
   trips: 'Mes trajets',
+  cars: 'Mes voitures',
+  overview: 'Où j’en suis',
   add_transaction: 'Ajouter une opération',
   add_to_envelope: 'Mettre de côté',
   create_envelope: 'Créer une enveloppe',

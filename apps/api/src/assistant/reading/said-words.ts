@@ -36,9 +36,15 @@ const nameOf = (id: string | null, among: readonly Named[]) =>
 /** What the question names, and the names it may be said with. */
 function named(
   words: QuestionWords,
-  { categories, people, envelopes }: KnownNames,
+  { categories, people, envelopes, cars }: KnownNames,
+  intent: IntentId,
 ): readonly (readonly [Narrowing, readonly string[]])[] {
-  const category = categories.find(({ id }) => id === words.categoryId)
+  const category = categories.find(
+    ({ id, kind }) =>
+      id === words.categoryId &&
+      // « Mon épargne » is what is asked, not the transfers of that name.
+      !(intent === 'savings' && kind === 'transfer'),
+  )
   const only = (name: string | null | undefined) => (name ? [name] : [])
   const own = (kind: OwnWordKind) =>
     words.readIn.own.flatMap((one) => (one.kind === kind ? [one.said] : []))
@@ -58,6 +64,7 @@ function named(
       'envelope',
       [...only(nameOf(words.envelopeId, envelopes)), ...own('envelope')],
     ],
+    ['car', only(nameOf(words.carId, cars))],
   ]
 }
 
@@ -132,7 +139,7 @@ export function saidWords(
   const uses = (kind: Narrowing) => NARROWED_BY[intent]?.includes(kind) ?? false
   const typed = new Typed(question)
   const { account, period, otherPeriods } = placed(typed, words, details)
-  const names = named(words, known).map(
+  const names = named(words, known, intent).map(
     ([kind, all]) => [kind, typed.naming(all, LEADS.other), all] as const,
   )
   const used = names.filter(([kind]) => uses(kind)).map(([, said]) => said)

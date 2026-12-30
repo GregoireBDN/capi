@@ -12,11 +12,14 @@ import {
   hasPerson,
   hasRange,
   hasShop,
+  isBroad,
   leaves,
   never,
   type Rule,
   type RuleWords,
   says,
+  saysEnvelope,
+  type When,
 } from './rule'
 
 const INVESTED: ReadonlySet<AccountType> = new Set<AccountType>([
@@ -44,6 +47,25 @@ const LOOK = leaves(
 )
 const COUNTS = says(/\b(?:combien|nombre|total|depens\w+)\b/)
 
+/** « Mes finances », « où j’en suis »: the whole of it, nothing named. */
+const ALL_OF_IT =
+  /^(?:(?:et|alors|donc|la|bon|dis|c est quoi|quel(?:le)? est|montre moi|resume(?: moi)?) )*(?:ou (?:est ce que )?(?:j )?en (?:suis|sommes)(?: je| nous| on)?(?: financierement)?|(?:ou en (?:sont|est) )?(?:mes finances|ma situation(?: financiere)?))\b/
+/** Left of « donne-moi des infos », « fais le point sur mon argent ». */
+const NOTHING_ELSE =
+  /^(?:(?:mon|mes|ma|l|le|les|la|moi|tout|toutes?|ce|que|tu|sais|as|ici|capi|stp|merci|argent|sous|finances?|situation|financiere|perso|personnelles?|compte rendu|en|ce moment|aujourd hui|general) ?)*$/
+
+/** Everything at a glance, instead of one figure or another. */
+const OVERVIEW: readonly Rule[] = [
+  {
+    intent: 'overview',
+    when: both(
+      never(({ namesOne }) => namesOne),
+      never(hasPeriod),
+      either(says(ALL_OF_IT), both(isBroad, says(NOTHING_ELSE))),
+    ),
+  },
+]
+
 /** The money to come, owed, set aside or capped. */
 const PLANNED: readonly Rule[] = [
   {
@@ -58,12 +80,22 @@ const PLANNED: readonly Rule[] = [
       ),
       // « Zoé m’a remboursé ? »: nobody they know, and no shop.
       both(PAID_BACK, hasShop, ({ isShop }) => !isShop),
+      says(
+        /^(?:(?:mes|les|avec|et) )*(?:contacts?|amis?|amies?|proches|copains?|copines?)$/,
+      ),
     ),
   },
   {
     intent: 'envelopes',
     when: either(
-      says(/\benveloppes?\b/),
+      saysEnvelope,
+      // « Des infos sur mon apport », « l’apport immobilier ».
+      both(
+        hasEnvelope,
+        never(hasCategory),
+        never(hasAmount),
+        either(isBroad, leaves(/^(?:(?:mon|ma|mes|l|le|la|les|#) ?)*$/)),
+      ),
       both(
         hasEnvelope,
         never(says(/\b(?:depens\w+|cout\w+|claqu\w+)\b/)),
@@ -174,7 +206,7 @@ const OWNED: readonly Rule[] = [
     intent: 'savings',
     when: either(
       says(
-        /\b(?:(?<!compte )epargn\w+|economis\w+|economies?|(?:mis|mets|mettre|met) de cote|de cote|reserves?|matelas|(?:je|j ai) garde|me reste chaque mois)\b/,
+        /\b(?:(?<!compte )epargn\w+|economis\w+|economies?|(?:mis|mets|mettre|met) de cote|de cote|matelas|d avance|(?:je|j ai) garde|me reste chaque mois)\b/,
       ),
       both(
         ({ typeSaid }) => typeSaid === 'savings',
@@ -192,8 +224,18 @@ const isAbout =
   ({ periods }: RuleWords) =>
     periods[0]?.unit === unit
 
+const isAlone: When = both(
+  isBroad,
+  hasPeriod,
+  ({ namesOne }) => !namesOne,
+  leaves(/^(?:(?:mois|annee|mon|l|le|la|ce|cette|ci|#) ?)*$/),
+)
+
 /** What is looked back on, then the operations themselves. */
 const LOOKED_BACK: readonly Rule[] = [
+  { intent: 'year', when: both(isAlone, isAbout('year')) },
+  { intent: 'month', when: both(isAlone, isAbout('month')) },
+  { intent: 'spending', when: isAlone },
   {
     intent: 'year',
     when: either(
@@ -282,4 +324,9 @@ const LOOKED_BACK: readonly Rule[] = [
 ]
 
 /** What the user wants to know, the precise requests first. */
-export const KNOWING: readonly Rule[] = [...PLANNED, ...OWNED, ...LOOKED_BACK]
+export const KNOWING: readonly Rule[] = [
+  ...OVERVIEW,
+  ...PLANNED,
+  ...OWNED,
+  ...LOOKED_BACK,
+]

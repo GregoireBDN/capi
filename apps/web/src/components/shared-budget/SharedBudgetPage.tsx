@@ -150,10 +150,7 @@ function LeaveKey({
   })
   return (
     <>
-      <Button
-        variant="danger"
-        onClick={() => setLeaving(true)}
-      >
+      <Button variant="danger" onClick={() => setLeaving(true)}>
         Quitter le budget commun
       </Button>
       <ConfirmDialog

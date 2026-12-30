@@ -20,7 +20,7 @@ export const spendingCases: readonly UseCase[] = [
   ],
   [
     'combien m’a coûté la voiture en essence cette année',
-    'spending',
+    'cars',
     { cat: 'fuel', on: '2026' },
   ],
   [

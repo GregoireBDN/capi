@@ -37,7 +37,13 @@ const FUEL = /\b(?:essence|carburant|gasoil|diesel|pleins?)\b/
 const EACH_PART =
   /\b(?:doi[st]|devai\w+|doivent|parts?|partages?|moitie|chacun\w*|qui paie|repartition)\b/
 
-/** What Capi keeps beside the money: payslips, papers, trips. */
+/** « Le compteur de ma voiture », « combien de km a la Clio ». */
+const ODOMETER = /\b(?:compteurs?|kilometrages?|km (?:a|au|sur))\b/
+/** A figure that Opérations counts over months, whatever the car. */
+const OVER_MONTHS =
+  /\b(?:par (?:mois|an|annee|semaine|jour|plein)|chaque (?:mois|fois)|moyen\w*|d habitude|compar\w+|(?:plus|moins|autant) qu\w*|combien de fois|derniere? (?:fois|pleins?)|pourcentage|quel mois|quand)\b/
+
+/** What Capi keeps beside the money: payslips, papers, cars, trips. */
 export const KEPT: readonly Rule[] = [
   {
     intent: 'payslips',
@@ -57,6 +63,19 @@ export const KEPT: readonly Rule[] = [
       ),
       either(never(FILES_IT), says(FILED_LAST)),
       either(says(LOOKED_FOR), says(NAMED), says(STATEMENT), says(FILED_LAST)),
+    ),
+  },
+  {
+    intent: 'cars',
+    when: both(
+      ({ isOfCars }) => isOfCars,
+      never(({ envelopeId }) => envelopeId !== null),
+      never(FILES_IT),
+      never(told(/\b(?:j ai|on a|je (?:fais|prends|vais))\b/)),
+      either(
+        says(ODOMETER),
+        both(never(says(KM)), never(says(EACH_PART)), never(says(OVER_MONTHS))),
+      ),
     ),
   },
   {

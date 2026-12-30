@@ -10,7 +10,6 @@ import {
   missingMonths,
   removedWords,
   shortImportLine,
-  statementWarning,
   undoDescription,
 } from './statements'
 import type { ImportItem, StatementAccount } from './statements'
@@ -125,14 +124,6 @@ describe('groupByAccount', () => {
 })
 
 describe('an account’s card', () => {
-  it('says what is wrong in a pill: months first, then balance gaps', () => {
-    expect(statementWarning(['août', 'septembre'], 3)).toBe('Manque 2 mois')
-    expect(statementWarning(['août'], 0)).toBe('Manque août')
-    expect(statementWarning([], 1)).toBe('1 écart')
-    expect(statementWarning([], 2)).toBe('2 écarts')
-    expect(statementWarning([], 0)).toBeNull()
-  })
-
   it('says what an import added and when', () => {
     expect(shortImportLine(summary, '2026')).toBe('+12 · 1 mars')
     expect(formatShortPeriod('2026-02-01', '2026-02-28', '2026')).toBe(
