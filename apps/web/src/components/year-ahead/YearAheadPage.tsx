@@ -1,4 +1,4 @@
-import { EmptyState, ItemRow, Skeleton } from '@capi/ui'
+import { AnswerFigure, EmptyState, ItemRow, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarRangeIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -24,8 +24,9 @@ import { DueByMonth } from './DueByMonth'
 /**
  * « L'année qui vient » (#1250, the owner's « A · Calendrier »): what the
  * quarterly, yearly and prepaid charges will ask for over the next twelve
- * months, a ring per month, and « Mettre de côté » for them. Opened from
- * its card on Abonnements.
+ * months, a ring per month, « Mettre de côté » for them under the rings,
+ * then the charges of the month tapped. Opened from its card on
+ * Abonnements.
  */
 export function YearAheadPage() {
   const today = currentDay()
@@ -92,19 +93,19 @@ function YearCalendar({
   const selected = charged.find((month) => month.month === chosen) ?? charged[0]
   return (
     <>
-      <section data-slot="answer-figure" className="px-1">
-        <p className="font-figure text-[2.545rem] leading-none whitespace-nowrap">
-          {formatWholeEuros(year.totalCents)}
-        </p>
-        <p className="text-muted-foreground mt-1.5 text-sm">
-          {periodLabel(year.months)}
-        </p>
-      </section>
+      <AnswerFigure
+        className="px-1"
+        label={periodLabel(year.months)}
+        value={formatWholeEuros(year.totalCents)}
+      />
       <DueByMonth
         months={year.months}
         selected={selected.month}
         onSelect={setChosen}
       />
+      <ModuleGate id="envelopes">
+        <SetAsideCard year={year} />
+      </ModuleGate>
       <section aria-labelledby="year-ahead-month" className="space-y-1">
         <SectionTitle
           id="year-ahead-month"
@@ -134,9 +135,6 @@ function YearCalendar({
           ))}
         </ul>
       </section>
-      <ModuleGate id="envelopes">
-        <SetAsideCard year={year} />
-      </ModuleGate>
     </>
   )
 }
