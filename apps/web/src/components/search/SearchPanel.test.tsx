@@ -88,6 +88,7 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   },
   choices: [],
   followUps: [],
+  knownUntil: null,
   ...rest,
 })
 
@@ -212,6 +213,23 @@ describe('the assistant in the search panel (#1670)', () => {
       question: 'Et en novembre ?',
       previous: about,
     })
+  })
+
+  it('says how far the statements go once, and opens them', async () => {
+    const until = { knownUntil: '2025-12-19' }
+    says(answer(until))
+    says(answer({ ...until, caption: 'dépensés en novembre' }))
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+    await panel.findByText('dépensés en décembre')
+    await userEvent.type(field, 'et en novembre{Enter}')
+    await panel.findByText('dépensés en novembre')
+
+    // One key for both answers.
+    await userEvent.click(panel.getByRole('button', { name: /Vos relevés/ }))
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/import'),
+    )
   })
 
   it('strikes what it left out, and changes a word it read in two taps', async () => {

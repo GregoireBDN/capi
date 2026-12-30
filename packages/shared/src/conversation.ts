@@ -5,7 +5,7 @@
  * server, so each question carries what the previous answer was about.
  */
 
-import { currentMonth, formatMonth } from './calendar'
+import { currentMonth, formatMonth, monthOf, monthWord } from './calendar'
 import { formatCents } from './money'
 import type { LearntWord } from './own-words'
 import { ALL_MONTHS } from './transaction-search'
@@ -52,6 +52,8 @@ export interface ConversationReply {
     readonly label: string
   }[]
   readonly followUps: readonly string[]
+  /** The last day the statements know, when the figure goes further. */
+  readonly knownUntil: string | null
 }
 
 type ChoiceOf<TReply extends ConversationReply> = TReply['choices'][number]
@@ -208,6 +210,43 @@ export async function converse<TReply extends ConversationReply>({
   } catch {
     tell({ type: 'fail', turn })
   }
+}
+
+/**
+ * How far the statements go, said once in a conversation: over the first
+ * question whose figure goes further, never in each answer (the owner,
+ * 2026-12-30: « ça va se répéter à chaque message »).
+ */
+export function statementsLine<TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
+  thisYear = currentMonth().slice(0, 4),
+): { readonly turnId: number; readonly words: string } | null {
+  for (const { id, reply } of turns)
+    if (reply?.knownUntil)
+      return {
+        turnId: id,
+        words: `Vos relevés vont jusqu’au ${longDay(reply.knownUntil, thisYear)}`,
+      }
+  return null
+}
+
+/** Where a tap on it leads: Relevés. */
+export const STATEMENTS_LINK = {
+  label: 'Relevés',
+  page: '/import',
+  operations: null,
+  period: null,
+}
+
+/** « 19 décembre », « 1er mars 2025 ». */
+function longDay(date: string, thisYear: string): string {
+  const day = Number(date.slice(8))
+  const year = date.slice(0, 4)
+  return [
+    day === 1 ? '1er' : day,
+    monthWord(monthOf(date)),
+    ...(year === thisYear ? [] : [year]),
+  ].join(' ')
 }
 
 /** The pills over the field: what else it may have been, what to ask next. */

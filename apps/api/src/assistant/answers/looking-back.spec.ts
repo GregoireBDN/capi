@@ -71,7 +71,8 @@ describe.skipIf(!process.env.DATABASE_URL)('looking back', () => {
         amountCents: 5_750,
         caption: 'dépensés en trop en novembre',
         gauge: null,
-        note: 'Après le 12, il manque votre relevé',
+        note: null,
+        knownUntil: '2026-11-12',
       })
       expect(await ask('j’ai économisé combien cette année')).toMatchObject({
         amountCents: totals.savedCents,

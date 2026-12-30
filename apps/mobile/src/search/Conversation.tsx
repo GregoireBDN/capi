@@ -8,6 +8,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
+import { STATEMENTS_LINK, statementsLine } from '@capi/shared/conversation'
 import { leftOutWords } from '@capi/shared/conversation-words'
 import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { formatCents } from '@capi/shared/money'
@@ -20,6 +21,7 @@ import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
 import { MissedKey } from './MissedKey'
+import { StatementsLine } from './StatementsLine'
 import type { CapiTurn } from './use-conversation'
 
 const GAP = 12
@@ -58,6 +60,7 @@ export function Conversation({
   onNewest: (place: LayoutRectangle) => void
 }) {
   const last = turns.at(-1)?.reply
+  const statements = statementsLine(turns)
   const said = useRef<AssistantReplyDto>(null)
   useEffect(() => {
     if (!last || said.current === last) return
@@ -76,6 +79,12 @@ export function Conversation({
               : undefined
           }
         >
+          {statements?.turnId === turn.id && (
+            <StatementsLine
+              words={statements.words}
+              onOpen={() => keys.onOpenLink(STATEMENTS_LINK)}
+            />
+          )}
           <AskedBubble
             turn={turn}
             word={at === turns.length - 1 ? word : null}

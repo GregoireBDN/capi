@@ -23,6 +23,7 @@ const asked = (question: string, more: Partial<Asked> = {}): Asked => ({
     read: NOTHING,
     choices: [],
     followUps: [],
+    knownUntil: null,
   },
   ...more,
 })

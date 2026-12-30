@@ -137,6 +137,7 @@ export async function happened(of: OperationsAsked): Promise<Reply> {
       : null
   return {
     ...(waited ?? (await no(of, period))),
-    ...(waited?.note ? null : { note: await unknownAfter(db, period, asked) }),
+    ...(!waited?.note &&
+      (await unknownAfter(db, period, { ...asked, found: false }))),
   }
 }

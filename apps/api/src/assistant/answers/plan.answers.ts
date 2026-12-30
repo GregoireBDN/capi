@@ -16,7 +16,7 @@ import {
   yesOrNo,
 } from './answer'
 import { countWords } from './number-words'
-import { dayWords, missingWords, monthWords } from './period-words'
+import { dayWords, monthWords } from './period-words'
 import { SubscriptionsAnswers } from './subscriptions.answers'
 
 /** A budget is a month's: « cette année » is this one, 2025 its last. */
@@ -106,14 +106,7 @@ export class PlanAnswers {
     const end = dayWords(forecast.monthEnd, today)
     const rest: Partial<Reply> = {
       thing: { kind: 'page', id: '/forecast' },
-      note:
-        forecast.stale && forecast.knownUntil
-          ? missingWords(
-              forecast.knownUntil,
-              { from: forecast.monthEnd, to: forecast.monthEnd },
-              today,
-            )
-          : null,
+      knownUntil: forecast.stale ? forecast.knownUntil : null,
       link: linkTo('/forecast'),
       followUps: ['Qu’est-ce qui va encore tomber ?'],
     }

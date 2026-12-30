@@ -25,7 +25,8 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
         thing: { kind: 'category', id: groceries },
         amountCents: -expenseCents,
         caption: 'dépensés en novembre',
-        note: 'Après le 12, il manque votre relevé',
+        note: null,
+        knownUntil: '2026-11-12',
         link: {
           page: '/transactions',
           operations: { month: '2026-11', categoryId: groceries, q: null },

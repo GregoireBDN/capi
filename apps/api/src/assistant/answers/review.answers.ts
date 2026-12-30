@@ -22,7 +22,7 @@ import { ACCOUNT_TYPE_TITLES } from '../reading/account-words'
 import { usualMonth, wholeMonths } from './known-months'
 import { shareWords } from './number-words'
 import { barsOf, nextMonths } from './over-months'
-import { dayWords, missingWords, monthWords, periodWords } from './period-words'
+import { dayWords, monthWords, periodWords } from './period-words'
 import { operationRow } from './scope'
 import { averaged, byMonth, compared, type Summed } from './summed'
 import { unknownAfter } from './unknown-after'
@@ -94,7 +94,10 @@ export class ReviewAnswers {
         periodWords(range, today),
       ),
       ...bare,
-      note: await unknownAfter(this.database.db, range, asked),
+      ...(await unknownAfter(this.database.db, range, {
+        ...asked,
+        found: true,
+      })),
       link: whole ? linkTo('/month-review', month) : null,
       followUps: [
         ...(whole ? [andIn(shiftMonth(month, -1), today)] : []),
@@ -227,21 +230,26 @@ export class ReviewAnswers {
         ? monthOf(period.from)
         : shiftMonth(monthOf(today), -1)
     const end = monthEnd(month)
-    const [{ flow, closedAt }, spent, note] = await Promise.all([
+    const [{ flow, closedAt }, spent] = await Promise.all([
       this.dashboard.review(month, { now }),
       categoryTotals(
         this.database.db,
         { kind: 'expense', from: monthStart(month), to: end },
         ROWS_SHOWN,
       ),
-      unknownAfter(this.database.db, { from: end, to: end }, asked),
     ])
+    const found = flow.incomeCents !== 0 || flow.expenseCents !== 0
+    const unknown = await unknownAfter(
+      this.database.db,
+      { from: end, to: end },
+      { ...asked, found },
+    )
     const title = capital(monthWords(month, today))
     const link = linkTo('/month-review', month)
-    if (flow.incomeCents === 0 && flow.expenseCents === 0)
+    if (!found)
       return reply('text', `Rien en ${monthWords(month, today)}.`, {
         thing: { kind: 'page', id: '/month-review' },
-        note,
+        ...unknown,
         link,
       })
     return reply('figure', title, {
@@ -254,7 +262,7 @@ export class ReviewAnswers {
         amountCents: Math.abs(amountCents),
         date: null,
       })),
-      note: closedAt ? 'Clôturé' : note,
+      ...(closedAt ? { note: 'Clôturé' } : unknown),
       link,
       followUps: [andIn(shiftMonth(month, -1), today)],
     })
@@ -266,7 +274,6 @@ export class ReviewAnswers {
       asked ? Number(asked.from.slice(0, 4)) : undefined,
     )
     const { year, status, until } = review.period
-    const wholeYear = { from: `${year}-01-01`, to: `${year}-12-31` }
     const { incomeCents, expenseCents, savedCents } = review.totals
     if (status === 'empty' || (incomeCents === 0 && expenseCents === 0))
       return reply('text', `Rien en ${year}.`, {
@@ -292,10 +299,7 @@ export class ReviewAnswers {
             ]
           : [],
       ),
-      note:
-        status === 'partial' && until
-          ? missingWords(until, wholeYear, wholeYear.to)
-          : null,
+      knownUntil: status === 'partial' ? until : null,
       link: linkTo('/year-review', String(year)),
       followUps: review.years.includes(year - 1) ? [`Et en ${year - 1} ?`] : [],
     })

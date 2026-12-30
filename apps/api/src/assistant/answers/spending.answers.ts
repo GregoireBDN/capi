@@ -100,7 +100,10 @@ export class SpendingAnswers {
       caption: `${WORDS[kind].caption} ${when}${amountsSaid(asked)}`,
       chart,
       rows: chart ? [] : await this.detail(asked, scope, period),
-      note: await unknownAfter(this.database.db, period, asked),
+      ...(await unknownAfter(this.database.db, period, {
+        ...asked,
+        found: count > 0,
+      })),
       link: scope.link(period),
       followUps: [
         ...(period.unit === 'month' ? [before(period, today)] : []),

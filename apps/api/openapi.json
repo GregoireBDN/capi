@@ -40289,8 +40289,14 @@
           "note": {
             "type": "string",
             "nullable": true,
-            "example": "Relevés jusqu’au 20 décembre",
-            "description": "What the figure does not know yet."
+            "example": "Aux mêmes dates, du 1er au 12 novembre",
+            "description": "What else the answer needs to be understood."
+          },
+          "knownUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last day the statements know, when the figure goes further: said once in the conversation, not in each answer."
           },
           "link": {
             "nullable": true,
@@ -40329,6 +40335,7 @@
           "chart",
           "rows",
           "note",
+          "knownUntil",
           "link",
           "choices",
           "followUps"

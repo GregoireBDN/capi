@@ -87,7 +87,8 @@ The next time (`when.ts`) is the next day of what comes back, else the last one 
 - **« Et en novembre ? »**: each answer returns what it was about (`about`), the app sends it back with the next question (`previous`). The API keeps nothing between two questions.
 - **A choice** is the same question sent again with its `intent`; another account or other days, the same question with `instead` (`read-again.ts` lists them: the accounts the request can be asked of, the last six months and this year).
 - **Few dates, each said once** (the owner, 2026-12-30: « beaucoup de fois décembre et beaucoup de dates différentes, je comprends pas très bien »), `period-words.ts`:
-  - a month whose statements are not all there says what is missing, « Après le 19, il manque votre relevé » (`missingWords`; the month only when the days asked do not name it), never a range: operations noted by hand can be dated after it;
+  - how far the statements go is said **once a conversation**, over the first question whose figure goes further: « Vos relevés vont jusqu'au 19 décembre », a tap opens Relevés (`knownUntil` of the reply, `statementsLine` of `@capi/shared/conversation`, `StatementsLine`). Not in each answer (the owner, the same day: « ça va se répéter à chaque message »);
+  - only an answer that found nothing says it itself, as this may be why: « Pas encore vu », « Rien en décembre. », then « Après le 19, il manque votre relevé » (`missingWords`; the month only when the days asked do not name it), never a range: operations noted by hand can be dated after it;
   - « du 1er au 19 décembre », the month once;
   - a shop paid once gives its day in the figure's words (« dépensés le 5 décembre ») and no row that says it again;
   - an operation's day is a tile before its name, as on a calendar, with its month when it is not the one asked (`answerDay`, `@capi/shared/answer-day`; `DayMark`).

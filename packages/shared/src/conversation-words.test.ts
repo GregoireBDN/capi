@@ -35,6 +35,7 @@ const turn = (
     read: { account: null, period: null, unused: [], unknown: null, ...read },
     choices: [],
     followUps: [],
+    knownUntil: null,
   },
   ...rest,
 })
