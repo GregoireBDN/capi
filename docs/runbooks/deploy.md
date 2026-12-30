@@ -18,7 +18,7 @@ git push tag vX.Y.Z
        ├─ images    build, Trivy, push ghcr.io/gregoirebdn/capi-{api,web,mcp}:{vX.Y.Z, sha-<short>}
        └─ deploy    environment `production`
             ├─ join the tailnet as an ephemeral `tag:ci` node (Tailscale OAuth client)
-            ├─ upload deploy/deploy.sh + docker-compose.prod.yml of the tag to /srv/capi/releases/vX.Y.Z/
+            ├─ upload deploy/deploy.sh + docker-compose.prod.yml of the tag (+ images.env: the digests) to /srv/capi/releases/vX.Y.Z/
             └─ ssh deploy@vps → deploy.sh vX.Y.Z <compose file>
 ```
 
@@ -33,6 +33,8 @@ git push tag vX.Y.Z
 6. `docker compose up -d --remove-orphans`;
 7. polls `http://localhost:3000/api/health` from inside the `web` container (web → API → database and SMTP), and with the adapter on `http://localhost:4100/.well-known/oauth-protected-resource` from inside `capi-mcp`, and with the admin site its own `/api/health` from inside `admin`, every 5 s for 3 minutes;
 8. on any failure: puts back the previous compose file and `CAPI_VERSION`, runs `up -d --remove-orphans` again if containers were already restarted (the adapter goes back to the previous image too, or is removed when the previous compose file has no `capi-mcp`), waits for health, and exits non-zero, so the workflow run fails.
+
+**Images run by digest, not by tag** (#921). A GHCR tag can be overwritten by any workflow holding `packages: write`; a digest cannot. The workflow ships `images.env` with the digests of the three images it built, and of `capi-db:17` as it was when the release started; `deploy.sh` writes them in `.env` (`CAPI_IMAGE_API` / `_WEB` / `_MCP`, `CAPI_DB_IMAGE_RELEASE`) and, once the version is healthy, keeps them in `/srv/capi/digests/vX.Y.Z`. A redeploy or a rollback runs exactly those. A rebuild of a tag already deployed is refused; to accept it on purpose, delete its file under `digests/`. A version released before #921 has no record and is pulled by tag, with a warning. `CAPI_DB_IMAGE` in `.env` still pins another database image and wins.
 
 Every run is appended to `/srv/capi/deploy.log`. A dropped SSH connection (e.g. a cancelled workflow run) doesn't interrupt the script.
 
@@ -161,7 +163,7 @@ If the health check fails (or the pull, migrations or seed fail), `deploy.sh` re
 
 ### Redeploy an earlier version
 
-GitHub › Actions › **Release** › **Run workflow** (branch `main`), `version` = the tag to go back to, e.g. `v1.2.2`. Nothing is rebuilt: the run checks that the images exist in GHCR (every image the tag's compose file names: `finances-*` before #464, the adapter's from #328), then deploys that tag with its own `deploy.sh` and `docker-compose.prod.yml`. The same works with the CLI:
+GitHub › Actions › **Release** › **Run workflow** (branch `main`), `version` = the tag to go back to, e.g. `v1.2.2`. Nothing is rebuilt: the run checks that the images exist in GHCR (every image the tag's compose file names: `finances-*` before #464, the adapter's from #328), then deploys that tag with its own `deploy.sh` and `docker-compose.prod.yml`, on the digests the server recorded when it first deployed it. The same works with the CLI:
 
 ```bash
 gh workflow run release.yml -f version=v1.2.2

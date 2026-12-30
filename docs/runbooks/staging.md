@@ -22,7 +22,7 @@ merge to main
             └─ ssh deploy@vps → deploy.sh --staging sha-<short> <compose file>
 ```
 
-`deploy.sh --staging` runs the same steps as a production deploy (see the [deploy runbook](deploy.md#how-it-works): install the compose files, set `CAPI_VERSION`, pull, migrate, seed, `up -d`, health check through `web`, automatic rollback), with these differences:
+`deploy.sh --staging` runs the same steps as a production deploy (see the [deploy runbook](deploy.md#how-it-works): install the compose files, set `CAPI_VERSION`, pull, migrate, seed, `up -d`, health check through `web`, automatic rollback), by digest too (#921, `capi-db` included, the last 20 records kept; a rebuilt commit takes its new digests), with these differences:
 
 - **Project and directory**: the compose project `capi-staging` (the override's `name:`, `finances-staging` before #464's step B; `deploy.sh` refuses a name that doesn't end in `-staging`), in `/srv/capi-staging` (`CAPI_DIR`, or `FINANCES_DIR` before #464), with `docker-compose.prod.yml` **and** the override [`docker-compose.staging.yml`](../../docker-compose.staging.yml). Its lock, `.env` and `deploy.log` are its own, so a staging deploy never waits for, nor touches, a production one.
 - **Old images**: after a successful staging deploy, `deploy.sh` removes the `capi-{api,web,mcp}:sha-…` images of every commit but the one deployed and the previous one (one image set per merge filled the server's disk on 2026-12-23). An image a container still uses is refused by Docker and kept; production (`vX.Y.Z`) and preview (`pr-…`) images are never touched, and a failed removal never fails the deploy.

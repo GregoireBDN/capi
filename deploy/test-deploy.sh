@@ -526,6 +526,79 @@ check "no docker call" eq "$(calls)" ""
 check "explains why" has "$work/out" "another deploy is already running"
 check ".env untouched" eq "$(env_version)" v1.0.0
 
+# --- Images by digest (#921) ------------------------------------------------
+
+d() { printf 'sha256:%064d' "$1"; }
+# images <dir> <version> <n> — the images.env the workflow ships, digests n…
+images() {
+  local r=ghcr.io/gregoirebdn/capi
+  printf '%s\n' "CAPI_IMAGE_API=$r-api:$2@$(d "$3")" "CAPI_IMAGE_WEB=$r-web:$2@$(d "$3")" \
+    "CAPI_IMAGE_MCP=$r-mcp:$2@$(d "$3")" "CAPI_DB_IMAGE_RELEASE=$r-db:17@$(d "$3")" >"$1/images.env"
+}
+pinned() { sed -n 's/^CAPI_IMAGE_API=.*@//p' "$srv/.env"; }
+drop_images() { rm -f "$work/images.env"; }
+
+test_case "pins the shipped digests and records them once healthy"
+setup v1.0.0
+images "$work" v1.1.0 1
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 0" eq "$rc" 0
+check "pinned" eq "$(pinned)" "$(d 1)"
+check "database pinned" has "$srv/.env" "CAPI_DB_IMAGE_RELEASE=ghcr.io/gregoirebdn/capi-db:17@$(d 1)"
+check "recorded" has "$srv/digests/v1.1.0" "$(d 1)"
+drop_images
+
+test_case "a redeploy or rollback runs the recorded digests"
+setup v1.1.0
+mkdir -p "$srv/digests"
+images "$srv/digests" v1.0.0 2
+mv "$srv/digests/images.env" "$srv/digests/v1.0.0"
+deploy v1.0.0
+check "exit 0" eq "$rc" 0
+check "pinned" eq "$(pinned)" "$(d 2)"
+
+test_case "refuses a rebuilt tag"
+setup v1.1.0
+mkdir -p "$srv/digests"
+images "$srv/digests" v1.0.0 2
+mv "$srv/digests/images.env" "$srv/digests/v1.0.0"
+images "$work" v1.0.0 3
+deploy v1.0.0 "$work/new-compose.yml"
+check "exit 1" eq "$rc" 1
+check "no docker step" eq "$(calls)" ""
+check "explains why" has "$work/out" "not the ones deployed before"
+check ".env untouched" eq "$(env_version)" v1.1.0
+drop_images
+
+test_case "a failed deploy restores the previous digests and records nothing"
+setup v1.0.0 "CAPI_IMAGE_API=ghcr.io/gregoirebdn/capi-api:v1.0.0@$(d 4)"
+images "$work" v1.1.0 5
+FAKE_UNHEALTHY=v1.1.0 deploy v1.1.0 "$work/new-compose.yml"
+check "exit 1" eq "$rc" 1
+check "previous digest back" eq "$(pinned)" "$(d 4)"
+check "no record" test ! -e "$srv/digests/v1.1.0"
+drop_images
+
+test_case "refuses images.env for another version or with another line"
+setup v1.0.0
+images "$work" v1.2.0 6
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 1" eq "$rc" 1
+check "no docker call" eq "$(calls)" ""
+images "$work" v1.1.0 6
+echo "JWT_SECRET=other" >>"$work/images.env"
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 1 on an extra line" eq "$rc" 1
+check "no docker call still" eq "$(calls)" ""
+drop_images
+
+test_case "without digests, pulls by tag and says so"
+setup v1.0.0 "CAPI_IMAGE_API=ghcr.io/gregoirebdn/capi-api:v1.0.0@$(d 7)"
+deploy v1.1.0
+check "exit 0" eq "$rc" 0
+check "old digest dropped" eq "$(pinned)" ""
+check "warns" has "$work/out" "pulled by tag"
+
 # --- Staging (#421) ----------------------------------------------------------
 
 release=$work/release
@@ -573,14 +646,46 @@ setup_staging $S1
 r=ghcr.io/gregoirebdn
 printf '%s\n' "$r/capi-api:$S1" "$r/capi-web:$S1" "$r/capi-api:$S2" "$r/capi-web:$S2" \
   "$r/capi-api:sha-0000001" "$r/capi-web:sha-0000001" "$r/capi-mcp:sha-0000002" \
-  "$r/capi-api:v1.0.0" "$r/capi-web:pr-12" "$r/capi-db:17" postgres:17-alpine >"$state/images"
+  "$r/capi-api:v1.0.0" "$r/capi-web:pr-12" "$r/capi-db:17" postgres:17-alpine |
+  sed 's/:\([^:]*\)$/ \1 <none>/' >"$state/images"
 deploy --staging $S2 "$release/docker-compose.prod.yml"
 check "exit 0 though docker refused a removal" eq "$rc" 0
 check "removed" eq "$(tr '\n' ' ' <"$state/removed")" "$r/capi-api:sha-0000001 $r/capi-web:sha-0000001 $r/capi-mcp:sha-0000002 "
 
+test_case "staging: removes older images pulled by digest, keeps those in use"
+setup_staging $S1 "CAPI_IMAGE_API=ghcr.io/gregoirebdn/capi-api:$S1@sha256:$(printf '%064d' 8)"
+r=ghcr.io/gregoirebdn
+printf '%s\n' "$r/capi-api <none> sha256:$(printf '%064d' 8)" \
+  "$r/capi-api <none> sha256:$(printf '%064d' 9)" "$r/capi-db <none> sha256:$(printf '%064d' 9)" >"$state/images"
+deploy --staging $S2 "$release/docker-compose.prod.yml"
+check "exit 0" eq "$rc" 0
+check "removed" eq "$(tr '\n' ' ' <"$state/removed")" "$r/capi-api@sha256:$(printf '%064d' 9) "
+
+test_case "staging: a rebuilt commit is deployed with its new digests"
+setup_staging $S1
+mkdir -p "$srv/digests"
+images "$srv/digests" $S2 2
+mv "$srv/digests/images.env" "$srv/digests/$S2"
+images "$release" $S2 3
+deploy --staging $S2 "$release/docker-compose.prod.yml"
+check "exit 0" eq "$rc" 0
+check "pinned" eq "$(pinned)" "$(d 3)"
+check "record updated" has "$srv/digests/$S2" "$(d 3)"
+
+test_case "staging: keeps the newest 20 records"
+setup_staging $S1
+mkdir -p "$srv/digests"
+for n in $(seq 1 25); do touch -d "2026-01-01 00:00:$n" "$srv/digests/old-$n"; done
+images "$release" $S2 3
+deploy --staging $S2 "$release/docker-compose.prod.yml"
+check "exit 0" eq "$rc" 0
+check "20 kept" eq "$(find "$srv/digests" -type f | wc -l)" 20
+check "newest kept" test -e "$srv/digests/$S2" -a -e "$srv/digests/old-25"
+check "oldest removed" test ! -e "$srv/digests/old-1"
+
 test_case "production: removes no image"
 setup v1.0.0
-echo "ghcr.io/gregoirebdn/capi-api:sha-0000001" >"$state/images"
+echo "ghcr.io/gregoirebdn/capi-api sha-0000001 <none>" >"$state/images"
 deploy v1.1.0 "$work/new-compose.yml"
 check "exit 0" eq "$rc" 0
 check "nothing removed" test ! -e "$state/removed"
