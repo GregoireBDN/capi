@@ -9,6 +9,7 @@ import {
   DownloadIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { PhoneScreen, ScreenApp } from './PhoneScreen'
 import { SetupGlyph } from './setup-icons'
 
 /*
@@ -89,12 +90,17 @@ function StepCard({
   return (
     <section
       aria-label={heard}
-      className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-4 rounded-3xl px-4 py-6 text-center"
+      className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-3 rounded-3xl px-4 py-5 text-center"
     >
-      <IconDisc color="var(--primary)" size="xl">
-        <SetupGlyph icon={step.icon} />
-      </IconDisc>
+      {step.screen ? (
+        <ScreenApp screen={step.screen} />
+      ) : (
+        <IconDisc color="var(--primary)" size="xl">
+          <SetupGlyph icon={step.icon} />
+        </IconDisc>
+      )}
       <h3 className="w-full text-lg leading-tight font-semibold text-balance">{step.say}</h3>
+      {step.screen && <PhoneScreen screen={step.screen} />}
       <div className="flex flex-col items-center gap-2.5">
         {step.does.map(({ verb, tap }) => (
           <p
