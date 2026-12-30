@@ -36,13 +36,14 @@ function deviceWords(): string {
 export async function sendFeedback({
   kind,
   text,
-  uri,
+  uri = null,
   path,
 }: {
   kind: FeedbackKind
   text: string
-  uri: string | null
-  path: string
+  uri?: string | null
+  /** The page it is about; a missed question is about none. */
+  path?: string
 }): Promise<void> {
   await feedbackControllerSend({
     throwOnError: true,
@@ -50,7 +51,7 @@ export async function sendFeedback({
       kind,
       text: text.trim(),
       picture: uri ? await lightJpeg(uri) : undefined,
-      screen: usageScreenOf(path) ?? undefined,
+      screen: (path && usageScreenOf(path)) || undefined,
       platform: 'app',
       appVersion: Constants.expoConfig?.version,
       device: deviceWords(),

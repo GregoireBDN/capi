@@ -1,5 +1,5 @@
 import { cn } from '@capi/ui'
-import { ImageOffIcon } from 'lucide-react'
+import { ImageOffIcon, MessageCircleQuestionIcon } from 'lucide-react'
 import type { FeedbackDto } from '#/api/types.gen'
 import { sentLabel } from './sent'
 import { KindDisc } from './KindDisc'
@@ -18,6 +18,9 @@ export function FeedbackRow({
 }) {
   const done = feedback.state === 'done'
   const picture = useFeedbackPicture(feedback)
+  // A missed question never has one; a page may lack its own.
+  const Without =
+    feedback.kind === 'answer' ? MessageCircleQuestionIcon : ImageOffIcon
   return (
     <button
       type="button"
@@ -33,7 +36,7 @@ export function FeedbackRow({
               className="size-full object-cover object-top"
             />
           ) : (
-            !feedback.hasPicture && <ImageOffIcon aria-hidden />
+            !feedback.hasPicture && <Without aria-hidden />
           )}
         </span>
         <span className="shadow-glass-sm absolute -right-1.5 -bottom-1.5 rounded-full">

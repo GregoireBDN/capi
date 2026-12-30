@@ -40,7 +40,9 @@ export interface FeedbackDraft {
 export function useSendFeedback(onSent: () => void) {
   return useMutation({
     mutationFn: async ({ kind, text, picture, strokes }: FeedbackDraft) => {
-      const screen = usageScreenOf(window.location.pathname)
+      // A missed question is about no page: the conversation is over any.
+      const screen =
+        kind === 'answer' ? null : usageScreenOf(window.location.pathname)
       await feedbackControllerSend({
         throwOnError: true,
         body: {

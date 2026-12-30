@@ -100,6 +100,28 @@ describe('Retours (#1688)', () => {
     expect(panel.queryByText(/iOS|390x844/)).toBeNull()
   })
 
+  it('says that a missed question comes from the assistant (#1715)', async () => {
+    api.adminFeedbackControllerList.mockImplementation(() =>
+      ok([
+        sent({
+          kind: 'answer',
+          text: 'mes dépenses en ligne\n\nAttendu : sur internet',
+          hasPicture: false,
+          screen: null,
+        }),
+      ]),
+    )
+    show()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /dépenses en ligne/ }),
+    )
+    const panel = within(await screen.findByRole('dialog'))
+    expect(
+      panel.getByText('Demander à Capi, dans l’app · aujourd’hui'),
+    ).toBeInTheDocument()
+    expect(panel.getByText('Ça répond à côté')).toBeInTheDocument()
+  })
+
   it('settles one, and closes', async () => {
     show()
     const panel = await openFirst()

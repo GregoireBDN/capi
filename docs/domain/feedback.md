@@ -11,14 +11,14 @@ A tester shows a page and says a few words; the admin reads, sorts and settles t
 
 ## What is kept
 
-| Field                   | Holds                                                                              |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| `kind`                  | `bug` « Ça bugue », `lost` « Pas clair », `idea` « Une idée »                      |
-| `text`                  | Up to 1000 characters, encrypted                                                   |
-| `picture`               | One JPEG up to 400 KiB, metadata dropped (`common/photo/jpeg.rules.ts`), encrypted |
-| `screen`, `platform`    | The page's name, never its address; app, web on a phone or on a computer           |
-| `app_version`, `device` | Capi's version; the phone's model, or the browser and its size                     |
-| `state`, `settled_at`   | `new`, `todo`, `done`; the instant it was settled, only while `done`               |
+| Field                   | Holds                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `kind`                  | `bug` « Ça bugue », `lost` « Pas clair », `idea` « Une idée », `answer` « Ça répond à côté » |
+| `text`                  | Up to 1000 characters, encrypted                                                             |
+| `picture`               | One JPEG up to 400 KiB, metadata dropped (`common/photo/jpeg.rules.ts`), encrypted           |
+| `screen`, `platform`    | The page's name, never its address; app, web on a phone or on a computer                     |
+| `app_version`, `device` | Capi's version; the phone's model, or the browser and its size                               |
+| `state`, `settled_at`   | `new`, `todo`, `done`; the instant it was settled, only while `done`                         |
 
 - `FeedbackRetentionJob` deletes, every night, what was settled 90 days ago or more. The account's deletion takes them all. « Télécharger mes données » holds them (`tables/tester_feedback.csv`).
 - The API can't tell whether a picture hides the amounts: the web and the phone app do it before sending (#1686, #1687).
@@ -43,6 +43,14 @@ The same key in every page's header (`nav/FeedbackKey.tsx`), the same panel (`/r
 - « Cacher une partie » is flattened when the page is left. The files are in the app's cache, deleted with the panel.
 - `device` is the system and the screen's size, never the phone's name.
 
+## A wrong answer of the assistant (#1715)
+
+A question is never logged nor stored, so nobody knows what the assistant gets wrong unless a tester says so. Beside each answer, a tester has one more key, a thumb down (`search/MissedKey.tsx` in both apps); nobody else sees it.
+
+- It opens « Ça répond à côté » in the conversation's own panel (`feedback/WrongAnswerPage.tsx`), ‹ goes back to it: the question as its bubble says it, with the ones it goes on from (« et en octobre ? », `@capi/shared/wrong-answer`), and « La bonne réponse serait… ». Both can be changed; nothing leaves before « Envoyer ».
+- **The answer never goes with it**, nor a picture: a question alone, in the kind `answer` (`tester_feedback_answer_in_words`). It has no page.
+- **It becomes a use case**: read it on the admin site or through `testers_report`, write it in `apps/api/src/assistant/exam/cases/` with what it should have been, **every name replaced by a made-up one** (a shop, a person, an account, an amount), see it fail, then teach the reading ([the exam](assistant.md#the-exam)). The tester's own words never go to the repository nor an issue as they are.
+
 ## Reading them (#1688)
 
 « Retours » on the [admin site](admin-site.md) (`apps/web/src/admin/feedback/`): Nouveaux, À faire, Réglés; the new ones are counted on the tab.
@@ -59,4 +67,4 @@ The owner's choice (2026-12-29): no « copy for Claude » button, Claude reads t
 
 ## Three versions
 
-Sending: the three (#1686, #1687); the bubble after a screenshot is the app's alone, a browser is not told of one. Reading: the admin site only (#1688).
+Sending: the three (#1686, #1687, #1715); the bubble after a screenshot is the app's alone, a browser is not told of one. Reading: the admin site only (#1688).

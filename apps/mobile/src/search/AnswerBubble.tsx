@@ -60,6 +60,8 @@ export function Said({
         alignSelf: 'flex-start',
         width: wide ? '88%' : undefined,
         maxWidth: '88%',
+        // Room for a tester's key beside it on a small phone.
+        flexShrink: 1,
         padding: 16,
         borderRadius: ROUND,
         borderBottomLeftRadius: POINT,

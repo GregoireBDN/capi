@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { RefObject } from 'react'
 import { cn } from '@capi/ui'
 import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
+import { MissedKey } from './MissedKey'
 import type { CapiTurn } from './use-conversation'
 
 /**
@@ -15,20 +15,22 @@ export function Conversation({
   turns,
   keys,
   word,
-  scroller,
+  onMissed,
 }: {
   turns: readonly CapiTurn[]
   keys: BubbleKeys
   word: PickedWord
-  scroller: RefObject<HTMLDivElement | null>
+  /** A tester's « Ça répond à côté » on the answer of this question. */
+  onMissed: (turn: CapiTurn) => void
 }) {
   const last = useRef<HTMLDivElement>(null)
   // The new question at the top when its answer is long, at the bottom with
   // it when all fits: the browser stops at the end of the scroll.
   useLayoutEffect(() => {
-    const box = scroller.current
+    // The panel's own scroll holds it, also when the conversation comes back.
+    const box = last.current?.offsetParent
     if (box && last.current) box.scrollTop = last.current.offsetTop - 16
-  }, [turns, scroller])
+  }, [turns])
 
   return (
     <div
@@ -46,24 +48,33 @@ export function Conversation({
             turn={turn}
             word={at === turns.length - 1 ? word : null}
           />
-          <Answer turn={turn} keys={keys} />
+          <Answer turn={turn} keys={keys} onMissed={onMissed} />
         </div>
       ))}
     </div>
   )
 }
 
-function Answer({ turn, keys }: { turn: CapiTurn; keys: BubbleKeys }) {
+function Answer({
+  turn,
+  keys,
+  onMissed,
+}: {
+  turn: CapiTurn
+  keys: BubbleKeys
+  onMissed: (turn: CapiTurn) => void
+}) {
   if (turn.reply)
     return (
       // The same question with another word: its old answer fades meanwhile.
       <div
         className={cn(
-          'transition-opacity duration-200',
+          'flex items-end gap-[8px] transition-opacity duration-200',
           turn.state === 'asking' && 'opacity-50',
         )}
       >
         <AnswerBubble turn={turn} reply={turn.reply} keys={keys} />
+        <MissedKey onPress={() => onMissed(turn)} />
       </div>
     )
   if (turn.state === 'asking')

@@ -28,7 +28,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Vos documents, si vous en rangez dans le coffre (relevés PDF, fiches de paie, photos de tickets jointes à une opération) : chiffrés avec votre propre clé, que le serveur n’a pas. Personne d’autre que vous ne peut les lire, ni l’hébergeur ni l’administrateur.',
           'Si vous reliez votre banque : le nom de la banque, la date de fin de votre accord et des identifiants techniques chiffrés, jusqu’à ce que vous coupiez la liaison.',
           'Seulement si vous testez Capi : votre prénom, l’étape où vous en êtes, les jours et le temps passés dans Capi, le genre d’appareil et ce qui vous a bloqué (par exemple « relevé refusé »). Les pages ouvertes et les gestes sont comptés à part, sans votre nom. Jamais un montant, une opération, un fichier ni un texte tapé.',
-          'Seulement si vous testez Capi et que vous envoyez un retour : votre prénom, vos mots, l’image de la page si vous la laissez (les montants et les noms y sont cachés), le nom de la page, la version de Capi et le modèle de l’appareil. Tout est chiffré.',
+          'Seulement si vous testez Capi et que vous envoyez un retour : votre prénom, vos mots, l’image de la page si vous la laissez (les montants et les noms y sont cachés), le nom de la page, la version de Capi et le modèle de l’appareil. Depuis une réponse de Capi : votre question et la réponse que vous attendiez, jamais celle de Capi. Tout est chiffré.',
           'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé ; le nombre de mauvais mots de passe par adresse e-mail, 24 heures au plus.',
         ],
       },

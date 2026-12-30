@@ -74,6 +74,11 @@ export const testerFeedbackTable = pgTable(
       'tester_feedback_says_something',
       sql`${t.text} is not null or ${t.picture} is not null`,
     ),
+    // A question the assistant missed (#1715), never its answer's figures.
+    check(
+      'tester_feedback_answer_in_words',
+      sql`${t.kind} <> 'answer' or (${t.text} is not null and ${t.picture} is null)`,
+    ),
     check('tester_feedback_text_encrypted', sql`${t.text} like 'enc:v1:%'`),
     check(
       'tester_feedback_picture_encrypted',

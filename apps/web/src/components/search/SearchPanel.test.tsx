@@ -27,6 +27,13 @@ vi.mock('#/api/sdk.gen', async (original) => ({
   ...(await original<object>()),
   ...api,
 }))
+const feedback = vi.hoisted(() => ({ feedbackControllerSend: vi.fn() }))
+vi.mock('#/api', async (original) => ({
+  ...(await original<object>()),
+  ...feedback,
+}))
+const signedIn = vi.hoisted(() => ({ testerSince: null as string | null }))
+vi.mock('#/lib/auth-context', () => ({ useAuth: () => ({ user: signedIn }) }))
 vi.mock('./entries', async (original) => ({
   ...(await original<object>()),
   useSearchEntries: () => [
@@ -125,6 +132,7 @@ async function openPanel() {
 beforeEach(() => {
   vi.resetAllMocks()
   api.transactionsControllerList.mockResolvedValue({ data: { items: [] } })
+  signedIn.testerSince = null
 })
 afterEach(() => {
   act(() => setSearchOpen(false))
@@ -583,5 +591,46 @@ describe('the assistant in the search panel (#1670)', () => {
     )
     expect(await panel.findByText(/415,66/)).toBeTruthy()
     expect(panel.getAllByText('combien en courses')).toHaveLength(1)
+  })
+})
+
+describe('an answer beside the point (#1715)', () => {
+  const missed = { name: 'Ça répond à côté' }
+
+  it('is not for someone who is no tester', async () => {
+    says(answer())
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+    await panel.findByText('dépensés en décembre')
+    expect(panel.queryByRole('button', missed)).toBeNull()
+  })
+
+  it('sends the question a tester read, never the answer', async () => {
+    signedIn.testerSince = '2026-12-29T09:00:00.000Z'
+    feedback.feedbackControllerSend.mockResolvedValue({ data: undefined })
+    says(answer())
+    const { panel, field } = await openPanel()
+    await userEvent.type(field, 'combien en courses{Enter}')
+    await userEvent.click(await panel.findByRole('button', missed))
+
+    const question = panel.getByRole('textbox', { name: 'La question' })
+    expect(question).toHaveValue('combien en courses')
+    await userEvent.type(question, ' en ligne')
+    await userEvent.type(
+      panel.getByRole('textbox', { name: 'La bonne réponse' }),
+      'Sans les magasins',
+    )
+    expect(feedback.feedbackControllerSend).not.toHaveBeenCalled()
+
+    await userEvent.click(panel.getByRole('button', { name: 'Envoyer' }))
+    // Back in the conversation, as it was.
+    expect(await panel.findByText('dépensés en décembre')).toBeVisible()
+    const [[{ body }]] = feedback.feedbackControllerSend.mock.calls
+    expect(body).toMatchObject({
+      kind: 'answer',
+      text: 'combien en courses en ligne\n\nAttendu : Sans les magasins',
+    })
+    expect(body.picture).toBeUndefined()
+    expect(body.screen).toBeUndefined()
   })
 })
