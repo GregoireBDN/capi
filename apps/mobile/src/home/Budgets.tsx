@@ -16,9 +16,6 @@ import { openEditor, openPage } from './open'
 import { Loading, Quiet } from './Quiet'
 import { SharedBudgets } from './SharedBudgets'
 
-/** Where a budget's landmark stands: 80 % spent (#1090). */
-const SPENT_MARK = 0.8
-
 /**
  * « Budgets suivis »: the month's budgets chosen in its settings, else those
  * flagged « suivre pendant le mois »; a tap on one notes an expense in it.
@@ -104,8 +101,6 @@ function BudgetRow({
         // Amber only once over, never before.
         color: over ? theme.over : undefined,
       }}
-      // A tick where 80 % is spent: the fill is what is left.
-      mark={over ? undefined : 1 - SPENT_MARK}
       onPress={onPress}
     >
       <LeftFigure

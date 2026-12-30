@@ -37,12 +37,6 @@ type MeterProps = Omit<React.ComponentProps<'span'>, 'children'> & {
    * the fill (subscriptions not charged yet).
    */
   coming?: number
-  /**
-   * A thin landmark across the bar, as a share of the bar (`0.8` for the
-   * 80 % mark of a budget). It never changes the fill's colour. On a
-   * `backdrop`, a short tick rising from the row's bottom edge.
-   */
-  mark?: number
   /** Thickness: `xs`, `sm` (default), `md`, `lg`; a `h-*` class also works. */
   size?: 'xs' | 'sm' | 'md' | 'lg'
   /** The empty part: `muted` (default), `tint` (the fill's colour, pale), `glass`. */
@@ -122,12 +116,12 @@ function a11y({
 /**
  * Meter
  * The one bar of direction E (#1102): how far a value goes towards its
- * maximum, in one colour, with what is to come pale and an optional
- * landmark (`mark`, the 80 % of a budget). A `backdrop` fills a whole row
+ * maximum, in one colour, with what is to come pale. Nothing is drawn
+ * across it (the owner, 2026-12-30: no landmark). A `backdrop` fills a whole row
  * behind its content (Budgets suivis, envelopes).
  *
  * @example
- * <Meter value={spent} max={target} mark={0.8} tone={meterTone(spent, target)} label="Courses" valueText="reste 182 €" />
+ * <Meter value={spent} max={target} tone={meterTone(spent, target)} label="Courses" valueText="reste 182 €" />
  * <Meter value={share} max={1} color={category.color} />
  */
 function Meter({
@@ -138,7 +132,6 @@ function Meter({
   tone = 'primary',
   color,
   coming = 0,
-  mark,
   size = 'sm',
   track = 'muted',
   variant = 'bar',
@@ -151,7 +144,6 @@ function Meter({
   const fill = color ?? TONE_COLOR[tone]
   const filled = meterPercent(value, max)
   const next = Math.min(meterPercent(coming, max), 100 - filled)
-  const at = mark === undefined ? null : meterPercent(mark, 1)
 
   if (variant === 'backdrop') {
     return (
@@ -178,7 +170,6 @@ function Meter({
             ['--fill' as string]: fill,
           }}
         />
-        <MeterMark at={at} backdrop />
       </span>
     )
   }
@@ -234,35 +225,7 @@ function Meter({
           />
         ) : null}
       </span>
-      <MeterMark at={at} />
     </span>
-  )
-}
-
-/**
- * The landmark (`mark`): across a bar, or a short tick rising from the
- * foot of a `backdrop` row (#1090).
- */
-function MeterMark({
-  at,
-  backdrop,
-}: {
-  at: number | null
-  backdrop?: boolean
-}) {
-  if (at === null) return null
-  return (
-    <span
-      aria-hidden
-      data-slot="meter-mark"
-      className={cn(
-        'pointer-events-none absolute w-0.5 -translate-x-1/2',
-        backdrop
-          ? 'bg-foreground/35 bottom-0 h-1.5 rounded-t-full'
-          : 'bg-foreground/55 -inset-y-0.5 rounded-full',
-      )}
-      style={{ left: `${at}%` }}
-    />
   )
 }
 

@@ -187,8 +187,6 @@ function BudgetLineRow({
       icon={item.icon}
       color={item.color}
       share={paid.share}
-      // The bar is what is paid: a tick where 80 % is (#1090).
-      mark={over ? undefined : 0.8}
       fill={over ? 'var(--chart-over)' : undefined}
       end={
         over ? (
