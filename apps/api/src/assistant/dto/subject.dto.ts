@@ -111,6 +111,11 @@ export class AssistantSubjectDto extends AssistantAccountDto {
   @IsUUID()
   envelopeId!: string | null
 
+  @ApiProperty(ID_DOC)
+  @Nullable()
+  @IsUUID()
+  carId!: string | null
+
   @ApiProperty({
     type: String,
     nullable: true,

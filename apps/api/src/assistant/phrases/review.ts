@@ -165,6 +165,18 @@ export const review: IntentPhrases = {
     'quelle crypto a le plus baissé',
     'pouvez-vous afficher mes cryptomonnaies',
   ],
+  overview: [
+    'comment vont mes finances',
+    'où j’en suis',
+    'fais le point sur mes finances',
+    'donne-moi des infos',
+    'ma situation',
+    'mes finances en ce moment',
+    'je suis où financièrement',
+    'est-ce que tout va bien côté argent',
+    'quelle est ma situation financière',
+    'l’état de mes finances',
+  ],
   year: [
     'mon année en résumé',
     "le bilan de l'année",

@@ -47,6 +47,8 @@ const USED: Partial<Record<IntentId, readonly Field[]>> = {
   payslips: ['on', 'measure'],
   documents: ['on', 'measure'],
   trips: ['who', 'on', 'measure'],
+  cars: ['car', 'who', 'on', 'measure'],
+  overview: [],
 }
 
 /** A period as the use cases write it. */
@@ -59,14 +61,18 @@ function written(period: QuestionPeriod | null): string | undefined {
   return from === to ? from : `${from}..${to}`
 }
 
-function saidBy({ details, said }: Reading): Said {
+/** What is not said is not written in the use cases. */
+const said = <T>(value: T | null): T | undefined => value ?? undefined
+
+function saidBy({ details, said: words }: Reading): Said {
   return {
-    cat: details.categoryId ?? undefined,
-    acc: details.accountId ?? undefined,
-    type: details.accountType ?? undefined,
-    who: details.personId ?? undefined,
-    env: details.envelopeId ?? undefined,
-    shop: details.sought ?? undefined,
+    cat: said(details.categoryId),
+    acc: said(details.accountId),
+    type: said(details.accountType),
+    who: said(details.personId),
+    env: said(details.envelopeId),
+    car: said(details.carId),
+    shop: said(details.sought),
     also:
       details.others
         .map(({ out, categoryId, sought }) =>
@@ -75,13 +81,13 @@ function saidBy({ details, said }: Reading): Said {
         .join(' ') || undefined,
     on: written(details.period),
     against: written(details.against),
-    amount: details.amount ?? undefined,
-    min: details.minCents ?? undefined,
-    max: details.maxCents ?? undefined,
-    measure: details.measure ?? undefined,
-    per: details.per ?? undefined,
-    by: details.by ?? undefined,
-    unused: said.unused.join(', ') || undefined,
+    amount: said(details.amount),
+    min: said(details.minCents),
+    max: said(details.maxCents),
+    measure: said(details.measure),
+    per: said(details.per),
+    by: said(details.by),
+    unused: words.unused.join(', ') || undefined,
   }
 }
 
@@ -105,18 +111,18 @@ type Asked = readonly [
   said?: Said,
 ]
 
-function mark([ask, intent, said = {}]: Asked, reading: Reading) {
+function mark([ask, intent, wantedSaid = {}]: Asked, reading: Reading) {
   const wanted = [intent].flat() as readonly IntentId[]
   const got = saidBy(reading)
   const right = reading.intent !== null && wanted.includes(reading.intent)
   const fields = new Set([
-    ...(Object.keys(said) as Field[]),
+    ...(Object.keys(wantedSaid) as Field[]),
     'unused' as const,
     ...((reading.intent && USED[reading.intent]) ?? []),
   ])
   const wrong = [...fields]
-    .filter((field) => !same(field, got[field], said[field]))
-    .map((field) => `${field}: ${got[field]} instead of ${said[field]}`)
+    .filter((field) => !same(field, got[field], wantedSaid[field]))
+    .map((field) => `${field}: ${got[field]} instead of ${wantedSaid[field]}`)
   return right && wrong.length === 0
     ? null
     : { ask, wanted: wanted.join(' or '), got: reading.intent, wrong }

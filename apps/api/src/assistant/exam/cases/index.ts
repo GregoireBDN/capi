@@ -1,3 +1,5 @@
+import { broadCases } from './broad'
+import { carCases } from './cars'
 import { doingCases } from './doing'
 import { keptCases } from './kept'
 import { leftOutCases } from './left-out'
@@ -27,4 +29,6 @@ export const USE_CASES: readonly UseCase[] = [
   ...keptCases,
   ...ownWordCases,
   ...unknownThingCases,
+  ...carCases,
+  ...broadCases,
 ]

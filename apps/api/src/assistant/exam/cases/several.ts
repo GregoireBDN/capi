@@ -86,11 +86,7 @@ export const severalCases: readonly UseCase[] = [
     'spending',
     { cat: 'groceries', measure: 'compare' },
   ],
-  [
-    'combien coûte ma voiture par an',
-    'spending',
-    { cat: 'transport', per: 'year' },
-  ],
+  ['combien coûte ma voiture par an', 'spending', { cat: 'fuel', per: 'year' }],
   [
     'est-ce que mes placements ont baissé',
     'investments',

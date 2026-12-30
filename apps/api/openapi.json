@@ -39599,6 +39599,8 @@
           "payslips",
           "documents",
           "trips",
+          "cars",
+          "overview",
           "add_transaction",
           "add_to_envelope",
           "create_envelope",
@@ -39667,7 +39669,8 @@
           "taxable",
           "tax",
           "contributions",
-          "cost"
+          "cost",
+          "odometer"
         ],
         "description": "What was asked of the figure: « combien de fois »."
       },
@@ -39769,6 +39772,11 @@
             "format": "uuid",
             "nullable": true
           },
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "sought": {
             "type": "string",
             "nullable": true,
@@ -39835,6 +39843,7 @@
           "categoryId",
           "personId",
           "envelopeId",
+          "carId",
           "sought",
           "others",
           "measure",
@@ -40094,15 +40103,17 @@
           "payslip",
           "document",
           "trip",
-          "dividend"
+          "dividend",
+          "car",
+          "fact"
         ],
-        "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens."
+        "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car` and a `dividend` have a mark only, a `fact` not even one: they open what the title opens."
       },
       "AssistantThingDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car` and a `dividend` have a mark only, a `fact` not even one: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -40193,7 +40204,7 @@
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car` and a `dividend` have a mark only, a `fact` not even one: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -40211,6 +40222,16 @@
             "type": "integer",
             "nullable": true,
             "description": "Signed cents; null when the row has none."
+          },
+          "words": {
+            "type": "string",
+            "example": "84 210 km",
+            "description": "What it says in the amount’s place, when it is no amount."
+          },
+          "detail": {
+            "type": "string",
+            "example": "84 210 km, 9 cts/km",
+            "description": "A second line, under the name. Never holds an amount."
           },
           "date": {
             "type": "string",

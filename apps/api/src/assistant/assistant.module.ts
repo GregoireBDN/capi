@@ -15,9 +15,11 @@ import { SavingsModule } from '#/savings'
 import { TransactionsModule } from '#/transactions'
 import { YearReviewModule } from '#/year-review'
 import { AnswerBook } from './answers/answer-book'
+import { CarsAnswers } from './answers/cars.answers'
 import { ComingBack } from './answers/coming-back'
 import { DocumentsAnswers } from './answers/documents.answers'
 import { HoldingsAnswers } from './answers/holdings.answers'
+import { OverviewAnswers } from './answers/overview.answers'
 import { PayslipsAnswers } from './answers/payslips.answers'
 import { PlanAnswers } from './answers/plan.answers'
 import { ReviewAnswers } from './answers/review.answers'
@@ -66,6 +68,8 @@ import { SessionDocuments } from './session-documents'
     PayslipsAnswers,
     DocumentsAnswers,
     TripsAnswers,
+    CarsAnswers,
+    OverviewAnswers,
     SessionDocuments,
     ContactsService,
     LinkedService,
