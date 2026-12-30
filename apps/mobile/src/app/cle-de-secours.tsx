@@ -9,25 +9,18 @@ import { haptic } from '#/lib/haptics'
 import { dataKeyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { shareText } from '#/lib/share-text'
-import { CodePreview } from '#/settings/CodePreview'
+import { BlurredCode } from '#/settings/CodePreview'
 import { useRecoveryKey } from '#/settings/use-recovery-key'
-import type { RecoveryKeyStep as Step } from '#/settings/use-recovery-key'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
+import { RECOVERY_KEY_PANEL } from '@capi/shared/security'
 import { useQuery } from '@tanstack/react-query'
 
-const WORDS: Record<Step, string> = {
-  create:
-    'Mot de passe oublié ? Par e-mail, tu retrouves tes montants, pas le nom de tes dépenses.',
-  keep: 'Garde-le hors de Capi : gestionnaire de mots de passe ou papier.',
-  check: 'Retape-le ou colle-le.',
-}
-
 /**
- * « Code de secours » (ADR 0011 B1, #745), a half panel opened straight on
+ * « Code anti-oubli » (ADR 0011 B1, #745), a half panel opened straight on
  * its creation (#1288): the one key that opens the encrypted data when the
  * password is forgotten. Three steps: make it (a sign-in of the last five
  * minutes, asked when older), keep it, type it back. The key is held only
@@ -59,15 +52,23 @@ export default function RecoveryKeyPanel() {
       : make()
   return (
     <Sheet>
-      <PanelPage title="Code de secours" foot={40}>
+      <PanelPage title={RECOVERY_KEY_PANEL.title} foot={40}>
         {fresh.stale ? (
           <Identity label="Créer mon code" onDone={fresh.again} />
         ) : (
           <>
-            <T color={theme.muted} style={{ textAlign: 'center' }}>
-              {WORDS[step]}
-            </T>
-            {step === 'create' && <CodePreview />}
+            {step === 'create' ? (
+              <>
+                <BlurredCode big />
+                <T size={19} weight={600} style={{ textAlign: 'center' }}>
+                  {RECOVERY_KEY_PANEL.create.replace('? ', '?\n')}
+                </T>
+              </>
+            ) : (
+              <T color={theme.muted} style={{ textAlign: 'center' }}>
+                {RECOVERY_KEY_PANEL[step]}
+              </T>
+            )}
             {step === 'create' && (
               <Button
                 icon={kept ? KeyRound : ShieldCheck}
@@ -80,7 +81,7 @@ export default function RecoveryKeyPanel() {
               <>
                 <Card
                   accessible
-                  accessibilityLabel="Code de secours"
+                  accessibilityLabel="Code anti-oubli"
                   style={{
                     padding: 16,
                     flexDirection: 'row',
@@ -107,7 +108,7 @@ export default function RecoveryKeyPanel() {
                   label="Garder ailleurs"
                   onPress={() => {
                     haptic.open()
-                    void shareText(`Capi · code de secours\n\n${key}\n`)
+                    void shareText(`Capi · code anti-oubli\n\n${key}\n`)
                   }}
                 />
                 <Button
@@ -125,7 +126,7 @@ export default function RecoveryKeyPanel() {
                 <TextField
                   icon={KeyRound}
                   label="XXXX-XXXX-…"
-                  accessibilityLabel="Code de secours"
+                  accessibilityLabel="Code anti-oubli"
                   value={typed}
                   onChange={setTyped}
                   autoCapitalize="characters"

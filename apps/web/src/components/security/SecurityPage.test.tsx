@@ -93,7 +93,7 @@ describe('SecurityPage', () => {
     expect(await row('Sans mot de passe Activé')).toBeVisible()
     // The codes come from the authenticator app once there is one.
     expect(await row('Code d’une app Activé')).toBeVisible()
-    expect(await row('Code de secours Gardé')).toBeVisible()
+    expect(await row('Code anti-oubli Gardé')).toBeVisible()
     expect(await row('Mes appareils 3')).toBeVisible()
     // Claude and the other tools are no matter of security (#1780).
     expect(
@@ -114,7 +114,9 @@ describe('SecurityPage', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Sans mot de passe Ajouter' }),
     )
-    expect(await screen.findByRole('dialog', { name: 'Sans mot de passe' })).toBeVisible()
+    expect(
+      await screen.findByRole('dialog', { name: 'Sans mot de passe' }),
+    ).toBeVisible()
   })
 
   it('asks the one question while no code is kept', async () => {
@@ -126,12 +128,12 @@ describe('SecurityPage', () => {
     expect(question).toHaveTextContent('Et si tu oublies ton mot de passe ?')
     expect(
       within(question).getByRole('button', {
-        name: 'Créer mon code de secours',
+        name: 'Créer mon code anti-oubli',
       }),
     ).toBeVisible()
     // Asked once: no line of its own under it.
     expect(
-      screen.queryByRole('button', { name: /^Code de secours/ }),
+      screen.queryByRole('button', { name: /^Code anti-oubli/ }),
     ).toBeNull()
   })
 

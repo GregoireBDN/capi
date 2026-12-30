@@ -49,7 +49,7 @@ const REAUTH: Record<
     continueDescription: 'Les codes viendront ensuite par email.',
   },
   'new-codes': {
-    purpose: 'faire de nouveaux codes de secours',
+    purpose: 'faire de nouveaux codes de récupération',
     continueLabel: 'Nouveaux codes',
     continueDescription: 'Les anciens cesseront de marcher.',
   },
@@ -123,7 +123,7 @@ export function SecondStepCard({ email }: { email: string }) {
         <Way
           icon={<ListOrderedIcon className="size-5" />}
           colour="var(--chart-4)"
-          label="Codes de secours"
+          label="Codes de récupération"
           way={ways.codes}
           loading={pending === 'new-codes'}
           onClick={() => void run('new-codes')}
@@ -283,13 +283,13 @@ function RecoveryCodesSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Codes de secours"
+      title="Codes de récupération"
       description="Chacun sert une fois. Ils ne seront plus affichés."
     >
       {codes && (
         <>
           <ol
-            aria-label="Codes de secours"
+            aria-label="Codes de récupération"
             className="card-surface rounded-card grid grid-cols-2 gap-x-4 gap-y-2 p-4 font-mono text-base tabular-nums"
           >
             {codes.map((code) => (

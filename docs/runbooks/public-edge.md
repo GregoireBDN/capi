@@ -57,7 +57,7 @@ What it changes:
 
 - Each account's texts move under its key at its next request with an open session (the owner's own account included): nothing to do by hand.
 - A personal access token or a remote MCP connection made before has no copy of the key: it reads « Verrouillé » until it is made again (Réglages › Assistants).
-- A forgotten password **without the recovery key** makes a new key: the old texts read « Illisible ». Check « Clé de secours » is saved before turning it on.
+- A forgotten password **without the recovery key** makes a new key: the old texts read « Illisible ». Check « Code anti-oubli » is saved before turning it on.
 - Turning it off again does not bring the texts back in clear: a moved account stays under its key.
 
 To check, as the database owner (counts only, never a label):

@@ -16,7 +16,7 @@ const WRONG_KEY = 400
  * minutes, asked when older: `fresh.stale`), keep it, type it back. The key
  * is held only in this state, never stored.
  */
-export function useRecoveryKey(kept = 'Code de secours gardé') {
+export function useRecoveryKey(kept = 'Code anti-oubli gardé') {
   const [step, setStep] = useState<RecoveryKeyStep>('create')
   const [key, setKey] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
