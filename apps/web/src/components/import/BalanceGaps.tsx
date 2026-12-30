@@ -79,7 +79,8 @@ export function BalanceGaps({ group, today }: { group: Group; today: string }) {
       aria-label={`Écarts de solde de ${group.name}`}
       className="bg-warning/10 rounded-control space-y-1 px-3 py-2 text-xs"
     >
-      <p className="text-warning-foreground dark:text-warning font-medium">
+      <p className="text-warning-foreground dark:text-warning flex items-center gap-1.5 font-medium [&_svg]:size-3.5 [&_svg]:shrink-0">
+        <TriangleAlertIcon aria-hidden />
         {plural(gaps.length, 'écart de solde', 'écarts de solde')}
       </p>
       <ul className="space-y-1">

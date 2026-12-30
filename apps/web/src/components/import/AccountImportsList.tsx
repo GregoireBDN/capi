@@ -1,3 +1,4 @@
+import { formatShortPeriod } from '@capi/shared/statements'
 import { Button } from '@capi/ui'
 import { HourglassIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
@@ -17,7 +18,10 @@ interface AccountImportsListProps {
   onResume: (item: ImportSummaryDto) => void
 }
 
-/** An account's imports: the ones waiting, then each one with « Annuler ». */
+/**
+ * An account's imports: the ones waiting, then one card with a line per
+ * import and its ↶ key (#1554, as in the app).
+ */
 export function AccountImportsList({
   group,
   today,
@@ -35,6 +39,7 @@ export function AccountImportsList({
   )
   const shown = limit && !all ? committed.slice(0, limit) : committed
   const hidden = committed.length - shown.length
+  const year = today.slice(0, 4)
   return (
     <div className="space-y-4">
       {pending.map((item) => (
@@ -42,29 +47,35 @@ export function AccountImportsList({
           key={item.id}
           role="group"
           aria-label={`Aperçu en attente ${item.fileName}`}
-          className="bg-warning/15 rounded-control flex items-center gap-2 py-1 pr-1 pl-3 text-sm"
+          className="bg-warning/15 rounded-card flex min-h-[58px] items-center gap-2.5 py-1.5 pr-1.5 pl-3.5 max-[360px]:gap-1"
         >
           <HourglassIcon
             aria-hidden
-            className="text-warning-foreground dark:text-warning size-4 shrink-0"
+            className="text-warning-foreground dark:text-warning size-[18px] shrink-0 max-[360px]:hidden"
           />
-          <span className="min-w-0 flex-1 truncate font-medium">
-            En attente
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm leading-tight font-semibold max-[360px]:text-xs">
+              En attente
+            </span>
+            <span className="text-muted-foreground block truncate text-xs tabular-nums">
+              {formatShortPeriod(item.periodStart, item.periodEnd, year)}
+            </span>
           </span>
           <Button
             size="sm"
-            variant="secondary"
-            outline
+            variant="primary"
+            ghost
+            className="max-[360px]:px-1"
             loading={busyId === item.id}
             onClick={() => onResume(item)}
           >
             Reprendre
           </Button>
           <Button
-            size="sm"
             iconOnly
             variant="secondary"
             ghost
+            className="touch-hitbox text-foreground shrink-0 rounded-full"
             aria-label="Supprimer l’aperçu"
             disabled={busyId === item.id}
             onClick={() => onDiscard(item)}
@@ -77,17 +88,19 @@ export function AccountImportsList({
       {committed.length === 0 && pending.length === 0 ? (
         <p className="text-muted-foreground text-sm">Aucun import.</p>
       ) : (
-        <ul className="space-y-2">
-          {shown.map((item) => (
-            <ImportLine
-              key={item.id}
-              item={item}
-              today={today}
-              busy={busyId === item.id}
-              onUndo={() => onUndo(item)}
-            />
-          ))}
-        </ul>
+        shown.length > 0 && (
+          <ul className="card-surface rounded-card py-1">
+            {shown.map((item) => (
+              <ImportLine
+                key={item.id}
+                item={item}
+                today={today}
+                busy={busyId === item.id}
+                onUndo={() => onUndo(item)}
+              />
+            ))}
+          </ul>
+        )
       )}
       {hidden > 0 && (
         <Button

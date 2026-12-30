@@ -28,7 +28,7 @@ import { AccountMonths } from './ImportedMonths'
 /**
  * `/import/account/<id>`: one account's statements, a page of its own under
  * Relevés: its twelve months, the days where its balances do not follow on,
- * then each import with « Annuler ».
+ * then one card of its imports, each with the key that undoes it.
  */
 export function ImportAccountPage({
   accountId,
@@ -86,13 +86,7 @@ export function ImportAccountPage({
           white discs with their own light shadow. */}
       <section aria-label="Mois importés" className="space-y-2">
         <SectionTitle
-          title={
-            // « Mois » alone on the narrowest phones, where the pill needs
-            // the room.
-            <>
-              Mois<span className="max-[360px]:hidden"> importés</span>
-            </>
-          }
+          title="Mois"
           end={
             <BalanceStatus
               group={group}
