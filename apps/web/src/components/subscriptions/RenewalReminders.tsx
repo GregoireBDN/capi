@@ -68,7 +68,7 @@ export function RenewalReminders({
     <BandCard
       id="renewals-title"
       section={section}
-      hint="Payés d’avance, bientôt finis"
+      hint="Bientôt finis"
       end={<BandCount value={due.length} label="à renouveler" />}
     >
       {/* One short row each, a tap opens the decision (the owner,

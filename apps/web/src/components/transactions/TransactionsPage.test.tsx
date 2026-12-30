@@ -1895,13 +1895,13 @@ describe('TransactionsPage', () => {
       expect(row).toHaveTextContent('Non')
       await user.click(row)
       await user.click(
-        within(editor).getByRole('radio', { name: 'Payé d’avance' }),
+        within(editor).getByRole('radio', { name: /^Chaque année/ }),
       )
       expect(
-        within(editor).getByRole('radio', { name: /^12 mois/ }),
+        within(editor).getByRole('radio', { name: /^Chaque année/ }),
       ).toBeChecked()
       await user.click(
-        within(editor).getByRole('radio', { name: 'Chaque mois' }),
+        within(editor).getByRole('radio', { name: /^Chaque mois/ }),
       )
       await user.click(within(editor).getByRole('button', { name: 'Suivre' }))
       await waitFor(() =>

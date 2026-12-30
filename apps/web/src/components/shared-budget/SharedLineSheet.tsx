@@ -129,7 +129,7 @@ function LineContent({
     return (
       <>
         <SheetBar
-          title="Vos catégories"
+          title="Tes catégories"
           description={line.name}
           onBack={back}
           action={
@@ -151,7 +151,7 @@ function LineContent({
         <FormSheetBody>
           <div
             role="group"
-            aria-label="Vos catégories"
+            aria-label="Tes catégories"
             className={SETTING_GROUP_CLASS}
           >
             {expense.map((category) => {
@@ -198,7 +198,7 @@ function LineContent({
   const rows = [
     {
       member: 'me' as const,
-      name: 'Vous',
+      name: 'Toi',
       cents: line.meCents,
       operations: detail.data?.mine ?? null,
       hidden: false,
@@ -240,7 +240,6 @@ function LineContent({
           meCents={line.meCents}
           partnerCents={line.partnerCents}
           targetCents={line.targetCents}
-          paceCents={line.paceCents}
         />
         <ul className="space-y-2">
           {rows.map((row) => {
@@ -289,7 +288,7 @@ function LineContent({
         </ul>
 
         <div className="space-y-2">
-          <p className="text-muted-foreground text-sm">Vos catégories</p>
+          <p className="text-muted-foreground text-sm">Tes catégories</p>
           <div className="flex flex-wrap gap-2">
             {mine.map((category) => (
               <span

@@ -1,4 +1,5 @@
 import {
+  Ban,
   CalendarClock,
   Mail,
   ReceiptText,
@@ -9,11 +10,16 @@ import {
 import { centsToInput } from '@capi/shared/amounts'
 import { formatCents } from '@capi/shared/money'
 import {
-  DEFAULT_TERM,
+  choiceOf,
   followLabel,
-  PREPAID_TERMS,
-  prepaidMonthlyCents,
+  periodKey,
+  periodLabel,
+  periodMonthlyCents,
+  periodOf,
+  periodOfKey,
+  periodsWith,
 } from '@capi/shared/subscription-follow'
+import type { FollowChoice } from '@capi/shared/subscription-follow'
 import type { EditDraft } from '@capi/shared/transaction-draft'
 import type { EnvelopeSummaryDto, TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -29,14 +35,13 @@ import { DetailPage } from './DetailPage'
 export type More = 'prepaid' | 'envelope' | 'receipt'
 
 const NONE = 'none'
-const PREPAID = 'prepaid'
 
 /** The term #439 suggests, while nothing is chosen. */
 function followValue(item: TransactionDto, draft: EditDraft): string {
   const untouched =
     !draft.prepaidTermMonths && !draft.recurringCadence && !item.prepaidItemId
   return untouched && item.prepaidSuggestion
-    ? `${item.prepaidSuggestion.termMonths} mois ?`
+    ? `${periodLabel(item.prepaidSuggestion.termMonths)} ?`
     : followLabel({
         cadence: draft.recurringCadence,
         termMonths: draft.prepaidTermMonths,
@@ -110,9 +115,9 @@ export function MoreRows({
 }
 
 /**
- * « Abonnement » (#784): it comes back every month or week, or it was paid
- * upfront for a term, shown with what it comes to a month. The choice goes
- * in the draft, saved by « Enregistrer ».
+ * « Abonnement » (#784): one question, how often it is paid (the owner's
+ * « Une liste », 2026-12-30), each answer with what it comes to a month.
+ * The choice goes in the draft, saved by « Enregistrer ».
  */
 export function FollowPage({
   item,
@@ -125,55 +130,40 @@ export function FollowPage({
   onChange: (draft: EditDraft) => void
   onBack: () => void
 }) {
-  const theme = useTheme()
-  const term = draft.prepaidTermMonths
-  const terms: number[] = [...PREPAID_TERMS]
-  if (term && !terms.includes(term)) terms.push(term)
-  terms.sort((a, b) => a - b)
+  const chosen = periodOf({
+    cadence: draft.recurringCadence,
+    termMonths: draft.prepaidTermMonths,
+  })
+  const follow = ({ cadence, termMonths }: FollowChoice) =>
+    onChange({
+      ...draft,
+      recurringCadence: cadence,
+      prepaidTermMonths: termMonths,
+    })
+  const paid = Math.abs(item.amountCents)
   return (
     <DetailPage title="Abonnement" onBack={onBack}>
-      <T size={16.5} color={theme.muted}>
-        Une dépense qui revient est suivie dans « Abonnements ». Payée d’avance,
-        elle compte chaque mois pour sa part.
-      </T>
       <Card style={{ padding: 7 }}>
         <ChoiceRows
-          value={term ? PREPAID : (draft.recurringCadence ?? NONE)}
-          onChange={(value) =>
-            onChange({
-              ...draft,
-              recurringCadence:
-                value === 'monthly' || value === 'weekly' ? value : null,
-              prepaidTermMonths:
-                value === PREPAID
-                  ? (item.prepaidSuggestion?.termMonths ?? DEFAULT_TERM)
-                  : null,
-            })
-          }
-          options={[
-            { value: 'monthly', label: 'Chaque mois' },
-            { value: 'weekly', label: 'Chaque semaine' },
-            { value: PREPAID, label: 'Payé d’avance' },
-            { value: NONE, label: 'Non', note: 'Elle n’est pas suivie' },
-          ]}
+          value={chosen === null ? null : periodKey(chosen)}
+          onChange={(key) => follow(choiceOf(periodOfKey(key)))}
+          options={periodsWith(chosen).map((period) => ({
+            value: periodKey(period),
+            label: periodLabel(period),
+            side: `${formatCents(periodMonthlyCents(paid, period))} / mois`,
+          }))}
         />
       </Card>
-      {term !== null && (
-        <Card style={{ padding: 7 }}>
-          <ChoiceRows
-            value={String(term)}
-            onChange={(value) =>
-              onChange({ ...draft, prepaidTermMonths: Number(value) })
-            }
-            options={terms.map((months) => ({
-              value: String(months),
-              label: `${months} mois`,
-              note: `${formatCents(
-                prepaidMonthlyCents(Math.abs(item.amountCents), months),
-              )} / mois`,
-            }))}
-          />
-        </Card>
+      {chosen !== null && (
+        <Button
+          kind="quiet"
+          icon={Ban}
+          label="Ne plus suivre"
+          onPress={() => {
+            haptic.key()
+            follow({ cadence: null, termMonths: null })
+          }}
+        />
       )}
     </DetailPage>
   )

@@ -1,4 +1,4 @@
-import { CategoryIcon } from '@capi/ui'
+import { CategoryIcon, cn } from '@capi/ui'
 import { ChevronRightIcon, CircleHelpIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { UnbudgetedSpendingDto } from '#/api/types.gen'
@@ -15,7 +15,8 @@ interface UnbudgetedCardProps {
 /**
  * The month's expenses outside any budget as one row at the bottom of the
  * page (the owner's « C · Une seule rangée », 2026-12-15): « Hors budget »,
- * the first categories' icons stacked, the total. A tap opens the list
+ * the first categories' icons stacked (two on a phone, three from 420px),
+ * the total. A tap opens the list
  * (`UnbudgetedSheet`).
  */
 export function UnbudgetedCard({
@@ -30,7 +31,7 @@ export function UnbudgetedCard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="card-surface focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3 pl-2 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+        className="card-surface focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3 pl-3 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
         <span className="bg-glass-fill text-muted-foreground grid size-[32px] shrink-0 place-items-center rounded-full [&_svg]:size-[16px]">
           <CircleHelpIcon aria-hidden />
@@ -43,14 +44,18 @@ export function UnbudgetedCard({
           aria-hidden
           className="flex shrink-0 -space-x-1.5 max-[360px]:hidden"
         >
-          {unbudgeted.top.slice(0, 3).map((row) => (
+          {unbudgeted.top.slice(0, 3).map((row, at) => (
             <CategoryIcon
               key={row.categoryId ?? 'none'}
               icon={row.icon}
               color={row.color}
               fallback={row.categoryId ? undefined : CircleHelpIcon}
               size="sm"
-              className="ring-card rounded-full ring-2"
+              // Two on a phone, three with more room: the app's rule.
+              className={cn(
+                'ring-card rounded-full ring-2',
+                at === 2 && 'max-[419px]:hidden',
+              )}
             />
           ))}
         </span>

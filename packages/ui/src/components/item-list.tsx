@@ -92,13 +92,12 @@ type ItemListRowProps = Omit<React.ComponentProps<'a'>, 'title'> & {
   /** Second line on the right. */
   detail?: React.ReactNode
   /**
-   * On a narrow row (under 464px, a phone), show two lines only: the title,
-   * then the value followed by `compactDetail` (#344, owner's « D. Nom puis
-   * chiffres »); the subtitle and `detail` are left to wider rows, which keep
-   * the two columns. The gaps tighten so a 20-character title fits at 375px.
+   * On a narrow row (under 464px, a phone), the phone app's row (#1546): the
+   * title on the left, the value on the right with `compactDetail` under
+   * it, no chevron; the subtitle and `detail` are left to wider rows.
    */
   compactWhenNarrow?: boolean
-  /** With `compactWhenNarrow`: what follows the value on a narrow row. */
+  /** With `compactWhenNarrow`: under the value on a narrow row. */
   compactDetail?: React.ReactNode
 }
 
@@ -156,39 +155,34 @@ function ItemListRow({
           </span>
         )}
         {compact ? (
-          /* Narrow: the title, then the value and its compact detail. Wide:
-             the title and its subtitle, the value and its detail on the
-             right, as below. */
+          /* Narrow: the title, and on the right the value over its compact
+             detail, as in the phone app (#1546). Wide: the title and its
+             subtitle, the value and its detail on the right, as below. */
           <>
             <span className="block min-w-0 flex-1">
-              <span className="block truncate font-medium">{title}</span>
+              <span className="line-clamp-2 font-medium @min-[464px]/item-row:block @min-[464px]/item-row:truncate @min-[464px]/item-row:[-webkit-line-clamp:unset]">
+                {title}
+              </span>
               {subtitle && (
                 <span className="text-muted-foreground hidden truncate text-xs @min-[464px]/item-row:block">
                   {subtitle}
                 </span>
               )}
-              {value != null && (
-                <span className="flex flex-wrap items-baseline gap-x-2 @min-[464px]/item-row:hidden">
-                  <span className="whitespace-nowrap tabular-nums">
-                    {value}
-                  </span>
-                  {compactDetail && (
-                    <span className="text-xs whitespace-nowrap tabular-nums">
-                      {compactDetail}
-                    </span>
-                  )}
-                </span>
-              )}
             </span>
             {figures && (
-              <span className="hidden shrink-0 text-right @min-[464px]/item-row:block">
+              <span className="block max-w-[62%] shrink-0 text-right">
                 {value != null && (
-                  <span className="block font-medium whitespace-nowrap tabular-nums">
+                  <span className="block font-semibold whitespace-nowrap tabular-nums @min-[464px]/item-row:font-medium">
                     {value}
                   </span>
                 )}
+                {compactDetail && (
+                  <span className="block text-xs whitespace-nowrap tabular-nums @min-[464px]/item-row:hidden">
+                    {compactDetail}
+                  </span>
+                )}
                 {detail && (
-                  <span className="block text-xs whitespace-nowrap tabular-nums">
+                  <span className="hidden text-xs whitespace-nowrap tabular-nums @min-[464px]/item-row:block">
                     {detail}
                   </span>
                 )}
@@ -226,7 +220,11 @@ function ItemListRow({
         )}
         <ChevronRightIcon
           aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
+          className={cn(
+            'text-muted-foreground size-4 shrink-0',
+            // A narrow compact row is a card to tap, as in the phone app.
+            compact && 'hidden @min-[464px]/item-row:block',
+          )}
         />
       </Comp>
     </li>

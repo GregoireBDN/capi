@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { draftBody, draftErrors, draftOf, previewItem } from './recurring-draft'
+import {
+  draftBody,
+  draftErrors,
+  draftOf,
+  draftPeriod,
+  periodOfCadence,
+  periodPatch,
+  previewItem,
+} from './recurring-draft'
 import { recurringItem } from './recurring.fixture'
 
 const monthly = recurringItem({
@@ -78,5 +86,41 @@ describe('previewItem', () => {
     const shown = previewItem(monthly, { ...draftOf(monthly), termMonths: 24 })
     expect(shown.monthlyEquivalentCents).toBe(50)
     expect(shown.yearlyCostCents).toBe(600)
+  })
+})
+
+describe('« Rythme » as one question', () => {
+  const credit = recurringItem({ direction: 'credit' })
+  const prepaid = recurringItem({ termMonths: 24 })
+
+  it('reads a quarter and a year as 3 and 12 months', () => {
+    expect(periodOfCadence('weekly')).toBe('weekly')
+    expect(periodOfCadence('quarterly')).toBe(3)
+    expect(draftPeriod({ ...draftOf(monthly), cadence: 'yearly' })).toBe(12)
+    expect(draftPeriod(draftOf(prepaid))).toBe(24)
+  })
+
+  it('keeps a quarter and a year a cadence, a longer period a term', () => {
+    expect(periodPatch(monthly, 'weekly')).toEqual({
+      cadence: 'weekly',
+      termMonths: null,
+    })
+    expect(periodPatch(monthly, 12)).toEqual({
+      cadence: 'yearly',
+      termMonths: null,
+    })
+    expect(periodPatch(credit, 3)).toEqual({
+      cadence: 'quarterly',
+      termMonths: null,
+    })
+    expect(periodPatch(monthly, 24)).toEqual({ termMonths: 24 })
+  })
+
+  it('changes the term of a debit already paid for one', () => {
+    expect(periodPatch(prepaid, 12)).toEqual({ termMonths: 12 })
+    expect(periodPatch(prepaid, 'monthly')).toEqual({
+      cadence: 'monthly',
+      termMonths: null,
+    })
   })
 })

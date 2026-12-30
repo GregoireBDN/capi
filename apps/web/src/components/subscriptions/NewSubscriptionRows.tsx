@@ -25,9 +25,9 @@ import {
 } from '#/components/sheets'
 import { formatCents } from '@capi/shared/money'
 import { addDays } from '@capi/shared/days'
-import { shareWrong } from '@capi/shared/new-subscription'
+import { planPeriod, shareWrong } from '@capi/shared/new-subscription'
+import { periodLabel } from '@capi/shared/subscription-follow'
 import type { NewSubscription } from './use-new-subscription'
-import { RHYTHM_LABELS } from './RhythmList'
 
 /** A first charge may be up to a year back (a plan change) or ahead. */
 const DAYS_AROUND = 366
@@ -67,7 +67,7 @@ function RhythmRow({
       icon={ClockIcon}
       color="var(--chart-4)"
       label="Rythme"
-      value={RHYTHM_LABELS[draft.rhythm]}
+      value={periodLabel(planPeriod(draft))}
       onClick={() => onOpen('rhythm')}
     />
   )

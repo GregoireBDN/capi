@@ -112,6 +112,8 @@ export interface ChoiceLine<TValue extends string> extends Choice<TValue> {
   letters?: string
   /** A figure on the right, while it is not chosen. */
   cents?: number | null
+  /** A few words on the right, kept once chosen: « 8,25 € / mois ». */
+  side?: string
 }
 
 /** One among several with longer names: a line each, the chosen one ticked. */
@@ -132,6 +134,7 @@ export function ChoiceRows<TValue extends string>({
           letters,
           color,
           cents,
+          side,
           disabled,
         }) => {
           const chosen = own === value
@@ -175,6 +178,17 @@ export function ChoiceRows<TValue extends string>({
                   </T>
                 )}
               </View>
+              {side && (
+                <T
+                  size={15.5}
+                  weight={chosen ? 600 : 400}
+                  color={chosen ? undefined : theme.muted}
+                  numberOfLines={1}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {side}
+                </T>
+              )}
               {chosen ? (
                 <Tick />
               ) : (

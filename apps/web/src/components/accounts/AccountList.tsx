@@ -59,7 +59,7 @@ function rowDetail(account: AccountListItem): ReactNode {
 }
 
 /**
- * After the value on a phone (#344, « D. Nom puis chiffres »): the value's
+ * Under the value on a phone (#1546, the phone app's row): the value's
  * date in the warning colour when it is to update (« 30 sept. »), else the
  * rate in the gain's colour, else the gain, else nothing. The gain in euros
  * and « institution · date » are on wider rows and the account page.
@@ -96,9 +96,9 @@ const ROW_CARD =
 /**
  * One account: its type badge, name, institution · value date, value, and
  * on the right the gain over contributions or « à mettre à jour ». On a
- * narrow row (a phone) two lines: the name, then the value and its rate or
- * the stale value's date (#344, « D. Nom puis chiffres »). The whole row is
- * the link; no other control sits on it.
+ * narrow row (a phone) the phone app's row (#1546): the name, and on the
+ * right the value over its rate or the stale value's date, no chevron. The
+ * whole row is the link; no other control sits on it.
  */
 function AccountListRow({
   account,
@@ -135,7 +135,7 @@ function AccountListRow({
     compactDetail: compactDetail(account),
   }
   return (
-    // Phones: the name, then the value and its rate (#344).
+    // Phones: the name, the value and its rate on the right (#1546).
     <ItemListRow
       asChild
       compactWhenNarrow

@@ -22,7 +22,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The account lists of Épargne, the dashboard and Comptes (#267): no rules, one target per row (the whole row, chevron always last), a 32px type badge, left the name and institution · date, right the value and the gain or « à mettre à jour ». Group headings in sentence case with their total on the same line. The name and its second line are cut with … when they don’t fit; the value and its detail stay on the right, never cut (#262). With `compactWhenNarrow` (the account rows, #344), a row under 464px takes two lines: the name, then the value and its `compactDetail`.',
+          'The account lists of Épargne, the dashboard and Comptes (#267): no rules, one target per row (the whole row, chevron always last), a 32px type badge, left the name and institution · date, right the value and the gain or « à mettre à jour ». Group headings in sentence case with their total on the same line. The name and its second line are cut with … when they don’t fit; the value and its detail stay on the right, never cut (#262). With `compactWhenNarrow` (the account rows), a row under 464px is the phone app’s (#1546): the name on the left, the value on the right with its `compactDetail` under it, no chevron.',
       },
     },
   },
@@ -228,10 +228,10 @@ function rowBoxes(canvasElement: HTMLElement) {
 }
 
 /**
- * `compactWhenNarrow` on a phone-wide card (#344, owner's « D. Nom puis
- * chiffres »): under a 464px row two lines only, the name, then the value
- * and its compact detail (the rate, or the stale value's date); the subtitle
- * and the gain in euros are left to wider rows.
+ * `compactWhenNarrow` on a phone-wide card (#1546, the phone app's row):
+ * under a 464px row the name on the left, the value on the right with its
+ * compact detail under it (the rate, or the stale value's date), no
+ * chevron; the subtitle and the gain in euros are left to wider rows.
  */
 export const CompactWhenNarrow: Story = {
   render: () => (
@@ -244,9 +244,9 @@ export const CompactWhenNarrow: Story = {
   play: async ({ canvasElement }) => {
     const { title, titleBox, valueBox, subtitleShown, rowHeight } =
       rowBoxes(canvasElement)
-    // The name isn't cut; the value sits under it; two lines, no subtitle.
+    // The name isn't cut; the value is on its right; no subtitle.
     await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth)
-    await expect(valueBox.top).toBeGreaterThanOrEqual(titleBox.bottom - 1)
+    await expect(valueBox.left).toBeGreaterThanOrEqual(titleBox.right - 1)
     await expect(subtitleShown).toBe(false)
     await expect(rowHeight).toBeLessThan(titleBox.height * 3)
   },

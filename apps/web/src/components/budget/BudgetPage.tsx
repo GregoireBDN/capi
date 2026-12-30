@@ -139,7 +139,7 @@ export function BudgetPage({
   )
 
   const empty = budget.isSuccess && budget.data.items.length === 0
-  const inMenu = useBudgetPageActions({
+  useBudgetPageActions({
     ready: budget.isSuccess,
     empty,
     canAddExpense: available.expense.length > 0,
@@ -272,7 +272,6 @@ export function BudgetPage({
           income={budget.data.income}
           plan={budget.data.plan}
           onPrepare={() => setSuggestOpen(true)}
-          addInPageMenu={inMenu}
           onAdd={
             available.income.length > 0
               ? () => setPlan({ kind: 'income', month })

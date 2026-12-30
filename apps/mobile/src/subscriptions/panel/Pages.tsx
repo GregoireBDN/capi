@@ -3,19 +3,23 @@ import { View } from 'react-native'
 import { centsToInput } from '@capi/shared/amounts'
 import { pickableCategories } from '@capi/shared/categories'
 import { formatCents } from '@capi/shared/money'
+import { RECURRING_SECTIONS, SECTION_LABELS } from '@capi/shared/recurring'
+import type { RecurringSection } from '@capi/shared/recurring'
 import {
-  CADENCE_RHYTHMS,
-  CADENCES,
-  RECURRING_SECTIONS,
-  SECTION_LABELS,
-} from '@capi/shared/recurring'
-import type { RecurringCadence, RecurringSection } from '@capi/shared/recurring'
-import { paymentCents } from '@capi/shared/recurring-draft'
+  CREDIT_PERIODS,
+  draftPeriod,
+  paymentCents,
+  periodOfCadence,
+  periodPatch,
+} from '@capi/shared/recurring-draft'
 import type { RecurringDraft } from '@capi/shared/recurring-draft'
 import {
-  DEFAULT_TERM,
-  PREPAID_TERMS,
-  prepaidMonthlyCents,
+  PAY_PERIODS,
+  periodKey,
+  periodLabel,
+  periodMonthlyCents,
+  periodOfKey,
+  periodsWith,
 } from '@capi/shared/subscription-follow'
 import { SECTION_TONES } from '@capi/shared/tones'
 import { typedText } from '#/lib/typed-text'
@@ -120,56 +124,31 @@ export function AmountPage({
   )
 }
 
-const UPFRONT = 'upfront'
-
 /**
- * « Rythme » (#1253): charged every week, month, quarter or year, or paid
- * upfront for a term (#314); one choice for both.
+ * « Rythme » (#1253): one question, how often it is paid (the owner's
+ * « Une liste », 2026-12-30), each answer with what it comes to a month.
  */
 export function RhythmPage({ item, draft, onChange, onBack }: PageProps) {
-  const term = draft.termMonths
-  const terms: number[] = [...PREPAID_TERMS]
-  if (term !== null && !terms.includes(term)) terms.push(term)
-  terms.sort((a, b) => a - b)
+  const chosen = draftPeriod(draft)
+  const detected = periodOfCadence(item.detectedCadence)
   const paid = paymentCents(item)
   return (
     <DetailPage title="Rythme" back={back(item)} onBack={onBack}>
       <Card style={{ padding: 7 }}>
-        <ChoiceRows<RecurringCadence | typeof UPFRONT>
-          value={term === null ? draft.cadence : UPFRONT}
-          onChange={(value) =>
-            onChange(
-              value === UPFRONT
-                ? { termMonths: item.termMonths ?? DEFAULT_TERM }
-                : { cadence: value, termMonths: null },
-            )
-          }
-          options={[
-            ...CADENCES.map((cadence) => ({
-              value: cadence,
-              label: CADENCE_RHYTHMS[cadence],
-              note: cadence === item.detectedCadence ? 'Détecté' : undefined,
-            })),
-            // Only a debit is paid upfront.
-            ...(item.direction === 'debit'
-              ? [{ value: UPFRONT, label: 'Payé d’avance' } as const]
-              : []),
-          ]}
+        <ChoiceRows
+          value={periodKey(chosen)}
+          onChange={(key) => onChange(periodPatch(item, periodOfKey(key)))}
+          options={periodsWith(
+            chosen,
+            item.direction === 'debit' ? PAY_PERIODS : CREDIT_PERIODS,
+          ).map((period) => ({
+            value: periodKey(period),
+            label: periodLabel(period),
+            note: period === detected ? 'Détecté' : undefined,
+            side: `${formatCents(periodMonthlyCents(paid, period))} / mois`,
+          }))}
         />
       </Card>
-      {term !== null && (
-        <Card style={{ padding: 7 }}>
-          <ChoiceRows
-            value={String(term)}
-            onChange={(value) => onChange({ termMonths: Number(value) })}
-            options={terms.map((months) => ({
-              value: String(months),
-              label: `${months} mois`,
-              note: `${formatCents(prepaidMonthlyCents(paid, months))} / mois`,
-            }))}
-          />
-        </Card>
-      )}
     </DetailPage>
   )
 }
