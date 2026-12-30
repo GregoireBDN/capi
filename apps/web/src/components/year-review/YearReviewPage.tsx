@@ -160,7 +160,7 @@ function Categories({ data }: { data: YearReviewDto }) {
             <ItemRow
               variant="card"
               leading={<SpendingCategoryIcon item="other" />}
-              title={<span className="text-muted-foreground">Autres</span>}
+              title="Autres"
               amount={formatWholeEuros(data.otherCents)}
             />
           </li>

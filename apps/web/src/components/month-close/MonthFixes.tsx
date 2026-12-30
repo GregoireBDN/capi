@@ -119,7 +119,7 @@ export function MonthFixes({
   )
 }
 
-/** A step left: its card, its icon on an orange disc, its count at the end. */
+/** A step left: its card, its icon on a pale orange disc, its count at the end. */
 function FixRow({
   fix,
   onClick,
@@ -136,7 +136,7 @@ function FixRow({
     'data-fix': fix.key,
     'aria-label': label,
     leading: (
-      <IconDisc color="var(--chart-over)" size="lg">
+      <IconDisc color="var(--chart-over)" tone="tint" size="lg">
         <Icon />
       </IconDisc>
     ),

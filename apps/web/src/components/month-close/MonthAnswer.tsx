@@ -73,7 +73,7 @@ export function MonthBudget({ report }: { report: MonthReportDto }) {
 
 /**
  * The largest expense categories, each against the month before (and over
- * its target in red). E: the title on the page with « Tout voir » (the whole
+ * its target in red). E: the title on the page with « Voir » (the whole
  * report) level with it, then one card per category, opening its operations
  * of the month.
  */
@@ -99,7 +99,7 @@ export function TopCategories({
             onClick={onShowAll}
             className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex shrink-0 items-center gap-0.5 rounded-full py-0.5 pr-1.5 pl-2.5 text-xs font-semibold outline-none focus-visible:ring-[3px]"
           >
-            Tout voir
+            Voir
             <ChevronRightIcon aria-hidden className="size-3.5" />
           </button>
         }
