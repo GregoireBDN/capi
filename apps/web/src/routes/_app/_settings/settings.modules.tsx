@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { modulePage } from '@capi/shared/module-settings'
 import { isModuleId } from '@capi/shared/modules'
@@ -11,12 +12,17 @@ interface ModulesSearch {
   module?: ModuleId
 }
 
-export const Route = createFileRoute('/_app/_settings/settings/modules')({
-  head: () => ({ meta: [{ title: 'Modules · Capi' }] }),
-  validateSearch: (search: Record<string, unknown>): ModulesSearch =>
+// Its own constant: inside the route's options the page's types are lost.
+const validateSearch = checkedSearch(
+  (search: Record<string, unknown>): ModulesSearch =>
     typeof search.module === 'string' && isModuleId(search.module)
       ? { module: search.module }
       : {},
+)
+
+export const Route = createFileRoute('/_app/_settings/settings/modules')({
+  head: () => ({ meta: [{ title: 'Modules · Capi' }] }),
+  validateSearch,
   // A module inside another, or with others in it, has its switch there.
   beforeLoad: ({ search: { module } }) => {
     const parent = module && modulePage(module)

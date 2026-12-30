@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { MonthClosePage } from '#/components/month-close/MonthClosePage'
@@ -10,10 +11,10 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_app/month-review')({
   // Its month is under the page title (no month bar, 2026-12-18).
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: checkedSearch((search: Record<string, unknown>) => {
     const { month } = searchSchema.parse(search)
     return month ? { month } : {}
-  },
+  }),
   head: () => ({ meta: [{ title: 'Bilan du mois · Capi' }] }),
   component: MonthReviewRoute,
 })

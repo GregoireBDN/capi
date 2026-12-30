@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import {
   authControllerResendVerification,
   authControllerVerifyEmail,
@@ -20,7 +21,7 @@ import { welcomeFollowsEmail } from '#/lib/welcome-resume'
 import { z } from 'zod'
 
 export const Route = createFileRoute('/verify-email')({
-  validateSearch: z.object({ token: z.string().optional() }),
+  validateSearch: checkedSearch(z.object({ token: z.string().optional() })),
   component: VerifyEmailPage,
 })
 

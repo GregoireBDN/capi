@@ -1,3 +1,4 @@
+import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { SubscriptionsPage } from '#/components/subscriptions'
 
@@ -7,10 +8,12 @@ interface SubscriptionsSearch {
 }
 
 export const Route = createFileRoute('/_app/subscriptions/')({
-  validateSearch: (search: Record<string, unknown>): SubscriptionsSearch =>
-    typeof search.account === 'string' && search.account !== ''
-      ? { account: search.account }
-      : {},
+  validateSearch: checkedSearch(
+    (search: Record<string, unknown>): SubscriptionsSearch =>
+      typeof search.account === 'string' && search.account !== ''
+        ? { account: search.account }
+        : {},
+  ),
   head: () => ({ meta: [{ title: 'Abonnements · Capi' }] }),
   component: SubscriptionsRoute,
 })
