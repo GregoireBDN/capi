@@ -63,6 +63,7 @@ export function PageHeader({
   /** The magnifier: not on the home screen, which has the field itself. */
   search?: boolean
 }) {
+  const theme = useTheme()
   const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
   const goBack = () => {
@@ -156,7 +157,12 @@ export function PageHeader({
         {/* A page with its own picture says it there (the home's calendar
             leaf: the owner, 2026-12-27, « pas besoin du dimanche »). */}
         {group ? (
-          group.end
+          // A step smaller, as the title: clear of the round keys above.
+          <View
+            style={{ transform: [{ scale: 0.88 }], transformOrigin: 'right' }}
+          >
+            {group.end}
+          </View>
         ) : (
           <UnderTitle subtitle={picture ? undefined : subtitle} />
         )}

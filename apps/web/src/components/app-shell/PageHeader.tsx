@@ -91,9 +91,11 @@ const FOLDED = {
   // `zoom` from md up: the month's picker is a popover placed on it.
   column:
     'group-data-[folded]/head:flex group-data-[folded]/head:items-center group-data-[folded]/head:justify-between group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
-  // With a group's name under the title: two lines, close together.
+  // With a group's name under the title: two lines, close together. On a
+  // computer they take the bar's own padding, for the header to stay as
+  // tall as the chrome's band around it (`--fold-band`).
   named:
-    'group-data-[folded]/head:flex-col group-data-[folded]/head:items-start group-data-[folded]/head:justify-center group-data-[folded]/head:gap-0 group-data-[folded]/head:[&_h1]:leading-tight',
+    'group-data-[folded]/head:flex-col group-data-[folded]/head:items-start group-data-[folded]/head:justify-center group-data-[folded]/head:gap-0 group-data-[folded]/head:[&_h1]:leading-tight md:group-data-[folded]/head:-my-[0.22rem] md:group-data-[folded]/head:[&_h1]:text-base md:group-data-[folded]/head:[&_h1]:leading-[1.15]',
   row: 'group-data-[folded]/head:min-h-0 group-data-[folded]/head:min-w-0 group-data-[folded]/head:flex-nowrap',
   title:
     'group-data-[folded]/head:truncate group-data-[folded]/head:leading-snug md:group-data-[folded]/head:text-lg',
@@ -239,7 +241,7 @@ function GroupName({ name }: { name?: string }) {
   return (
     <p
       aria-hidden
-      className="text-primary hidden w-full truncate text-sm leading-tight font-semibold group-data-[folded]/head:block md:text-xs"
+      className="text-primary hidden w-full truncate text-sm leading-tight font-semibold group-data-[folded]/head:block md:text-xs md:leading-[1.15]"
     >
       {name}
     </p>
@@ -396,7 +398,7 @@ export function PageHeader({
               <GroupName name={group?.name} />
             </div>
             {group && (
-              <div className="hidden shrink-0 group-data-[folded]/head:block">
+              <div className="hidden shrink-0 group-data-[folded]/head:block md:-my-2">
                 {group.end}
               </div>
             )}
