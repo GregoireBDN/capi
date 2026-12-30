@@ -1,7 +1,11 @@
-import { Plus, Users } from 'lucide-react-native'
+import { Clock3, Hourglass, Plus, Users } from 'lucide-react-native'
 import { View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
-import type { SharedBudgetMonthDto, SharedLineDto } from '#/api/types.gen'
+import type {
+  SharedBudgetMonthDto,
+  SharedLineDto,
+  SharedMemberMonthDto,
+} from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
@@ -10,7 +14,42 @@ import { Legend } from '#/ui/Legend'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { SplitBar } from '#/ui/SplitBar'
 import { AddPill } from '#/ui/AddPill'
+import { T } from '#/ui/T'
 import { SharedLine } from './Shared'
+
+/** A member's total, then why it is not the whole month: a clock and the
+ * day their statements stop, an hourglass when nothing came yet. */
+function MemberTotal({ member }: { member?: SharedMemberMonthDto }) {
+  const theme = useTheme()
+  const partial = member?.status === 'partial' && member.dataUntil
+  const nothing = member?.status === null || member?.status === 'empty'
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <T size={16.5} weight={600} tabular>
+        {formatWholeEuros(member?.spentCents ?? 0)}
+      </T>
+      {partial ? (
+        <View
+          accessibilityLabel={`connu jusqu’au ${Number(partial.slice(8, 10))}`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
+        >
+          <Clock3 size={15} color={theme.muted} />
+          <T size={15.5} color={theme.muted} tabular>
+            {Number(partial.slice(8, 10))}
+          </T>
+        </View>
+      ) : (
+        nothing && (
+          <Hourglass
+            size={15}
+            color={theme.muted}
+            accessibilityLabel="rien encore ce mois"
+          />
+        )
+      )}
+    </View>
+  )
+}
 
 /**
  * A shared budget as a whole (#562, a page since #1267), in the Budget
@@ -34,17 +73,15 @@ export function SharedBudget({
         <Button icon={Plus} label="Ajouter une ligne" onPress={onAddLine} />
       </EmptyState>
     )
-  const spent = (member: 'me' | 'partner') =>
-    data.members.find((own) => own.member === member)?.spentCents ?? 0
+  const of = (member: 'me' | 'partner') =>
+    data.members.find((own) => own.member === member)
   const members = [
-    { key: 'me', label: 'Toi', cents: spent('me'), color: theme.chart1 },
-    {
-      key: 'partner',
-      label: data.partnerName,
-      cents: spent('partner'),
-      color: theme.chart7,
-    },
-  ]
+    { key: 'me', label: 'Toi', color: theme.chart1 },
+    { key: 'partner', label: data.partnerName, color: theme.chart7 },
+  ].map((m) => {
+    const member = of(m.key as 'me' | 'partner')
+    return { ...m, member, cents: member?.spentCents ?? 0 }
+  })
   const { totals } = data
   const over = totals.remainingCents < 0
   return (
@@ -55,6 +92,7 @@ export function SharedBudget({
         tone={over ? 'bad' : 'plain'}
       >
         <SplitBar
+          joined
           height={16}
           total={Math.max(totals.targetCents, 1)}
           label={`${members.map((m) => `${m.label} ${formatWholeEuros(m.cents)}`).join(', ')}, sur ${formatWholeEuros(totals.targetCents)}`}
@@ -68,7 +106,7 @@ export function SharedBudget({
           items={members.map((m) => ({
             label: m.label,
             color: m.color,
-            amount: formatWholeEuros(m.cents),
+            amount: <MemberTotal member={m.member} />,
           }))}
         />
       </BigFigure>

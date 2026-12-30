@@ -23,11 +23,6 @@ interface IncomePlanCardProps {
   plan: BudgetPlanDto
   onEdit: (line: BudgetIncomeLineDto) => void
   onAdd?: () => void
-  /**
-   * « Prévoir un revenu » is in the page's « ⋮ » (#386): the filled card
-   * leaves it out (its empty state keeps it).
-   */
-  addInPageMenu?: boolean
   onPrepare: () => void
 }
 
@@ -84,7 +79,6 @@ export function IncomePlanCard({
   plan,
   onEdit,
   onAdd,
-  addInPageMenu = false,
   onPrepare,
 }: IncomePlanCardProps) {
   const { items } = income
@@ -94,10 +88,7 @@ export function IncomePlanCard({
         title="Revenus prévus"
         end={
           items.length > 0 &&
-          onAdd &&
-          !addInPageMenu && (
-            <AddPill label="Ajouter un revenu" onClick={onAdd} />
-          )
+          onAdd && <AddPill label="Ajouter un revenu" onClick={onAdd} />
         }
       />
       {items.length === 0 ? (
@@ -168,9 +159,12 @@ function ToSave({ plan }: { plan: BudgetPlanDto }) {
   return (
     <div
       aria-label="Équilibre du budget"
-      className="card-surface flex min-h-11 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-2"
+      className="card-surface flex min-h-11 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-3"
     >
-      <IconDisc color={short ? 'var(--chart-over)' : 'var(--chart-6)'}>
+      <IconDisc
+        tone="tint"
+        color={short ? 'var(--chart-over)' : 'var(--chart-6)'}
+      >
         <PiggyBankIcon aria-hidden />
       </IconDisc>
       <span className="min-w-0 flex-1 truncate text-sm font-semibold">

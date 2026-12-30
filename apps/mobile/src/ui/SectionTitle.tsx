@@ -8,7 +8,8 @@ import { T } from './T'
 
 /**
  * A section's name on the page. With `onOpen` the whole line leads to the
- * section's page and ends with « Voir › »; `note` is a few muted words
+ * section's page and ends with « Voir › », after `lead` (two initials);
+ * `note` is a few muted words
  * under the name (« 3 comptes »); `count` is how many wait, right after
  * the name; `end` is the section's sum or a small key, at its end.
  */
@@ -17,6 +18,7 @@ export function SectionTitle({
   note,
   count,
   end,
+  lead,
   onOpen,
 }: {
   children: string
@@ -24,6 +26,8 @@ export function SectionTitle({
   count?: number
   /** An `Amount`, a figure already written, or a small key. */
   end?: ReactNode
+  /** In the « Voir › » pill, before the word. */
+  lead?: ReactNode
   onOpen?: () => void
 }) {
   const theme = useTheme()
@@ -80,7 +84,7 @@ export function SectionTitle({
       <View
         style={{
           gap: 1,
-          paddingLeft: 11,
+          paddingLeft: lead ? 4 : 11,
           paddingRight: 6,
           paddingVertical: 3,
           borderRadius: 14,
@@ -89,7 +93,13 @@ export function SectionTitle({
           backgroundColor: theme.fill,
         }}
       >
-        <T size={15} weight={600} allowFontScaling={false}>
+        {lead}
+        <T
+          size={15}
+          weight={600}
+          allowFontScaling={false}
+          style={lead ? { marginLeft: 6 } : undefined}
+        >
           Voir
         </T>
         <ChevronRight size={16} color={theme.foreground} />

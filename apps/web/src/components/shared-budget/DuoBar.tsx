@@ -8,20 +8,19 @@ export const MEMBER_COLOR = {
 
 /**
  * A shared line's bar (#562, the owner's « A · Onglet »): the user's part
- * then the other's, against the target. Past the target, a red mark shows
- * where it was; in a partial month, a thin mark shows the even pace.
+ * then the other's, against the target. Past the target, a mark shows
+ * where it was; no mark for the even pace (the owner's rule, 2026-12-30:
+ * no landmark on a gauge), as in the app.
  */
 export function DuoBar({
   meCents,
   partnerCents,
   targetCents,
-  paceCents = null,
   className,
 }: {
   meCents: number
   partnerCents: number
   targetCents: number
-  paceCents?: number | null
   className?: string
 }) {
   const me = Math.max(0, meCents)
@@ -36,12 +35,11 @@ export function DuoBar({
         { key: 'me', value: me, color: MEMBER_COLOR.me },
         { key: 'partner', value: partner, color: MEMBER_COLOR.partner },
       ]}
-      marks={[
-        ...(me + partner > targetCents
+      marks={
+        me + partner > targetCents
           ? [{ key: 'target', value: targetCents, color: 'var(--chart-over)' }]
-          : []),
-        ...(paceCents !== null ? [{ key: 'pace', value: paceCents }] : []),
-      ]}
+          : []
+      }
     />
   )
 }

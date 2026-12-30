@@ -1,7 +1,7 @@
 import { Button, ConfirmDialog, EmptyState, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { HourglassIcon, PlusIcon, UsersIcon } from 'lucide-react'
+import { HourglassIcon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import { currentMonth } from '@capi/shared/calendar'
@@ -24,8 +24,8 @@ import {
 /**
  * A shared budget as a page (#1267, a panel until then): « Avec … » with the
  * way back to Budget and its month under the title, what is left for both
- * with the two-colour bar, each one's total, every line; adding a line and
- * leaving. A line opens its panel.
+ * with the two-colour bar, each one's total, « Lignes » with its « Ajouter »,
+ * and leaving. A line opens its panel.
  */
 export function SharedBudgetPage({
   budgetId,
@@ -120,16 +120,6 @@ export function SharedBudgetPage({
       )}
       {data.isSuccess && (
         <div className="flex flex-col items-stretch gap-2 pt-2 sm:items-start">
-          {data.data.lines.length > 0 && (
-            <Button
-              outline
-              variant="secondary"
-              iconStart={<PlusIcon />}
-              onClick={addLine}
-            >
-              Ajouter une ligne
-            </Button>
-          )}
           <LeaveKey budgetId={budgetId} partnerName={data.data.partnerName} />
         </div>
       )}
@@ -161,8 +151,7 @@ function LeaveKey({
   return (
     <>
       <Button
-        variant="secondary"
-        className="text-primary"
+        variant="danger"
         onClick={() => setLeaving(true)}
       >
         Quitter le budget commun
@@ -171,7 +160,7 @@ function LeaveKey({
         open={leaving}
         onOpenChange={setLeaving}
         title="Quitter le budget commun ?"
-        description={`Vos données restent à vous. L’historique reste à ${partnerName}.`}
+        description={`Tes données restent à toi. L’historique reste à ${partnerName}.`}
         confirmLabel="Quitter"
         variant="danger"
         loading={leave.isPending}

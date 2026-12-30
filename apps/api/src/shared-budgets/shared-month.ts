@@ -218,7 +218,7 @@ export function monthDto(
     partnerName,
     state: side.state,
     members: [
-      memberDto('me', 'Vous', { month: seen.mine, spending: seen.spending }),
+      memberDto('me', 'Toi', { month: seen.mine, spending: seen.spending }),
       memberDto('partner', partnerName, {
         month: seen.partner,
         spending: seen.spending,
