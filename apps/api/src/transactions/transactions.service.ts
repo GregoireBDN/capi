@@ -166,7 +166,7 @@ export class TransactionsService {
       executor.select({ total: count() }).from(transactionsTable).where(where),
     ])
     const items = await this.withSplits(rows, executor)
-    // « Prépayé 12 mois ? » on the large debits to review (#439).
+    // « Payé chaque année ? » on the large debits to review (#439).
     const toReview = items.filter(
       (item) => item.needsReview && !item.splits.length,
     )

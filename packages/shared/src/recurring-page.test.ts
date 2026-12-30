@@ -181,7 +181,7 @@ describe('savedMessage', () => {
     expect(savedMessage(saved, 'confirmed')).toBe('Confirmé · Exemple')
     expect(savedMessage(saved, 'dismissed')).toBe('Ignoré · Exemple')
     expect(savedMessage({ ...saved, termMonths: 12 }, 'confirmed')).toBe(
-      'Confirmé, prépayé 12 mois · Exemple',
+      'Confirmé, payé chaque année · Exemple',
     )
   })
 })

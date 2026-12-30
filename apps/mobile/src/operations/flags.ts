@@ -1,3 +1,4 @@
+import { everyWords } from '@capi/shared/subscription-follow'
 import {
   CalendarCheck,
   CalendarClock,
@@ -49,8 +50,8 @@ const prepaid: Rule = (item) =>
     icon: CalendarClock,
     tone: 'chart7',
     label: item.prepaidTermMonths
-      ? `Abonnement prépayé ${item.prepaidTermMonths} mois`
-      : 'Abonnement prépayé',
+      ? `Abonnement payé ${everyWords(item.prepaidTermMonths)}`
+      : 'Abonnement',
     module: 'subscriptions',
   }
 

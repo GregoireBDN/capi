@@ -1,3 +1,4 @@
+import { DEFAULT_TERM, everyWords } from '@capi/shared/subscription-follow'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { BadgeCheck, Check, SearchX } from 'lucide-react-native'
@@ -383,7 +384,7 @@ function Decision({
         color={theme[SECTIONS.renew.tone]}
         amount={formatCents(item.typicalAmountCents)}
         facts={[
-          `Payé pour ${item.termMonths} mois`,
+          `Payé ${everyWords(item.termMonths ?? DEFAULT_TERM)}`,
           `Fin le ${formatDayMonth(item.renewalDate, today)}, ${formatRelativeDay(item.renewalDate, today)}`,
           item.accountName,
           error,

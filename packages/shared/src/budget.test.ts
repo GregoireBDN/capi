@@ -71,7 +71,7 @@ describe('a budget line', () => {
     ).map(plain)
     expect(notes).toEqual([
       '+ 50 € par Vacances',
-      'dont 120,00 € prépayés pour 12 mois',
+      'dont 120,00 € payés chaque année',
       'dont exceptionnel 80,00 €',
       'à revoir',
     ])

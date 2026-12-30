@@ -181,7 +181,7 @@ export class BudgetLineDto extends BudgetCategoryFields {
   @ApiProperty({
     type: [BudgetPrepaidDto],
     description:
-      'Prepaid subscriptions paid this month in the category (#314), in `spentCents`: « dont 180,00 € prépayés pour 24 mois ».',
+      'Prepaid subscriptions paid this month in the category (#314), in `spentCents`: « dont 180,00 € payés tous les 2 ans ».',
   })
   prepaid!: BudgetPrepaidDto[]
 

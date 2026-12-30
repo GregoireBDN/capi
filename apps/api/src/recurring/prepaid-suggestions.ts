@@ -25,7 +25,7 @@ export interface PrepaidSuggestionRow {
   prepaidItemId: string | null
 }
 
-/** « Prépayé 12 mois ? » on a large debit (#439). */
+/** « Payé chaque année ? » on a large debit (#439). */
 export interface PrepaidSuggestion {
   kind: 'renewal' | 'first'
   termMonths: number
@@ -34,7 +34,7 @@ export interface PrepaidSuggestion {
 }
 
 /**
- * « Prépayé 12 mois ? » for the large debits among `rows` (#439): an
+ * « Payé chaque année ? » for the large debits among `rows` (#439): an
  * expense of at least `PREPAID_SUGGESTION_MIN_CENTS` on an account, not
  * paying a prepaid item yet, whose merchant has no confirmed or dismissed
  * series on that account (the owner already said what it is), judged by

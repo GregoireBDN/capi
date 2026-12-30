@@ -426,7 +426,7 @@ export async function settleManualExpenses(
 /**
  * Flags for review the new large debits whose merchant was charged once
  * about a year before (#439): a yearly fee's second charge, offered as
- * « Prépayé 12 mois ? » in the review queue.
+ * « Payé chaque année ? » in the review queue.
  */
 export async function flagYearlyFees(
   tx: Tx,

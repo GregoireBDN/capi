@@ -1,3 +1,4 @@
+import { everyWords } from './subscription-follow'
 import { addDays, addMonths, daysBetween, utcMidnight } from './days'
 import { formatCents } from './money'
 
@@ -377,7 +378,7 @@ export function describeSchedule(
     Partial<Pick<RecurringItem, 'termMonths'>>,
 ): string {
   const date = item.nextExpectedDate ?? item.lastSeenDate
-  if (item.termMonths) return `tous les ${item.termMonths} mois, payé d’avance`
+  if (item.termMonths) return everyWords(item.termMonths)
   switch (item.cadence) {
     case 'weekly':
       return `chaque ${weekday.format(new Date(utcMidnight(date)))}`

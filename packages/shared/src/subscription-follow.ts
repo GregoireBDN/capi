@@ -64,6 +64,16 @@ export function periodLabel(period: PayPeriod): string {
     : `Tous les ${period} mois`
 }
 
+/**
+ * A period inside a sentence: « payé chaque année », « payés tous les 2
+ * ans ». The words « prépayé » and « payé d'avance » are not used on
+ * screen (the owner, 2026-12-30).
+ */
+export function everyWords(period: PayPeriod): string {
+  const label = periodLabel(period)
+  return label.charAt(0).toLowerCase() + label.slice(1)
+}
+
 /** What `amountCents` paid each `period` comes to a month. */
 export function periodMonthlyCents(
   amountCents: number,

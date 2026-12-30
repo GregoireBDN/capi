@@ -145,7 +145,7 @@ function yearlyRows(m: Month): void {
   if (fromEnd > 0 && fromEnd % 3 === 0 && fromEnd <= 12) {
     add(m, 27, { amountCents: -8_400, rawLabel: 'PRLV SEPA EAU DE PARIS' })
   }
-  // Yearly fees left to review (#439, « Prépayé 12 mois ? »): a club paid
+  // Yearly fees left to review (#439, « Payé chaque année ? »): a club paid
   // 3 weeks later than last year (too late to detect), a first membership.
   const club = 'PRLV SEPA CLUB ALPIN ADHESION'
   if (fromEnd === 13) add(m, 2, { amountCents: -7_500, rawLabel: club })

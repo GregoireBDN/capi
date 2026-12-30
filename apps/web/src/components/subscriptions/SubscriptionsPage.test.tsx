@@ -387,7 +387,7 @@ describe('SubscriptionsPage', () => {
       }),
     )
     const sheet = await screen.findByRole('dialog')
-    expect(text(sheet.textContent)).toContain('Payé pour 24 mois')
+    expect(text(sheet.textContent)).toContain('Payé tous les 2 ans')
     await user.click(within(sheet).getByRole('button', { name: 'Garder' }))
     await waitFor(() =>
       expect(api.recurringControllerUpdate).toHaveBeenCalledWith(

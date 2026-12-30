@@ -151,7 +151,7 @@ export function renewalMessage(
   const when = (days: number) =>
     days === 0 ? 'aujourd’hui' : days === 1 ? 'demain' : `dans ${days} j`
   return {
-    title: 'Renouvellement prépayé',
+    title: 'Renouvellement à venir',
     body: namedOrCount(
       items,
       (name) => `${name} : renouvellement ${when(items[0].days ?? 0)}`,
