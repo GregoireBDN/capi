@@ -242,8 +242,8 @@ function Editor({
 }
 
 /**
- * « Se recouvrent »: the rules that catch the same operations. Where
- * another wins, « Faire gagner » raises the draft's priority, saved with it.
+ * « À départager »: the rules that catch the same operations. Where
+ * another wins, a tap on the draft's tile raises its priority, saved with it.
  */
 function Overlaps({ editor, lists }: { editor: RuleEditor; lists: Lists }) {
   const theme = useTheme()
@@ -264,7 +264,7 @@ function Overlaps({ editor, lists }: { editor: RuleEditor; lists: Lists }) {
   return (
     <View style={{ gap: 10 }}>
       <T size={16} weight={600} color={theme.muted} accessibilityRole="header">
-        Se recouvrent
+        À départager
       </T>
       {overlaps.map(({ other, wins, count }) => (
         <Overlap

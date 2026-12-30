@@ -3,7 +3,7 @@
  * rules in evaluation order with their matches over 12 months and the
  * conflicts between them, so a new rule is not a duplicate; `update_rule`
  * edits one (pattern, category, enabled) after a preview. Deleting a rule and
- * « Faire gagner cette règle » stay in the app.
+ * making another one win (« À départager ») stay in the app.
  */
 import { z } from 'zod'
 import type { ApiClient } from '../api/client.js'
@@ -179,7 +179,7 @@ export const listRulesTool = defineTool({
         ...(conflicts.length > SHOWN_CONFLICTS
           ? [`… et ${conflicts.length - SHOWN_CONFLICTS} autre(s).`]
           : []),
-        "Pour faire gagner l'autre règle : « Faire gagner cette règle » sur la page Règles de l'application.",
+        "Pour faire gagner l'autre règle : Règles › « À départager » dans l'application, en touchant la règle qui doit gagner.",
       )
     }
     return lines.join('\n')

@@ -16,7 +16,3 @@ export function barTextSize(
     words.join('').length * CHARACTER + (words.length * padding) / size
   return `min(${size}px, calc((100cqi - 8px) / ${wide.toFixed(2)}))`
 }
-
-/** White on a colour that can carry it, dark ink on amber and pink. */
-export const textOn = (color: string) =>
-  `oklch(from ${color} clamp(0.18, (0.7 - l) * 1000, 1) 0 0)`

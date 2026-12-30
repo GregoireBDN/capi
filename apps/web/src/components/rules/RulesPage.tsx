@@ -1,21 +1,22 @@
 import {
-  Badge,
   Button,
-  CategoryIcon,
   ConfirmDialog,
   EmptyState,
+  SearchField,
   Skeleton,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { PlusIcon, WandSparklesIcon } from 'lucide-react'
+import { PlusIcon, SearchXIcon, WandSparklesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { CategorizationRuleDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { plural } from '@capi/shared/plural'
-import { groupRules } from '@capi/shared/rules'
+import { listRules, ruleOverlaps } from '@capi/shared/rules'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
+import { SettingsGroup, SettingsLinkRow } from '#/components/settings'
+import { ROUTES } from '#/lib/routes'
 import { ruleErrorMessage } from './errors'
 import {
   afterTransactionsChanged,
@@ -24,7 +25,6 @@ import {
   rulesQuery,
 } from './queries'
 import { EvaluationOrder } from './EvaluationOrder'
-import { RuleConflicts } from './RuleConflicts'
 import { RuleEditorSheet } from './RuleEditorSheet'
 import { RuleRow } from './RuleRow'
 import { useRuleActions } from './use-rule-actions'
@@ -32,12 +32,14 @@ import { useRuleActions } from './use-rule-actions'
 type Editing = { rule: CategorizationRuleDto | null } | null
 
 /**
- * Settings page of the categorization rules (#299), read as sentences: the
- * rules by category with how many transactions each catches over 12 months,
- * the rules that overlap with a one-tap fix, and « Nouvelle règle ». There
- * is no order to set: the most specific rule wins, and the explicit order
- * (a rule's priority) stays under « Avancé ». Every save applies the rules
- * to the existing transactions, with « Annuler ».
+ * Settings page of the categorization rules (#299, redrawn by #1782, the
+ * owner's « Mot, flèche, bloc de couleur »): a search, then one row a rule,
+ * its word pointing at its category's block of colour, with how often it
+ * was used over 12 months; « Nouvelle règle »; at the foot « À départager »,
+ * the rules that overlap on a page of their own, and « Avancé ». There is
+ * no order to set: the most specific rule wins, and the explicit order (a
+ * rule's priority) stays under « Avancé ». Every save applies the rules to
+ * the existing transactions, with « Annuler ».
  */
 export function RulesPage() {
   const queryClient = useQueryClient()
@@ -49,6 +51,7 @@ export function RulesPage() {
   const [editing, setEditing] = useState<Editing>(null)
   const [deleting, setDeleting] = useState<CategorizationRuleDto | null>(null)
   const [confirmApply, setConfirmApply] = useState(false)
+  const [search, setSearch] = useState('')
 
   const list = rules.data ?? []
   const allCategories = categories.data ?? []
@@ -75,6 +78,8 @@ export function RulesPage() {
   })
 
   const newRule = () => setEditing({ rule: null })
+  const found = listRules(list, allCategories, search)
+  const overlaps = ruleOverlaps(insights.data?.conflicts ?? [], list).length
 
   return (
     <div className="@container space-y-6">
@@ -117,59 +122,45 @@ export function RulesPage() {
 
       {rules.isSuccess && list.length > 0 && (
         <>
-          {insights.data && (
-            <RuleConflicts
-              conflicts={insights.data.conflicts}
-              rules={list}
-              categories={allCategories}
-              pendingRuleId={
-                actions.prefer.isPending
-                  ? actions.prefer.variables.rule.id
-                  : null
-              }
-              onPrefer={(rule, over) => actions.prefer.mutate({ rule, over })}
-            />
+          <SearchField
+            aria-label="Chercher une règle"
+            placeholder="Chercher"
+            value={search}
+            onValueChange={setSearch}
+            autoComplete="off"
+            containerClassName="[--control-fill:var(--card)] [--field-shadow:var(--glass-shadow-sm)]"
+          />
+
+          {found.length === 0 ? (
+            <EmptyState icon={<SearchXIcon />} title="Aucune règle trouvée" />
+          ) : (
+            <ul aria-label="Règles" className="min-w-0 space-y-2">
+              {found.map(({ rule, category }) => (
+                <RuleRow
+                  key={rule.id}
+                  rule={rule}
+                  category={category}
+                  accounts={allAccounts}
+                  matchCount={
+                    insights.data ? (counts.get(rule.id) ?? 0) : undefined
+                  }
+                  onEdit={(target) => setEditing({ rule: target })}
+                />
+              ))}
+            </ul>
           )}
 
-          {/* One card per category, its name above it (#1187, « B · Lignes nettes », each its own card). */}
-          <ul aria-label="Règles par catégorie" className="space-y-4">
-            {groupRules(list, allCategories).map((group) => (
-              <li key={group.categoryId}>
-                <h2 className="flex min-h-11 items-center gap-2 px-1 leading-tight font-bold tracking-tight">
-                  {group.category ? (
-                    <CategoryIcon
-                      icon={group.category.icon}
-                      color={group.category.color}
-                      size="sm"
-                    />
-                  ) : null}
-                  <span className="min-w-0 flex-1 break-words">
-                    {group.category?.name ?? 'Catégorie inconnue'}
-                  </span>
-                  {group.category?.archivedAt && (
-                    <Badge variant="warning">archivée</Badge>
-                  )}
-                </h2>
-                <ul
-                  aria-label={`Règles vers ${group.category?.name ?? 'une catégorie inconnue'}`}
-                  className="min-w-0 space-y-2"
-                >
-                  {group.rules.map((rule) => (
-                    <RuleRow
-                      key={rule.id}
-                      rule={rule}
-                      categories={allCategories}
-                      accounts={allAccounts}
-                      matchCount={
-                        insights.data ? (counts.get(rule.id) ?? 0) : undefined
-                      }
-                      onEdit={(target) => setEditing({ rule: target })}
-                    />
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+          {overlaps > 0 && (
+            <SettingsGroup label="Règles en double">
+              <SettingsLinkRow
+                to={ROUTES.rulesOverlaps}
+                glyph="scales"
+                tone="orange"
+                title="À départager"
+                value={{ words: String(overlaps) }}
+              />
+            </SettingsGroup>
+          )}
 
           <EvaluationOrder
             rules={list}

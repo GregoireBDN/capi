@@ -147,6 +147,90 @@ export function groupRules<
   })
 }
 
+/** A rule beside the category it files into, as the list shows it. */
+export interface ListedRule<TRule, TCategory> {
+  rule: TRule
+  category: TCategory | undefined
+}
+
+const folded = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+
+/**
+ * The rules as one list (#1782, the owner's « Mot, flèche, bloc de couleur »):
+ * the order of `groupRules`, each with its category; with something typed,
+ * only those whose word, renaming or category has it.
+ */
+export function listRules<
+  TRule extends Pick<Rule, 'categoryId' | 'rank' | 'labelPattern' | 'merchant'>,
+  TCategory extends RuleCategory,
+>(
+  rules: readonly TRule[],
+  categories: readonly TCategory[],
+  search = '',
+): ListedRule<TRule, TCategory>[] {
+  const asked = folded(search)
+  return groupRules(rules, categories).flatMap(({ category, rules: own }) =>
+    own
+      .filter(
+        (rule) =>
+          asked === '' ||
+          [rule.labelPattern, rule.merchant ?? '', category?.name ?? ''].some(
+            (text) => folded(text).includes(asked),
+          ),
+      )
+      .map((rule) => ({ rule, category })),
+  )
+}
+
+/** « 86 fois », « Jamais »: what a rule caught over 12 months. */
+export function ruleUse(count: number): string {
+  return count === 0 ? 'Jamais' : `${count} fois`
+}
+
+/** Two rules that catch the same operations, as the API tells it. */
+interface RuleConflict {
+  winnerRuleId: string
+  loserRuleId: string
+  count: number
+}
+
+/** A conflict with its two rules. */
+export interface RuleOverlap<TRule> {
+  winner: TRule
+  loser: TRule
+  count: number
+}
+
+/** The conflicts between rules that are still there, « À départager ». */
+export function ruleOverlaps<TRule extends Pick<Rule, 'id'>>(
+  conflicts: readonly RuleConflict[],
+  rules: readonly TRule[],
+): RuleOverlap<TRule>[] {
+  const byId = new Map(rules.map((rule) => [rule.id, rule]))
+  return conflicts.flatMap((conflict) => {
+    const winner = byId.get(conflict.winnerRuleId)
+    const loser = byId.get(conflict.loserRuleId)
+    return winner && loser ? [{ winner, loser, count: conflict.count }] : []
+  })
+}
+
+/** « 86 opérations », the first words of an overlap's card. */
+export function overlapCount(count: number): string {
+  return `${count} ${count > 1 ? 'opérations' : 'opération'}`
+}
+
+/** What follows `overlapCount`: both rules catch them. */
+export const OVERLAP_WORDS = 'ont les deux mots'
+
+/** An overlap for a screen reader: who wins, and what a tap does. */
+export function overlapSentence(
+  { winner, loser, count }: RuleOverlap<NamedRule>,
+  categories: readonly RuleCategory[],
+): string {
+  return `${overlapCount(count)} ${count > 1 ? 'correspondent' : 'correspond'} aussi à la règle ${ruleName(loser, categories)} : ${ruleName(winner, categories)} l’emporte.`
+}
+
 /** A rule's row under its category: the rarer facts, on one short line. */
 export function ruleDetails(
   rule: Rule,
