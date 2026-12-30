@@ -52,7 +52,7 @@ Rotate it as above at once. Old backups stay readable with the old key: whoever 
 
 ## `JWT_SECRET`
 
-`openssl rand -hex 32`, replace in `.env`, redeploy. Every session ends; passkeys and passwords keep working. Check: sign in again on the phone.
+`openssl rand -hex 32`, replace in `.env`, redeploy. Every session ends; passkeys and passwords keep working. The recovery codes of the second step are kept under a key drawn from it (#1751): the unused ones stop working, so each account with an authenticator app renews them in Réglages › Sécurité (the email code and the app still sign in). Check: sign in again on the phone.
 
 ## Database passwords
 
