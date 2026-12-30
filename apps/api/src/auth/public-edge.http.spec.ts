@@ -5,15 +5,26 @@ import { JwtService } from '@nestjs/jwt'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import * as bcrypt from 'bcryptjs'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { AppModule } from '#/app.module'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { hashAccessToken } from '#/auth/access-tokens/access-tokens.service'
 import { AUTH_ERRORS } from '#/auth/auth.constants'
+import { SITE_HEADER, type Site } from '#/common/http/door'
 import { EDGE_HEADER, registerPublicEdgeFilter } from '#/common/http/edge'
+import { env } from '#/config/env'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { APP_ROLE } from '#/database/app-role'
 import { DatabaseService } from '#/database/database.service'
@@ -26,8 +37,9 @@ import { acceptedTerms, usersTable } from '#/user/user.schema'
  * Nest + Fastify stack and the test database: Caddy names the edge in
  * `X-Capi-Edge`; from `public` the admin API answers 404, the admin can't
  * sign in (password or refresh) and its session or token is refused, while
- * a regular user is served as before. Synthetic users only; each test rolls
- * back.
+ * a regular user is served as before. Then the admin's own site (#1764), which
+ * names itself in `X-Capi-Site`: once it has served the admin account, Capi
+ * refuses it. Synthetic users only; each test rolls back.
  */
 
 vi.mock('#/config/logger', async (importOriginal) => {
@@ -112,7 +124,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
         cookie,
         bearer,
         payload,
-      }: { cookie?: string; bearer?: string; payload?: object } = {},
+        site,
+      }: {
+        cookie?: string
+        bearer?: string
+        payload?: object
+        site?: Site
+      } = {},
     ) {
       ipCounter += 1
       const remoteAddress = `198.51.100.${(ipCounter % 250) + 1}`
@@ -123,6 +141,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           remoteAddress,
           headers: {
             ...(edge ? { [EDGE_HEADER]: edge } : {}),
+            ...(site ? { [SITE_HEADER]: site } : {}),
             ...(cookie ? { cookie } : {}),
             ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
           },
@@ -134,8 +153,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
     const session = (sub: string) =>
       `token=${jwt.sign({ sub, auth_time: Math.floor(Date.now() / 1000) })}`
 
-    const login = (email: string, edge: Edge) =>
+    const login = (email: string, edge: Edge, site?: Site) =>
       call('POST', '/api/auth/login', edge, {
+        site,
         payload: { email, password: PASSWORD },
       })
 
@@ -274,6 +294,143 @@ describe.skipIf(!process.env.DATABASE_URL)(
           },
         )
         expect(renewTailnet.statusCode, renewTailnet.body).toBe(200)
+      })
+    })
+
+    describe('its own site (#1764)', () => {
+      const ADMIN_SITE = 'https://admin.capi.example.test'
+      const ADMIN = 'admin@example.test'
+      let before: string | undefined
+
+      beforeEach(() => {
+        before = env.ADMIN_APP_URL
+        env.ADMIN_APP_URL = ADMIN_SITE
+      })
+      afterEach(() => {
+        env.ADMIN_APP_URL = before
+      })
+
+      const me = (cookie: string, site?: Site) =>
+        call('GET', '/api/auth/me', 'tailnet', { cookie, site })
+      const renew = (cookie: string, site?: Site) =>
+        call('POST', '/api/auth/refresh', 'tailnet', { cookie, site })
+      const openedAt = async (w: World) => {
+        const [row] = await w.tx
+          .select({ at: usersTable.adminSiteOpenedAt })
+          .from(usersTable)
+          .where(eq(usersTable.id, w.adminId))
+        return row.at
+      }
+
+      it('changes nothing on Capi until the admin site has served the account', async () => {
+        await inWorld(async (w) => {
+          const signedIn = await login(ADMIN, 'tailnet')
+          expect(signedIn.statusCode, signedIn.body).toBe(200)
+          expect((await me(w.admin)).statusCode).toBe(200)
+          expect((await renew(refreshCookieOf(signedIn))).statusCode).toBe(200)
+          // A right password there is not enough: the page has to be served.
+          expect((await login(ADMIN, 'tailnet', 'admin')).statusCode).toBe(200)
+          expect(await openedAt(w)).toBeNull()
+          expect((await login(ADMIN, 'tailnet')).statusCode).toBe(200)
+        })
+      })
+
+      it('refuses the account on Capi once its site has served it, and says where to go', async () => {
+        await inWorld(async (w) => {
+          const onCapi = refreshCookieOf(await login(ADMIN, 'tailnet'))
+          expect((await me(w.admin, 'admin')).statusCode).toBe(200)
+          expect(await openedAt(w)).toBeInstanceOf(Date)
+
+          for (const refused of [
+            await login(ADMIN, 'tailnet'),
+            await me(w.admin),
+            await renew(onCapi),
+          ]) {
+            expect(refused.statusCode).toBe(401)
+            expect(refused.json()).toMatchObject({
+              message: [AUTH_ERRORS.ADMIN_TAILNET_ONLY],
+              link: ADMIN_SITE,
+            })
+            expect(refused.headers['set-cookie']).toBeUndefined()
+          }
+
+          const there = await login(ADMIN, 'tailnet', 'admin')
+          expect(there.statusCode, there.body).toBe(200)
+          expect((await me(w.admin, 'admin')).statusCode).toBe(200)
+          expect(
+            (await renew(refreshCookieOf(there), 'admin')).statusCode,
+          ).toBe(200)
+        })
+      })
+
+      it('says nothing of it before the right password, and nothing to the others', async () => {
+        await inWorld(async (w) => {
+          await me(w.admin, 'admin')
+          const wrong = await call('POST', '/api/auth/login', 'tailnet', {
+            payload: { email: ADMIN, password: 'un autre mot de passe' },
+          })
+          expect(wrong.statusCode).toBe(401)
+          expect(wrong.json()).toMatchObject({
+            message: [AUTH_ERRORS.INVALID_CREDENTIALS],
+          })
+          expect(wrong.json()).not.toHaveProperty('link')
+
+          expect((await login('user@example.test', 'tailnet')).statusCode).toBe(
+            200,
+          )
+          expect((await me(w.user)).statusCode).toBe(200)
+        })
+      })
+
+      it('gives Capi back to the account when the server has no admin site', async () => {
+        await inWorld(async (w) => {
+          await me(w.admin, 'admin')
+          expect((await me(w.admin)).statusCode).toBe(401)
+          env.ADMIN_APP_URL = undefined
+          expect((await me(w.admin)).statusCode).toBe(200)
+          expect((await login(ADMIN, 'tailnet')).statusCode).toBe(200)
+        })
+      })
+
+      it('never opens the public edge, whatever the site says', async () => {
+        await inWorld(async (w) => {
+          const res = await login(ADMIN, 'public', 'admin')
+          expect(res.statusCode).toBe(401)
+          expect(res.json()).toMatchObject({ link: ADMIN_SITE })
+          expect(await openedAt(w)).toBeNull()
+        })
+      })
+
+      it('leaves an access token of the account alone on the tailnet', async () => {
+        await inWorld(async (w) => {
+          await me(w.admin, 'admin')
+          await w.tx.insert(personalAccessTokensTable).values({
+            userId: w.adminId,
+            name: 'Script fictif',
+            tokenHash: hashAccessToken(TOKEN),
+            tokenPrefix: TOKEN.slice(0, 12),
+            scope: 'read',
+          })
+          const res = await call('GET', '/api/auth/me', 'tailnet', {
+            bearer: TOKEN,
+          })
+          expect(res.statusCode).toBe(200)
+        })
+      })
+
+      it('is dated on an admin account only (database rule)', async () => {
+        await inWorld(async (w) => {
+          await expect(
+            w.tx.transaction((inner) =>
+              inner
+                .update(usersTable)
+                .set({ adminSiteOpenedAt: new Date() })
+                .where(eq(usersTable.email, 'user@example.test')),
+            ),
+          ).rejects.toMatchObject({
+            cause: { constraint_name: 'users_admin_site_admins_only' },
+          })
+        })
       })
     })
   },

@@ -194,7 +194,9 @@ What it is: [`docs/domain/admin-site.md`](../domain/admin-site.md). Off until it
 
 Check: `dc exec -T admin node -e "fetch('http://localhost:3000/api/health').then(r=>console.log(r.status))"` prints 200; `https://admin.capi.<domain>` opens « Connexion · Capi Admin » from the owner's devices and does not answer from outside the tailnet. Passkeys made in Capi work there: the relying party stays `capi.<domain>`.
 
-Off again: take `admin` out of `COMPOSE_PROFILES`, then `dc rm -sf admin`. Nothing is lost: the figures are in the database.
+The first time the admin account opens a page there, Capi stops taking it ([#1764](../domain/auth-and-sessions.md#the-admin-accounts-own-site-1764)).
+
+Off again, or down for long: empty `ADMIN_APP_URL` (Capi then takes the admin account again), take `admin` out of `COMPOSE_PROFILES`, then `dc up -d api` and `dc rm -sf admin`. Nothing is lost: the figures are in the database.
 
 ## Client IPs and trusted proxies
 

@@ -41,7 +41,7 @@ for h in capi-staging apercus admin.capi <portal>; do                         # 
 testssl.sh --ip "$IP" https://capi.<domain>                                          # grade A or better
 ```
 
-And the admin: a password or passkey sign-in at `https://capi.<domain>` answers « Compte admin : connexion depuis son adresse privée »; at `https://admin.capi.<domain>` from the owner's devices it works.
+And the admin: a password or passkey sign-in at `https://capi.<domain>` answers « Ce compte s’ouvre dans Capi Admin »; at `https://admin.capi.<domain>` from the owner's devices it works.
 
 ## Each user's texts under their key (#1752)
 
@@ -68,4 +68,3 @@ SELECT count(*) FILTER (WHERE text_encrypted_at IS NOT NULL), count(*) FROM user
 ```
 
 After the owner's next sign-in the first pair is equal for his rows and his line of `user_keys` is dated.
-

@@ -1,3 +1,5 @@
+import { adminElsewhere } from '@capi/shared/admin-site'
+import type { AdminElsewhere } from '@capi/shared/admin-site'
 import { useQuery } from '@tanstack/react-query'
 import { KeyRound, Mail, UserRound } from 'lucide-react-native'
 import { useRef, useState } from 'react'
@@ -7,6 +9,7 @@ import { authControllerLogin } from '#/api'
 import type { SecondFactorChallengeDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { providersQuery } from '#/lib/queries'
+import { ApiError } from '#/lib/session-fetch'
 import { SERVER } from '#/nav/ServerStrip'
 import { Button } from '#/ui/Button'
 import { TextField } from '#/ui/TextField'
@@ -31,12 +34,15 @@ export function SignInForm({
   onSignedIn,
   onSecondStep,
   onGoogle,
+  onAdmin,
 }: {
   /** The step after this one took too long. */
   expired: boolean
   onSignedIn: () => Promise<void>
   onSecondStep: (challenge: SecondFactorChallengeDto) => void
   onGoogle: (step: GoogleStep) => void
+  /** The admin account: it opens on its own site (#1764). */
+  onAdmin: (refusal: AdminElsewhere) => void
 }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -45,13 +51,22 @@ export function SignInForm({
   const providers = useQuery(providersQuery).data?.providers ?? []
 
   const signIn = (typed: { email: string; password: string }) =>
-    run(async () => {
-      const { data } = await withProof((proof) =>
-        authControllerLogin<true>({ body: { ...typed, proof } }),
-      )
-      if (data.secondFactor) return onSecondStep(data.secondFactor)
-      await onSignedIn()
-    }, 'Email ou mot de passe incorrect')
+    run(
+      async () => {
+        const { data } = await withProof((proof) =>
+          authControllerLogin<true>({ body: { ...typed, proof } }),
+        )
+        if (data.secondFactor) return onSecondStep(data.secondFactor)
+        await onSignedIn()
+      },
+      'Email ou mot de passe incorrect',
+      (error) => {
+        const admin = error instanceof ApiError && adminElsewhere(error.body)
+        if (!admin) return false
+        onAdmin(admin)
+        return true
+      },
+    )
 
   const google = () =>
     run(async () => {

@@ -1,6 +1,8 @@
+import type { AdminElsewhere as AdminRefusal } from '@capi/shared/admin-site'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import type { SecondFactorChallengeDto } from '#/api/types.gen'
+import { AdminElsewhere } from '#/auth/AdminElsewhere'
 import { AuthFrame } from '#/auth/AuthFrame'
 import type { GoogleStep } from '#/auth/google-answer'
 import { GoogleOpen } from '#/auth/GoogleOpen'
@@ -10,11 +12,15 @@ import { haptic } from '#/lib/haptics'
 import { signedIn } from '#/lib/queries'
 import { TextLink } from '#/ui/TextLink'
 
-/** Where the sign-in is: the password, its second step, or back from Google. */
+/**
+ * Where the sign-in is: the password, its second step, back from Google, or
+ * the admin account, which opens elsewhere.
+ */
 type Step =
   | { at: 'password'; expired: boolean }
   | { at: 'second'; challenge: SecondFactorChallengeDto }
   | { at: 'google'; step: GoogleStep }
+  | { at: 'admin'; refusal: AdminRefusal }
 
 async function enter() {
   haptic.done()
@@ -42,6 +48,15 @@ export default function SignIn() {
         <GoogleOpen step={now.step} onSignedIn={enter} onRestart={restart} />
       </AuthFrame>
     )
+  if (now.at === 'admin')
+    return (
+      <AuthFrame bare>
+        <AdminElsewhere
+          {...now.refusal}
+          onBack={() => setNow({ at: 'password', expired: false })}
+        />
+      </AuthFrame>
+    )
   return (
     <AuthFrame
       bare
@@ -63,6 +78,7 @@ export default function SignIn() {
         onSignedIn={enter}
         onSecondStep={(challenge) => setNow({ at: 'second', challenge })}
         onGoogle={(step) => setNow({ at: 'google', step })}
+        onAdmin={(refusal) => setNow({ at: 'admin', refusal })}
       />
     </AuthFrame>
   )

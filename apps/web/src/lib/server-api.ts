@@ -4,7 +4,7 @@ import {
   getRequestIP,
 } from '@tanstack/react-start/server'
 import { resolveClientIp, trustedProxies } from '#/lib/client-ip'
-import { EDGE_HEADER } from '#/lib/server-session'
+import { EDGE_HEADER, siteHeader } from '#/lib/forwarded'
 
 /**
  * Origin of the API as reached from the web server (SSR calls and the `/api`
@@ -41,13 +41,12 @@ export function getRequestCookieHeader(): string | undefined {
 export function withServerCookies(): { headers?: Record<string, string> } {
   const cookie = getRequestCookieHeader()
   const edge = serverEdge()
-  if (!cookie && !edge) return {}
-  return {
-    headers: {
-      ...(cookie ? { cookie } : {}),
-      ...(edge ? { [EDGE_HEADER]: edge } : {}),
-    },
+  const headers = {
+    ...(cookie ? { cookie } : {}),
+    ...(edge ? { [EDGE_HEADER]: edge } : {}),
+    ...siteHeader(),
   }
+  return Object.keys(headers).length > 0 ? { headers } : {}
 }
 
 /** The current request's edge (`X-Capi-Edge`), when Caddy set one. */
