@@ -95,8 +95,10 @@ describe('SecurityPage', () => {
     expect(await row('Code d’une app Activé')).toBeVisible()
     expect(await row('Code de secours Gardé')).toBeVisible()
     expect(await row('Mes appareils 3')).toBeVisible()
-    // A script's keys live here, whatever « Assistant IA » says (#1053).
-    expect(await row('Outils connectés')).toBeVisible()
+    // Claude and the other tools are no matter of security (#1780).
+    expect(
+      screen.queryByRole('button', { name: 'Outils connectés' }),
+    ).toBeNull()
     expect(screen.queryByRole('region', { name: 'À faire' })).toBeNull()
   })
 

@@ -11,7 +11,7 @@ export const SETTING_ROUTES = {
   appearance: ROUTES.settingsAppearance,
   modules: ROUTES.settingsModules,
   capture: ROUTES.settingsCapture,
-  install: ROUTES.settingsInstall,
+  tools: ROUTES.settingsAccess,
   categories: ROUTES.categories,
   rules: ROUTES.rules,
   contacts: ROUTES.settingsContacts,

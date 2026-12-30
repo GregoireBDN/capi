@@ -28,15 +28,15 @@ export const DISCREET_INIT_SCRIPT = `try{if(localStorage.getItem('capi.discreet'
 export const ZOD_JITLESS_SCRIPT = `globalThis.__zod_globalConfig=Object.assign(globalThis.__zod_globalConfig||{},{jitless:true});`
 
 /**
- * Chromium fires `beforeinstallprompt` once, possibly before the app's
- * modules run: kept here until `lib/pwa/install-events.ts` takes it (#539).
- * `preventDefault` keeps the browser's own mini bar away; Capi asks itself.
+ * Capi no longer offers to install the website (#1779): this keeps Chromium's
+ * own install bar away too. In the head, since the event fires once, possibly
+ * before the app's modules run.
  */
-export const INSTALL_EVENT_SCRIPT = `addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__capiInstallEvent=e});`
+export const NO_INSTALL_BAR_SCRIPT = `addEventListener('beforeinstallprompt',function(e){e.preventDefault()});`
 
 export const INLINE_SCRIPTS = [
   THEME_INIT_SCRIPT,
   DISCREET_INIT_SCRIPT,
   ZOD_JITLESS_SCRIPT,
-  INSTALL_EVENT_SCRIPT,
+  NO_INSTALL_BAR_SCRIPT,
 ] as const

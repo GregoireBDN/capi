@@ -16,7 +16,6 @@ import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as DriveRouteImport } from './routes/drive'
 import { Route as InscriptionRouteImport } from './routes/inscription'
-import { Route as InstallerRouteImport } from './routes/installer'
 import { Route as NePlusRecevoirRouteImport } from './routes/ne-plus-recevoir'
 import { Route as OpenRouteImport } from './routes/open'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -73,7 +72,6 @@ import { Route as AppSettingsSettingsCarsRouteImport } from './routes/_app/_sett
 import { Route as AppSettingsSettingsContactsRouteImport } from './routes/_app/_settings/settings.contacts'
 import { Route as AppSettingsSettingsDangerRouteImport } from './routes/_app/_settings/settings.danger'
 import { Route as AppSettingsSettingsDataRouteImport } from './routes/_app/_settings/settings.data'
-import { Route as AppSettingsSettingsInstallRouteImport } from './routes/_app/_settings/settings.install'
 import { Route as AppSettingsSettingsModulesRouteImport } from './routes/_app/_settings/settings.modules'
 import { Route as AppSettingsSettingsNotificationsRouteImport } from './routes/_app/_settings/settings.notifications'
 import { Route as AppSettingsSettingsPrivacyRouteImport } from './routes/_app/_settings/settings.privacy'
@@ -116,11 +114,6 @@ const DriveRoute = DriveRouteImport.update({
 const InscriptionRoute = InscriptionRouteImport.update({
   id: '/inscription',
   path: '/inscription',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstallerRoute = InstallerRouteImport.update({
-  id: '/installer',
-  path: '/installer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NePlusRecevoirRoute = NePlusRecevoirRouteImport.update({
@@ -411,12 +404,6 @@ const AppSettingsSettingsDataRoute = AppSettingsSettingsDataRouteImport.update({
   path: '/settings/data',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppSettingsSettingsInstallRoute =
-  AppSettingsSettingsInstallRouteImport.update({
-    id: '/settings/install',
-    path: '/settings/install',
-    getParentRoute: () => AppSettingsRoute,
-  } as any)
 const AppSettingsSettingsModulesRoute =
   AppSettingsSettingsModulesRouteImport.update({
     id: '/settings/modules',
@@ -479,7 +466,6 @@ export interface FileRoutesByFullPath {
   '/confidentialite': typeof ConfidentialiteRoute
   '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
-  '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -534,7 +520,6 @@ export interface FileRoutesByFullPath {
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/settings/data': typeof AppSettingsSettingsDataRoute
-  '/settings/install': typeof AppSettingsSettingsInstallRoute
   '/settings/modules': typeof AppSettingsSettingsModulesRoute
   '/settings/notifications': typeof AppSettingsSettingsNotificationsRoute
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
@@ -553,7 +538,6 @@ export interface FileRoutesByTo {
   '/confidentialite': typeof ConfidentialiteRoute
   '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
-  '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -608,7 +592,6 @@ export interface FileRoutesByTo {
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/settings/data': typeof AppSettingsSettingsDataRoute
-  '/settings/install': typeof AppSettingsSettingsInstallRoute
   '/settings/modules': typeof AppSettingsSettingsModulesRoute
   '/settings/notifications': typeof AppSettingsSettingsNotificationsRoute
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
@@ -629,7 +612,6 @@ export interface FileRoutesById {
   '/confidentialite': typeof ConfidentialiteRoute
   '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
-  '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -685,7 +667,6 @@ export interface FileRoutesById {
   '/_app/_settings/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/_app/_settings/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/_app/_settings/settings/data': typeof AppSettingsSettingsDataRoute
-  '/_app/_settings/settings/install': typeof AppSettingsSettingsInstallRoute
   '/_app/_settings/settings/modules': typeof AppSettingsSettingsModulesRoute
   '/_app/_settings/settings/notifications': typeof AppSettingsSettingsNotificationsRoute
   '/_app/_settings/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
@@ -706,7 +687,6 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/drive'
     | '/inscription'
-    | '/installer'
     | '/ne-plus-recevoir'
     | '/open'
     | '/reset-password'
@@ -761,7 +741,6 @@ export interface FileRouteTypes {
     | '/settings/contacts'
     | '/settings/danger'
     | '/settings/data'
-    | '/settings/install'
     | '/settings/modules'
     | '/settings/notifications'
     | '/settings/privacy'
@@ -780,7 +759,6 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/drive'
     | '/inscription'
-    | '/installer'
     | '/ne-plus-recevoir'
     | '/open'
     | '/reset-password'
@@ -835,7 +813,6 @@ export interface FileRouteTypes {
     | '/settings/contacts'
     | '/settings/danger'
     | '/settings/data'
-    | '/settings/install'
     | '/settings/modules'
     | '/settings/notifications'
     | '/settings/privacy'
@@ -855,7 +832,6 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/drive'
     | '/inscription'
-    | '/installer'
     | '/ne-plus-recevoir'
     | '/open'
     | '/reset-password'
@@ -911,7 +887,6 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/contacts'
     | '/_app/_settings/settings/danger'
     | '/_app/_settings/settings/data'
-    | '/_app/_settings/settings/install'
     | '/_app/_settings/settings/modules'
     | '/_app/_settings/settings/notifications'
     | '/_app/_settings/settings/privacy'
@@ -932,7 +907,6 @@ export interface RootRouteChildren {
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   DriveRoute: typeof DriveRoute
   InscriptionRoute: typeof InscriptionRoute
-  InstallerRoute: typeof InstallerRoute
   NePlusRecevoirRoute: typeof NePlusRecevoirRoute
   OpenRoute: typeof OpenRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -992,13 +966,6 @@ declare module '@tanstack/react-router' {
       path: '/inscription'
       fullPath: '/inscription'
       preLoaderRoute: typeof InscriptionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/installer': {
-      id: '/installer'
-      path: '/installer'
-      fullPath: '/installer'
-      preLoaderRoute: typeof InstallerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ne-plus-recevoir': {
@@ -1393,13 +1360,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsDataRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/_settings/settings/install': {
-      id: '/_app/_settings/settings/install'
-      path: '/settings/install'
-      fullPath: '/settings/install'
-      preLoaderRoute: typeof AppSettingsSettingsInstallRouteImport
-      parentRoute: typeof AppSettingsRoute
-    }
     '/_app/_settings/settings/modules': {
       id: '/_app/_settings/settings/modules'
       path: '/settings/modules'
@@ -1478,7 +1438,6 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsContactsRoute: typeof AppSettingsSettingsContactsRoute
   AppSettingsSettingsDangerRoute: typeof AppSettingsSettingsDangerRoute
   AppSettingsSettingsDataRoute: typeof AppSettingsSettingsDataRoute
-  AppSettingsSettingsInstallRoute: typeof AppSettingsSettingsInstallRoute
   AppSettingsSettingsModulesRoute: typeof AppSettingsSettingsModulesRoute
   AppSettingsSettingsNotificationsRoute: typeof AppSettingsSettingsNotificationsRoute
   AppSettingsSettingsPrivacyRoute: typeof AppSettingsSettingsPrivacyRoute
@@ -1502,7 +1461,6 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsContactsRoute: AppSettingsSettingsContactsRoute,
   AppSettingsSettingsDangerRoute: AppSettingsSettingsDangerRoute,
   AppSettingsSettingsDataRoute: AppSettingsSettingsDataRoute,
-  AppSettingsSettingsInstallRoute: AppSettingsSettingsInstallRoute,
   AppSettingsSettingsModulesRoute: AppSettingsSettingsModulesRoute,
   AppSettingsSettingsNotificationsRoute: AppSettingsSettingsNotificationsRoute,
   AppSettingsSettingsPrivacyRoute: AppSettingsSettingsPrivacyRoute,
@@ -1609,7 +1567,6 @@ const rootRouteChildren: RootRouteChildren = {
   ConfidentialiteRoute: ConfidentialiteRoute,
   DriveRoute: DriveRoute,
   InscriptionRoute: InscriptionRoute,
-  InstallerRoute: InstallerRoute,
   NePlusRecevoirRoute: NePlusRecevoirRoute,
   OpenRoute: OpenRoute,
   ResetPasswordRoute: ResetPasswordRoute,

@@ -61,6 +61,8 @@ export function SettingsBlocks({
   const values = useSettingValues(push)
   const hidden: SettingId[] = [...ONLY_ON_WEB]
   if (!isOn('fuel')) hidden.push('cars')
+  // One way to the assistants: the Menu's page while it is there (#1780).
+  if (isOn('assistant')) hidden.push('tools')
   return settingBlocks({ admin, hidden }).map((block) => (
     <Block key={block.label} block={block} values={values} />
   ))
