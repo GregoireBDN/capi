@@ -5,6 +5,7 @@ import {
   captureControllerConfirm,
   captureControllerForgetCard,
   captureControllerMoveCard,
+  captureControllerWays,
   categorizationRulesControllerApply,
   categorizationRulesControllerCreate,
   captureControllerInbox,
@@ -17,6 +18,7 @@ import { unwrap } from '#/lib/queries'
 const captureKeys = {
   inbox: ['capture', 'inbox'] as const,
   cards: ['capture', 'cards'] as const,
+  ways: ['capture', 'ways'] as const,
 }
 
 export const captureInboxQuery = queryOptions({
@@ -52,6 +54,13 @@ export const captureCardsQuery = queryOptions({
   queryKey: captureKeys.cards,
   queryFn: async () =>
     (await unwrap(captureControllerCards({ throwOnError: false }))).cards,
+})
+
+/** The ways that already noted a payment (#1781): their ticks. */
+export const captureWaysQuery = queryOptions({
+  queryKey: captureKeys.ways,
+  queryFn: async () =>
+    (await unwrap(captureControllerWays({ throwOnError: false }))).sources,
 })
 
 /** A card onto another account: its waiting lines move with it. */

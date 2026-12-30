@@ -92,22 +92,60 @@ describe('ContactsSettings (#359, #440)', () => {
       },
     ]
     renderWithClient(<ContactsSettings />)
-    await screen.findByRole('button', { name: /Sam/ })
+    await screen.findByRole('button', { name: /Modifier Sam/ })
     expect(api.contactsControllerList).toHaveBeenCalledWith(
       expect.objectContaining({ query: { archived: true } }),
     )
     const archived = archivedGroup()!
     expect(
-      within(archived).getByRole('button', { name: /Dominique/ }),
+      within(archived).getByRole('button', { name: /Modifier Dominique/ }),
     ).toBeInTheDocument()
     expect(
-      within(archived).queryByRole('button', { name: /Sam/ }),
+      within(archived).queryByRole('button', { name: /Modifier Sam/ }),
     ).not.toBeInTheDocument()
+  })
+
+  it('shows each contact’s settings in their card, never an amount (#1783)', async () => {
+    contacts = [
+      {
+        ...contact(SAM, 'Sam', 28_757),
+        iOweCents: 25_000,
+        matchLabels: ['SAM MARTIN', 'MARTIN S'],
+        link: { state: 'linked', email: null, userName: 'Sam' },
+      },
+      contact(DOMINIQUE, 'Dominique'),
+    ]
+    renderWithClient(<ContactsSettings />)
+    const [sam, dominique] = within(
+      await screen.findByRole('list', { name: 'Contacts' }),
+    ).getAllByRole('listitem')
+    expect(within(sam).getByText('Relié')).toBeInTheDocument()
+    expect(within(sam).getByText('2 mots')).toBeInTheDocument()
+    expect(within(dominique).getByText('Aucun')).toBeInTheDocument()
+    expect(
+      within(dominique).getByRole('button', {
+        name: 'Relier Dominique à son compte Capi',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/€|vous doit|Libellés/)).not.toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(
+      within(dominique).getByRole('switch', { name: 'Régler d’avance' }),
+    )
+    await waitFor(() =>
+      expect(api.contactsControllerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { id: DOMINIQUE },
+          body: { alwaysPayAhead: true },
+        }),
+      ),
+    )
   })
 
   it('keeps a contact with a history when « Supprimer » is refused, and archives them', async () => {
     renderWithClient(<ContactsSettings />)
-    const user = await open(/Sam/)
+    const user = await open(/Modifier Sam/)
 
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>
@@ -129,13 +167,12 @@ describe('ContactsSettings (#359, #440)', () => {
     expect(api.contactsControllerUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ path: { id: SAM }, body: { archived: true } }),
     )
-    // Listed again, now among the archived, with what they owe.
+    // Listed again, now among the archived.
     await waitFor(() => expect(archivedGroup()).not.toBeNull())
     const archived = archivedGroup()!
     expect(
-      within(archived).getByRole('button', { name: /Sam/ }),
+      within(archived).getByRole('button', { name: /Modifier Sam/ }),
     ).toBeInTheDocument()
-    expect(within(archived).getByText(/vous doit 30,00/)).toBeInTheDocument()
   })
 
   it('saves the bank words of the list and clears the old day (#1245)', async () => {
@@ -146,7 +183,7 @@ describe('ContactsSettings (#359, #440)', () => {
       Promise.resolve(ok(contacts[0])),
     )
     renderWithClient(<ContactsSettings />)
-    const user = await open(/Sam/)
+    const user = await open(/Modifier Sam/)
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ajouter un mot' }))
     const add = screen.getByRole('textbox', {
@@ -177,17 +214,19 @@ describe('ContactsSettings (#359, #440)', () => {
 
   it('deletes a contact never used', async () => {
     renderWithClient(<ContactsSettings />)
-    const user = await open(/Dominique/)
+    const user = await open(/Modifier Dominique/)
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Contact supprimé'),
     )
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: /Dominique/ }),
+        screen.queryByRole('button', { name: /Modifier Dominique/ }),
       ).not.toBeInTheDocument(),
     )
-    expect(screen.getByRole('button', { name: /Sam/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Modifier Sam/ }),
+    ).toBeInTheDocument()
     expect(api.contactsControllerUpdate).not.toHaveBeenCalled()
   })
 
@@ -200,7 +239,7 @@ describe('ContactsSettings (#359, #440)', () => {
     await waitFor(() =>
       expect(container.querySelector(`img[src="${photo}"]`)).not.toBeNull(),
     )
-    const user = await open(/Sam/)
+    const user = await open(/Modifier Sam/)
     await user.click(
       await screen.findByRole('button', { name: 'Retirer la photo' }),
     )

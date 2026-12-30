@@ -6,6 +6,7 @@ import type * as schema from '#/database/schema'
 import {
   accountsTable,
   captureCardsTable,
+  captureWaysTable,
   categoriesTable,
   transactionsTable,
 } from '#/database/schema'
@@ -121,4 +122,6 @@ export async function seedDemoCaptures(
   await db
     .insert(captureCardsTable)
     .values({ userId, name: 'Carte Démo', accountId: account.id })
+  // Apple Pay already noted a payment: its way is ticked (#1781).
+  await db.insert(captureWaysTable).values({ userId, source: 'apple_pay' })
 }

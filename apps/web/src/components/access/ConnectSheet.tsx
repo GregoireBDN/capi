@@ -38,7 +38,7 @@ const LABELS: Record<TokenTarget, string> = {
   mac: 'Connecter Claude sur ce Mac',
   gemini: 'Connecter Gemini CLI sur ce Mac',
   script: 'Connecter un script',
-  phone: 'Clé de capture',
+  phone: 'Code du raccourci',
 }
 
 type Step = 'scope' | 'duration' | 'setup'
@@ -56,7 +56,7 @@ const PURPOSES: Record<TokenTarget, string> = {
   mac: 'connecter Claude',
   gemini: 'connecter Gemini',
   script: 'créer l’accès',
-  phone: 'créer la clé',
+  phone: 'créer le code',
 }
 
 /**
@@ -68,7 +68,7 @@ const fixedScope = (target: TokenTarget): AccessTokenScope | null =>
 
 /** The title of each step: a script is never « Claude » (#1053). */
 function stepTitle(step: Step, shown: TokenTarget): string {
-  if (shown === 'phone' && step === 'setup') return 'Votre clé de capture'
+  if (shown === 'phone' && step === 'setup') return 'Votre code'
   const assistant = ASSISTANT_NAMES[shown]
   if (step === 'scope')
     return `Que peut faire ${assistant ?? 'ce script'}\u00a0?`
@@ -146,7 +146,7 @@ export function ConnectSheet({
         label={LABELS[shown]}
         description={
           fixed
-            ? 'Sa durée, puis la clé à copier.'
+            ? 'Sa durée, puis le code à copier.'
             : 'Ce que l’accès permet, sa durée, puis la configuration à coller.'
         }
         title={title}

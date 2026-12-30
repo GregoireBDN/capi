@@ -1,5 +1,6 @@
-# Réglages › Saisie automatique (#1503): the page, the Apple Pay steps,
-# then a card's panel and its accounts.
+# Réglages › Saisie automatique (#1503, redone in #1781): the page, the
+# steps of « Quand je paie » one a screen, then a card's panel and its
+# accounts.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -16,19 +17,25 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Saisie automatique'
 - extendedWaitUntil:
-    visible: 'Clé active|Pas encore de clé'
+    visible: 'Quand je paie.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: saisie-automatique-1-page
-- tapOn: 'Apple Pay.*'
+- tapOn: 'Quand je paie.*'
 - extendedWaitUntil:
-    visible: 'Étape 1 : Nouvelle automatisation.*'
+    visible: 'Étape 1 sur 5.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: saisie-automatique-2-apple-pay
+- takeScreenshot: saisie-automatique-2-etape-1
+- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Étape 2 sur 5.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: saisie-automatique-2-etape-2
 - repeat:
     while:
-      visible: 'Étape 1 : Nouvelle automatisation.*'
+      visible: 'Étape 2 sur 5.*'
     commands:
       - swipe:
           start: 50%, 12%

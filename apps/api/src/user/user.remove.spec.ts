@@ -140,6 +140,10 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       where a.user_id = ${friend} and a.type = 'checking'
       limit 1
     `)
+    // A way of the phone that noted a payment (#1781).
+    await tx.execute(sql`
+      insert into capture_ways (user_id, source) values (${friend}, 'dictation')
+    `)
     // A bank connection and the account it opens (#1312).
     const [connection] = await tx
       .insert(schema.bankConnectionsTable)

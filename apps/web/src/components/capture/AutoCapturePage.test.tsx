@@ -11,38 +11,34 @@ import { AutoCapturePage } from './AutoCapturePage'
 
 /** Synthetic data only. */
 const api = vi.hoisted(() => ({
-  tokens: [] as { id: string; name: string; scope: string }[],
+  mobile: true,
+  ways: [] as string[],
   move: vi.fn(() => Promise.resolve()),
   forget: vi.fn(() => Promise.resolve()),
 }))
 
+vi.mock('@capi/ui', async (original) => ({
+  ...(await original<object>()),
+  useIsMobile: () => api.mobile,
+}))
 vi.mock('#/components/access-tokens', () => ({
   accessTokensQuery: {
     queryKey: ['tokens'],
-    queryFn: () => Promise.resolve(api.tokens),
+    queryFn: () => Promise.resolve([]),
   },
 }))
 vi.mock('#/components/access', () => ({
-  ConnectSheet: () => null,
-  StepDialog: ({
-    open,
-    label,
-    title,
-    children,
-    action,
+  ConnectSheet: ({
+    target,
+    onClose,
   }: {
-    open: boolean
-    label: string
-    title: string
-    children: React.ReactNode
-    action?: React.ReactNode
+    target: string | null
+    onClose: () => void
   }) =>
-    open ? (
-      <div role="dialog" aria-label={label}>
-        <h2>{title}</h2>
-        {children}
-        {action}
-      </div>
+    target === 'phone' ? (
+      <button type="button" onClick={onClose}>
+        Code fait
+      </button>
     ) : null,
 }))
 vi.mock('#/components/app-shell', () => ({
@@ -61,6 +57,10 @@ vi.mock('#/lib/queries', () => ({
   },
 }))
 vi.mock('./queries', () => ({
+  captureWaysQuery: {
+    queryKey: ['ways'],
+    queryFn: () => Promise.resolve(api.ways),
+  },
   captureCardsQuery: {
     queryKey: ['cards'],
     queryFn: () =>
@@ -79,45 +79,80 @@ function setup() {
   )
 }
 
-describe('AutoCapturePage (#1018)', () => {
+describe('AutoCapturePage (#1018, #1781)', () => {
   beforeEach(() => {
-    api.tokens = []
+    api.mobile = true
+    api.ways = []
     api.move.mockClear()
     api.forget.mockClear()
   })
 
-  it('says whether a capture key is active', async () => {
+  it('counts the ways that work and ticks them', async () => {
+    api.ways = ['apple_pay']
     setup()
-    expect(await screen.findByText('Pas encore de clé')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('img', { name: '1 sur 3 activée' }),
+    ).toBeInTheDocument()
+    const pay = screen.getByRole('button', { name: /Quand je paie/ })
+    expect(within(pay).getByRole('img', { name: 'Activé' })).toBeInTheDocument()
+    const say = screen.getByRole('button', { name: /En le disant/ })
+    expect(within(say).getByRole('img', { name: 'À faire' })).toBeInTheDocument()
+    // Never the owner's rejected words.
+    expect(document.body).not.toHaveTextContent(/clé|adresse/i)
   })
 
-  it('shows an active key', async () => {
-    api.tokens = [{ id: 't1', name: 'Téléphone', scope: 'capture' }]
+  it('walks the Apple Pay steps one a screen, in a panel on a phone', async () => {
     setup()
-    expect(await screen.findByText('Clé active')).toBeInTheDocument()
-  })
-
-  it('shows every Apple Pay step on one screen', async () => {
-    setup()
-    fireEvent.click(await screen.findByRole('button', { name: /Apple Pay/ }))
-    const dialog = screen.getByRole('dialog', { name: 'Apple Pay' })
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: /Quand je paie/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Quand je paie' })
+    expect(within(dialog).getAllByRole('button', { name: /^Étape/ })).toHaveLength(
+      5,
+    )
+    expect(dialog).toHaveTextContent('Le raccourci Capi')
+    expect(within(dialog).queryByRole('button', { name: 'Retour' })).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     expect(dialog).toHaveTextContent('Exécuter immédiatement')
+    expect(dialog).not.toHaveTextContent('Le raccourci Capi')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retour' }))
+    expect(dialog).toHaveTextContent('Nouvelle automatisation')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Étape 5' }))
+    expect(within(dialog).queryByRole('button', { name: 'Suivant' })).toBeNull()
     expect(
       within(dialog).getByRole('link', { name: 'Ouvrir Raccourcis' }),
     ).toHaveAttribute('href', 'shortcuts://')
   })
 
-  it('shows how to share a screenshot or a receipt (#1020)', async () => {
+  it('makes the code in place of the steps, then gives the next step', async () => {
     setup()
+    fireEvent.click(await screen.findByRole('button', { name: /Avec une photo/ }))
     fireEvent.click(
-      await screen.findByRole('button', { name: /Capture d’écran ou ticket/ }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Installer',
+      }),
     )
-    const dialog = screen.getByRole('dialog', {
-      name: 'Capture d’écran ou ticket',
-    })
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(4)
-    expect(dialog).toHaveTextContent('Capi · capture')
+    // Never a panel over a panel.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Code fait' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Avec une photo' })
+    expect(dialog).toHaveTextContent('Une image')
+  })
+
+  it('shows the steps in the page on a computer, never in a panel', async () => {
+    api.mobile = false
+    api.ways = ['apple_pay']
+    setup()
+    // The first way left to do, without a tap.
+    const steps = await screen.findByRole('region', { name: 'En le disant' })
+    expect(steps).toHaveTextContent('Le raccourci Capi')
+    fireEvent.click(screen.getByRole('button', { name: /Avec une photo/ }))
+    const photo = screen.getByRole('region', { name: 'Avec une photo' })
+    fireEvent.click(within(photo).getByRole('button', { name: 'Étape 4' }))
+    expect(photo).toHaveTextContent('À confirmer')
+    // No « Ouvrir Raccourcis » on a computer: there is no such app.
+    expect(screen.queryByRole('link', { name: 'Ouvrir Raccourcis' })).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('moves a card to another account a card draws on (#1287)', async () => {

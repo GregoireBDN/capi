@@ -20,6 +20,7 @@ import {
 import { removeContactPhoto, setContactPhoto } from './contact-photo'
 import { SectionTitle } from '#/components/shared'
 import { wordsToSave } from '@capi/shared/people'
+import { OnCapiPill } from './ContactCard'
 import { WordRows } from './ContactFields'
 import { PhotoDisc, useShownPhoto } from './ContactPhotoField'
 import type { PhotoDraft } from './ContactPhotoField'
@@ -75,13 +76,14 @@ export function ContactForm({
       {/* While typing, the bottom keys sit above the keyboard: the body
           needs no room of its own there. */}
       <FormSheetBody className="space-y-5 in-data-keyboard-open:pb-4!">
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-3">
           <PhotoDisc
             name={name}
             photo={photo}
             onChange={setPhotoDraft}
             discClassName="size-28 text-4xl"
           />
+          {contact?.link?.state === 'linked' && <OnCapiPill />}
         </div>
         <section className="space-y-1">
           <SectionTitle level={3} id="contact-name-title" title="Nom" />
@@ -96,7 +98,7 @@ export function ContactForm({
           />
         </section>
         <section className="space-y-1">
-          <SectionTitle level={3} title="Virements" />
+          <SectionTitle level={3} title="Ses virements" />
           <WordRows
             words={words}
             onChange={setWords}

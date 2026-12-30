@@ -234,6 +234,40 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('remembers each way that noted a payment, once (#1781)', async () => {
+      await withFixture(async ({ tx, phone }) => {
+        expect((await phone.ways()).sources).toEqual([])
+        await phone.note({ text: '8 € café', source: 'dictation' }, NOW)
+        await phone.note({ text: '9 € thé', source: 'dictation' }, NOW)
+        await phone.note(
+          { text: '4 €\nCafé\nCarte test', source: 'apple_pay' },
+          NOW,
+        )
+        // A text that gives no payment proves nothing.
+        await expect(
+          phone.note({ text: 'bonjour', source: 'screenshot' }, NOW),
+        ).rejects.toBeInstanceOf(BadRequestException)
+        expect((await phone.ways()).sources).toEqual(['apple_pay', 'dictation'])
+
+        // The database refuses a second row for a way, and a way that is
+        // not the phone's.
+        await expect(
+          tx.execute(
+            sql`insert into capture_ways (source) values ('dictation')`,
+          ),
+        ).rejects.toMatchObject({
+          cause: { constraint_name: 'capture_ways_user_id_source_unique' },
+        })
+      })
+      await withFixture(async ({ tx }) => {
+        await expect(
+          tx.execute(sql`insert into capture_ways (source) values ('claude')`),
+        ).rejects.toMatchObject({
+          cause: { constraint_name: 'capture_ways_phone_source' },
+        })
+      })
+    })
+
     it('moves a line without a card alone, and refuses an archived account', async () => {
       await withFixture(async ({ tx, capture, phone, joint }) => {
         const line = await phone.note(

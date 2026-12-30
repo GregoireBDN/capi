@@ -1,8 +1,9 @@
 import {
+  CameraIcon,
   CreditCardIcon,
+  DownloadIcon,
   ImageIcon,
   InboxIcon,
-  KeyRoundIcon,
   MicIcon,
   PlayIcon,
   ShareIcon,
@@ -23,8 +24,9 @@ const SETUP_ICONS: Record<SetupIcon, LucideIcon> = {
   mic: MicIcon,
   phone: SmartphoneIcon,
   pay: SmartphoneNfcIcon,
-  key: KeyRoundIcon,
+  download: DownloadIcon,
   image: ImageIcon,
+  camera: CameraIcon,
   share: ShareIcon,
   inbox: InboxIcon,
 }
