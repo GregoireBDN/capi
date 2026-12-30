@@ -1,7 +1,6 @@
 import { Button, SheetBar } from '@capi/ui'
 import { CAPTURE_WORDS, SHORTCUTS_APP } from '@capi/shared/capture-setup'
 import type { SetupGuide } from '@capi/shared/capture-setup'
-import { ExternalLinkIcon } from 'lucide-react'
 import { StepFrame, StepFrameBody } from '#/components/sheets'
 import { GuideSteps } from './GuideSteps'
 
@@ -48,12 +47,9 @@ export function GuideSheet({
                 <Button
                   asChild
                   size="xl"
-                  className="grow-[2] basis-auto whitespace-nowrap"
+                  className="min-w-0 flex-[1.8] px-2 whitespace-nowrap max-[360px]:flex-[2.2]"
                 >
-                  <a href={SHORTCUTS_APP}>
-                    <ExternalLinkIcon aria-hidden />
-                    {CAPTURE_WORDS.openShortcuts}
-                  </a>
+                  <a href={SHORTCUTS_APP}>{CAPTURE_WORDS.openShortcuts}</a>
                 </Button>
               }
             />

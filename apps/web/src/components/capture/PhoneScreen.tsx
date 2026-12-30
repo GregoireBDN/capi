@@ -10,7 +10,10 @@ import type { ReactNode } from 'react'
  * settings or of its share sheet, what to tap ringed in blue and numbered.
  * A drawing, never a copy of iOS: Capi's own type and colours, the words of
  * `@capi/shared/capture-setup`, no card name, no amount. Sizes are in px:
- * the drawing is the same on a phone and on a computer. A step's sentence
+ * the drawing is the same on a phone and on a computer. It is a telephone
+ * (his ask, 2026-12-30): rounded at the top with its island, as wide as
+ * the card lets it, and cut by the card's foot, never closed at the bottom.
+ * A step's sentence
  * is written in the screen's field, its « Copier » on the field's corner
  * (`corner`, the owner's « La phrase dans l'écran », 2026-12-30): the one
  * thing of the drawing that is a real key, so the rest alone is hidden
@@ -97,6 +100,25 @@ const TopKey = ({ children, hit }: { children: ReactNode; hit?: number }) => (
   </span>
 )
 
+/** The telephone's lower half, hung from the card's top: the key to tap. */
+const PhoneFoot = ({ sign, hit }: { sign: string; hit: number }) => (
+  <div
+    aria-hidden
+    className="bg-background border-foreground flex min-h-[200px] w-full max-w-[310px] flex-1 flex-col items-center justify-end gap-[16px] rounded-b-[40px] border-[6px] border-t-0 pb-[9px]"
+  >
+    <span
+      className={cn(
+        'relative flex size-[52px] items-center justify-center rounded-full text-[28px] leading-none',
+        RING,
+      )}
+    >
+      {sign}
+      <Hit n={hit} />
+    </span>
+    <span className="bg-foreground h-[4px] w-[104px] rounded-full" />
+  </div>
+)
+
 export function PhoneScreen({
   screen,
   corner,
@@ -105,14 +127,14 @@ export function PhoneScreen({
   /** The key on the corner of the field the sentence is written in. */
   corner?: ReactNode
 }) {
-  const { groups, actionHit, footHit, wide } = numberedScreen(screen)
+  const { groups, actionHit, footHit } = numberedScreen(screen)
+  if (screen.foot) return <PhoneFoot sign={screen.foot} hit={footHit} />
   return (
-    <div
-      className={cn(
-        'bg-background border-foreground flex max-w-full shrink-0 flex-col gap-[9px] rounded-[26px] border-[5px] px-[11px] pt-[11px] text-left text-[13px] leading-tight',
-        wide ? 'w-full max-w-[340px] pb-[24px]' : 'w-[250px] pb-[13px]',
-      )}
-    >
+    <div className="bg-background border-foreground flex min-h-[270px] w-full max-w-[310px] flex-1 flex-col gap-[9px] rounded-t-[40px] border-[6px] border-b-0 px-[14px] pt-[10px] pb-[26px] text-left text-[13px] leading-tight">
+      <span
+        aria-hidden
+        className="bg-foreground mb-[3px] h-[19px] w-[68px] shrink-0 self-center rounded-full"
+      />
       <div aria-hidden className="flex items-center justify-between">
         <TopKey>
           {/* iOS's own back mark, drawn here: the panels' ‹ is @capi/ui's. */}
@@ -180,18 +202,6 @@ export function PhoneScreen({
           </div>
         </div>
       ))}
-      {screen.foot && (
-        <span
-          aria-hidden
-          className={cn(
-            'bg-card relative mt-[26px] flex size-[38px] items-center justify-center self-center rounded-full text-[20px] leading-none font-medium',
-            RING,
-          )}
-        >
-          {screen.foot}
-          <Hit n={footHit} />
-        </span>
-      )}
     </div>
   )
 }

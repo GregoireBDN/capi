@@ -52,7 +52,7 @@ export interface ScreenRow {
   /**
    * Written in a field, on as many lines as it takes, ringed, the step's
    * « Copier » at its corner (the owner's « La phrase dans l'écran »,
-   * 2026-12-30): the screen is then as wide as the card.
+   * 2026-12-30).
    */
   typed?: boolean
 }
@@ -74,7 +74,10 @@ export interface SetupScreen {
   action?: string
   actionHit?: boolean
   groups: readonly ScreenGroup[]
-  /** The round key at the bottom, in the middle: always to tap. */
+  /**
+   * The round key at the bottom, in the middle: always to tap. The drawing
+   * is then the telephone's lower half, with this key alone.
+   */
   foot?: string
 }
 
@@ -137,11 +140,10 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
       shortcutStep('capi'),
       {
         icon: 'zap',
-        say: 'Nouvelle automatisation',
-        does: [
-          { verb: 'Bibliothèque\u00a0›', tap: 'Automatisation' },
-          { verb: 'En bas, touchez', tap: '+' },
-        ],
+        // Only the « + »: the way there through « Bibliothèque » was wrong
+        // for the owner (2026-12-30).
+        say: 'Dans Automatisation, touche\u00a0+',
+        does: [],
         screen: {
           app: 'shortcuts',
           title: 'Automatisation',
@@ -344,8 +346,7 @@ export function numberedScreen(screen: SetupScreen) {
     })),
   }))
   const actionHit = screen.actionHit ? ++count : 0
-  const wide = groups.some((group) => group.rows.some((row) => row.typed))
-  return { groups, actionHit, footHit: screen.foot ? ++count : 0, wide }
+  return { groups, actionHit, footHit: screen.foot ? ++count : 0 }
 }
 
 /** What a computer says above the steps: all of it happens on the iPhone. */

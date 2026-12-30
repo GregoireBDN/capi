@@ -13,14 +13,16 @@ import { T } from '#/ui/T'
  * 2026-12-30; the web's `PhoneScreen`): a drawing in few lines of
  * Raccourcis, of the iPhone's settings or of its share sheet, what to tap
  * ringed in blue and numbered. A drawing, never a copy of iOS: the words of
- * `@capi/shared/capture-setup`, no card name, no amount. A step's sentence
+ * `@capi/shared/capture-setup`, no card name, no amount. It is a telephone
+ * (his ask, 2026-12-30): rounded at the top with its island, as wide as the
+ * card lets it, and cut by the card's foot, never closed at the bottom.
+ * A step's sentence
  * is written in the screen's field, its « Copier » on the field's corner
  * (`corner`, the owner's « La phrase dans l'écran », 2026-12-30): the one
  * real key of the drawing, so the rest alone is hidden from VoiceOver.
  */
 
-const WIDTH = 250
-const WIDE = 340
+const WIDTH = 310
 /** Not read aloud: the step's own words say it. */
 const UNREAD = {
   accessibilityElementsHidden: true,
@@ -145,6 +147,59 @@ function TopKey({ children, hit = 0 }: { children: ReactNode; hit?: number }) {
   )
 }
 
+/** The telephone's lower half, hung from the card's top: the key to tap. */
+function PhoneFoot({ sign, hit }: { sign: string; hit: number }) {
+  const theme = useTheme()
+  const ring = useRing()
+  return (
+    <View
+      {...UNREAD}
+      style={{
+        width: WIDTH,
+        maxWidth: '100%',
+        minHeight: 200,
+        flexGrow: 1,
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        gap: 16,
+        borderBottomLeftRadius: 40,
+        borderBottomRightRadius: 40,
+        borderWidth: 6,
+        borderTopWidth: 0,
+        borderColor: theme.foreground,
+        backgroundColor: theme.background,
+        paddingBottom: 9,
+      }}
+    >
+      <View
+        style={[
+          {
+            width: 52,
+            height: 52,
+            borderRadius: 26,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          ring,
+        ]}
+      >
+        <T size={28} maxFontSizeMultiplier={1}>
+          {sign}
+        </T>
+        <Hit n={hit} />
+      </View>
+      <View
+        style={{
+          width: 104,
+          height: 4,
+          borderRadius: 2,
+          backgroundColor: theme.foreground,
+        }}
+      />
+    </View>
+  )
+}
+
 export function PhoneScreen({
   screen,
   corner,
@@ -155,22 +210,37 @@ export function PhoneScreen({
 }) {
   const theme = useTheme()
   const ring = useRing()
-  const { groups, actionHit, footHit, wide } = numberedScreen(screen)
+  const { groups, actionHit, footHit } = numberedScreen(screen)
+  if (screen.foot) return <PhoneFoot sign={screen.foot} hit={footHit} />
   return (
     <View
       style={{
-        width: wide ? WIDE : WIDTH,
+        width: WIDTH,
         maxWidth: '100%',
-        borderRadius: 26,
-        borderWidth: 5,
+        flexGrow: 1,
+        borderTopLeftRadius: 40,
+        borderTopRightRadius: 40,
+        borderWidth: 6,
+        borderBottomWidth: 0,
         borderColor: theme.foreground,
         backgroundColor: theme.background,
-        paddingHorizontal: 11,
-        paddingTop: 11,
-        paddingBottom: wide ? 24 : 13,
+        paddingHorizontal: 14,
+        paddingTop: 10,
+        paddingBottom: 26,
         gap: 9,
       }}
     >
+      <View
+        {...UNREAD}
+        style={{
+          width: 68,
+          height: 19,
+          borderRadius: 10,
+          marginBottom: 3,
+          alignSelf: 'center',
+          backgroundColor: theme.foreground,
+        }}
+      />
       <View
         {...UNREAD}
         style={{ flexDirection: 'row', justifyContent: 'space-between' }}
@@ -263,28 +333,6 @@ export function PhoneScreen({
           </View>
         </View>
       ))}
-      {screen.foot && (
-        <View
-          {...UNREAD}
-          style={[
-            {
-              width: 38,
-              height: 38,
-              borderRadius: 19,
-              marginTop: 26,
-              alignSelf: 'center',
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            ring,
-          ]}
-        >
-          <T size={20} weight={500} maxFontSizeMultiplier={1}>
-            {screen.foot}
-          </T>
-          <Hit n={footHit} />
-        </View>
-      )}
     </View>
   )
 }

@@ -126,7 +126,7 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     expect(dialog).toHaveTextContent('Exécuter après confirmation')
     expect(dialog).not.toHaveTextContent('Le raccourci Capi')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retour' }))
-    expect(dialog).toHaveTextContent('Nouvelle automatisation')
+    expect(dialog).toHaveTextContent('Dans Automatisation, touche')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Étape 4' }))
     // The last step is a sentence to paste in « Décrire un raccourci ».
     expect(dialog).toHaveTextContent('Exécute le raccourci Capi')

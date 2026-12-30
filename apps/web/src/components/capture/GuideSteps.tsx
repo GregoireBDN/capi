@@ -116,11 +116,26 @@ function StepCard({
   heard: string
   onInstall: () => void
 }) {
+  // A drawn telephone is cut by the card: it stands on its foot, or hangs
+  // from its top when what to tap is at the bottom of the screen.
+  const low = step.screen?.foot !== undefined
+  const phone = step.screen && (
+    <PhoneScreen
+      screen={step.screen}
+      corner={step.describe && <CopyKey text={step.describe} />}
+    />
+  )
   return (
     <section
       aria-label={heard}
-      className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-3 rounded-3xl px-4 py-5 text-center"
+      className={cn(
+        'card-surface flex flex-[1_0_auto] flex-col items-center gap-3 overflow-hidden rounded-3xl px-4 text-center',
+        !low && 'pt-5',
+        (low || !step.screen) && 'pb-5',
+        !step.screen && 'justify-center',
+      )}
     >
+      {low && phone}
       {step.screen ? (
         <ScreenApp screen={step.screen} />
       ) : (
@@ -131,13 +146,7 @@ function StepCard({
       <h3 className="w-full text-lg leading-tight font-semibold text-balance">
         {step.say}
       </h3>
-      {step.screen && (
-        <PhoneScreen
-          screen={step.screen}
-          corner={step.describe && <CopyKey text={step.describe} />}
-        />
-      )}
-      <div className="flex flex-col items-center gap-2.5">
+      <div className="flex flex-col items-center gap-2.5 empty:hidden">
         {step.does.map(({ verb, tap }) => (
           <p
             key={tap}
@@ -158,6 +167,7 @@ function StepCard({
           </Button>
         )}
       </div>
+      {!low && phone}
     </section>
   )
 }
@@ -191,14 +201,17 @@ export function GuideSteps({
         heard={stepHeard(step, at, count)}
         onInstall={onInstall}
       />
-      <div className="flex shrink-0 flex-wrap-reverse gap-2">
+      {/* Side by side, back on the left, as in the app (his ask, 2026-12-30). */}
+      <div className="flex shrink-0 gap-2">
         {at > 0 && (
           <Button
             type="button"
             variant="secondary"
             size="xl"
-            className="grow basis-auto whitespace-nowrap"
-            iconStart={<ArrowLeftIcon aria-hidden />}
+            className="min-w-0 flex-1 px-2 whitespace-nowrap max-[360px]:gap-0"
+            iconStart={
+              <ArrowLeftIcon aria-hidden className="max-[360px]:hidden" />
+            }
             onClick={() => onAt(at - 1)}
           >
             {CAPTURE_WORDS.back}
@@ -210,7 +223,7 @@ export function GuideSteps({
           <Button
             type="button"
             size="xl"
-            className="grow-[2] basis-auto whitespace-nowrap"
+            className="min-w-0 flex-[1.8] px-2 whitespace-nowrap"
             iconEnd={<ArrowRightIcon aria-hidden />}
             onClick={() => onAt(at + 1)}
           >

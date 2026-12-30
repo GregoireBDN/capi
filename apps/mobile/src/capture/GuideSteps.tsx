@@ -2,7 +2,7 @@ import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
 import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
 import { Check, Copy, Download } from 'lucide-react-native'
 import { Fragment } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { shareText } from '#/lib/share-text'
 import { pale, useTheme } from '#/lib/theme'
@@ -10,6 +10,7 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
+import { TALL } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { PhoneScreen, ScreenApp } from './PhoneScreen'
 import { SETUP_ICONS } from './setup-icons'
@@ -22,8 +23,14 @@ import { SETUP_ICONS } from './setup-icons'
  */
 
 const ROUND = 30
-/** A step's card keeps one height, whatever it holds. */
-const CARD = 330
+/** What a panel holds around the card: its top, the rounds, the keys. */
+const AROUND = 242
+/** On a small screen the card keeps this, and the panel scrolls. */
+const LEAST = 330
+
+/** A step's card fills the panel, whatever the step (his ask, 2026-12-30). */
+const useCardHeight = () =>
+  Math.max(LEAST, Math.round(useWindowDimensions().height * TALL) - AROUND)
 
 /** A word to find and tap in Raccourcis. */
 function Chip({ children }: { children: string }) {
@@ -188,16 +195,35 @@ function StepCard({
   onInstall: () => void
 }) {
   const theme = useTheme()
+  const height = useCardHeight()
+  // A drawn telephone is cut by the card: it stands on its foot, or hangs
+  // from its top when what to tap is at the bottom of the screen.
+  const low = step.screen?.foot !== undefined
+  const phone = step.screen && (
+    <PhoneScreen
+      screen={step.screen}
+      corner={step.describe && <CopyKey text={step.describe} />}
+    />
+  )
   return (
     <Card
-      style={{
-        minHeight: CARD,
-        padding: 18,
-        gap: 13,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={[
+        {
+          minHeight: height,
+          padding: 18,
+          gap: 13,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        step.screen && {
+          paddingTop: low ? 0 : 18,
+          paddingBottom: low ? 18 : 0,
+          overflow: 'hidden',
+          justifyContent: 'flex-start',
+        },
+      ]}
     >
+      {low && phone}
       <View
         accessible
         accessibilityLabel={heard}
@@ -217,12 +243,6 @@ function StepCard({
           {step.say}
         </T>
       </View>
-      {step.screen && (
-        <PhoneScreen
-          screen={step.screen}
-          corner={step.describe && <CopyKey text={step.describe} />}
-        />
-      )}
       {step.does.length > 0 && (
         <View
           accessibilityElementsHidden
@@ -241,6 +261,7 @@ function StepCard({
           onPress={onInstall}
         />
       )}
+      {!low && phone}
     </Card>
   )
 }

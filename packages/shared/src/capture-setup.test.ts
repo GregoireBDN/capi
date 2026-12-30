@@ -99,17 +99,17 @@ describe('stepHeard', () => {
     for (const guide of CAPTURE_GUIDES) {
       for (const step of guide.steps) {
         if (!step.screen) continue
-        const { groups, actionHit, footHit, wide } = numberedScreen(step.screen)
+        const { groups, actionHit, footHit } = numberedScreen(step.screen)
         const hits = [
           ...groups.flatMap((group) => group.rows.map((row) => row.hit)),
           actionHit,
           footHit,
         ].filter((hit) => hit > 0)
         expect(hits).toEqual(hits.map((_, i) => i + 1))
-        // The sentence written in its field is ringed with no number, and
-        // only the step that has one to paste widens its screen.
-        expect(hits.length > 0 || wide).toBe(true)
-        expect(wide).toBe(step.describe !== undefined)
+        // The sentence written in its field is ringed with no number.
+        const typed = groups.some((group) => group.rows.some((r) => r.typed))
+        expect(hits.length > 0 || typed).toBe(true)
+        expect(typed).toBe(step.describe !== undefined)
         // Never an amount in a drawing.
         expect(JSON.stringify(step.screen)).not.toMatch(/\d/)
       }
