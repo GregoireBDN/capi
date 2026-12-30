@@ -64,23 +64,29 @@ function CategorySection({
   const id = useId()
   return (
     <section aria-labelledby={id}>
-      <SectionTitle
-        id={id}
-        title={title}
-        end={
-          <span className="flex shrink-0 items-center gap-3">
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {count}
+      {/* The title stays in sight under the page's header while its rows
+          scroll (the owner's « Le titre reste », 2026-12-30): « + Ajouter »
+          is always at hand, with no key at the bottom. */}
+      <div className="bg-background sticky top-(--page-header,0px) z-[5] -mx-4 px-4 pb-1 sm:-mx-6 sm:px-6">
+        <SectionTitle
+          id={id}
+          title={title}
+          wrap
+          end={
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {count}
+              </span>
+              {onAdd && (
+                <AddPill
+                  label={`Ajouter une catégorie, ${title}`}
+                  onClick={onAdd}
+                />
+              )}
             </span>
-            {onAdd && (
-              <AddPill
-                label={`Ajouter une catégorie, ${title}`}
-                onClick={onAdd}
-              />
-            )}
-          </span>
-        }
-      />
+          }
+        />
+      </div>
       {note && (
         <p className="text-muted-foreground px-1 pb-2 text-xs">{note}</p>
       )}

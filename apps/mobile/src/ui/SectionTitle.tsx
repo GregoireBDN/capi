@@ -11,7 +11,8 @@ import { T } from './T'
  * section's page and ends with « Voir › », after `lead` (two initials);
  * `note` is a few muted words
  * under the name (« 3 comptes »); `count` is how many wait, right after
- * the name; `end` is the section's sum or a small key, at its end.
+ * the name; `end` is the section's sum or a small key, at its end; with
+ * `wrap` a long name takes two lines on a narrow phone instead of being cut.
  */
 export function SectionTitle({
   children,
@@ -19,6 +20,7 @@ export function SectionTitle({
   count,
   end,
   lead,
+  wrap = false,
   onOpen,
 }: {
   children: string
@@ -28,6 +30,7 @@ export function SectionTitle({
   end?: ReactNode
   /** In the « Voir › » pill, before the word. */
   lead?: ReactNode
+  wrap?: boolean
   onOpen?: () => void
 }) {
   const theme = useTheme()
@@ -38,7 +41,7 @@ export function SectionTitle({
           size={22}
           weight={700}
           accessibilityRole="header"
-          numberOfLines={1}
+          numberOfLines={wrap ? 2 : 1}
           style={{ flexShrink: 1 }}
         >
           {children}

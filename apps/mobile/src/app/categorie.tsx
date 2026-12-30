@@ -87,7 +87,8 @@ function Editor({
   const [draft, setDraft] = useState(() => draftOf(category, kind))
   const [detail, setDetail] = useState<Detail>('icon')
   const [step, setStep] = useState(0)
-  const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(category, kind))
+  const changed =
+    JSON.stringify(draft) !== JSON.stringify(draftOf(category, kind))
   const [sending, setSending] = useState<Sending>(null)
   const [error, setError] = useState<string | null>(null)
   const letGo = useUnsaved(changed && sending === null)
