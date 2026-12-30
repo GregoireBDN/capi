@@ -4,7 +4,7 @@ import { ConflictException } from '@nestjs/common'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -17,6 +17,7 @@ import { normalizeLabel } from '#/common/labels/label'
 import { RecurringService } from '#/recurring/recurring.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { TransactionsService } from '#/transactions/transactions.service'
+import { ContactsService } from './contacts.service'
 import { OwedService } from './owed.service'
 
 /**
@@ -252,6 +253,35 @@ describe.skipIf(!process.env.DATABASE_URL)('Contacts (database)', () => {
         })
       },
     )
+  })
+
+  it('answers 409, never 500, when two requests take one name at the same moment (#1748)', async () => {
+    // Both passed the check before either wrote: the unique key refuses
+    // the second one.
+    const check = vi
+      .spyOn(
+        ContactsService.prototype as unknown as {
+          assertNameFree: () => Promise<void>
+        },
+        'assertNameFree',
+      )
+      .mockResolvedValue(undefined)
+    try {
+      await withFixture(async ({ owed }) => {
+        await owed.createContact({ name: 'Alex' })
+        const sam = await owed.createContact({ name: 'Sam' })
+        await expect(owed.createContact({ name: 'alex' })).rejects.toThrow(
+          ConflictException,
+        )
+        await expect(
+          owed.updateContact(sam.id, { name: 'ALEX' }),
+        ).rejects.toThrow('A contact already has this name')
+        // The request's transaction survived the refusal.
+        expect(await owed.listContacts()).toHaveLength(2)
+      })
+    } finally {
+      check.mockRestore()
+    }
   })
 
   it('refuses a name already taken, case ignored, when adding or renaming', async () => {

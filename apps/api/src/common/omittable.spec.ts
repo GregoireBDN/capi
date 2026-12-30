@@ -2,6 +2,8 @@ import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 import { describe, expect, it } from 'vitest'
 import { UpdateEnvelopeDto } from '#/envelopes/dto/envelope.dto'
+import { UpdateCarDto } from '#/fuel/dto/fuel.dto'
+import { UpdateHabitDto } from '#/fuel/dto/per-km.dto'
 import { UpdateMonthCloseDto } from '#/month-close/dto/month-close.dto'
 import { SaveTransactionEditDto } from '#/transaction-edit/transaction-edit.dto'
 
@@ -34,6 +36,19 @@ describe('null and wrong shapes in bodies (#823)', () => {
       expect(await refused(SaveTransactionEditDto, { [field]: [] })).toEqual([
         field,
       ])
+  })
+
+  it('refuses null on a car or a habitual trip, where a column cannot be null (#1748)', async () => {
+    for (const field of ['name', 'driver'])
+      expect(await refused(UpdateCarDto, { [field]: null })).toEqual([field])
+    for (const field of ['name', 'driver', 'carId', 'km', 'timesPerMonth'])
+      expect(await refused(UpdateHabitDto, { [field]: null })).toEqual([field])
+    // Null still means « none » for the costs and the toll.
+    expect(
+      await refused(UpdateCarDto, { costPerKm: null, wearPerKm: null }),
+    ).toEqual([])
+    expect(await refused(UpdateHabitDto, { tollCents: null })).toEqual([])
+    expect(await refused(UpdateCarDto, {})).toEqual([])
   })
 
   it('keeps null where it means something (detach, end the split)', async () => {

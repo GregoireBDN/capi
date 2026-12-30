@@ -13,6 +13,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator'
+import { IsOmittable } from '#/common/omittable'
 import { FUEL_DRIVERS } from '#/database/schema'
 import type { FuelDriver } from '#/database/schema'
 import {
@@ -110,7 +111,7 @@ export class HabitInputDto {
 
 export class UpdateHabitDto {
   @ApiPropertyOptional({ type: String, maxLength: HABIT_NAME_MAX })
-  @IsOptional()
+  @IsOmittable()
   @Transform(trim)
   @IsString()
   @MinLength(1)
@@ -118,24 +119,24 @@ export class UpdateHabitDto {
   name?: string
 
   @ApiPropertyOptional(WHO)
-  @IsOptional()
+  @IsOmittable()
   @IsIn(FUEL_DRIVERS)
   driver?: FuelDriver
 
   @ApiPropertyOptional({ type: String, format: 'uuid' })
-  @IsOptional()
+  @IsOmittable()
   @IsUUID()
   carId?: string
 
   @ApiPropertyOptional(KM)
-  @IsOptional()
+  @IsOmittable()
   @IsInt()
   @Min(1)
   @Max(TRIP_KM_MAX)
   km?: number
 
   @ApiPropertyOptional(TIMES)
-  @IsOptional()
+  @IsOmittable()
   @IsInt()
   @Min(0)
   @Max(HABIT_TIMES_MAX)
