@@ -1,6 +1,6 @@
-import { formatShortDay, statementWarning } from '@capi/shared/statements'
+import { formatShortDay } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
-import { CheckIcon, TriangleAlertIcon } from 'lucide-react'
+import { TriangleAlertIcon } from 'lucide-react'
 import type { ImportSummaryDto } from '#/api'
 import { balanceHistoryQuery } from '#/components/account-core'
 import { maskAmount } from '@capi/ui/lib/discreet'
@@ -28,43 +28,6 @@ function useGaps(group: Group) {
   return imported && history.data?.to ? history.data.gaps : undefined
 }
 
-const PILL =
-  'flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap max-[360px]:px-2 max-[360px]:text-[0.62rem] [&_svg]:size-3.5 [&_svg]:shrink-0'
-
-/**
- * The account's state as a pill at the end of the calendar's title (the
- * owner, 2026-12-26), the same as its line on Relevés: in amber the month
- * missing or how many balance gaps `BalanceGaps` lists, else green
- * « Complet ».
- */
-export function BalanceStatus({
-  group,
-  missing,
-}: {
-  group: Group
-  /** The months with nothing between the first import and today, named. */
-  missing: readonly string[]
-}) {
-  const gaps = useGaps(group)
-  if (!gaps) return null
-  const warning = statementWarning(missing, gaps.length)
-  return warning ? (
-    <p
-      className={`${PILL} bg-warning/15 text-warning-foreground dark:text-warning`}
-    >
-      <TriangleAlertIcon aria-hidden />
-      {warning}
-    </p>
-  ) : (
-    <p
-      className={`${PILL} bg-success/15 text-success-foreground dark:text-success`}
-    >
-      <CheckIcon aria-hidden />
-      Complet
-    </p>
-  )
-}
-
 /**
  * The days between which transactions are missing, and for how much, in
  * amber (#1277, from the account page's old « Imports » screen). Nothing
@@ -79,7 +42,8 @@ export function BalanceGaps({ group, today }: { group: Group; today: string }) {
       aria-label={`Écarts de solde de ${group.name}`}
       className="bg-warning/10 rounded-control space-y-1 px-3 py-2 text-xs"
     >
-      <p className="text-warning-foreground dark:text-warning font-medium">
+      <p className="text-warning-foreground dark:text-warning flex items-center gap-1.5 font-medium [&_svg]:size-3.5 [&_svg]:shrink-0">
+        <TriangleAlertIcon aria-hidden />
         {plural(gaps.length, 'écart de solde', 'écarts de solde')}
       </p>
       <ul className="space-y-1">

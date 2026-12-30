@@ -244,20 +244,6 @@ export function groupByAccount<T extends ImportItem>(
   )
 }
 
-/**
- * What is wrong with an account's statements, in a few words for a pill
- * (the owner, 2026-12-26): the month missing, how many are, else how many
- * balance gaps; null when nothing is.
- */
-export function statementWarning(
-  missing: readonly string[],
-  gaps: number,
-): string | null {
-  if (missing.length > 1) return `Manque ${missing.length} mois`
-  if (missing.length === 1) return `Manque ${missing[0]}`
-  return gaps > 0 ? plural(gaps, 'écart') : null
-}
-
 /** « +42 · 8 déc. »: under a committed import's period, what it added and when. */
 export function shortImportLine(
   item: ImportItem & { counts: { inserted: number } },
