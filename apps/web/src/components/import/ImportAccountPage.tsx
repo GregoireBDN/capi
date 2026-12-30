@@ -87,7 +87,8 @@ export function ImportAccountPage({
         <AccountMonths group={group} today={today} />
         <BalanceGaps group={group} today={today} />
       </section>
-      <section aria-label="Imports" className="space-y-2">
+      {/* Close under the calendar, as in the app (the owner, 2026-12-30). */}
+      <section aria-label="Imports" className="-mt-3 space-y-2">
         <SectionTitle title="Imports" />
         <AccountImportsList
           group={group}
