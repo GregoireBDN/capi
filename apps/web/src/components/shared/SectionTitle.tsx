@@ -29,22 +29,27 @@ export function SectionTitle({
   wrap?: boolean
 }) {
   const Heading = level === 3 ? 'h3' : 'h2'
+  const heading = (
+    <Heading
+      id={id}
+      className={cn(
+        'leading-tight font-bold tracking-tight',
+        wrap ? 'min-w-0 text-balance' : 'truncate',
+      )}
+    >
+      {title}
+    </Heading>
+  )
   return (
     <div className="flex min-h-11 items-center justify-between gap-3 px-1">
-      <div className="min-w-0">
-        <Heading
-          id={id}
-          className={cn(
-            'leading-tight font-bold tracking-tight',
-            wrap ? 'min-w-0 text-balance' : 'truncate',
-          )}
-        >
-          {title}
-        </Heading>
-        {note && (
+      {note ? (
+        <div className="min-w-0">
+          {heading}
           <p className="text-muted-foreground truncate text-xs">{note}</p>
-        )}
-      </div>
+        </div>
+      ) : (
+        heading
+      )}
       {end}
     </div>
   )
