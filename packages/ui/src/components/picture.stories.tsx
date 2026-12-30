@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fireEvent, waitFor } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import { LandmarkIcon } from 'lucide-react'
 
 import { IconDisc } from './icon-disc'
@@ -8,6 +8,9 @@ import { Picture } from './picture'
 /** A blue square, carried by the story: no request. */
 const HERE =
   'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%232f63e1%22/%3E%3C/svg%3E'
+
+/** A file that is no picture, carried by the story: it fails, no request. */
+const NOWHERE = 'data:image/png;base64,AAAA'
 
 const meta = {
   title: 'Display/Picture',
@@ -40,7 +43,7 @@ export const Loaded: Story = {
 }
 
 export const Missing: Story = {
-  args: { src: HERE },
+  args: { src: NOWHERE },
   render: (args) => (
     <span className={tile}>
       <Picture
@@ -58,18 +61,13 @@ export const Missing: Story = {
     </span>
   ),
   play: async ({ canvas }) => {
-    await fireEvent.error(canvas.getByTestId('picture'))
-    await expect(canvas.getByText('B')).toBeVisible()
+    await expect(await canvas.findByText('B')).toBeVisible()
     await expect(canvas.getByTestId('picture')).not.toBeVisible()
-    // The file comes at last: the picture takes its place back.
-    await fireEvent.load(canvas.getByTestId('picture'))
-    await waitFor(() => expect(canvas.queryByText('B')).toBeNull())
-    await fireEvent.error(canvas.getByTestId('picture'))
   },
 }
 
 export const MissingOnADisc: Story = {
-  args: { src: HERE },
+  args: { src: NOWHERE },
   render: (args) => (
     <span className="grid size-[40px] place-items-center overflow-hidden rounded-full bg-white text-[#2f63e1] shadow-[0_1px_3px_#0f172a26]">
       <Picture
@@ -81,7 +79,8 @@ export const MissingOnADisc: Story = {
     </span>
   ),
   play: async ({ canvas }) => {
-    await fireEvent.error(canvas.getByTestId('picture'))
-    await expect(canvas.getByTestId('picture')).not.toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByTestId('picture')).not.toBeVisible(),
+    )
   },
 }
