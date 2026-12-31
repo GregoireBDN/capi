@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react'
 import { linkOptions } from '@tanstack/react-router'
 import {
+  ArrowDownLeftIcon,
   CarIcon,
   CoinsIcon,
   FileTextIcon,
+  LandmarkIcon,
+  ReceiptTextIcon,
+  ShoppingCartIcon,
   TrendingUpIcon,
   WalletIcon,
 } from 'lucide-react'
@@ -33,8 +37,6 @@ const KEPT: Partial<Record<string, KeptKind>> = {
   trip: { icon: CarIcon },
   car: { icon: CarIcon },
   dividend: { icon: CoinsIcon },
-  // The end of the month has no page (#1551).
-  forecast: { icon: TrendingUpIcon },
 }
 
 const markOf = (Icon: LucideIcon, color: string): ReactNode => (
@@ -43,12 +45,21 @@ const markOf = (Icon: LucideIcon, color: string): ReactNode => (
   </IconDisc>
 )
 
+/** The end of the month has no page (#1551): a mark for each of its lines. */
+const FORECAST: Partial<Record<string, LucideIcon>> = {
+  now: LandmarkIcon,
+  debits: ReceiptTextIcon,
+  credits: ArrowDownLeftIcon,
+  daily: ShoppingCartIcon,
+}
+
 /** A payslip, a paper, a trip, a car or a dividend, in the answer's colour. */
 export function keptThing(
   { kind, id }: { kind: string; id: string },
   color: string,
 ): NamedThing | undefined {
-  const kept = KEPT[kind]
+  const kept: KeptKind | undefined =
+    kind === 'forecast' ? { icon: FORECAST[id] ?? TrendingUpIcon } : KEPT[kind]
   return (
     kept && { mark: markOf(kept.icon, color), color, target: kept.target?.(id) }
   )

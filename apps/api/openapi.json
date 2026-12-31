@@ -40224,6 +40224,10 @@
             "nullable": true,
             "description": "Signed cents; null when the row has none."
           },
+          "wholeEuros": {
+            "type": "boolean",
+            "description": "Said without its cents: part of an estimate."
+          },
           "words": {
             "type": "string",
             "example": "84 210 km",
@@ -40376,6 +40380,10 @@
             "type": "integer",
             "nullable": true,
             "description": "The figure of the answer."
+          },
+          "wholeEuros": {
+            "type": "boolean",
+            "description": "Said without its cents: an estimate, already rounded."
           },
           "words": {
             "type": "string",

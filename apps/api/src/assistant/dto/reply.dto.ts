@@ -59,6 +59,12 @@ export class AssistantRowDto extends AssistantThingDto {
   amountCents!: number | null
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Said without its cents: part of an estimate.',
+  })
+  wholeEuros?: boolean
+
+  @ApiPropertyOptional({
     type: String,
     example: '84 210 km',
     description: 'What it says in the amount’s place, when it is no amount.',
@@ -199,6 +205,12 @@ export class AssistantReplyDto {
 
   @ApiProperty(CENTS('The figure of the answer.'))
   amountCents!: number | null
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Said without its cents: an estimate, already rounded.',
+  })
+  wholeEuros?: boolean
 
   @ApiProperty({
     type: String,

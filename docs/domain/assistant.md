@@ -68,7 +68,7 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | What is left to do              | À faire                                                                        |
 | Everything else                 | No figure: the page where it is done (`page.answers.ts`), until #1675          |
 
-« Fais-moi une prévision » (#1551) has no page to open, so the answer says how the month ends (`answers/forecast-lines.ts`): what is on the account, still to pay, to receive, and the day-to-day estimate; these lines add up to the figure, one at 0 € is left out, and none is a key.
+« Fais-moi une prévision » (#1551) has no page to open, so the answer says how the month ends (`answers/forecast-lines.ts`): what is on the account, « Factures » and « Rentrées » by name, then « Courses, sorties… », said to be an estimate. A guess to the cent would look known: the figure and the estimate are rounded (`roughly`, 50 €), and nothing shows its cents (`wholeEuros`). A line at 0 € is left out, and none is a key.
 
 What is asked of operations besides their sum is `answers/operations.ts` (how many times, the biggest, the last, by shop) and `summed.ts` (an average, a comparison, « que d'habitude »); of subscriptions, `subscriptions.answers.ts` (how many, a year, the dearest, the next); of a balance, `worth-then.ts` (a past day, since when).
 
