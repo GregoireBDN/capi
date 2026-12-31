@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { PencilIcon, PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { APP_SCROLL_ID } from './app-scroll'
 import { DefaultPageBack } from './PageBack'
 import { PageHeader } from './PageHeader'
 import { useTrailingUnder } from './trailing-fit'
@@ -380,5 +381,37 @@ describe('PageHeader trailing keys (#1206)', () => {
     expect(keys.parentElement).toBe(
       screen.getByText('Mois').closest('p')?.parentElement,
     )
+  })
+})
+
+describe('PageHeader groups', () => {
+  const page = (shown: string) => (
+    <div id={APP_SCROLL_ID}>
+      <PageHeader
+        title="Catégories"
+        group={{ shown, tabs: <p>Onglets</p>, end: <p>Ajouter</p> }}
+      />
+    </div>
+  )
+
+  it('starts another group at its top, only once folded', () => {
+    const { container, rerender } = render(page('expense'))
+    const scrollTo = vi.fn()
+    const scroller = container.querySelector(`#${APP_SCROLL_ID}`)!
+    scroller.scrollTo = scrollTo
+    const header = container.querySelector<HTMLElement>('[data-page-header]')!
+    expect(header).toContainElement(screen.getByText('Onglets'))
+    expect(header).toContainElement(screen.getByText('Ajouter'))
+
+    rerender(page('income'))
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    header.dataset['folded'] = 'done'
+    vi.spyOn(header, 'offsetHeight', 'get').mockReturnValue(134)
+    const bar = header.firstElementChild as HTMLElement
+    vi.spyOn(bar, 'offsetHeight', 'get').mockReturnValue(112)
+    vi.spyOn(bar, 'offsetTop', 'get').mockReturnValue(-52)
+    rerender(page('transfer'))
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 74 })
   })
 })

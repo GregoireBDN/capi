@@ -31,7 +31,7 @@ export function Segments<TValue extends string>({
       style={{
         flexDirection: 'row',
         padding: 3,
-        borderRadius: 25,
+        borderRadius: 22,
         backgroundColor: theme.control,
       }}
     >
@@ -41,6 +41,8 @@ export function Segments<TValue extends string>({
           <Press
             key={option.value}
             sink={0.97}
+            // 44 high with the track around it.
+            hitSlop={{ top: 3, bottom: 3 }}
             accessibilityRole="radio"
             accessibilityState={{ checked: shown }}
             onPress={() => {
@@ -50,8 +52,8 @@ export function Segments<TValue extends string>({
             }}
             style={{
               flex: 1,
-              minHeight: 44,
-              borderRadius: 22,
+              minHeight: 38,
+              borderRadius: 19,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: shown ? pill : 'transparent',

@@ -128,7 +128,21 @@ export function CategoriesPage() {
       <PageHeader
         title="Catégories"
         group={{
-          name: KIND_GROUP_LABELS[kind],
+          shown: kind,
+          tabs: (
+            <SegmentedControl
+              fullWidth
+              aria-label="Type de catégorie"
+              value={kind}
+              onValueChange={setKind}
+            >
+              {TRANSACTION_KINDS.map((each) => (
+                <SegmentedControlItem key={each} value={each}>
+                  {KIND_TAB_LABELS[each]}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          ),
           end: (
             <AddPill
               label={`Ajouter une catégorie, ${KIND_GROUP_LABELS[kind]}`}
@@ -154,18 +168,6 @@ export function CategoriesPage() {
       {/* One column on every screen (the owner's rule, #540). */}
       {categories.isSuccess && (
         <div className="space-y-4">
-          <SegmentedControl
-            fullWidth
-            aria-label="Type de catégorie"
-            value={kind}
-            onValueChange={setKind}
-          >
-            {TRANSACTION_KINDS.map((each) => (
-              <SegmentedControlItem key={each} value={each}>
-                {KIND_TAB_LABELS[each]}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
           <KindCategories
             kind={kind}
             categories={categories.data}

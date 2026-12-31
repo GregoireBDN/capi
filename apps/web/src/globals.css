@@ -800,6 +800,25 @@ html[data-feedback-shot]::view-transition-new(root) {
     gap: 7px;
     min-width: 0;
   }
+  /* « + Ajouter » closes into a round « + », as big as the eye beside it. */
+  [data-page-folded] [data-head-add] button {
+    --word: calc(1 - var(--fold));
+    height: calc(28px + 8px * var(--fold));
+    min-width: calc(28px + 8px * var(--fold));
+    justify-content: center;
+    gap: calc(5.5px * var(--word));
+    padding-block: 0;
+    padding-inline: calc(11px * var(--word)) calc(13.75px * var(--word));
+  }
+  [data-page-folded] [data-head-add] button > span {
+    max-width: calc(4rem * var(--word));
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: calc(1 - var(--fold) * 1.8);
+  }
+  [data-page-header][data-group][data-folded] > [data-page-header-bar] {
+    height: calc(var(--head-line) + var(--head-tabs));
+  }
   /* 23px of title, 17px of words: alone, the title is in the middle. */
   [data-page-header][data-folded] [data-head-column] {
     flex: 1;
@@ -935,6 +954,69 @@ html[data-feedback-shot]::view-transition-new(root) {
   [data-head-amount] {
     transition: none;
   }
+}
+
+/* A group's tabs: the header's second line on every width, whole or folded
+   (the owner, 2026-12-31: on a computer too, never beside the title). */
+[data-page-header][data-group] {
+  --head-tabs: 54px;
+  /* The list is theirs: close under them. */
+  margin-block-end: 16px;
+}
+[data-page-header][data-group] > [data-page-header-bar] {
+  padding-block-end: var(--head-tabs);
+}
+[data-head-tabs] {
+  position: absolute;
+  inset: auto 1rem 0;
+}
+[data-page-header][data-folded] [data-head-tabs] {
+  bottom: 8px;
+}
+/* Folded, a little more air between the smaller title and them. */
+[data-page-header][data-group][data-folded] {
+  --head-tabs: 60px;
+}
+@media (width >= 48rem) {
+  [data-page-header][data-group][data-folded] {
+    --head-tabs: 68px;
+  }
+}
+@media (width >= 40rem) {
+  [data-head-tabs] {
+    inset-inline: 1.5rem;
+  }
+}
+/* On a computer « + Ajouter » is a round « + » (the owner, 2026-12-31), as
+   tall as the page's tile once folded. Its box keeps one size, for
+   `FoldScrub` to move it and not scale it. */
+@media (width >= 48rem) {
+  [data-page-header][data-group] [data-head-add] {
+    --size: calc(2.25rem - 0.75rem * var(--fold, 0));
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 2.25rem;
+    height: 1.5rem;
+    margin-block: 0;
+    & button {
+      justify-content: center;
+      width: var(--size);
+      height: var(--size);
+      padding: 0;
+      & svg {
+        width: calc(var(--size) * 0.55);
+        height: calc(var(--size) * 0.55);
+      }
+      & > span {
+        display: none;
+      }
+    }
+  }
+}
+/* A short group chosen while the header is folded keeps it folded. */
+[data-page-folded]:has([data-page-header][data-group]) #main-content {
+  min-height: calc(100dvh + 8rem);
 }
 
 /* The folded page header on a computer (the owner's « Collé au cadre »,
