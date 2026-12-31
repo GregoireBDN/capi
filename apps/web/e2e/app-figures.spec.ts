@@ -16,7 +16,7 @@ const PAGES = [
   { name: 'Tableau de bord', web: '/dashboard', app: '/' },
   { name: 'Budget', web: '/budget', app: '/budget' },
   { name: 'Patrimoine', web: '/accounts', app: '/accounts' },
-  { name: 'Dépenses partagées', web: '/owed', app: '/owed' },
+  { name: 'Remboursements', web: '/owed', app: '/owed' },
 ]
 
 /** « 1 234,56 € », with its sign: every amount in euros of a text, sorted. */

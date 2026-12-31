@@ -64,7 +64,7 @@ function Rows() {
         <NavRow
           href="#"
           icon={<UsersRoundIcon />}
-          label="Dépenses partagées"
+          label="Remboursements"
           tone="pink"
           dot
           dotLabel="On me doit de l’argent"
@@ -80,7 +80,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const links = within(canvasElement).getAllByRole('link')
     await expect(links).toHaveLength(8)
-    await expect(links[6]).toHaveAccessibleName(/Dépenses partagées/)
+    await expect(links[6]).toHaveAccessibleName(/Remboursements/)
   },
 }
 

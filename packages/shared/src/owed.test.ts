@@ -25,7 +25,7 @@ const charge = (
 })
 const none = { contacts: [], settled: [] }
 
-describe('personLines (« Dépenses partagées »)', () => {
+describe('personLines (« Remboursements »)', () => {
   it('nets both ways per person, the most open first, the settled apart', () => {
     const { open, settled } = personLines({
       owedToMe: {

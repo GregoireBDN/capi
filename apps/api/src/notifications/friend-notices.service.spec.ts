@@ -181,7 +181,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
               kind: 'link_requested',
               message: {
                 title: 'Spec owner veut te relier dans Capi',
-                body: 'À accepter dans Dépenses partagées',
+                body: 'À accepter dans Remboursements',
                 url: '/owed',
               },
             },

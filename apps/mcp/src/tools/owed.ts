@@ -41,7 +41,7 @@ export async function sharingContacts(
     .catch(unlessModuleOff(null))
   if (contacts) return contacts
   throw new ToolInputError(
-    'Le module Dépenses partagées est coupé dans Capi (Réglages › Modules) : rien ne se partage. Rien n’a été modifié.',
+    'Le module Remboursements est coupé dans Capi (Réglages › Modules) : rien ne se partage. Rien n’a été modifié.',
   )
 }
 

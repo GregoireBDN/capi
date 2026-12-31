@@ -369,7 +369,7 @@ export const linkRepaymentTool = defineTool({
       `Reste dans sa catégorie : ${euros(result.restCents ?? rest)}.`,
       balance,
       '',
-      'Pour annuler : délier le remboursement dans l’application (page de la personne, « Dépenses partagées »).',
+      'Pour annuler : délier le remboursement dans l’application (page de la personne, « Remboursements »).',
     ].join('\n')
   },
 })

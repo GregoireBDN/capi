@@ -67,7 +67,7 @@ describe('MenuPage on a computer (#1475)', () => {
       'Opérations',
       'Abonnements',
       'Patrimoine',
-      'Dépenses partagées',
+      'Remboursements',
     ])
     expect(rows('Menu')[0]).toBe('Bilans')
     // The dashboard cannot be moved.
@@ -93,7 +93,7 @@ describe('MenuPage on a computer (#1475)', () => {
       'Opérations',
       'Bilans',
       'Patrimoine',
-      'Dépenses partagées',
+      'Remboursements',
     ])
     expect(rows('Menu').at(-1)).toBe('Abonnements')
     expect(

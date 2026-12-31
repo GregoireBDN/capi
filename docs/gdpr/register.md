@@ -2,7 +2,7 @@
 
 Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-10 (#571, vault #789, Google sign-in #896, Google Drive #898); entry 7 on 2026-12-29 (#1523).
 
-People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Dépenses partagées », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
+People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Remboursements », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
 
 ## 1. Account and sign-in
 

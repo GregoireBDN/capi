@@ -18,7 +18,7 @@ import { type Db, NOW, withFuelFixture } from './testing/fuel-fixture'
 
 /**
  * Fuel shared with a contact (#963): the pot of a month is the owner's
- * fuel expenses, split at the month end into « Dépenses partagées ».
+ * fuel expenses, split at the month end into « Remboursements ».
  * Against the migrated test database, each test rolled back. Synthetic
  * names and amounts only.
  */

@@ -143,7 +143,7 @@ describe('AppSidebar', () => {
       ['Opérations', '/transactions'],
       ['Abonnements', '/subscriptions'],
       ['Patrimoine', '/accounts'],
-      ['Dépenses partagées', '/owed'],
+      ['Remboursements', '/owed'],
       ['Menu', '/menu'],
     ])
     expect(nav.queryByRole('group')).toBeNull()

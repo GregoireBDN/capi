@@ -30,7 +30,7 @@ function undoOf(undo: () => Promise<unknown>) {
 }
 
 /**
- * One change from a panel of « Dépenses partagées »: the panel closes, the
+ * One change from a panel of « Remboursements »: the panel closes, the
  * pages read again, a toast says it with « Annuler » when it can be taken
  * back. A refusal stays in the panel, in words.
  */

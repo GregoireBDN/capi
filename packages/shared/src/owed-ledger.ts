@@ -1,4 +1,4 @@
-import { monthOf } from './calendar'
+import { formatShortMonth, monthOf, monthWord } from './calendar'
 
 /** What the ledger reads of an item owed either way. */
 export interface LedgerItem {
@@ -344,6 +344,51 @@ export function ledgerMonths<T extends Flow>(
   }
   return months
 }
+
+/** A month of « Les comptes » with where it starts and where it ends. */
+export interface LedgerStep<T> extends LedgerMonth<T> {
+  /** What was left to settle before the month: the older months' sum. */
+  startCents: number
+  /** What is left after it: `startCents` plus the month's own sum. */
+  endCents: number
+  /** The oldest month shown: it starts from even, nothing to say. */
+  first: boolean
+}
+
+/**
+ * The months of « Les comptes » one at a time (the owner's « Un mois à la
+ * fois », 2026-12-30: the whole history unrolled was « bizarre »): the same
+ * months, newest first, each with what was left to settle at its start and
+ * at its end. Only months that hold a flow: the arrows skip the empty ones.
+ */
+export function ledgerSteps<T extends Flow>(
+  entries: readonly T[],
+): LedgerStep<T>[] {
+  const months = ledgerMonths(entries)
+  let after = months.reduce((sum, month) => sum + month.cents, 0)
+  return months.map((month, index) => {
+    const endCents = after
+    after -= month.cents
+    return {
+      ...month,
+      startCents: after,
+      endCents,
+      first: index === months.length - 1,
+    }
+  })
+}
+
+/**
+ * The name of a step beside the arrows: « Décembre », with its year when
+ * it is not the current one (« Déc. 2025 » stays short beside the title).
+ */
+export function stepName(month: string, current: string): string {
+  return month.slice(0, 4) === current.slice(0, 4)
+    ? capital(monthWord(month))
+    : capital(formatShortMonth(month))
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** What is left to settle: the sum of every counted flow. */
 export function ledgerTotal(entries: readonly Flow[]): number {

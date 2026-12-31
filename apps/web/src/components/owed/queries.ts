@@ -46,7 +46,7 @@ import { ApiRequestError, unwrap } from '#/lib/queries'
 
 /**
  * Money owed between the owner and the people around him (#359): the
- * « Dépenses partagées » lists, contacts, shares, repayments and debts.
+ * « Remboursements » lists, contacts, shares, repayments and debts.
  */
 
 export const UNDO_TOAST_MS = 8_000

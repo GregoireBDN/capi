@@ -17,7 +17,7 @@ import { defineTool } from './tool.js'
 const CHECK_LABELS: Record<IntegrityCheck, string> = {
   balances: 'Soldes bancaires',
   crypto: 'Quantités crypto',
-  owed: 'Dépenses partagées',
+  owed: 'Remboursements',
   totals: 'Totaux du mois',
 }
 

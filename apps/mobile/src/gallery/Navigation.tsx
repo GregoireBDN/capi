@@ -59,7 +59,7 @@ export function Navigation() {
           />
           <NavRow
             icon={UsersRound}
-            label="Dépenses partagées"
+            label="Remboursements"
             tone="chart5"
             dot="on me doit de l’argent"
             onPress={nothing}

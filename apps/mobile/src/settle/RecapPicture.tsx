@@ -7,7 +7,7 @@ import type { ViewInstance } from 'react-native'
 import type { Ref } from 'react'
 import wordmark from '../../assets/brand/wordmark.png'
 import { categoryIcon } from '#/lib/icons'
-import { Shine, WhoPays } from '#/owed/Summary'
+import { Shine, WhoPays } from '#/owed/PictureBlue'
 import { Image } from '#/ui/covered'
 import { T } from '#/ui/T'
 

@@ -355,7 +355,7 @@ function TodoEntry({ active }: { active: boolean }) {
 
 /**
  * What people owe the owner (#359), whole euros, hidden at 0, and wherever
- * the row is too narrow for it beside « Dépenses partagées » (#409: the
+ * the row is too narrow for it beside « Remboursements » (#409: the
  * phone's menu, the column of small tablets), so the name is never covered.
  */
 function OwedBadge({ to }: { to: string }) {
