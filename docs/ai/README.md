@@ -11,8 +11,8 @@ What a session working on the repository loads (CLAUDE.md) or reads when the tas
 | File                                  | Size      | Budget                                         | Role                                                                                      |
 | ------------------------------------- | --------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [`CLAUDE.md`](../../CLAUDE.md)        | 24.9 KB   | 25.0 KB (100 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
-| [`DESIGN.md`](../../DESIGN.md)        | 44.7 KB   | none                                           | Design tokens and do's and don'ts (#693), read before any screen                          |
-| [`docs/domain/`](../domain/README.md) | 1026.0 KB | none                                           | 69 files, one per domain, read only for the feature being changed                         |
+| [`DESIGN.md`](../../DESIGN.md)        | 45.0 KB   | none                                           | Design tokens and do's and don'ts (#693), read before any screen                          |
+| [`docs/domain/`](../domain/README.md) | 1028.3 KB | none                                           | 69 files, one per domain, read only for the feature being changed                         |
 
 ## Claude Code skills (repository)
 
