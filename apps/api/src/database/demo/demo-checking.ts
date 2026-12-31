@@ -124,6 +124,13 @@ function subscriptionRows(m: Month): void {
   if (m.fromEnd % 3 === 1) {
     add(m, 22, { amountCents: -(2_350 + m.fromEnd * 410), rawLabel: paypal })
   }
+  // Two subscriptions under Apple's one name (#1832): storage every month,
+  // and a yearly one paid once, last month, left to follow.
+  const apple = 'CORK APPLE COM/BILL'
+  add(m, 21, { ...cb(m, 21, apple), amountCents: -299 })
+  if (m.fromEnd === 1) {
+    add(m, 24, { ...cb(m, 24, apple), amountCents: -9_900 })
+  }
   // Cancelled (« Résilier ») after last month's charge: none this month.
   if (m.fromEnd >= 1) {
     add(m, 13, { ...cb(m, 13, 'PARIS VIDEOPASS'), amountCents: -999 })

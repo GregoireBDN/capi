@@ -36,6 +36,7 @@ describe('RecurringController (HTTP)', () => {
   const service = {
     detect: vi.fn(),
     list: vi.fn(),
+    splitMerged: vi.fn(),
     summary: vi.fn(),
     update: vi.fn(),
     confirm: vi.fn(),

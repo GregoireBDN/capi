@@ -17,11 +17,12 @@ import {
 import type { RecurringStatus } from '#/database/schema/domain-enums'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import { parisToday } from '#/common/calendar'
-import { joinSeries, leaveSeries, removeFollowed } from './series-charges'
+import { joinSeries, leaveSeries, removeItem } from './series-charges'
 import { unfollowedCharges } from './unfollowed'
 import type { Executor } from './series-transactions'
 import { createDueCharges } from './due-charges'
 import { detectIn } from './detect-run'
+import { splitMergedItems } from './split-merged'
 import {
   type RecurringHooks,
   RecurringExtensions,
@@ -159,7 +160,12 @@ export class RecurringService {
     })
   }
 
-  /** Items with their stats, by name; `ended` is judged against `today`. */
+  /** Splits the items of a payment intermediary (#1832), then detects again. */
+  async splitMerged(today: string = parisToday()): Promise<void> {
+    const moved = await this.db.transaction((tx) => splitMergedItems(tx))
+    if (moved > 0) await this.detect(today)
+  }
+
   /** One item as the API shows it (after a write, for instance). */
   async findOne(
     id: string,
@@ -173,6 +179,7 @@ export class RecurringService {
     return item
   }
 
+  /** Items with their stats, by name; `ended` is judged against `today`. */
   list(
     status?: RecurringStatus,
     today: string = parisToday(),
@@ -321,20 +328,10 @@ export class RecurringService {
 
   /**
    * Removes an item, the undo of what created it: a prepaid declaration (its
-   * payments are unlinked), or a follow by hand (#938, `removeFollowed`).
+   * payments are unlinked), or a follow by hand (#938, `removeItem`).
    */
   async remove(id: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [item] = await tx
-        .select({ termMonths: recurringItemsTable.termMonths })
-        .from(recurringItemsTable)
-        .where(eq(recurringItemsTable.id, id))
-        .for('update')
-      if (!item) throw new NotFoundException('Recurring item not found')
-      if (item.termMonths === null) await removeFollowed(tx, id)
-      // `prepaid_item_id` and `series_item_id` are set null by their keys.
-      await tx.delete(recurringItemsTable).where(eq(recurringItemsTable.id, id))
-    })
+    await this.db.transaction((tx) => removeItem(tx, id))
   }
 
   /**
