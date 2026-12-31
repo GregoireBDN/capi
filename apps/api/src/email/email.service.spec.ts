@@ -18,11 +18,10 @@ import {
   SEND_ATTEMPTS,
 } from './email.service'
 import { PHONE_CID } from './invitation-image'
-import { LOGO_CID } from './logo'
 import { EmailSendError } from './smtp-errors'
 
 /**
- * The one sending path (#677): HTML and plain text, the logo attached
+ * The one sending path (#677): HTML and plain text, the picture attached
  * inline, the sender and its domain, retries on transient failures only,
  * and logs that never carry the recipient, the link or the body.
  * Nodemailer is mocked: nothing leaves the machine.
@@ -71,40 +70,46 @@ describe('EmailService', () => {
     return transport.sendMail.mock.calls[0]![0] as SendMailOptions
   }
 
-  it('sends HTML and a plain-text part, with the logo inline', async () => {
+  it('sends HTML and a plain-text part, with no picture', async () => {
     await expect(service.sendPasswordReset(TO, LINK)).resolves.toBeUndefined()
     const mail = sent()
     expect(mail.to).toBe(TO)
-    expect(mail.html).toContain(`cid:${LOGO_CID}`)
-    expect(mail.text).toContain('Choisissez-en un nouveau')
+    expect(mail.text).toContain('grave.')
     expect(mail.text).toContain(LINK)
     expect(mail.text).not.toContain('<')
-    expect(mail.attachments).toEqual([
-      expect.objectContaining({ cid: LOGO_CID, contentType: 'image/png' }),
-    ])
+    expect(mail.attachments).toEqual([])
     expect(mail.from).toEqual({ name: 'Capi', address: 'noreply@capi.app' })
     expect(mail.messageId).toMatch(/^<[0-9a-f-]{36}@capi\.app>$/)
     expect(mail.date).toBeInstanceOf(Date)
   })
 
-  it('attaches the invitation its own picture, not the logo', async () => {
-    await service.sendInvitation(TO, LINK, { invitedBy: 'Alex', name: 'Ami' })
-    const mail = sent()
-    expect(mail.subject).toBe('Alex t’invite sur Capi')
-    expect(mail.attachments?.map(({ cid }) => cid)).toEqual([PHONE_CID])
+  it('invites a friend, or asks a tester for their opinion', async () => {
+    const friend = { invitedBy: 'Alex', name: 'Ami', tester: false }
+    await service.sendInvitation(TO, LINK, friend)
+    expect(sent().subject).toBe('Alex t’invite sur Capi')
+    expect(sent().attachments).toEqual([
+      expect.objectContaining({ cid: PHONE_CID, contentType: 'image/png' }),
+    ])
+
+    transport.sendMail.mockClear()
+    await service.sendInvitation(TO, LINK, { ...friend, tester: true })
+    expect(sent().subject).toBe('Invitation à essayer Capi')
+    expect(sent().text).toContain('L’app iPhone arrive bientôt')
   })
 
-  it('invites a tester to the beta test while TestFlight installs the app', async () => {
+  it('offers the app once TestFlight installs it', async () => {
     const before = env.TESTFLIGHT_URL
     onTestFinished(() => {
       env.TESTFLIGHT_URL = before
     })
     env.TESTFLIGHT_URL = 'https://testflight.apple.com/join/exemple'
-    await service.sendInvitation(TO, LINK, { invitedBy: 'Alex', name: 'Ami' })
-    const mail = sent()
-    expect(mail.subject).toBe('Invitation à essayer Capi')
-    expect(mail.text).toContain('testflight.apple.com/join/exemple')
-    expect(mail.text).toContain('Alex')
+    await service.sendInvitation(TO, LINK, {
+      invitedBy: 'Alex',
+      name: 'Ami',
+      tester: true,
+    })
+    expect(sent().text).toContain('testflight.apple.com/join/exemple')
+    expect(sent().text).not.toContain('bientôt')
   })
 
   it('tries again on a transient failure, then sends', async () => {
@@ -154,7 +159,7 @@ describe('EmailService', () => {
       expect(line).not.toContain('exemple.test')
       expect(line).not.toContain('jeton')
       expect(line).not.toContain('lien-fictif')
-      expect(line).not.toContain('Réinitialisation')
+      expect(line).not.toContain('nouveau mot de passe')
     }
     expect(logs.join('\n')).toContain(
       'password-reset email: try 1 of 3 failed (ETIMEDOUT)',

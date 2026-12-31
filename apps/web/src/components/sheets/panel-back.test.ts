@@ -16,6 +16,8 @@ const NOT_A_PANEL = [
   // Out of Réglages, on top of the app's column.
   'settings/SettingsNav.tsx',
   'shared/TileBackBadge.tsx',
+  // The « Code anti-oubli » alone, a blue screen of the welcome.
+  'welcome/KeyScreen.tsx',
 ]
 
 describe('‹ of the panels (#1707)', () => {

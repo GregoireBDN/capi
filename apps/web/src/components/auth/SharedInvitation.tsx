@@ -58,6 +58,12 @@ export function SharedInvitation({
         >
           {install ? '2. Créer mon compte' : 'Créer mon compte'}
         </Button>
+        {/* Nothing to tap: the email of an invitation says the same. */}
+        {invitation.installUrl === null && (
+          <p className="bg-primary/5 text-muted-foreground rounded-control py-2.5 text-center text-sm">
+            L’app iPhone arrive bientôt
+          </p>
+        )}
       </div>
     </main>
   )

@@ -50,7 +50,6 @@ import { readSidebarOpen } from '#/lib/sidebar-state'
 import { OfflineLeftovers } from '#/components/pwa'
 import { useLaunchQueue } from '#/lib/pwa/launch-queue'
 import { TermsUpdateNotice } from '#/components/legal'
-import { RecoveryKeyPrompt } from '#/components/data-key'
 
 /**
  * Authenticated layout (pathless): every route under `routes/_app/` requires a
@@ -109,7 +108,8 @@ function AppLayout() {
   const discreet = useDiscreetShell()
   const environment = useAppEnvironment()
   const closed = useLocation({
-    select: (location) => location.pathname === ROUTES.welcome,
+    select: ({ pathname }) =>
+      pathname === ROUTES.welcome || pathname === ROUTES.recoveryKey,
   })
   // Documents just added: gone on with or cancelled, never left by the
   // phone's header or tab bar (#1647).
@@ -242,9 +242,6 @@ function ShellPrompts({ user, example }: { user: UserDto; example: boolean }) {
       {!example && <OfflineLeftovers userId={user.id} />}
       {/* Once, when the terms changed since they were accepted (#761). */}
       {user.termsToAccept && <TermsUpdateNotice />}
-      {/* The recovery key of the data key, until it is kept (#745); not
-          over the terms. */}
-      {own && !user.termsToAccept && <RecoveryKeyPrompt email={user.email} />}
     </>
   )
 }
@@ -257,6 +254,7 @@ function ShellPrompts({ user, example }: { user: UserDto; example: boolean }) {
 function isExamplePage(pathname: string): boolean {
   return (
     pathname !== ROUTES.welcome &&
+    pathname !== ROUTES.recoveryKey &&
     pathname !== ROUTES.settings &&
     !pathname.startsWith(`${ROUTES.settings}/`)
   )
@@ -264,8 +262,9 @@ function isExamplePage(pathname: string): boolean {
 
 /**
  * A screen of its own, without the shell: the welcome (#1536, the owner's
- * « plus fermé, sans le header »). No header, no menu, no tab bar, and none
- * of the shell's prompts (recovery key): they wait for the app.
+ * « plus fermé, sans le header ») and the « Code anti-oubli » from
+ * Réglages. No header, no menu, no tab bar, and none of the shell's
+ * prompts: they wait for the app.
  */
 function ClosedLayout({
   environment,

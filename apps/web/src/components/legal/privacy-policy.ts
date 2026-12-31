@@ -76,7 +76,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
         list: [
           'Hostinger loue le serveur, situé dans l’Union européenne.',
           'Un second hébergeur, dans l’Union européenne, garde chaque nuit une copie chiffrée de la base. Il ne peut pas la lire.',
-          'Resend envoie les e-mails de Capi (invitation, vérification, rappels). C’est une société américaine : l’adresse e-mail et le texte du message transitent par les États-Unis, encadrés par le Data Privacy Framework UE–États-Unis et des clauses contractuelles types. Les e-mails ne contiennent jamais de montant ni de libellé.',
+          'Resend envoie les e-mails de Capi (invitation, vérification, rappels). C’est une société américaine : l’adresse e-mail et le texte du message transitent par les États-Unis, encadrés par le Data Privacy Framework UE–États-Unis et des clauses contractuelles types. Ils ne contiennent ni solde ni libellé bancaire. Seul l’e-mail sur une dépense partagée entre amis en donne le nom, la date et le montant, et le mot de votre ami s’il la conteste ; vous pouvez l’arrêter dans Réglages › Notifications.',
           'L’application iPhone est distribuée par Apple (TestFlight) : Apple sait que vous l’installez, avec votre compte Apple, et ne reçoit rien de vos comptes ni de ce que vous faites dans Capi. Elle ne contient aucun outil de mesure ni de suivi.',
           'Seule exception : les notifications de cette application passent par Apple, qui peut en lire le titre et la ligne de texte. Ils ne contiennent jamais de montant, de solde, de libellé bancaire ni de numéro de compte.',
           'Le service de notifications de votre navigateur (Apple, Google, Mozilla) transmet un message chiffré qu’il ne peut pas lire.',

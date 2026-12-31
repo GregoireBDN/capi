@@ -63,7 +63,7 @@ export function FeedbackPanel({
   )
 }
 
-/** The tester in their colour of every other page. */
+/** The tester with their disc of every other page. */
 function Sender({ name, about }: { name: string; about: string }) {
   const tester = useFigures().data?.testers.find((t) => t.name === name)
   return (

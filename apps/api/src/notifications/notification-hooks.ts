@@ -43,11 +43,18 @@ export type ReminderMessage = (
  */
 export type InboxSource = (now: Date) => Promise<void>
 
-/** A claim as a notice shows it: its title (empty when locked), day and state. */
-interface NoticeClaim {
+/** A shared expense as a notice reads it; only its email shows the amounts. */
+export interface NoticeClaim {
+  /** Empty when locked. */
   title: string
   bookedOn: string
   fullyRepaid: boolean
+  /** Integer cents: the whole share, what came back, what is left. */
+  amountCents: number
+  repaidCents: number
+  remainingCents: number
+  /** « Contester »: the word for the other, or null. */
+  disputeNote: string | null
 }
 
 /** Reads claims shared between linked people (#561) by id. */

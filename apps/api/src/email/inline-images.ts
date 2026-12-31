@@ -1,32 +1,25 @@
 import type { SendMailOptions } from 'nodemailer'
 import { PHONE_CID, PHONE_PNG_BASE64 } from './invitation-image'
-import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
 
-/** Every picture an email may show: a PNG that travels with it (#677). */
-const INLINE_IMAGES = [
-  { cid: LOGO_CID, filename: 'capi.png', content: LOGO_PNG_BASE64 },
-  { cid: PHONE_CID, filename: 'capi-app.png', content: PHONE_PNG_BASE64 },
-]
+const SRC = `"cid:${PHONE_CID}"`
 
-const imagesIn = (html: string) =>
-  INLINE_IMAGES.filter(({ cid }) => html.includes(`"cid:${cid}"`))
-
-/** The pictures this email shows, attached inline, and no other. */
+/** The invitation's iPhone, attached inline to the email that shows it. */
 export function inlineAttachments(
   html: string,
 ): NonNullable<SendMailOptions['attachments']> {
-  return imagesIn(html).map((image) => ({
-    ...image,
-    encoding: 'base64',
-    contentType: 'image/png',
-  }))
+  if (!html.includes(SRC)) return []
+  return [
+    {
+      cid: PHONE_CID,
+      content: PHONE_PNG_BASE64,
+      filename: `${PHONE_CID}.png`,
+      encoding: 'base64',
+      contentType: 'image/png',
+    },
+  ]
 }
 
 /** The same HTML for a browser, which knows no `cid:`. */
 export function withDataUrls(html: string): string {
-  return imagesIn(html).reduce(
-    (page, { cid, content }) =>
-      page.replaceAll(`"cid:${cid}"`, `"data:image/png;base64,${content}"`),
-    html,
-  )
+  return html.replaceAll(SRC, `"data:image/png;base64,${PHONE_PNG_BASE64}"`)
 }

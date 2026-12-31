@@ -1,33 +1,19 @@
-import { contactTone, initialsOf } from '@capi/shared/people'
+import { initialsOf } from '@capi/shared/people'
 import { useQuery } from '@tanstack/react-query'
 import { Link2 } from 'lucide-react-native'
 import { View } from 'react-native'
 import { useModules } from '#/lib/queries'
-import { useTheme } from '#/lib/theme'
-import type { Theme, Tone } from '#/lib/theme'
+import { deep, useTheme } from '#/lib/theme'
+import type { Theme } from '#/lib/theme'
 import { Image } from '#/ui/covered'
 import { T } from '#/ui/T'
 import { contactPhotoQuery, everyContactQuery } from './queries'
 
-/** The web app's eight, in its order: a name wears the same on both. */
-const TONES: readonly Tone[] = [
-  'chart1',
-  'chart2',
-  'chart3',
-  'chart4',
-  'chart5',
-  'chart6',
-  'chart7',
-  'chart8',
-]
-
-/** A contact's colour, always theirs, never a meaning (#359). */
-export const personColor = (name: string, theme: Theme): string =>
-  theme[TONES[contactTone(name)]]
-
-export function usePersonColor(name: string): string {
-  return personColor(name, useTheme())
-}
+/**
+ * Beside the user's own blue, in a bar two people share or on the square of
+ * a car: the same blue gone deep, so the two stay apart.
+ */
+export const contactPart = (theme: Theme): string => deep(theme.primary)
 
 /**
  * The photo of the contact of this name (#1227), or null. Found by name, so
@@ -48,7 +34,7 @@ function usePersonPhoto(name: string): string | null {
 
 /**
  * A person's disc: their photo when they have one, else their initials on
- * their own colour; `linked`: a small link badge, the contact is linked to a
+ * the one blue of every badge; `linked`: a small link badge, the contact is linked to a
  * Capi user (#561).
  */
 export function PersonDisc({
@@ -56,7 +42,6 @@ export function PersonDisc({
   size = 36,
   linked = false,
   ring,
-  fill,
   photo: shown,
 }: {
   name: string
@@ -64,13 +49,10 @@ export function PersonDisc({
   linked?: boolean
   /** A border in this colour: the disc sits on a picture. */
   ring?: string
-  /** Under the initials instead of the person's colour: the disc sits on it. */
-  fill?: string
   /** The editor's own: the photo just picked, or null once taken off. */
   photo?: string | null
 }) {
   const theme = useTheme()
-  const color = usePersonColor(name)
   const found = usePersonPhoto(name)
   const photo = shown === undefined ? found : shown
   const badge = Math.max(16, Math.round(size * 0.44))
@@ -88,7 +70,7 @@ export function PersonDisc({
           overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: fill ?? color,
+          backgroundColor: theme.primary,
           borderWidth: ring ? 2 : 0,
           borderColor: ring,
         }}
@@ -102,7 +84,7 @@ export function PersonDisc({
           <T
             size={size * 0.38}
             weight={600}
-            color="#ffffff"
+            color={theme.onPrimary}
             allowFontScaling={false}
           >
             {initialsOf(name)}

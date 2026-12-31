@@ -106,7 +106,7 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
       }
     case 'connection_approved':
       return {
-        title: 'Une connexion MCP a été autorisée',
+        title: 'Un assistant a été connecté',
         body: 'Pas toi ? Menu › Assistants',
         url: ASSISTANTS_URL,
       }

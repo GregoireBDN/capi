@@ -225,6 +225,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
                 title: 'Alex a ajouté 2 dépenses à partager',
                 body: 'Cinéma · 2 nov.\nRestaurant · 21 nov.',
                 url: `/owed/${alexContact}`,
+                claimIds: [expect.any(String), expect.any(String)],
               },
             },
           ])
@@ -256,6 +257,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
             .set({ toRepaidCents: 1500 })
             .where(eq(sharedClaimsTable.id, dinner))
           await asAlex()
+          // What the email shows of them.
+          expect(await claimsOf(tx as never, [taxi, dinner])).toMatchObject([
+            { title: 'Taxi', amountCents: 2202, disputeNote: 'Pas moi' },
+            { title: 'Dîner', repaidCents: 1500, remainingCents: 702 },
+          ])
           await notices.deliver()
           // One transaction: the two go in either order.
           expect(sent).toHaveLength(2)
@@ -267,6 +273,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
                   title: 'Sam a contesté une dépense',
                   body: 'Taxi · 12 nov.',
                   url: `/owed/${samContact}`,
+                  claimIds: [taxi],
                 },
               },
               {
@@ -275,6 +282,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
                   title: 'Sam t’a remboursé une partie',
                   body: 'Dîner · 14 nov.',
                   url: `/owed/${samContact}`,
+                  claimIds: [dinner],
                 },
               },
             ]),
@@ -452,7 +460,7 @@ describe('noticeMessage', () => {
     })
     expect(message).toEqual({
       title: 'Nouvelles dépenses partagées',
-      body: 'Pizza · 3 nov.',
+      body: '1 nov.\nPizza · 3 nov.',
       url: '/owed',
     })
   })
