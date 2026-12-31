@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { CategoryDto } from '#/api/types.gen'
+import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import { kindLocked } from '@capi/shared/categories'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import {
@@ -32,6 +32,8 @@ const NAME_MAX = 100
 interface CategoryEditorProps {
   /** The category to edit, or null for a new one. */
   category: CategoryDto | null
+  /** The group a new one was added from (« + Ajouter » beside « Revenus »). */
+  kind?: TransactionKind
   /** « Supprimer » (an edit only): the page confirms. */
   onDelete: (category: CategoryDto) => void
 }
@@ -62,12 +64,13 @@ export function CategoryEditorSheet({
 
 function CategoryForm({
   category,
+  kind = 'expense',
   onDelete,
   onClose,
 }: CategoryEditorProps & { onClose: () => void }) {
   const [draft, setDraft] = useState<CategoryDraft>({
     name: category?.name ?? '',
-    kind: category?.kind ?? 'expense',
+    kind: category?.kind ?? kind,
     color: category?.color ?? DEFAULT_CATEGORY_COLOR,
     icon: category ? category.icon : DEFAULT_CATEGORY_ICON,
   })

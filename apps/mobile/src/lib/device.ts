@@ -1,5 +1,4 @@
 import { applyDiscreet, isDiscreet } from '@capi/shared/discreet'
-import { DEFAULT_THRESHOLD_CENTS, storedThreshold } from '@capi/shared/forecast'
 import * as SecureStore from 'expo-secure-store'
 import { Appearance, Platform } from 'react-native'
 import type { UsageStore } from '@capi/shared/usage-recorder'
@@ -13,7 +12,6 @@ const UNLOCKED = 'capi.unlocked'
 const SESSION = 'capi.session'
 const DRAFT = 'capi.draft'
 const WORTH_YEARS = 'capi.worth-years'
-const FORECAST_THRESHOLD = 'capi.forecast-threshold'
 const SYNCED_AT = 'capi.sync-all.at'
 const PUSH_PHONE = 'capi.push-phone'
 const USAGE = 'capi.usage'
@@ -74,8 +72,8 @@ export const keptDraft = () => read(DRAFT) || null
 export const keepDraft = (text: string | null) => keep(DRAFT, text ?? '')
 
 /**
- * When « Importer » last read everything from this phone (#1478), in
- * milliseconds; 0 when never. The key stays away for an hour after it.
+ * When this phone last read everything by itself (#1831), in milliseconds;
+ * 0 when never. Once a day.
  */
 export const syncedAt = () => Number(read(SYNCED_AT)) || 0
 export const keepSyncedAt = (at: number) => keep(SYNCED_AT, String(at))
@@ -86,7 +84,6 @@ export function forgetDevice() {
   keepSyncedAt(0)
   keepPushPhone(null)
   forgetUsageNames()
-  keepForecastThreshold(DEFAULT_THRESHOLD_CENTS)
   applyTheme('auto')
   applyDiscreet(false)
   keep(DISCREET, '0')
@@ -104,16 +101,6 @@ export function applyTheme(theme: ThemeChoice) {
 export const worthYears = () => Number(read(WORTH_YEARS)) || 1
 export const keepWorthYears = (years: number) =>
   keep(WORTH_YEARS, String(years))
-
-let threshold: number | undefined
-
-/** The forecast's low-balance threshold, in signed cents; 0 € until set. */
-export const forecastThreshold = () =>
-  (threshold ??= storedThreshold(read(FORECAST_THRESHOLD)))
-export function keepForecastThreshold(cents: number) {
-  threshold = cents
-  keep(FORECAST_THRESHOLD, String(cents))
-}
 
 export function toggleDiscreet() {
   applyDiscreet(!isDiscreet())

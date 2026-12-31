@@ -72,7 +72,7 @@ const NAMES: Partial<Record<Under, string>> = {
 const DETAILS: Record<Under, (caption: string) => string | undefined> = {
   spending: (caption) => caption.replace('dépensés ', ''),
   budget: (caption) => caption.replace(/ en .*$/, ''),
-  forecast: (caption) => caption.replace(/ le .*$/, ''),
+  forecast: (caption) => caption.replace(/,? le .*$/, ''),
   owed: () => undefined,
   todo: () => undefined,
 }
@@ -80,16 +80,18 @@ const DETAILS: Record<Under, (caption: string) => string | undefined> = {
 /** An answer in one line, that opens what it opens; without one, nothing. */
 function lineOf(
   intent: Under,
-  { title, caption, amountCents, link }: Reply,
+  { title, caption, amountCents, wholeEuros, link }: Reply,
 ): AssistantRowDto[] {
-  const says = intent === 'todo' ? link : link && amountCents
-  if (!link || !says) return []
+  const says = intent === 'todo' ? link : amountCents
+  // The forecast has no page: its line says it, and opens nothing.
+  if (!says || !(link || intent === 'forecast')) return []
   return [
     {
-      kind: 'page',
-      id: link.page,
+      kind: link ? 'page' : 'fact',
+      id: link?.page ?? intent,
       name: NAMES[intent] ?? title.replace(/\.$/, ''),
       amountCents,
+      wholeEuros,
       date: null,
       detail: caption ? DETAILS[intent](caption) : undefined,
     },

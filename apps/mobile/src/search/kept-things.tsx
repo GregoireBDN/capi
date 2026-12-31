@@ -1,4 +1,14 @@
-import { Car, Coins, FileText, Wallet } from 'lucide-react-native'
+import {
+  ArrowDownLeft,
+  Car,
+  Coins,
+  FileText,
+  Landmark,
+  ReceiptText,
+  ShoppingCart,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { Disc } from '#/ui/Disc'
 import { DISC } from './entries'
@@ -22,12 +32,21 @@ const KEPT: Partial<Record<string, KeptKind>> = {
   dividend: { icon: Coins },
 }
 
+/** The end of the month has no page (#1551): a mark for each of its lines. */
+const FORECAST: Partial<Record<string, LucideIcon>> = {
+  now: Landmark,
+  debits: ReceiptText,
+  credits: ArrowDownLeft,
+  daily: ShoppingCart,
+}
+
 /** A payslip, a paper, a trip, a car or a dividend, in the answer's colour. */
 export function keptThing(
   { kind, id }: { kind: string; id: string },
   color: string,
 ): NamedThing | undefined {
-  const kept = KEPT[kind]
+  const kept: KeptKind | undefined =
+    kind === 'forecast' ? { icon: FORECAST[id] ?? TrendingUp } : KEPT[kind]
   return (
     kept && {
       mark: <Disc icon={kept.icon} color={color} size={DISC} />,

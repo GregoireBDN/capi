@@ -167,8 +167,8 @@ let forced: boolean | undefined
  * Whether requests move their user's text to their key. `USER_TEXT_ENCRYPTION`
  * « true » or « false » decides; unset, it is on everywhere but production
  * (staging and previews, `DEMO_STAGING_DATABASE`, are on) and the specs,
- * which turn it on themselves. Production turns it on by hand once tokens
- * (#748) and jobs (#749) are deployed.
+ * which turn it on themselves. Production turns it on by hand, in the
+ * server's `.env` (`docs/runbooks/public-edge.md`, #1752).
  */
 export function userTextEncryptionOn(
   environment: NodeJS.ProcessEnv = process.env,

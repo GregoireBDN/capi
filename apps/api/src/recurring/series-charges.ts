@@ -271,7 +271,7 @@ async function followedItem(executor: Executor, id: string) {
  * cancellation proof, or when its expected charges carry what is owed, an
  * envelope movement or a note.
  */
-export async function removeFollowed(tx: Executor, id: string): Promise<void> {
+async function removeFollowed(tx: Executor, id: string): Promise<void> {
   const [item] = await tx
     .select({
       shareContactId: recurringItemsTable.shareContactId,
@@ -313,4 +313,17 @@ export async function removeFollowed(tx: Executor, id: string): Promise<void> {
     throw new ConflictException('Its expected charges were changed')
   }
   await tx.delete(t).where(inArray(t.id, ids))
+}
+
+/** Removes an item in `tx` (`RecurringService.remove`); 404 when unknown. */
+export async function removeItem(tx: Executor, id: string): Promise<void> {
+  const [item] = await tx
+    .select({ termMonths: recurringItemsTable.termMonths })
+    .from(recurringItemsTable)
+    .where(eq(recurringItemsTable.id, id))
+    .for('update')
+  if (!item) throw new NotFoundException('Recurring item not found')
+  if (item.termMonths === null) await removeFollowed(tx, id)
+  // `prepaid_item_id` and `series_item_id` are set null by their keys.
+  await tx.delete(recurringItemsTable).where(eq(recurringItemsTable.id, id))
 }

@@ -1,14 +1,14 @@
-# The bank (#1502): « Importer » on the home screen, the bank's card on top of
+# The bank (#1502, #1831): what the read of the day brought on the home screen, the bank's card on top of
 # Relevés, its panel, then « Mettre à jour », which opens the statement the
 # demo bank gives. Nothing is confirmed: the other flows keep their data.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
 - extendedWaitUntil:
-    visible: 'Importer.*'
-    timeout: 30000
+    visible: '.*(nouvelle.*|Relevé à valider|À jour)'
+    timeout: 60000
 - waitForAnimationToEnd
-- takeScreenshot: banque-1-importer
+- takeScreenshot: banque-1-accueil
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
 # Relevés is low in Menu's rows, under the fold: nothing to wait for before

@@ -407,7 +407,6 @@ const SCENARIOS: Array<Scenario> = [
       await page.getByRole('dialog').waitFor()
     },
   },
-  { name: 'forecast', path: '/forecast' },
   { name: 'owed', path: '/owed' },
   {
     // « Quelqu’un a payé pour moi » in the « + » flow (#1270): who paid, then my part.

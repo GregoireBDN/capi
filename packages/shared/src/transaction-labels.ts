@@ -29,6 +29,12 @@ export const KIND_GROUP_LABELS: Record<TransactionKind, string> = {
   transfer: 'Mouvements internes',
 }
 
+/** The same, short enough for three tabs in a row (Catégories, #1813). */
+export const KIND_TAB_LABELS: Record<TransactionKind, string> = {
+  ...KIND_GROUP_LABELS,
+  transfer: 'Internes',
+}
+
 /** Merchant when the import found one, else the raw bank label. */
 export function displayLabel(transaction: {
   rawLabel: string

@@ -1,17 +1,24 @@
 import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
-import { Button, ItemRow, Skeleton, cn } from '@capi/ui'
+import {
+  Button,
+  ItemRow,
+  SegmentedControl,
+  SegmentedControlItem,
+  Skeleton,
+  cn,
+} from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { PlusIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import {
   KIND_GROUP_LABELS,
+  KIND_TAB_LABELS,
   TRANSACTION_KINDS,
 } from '@capi/shared/transaction-labels'
 import { categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { SectionTitle } from '#/components/shared'
+import { AddPill, SectionTitle } from '#/components/shared'
 import { CategoryAvatar } from './category-icons'
 import { CategoryEditorSheet } from './CategoryEditorSheet'
 import { DeleteCategoryDialog } from './DeleteCategoryDialog'
@@ -43,43 +50,8 @@ function CategoryList({
   )
 }
 
-/**
- * A titled group of categories: its name above, on the page, its count at
- * the end of the line (#1543), then one card per category (direction E, #1097: titles above cards).
- */
-function CategorySection({
-  title,
-  count,
-  note,
-  children,
-}: {
-  title: string
-  count: number
-  note?: string
-  children: ReactNode
-}) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id}>
-      <SectionTitle
-        id={id}
-        title={title}
-        end={
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {count}
-          </span>
-        }
-      />
-      {note && (
-        <p className="text-muted-foreground px-1 pb-2 text-xs">{note}</p>
-      )}
-      {children}
-    </section>
-  )
-}
-
-/** The active categories of one kind (expenses, income or transfers). */
-function KindCard({
+/** The categories of the tab shown, then its archived ones, apart. */
+function KindCategories({
   kind,
   categories,
   onEdit,
@@ -88,47 +60,45 @@ function KindCard({
   categories: readonly CategoryDto[]
   onEdit: (category: CategoryDto) => void
 }) {
+  const archivedId = useId()
+  const own = categories.filter((category) => category.kind === kind)
+  const active = own.filter((category) => !category.archivedAt)
+  const archived = own.filter((category) => category.archivedAt)
   return (
-    <CategorySection title={KIND_GROUP_LABELS[kind]} count={categories.length}>
-      {categories.length > 0 ? (
+    <>
+      {active.length > 0 ? (
         <CategoryList
           label={KIND_GROUP_LABELS[kind]}
-          categories={categories}
+          categories={active}
           onEdit={onEdit}
         />
       ) : (
         <p className="text-muted-foreground text-sm">Aucune catégorie.</p>
       )}
-    </CategorySection>
-  )
-}
-
-function ArchivedCard({
-  categories,
-  onEdit,
-}: {
-  categories: readonly CategoryDto[]
-  onEdit: (category: CategoryDto) => void
-}) {
-  return (
-    <CategorySection
-      title="Archivées"
-      count={categories.length}
-      note="Absentes des listes de choix ; leurs opérations, budgets et statistiques restent visibles."
-    >
-      <CategoryList
-        label="Catégories archivées"
-        categories={categories}
-        onEdit={onEdit}
-      />
-    </CategorySection>
+      {archived.length > 0 && (
+        <section aria-labelledby={archivedId}>
+          <SectionTitle id={archivedId} title="Archivées" />
+          <p className="text-muted-foreground px-1 pb-2 text-xs">
+            Absentes des listes de choix ; leurs opérations, budgets et
+            statistiques restent visibles.
+          </p>
+          <CategoryList
+            label="Catégories archivées"
+            categories={archived}
+            onEdit={onEdit}
+          />
+        </section>
+      )}
+    </>
   )
 }
 
 /**
- * Settings page of the categories, grouped by kind. A tap opens one panel to
- * edit, archive or delete it (#1286); deleting one in use asks where its
- * content goes.
+ * Settings page of the categories, one kind at a time under three tabs,
+ * with one « + Ajouter » at the title's end that never leaves and adds to
+ * the kind shown (the owner's « Onglets », 2026-12-31). A tap opens one
+ * panel to edit, archive or delete a category (#1286); deleting one in use
+ * asks where its content goes.
  */
 export function CategoriesPage() {
   const categories = useQuery({ ...categoriesQuery, staleTime: 0 })
@@ -137,15 +107,14 @@ export function CategoriesPage() {
   const [editing, setEditing] = useState<CategoryDto | null>(null)
   const [deleting, setDeleting] = useState<CategoryDto | null>(null)
 
+  const [kind, setKind] = useState<TransactionKind>('expense')
+
   const edit = (category: CategoryDto | null) => {
     setEditing(category)
     setEditorOpen(true)
   }
 
-  const all = categories.data ?? []
-  const active = all.filter((category) => !category.archivedAt)
-  const archived = all.filter((category) => category.archivedAt)
-  // In the page's « ⋮ » inside the shell (#386), not a bar at the bottom.
+  // In the page's « ⋮ » inside the shell too (#386).
   const inMenu = useRegisterPageAction({
     label: 'Ajouter une catégorie',
     icon: <TagIcon />,
@@ -156,7 +125,18 @@ export function CategoriesPage() {
 
   return (
     <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
-      <PageHeader title="Catégories" />
+      <PageHeader
+        title="Catégories"
+        group={{
+          name: KIND_GROUP_LABELS[kind],
+          end: (
+            <AddPill
+              label={`Ajouter une catégorie, ${KIND_GROUP_LABELS[kind]}`}
+              onClick={() => edit(null)}
+            />
+          ),
+        }}
+      />
 
       {categories.isPending && (
         <div className="space-y-3">
@@ -173,26 +153,24 @@ export function CategoriesPage() {
 
       {/* One column on every screen (the owner's rule, #540). */}
       {categories.isSuccess && (
-        <div className="grid items-start gap-4">
-          {[TRANSACTION_KINDS.slice(0, 1), TRANSACTION_KINDS.slice(1)].map(
-            (kinds, column) => (
-              <div key={column} className="min-w-0 space-y-4">
-                {kinds.map((kind) => (
-                  <KindCard
-                    key={kind}
-                    kind={kind}
-                    categories={active.filter(
-                      (category) => category.kind === kind,
-                    )}
-                    onEdit={edit}
-                  />
-                ))}
-                {column === 1 && archived.length > 0 && (
-                  <ArchivedCard categories={archived} onEdit={edit} />
-                )}
-              </div>
-            ),
-          )}
+        <div className="space-y-4">
+          <SegmentedControl
+            fullWidth
+            aria-label="Type de catégorie"
+            value={kind}
+            onValueChange={setKind}
+          >
+            {TRANSACTION_KINDS.map((each) => (
+              <SegmentedControlItem key={each} value={each}>
+                {KIND_TAB_LABELS[each]}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          <KindCategories
+            kind={kind}
+            categories={categories.data}
+            onEdit={edit}
+          />
         </div>
       )}
 
@@ -213,11 +191,12 @@ export function CategoriesPage() {
         open={editorOpen}
         onOpenChange={setEditorOpen}
         category={editing}
+        kind={kind}
         onDelete={setDeleting}
       />
       <DeleteCategoryDialog
         category={deleting}
-        categories={all}
+        categories={categories.data ?? []}
         onClose={() => setDeleting(null)}
       />
     </div>

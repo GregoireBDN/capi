@@ -375,6 +375,27 @@ describe('detectRecurring', () => {
     expect(seriesMerchantKey('PRLV SEPA STREAMFLIX', -1_299)).toBe('STREAMFLIX')
   })
 
+  it('keeps two Apple subscriptions apart: monthly iCloud, yearly developer (#1832)', () => {
+    const label = 'PAIEMENT CB 0710 CORK APPLE COM/BILL CARTE 0000'
+    const series = detectRecurring(
+      [
+        ...monthly('2026-10-21', 6, -299, label),
+        tx('2025-10-28', -9_900, label),
+        tx('2026-10-28', -9_900, label),
+      ],
+      TODAY,
+    )
+    expect(only(series, 'APPLE 2,99')).toMatchObject({
+      cadence: 'monthly',
+      typicalAmountCents: 299,
+      displayName: 'Apple 2,99 €',
+    })
+    expect(only(series, 'APPLE 99,00')).toMatchObject({
+      cadence: 'yearly',
+      typicalAmountCents: 9_900,
+    })
+  })
+
   it('keeps accounts apart', () => {
     const rows = [
       ...monthly('2026-10-04', 3, -1_000, 'PRLV SEPA ABO EXEMPLE'),

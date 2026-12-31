@@ -63,6 +63,19 @@ export function openReads(reads: ImportDetailDto[], after?: SyncAfter) {
   if (hasSummary(run)) router.push('/import/summary')
 }
 
+/**
+ * The statements read before, to go on with: asked again, and those
+ * confirmed or thrown away meanwhile left out.
+ */
+export async function readStatements(
+  ids: readonly string[],
+): Promise<ImportDetailDto[]> {
+  const details = await Promise.all(
+    ids.map((id) => queryClient.fetchQuery(importQuery(id))),
+  )
+  return details.filter((detail) => detail.status === 'pending')
+}
+
 /** Whether the summary's steps come after the statements. */
 const hasSummary = ({ sync }: Run): boolean =>
   sync !== null && afterSteps(sync.after).length > 0
