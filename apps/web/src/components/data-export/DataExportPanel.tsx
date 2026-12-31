@@ -7,7 +7,7 @@ import {
   fileNameOf,
 } from '@capi/shared/data-export'
 import type { ExportKind, ExportTone } from '@capi/shared/data-export'
-import { Button } from '@capi/ui'
+import { Button, deep } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeftRightIcon,
@@ -124,7 +124,7 @@ export function DataExportPanel({ email }: { email: string }) {
       </div>
 
       {/* Beside the folder on a computer, under it on a phone. */}
-      <div className="flex w-full flex-1 flex-col @min-[640px]:max-w-[430px] @min-[640px]:flex-none @min-[640px]:pt-[18px]">
+      <div className="flex w-full flex-1 flex-col @min-[640px]:w-auto @min-[640px]:pt-[18px]">
         <ul
           aria-label="Contenu"
           className="mt-[26px] grid grid-cols-1 gap-[9px] @min-[330px]:grid-cols-2 @min-[640px]:mt-0"
@@ -167,7 +167,9 @@ export function DataExportPanel({ email }: { email: string }) {
         <Button
           type="button"
           size="lg"
-          className="w-full"
+          className="w-full text-white"
+          // Night blue (the owner, 2026-12-31): the folder's own blue, gone deep.
+          style={{ backgroundColor: deep('var(--primary)') }}
           iconStart={<DownloadIcon />}
           loading={downloading}
           onClick={() => void download()}

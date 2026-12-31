@@ -175,6 +175,7 @@ export default function DataPage() {
               <Button
                 icon={ON_PHONE ? Download : ExternalLink}
                 label="Tout télécharger"
+                night
                 busy={busy}
                 onPress={() => void download()}
               />

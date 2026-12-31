@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native'
 import { ActivityIndicator } from 'react-native'
-import { mix, useTheme } from '#/lib/theme'
+import { deep, mix, useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { Press } from './Press'
 import { T } from './T'
@@ -33,6 +33,7 @@ export function Button({
   busy = false,
   disabled = false,
   grow = false,
+  night = false,
   compact = false,
 }: {
   label: string
@@ -43,11 +44,15 @@ export function Button({
   disabled?: boolean
   /** Beside others: they share the row. */
   grow?: boolean
+  /** Night blue with white words: a key under a figure already blue. */
+  night?: boolean
   /** The web's lower key, in the flow of a page. */
   compact?: boolean
 }) {
   const theme = useTheme()
-  const { ink, fill } = looks(kind, disabled, theme)
+  const look = looks(kind, disabled, theme)
+  const ink = night ? '#ffffff' : look.ink
+  const fill = night ? deep(theme.primary) : look.fill
   const height = compact ? COMPACT : HEIGHT
   return (
     <Press
