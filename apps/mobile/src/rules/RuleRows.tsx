@@ -44,7 +44,7 @@ export function RuleRow({
     ...(category?.archivedAt ? ['catégorie archivée'] : []),
   ]
   return (
-    <Card style={{ borderRadius: 30, overflow: 'hidden' }}>
+    <Card style={{ overflow: 'hidden' }}>
       <Press
         sink={0.98}
         accessibilityLabel={spoken({ rule, category, facts, count })}

@@ -20,6 +20,7 @@ import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
+import { radii } from '#/lib/tokens'
 
 /** The category's half panel; without one, a new category of that group. */
 function open(category?: CategoryDto, kind?: TransactionKind) {
@@ -142,7 +143,7 @@ export default function CategoriesPage() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

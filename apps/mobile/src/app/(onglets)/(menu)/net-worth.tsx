@@ -25,6 +25,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { MonthBar } from '#/ui/Months'
 import { Pinned } from '#/nav/head-slot'
+import { radii } from '#/lib/tokens'
 
 const isPeriod = (value: unknown): value is NetWorthPeriod =>
   NET_WORTH_PERIODS.some((period) => period === value)
@@ -147,7 +148,11 @@ function Loading() {
       {[110, 230, 200].map((height) => (
         <View
           key={height}
-          style={{ height, borderRadius: 30, backgroundColor: theme.skeleton }}
+          style={{
+            height,
+            borderRadius: radii.card,
+            backgroundColor: theme.skeleton,
+          }}
         />
       ))}
     </View>

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
 import {
   ChartCandlestickIcon,
+  ClockIcon,
   LandmarkIcon,
   PiggyBankIcon,
   TrendingUpIcon,
@@ -22,7 +23,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The account lists of Épargne, the dashboard and Comptes (#267): no rules, one target per row (the whole row, chevron always last), a 32px type badge, left the name and institution · date, right the value and the gain or « à mettre à jour ». Group headings in sentence case with their total on the same line. The name and its second line are cut with … when they don’t fit; the value and its detail stay on the right, never cut (#262). With `compactWhenNarrow` (the account rows), a row under 464px is the phone app’s (#1546): the name on the left, the value on the right with its `compactDetail` under it, no chevron.',
+          'The account lists of Épargne, the dashboard and Comptes (#267): no rules, one target per row (the whole row, chevron always last), a 32px type badge, left the name and institution · date, right the value and the gain; a `note` (« À mettre à jour ») on the line under the name. Group headings in sentence case with their total on the same line. The name and its second line are cut with … when they don’t fit; the value and its detail stay on the right, never cut (#262). With `compactWhenNarrow` (the account rows), a row under 464px is the phone app’s (#1546): the name on the left, the value on the right with its `compactDetail` under it, no chevron.',
       },
     },
   },
@@ -34,9 +35,8 @@ type Story = StoryObj<typeof meta>
 /* Synthetic data only. */
 
 const stale = (
-  <span className="text-warning-foreground dark:text-warning inline-flex items-center gap-1 font-medium">
-    <span aria-hidden className="bg-warning size-1.5 rounded-full" />à mettre à
-    jour
+  <span className="text-warning-foreground dark:text-warning flex items-center gap-1 font-medium">
+    <ClockIcon aria-hidden className="size-3 shrink-0" />À mettre à jour
   </span>
 )
 
@@ -198,13 +198,12 @@ function InvestmentRows() {
         <ItemListRow
           href="#"
           compactWhenNarrow
-          compactDetail={stale}
+          note={stale}
           icon={<UmbrellaIcon />}
           iconClassName="bg-chart-5/15 text-chart-5"
           title="Assurance vie Horizon"
           subtitle="Assureur C · au 31 oct."
           value="23 405,55 €"
-          detail={stale}
         />
       </ItemListGroup>
     </ItemList>
@@ -230,8 +229,8 @@ function rowBoxes(canvasElement: HTMLElement) {
 /**
  * `compactWhenNarrow` on a phone-wide card (#1546, the phone app's row):
  * under a 464px row the name on the left, the value on the right with its
- * compact detail under it (the rate, or the stale value's date), no
- * chevron; the subtitle and the gain in euros are left to wider rows.
+ * compact detail (the rate) under it, no chevron, a value to update said
+ * under the name; the subtitle and the gain in euros are left to wider rows.
  */
 export const CompactWhenNarrow: Story = {
   render: () => (

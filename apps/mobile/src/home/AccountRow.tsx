@@ -1,4 +1,3 @@
-import { Clock } from 'lucide-react-native'
 import { View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ACCOUNT_ICONS } from '#/lib/icons'
@@ -8,6 +7,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Meter } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
+import { StaleNote } from '#/ui/StaleNote'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { openPage } from './open'
 
@@ -32,7 +32,7 @@ export function AccountRow({
   const { icon, tone } = ACCOUNT_ICONS[account.type]
   const figure = cents === null ? '—' : formatWholeEuros(cents)
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         onPress={() => openPage(`/accounts/${account.id}`)}
@@ -51,22 +51,7 @@ export function AccountRow({
           <T weight={500} numberOfLines={2}>
             {account.name}
           </T>
-          {stale && (
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
-            >
-              <Clock size={14} color={theme.amber} />
-              <T
-                size={15.5}
-                weight={500}
-                color={theme.amber}
-                numberOfLines={1}
-                style={{ flexShrink: 1 }}
-              >
-                À mettre à jour
-              </T>
-            </View>
-          )}
+          {stale && <StaleNote />}
           {left !== undefined && (
             <View style={{ marginTop: 3 }}>
               <Meter

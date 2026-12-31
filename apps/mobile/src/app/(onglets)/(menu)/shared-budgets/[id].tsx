@@ -19,6 +19,7 @@ import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
+import { radii } from '#/lib/tokens'
 
 const BACK = { label: 'Budget', href: '/budget' } as const
 
@@ -75,7 +76,7 @@ function SharedBudgetPage({ id }: { id: string }) {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

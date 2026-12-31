@@ -11,6 +11,7 @@ import { mix, useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
 import { statementYearQuery } from './queries'
 import { YearBars } from './YearBars'
+import { radii } from '#/lib/tokens'
 
 /** A phone this narrow gets a smaller figure and less room at the sides. */
 const NARROW = 360
@@ -91,7 +92,7 @@ export function YearCard({
         accessibilityLabel="Chargement"
         style={{
           height: 270,
-          borderRadius: 30,
+          borderRadius: radii.card,
           backgroundColor: theme.skeleton,
         }}
       />

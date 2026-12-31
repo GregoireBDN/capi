@@ -35,6 +35,7 @@ import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
 import { Toggle } from '#/ui/Toggle'
+import { radii } from '#/lib/tokens'
 
 /**
  * Contacts (#359, the web's Réglages › Contacts): the people money is
@@ -73,7 +74,7 @@ function List() {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />
@@ -149,7 +150,7 @@ function ContactCard({ contact }: { contact: ContactDto }) {
   const color = usePersonColor(contact.name)
   const archived = contact.archivedAt !== null
   return (
-    <Card style={{ borderRadius: 30, opacity: archived ? 0.6 : 1 }}>
+    <Card style={{ opacity: archived ? 0.6 : 1 }}>
       <Press
         sink={0.98}
         accessibilityLabel={`Modifier ${contact.name}`}

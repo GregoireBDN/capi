@@ -11,7 +11,11 @@ import type { ReactNode } from 'react'
 import type { AccountType } from '#/api/types.gen'
 import { accountSubtitle, rowAside, signedCents } from '@capi/shared/accounts'
 import type { AccountListItem } from '@capi/shared/accounts'
-import { ACCOUNT_TYPE_ICONS, EstimatedCents } from '#/components/shared'
+import {
+  ACCOUNT_TYPE_ICONS,
+  EstimatedCents,
+  StaleNote,
+} from '#/components/shared'
 import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
@@ -32,16 +36,9 @@ export interface AccountListGroup {
 /** The add buttons under the list, and which of them is the usual action. */
 export type AccountListPrimaryAction = 'investment' | 'account'
 
-/** Right, second line: what to do (stale), else the gain, else nothing. */
+/** Right, second line: the gain, else nothing (a stale value has a note). */
 function rowDetail(account: AccountListItem): ReactNode {
-  if (account.stale) {
-    return (
-      <span className="text-warning-foreground dark:text-warning inline-flex items-center gap-1 font-medium">
-        <span aria-hidden className="bg-warning size-1.5 rounded-full" />à
-        mettre à jour
-      </span>
-    )
-  }
+  if (account.stale) return null
   if (account.gainCents == null) return null
   return (
     <span
@@ -59,23 +56,13 @@ function rowDetail(account: AccountListItem): ReactNode {
 }
 
 /**
- * Under the value on a phone (#1546, the phone app's row): the value's
- * date in the warning colour when it is to update (« 30 sept. »), else the
- * rate in the gain's colour, else the gain, else nothing. The gain in euros
- * and « institution · date » are on wider rows and the account page.
+ * Under the value on a phone (#1546, the phone app's row): the rate in the
+ * gain's colour, else the gain, else nothing. The gain in euros and
+ * « institution · date » are on wider rows and the account page.
  */
 function compactDetail(account: AccountListItem): ReactNode {
   const aside = rowAside(account)
   if (!aside) return null
-  if (aside.tone === 'stale') {
-    return (
-      <span className="text-warning-foreground dark:text-warning inline-flex items-center gap-1 font-medium">
-        <span aria-hidden className="bg-warning size-1.5 rounded-full" />
-        <span className="sr-only">À mettre à jour, valeur </span>
-        {aside.text}
-      </span>
-    )
-  }
   return (
     <span
       className={cn(
@@ -89,16 +76,13 @@ function compactDetail(account: AccountListItem): ReactNode {
   )
 }
 
-/** A row as a card: white, round, a little more air. */
-const ROW_CARD =
-  'card-surface rounded-2xl py-2.5 hover:bg-card focus-visible:bg-card @min-[464px]/item-row:px-3'
-
 /**
  * One account: its type badge, name, institution · value date, value, and
- * on the right the gain over contributions or « à mettre à jour ». On a
- * narrow row (a phone) the phone app's row (#1546): the name, and on the
- * right the value over its rate or the stale value's date, no chevron. The
- * whole row is the link; no other control sits on it.
+ * on the right the gain over contributions; « À mettre à jour » after a
+ * clock on the line under the name when the value is old. On a narrow row (a
+ * phone) the phone app's row (#1546): the name, and on the right the value
+ * over its rate, no chevron. The whole row is the link; no other control sits
+ * on it.
  */
 function AccountListRow({
   account,
@@ -133,15 +117,11 @@ function AccountListRow({
       ),
     detail: rowDetail(account),
     compactDetail: compactDetail(account),
+    note: account.stale && <StaleNote />,
   }
   return (
     // Phones: the name, the value and its rate on the right (#1546).
-    <ItemListRow
-      asChild
-      compactWhenNarrow
-      className={card ? ROW_CARD : undefined}
-      {...row}
-    >
+    <ItemListRow asChild compactWhenNarrow card={card} {...row}>
       {account.link === 'crypto' ? (
         <Link to={ROUTES.crypto} title="Voir les cryptos" />
       ) : account.link === 'transactions' ? (
@@ -213,7 +193,7 @@ export function AccountList({
         .map((group) => (
           <ItemListGroup
             key={group.id}
-            className={cards ? 'space-y-2' : undefined}
+            cards={cards}
             title={group.title}
             total={
               group.totalCents === undefined

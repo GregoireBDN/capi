@@ -53,7 +53,7 @@ export function Tubes({
               ref={row?.ref}
               style={row?.style}
               className={cn(
-                'card-surface relative rounded-2xl transition-shadow',
+                'card-surface relative rounded-card transition-shadow',
                 row?.dragging && 'shadow-glass-lg ring-primary/50 ring-2',
               )}
             >
@@ -64,7 +64,7 @@ export function Tubes({
                   aria-describedby={helpId}
                   {...sortable.handle(index)}
                   className={cn(
-                    'text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-[5px] left-0 z-10 grid h-[44px] w-[44px] cursor-grab touch-none place-items-center rounded-2xl outline-none focus-visible:ring-2 [&_svg]:size-[20px]',
+                    'text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-[5px] left-0 z-10 grid h-[44px] w-[44px] cursor-grab touch-none place-items-center rounded-card outline-none focus-visible:ring-2 [&_svg]:size-[20px]',
                     row?.dragging && 'text-primary cursor-grabbing',
                   )}
                 >
@@ -127,7 +127,7 @@ function ReserveRow({
       type="button"
       onClick={onClick}
       aria-label={`${label}. Régler`}
-      className="focus-visible:ring-ring block w-full space-y-2 rounded-2xl px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
+      className="focus-visible:ring-ring block w-full space-y-2 rounded-card px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
     >
       <span
         aria-hidden="true"

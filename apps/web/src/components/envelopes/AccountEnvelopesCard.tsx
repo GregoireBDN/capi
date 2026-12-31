@@ -34,7 +34,7 @@ function ShortfallLine({
   return (
     <div
       role="status"
-      className="card-surface flex items-center gap-3 rounded-2xl p-3 pl-3.5"
+      className="card-surface flex items-center gap-3 rounded-card p-3 pl-3.5"
     >
       <span
         aria-hidden
@@ -129,7 +129,7 @@ function AccountEnvelopesCard({
               <Link
                 to={ROUTES.envelope}
                 params={{ envelopeId: e.envelopeId }}
-                className="card-surface focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5 outline-none focus-visible:ring-[3px]"
+                className="card-surface focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 rounded-card px-3 py-2.5 outline-none focus-visible:ring-[3px]"
               >
                 {/* No disc on the narrowest phones: the name keeps its room. */}
                 <EnvelopeAvatar envelope={e} className="max-[360px]:hidden" />
@@ -142,7 +142,7 @@ function AccountEnvelopesCard({
               </Link>
             </li>
           ))}
-          <li className="card-surface flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5">
+          <li className="card-surface flex min-h-16 items-center gap-3 rounded-card px-3 py-2.5">
             <FreeAvatar className="max-[360px]:hidden" />
             <ShareLine
               name="Libre"
@@ -278,7 +278,7 @@ function KeyRow({
   basisPoints: number
 }) {
   return (
-    <li className="card-surface flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2">
+    <li className="card-surface flex min-h-14 items-center gap-3 rounded-card px-3 py-2">
       {avatar}
       <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
       <span className="font-semibold tabular-nums">
