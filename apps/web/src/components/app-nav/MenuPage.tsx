@@ -9,12 +9,9 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Button, CountPill, NavRow, NavRows, cn } from '@capi/ui'
-import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
-import { AccountAvatar } from '#/components/profile'
 import { useTodos } from '#/components/todos'
 import { useModuleOn, useModules } from '#/lib/modules'
-import { isExampleAccount } from '#/lib/example'
 import { ROUTES } from '#/lib/routes'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { ActionPill, SectionTitle } from '#/components/shared'
@@ -30,14 +27,13 @@ import type { NavItem } from './nav-items'
 
 /**
  * The phone's Menu screen (#709, the owner's « B · Le + au centre »): what
- * has no place in the tab bar, two taps from any page. « Moi » on top (the
- * owner's name, to Réglages, where a phone finds the theme and the
- * sign-out since #714; never on a computer, whose sidebar holds Réglages), then one row per page, each in its own card, in the
+ * has no place in the tab bar, two taps from any page, never Réglages (the
+ * header's wheel, `SettingsKey`): one row per page, each in its own card, in the
  * sidebar's order (`MENU_ITEMS`; rows since #1584, tiles before). On a computer it is the sidebar's « Menu » entry (#1475): the
  * pages the sidebar does not hold, and « Modifier » to drag every page to
  * its place (`ComputerPages`).
  */
-export function MenuPage({ user }: { user: UserDto }) {
+export function MenuPage() {
   // What people owe the owner (#359), under « Remboursements ».
   const owed =
     useQuery({
@@ -63,27 +59,6 @@ export function MenuPage({ user }: { user: UserDto }) {
         title="Menu"
         leading={<PageTile icon={<LayoutGridIcon />} />}
       />
-
-      {/* A phone's way to Réglages; a computer has it in the sidebar (the
-          owner, 2026-12-30). None in « Voir un exemple » (#1538): the
-          settings are the user's own. */}
-      {!isExampleAccount(user) && (
-        <Link to={ROUTES.settings} className={cn(card, 'md:hidden')}>
-          <AccountAvatar name={user.name} size="sm" />
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-foreground truncate font-semibold">
-              {user.name}
-            </span>
-            <span className="text-muted-foreground text-sm leading-none">
-              Compte et réglages
-            </span>
-          </span>
-          <ChevronRightIcon
-            aria-hidden
-            className="text-muted-foreground size-5 shrink-0"
-          />
-        </Link>
-      )}
 
       {/* What is waiting (#949), only while something waits: its own
           screen, the count the Menu tab carries. */}

@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, SettingsIcon } from 'lucide-react'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
+import type { PageBackLink } from '#/components/app-shell'
 import { AccountAvatar } from '#/components/profile'
+import { usePageBeforeSettings } from '#/lib/page-before-settings'
 import { ROUTES } from '#/lib/routes'
 import { PhoneSignOut } from './PhoneAccountSettings'
 import { SETTING_ROUTES } from './settings-icons'
@@ -21,12 +23,15 @@ import { useSettingBlocks, useSettingValues } from './use-settings'
 export function SettingsPage({ user }: { user: UserDto }) {
   const blocks = useSettingBlocks(user)
   const values = useSettingValues()
+  const before = usePageBeforeSettings()
 
   return (
     <div className="@container space-y-6">
       <PageHeader
         title="Réglages"
-        leading={<PageTile icon={<SettingsIcon />} />}
+        // Opened from any page by the header's wheel: back to that page.
+        back={{ label: 'la page d’avant', ...before } as PageBackLink}
+        leading={<PageTile icon={<SettingsIcon />} back />}
       />
 
       <div className="space-y-4">
