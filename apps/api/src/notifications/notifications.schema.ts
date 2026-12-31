@@ -352,6 +352,8 @@ export const notificationQueueTable = pgTable(
     url: text('url').notNull(),
     channel: notificationChannelEnum('channel').notNull(),
     digest: boolean('digest').notNull(),
+    /** The shared expenses it is about, ids only: read when the email goes. */
+    claimIds: uuid('claim_ids').array(),
     deliverAfter: timestamp('deliver_after', { withTimezone: true }).notNull(),
   },
   (t) => [
@@ -367,6 +369,10 @@ export const notificationQueueTable = pgTable(
     check(
       'notification_queue_text_has_no_amount',
       sql`${t.title} !~ ${unsafe} and (${t.body} is null or ${t.body} !~ ${unsafe})`,
+    ),
+    check(
+      'notification_queue_claims_count',
+      sql`${t.claimIds} is null or cardinality(${t.claimIds}) between 1 and 100`,
     ),
     check(
       'notification_queue_url_is_app_path',

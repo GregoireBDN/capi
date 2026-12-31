@@ -10,8 +10,8 @@ export const emailEnv = {
     (value) => (value === '' ? undefined : value),
     z.string().min(1).optional(),
   ),
-  // TestFlight's public link (#1666): the invitation email then has its own
-  // « Installer l'app » button. Empty = the email only names TestFlight.
+  // TestFlight's public link (#1666): the invitation and the welcome then have
+  // an « Installer l'app » button. Empty = they say the app is coming (#1844).
   TESTFLIGHT_URL: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z

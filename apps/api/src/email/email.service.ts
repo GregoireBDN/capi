@@ -173,14 +173,14 @@ export class EmailService {
 
   async sendEmailVerification(to: string, verifyUrl: string): Promise<void> {
     await this.sendMail('verification', to, {
-      subject: 'Vérifiez votre adresse email',
+      subject: 'Confirme ton adresse email',
       element: VerifyEmail({ verifyUrl }),
     })
   }
 
   async sendPasswordReset(to: string, resetUrl: string): Promise<void> {
     await this.sendMail('password-reset', to, {
-      subject: 'Réinitialisation de votre mot de passe',
+      subject: 'Ton nouveau mot de passe Capi',
       element: ResetPasswordEmail({ resetUrl }),
     })
   }
@@ -188,7 +188,7 @@ export class EmailService {
   /** Password sign-in locked after too many attempts (#565). */
   async sendSignInLocked(to: string, resetUrl: string): Promise<void> {
     await this.sendMail('sign-in-locked', to, {
-      subject: 'Compte Capi bloqué 15 min',
+      subject: 'Ton compte Capi est bloqué 15 min',
       element: SignInLockedEmail({ resetUrl }),
     })
   }
@@ -205,15 +205,14 @@ export class EmailService {
   async sendInvitation(
     to: string,
     signUpUrl: string,
-    { invitedBy, name }: { invitedBy: string | null; name: string },
+    invitation: { invitedBy: string | null; name: string; tester: boolean },
   ): Promise<void> {
     await this.sendMail('invitation', to, {
-      subject: invitationSubject(invitedBy),
+      subject: invitationSubject(invitation),
       element: InvitationEmail({
+        ...invitation,
         signUpUrl,
         installUrl: env.TESTFLIGHT_URL,
-        invitedBy,
-        name,
       }),
     })
   }
@@ -221,7 +220,7 @@ export class EmailService {
   /** The second step of a password sign-in (#566). */
   async sendSignInCode(to: string, code: string): Promise<void> {
     await this.sendMail('sign-in-code', to, {
-      subject: `${code} est votre code Capi`,
+      subject: `${code} est ton code Capi`,
       element: SignInCodeEmail({ code }),
     })
   }
@@ -230,14 +229,24 @@ export class EmailService {
   async sendWelcome(to: string, name: string): Promise<void> {
     await this.sendMail('welcome', to, {
       subject: 'Bienvenue sur Capi',
-      element: WelcomeEmail({ name, appUrl: env.APP_URL }),
+      element: WelcomeEmail({
+        name,
+        appUrl: env.APP_URL,
+        installUrl: env.TESTFLIGHT_URL,
+      }),
     })
   }
 }
 
-/** A tester's invitation while TestFlight installs the app (#1666). */
-function invitationSubject(invitedBy: string | null): string {
-  if (env.TESTFLIGHT_URL) return 'Invitation à essayer Capi'
+/** The owner asks a tester to try Capi (#1666); anyone else is invited. */
+function invitationSubject({
+  invitedBy,
+  tester,
+}: {
+  invitedBy: string | null
+  tester: boolean
+}): string {
+  if (tester) return 'Invitation à essayer Capi'
   return invitedBy
     ? `${invitedBy} t’invite sur Capi`
     : 'Ton invitation sur Capi'

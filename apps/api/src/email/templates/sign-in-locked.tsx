@@ -1,4 +1,4 @@
-import { EmailButton, EmailLayout } from '#/email/layout'
+import { EmailButton, EmailLayout, EmailNote, EmailTimer } from '#/email/layout'
 
 interface SignInLockedEmailProps {
   resetUrl: string
@@ -12,14 +12,18 @@ interface SignInLockedEmailProps {
 export function SignInLockedEmail({ resetUrl }: SignInLockedEmailProps) {
   return (
     <EmailLayout
-      preview="Trop d'essais de mot de passe sur votre compte Capi"
-      title="Compte bloqué 15 min"
-      subtitle="Trop de mauvais mots de passe. Ce lien le débloque."
-      footnote="Pas vous ? Changez-le quand même."
+      preview="Trop de mauvais mots de passe sur ton compte Capi."
+      eyebrow="Ton compte"
+      title="Compte bloqué"
+      lead="Trop de mauvais mots de passe. Change le tien pour le débloquer."
+      hero={<EmailTimer>15:00</EmailTimer>}
     >
-      <EmailButton href={resetUrl} note="Valable 1 heure.">
-        Changer le mot de passe
-      </EmailButton>
+      <EmailButton href={resetUrl}>Changer mon mot de passe</EmailButton>
+      <EmailNote>
+        Dans 15&nbsp;min, il se débloque tout seul.
+        <br />
+        Pas toi ? Change-le quand même.
+      </EmailNote>
     </EmailLayout>
   )
 }

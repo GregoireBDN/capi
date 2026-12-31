@@ -1,6 +1,6 @@
 // Public surface of components/owed: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { ContactAvatar, contactColor, useContactPhoto } from './ContactAvatar'
+export { CONTACT_PART, ContactAvatar, useContactPhoto } from './ContactAvatar'
 export { PhotoDisc } from './ContactPhotoField'
 export { PhotoCropSheet } from './PhotoCropSheet'
 export { ContactsSettings } from './ContactsSettings'

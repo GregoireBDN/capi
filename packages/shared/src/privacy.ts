@@ -33,7 +33,7 @@ export const PRIVACY_WORDS: readonly PrivacyWords[] = [
     title: 'En Europe',
     brief: 'Serveur et copies chiffrées dans l’UE.',
     detail:
-      'Sur un serveur loué dans l’Union européenne. Chaque nuit, une copie chiffrée part chez un second hébergeur, lui aussi dans l’Union européenne. Seuls les e-mails de Capi passent par un prestataire américain, sans montant ni libellé.',
+      'Sur un serveur loué dans l’Union européenne. Chaque nuit, une copie chiffrée part chez un second hébergeur, lui aussi dans l’Union européenne. Seuls les e-mails de Capi passent par un prestataire américain, sans solde ni libellé bancaire ; un montant n’y figure que pour une dépense partagée entre amis.',
   },
   {
     key: 'who',

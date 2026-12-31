@@ -1,7 +1,7 @@
 import { Car, ChevronRight, Plus } from 'lucide-react-native'
 import type { FuelShareDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
-import { usePersonColor } from '#/owed/PersonDisc'
+import { contactPart } from '#/owed/PersonDisc'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
@@ -18,7 +18,7 @@ import { Who, whoName } from './Who'
 export function CarCards({ share }: { share: FuelShareDto }) {
   const theme = useTheme()
   const name = share.contactName
-  const theirs = usePersonColor(name)
+  const theirs = contactPart(theme)
   return (
     <Card style={{ padding: 4, gap: 2 }}>
       {share.cars.map((car) => (

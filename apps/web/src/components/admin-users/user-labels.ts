@@ -45,10 +45,6 @@ export const shortDay = (iso: string) => shortDate.format(new Date(iso))
 export const accountsLabel = (n: number) =>
   `${n}\u00a0compte${n > 1 ? 's' : ''}`
 
-/** The avatar's colour: one of the chart colours, the same for a user. */
-export function avatarColor(user: Pick<AdminUserDto, 'id' | 'state'>): string {
-  if (user.state === 'invited') return 'var(--muted-foreground)'
-  let hash = 0
-  for (const char of user.id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return `var(--chart-${(hash % 8) + 1})`
-}
+/** The avatar's colour: the one blue, grey while the invitation waits. */
+export const avatarColor = (user: Pick<AdminUserDto, 'state'>): string =>
+  user.state === 'invited' ? 'var(--muted-foreground)' : 'var(--primary)'

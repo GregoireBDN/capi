@@ -9,6 +9,7 @@ import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { DetailPage } from '#/operations/DetailPage'
+import { contactPart } from '#/owed/PersonDisc'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceTiles } from '#/ui/Choices'
@@ -60,7 +61,7 @@ export function OtherCarPage({ share, month, onBack }: FormProps) {
           value: car.id,
           label: car.name,
           icon: Car,
-          color: car.driver === 'me' ? theme.chart1 : theme.chart7,
+          color: car.driver === 'me' ? theme.primary : contactPart(theme),
         }))}
         value={carId}
         onChange={setCarId}

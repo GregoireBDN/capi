@@ -1030,6 +1030,13 @@
       "when": 1798644596276,
       "tag": "0146_capture_ways",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1798703187062,
+      "tag": "0147_notification_claims",
+      "breakpoints": true
     }
   ]
 }

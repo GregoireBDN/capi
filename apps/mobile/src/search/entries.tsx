@@ -36,7 +36,7 @@ import {
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { PAGE_ICONS } from '#/nav/page-icons'
-import { PersonDisc, personColor } from '#/owed/PersonDisc'
+import { PersonDisc } from '#/owed/PersonDisc'
 import { Mark } from '#/subscriptions/Mark'
 import { Disc } from '#/ui/Disc'
 
@@ -136,7 +136,7 @@ function personEntries(
     id: contact.id,
     name: contact.name,
     mark: <PersonDisc name={contact.name} size={DISC} />,
-    color: personColor(contact.name, theme),
+    color: theme.primary,
     detail: owedWords(contact.owedToMeCents, contact.iOweCents, formatCents),
     href: `/owed/${contact.id}`,
   }))
