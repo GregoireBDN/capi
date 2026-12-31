@@ -71,7 +71,7 @@ const FOLDED = {
   // The tile and « ‹ » shrink whole, and keep a finger's room: 44px,
   // over the title beside them and within the folded bar's height. A
   // round « ‹ » alone is small already: it shrinks less.
-  lead: 'group-data-[folded]/head:relative group-data-[folded]/head:z-10 md:group-data-[folded]/head:[zoom:0.5] max-md:group-data-[folded]/head:[zoom:0.53] max-[360px]:group-data-[folded]/head:[zoom:0.64] group-data-[folded]/head:[&>a]:relative group-data-[folded]/head:[&>a]:before:absolute group-data-[folded]/head:[&>a]:before:-inset-[10px] md:group-data-[folded]/head:[&>a]:before:-inset-[24px] group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
+  lead: 'group-data-[folded]/head:relative group-data-[folded]/head:z-10 md:group-data-[folded]/head:[zoom:0.5] max-md:group-data-[folded]/head:[zoom:0.53] max-[360px]:group-data-[folded]/head:[zoom:0.64] group-data-[folded]/head:[&>a]:relative group-data-[folded]/head:[&>a]:before:absolute max-md:group-data-[folded]/head:[&>a]:before:-inset-[16px] max-[360px]:group-data-[folded]/head:[&>a]:before:-inset-[13px] max-md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[10px] md:group-data-[folded]/head:[&>a]:before:-inset-[24px] group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
   // The title, then what was under it at the end of the same line. No
   // `zoom`: the month's picker is a popover placed on it.
   column:
