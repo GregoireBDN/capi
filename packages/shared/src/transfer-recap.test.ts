@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  refundPart,
-  refundSplit,
+  refundSlices,
   chargeKey,
   comingLines,
   defaultTicks,
@@ -165,32 +164,32 @@ describe('transfer recap (#1178)', () => {
   })
 })
 
-describe('refundSplit', () => {
-  it('splits the figure into today and to come', () => {
-    expect(refundSplit(54888, 47500)).toEqual({
-      todayCents: 7388,
-      comingCents: 47500,
-      sameWay: true,
-    })
-    expect(refundSplit(-3000, -1000)).toEqual({
-      todayCents: 2000,
-      comingCents: 1000,
-      sameWay: true,
-    })
+describe('refundSlices', () => {
+  const text = (cents: number) => `${cents / 100} €`
+
+  it('cuts the figure in today and to come, pale', () => {
+    expect(refundSlices(54888, 47500, text)).toEqual([
+      { size: 7388, text: '73.88 € aujourd’hui', mine: true },
+      { size: 47500, text: '475 € à venir', mine: true, tone: 'pale' },
+    ])
   })
 
-  it('counts a part going the other way as negative', () => {
-    expect(refundSplit(45800, 47500)).toEqual({
-      todayCents: -1700,
-      comingCents: 47500,
-      sameWay: false,
-    })
-    expect(refundPart(-1700, (cents) => `${cents / 100} €`)).toBe('−17 €')
-    expect(refundPart(47500, (cents) => `${cents / 100} €`)).toBe('475 €')
+  it('reads the same when the owner owes', () => {
+    expect(refundSlices(-3000, -1000, text).map((slice) => slice.text)).toEqual(
+      ['20 € aujourd’hui', '10 € à venir'],
+    )
   })
 
-  it('says nothing when the figure is one thing', () => {
-    expect(refundSplit(7388, 0)).toBeNull()
-    expect(refundSplit(47500, 47500)).toBeNull()
+  it('says a part that goes the other way with its minus', () => {
+    expect(refundSlices(45800, 47500, text)).toEqual([
+      { size: 1700, text: '−17 € aujourd’hui', mine: true, tone: 'against' },
+      { size: 47500, text: '475 € à venir', mine: true, tone: 'pale' },
+    ])
+  })
+
+  it('is one slice when all is today or all to come, none with nothing', () => {
+    expect(refundSlices(7388, 0, text)).toHaveLength(1)
+    expect(refundSlices(47500, 47500, text)).toHaveLength(1)
+    expect(refundSlices(0, 0, text)).toEqual([])
   })
 })

@@ -153,7 +153,10 @@ describe('PersonSummary (#1179, #1175)', () => {
     )
     renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
     expect(await screen.findByText('475 €')).toBeInTheDocument()
-    // Nothing open today: no bar, the day alone.
+    // Nothing open today: the whole bar is to come.
+    expect(
+      screen.getByRole('img', { name: /475.€ à venir/ }),
+    ).toBeInTheDocument()
     expect(screen.getByText('jusqu’au 5 janv.')).toBeInTheDocument()
     expect(screen.getByText('Maelis vous doit')).toBeInTheDocument()
     vi.useRealTimers()
@@ -181,7 +184,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(await screen.findByText('548,88 €')).toBeInTheDocument()
     expect(
       text(document.querySelector('[data-slot="person-summary-made"]')!),
-    ).toBe('73,88 € aujourd’hui · 475 € à venir, jusqu’au 5 janv.')
+    ).toBe('73,88 € aujourd’hui475 € à venirjusqu’au 5 janv.')
     vi.useRealTimers()
   })
 

@@ -3,19 +3,18 @@ import { paidAhead } from '@capi/shared/owed'
 import {
   comingLines,
   defaultTicks,
-  refundPart,
-  refundSplit,
+  refundSlices,
   transferRecap,
 } from '@capi/shared/transfer-recap'
 import { useQuery } from '@tanstack/react-query'
 import { Check, HandCoins } from 'lucide-react-native'
 import { View } from 'react-native'
+import { SliceBar } from '#/amount/SliceBar'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
 import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
-import { Meter } from '#/ui/Meter'
 import { T } from '#/ui/T'
 import { shortCents } from './format'
 import { openRefund } from './open'
@@ -57,7 +56,7 @@ function useRefund(data: ContactOwedDto): Refund {
  * The top of a person's page (the owner's « Sans carte », 2026-12-30, after
  * he found the blue card of #1213 « trop extravagante »): the screen's big
  * figure on the page, « Camille vous doit », the refund's own total (the
- * charges to come included), a bar and one line saying what is open today
+ * charges to come included), a thick bar saying what is open today
  * and what is to come up to which day, then « Voir le remboursement ».
  * Nothing open and nothing to come: « Tout est déjà payé »; what they sent
  * ahead reads « 30 € déjà avancé ».
@@ -145,38 +144,31 @@ export function Summary({ data }: { data: ContactOwedDto }) {
 }
 
 /**
- * What the figure is made of: the part open today solid, the charges to
- * come pale after it, and both in one line with the day it goes up to.
+ * What the figure is made of, in one thick bar with its amounts inside (the
+ * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
+ * then the charges to come, pale, and under its end the day they go up to.
  */
 function Made({ refund }: { refund: Refund }) {
   const theme = useTheme()
-  const split = refundSplit(refund.net, refund.coming)
-  const until = refund.until ? `jusqu’au ${shortDay(refund.until)}` : null
-  if (!split)
-    return until ? (
-      <T size={14.5} color={theme.muted} style={{ marginHorizontal: 5 }}>
-        {until}
-      </T>
-    ) : null
+  const slices = refundSlices(refund.net, refund.coming, shortCents)
+  if (slices.length === 0) return null
   return (
-    <View style={{ gap: 8, marginHorizontal: 5 }}>
-      {split.sameWay && (
-        <Meter
-          value={split.todayCents}
-          coming={split.comingCents}
-          max={split.todayCents + split.comingCents}
-        />
+    <View style={{ gap: 6 }}>
+      <SliceBar
+        row
+        slices={slices}
+        color={theme.primary}
+        label={slices.map(({ text }) => text).join(', ')}
+      />
+      {refund.until && (
+        <T
+          size={14.5}
+          color={theme.muted}
+          style={{ marginHorizontal: 5, textAlign: 'right' }}
+        >
+          {`jusqu’au ${shortDay(refund.until)}`}
+        </T>
       )}
-      <T size={14.5} color={theme.muted} tabular>
-        <T size={14.5} weight={600} tabular>
-          {refundPart(split.todayCents, shortCents)}
-        </T>
-        {' aujourd’hui · '}
-        <T size={14.5} weight={600} tabular>
-          {refundPart(split.comingCents, shortCents)}
-        </T>
-        {` à venir${until ? `, ${until}` : ''}`}
-      </T>
     </View>
   )
 }

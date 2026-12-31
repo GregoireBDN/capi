@@ -42,7 +42,7 @@ import { LIST_BLOCK } from './PageSection'
 type LedgerEntry = Entry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 
 /** Rows without chevron: the amounts keep the room on a phone. */
-const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
+const ROW = 'min-h-[60px] rounded-2xl py-[5px] [&>svg:last-child]:hidden'
 
 /** Small discs, as the app's `TurnLine`, so the title fits beside them on a
  * phone; the finger still gets 44px (`touch-hitbox`). */
@@ -122,12 +122,13 @@ function LedgerMonths({
     <section
       data-slot="ledger"
       aria-labelledby="ledger-title"
-      className="space-y-3"
+      className="space-y-[10px]"
     >
       <SectionTitle
         id="ledger-title"
         title="Les comptes"
         wrap
+        tight
         end={
           <PeriodBar
             className={MONTH_KEYS}
@@ -152,11 +153,14 @@ function LedgerMonths({
           </PeriodBar>
         }
       />
-      <div className="space-y-2">
+      <div className="space-y-[10px]">
         {!step.first && (
           <Edge label="Au début du mois" cents={step.startCents} />
         )}
-        <ul aria-label={formatMonth(step.month)} className={LIST_BLOCK}>
+        <ul
+          aria-label={formatMonth(step.month)}
+          className={cn(LIST_BLOCK, 'space-y-0')}
+        >
           {step.entries.map(row)}
         </ul>
         <Edge label="À la fin du mois" cents={step.endCents} />

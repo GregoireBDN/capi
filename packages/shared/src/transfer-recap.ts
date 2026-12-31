@@ -1,3 +1,5 @@
+import type { FigureSlice } from './figure-bar'
+
 /** What the refund reads of an item owed either way. */
 export interface RecapItem {
   id: string
@@ -330,37 +332,30 @@ export function refundParts(
 }
 
 /**
- * What a person's big figure is made of, for the line under it (the
- * owner's « Sans carte », 2026-12-30): what is open today and what is still
- * to come, each counted the way of the transfer (negative: it goes the
- * other way and takes from it). `sameWay` when both add up, so a bar can
- * show them. Null when nothing is to come or nothing is open today: the
- * figure is one thing.
+ * What a person's figure is made of, as the slices of its thick bar (the
+ * owner's « Sans carte », then « une barre un peu épaisse », 2026-12-31):
+ * what is open today, then what is still to come, pale. A part that goes
+ * the other way takes from the transfer: « −17 € », `against`. A part at
+ * zero is left out.
  */
-export interface RefundSplit {
-  todayCents: number
-  comingCents: number
-  sameWay: boolean
-}
-
-export function refundSplit(
+export function refundSlices(
   netCents: number,
   comingCents: number,
-): RefundSplit | null {
-  const todayCents = netCents - comingCents
-  if (comingCents === 0 || todayCents === 0) return null
-  const way = netCents < 0 ? -1 : 1
-  return {
-    todayCents: todayCents * way,
-    comingCents: comingCents * way,
-    sameWay: Math.sign(todayCents) === Math.sign(comingCents),
-  }
-}
-
-/** « 73,88 € », « −17 € »: a part of the figure, written by `text`. */
-export function refundPart(
-  cents: number,
   text: (cents: number) => string,
-): string {
-  return `${cents < 0 ? '−' : ''}${text(Math.abs(cents))}`
+): FigureSlice[] {
+  const way = netCents < 0 ? -1 : 1
+  const parts = [
+    { cents: (netCents - comingCents) * way, when: 'aujourd’hui' },
+    { cents: comingCents * way, when: 'à venir', pale: true },
+  ]
+  return parts
+    .filter(({ cents }) => cents !== 0)
+    .map(({ cents, when, pale }) => ({
+      size: Math.abs(cents),
+      text: `${cents < 0 ? '−' : ''}${text(Math.abs(cents))} ${when}`,
+      mine: true,
+      ...(cents < 0
+        ? { tone: 'against' as const }
+        : pale && { tone: 'pale' as const }),
+    }))
 }

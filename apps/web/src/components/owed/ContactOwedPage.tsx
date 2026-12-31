@@ -23,6 +23,9 @@ import { contactOwedQuery } from './queries'
 import { ReceivableSheet } from './ReceivableSheet'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
 
+/** The app's gap between the blocks of a person's page (#1829). */
+const PAGE = '@container space-y-[28px]'
+
 /**
  * A person's page (#359; structure: the owner's « A · À régler d'abord » with his « D · Les comptes »,
  * 2026-12-11; direction E without cards on top, #1179): where they stand as
@@ -62,7 +65,7 @@ export function ContactOwedPage({
 
   if (detail.isPending) {
     return (
-      <div className="@container space-y-6">
+      <div className={PAGE}>
         <PageHeader title="…" back={back} />
         <Skeleton className="h-48 w-full rounded-xl" />
       </div>
@@ -70,7 +73,7 @@ export function ContactOwedPage({
   }
   if (detail.isError) {
     return (
-      <div className="@container space-y-6">
+      <div className={PAGE}>
         <PageHeader title="Contact" back={back} />
         <LoadError
           error={detail.error}
@@ -99,7 +102,7 @@ export function ContactOwedPage({
   const pendingClaim =
     data.pendingClaims.find((claim) => claim.claimId === pendingOpen) ?? null
   return (
-    <div className="@container space-y-6">
+    <div className={PAGE}>
       <PageHeader
         title={contact.name}
         back={back}

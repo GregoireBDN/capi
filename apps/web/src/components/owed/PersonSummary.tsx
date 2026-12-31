@@ -1,8 +1,9 @@
-import { AnswerFigure, Button, Meter } from '@capi/ui'
+import { AnswerFigure, Button } from '@capi/ui'
 import { CheckIcon, HandCoinsIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { ContactOwedDto } from '#/api/types.gen'
+import { SliceBar } from '#/components/amount'
 import { shortCents } from './DebtArrows'
 import { shortDay } from './format'
 import { payAheadQuery } from './PayAheadSheet'
@@ -12,8 +13,7 @@ import { paidAhead } from '@capi/shared/owed'
 import {
   comingLines,
   defaultTicks,
-  refundPart,
-  refundSplit,
+  refundSlices,
   transferRecap,
 } from '@capi/shared/transfer-recap'
 
@@ -21,7 +21,7 @@ import {
  * The top of a person's page (the owner's « Sans carte », 2026-12-30, after
  * he found the blue card of #1213 « trop extravagante »): the screen's
  * `AnswerFigure` on the page, « Camille vous doit », the refund's own total
- * (the charges to come included), a bar and one line saying what is open
+ * (the charges to come included), a thick bar saying what is open
  * today and what is to come up to which day, then « Voir le
  * remboursement ». No « Compenser »: the refund nets everything (#1230).
  * Nothing open and nothing to come: « Tout est déjà payé »; what she sent
@@ -57,7 +57,7 @@ export function PersonSummary({
         <AnswerFigure
           data-slot="person-summary"
           aria-label={coverLabel(name, net)}
-          className="space-y-4 px-1"
+          className="space-y-[10px] [&>:first-child]:px-1"
           label={net === 0 ? 'Quittes' : coverLabel(name, net)}
           value={shortCents(Math.abs(net))}
           exact
@@ -72,7 +72,7 @@ export function PersonSummary({
             </p>
           )}
           <Button
-            className="w-full"
+            className="mt-[6px] w-full"
             iconStart={<HandCoinsIcon />}
             onClick={onPayAhead}
           >
@@ -86,40 +86,27 @@ export function PersonSummary({
 }
 
 /**
- * What the figure is made of: the part open today solid, the charges to
- * come pale after it, and both in one line with the day it goes up to.
+ * What the figure is made of, in one thick bar with its amounts inside (the
+ * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
+ * then the charges to come, pale, and under its end the day they go up to.
  */
 function Made({ refund }: { refund: Refund }) {
-  const split = refundSplit(refund.net, refund.coming)
+  const slices = refundSlices(refund.net, refund.coming, shortCents)
+  if (slices.length === 0) return null
   const until = refund.until ? `jusqu’au ${shortDay(refund.until)}` : null
-  if (!split)
-    return (
-      until && <p className="text-muted-foreground text-[0.65rem]">{until}</p>
-    )
   return (
-    <div className="space-y-2">
-      {split.sameWay && (
-        <Meter
-          value={split.todayCents}
-          coming={split.comingCents}
-          max={split.todayCents + split.comingCents}
-          size="lg"
-          track="tint"
-        />
+    <div data-slot="person-summary-made" className="space-y-[6px]">
+      <SliceBar
+        row
+        slices={slices}
+        color="var(--primary)"
+        label={slices.map(({ text }) => text).join(', ')}
+      />
+      {until && (
+        <p className="text-muted-foreground px-1 text-right text-[0.65rem]">
+          {until}
+        </p>
       )}
-      <p
-        data-slot="person-summary-made"
-        className="text-muted-foreground text-[0.65rem]"
-      >
-        <b className="text-foreground font-semibold">
-          {refundPart(split.todayCents, shortCents)}
-        </b>{' '}
-        aujourd’hui ·{' '}
-        <b className="text-foreground font-semibold">
-          {refundPart(split.comingCents, shortCents)}
-        </b>{' '}
-        à venir{until && `, ${until}`}
-      </p>
     </div>
   )
 }

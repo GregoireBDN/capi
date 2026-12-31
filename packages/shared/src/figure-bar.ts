@@ -191,6 +191,8 @@ export interface FigureSlice {
   /** « Toi 30 € », « 30 € »; '' when it has no room. */
   text: string
   mine: boolean
+  /** Mine, but `pale`: still to come; `against`: it takes from the whole. */
+  tone?: 'pale' | 'against'
 }
 
 /** The margin beside what is planned, each saying what it is. */
