@@ -332,6 +332,19 @@ export function refundParts(
 }
 
 /**
+ * Who owes, under the person's name (the owner, 2026-12-31: « en
+ * sous-titre, en dessous le nom »): « Vous doit », « Vous lui devez »,
+ * « Quittes »; null once all is paid, which the page says itself.
+ */
+export function wayWords(refund: {
+  net: number
+  when: string | null
+}): string | null {
+  if (refund.net === 0) return refund.when === null ? null : 'Quittes'
+  return refund.net < 0 ? 'Vous lui devez' : 'Vous doit'
+}
+
+/**
  * When the charges to come fall, in the bar's own words (the owner,
  * 2026-12-31: « jusqu'au 5 janv. » under the bar was « trop mal placé »):
  * « le 5 janv. », « d'ici le 5 janv. » when they have several days. Null

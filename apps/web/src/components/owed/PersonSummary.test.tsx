@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ContactOwedDto, ExpectedRepaymentDto } from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
-import { PersonSummary } from './PersonSummary'
+import { PersonSummary, PersonWay } from './PersonSummary'
 import { comingOutTotal, comingTotal } from './coming'
 
 const api = vi.hoisted(() => ({ contactsControllerPayAhead: vi.fn() }))
@@ -133,7 +133,10 @@ describe('PersonSummary (#1179, #1175)', () => {
 
   it('says what he owes, the payer first', () => {
     renderWithClient(
-      <PersonSummary data={person(0, 1200)} onPayAhead={vi.fn()} />,
+      <>
+        <PersonWay data={person(0, 1200)} />
+        <PersonSummary data={person(0, 1200)} onPayAhead={vi.fn()} />
+      </>,
     )
     expect(
       screen.getByRole('region', { name: 'Vous devez à Maelis' }),
@@ -157,7 +160,9 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(
       screen.getByRole('img', { name: /475.€ le 5 janv/ }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Vous doit')).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: 'Maelis vous doit' }),
+    ).toBeInTheDocument()
     vi.useRealTimers()
   })
 

@@ -6,6 +6,7 @@ import {
   comingLines,
   defaultTicks,
   transferRecap,
+  wayWords,
 } from './transfer-recap'
 import type { RecapCharge, RecapData, RecapItem } from './transfer-recap'
 
@@ -239,5 +240,15 @@ describe('comingWhen', () => {
       ),
     ).toBe('d’ici le 05')
     expect(comingWhen([], day)).toBeNull()
+  })
+})
+
+describe('wayWords', () => {
+  it('says who owes, nothing once all is paid', () => {
+    const when = 'le 5 janv.'
+    expect(wayWords({ net: 100, when: null })).toBe('Vous doit')
+    expect(wayWords({ net: -100, when })).toBe('Vous lui devez')
+    expect(wayWords({ net: 0, when })).toBe('Quittes')
+    expect(wayWords({ net: 0, when: null })).toBeNull()
   })
 })

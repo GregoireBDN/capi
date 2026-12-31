@@ -6,6 +6,7 @@ import {
   defaultTicks,
   refundSlices,
   transferRecap,
+  wayWords,
 } from '@capi/shared/transfer-recap'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -14,16 +15,19 @@ import {
   Check,
   HandCoins,
 } from 'lucide-react-native'
+import type { ComponentProps } from 'react'
 import { View } from 'react-native'
 import { SliceBar } from '#/amount/SliceBar'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
 import { deep, useTheme } from '#/lib/theme'
+import { PageHeader } from '#/nav/PageHeader'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
 import { shortCents } from './format'
 import { openRefund } from './open'
+import { PersonDisc } from './PersonDisc'
 import { payAheadQuery } from './queries'
 
 interface Refund {
@@ -61,7 +65,7 @@ function useRefund(data: ContactOwedDto): Refund {
 /**
  * The top of a person's page (the owner's « Sans carte », 2026-12-30, after
  * he found the blue card of #1213 « trop extravagante »): the screen's big
- * figure on the page, « Vous doit », the refund's own total (the
+ * figure on the page, the refund's own total (the
  * charges to come included), a thick bar saying what is open today
  * and what is to come and when, then « Voir le remboursement ».
  * Nothing open and nothing to come: « Tout est déjà payé »; what they sent
@@ -102,10 +106,8 @@ export function Summary({ data }: { data: ContactOwedDto }) {
         </T>
       </View>
     )
-  // The page's title already says who.
-  const label = net === 0 ? 'Quittes' : net < 0 ? 'Vous lui devez' : 'Vous doit'
   return (
-    <BigFigure label={label} value={shortCents(Math.abs(net))}>
+    <BigFigure value={shortCents(Math.abs(net))}>
       <Made refund={refund} />
       {ahead && (
         <View
@@ -143,6 +145,28 @@ export function Summary({ data }: { data: ContactOwedDto }) {
         />
       </View>
     </BigFigure>
+  )
+}
+
+/** The page's header, « Vous doit » under the person's name. */
+export function PersonHeader({
+  data,
+  back,
+}: {
+  data: ContactOwedDto
+  back: ComponentProps<typeof PageHeader>['back']
+}) {
+  const { name, link } = data.contact
+  return (
+    <PageHeader
+      title={name}
+      subtitle={wayWords(useRefund(data)) ?? undefined}
+      // Their disc is the way back, with the small « ‹ ».
+      picture={
+        <PersonDisc name={name} size={54} linked={link?.state === 'linked'} />
+      }
+      back={back}
+    />
   )
 }
 

@@ -18,7 +18,7 @@ import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { PayAheadSheet } from './PayAheadSheet'
 import { PaidForMeEditor } from './paid-for-me-slot'
 import { PendingClaimSheet } from './PendingClaim'
-import { PersonSummary } from './PersonSummary'
+import { PersonSummary, PersonWay } from './PersonSummary'
 import { contactOwedQuery } from './queries'
 import { ReceivableSheet } from './ReceivableSheet'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
@@ -105,6 +105,7 @@ export function ContactOwedPage({
     <div className={PAGE}>
       <PageHeader
         title={contact.name}
+        description={<PersonWay data={data} />}
         back={back}
         // Their disc is the way back, with the small « ‹ » badge
         // (`PageTile` `back`, the owner, 2026-12-19).

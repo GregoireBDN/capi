@@ -21,12 +21,13 @@ import {
   defaultTicks,
   refundSlices,
   transferRecap,
+  wayWords,
 } from '@capi/shared/transfer-recap'
 
 /**
  * The top of a person's page (the owner's « Sans carte », 2026-12-30, after
  * he found the blue card of #1213 « trop extravagante »): the screen's
- * `AnswerFigure` on the page, « Vous doit », the refund's own total
+ * `AnswerFigure` on the page, the refund's own total
  * (the charges to come included), a thick bar saying what is open
  * today and what is to come and when, then « Voir le
  * remboursement ». No « Compenser »: the refund nets everything (#1230).
@@ -64,10 +65,6 @@ export function PersonSummary({
           data-slot="person-summary"
           aria-label={coverLabel(name, net)}
           className="space-y-[10px] [&>:first-child]:px-1"
-          // The page's title already says who.
-          label={
-            net === 0 ? 'Quittes' : net < 0 ? 'Vous lui devez' : 'Vous doit'
-          }
           value={shortCents(Math.abs(net))}
           exact
         >
@@ -92,6 +89,11 @@ export function PersonSummary({
       <RepaymentRequest contact={contact} />
     </div>
   )
+}
+
+/** « Vous doit », under the person's name in the page's header. */
+export function PersonWay({ data }: { data: ContactOwedDto }) {
+  return wayWords(useRefund(data))
 }
 
 /**
