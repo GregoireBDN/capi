@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 
 /**
  * A section's title on the page, above its card (E: Budget, the dashboard,
- * Dépenses partagées, Abonnements; 2026-12-15): bold, a step under the page title,
+ * Remboursements, Abonnements; 2026-12-15): bold, a step under the page title,
  * with what goes at its end (a total, « + Ajouter ») level with it. A
  * `note` is a few muted words under the name, as in the app (« 3 lignes ·
  * au 30 nov. », #1548).

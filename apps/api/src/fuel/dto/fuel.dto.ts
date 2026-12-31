@@ -402,7 +402,7 @@ export class FuelMonthDto {
   @ApiProperty({
     type: Boolean,
     description:
-      'Written: its receivables are in « Dépenses partagées », never computed again. Else what it would be now (pale on the person’s page).',
+      'Written: its receivables are in « Remboursements », never computed again. Else what it would be now (pale on the person’s page).',
   })
   written!: boolean
 

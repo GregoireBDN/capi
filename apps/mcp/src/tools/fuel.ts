@@ -145,7 +145,7 @@ function monthText(
   current: string,
 ): string {
   const state = month.written
-    ? 'partagé (dans Dépenses partagées, ne bouge plus)'
+    ? 'partagé (dans Remboursements, ne bouge plus)'
     : month.month === current
       ? 'en cours'
       : 'pas encore partagé'

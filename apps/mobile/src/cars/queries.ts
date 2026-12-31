@@ -41,7 +41,7 @@ import { dataOf, useModules } from '#/lib/queries'
 
 /**
  * « Voitures » (#963): fuel shared with a contact. Its month ends are
- * « Dépenses partagées », so its settings, a person's page and a fill's
+ * « Remboursements », so its settings, a person's page and a fill's
  * rows read the same queries, under `fuel` (read again by `refreshAll`).
  */
 

@@ -85,7 +85,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     ).toBeInTheDocument()
     // 17,50 € today while her charges load.
     expect(
-      text(document.querySelector('[data-slot="person-summary-value"]')!),
+      text(document.querySelector('[data-slot="answer-figure-value"]')!),
     ).toBe('17,50 €')
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByText('Voir le remboursement'))
@@ -100,7 +100,7 @@ describe('PersonSummary (#1179, #1175)', () => {
       />,
     )
     expect(
-      text(document.querySelector('[data-slot="person-summary-value"]')!),
+      text(document.querySelector('[data-slot="answer-figure-value"]')!),
     ).toBe('73,88 €')
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     // The transfer sheet nets both ways, so it is there too (#1178).
@@ -138,9 +138,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(
       screen.getByRole('region', { name: 'Vous devez à Maelis' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('img', { name: 'Vous → Maelis' }),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Vous devez à Maelis')).toBeInTheDocument()
   })
 
   it('says the refund’s own total, the charges to come included', async () => {
@@ -155,12 +153,35 @@ describe('PersonSummary (#1179, #1175)', () => {
     )
     renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
     expect(await screen.findByText('475 €')).toBeInTheDocument()
+    // Nothing open today: no bar, the day alone.
+    expect(screen.getByText('jusqu’au 5 janv.')).toBeInTheDocument()
+    expect(screen.getByText('Maelis vous doit')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('says what is open today and what is to come under the figure', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T10:00:00Z'))
+    const rent = {
+      ...charge('Loyer', 47500, 0, '2027-01-05'),
+      month: '2027-01',
+    }
+    api.contactsControllerPayAhead.mockResolvedValue(
+      ok({ charges: [rent], moneyIn: [] }),
+    )
+    const open = [
+      { id: 'r', leftCents: 7388, payments: [], date: '2026-12-02' },
+    ]
+    renderWithClient(
+      <PersonSummary
+        data={{ ...person(7388, 0), owedToMe: { open, history: [] } } as never}
+        onPayAhead={vi.fn()}
+      />,
+    )
+    expect(await screen.findByText('548,88 €')).toBeInTheDocument()
     expect(
-      screen.getByRole('img', { name: 'jusqu’au 5 janv.' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('img', { name: 'Maelis → vous' }),
-    ).toBeInTheDocument()
+      text(document.querySelector('[data-slot="person-summary-made"]')!),
+    ).toBe('73,88 € aujourd’hui · 475 € à venir, jusqu’au 5 janv.')
     vi.useRealTimers()
   })
 

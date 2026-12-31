@@ -267,7 +267,7 @@ export function noticeMessage(facts: NoticeFacts): NotificationMessage {
         `${name} veut te relier dans Capi`,
         'Demande de lien',
         '/owed',
-        'À accepter dans Dépenses partagées',
+        'À accepter dans Remboursements',
       )
     case 'link_accepted':
       return message(

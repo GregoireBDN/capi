@@ -48,6 +48,16 @@ export const WithCents: Story = {
   args: { label: 'Chaque mois', value: '1 248,60 €', pill: undefined },
 }
 
+/** An amount to transfer keeps its cents (a person's refund). */
+export const Exact: Story = {
+  args: {
+    label: 'Camille vous doit',
+    value: '548,88 €',
+    exact: true,
+    pill: undefined,
+  },
+}
+
 export const Good: Story = {
   args: { label: 'Épargné', value: '+430 €', tone: 'good' },
 }

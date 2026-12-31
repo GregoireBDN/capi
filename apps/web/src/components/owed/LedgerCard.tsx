@@ -1,5 +1,11 @@
 import { amountText } from '@capi/shared/amount-text'
-import { Amount as AmountText, CategoryIcon, ItemListRow, cn } from '@capi/ui'
+import {
+  Amount as AmountText,
+  CategoryIcon,
+  ItemListRow,
+  PeriodBar,
+  cn,
+} from '@capi/ui'
 import {
   BanknoteIcon,
   CalendarClockIcon,
@@ -8,6 +14,7 @@ import {
   HandCoinsIcon,
   HandHeartIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   ContactOwedDto,
@@ -16,26 +23,31 @@ import type {
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
-import { formatMonth } from '@capi/shared/calendar'
+import { currentMonth, formatMonth } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import {
   ledgerEntries,
-  ledgerMonths,
-  ledgerTotal,
+  ledgerSteps,
   sinceEven,
+  stepName,
 } from '@capi/shared/owed-ledger'
-import type { LedgerEntry as Entry } from '@capi/shared/owed-ledger'
+import type { LedgerEntry as Entry, LedgerStep } from '@capi/shared/owed-ledger'
 import { shortDay } from './format'
 import { isNewForMe } from '@capi/shared/owed-item'
 import { SectionTitle } from '#/components/shared'
-import { MonthBlock } from './PageSection'
+import { LIST_BLOCK } from './PageSection'
 
 /** A flow of « Les comptes », with the API's own rows. */
 type LedgerEntry = Entry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
+
+/** Small discs, as the app's `TurnLine`, so the title fits beside them on a
+ * phone; the finger still gets 44px (`touch-hitbox`). */
+const MONTH_KEYS =
+  'w-auto shrink-0 max-md:[&>button]:size-[1.4rem] max-md:[&_svg]:size-[0.9rem]'
 
 /** « +12,50 € », « −56 € »: the sign always written. */
 function signedCents(cents: number): string {
@@ -46,9 +58,8 @@ function signedCents(cents: number): string {
  * « Les comptes » on a person's page (the owner's « D · Les comptes »,
  * 2026-12-11; on the page in E, #1179: the title and what is left on the
  * page, one white block per month like Opérations' days): every flow between them since they were last even (his ask:
- * once all is repaid the list starts again), signed, by month with each
- * month's sum, newest first; the sum in the title is what is left to settle
- * (green they owe, orange he owes). Settled expenses stay, marked ✓
+ * once all is repaid the list starts again), signed, one month at a time
+ * (`LedgerMonths`), newest first. Settled expenses stay, marked ✓
  * (repaid). This month's shared charges not booked yet are
  * pale and not counted. An expense opens its sheet, a claim they noted its
  * own.
@@ -69,9 +80,44 @@ export function LedgerCard({
 }) {
   const entries = sinceEven(ledgerEntries(data, fuelMonths))
   if (entries.length === 0) return null
-  const months = ledgerMonths(entries)
-  const total = ledgerTotal(entries)
-  const name = data.contact.name
+  return (
+    <LedgerMonths
+      steps={ledgerSteps(entries)}
+      row={(entry) => (
+        <EntryRow
+          key={entry.key}
+          entry={entry}
+          name={data.contact.name}
+          pots={fuelMonths}
+          onOpen={onOpen}
+          onOpenPending={onOpenPending}
+          onOpenFuel={onOpenFuel}
+        />
+      )}
+    />
+  )
+}
+
+/**
+ * One month at a time (the owner's « Un mois à la fois », 2026-12-30): the
+ * arrows beside the title go from month to month, among those that hold a
+ * flow; above the month's block what was left at its start, under it what
+ * is left at its end (green they owe, orange he owes). It opens on the
+ * newest month, whose end is what is left to settle today.
+ */
+function LedgerMonths({
+  steps,
+  row,
+}: {
+  steps: LedgerStep<LedgerEntry>[]
+  row: (entry: LedgerEntry) => ReactNode
+}) {
+  const [month, setMonth] = useState<string | null>(null)
+  const found = steps.findIndex((step) => step.month === month)
+  const at = Math.max(found, 0)
+  const step = steps[at]
+  const name = stepName(step.month, currentMonth())
+  const go = (to: number) => () => setMonth(steps[to].month)
   return (
     <section
       data-slot="ledger"
@@ -81,50 +127,61 @@ export function LedgerCard({
       <SectionTitle
         id="ledger-title"
         title="Les comptes"
+        wrap
         end={
-          <span
-            className={cn(
-              'font-bold whitespace-nowrap tabular-nums',
-              total > 0
-                ? OWED_TONE
-                : total < 0
-                  ? OWE_TONE
-                  : 'text-muted-foreground',
-            )}
+          <PeriodBar
+            className={MONTH_KEYS}
+            previous={{
+              label: 'Mois précédent',
+              disabled: at === steps.length - 1,
+              onClick: go(at + 1),
+            }}
+            next={{
+              label: 'Mois suivant',
+              disabled: at === 0,
+              onClick: go(at - 1),
+            }}
           >
-            {total === 0 ? (
-              <span className="inline-flex items-center gap-1">
-                <CheckIcon aria-hidden className="size-4" />
-                {formatCents(0)}
-              </span>
-            ) : (
-              signedCents(total)
-            )}
-          </span>
+            <span
+              data-slot="ledger-month"
+              aria-live="polite"
+              className="min-w-[4.2rem] text-center text-[0.8rem] max-[359px]:min-w-0 max-[359px]:text-[0.7rem] font-semibold whitespace-nowrap"
+            >
+              {name}
+            </span>
+          </PeriodBar>
         }
       />
-      <div className="space-y-4">
-        {months.map((month) => (
-          <MonthBlock
-            key={month.month}
-            title={formatMonth(month.month)}
-            total={signedCents(month.cents)}
-          >
-            {month.entries.map((entry) => (
-              <EntryRow
-                key={entry.key}
-                entry={entry}
-                name={name}
-                pots={fuelMonths}
-                onOpen={onOpen}
-                onOpenPending={onOpenPending}
-                onOpenFuel={onOpenFuel}
-              />
-            ))}
-          </MonthBlock>
-        ))}
+      <div className="space-y-2">
+        {!step.first && (
+          <Edge label="Au début du mois" cents={step.startCents} />
+        )}
+        <ul aria-label={formatMonth(step.month)} className={LIST_BLOCK}>
+          {step.entries.map(row)}
+        </ul>
+        <Edge label="À la fin du mois" cents={step.endCents} />
       </div>
     </section>
+  )
+}
+
+/** What was left to settle at an edge of the month. */
+function Edge({ label, cents }: { label: string; cents: number }) {
+  return (
+    <p
+      data-slot="ledger-edge"
+      className="text-muted-foreground flex items-baseline justify-between gap-3 px-2 text-xs font-semibold"
+    >
+      <span>{label}</span>
+      <span
+        className={cn(
+          'font-bold whitespace-nowrap tabular-nums',
+          cents > 0 ? OWED_TONE : cents < 0 ? OWE_TONE : '',
+        )}
+      >
+        {cents === 0 ? formatCents(0) : signedCents(cents)}
+      </span>
+    </p>
   )
 }
 

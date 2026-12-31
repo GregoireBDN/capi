@@ -12,7 +12,7 @@ export function netText(name: string, netCents: number): string {
     : `vous devez ${formatCents(-netCents)} à ${name}`
 }
 
-/** Search of the « Dépenses partagées » pages: `?side=owe` shows « Je dois ». */
+/** Search of the « Remboursements » pages: `?side=owe` shows « Je dois ». */
 export interface OwedSearch {
   side?: 'owe'
 }

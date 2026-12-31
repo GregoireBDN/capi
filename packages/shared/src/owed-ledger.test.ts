@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   ledgerEntries,
   ledgerMonths,
+  ledgerSteps,
+  stepName,
   ledgerTotal,
   sinceEven,
 } from './owed-ledger'
@@ -155,6 +157,20 @@ describe('ledger (« Les comptes »)', () => {
       ['2026-12', 3730],
       ['2026-11', 2000],
     ])
+    // One month at a time: where each starts and ends.
+    expect(
+      ledgerSteps(entries).map((m) => [
+        m.month,
+        m.startCents,
+        m.endCents,
+        m.first,
+      ]),
+    ).toEqual([
+      ['2026-12', 2000, 5730, false],
+      ['2026-11', 0, 2000, true],
+    ])
+    expect(stepName('2026-12', '2026-12')).toBe('Décembre')
+    expect(stepName('2025-12', '2026-01')).toBe('Déc. 2025')
   })
 
   it('shows a fuel month as one « Essence » row, the next one pale', () => {

@@ -43,7 +43,7 @@ export const fuelDriverEnum = pgEnum('fuel_driver', FUEL_DRIVERS)
 /**
  * Fuel shared with a contact (#963, epic #962): the owner's expenses in
  * the chosen categories (`fuel_share_categories`) are the pot's fills; at
- * each month end the month's split becomes « Dépenses partagées »
+ * each month end the month's split becomes « Remboursements »
  * (`fuel_months`). One per contact. Changing its mode changes the months
  * not written yet only: a written month is never computed again.
  */

@@ -1,4 +1,4 @@
-# « Dépenses partagées »: the list, a person's page, one line of « Les comptes »
+# « Remboursements »: the list, a person's page, one line of « Les comptes »
 # in its panel, then down to « Chaque mois ».
 appId: ${APP_ID}
 ---
@@ -8,15 +8,15 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Abonnements'
     timeout: 30000
-# Its tile also says what is new: « Dépenses partagées, 1 ».
+# Its tile also says what is new: « Remboursements, 1 ».
 # Under the two lines of the page's top, this may sit behind the tab bar,
 # where a tap lands on the bar.
 - scrollUntilVisible:
-    element: 'Dépenses partagées.*'
+    element: 'Remboursements.*'
     direction: DOWN
     centerElement: true
     timeout: 60000
-- tapOn: 'Dépenses partagées.*'
+- tapOn: 'Remboursements.*'
 - extendedWaitUntil:
     visible: 'Camille, .*'
     timeout: 30000
