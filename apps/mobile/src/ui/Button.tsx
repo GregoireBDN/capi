@@ -53,7 +53,8 @@ export function Button({
   const look = looks(kind, disabled, theme)
   const ink = night ? '#ffffff' : look.ink
   const fill = night ? deep(theme.primary) : look.fill
-  const height = compact ? COMPACT : HEIGHT
+  // A night key is docked over the tab bar: its height (56).
+  const height = compact ? COMPACT : night ? 56 : HEIGHT
   return (
     <Press
       disabled={busy || disabled}

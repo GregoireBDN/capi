@@ -168,12 +168,19 @@ export function DataExportPanel({ email }: { email: string }) {
         {/* On a phone the key stays over the tab bar while the page moves. */}
         <div
           ref={dock}
-          className="sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 @min-[640px]:static"
+          // The tab bar's own shape, right over it: its width, its height,
+          // its round ends (the owner, 2026-12-31).
+          className="sticky bottom-[calc(10px+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 ml-[50%] w-[min(calc(100vw-1rem),360px)] -translate-x-1/2 @min-[640px]:static @min-[640px]:ml-0 @min-[640px]:w-full @min-[640px]:translate-x-0"
         >
+          {/* The tiles fade away under the key, down to the tab bar. */}
+          <span
+            aria-hidden
+            className="via-background to-background pointer-events-none absolute -inset-x-[1rem] -top-6 h-[calc(200%+6rem)] bg-linear-to-b from-transparent via-20% @min-[640px]:hidden"
+          />
           <Button
             type="button"
             size="lg"
-            className="w-full text-white"
+            className="relative h-[52px] w-full rounded-full text-white"
             // Night blue (the owner, 2026-12-31): the folder's own blue, gone deep.
             style={{ backgroundColor: deep('var(--primary)') }}
             iconStart={<DownloadIcon />}
