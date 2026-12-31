@@ -1,9 +1,9 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog } from '@capi/ui'
 import type { ReactNode, RefObject } from 'react'
 import type { TransactionDto } from '#/api/types.gen'
 import { ReceiptViewer } from '#/components/documents'
 import { StepFrame } from '#/components/sheets'
-import { formatCalendarDate, formatCents } from '@capi/shared/money'
 
 /** A yes/no dialog of the editor: shown while `open`. */
 type ConfirmProps = {
@@ -72,11 +72,7 @@ export function ManualSheetFrame({
         <ConfirmDialog
           open={discard.open}
           onOpenChange={discard.onOpenChange}
-          title={'Abandonner les modifications\u00a0?'}
-          description="Ce que vous avez changé n’est pas enregistré : l’opération reste comme avant."
-          confirmLabel="Abandonner"
-          cancelLabel="Continuer"
-          variant="danger"
+          question={QUESTIONS.leaveChanges()}
           onConfirm={discard.onConfirm}
         />
       )}
@@ -84,10 +80,7 @@ export function ManualSheetFrame({
         <ConfirmDialog
           open={removal.open}
           onOpenChange={removal.onOpenChange}
-          title="Supprimer cette opération ?"
-          description={`${formatCents(removal.item.amountCents)} saisis à la main le ${formatCalendarDate(removal.item.bookingDate)}. Vous pourrez annuler juste après.`}
-          confirmLabel="Supprimer"
-          variant="danger"
+          question={QUESTIONS.operation()}
           loading={removal.loading}
           onConfirm={removal.onConfirm}
         />

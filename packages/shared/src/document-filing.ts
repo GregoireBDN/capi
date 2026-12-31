@@ -243,12 +243,6 @@ export function waitingLine(
   }
 }
 
-/** « Le document sera retiré », « Les 4 documents seront retirés ». */
-export const cancelWords = (count: number): string =>
-  count > 1
-    ? `Les ${count} documents seront retirés de Capi.`
-    : 'Le document sera retiré de Capi.'
-
 /** The month a part ends in, from its last day. */
 export const partMonth = (periodEnd: string | null | undefined) =>
   periodEnd ? monthOf(periodEnd) : null

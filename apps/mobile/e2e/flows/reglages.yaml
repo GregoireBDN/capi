@@ -47,9 +47,7 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-4-eteindre
-- swipe:
-    start: 50%, 55%
-    end: 50%, 98%
+- tapOn: 'Annuler'
 - extendedWaitUntil:
     visible: 'En détail'
     timeout: 30000

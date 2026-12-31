@@ -1,11 +1,8 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useMutation } from '@tanstack/react-query'
 import { Lock, LockOpen } from 'lucide-react-native'
-import { Alert, Platform } from 'react-native'
-import {
-  closeAnywayWords,
-  closeKey,
-  monthCloseFailure,
-} from '@capi/shared/month-review'
+import { closeKey, monthCloseFailure } from '@capi/shared/month-review'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { ApiError } from '#/lib/session-fetch'
@@ -64,16 +61,10 @@ export function CloseKey({
       />
     )
   const key = closeKey(review, left)
-  const ask = () => {
-    // A browser has no such question: that build is for screenshots only.
-    if (!key.asks || Platform.OS === 'web') return close.mutate()
-    haptic.key()
-    const words = closeAnywayWords(left)
-    Alert.alert(words.title, words.description, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Clôturer', onPress: () => close.mutate() },
-    ])
-  }
+  const press = () =>
+    key.asks
+      ? ask({ question: QUESTIONS.closeMonth(left), run: () => close.mutate() })
+      : close.mutate()
   return (
     <Button
       kind={key.ready ? 'solid' : 'quiet'}
@@ -81,7 +72,7 @@ export function CloseKey({
       label={key.label}
       disabled={!review.closable}
       busy={close.isPending}
-      onPress={ask}
+      onPress={press}
     />
   )
 }

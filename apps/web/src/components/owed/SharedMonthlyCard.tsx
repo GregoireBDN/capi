@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog, cn, IconDisc } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -15,7 +16,6 @@ import type {
 } from '#/api/types.gen'
 import { NO_CATEGORY } from '#/components/categories'
 import { ROUTES } from '#/lib/routes'
-import { monthDayLabel } from '@capi/shared/monthly-charges'
 import { stopContactCharge } from './contact-charges'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
@@ -278,14 +278,7 @@ function ChargePill({
           />
         </button>
       }
-      title={`Arrêter ${item.name} ?`}
-      description={
-        item.startsOn
-          ? `Rien n’est encore noté : ${item.name} ne commencera pas.`
-          : `Plus de ${shortCents(item.monthlyCents)} noté ${monthDayLabel(day)} du mois. Ce qui est déjà noté reste.`
-      }
-      confirmLabel="Arrêter"
-      variant="danger"
+      question={QUESTIONS.stopCharge(item.name, !item.startsOn)}
       loading={stop.isPending}
       onConfirm={() => stop.mutate()}
     />

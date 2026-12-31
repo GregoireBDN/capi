@@ -162,18 +162,14 @@ describe('ImportAccountPage', () => {
 
     await openUndo(user)
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent(
-      '12 opérations ajoutées par « old-export.csv » sur Compte test seront supprimées. Cette action est irréversible.',
-    )
+    expect(dialog).toHaveTextContent('12 opérations retirées')
     expect(api.importsControllerFindOne).toHaveBeenCalledWith({
       path: { id: committedSummary.id },
       throwOnError: false,
     })
     expect(api.importsControllerRemove).not.toHaveBeenCalled()
 
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Annuler l’import' }),
-    )
+    await user.click(within(dialog).getByRole('button', { name: 'Retirer' }))
 
     await waitFor(() =>
       expect(api.importsControllerRemove).toHaveBeenCalledWith({
@@ -207,11 +203,9 @@ describe('ImportAccountPage', () => {
     await openUndo(user)
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent(
-      'dont 4 modifiées à la main et 2 rapprochées de vos saisies : ces 2 saisies seront remises comme saisies manuelles. Réimporter le fichier ne rendra pas les modifications.',
+      '12 opérations retirées, dont 4 modifiées à la main',
     )
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Annuler l’import' }),
-    )
+    await user.click(within(dialog).getByRole('button', { name: 'Retirer' }))
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         'Import annulé : 12 supprimées, 2 saisies remises',
@@ -223,11 +217,9 @@ describe('ImportAccountPage', () => {
     api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
     const { user } = setup()
     await openUndo(user)
-    await user.click(await screen.findByRole('button', { name: 'Conserver' }))
+    await user.click(await screen.findByRole('button', { name: 'Garder' }))
     await waitFor(() =>
-      expect(
-        screen.queryByText('Annuler cet import ?'),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByText(/^Annuler cet import/)).toBeNull(),
     )
     expect(
       screen.getByRole('listitem', { name: 'Import old-export.csv' }),

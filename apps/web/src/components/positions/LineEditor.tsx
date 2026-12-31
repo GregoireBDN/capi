@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
@@ -190,10 +191,7 @@ export function LineEditor({
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={`Retirer ${shortName(line.name)} ?`}
-          description="La ligne ne compte plus à partir d’aujourd’hui (vendue) ; les relevés passés la gardent."
-          confirmLabel="Retirer"
-          variant="danger"
+          question={QUESTIONS.line(shortName(line.name))}
           loading={remove.isPending}
           onConfirm={() => remove.mutate()}
         />

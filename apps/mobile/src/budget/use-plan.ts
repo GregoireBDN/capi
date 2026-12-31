@@ -1,13 +1,8 @@
+import { ask } from '#/lib/ask'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Platform } from 'react-native'
 import { parseEurosToCents, targetError } from '@capi/shared/amounts'
-import {
-  PLAN_WORDS,
-  planDraftOf,
-  planFrom,
-  planSince,
-} from '@capi/shared/budget-plan'
+import { PLAN_WORDS, planDraftOf, planFrom } from '@capi/shared/budget-plan'
 import type { PlanKind } from '@capi/shared/budget-plan'
 import { formatCents } from '@capi/shared/money'
 import type {
@@ -16,6 +11,7 @@ import type {
   CategoryDto,
 } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
+import { categoryIcon } from '#/lib/icons'
 import { saveFailure } from '#/lib/session-fetch'
 import { useUnsaved } from '#/ui/Sheet'
 import { toast, toastFailed } from '#/ui/Toast'
@@ -37,27 +33,6 @@ interface Opened {
   income: BudgetIncomeLineDto | undefined
   /** A new budget starts « Suivre sur l’accueil » ticked. */
   tracked: boolean
-}
-
-/** « Supprimer ? », asked before a plan is ended. */
-export function confirmRemove({
-  title,
-  message,
-  confirm,
-  remove,
-}: {
-  title: string
-  message: string
-  confirm: string
-  remove: () => void
-}) {
-  haptic.key()
-  // A browser has no such question: that build is for screenshots only.
-  if (Platform.OS === 'web') return remove()
-  Alert.alert(title, message, [
-    { text: 'Garder', style: 'cancel' },
-    { text: confirm, style: 'destructive', onPress: remove },
-  ])
 }
 
 /** « Suivre »: the same target and note from the month shown on. */
@@ -166,7 +141,6 @@ export function usePlan({
     setDraft((current) => ({ ...current, ...next }))
   const closing = useClosing(written(draft) !== written(initial))
   const name = draft.category?.name ?? ''
-  const since = planSince(draft.from)
   const from = `${name}, ${planFrom(draft.from)}`
 
   function save() {
@@ -190,11 +164,15 @@ export function usePlan({
       ),
     )
   const askRemove = () =>
-    confirmRemove({
-      title: words.ask(name),
-      message: `${words.gone} ${since}, ni les mois suivants. Les mois précédents gardent le leur.`,
-      confirm: words.confirm,
-      remove,
+    ask({
+      question: words.question(name),
+      look: draft.category
+        ? {
+            icon: categoryIcon(draft.category.icon),
+            color: draft.category.color,
+          }
+        : undefined,
+      run: remove,
     })
   const tracking = useTrack(line, month, (next) => {
     setInitial((current) => ({ ...current, tracked: next }))

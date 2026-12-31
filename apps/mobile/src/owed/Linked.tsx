@@ -1,8 +1,10 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { askedWhen } from '@capi/shared/owed-item'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, Check, Link2, X } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, View } from 'react-native'
+import { View } from 'react-native'
 import type { ContactDto, IncomingLinkDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { refreshAll } from '#/lib/queries'
@@ -64,19 +66,10 @@ export function LinkLine({ contact }: { contact: ContactDto }) {
       () => unlinkContact(contact.id),
       linked ? 'Délié' : 'Demande annulée',
     )
-  function ask() {
-    haptic.key()
-    // A browser has no such question: that build is for screenshots only.
-    if (!linked || Platform.OS === 'web') return unlink()
-    Alert.alert(
-      `Délier ${contact.name} ?`,
-      'Vous ne verrez plus ce que l’autre note, ni lui ce que vous notez. Chacun garde son historique.',
-      [
-        { text: 'Garder', style: 'cancel' },
-        { text: 'Délier', style: 'destructive', onPress: unlink },
-      ],
-    )
-  }
+  const askUnlink = () =>
+    linked
+      ? ask({ question: QUESTIONS.unlinkContact(contact.name), run: unlink })
+      : unlink()
   const words = linked
     ? `Relié${link.userName ? ` à ${link.userName}` : ''}`
     : `En attente de ${link.email}`
@@ -97,7 +90,7 @@ export function LinkLine({ contact }: { contact: ContactDto }) {
       <TextLink
         label={linked ? 'Délier' : 'Annuler'}
         disabled={busy}
-        onPress={ask}
+        onPress={askUnlink}
       />
     </View>
   )

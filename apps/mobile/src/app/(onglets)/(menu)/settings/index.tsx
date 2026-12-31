@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { useQuery } from '@tanstack/react-query'
 import { router, useFocusEffect } from 'expo-router'
 import { Settings } from 'lucide-react-native'
@@ -20,10 +21,7 @@ import { T } from '#/ui/T'
 
 const askSignOut = () =>
   ask({
-    title: 'Se déconnecter ?',
-    about: 'Tu devras te reconnecter pour revoir tes comptes.',
-    action: 'Se déconnecter',
-    cancel: 'Annuler',
+    question: QUESTIONS.signOut(),
     run: () => void signOut(),
   })
 

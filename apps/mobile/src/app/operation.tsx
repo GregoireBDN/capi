@@ -1,8 +1,10 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SearchX } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
-import { Alert, Keyboard, Platform, View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { directionAfterKind } from '@capi/shared/manual-entry'
 import { shareValid } from '@capi/shared/shares'
@@ -115,15 +117,8 @@ export default function Operation() {
   )
 }
 
-function confirmRemove(run: () => void) {
-  haptic.key()
-  // A browser has no such question: that build is for screenshots only.
-  if (Platform.OS === 'web') return run()
-  Alert.alert('Supprimer cette opération ?', undefined, [
-    { text: 'Garder', style: 'cancel' },
-    { text: 'Supprimer', style: 'destructive', onPress: run },
-  ])
-}
+const confirmRemove = (run: () => void) =>
+  ask({ question: QUESTIONS.operation(), run })
 
 /** Leaves the panel for the receipt's page: never a page over a panel. */
 function viewReceipt(id: string | null, letGo: () => void) {

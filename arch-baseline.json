@@ -356,7 +356,7 @@
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 490,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
-      "apps/web/src/components/crypto/HoldingsPanel.tsx": 480,
+      "apps/web/src/components/crypto/HoldingsPanel.tsx": 478,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 490,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
@@ -546,7 +546,7 @@
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           504
         ],
-        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [387],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [386],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
           172
         ],
@@ -564,7 +564,7 @@
           344
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          330
+          327
         ],
         "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
           84

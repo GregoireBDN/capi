@@ -1,3 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { parseAmountToCents } from '@capi/shared/amounts'
 import {
   formatPrice,
@@ -21,7 +23,7 @@ import type {
 import { router } from 'expo-router'
 import { Hash, MapPin, NotebookPen, PiggyBank, Tag } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Keyboard, Platform, View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import type { ValuedHoldingDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
@@ -175,19 +177,13 @@ function DetailFields({
   )
 }
 
-/** A line's own delete question; a browser has none (screenshots only). */
-function askDelete(holding: ValuedHoldingDto, remove: () => void) {
-  haptic.key()
-  if (Platform.OS === 'web') return remove()
-  Alert.alert(
-    `Supprimer ${holding.symbol}${holding.location ? ` (${holding.location})` : ''} ?`,
-    'La valeur du compte sera recalculée sans cet avoir. Les valeurs passées sont conservées.',
-    [
-      { text: 'Garder', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: remove },
-    ],
-  )
-}
+const askDelete = (holding: ValuedHoldingDto, remove: () => void) =>
+  ask({
+    question: QUESTIONS.holding(
+      `${holding.symbol}${holding.location ? ` (${holding.location})` : ''}`,
+    ),
+    run: remove,
+  })
 
 /**
  * Adds, corrects or deletes a line typed by hand on a crypto account, one

@@ -1,8 +1,10 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { monthDayLabel } from '@capi/shared/monthly-charges'
 import { Calendar, CalendarClock, Check, Hourglass } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { Alert, Platform, View } from 'react-native'
+import { View } from 'react-native'
 import type {
   ContactSharedItemDto,
   ExpectedRepaymentDto,
@@ -189,19 +191,10 @@ function askStop(item: ContactSharedItemDto, chargeId: string) {
         toastFailed(saveFailure(error))
       },
     )
-  haptic.key()
-  // A browser has no such question: that build is for screenshots only.
-  if (Platform.OS === 'web') return stop()
-  Alert.alert(
-    `Arrêter ${item.name} ?`,
-    item.startsOn
-      ? `Rien n’est encore noté : ${item.name} ne commencera pas.`
-      : `Plus de ${shortCents(item.monthlyCents)} noté ${monthDayLabel(item.dayOfMonth ?? 31)} du mois. Ce qui est déjà noté reste.`,
-    [
-      { text: 'Garder', style: 'cancel' },
-      { text: 'Arrêter', style: 'destructive', onPress: stop },
-    ],
-  )
+  ask({
+    question: QUESTIONS.stopCharge(item.name, !item.startsOn),
+    run: stop,
+  })
 }
 
 function Pill({

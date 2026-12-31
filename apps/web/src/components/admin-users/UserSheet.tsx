@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { Button, ConfirmDialog, Sheet, SheetBar, useIsMobile } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -223,10 +224,7 @@ function AccountActions({
         open={removal.asking}
         onOpenChange={removal.onAsk}
         onConfirm={removal.onConfirm}
-        title={`Supprimer ${user.name} ?`}
-        description="Son compte et toutes ses données. Sans retour."
-        confirmLabel="Supprimer"
-        variant="danger"
+        question={QUESTIONS.user(user.name)}
         loading={removal.pending}
         trigger={
           <Button

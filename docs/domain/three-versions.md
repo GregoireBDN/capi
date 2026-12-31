@@ -89,6 +89,16 @@ The owner's « Bulle en haut » (2026-12-29), the same in the three versions: a 
 - **The same event says the same words everywhere**: « Pas de connexion, réessayez », « Session expirée, reconnectez-vous », « Trop d’essais, réessayez dans un instant », « Ça n’a pas marché, réessayez » when nothing better is known. The web says « vous », the app « tu ».
 - What needs a sentence to be understood is not a toast: it stays written in the panel or the page it is about.
 
+## Questions before something goes (#1875)
+
+The owner's « Au centre » (2026-12-31), the same in the three versions: a small window in the middle instead of alerts « impossible de tout lire ». The web draws it with `ConfirmDialog` (`@capi/ui`), the app with `ask({ question, run })` (`lib/ask.ts`, drawn by `ui/AskWindow.tsx`, never `Alert.alert`). The words are `QUESTIONS` (`@capi/shared/questions`), one place for both, checked by its spec:
+
+- **The title is the question**: the verb and the thing, « Supprimer Cadeaux ? », « Quitter le budget commun ? ».
+- **At most one line under it** (55 letters, no full stop), and only what changes the decision: « Les mois passés le gardent ». Nothing when there is nothing to know; never « irréversible ».
+- **The action's key is one short verb** (11 letters), the title's when it fits: « Supprimer », « Retirer », « Arrêter ». The other key is « Annuler », or « Garder » / « Continuer » when « Annuler » would be unclear.
+- **A picture before words**: the thing's icon and colour (`look`), where its content goes (a category in use), the icons of what goes off with it (a module).
+- **Kept as pages of their own**, with a name to type: deleting a bank account and the Capi account.
+
 ## Method
 
 1. **The ticket** names the three versions in its Scope, each with what changes there or « nothing to change » and why (the `capi-ticket` skill).

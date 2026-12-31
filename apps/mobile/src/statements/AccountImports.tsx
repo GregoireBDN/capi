@@ -1,15 +1,16 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { genericErrorMessage } from '@capi/shared/import-errors'
 import {
   formatShortPeriod,
   removedWords,
   shortImportLine,
-  undoDescription,
 } from '@capi/shared/statements'
 import { useQueryClient } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { FileCheck, Hourglass, Trash2, Undo2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, View } from 'react-native'
+import { View } from 'react-native'
 import type { ImportSummaryDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -63,24 +64,14 @@ export function AccountImports({
     setBusyId(item.id)
     try {
       const detail = await client.fetchQuery(importQuery(item.id))
-      const words = undoDescription({
-        fileName: detail.fileName,
-        accountName: detail.accountName,
-        inserted: detail.counts.inserted,
-        edited: detail.undo?.editedCount ?? 0,
-        absorbed: detail.undo?.absorbedManualCount ?? 0,
-      })
       setBusyId(null)
-      // A browser has no such question: that build is for screenshots only.
-      if (Platform.OS === 'web') return void remove(item)
-      Alert.alert('Annuler cet import ?', words, [
-        { text: 'Conserver', style: 'cancel' },
-        {
-          text: 'Annuler l’import',
-          style: 'destructive',
-          onPress: () => void remove(item),
-        },
-      ])
+      ask({
+        question: QUESTIONS.undoImport({
+          added: detail.counts.inserted,
+          edited: detail.undo?.editedCount ?? 0,
+        }),
+        run: () => void remove(item),
+      })
     } catch (error) {
       setBusyId(null)
       haptic.refused()

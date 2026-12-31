@@ -1,3 +1,4 @@
+import type { Question } from './questions'
 import type { EntryKind, MoneyDirection } from './manual-entry'
 import { formatCents } from './money'
 import { formatShortDay } from './period'
@@ -105,21 +106,27 @@ export const addedText = (added: number): string =>
   `${plural(added, 'opération')} ${added > 1 ? 'notées' : 'notée'} sans réseau, ${added > 1 ? 'ajoutées' : 'ajoutée'}`
 
 /** What Capi refused, in words: the user types it again. */
-export const refusedWords = (refused: readonly Leftover[]) => ({
-  title: `${plural(refused.length, 'opération')} à ressaisir`,
-  about: refused
-    .map(({ fields }) =>
-      [
-        formatShortDay(fields.bookingDate),
-        formatCents(
-          fields.direction === 'in' ? fields.amountCents : -fields.amountCents,
-        ),
-        // Last: a long one is cut, never the day nor the amount.
-        fields.label,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    )
-    .join('\n'),
-  action: 'OK',
-})
+export const refusedWords = (refused: readonly Leftover[]) =>
+  ({
+    title: `${plural(refused.length, 'opération')} à ressaisir`,
+    about: refused
+      .map(({ fields }) =>
+        [
+          formatShortDay(fields.bookingDate),
+          formatCents(
+            fields.direction === 'in'
+              ? fields.amountCents
+              : -fields.amountCents,
+          ),
+          // Last: a long one is cut, never the day nor the amount.
+          fields.label,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      )
+      .join('\n'),
+    action: 'OK',
+    cancel: 'Plus tard',
+    act: 'do',
+    subject: 'operation',
+  }) satisfies Question

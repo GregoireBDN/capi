@@ -1,4 +1,10 @@
-import { DateField, SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
+import {
+  categoryIconComponent,
+  ConfirmDialog,
+  DateField,
+  SETTING_GROUP_CLASS,
+  SettingRow,
+} from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -10,6 +16,7 @@ import {
   Trash2Icon,
 } from 'lucide-react'
 import { useId, useState } from 'react'
+import type { ComponentProps } from 'react'
 import { toast } from '#/lib/toast'
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
@@ -23,6 +30,7 @@ import type { EditorDraft } from '@capi/shared/envelope-editor'
 import { NAME_MAX } from '@capi/shared/envelope-steps'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
+import { QUESTIONS } from '@capi/shared/questions'
 import { IdentityCard } from '#/components/categories'
 import {
   BARE_DATE,
@@ -34,16 +42,13 @@ import {
 import type { HalfSheetPage } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { DeleteEnvelopePage, PaysPage } from './EnvelopeEditorPages'
+import { PaysPage } from './EnvelopeEditorPages'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
   removeEnvelope,
   updateEnvelope,
 } from './queries'
-
-/** What takes the form's place in the panel; null, the form itself. */
-type EditorPage = 'pays' | 'delete' | null
 
 /** The envelope's requests; each one closes the panel on what it did. */
 function useEnvelopeActions(envelope: EnvelopeSummaryDto, close: () => void) {
@@ -88,6 +93,53 @@ function useEnvelopeActions(envelope: EnvelopeSummaryDto, close: () => void) {
   return { save, archive, remove }
 }
 
+/** « Archiver » (or « Restaurer ») and « Supprimer », under the main key. */
+const footKeys = (
+  { archived }: EnvelopeSummaryDto,
+  keys: { disabled: boolean; onArchive: () => void; onDelete: () => void },
+): ComponentProps<typeof HalfFormSheet>['second'] => [
+  {
+    icon: archived ? ArchiveRestoreIcon : ArchiveIcon,
+    label: archived ? 'Restaurer' : 'Archiver',
+    variant: 'secondary',
+    disabled: keys.disabled,
+    onClick: keys.onArchive,
+  },
+  {
+    icon: Trash2Icon,
+    label: 'Supprimer',
+    name: 'Supprimer l’enveloppe',
+    variant: 'danger',
+    disabled: keys.disabled,
+    onClick: keys.onDelete,
+  },
+]
+
+/** « Supprimer Vacances ? », with the envelope's own icon (#1875). */
+function DeleteQuestion({
+  envelope,
+  remove,
+  ...shown
+}: {
+  envelope: EnvelopeSummaryDto
+  remove: { isPending: boolean; mutate: () => void }
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  return (
+    <ConfirmDialog
+      {...shown}
+      question={QUESTIONS.envelope(envelope.name)}
+      look={{
+        icon: categoryIconComponent(envelope.icon),
+        color: envelope.color,
+      }}
+      loading={remove.isPending}
+      onConfirm={() => remove.mutate()}
+    />
+  )
+}
+
 /**
  * « Modifier » an envelope (#1271), a half panel like a category's: its badge
  * (a tap changes the icon) and its name, the name and the colours to change
@@ -106,7 +158,9 @@ export function EnvelopeEditor({
 }) {
   const categories = useQuery({ ...categoriesQuery, enabled: open })
   const [draft, setDraft] = useState(() => editorDraft(envelope))
-  const [page, setPage] = useState<EditorPage>(null)
+  /** « Paie pour » takes the form's place in the panel. */
+  const [pays, setPays] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [tried, setTried] = useState(false)
   // Before the panel is drawn, or it would open on the last one's values.
   const [wasOpen, setWasOpen] = useState(open)
@@ -114,7 +168,7 @@ export function EnvelopeEditor({
     setWasOpen(open)
     if (open) {
       setDraft(editorDraft(envelope))
-      setPage(null)
+      setPays(false)
       setTried(false)
     }
   }
@@ -129,32 +183,16 @@ export function EnvelopeEditor({
   const error = tried ? draftError(draft, itemised) : null
   const noName = draft.name.trim() === ''
 
-  function shownPage(): HalfSheetPage | undefined {
-    const onBack = () => setPage(null)
-    if (page === 'pays')
-      return {
-        title: 'Paie pour',
-        onBack,
-        content: (
-          <PaysPage
-            categories={categories.data ?? []}
-            value={draft.categoryIds}
-            onChange={(categoryIds) => change({ categoryIds })}
-          />
-        ),
-      }
-    if (page === 'delete')
-      return {
-        title: `Supprimer «\u00a0${envelope.name}\u00a0»\u00a0?`,
-        onBack,
-        content: (
-          <DeleteEnvelopePage
-            loading={remove.isPending}
-            onDelete={() => remove.mutate()}
-          />
-        ),
-      }
-    return undefined
+  const paysPage: HalfSheetPage = {
+    title: 'Paie pour',
+    onBack: () => setPays(false),
+    content: (
+      <PaysPage
+        categories={categories.data ?? []}
+        value={draft.categoryIds}
+        onChange={(categoryIds) => change({ categoryIds })}
+      />
+    ),
   }
 
   return (
@@ -171,24 +209,12 @@ export function EnvelopeEditor({
         setTried(true)
         if (draftError(draft, itemised) === null) save.mutate(draft)
       }}
-      page={shownPage()}
-      second={[
-        {
-          icon: envelope.archived ? ArchiveRestoreIcon : ArchiveIcon,
-          label: envelope.archived ? 'Restaurer' : 'Archiver',
-          variant: 'secondary',
-          disabled: busy || save.isPending,
-          onClick: () => archive.mutate(),
-        },
-        {
-          icon: Trash2Icon,
-          label: 'Supprimer',
-          name: 'Supprimer l’enveloppe',
-          variant: 'danger',
-          disabled: busy || save.isPending,
-          onClick: () => setPage('delete'),
-        },
-      ]}
+      page={pays ? paysPage : undefined}
+      second={footKeys(envelope, {
+        disabled: busy || save.isPending,
+        onArchive: () => archive.mutate(),
+        onDelete: () => setDeleting(true),
+      })}
     >
       <IdentityCard
         value={{
@@ -207,7 +233,13 @@ export function EnvelopeEditor({
         itemised={itemised}
         error={error && !noName ? error : undefined}
         onChange={change}
-        onPays={() => setPage('pays')}
+        onPays={() => setPays(true)}
+      />
+      <DeleteQuestion
+        envelope={envelope}
+        open={open && deleting}
+        onOpenChange={setDeleting}
+        remove={remove}
       />
     </HalfFormSheet>
   )

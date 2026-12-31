@@ -1,5 +1,6 @@
 import { centsToInput } from './amounts'
 import { currentMonth, formatMonth, formatShortMonth } from './calendar'
+import { QUESTIONS } from './questions'
 
 /**
  * A budget or a planned income as a plan to set: the one form both apps
@@ -24,18 +25,14 @@ export const PLAN_WORDS = {
     amount: 'Objectif par mois',
     stepCents: 10_00,
     stopName: 'Supprimer ce budget',
-    confirm: 'Supprimer le budget',
-    ask: (name: string) => `Supprimer le budget ${name}\u00a0?`,
-    gone: 'Plus d’objectif',
+    question: QUESTIONS.budget,
   },
   income: {
     add: 'Nouveau revenu prévu',
     amount: 'Prévu par mois',
     stepCents: 50_00,
     stopName: 'Supprimer ce revenu prévu',
-    confirm: 'Supprimer',
-    ask: (name: string) => `Supprimer le revenu prévu ${name}\u00a0?`,
-    gone: 'Plus de revenu prévu',
+    question: QUESTIONS.plannedIncome,
   },
 } as const
 

@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   Card,
@@ -273,10 +274,7 @@ export function LinkStatus({ contact }: { contact: ContactDto }) {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Délier ${contact.name} ?`}
-        description="Vous ne verrez plus ce que l’autre note, ni lui ce que vous notez. Chacun garde son historique."
-        confirmLabel="Délier"
-        variant="danger"
+        question={QUESTIONS.unlinkContact(contact.name)}
         loading={unlink.isPending}
         onConfirm={() => unlink.mutate()}
       />

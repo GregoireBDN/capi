@@ -1,5 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
-import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { dividendFacts } from '@capi/shared/panel-facts'
 import { dividendErrors, shortName, tickerOf } from '@capi/shared/positions'
 import { Building2 } from 'lucide-react-native'
@@ -103,9 +103,7 @@ export function DividendForm({
   }
   const askRemoval = (removed: DividendDto) =>
     ask({
-      title: 'Supprimer ce dividende ?',
-      about: `Le dividende du ${formatCalendarDate(removed.paidOn)} (${formatCents(removed.amountCents)}) ne sera plus compté.`,
-      action: 'Supprimer',
+      question: QUESTIONS.dividend(),
       run: () =>
         void run(
           () => removeDividend(account.id, removed.id),

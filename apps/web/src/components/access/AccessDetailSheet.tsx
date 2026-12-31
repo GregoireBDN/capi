@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Badge,
   Button,
@@ -262,18 +263,11 @@ function MainScreen({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={
+        question={
           isApp
-            ? `Déconnecter ${access.name}\u00a0?`
-            : `Révoquer ${access.name}\u00a0?`
+            ? QUESTIONS.assistant(access.name)
+            : QUESTIONS.access(access.name)
         }
-        description={
-          isApp
-            ? 'L’application perd l’accès immédiatement. Pour la reconnecter, ajoutez à nouveau le connecteur depuis l’assistant.'
-            : 'Ce qui l’utilise perd l’accès immédiatement. C’est définitif : pour reconnecter, créez un nouvel accès.'
-        }
-        confirmLabel={isApp ? 'Déconnecter' : 'Révoquer'}
-        variant="danger"
         loading={revoke.isPending}
         onConfirm={() => revoke.mutate()}
       />

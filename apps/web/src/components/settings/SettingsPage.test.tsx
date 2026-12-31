@@ -192,16 +192,16 @@ describe('SettingsPage', () => {
     expect(row.parentElement).toHaveClass('md:hidden')
     await ue.click(row)
     let confirm = await screen.findByRole('dialog', {
-      name: 'Se déconnecter ?',
+      name: 'Se déconnecter\u00a0?',
     })
     await ue.click(within(confirm).getByRole('button', { name: 'Annuler' }))
     expect(auth.logout).not.toHaveBeenCalled()
 
     await ue.click(screen.getByRole('button', { name: 'Se déconnecter' }))
-    confirm = await screen.findByRole('dialog', { name: 'Se déconnecter ?' })
-    await ue.click(
-      within(confirm).getByRole('button', { name: 'Se déconnecter' }),
-    )
+    confirm = await screen.findByRole('dialog', {
+      name: 'Se déconnecter\u00a0?',
+    })
+    await ue.click(within(confirm).getByRole('button', { name: 'Quitter' }))
     expect(auth.logout).toHaveBeenCalledOnce()
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/auth'))
   })

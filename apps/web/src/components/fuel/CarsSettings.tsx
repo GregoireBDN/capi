@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { Button, ConfirmDialog, IconDisc, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from '@tanstack/react-router'
@@ -136,10 +137,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
       <ConfirmDialog
         open={stopping}
         onOpenChange={setStopping}
-        title="Arrêter le partage ?"
-        description="Les mois déjà partagés restent."
-        confirmLabel="Arrêter"
-        variant="danger"
+        question={QUESTIONS.stopCarShare()}
         loading={stop.isPending}
         onConfirm={() => stop.mutate()}
       />

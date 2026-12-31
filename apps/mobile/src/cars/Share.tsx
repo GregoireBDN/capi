@@ -1,8 +1,8 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Fuel } from 'lucide-react-native'
-import { Alert, Platform } from 'react-native'
 import type { FuelShareDto } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { openPage } from '#/owed/open'
@@ -95,15 +95,7 @@ function Stop({ share }: { share: FuelShareDto }) {
     <Button
       kind="danger"
       label="Arrêter le partage"
-      onPress={() => {
-        haptic.key()
-        // A browser has no such question: that build is for screenshots only.
-        if (Platform.OS === 'web') return stop()
-        Alert.alert('Arrêter le partage ?', 'Les mois déjà partagés restent.', [
-          { text: 'Garder', style: 'cancel' },
-          { text: 'Arrêter', style: 'destructive', onPress: stop },
-        ])
-      }}
+      onPress={() => ask({ question: QUESTIONS.stopCarShare(), run: stop })}
     />
   )
 }

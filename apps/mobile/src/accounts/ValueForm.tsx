@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { SNAPSHOT_WORDS } from '@capi/shared/account-values'
 import { signedCents } from '@capi/shared/amounts'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
@@ -28,7 +29,7 @@ import { investedOf, ValueExtras } from './ValueExtras'
  */
 function deletionOf(
   snapshot: SnapshotDto,
-  words: { removeTitle: string },
+  words: { named: string },
   statement: unknown,
 ) {
   const day = formatCalendarDate(snapshot.date)
@@ -36,18 +37,13 @@ function deletionOf(
     return {
       day,
       label: undefined,
-      title: `${words.removeTitle} du ${day} ?`,
-      about: 'Le solde et l’historique du compte seront recalculés.',
-      action: 'Supprimer',
+      question: QUESTIONS.value(words.named, day),
     }
   if (!statement) return null
   return {
     day,
     label: 'Supprimer le relevé',
-    title: `Supprimer le relevé du ${day} ?`,
-    about:
-      'Ses lignes et la valeur qu’elles donnaient seront retirées ; les valeurs saisies restent.',
-    action: 'Supprimer',
+    question: QUESTIONS.statement(day),
   }
 }
 

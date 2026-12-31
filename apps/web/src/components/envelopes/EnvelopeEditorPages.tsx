@@ -1,12 +1,8 @@
-import { Button, cn, SETTING_GROUP_CLASS } from '@capi/ui'
-import { CheckIcon, Trash2Icon } from 'lucide-react'
+import { cn, SETTING_GROUP_CLASS } from '@capi/ui'
+import { CheckIcon } from 'lucide-react'
 import type { CategoryDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
-import {
-  FORM_SHEET_KEY,
-  FormSheetFooter,
-  SheetScroll,
-} from '#/components/sheets'
+import { SheetScroll } from '#/components/sheets'
 
 /**
  * « Paie pour » (#1271): the expense categories whose spending the envelope
@@ -74,37 +70,5 @@ export function PaysPage({
         })}
       </ul>
     </SheetScroll>
-  )
-}
-
-/** What deleting does, before it is done. */
-export function DeleteEnvelopePage({
-  loading,
-  onDelete,
-}: {
-  loading: boolean
-  onDelete: () => void
-}) {
-  return (
-    <>
-      <SheetScroll className="px-5 pt-1 pb-3">
-        <p className="text-[16px] leading-snug">
-          Son argent redevient « libre ». Les dépenses qu’elle a payées restent
-          dans leur mois.
-        </p>
-      </SheetScroll>
-      <FormSheetFooter>
-        <Button
-          type="button"
-          variant="danger"
-          className={FORM_SHEET_KEY}
-          loading={loading}
-          onClick={onDelete}
-        >
-          {!loading && <Trash2Icon aria-hidden />}
-          Supprimer
-        </Button>
-      </FormSheetFooter>
-    </>
   )
 }
