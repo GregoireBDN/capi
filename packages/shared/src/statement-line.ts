@@ -219,6 +219,39 @@ export interface StatementEntry<TCategory> extends SaidLine {
   edit: LineEdit | undefined
 }
 
+/** The statement's other new lines, as a line's repayment reads them. */
+export function otherEntries<
+  TCategory extends { id: string },
+  TRow extends SaidLine & {
+    status: string
+    rawLabel: string
+    merchant: string | null
+    bookingDate: string
+  },
+>(
+  rows: readonly TRow[],
+  line: SaidLine,
+  {
+    edits,
+    categoryOf,
+  }: {
+    edits: Readonly<Record<number, LineEdit | undefined>>
+    categoryOf: (row: TRow) => TCategory | null
+  },
+): StatementEntry<TCategory>[] {
+  return rows
+    .filter((row) => row.status === 'new' && row.lineNumber !== line.lineNumber)
+    .map((row) => ({
+      index: row.index,
+      lineNumber: row.lineNumber,
+      amountCents: row.amountCents,
+      bookingDate: row.bookingDate,
+      label: row.merchant ?? row.rawLabel,
+      category: categoryOf(row),
+      edit: edits[row.lineNumber],
+    }))
+}
+
 /** What the people of the statement's own shares owe, by share. */
 function statementShares<TCategory>(
   entries: readonly StatementEntry<TCategory>[],
@@ -284,6 +317,9 @@ export function lineRepaymentOptions<TCategory>(
     ...options.items.map(free),
     ...shares.filter((s) => s.contactId === contactId).map(({ item }) => item),
   ].filter(({ leftCents }) => leftCents > 0)
+  const open = contactId ? contacts.get(contactId) : undefined
+  if (open)
+    open.owedCents = items.reduce((sum, { leftCents }) => sum + leftCents, 0)
   const left = new Map(items.map((item) => [item.id, item.leftCents]))
   const suggested = options.suggestion.every(
     (s) => (left.get(s.receivableId) ?? 0) >= s.amountCents,
@@ -300,7 +336,7 @@ export function lineRepaymentOptions<TCategory>(
     suggestion:
       total !== options.availableCents && exact
         ? [{ receivableId: exact.id, amountCents: exact.leftCents }]
-        : suggested,
+        : [...suggested],
     splitId: null,
     expected: [],
     advances: [],
@@ -442,58 +478,63 @@ const names = (all: readonly string[]): string | null =>
   [...new Map(all.map((name) => [nameKey(name), name])).values()].join(', ') ||
   null
 
-/**
- * What can be said of a line, by the way its money goes: a share and a
- * subscription are for what the owner spends, a purchase paid back for money
- * in. What a switched-off module brings is left out.
- */
-export function lineChoices({
-  amountCents,
-  edit,
-  category,
-  accounts,
-  on,
-}: {
+interface LineChoiceInput {
   amountCents: number
   edit: LineEdit
   /** Where it is filed now, with its kind (the line's own without one). */
   category: { name: string | null; kind: string }
   accounts: readonly { id: string; name: string }[]
   on: { repayments: boolean; subscriptions: boolean }
-}): LineChoice[] {
-  const out = amountCents < 0
-  const spent = out && category.kind === 'expense'
+}
+
+const repaid = (edit: LineEdit) =>
+  names(edit.repays.map(({ contactName }) => contactName))
+
+/** Of money in: whose repayment, or which purchase came back. */
+const moneyInChoices = ({ edit, category, on }: LineChoiceInput) => [
+  on.repayments && {
+    key: 'repayment' as const,
+    label: 'On me rembourse',
+    value: repaid(edit),
+  },
+  {
+    key: 'refund' as const,
+    label: 'Achat remboursé',
+    value: category.kind === 'expense' ? category.name : null,
+  },
+]
+
+/** Of money out: a share and a subscription are for what is spent. */
+const moneyOutChoices = ({ edit, category, on }: LineChoiceInput) => [
+  on.repayments &&
+    category.kind === 'expense' && {
+      key: 'share' as const,
+      label: 'Partagée',
+      value: names(edit.share.people.map(({ name }) => name)),
+    },
+  on.subscriptions &&
+    category.kind === 'expense' && {
+      key: 'subscription' as const,
+      label: 'Abonnement',
+      value: follows(edit) ? followLabel(edit) : null,
+    },
+  on.repayments && {
+    key: 'repayment' as const,
+    label: 'Je rembourse quelqu’un',
+    value: repaid(edit),
+  },
+]
+
+/**
+ * What can be said of a line, by the way its money goes. What a switched-off
+ * module brings is left out.
+ */
+export function lineChoices(input: LineChoiceInput): LineChoice[] {
+  const { edit, accounts } = input
+  const out = input.amountCents < 0
   const account = accounts.find(({ id }) => id === edit.counterpartAccountId)
   const rows: (LineChoice | false)[] = [
-    on.repayments &&
-      !out && {
-        key: 'repayment',
-        label: 'On me rembourse',
-        value: names(edit.repays.map(({ contactName }) => contactName)),
-      },
-    !out && {
-      key: 'refund',
-      label: 'Achat remboursé',
-      value: category.kind === 'expense' ? category.name : null,
-    },
-    on.repayments &&
-      spent && {
-        key: 'share',
-        label: 'Partagée',
-        value: names(edit.share.people.map(({ name }) => name)),
-      },
-    on.subscriptions &&
-      spent && {
-        key: 'subscription',
-        label: 'Abonnement',
-        value: follows(edit) ? followLabel(edit) : null,
-      },
-    on.repayments &&
-      out && {
-        key: 'repayment',
-        label: 'Je rembourse quelqu’un',
-        value: names(edit.repays.map(({ contactName }) => contactName)),
-      },
+    ...(out ? moneyOutChoices(input) : moneyInChoices(input)),
     accounts.length > 0 && {
       key: 'transfer',
       label: out ? 'Vers un autre compte' : 'Depuis un autre compte',

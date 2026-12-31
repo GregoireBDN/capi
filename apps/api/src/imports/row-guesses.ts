@@ -2,7 +2,6 @@ import { rowRepayments } from '#/owed'
 import type { ImportPreviewData } from '#/imports/preview/preview.types'
 import { rowSubscriptions } from '#/recurring'
 import type { RowGuessDto } from './dto/row-guess.dto'
-import type { Executor } from './import-detail'
 
 /**
  * What Capi thinks the new rows of a pending import are (#1833), by row
@@ -11,7 +10,7 @@ import type { Executor } from './import-detail'
  * A row that replaces a payment already in Capi is not asked about.
  */
 export async function rowGuesses(
-  db: Executor,
+  db: Parameters<typeof rowRepayments>[0],
   { accountId, preview }: { accountId: string; preview: ImportPreviewData },
 ): Promise<Map<number, RowGuessDto>> {
   const rows = preview.rows.filter(

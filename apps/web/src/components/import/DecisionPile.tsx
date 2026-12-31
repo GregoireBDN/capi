@@ -1,17 +1,21 @@
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { effectiveCategoryId } from '@capi/shared/import-preview'
+import { guessWords } from '@capi/shared/statement-line'
 import {
   CHARGE_ANSWERS,
   DUPLICATE_ANSWERS,
   duplicateWords,
+  GUESS_ANSWERS,
   missingChargeWords,
 } from '@capi/shared/statement-preview'
 import type { Answer, Decision } from '@capi/shared/statement-preview'
 import { Amount, CategoryIcon, IconDisc, cn } from '@capi/ui'
 import {
   CalendarCheckIcon,
+  CalendarClockIcon,
   CheckIcon,
   CopyCheckIcon,
+  HandshakeIcon,
   Undo2Icon,
 } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -47,6 +51,18 @@ function cardOf(
       answers: CHARGE_ANSWERS,
     }
   }
+  if (decision.kind === 'guess') {
+    const { row, guess } = decision
+    return {
+      name: guess.repayment?.contactName ?? row.merchant ?? row.rawLabel,
+      words: guessWords(guess, row.amountCents),
+      cents: row.amountCents,
+      // What it is matters more than where it is filed.
+      categoryId: guess.repayment ? null : effectiveCategoryId(row, choices),
+      fallback: guess.repayment ? <HandshakeIcon /> : <CalendarClockIcon />,
+      answers: GUESS_ANSWERS,
+    }
+  }
   const { row } = decision
   return {
     name: row.merchant ?? row.rawLabel,
@@ -61,8 +77,10 @@ function cardOf(
 /**
  * « À décider » (the owner's « Carte bleue et piles », #1649): the questions
  * of a statement as a pile, answered card by card; ↶ takes the last answer
- * back. A maybe-same operation is compared in full by a tap on its card.
- * Unanswered, nothing is added twice and an expected charge stays.
+ * back. A maybe-same operation is compared in full by a tap on its card; what
+ * Capi thinks a new one is (#1833) is said otherwise by « Autre », its panel.
+ * Unanswered, nothing is added twice, an expected charge stays and a guess is
+ * dropped.
  */
 export function DecisionPile({
   waiting,
@@ -186,7 +204,7 @@ function Question({
   )
   const layout =
     'motion-safe:animate-in fade-in slide-in-from-bottom-2 duration-200 flex w-full items-center gap-3 text-left max-[350px]:gap-2'
-  if (decision.kind === 'charge') return <div className={layout}>{body}</div>
+  if (decision.kind !== 'duplicate') return <div className={layout}>{body}</div>
   return (
     <>
       <button

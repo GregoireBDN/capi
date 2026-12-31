@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { SourceComparisonDto } from '#/imports/comparison/comparison.dto'
 import { ImportUndoImpactDto } from '#/imports/undo/undo-impact.dto'
+import { ContinuityReportDto } from './continuity.dto'
 import { ManualExpenseMatchDto } from './manual-match.dto'
 import { RowGuessDto } from './row-guess.dto'
 import {
@@ -20,6 +21,7 @@ import {
 } from './import-docs'
 
 export { type UploadSource, type ImportStatus } from './import-docs'
+export * from './continuity.dto'
 export * from './import-requests.dto'
 
 export class ImportCountsDto {
@@ -177,60 +179,6 @@ export class ParseIssueDto {
       'What could be read from the line, to start the fix from; null when nothing could.',
   })
   draft!: IssueDraftDto | null
-}
-
-export class ContinuityGapDto {
-  @ApiProperty({ type: 'integer' })
-  lineNumber!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Balance the row should have had.',
-  })
-  expectedCents!: number
-
-  @ApiProperty({ type: 'integer', description: 'Balance the file gives.' })
-  actualCents!: number
-
-  @ApiProperty({
-    type: String,
-    format: 'date',
-    nullable: true,
-    description:
-      'Missing rows are between fromDate and toDate (inclusive); null for an opening mismatch.',
-  })
-  fromDate!: string | null
-
-  @ApiProperty({ type: String, format: 'date' })
-  toDate!: string
-}
-
-export class ContinuityReportDto {
-  @ApiProperty({
-    type: Boolean,
-    description: 'False when no balance could be compared.',
-  })
-  checked!: boolean
-
-  @ApiProperty({
-    type: Boolean,
-    description: 'No gap and no opening mismatch (meaningful when checked).',
-  })
-  ok!: boolean
-
-  @ApiProperty({ enum: ['ascending', 'descending', 'unknown'] })
-  order!: 'ascending' | 'descending' | 'unknown'
-
-  @ApiProperty({ type: [ContinuityGapDto] })
-  gaps!: ContinuityGapDto[]
-
-  @ApiProperty({
-    type: ContinuityGapDto,
-    nullable: true,
-    description:
-      'The first balance of the file does not follow the balance already stored for the previous day.',
-  })
-  openingMismatch!: ContinuityGapDto | null
 }
 
 export class ExistingTransactionDto {

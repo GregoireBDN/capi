@@ -24,12 +24,14 @@ import { MergePayments } from './MergePayments'
 import type { UnlinkChoice } from './manual-match'
 import { MissingPayments, NewOperations, StoredLines } from './PreviewSections'
 import { ReplacedCharges } from './ReplacedCharges'
+import type { AskLine } from './use-line-sheet'
 
 interface PreviewRowsProps extends UnlinkChoice {
   detail: ImportDetailDto
   categories: CategoryDto[]
   choices: PreviewChoices
-  onCategoryChange: (lineNumber: number, categoryId: string) => void
+  /** A new line tapped: its panel. */
+  onLine: AskLine
   /** The preview checked again after a line was typed or put back (#433). */
   onDetail: (detail: ImportDetailDto) => void
 }
@@ -89,7 +91,7 @@ export function PreviewRows(props: PreviewRowsProps) {
             rows={news}
             categories={categories}
             choices={choices}
-            onCategoryChange={props.onCategoryChange}
+            onLine={props.onLine}
           />
         </NewsCard>
       )}

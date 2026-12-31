@@ -1,11 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger'
-import type { FollowCadence } from '#/recurring'
 
 /**
- * Written here: this file loads with the imports’ facade, before the
- * recurring domain can.
+ * The rhythms of `FollowCadence`, written here: this file loads with the
+ * imports’ facade, before the recurring domain can.
  */
-const CADENCES = ['monthly', 'weekly'] as const satisfies FollowCadence[]
+const CADENCES = ['monthly', 'weekly'] as const
 
 /** An open item a row repays, with what it is. */
 export class RowRepaymentLinkDto {
@@ -54,5 +53,5 @@ export class RowGuessDto {
     description:
       'An expense that comes back at the same price and that nobody followed or refused: how often.',
   })
-  subscription!: FollowCadence | null
+  subscription!: (typeof CADENCES)[number] | null
 }
