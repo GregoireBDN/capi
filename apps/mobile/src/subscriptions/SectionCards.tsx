@@ -14,9 +14,9 @@ import type { PageSection } from './sections'
 
 /**
  * A money section of Abonnements (#1878): its title and what it costs a
- * month on the page, its rows in one white card under them.
+ * month on the page, its white cards (`RowsCard`) under them.
  */
-export function ListCard({
+export function ListSection({
   title,
   total,
   children,
@@ -43,7 +43,7 @@ export function ListCard({
       >
         {title}
       </SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>{children}</Card>
+      <View style={{ gap: 16 }}>{children}</View>
     </View>
   )
 }
@@ -108,32 +108,37 @@ export function FoldCard({
   )
 }
 
-/** The rows of a list filed under one category, its name over them. */
-export function CategoryRows({
-  title,
+/**
+ * The rows of a list in their own white card, under their category's name
+ * when the list has several (#1878, the owner: « chaque catégorie a sa
+ * propre carte, avec un petit surtitre »).
+ */
+export function RowsCard({
+  category,
   total,
   children,
 }: {
-  title: string
-  /** Already written, « 27 € »; none when its one row says it. */
+  category?: string
+  /** Already written: « 27 € »; none when the one row says it. */
   total?: string
   children: ReactNode
 }) {
   const { muted } = useTheme()
-  const small = { size: 15.5, weight: 600, color: muted } as const
+  const small = { size: 17, weight: 600, color: muted } as const
+  const card = <Card style={{ paddingVertical: 4 }}>{children}</Card>
+  if (!category) return card
   return (
-    <View style={{ paddingBottom: 4 }}>
+    <View style={{ gap: 7 }}>
       <View
         style={{
           gap: 12,
-          paddingTop: 9,
-          paddingHorizontal: 14,
+          paddingHorizontal: 5,
           flexDirection: 'row',
           justifyContent: 'space-between',
         }}
       >
         <T {...small} accessibilityRole="header" style={{ flexShrink: 1 }}>
-          {title}
+          {category}
         </T>
         {total && (
           <T
@@ -147,7 +152,7 @@ export function CategoryRows({
           </T>
         )}
       </View>
-      {children}
+      {card}
     </View>
   )
 }

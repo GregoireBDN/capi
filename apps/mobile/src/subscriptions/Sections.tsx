@@ -27,7 +27,7 @@ import {
   ItemRow,
 } from './ItemRows'
 import { confirmItems } from './queries'
-import { CategoryRows, FoldCard, FoldGroup, ListCard } from './SectionCards'
+import { FoldCard, FoldGroup, ListSection, RowsCard } from './SectionCards'
 import { SECTIONS } from './sections'
 import type { PageSection } from './sections'
 
@@ -170,8 +170,8 @@ export function Suggestions({
 
 /**
  * One group of confirmed items (#545, #1878): its name and what it costs a
- * month on the page, then its rows in one card, by category when there are
- * several, the biggest first.
+ * month on the page, then its rows, a card for each category when there
+ * are several, the biggest first.
  */
 export function Debits({
   section,
@@ -201,26 +201,26 @@ export function Debits({
     />
   )
   return (
-    <ListCard
+    <ListSection
       title={section.title}
       total={`${approx ? '~ ' : ''}${sign}${total}`}
     >
-      {groups.length > 1
-        ? groups.map(({ key, title, items: own, monthlyCents }) => (
-            <CategoryRows
-              key={key}
-              title={title}
-              total={
-                monthlyCents === null
-                  ? undefined
-                  : formatWholeEuros(monthlyCents)
-              }
-            >
-              {own.map(rowOf)}
-            </CategoryRows>
-          ))
-        : byMonthlyShare(items).map(rowOf)}
-    </ListCard>
+      {groups.length > 1 ? (
+        groups.map(({ key, title, items: own, monthlyCents }) => (
+          <RowsCard
+            key={key}
+            category={title}
+            total={
+              monthlyCents === null ? undefined : formatWholeEuros(monthlyCents)
+            }
+          >
+            {own.map(rowOf)}
+          </RowsCard>
+        ))
+      ) : (
+        <RowsCard>{byMonthlyShare(items).map(rowOf)}</RowsCard>
+      )}
+    </ListSection>
   )
 }
 

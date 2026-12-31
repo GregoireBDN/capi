@@ -13,9 +13,9 @@ export interface PageSection {
 
 /**
  * A money section of Abonnements (#1878): its title and what it costs a
- * month on the page, its rows in one white card under them.
+ * month on the page, its white cards (`RowsCard`) under them.
  */
-export function ListCard({
+export function ListSection({
   id,
   title,
   total,
@@ -37,7 +37,44 @@ export function ListCard({
           </span>
         }
       />
-      <div className="card-surface rounded-card p-1">{children}</div>
+      <div className="space-y-3.5">{children}</div>
+    </section>
+  )
+}
+
+/**
+ * The rows of a list in their own white card, under their category's name
+ * when the list has several (#1878, the owner: « chaque catégorie a sa
+ * propre carte, avec un petit surtitre »).
+ */
+export function RowsCard({
+  category,
+  children,
+}: {
+  category?: {
+    id: string
+    title: string
+    /** Already written: « 27 € »; none when the one row says it. */
+    total: string | null
+  }
+  children: ReactNode
+}) {
+  const card = <div className="card-surface rounded-card p-1">{children}</div>
+  if (!category) return card
+  return (
+    <section aria-labelledby={category.id}>
+      <div className="text-muted-foreground flex items-baseline justify-between gap-3 px-1 pb-1 text-sm leading-tight font-semibold">
+        <h3 id={category.id} className="min-w-0 break-words">
+          {category.title}
+        </h3>
+        {category.total && (
+          <span className="shrink-0 whitespace-nowrap tabular-nums">
+            {category.total}
+            <span className="sr-only"> par mois</span>
+          </span>
+        )}
+      </div>
+      {card}
     </section>
   )
 }
