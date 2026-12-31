@@ -262,7 +262,6 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
         fields={fields}
         moneyIn={side === 'in'}
         categories={categories}
-        onChange={change}
         onBack={back}
         onPicked={(picked) => {
           change(picked)
@@ -410,6 +409,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
         {pages[detail]}
         <PartCategoryPage
           value={draft.splits[part]?.categoryId ?? ''}
+          moneyIn={item.amountCents > 0}
           categories={categories}
           onBack={() => setStep(1)}
           onPick={(categoryId) => {

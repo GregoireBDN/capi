@@ -115,10 +115,6 @@ function useTicked(search: TransactionsSearch, page: Page) {
     if (key === 'category')
       return askCategory({
         name,
-        // The kind they share opens first; « Dépense » when they differ.
-        kind: ticked.every(({ kind }) => kind === ticked[0].kind)
-          ? ticked[0].kind
-          : 'expense',
         moneyIn,
         categoryId: null,
         onPick: (categoryId) => apply({ categoryId })(key),

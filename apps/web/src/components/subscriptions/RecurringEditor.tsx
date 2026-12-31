@@ -44,7 +44,6 @@ import { AmountScreen, RhythmScreen } from './RecurringScreens'
 import { RecurringSettings } from './RecurringSettings'
 import { SECTION_COLORS, SectionChoice } from './SectionChoice'
 import { SECTIONS } from './sections'
-import { usualCategoryIds } from './usual-categories'
 
 /** The editor's own screens, over its overview; ‹ goes back. */
 type Screen = 'overview' | 'amount' | 'section' | 'rhythm' | 'share'
@@ -256,7 +255,6 @@ function Pickers({ editor, ...props }: ContentProps & { editor: Editor }) {
         title="Catégorie"
         categories={categories}
         kinds={[debit ? 'expense' : 'income']}
-        preferred={usualCategoryIds(categories, item.direction)}
         value={draft.categoryId || null}
         onPick={(categoryId) => change({ categoryId })}
         none={{

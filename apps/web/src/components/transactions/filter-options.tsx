@@ -30,7 +30,7 @@ import {
   TRANSACTION_KINDS,
 } from '@capi/shared/transaction-labels'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { KIND_TILES, REFUND_TILE } from '#/components/categories'
+import { KIND_TILES, REFUND_COLOR } from '#/components/categories'
 import {
   KIND_FILTER_LABELS,
   KIND_FILTERS,
@@ -111,7 +111,7 @@ export function AccountTypeBadge({
 }
 
 const kindColor = (kind: KindFilter) =>
-  (kind === 'refund' ? REFUND_TILE : KIND_TILES[kind]).color
+  kind === 'refund' ? REFUND_COLOR : KIND_TILES[kind].color
 
 /** A kind's arrow on a tile of its #396 colour. */
 function KindBadge({

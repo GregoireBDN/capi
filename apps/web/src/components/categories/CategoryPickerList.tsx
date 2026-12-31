@@ -1,7 +1,8 @@
 import { CategoryIcon, OptionGroup, OptionRow, OptionTile } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
+import { searchable } from '@capi/shared/category-sections'
+import type { CategorySection } from '@capi/shared/category-sections'
 import { kindLabelOf } from '@capi/shared/refunds'
 
 /** A usual label and the category it is usually filed in. */
@@ -11,103 +12,38 @@ export interface CategoryHabit {
 }
 
 /** Habits shown at most, so the categories stay in view. */
-const HABITS_MAX = 5
-/** « Les plus utilisées » at most. */
-const MOST_USED_MAX = 4
-
-/** Lowercase, without accents, for the search. */
-export function searchable(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
-}
+const HABITS_MAX = 6
 
 /**
- * The habits and « Les plus utilisées » the picker shows. Discs (#1231):
- * the habits are under the amount, here searched only, by their own name
- * (their category is a result); no « Les plus utilisées ».
+ * The usual labels a search finds, by their own name (their category is a
+ * result already). Without a search they are under the amount (#1231).
  */
-export function pickerShortlists({
-  habits,
-  preferred,
-  mostUsedIds,
-  byId,
-  kind,
-  wanted,
-  tiles,
-}: {
-  habits: readonly CategoryHabit[]
-  preferred: readonly string[]
-  mostUsedIds: readonly string[]
-  byId: ReadonlyMap<string, CategoryDto>
-  kind: TransactionKind
-  /** The search, as `searchable` makes it; empty when none. */
-  wanted: string
-  tiles: boolean
-}) {
-  const searching = wanted !== ''
-  const matches = (text: string) => searchable(text).includes(wanted)
-  const shownHabits = (tiles && !searching ? [] : habits)
-    .filter((habit) => {
-      const usual = habit.categoryId ? byId.get(habit.categoryId) : undefined
-      if (usual && usual.kind !== kind) return false
-      return (
-        !searching ||
-        matches(habit.label) ||
-        (!tiles && usual !== undefined && matches(usual.name))
-      )
-    })
+export function foundHabits(
+  habits: readonly CategoryHabit[],
+  query: string,
+): CategoryHabit[] {
+  const wanted = searchable(query)
+  if (wanted === '') return []
+  return habits
+    .filter((habit) => searchable(habit.label).includes(wanted))
     .slice(0, HABITS_MAX)
-  const mostUsed =
-    searching || tiles
-      ? []
-      : [...new Set([...preferred, ...mostUsedIds])]
-          .map((id) => byId.get(id))
-          .filter(
-            (category): category is CategoryDto => category?.kind === kind,
-          )
-          .slice(0, MOST_USED_MAX)
-  return { shownHabits, mostUsed }
 }
 
-/** Nothing to pick or create for the search (discs: no habit either). */
-function nothingIn({
-  results,
-  tiles,
-  shownHabits,
-  create,
-}: Pick<
-  CategoryPickerListProps,
-  'results' | 'tiles' | 'shownHabits' | 'create'
->) {
-  if (results.length > 0 || create !== null) return false
-  return !tiles || shownHabits.length === 0
-}
-
-/** A usual label, drawn with its usual category's icon. */
-function HabitChoice({
-  Choice,
-  habit,
-  usual,
+/** A category as a tile, the same everywhere one is chosen (#1834). */
+export function CategoryTile({
+  category,
   selected,
   onPick,
 }: {
-  Choice: typeof OptionRow | typeof OptionTile
-  habit: CategoryHabit
-  usual: CategoryDto | undefined
+  category: CategoryDto
   selected: boolean
   onPick: () => void
 }) {
   return (
-    <Choice
+    <OptionTile
       selected={selected}
-      leading={
-        <CategoryIcon icon={usual?.icon ?? null} color={usual?.color ?? null} />
-      }
-      label={habit.label}
-      detail={usual?.name}
+      leading={<CategoryIcon icon={category.icon} color={category.color} />}
+      label={category.name}
       onClick={onPick}
     />
   )
@@ -145,111 +81,135 @@ function CreateRow({
 }
 
 interface CategoryPickerListProps {
-  /** Discs four a line (#1231), else rows. */
-  tiles: boolean
-  searching: boolean
+  /** The categories by kind, or those a search finds. */
+  sections: readonly CategorySection<CategoryDto>[]
+  /** Several kinds are offered: each section says its own. */
+  titled: boolean
   query: string
-  /** The kind shown. */
-  kind: TransactionKind
-  /** What is filed is money in: an expense category is a refund's. */
-  moneyIn: boolean
   value: string | null
-  /** Every category of the kind A–Z, or the search's results. */
-  results: readonly CategoryDto[]
-  shownHabits: readonly CategoryHabit[]
-  mostUsed: readonly CategoryDto[]
+  habits: readonly CategoryHabit[]
   byId: ReadonlyMap<string, CategoryDto>
   habitChosen: string | undefined
   onPick: (category: CategoryDto) => void
   onPickHabit: ((habit: CategoryHabit) => void) | undefined
-  none:
-    | { label: string; detail?: string; selected: boolean; onPick: () => void }
-    | undefined
-  footer: ReactNode
+  none: { label: string; selected: boolean; onPick: () => void } | undefined
   /** « Nouvelle catégorie « … » », when the search names none. */
-  create: { name: string; creating: boolean; onCreate: () => void } | null
+  create: {
+    name: string
+    kinds: readonly TransactionKind[]
+    creating: boolean
+    onCreate: (kind: TransactionKind) => void
+  } | null
+}
+
+/** The usual labels found, each with its category's icon. */
+function HabitGroup({
+  habits,
+  byId,
+  isChosen,
+  onPick,
+}: {
+  habits: readonly CategoryHabit[]
+  byId: ReadonlyMap<string, CategoryDto>
+  isChosen: (habit: CategoryHabit) => boolean
+  onPick: ((habit: CategoryHabit) => void) | undefined
+}) {
+  if (habits.length === 0) return null
+  return (
+    <OptionGroup title="Habituels" layout="tiles">
+      {habits.map((habit) => {
+        const usual = habit.categoryId ? byId.get(habit.categoryId) : undefined
+        return (
+          <OptionTile
+            key={`habit-${habit.label}`}
+            selected={isChosen(habit)}
+            leading={
+              <CategoryIcon
+                icon={usual?.icon ?? null}
+                color={usual?.color ?? null}
+              />
+            }
+            label={habit.label}
+            detail={usual?.name}
+            onClick={() => onPick?.(habit)}
+          />
+        )
+      })}
+    </OptionGroup>
+  )
 }
 
 /**
- * The picker's list (#396): « Habituels », « Les plus utilisées », then
- * every category, as rows; or as discs (#1231), the habits found among the
- * results.
+ * The picker's list (#1834, the owner's « Rien à choisir »): every category
+ * as a white tile, a section for each kind. Money in files under « Revenus »
+ * or « Remboursement de… »: the category tapped says which.
  */
 export function CategoryPickerList(props: CategoryPickerListProps) {
-  const { tiles, searching, kind, moneyIn, value, shownHabits, none } = props
-  const { habitChosen, byId } = props
+  const { sections, titled, query, value, habits, habitChosen, none } = props
+  const { create } = props
+  const searching = searchable(query) !== ''
   const isHabitChosen = (habit: CategoryHabit) =>
     habitChosen !== undefined &&
     searchable(habit.label) === searchable(habitChosen)
-  const habitSelected = shownHabits.some(isHabitChosen)
-  // A row, or a disc (#1231): the same choice either way.
-  const Choice = tiles ? OptionTile : OptionRow
-  const row = (category: CategoryDto, key: string) => (
-    <Choice
-      key={key}
-      selected={!habitSelected && category.id === value}
-      leading={<CategoryIcon icon={category.icon} color={category.color} />}
-      label={category.name}
-      detail={
-        category.kind !== kind ? kindLabelOf(category.kind, moneyIn) : undefined
-      }
-      onClick={() => props.onPick(category)}
+  const habitSelected = habits.some(isHabitChosen)
+  const nothingFound =
+    searching && sections.length === 0 && habits.length === 0 && !create
+  const noneTile = !searching && none && (
+    <OptionTile
+      selected={none.selected}
+      leading={<CategoryIcon icon={null} color={null} />}
+      label={none.label}
+      onClick={none.onPick}
     />
   )
-  const habitChoice = (habit: CategoryHabit) => (
-    <HabitChoice
-      key={`habit-${habit.label}`}
-      Choice={Choice}
-      habit={habit}
-      usual={habit.categoryId ? byId.get(habit.categoryId) : undefined}
-      selected={isHabitChosen(habit)}
-      onPick={() => props.onPickHabit?.(habit)}
-    />
-  )
-  const nothingFound = searching && nothingIn(props)
   return (
     <>
       <div role="radiogroup" aria-label="Catégorie">
-        {shownHabits.length > 0 && !tiles && (
-          <OptionGroup title="Habituels">
-            {shownHabits.map(habitChoice)}
+        <HabitGroup
+          habits={habits}
+          byId={props.byId}
+          isChosen={isHabitChosen}
+          onPick={props.onPickHabit}
+        />
+        {sections.map(({ kind, title, categories }) => (
+          <OptionGroup
+            key={kind}
+            title={title}
+            layout="tiles"
+            titleHidden={!titled}
+            className={titled ? undefined : 'pt-3'}
+          >
+            {categories.map((category) => (
+              <CategoryTile
+                key={category.id}
+                category={category}
+                selected={!habitSelected && category.id === value}
+                onPick={() => props.onPick(category)}
+              />
+            ))}
+            {!titled && noneTile}
+          </OptionGroup>
+        ))}
+        {titled && noneTile && (
+          <OptionGroup title="Plus tard" layout="tiles">
+            {noneTile}
           </OptionGroup>
         )}
-        {props.mostUsed.length > 0 && (
-          <OptionGroup title="Les plus utilisées">
-            {props.mostUsed.map((category) =>
-              row(category, `used-${category.id}`),
-            )}
-          </OptionGroup>
-        )}
-        <OptionGroup
-          title={searching ? 'Résultats' : 'Toutes les catégories'}
-          layout={tiles ? 'tiles' : 'rows'}
-          titleHidden={tiles && searching}
-        >
-          {props.results.map((category) => row(category, category.id))}
-          {/* Discs (#1231): the habits found, in the same grid. */}
-          {tiles && shownHabits.map(habitChoice)}
-          {!searching && none && (
-            <Choice
-              selected={none.selected}
-              leading={<CategoryIcon icon={null} color={null} />}
-              label={none.label}
-              detail={none.detail}
-              onClick={none.onPick}
-            />
-          )}
-        </OptionGroup>
         {nothingFound && (
-          <p className="text-muted-foreground px-4 py-3 text-[15px]">
-            Aucune catégorie « {props.query.trim()} ».
+          <p className="text-muted-foreground px-5 py-3 text-[15px]">
+            Aucune catégorie « {query.trim()} ».
           </p>
         )}
-        {!searching && props.footer}
       </div>
-      {props.create && (
-        <CreateRow kindLabel={kindLabelOf(kind, moneyIn)} {...props.create} />
-      )}
+      {create?.kinds.map((kind) => (
+        <CreateRow
+          key={kind}
+          name={create.name}
+          creating={create.creating}
+          kindLabel={kindLabelOf(kind, false)}
+          onCreate={() => create.onCreate(kind)}
+        />
+      ))}
     </>
   )
 }

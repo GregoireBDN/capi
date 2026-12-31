@@ -7,7 +7,6 @@ import {
 } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
-import { pickableCategories } from '@capi/shared/categories'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import type { EditFields } from '@capi/shared/transaction-edit'
 import { editTitleOf } from '@capi/shared/refunds'
@@ -19,7 +18,7 @@ import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { AmountSign } from '#/ui/AmountSign'
 import { Card } from '#/ui/Card'
-import { KindTiles } from '#/ui/KindTiles'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { ChoiceRows } from '#/ui/Choices'
 import {
   NoteRow,
@@ -43,8 +42,6 @@ export type Detail =
   | Option
   | More
 
-/** No category: the row keeps its kind and waits in « À revoir ». */
-const NONE = 'none'
 /** The room a figure of the amount takes. */
 const DIGIT = 22
 const CARD = { paddingVertical: 6, paddingHorizontal: 14 }
@@ -240,58 +237,35 @@ function AmountLine({
 }
 
 /**
- * The category, by kind: a categorized operation has its category's kind,
- * always (#368), so the kind is chosen here, with its categories.
+ * The category: a categorized operation has its category's kind, always
+ * (#368), so the kind is never asked (#1834).
  */
 export function CategoryPage({
   fields,
   moneyIn,
   categories,
-  onChange,
   onBack,
   onPicked,
-}: Pick<PageProps, 'fields' | 'categories' | 'onChange'> & {
-  /** Money in: a revenue or a refund, never a spending. */
+}: Pick<PageProps, 'fields' | 'categories'> & {
+  /** Money in: an income or a refund, never a spending. */
   moneyIn: boolean
   onBack: () => void
   /** A category is chosen: back to the editor, or saved at once. */
   onPicked: (change: Partial<EditFields>) => void
 }) {
-  const theme = useTheme()
-  const offered = pickableCategories(categories, fields.categoryId).filter(
-    ({ kind }) => kind === fields.kind,
-  )
   return (
     <DetailPage title="Catégorie" onBack={onBack}>
-      <KindTiles
+      <CategoryPicker
+        categories={categories}
         moneyIn={moneyIn}
-        value={fields.kind}
-        // Another kind: its own categories, none chosen yet.
-        onChange={(kind) => onChange({ kind, categoryId: '' })}
+        value={fields.categoryId || null}
+        // Without one, the row keeps its kind and waits in « À revoir ».
+        none={{
+          chosen: !fields.categoryId,
+          onPick: () => onPicked({ categoryId: '' }),
+        }}
+        onPick={({ id, kind }) => onPicked({ categoryId: id, kind })}
       />
-      <Card style={{ padding: 7 }}>
-        <ChoiceRows
-          value={fields.categoryId || NONE}
-          onChange={(value) =>
-            onPicked({ categoryId: value === NONE ? '' : value })
-          }
-          options={[
-            ...offered.map(({ id, name, icon, color }) => ({
-              value: id,
-              label: name,
-              icon: categoryIcon(icon),
-              color: color ?? theme.muted,
-            })),
-            {
-              value: NONE,
-              label: 'Sans catégorie',
-              note: 'Reste à revoir',
-              icon: CircleHelp,
-              color: theme.muted,
-            },
-          ]}
-        />
-      </Card>
     </DetailPage>
   )
 }

@@ -13,9 +13,6 @@ import {
   SOURCE_LABELS,
 } from '@capi/shared/captures'
 import { formatShortDay } from '@capi/shared/period'
-import { CategoryTiles } from '#/add/CategoryTiles'
-import { shortcutsOf } from '#/add/draft'
-import { suggestionsQuery } from '#/add/queries'
 import type { CaptureInboxLineDto } from '#/api/types.gen'
 import {
   captureInboxQuery,
@@ -23,13 +20,13 @@ import {
   fileCapture,
 } from '#/capture/queries'
 import { SOURCE_ICONS } from '#/capture/source-icons'
-import { KindTiles } from '#/ui/KindTiles'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { ChoiceRows } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
 import { SaveDock } from '#/ui/KeyboardDock'
@@ -38,9 +35,6 @@ import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { PANEL_ROOM } from '#/ui/PanelTop'
-
-type Kind = ReturnType<typeof captureKinds>[number]
-const EXPENSE_ONLY: readonly Kind[] = ['expense']
 
 /** The payment, as the phone captured it. */
 function Payment({ line }: { line: CaptureInboxLineDto }) {
@@ -119,24 +113,15 @@ function askDelete(run: () => void) {
 
 /**
  * One captured payment, opened from « À confirmer » (#1017): the payment on
- * top, every category of its kind (the rule's picked to start with, the most
- * used first; money in is a revenue or a refund, #1834), « Toujours » to file the merchant there from now on, then
- * « Valider » or « Supprimer ».
+ * top, every category it can go in (the rule's picked to start with; money
+ * in is an income or a refund, #1834), « Toujours » to file the merchant
+ * there from now on, then « Valider » or « Supprimer ».
  */
 export default function SheetConfirm() {
   const theme = useTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
   const line = useQuery(captureInboxQuery).data?.find((one) => one.id === id)
   const categories = useQuery(categoriesQuery).data ?? []
-  const [pickedKind, setPickedKind] = useState<Kind | null>(null)
-  const kinds = line ? captureKinds(line) : EXPENSE_ONLY
-  const ruledKind = categories.find((own) => own.id === line?.categoryId)?.kind
-  const kind = pickedKind ?? kinds.find((own) => own === ruledKind) ?? kinds[0]
-  const { all } = shortcutsOf(
-    categories,
-    useQuery(suggestionsQuery(kind)).data,
-    kind,
-  )
   const [picked, setPicked] = useState<string | null>(null)
   const [always, setAlways] = useState(false)
   const [account, setAccount] = useState<string | null>(null)
@@ -145,7 +130,9 @@ export default function SheetConfirm() {
   if (!line) return <Sheet>{null}</Sheet>
   const { merchant } = line
 
-  const chosen = all.find(({ id: own }) => own === (picked ?? line.categoryId))
+  const chosen = categories.find(
+    ({ id: own }) => own === (picked ?? line.categoryId),
+  )
   // The rule already files this merchant there: no « Toujours ».
   const ruled = chosen !== undefined && chosen.id === line.categoryId
   const askCard = line.newCard && line.card !== null
@@ -219,21 +206,12 @@ export default function SheetConfirm() {
             {error}
           </T>
         )}
-        {kinds.length > 1 && (
-          <KindTiles
-            moneyIn={isMoneyIn(line)}
-            kinds={kinds}
-            value={kind}
-            onChange={setPickedKind}
-          />
-        )}
-        <CategoryTiles
-          shortcuts={all.map((category) => ({ label: null, category }))}
-          isChosen={({ category }) => category.id === chosen?.id}
-          waiting={!chosen}
-          missing={false}
-          onPick={({ category }) => {
-            haptic.choice()
+        <CategoryPicker
+          categories={categories}
+          kinds={captureKinds(line)}
+          moneyIn={isMoneyIn(line)}
+          value={chosen?.id ?? null}
+          onPick={(category) => {
             setPicked(category.id)
             setAlways(false)
           }}

@@ -267,7 +267,7 @@
       "shared-budget": { "in": 3, "out": 8 },
       "sheets": { "in": 34, "out": 3 },
       "spending": { "in": 1, "out": 0 },
-      "subscriptions": { "in": 7, "out": 8 },
+      "subscriptions": { "in": 8, "out": 8 },
       "todos": { "in": 1, "out": 4 },
       "transactions": { "in": 9, "out": 11 },
       "vivid-row": { "in": 3, "out": 1 },
@@ -307,7 +307,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 562,
       "apps/api/src/recurring/recurring.service.ts": 426,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 544,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 543,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 497,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -361,7 +361,6 @@
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
       "apps/api/src/documents/documents.service.ts": 533,
-      "apps/web/src/components/categories/CategoryPicker.tsx": 401,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
@@ -556,7 +555,7 @@
           474
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          458
+          457
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           309

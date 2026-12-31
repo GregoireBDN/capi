@@ -12,12 +12,13 @@ export {
   CategoryPicker,
   CategoryPickerSheet,
 } from './CategoryPicker'
+export { CategoryTile } from './CategoryPickerList'
 export { ColorPalette } from './ColorPalette'
 export { categoryErrorMessage } from './errors'
 export { IconBadgeField } from './IconBadgeField'
 export { type IconChoice, IconChoiceSheet } from './IconChoiceSheet'
 export { IdentityCard } from './IdentityCard'
 export { IconPicker } from './IconPicker'
-export { KIND_TILES, REFUND_TILE } from './KindTiles'
+export { KIND_TILES, REFUND_COLOR } from './kind-tiles'
 export { NO_CATEGORY } from './palette'
 export { createCategory, manualSuggestionsQuery } from './queries'

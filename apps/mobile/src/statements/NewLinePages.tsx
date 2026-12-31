@@ -24,6 +24,7 @@ import { categoryIcon } from '#/lib/icons'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { DetailPage } from '#/operations/DetailPage'
 import { FollowChoicePage } from '#/operations/MorePages'
 import { CounterpartPage } from '#/operations/OptionPages'
@@ -36,7 +37,6 @@ import { Card } from '#/ui/Card'
 import { PanelPage } from '#/ui/PanelPage'
 import { SwitchRow, ValueRow } from '#/ui/SettingRow'
 import type { LineSaid, NewLineAsked } from './ask-new-line'
-import { CategoryChoice } from './CategoryChoice'
 
 /** The pages a row opens beside the panel's first. */
 export type LinePage = 'category' | Exclude<LineChoice['key'], 'one-off'>
@@ -203,12 +203,10 @@ function CategoryPage({
   onChange,
   onBack,
 }: DetailProps) {
-  const category = categories.find(({ id }) => id === said.categoryId)
   return (
     <DetailPage title="Classer dans" onBack={onBack}>
-      <CategoryChoice
+      <CategoryPicker
         categories={categories}
-        kind={category?.kind ?? asked.row.kind}
         moneyIn={asked.row.amountCents > 0}
         value={said.categoryId}
         onPick={({ id, kind }) => {

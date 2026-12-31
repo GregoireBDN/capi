@@ -2,20 +2,15 @@ import type { ReactNode, RefObject } from 'react'
 import { ScrollView, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { signHintOf } from '@capi/shared/manual-entry'
-import type { EntryKind } from '@capi/shared/manual-entry'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import type { CategoryDto } from '#/api/types.gen'
-import { KindTiles } from '#/ui/KindTiles'
 import { AmountSign } from '#/ui/AmountSign'
 import { T } from '#/ui/T'
+import { AmountCategories } from './AmountCategories'
 import { AmountField } from './AmountField'
-import { CategoryTiles } from './CategoryTiles'
 import type { Draft, Shortcut } from './draft'
 import type { Entry } from './entry'
-
-/** Money in is a revenue, or a refund told with its category (#1834). */
-const MONEY_IN_KINDS: readonly EntryKind[] = ['income', 'expense']
 
 /** What the sign means when it is not the kind's own, or where a transfer goes. */
 function hintOf(draft: Draft, entry: Entry): string | null {
@@ -77,7 +72,7 @@ export function AmountPage({
   input,
   top,
   shortcuts,
-  all,
+  categories,
   showAll,
   tried,
   onChange,
@@ -90,7 +85,7 @@ export function AmountPage({
   /** Over the amount: the kind, or who paid. */
   top: ReactNode
   shortcuts: Shortcut[]
-  all: CategoryDto[]
+  categories: readonly CategoryDto[]
   showAll: boolean
   /** « › » was pressed: what lacks turns red. */
   tried: boolean
@@ -153,38 +148,12 @@ export function AmountPage({
         waiting={waiting}
         missing={missing}
       />
-      {showAll && draft.direction === 'in' && !entry.transfer && (
-        <View style={{ marginBottom: 18 }}>
-          <KindTiles
-            moneyIn
-            kinds={MONEY_IN_KINDS}
-            value={draft.kind}
-            onChange={(kind) =>
-              onChange({ kind, categoryId: null, picked: false })
-            }
-          />
-        </View>
-      )}
-      <CategoryTiles
-        shortcuts={
-          showAll
-            ? all.map((category) => ({ label: null, category }))
-            : shortcuts
-        }
-        isChosen={({ label, category }) =>
-          category.id === draft.categoryId &&
-          (showAll || (label ?? '') === draft.label)
-        }
-        waiting={waiting}
+      <AmountCategories
+        draft={draft}
+        shortcuts={shortcuts}
+        categories={categories}
+        showAll={showAll}
         missing={missing}
-        none={
-          draft.kind !== 'expense' && (showAll || entry.transfer)
-            ? {
-                chosen: draft.picked && draft.categoryId === null,
-                onPick: () => onPick(null),
-              }
-            : undefined
-        }
         onPick={onPick}
       />
     </ScrollView>

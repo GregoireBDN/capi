@@ -1,12 +1,10 @@
 import { router } from 'expo-router'
-import type { TransactionKind } from '@capi/shared/transaction-labels'
 import { haptic } from '#/lib/haptics'
 
 export interface CategoryAsked {
   /** The operation classed, said under the title. */
   name: string
-  kind: TransactionKind
-  /** Money in: « Remboursement » in place of « Dépense » (#1834). */
+  /** Money in: an expense category is a refund's (#1834). */
   moneyIn?: boolean
   categoryId: string | null
   onPick: (categoryId: string) => void

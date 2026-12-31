@@ -53,13 +53,18 @@ const ADD_TITLES: Record<TransactionKind, string> = {
 /** The sheet's title: adding, editing, or editing a bank row. */
 export function sheetTitle(
   { kind, direction }: Pick<EditFields, 'kind' | 'direction'>,
-  { editing, bank }: { editing: boolean; bank: boolean },
+  {
+    editing,
+    bank,
+    step,
+  }: { editing: boolean; bank: boolean; step: Step },
 ): string {
   const moneyIn = direction === 'in'
   if (editing) return bank ? 'Modifier l’opération' : editTitleOf(kind, moneyIn)
-  return moneyIn && kind === 'expense'
-    ? 'Ajouter un remboursement'
-    : ADD_TITLES[kind]
+  if (!moneyIn || kind === 'transfer') return ADD_TITLES[kind]
+  // Its category says whether it is an income or a refund (#1834).
+  if (step === 'category') return 'Ajouter de l’argent reçu'
+  return kind === 'expense' ? 'Ajouter un remboursement' : ADD_TITLES[kind]
 }
 
 /**

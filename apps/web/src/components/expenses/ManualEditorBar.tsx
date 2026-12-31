@@ -202,7 +202,7 @@ export function ManualEditorBar<TDetour extends string>({
   if (editing) {
     return (
       <EditBar
-        title={sheetTitle(manual.fields, { editing, bank })}
+        title={sheetTitle(manual.fields, { editing, bank, step })}
         step={step}
         stepRef={bar.stepRef}
         onBack={() => setStep('options')}
@@ -212,7 +212,9 @@ export function ManualEditorBar<TDetour extends string>({
   const { shownSteps, categoryChosen, nextDisabled, waiting } = stepsOf({
     step,
     categoryChosen: Boolean(categoryId) || allowNoCategory,
-    shortcutAwaited: view.shortcuts.list.length > 0 && !view.categoryKnown,
+    shortcutAwaited:
+      view.shortcuts.list.length + view.shortcuts.sections.length > 0 &&
+      !view.categoryKnown,
     detailsBlocked: bar.detailsBlocked,
   })
   // « Toutes les catégories » (adding): they belong to the first step.
@@ -228,7 +230,7 @@ export function ManualEditorBar<TDetour extends string>({
         canShare: view.canShare,
         onPayer: () => setDetour('payer'),
         kindSwitch,
-        title: sheetTitle(manual.fields, { editing, bank }),
+        title: sheetTitle(manual.fields, { editing, bank, step }),
       })}
       step={shownStep}
       shownSteps={shownSteps}

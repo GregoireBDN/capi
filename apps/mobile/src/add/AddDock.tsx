@@ -2,9 +2,11 @@ import {
   CalendarDays,
   Euro,
   LayoutGrid,
+  Search,
   SlidersHorizontal,
 } from 'lucide-react-native'
-import { useTheme } from '#/lib/theme'
+import { View } from 'react-native'
+import { mix, useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { StepDock } from '#/ui/StepDock'
 import { T } from '#/ui/T'
@@ -22,6 +24,7 @@ export function AddDock({
   ready,
   busy,
   showAll,
+  moneyIn,
   onToggleAll,
   onStep,
   onNext,
@@ -31,11 +34,15 @@ export function AddDock({
   ready: boolean
   busy: boolean
   showAll: boolean
+  /** Every category is there already: the key searches among them. */
+  moneyIn: boolean
   onToggleAll: () => void
   onStep: (step: number) => void
   onNext: () => void
 }) {
   const theme = useTheme()
+  const Icon = moneyIn && !showAll ? Search : LayoutGrid
+  const name = moneyIn ? 'Rechercher une catégorie' : 'Toutes les catégories'
   return (
     <StepDock
       steps={STEPS}
@@ -47,25 +54,34 @@ export function AddDock({
       onNext={onNext}
       above={
         step === 0 && (
-          <Press
-            sink={0.98}
-            onPress={onToggleAll}
+          <View
             style={{
-              minHeight: 50,
-              borderRadius: 25,
-              flexDirection: 'row',
-              gap: 10,
-              alignItems: 'center',
-              justifyContent: 'center',
+              padding: 6,
+              borderRadius: 31,
               backgroundColor: theme.panelCard,
               boxShadow: theme.floating,
             }}
           >
-            <LayoutGrid size={19} color={theme.primary} />
-            <T size={17} weight={600} color={theme.primary}>
-              {showAll ? 'Mes raccourcis' : 'Toutes les catégories'}
-            </T>
-          </Press>
+            <Press
+              sink={0.98}
+              onPress={onToggleAll}
+              style={{
+                minHeight: 50,
+                borderRadius: 25,
+                flexDirection: 'row',
+                gap: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                // Blue, as on the web: never taken for a category (#1834).
+                backgroundColor: mix(theme.primary, theme.panelCard, 0.22),
+              }}
+            >
+              <Icon size={19} color={theme.primary} />
+              <T size={17} weight={600} color={theme.primary}>
+                {showAll ? 'Mes raccourcis' : name}
+              </T>
+            </Press>
+          </View>
         )
       }
     />

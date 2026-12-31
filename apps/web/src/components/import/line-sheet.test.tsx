@@ -162,9 +162,9 @@ describe('the panel of a new line', () => {
     await user.click(await screen.findByRole('button', { name: /^Nouvelles/ }))
     await user.click(screen.getByRole('button', { name: /^Préciser/ }))
     await user.click(await screen.findByRole('button', { name: /^Catégorie/ }))
-    // Money in: a revenue, a refund or a move, never a « Dépense ».
-    expect(screen.queryByRole('radio', { name: 'Dépense' })).toBeNull()
-    await user.click(screen.getByRole('radio', { name: 'Remboursement' }))
+    // Money in: the expense categories are the refunds, never « Dépenses ».
+    expect(await screen.findByText('Remboursement de…')).toBeVisible()
+    expect(screen.queryByText('Dépenses')).toBeNull()
     await user.click(screen.getByRole('radio', { name: categories[0].name }))
     await user.click(screen.getByRole('button', { name: 'C’est bon' }))
     expect(await sent(user)).toMatchObject({

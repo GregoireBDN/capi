@@ -1,13 +1,7 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  RotateCw,
-  Undo2,
-} from 'lucide-react-native'
+import { ArrowDownLeft, ArrowUpRight, RotateCw } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { EntryKind } from '@capi/shared/manual-entry'
-import { REFUND_LABEL } from '@capi/shared/refunds'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
@@ -16,10 +10,9 @@ import { T } from '#/ui/T'
 /** Money going out, coming in, or staying in the owner's accounts (#1242). */
 const KINDS: readonly { kind: EntryKind; label: string; icon: LucideIcon }[] = [
   { kind: 'expense', label: 'Dépense', icon: ArrowUpRight },
-  { kind: 'income', label: 'Revenu', icon: ArrowDownLeft },
+  { kind: 'income', label: 'Argent reçu', icon: ArrowDownLeft },
   { kind: 'transfer', label: 'Virement', icon: RotateCw },
 ]
-const REFUND = { label: REFUND_LABEL, icon: Undo2 }
 
 const SIZE = 44
 
@@ -30,10 +23,7 @@ export function KindSwitch({
   onChange,
 }: {
   kind: EntryKind
-  /**
-   * Money in filed in an expense category (#1834): « Remboursement », in the
-   * place of money coming in.
-   */
+  /** Money in filed in an expense category (#1834): money coming in too. */
   refund: boolean
   onChange: (kind: EntryKind) => void
 }) {
@@ -45,9 +35,8 @@ export function KindSwitch({
       accessibilityLabel="Type d’opération"
       style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}
     >
-      {KINDS.map(({ kind: own, ...look }) => {
+      {KINDS.map(({ kind: own, label, icon: Icon }) => {
         const chosen = own === shown
-        const { label, icon: Icon } = chosen && refund ? REFUND : look
         return (
           <Press
             key={own}

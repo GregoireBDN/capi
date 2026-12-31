@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { ink, pale, useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
@@ -9,17 +9,12 @@ import { Disc } from './Disc'
 import { Press } from './Press'
 import { T, TIGHT_TEXT } from './T'
 
-/** Up to this width, tiles that share a line with a long name write smaller. */
-const NARROW = 360
-
 export interface Choice<TValue extends string> {
   value: TValue
   label: string
   icon?: LucideIcon
   /** Its colour; the primary without one. */
   color?: string
-  /** Tiles on one line: how much wider than another it is, 1 by default. */
-  room?: number
   disabled?: boolean
 }
 
@@ -57,25 +52,17 @@ export function ChoiceTiles<TValue extends string>({
   missing?: boolean
 }) {
   const theme = useTheme()
-  const narrow = useWindowDimensions().width <= NARROW
-  const rooms = options.reduce((sum, { room = 1 }) => sum + room, 0)
-  const widthOf = (room: number) =>
-    columns === options.length ? (100 * room) / rooms : 100 / columns
   return (
     <View
       accessibilityRole="radiogroup"
       style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}
     >
-      {options.map((option) => {
-        const { value: own, label, icon: Icon, color, room, disabled } = option
+      {options.map(({ value: own, label, icon: Icon, color, disabled }) => {
         const chosen = own === value
         const tone = color ?? theme.primary
         const text = chosen ? ink(tone, theme) : theme.muted
         return (
-          <View
-            key={own}
-            style={{ width: `${widthOf(room ?? 1)}%`, padding: 4 }}
-          >
+          <View key={own} style={{ width: `${100 / columns}%`, padding: 4 }}>
             <Press
               accessibilityRole="radio"
               accessibilityState={{ checked: chosen, disabled }}
@@ -101,7 +88,7 @@ export function ChoiceTiles<TValue extends string>({
             >
               {Icon && <Icon size={24} color={text} />}
               <T
-                size={narrow && rooms > options.length ? 14 : 16}
+                size={16}
                 maxFontSizeMultiplier={TIGHT_TEXT}
                 weight={600}
                 color={text}

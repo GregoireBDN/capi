@@ -22,6 +22,7 @@ import { FormSheetSave } from '#/components/sheets'
 import { ManualEditOverview } from './ManualEditOverview'
 import { ManualOptionsStep } from './ManualOptionsStep'
 import { ManualRecap, ManualRecapBlock } from './ManualSheetBar'
+import type { CategorySection } from '@capi/shared/category-sections'
 import type { ManualShortcut } from './manual-shortcuts'
 import { ManualShortcuts } from './ManualShortcuts'
 
@@ -37,10 +38,11 @@ export type ManualStepsView = {
   categoryKnown: boolean
   allowNoCategory: boolean
   chosenCategory: CategoryDto | undefined
-  suggestedCategoryIds: readonly string[]
   /** Under the amount while adding (#1231): none in an edit. */
   shortcuts: {
     list: readonly ManualShortcut[]
+    /** Money in: every category, by kind (#1834). */
+    sections: readonly CategorySection<CategoryDto>[]
     pick: (shortcut: ManualShortcut) => void
     /** « Toutes les catégories », in the dock. */
     more: () => void
@@ -169,9 +171,7 @@ function CategoryStep<TDetour extends string>({
       habits={lists.suggestions.data?.items ?? []}
       habitChosen={label}
       onPickHabit={pickSuggestion}
-      preferred={view.suggestedCategoryIds}
       allowNone={view.allowNoCategory}
-      tiles={view.item === undefined}
     />
   )
 }
@@ -212,9 +212,10 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
       voucherGauge={view.voucherGauge}
       onBlur={view.on.amountBlur}
       shortcuts={
-        view.shortcuts.list.length > 0 && (
+        view.shortcuts.list.length + view.shortcuts.sections.length > 0 && (
           <ManualShortcuts
             shortcuts={view.shortcuts.list}
+            sections={view.shortcuts.sections}
             chosen={
               view.categoryKnown
                 ? {

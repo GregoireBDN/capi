@@ -3,13 +3,11 @@ import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
   RotateCwIcon,
-  Undo2Icon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { TransactionKind } from '#/api/types.gen'
-import { REFUND_LABEL } from '@capi/shared/refunds'
 import type { EditFields } from '@capi/shared/transaction-edit'
 import type { Step } from './manual-steps'
 
@@ -55,13 +53,12 @@ const KINDS: readonly {
   icon: LucideIcon
 }[] = [
   { kind: 'expense', label: 'Dépense', icon: ArrowUpRightIcon },
-  { kind: 'income', label: 'Revenu', icon: ArrowDownLeftIcon },
+  { kind: 'income', label: 'Argent reçu', icon: ArrowDownLeftIcon },
   { kind: 'transfer', label: 'Virement', icon: RotateCwIcon },
 ]
-const REFUND = { label: REFUND_LABEL, icon: Undo2Icon }
 
 /**
- * « Dépense · Revenu · Virement » in the title's place: the chosen kind is
+ * « Dépense · Argent reçu · Virement » in the title's place: the chosen kind is
  * a blue pill with its word, the two others round grey icons (the owner,
  * 2026-12-20: calm colours, the chosen one blue with white text).
  */
@@ -71,10 +68,7 @@ function ManualKindSwitch({
   onChange,
 }: {
   kind: TransactionKind
-  /**
-   * Money in filed in an expense category (#1834): « Remboursement », in the
-   * place of money coming in.
-   */
+  /** Money in filed in an expense category (#1834): money coming in too. */
   refund: boolean
   onChange: (kind: TransactionKind) => void
 }) {
@@ -85,9 +79,8 @@ function ManualKindSwitch({
       aria-label="Type d’opération"
       className="flex items-center gap-[6px] max-[359px]:gap-[4px]"
     >
-      {KINDS.map(({ kind: each, ...own }) => {
+      {KINDS.map(({ kind: each, label, icon: Icon }) => {
         const chosen = each === shown
-        const { label, icon: Icon } = chosen && refund ? REFUND : own
         return (
           <button
             key={each}

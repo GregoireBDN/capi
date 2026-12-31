@@ -7,33 +7,23 @@ import {
   SheetContent,
   useIsMobile,
 } from '@capi/ui'
-import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon, TagIcon } from 'lucide-react'
-import { useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
-import {
-  CategoryPickerList,
-  pickerShortlists,
-  searchable,
-} from './CategoryPickerList'
+import { CategoryPickerList, foundHabits } from './CategoryPickerList'
 import type { CategoryHabit } from './CategoryPickerList'
 import { CategorySearch, DOCKED } from './CategorySearch'
-import { KindTiles } from './KindTiles'
-import { manualSuggestionsQuery } from './queries'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
+import { categorySections, searchable } from '@capi/shared/category-sections'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
-import { pickableCategories } from '@capi/shared/categories'
-import { kindChoices } from '@capi/shared/refunds'
 
 /*
- * The kind and category picker (#396, the owner's « A. Tuiles »): the kinds
- * as tiles and a search, fixed at the top; under them the list that
- * scrolls: « Habituels » (usual labels with their category), « Les plus
- * utilisées », then every category of the kind, A–Z, one row each. A picker
- * for one kind has no tiles (#368: a categorized row has its category's
- * kind). Archived categories never show (`pickableCategories`), but the one
- * already chosen.
+ * The category picker, the same everywhere (#1834, the owner's « Rien à
+ * choisir » and white tiles): a search, fixed at the top, then every
+ * category as a tile, a section for each kind. The kind is never asked: a
+ * categorized row has its category's (#368), and money in filed under
+ * « Remboursement de… » is a refund. Archived categories never show, but
+ * the one already chosen.
  */
 
 export type { CategoryHabit }
@@ -43,58 +33,45 @@ export interface CategoryPickerProps {
   /** The chosen category, or null. */
   value: string | null
   /** A category tapped (also one already chosen). */
-  onPick: (categoryId: string) => void
-  /** The kinds offered: one hides the tiles. All three by default. */
+  onPick: (categoryId: string, category: CategoryDto) => void
+  /** The kinds offered: one has no title. All three by default. */
   kinds?: readonly TransactionKind[]
-  /** What is filed is money in: « Remboursement » in place of « Dépense ». */
+  /** What is filed is money in: an expense category is a refund's. */
   moneyIn?: boolean
-  /**
-   * The kind shown, when the caller keeps it (the quick entry); otherwise
-   * the picker starts on the chosen category's kind, else the first.
-   */
-  kind?: TransactionKind
-  onKindChange?: (kind: TransactionKind) => void
-  /** Under the tiles, fixed too (a transfer's « Sortie / Entrée »). */
-  headerExtra?: ReactNode
-  /** « Habituels »: usual labels with their category (the quick entry). */
+  /** Usual labels with their category, found by a search (the quick entry). */
   habits?: readonly CategoryHabit[]
   /** The label of the habit chosen, drawn chosen. */
   habitChosen?: string
   onPickHabit?: (habit: CategoryHabit) => void
-  /** Shown first in « Les plus utilisées » (the envelopes). */
-  preferred?: readonly string[]
-  /** A row leaving it without a category (« Sans catégorie »). */
-  none?: {
-    label: string
-    detail?: string
-    selected: boolean
-    onPick: () => void
-  }
+  /** A tile leaving it without a category (« Sans catégorie »). */
+  none?: { label: string; selected: boolean; onPick: () => void }
   /** Categories left out (the one being deleted). */
   exclude?: readonly string[]
   /**
    * « Nouvelle catégorie « … » » under a search that names no category
-   * (#394): creates it with that name, in the kind shown.
+   * (#394): creates it with that name, in the kind tapped.
    */
   onCreate?: (name: string, kind: TransactionKind) => void
   /** The category being created: its row waits. */
   creating?: boolean
   /** Focus the search at once (a computer; never on a phone). */
   autoFocusSearch?: boolean
-  headerClassName?: string
-  listClassName?: string
-  /** After the list (not while searching): e.g. another kind (#398). */
-  footer?: ReactNode
-  /**
-   * Discs four a line instead of rows (#1231, the owner's « A »): the
-   * habits, then every category, no « Les plus utilisées » (the amount's
-   * shortcuts show them); searching, the results only, untitled.
-   */
-  tiles?: boolean
+}
+
+/** Opened on a category far down the list: scrolled to it, once. */
+function useShownChosen(value: string | null) {
+  const list = useRef<HTMLDivElement>(null)
+  const first = useRef(value)
+  useEffect(() => {
+    if (first.current === null) return
+    const chosen = list.current?.querySelector('[data-selected]')
+    chosen?.scrollIntoView({ block: 'nearest' })
+  }, [])
+  return list
 }
 
 /**
- * The picker: a fixed top (tiles, search) and the list that scrolls, as two
+ * The picker: a fixed top (the search) and the list that scrolls, as two
  * siblings: put it in a flex column of bounded height (a sheet), where the
  * list takes the rest (`data-sheet-scroll`: room for the keyboard).
  */
@@ -104,136 +81,67 @@ export function CategoryPicker({
   onPick,
   kinds = TRANSACTION_KINDS,
   moneyIn = false,
-  kind: kindProp,
-  onKindChange,
-  headerExtra,
   habits = [],
   habitChosen,
   onPickHabit,
-  preferred = [],
   none,
   exclude = [],
   onCreate,
   creating = false,
   autoFocusSearch = false,
-  headerClassName,
-  listClassName,
-  footer,
-  tiles = false,
 }: CategoryPickerProps) {
-  const pickable = pickableCategories(categories, value).filter(
-    (category) =>
-      kinds.includes(category.kind) && !exclude.includes(category.id),
-  )
-  const chosen = pickable.find((category) => category.id === value)
-  const offered = kindChoices(moneyIn, kinds)
-  const [ownKind, setOwnKind] = useState<TransactionKind>(
-    chosen?.kind ?? offered[0].kind,
-  )
-  const kind = kindProp ?? ownKind
-  const setKind = (next: TransactionKind) => {
-    setOwnKind(next)
-    onKindChange?.(next)
-  }
   const [query, setQuery] = useState('')
+  const list = useShownChosen(value)
+  const offered = categories.filter(({ id }) => !exclude.includes(id))
+  const sections = categorySections(offered, { moneyIn, kinds, value, query })
+  const results = sections.flatMap((section) => section.categories)
+
+  // A name no category offered has yet (case and accents ignored).
   const wanted = searchable(query)
-  const searching = wanted !== ''
-  const suggestions = useQuery({
-    ...manualSuggestionsQuery(kind),
-    enabled: !searching,
-  })
-
-  const byName = (a: CategoryDto, b: CategoryDto) =>
-    a.name.localeCompare(b.name, 'fr')
-  const ofKind = pickable.filter((category) => category.kind === kind)
-  const byId = new Map(pickable.map((category) => [category.id, category]))
-  const matches = (category: CategoryDto) =>
-    searchable(category.name).includes(wanted)
-
-  // Searching looks in every kind offered, the one shown first.
-  const results = searching
-    ? [
-        ...ofKind.filter(matches).sort(byName),
-        ...pickable
-          .filter((category) => category.kind !== kind && matches(category))
-          .sort(byName),
-      ]
-    : [...ofKind].sort(byName)
-
-  // A name no category of the kind has yet (case and accents ignored).
-  const newName = query.trim().replace(/\s+/g, ' ')
-  const canCreate =
-    onCreate !== undefined &&
-    searching &&
-    !ofKind.some((category) => searchable(category.name) === wanted)
-  const create = () => {
-    if (canCreate && !creating) onCreate(newName, kind)
-  }
-
-  const { shownHabits, mostUsed } = pickerShortlists({
-    habits,
-    preferred,
-    mostUsedIds: suggestions.data?.categoryIds ?? [],
-    byId,
-    kind,
-    wanted,
-    tiles,
-  })
-
-  function pick(category: CategoryDto) {
-    if (category.kind !== kind) setKind(category.kind)
-    onPick(category.id)
-  }
+  const name = query.trim().replace(/\s+/g, ' ')
+  const named = results.some((category) => searchable(category.name) === wanted)
+  const create =
+    onCreate && wanted !== '' && !named
+      ? {
+          name,
+          kinds,
+          creating,
+          onCreate: (kind: TransactionKind) => onCreate(name, kind),
+        }
+      : null
 
   return (
     <>
       <div
         data-slot="category-picker-top"
-        className={cn(
-          'shrink-0 space-y-3 px-4 pt-3 pb-3',
-          DOCKED.top,
-          headerClassName,
-        )}
+        className={cn('shrink-0 px-4 pt-3 pb-1', DOCKED.top)}
       >
-        {offered.length > 1 && (
-          <KindTiles
-            offered={offered}
-            moneyIn={moneyIn}
-            value={kind}
-            onValueChange={setKind}
-          />
-        )}
-        {headerExtra}
         <CategorySearch
           query={query}
           onQueryChange={setQuery}
           autoFocus={autoFocusSearch}
           onEnter={() => {
-            if (searching && results.length > 0) pick(results[0])
-            else create()
+            if (wanted === '') return
+            if (results.length > 0) onPick(results[0].id, results[0])
+            // Several kinds: the row tapped says which.
+            else if (create && !creating && kinds.length === 1)
+              create.onCreate(kinds[0])
           }}
         />
       </div>
-      <div data-sheet-scroll="" className={cn(DOCKED.list, listClassName)}>
+      <div ref={list} data-sheet-scroll="" className={DOCKED.list}>
         <CategoryPickerList
-          tiles={tiles}
-          searching={searching}
+          sections={sections}
+          titled={kinds.length > 1}
           query={query}
-          kind={kind}
-          moneyIn={moneyIn}
           value={value}
-          results={results}
-          shownHabits={shownHabits}
-          mostUsed={mostUsed}
-          byId={byId}
+          habits={foundHabits(habits, query)}
+          byId={new Map(offered.map((category) => [category.id, category]))}
           habitChosen={habitChosen}
-          onPick={pick}
+          onPick={(category) => onPick(category.id, category)}
           onPickHabit={onPickHabit}
           none={none}
-          footer={footer}
-          create={
-            canCreate ? { name: newName, creating, onCreate: create } : null
-          }
+          create={create}
         />
       </div>
     </>
@@ -271,9 +179,9 @@ export function CategoryPickerSheet({
         <CategoryPicker
           {...props}
           autoFocusSearch={!isMobile}
-          onPick={(categoryId) => {
+          onPick={(categoryId, category) => {
             onOpenChange(false)
-            onPick(categoryId)
+            onPick(categoryId, category)
           }}
           none={
             none && {
@@ -305,7 +213,6 @@ export function CategoryField({
   kinds,
   moneyIn,
   exclude,
-  preferred,
   none,
   id,
   disabled,
@@ -321,18 +228,11 @@ export function CategoryField({
   sheetTitle?: string
   sheetDescription?: string
   kinds?: readonly TransactionKind[]
-  /** « Remboursement » in place of « Dépense ». */
+  /** An expense category is a refund's. */
   moneyIn?: boolean
   exclude?: readonly string[]
-  /** Shown first in « Les plus utilisées ». */
-  preferred?: readonly string[]
-  /** « Sans catégorie »: its row in the panel, and the field's text. */
-  none?: {
-    label: string
-    detail?: string
-    selected: boolean
-    onPick: () => void
-  }
+  /** « Sans catégorie »: its tile in the panel, and the field's text. */
+  none?: CategoryPickerProps['none']
   id?: string
   disabled?: boolean
   invalid?: boolean
@@ -393,7 +293,6 @@ export function CategoryField({
         kinds={kinds}
         moneyIn={moneyIn}
         exclude={exclude}
-        preferred={preferred}
         none={none}
       />
     </>

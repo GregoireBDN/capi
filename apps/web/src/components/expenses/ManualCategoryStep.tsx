@@ -11,6 +11,7 @@ import {
 } from '#/components/categories'
 import type { CategoryHabit } from '#/components/categories'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
+import { entryKinds } from '@capi/shared/category-sections'
 import { categoriesQuery } from '#/lib/queries'
 
 /** A split's categories are its parts' (#74): changed on its screen. */
@@ -46,7 +47,7 @@ interface ManualCategoryStepProps {
   categoryId: string
   onPick: (categoryId: string) => void
   kind: TransactionKind
-  /** Money in: « Revenu » or « Remboursement » (#1834). */
+  /** Money in: an income, or the refund of an expense (#1834). */
   moneyIn: boolean
   editing: boolean
   onKindChange: (kind: TransactionKind) => void
@@ -55,15 +56,14 @@ interface ManualCategoryStepProps {
   habits: readonly CategoryHabit[]
   habitChosen: string
   onPickHabit: (habit: CategoryHabit) => void
-  preferred: readonly string[]
   /** It may stay without a category. */
   allowNone: boolean
-  /** Discs instead of rows (adding, #1231). */
-  tiles: boolean
 }
 
 /** « Nouvelle catégorie », from a name searched for while adding. */
-function useNewCategory(onPick: (categoryId: string) => void) {
+function useNewCategory(
+  onPick: (categoryId: string, category: { kind: TransactionKind }) => void,
+) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: { name: string; kind: TransactionKind }) =>
@@ -75,53 +75,44 @@ function useNewCategory(onPick: (categoryId: string) => void) {
     onSuccess: async (created) => {
       const { queryKey } = categoriesQuery
       await queryClient.invalidateQueries({ queryKey })
-      onPick(created.id)
+      onPick(created.id, created)
     },
     onError: (error) => toast.error(categoryErrorMessage(error)),
   })
 }
 
 /**
- * The kinds offered over the categories: an edit's, all three. Adding, the
- * kind was chosen before (#398), but money in is an income or a refund,
- * told here with its category (#1834).
+ * « Catégorie »: every category of an edit; adding, those of the kind
+ * chosen before (#398), money in being an income or a refund (#1834).
  */
-function kindsOffered({
-  editing,
-  kind,
-  moneyIn,
-}: Pick<ManualCategoryStepProps, 'editing' | 'kind' | 'moneyIn'>) {
-  if (editing) return undefined
-  return moneyIn && kind !== 'transfer' ? MONEY_IN_KINDS : [kind]
-}
-const MONEY_IN_KINDS: readonly TransactionKind[] = ['income', 'expense']
-
-/** « Catégorie »: the kind's categories, the usual labels first. */
 export function ManualCategoryStep(props: ManualCategoryStepProps) {
-  const { split, editing, kind, categoryId } = props
-  const created = useNewCategory(props.onPick)
+  const { split, editing, kind, moneyIn, categoryId } = props
+  function pick(next: string, category: { kind: TransactionKind }) {
+    if (category.kind !== kind) props.onKindChange(category.kind)
+    props.onPick(next)
+  }
+  const created = useNewCategory(pick)
   if (split) return <SplitCategories {...split} />
   return (
     <CategoryPicker
       categories={props.categories}
       value={categoryId || null}
-      onPick={props.onPick}
-      kinds={kindsOffered(props)}
-      moneyIn={props.moneyIn}
-      kind={kind}
-      onKindChange={props.onKindChange}
+      onPick={pick}
+      kinds={editing ? undefined : entryKinds(kind, moneyIn)}
+      moneyIn={moneyIn}
       habits={editing ? [] : props.habits}
       habitChosen={props.habitChosen}
       onPickHabit={props.onPickHabit}
-      preferred={props.preferred}
-      tiles={props.tiles}
-      onCreate={editing ? undefined : (name) => created.mutate({ name, kind })}
+      onCreate={
+        editing
+          ? undefined
+          : (name, kindTapped) => created.mutate({ name, kind: kindTapped })
+      }
       creating={created.isPending}
       none={
         props.allowNone
           ? {
-              label: editing ? 'Sans catégorie, à revoir' : 'Sans catégorie',
-              detail: editing ? undefined : 'À classer plus tard',
+              label: 'Sans catégorie',
               selected: categoryId === '',
               onPick: () => props.onPick(''),
             }

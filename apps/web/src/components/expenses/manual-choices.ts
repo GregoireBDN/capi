@@ -73,8 +73,9 @@ export function manualChoices<TDetour extends string>({
   // A new expense needs a category; other kinds may go to the review
   // queue, and an edit may leave its category (« Sans catégorie, à revoir »).
   const allowNoCategory = kind !== 'expense' || editing
+  // In every kind: tapping a category may change the kind (#1834).
   const categoryOf = (categoryKey: string) =>
-    kindCategories.find((category) => category.id === categoryKey)
+    lists.categories.data?.find((category) => category.id === categoryKey)
   function chooseAccountFor(categoryKey: string) {
     const card = editing ? null : voucherFor(categoryOf(categoryKey), lists)
     if (card) manual.setAccountId(card.id)
