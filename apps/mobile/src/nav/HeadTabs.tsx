@@ -14,7 +14,7 @@ export function HeadTabs({ children }: { children: ReactNode }) {
         position: 'absolute',
         left: EDGE,
         right: EDGE,
-        bottom: TABS.room - TABS.high - 2,
+        bottom: TABS.under,
         height: TABS.high,
         justifyContent: 'center',
       }}

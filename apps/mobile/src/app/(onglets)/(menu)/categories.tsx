@@ -15,7 +15,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { AddPill } from '#/ui/AddPill'
+import { HeadAdd } from '#/nav/HeadAdd'
 import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
@@ -123,7 +123,7 @@ export default function CategoriesPage() {
             />
           ),
           end: (
-            <AddPill
+            <HeadAdd
               label={`Ajouter une catégorie, ${name}`}
               onPress={() => open(undefined, kind)}
             />

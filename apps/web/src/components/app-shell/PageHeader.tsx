@@ -233,7 +233,7 @@ function GroupTabs({ group }: Pick<PageHeaderProps, 'group'>) {
 function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
   return (
-    <div data-head-part className="ml-auto shrink-0 md:-my-2">
+    <div data-head-part data-head-add className="ml-auto shrink-0 md:-my-2">
       {group.end}
     </div>
   )

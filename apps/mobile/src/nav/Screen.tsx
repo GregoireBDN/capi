@@ -212,7 +212,6 @@ function Held({ children }: { children: (frame: Frame) => ReactNode }) {
     [],
   )
   const { page, watch, state, ...held } = useHead(top + HEAD.line)
-  const tabs = parts.tabs ? TABS.room : 0
   const under = parts.under ?? null
   return (
     <HeadSlot.Provider value={put}>
@@ -241,15 +240,17 @@ function Held({ children }: { children: (frame: Frame) => ReactNode }) {
             ...held,
             folded: state.folded,
             // The rows of a group start close under its tabs.
-            top: parts.head ? top + HEAD.whole + (tabs && TABS.high + 2) : 0,
+            top: parts.head
+              ? top + HEAD.whole + (parts.tabs ? TABS.high + 6 : 0)
+              : 0,
             foot: parts.foot ? FOOT.key + FOOT.under : 0,
           })}
           {parts.foot && <Foot>{parts.foot}</Foot>}
           {parts.head && (
             <HeadGround
               fold={state.fold}
-              whole={top + HEAD.whole + tabs}
-              folded={top + HEAD.line + tabs}
+              whole={top + HEAD.whole + (parts.tabs ? TABS.room : 0)}
+              folded={top + HEAD.line + (parts.tabs ? TABS.folded : 0)}
             >
               <HeadStateContext.Provider value={{ ...state, under }}>
                 {parts.head}

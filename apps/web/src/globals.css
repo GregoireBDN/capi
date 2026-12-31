@@ -739,6 +739,22 @@ img[data-broken] {
     gap: 7px;
     min-width: 0;
   }
+  /* « + Ajouter » closes into a round « + », as big as the eye beside it. */
+  [data-page-folded] [data-head-add] button {
+    --word: calc(1 - var(--fold));
+    height: calc(28px + 8px * var(--fold));
+    min-width: calc(28px + 8px * var(--fold));
+    justify-content: center;
+    gap: calc(5.5px * var(--word));
+    padding-block: 0;
+    padding-inline: calc(11px * var(--word)) calc(13.75px * var(--word));
+  }
+  [data-page-folded] [data-head-add] button > span {
+    max-width: calc(4rem * var(--word));
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: calc(1 - var(--fold) * 1.8);
+  }
   [data-page-header][data-group][data-folded] > [data-page-header-bar] {
     height: calc(var(--head-line) + var(--head-tabs));
   }
@@ -895,6 +911,15 @@ img[data-broken] {
 }
 [data-page-header][data-folded] [data-head-tabs] {
   bottom: 8px;
+}
+/* Folded, a little more air between the smaller title and them. */
+[data-page-header][data-group][data-folded] {
+  --head-tabs: 60px;
+}
+@media (width >= 48rem) {
+  [data-page-header][data-group][data-folded] {
+    --head-tabs: 68px;
+  }
 }
 @media (width >= 40rem) {
   [data-head-tabs] {
