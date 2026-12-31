@@ -39,7 +39,6 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'doublon', height: 0.6 },
   { name: 'enveloppe' },
   { name: 'essence' },
-  { name: 'eteindre', height: 0.5 },
   { name: 'fiche' },
   { name: 'filtres', height: 0.7 },
   { name: 'format' },

@@ -141,7 +141,7 @@ describe('Retours (#1688)', () => {
     await userEvent.click(panel.getByRole('button', { name: 'Supprimer' }))
     expect(api.adminFeedbackControllerRemove).not.toHaveBeenCalled()
     const question = within(
-      await screen.findByRole('dialog', { name: 'Supprimer ce retour ?' }),
+      await screen.findByRole('dialog', { name: 'Supprimer ce retour\u00a0?' }),
     )
     await userEvent.click(question.getByRole('button', { name: 'Supprimer' }))
     expect(api.adminFeedbackControllerRemove).toHaveBeenCalledWith(

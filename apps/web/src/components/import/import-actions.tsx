@@ -1,4 +1,5 @@
-import { removedWords, undoDescription } from '@capi/shared/statements'
+import { QUESTIONS } from '@capi/shared/questions'
+import { removedWords } from '@capi/shared/statements'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog } from '@capi/ui'
 import { useState } from 'react'
@@ -28,21 +29,10 @@ function UndoDialog({
         if (!open && !loading) onClose()
       }}
       onConfirm={onConfirm}
-      title="Annuler cet import ?"
-      description={
-        detail
-          ? undoDescription({
-              fileName: detail.fileName,
-              accountName: detail.accountName,
-              inserted: detail.counts.inserted,
-              edited: detail.undo?.editedCount ?? 0,
-              absorbed: detail.undo?.absorbedManualCount ?? 0,
-            })
-          : undefined
-      }
-      confirmLabel="Annuler l’import"
-      cancelLabel="Conserver"
-      variant="danger"
+      question={QUESTIONS.undoImport({
+        added: detail?.counts.inserted ?? 0,
+        edited: detail?.undo?.editedCount ?? 0,
+      })}
       loading={loading}
     />
   )

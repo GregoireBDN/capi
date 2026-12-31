@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { groupSecret, secondStepLines } from '@capi/shared/security'
 import { SECOND_STEP_TITLE } from '@capi/shared/security-list'
 import {
@@ -144,10 +145,7 @@ export function SecondStepCard({ email }: { email: string }) {
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title="Retirer l’authentificateur ?"
-        description="Les codes viendront par email."
-        confirmLabel="Retirer"
-        variant="danger"
+        question={QUESTIONS.authenticator()}
         onConfirm={() => {
           setConfirmRemove(false)
           void run('remove-app')

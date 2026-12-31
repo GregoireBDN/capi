@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { deviceKind, deviceName, reuseWords } from '@capi/shared/security'
 import { useQuery } from '@tanstack/react-query'
 import { Laptop, Smartphone, Tablet, X } from 'lucide-react-native'
@@ -85,10 +86,7 @@ export default function DevicesPanel() {
   const fresh = useFresh((error) => setFailure(saveFailure(error)))
   const end = (session: SessionDto) =>
     ask({
-      title: `Déconnecter ${deviceName(session)} ?`,
-      about: 'Il devra se reconnecter, au plus tard dans 15 minutes.',
-      action: 'Déconnecter',
-      cancel: 'Annuler',
+      question: QUESTIONS.session(deviceName(session)),
       run: () => {
         setFailure(null)
         void fresh.run(async () => {

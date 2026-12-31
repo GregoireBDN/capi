@@ -709,7 +709,7 @@ describe('RulesPage', () => {
       within(sheet).getByRole('button', { name: 'Supprimer la règle' }),
     )
     const confirm = await screen.findByRole('dialog', {
-      name: 'Supprimer la règle ?',
+      name: 'Supprimer la règle\u00a0?',
     })
     await user.click(within(confirm).getByRole('button', { name: 'Supprimer' }))
 
@@ -773,7 +773,7 @@ describe('RulesPage', () => {
       screen.getByRole('button', { name: 'Réappliquer toutes les règles' }),
     )
     const confirm = await screen.findByRole('dialog', {
-      name: 'Réappliquer toutes les règles ?',
+      name: 'Réappliquer toutes les règles\u00a0?',
     })
     await user.click(
       within(confirm).getByRole('button', { name: 'Réappliquer' }),

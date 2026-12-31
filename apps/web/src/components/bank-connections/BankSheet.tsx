@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   ConfirmDialog,
@@ -207,11 +208,7 @@ function EndKey({
         open={asking}
         onOpenChange={(open) => !end.isPending && setAsking(open)}
         onConfirm={() => end.mutate()}
-        title={`Ne plus relier ${connection.bankName} ?`}
-        description="Vos opérations restent dans Capi."
-        confirmLabel="Ne plus relier"
-        cancelLabel="Annuler"
-        variant="danger"
+        question={QUESTIONS.bank(connection.bankName)}
         loading={end.isPending}
       />
     </>

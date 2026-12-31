@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { groupSecret, secondStepLines } from '@capi/shared/security'
 import { SECOND_STEP_TITLE } from '@capi/shared/security-list'
 import { useQuery } from '@tanstack/react-query'
@@ -270,10 +271,7 @@ export default function SecondStepPanel() {
               onPress={() =>
                 status?.totp
                   ? ask({
-                      title: 'Retirer l’authentificateur ?',
-                      about: 'Les codes viendront par email.',
-                      action: 'Retirer',
-                      cancel: 'Annuler',
+                      question: QUESTIONS.authenticator(),
                       run: () =>
                         run(async () => {
                           await removeTotp()

@@ -1,3 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import {
   connectedLabel,
   consentLeft,
@@ -13,7 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { RefreshCw, Unlink } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, View } from 'react-native'
+import { View } from 'react-native'
 import type {
   AccountDto,
   BankConnectionDto,
@@ -302,23 +304,12 @@ function EndKey({
       label="Ne plus relier"
       busy={busy}
       disabled={disabled}
-      onPress={() => {
-        // A browser has no such question: that build is for screenshots only.
-        if (Platform.OS === 'web') return void end()
-        haptic.key()
-        Alert.alert(
-          `Ne plus relier ${connection.bankName} ?`,
-          'Vos opérations restent dans Capi.',
-          [
-            { text: 'Annuler', style: 'cancel' },
-            {
-              text: 'Ne plus relier',
-              style: 'destructive',
-              onPress: () => void end(),
-            },
-          ],
-        )
-      }}
+      onPress={() =>
+        ask({
+          question: QUESTIONS.bank(connection.bankName),
+          run: () => void end(),
+        })
+      }
     />
   )
 }

@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { Button, ConfirmDialog, IconDisc } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2Icon, CoinsIcon, PlusIcon, Trash2Icon } from 'lucide-react'
@@ -293,10 +294,7 @@ export function DividendSheet({
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title="Supprimer ce dividende ?"
-          description={`Le dividende du ${formatCalendarDate(dividend.paidOn)} (${formatCents(dividend.amountCents)}) ne sera plus compté.`}
-          confirmLabel="Supprimer"
-          variant="danger"
+          question={QUESTIONS.dividend()}
           loading={remove.isPending}
           onConfirm={() => remove.mutate()}
         />

@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -58,10 +59,7 @@ export function RemoveStatementDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Supprimer le relevé du ${formatCalendarDate(asOf)} ?`}
-      description="Ses lignes et la valeur qu’elles donnaient seront retirées ; les valeurs saisies restent."
-      confirmLabel="Supprimer"
-      variant="danger"
+      question={QUESTIONS.statement(formatCalendarDate(asOf))}
       loading={remove.isPending}
       onConfirm={() => remove.mutate()}
     />

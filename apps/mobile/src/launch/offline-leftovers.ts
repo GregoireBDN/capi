@@ -153,8 +153,7 @@ export async function flushLeftovers(
   if (refused.length === 0) return
   const read = [...done, ...refused.map(({ id }) => id)]
   ask({
-    ...refusedWords(refused),
-    cancel: 'Plus tard',
+    question: refusedWords(refused),
     run: () => void erase(name, entries, read).catch(() => undefined),
   })
 }

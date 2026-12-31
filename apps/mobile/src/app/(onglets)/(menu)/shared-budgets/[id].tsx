@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Hourglass, UsersRound } from 'lucide-react-native'
@@ -7,7 +8,7 @@ import { useBudgetMonth } from '#/budget/month'
 import { openSharedLine } from '#/budget/open'
 import { leaveSharedBudget } from '#/budget/shared-queries'
 import { SharedBudget } from '#/budget/SharedBudget'
-import { confirmRemove } from '#/budget/use-plan'
+import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { sharedBudgetsQuery, sharedMonthQuery, useModules } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
@@ -104,11 +105,9 @@ function SharedBudgetPage({ id }: { id: string }) {
           label="Quitter le budget commun"
           busy={leaving}
           onPress={() =>
-            confirmRemove({
-              title: 'Quitter le budget commun ?',
-              message: `Tes données restent à toi. L’historique reste à ${data.partnerName}.`,
-              confirm: 'Quitter',
-              remove: leave,
+            ask({
+              question: QUESTIONS.leaveSharedBudget(data.partnerName),
+              run: leave,
             })
           }
         />

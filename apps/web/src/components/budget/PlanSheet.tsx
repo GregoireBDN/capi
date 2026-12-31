@@ -71,7 +71,7 @@ export function PlanSheet({
   const kind = shown?.kind ?? 'expense'
   const words = PLAN_WORDS[kind]
   const adding = !shown?.category
-  const { save, remove, since } = usePlanMutations(kind, draft, () => {
+  const { save, remove } = usePlanMutations(kind, draft, () => {
     setConfirming(false)
     onClose()
     return onChanged?.()
@@ -133,10 +133,11 @@ export function PlanSheet({
         <ConfirmDialog
           open={confirming}
           onOpenChange={setConfirming}
-          title={words.ask(category.name)}
-          description={`${words.gone} ${since}, ni les mois suivants. Les mois précédents gardent le leur.`}
-          confirmLabel={words.confirm}
-          variant="danger"
+          question={words.question(category.name)}
+          look={{
+            icon: categoryIconComponent(category.icon),
+            color: category.color,
+          }}
           loading={remove.isPending}
           onConfirm={() => remove.mutate()}
         />

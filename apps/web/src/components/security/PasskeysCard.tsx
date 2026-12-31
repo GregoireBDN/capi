@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   ConfirmDialog,
@@ -279,10 +280,7 @@ export function PasskeysCard({ email }: { email: string }) {
         onOpenChange={(open) => {
           if (!open) setToRevoke(null)
         }}
-        title={`Retirer ${toRevoke?.name ?? ''} ?`}
-        description="Il ne pourra plus vous connecter. Supprimez aussi Capi de l’app Mots de passe de cet appareil. Votre mot de passe reste utilisable."
-        confirmLabel="Retirer"
-        variant="danger"
+        question={QUESTIONS.passkey(toRevoke?.name ?? '')}
         loading={revoke.isPending}
         onConfirm={() => {
           if (toRevoke) revoke.mutate(toRevoke)

@@ -1,6 +1,8 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { ListOrdered, WandSparkles } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, View } from 'react-native'
+import { View } from 'react-native'
 import { plural } from '@capi/shared/plural'
 import { priorityText } from '@capi/shared/rule-form'
 import type { CategorizationRuleDto, CategoryDto } from '#/api/types.gen'
@@ -81,19 +83,8 @@ export function Order({
   )
 }
 
-function askApply(onApply: () => void) {
-  haptic.key()
-  // A browser has no such question: that build is for screenshots only.
-  if (Platform.OS === 'web') return onApply()
-  Alert.alert(
-    'Réappliquer toutes les règles ?',
-    'Les opérations classées à la main ne changent pas.',
-    [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Réappliquer', onPress: onApply },
-    ],
-  )
-}
+const askApply = (onApply: () => void) =>
+  ask({ question: QUESTIONS.applyRules(), run: onApply })
 
 /** A rule in the order: its rank, its keyword, a set priority, its category. */
 function Ranked({

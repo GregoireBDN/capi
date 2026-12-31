@@ -838,7 +838,7 @@ describe('AccountDetailPage', () => {
       within(dialog).getByRole('button', { name: 'Supprimer cette valeur' }),
     )
     const confirm = await screen.findByRole('dialog', {
-      name: 'Supprimer la valeur du 30 sept. 2026 ?',
+      name: 'Supprimer la valeur du 30 sept. 2026\u00a0?',
     })
     await user.click(within(confirm).getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>

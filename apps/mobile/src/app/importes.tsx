@@ -1,8 +1,9 @@
-import { cancelWords } from '@capi/shared/document-filing'
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { isPdfFile } from '@capi/shared/import-queue'
 import { Inbox, Plus, Sheet as Table, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Alert, Platform, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PdfPage } from '#/documents/PdfPage'
 import { closeArrival, goToFiling } from '#/filing/leave'
@@ -30,15 +31,8 @@ import { toastFailed } from '#/ui/Toast'
 const THUMB = { width: 54, height: 70 }
 
 /** « Annuler l'import ? », then every document leaves the phone. */
-function askCancel(count: number) {
-  haptic.key()
-  // A browser has no such question: that build is for screenshots only.
-  if (Platform.OS === 'web') return dropAllGathered()
-  Alert.alert('Annuler l’import ?', cancelWords(count), [
-    { text: 'Garder', style: 'cancel' },
-    { text: 'Retirer', style: 'destructive', onPress: dropAllGathered },
-  ])
-}
+const askCancel = (count: number) =>
+  ask({ question: QUESTIONS.dropDocuments(count), run: dropAllGathered })
 
 /**
  * « Documents importés » (#1640; the owner, 2026-12-29): what was shared

@@ -1,3 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { wordsToSave } from '@capi/shared/people'
 import {
   Archive,
@@ -10,7 +12,7 @@ import {
   X,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, View } from 'react-native'
+import { View } from 'react-native'
 import type { ContactDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -256,15 +258,9 @@ function Keys({ contact, act }: { contact: ContactDto; act: Act }) {
         icon={Trash2}
         label="Supprimer"
         disabled={act.busy}
-        onPress={() => {
-          haptic.key()
-          // A browser has no such question: that build is for screenshots only.
-          if (Platform.OS === 'web') return remove()
-          Alert.alert(`Supprimer ${contact.name} ?`, undefined, [
-            { text: 'Garder', style: 'cancel' },
-            { text: 'Supprimer', style: 'destructive', onPress: remove },
-          ])
-        }}
+        onPress={() =>
+          ask({ question: QUESTIONS.contact(contact.name), run: remove })
+        }
       />
     </KeyPair>
   )

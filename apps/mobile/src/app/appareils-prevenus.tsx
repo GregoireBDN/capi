@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { DELIVERY } from '@capi/shared/notification-subjects'
 import { Laptop, Smartphone, Tablet, X } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
@@ -24,21 +25,20 @@ function deviceIcon(name: string): LucideIcon {
 
 const askRemove = (device: Device) =>
   ask({
-    title: `Retirer ${device.name} ?`,
-    about: 'Il ne recevra plus les notifications.',
-    action: 'Retirer',
-    cancel: 'Annuler',
-    run: async () => {
-      try {
-        await device.remove()
-        haptic.done()
-        toast({ text: `Appareil retiré · ${device.name}` })
-      } catch (error) {
-        haptic.refused()
-        toastFailed(saveFailure(error))
-      }
-    },
+    question: QUESTIONS.notifiedDevice(device.name),
+    run: () => void removeDevice(device),
   })
+
+async function removeDevice(device: Device) {
+  try {
+    await device.remove()
+    haptic.done()
+    toast({ text: `Appareil retiré · ${device.name}` })
+  } catch (error) {
+    haptic.refused()
+    toastFailed(saveFailure(error))
+  }
+}
 
 /**
  * Réglages › Notifications › « Appareils », a half panel (#1645): the

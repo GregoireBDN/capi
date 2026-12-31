@@ -6,6 +6,7 @@ import { Bars, Rows, Sorting } from './Lists'
 import { Navigation } from './Navigation'
 import { OpeningExample } from './Opening'
 import { Panels } from './Panels'
+import { Questions } from './Questions'
 import { Empties, Errors, Messages } from './States'
 
 /** The pages of the gallery, by their address. */
@@ -22,6 +23,7 @@ export const PARTS: Record<string, { title: string; Part: ComponentType }> = {
   vides: { title: 'Vides', Part: Empties },
   erreurs: { title: 'Erreurs', Part: Errors },
   messages: { title: 'Messages', Part: Messages },
+  questions: { title: 'Questions', Part: Questions },
   ouverture: { title: 'Ouverture', Part: OpeningExample },
   courbes: { title: 'Courbes', Part: Curves },
   calendrier: { title: 'Calendrier', Part: Calendars },

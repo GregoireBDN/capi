@@ -1,4 +1,4 @@
-import { cancelWords } from '@capi/shared/document-filing'
+import { QUESTIONS } from '@capi/shared/questions'
 import { isPdfFile } from '@capi/shared/import-queue'
 import { Button, cn, ConfirmDialog } from '@capi/ui'
 import { useNavigate } from '@tanstack/react-router'
@@ -91,11 +91,7 @@ export function DocumentsPage() {
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title="Annuler l’import ?"
-        description={cancelWords(documents.length)}
-        confirmLabel="Retirer"
-        cancelLabel="Garder"
-        variant="danger"
+        question={QUESTIONS.dropDocuments(documents.length)}
         onConfirm={dropDocuments}
       />
     </div>
