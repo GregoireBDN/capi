@@ -11657,7 +11657,7 @@
             "description": ""
           },
           "403": {
-            "description": "Personal access token without the `write` scope."
+            "description": "Personal access token without the `write` scope, or with `rowEdits`."
           },
           "404": {
             "description": ""
@@ -31934,6 +31934,80 @@
           "action"
         ]
       },
+      "RepaidRowDto": {
+        "type": "object",
+        "properties": {
+          "rowIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The row whose share is repaid, shared by its own edit."
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Positive cents."
+          }
+        },
+        "required": [
+          "rowIndex",
+          "contactId",
+          "amountCents"
+        ]
+      },
+      "ImportRowEditDto": {
+        "type": "object",
+        "properties": {
+          "rowIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changes": {
+            "description": "Category, one-off flag, note and a transfer’s other account (`PATCH /transactions/{id}`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateTransactionDto"
+              }
+            ]
+          },
+          "shares": {
+            "description": "Who owes the owner what on this expense (`PUT /transactions/{id}/shares`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplaceSharesDto"
+              }
+            ]
+          },
+          "recurringCadence": {
+            "description": "How often this expense comes back: its series becomes a confirmed subscription (#784).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
+          },
+          "repays": {
+            "description": "What this transfer repays, among what is already owed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkItemDto"
+            }
+          },
+          "repaysRows": {
+            "description": "Shares this transfer repays on expenses of the same file, which have no id before the commit.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepaidRowDto"
+            }
+          }
+        },
+        "required": [
+          "rowIndex"
+        ]
+      },
       "CommitImportDto": {
         "type": "object",
         "properties": {
@@ -31963,6 +32037,13 @@
             "type": "array",
             "items": {
               "type": "integer"
+            }
+          },
+          "rowEdits": {
+            "description": "What the owner said of the rows before confirming (#1833): a repayment, a subscription, a shared expense, a transfer to or from another account, a one-off. Applied with the rows, all or nothing; ignored for rows that are not imported. Session only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowEditDto"
             }
           }
         }
