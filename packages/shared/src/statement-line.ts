@@ -462,13 +462,7 @@ const INVESTED = new Set([
 
 /** A row of the panel under « Catégorie ». */
 export interface LineChoice {
-  key:
-    | 'repayment'
-    | 'refund'
-    | 'share'
-    | 'subscription'
-    | 'transfer'
-    | 'one-off'
+  key: 'repayment' | 'share' | 'subscription' | 'transfer' | 'one-off'
   label: string
   /** What is said now, null while nothing is. */
   value: string | null
@@ -481,8 +475,8 @@ const names = (all: readonly string[]): string | null =>
 interface LineChoiceInput {
   amountCents: number
   edit: LineEdit
-  /** Where it is filed now, with its kind (the line's own without one). */
-  category: { name: string | null; kind: string }
+  /** Its category's kind, the line's own without one. */
+  kind: string
   accounts: readonly { id: string; name: string }[]
   on: { repayments: boolean; subscriptions: boolean }
 }
@@ -490,30 +484,28 @@ interface LineChoiceInput {
 const repaid = (edit: LineEdit) =>
   names(edit.repays.map(({ contactName }) => contactName))
 
-/** Of money in: whose repayment, or which purchase came back. */
-const moneyInChoices = ({ edit, category, on }: LineChoiceInput) => [
+/**
+ * Of money in: whose repayment. A purchase paid back is said with its
+ * category (#1834).
+ */
+const moneyInChoices = ({ edit, on }: LineChoiceInput) => [
   on.repayments && {
     key: 'repayment' as const,
     label: 'On me rembourse',
     value: repaid(edit),
   },
-  {
-    key: 'refund' as const,
-    label: 'Achat remboursé',
-    value: category.kind === 'expense' ? category.name : null,
-  },
 ]
 
 /** Of money out: a share and a subscription are for what is spent. */
-const moneyOutChoices = ({ edit, category, on }: LineChoiceInput) => [
+const moneyOutChoices = ({ edit, kind, on }: LineChoiceInput) => [
   on.repayments &&
-    category.kind === 'expense' && {
+    kind === 'expense' && {
       key: 'share' as const,
       label: 'Partagée',
       value: names(edit.share.people.map(({ name }) => name)),
     },
   on.subscriptions &&
-    category.kind === 'expense' && {
+    kind === 'expense' && {
       key: 'subscription' as const,
       label: 'Abonnement',
       value: follows(edit) ? followLabel(edit) : null,

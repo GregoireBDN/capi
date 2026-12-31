@@ -10,20 +10,22 @@ import { Drifts, Rise } from './Stage'
 import { TesterDot } from './TesterDot'
 
 const WIDEST = 460
-const { steps, refuse } = TESTER_SIGN_UP
+const { steps } = TESTER_SIGN_UP
 
 /**
- * What a tester is told before the account exists (#1523), three screens in
- * the welcome's blue with one idea each, as on the web (the owner's « Le
- * point de Capi », 2026-12-29): thank you, what is seen of them and why,
- * what never is. The dot of Capi's « i » plays each one; « D'accord » opens
- * the account.
+ * What a tester is told before the account exists (#1523), one idea a screen
+ * in the welcome's blue, as on the web (the owner's « Le point de Capi »,
+ * 2026-12-29): thank you, what is seen of them and why, what never is, and
+ * how to send a word (#1845). The dot of Capi's « i » plays each one; the
+ * last key opens the account.
  */
 export function TesterStep({ onNext }: { onNext: () => void }) {
   const ink = useInk()
   const insets = useSafeAreaInsets()
   const [step, setStep] = useState(0)
   const last = step === steps.length - 1
+  const shown = steps[step]
+  const note = 'note' in shown ? shown.note : null
   return (
     <View style={{ flex: 1, backgroundColor: ink.page, overflow: 'hidden' }}>
       <Drifts />
@@ -44,7 +46,7 @@ export function TesterStep({ onNext }: { onNext: () => void }) {
           <Progress step={step} />
           <Words key={step} step={step} />
           <Key
-            label={steps[step].go}
+            label={shown.go}
             onPress={() => {
               haptic.key()
               if (last) onNext()
@@ -52,12 +54,13 @@ export function TesterStep({ onNext }: { onNext: () => void }) {
             }}
           />
           <View
-            style={{ opacity: last ? 1 : 0, paddingTop: 10 }}
-            accessibilityElementsHidden={!last}
-            importantForAccessibility={last ? 'auto' : 'no-hide-descendants'}
+            // Its line is kept on every screen: the key never moves.
+            style={{ opacity: note ? 1 : 0, paddingTop: 10 }}
+            accessibilityElementsHidden={!note}
+            importantForAccessibility={note ? 'auto' : 'no-hide-descendants'}
           >
             <T size={16} color={ink.soft} style={{ textAlign: 'center' }}>
-              {refuse}
+              {note ?? ' '}
             </T>
           </View>
         </View>
@@ -66,7 +69,7 @@ export function TesterStep({ onNext }: { onNext: () => void }) {
   )
 }
 
-/** One screen's words, as tall for the three: the key never moves. */
+/** One screen's words, as tall for them all: the key never moves. */
 function Words({ step }: { step: number }) {
   const ink = useInk()
   const small = useWindowDimensions().width < 360
@@ -103,7 +106,7 @@ function Words({ step }: { step: number }) {
   )
 }
 
-/** Where one is of the three. */
+/** Where one is of them. */
 function Progress({ step }: { step: number }) {
   const ink = useInk()
   return (

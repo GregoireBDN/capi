@@ -11,7 +11,6 @@ import { OfflineMark } from './OfflineMark'
 import { SearchKey } from './SearchKey'
 import { useSetPageActionsSlot, EnvironmentBadge } from '#/components/app-shell'
 import { CapiWordmark } from '#/components/brand'
-import { FeedbackKey } from '#/components/feedback'
 
 /**
  * Header of the authenticated layout, on every width (#386, the owner's
@@ -32,8 +31,6 @@ import { FeedbackKey } from '#/components/feedback'
  * - The eye of « Mode discret » (#888), on every width: hides every amount.
  * - On a phone, before the eye, the magnifier of the search that finds
  *   anything (#1570, `SearchKey`); a computer has it in the sidebar.
- * - For a tester only, before them, the key that sends a word and a picture
- *   of the page (#1686, `FeedbackKey`).
  * - The avatar, from `md` up: the account menu (`AccountMenu`). A phone
  *   has none (#714): theme and sign-out are in Réglages, « Moi » on top of
  *   the Menu tab.
@@ -104,8 +101,6 @@ export function AppHeader({ user }: { user: UserDto }) {
       <div data-app-keys className="ml-auto flex shrink-0 items-center gap-2">
         {/* « Mode discret » (#888); the admin account holds no money. */}
         <OfflineMark />
-        {/* A tester says something about the page (#1686). */}
-        <FeedbackKey user={user} />
         {/* The search that finds anything (#1570), a phone's way to it. */}
         {!isAdminAccount(user) && <SearchKey />}
         {!isAdminAccount(user) && <DiscreetToggle />}

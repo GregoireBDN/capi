@@ -1,7 +1,6 @@
 import { CircleHelp, Plus, Split, Trash2, X } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
 import { centsToInput } from '@capi/shared/amounts'
-import { pickableCategories } from '@capi/shared/categories'
 import { formatCents } from '@capi/shared/money'
 import {
   draftSplitError,
@@ -16,7 +15,7 @@ import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { ChoiceRows } from '#/ui/Choices'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
@@ -218,36 +217,30 @@ export function SplitPage({
 /** The category of one part of a split, the panel's third page. */
 export function PartCategoryPage({
   value,
+  moneyIn,
   categories,
   onBack,
   onPick,
 }: {
   value: string
+  /** The whole is money in: an expense category is a refund's (#1834). */
+  moneyIn: boolean
   categories: readonly CategoryDto[]
   onBack: () => void
   onPick: (categoryId: string) => void
 }) {
-  const theme = useTheme()
   return (
     <DetailPage
       title="Catégorie de la part"
       back="Retour à la répartition"
       onBack={onBack}
     >
-      <Card style={{ padding: 7 }}>
-        <ChoiceRows
-          value={value || null}
-          onChange={onPick}
-          options={pickableCategories(categories, value).map(
-            ({ id, name, icon, color }) => ({
-              value: id,
-              label: name,
-              icon: categoryIcon(icon),
-              color: color ?? theme.muted,
-            }),
-          )}
-        />
-      </Card>
+      <CategoryPicker
+        categories={categories}
+        moneyIn={moneyIn}
+        value={value || null}
+        onPick={({ id }) => onPick(id)}
+      />
     </DetailPage>
   )
 }

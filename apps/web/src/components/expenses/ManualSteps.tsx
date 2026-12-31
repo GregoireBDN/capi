@@ -6,11 +6,7 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import type { CategoryHabit } from '#/components/categories'
-import {
-  displayLabel,
-  KIND_LABELS,
-  TRANSACTION_KINDS,
-} from '@capi/shared/transaction-labels'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import { formatCalendarDate } from '@capi/shared/money'
 import type { manualAccounts, manualShare } from './manual-checks'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
@@ -26,6 +22,7 @@ import { FormSheetSave } from '#/components/sheets'
 import { ManualEditOverview } from './ManualEditOverview'
 import { ManualOptionsStep } from './ManualOptionsStep'
 import { ManualRecap, ManualRecapBlock } from './ManualSheetBar'
+import type { CategorySection } from '@capi/shared/category-sections'
 import type { ManualShortcut } from './manual-shortcuts'
 import { ManualShortcuts } from './ManualShortcuts'
 
@@ -41,10 +38,11 @@ export type ManualStepsView = {
   categoryKnown: boolean
   allowNoCategory: boolean
   chosenCategory: CategoryDto | undefined
-  suggestedCategoryIds: readonly string[]
   /** Under the amount while adding (#1231): none in an edit. */
   shortcuts: {
     list: readonly ManualShortcut[]
+    /** Money in: every category, by kind (#1834). */
+    sections: readonly CategorySection<CategoryDto>[]
     pick: (shortcut: ManualShortcut) => void
     /** « Toutes les catégories », in the dock. */
     more: () => void
@@ -70,7 +68,10 @@ export type ManualStepsView = {
   editRows: ReactNode
   on: {
     chooseCategory: (categoryId: string) => void
+    /** The kind of what is added, which sets its sign. */
     changeKind: (kind: TransactionKind) => void
+    /** Another kind over the categories: the sign stays. */
+    refileKind: (kind: TransactionKind) => void
     pickSuggestion: (habit: CategoryHabit) => void
     amountBlur: (event: React.FocusEvent<HTMLInputElement>) => void
     openSplit: () => void
@@ -150,20 +151,18 @@ function CategoryStep<TDetour extends string>({
   manual,
   derived,
 }: StepProps<TDetour>) {
-  const { kind, categoryId, label } = manual.fields
+  const { kind, direction, categoryId, label } = manual.fields
   const { lists, view } = derived
-  const { chooseCategory, changeKind, pickSuggestion } = view.on
+  const { chooseCategory, refileKind, pickSuggestion } = view.on
   return (
     <ManualCategoryStep
       categories={lists.categories.data ?? []}
       categoryId={categoryId}
       onPick={chooseCategory}
       kind={kind}
+      moneyIn={direction === 'in'}
       editing={view.item !== undefined}
-      otherKinds={TRANSACTION_KINDS.filter((other) => other !== kind).map(
-        (other) => ({ kind: other, label: KIND_LABELS[other] }),
-      )}
-      onKindChange={changeKind}
+      onKindChange={refileKind}
       split={
         view.split
           ? { names: view.categoryText ?? '', onOpen: view.on.openSplit }
@@ -172,9 +171,7 @@ function CategoryStep<TDetour extends string>({
       habits={lists.suggestions.data?.items ?? []}
       habitChosen={label}
       onPickHabit={pickSuggestion}
-      preferred={view.suggestedCategoryIds}
       allowNone={view.allowNoCategory}
-      tiles={view.item === undefined}
     />
   )
 }
@@ -215,9 +212,10 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
       voucherGauge={view.voucherGauge}
       onBlur={view.on.amountBlur}
       shortcuts={
-        view.shortcuts.list.length > 0 && (
+        view.shortcuts.list.length + view.shortcuts.sections.length > 0 && (
           <ManualShortcuts
             shortcuts={view.shortcuts.list}
+            sections={view.shortcuts.sections}
             chosen={
               view.categoryKnown
                 ? {
@@ -238,7 +236,7 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
 
 function DetailsStep<TDetour extends string>(props: StepProps<TDetour>) {
   const { manual, flow, derived } = props
-  const { kind, date, accountId } = manual.fields
+  const { date, accountId } = manual.fields
   const { submitted, payer, setPayer, toAccountId, setToAccountId } = flow
   const { view, places } = derived
   const { transferAdd } = places
@@ -259,7 +257,7 @@ function DetailsStep<TDetour extends string>(props: StepProps<TDetour>) {
       onPickingDayChange={flow.setPickingDay}
       voucherGauge={view.voucherGauge}
       account={{
-        title: accountTitleOf(kind, { canShare, transferAdd }),
+        title: accountTitleOf(manual.fields, { canShare, transferAdd }),
         fixed: bank || paidBy ? { paidBy, item } : null,
         accounts: derived.lists.accounts.data ?? [],
         choices: places.accountChoices,

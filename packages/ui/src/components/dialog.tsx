@@ -6,6 +6,7 @@ import * as React from 'react'
 
 import { Button } from './button'
 import { cn } from '../lib/utils'
+import { fromOverPanels } from './over-panels'
 import { PANEL_CLOSE, PANEL_CLOSE_CORNER, PanelBarContext } from './panel-close'
 
 /* ============================================================================
@@ -104,6 +105,7 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onInteractOutside,
   ...props
 }: DialogContentProps) {
   const [hasBar, setHasBar] = React.useState(false)
@@ -139,6 +141,10 @@ function DialogContent({
           className,
         )}
         {...props}
+        onInteractOutside={(event) => {
+          if (fromOverPanels(event.target)) event.preventDefault()
+          onInteractOutside?.(event)
+        }}
       >
         <PanelBarContext.Provider value={setHasBar}>
           {children}

@@ -13,7 +13,6 @@ import {
 } from '@capi/shared/tester-dot'
 import type { DotScene } from '@capi/shared/tester-dot'
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
   useAnimatedProps,
@@ -22,33 +21,17 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
 } from 'react-native-reanimated'
-import type { SharedValue } from 'react-native-reanimated'
-import Svg, {
-  Defs,
-  G,
-  LinearGradient,
-  Path,
-  Rect,
-  Stop,
-} from 'react-native-svg'
+import { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { T } from '#/ui/T'
 import { useInk } from './ink'
+import { Layer } from './scene-layer'
+import type { Fit, Scene } from './scene-layer'
+import { TesterPhone, TesterThanks } from './TesterPhone'
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 
 /** The dot is drawn at its largest, then made smaller: its edge stays clean. */
 const LARGEST = 128
-
-type Scene = SharedValue<DotScene>
-
-/** Where the scene's room falls in the room given: as large as fits, centred. */
-interface Fit {
-  scale: number
-  left: number
-  top: number
-  width: number
-  height: number
-}
 
 /**
  * The dot of Capi's « i » above what a tester reads (#1693): the act of the
@@ -84,8 +67,10 @@ export function TesterDot({ act }: { act: number }) {
           <Name scene={scene} act={act} fit={fit} />
           <Way scene={scene} act={act} fit={fit} />
           <Amount scene={scene} fit={fit} />
+          <TesterPhone scene={scene} fit={fit} />
           <Dot scene={scene} fit={fit} />
           <Lock scene={scene} fit={fit} />
+          <TesterThanks scene={scene} fit={fit} />
         </>
       )}
     </View>
@@ -113,27 +98,6 @@ function useScene(act: number): Scene {
     return () => setActive(false)
   }, [still, act, scene, setActive])
   return scene
-}
-
-/** A part drawn over the whole room, in the scene's own figures. */
-function Layer({
-  fit,
-  style,
-  children,
-}: {
-  fit: Fit
-  style: ReturnType<typeof useAnimatedStyle>
-  children: ReactNode
-}) {
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]}>
-      <Svg width={fit.width} height={fit.height}>
-        <G transform={`translate(${fit.left} ${fit.top}) scale(${fit.scale})`}>
-          {children}
-        </G>
-      </Svg>
-    </Animated.View>
-  )
 }
 
 function Name({ scene, act, fit }: { scene: Scene; act: number; fit: Fit }) {

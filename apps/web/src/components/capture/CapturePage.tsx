@@ -3,16 +3,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheckIcon, KeyRoundIcon, SmartphoneNfcIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
-import type { CaptureInboxLineDto, TransactionKind } from '#/api/types.gen'
+import type { CaptureInboxLineDto } from '#/api/types.gen'
 import { ConnectSheet } from '#/components/access'
 import { accessTokensQuery } from '#/components/access-tokens'
 import { PageHeader, PageTile } from '#/components/app-shell'
-import { manualSuggestionsQuery } from '#/components/categories'
 import { useAuth } from '#/lib/auth-context'
 import { currentDay } from '@capi/shared/calendar'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { cardAccounts, captureKind } from '@capi/shared/captures'
+import { cardAccounts } from '@capi/shared/captures'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
 import type { CaptureFiling } from './CaptureSheet'
@@ -38,10 +37,6 @@ export function CapturePage() {
   const inbox = useQuery(captureInboxQuery)
   const categories = useQuery(categoriesQuery).data ?? []
   const accounts = cardAccounts(useQuery(accountsQuery).data ?? [])
-  const mostUsed: Partial<Record<TransactionKind, string[]>> = {
-    expense: useQuery(manualSuggestionsQuery('expense')).data?.categoryIds,
-    income: useQuery(manualSuggestionsQuery('income')).data?.categoryIds,
-  }
   const tokens = useQuery(accessTokensQuery)
   const [opened, setOpened] = useState<CaptureInboxLineDto | null>(null)
   const [keyOpen, setKeyOpen] = useState(false)
@@ -117,7 +112,6 @@ export function CapturePage() {
         line={opened}
         categories={categories}
         accounts={accounts}
-        mostUsed={(opened && mostUsed[captureKind(opened)]) || []}
         year={year}
         busy={file.isPending || remove.isPending}
         onClose={() => setOpened(null)}

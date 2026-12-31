@@ -142,6 +142,9 @@ export class AssistantOperationsDto {
 
   @ApiProperty({ type: String, nullable: true })
   q!: string | null
+
+  @ApiProperty({ type: Boolean, description: 'Only the refunds.' })
+  refund!: boolean
 }
 
 export class AssistantLinkDto {

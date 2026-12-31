@@ -2,7 +2,6 @@ import { namesIn } from '@capi/shared/covered-text'
 import { router } from 'expo-router'
 import { captureScreen, releaseCapture } from 'react-native-view-shot'
 import { cover, heldNames } from '#/lib/covering'
-import { haptic } from '#/lib/haptics'
 import { queryClient } from '#/lib/queries'
 import { toast } from '#/ui/Toast'
 
@@ -24,6 +23,8 @@ let taking = false
 
 /** The covered screen is drawn, and the last bubble has left. */
 const COVERED_MS = 260
+/** The picture has come over the screen: it shows its amounts again unseen. */
+const OPENED_MS = 600
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
@@ -39,19 +40,25 @@ async function coveredScreen(): Promise<string | null> {
     return await captureScreen({ format: 'png', result: 'tmpfile' })
   } catch {
     return null
-  } finally {
-    cover(null)
   }
 }
 
-/** Takes the picture of the page at `path`, then opens « Un retour ». */
+/**
+ * Takes the picture of the page at `path`, with the panel open over it if
+ * any, then opens « Un retour » over them. The screen stays covered until
+ * then: its amounts would blink between the two.
+ */
 export async function tellAbout(path: string): Promise<void> {
   if (taking) return
   taking = true
-  haptic.open()
-  taken = { uri: await coveredScreen(), path }
-  taking = false
-  router.push('/retour')
+  try {
+    taken = { uri: await coveredScreen(), path }
+    router.push('/retour')
+    await pause(OPENED_MS)
+  } finally {
+    cover(null)
+    taking = false
+  }
 }
 
 export const takenPicture = () => taken

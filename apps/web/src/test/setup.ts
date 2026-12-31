@@ -26,6 +26,7 @@ if (typeof window !== 'undefined') {
 
   // jsdom does not implement scrolling; the router restores scroll on navigation.
   window.scrollTo = vi.fn()
+  Element.prototype.scrollIntoView = vi.fn()
 
   // Nor animations: an element that moves stays where it is.
   Element.prototype.animate = vi.fn()

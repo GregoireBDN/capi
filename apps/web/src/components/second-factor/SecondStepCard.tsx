@@ -228,6 +228,7 @@ function TotpSheet({
             <p className="text-muted-foreground text-sm">ou la clé à taper</p>
             <button
               type="button"
+              data-secret
               className="font-mono text-sm tracking-wider break-all"
               onClick={() =>
                 void navigator.clipboard
@@ -290,6 +291,7 @@ function RecoveryCodesSheet({
         <>
           <ol
             aria-label="Codes de récupération"
+            data-secret
             className="card-surface rounded-card grid grid-cols-2 gap-x-4 gap-y-2 p-4 font-mono text-base tabular-nums"
           >
             {codes.map((code) => (

@@ -35,6 +35,7 @@ export const CATEGORY_WORDS: Readonly<Record<string, readonly string[]>> = {
   gifts: ['cadeau'],
   salary: ['salaire', 'prime'],
   benefits: ['allocation', 'aide', 'caf', 'apl'],
+  // No longer a starting category (#1834); older accounts may keep theirs.
   refunds: ['remboursement'],
 }
 

@@ -8,7 +8,7 @@ import { HeadSlot, usePinned } from './head-slot'
 import { BackTile, HeadBar } from './HeadBar'
 import { WholeWords } from './HeadTitle'
 import type { HeadBack, HeadGroup } from './HeadBar'
-import { DiscreetKey, FeedbackKey, SearchKey } from './HeadKeys'
+import { DiscreetKey, SearchKey } from './HeadKeys'
 
 const TILE = 54
 
@@ -86,7 +86,6 @@ export function PageHeader({
       {group?.end}
       {!bare && (
         <>
-          <FeedbackKey />
           {search && <SearchKey />}
           <DiscreetKey />
         </>

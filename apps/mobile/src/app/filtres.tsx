@@ -11,10 +11,11 @@ import {
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import {
   chipFilterCount,
   compactSearch,
+  KIND_FILTER_LABELS,
+  KIND_FILTERS,
   SORT_LABELS,
   SORTS,
 } from '@capi/shared/transaction-search'
@@ -70,9 +71,9 @@ export default function Filters() {
     category: categoryChoices(categories, theme, { chosen: search.category }),
     kind: [
       { value: ALL, label: 'Tous les types', icon: LayoutGrid },
-      ...TRANSACTION_KINDS.map((kind) => ({
+      ...KIND_FILTERS.map((kind) => ({
         value: kind,
-        label: KIND_LABELS[kind],
+        label: KIND_FILTER_LABELS[kind],
       })),
     ],
     sort: SORTS.map((sort) => ({ value: sort, label: SORT_LABELS[sort] })),

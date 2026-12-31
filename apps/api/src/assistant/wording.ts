@@ -15,6 +15,7 @@ export const CHOICE_LABELS: Partial<Record<IntentId, string>> = {
   owed: 'Qui doit quoi',
   search: 'Mes opérations',
   income: 'Mes revenus',
+  refunds: 'Ce qu’on m’a remboursé',
   savings: 'Mon épargne',
   envelopes: 'Mes enveloppes',
   investments: 'Mes placements',

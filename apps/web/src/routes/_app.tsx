@@ -28,6 +28,7 @@ import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
 import { isExampleAccount, useLookingAtExample } from '#/lib/example'
 import { ExampleFrame } from '#/components/example'
+import { FeedbackTab } from '#/components/feedback'
 import { requireUser } from '#/lib/auth-guard'
 import { rememberCurrentUser } from '#/lib/current-user'
 import {
@@ -121,6 +122,7 @@ function AppLayout() {
     return (
       <ModulesProvider value={modules}>
         <ClosedLayout environment={environment} />
+        <FeedbackTab user={currentUser} />
       </ModulesProvider>
     )
   }
@@ -221,6 +223,9 @@ function AppLayout() {
           </SidebarProvider>
         </PaidForMeProvider>
       </TransactionEditorProvider>
+      {/* A tester says something about what is shown, panels included
+          (#1845). */}
+      <FeedbackTab user={currentUser} />
     </ModulesProvider>
   )
 }

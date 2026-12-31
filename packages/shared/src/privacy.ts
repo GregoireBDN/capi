@@ -76,10 +76,11 @@ export const TESTER_NOTICE = {
 } as const
 
 /**
- * The same, before the account exists: three screens of their own between
+ * The same, before the account exists: four screens of their own between
  * the invitation and the account, on the web and in the app (the owner,
  * 2026-12-29: one idea a screen, « Suivant », and everything that is
- * counted, not only a part of it). « Je » is the person who invites. What
+ * counted, not only a part of it), the last one saying how to send a word (his
+ * ask, 2026-12-31, #1845). « Je » is the person who invites. What
  * Capi's dot plays above them is `tester-dot.ts`.
  */
 export const TESTER_SIGN_UP = {
@@ -103,10 +104,16 @@ export const TESTER_SIGN_UP = {
       // Never counted, never shown to them.
       title: ['Ton argent,', 'je ne le vois pas'],
       text: ['Tes comptes et tes montants', 'restent à toi.'],
+      note: 'Tu peux changer d’avis dans les réglages.',
       go: 'D’accord',
     },
+    {
+      // The testers' tab (#1845, `feedback-tab.ts`).
+      title: ['Un souci, une idée ?', 'Dis-le avec la goutte'],
+      text: ['Elle est au bord de chaque page.', 'Tes montants sont cachés.'],
+      go: 'C’est compris',
+    },
   ],
-  refuse: 'Tu peux changer d’avis dans les réglages.',
 } as const
 
 /** How the person who runs the server opened the database (#743). */

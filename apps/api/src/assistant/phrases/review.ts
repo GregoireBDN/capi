@@ -64,6 +64,18 @@ export const review: IntentPhrases = {
     "ce que j'ai encaissé cette année",
     "combien m'ont rapporté mes loyers",
   ],
+  refunds: [
+    "combien on m'a remboursé en novembre",
+    'mes remboursements du mois',
+    "combien de remboursements j'ai reçus",
+    'mes remboursements par mois',
+    "la mutuelle m'a remboursé combien",
+    "qu'est-ce qui m'a été remboursé",
+    'mon dernier remboursement de la Sécu',
+    'total des remboursements',
+    "combien la Sécu m'a remboursé",
+    "qui m'a remboursé un achat",
+  ],
   savings: [
     "combien j'ai mis de côté ce mois-ci",
     "j'ai économisé combien cette année",

@@ -18,6 +18,7 @@ import { queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { usageTouched, useUsage } from '#/lib/usage'
 import { ExampleFrame } from '#/nav/ExampleFrame'
+import { FeedbackTab } from '#/nav/FeedbackTab'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
@@ -91,7 +92,14 @@ function Opened() {
   return (
     <LockGate
       dressed={dressed}
-      toasts={!covered && <Toaster top={STRIP || top} />}
+      floating={
+        !covered && (
+          <>
+            <FeedbackTab />
+            <Toaster top={STRIP || top} />
+          </>
+        )
+      }
       above={
         covered && (
           <Opening
@@ -181,6 +189,17 @@ function Screens({ me, inGallery }: Session) {
           <Stack.Screen
             name="importes"
             options={{ animation: 'fade', gestureEnabled: false }}
+          />
+          {/* The one whole page over a panel (#1845): the screen under it is
+              seen until its picture covers it, and again as it goes. */}
+          <Stack.Screen
+            name="retour"
+            options={{
+              presentation: 'transparentModal',
+              animation: 'none',
+              gestureEnabled: false,
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
           />
           {/* The code shown once is lost by leaving: no swipe closes it. */}
           <Stack.Screen

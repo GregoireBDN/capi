@@ -47,6 +47,10 @@ Read the rules first: `list_rules` (with `category` to narrow it) gives each rul
 - The preview says how many transactions match and the conflicts with existing rules: sum them up.
 - By default a new or edited rule applies to the next imports only; ask before applying it to existing transactions.
 
+## Refunds
+
+A refund is never a category. Money in that pays back a spending (health insurance, a returned purchase) is filed in the **expense category it pays back** with `categorize_transactions`: it then lowers that spending instead of counting as an income. When the owner does not know what it pays back, leave it for review rather than guess. Money a person sends back for something shared: `link_repayment`. Find them with `search_transactions` and `kind: refund`.
+
 ## Splitting a transaction
 
 `split_transaction`: parts by category that add up exactly to the transaction's amount. Each part has its category's kind: an incoming part in an expense category is a refund of that category (e.g. a 60 € transfer received that repays 20 € of restaurant and keeps 40 € of income). A transfer category does not mix with the others. Undoing it: in the app, or `categorize_transactions` with a single category.

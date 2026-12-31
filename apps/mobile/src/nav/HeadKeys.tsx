@@ -1,5 +1,5 @@
-import { router, usePathname } from 'expo-router'
-import { Eye, EyeOff, MessageCircleWarning, Search } from 'lucide-react-native'
+import { router } from 'expo-router'
+import { Eye, EyeOff, Search } from 'lucide-react-native'
 import { useContext } from 'react'
 import type { ComponentProps } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -8,12 +8,10 @@ import type { SharedValue } from 'react-native-reanimated'
 import { toggleDiscreet } from '#/lib/device'
 import { useDiscreet } from '#/lib/discreet'
 import { haptic } from '#/lib/haptics'
-import { useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { RoundKey } from '#/ui/RoundKey'
 import { toast } from '#/ui/Toast'
 import { HeadStateContext } from './head-slot'
-import { tellAbout } from './page-picture'
 
 /**
  * A disc of the header, white and raised: on the page, then on the folded
@@ -42,23 +40,6 @@ function HeadKey(props: Omit<ComponentProps<typeof RoundKey>, 'kind'>) {
       <HeadDisc fold={state.fold} />
       <RoundKey {...props} />
     </View>
-  )
-}
-
-/**
- * The testers' key (#1687, the owner's choice, 2026-12-29: « en haut, près
- * de la loupe »), on every page; nobody else has it.
- */
-export function FeedbackKey() {
-  const me = useMe()
-  const path = usePathname()
-  if (!me.data?.testerSince) return null
-  return (
-    <HeadKey
-      label="Faire un retour"
-      icon={MessageCircleWarning}
-      onPress={() => void tellAbout(path)}
-    />
   )
 }
 
