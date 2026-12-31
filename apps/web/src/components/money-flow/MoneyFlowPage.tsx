@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { WaypointsIcon } from 'lucide-react'
 import type { MoneyFlowDto } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { MonthFlowCards } from './FlowCards'
@@ -23,15 +23,11 @@ export function MoneyFlowPage({ month, onMonthChange }: MonthPageProps) {
       {/* The same head as « Bilan » (owner, 2026-12-18), the tile also the
           way back to it. */}
       <PageHeader
-        // « Répartition » fits one line beside ‹ › (the owner, 2026-12-18).
         title="Répartition"
         back={{ label: 'Bilan', to: ROUTES.monthReview, search: { month } }}
         leading={<PageTile icon={<WaypointsIcon />} back />}
         description={
           <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
-        }
-        trailing={
-          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
         }
       />
       <FlowState query={flow}>

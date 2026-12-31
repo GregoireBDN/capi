@@ -108,6 +108,36 @@ export const SNAPSHOT_WORDS = {
 
 export type SnapshotWords = (typeof SNAPSHOT_WORDS)[keyof typeof SNAPSHOT_WORDS]
 
+/**
+ * PEA, life insurance and employee savings values are typed by hand; crypto
+ * values come from holdings × price, cash balances from imports.
+ */
+export const isValuedByHand = (type: AccountKind): boolean =>
+  isInvestmentType(type) && type !== 'crypto'
+
+/** What « À faire » asks for (#1868): « Mes soldes » or « Mes placements ». */
+export type AmountsAsked = 'solde' | 'valeur'
+
+/** The accounts whose balance or value is older than a month. */
+export const accountsDue = <
+  TAccount extends {
+    type: AccountKind
+    group: string
+    balanceOnly: boolean
+    stale: boolean
+  },
+>(
+  what: AmountsAsked,
+  accounts: readonly TAccount[],
+): TAccount[] =>
+  accounts.filter(
+    ({ type, group, balanceOnly, stale }) =>
+      stale &&
+      (what === 'solde'
+        ? balanceOnly
+        : group === 'investments' && isValuedByHand(type)),
+  )
+
 interface BalanceAccount {
   id: string
   balanceOnly: boolean

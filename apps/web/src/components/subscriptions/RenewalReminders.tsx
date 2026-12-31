@@ -1,20 +1,13 @@
 import { DEFAULT_TERM, everyWords } from '@capi/shared/subscription-follow'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
 import { dueRenewals } from '@capi/shared/recurring-page'
 import { formatDayMonth, formatRelativeDay } from '@capi/shared/recurring'
-import {
-  afterRecurringChanged,
-  recurringErrorMessage,
-  UNDO_TOAST_MS,
-  updateRecurringItem,
-} from './queries'
 import { BandCard, BandCount } from './BandCard'
 import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { SECTIONS } from './sections'
+import { useKeepRenewal } from './use-decisions'
 
 /**
  * Prepaid subscriptions renewing within 30 days (#314, `renewalReminder`):
@@ -34,33 +27,7 @@ export function RenewalReminders({
   onEdit: (item: RecurringItemDto) => void
   onEnd: (item: RecurringItemDto) => void
 }) {
-  const queryClient = useQueryClient()
-  const keep = useMutation({
-    mutationFn: (item: RecurringItemDto) =>
-      updateRecurringItem(item.id, { keepRenewal: true }),
-    onSuccess: async (saved) => {
-      await afterRecurringChanged(queryClient)
-      let undone = false
-      toast.success(
-        `Renouvelé le ${formatDayMonth(saved.renewalDate!, today)} · ${saved.name}`,
-        {
-          duration: UNDO_TOAST_MS,
-          action: {
-            label: 'Annuler',
-            onClick: () => {
-              if (undone) return
-              undone = true
-              void updateRecurringItem(saved.id, { keepRenewal: false })
-                .then(() => afterRecurringChanged(queryClient))
-                .catch(() => toast.error('Impossible d’annuler'))
-            },
-          },
-        },
-      )
-    },
-    onError: (error) => toast.error(recurringErrorMessage(error)),
-  })
-
+  const keep = useKeepRenewal(today)
   const [open, setOpen] = useState<RecurringItemDto | null>(null)
   const due = dueRenewals(items)
   if (due.length === 0 && open === null) return null

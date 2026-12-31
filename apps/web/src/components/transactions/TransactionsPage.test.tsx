@@ -31,6 +31,7 @@ import { TransactionEditorProvider } from './editor-slot'
 import { CorrectionRuleProvider } from './rule-slot'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { TransactionsPage } from './TransactionsPage'
+import { pickMonth } from '#/test/pick-month'
 
 const api = vi.hoisted(() => ({
   accountsControllerList: vi.fn(),
@@ -343,11 +344,15 @@ function monthBar() {
   return within(bar)
 }
 
-/** An open popover (portaled out of the bar), found by its label. */
+/** An open popover or dialog (portaled out of the bar), by its name. */
 async function picker(label: string) {
   const dialog = await waitFor(() => {
-    const found = document.querySelector<HTMLElement>(
-      `[role="dialog"][aria-label="${label}"]`,
+    const found = [
+      ...document.querySelectorAll<HTMLElement>('[role="dialog"]'),
+    ].find(
+      (one) =>
+        one.getAttribute('aria-label') === label ||
+        one.querySelector('[data-slot=dialog-title]')?.textContent === label,
     )
     if (!found) throw new Error(`No « ${label} » picker`)
     return found
@@ -457,9 +462,9 @@ describe('TransactionsPage', () => {
     ).toBeInTheDocument()
 
     // A later month goes in the URL; back to September, it leaves it.
-    await user.click(screen.getByRole('button', { name: 'Mois suivant' }))
+    await pickMonth(user, 'Octobre 2026')
     expect(onChange).toHaveBeenLastCalledWith({ month: '2026-10' }, undefined)
-    await user.click(screen.getByRole('button', { name: 'Mois précédent' }))
+    await pickMonth(user, 'Septembre 2026')
     expect(onChange).toHaveBeenLastCalledWith({}, undefined)
   })
 
@@ -577,13 +582,10 @@ describe('TransactionsPage', () => {
       page: 1,
       limit: 50,
     })
-    // « Toutes les dates » is the navigator's label, arrows off.
+    // « Toutes les dates » is the month's own key.
     expect(
       screen.getByRole('button', { name: 'Toutes les dates, choisir un mois' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Mois précédent' }),
-    ).toBeDisabled()
     expect(screen.getByLabelText('Rechercher une opération')).toHaveValue(
       'fake',
     )
@@ -653,7 +655,7 @@ describe('TransactionsPage', () => {
         name: 'Mouvements internes',
       }),
     )
-    await user.click(bar.getByRole('button', { name: 'Mois précédent' }))
+    await pickMonth(user, 'Octobre 2026')
 
     expect(onChange).toHaveBeenLastCalledWith(
       {
@@ -747,9 +749,8 @@ describe('TransactionsPage', () => {
     const bar = monthBar()
 
     // Back to the current month: the default, kept out of the URL.
-    await user.click(bar.getByRole('button', { name: 'Mois suivant' }))
+    await pickMonth(user, 'Novembre 2026')
     expect(onChange.mock.lastCall?.[0]).not.toHaveProperty('month')
-    expect(bar.getByRole('button', { name: 'Mois suivant' })).toBeDisabled()
 
     // The whole history, from the month picker: no month sent at all.
     await user.click(

@@ -108,7 +108,7 @@ function PeriodPills({
  * The top of the page in E (#1095): the selected month end's net worth as
  * the page's big figure, on the page (today's for the month in progress,
  * with how far the data goes), its change over a month under it (the
- * month itself and its ‹ › are in the page title, like Bilan), what it is
+ * month itself is in the page title, like Bilan), what it is
  * made of as squares (« H · Les carrés »);
  * then only the curve in a card (tap a month to select it) and the period
  * switch under it, on the page, as on the dashboard's « Patrimoine ».

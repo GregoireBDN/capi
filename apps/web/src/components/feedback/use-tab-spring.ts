@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { springAfter } from '@capi/shared/feedback-tab'
 import type { SpringState } from '@capi/shared/feedback-tab'
 import { prefersReducedMotion } from '#/lib/reduced-motion'
@@ -6,24 +6,37 @@ import { prefersReducedMotion } from '#/lib/reduced-motion'
 /** A slow frame moves the spring no further than this. */
 const LONGEST_FRAME_S = 0.032
 
+export interface TabSpring {
+  /** Goes there from wherever it stands, at `speed` when a finger threw it. */
+  go: (to: number, speed?: number) => void
+  /** Stands there at once: under the finger. */
+  hold: (at: number) => void
+  at: () => number
+}
+
 /**
- * Plays the tab's spring: `go(1)` stretches it, `go(0)` lets it back, from
- * wherever it stands. `draw` puts one moment on the drawing. With reduced
- * motion, the two ends only.
+ * Plays the tab's spring. `draw` puts one moment on the drawing. With reduced
+ * motion, the ends only; the finger is followed all the same.
  */
-export function useTabSpring(draw: (open: number) => void) {
+export function useTabSpring(draw: (open: number) => void): TabSpring {
   const state = useRef<SpringState>({ at: 0, speed: 0 })
-  const target = useRef<0 | 1>(0)
+  const target = useRef(0)
   const frame = useRef(0)
 
+  const hold = useCallback(
+    (at: number) => {
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
+      state.current = { at, speed: 0 }
+      draw(at)
+    },
+    [draw],
+  )
   const go = useCallback(
-    (to: 0 | 1) => {
+    (to: number, speed?: number) => {
       target.current = to
-      if (prefersReducedMotion()) {
-        state.current = { at: to, speed: 0 }
-        draw(to)
-        return
-      }
+      if (prefersReducedMotion()) return hold(to)
+      if (speed !== undefined) state.current.speed = speed
       if (frame.current) return
       let last: number | null = null
       frame.current = requestAnimationFrame(function next(now) {
@@ -37,7 +50,7 @@ export function useTabSpring(draw: (open: number) => void) {
             : requestAnimationFrame(next)
       })
     },
-    [draw],
+    [draw, hold],
   )
   useEffect(
     () => () => {
@@ -46,5 +59,5 @@ export function useTabSpring(draw: (open: number) => void) {
     },
     [],
   )
-  return { go, isOpen: () => state.current.at > 0.9 }
+  return useMemo(() => ({ go, hold, at: () => state.current.at }), [go, hold])
 }

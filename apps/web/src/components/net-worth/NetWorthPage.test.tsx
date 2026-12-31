@@ -19,6 +19,7 @@ import type {
 } from '#/api/types.gen'
 import type { NetWorthPeriod } from '@capi/shared/net-worth'
 import { NetWorthPage } from './NetWorthPage'
+import { pickMonth } from '#/test/pick-month'
 
 const api = vi.hoisted(() => ({
   dashboardControllerOverview: vi.fn(),
@@ -255,8 +256,7 @@ describe('NetWorthPage', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
     await screen.findByText('Aujourd’hui')
-    await user.click(screen.getByRole('button', { name: 'Mois précédent' }))
-    await user.click(screen.getByRole('button', { name: 'Mois précédent' }))
+    await pickMonth(user, 'Septembre 2026')
 
     expect(screen.getAllByText('Fin septembre 2026')).not.toHaveLength(0)
     const amount = netWorthOf('2026-09')
@@ -335,7 +335,12 @@ describe('NetWorthPage', () => {
 
     expect(await screen.findAllByText('Fin octobre 2026')).not.toHaveLength(0)
     expect(screen.queryByText('Aujourd’hui')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Mois suivant' })).toBeDisabled()
+    // Nor can a later month be picked.
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await user.click(screen.getByRole('button', { name: /, choisir un mois/ }))
+    expect(
+      await screen.findByRole('button', { name: /^Novembre 2026/ }),
+    ).toBeDisabled()
   })
 
   it('invites to import when no balance is known yet', async () => {

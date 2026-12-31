@@ -9,7 +9,7 @@ import {
 import { useState } from 'react'
 import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import { PillChoice } from '#/components/shared'
 import { RecurringIncomes } from '#/components/subscriptions'
 import { budgetMonthQuery, PlanSheet } from '#/components/budget'
@@ -56,7 +56,7 @@ export function SalaryPage({
   const data = query.data
   const [editing, setEditing] = useState<Editing>(null)
   const { opened, setOpenId } = useOpenedPayslip(data, search, onSearch)
-  const { month, monthKeys } = useChequeMonth(data, search.month, onSearch)
+  const { month, picker } = useChequeMonth(data, search.month, onSearch)
   const queryClient = useQueryClient()
   const [salaryPlan, setSalaryPlan] = useState<Plan | null>(null)
   const currentSalary = useCurrentSalary(data)
@@ -71,13 +71,12 @@ export function SalaryPage({
         // Opened from the menu: its tile goes back there (the owner, #1095).
         {...menuPageLead(<BanknoteIcon />)}
         description={
-          monthKeys ? (
-            <MonthTitleLabel {...monthKeys} />
+          picker ? (
+            <MonthTitleLabel {...picker} />
           ) : (
             'Mes fiches de paie, du brut au virement.'
           )
         }
-        trailing={monthKeys && <MonthTitleKeys {...monthKeys} />}
         actions={headerActions(setEditing, openSalary)}
       />
       {query.isError && !data ? (
@@ -186,7 +185,7 @@ function useOpenedPayslip(
 
 /**
  * The cheque's month, in the title like Bilan (the owner, 2026-12-18): the
- * latest payslip's until a key or the picker moves it; a month of another
+ * latest payslip's until the picker moves it; a month of another
  * year loads that year.
  */
 function useChequeMonth(
@@ -196,8 +195,17 @@ function useChequeMonth(
 ) {
   const month = asked ?? data?.payslips.at(0)?.payMonth ?? null
   const onMonthChange = (target: string) => onSearch({ month: target })
-  const monthKeys = month ? { month, onMonthChange, max: currentMonth() } : null
-  return { month, monthKeys }
+  // Payslips can be older than the first bank statement.
+  const firstYear = data?.years.length ? Math.min(...data.years) : null
+  const picker = month
+    ? {
+        month,
+        onMonthChange,
+        max: currentMonth(),
+        first: firstYear ? `${firstYear}-01` : undefined,
+      }
+    : null
+  return { month, picker }
 }
 
 /** « Ajouter une fiche de paie », and « Salaire prévu » once it has a category. */

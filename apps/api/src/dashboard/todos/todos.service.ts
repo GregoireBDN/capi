@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { count, eq } from 'drizzle-orm'
+import { count, eq, sql } from 'drizzle-orm'
 import { isImportedAccount } from '#/accounts'
 import { consentsToRenew } from '#/bank-connections'
 import { isJobWithoutText } from '#/common/encryption/user-text'
@@ -113,13 +113,13 @@ export class TodosService {
   private async facts(now: Date) {
     const today = parisToday(now)
     const previousMonth = shiftMonth(parisMonth(now), -1)
-    const [modules, overview, closing, coverage, toConfirm, consents] =
+    const [modules, overview, closing, coverage, captured, consents] =
       await Promise.all([
         ownModuleStates(this.database.db),
         this.dashboard.overview(undefined, { now }),
         this.dashboard.closing(previousMonth, now),
         coverageSummary(this.database.db, now),
-        this.toConfirmCount(),
+        this.captured(),
         consentsToRenew(this.database.db, now),
       ])
     return {
@@ -131,8 +131,8 @@ export class TodosService {
       previous: coverage.months.includes(previousMonth)
         ? { month: previousMonth, ...closing }
         : null,
-      reviewCount: overview.reviewCount,
-      toConfirm,
+      reviewCount: overview.reviewCount - captured.inReview,
+      toConfirm: captured.toConfirm,
       consents,
       staleValues: overview.accounts.filter(
         (account) => account.group === 'investments' && account.stale,
@@ -143,12 +143,19 @@ export class TodosService {
     }
   }
 
-  /** Payments captured on the phone, waiting in « À confirmer » (#1017). */
-  private async toConfirmCount(): Promise<number> {
-    const [{ value }] = await this.database.db
-      .select({ value: count() })
+  /**
+   * Payments captured on the phone, waiting in « À confirmer » (#1017), and
+   * how many of them are in the review queue too: asked once (#1868).
+   */
+  private async captured(): Promise<{ toConfirm: number; inReview: number }> {
+    const { needsReview, toConfirm } = transactionsTable
+    const [counts] = await this.database.db
+      .select({
+        toConfirm: count(),
+        inReview: sql<number>`count(*) filter (where ${needsReview})::int`,
+      })
       .from(transactionsTable)
-      .where(eq(transactionsTable.toConfirm, true))
-    return value
+      .where(eq(toConfirm, true))
+    return counts
   }
 }

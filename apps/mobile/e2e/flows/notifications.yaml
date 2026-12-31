@@ -49,10 +49,13 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Me prévenir pour'
     timeout: 30000
+# Half under the tab bar it is « visible » already, and a tap adds an expense.
 - scrollUntilVisible:
     element: 'Ne pas déranger.*'
     direction: DOWN
+    centerElement: true
     timeout: 60000
+- waitForAnimationToEnd
 - tapOn: 'Ne pas déranger.*'
 - extendedWaitUntil:
     visible: 'De.*'

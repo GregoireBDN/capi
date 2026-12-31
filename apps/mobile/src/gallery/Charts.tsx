@@ -11,9 +11,7 @@ import { Legend } from '#/ui/Legend'
 import { TouchBars } from '#/ui/TouchBars'
 import { TouchCurve } from '#/ui/TouchCurve'
 import { YearCalendar } from '#/ui/YearCalendar'
-import { askMonth } from '#/ui/ask-month'
-import { MonthBar } from '#/ui/Months'
-import { InHeader } from '#/ui/TurnLine'
+import { InHeader, MonthKey } from '#/ui/MonthKey'
 import { Shown } from './Frame'
 
 /** Made-up figures, in euros. */
@@ -135,50 +133,23 @@ export function Calendars() {
   const theme = useTheme()
   const [month, setMonth] = useState(NOW)
   const [chosen, setChosen] = useState<string | null>(null)
+  const picker = {
+    month,
+    current: NOW,
+    max: NOW,
+    firstYear: 2024,
+    withData: new Set([...monthsOf(2025).slice(3), ...monthsOf(2026)]),
+    onPick: setMonth,
+    onYear: () => haptic.done(),
+  }
   return (
     <>
       <Shown title="Mois">
-        <MonthBar
-          month={month}
-          max={NOW}
-          onChange={setMonth}
-          onOpen={() =>
-            askMonth({
-              month,
-              current: NOW,
-              max: NOW,
-              firstYear: 2024,
-              withData: new Set([
-                ...monthsOf(2025).slice(3),
-                ...monthsOf(2026),
-              ]),
-              onPick: setMonth,
-              onYear: () => haptic.done(),
-            })
-          }
-        />
+        <MonthKey {...picker} />
       </Shown>
-      <Shown title="Mois, dans l’en-tête">
-        <InHeader.Provider value="keys">
-          <MonthBar
-            month={month}
-            max={NOW}
-            onChange={setMonth}
-            onOpen={() =>
-              askMonth({
-                month,
-                current: NOW,
-                max: NOW,
-                firstYear: 2024,
-                withData: new Set([
-                  ...monthsOf(2025).slice(3),
-                  ...monthsOf(2026),
-                ]),
-                onPick: setMonth,
-                onYear: () => haptic.done(),
-              })
-            }
-          />
+      <Shown title="Mois, en-tête replié">
+        <InHeader.Provider value="name">
+          <MonthKey {...picker} />
         </InHeader.Provider>
       </Shown>
       <Shown title="Année en anneaux">

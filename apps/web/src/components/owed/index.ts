@@ -25,6 +25,7 @@ export {
   createContact,
   owedErrorMessage,
   owedSummaryQuery,
+  repaymentSuggestionsQuery,
   replaceShares,
   setRecurringShare,
   transferOptionsQuery,
@@ -58,3 +59,4 @@ export {
   updateHabit,
   useFuelShares,
 } from './fuel-queries'
+export { useRepaymentLink } from './use-repayment-link'

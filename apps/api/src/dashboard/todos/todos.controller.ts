@@ -22,7 +22,7 @@ export class TodosController {
   @ApiOperation({
     summary: 'The dashboard’s « À faire »',
     description:
-      'What is waiting, most pressing first: bank data older than 7 days (or none yet), last month to close (else the current month’s budget to prepare), transactions to review, transfers that look like a repayment, prepaid renewals to decide, detected recurring items to confirm, investment values to update. Empty when all is done. Read only.',
+      'What is waiting, in the order things are done: balances to type, a bank consent to renew, bank data older than 7 days (or none yet), transactions to review, payments captured on the phone, transfers that look like a repayment, prepaid renewals to decide, detected recurring items to confirm, investment values to update, then last month to close (else the current month’s budget to prepare). Empty when all is done. Read only.',
   })
   @ApiOkResponse({ type: TodosDto })
   todos(): Promise<TodosDto> {

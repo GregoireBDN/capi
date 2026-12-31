@@ -8,7 +8,7 @@ import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatWholeEuros } from '@capi/shared/money'
 import { yearCompared, yearGap } from '@capi/shared/year-review'
 import { ROUTES } from '#/lib/routes'
-import { MonthTitleLabel, YearTitleKeys } from '#/components/month'
+import { MonthTitleLabel, useYearKeys } from '#/components/month'
 import { GapBars, SectionTitle } from '#/components/shared'
 import { LoadError } from '#/components/errors'
 import { yearReviewQuery } from './queries'
@@ -36,13 +36,20 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
   const currentYear = today.getFullYear()
   const shown = year ?? data?.period.year ?? currentYear
   const navigate = useNavigate()
+  const firstYear = Math.min(data?.years[0] ?? shown, shown)
+  useYearKeys({
+    year: shown,
+    min: firstYear,
+    max: Math.max(currentYear, shown),
+    onYearChange,
+  })
 
   return (
     <div className="@container space-y-6">
       {/* The same head as « Bilan » (owner, 2026-12-18): the menu's icon
           on a blue tile with its « ‹ » back to the menu, the year under the
           title opening the month's picker (a month leaves the year, owner's
-          « A · Dans le choix du mois »), ‹ › at the end. */}
+          « A · Dans le choix du mois »). */}
       <PageHeader
         title="Bilan"
         {...menuPageLead(<NotebookPenIcon />)}
@@ -50,18 +57,11 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
           <MonthTitleLabel
             month={`${shown}-01`}
             label={`Année ${shown}`}
+            first={`${firstYear}-01`}
             onMonthChange={(month) =>
               void navigate({ to: ROUTES.monthReview, search: { month } })
             }
             wholeYear={{ selected: true, onSelect: onYearChange }}
-          />
-        }
-        trailing={
-          <YearTitleKeys
-            year={shown}
-            min={Math.min(data?.years[0] ?? shown, shown)}
-            max={Math.max(currentYear, shown)}
-            onYearChange={onYearChange}
           />
         }
       />

@@ -66,7 +66,7 @@ describe('buildTodos', () => {
     expect(buildTodos(quiet)).toEqual([])
   })
 
-  it('puts the import first, then the close, then the rest in order', () => {
+  it('puts the import first, then what fills the month, and closes it last (#1868)', () => {
     const todos = buildTodos({
       ...quiet,
       dataUntil: '2026-11-11',
@@ -91,7 +91,6 @@ describe('buildTodos', () => {
     })
     expect(todos.map((todo) => todo.kind)).toEqual([
       'import',
-      'close',
       'review',
       'capture',
       'repayment',
@@ -99,22 +98,27 @@ describe('buildTodos', () => {
       'renewal',
       'subscriptions',
       'values',
+      'close',
     ])
     expect(todos[0]).toEqual({
       kind: 'import',
       dataUntil: '2026-11-11',
       ageDays: 10,
     })
-    expect(todos[1]).toEqual({ kind: 'close', month: '2026-10', missing: 2 })
-    expect(todos[3]).toEqual({ kind: 'capture', count: 3 })
-    expect(todos[4]).toEqual({
+    expect(todos.at(-1)).toEqual({
+      kind: 'close',
+      month: '2026-10',
+      missing: 2,
+    })
+    expect(todos[2]).toEqual({ kind: 'capture', count: 3 })
+    expect(todos[3]).toEqual({
       kind: 'repayment',
       count: 2,
       contactName: 'Camille',
       amountCents: 2_400,
     })
     // The nearest renewal first.
-    expect(todos[5]).toMatchObject({ kind: 'renewal', id: 'a' })
+    expect(todos[4]).toMatchObject({ kind: 'renewal', id: 'a' })
   })
 
   it('asks for the « Solde seul » balances first, even without an import (#775)', () => {

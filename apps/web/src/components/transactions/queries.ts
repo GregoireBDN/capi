@@ -9,6 +9,7 @@ import type {
   TransactionListDto,
   TransactionSort,
 } from '#/api/types.gen'
+import { dashboardKeys } from '#/components/shared'
 import { unwrap } from '#/lib/queries'
 import type { TransactionFilters } from '@capi/shared/transaction-search'
 
@@ -99,6 +100,8 @@ export function afterTransactionsChanged(queryClient: QueryClient) {
     queryKey: transactionKeys.lists,
     refetchType: 'none',
   })
+  // « À faire » counts what is left to file.
+  void queryClient.invalidateQueries({ queryKey: dashboardKeys.todos })
 }
 
 /** Lists filtered on « À revoir » (`needsReview`). */

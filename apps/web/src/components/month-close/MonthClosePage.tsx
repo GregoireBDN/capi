@@ -26,7 +26,7 @@ import { AskCard } from '#/components/access'
 import { useNavigate } from '@tanstack/react-router'
 import { ROUTES } from '#/lib/routes'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
 import { closeKey } from '@capi/shared/month-review'
@@ -132,7 +132,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     <div className="@container space-y-4 pb-4">
       {/* The same head as Budget and Opérations (the owner, 2026-12-18):
           the menu's icon on a blue tile with its « ‹ » back to the menu,
-          the month under the title, ‹ › at the end. The year is in the
+          the month under the title. The year is in the
           month's picker, « Toute l’année » (owner's « A », 2026-12-18). */}
       <PageHeader
         title="Bilan"
@@ -143,9 +143,6 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             onMonthChange={onMonthChange}
             wholeYear={yearEntry}
           />
-        }
-        trailing={
-          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
         }
       />
 

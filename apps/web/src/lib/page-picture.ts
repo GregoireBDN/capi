@@ -102,6 +102,24 @@ function withoutScrollbar(copy: Node): void {
   if (copy instanceof HTMLElement) copy.style.scrollbarWidth = 'none'
 }
 
+/** The page is copied this long at a time, then answers the finger. */
+const SLICE_MS = 6
+
+/**
+ * Lets the browser draw and answer between two slices of a long work, which
+ * froze the page for seconds on a phone (#1845). Throws once given up.
+ */
+function pacer(signal?: AbortSignal): () => Promise<void> | undefined {
+  let since = performance.now()
+  return () => {
+    signal?.throwIfAborted()
+    if (performance.now() - since < SLICE_MS) return
+    return pause(0).then(() => {
+      since = performance.now()
+    })
+  }
+}
+
 function coverField(field: Element): void {
   field.removeAttribute('value')
   if (field instanceof HTMLTextAreaElement) field.textContent = ''
@@ -195,17 +213,22 @@ async function draw(svg: SVGElement, scale: number) {
 export async function pagePicture(
   { page, layers }: Shown,
   answers: readonly unknown[],
+  signal?: AbortSignal,
 ): Promise<HTMLCanvasElement> {
   const { createContext, domToForeignObjectSvg } =
     await import('modern-screenshot')
   const names = namesIn(answers)
+  const breathe = pacer(signal)
   const context = await createContext(page, {
     width: window.innerWidth,
     height: window.innerHeight,
     font: { cssText: await fontCss() },
     filter: (node) => isDrawn(node, layers),
     features: { restoreScrollPosition: true, copyScrollbar: false },
-    onCloneEachNode: withoutScrollbar,
+    onCloneEachNode: (copy) => {
+      withoutScrollbar(copy)
+      return breathe()
+    },
     onCloneNode: (copy) => coverCopy(copy, names),
     autoDestruct: true,
   })

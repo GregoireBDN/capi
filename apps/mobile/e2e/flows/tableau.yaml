@@ -6,6 +6,11 @@
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
+# The header draws its title twice, whole and folded: the iPhone reads one of
+# the two, always (#1885).
+- assertNotVisible:
+    text: 'Tableau de bord'
+    index: 1
 # Brought to the middle of the screen: seen at its foot, the key is still
 # under the tab bar, which would take the tap.
 - scrollUntilVisible:
@@ -13,6 +18,11 @@ appId: ${APP_ID}
     direction: DOWN
     centerElement: true
     timeout: 60000
+- waitForAnimationToEnd
+- assertVisible: 'Tableau de bord'
+- assertNotVisible:
+    text: 'Tableau de bord'
+    index: 1
 - tapOn: 'Personnaliser'
 - extendedWaitUntil:
     visible: 'Maintenir pour déplacer'
@@ -89,7 +99,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: '.*À faire.*'
 - extendedWaitUntil:
-    visible: '.*Opérations à revoir.*'
+    visible: '.*Opérations à classer.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: tableau-9-a-faire

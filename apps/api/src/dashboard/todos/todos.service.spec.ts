@@ -128,8 +128,9 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
         dataUntil: '2026-11-10',
         ageDays: 11,
       })
-      expect(list[1]).toMatchObject({ kind: 'close', month: '2026-10' })
-      expect(list[2]).toEqual({ kind: 'review', count: 1 })
+      expect(list[1]).toEqual({ kind: 'review', count: 1 })
+      // Closing the month comes once all the rest is done (#1868).
+      expect(list.at(-1)).toMatchObject({ kind: 'close', month: '2026-10' })
       // The reminders read the same (#1368).
       expect((await todos.forReminders(NOW)).todos).toEqual(list)
     })
@@ -169,7 +170,11 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
         name: 'Compte test',
         type: 'checking',
       })
-      const captured = (key: string, toConfirm: boolean) => ({
+      const captured = (
+        key: string,
+        toConfirm: boolean,
+        needsReview = false,
+      ) => ({
         accountId: checking.id,
         bookingDate: '2026-11-20',
         amountCents: -1_240,
@@ -180,20 +185,21 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
         captureSource: 'apple_pay' as const,
         captureKey: `todos-capture-${key}`,
         toConfirm,
+        needsReview,
       })
       await tx
         .insert(transactionsTable)
         .values(
           await bankRows(tx, [
             captured('a', true),
-            captured('b', true),
-            captured('c', false),
+            captured('b', true, true),
+            captured('c', false, true),
           ]),
         )
-      expect((await todos.todos(NOW)).todos).toContainEqual({
-        kind: 'capture',
-        count: 2,
-      })
+      const list = (await todos.todos(NOW)).todos
+      expect(list).toContainEqual({ kind: 'capture', count: 2 })
+      // One of them is in the review queue too: asked once (#1868).
+      expect(list).toContainEqual({ kind: 'review', count: 1 })
     })
   })
 })

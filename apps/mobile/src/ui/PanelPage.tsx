@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { ScrollView } from 'react-native'
+import type { ScrollViewProps } from 'react-native'
 import { PANEL_ROOM, PanelTop } from './PanelTop'
 
 /**
@@ -10,6 +11,7 @@ export function PanelPage({
   foot = 60,
   still = false,
   fill = false,
+  measures,
   children,
   ...top
 }: ComponentProps<typeof PanelTop> & {
@@ -19,10 +21,13 @@ export function PanelPage({
   still?: boolean
   /** What grows in it takes the room down to `foot`. */
   fill?: boolean
+  /** Told how tall the page and what it holds are (`usePageFits`). */
+  measures?: Pick<ScrollViewProps, 'onLayout' | 'onContentSizeChange'>
   children: ReactNode
 }) {
   return (
     <ScrollView
+      {...measures}
       scrollEnabled={!still}
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"

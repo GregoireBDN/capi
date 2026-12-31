@@ -10,9 +10,7 @@ const NOT_A_PANEL = [
   'bank-guide/BankGuideSheet.tsx',
   'dates/DayStrip.tsx',
   'dates/MonthHead.tsx',
-  'month/MonthPicker.tsx',
-  'month/MonthTitle.tsx',
-  'month/YearTitle.tsx',
+  'month/YearTurn.tsx',
   // Out of Réglages, on top of the app's column.
   'settings/SettingsNav.tsx',
   'shared/TileBackBadge.tsx',
