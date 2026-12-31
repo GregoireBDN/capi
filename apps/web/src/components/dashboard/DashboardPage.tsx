@@ -126,7 +126,7 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
 
       {banner}
 
-      {/* Everything connected, one tap from its new operations (#1478). */}
+      {/* What the banks brought, read at the day's first opening (#1831). */}
       <SyncCard />
 
       {(overview.isPending || layout.isPending) && <DashboardSkeleton />}

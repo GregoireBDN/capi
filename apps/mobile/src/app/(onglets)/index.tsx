@@ -37,8 +37,8 @@ function openAdd(categoryId: string) {
 
 /**
  * The dashboard, read in a few seconds each time the app opens: the
- * elements chosen in « Personnaliser », in their order, under « Importer »
- * while a bank or a wallet is connected (#1502). It follows today,
+ * elements chosen in « Personnaliser », in their order, under what the
+ * banks brought (#1831). It follows today,
  * not a month, and stays calm: what waits is counted on Menu (« À faire »).
  */
 export default function Home() {
