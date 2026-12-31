@@ -10,6 +10,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'a-regler', height: 0.7 },
   { name: 'abonnement' },
   { name: 'acces' },
+  { name: 'acces-de-capi', height: 0.6 },
   { name: 'ajouter' },
   { name: 'appareils', height: 0.7 },
   { name: 'appareils-prevenus', height: 0.6 },

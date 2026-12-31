@@ -183,6 +183,22 @@ img[data-broken] {
   }
 }
 
+/* Réglages › Confidentialité (#1855): each part of a card's drawing goes to
+   its place once the card is reached (`PRIVACY_ART_MS`). */
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-part {
+    transform: var(--privacy-from);
+  }
+  .privacy-part-seen {
+    animation: privacy-arrive 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+@keyframes privacy-arrive {
+  from {
+    transform: var(--privacy-from);
+  }
+}
+
 /* The documents' vault (the owner's « Dossier », 2026-12-28): the closed
    folder's sheets and flap rock at rest, each towards the transform its
    `--vault-peek` holds (VaultFolder.tsx), which says it can be touched; once

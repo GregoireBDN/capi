@@ -1,12 +1,22 @@
-import { accessTime, DATABASE_ACCESS_LABELS } from '@capi/shared/privacy'
+import {
+  accessCount,
+  accessTime,
+  DATABASE_ACCESS,
+  DATABASE_ACCESS_LABELS,
+} from '@capi/shared/privacy'
+import { Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
 import { useQuery, queryOptions } from '@tanstack/react-query'
 import { CopyIcon, ShieldCheckIcon, TerminalIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 import { transparencyControllerDatabaseAccesses } from '#/api'
 import type { DatabaseAccessesDto } from '#/api'
-import { SettingsIcon } from '#/components/settings'
+import {
+  SettingsButtonRow,
+  SettingsGroup,
+  SettingsIcon,
+} from '#/components/settings'
 import type { SettingsTone } from '#/components/settings'
-import { SectionTitle } from '#/components/shared'
 import { unwrap } from '#/lib/queries'
 
 const databaseAccessesQuery = queryOptions({
@@ -30,58 +40,68 @@ const ACCESS_KINDS: Record<
   dump: { label: DATABASE_ACCESS_LABELS.dump, icon: CopyIcon, tone: 'danger' },
 }
 
-/**
- * « Transparence » (#743, ADR 0011 option A): every time the person who
- * runs the server opened the database outside the app, when and how, never
- * what. Nothing while the server does not record them.
- */
-export function DatabaseAccessesView({ data }: { data: DatabaseAccessesDto }) {
-  if (!data.recorded) return null
+/** Every opening of the last year, when and how, never what. */
+function AccessList({ accesses }: { accesses: Access[] }) {
+  if (accesses.length === 0)
+    return (
+      <div className="flex items-center gap-3 px-3 py-2.5 text-sm">
+        <SettingsIcon icon={ShieldCheckIcon} tone="success" />
+        <span className="font-medium">{DATABASE_ACCESS.none}</span>
+      </div>
+    )
   return (
-    <section aria-labelledby="transparency-title">
-      <SectionTitle id="transparency-title" title="Transparence" />
-      <ul
-        aria-labelledby="transparency-title"
-        className="card-surface rounded-card overflow-hidden py-1"
-      >
-        {data.accesses.length === 0 ? (
-          <li className="flex items-center gap-3 px-3 py-2.5">
-            <SettingsIcon icon={ShieldCheckIcon} tone="success" />
+    <SettingsGroup label={DATABASE_ACCESS.title}>
+      {accesses.map((access) => {
+        const kind = ACCESS_KINDS[access.kind]
+        return (
+          <li
+            key={`${access.at}-${access.kind}`}
+            className="flex items-center gap-3 px-3 py-2.5"
+          >
+            <SettingsIcon icon={kind.icon} tone={kind.tone} />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">
-                Aucun accès direct
-              </span>
-              <span className="text-muted-foreground block text-xs text-pretty">
-                Chaque ouverture de la base hors de l’app s’affiche ici.
-              </span>
+              <span className="block text-sm font-medium">{kind.label}</span>
+              <time
+                dateTime={access.at}
+                className="text-muted-foreground block text-xs tabular-nums"
+              >
+                {accessTime(access.at)}
+              </time>
             </span>
           </li>
-        ) : (
-          data.accesses.map((access) => {
-            const kind = ACCESS_KINDS[access.kind]
-            return (
-              <li
-                key={`${access.at}-${access.kind}`}
-                className="flex items-center gap-3 px-3 py-2.5"
-              >
-                <SettingsIcon icon={kind.icon} tone={kind.tone} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">
-                    {kind.label}
-                  </span>
-                  <time
-                    dateTime={access.at}
-                    className="text-muted-foreground block text-xs tabular-nums"
-                  >
-                    {accessTime(access.at)}
-                  </time>
-                </span>
-              </li>
-            )
-          })
-        )}
-      </ul>
-    </section>
+        )
+      })}
+    </SettingsGroup>
+  )
+}
+
+/**
+ * « Accès de Capi » (#743, ADR 0011 option A): how many times the person who
+ * runs the server opened the database outside the app; each one's date in a
+ * panel. Nothing while the server does not record them.
+ */
+export function DatabaseAccessesView({ data }: { data: DatabaseAccessesDto }) {
+  const [open, setOpen] = useState(false)
+  const isMobile = useIsMobile()
+  if (!data.recorded) return null
+  return (
+    <>
+      <SettingsButtonRow
+        tile={{ glyph: 'clock', tone: 'blue' }}
+        title={DATABASE_ACCESS.title}
+        value={{ words: accessCount(data.accesses.length) }}
+        opens
+        onClick={() => setOpen(true)}
+      />
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side={isMobile ? 'bottom' : 'center'}>
+          <SheetBar title={DATABASE_ACCESS.title} />
+          <div className="px-4 pt-2 pb-5">
+            <AccessList accesses={data.accesses} />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }
 

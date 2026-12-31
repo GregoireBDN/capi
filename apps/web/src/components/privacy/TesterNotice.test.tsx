@@ -33,10 +33,10 @@ describe('TesterNotice (#1523)', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('says what is seen and what never is, and takes a no', async () => {
+  it('says what is never seen, and takes a no', async () => {
     render(<TesterNotice />)
-    expect(screen.getByText(/votre prénom/)).toHaveTextContent(
-      /Jamais vos comptes ni vos montants/,
+    expect(screen.getByText(/Jamais tes montants/)).toHaveTextContent(
+      /tout s’efface/,
     )
     expect(theSwitch()).toBeChecked()
     fireEvent.click(theSwitch())

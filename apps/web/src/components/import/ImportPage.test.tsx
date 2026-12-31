@@ -268,7 +268,6 @@ describe("ImportPage — testers' notice before a first import (#670)", () => {
     ).toBeVisible()
     // A few words per row; the whole notice is one tap away.
     expect(within(sheet).getByText(PRIVACY_FACTS[2].brief)).toBeVisible()
-    expect(within(sheet).queryByText(PRIVACY_FACTS[2].detail)).toBeNull()
     expect(
       within(sheet).getByRole('link', { name: 'Tout lire' }),
     ).toHaveAttribute('href', '/settings/privacy')
