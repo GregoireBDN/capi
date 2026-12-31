@@ -124,21 +124,12 @@ function pageLead(back: PageBackLink | undefined, leading: ReactNode) {
   return <PageBack back={back} tile={leading} />
 }
 
-/** The lead's place; a parent shown beside the page needs none (#1643). */
-function HeaderLead({
-  phoneOnly = false,
-  children,
-}: {
-  phoneOnly?: boolean
-  children: ReactNode
-}) {
+/** The lead's place. */
+function HeaderLead({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
     // Moved from outside the part that is zoomed (`fold-scrub.ts`).
-    <div
-      data-head-part
-      className={cn('relative z-10 shrink-0', phoneOnly && 'lg:hidden')}
-    >
+    <div data-head-part className="relative z-10 shrink-0">
       <div className={cn('flex', FOLDED.lead)}>{children}</div>
     </div>
   )
@@ -338,7 +329,7 @@ export function PageHeader({
           >
             {/* « ‹ » before the title, centred on the title and its subtitle
               together (#957, the owner's « D · Pastille »). */}
-            <HeaderLead phoneOnly={back?.phoneOnly}>{lead}</HeaderLead>
+            <HeaderLead>{lead}</HeaderLead>
             <div
               ref={fit.column}
               className={cn(

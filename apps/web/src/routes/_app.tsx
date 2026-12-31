@@ -173,7 +173,7 @@ function AppLayout() {
               {example && <ExampleFrame />}
               <AppHeader user={currentUser} />
               <div className="flex min-h-0 min-w-0 flex-1">
-                <AppSidebar />
+                <AppSidebar user={currentUser} />
                 {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
                 <SidebarInset className="relative min-h-0 min-w-0">
                   {/* The one area that scrolls (#418): sticky elements inside it
