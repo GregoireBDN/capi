@@ -19,7 +19,7 @@ import {
   TrendingUpIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from '#/lib/toast'
 import { dataExportControllerDownload } from '#/api'
 import { ReauthSheet } from '#/components/auth'
@@ -75,7 +75,8 @@ export function DataExportPanel({ email }: { email: string }) {
   const summary = useQuery(dataExportSummaryQuery)
   const [downloading, setDownloading] = useState(false)
   const [reauthOpen, setReauthOpen] = useState(false)
-  const section = useFillToPageEnd()
+  const dock = useRef<HTMLDivElement>(null)
+  const section = useFillToPageEnd(dock)
   const since = exportSince(summary.data?.since)
 
   async function download() {
@@ -164,18 +165,24 @@ export function DataExportPanel({ email }: { email: string }) {
           aria-hidden
           className="min-h-[22px] flex-1 @min-[640px]:flex-none"
         />
-        <Button
-          type="button"
-          size="lg"
-          className="w-full text-white"
-          // Night blue (the owner, 2026-12-31): the folder's own blue, gone deep.
-          style={{ backgroundColor: deep('var(--primary)') }}
-          iconStart={<DownloadIcon />}
-          loading={downloading}
-          onClick={() => void download()}
+        {/* On a phone the key stays over the tab bar while the page moves. */}
+        <div
+          ref={dock}
+          className="sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 @min-[640px]:static"
         >
-          Tout télécharger
-        </Button>
+          <Button
+            type="button"
+            size="lg"
+            className="w-full text-white"
+            // Night blue (the owner, 2026-12-31): the folder's own blue, gone deep.
+            style={{ backgroundColor: deep('var(--primary)') }}
+            iconStart={<DownloadIcon />}
+            loading={downloading}
+            onClick={() => void download()}
+          >
+            Tout télécharger
+          </Button>
+        </div>
       </div>
 
       <ReauthSheet

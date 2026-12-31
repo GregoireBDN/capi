@@ -26,6 +26,7 @@ import { Identity } from '#/auth/Identity'
 import { VaultFolder } from '#/documents/VaultFolder'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { Docked } from '#/nav/head-slot'
 import { openWeb } from '#/nav/open-web'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
@@ -172,13 +173,16 @@ export default function DataPage() {
           ) : (
             <>
               <Failure>{failure}</Failure>
-              <Button
-                icon={ON_PHONE ? Download : ExternalLink}
-                label="Tout télécharger"
-                night
-                busy={busy}
-                onPress={() => void download()}
-              />
+              {/* Held above the tab bar (the owner, 2026-12-31). */}
+              <Docked>
+                <Button
+                  icon={ON_PHONE ? Download : ExternalLink}
+                  label="Tout télécharger"
+                  night
+                  busy={busy}
+                  onPress={() => void download()}
+                />
+              </Docked>
             </>
           )}
         </View>
