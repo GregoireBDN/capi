@@ -1,145 +1,44 @@
 import { Button, IconDisc } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
-import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
-import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
 import {
-  CheckIcon,
-  CopyIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-} from 'lucide-react'
-import { useState } from 'react'
+  CAPTURE_WORDS,
+  openShortcut,
+  readyHeard,
+} from '@capi/shared/capture-setup'
+import type { SetupGuide, SetupReady } from '@capi/shared/capture-setup'
+import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { writeClipboard } from '#/lib/clipboard'
 import { InstallStep, useInstall } from './InstallStep'
-import { PhoneScreen, ScreenApp } from './PhoneScreen'
 import { SetupGlyph } from './setup-icons'
 
 /*
- * The steps of a way, one a screen (#1781, the owner's « Dans la page »,
- * 2026-12-30): numbered rounds linked by a line on top, the step in a white
- * card, the words to tap in Raccourcis as solid blue chips, « Retour » and
- * « Suivant » side by side. He had found the earlier pale chips and grey
- * verbs on the pale panel hard to read. The same block is a half panel on a
- * phone and sits in the page on a computer.
+ * Setting a way up (#1821): the shortcut to install, to link, then ready,
+ * one white card and one blue key at a time. No numbered rounds nor
+ * « Suivant » (the owner, 2026-12-31): each key goes on by itself. The same
+ * block is a half panel on a phone and sits in the page on a computer.
  */
 
-/** A word to find and tap in Raccourcis. */
+/** A word to find and tap on the iPhone. */
 const Chip = ({ children }: { children: ReactNode }) => (
   <span className="key-primary inline-flex min-h-[32px] items-center rounded-full px-3 text-sm font-semibold">
     {children}
   </span>
 )
 
-/** Where one is: a round per step, those done ticked, a tap goes to one. */
-function Stepper({
-  count,
-  at,
-  onAt,
-}: {
-  count: number
-  at: number
-  onAt: (at: number) => void
-}) {
-  return (
-    <ol className="flex shrink-0 items-center px-2">
-      {Array.from({ length: count }, (_, i) => (
-        <li key={i} className={cn('flex items-center', i > 0 && 'flex-1')}>
-          {i > 0 && (
-            <span
-              aria-hidden
-              className={cn(
-                'mx-1.5 h-[4px] flex-1 rounded-full',
-                i <= at ? 'bg-primary' : 'bg-primary/25',
-              )}
-            />
-          )}
-          <button
-            type="button"
-            aria-label={`Étape ${i + 1}`}
-            aria-current={i === at ? 'step' : undefined}
-            onClick={() => onAt(i)}
-            className={cn(
-              'touch-hitbox relative flex size-[30px] shrink-0 items-center justify-center rounded-full text-[14px] leading-none font-bold tabular-nums outline-none',
-              'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2',
-              i <= at ? 'key-primary' : 'card-surface text-muted-foreground',
-              i === at && 'ring-primary/30 ring-4',
-            )}
-          >
-            {i < at ? (
-              <CheckIcon
-                aria-hidden
-                className="size-[15px]"
-                strokeWidth={3.2}
-              />
-            ) : (
-              i + 1
-            )}
-          </button>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-/**
- * « Copier », on the corner of the field the sentence is written in
- * (the owner's « La phrase dans l'écran », 2026-12-30).
- */
-function CopyKey({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
-  const Icon = copied ? CheckIcon : CopyIcon
-  return (
-    <button
-      type="button"
-      onClick={() =>
-        void writeClipboard(text).then(
-          () => setCopied(true),
-          () => undefined,
-        )
-      }
-      className="key-primary ring-background touch-hitbox focus-visible:outline-ring relative flex h-[38px] items-center gap-[7px] rounded-full px-[15px] text-[14.5px] leading-none font-semibold ring-[3px] focus-visible:outline-2 focus-visible:outline-offset-2"
-    >
-      <Icon aria-hidden className="size-[15px]" strokeWidth={2.6} />
-      {copied ? CAPTURE_WORDS.copied : CAPTURE_WORDS.copy}
-    </button>
-  )
-}
-
-/** One step: its icon, its few words, what to tap. */
-function StepCard({ step, heard }: { step: SetupStep; heard: string }) {
-  // A drawn telephone is cut by the card: it stands on its foot, or hangs
-  // from its top when what to tap is at the bottom of the screen.
-  const low = step.screen?.foot !== undefined
-  const phone = step.screen && (
-    <PhoneScreen
-      screen={step.screen}
-      corner={step.describe && <CopyKey text={step.describe} />}
-    />
-  )
+/** Linked: how to use it, or the switch left to turn on. */
+function ReadyCard({ ready }: { ready: SetupReady }) {
   return (
     <section
-      aria-label={heard}
-      className={cn(
-        'card-surface flex flex-[1_0_auto] flex-col items-center gap-3 overflow-hidden rounded-3xl px-4 text-center',
-        !low && 'pt-5',
-        (low || !step.screen) && 'pb-5',
-        !step.screen && 'justify-center',
-      )}
+      aria-label={readyHeard(ready)}
+      className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-3 rounded-3xl px-4 py-5 text-center"
     >
-      {low && phone}
-      {step.screen ? (
-        <ScreenApp screen={step.screen} />
-      ) : (
-        <IconDisc color="var(--primary)" size="xl">
-          <SetupGlyph icon={step.icon} />
-        </IconDisc>
-      )}
+      <IconDisc color="var(--primary)" size="xl">
+        <SetupGlyph icon={ready.icon} />
+      </IconDisc>
       <h3 className="w-full text-lg leading-tight font-semibold text-balance">
-        {step.say}
+        {ready.say}
       </h3>
-      <div className="flex flex-col items-center gap-2.5 empty:hidden">
-        {step.does.map(({ verb, tap }) => (
+      <div className="flex flex-col items-center gap-2.5">
+        {ready.does.map(({ verb, tap }) => (
           <p
             key={tap}
             className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm font-medium"
@@ -149,47 +48,52 @@ function StepCard({ step, heard }: { step: SetupStep; heard: string }) {
           </p>
         ))}
       </div>
-      {!low && phone}
     </section>
   )
 }
 
-/**
- * A way's steps: `at` is the step shown, `end` what the last step offers in
- * place of « Suivant » (« Ouvrir Raccourcis » on a phone). The first step
- * installs the shortcut right here (`InstallStep`): never a second panel,
- * and « Retour » always goes one back (the owner, 2026-12-31).
- */
-export function GuideSteps({
+const KEY = 'min-w-0 flex-[1.8] px-2 whitespace-nowrap'
+
+/** The blue key once ready: the shortcut's switch, else it is over. */
+function ReadyKey({
   guide,
-  at,
-  onAt,
-  end,
+  onDone,
 }: {
   guide: SetupGuide
-  at: number
-  onAt: (at: number) => void
-  end?: ReactNode
+  onDone: () => void
 }) {
-  const count = guide.steps.length
-  const last = at === count - 1
-  const step = guide.steps[at]
-  const install = useInstall(() => onAt(at + 1))
+  if (!guide.ready.switchOn)
+    return (
+      <Button type="button" size="xl" className={KEY} onClick={onDone}>
+        {CAPTURE_WORDS.done}
+      </Button>
+    )
+  return (
+    <Button asChild size="xl" className={KEY}>
+      <a href={openShortcut(guide.shortcut)}>{CAPTURE_WORDS.openShortcut}</a>
+    </Button>
+  )
+}
+
+/** `onDone` closes the panel; a computer has none, nor that last key. */
+export function GuideSteps({
+  guide,
+  onDone,
+}: {
+  guide: SetupGuide
+  onDone?: () => void
+}) {
+  const install = useInstall()
   const { phase } = install
-  const installs = step.installs !== undefined
-  const inside = installs && phase !== 'install'
   return (
     <div className="flex min-h-full flex-1 flex-col gap-4">
-      {/* Install, then ready: two steps need no rounds. */}
-      {count > 2 && <Stepper count={count} at={at} onAt={onAt} />}
-      {step.installs ? (
-        <InstallStep install={install} file={step.installs} />
+      {phase === 'ready' ? (
+        <ReadyCard ready={guide.ready} />
       ) : (
-        <StepCard step={step} heard={stepHeard(step, at, count)} />
+        <InstallStep install={install} phase={phase} file={guide.shortcut} />
       )}
-      {/* Side by side, back on the left, as in the app (his ask, 2026-12-30). */}
       <div className="flex shrink-0 gap-2">
-        {(at > 0 || inside) && (
+        {phase !== 'install' && (
           <Button
             type="button"
             variant="secondary"
@@ -198,26 +102,26 @@ export function GuideSteps({
             iconStart={
               <ArrowLeftIcon aria-hidden className="max-[360px]:hidden" />
             }
-            onClick={() => (inside ? install.back() : onAt(at - 1))}
+            onClick={install.back}
           >
             {CAPTURE_WORDS.back}
           </Button>
         )}
-        {installs && phase === 'identity' ? null : last ? (
-          end
-        ) : (
+        {(phase === 'install' || phase === 'link') && (
           <Button
             type="button"
-            variant={installs ? 'secondary' : 'primary'}
+            variant="secondary"
             size="xl"
-            className="min-w-0 flex-[1.8] px-2 whitespace-nowrap"
-            iconEnd={<ArrowRightIcon aria-hidden />}
-            onClick={() =>
-              installs && !inside ? install.installed() : onAt(at + 1)
-            }
+            className={KEY}
+            onClick={install.pass}
           >
-            {installs && !inside ? CAPTURE_WORDS.installed : CAPTURE_WORDS.next}
+            {phase === 'install'
+              ? CAPTURE_WORDS.installed
+              : CAPTURE_WORDS.linked}
           </Button>
+        )}
+        {phase === 'ready' && onDone && (
+          <ReadyKey guide={guide} onDone={onDone} />
         )}
       </div>
     </div>

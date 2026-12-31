@@ -24,12 +24,6 @@ import { captureCardsQuery, captureWaysQuery } from './queries'
 import { SETUP_COLORS, SetupGlyph } from './setup-icons'
 import { GuideSheet } from './ShortcutSheets'
 
-/** The way whose steps show, and the step. */
-interface Shown {
-  key: SetupGuideKey
-  at: number
-}
-
 /**
  * Réglages › Saisie automatique (#1018, redone in #1781 on the owner's
  * « Le compteur » and « Dans la page »): how many of the three ways to note
@@ -42,12 +36,10 @@ interface Shown {
 export function AutoCapturePage() {
   const isMobile = useIsMobile()
   const used = useQuery(captureWaysQuery).data ?? []
-  const [picked, setPicked] = useState<Shown | null>(null)
+  const [picked, setPicked] = useState<SetupGuideKey | null>(null)
 
-  const shown =
-    picked ?? (isMobile ? null : { key: firstWayToDo(used).key, at: 0 })
-  const guide = captureGuide(shown?.key) ?? null
-  const setAt = (at: number) => shown && setPicked({ key: shown.key, at })
+  const shown = picked ?? (isMobile ? undefined : firstWayToDo(used).key)
+  const guide = captureGuide(shown) ?? null
 
   return (
     <div className="@container space-y-6">
@@ -63,13 +55,13 @@ export function AutoCapturePage() {
                 key={way.key}
                 way={way}
                 works={wayWorks(way, used)}
-                current={!isMobile && way.key === shown?.key}
-                onOpen={() => setPicked({ key: way.key, at: 0 })}
+                current={!isMobile && way.key === shown}
+                onOpen={() => setPicked(way.key)}
               />
             ))}
           </ul>
         </div>
-        {!isMobile && guide && shown && (
+        {!isMobile && guide && (
           <section
             aria-label={guide.title}
             className="flex min-h-[520px] min-w-0 flex-col gap-3 @min-[640px]:row-span-2"
@@ -79,12 +71,7 @@ export function AutoCapturePage() {
               <SmartphoneIcon aria-hidden className="size-[15px]" />
               {ON_IPHONE}
             </p>
-            <GuideSteps
-              key={guide.key}
-              guide={guide}
-              at={shown.at}
-              onAt={setAt}
-            />
+            <GuideSteps key={guide.key} guide={guide} />
           </section>
         )}
         <MyCards />
@@ -92,8 +79,6 @@ export function AutoCapturePage() {
 
       <GuideSheet
         guide={isMobile ? guide : null}
-        at={shown?.at ?? 0}
-        onAt={setAt}
         onClose={() => setPicked(null)}
       />
     </div>

@@ -22,21 +22,21 @@ import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
 import { toast } from '#/lib/toast'
 import { openApp } from './open-app'
-import { ShortcutsMark } from './PhoneScreen'
+import { ShortcutsMark } from './ShortcutsMark'
 
 /**
- * The first step's two keys (#1821). « Relier » makes the code the shortcut
+ * The two keys that set a way up (#1821). « Relier » makes the code the shortcut
  * needs (#1017: it only notes payments), shown nowhere and kept in this
- * state only, then opens the shortcut with it and goes to the next step.
+ * state only, then opens the shortcut with it and says it is ready.
  */
-export function useInstall(onLinked: () => void) {
+export function useInstall() {
   const queryClient = useQueryClient()
   const tokens = useQuery(accessTokensQuery)
   const [phase, setPhase] = useState<InstallPhase>('install')
   const [token, setToken] = useState<string | null>(null)
   const open = (file: ShortcutFile, code: string) => {
     openApp(linkShortcut(file, captureCode(window.location.origin, code)))
-    onLinked()
+    setPhase('ready')
   }
   const create = useMutation({
     mutationFn: () =>
@@ -62,7 +62,8 @@ export function useInstall(onLinked: () => void) {
   return {
     phase,
     busy: create.isPending,
-    installed: () => setPhase('link'),
+    /** Done before: on to the next. */
+    pass: () => setPhase(phase === 'install' ? 'link' : 'ready'),
     back: () => setPhase(installBack(phase)),
     link: (file: ShortcutFile) => {
       if (token) open(file, token)
@@ -75,16 +76,17 @@ export function useInstall(onLinked: () => void) {
 
 export type Install = ReturnType<typeof useInstall>
 
-/** The first step: one key at a time, in the steps' own panel. */
+/** Install, then link: one key at a time, in the way's own panel. */
 export function InstallStep({
   install,
+  phase,
   file,
 }: {
   install: Install
+  phase: Exclude<InstallPhase, 'ready'>
   file: ShortcutFile
 }) {
   const { user } = useAuth()
-  const { phase } = install
   const title = (
     <h3 className="w-full text-center text-lg leading-tight font-semibold text-balance">
       {INSTALL_TITLES[phase]}
@@ -123,7 +125,7 @@ export function InstallStep({
         </Button>
       ) : (
         <Button asChild size="xl">
-          <a href={SHORTCUT_LINKS[file]} onClick={install.installed}>
+          <a href={SHORTCUT_LINKS[file]} onClick={install.pass}>
             <DownloadIcon aria-hidden />
             {CAPTURE_WORDS.install}
           </a>

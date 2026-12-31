@@ -1,34 +1,13 @@
-import {
-  CameraIcon,
-  CreditCardIcon,
-  DownloadIcon,
-  ImageIcon,
-  InboxIcon,
-  MicIcon,
-  PlayIcon,
-  ShareIcon,
-  SmartphoneIcon,
-  SmartphoneNfcIcon,
-  TypeIcon,
-  ZapIcon,
-} from 'lucide-react'
+import { CameraIcon, MicIcon, ShareIcon, SmartphoneNfcIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { SetupIcon, SetupTone } from '@capi/shared/capture-setup'
 
 /** The icons of « Saisie automatique », drawn here for the shared words. */
 const SETUP_ICONS: Record<SetupIcon, LucideIcon> = {
-  zap: ZapIcon,
-  card: CreditCardIcon,
-  text: TypeIcon,
-  play: PlayIcon,
   mic: MicIcon,
-  phone: SmartphoneIcon,
   pay: SmartphoneNfcIcon,
-  download: DownloadIcon,
-  image: ImageIcon,
   camera: CameraIcon,
   share: ShareIcon,
-  inbox: InboxIcon,
 }
 
 export const SETUP_COLORS: Record<SetupTone, string> = {

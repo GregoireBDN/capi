@@ -10,7 +10,6 @@ import type { InstallPhase, ShortcutFile } from '@capi/shared/capture-setup'
 import { useQuery } from '@tanstack/react-query'
 import { Download, Link } from 'lucide-react-native'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { Linking, View } from 'react-native'
 import { accessKeysQuery, createAccessKey } from '#/assistants/queries'
 import { Failure } from '#/auth/AuthFrame'
@@ -20,23 +19,23 @@ import { ORIGIN } from '#/lib/api-client'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
-import { ShortcutsMark } from './PhoneScreen'
+import { WayCard } from './WayCard'
+import { ShortcutsMark } from './ShortcutsMark'
 
 /** Hands an address to iOS: Raccourcis opens on it. */
-const openLink = (address: string) => {
+export const openLink = (address: string) => {
   haptic.open()
   void Linking.openURL(address).catch(() => undefined)
 }
 
 /**
- * The first step's two keys (#1821, the web's `useInstall`). « Relier »
+ * The two keys that set a way up (#1821, the web's `useInstall`). « Relier »
  * makes the code the shortcut needs (#1017: it only notes payments), shown
  * nowhere and kept in the panel's state only, then opens the shortcut with
- * it and goes to the next step.
+ * it and says it is ready.
  */
-export function useInstall(onLinked: () => void) {
+export function useInstall() {
   const taken = useQuery(accessKeysQuery).data ?? []
   const [asked, setAsked] = useState<InstallPhase>('install')
   const [token, setToken] = useState<string | null>(null)
@@ -45,14 +44,15 @@ export function useInstall(onLinked: () => void) {
   const phase = fresh.stale ? ('identity' as const) : asked
   const open = (file: ShortcutFile, code: string) => {
     openLink(linkShortcut(file, captureCode(ORIGIN, code)))
-    onLinked()
+    setAsked('ready')
   }
   return {
     phase,
     failure,
     busy: fresh.busy,
     again: fresh.again,
-    installed: () => setAsked('link'),
+    /** Done before: on to the next. */
+    pass: () => setAsked(phase === 'install' ? 'link' : 'ready'),
     back: () => {
       setFailure(null)
       if (phase === 'identity') fresh.forget()
@@ -79,17 +79,17 @@ export function useInstall(onLinked: () => void) {
 
 export type Install = ReturnType<typeof useInstall>
 
-/** The first step: one key at a time, in the steps' own panel. */
+/** Install, then link: one key at a time, in the way's own panel. */
 export function InstallStep({
   install,
+  phase,
   file,
-  height,
 }: {
   install: Install
+  phase: Exclude<InstallPhase, 'ready'>
   file: ShortcutFile
-  height: number
 }) {
-  const { phase, busy, failure } = install
+  const { busy, failure } = install
   const title = (
     <T size={24} weight={600} style={{ textAlign: 'center' }}>
       {INSTALL_TITLES[phase]}
@@ -104,7 +104,7 @@ export function InstallStep({
       </View>
     )
   return (
-    <ReadyCard height={height}>
+    <WayCard>
       <ShortcutsMark size={72} />
       {title}
       {phase === 'link' ? (
@@ -120,33 +120,11 @@ export function InstallStep({
           label={CAPTURE_WORDS.install}
           onPress={() => {
             openLink(SHORTCUT_LINKS[file])
-            install.installed()
+            install.pass()
           }}
         />
       )}
       <Failure>{failure}</Failure>
-    </ReadyCard>
-  )
-}
-
-function ReadyCard({
-  height,
-  children,
-}: {
-  height: number
-  children: ReactNode
-}) {
-  return (
-    <Card
-      style={{
-        minHeight: height,
-        padding: 18,
-        gap: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {children}
-    </Card>
+    </WayCard>
   )
 }

@@ -1,87 +1,70 @@
 import {
   CAPTURE_WORDS,
   captureGuide,
-  SHORTCUTS_APP,
+  openShortcut,
 } from '@capi/shared/capture-setup'
+import type { SetupGuide } from '@capi/shared/capture-setup'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft, ArrowRight } from 'lucide-react-native'
-import { useState } from 'react'
-import { Linking, View } from 'react-native'
-import { GuideSteps } from '#/capture/GuideSteps'
-import { useInstall } from '#/capture/InstallStep'
-import { haptic } from '#/lib/haptics'
+import { ArrowLeft } from 'lucide-react-native'
+import { View } from 'react-native'
+import { InstallStep, openLink, useInstall } from '#/capture/InstallStep'
+import { ReadyStep } from '#/capture/ReadyStep'
 import { Button } from '#/ui/Button'
 import { KeyboardDock } from '#/ui/KeyboardDock'
 import { PanelPage } from '#/ui/PanelPage'
 import { Sheet } from '#/ui/Sheet'
 
-/** The step a link asks for (`?etape=2`), kept inside the guide. */
-const firstStep = (asked: string | undefined, count: number) => {
-  const at = Number(asked) - 1
-  return Number.isInteger(at) && at > 0 && at < count ? at : 0
-}
-
 /**
  * « Quand je paie », « En le disant » or « Avec une photo »
- * (`?pour=apple_pay|siri|image`, #1018, #1020, redone in #1781), a half
- * panel: the steps to follow on the iPhone, one a screen, « Retour » and
- * « Suivant » side by side at its foot, « Ouvrir Raccourcis » on the last.
- * The shortcut is installed in the first step itself (#1821): never a
- * second panel, and « Retour » always goes one back. The words are the web app's
- * (`CAPTURE_GUIDES`).
+ * (`?pour=apple_pay|siri|image`, #1018, #1020, redone in #1821), a half
+ * panel: the shortcut to install, to link, then ready, one white card and
+ * one blue key at a time. No numbered rounds nor « Suivant » (the owner,
+ * 2026-12-31): each key goes on by itself, « Retour » one back. The words
+ * are the web app's (`CAPTURE_GUIDES`).
  */
 export default function ShortcutPanel() {
-  const { pour, etape } = useLocalSearchParams<{
-    pour?: string
-    etape?: string
-  }>()
+  const { pour } = useLocalSearchParams<{ pour?: string }>()
   const guide = captureGuide(pour)
-  const [at, setAt] = useState(() => firstStep(etape, guide?.steps.length ?? 0))
-  const install = useInstall(() => setAt((now) => now + 1))
+  const install = useInstall()
   if (!guide) return <Sheet>{null}</Sheet>
-  const last = at === guide.steps.length - 1
-  const installs = guide.steps[at].installs !== undefined
   const { phase } = install
-  const inside = installs && phase !== 'install'
-  const go = (to: number) => {
-    haptic.key()
-    setAt(to)
-  }
   return (
     <Sheet>
       <PanelPage title={guide.title} foot={110}>
-        <GuideSteps guide={guide} at={at} onAt={setAt} install={install} />
+        {phase === 'ready' ? (
+          <ReadyStep ready={guide.ready} />
+        ) : (
+          <InstallStep install={install} phase={phase} file={guide.shortcut} />
+        )}
       </PanelPage>
       <KeyboardDock>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {(at > 0 || inside) && (
+          {phase !== 'install' && (
             <View style={{ flex: 1 }}>
               <Button
                 kind="quiet"
                 icon={ArrowLeft}
                 label={CAPTURE_WORDS.back}
-                onPress={() => (inside ? install.back() : go(at - 1))}
+                onPress={install.back}
               />
             </View>
           )}
-          {!(installs && phase === 'identity') && (
+          {(phase === 'install' || phase === 'link') && (
             <View style={{ flex: 1.8 }}>
-              {last ? (
-                <LastKey automation={guide.steps[at].describe !== undefined} />
-              ) : (
-                <Button
-                  kind={installs ? 'quiet' : 'solid'}
-                  icon={ArrowRight}
-                  label={
-                    installs && !inside
-                      ? CAPTURE_WORDS.installed
-                      : CAPTURE_WORDS.next
-                  }
-                  onPress={() =>
-                    installs && !inside ? install.installed() : go(at + 1)
-                  }
-                />
-              )}
+              <Button
+                kind="quiet"
+                label={
+                  phase === 'install'
+                    ? CAPTURE_WORDS.installed
+                    : CAPTURE_WORDS.linked
+                }
+                onPress={install.pass}
+              />
+            </View>
+          )}
+          {phase === 'ready' && (
+            <View style={{ flex: 1.8 }}>
+              <ReadyKey guide={guide} />
             </View>
           )}
         </View>
@@ -90,17 +73,14 @@ export default function ShortcutPanel() {
   )
 }
 
-/** The last step's key: to Raccourcis for an automation, else it is over. */
-function LastKey({ automation }: { automation: boolean }) {
-  if (!automation)
+/** The blue key once ready: the shortcut's switch, else it is over. */
+function ReadyKey({ guide }: { guide: SetupGuide }) {
+  if (!guide.ready.switchOn)
     return <Button label={CAPTURE_WORDS.done} onPress={() => router.back()} />
   return (
     <Button
-      label={CAPTURE_WORDS.openShortcuts}
-      onPress={() => {
-        haptic.open()
-        void Linking.openURL(SHORTCUTS_APP).catch(() => undefined)
-      }}
+      label={CAPTURE_WORDS.openShortcut}
+      onPress={() => openLink(openShortcut(guide.shortcut))}
     />
   )
 }
