@@ -234,7 +234,7 @@ function GroupTabs({ group }: Pick<PageHeaderProps, 'group'>) {
 function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
   return (
-    <div data-head-part className="shrink-0 md:-my-2">
+    <div data-head-part className="ml-auto shrink-0 md:-my-2">
       {group.end}
     </div>
   )
@@ -327,6 +327,8 @@ export function PageHeader({
               className={cn(
                 'relative',
                 lead && 'min-w-0 flex-1',
+                // Its tabs right beside it, on a computer.
+                group && 'min-[72rem]:mr-3 min-[72rem]:flex-none',
                 FOLDED.column,
               )}
             >

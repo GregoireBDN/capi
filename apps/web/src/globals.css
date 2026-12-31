@@ -884,6 +884,8 @@ img[data-broken] {
 @media (width < 72rem) {
   [data-page-header][data-group] {
     --head-tabs: 54px;
+    /* The list is theirs: close under them. */
+    margin-block-end: 16px;
   }
   [data-page-header][data-group] > [data-page-header-bar] {
     padding-block-end: var(--head-tabs);

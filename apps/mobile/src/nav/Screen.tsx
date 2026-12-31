@@ -240,7 +240,8 @@ function Held({ children }: { children: (frame: Frame) => ReactNode }) {
           {children({
             ...held,
             folded: state.folded,
-            top: parts.head ? top + HEAD.whole + tabs : 0,
+            // The rows of a group start close under its tabs.
+            top: parts.head ? top + HEAD.whole + (tabs && TABS.high + 2) : 0,
             foot: parts.foot ? FOOT.key + FOOT.under : 0,
           })}
           {parts.foot && <Foot>{parts.foot}</Foot>}
