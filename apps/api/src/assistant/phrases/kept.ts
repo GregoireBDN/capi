@@ -33,6 +33,7 @@ export const kept: IntentPhrases = {
     'mes justificatifs de novembre',
     "qu'est-ce qu'il y a dans mon coffre",
     'pouvez-vous me montrer mes papiers',
+    "les papiers que j'ai rangés",
   ],
   trips: [
     "qui paie l'essence ce mois-ci",
@@ -62,5 +63,6 @@ export const kept: IntentPhrases = {
     'parle-moi de mes voitures',
     'l’essence de ma voiture ce mois-ci',
     'combien de km au compteur',
+    'ma voiture me coûte combien au kilomètre',
   ],
 }

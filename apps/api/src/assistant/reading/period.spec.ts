@@ -36,6 +36,11 @@ describe('readPeriod', () => {
     ['ce trimestre', '2026-10-01 2026-12-31'],
     ['le trimestre dernier', '2026-07-01 2026-09-30'],
     ['cette année', '2026-01-01 2026-12-31'],
+    // Read as since ever, it gave the total of every year.
+    ['depuis le début du mois', '2026-12-01 2026-12-31'],
+    ['depuis le début de l’année', '2026-01-01 2026-12-31'],
+    ['depuis le début de la semaine', '2026-12-28 2027-01-03'],
+    ['depuis le début', '2000-01-01 2026-12-29'],
     ['l’année dernière', '2025-01-01 2025-12-31'],
     ['l’an dernier', '2025-01-01 2025-12-31'],
     ['en 2025', '2025-01-01 2025-12-31'],

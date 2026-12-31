@@ -70,6 +70,9 @@ export const entries: IntentPhrases = {
     "je voudrais une nouvelle enveloppe pour l'anniversaire de Léa",
     'démarrer une enveloppe',
     "il me faut 2000 euros pour l'été prochain, crée une enveloppe",
+    "je veux mettre de l'argent de côté pour un voyage",
+    "un nouvel objectif d'épargne",
+    'crée une tirelire pour les travaux',
   ],
   share: [
     'partage le resto avec Léa',
@@ -115,6 +118,8 @@ export const entries: IntentPhrases = {
     "pouvez-vous noter que Léa m'a remboursé",
     "elle m'a rendu mes sous",
     "j'ai fini de rembourser Paul",
+    "Paul m'a envoyé 30 euros",
+    "Inès m'a fait un virement de 15",
   ],
   cancel_subscription: [
     "j'ai résilié Netflix",

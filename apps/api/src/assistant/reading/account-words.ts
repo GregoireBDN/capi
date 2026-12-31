@@ -18,7 +18,7 @@ export const ACCOUNT_WORDS: readonly (readonly [AccountType, RegExp])[] = [
   ['savings', /\b(?:livrets?|ldds?|lep|pel|cel|comptes? epargne)\b/],
   [
     'checking',
-    /\b(?:comptes? (?:courants?|cheques?|bancaires?|principal)|cartes? (?:bleues?|bancaires?|visa|mastercard|de credit)|cb|(?:mon|ma|le|ce|du|au) (?:compte|carte))\b/,
+    /\b(?:comptes? (?:courants?|cheques?|bancaires?|principal)|cartes? (?:bleues?|bancaires?|visa|mastercard|de credit)|cb|(?:mon|ma|le|ce|du|au) (?:compte(?! rendu)|carte))\b/,
   ],
 ]
 

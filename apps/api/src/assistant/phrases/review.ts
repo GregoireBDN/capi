@@ -36,6 +36,9 @@ export const review: IntentPhrases = {
     "est-ce que j'ai déjà payé l'électricien",
     'un débit que je ne reconnais pas',
     'mes opérations',
+    'un débit inconnu sur mon compte',
+    'je ne reconnais pas un prélèvement',
+    "on m'a débité en double",
   ],
   income: [
     "combien j'ai gagné ce mois-ci",
@@ -63,6 +66,9 @@ export const review: IntentPhrases = {
     "j'ai été payé",
     "ce que j'ai encaissé cette année",
     "combien m'ont rapporté mes loyers",
+    "ma sœur m'a envoyé combien",
+    "combien mes grands-parents m'ont offert",
+    "l'argent entré sur mon compte",
   ],
   refunds: [
     "combien on m'a remboursé en novembre",
@@ -75,6 +81,7 @@ export const review: IntentPhrases = {
     'total des remboursements',
     "combien la Sécu m'a remboursé",
     "qui m'a remboursé un achat",
+    "on m'a recrédité un achat",
   ],
   savings: [
     "combien j'ai mis de côté ce mois-ci",
@@ -123,6 +130,8 @@ export const review: IntentPhrases = {
     'avancement de mes enveloppes',
     "montrez-moi mes enveloppes s'il vous plaît",
     "la cagnotte pour l'anniversaire",
+    'combien dans ma tirelire',
+    'où en sont mes cagnottes',
   ],
   investments: [
     'mes placements',
@@ -188,6 +197,8 @@ export const review: IntentPhrases = {
     'est-ce que tout va bien côté argent',
     'quelle est ma situation financière',
     'l’état de mes finances',
+    "est-ce que je m'en sors",
+    'ça se passe comment côté argent',
   ],
   year: [
     'mon année en résumé',
@@ -227,6 +238,7 @@ export const review: IntentPhrases = {
     "ce mois-ci c'était un bon mois",
     'terminer le mois',
     'le rapport du mois',
+    'octobre a donné quoi',
   ],
   todo: [
     "qu'est-ce que j'ai à faire",
@@ -271,5 +283,7 @@ export const review: IntentPhrases = {
     'pouvez-vous me dire si mes relevés sont à jour',
     'ma banque est synchronisée',
     'dernière mise à jour des comptes',
+    "tes données s'arrêtent quand",
+    'de quand date le dernier chiffre',
   ],
 }

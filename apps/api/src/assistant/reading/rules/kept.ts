@@ -2,7 +2,7 @@ import { both, either, never, type Rule, says, told } from './rule'
 
 /** Done with a paper or a trip, not asked of it: « range ma facture ». */
 export const FILES_IT = told(
-  /\b(?:rang\w+|depos\w+|scann\w+|class\w+|stock\w+|gard\w+|archiv\w+|ajout\w+|enregistr\w+|conserv\w+|organis\w+|sais\w+|not(?:e|er|ez)|import\w*|telecharg\w+|mets|met|mettre|joind\w+|voila)\b/,
+  /\b(?:rang\w+|depos\w+|scann\w+|class\w+|stock\w+|gard\w+|archiv\w+|ajout\w+|enregistr\w+|conserv\w+|organis\w+|sais\w+|not(?:e|er|ez)|import(?:e|er|ez|ons)?|telecharg\w+|mets|met|mettre|joind\w+|voila)\b/,
 )
 
 /** What is written on a payslip, and nowhere else in Capi. */
@@ -17,7 +17,7 @@ const STATEMENT = /\breleves?\b/
 const PAPER =
   /\b(?:documents?|papiers?|justificatifs?|contrats?|garanties?|attestations?|quittances?|certificats?|devis|factures?|tickets? de caisse|avis d (?:imposition|echeance)|bail|baux|ordonnances?|pdf|coffre|cartes? (?:grise|vitale|d identite)|passeports?|permis de conduire|livret de famille|diplomes?|rib)\b/
 const LOOKED_FOR =
-  /\b(?:as tu|tu as|ai je|avez vous|vous avez|cherch\w+|(?:re)?trouv\w+|montr\w+|affich\w+|voir|ou (?:est|sont|j ai mis|je trouve)|j ai (?:encore |bien |toujours )?(?:un|une|le|la|mon|ma|mes)|(?:mes|mon|combien (?:de|d)) (?:documents?|papiers?|justificatifs?|pdf|coffre)|en pdf)\b/
+  /\b(?:as tu|tu as|t as|ai je|avez vous|vous avez|cherch\w+|(?:re)?trouv\w+|montr\w+|affich\w+|voir|ou (?:est|sont|j ai mis|je trouve)|j ai (?:encore |bien |toujours )?(?:un|une|le|la|mon|ma|mes)|(?:mes|mon|combien (?:de|d)) (?:documents?|papiers?|justificatifs?|pdf|coffre)|en pdf|quels? (?:documents?|papiers?|justificatifs?|contrats?)|quelles? (?:factures?|garanties?|attestations?|quittances?))\b/
 /** « Mon contrat d’assurance »: named, nothing else asked. */
 const NAMED =
   /^(?:(?:et|donc) )?(?:mon|ma|mes|le|la|les|un|une) (?:\S+ )?(?:documents?|papiers?|justificatifs?|contrats?|garanties?|attestations?|quittances?|certificats?|devis|factures?|tickets? de caisse|avis|bail|ordonnances?|carte (?:grise|vitale|d identite)|passeport|permis de conduire|livret de famille|diplomes?|rib)\b(?!.*\b(?:mensuel\w*|par mois|combien)\b)/
@@ -25,6 +25,9 @@ const NAMED =
 /** « Le dernier document ajouté »: asked, not one more to file. */
 const FILED_LAST =
   /\bderniere?s? (?:documents?|papiers?|justificatifs?|pdf|factures?)\b/
+
+/** « Le bail est rangé où »: it is there, where is asked. */
+const FILED_WHERE = /\bou\b.*\b(?:est|sont) range|\b(?:est|sont) range\w* ou\b/
 
 const KM = /\b(?:km|kilometres?|kilometrages?|bornes|trajets?|roul\w+)\b/
 /** « 45 km »: one to note, not one to count. */
@@ -39,6 +42,8 @@ const EACH_PART =
 
 /** « Le compteur de ma voiture », « combien de km a la Clio ». */
 const ODOMETER = /\b(?:compteurs?|kilometrages?|km (?:a|au|sur))\b/
+/** « Combien elle me revient au kilomètre »: its cost, on Voitures. */
+const A_KM = /\b(?:au|par|du) (?:km|kilometre)\b/
 /** A figure that Opérations counts over months, whatever the car. */
 const OVER_MONTHS =
   /\b(?:par (?:mois|an|annee|semaine|jour|plein)|chaque (?:mois|fois)|moyen\w*|d habitude|compar\w+|(?:plus|moins|autant) qu\w*|combien de fois|derniere? (?:fois|pleins?)|pourcentage|quel mois|quand)\b/
@@ -61,8 +66,14 @@ export const KEPT: readonly Rule[] = [
         both(says(PAPER), never(says(STATEMENT))),
         both(says(STATEMENT), says(/\b(?:pdf|coffre|documents?)\b/)),
       ),
-      either(never(FILES_IT), says(FILED_LAST)),
-      either(says(LOOKED_FOR), says(NAMED), says(STATEMENT), says(FILED_LAST)),
+      either(
+        both(
+          never(FILES_IT),
+          either(says(LOOKED_FOR), says(NAMED), says(STATEMENT)),
+        ),
+        says(FILED_LAST),
+        says(FILED_WHERE),
+      ),
     ),
   },
   {
@@ -74,6 +85,7 @@ export const KEPT: readonly Rule[] = [
       never(told(/\b(?:j ai|on a|je (?:fais|prends|vais))\b/)),
       either(
         says(ODOMETER),
+        says(A_KM),
         both(never(says(KM)), never(says(EACH_PART)), never(says(OVER_MONTHS))),
       ),
     ),

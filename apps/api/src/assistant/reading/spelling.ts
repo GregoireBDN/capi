@@ -11,7 +11,7 @@ const SHORT: readonly (readonly [RegExp, string])[] = [
     /^(?:cb|kb|cmb|cbn)(?= (?:j|je|il|on|de|d|y|ca|me|chez|en|sur)\b)/,
     'combien',
   ],
-  [/\b(?:kb|cmb|cbn|cmbien|combi1)\b/g, 'combien'],
+  [/\b(?:kb|cmb|cbn|cmbien|combi1|kombien)\b/g, 'combien'],
   [/\bg\b/g, 'j ai'],
   [/\bjai\b/g, 'j ai'],
   [/\bya\b/g, 'y a'],
@@ -42,6 +42,8 @@ const SHORT: readonly (readonly [RegExp, string])[] = [
     '$1$2 salaire',
   ],
   [/\b(j ai(?: deja)?) ete payee?\b/g, '$1 recu mon salaire'],
+  // « Bilan de santé financier »: nothing a doctor is paid for.
+  [/\bsante financiere?\b/g, 'situation financiere'],
   [/\bvs\b/g, 'versus'],
   [/\bds\b/g, 'dans'],
   [/\bpr\b/g, 'pour'],
@@ -92,7 +94,7 @@ const swapped = (said: string, word: string) =>
 
 /** Real words, one or two letters away from one of Capi's. */
 const NO_TYPO = new Set(
-  'athenes coiffure espagne femme massage montagne paris plage poker'.split(
+  'athenes coiffure espagne femme massage montagne parents paris plage poker'.split(
     ' ',
   ),
 )

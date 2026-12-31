@@ -53,6 +53,9 @@ export const money: IntentPhrases = {
     "qu'est-ce qui a augmenté dans mes dépenses",
     "ce que m'a coûté le chat cette année",
     'dépenses du trimestre',
+    "qu'est-ce qui a le plus augmenté",
+    "j'en suis à combien depuis le début du mois",
+    "j'ai été sage ce mois-ci",
   ],
   balances: [
     "combien j'ai sur mon compte",
@@ -114,6 +117,8 @@ export const money: IntentPhrases = {
     "la valeur de tout ce que j'ai",
     'mon patrimoine en graphe',
     "combien j'ai gagné en patrimoine depuis janvier",
+    'mon capital a-t-il grossi',
+    "combien d'argent j'ai au total",
   ],
   budget: [
     'il me reste combien pour les courses',
@@ -147,7 +152,10 @@ export const money: IntentPhrases = {
     "les budgets que j'ai dépassés le mois dernier",
     'mes cibles',
     'on a mangé le budget courses',
+    'le budget sorties a sauté',
     'budget restant',
+    'je peux encore acheter quelque chose sans dépasser',
+    'est-ce que je déborde',
   ],
   forecast: [
     'il me restera combien à la fin du mois',
@@ -211,6 +219,7 @@ export const money: IntentPhrases = {
     'ce qui revient chaque mois',
     "mon loyer c'est combien",
     'abonnements',
+    'mes engagements de chaque mois',
   ],
   owed: [
     'combien me doit Léa',

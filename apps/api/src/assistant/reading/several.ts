@@ -37,7 +37,7 @@ export const SEVERAL_MOST = 8
 const MOST = SEVERAL_MOST / 2
 
 const EXCEPT =
-  /\b(?:sauf|hors|excepte|hormis|a part|en dehors d(?:e|es|u)|sans(?: compter)?)\b(.*)$/
+  /\b(?:sauf|hors|excepte|hormis|a part|en dehors d(?:e|es|u)|sans(?! (?:depasser|exploser|deborder))(?: compter)?)\b(.*)$/
 const AND = / (et|ou|puis) /
 
 const key = ({ categoryId, sought }: OneThing) => categoryId ?? sought
