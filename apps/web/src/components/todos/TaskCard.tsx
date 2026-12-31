@@ -59,7 +59,7 @@ export function TaskDisc({
   )
 }
 
-const FIGURE = { phone: 62, main: 66, small: 44 } as const
+const FIGURE = { phone: 62, computer: 66 } as const
 
 /** An amount written big, smaller when its card is too narrow for it. */
 function Figure({ text, size }: { text: string; size: number }) {
@@ -107,12 +107,10 @@ interface TaskCardProps {
   sub?: string
   /** An amount written, or the field it is typed in. */
   figure?: string | ReactNode
-  /** On a computer, the figure of the card that leads. */
-  lead?: boolean
   facts?: readonly PanelFact[]
   /** How many wait in this task. */
   count?: number
-  /** With several, « Plus tard » is offered on a computer too. */
+  /** What « Plus tard » passes one by one before the task itself. */
   items?: readonly { id: string }[]
   children?: ReactNode
 }
@@ -120,8 +118,8 @@ interface TaskCardProps {
 /**
  * The white card of a task (#1868, the owner's « fait sur place »): on a
  * phone its round badge, its name and its figure in the middle, « Plus
- * tard » under it; on a computer the task's name on top, all of them open
- * side by side.
+ * tard » under it; on a computer the task's name on top, « Plus tard » at
+ * its foot.
  */
 export function TaskCard(props: TaskCardProps) {
   const { look } = useTaskPlace()
@@ -222,73 +220,68 @@ function DeskCard({
   onOpen,
   sub,
   figure,
-  lead = false,
   count = 0,
-  items = [],
+  items,
   children,
 }: TaskCardProps) {
-  const { later } = useTaskPlace()
   return (
-    <DeskFrame count={count}>
+    <DeskFrame count={count} items={items}>
       {(name ?? sub ?? figure) && (
         <div className="flex flex-col items-center gap-[14px] text-center">
           <Subject
             name={name}
             onOpen={onOpen}
             sub={sub}
-            className={lead ? 'text-[25px]' : 'text-[21px]'}
+            className="text-[25px]"
           />
           {typeof figure === 'string' ? (
-            <Figure text={figure} size={lead ? FIGURE.main : FIGURE.small} />
+            <Figure text={figure} size={FIGURE.computer} />
           ) : (
             figure
           )}
         </div>
       )}
-      <div className="mt-auto">
-        {children}
-        {items.length > 1 && (
-          <div className="-mb-[12px] pt-[4px]">
-            <LaterKey onClick={() => later(items)} />
-          </div>
-        )}
-      </div>
+      {children}
     </DeskFrame>
   )
 }
 
-/** A task's card on a computer: its badge, its name, how many. */
+/** The open card on a computer: its badge, its name, how many. */
 export function DeskFrame({
   count = 0,
+  items,
   children,
 }: {
   count?: number
+  items?: readonly { id: string }[]
   children: ReactNode
 }) {
-  const { task } = useTaskPlace()
+  const { task, later } = useTaskPlace()
   return (
     <section
       aria-label={task.title}
-      className="card-surface rounded-card flex h-full flex-col gap-[16px] p-[20px]"
+      className="card-surface rounded-card flex flex-col gap-[16px] p-[20px] pb-[8px]"
     >
-      {/* In a narrow card, the name goes whole under its badge. */}
-      <div className="flex min-h-[46px] flex-wrap items-center justify-between gap-x-[13px] gap-y-[10px] @[300px]:flex-nowrap">
+      <div className="flex min-h-[46px] items-center gap-[13px]">
         <TaskDisc
           icon={task.icon}
           className="size-[46px] [&_svg]:size-[24px]"
         />
-        <h2 className="order-1 min-w-0 basis-full text-[20px] leading-tight font-semibold tracking-[-0.02em] [overflow-wrap:normal] @[300px]:order-none @[300px]:flex-1 @[300px]:basis-auto">
+        <h2 className="min-w-0 flex-1 text-[20px] leading-tight font-semibold tracking-[-0.02em]">
           {task.title}
         </h2>
         {count > 1 && <TaskCount count={count} />}
       </div>
       {children}
+      <div className="-mt-[10px]">
+        <LaterKey onClick={() => later(items)} />
+      </div>
     </section>
   )
 }
 
 /** How many wait, pale like the badge. */
-function TaskCount({
+export function TaskCount({
   count,
   className,
 }: {

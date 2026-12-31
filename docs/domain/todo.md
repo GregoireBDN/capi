@@ -12,7 +12,7 @@ What waits for the owner, one task at a time (#949, step by step since #1868). I
 
 ## Done on the spot
 
-The owner's choice (2026-12-31, « fait sur place »): a white card per task that does the thing, never a row that leads to a page.
+The owner's choice (2026-12-31, « fait sur place »): a white card per task that does the thing, never a list that only leads to pages.
 
 | Task                              | On the card                                                            |
 | --------------------------------- | ---------------------------------------------------------------------- |
@@ -33,7 +33,7 @@ The owner's choice (2026-12-31, « fait sur place »): a white card per task tha
 
 - **Phone, web and app** (`PhoneTasks`, `todos/Steps`): a row of round icons, one per task, over one card. The one in front is bigger and solid blue, a task done has a ✓, any other is a tap or a swipe away. No « Suivant », no number.
 - A task done shows the next one by itself. « Plus tard » passes the thing shown (an operation, an account), and the task itself after its last one.
-- **Computer** (`DeskTasks`): no steps, every task open at once: what is typed or dropped on the left, what is decided on the right, the small cards two by two (`columnsOf`).
+- **Computer** (`DeskTasks`): one numbered path from top to bottom, every task on it. The one in front is open on its card, the others are a row each (the name, how many), a click away; a task done keeps its place, ticked. The first layout, every card open in two columns, was dropped: « on sait pas c'est quoi l'ordre » (the owner, 2026-12-31).
 - Nothing left: « Tout est à jour »; only things put off: « Fini pour aujourd’hui », with them a tap away.
 - What was passed is kept in the app's memory for the day (`TodoRun`), never on the server nor on the device; it is forgotten at the sign-out.
 - The ‹ on the title's icon leads back to Menu.

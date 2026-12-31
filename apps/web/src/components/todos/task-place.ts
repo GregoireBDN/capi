@@ -11,8 +11,8 @@ export interface TaskHead {
 
 interface TaskPlace {
   /**
-   * `phone`: one card, the task in front (#1868). `computer`: every task
-   * open at once, each on its card with its name on top.
+   * `phone`: one card alone under the discs (#1868). `computer`: the open
+   * card of the path, the task's name on top.
    */
   look: 'phone' | 'computer'
   task: TaskHead

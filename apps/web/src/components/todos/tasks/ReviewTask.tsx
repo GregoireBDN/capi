@@ -82,7 +82,6 @@ function ReviewCard({
     )
   return (
     <TaskCard
-      lead
       icon={StoreIcon}
       name={displayLabel(item)}
       onOpen={() => setOpen(true)}

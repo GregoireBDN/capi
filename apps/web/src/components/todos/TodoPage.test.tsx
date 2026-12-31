@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Todo } from '@capi/shared/todos'
-import { columnsOf } from './columns'
 import { TodoPage } from './TodoPage'
 
 const api = vi.hoisted(() => ({
@@ -262,17 +261,49 @@ describe('« À faire », step by step (#1868)', () => {
   })
 
   describe('on a computer', () => {
-    it('opens every task at once, each done on its card', async () => {
+    it('numbers the tasks, the first one open, and goes to any other', async () => {
       const user = show('computer')
-      const names = [
-        'Mes soldes',
-        'Relevé de la banque',
-        REVIEW,
-        'Abonnement trouvé',
-        'Clôturer novembre',
+      expect(await card('Mes soldes')).toBeVisible()
+      expect(screen.getAllByRole('region')).toHaveLength(1)
+      const path = screen.getByRole('list', { name: 'Étapes' })
+      expect(
+        within(path)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual([
+        expect.stringMatching(/^1Mes soldes/),
+        '2Relevé de la banque',
+        expect.stringMatching(/^3Opérations à classer.*2/),
+        '4Abonnement trouvé',
+        '5Clôturer novembre',
+      ])
+      await user.click(step(/^Opérations à classer/))
+      expect(await card(REVIEW)).toHaveTextContent('Epicerie test')
+      expect(screen.getAllByRole('region')).toHaveLength(1)
+      expect(step(/^Mes soldes/)).toBeVisible()
+    })
+
+    it('ticks a task done, under its name, and opens the next one', async () => {
+      operations = [operation('t1', 'Epicerie test', -1_250)]
+      todos = [
+        { kind: 'review', count: 1 },
+        { kind: 'subscriptions', count: 1 },
       ]
-      for (const name of names) expect(await card(name)).toBeVisible()
-      expect(screen.queryByRole('list', { name: 'Étapes' })).toBeNull()
+      const user = show('computer')
+      await user.click(await screen.findByRole('button', { name: 'Courses' }))
+      expect(await card('Abonnement trouvé')).toHaveTextContent('Musique test')
+      const [first] = screen.getAllByRole('listitem')
+      expect(first).toHaveTextContent('Opération à classer')
+      expect(
+        within(first).getByRole('img', { name: 'Étape faite' }),
+      ).toBeVisible()
+      // Put off, the last one leaves the end of the round.
+      await user.click(step('Plus tard'))
+      expect(screen.getByText('Fini pour aujourd’hui')).toBeVisible()
+    })
+
+    it('saves the balances typed together', async () => {
+      const user = show('computer')
       const balances = await card('Mes soldes')
       api.accountSnapshotsControllerUpsert.mockImplementation(ok({}))
       await user.type(
@@ -314,54 +345,26 @@ describe('« À faire », step by step (#1868)', () => {
           ],
         }),
       )
-      show('computer')
+      const user = show('computer')
       await waitFor(async () =>
         expect(await card('Opération à classer')).toHaveTextContent(
           'Bistrot test',
         ),
       )
+      await user.click(step('Paiement à confirmer'))
       expect(await card('Paiement à confirmer')).toHaveTextContent(
         'Epicerie test',
       )
     })
 
     it('closes a month on its own page', async () => {
-      show('computer')
+      const user = show('computer')
+      await card('Mes soldes')
+      await user.click(step('Clôturer novembre'))
       const month = await card('Clôturer novembre')
       expect(
         within(month).getByRole('link', { name: 'Clôturer' }),
       ).toHaveAttribute('href', '/month-review?month=2026-11')
     })
-  })
-})
-
-describe('columnsOf', () => {
-  const place = (key: string, where: 'side' | 'main' | 'small') => ({
-    key,
-    place: where,
-  })
-  const keys = (list: readonly { key: string }[]) => list.map(({ key }) => key)
-
-  it('keeps small cards under the wide one when the left is full', () => {
-    const { left, wide, pairs } = columnsOf([
-      place('balances', 'side'),
-      place('import', 'side'),
-      place('review', 'main'),
-      place('subscriptions', 'small'),
-      place('close', 'small'),
-    ])
-    expect(keys(left)).toEqual(['balances', 'import'])
-    expect(keys(wide)).toEqual(['review'])
-    expect(keys(pairs)).toEqual(['subscriptions', 'close'])
-  })
-
-  it('moves them to the left when it is the shorter one', () => {
-    const { left, pairs } = columnsOf([
-      place('review', 'main'),
-      place('repayment', 'small'),
-      place('close', 'small'),
-    ])
-    expect(keys(left)).toEqual(['repayment', 'close'])
-    expect(pairs).toEqual([])
   })
 })

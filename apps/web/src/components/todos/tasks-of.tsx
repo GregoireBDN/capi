@@ -29,8 +29,8 @@ import { ConsentTask, StatementTask } from './tasks/StatementTasks'
 import { RenewalTask, SuggestionTask } from './tasks/SubscriptionTasks'
 
 export interface Task extends TaskHead {
-  /** Where its card goes on a computer. */
-  place: 'side' | 'main' | 'small'
+  /** How many wait in it, on its closed row on a computer. */
+  count?: number
   body: ReactNode
 }
 
@@ -43,61 +43,53 @@ export interface WaitingLine {
     | typeof ROUTES.importNext
 }
 
-/** Each task's icon, its place, and what is done on its card. */
+/** Each task's icon, and what is done on its card. */
 function look(todo: Todo): {
   icon: LucideIcon
-  place: Task['place']
   body: ReactNode
 } {
   switch (todo.kind) {
     case 'balances':
       return {
         icon: PencilLineIcon,
-        place: 'side',
         body: <AmountsTask what="solde" />,
       }
     case 'values':
       return {
         icon: LineChartIcon,
-        place: 'side',
         body: <AmountsTask what="valeur" />,
       }
     case 'bank_consent':
       return {
         icon: LandmarkIcon,
-        place: 'side',
         body: <ConsentTask todo={todo} />,
       }
     case 'import':
       return {
         icon: FileUpIcon,
-        place: 'side',
         body: <StatementTask todo={todo} />,
       }
     case 'review':
-      return { icon: InboxIcon, place: 'main', body: <ReviewTask /> }
+      return { icon: InboxIcon, body: <ReviewTask /> }
     case 'capture':
-      return { icon: SmartphoneIcon, place: 'main', body: <CaptureTask /> }
+      return { icon: SmartphoneIcon, body: <CaptureTask /> }
     case 'repayment':
-      return { icon: HandshakeIcon, place: 'small', body: <RepaymentTask /> }
+      return { icon: HandshakeIcon, body: <RepaymentTask /> }
     case 'renewal':
       return {
         icon: RefreshCwIcon,
-        place: 'small',
         body: <RenewalTask id={todo.id} />,
       }
     case 'subscriptions':
-      return { icon: RepeatIcon, place: 'small', body: <SuggestionTask /> }
+      return { icon: RepeatIcon, body: <SuggestionTask /> }
     case 'close':
       return {
         icon: NotebookPenIcon,
-        place: 'small',
         body: <CloseTask month={todo.month} />,
       }
     case 'budget':
       return {
         icon: TargetIcon,
-        place: 'small',
         body: (
           <LinkTask
             sub={todoSub(todo, currentDay())}
@@ -123,12 +115,17 @@ export function tasksOf(
         key: line.key,
         title: line.title,
         icon: FilesIcon,
-        place: 'side',
         body: (
           <LinkTask sub={leftWords(line)} label="Continuer" link={{ to }} />
         ),
       }),
     ),
-    ...todos.map((todo): Task => ({ ...todoStep(todo), ...look(todo) })),
+    ...todos.map(
+      (todo): Task => ({
+        ...todoStep(todo),
+        ...look(todo),
+        count: 'count' in todo ? todo.count : undefined,
+      }),
+    ),
   ]
 }

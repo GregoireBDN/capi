@@ -30,7 +30,7 @@ function useTasks(todos: readonly Todo[]) {
 /**
  * « À faire » (#949), step by step since #1868: each task is done on the
  * spot, on its white card. A phone shows one at a time under the row of
- * their icons, a computer all of them at once. Reached from Menu (a phone,
+ * their icons, a computer the numbered path of them all. Reached from Menu (a phone,
  * whose Menu tab carries the count) and the sidebar (a computer), never from
  * the dashboard, which stays calm.
  */
