@@ -1,5 +1,5 @@
 import { PageHeader, PageTile } from '#/components/app-shell'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import { ALL_MONTHS, compactSearch } from '@capi/shared/transaction-search'
 import type { TransactionKind } from '#/api/types.gen'
 import {
@@ -14,8 +14,7 @@ import type { TransactionsSearch } from '@capi/shared/transaction-search'
  * Opérations' title (Mouvements' only page since its « Résumé » left, the
  * owner, 2026-12-12) with its month, like Budget (E, 2026-12-15): the tab
  * bar's icon on a tile, the month under the title (« Toutes les dates » in
- * its picker), ‹ › at the end, off over every date; the « Ajouter … »
- * actions in the page's menu.
+ * its picker); the « Ajouter … » actions in the page's menu.
  */
 export function TransactionsHeader({
   search,
@@ -53,9 +52,6 @@ export function TransactionsHeader({
               onSearchChange(compactSearch({ ...search, month: ALL_MONTHS })),
           }}
         />
-      }
-      trailing={
-        <MonthTitleKeys month={month} onMonthChange={goTo} off={allMonths} />
       }
       actions={[
         {

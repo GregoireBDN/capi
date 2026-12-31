@@ -359,7 +359,7 @@ export interface LedgerStep<T> extends LedgerMonth<T> {
  * The months of « Les comptes » one at a time (the owner's « Un mois à la
  * fois », 2026-12-30: the whole history unrolled was « bizarre »): the same
  * months, newest first, each with what was left to settle at its start and
- * at its end. Only months that hold a flow: the arrows skip the empty ones.
+ * at its end. Only months that hold a flow: the others can't be picked.
  */
 export function ledgerSteps<T extends Flow>(
   entries: readonly T[],
@@ -379,7 +379,7 @@ export function ledgerSteps<T extends Flow>(
 }
 
 /**
- * The name of a step beside the arrows: « Décembre », with its year when
+ * The name of a step beside the title: « Décembre », with its year when
  * it is not the current one (« Déc. 2025 » stays short beside the title).
  */
 export function stepName(month: string, current: string): string {

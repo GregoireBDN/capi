@@ -35,11 +35,10 @@ import {
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { coverageQuery } from '#/operations/queries'
-import { askMonth } from '#/ui/ask-month'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
-import { MonthBar } from '#/ui/Months'
+import { MonthKey } from '#/ui/MonthKey'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { Pinned } from '#/nav/head-slot'
 
@@ -51,26 +50,19 @@ function useAskedMonth() {
   }, [month])
 }
 
-/** ‹ the month ›: Budget is about this month, the months before behind it. */
+/** The month: Budget is about this month, the months before behind it. */
 function BudgetMonth({ month }: { month: string }) {
   const today = currentMonth()
   const months = useQuery(coverageQuery).data?.months ?? []
   return (
     <Pinned>
-      <MonthBar
+      <MonthKey
         month={month}
+        current={today}
         max={today}
-        onChange={setBudgetMonth}
-        onOpen={() =>
-          askMonth({
-            month,
-            current: today,
-            max: today,
-            firstYear: yearOf(months.at(0) ?? today),
-            withData: new Set(months),
-            onPick: setBudgetMonth,
-          })
-        }
+        firstYear={yearOf(months.at(0) ?? today)}
+        withData={new Set(months)}
+        onPick={setBudgetMonth}
       />
     </Pinned>
   )

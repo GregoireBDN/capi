@@ -14,6 +14,7 @@ import type {
   IncomeSuggestionsDto,
 } from '#/api/types.gen'
 import { BudgetPage } from './BudgetPage'
+import { pickMonth } from '#/test/pick-month'
 
 const api = vi.hoisted(() => ({
   categoriesControllerList: vi.fn(),
@@ -714,13 +715,17 @@ describe('BudgetPage', () => {
     expect(onAddTrackedDone).toHaveBeenCalledOnce()
   })
 
-  it('moves between months, not past the current one', async () => {
+  it('moves between months by the month’s name, no arrows', async () => {
     const user = userEvent.setup()
     const { onMonthChange } = renderPage('2026-11')
     await screen.findByText('Novembre 2026')
 
-    expect(screen.getByRole('button', { name: 'Mois suivant' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Mois précédent' }))
+    expect(screen.queryByRole('button', { name: /^Mois / })).toBeNull()
+    await pickMonth(user, 'Octobre 2026')
+    expect(onMonthChange).toHaveBeenCalledWith('2026-10')
+    // ← still moves it on a keyboard.
+    onMonthChange.mockClear()
+    await user.keyboard('{ArrowLeft}')
     expect(onMonthChange).toHaveBeenCalledWith('2026-10')
   })
 

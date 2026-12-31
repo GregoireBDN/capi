@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -34,11 +35,13 @@ function person(items: ReturnType<typeof expense>[]): ContactOwedDto {
 
 function show(items: ReturnType<typeof expense>[]) {
   return render(
-    <LedgerCard
-      data={person(items)}
-      onOpen={vi.fn()}
-      onOpenPending={vi.fn()}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <LedgerCard
+        data={person(items)}
+        onOpen={vi.fn()}
+        onOpenPending={vi.fn()}
+      />
+    </QueryClientProvider>,
   )
 }
 
@@ -46,8 +49,7 @@ const edges = () =>
   [...document.querySelectorAll('[data-slot="ledger-edge"]')].map((edge) =>
     edge.textContent.replace(/\s/g, ' '),
   )
-const month = () =>
-  document.querySelector('[data-slot="ledger-month"]')?.textContent
+const month = () => screen.getByRole('button', { name: /, choisir un mois/ })
 
 describe('LedgerCard, one month at a time', () => {
   beforeEach(() => {
@@ -66,10 +68,9 @@ describe('LedgerCard, one month at a time', () => {
       expense('Restaurant', '2026-10-12', 2000),
     ])
 
-    expect(month()).toBe('Décembre')
+    expect(month()).toHaveAccessibleName('Décembre, choisir un mois')
     expect(edges()).toEqual(['Au début du mois+20 €', 'À la fin du mois+50 €'])
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Mois suivant' })).toBeDisabled()
   })
 
   it('goes back to the first month, which has no start', async () => {
@@ -78,15 +79,18 @@ describe('LedgerCard, one month at a time', () => {
       expense('Restaurant', '2026-10-12', 2000),
     ])
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Mois précédent' }),
-    )
+    // Only the months with a flow can be picked.
+    await userEvent.click(month())
+    expect(screen.getByRole('button', { name: 'Novembre 2026' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /^Octobre 2026/ }))
 
-    expect(month()).toBe('Octobre')
+    expect(month()).toHaveAccessibleName('Octobre, choisir un mois')
     expect(edges()).toEqual(['À la fin du mois+20 €'])
-    expect(
-      screen.getByRole('button', { name: 'Mois précédent' }),
-    ).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Mois suivant' })).toBeEnabled()
+  })
+  it('says its only month without a key', () => {
+    show([expense('Courses', '2026-12-04', 3000)])
+
+    expect(screen.getByText('Décembre')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /choisir un mois/ })).toBeNull()
   })
 })

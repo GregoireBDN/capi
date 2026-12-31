@@ -6,7 +6,7 @@ import type { Flight } from './FlyingField'
 
 /**
  * What a page hands to its frame, which keeps it in sight while the page
- * scrolls: its header (`head`), the month's ‹ › (`under`), its groups' tabs
+ * scrolls: its header (`head`), the month's key (`under`), its groups' tabs
  * (`tabs`), and at its bottom the page's main key (`foot`).
  */
 export type HeadPart = 'head' | 'under' | 'tabs' | 'foot'
@@ -47,7 +47,7 @@ export function usePinned(part: HeadPart, node: ReactNode): boolean {
 
 /**
  * What goes with the page's header and stays in sight with it: the month's
- * ‹ › keys, the year's. The header draws it under its title, in place of
+ * key, the year's. The header draws it under its title, in place of
  * its line of words (the owner, 2026-12-27: no row of its own).
  */
 export function Pinned({ children }: { children: ReactNode }) {
