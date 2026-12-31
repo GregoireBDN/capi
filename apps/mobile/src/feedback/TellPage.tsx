@@ -1,16 +1,26 @@
 import { FEEDBACK_TEXT_MAX } from '@capi/shared/feedback'
 import type { PageFeedbackKind } from '@capi/shared/feedback'
 import { EyeOff, ImageOff } from 'lucide-react-native'
-import { Image, StyleSheet, View } from 'react-native'
-import { PanelPage } from '#/ui/PanelPage'
+import type { RefObject } from 'react'
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
+import type { ViewInstance } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { PanelPage } from '#/ui/PanelPage'
+import { backTo, PANEL_ROOM } from '#/ui/PanelTop'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { KindKeys } from './KindKeys'
+import { PICTURE_CORNER } from './use-screen-picture'
 import { WordsField } from './WordsField'
 
-const PICTURE_WIDTH = 112
+/** The picture's share of the page's width, as on the web. */
+const PICTURE_SHARE = 0.42
+const WIDEST_PICTURE = 210
+/** What stands around the words: the title, a line, the key. */
+const AROUND_WORDS = 268
+const FEWEST_WORDS = 112
 
 export interface Words {
   kind: PageFeedbackKind
@@ -22,20 +32,45 @@ export function TellPage({
   uri,
   ratio,
   words,
+  place,
+  landed,
   onWords,
   onCover,
+  onBack,
 }: {
   uri: string | null
   ratio: number
   words: Words
+  /** Where the screen shrinks to, and whether it has. */
+  place: RefObject<ViewInstance | null>
+  landed: boolean
   onWords: (words: Words) => void
   onCover: () => void
+  onBack: () => void
 }) {
   const theme = useTheme()
+  const { width, height } = useWindowDimensions()
+  const { top, bottom } = useSafeAreaInsets()
+  const small = Math.min(
+    (width - 2 * PANEL_ROOM.padding) * PICTURE_SHARE,
+    WIDEST_PICTURE,
+  )
+  const left = height - top - bottom - small / ratio - AROUND_WORDS
   return (
-    <PanelPage title="Un retour" foot={100}>
+    <PanelPage title="Un retour" back={backTo(onBack)} foot={100}>
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        <Picture uri={uri} ratio={ratio} onCover={onCover} />
+        <View
+          ref={place}
+          collapsable={false}
+          // The one that moves is over it until then.
+          style={{ width: small, opacity: landed ? 1 : 0 }}
+        >
+          <Picture
+            uri={uri}
+            size={{ width: small, height: small / ratio }}
+            onCover={onCover}
+          />
+        </View>
         <KindKeys
           value={words.kind}
           onChange={(kind) => onWords({ ...words, kind })}
@@ -46,6 +81,7 @@ export function TellPage({
         placeholder="Raconte-moi…"
         value={words.text}
         maxLength={FEEDBACK_TEXT_MAX}
+        minHeight={Math.max(left, FEWEST_WORDS)}
         onChange={(text) => onWords({ ...words, text })}
       />
       <T size={15} color={theme.muted} style={{ textAlign: 'center' }}>
@@ -58,18 +94,17 @@ export function TellPage({
 /** The picture, a key to cover more of it. */
 function Picture({
   uri,
-  ratio,
+  size,
   onCover,
 }: {
   uri: string | null
-  ratio: number
+  size: { width: number; height: number }
   onCover: () => void
 }) {
   const theme = useTheme()
   const shape = {
-    width: PICTURE_WIDTH,
-    height: PICTURE_WIDTH / ratio,
-    borderRadius: 18,
+    ...size,
+    borderRadius: PICTURE_CORNER,
     backgroundColor: theme.card,
     boxShadow: theme.shadow,
   }
@@ -100,7 +135,7 @@ function Picture({
     >
       <Image
         source={{ uri }}
-        style={[StyleSheet.absoluteFill, { borderRadius: 18 }]}
+        style={[StyleSheet.absoluteFill, { borderRadius: PICTURE_CORNER }]}
       />
       <View
         style={{

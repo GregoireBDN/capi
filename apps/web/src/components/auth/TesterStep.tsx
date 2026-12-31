@@ -3,18 +3,19 @@ import { Button, cn } from '@capi/ui'
 import { Fragment, useState } from 'react'
 import { TesterDot } from './TesterDot'
 
-const { steps, refuse } = TESTER_SIGN_UP
+const { steps } = TESTER_SIGN_UP
 
 /**
- * What a tester is told before the account exists (#1523), three screens in
- * the welcome's blue with one idea each (the owner's « Le point de Capi »,
- * 2026-12-29): thank you, what is seen of them and why, what never is. The
- * dot of Capi's « i » plays each one; « D'accord » opens the account. The
- * same column on a phone and on a computer.
+ * What a tester is told before the account exists (#1523), one idea a screen
+ * in the welcome's blue (the owner's « Le point de Capi », 2026-12-29): thank
+ * you, what is seen of them and why, what never is, and how to send a word
+ * (#1845). The dot of Capi's « i » plays each one; the last key opens the
+ * account. The same column on a phone and on a computer.
  */
 export function TesterStep({ onNext }: { onNext: () => void }) {
   const [step, setStep] = useState(0)
-  const { title, text, go } = steps[step]
+  const { title, text, go, ...more } = steps[step]
+  const note = 'note' in more ? more.note : null
   const last = step === steps.length - 1
   return (
     <main className="welcome relative isolate flex flex-1 flex-col overflow-x-clip">
@@ -24,7 +25,7 @@ export function TesterStep({ onNext }: { onNext: () => void }) {
           <TesterDot act={step} className="absolute inset-0 size-full" />
         </div>
         <Progress step={step} />
-        {/* As tall for the three, so that the key never moves. */}
+        {/* As tall for them all, so that the key never moves. */}
         <div
           aria-live="polite"
           className="min-h-[9.4rem] max-[359px]:min-h-[8.6rem]"
@@ -49,10 +50,11 @@ export function TesterStep({ onNext }: { onNext: () => void }) {
         <p
           className={cn(
             'text-muted-foreground mt-1.5 text-center text-xs transition-opacity duration-300',
-            !last && 'invisible opacity-0',
+            !note && 'invisible opacity-0',
           )}
         >
-          {refuse}
+          {/* Its line is kept on every screen: the key never moves. */}
+          {note ?? '\u00a0'}
         </p>
       </div>
     </main>
@@ -68,16 +70,16 @@ function Lines({ of }: { of: readonly string[] }) {
   ))
 }
 
-/** Where one is of the three. */
+/** Where one is of them. */
 function Progress({ step }: { step: number }) {
   return (
     <ol
       aria-label={`Étape ${step + 1} sur ${steps.length}`}
       className="mb-3.5 flex gap-1.5"
     >
-      {steps.map(({ go, title }, at) => (
+      {steps.map(({ title }, at) => (
         <li
-          key={title[0] + go}
+          key={title[0]}
           aria-hidden
           className={cn(
             'h-1.5 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none',
