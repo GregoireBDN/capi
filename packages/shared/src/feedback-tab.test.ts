@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { FEEDBACK_TAB, springAfter, tabScene } from './feedback-tab'
+import {
+  FEEDBACK_TAB,
+  pulledTo,
+  pullOpens,
+  springAfter,
+  tabScene,
+} from './feedback-tab'
 import type { SpringState } from './feedback-tab'
 
 /** Every frame of a move, from one end to the other. */
@@ -50,5 +56,25 @@ describe('the testers’ tab (#1845)', () => {
     // Both are over within a second.
     expect(open.length).toBeLessThan(60)
     expect(close.length).toBeLessThan(60)
+  })
+
+  it('follows the finger to its length, then resists', () => {
+    // Its tip goes as far as the finger does.
+    expect(pulledTo(0, 57)).toBe(0.5)
+    expect(pulledTo(0.5, 57)).toBe(1)
+    expect(pulledTo(0, -30)).toBe(0)
+    const [far, further] = [pulledTo(0, 214), pulledTo(0, 390)]
+    expect(far).toBeGreaterThan(1)
+    expect(further).toBeGreaterThan(far)
+    expect(further).toBeLessThan(1.6)
+  })
+
+  it('opens once pulled half way, or thrown', () => {
+    expect(pullOpens(0.6, 0)).toBe(true)
+    expect(pullOpens(0.4, 0)).toBe(false)
+    expect(pullOpens(0.2, 900)).toBe(true)
+    // Thrown back to the edge, it stays shut however far it was.
+    expect(pullOpens(0.9, -900)).toBe(false)
+    expect(pullOpens(0.02, 900)).toBe(false)
   })
 })

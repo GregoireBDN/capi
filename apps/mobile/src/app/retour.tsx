@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Send } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Image,
   Keyboard,
@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PanelNote } from '#/envelopes/PanelNote'
@@ -16,11 +17,13 @@ import { CoverPage } from '#/feedback/CoverPage'
 import { sendFeedback } from '#/feedback/send'
 import { TellPage } from '#/feedback/TellPage'
 import type { Words } from '#/feedback/TellPage'
+import { useLeavePull } from '#/feedback/use-leave-pull'
 import { useScreenPicture } from '#/feedback/use-screen-picture'
 import { SurfaceContext, useTheme } from '#/lib/theme'
 import { forgetPicture, takenPicture } from '#/nav/page-picture'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { useUnsaved } from '#/ui/Sheet'
+import { usePageFits } from '#/ui/use-page-fits'
 
 /** The screen's picture on its way to its place. */
 const MOVING = {
@@ -34,7 +37,8 @@ const MOVING = {
  * « Un retour » (#1687), for a tester: what was shown as a picture, amounts
  * and names covered, what it is about, a few words, « Envoyer ». The app's
  * one whole page over a panel (the owner, 2026-12-31: a panel over a panel
- * « fait bizarre »): the screen shrinks into its picture, and grows back.
+ * « fait bizarre »): the screen shrinks into its picture, and grows back,
+ * under the finger when it is pulled to the right or down.
  */
 export default function FeedbackPage() {
   return (
@@ -54,10 +58,18 @@ function Telling() {
   const [covering, setCovering] = useState(false)
   const [words, setWords] = useState<Words>({ kind: 'bug', text: '' })
   const said = words.text.trim() !== ''
-  const { place, landed, shrink, grow, styles } = useScreenPicture(first)
+  const { place, landed, shrink, grow, pulled, styles } =
+    useScreenPicture(first)
   const { busy, failure, save } = usePanelSave(useUnsaved(said, grow), grow)
   // The file goes with the page, or once a flat one took its place.
   useEffect(() => () => forgetPicture(uri), [uri])
+
+  const { fits, measures } = usePageFits()
+  const leave = useCallback(() => {
+    Keyboard.dismiss()
+    router.back()
+  }, [])
+  const pull = useLeavePull(pulled, { asks: said, down: fits, onLeave: leave })
 
   function back() {
     Keyboard.dismiss()
@@ -86,27 +98,30 @@ function Telling() {
             }}
           />
         ) : (
-          <>
-            <TellPage
-              {...{ uri, ratio, words, place, landed }}
-              onWords={setWords}
-              onCover={() => setCovering(true)}
-              onBack={back}
-            />
-            <SaveDock
-              icon={Send}
-              label="Envoyer"
-              onSave={() =>
-                void save(
-                  () => sendFeedback({ ...words, uri, path }),
-                  'Merci, c’est envoyé',
-                )
-              }
-              busy={busy}
-              disabled={!said}
-              above={<PanelNote>{failure}</PanelNote>}
-            />
-          </>
+          <GestureDetector gesture={pull}>
+            <View collapsable={false} style={{ flex: 1 }}>
+              <TellPage
+                {...{ uri, ratio, words, place, landed }}
+                scroll={{ still: fits, measures }}
+                onWords={setWords}
+                onCover={() => setCovering(true)}
+                onBack={back}
+              />
+              <SaveDock
+                icon={Send}
+                label="Envoyer"
+                onSave={() =>
+                  void save(
+                    () => sendFeedback({ ...words, uri, path }),
+                    'Merci, c’est envoyé',
+                  )
+                }
+                busy={busy}
+                disabled={!said}
+                above={<PanelNote>{failure}</PanelNote>}
+              />
+            </View>
+          </GestureDetector>
         )}
       </Animated.View>
       {uri && (

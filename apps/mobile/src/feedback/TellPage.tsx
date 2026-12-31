@@ -1,7 +1,7 @@
 import { FEEDBACK_TEXT_MAX } from '@capi/shared/feedback'
 import type { PageFeedbackKind } from '@capi/shared/feedback'
 import { EyeOff, ImageOff } from 'lucide-react-native'
-import type { RefObject } from 'react'
+import type { ComponentProps, RefObject } from 'react'
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
 import type { ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -34,6 +34,7 @@ export function TellPage({
   words,
   place,
   landed,
+  scroll,
   onWords,
   onCover,
   onBack,
@@ -44,6 +45,8 @@ export function TellPage({
   /** Where the screen shrinks to, and whether it has. */
   place: RefObject<ViewInstance | null>
   landed: boolean
+  /** Whether the page scrolls: else a finger pulls it (`useLeavePull`). */
+  scroll: Pick<ComponentProps<typeof PanelPage>, 'still' | 'measures'>
   onWords: (words: Words) => void
   onCover: () => void
   onBack: () => void
@@ -57,7 +60,7 @@ export function TellPage({
   )
   const left = height - top - bottom - small / ratio - AROUND_WORDS
   return (
-    <PanelPage title="Un retour" back={backTo(onBack)} foot={100}>
+    <PanelPage title="Un retour" back={backTo(onBack)} foot={100} {...scroll}>
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <View
           ref={place}

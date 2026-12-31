@@ -79,6 +79,26 @@ describe('FeedbackTab (#1686, #1845)', () => {
     expect(localStorage.getItem('capi.feedback-tab-seen')).toBe('1')
   })
 
+  it('follows the finger, then opens or goes back when let go', async () => {
+    render(withQueryClient(<FeedbackTab user={TESTER} />))
+    const tab = screen.getByRole('button', { name: 'Faire un retour' })
+    tab.setPointerCapture = vi.fn()
+    const finger = { pointerId: 1, pointerType: 'touch', isPrimary: true }
+    const pull = (to: number) => {
+      fireEvent.pointerDown(tab, { ...finger, clientX: 380 })
+      for (const clientX of [370, to, to])
+        fireEvent.pointerMove(tab, { ...finger, clientX })
+      const path = document.querySelector('[data-over-panels] path')
+      const drawn = path?.getAttribute('d')
+      fireEvent.pointerUp(tab, { ...finger, clientX: to })
+      return drawn
+    }
+    const near = pull(355)
+    const far = pull(250)
+    expect(near).not.toBe(far)
+    await screen.findByRole('dialog', { name: 'Un retour' }, DRAWN)
+  })
+
   it('leaves the panel it speaks of open, with what was typed', async () => {
     render(
       withQueryClient(
@@ -115,6 +135,38 @@ describe('FeedbackTab (#1686, #1845)', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Un mot')
     fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Abandonner' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('is left by a finger that pulls it, not by a small move', async () => {
+    const pull = async (by: number) => {
+      const on = screen.getByRole('dialog')
+      const at = (clientX: number) => ({
+        touches: [{ identifier: 1, clientX, clientY: 400 }],
+        changedTouches: [{ identifier: 1, clientX, clientY: 400 }],
+      })
+      fireEvent.touchStart(on, at(100))
+      fireEvent.touchMove(on, at(112))
+      fireEvent.touchMove(on, at(112 + by))
+      const grown = document.querySelectorAll('[data-feedback-shot]').length
+      // Standing still: not thrown.
+      await new Promise((done) => setTimeout(done, 100))
+      fireEvent.touchEnd(on, { ...at(112 + by), touches: [] })
+      return grown
+    }
+    await openPage()
+    // The page's own picture, and the one that grows.
+    expect(await pull(40)).toBe(2)
+    const shots = () => document.querySelectorAll('[data-feedback-shot]')
+    await waitFor(() => expect(shots()).toHaveLength(1))
+    words('Un mot')
+    await pull(200)
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
+    expect(screen.getByRole('textbox')).toHaveValue('Un mot')
+    words('')
+    await pull(200)
     await waitFor(() =>
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument(),
     )
