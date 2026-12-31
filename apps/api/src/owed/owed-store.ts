@@ -290,6 +290,23 @@ export async function toReceivables(
   })
 }
 
+/** What each open item is for: its expense's name, by item id. */
+export async function itemLabels(
+  executor: Executor,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map()
+  const rows = await executor
+    .select({ id: receivablesTable.id, ...labelColumns })
+    .from(receivablesTable)
+    .innerJoin(
+      transactionsTable,
+      eq(transactionsTable.id, receivablesTable.transactionId),
+    )
+    .where(inArray(receivablesTable.id, [...ids]))
+  return new Map(rows.map(withShownLabel).map(({ id, label }) => [id, label]))
+}
+
 /** Locks a transaction and reads one of its lines. */
 export async function lockLine(
   executor: Executor,

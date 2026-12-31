@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger'
 import { SourceComparisonDto } from '#/imports/comparison/comparison.dto'
 import { ImportUndoImpactDto } from '#/imports/undo/undo-impact.dto'
 import { ManualExpenseMatchDto } from './manual-match.dto'
+import { RowGuessDto } from './row-guess.dto'
 import {
   IMPORT_SOURCES,
   type ImportSource,
@@ -324,6 +325,14 @@ export class ImportPreviewRowDto {
       'The unreadable line this row was typed in place of in the preview (#433), with its reason and cells; null for rows read from the file.',
   })
   fixedFrom!: ParseIssueDto | null
+
+  @ApiProperty({
+    type: RowGuessDto,
+    nullable: true,
+    description:
+      'What Capi thinks a new row is (#1833), asked before the commit and never applied without the owner’s answer; null when nothing is to ask.',
+  })
+  guess!: RowGuessDto | null
 }
 
 export class ImportPreviewDto {

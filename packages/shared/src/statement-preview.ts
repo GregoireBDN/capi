@@ -15,6 +15,8 @@ import type {
   PreviewRow,
 } from './import-preview'
 import { formatWholeEuros } from './money'
+import { guessedEdit } from './statement-line'
+import type { LineGuess } from './statement-line'
 import { formatShortDay } from './statements'
 
 /**
@@ -140,20 +142,44 @@ export function mainCategories(
     .map(([id]) => id)
 }
 
-/** A question of « À décider »: a charge the file lacks, or a maybe-same one. */
+/** A line Capi has a guess for (#1833). */
+interface GuessedRow extends PreviewRow {
+  guess?: LineGuess | null
+}
+
+/**
+ * A question of « À décider »: a charge the file lacks, a maybe-same
+ * operation, or what Capi thinks a new one is.
+ */
 export type Decision<TRow, TCharge> =
   | { kind: 'charge'; key: string; charge: TCharge }
   | { kind: 'duplicate'; key: string; row: TRow }
+  | { kind: 'guess'; key: string; row: TRow; guess: LineGuess }
 
-/** The questions of a statement, the charges it lacks first. */
+/** The parts of Capi the questions need, as the owner has them on. */
+export interface GuessModules {
+  /** « Remboursements ». */
+  repayments: boolean
+  /** « Abonnements ». */
+  subscriptions: boolean
+}
+
+const asked = (guess: LineGuess, on: GuessModules): boolean =>
+  guess.repayment ? on.repayments : on.subscriptions
+
+/**
+ * The questions of a statement: the charges it lacks first, then the
+ * maybe-same operations, then what Capi thinks the new ones are.
+ */
 export function statementDecisions<
-  TRow extends PreviewRow,
+  TRow extends GuessedRow,
   TCharge extends { id: string },
 >(
   preview: {
     rows: readonly TRow[]
     missingExpected: readonly TCharge[]
   } | null,
+  on: GuessModules = { repayments: true, subscriptions: true },
 ): Decision<TRow, TCharge>[] {
   if (!preview) return []
   return [
@@ -170,10 +196,27 @@ export function statementDecisions<
         key: `line-${row.lineNumber}`,
         row,
       })),
+    ...[...preview.rows]
+      .sort((a, b) => a.lineNumber - b.lineNumber)
+      .flatMap((row) =>
+        row.guess && asked(row.guess, on)
+          ? [
+              {
+                kind: 'guess' as const,
+                key: `guess-${row.lineNumber}`,
+                row,
+                guess: row.guess,
+              },
+            ]
+          : [],
+      ),
   ]
 }
 
-export type Answer = ConflictAction | ExpectedDecision
+/** « Oui », « Non », or « Autre »: said in the line's own panel. */
+export type GuessAnswer = 'yes' | 'no' | 'other'
+
+export type Answer = ConflictAction | ExpectedDecision | GuessAnswer
 
 /** The choices once a question is answered; without an answer, taken back. */
 export function answerDecision(
@@ -189,6 +232,18 @@ export function answerDecision(
         [decision.charge.id]: answer as ExpectedDecision | undefined,
       },
     }
+  if (decision.kind === 'guess') {
+    // Its panel already said it.
+    if (answer === 'other') return choices
+    return {
+      ...choices,
+      edits: {
+        ...choices.edits,
+        [decision.row.lineNumber]:
+          answer === 'yes' ? guessedEdit(decision.guess) : undefined,
+      },
+    }
+  }
   return {
     ...choices,
     conflicts: {
@@ -210,6 +265,13 @@ export const CHARGE_ANSWERS = [
   { value: 'end', label: 'Résilier' },
   { value: 'delete', label: 'Supprimer' },
 ] as const satisfies readonly { value: ExpectedDecision; label: string }[]
+
+/** The answers to what Capi thinks a line is. */
+export const GUESS_ANSWERS = [
+  { value: 'yes', label: 'Oui' },
+  { value: 'no', label: 'Non' },
+  { value: 'other', label: 'Autre' },
+] as const satisfies readonly { value: GuessAnswer; label: string }[]
 
 /** « 12 », « 1er », « 30 sept. » outside `month`: a day said on a card. */
 function dayWords(date: string, month: string): string {

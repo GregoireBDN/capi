@@ -18,6 +18,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
+import { seriesMerchantKey } from '#/recurring'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { cicCsv, withBalances } from '#/imports/testing/cic-csv-fixture'
 import { TransactionEditService } from '#/transaction-edit/transaction-edit.service'
@@ -289,6 +290,128 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .where(eq(transactionsTable.accountId, accountId))
         expect(rows).toEqual([])
         expect((await imports.findOne(importId)).status).toBe('pending')
+      })
+    })
+
+    it('guesses the repayment of a contact, by their bank words and the exact sum', async () => {
+      await withFixture(
+        async ({ tx, at, imports, importId, accountId, contactId }) => {
+          const [earlier] = await tx
+            .insert(transactionsTable)
+            .values({
+              accountId,
+              bookingDate: '2026-09-20',
+              amountCents: -6_400,
+              rawLabel: 'CONCERT FICTIF',
+              merchant: 'Concert Fictif',
+              kind: 'expense',
+              manual: true,
+              dedupeHash: `manual:${randomUUID()}`,
+            })
+            .returning()
+          const [owed] = await tx
+            .insert(receivablesTable)
+            .values({
+              direction: 'owed_to_me',
+              transactionId: earlier.id,
+              contactId,
+              amountCents: 3_200,
+            })
+            .returning()
+          const guess = async () =>
+            (await imports.findOne(importId)).preview!.rows.find(
+              ({ index }) => index === at(FRIEND),
+            )!.guess
+          // Nothing says yet that the label is Camille's.
+          expect(await guess()).toBeNull()
+          await tx
+            .update(contactsTable)
+            .set({ matchLabels: ['camille exemple'] })
+            .where(eq(contactsTable.id, contactId))
+          expect(await guess()).toEqual({
+            repayment: {
+              contactId,
+              contactName: 'Camille',
+              links: [
+                {
+                  receivableId: owed.id,
+                  amountCents: 3_200,
+                  label: 'Concert Fictif',
+                },
+              ],
+            },
+            subscription: null,
+          })
+          // Another amount than what is owed is not guessed.
+          await tx
+            .update(receivablesTable)
+            .set({ amountCents: 3_000 })
+            .where(eq(receivablesTable.id, owed.id))
+          expect(await guess()).toBeNull()
+        },
+      )
+    })
+
+    it('guesses a subscription paid a month before, until it is answered', async () => {
+      await withFixture(async ({ tx, at, imports, importId, accountId }) => {
+        const guess = async () =>
+          (await imports.findOne(importId)).preview!.rows.find(
+            ({ index }) => index === at(MUSIC),
+          )!.guess
+        expect(await guess()).toBeNull()
+        await tx.insert(transactionsTable).values({
+          accountId,
+          bookingDate: '2026-09-05',
+          amountCents: -1_199,
+          rawLabel: MUSIC,
+          kind: 'expense',
+          manual: true,
+          dedupeHash: `manual:${randomUUID()}`,
+        })
+        expect(await guess()).toEqual({
+          repayment: null,
+          subscription: 'monthly',
+        })
+        const [item] = await tx
+          .insert(recurringItemsTable)
+          .values({
+            accountId,
+            merchantKey: seriesMerchantKey(MUSIC, -1_199)!,
+            name: 'Musique Fictive',
+            direction: 'debit',
+            cadence: 'monthly',
+            amountType: 'fixed',
+            typicalAmountCents: 1_199,
+            amountCents: 1_199,
+            isFixedCost: true,
+            isSubscription: true,
+            confidence: 0.9,
+            lastSeenDate: '2026-09-05',
+            status: 'suggested',
+          })
+          .returning()
+        // Detected, still waiting for an answer.
+        expect((await guess())?.subscription).toBe('monthly')
+        await tx
+          .update(recurringItemsTable)
+          .set({ status: 'dismissed' })
+          .where(eq(recurringItemsTable.id, item.id))
+        expect(await guess()).toBeNull()
+      })
+    })
+
+    it('declares a subscription paid once a year', async () => {
+      await withFixture(async ({ tx, at, commit, outings }) => {
+        await commit([
+          {
+            rowIndex: at(RESTAURANT),
+            changes: { categoryId: outings },
+            prepaidTermMonths: 12,
+          },
+        ])
+        expect(await tx.select().from(recurringItemsTable)).toEqual([
+          expect.objectContaining({ status: 'confirmed', termMonths: 12 }),
+        ])
       })
     })
 

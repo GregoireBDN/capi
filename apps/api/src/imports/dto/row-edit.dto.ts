@@ -15,7 +15,12 @@ import {
 } from 'class-validator'
 import { IsOmittable } from '#/common/omittable'
 import { LinkItemDto, LINKS_MAX, ReplaceSharesDto } from '#/owed'
-import { FOLLOW_CADENCES, type FollowCadence } from '#/recurring'
+import {
+  FOLLOW_CADENCES,
+  type FollowCadence,
+  PREPAID_TERM_MAX_MONTHS,
+  PREPAID_TERM_MIN_MONTHS,
+} from '#/recurring'
 import { UpdateTransactionDto } from '#/transactions'
 import { MAX_ROW_ENTRIES } from './import-docs'
 
@@ -47,8 +52,8 @@ export class RepaidRowDto {
 
 /**
  * What the owner says of a row not written yet, each part as the transaction
- * editor takes it (`POST /transactions/{id}/edit`): a split, a prepaid term,
- * an envelope and a receipt wait for the operation itself.
+ * editor takes it (`POST /transactions/{id}/edit`): a split, an
+ * envelope and a receipt wait for the operation itself.
  */
 export class ImportRowEditDto {
   @ApiProperty({ type: 'integer', minimum: 0 })
@@ -88,6 +93,19 @@ export class ImportRowEditDto {
   @IsOmittable()
   @IsIn(FOLLOW_CADENCES)
   recurringCadence?: FollowCadence
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: PREPAID_TERM_MIN_MONTHS,
+    maximum: PREPAID_TERM_MAX_MONTHS,
+    description:
+      'Months this expense pays for, when it is not paid each month (#314).',
+  })
+  @IsOmittable()
+  @IsInt()
+  @Min(PREPAID_TERM_MIN_MONTHS)
+  @Max(PREPAID_TERM_MAX_MONTHS)
+  prepaidTermMonths?: number
 
   @ApiPropertyOptional({
     type: [LinkItemDto],

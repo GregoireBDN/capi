@@ -92,8 +92,14 @@ export async function applyRowEdits(
     const id = written.get(entry.rowIndex)
     return id ? [{ ...entry, id }] : []
   })
-  for (const { id, changes, shares, recurringCadence } of kept) {
-    await edit(tx, id, { changes, shares, recurringCadence })
+  for (const { id, ...said } of kept) {
+    const { changes, shares, recurringCadence, prepaidTermMonths } = said
+    await edit(tx, id, {
+      changes,
+      shares,
+      recurringCadence,
+      prepaidTermMonths,
+    })
   }
   for (const { id, repays = [], repaysRows = [] } of kept) {
     const items = [...repays, ...(await repaidItems(tx, repaysRows, written))]

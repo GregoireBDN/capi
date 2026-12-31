@@ -7575,6 +7575,60 @@
         ]
       }
     },
+    "/api/receivables/repayment-options/amount": {
+      "get": {
+        "description": "For a row of a statement’s preview: the people with something open that way, one person’s open items oldest first, and the suggestion to tick. What is chosen goes in the commit’s `rowEdits`.",
+        "operationId": "TransferOptionsController_options",
+        "parameters": [
+          {
+            "description": "Signed cents: money in repays the owner, money out repays.",
+            "name": "amountCents",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Whose open items to list; by default who owes the most.",
+            "required": false,
+            "name": "contactId",
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferOptionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No amount, or an amount of zero."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What a transfer not written yet can repay",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
     "/api/transactions": {
       "get": {
         "description": "Filtered and paginated, newest booking date first unless `sort` says otherwise (ties broken by id). `needsReview=true` is the review queue.",
@@ -27783,6 +27837,66 @@
           "image"
         ]
       },
+      "TransferOptionsDto": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "description": "What it repays: `owed_to_me` for an incoming transfer, `i_owe` for an outgoing one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableDirection"
+              }
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "The transfer line, positive cents."
+          },
+          "availableCents": {
+            "type": "integer",
+            "description": "Still free to link."
+          },
+          "contacts": {
+            "description": "People with something open in that direction.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepaymentContactDto"
+            }
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "items": {
+            "description": "That person’s open items, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivableDto"
+            }
+          },
+          "suggestion": {
+            "description": "Pre-ticked: the oldest items adding up to the free amount exactly, else the closest without going over.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestedLinkDto"
+            }
+          },
+          "exact": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "direction",
+          "amountCents",
+          "availableCents",
+          "contacts",
+          "contactId",
+          "items",
+          "suggestion",
+          "exact"
+        ]
+      },
       "TransactionSort": {
         "type": "string",
         "enum": [
@@ -30030,6 +30144,80 @@
           "expected"
         ]
       },
+      "RowRepaymentLinkDto": {
+        "type": "object",
+        "properties": {
+          "receivableId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Positive cents."
+          },
+          "label": {
+            "type": "string",
+            "description": "The shared expense."
+          }
+        },
+        "required": [
+          "receivableId",
+          "amountCents",
+          "label"
+        ]
+      },
+      "RowRepaymentDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "links": {
+            "description": "Open items adding up exactly to the row.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RowRepaymentLinkDto"
+            }
+          }
+        },
+        "required": [
+          "contactId",
+          "contactName",
+          "links"
+        ]
+      },
+      "RowGuessDto": {
+        "type": "object",
+        "properties": {
+          "repayment": {
+            "nullable": true,
+            "description": "Its label holds a contact’s bank words and its amount is exactly some of their open items.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RowRepaymentDto"
+              }
+            ]
+          },
+          "subscription": {
+            "nullable": true,
+            "description": "An expense that comes back at the same price and that nobody followed or refused: how often.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
+          }
+        },
+        "required": [
+          "repayment",
+          "subscription"
+        ]
+      },
       "ImportPreviewRowDto": {
         "type": "object",
         "properties": {
@@ -30126,6 +30314,16 @@
                 "$ref": "#/components/schemas/ParseIssueDto"
               }
             ]
+          },
+          "guess": {
+            "nullable": true,
+            "description": "What Capi thinks a new row is (#1833), asked before the commit and never applied without the owner’s answer; null when nothing is to ask.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RowGuessDto"
+              }
+            ]
           }
         },
         "required": [
@@ -30145,7 +30343,8 @@
           "kind",
           "needsReview",
           "manualMatch",
-          "fixedFrom"
+          "fixedFrom",
+          "guess"
         ]
       },
       "ComparedMonthDto": {
@@ -31988,6 +32187,12 @@
                 "$ref": "#/components/schemas/FollowCadence"
               }
             ]
+          },
+          "prepaidTermMonths": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 60,
+            "description": "Months this expense pays for, when it is not paid each month (#314)."
           },
           "repays": {
             "description": "What this transfer repays, among what is already owed.",
