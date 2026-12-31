@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { FeedbackKey } from './FeedbackKey'
+import { Sheet, SheetContent, SheetTitle } from '@capi/ui'
+import { FeedbackTab } from './FeedbackTab'
 
 const api = vi.hoisted(() => ({ feedbackControllerSend: vi.fn() }))
 vi.mock('#/api', () => api)
@@ -10,7 +12,7 @@ vi.mock('#/lib/auth-context', () => ({ useAuth: () => ({ user: null }) }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('#/lib/toast', () => ({ toast }))
 const page = vi.hoisted(() => ({ pagePicture: vi.fn() }))
-vi.mock('#/lib/page-picture', () => page)
+vi.mock('#/lib/page-picture', () => ({ ...page, whatIsShown: vi.fn() }))
 const strokes = vi.hoisted(() => ({
   drawCovered: vi.fn(),
   coveredJpeg: vi.fn(() => 'data:image/jpeg;base64,AAAA'),
@@ -27,15 +29,16 @@ const withQueryClient = (children: ReactNode) => (
   </QueryClientProvider>
 )
 
-function openPanel() {
+async function openPanel() {
   render(
     withQueryClient(
       <div data-app-shell>
-        <FeedbackKey user={TESTER} />
+        <FeedbackTab user={TESTER} />
       </div>,
     ),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Faire un retour' }))
+  await screen.findByRole('dialog', { name: 'Un retour' })
 }
 const words = (text: string) =>
   fireEvent.change(screen.getByRole('textbox', { name: 'Racontez-moi' }), {
@@ -47,24 +50,65 @@ const sent = () =>
     body: Record<string, unknown>
   }
 
+const closed = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.clear()
   page.pagePicture.mockImplementation(() =>
     Promise.resolve(document.createElement('canvas')),
   )
   api.feedbackControllerSend.mockResolvedValue({ data: undefined })
 })
 
-describe('FeedbackKey (#1686)', () => {
+describe('FeedbackTab (#1686, #1845)', () => {
   it('is not there for someone who is not a tester', () => {
     const { container } = render(
-      withQueryClient(<FeedbackKey user={{ testerSince: null }} />),
+      withQueryClient(<FeedbackTab user={{ testerSince: null }} />),
     )
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('stretches by itself the first time only', async () => {
+    const label = () => document.querySelector<HTMLElement>('[data-part=label]')
+    const show = () =>
+      render(withQueryClient(<FeedbackTab user={TESTER} />)).unmount
+    const leave = show()
+    expect(label()).toHaveStyle({ opacity: '0' })
+    await waitFor(() => expect(label()).toHaveStyle({ opacity: '1' }), DRAWN)
+    leave()
+    expect(localStorage.getItem('capi.feedback-tab-seen')).toBe('1')
+  })
+
+  it('leaves the panel it speaks of open, with what was typed', async () => {
+    render(
+      withQueryClient(
+        <>
+          <Sheet open onOpenChange={closed}>
+            <SheetContent>
+              <SheetTitle>Une dépense</SheetTitle>
+              <input aria-label="Nom" defaultValue="Pain" />
+            </SheetContent>
+          </Sheet>
+          <FeedbackTab user={TESTER} />
+        </>,
+      ),
+    )
+    // Still there for a screen reader, and for the finger.
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Faire un retour' }),
+    )
+    await screen.findByRole('dialog', { name: 'Un retour' })
+    expect(closed).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Escape}')
+    expect(
+      await screen.findByRole('dialog', { name: 'Une dépense' }),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Nom')).toHaveValue('Pain')
+    expect(closed).not.toHaveBeenCalled()
+  })
+
   it('sends the kind, the words and the covered picture', async () => {
-    openPanel()
+    await openPanel()
     await screen.findByRole(
       'button',
       { name: 'Cacher une partie de l’image' },
@@ -90,7 +134,7 @@ describe('FeedbackKey (#1686)', () => {
 
   it('sends the words alone when the page can’t be drawn', async () => {
     page.pagePicture.mockRejectedValue(new Error('no canvas'))
-    openPanel()
+    await openPanel()
     await screen.findByText('Sans image', undefined, DRAWN)
     words('La page reste blanche')
     fireEvent.click(sendKey())
@@ -100,7 +144,7 @@ describe('FeedbackKey (#1686)', () => {
   })
 
   it('covers more of the picture, then comes back to the words', async () => {
-    openPanel()
+    await openPanel()
     words('Un mot')
     fireEvent.click(
       await screen.findByRole(

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { useAuth } from '#/lib/auth-context'
-import { pagePicture } from '#/lib/page-picture'
+import { pagePicture, whatIsShown } from '#/lib/page-picture'
 
 /** The panel slides in first: drawing the page takes the browser's time. */
 const AFTER_PANEL_MS = 450
@@ -9,7 +9,10 @@ const AFTER_PANEL_MS = 450
 /** `undefined` while it is drawn, `null` when the browser could not. */
 export type PagePicture = HTMLCanvasElement | null | undefined
 
-/** The picture of the page shown, drawn again at each `take`. */
+/**
+ * The picture of what is shown, drawn again at each `take`, called before the
+ * panel that shows it opens.
+ */
 export function usePagePicture() {
   const client = useQueryClient()
   const { user } = useAuth()
@@ -20,15 +23,13 @@ export function usePagePicture() {
     turn.current += 1
     const mine = turn.current
     setPicture(undefined)
+    const shown = whatIsShown()
     await new Promise((done) => window.setTimeout(done, AFTER_PANEL_MS))
-    const page = document.querySelector<HTMLElement>('[data-app-shell]')
     const answers = client
       .getQueryCache()
       .getAll()
       .map((query): unknown => query.state.data)
-    const drawn = page
-      ? await pagePicture(page, [...answers, user]).catch(() => null)
-      : null
+    const drawn = await pagePicture(shown, [...answers, user]).catch(() => null)
     if (mine === turn.current) setPicture(drawn)
   }, [client, user])
 

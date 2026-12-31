@@ -343,6 +343,15 @@ img[data-broken] {
     transform: translateY(18px);
   }
 }
+/* The testers' tab (#1845): blue, white on a blue screen. */
+[data-over-panels] {
+  --drop: var(--primary);
+  --drop-ink: var(--primary-foreground);
+}
+body:has(.welcome-backdrop[data-blue]) > [data-over-panels] {
+  --drop: var(--primary-foreground);
+  --drop-ink: var(--primary);
+}
 /* « Ton mois »: the bar of the month grows from its start. */
 .welcome-grow [data-slot='split-bar'] {
   transform-origin: left;
@@ -656,12 +665,10 @@ img[data-broken] {
       calc(var(--fold) * (var(--head-line) - var(--app-header)) / 2)
     );
   }
-  [data-page-folded] [data-head-key='message'],
   [data-page-folded] [data-head-key='offline'] {
     opacity: calc(1 - var(--fold) * 2);
   }
-  [data-page-folded='done']
-    :is([data-app-name], [data-head-key='message'], [data-head-key='offline']) {
+  [data-page-folded='done'] :is([data-app-name], [data-head-key='offline']) {
     visibility: hidden;
   }
   /* The discs stand out on the ground as they do on the page. */

@@ -64,9 +64,9 @@ beforeEach(() => {
   })
 })
 
-/** The three screens a tester reads before the account (#1523). */
+/** The screens a tester reads before the account (#1523). */
 async function readOn() {
-  for (const key of ['Suivant', 'Suivant', 'D’accord'])
+  for (const key of ['Suivant', 'Suivant', 'D’accord', 'C’est compris'])
     await userEvent.click(await screen.findByRole('button', { name: key }))
 }
 
@@ -93,7 +93,9 @@ describe('a link to share (#1693)', () => {
     await readOn()
     // The app takes a password: Face ID alone is not offered to its users.
     expect(
-      screen.queryByRole('button', { name: /avec cet appareil|sans mot de passe$/i }),
+      screen.queryByRole('button', {
+        name: /avec cet appareil|sans mot de passe$/i,
+      }),
     ).not.toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)
@@ -140,7 +142,9 @@ describe('a link to share (#1693)', () => {
       await screen.findByRole('button', { name: 'Créer mon compte' }),
     )
     await readOn()
-    const faceId = screen.getByRole('button', { name: /avec cet appareil|sans mot de passe$/i })
+    const faceId = screen.getByRole('button', {
+      name: /avec cet appareil|sans mot de passe$/i,
+    })
     await userEvent.click(faceId)
     expect(mocks.withPasskey).not.toHaveBeenCalled()
     await userEvent.type(screen.getByLabelText('Email'), 'camille@example.test')
@@ -161,7 +165,7 @@ describe('an emailed invitation (#546)', () => {
     expect(
       screen.getByText(/Ton prénom, ton étape, ton temps\./),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Étape 2 sur 3')).toBeInTheDocument()
+    expect(screen.getByLabelText('Étape 2 sur 4')).toBeInTheDocument()
     await userEvent.click(next)
     expect(
       screen.getByRole('heading', { name: /Ton argent,/ }),
@@ -169,13 +173,20 @@ describe('an emailed invitation (#546)', () => {
     expect(
       screen.getByText('Tu peux changer d’avis dans les réglages.'),
     ).toBeInTheDocument()
+    // How to send a word, once and before the account (#1845).
+    await userEvent.click(screen.getByRole('button', { name: 'D’accord' }))
+    expect(
+      screen.getByRole('heading', { name: /Dis-le avec la goutte/ }),
+    ).toBeInTheDocument()
   })
 
   it('goes straight to the account when nothing is counted', async () => {
     answers({ ...SHARED, email: 'ami@example.test', tester: false })
     open()
     expect(
-      await screen.findByRole('button', { name: /avec cet appareil|sans mot de passe$/i }),
+      await screen.findByRole('button', {
+        name: /avec cet appareil|sans mot de passe$/i,
+      }),
     ).toBeInTheDocument()
   })
 

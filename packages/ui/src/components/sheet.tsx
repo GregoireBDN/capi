@@ -5,6 +5,7 @@ import * as React from 'react'
 
 import { useKeyboardInset } from './sheet-keyboard-inset'
 import { cn } from '../lib/utils'
+import { fromOverPanels } from './over-panels'
 import { usePageLock } from './page-lock'
 import { PanelBarContext, SheetGrabbedContext } from './panel-close'
 import { SheetCornerClose, SheetGrabber } from './sheet-grabber'
@@ -134,17 +135,6 @@ function SheetOverlay({ className, ...props }: SheetOverlayProps) {
       )}
       {...props}
     />
-  )
-}
-
-/**
- * Whether an event comes from a toast: its « Annuler » must work while a
- * sheet is open (an undo of something done in the sheet), without closing it.
- */
-function fromToast(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    target.closest('[data-sonner-toaster]') !== null
   )
 }
 
@@ -317,7 +307,7 @@ function SheetContent({
           }
         }}
         onInteractOutside={(event) => {
-          if (fromToast(event.target)) event.preventDefault()
+          if (fromOverPanels(event.target)) event.preventDefault()
           onInteractOutside?.(event)
         }}
       >

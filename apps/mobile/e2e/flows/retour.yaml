@@ -1,5 +1,6 @@
-# « Un retour » (#1687): the key beside the magnifier, the page as a covered
-# picture, more covered by finger, then sent. The demo account is a tester.
+# « Un retour » (#1687, #1845): the drop on the right edge, the page as a
+# covered picture, more covered by finger, then sent; then the drop again, over
+# an open panel, which is still there after. The demo account is a tester.
 # The API takes five a minute: one is sent.
 appId: ${APP_ID}
 ---
@@ -40,3 +41,25 @@ appId: ${APP_ID}
     visible: 'Merci, c’est envoyé'
     timeout: 30000
 - takeScreenshot: retour-4-envoye
+# Over a half panel, which the window puts above the app's own views.
+- extendedWaitUntil:
+    notVisible: 'Merci, c’est envoyé'
+    timeout: 30000
+- tapOn: 'Ajouter une dépense'
+- extendedWaitUntil:
+    visible: 'Toutes les catégories'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: retour-5-sur-un-panneau
+- tapOn: 'Faire un retour'
+- extendedWaitUntil:
+    visible: 'Cacher une partie de l’image'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: retour-6-le-panneau-en-image
+- swipe:
+    start: 50%, 22%
+    end: 50%, 95%
+- extendedWaitUntil:
+    visible: 'Toutes les catégories'
+    timeout: 30000

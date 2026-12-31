@@ -15,6 +15,7 @@ const WORTH_YEARS = 'capi.worth-years'
 const SYNCED_AT = 'capi.sync-all.at'
 const PUSH_PHONE = 'capi.push-phone'
 const USAGE = 'capi.usage'
+const TAB_SEEN = 'capi.feedback-tab-seen'
 
 export type ThemeChoice = UserDto['theme']
 
@@ -77,6 +78,10 @@ export const keepDraft = (text: string | null) => keep(DRAFT, text ?? '')
  */
 export const syncedAt = () => Number(read(SYNCED_AT)) || 0
 export const keepSyncedAt = (at: number) => keep(SYNCED_AT, String(at))
+
+/** The testers' tab showed itself on this phone (#1845): once is enough. */
+export const sawFeedbackTab = () => read(TAB_SEEN) === '1'
+export const keepSawFeedbackTab = () => keep(TAB_SEEN, '1')
 
 /** Signed out: this phone keeps nothing of the account, choices included. */
 export function forgetDevice() {

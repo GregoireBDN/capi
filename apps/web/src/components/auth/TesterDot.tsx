@@ -21,6 +21,7 @@ import {
 import type { DotScene } from '@capi/shared/tester-dot'
 import { cn } from '@capi/ui'
 import { useEffect, useRef } from 'react'
+import { TesterPhone, TesterThanks, drawPhone } from './TesterPhone'
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
 const part = (name: string) => `[data-part="${name}"]`
@@ -47,6 +48,7 @@ function draw(svg: SVGSVGElement, act: number, scene: DotScene) {
   })
   set('lock', { opacity: scene.lock })
   set('shackle', { transform: `translate(0 ${-13 * (1 - scene.shut)})` })
+  drawPhone(set, scene)
 }
 
 /**
@@ -131,6 +133,7 @@ export function TesterDot({
       >
         {HIDDEN_AMOUNT.text}
       </text>
+      <TesterPhone />
       <circle
         data-part="dot"
         r={DOT_RADIUS * NAME_AT.scale}
@@ -154,6 +157,7 @@ export function TesterDot({
           fill="currentColor"
         />
       </g>
+      <TesterThanks />
     </svg>
   )
 }

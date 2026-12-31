@@ -18,6 +18,7 @@ import { queryClient, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { usageTouched, useUsage } from '#/lib/usage'
 import { ExampleFrame } from '#/nav/ExampleFrame'
+import { FeedbackTab } from '#/nav/FeedbackTab'
 import { NotificationTaps } from '#/nav/NotificationTaps'
 import { Outdated } from '#/nav/Outdated'
 import { PANELS } from '#/nav/panels'
@@ -91,7 +92,14 @@ function Opened() {
   return (
     <LockGate
       dressed={dressed}
-      toasts={!covered && <Toaster top={STRIP || top} />}
+      floating={
+        !covered && (
+          <>
+            <FeedbackTab />
+            <Toaster top={STRIP || top} />
+          </>
+        )
+      }
       above={
         covered && (
           <Opening

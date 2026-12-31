@@ -2,8 +2,8 @@ import { coveredText, namesIn } from '@capi/shared/covered-text'
 import type { CoveredNames } from '@capi/shared/covered-text'
 
 /**
- * A tester's picture of the page (#1686, docs/domain/feedback.md): the shell
- * as it stands in the window, redrawn from a copy where every amount and
+ * A tester's picture of the page (#1686, docs/domain/feedback.md): the shell,
+ * and the panels open over it (#1845), as they stand in the window, redrawn from a copy where every amount and
  * every name of theirs is covered (`@capi/shared/covered-text`). The page
  * itself never changes, and nothing leaves the browser: the copy is drawn as
  * an SVG in a canvas.
@@ -31,6 +31,28 @@ async function dataUrl(url: string): Promise<string> {
     reader.onerror = () => reject(new Error('Font not read'))
     reader.readAsDataURL(blob)
   })
+}
+
+/** What a tester sees when they touch their tab. */
+export interface Shown {
+  /** The shell alone, or the whole body when a panel is over it. */
+  page: HTMLElement
+  /** The body's own children then: the panel « Un retour » is not one. */
+  layers: ReadonlySet<Element>
+}
+
+/** To be read before anything opens to show the picture. */
+export function whatIsShown(): Shown {
+  const shell = document.querySelector<HTMLElement>('[data-app-shell]')
+  const covered = document.querySelector('[role$="dialog"][data-state="open"]')
+  return {
+    page: shell && !covered ? shell : document.body,
+    layers: new Set(
+      [...document.body.children].filter(
+        (child) => !child.matches('[data-over-panels], script'),
+      ),
+    ),
+  }
 }
 
 /** The page's upright fonts with their files inside, read once. */
@@ -64,9 +86,13 @@ async function readFonts(): Promise<string> {
   return embedded.join('\n')
 }
 
-/** Leaves out what the window does not show: what is hidden or below it. */
-function isDrawn(node: Node): boolean {
+/**
+ * Leaves out what the window does not show: what is hidden or below it, and
+ * what came over the page since.
+ */
+function isDrawn(node: Node, layers: ReadonlySet<Element>): boolean {
   if (!(node instanceof HTMLElement)) return true
+  if (node.parentElement === document.body && !layers.has(node)) return false
   if (node.getBoundingClientRect().top > window.innerHeight) return false
   return getComputedStyle(node).display !== 'none'
 }
@@ -153,12 +179,12 @@ async function draw(svg: SVGElement, scale: number) {
 }
 
 /**
- * The window's page as a picture, names and amounts covered. `answers`: what
+ * What was shown as a picture, names and amounts covered. `answers`: what
  * the page got from the API, where the names are. Throws when the browser
  * can't draw it: the words then go alone.
  */
 export async function pagePicture(
-  page: HTMLElement,
+  { page, layers }: Shown,
   answers: readonly unknown[],
 ): Promise<HTMLCanvasElement> {
   const { createContext, domToForeignObjectSvg } =
@@ -168,7 +194,7 @@ export async function pagePicture(
     width: window.innerWidth,
     height: window.innerHeight,
     font: { cssText: await fontCss() },
-    filter: isDrawn,
+    filter: (node) => isDrawn(node, layers),
     features: { restoreScrollPosition: true, copyScrollbar: false },
     onCloneEachNode: withoutScrollbar,
     onCloneNode: (copy) => coverCopy(copy, names),

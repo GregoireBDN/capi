@@ -2,7 +2,6 @@ import { namesIn } from '@capi/shared/covered-text'
 import { router } from 'expo-router'
 import { captureScreen, releaseCapture } from 'react-native-view-shot'
 import { cover, heldNames } from '#/lib/covering'
-import { haptic } from '#/lib/haptics'
 import { queryClient } from '#/lib/queries'
 import { toast } from '#/ui/Toast'
 
@@ -44,11 +43,13 @@ async function coveredScreen(): Promise<string | null> {
   }
 }
 
-/** Takes the picture of the page at `path`, then opens « Un retour ». */
+/**
+ * Takes the picture of the page at `path`, with the panel open over it if
+ * any, then opens « Un retour » over them.
+ */
 export async function tellAbout(path: string): Promise<void> {
   if (taking) return
   taking = true
-  haptic.open()
   taken = { uri: await coveredScreen(), path }
   taking = false
   router.push('/retour')
