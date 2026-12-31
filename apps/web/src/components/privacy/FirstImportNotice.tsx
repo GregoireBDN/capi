@@ -13,11 +13,11 @@ import { toast } from '#/lib/toast'
 import { profileControllerMarkPrivacyNoticeSeen } from '#/api'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
-import { PrivacyFactRows } from './PrivacyNotice'
+import { PrivacyFactRows } from './PrivacyFactRows'
 
 /**
- * « Avant d'importer » (#670): the testers' notice of Réglages › Vos données
- * ici (#552) in a few words each (« Tout lire » opens the full one), once, before a friend's first import. « J'ai compris » dates it
+ * « Avant d'importer » (#670): the six facts of `PRIVACY_WORDS` (#552; « Tout lire »
+ * opens Réglages › Confidentialité), once, before a friend's first import. « J'ai compris » dates it
  * on the server and continues to the import; closing it otherwise only hides
  * it until the next visit.
  */
@@ -67,7 +67,7 @@ export function FirstImportNotice({ onClose }: { onClose: () => void }) {
               Où vont vos données et qui peut les lire.
             </SheetDescription>
           </div>
-          <PrivacyFactRows brief />
+          <PrivacyFactRows />
           <Link
             to={ROUTES.settingsPrivacy}
             className="text-primary touch-hitbox -mt-1 self-center text-sm font-medium"

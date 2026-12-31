@@ -20,7 +20,7 @@ export class DatabaseAccessDto {
   kind!: Extract<DatabaseAccessKind, ShownKind>
 }
 
-/** Réglages › Confidentialité › Transparence (#743). */
+/** Réglages › Confidentialité › Accès de Capi (#743). */
 export class DatabaseAccessesDto {
   @ApiProperty({
     type: Boolean,

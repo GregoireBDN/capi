@@ -38,6 +38,7 @@ const ICONS = [
   'envelope-simple',
   'eye',
   'file-arrow-down',
+  'file-text',
   'fingerprint',
   'funnel',
   'gas-pump',

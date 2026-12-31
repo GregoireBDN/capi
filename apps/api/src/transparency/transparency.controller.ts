@@ -10,7 +10,7 @@ import { JwtGuard } from '#/auth'
 import { DatabaseAccessesDto } from './transparency.dto'
 import { TransparencyService } from './transparency.service'
 
-/** Réglages › Confidentialité › Transparence (#743). */
+/** Réglages › Confidentialité › Accès de Capi (#743). */
 @ApiTags('Transparency')
 @Controller('transparency')
 @UseGuards(JwtGuard)
