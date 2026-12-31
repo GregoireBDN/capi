@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { HIDDEN_AMOUNT } from '@capi/ui/lib/discreet'
 
 /**
@@ -30,5 +31,18 @@ export function HeadAmount({ value }: { value: string | null }) {
         value
       )}
     </span>
+  )
+}
+
+/**
+ * The page's own field on its way to the header's magnifier, on a phone
+ * (`field-flight.ts`): a picture of it, out of the readers' way.
+ */
+export function HeadField({ children }: { children: ReactNode }) {
+  if (!children) return null
+  return (
+    <div aria-hidden data-head-field>
+      {children}
+    </div>
   )
 }
