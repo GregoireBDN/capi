@@ -1,15 +1,19 @@
+import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
 import {
-  useRegisterPageAction,
-  useStuckSection,
-  PageHeader,
-} from '#/components/app-shell'
-import { Button, ItemRow, Skeleton, cn } from '@capi/ui'
+  Button,
+  ItemRow,
+  SegmentedControl,
+  SegmentedControlItem,
+  Skeleton,
+  cn,
+} from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { PlusIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import {
   KIND_GROUP_LABELS,
+  KIND_TAB_LABELS,
   TRANSACTION_KINDS,
 } from '@capi/shared/transaction-labels'
 import { categoriesQuery } from '#/lib/queries'
@@ -46,98 +50,55 @@ function CategoryList({
   )
 }
 
-type GroupKey = TransactionKind | 'archived'
-
-/** A group's count and, for a kind, « + Ajouter »: a new category of it. */
-function GroupEnd({
-  title,
-  count,
-  onAdd,
-}: {
-  title: string
-  /** Left out in the folded header, where the name alone is enough. */
-  count?: number
-  onAdd?: () => void
-}) {
-  return (
-    <span className="flex shrink-0 items-center gap-2">
-      {count !== undefined && (
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {count}
-        </span>
-      )}
-      {onAdd && (
-        <AddPill label={`Ajouter une catégorie, ${title}`} onClick={onAdd} />
-      )}
-    </span>
-  )
-}
-
-interface GroupOf {
-  key: GroupKey
-  title: string
-  categories: readonly CategoryDto[]
-  /** « + Ajouter » at the title's end: a new category of this group. */
-  onAdd?: () => void
-}
-
-/**
- * A titled group of categories: its name above, on the page, its count and
- * its « + Ajouter » at the end of the line (#1543), then one card per
- * category (direction E, #1097: titles above cards).
- */
-function CategorySection({
-  group,
+/** The categories of the tab shown, then its archived ones, apart. */
+function KindCategories({
+  kind,
+  categories,
   onEdit,
-  onPlace,
 }: {
-  group: GroupOf
+  kind: TransactionKind
+  categories: readonly CategoryDto[]
   onEdit: (category: CategoryDto) => void
-  /** The title's element, for the header to take it once it has passed. */
-  onPlace: (key: GroupKey, title: HTMLElement | null) => void
 }) {
-  const id = useId()
-  const { key, title, categories } = group
+  const archivedId = useId()
+  const own = categories.filter((category) => category.kind === kind)
+  const active = own.filter((category) => !category.archivedAt)
+  const archived = own.filter((category) => category.archivedAt)
   return (
-    <section aria-labelledby={id}>
-      <div ref={(element) => onPlace(key, element)}>
-        <SectionTitle
-          id={id}
-          title={title}
-          wrap
-          end={
-            <GroupEnd
-              title={title}
-              count={categories.length}
-              onAdd={group.onAdd}
-            />
-          }
-        />
-      </div>
-      {key === 'archived' && (
-        <p className="text-muted-foreground px-1 pb-2 text-xs">
-          Absentes des listes de choix ; leurs opérations, budgets et
-          statistiques restent visibles.
-        </p>
-      )}
-      {categories.length > 0 ? (
+    <>
+      {active.length > 0 ? (
         <CategoryList
-          label={key === 'archived' ? 'Catégories archivées' : title}
-          categories={categories}
+          label={KIND_GROUP_LABELS[kind]}
+          categories={active}
           onEdit={onEdit}
         />
       ) : (
         <p className="text-muted-foreground text-sm">Aucune catégorie.</p>
       )}
-    </section>
+      {archived.length > 0 && (
+        <section aria-labelledby={archivedId}>
+          <SectionTitle id={archivedId} title="Archivées" />
+          <p className="text-muted-foreground px-1 pb-2 text-xs">
+            Absentes des listes de choix ; leurs opérations, budgets et
+            statistiques restent visibles.
+          </p>
+          <CategoryList
+            label="Catégories archivées"
+            categories={archived}
+            onEdit={onEdit}
+          />
+        </section>
+      )}
+    </>
   )
 }
 
 /**
- * Settings page of the categories, grouped by kind, each group with its
- * « + Ajouter » beside its name. A tap opens one panel to
- * edit, archive or delete it (#1286); deleting one in use asks where its
- * content goes.
+ * Settings page of the categories, one kind at a time under three tabs,
+ * with one « + Ajouter » at the title's end that never leaves and adds to
+ * the kind shown (the owner's « Onglets », 2026-12-31). A tap opens one
+ * panel to edit, archive or delete a category (#1286); deleting one in use
+ * asks where its content goes.
  */
 export function CategoriesPage() {
   const categories = useQuery({ ...categoriesQuery, staleTime: 0 })
@@ -146,32 +107,14 @@ export function CategoriesPage() {
   const [editing, setEditing] = useState<CategoryDto | null>(null)
   const [deleting, setDeleting] = useState<CategoryDto | null>(null)
 
-  // The group « + Ajouter » was tapped beside; the menu's adds an expense.
-  const [addingKind, setAddingKind] = useState<TransactionKind>('expense')
+  const [kind, setKind] = useState<TransactionKind>('expense')
 
-  const edit = (
-    category: CategoryDto | null,
-    kind: TransactionKind = 'expense',
-  ) => {
+  const edit = (category: CategoryDto | null) => {
     setEditing(category)
-    setAddingKind(kind)
     setEditorOpen(true)
   }
 
-  const all = categories.data ?? []
-  const active = all.filter((category) => !category.archivedAt)
-  const archived = all.filter((category) => category.archivedAt)
-  // In the page's « ⋮ » inside the shell (#386), not a bar at the bottom.
-  const groups: GroupOf[] = TRANSACTION_KINDS.map((kind) => ({
-    key: kind,
-    title: KIND_GROUP_LABELS[kind],
-    categories: active.filter((category) => category.kind === kind),
-    onAdd: () => edit(null, kind),
-  }))
-  if (archived.length > 0)
-    groups.push({ key: 'archived', title: 'Archivées', categories: archived })
-  const stuck = useStuckSection<GroupKey>()
-  const under = groups.find((group) => group.key === stuck.current)
+  // In the page's « ⋮ » inside the shell too (#386).
   const inMenu = useRegisterPageAction({
     label: 'Ajouter une catégorie',
     icon: <TagIcon />,
@@ -184,12 +127,15 @@ export function CategoriesPage() {
     <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
       <PageHeader
         title="Catégories"
-        group={
-          under && {
-            name: under.title,
-            end: <GroupEnd title={under.title} onAdd={under.onAdd} />,
-          }
-        }
+        group={{
+          name: KIND_GROUP_LABELS[kind],
+          end: (
+            <AddPill
+              label={`Ajouter une catégorie, ${KIND_GROUP_LABELS[kind]}`}
+              onClick={() => edit(null)}
+            />
+          ),
+        }}
       />
 
       {categories.isPending && (
@@ -208,14 +154,23 @@ export function CategoriesPage() {
       {/* One column on every screen (the owner's rule, #540). */}
       {categories.isSuccess && (
         <div className="space-y-4">
-          {groups.map((group) => (
-            <CategorySection
-              key={group.key}
-              group={group}
-              onEdit={edit}
-              onPlace={stuck.place}
-            />
-          ))}
+          <SegmentedControl
+            fullWidth
+            aria-label="Type de catégorie"
+            value={kind}
+            onValueChange={setKind}
+          >
+            {TRANSACTION_KINDS.map((each) => (
+              <SegmentedControlItem key={each} value={each}>
+                {KIND_TAB_LABELS[each]}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          <KindCategories
+            kind={kind}
+            categories={categories.data}
+            onEdit={edit}
+          />
         </div>
       )}
 
@@ -236,12 +191,12 @@ export function CategoriesPage() {
         open={editorOpen}
         onOpenChange={setEditorOpen}
         category={editing}
-        kind={addingKind}
+        kind={kind}
         onDelete={setDeleting}
       />
       <DeleteCategoryDialog
         category={deleting}
-        categories={all}
+        categories={categories.data ?? []}
         onClose={() => setDeleting(null)}
       />
     </div>

@@ -62,10 +62,9 @@ interface PageHeaderProps {
    */
   trailing?: ReactNode
   /**
-   * Once folded: the group of the page whose rows are passing under the
-   * header, its name in small under the title and what ends its line
-   * (Catégories, the owner's « Sous-titre », 2026-12-30,
-   * `useStuckSection`). Nothing at the page's top.
+   * The group the page shows, one at a time under tabs (Catégories, the
+   * owner's « Onglets », 2026-12-31): what ends the title's line, always
+   * there, and once folded its name in small under the title.
    */
   group?: { name: string; end: ReactNode }
 }
@@ -224,8 +223,8 @@ function HeaderDescription({
 }
 
 /**
- * The group passing under the folded header, under the title. Out of the
- * readers' way: the group's own title says it.
+ * The group shown, under the folded title once its tabs have scrolled away.
+ * Out of the readers' way: the list says its own name.
  */
 function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
@@ -239,14 +238,10 @@ function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
   )
 }
 
-/** What the group offers, at the end of the folded title's line. */
+/** What the group offers, at the end of the title's line, folded or not. */
 function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
-  return (
-    <div className="hidden shrink-0 group-data-[folded]/head:block md:-my-2">
-      {group.end}
-    </div>
-  )
+  return <div className="shrink-0 md:-my-2">{group.end}</div>
 }
 
 /**

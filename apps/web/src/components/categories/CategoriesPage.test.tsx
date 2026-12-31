@@ -105,16 +105,22 @@ beforeEach(() => {
 })
 
 describe('CategoriesPage', () => {
-  it('groups active categories by kind and lists archived ones apart', async () => {
+  it('shows one kind at a time and its archived ones apart', async () => {
+    const user = userEvent.setup()
     renderPage()
 
     const expenses = await screen.findByRole('list', { name: 'Dépenses' })
     expect(within(expenses).getByText('Courses')).toBeTruthy()
     expect(within(expenses).queryByText('Ancienne')).toBeNull()
-    const income = screen.getByRole('list', { name: 'Revenus' })
-    expect(within(income).getByText('Salaire')).toBeTruthy()
     const archived = screen.getByRole('list', { name: 'Catégories archivées' })
     expect(within(archived).getByText('Ancienne')).toBeTruthy()
+    expect(screen.queryByText('Salaire')).toBeNull()
+
+    await user.click(screen.getByRole('radio', { name: 'Revenus' }))
+    const income = screen.getByRole('list', { name: 'Revenus' })
+    expect(within(income).getByText('Salaire')).toBeTruthy()
+    expect(screen.queryByText('Courses')).toBeNull()
+    expect(screen.queryByText('Archivées')).toBeNull()
   })
 
   it('edits the name, colour and icon in one panel, saved at once', async () => {
@@ -207,8 +213,9 @@ describe('CategoriesPage', () => {
     )
     renderPage()
 
+    await user.click(await screen.findByRole('radio', { name: 'Revenus' }))
     await user.click(
-      await screen.findByRole('button', {
+      screen.getByRole('button', {
         name: 'Ajouter une catégorie, Revenus',
       }),
     )
@@ -297,6 +304,7 @@ describe('CategoriesPage', () => {
     )
     renderPage()
 
+    await user.click(await screen.findByRole('radio', { name: 'Revenus' }))
     await user.click(await screen.findByRole('button', { name: 'Salaire' }))
     await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
     const dialog = await screen.findByRole('dialog', { name: /^Supprimer/ })

@@ -202,16 +202,6 @@ function Fold({
   )
 }
 
-/**
- * How far down the screen the folded top reaches: a group whose title
- * passes it hands that title to the top (`PageHeader`'s `group`, `useStuckGroup`).
- */
-export function useFoldedTop(): number {
-  // The room over the capsule, its own, « Capi », the gap, the small line,
-  // the room under it (`Held`, `Capsule`).
-  return useSafeAreaInsets().top + 6 + 7 + BRAND_SMALL + 2 + SMALL + 10
-}
-
 /** The folded header's capsule: how far from the screen's sides, how round. */
 const CAPSULE_EDGE = 10
 const CAPSULE_ROUND = 26
@@ -400,9 +390,6 @@ type ScreenProps = {
   fill?: boolean
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
-  /** How far the page has scrolled and where its first block starts, for
-   *  what follows it (`useStuckGroup`). */
-  onMoved?: (y: number, first: number) => void
 }
 
 export function Screen(props: ScreenProps) {
@@ -420,7 +407,6 @@ function Scrolling({
   scroll: given,
   still = false,
   fill = false,
-  onMoved,
   onPull,
   scrolled,
   top,
@@ -433,10 +419,7 @@ function Scrolling({
   return (
     <ScrollView
       ref={scroll}
-      onScroll={(event) => {
-        scrolled(event)
-        onMoved?.(event.nativeEvent.contentOffset.y, room.paddingTop)
-      }}
+      onScroll={scrolled}
       scrollEventThrottle={16}
       style={style}
       contentContainerStyle={{

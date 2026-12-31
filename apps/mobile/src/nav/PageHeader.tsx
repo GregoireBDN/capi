@@ -43,9 +43,9 @@ export function PageHeader({
   title: string
   subtitle?: string
   /**
-   * Once the page has moved: the group whose rows pass under the top, in
-   * small under the title, and what ends its line (Catégories, the owner's
-   * « peut-être un sous-titre », 2026-12-30, `useStuckGroup`).
+   * The group the page shows, one at a time under tabs (Catégories, the
+   * owner's « Onglets », 2026-12-31): what ends the title's line, always
+   * there, and once the page has moved its name in small under the title.
    */
   group?: HeadGroup
   icon?: IconType
@@ -103,6 +103,7 @@ export function PageHeader({
         </T>
         <UnderTitle subtitle={subtitle} />
       </View>
+      {group?.end}
       {/* In a page the keys go beside « Capi », on the line above. */}
       {!held && !bare && keys}
     </View>
@@ -145,7 +146,7 @@ export function PageHeader({
 
 type HeadGroup = { name: string; end: ReactNode }
 
-/** The folded title, the group passing under the top in small under it. */
+/** The folded title, the group shown in small under it. */
 function SmallTitle({ title, group }: { title: string; group?: HeadGroup }) {
   const theme = useTheme()
   return (

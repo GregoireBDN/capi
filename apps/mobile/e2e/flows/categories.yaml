@@ -37,7 +37,6 @@ appId: ${APP_ID}
 - swipe:
     start: 50%, 22%
     end: 50%, 95%
-# The list stays where the scroll left it: « + Ajouter » is above.
 - extendedWaitUntil:
     visible: 'Retour à Réglages'
     timeout: 30000
