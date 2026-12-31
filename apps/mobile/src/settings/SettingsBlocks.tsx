@@ -5,7 +5,6 @@ import {
   securityValue,
   settingBlocks,
   SETTINGS,
-  THEME_WORDS,
 } from '@capi/shared/settings-list'
 import type {
   SettingBlock,
@@ -41,7 +40,6 @@ function useSettingValues(
   return {
     security: securityValue(dataKey && securityState(dataKey)),
     notifications: pushValue(push),
-    appearance: { words: THEME_WORDS[me?.theme ?? 'auto'] },
     modules: modulesValue(modules),
   }
 }

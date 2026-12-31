@@ -17,6 +17,7 @@ import {
 import { GooglePhotoKey } from '#/settings/GooglePhotoKey'
 import { saveName } from '#/settings/queries'
 import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
+import { ThemeSection } from '#/settings/ThemeSection'
 import { PHOTO_DISC, PhotoKey } from '#/ui/PhotoKey'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
@@ -27,7 +28,7 @@ import { toast, toastFailed } from '#/ui/Toast'
  * picture and saves it at once (#1580), « Photo Google » under it where the
  * server knows Google; the name, saved when its field is left, with a toast
  * offering « Annuler »; the email, which cannot be changed; the sign-up
- * date; then « Supprimer le compte », last and alone (#786). The admin
+ * date; the theme (#1858, no page of its own); then « Supprimer le compte », last and alone (#786). The admin
  * account has none: it goes only once nobody else is left (#547).
  */
 export default function AccountPage() {
@@ -121,6 +122,7 @@ export default function AccountPage() {
           Membre depuis le {memberSince(me.createdAt)}
         </T>
       </SettingsSection>
+      <ThemeSection />
       {me.role !== 'admin' && (
         <SettingsLink
           icon={Trash2}

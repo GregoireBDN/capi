@@ -16,7 +16,11 @@ const ALLOWED = [
 const NATIVE = /import \{([^}]*)\} from 'react-native(?:-svg|-webview)?'/g
 const SHOWS = /\b(Text|TextInput|Image|SvgXml|WebView)\b/
 /** Cover themselves (`useCovering`). */
-const COVERED = ['crypto/CoinLogo.tsx', 'documents/PdfView.tsx']
+const COVERED = [
+  'crypto/CoinLogo.tsx',
+  'documents/PdfView.tsx',
+  'nav/ThemeFlood.tsx',
+]
 /** Draw a brand's logo, which names a subscription. */
 const BRANDS = ['subscriptions/Mark.tsx', 'search/mosaic/drawings.tsx']
 

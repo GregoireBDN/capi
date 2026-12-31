@@ -98,7 +98,7 @@ Follow the [secrets rotation runbook](secrets-rotation.md): `JWT_SECRET` first (
 ### 4. Look
 
 - The API's journal: `journalctl CONTAINER_NAME=capi-api-1 --since '-2h'` (counts, paths, statuses, request ids; never bodies, labels or amounts). `Security alert` and `Security counts` lines give the timeline.
-- Who touched the database directly: Réglages › Confidentialité › Transparence (#743) and the pgaudit log (#754).
+- Who touched the database directly: Réglages › Confidentialité › Accès de Capi (#743) and the pgaudit log (#754).
 - The admin journal (`admin_audit`), access tokens' and OAuth calls (`access_token_audit`, `oauth_audit`), sessions (`refresh_tokens`, device and reason).
 - Caddy's access log (infra repo) for the client addresses.
 

@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { DatabaseAccessesView } from './DatabaseAccesses'
 
 describe('DatabaseAccessesView (#743)', () => {
-  it('lists each direct access with its date, never more', () => {
+  it('counts the accesses, then lists each with its date, never more', () => {
     render(
       <DatabaseAccessesView
         data={{
@@ -16,7 +16,10 @@ describe('DatabaseAccessesView (#743)', () => {
         }}
       />,
     )
-    const list = screen.getByRole('list', { name: 'Transparence' })
+    const row = screen.getByRole('button', { name: /Accès de Capi/ })
+    expect(row).toHaveTextContent('2 en un an')
+    fireEvent.click(row)
+    const list = screen.getByRole('list', { name: 'Accès de Capi' })
     const rows = within(list).getAllByRole('listitem')
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent('Copie de la base')
@@ -31,7 +34,10 @@ describe('DatabaseAccessesView (#743)', () => {
         data={{ recorded: true, months: 12, accesses: [] }}
       />,
     )
-    expect(screen.getByText('Aucun accès direct')).toBeVisible()
+    const row = screen.getByRole('button', { name: /Accès de Capi/ })
+    expect(row).toHaveTextContent('Aucun')
+    fireEvent.click(row)
+    expect(screen.getByText('Aucun accès en un an')).toBeVisible()
   })
 
   it('shows nothing where the server does not record them', () => {

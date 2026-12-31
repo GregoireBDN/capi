@@ -30,4 +30,11 @@ describe('searchPages', () => {
       '/settings/security',
     ])
   })
+
+  it('finds the theme in Compte (#1858)', () => {
+    const found = searchEverything(searchPages(allOn), 'apparence')
+    expect(found[0]?.items.map((page) => page.id)).toEqual([
+      '/settings/account',
+    ])
+  })
 })

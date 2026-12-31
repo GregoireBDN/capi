@@ -111,7 +111,7 @@ describe('MenuPage on a computer (#1475)', () => {
     })
 
     // « Moi » is the phone's way to Réglages: a computer has the sidebar's.
-    const me = screen.getByRole('link', { name: /Réglages/ })
+    const me = screen.getByRole('link', { name: /Compte et réglages/ })
     expect(me).toHaveClass('md:hidden')
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminé' }))

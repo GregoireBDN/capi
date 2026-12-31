@@ -15,7 +15,7 @@ function AccountRoute() {
   const current = user ?? guardUser
   return (
     <BackToSettings>
-      <AccountSettings user={current} />
+      <AccountSettings user={current} theme={false} />
     </BackToSettings>
   )
 }

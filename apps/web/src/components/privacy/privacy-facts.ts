@@ -26,7 +26,7 @@ const LOOKS: Record<PrivacyWords['key'], [LucideIcon, SettingsTone]> = {
   'how-long': [ClockIcon, 'danger'],
 }
 
-/** The testers' notice (#552), drawn: `@capi/shared/privacy` has the words. */
+/** The six facts (#552), drawn: `@capi/shared/privacy` has the words. */
 export const PRIVACY_FACTS: PrivacyFact[] = PRIVACY_WORDS.map((words) => ({
   ...words,
   icon: LOOKS[words.key][0],

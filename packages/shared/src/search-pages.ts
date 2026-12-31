@@ -53,7 +53,11 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   { path: '/todo', name: 'À faire' },
   { path: '/to-confirm', name: 'À confirmer' },
   { path: '/settings', name: 'Réglages', also: ['Paramètres'] },
-  { path: '/settings/account', name: 'Compte', also: ['Nom', 'E-mail'] },
+  {
+    path: '/settings/account',
+    name: 'Compte',
+    also: ['Nom', 'E-mail', 'Apparence', 'Thème', 'Sombre', 'Clair'],
+  },
   {
     path: '/settings/security',
     name: 'Sécurité',
@@ -72,11 +76,6 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   },
   { path: '/settings/access', name: 'Outils connectés' },
   { path: '/settings/notifications', name: 'Notifications' },
-  {
-    path: '/settings/appearance',
-    name: 'Apparence',
-    also: ['Thème', 'Sombre', 'Clair'],
-  },
   { path: '/settings/modules', name: 'Modules' },
   {
     path: '/settings/capture',

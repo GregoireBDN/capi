@@ -94,6 +94,6 @@ describe('SettingsNav', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Compte', 'Sécurité', 'Apparence', 'Utilisateurs'])
+    ).toEqual(['Compte', 'Sécurité', 'Utilisateurs'])
   })
 })

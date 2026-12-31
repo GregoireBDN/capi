@@ -8,71 +8,118 @@ export interface PrivacyWords {
   key: 'what' | 'where' | 'who' | 'tracking' | 'claude' | 'how-long'
   /** Two or three words. */
   title: string
-  /** The whole answer, a sentence or two. */
-  detail: string
-  /** A few words, for the sheet before a first import (#670). */
+  /** A few words under it. */
   brief: string
 }
 
 /**
- * The testers' notice (#552): what is stored, where, who can read it, how
- * long, and what leaves the server. Plain facts, no legal wording; each one
- * must stay true (the infra repo holds the server and the backups). Each
- * app draws them with its own icons.
+ * The six facts in a few words (#552): in the sheet before a first import
+ * (#670) and on top of `/confidentialite`. Each one must stay true (the
+ * infra repo holds the server and the backups).
  */
 export const PRIVACY_WORDS: readonly PrivacyWords[] = [
   {
     key: 'what',
     title: 'Vos relevés',
     brief: 'Opérations, soldes, budgets, placements.',
-    detail:
-      'Les relevés que vous importez, vos opérations, soldes, budgets, enveloppes, placements et contacts, et la clé publique de vos portefeuilles crypto.',
   },
   {
     key: 'where',
     title: 'En Europe',
     brief: 'Serveur et copies chiffrées dans l’UE.',
-    detail:
-      'Sur un serveur loué dans l’Union européenne. Chaque nuit, une copie chiffrée part chez un second hébergeur, lui aussi dans l’Union européenne. Seuls les e-mails de Capi passent par un prestataire américain, sans solde ni libellé bancaire ; un montant n’y figure que pour une dépense partagée entre amis.',
   },
   {
     key: 'who',
     title: 'Personne d’autre',
     brief: 'Ni l’admin ni les autres ne les consultent.',
-    detail:
-      'La personne qui gère le serveur ne consulte pas vos données, sauf si vous lui demandez de l’aide. Comme tout hébergeur, elle en a techniquement les moyens : chaque fois qu’elle ouvre la base hors de l’app, c’est noté et affiché ici, dans Transparence. Les autres utilisateurs ne voient jamais vos données, seulement ce que vous partagez avec eux.',
   },
   {
     key: 'tracking',
     title: 'Aucun traceur',
     brief: 'Ni publicité, ni outil extérieur.',
-    detail:
-      'Aucune publicité, aucun outil de mesure extérieur. Si vous testez Capi, il compte votre temps et ce qui vous bloque, jamais vos montants. Les cours des cryptos sont demandés sans vos quantités.',
   },
   {
     key: 'claude',
     title: 'Claude, au choix',
     brief: 'Seulement si vous le branchez.',
-    detail:
-      'Si vous branchez Claude (Menu › Assistants), ce qu’il lit de vos comptes passe par Anthropic. Sans ce branchement, rien ne sort du serveur.',
   },
   {
     key: 'how-long',
     title: `${BACKUP_RETENTION_MONTHS} mois de copies`,
     brief: `Gardées ${BACKUP_RETENTION_MONTHS} mois après suppression du compte.`,
-    detail: `Vos données restent tant que votre compte existe. Une fois le compte supprimé, les copies de sauvegarde en gardent une trace jusqu’à ${BACKUP_RETENTION_MONTHS} mois.`,
   },
 ]
 
+export type PrivacyCardId =
+  | 'you'
+  | 'friends'
+  | 'capi'
+  | 'assistants'
+  | 'europe'
+  | 'leaving'
+
+export interface PrivacyCard {
+  id: PrivacyCardId
+  /** Big, on the card, cut where its lines end. */
+  title: string
+  /** Under it, one breath. */
+  line: string
+}
+
 /**
- * What a tester is told of the counters (#1523) in
- * Réglages › Confidentialité with the switch that says no.
+ * Réglages › Confidentialité (#1855, the owner's « Grandes cartes à faire
+ * défiler »): one idea a card, its drawing in `privacy-art.ts`. « Je » is
+ * the person who runs Capi, who can open the database like any host: said
+ * here, never hidden. Every line must stay true and agree with
+ * `/confidentialite` and `docs/gdpr/`.
+ */
+export const PRIVACY_CARDS: readonly PrivacyCard[] = [
+  {
+    id: 'you',
+    title: 'Ton argent\nne regarde\nque toi',
+    line: 'Ni pub, ni curieux.',
+  },
+  {
+    id: 'friends',
+    title: 'Tes amis\nvoient ce que\ntu partages',
+    line: 'Le reste, jamais.',
+  },
+  {
+    id: 'capi',
+    title: 'Capi ferme\nles yeux',
+    line: 'Je peux regarder, mais seulement si tu demandes de l’aide. Chaque fois est notée.',
+  },
+  {
+    id: 'assistants',
+    title: 'L’IA\u00a0? Si tu\nla branches',
+    line: 'Claude, ChatGPT, Gemini\u00a0: jamais sans ton accord.',
+  },
+  {
+    id: 'europe',
+    title: 'Gardé en\nEurope',
+    line: 'Seuls les e-mails passent par les États-Unis, sans ton solde.',
+  },
+  {
+    id: 'leaving',
+    title: 'Tu pars\u00a0?\nTout s’efface',
+    line: `Les copies aussi, en ${BACKUP_RETENTION_MONTHS}\u00a0mois au plus.`,
+  },
+]
+
+/** No card for the assistants while « Assistant IA » is off (#1053). */
+export const privacyCards = (assistant: boolean): PrivacyCard[] =>
+  PRIVACY_CARDS.filter(({ id }) => assistant || id !== 'assistants')
+
+/** The policy, whole. */
+export const PRIVACY_DETAIL = 'Tout le détail'
+
+/**
+ * The testers' counters (#1523): the switch that says no, for testers only.
+ * What is counted was told at sign-up (`TESTER_SIGN_UP`) and is in the policy.
  */
 export const TESTER_NOTICE = {
-  title: 'Vous testez Capi',
   switch: 'Aider à améliorer Capi',
-  detail:
-    'La personne qui vous a invité voit votre prénom, où vous en êtes, le temps passé et ce qui vous bloque. Jamais vos comptes ni vos montants. Si vous dites non, tout est effacé.',
+  detail: 'Jamais tes montants. Un refus efface tout.',
 } as const
 
 /**
@@ -115,6 +162,19 @@ export const TESTER_SIGN_UP = {
     },
   ],
 } as const
+
+/**
+ * « Accès de Capi » (#743): each time the person who runs the server opened
+ * the database outside the app, over the last 12 months.
+ */
+export const DATABASE_ACCESS = {
+  title: 'Accès de Capi',
+  none: 'Aucun accès en un an',
+} as const
+
+/** On the row's right: « 2 en un an ». */
+export const accessCount = (count: number): string =>
+  count === 0 ? 'Aucun' : `${count} en un an`
 
 /** How the person who runs the server opened the database (#743). */
 export const DATABASE_ACCESS_LABELS = {

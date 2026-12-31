@@ -6,7 +6,7 @@ appId: ${APP_ID}
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
-- tapOn: '.*Réglages · Apparence.*'
+- tapOn: '.*Compte et réglages.*'
 - extendedWaitUntil:
     visible: 'Sécurité.*'
     timeout: 30000

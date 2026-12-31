@@ -13,7 +13,6 @@ export const ONLY_ON_WEB = ['users'] as const satisfies readonly SettingId[]
 export const SETTING_PAGES: Record<AppSetting, Href> = {
   security: '/settings/security',
   notifications: '/settings/notifications',
-  appearance: '/settings/appearance',
   modules: '/settings/modules',
   capture: '/settings/capture',
   tools: '/assistants',
@@ -33,7 +32,6 @@ export const SETTING_ICONS: Record<AppSetting | 'account', IconType> = {
   account: glyphIcon('user'),
   security: icon('security'),
   notifications: icon('notifications'),
-  appearance: icon('appearance'),
   modules: icon('modules'),
   capture: icon('capture'),
   tools: icon('tools'),
