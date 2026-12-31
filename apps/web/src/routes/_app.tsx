@@ -20,6 +20,7 @@ import {
   EnvironmentStrip,
   PageEdge,
   PageActionsSlotProvider,
+  useKeptScroll,
 } from '#/components/app-shell'
 import type { UserDto } from '#/api/types.gen'
 import { useAppEnvironment } from '#/lib/app-environment'
@@ -315,6 +316,7 @@ function ChromeSurface() {
  */
 function useDiscreetShell(): boolean {
   const discreet = useDiscreet()
+  useKeptScroll(discreet)
   const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     loadDiscreet()

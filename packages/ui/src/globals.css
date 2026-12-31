@@ -615,7 +615,7 @@
   /* A phone page's header once folded (#1838): its ground up to the screen's
      edges (the owner's « Brume »), then its round keys on it. */
   --page-head: #f7f9fd;
-  --page-head-key: #e9effc;
+  --page-head-key: #ffffff;
   --page-head-shade: rgb(15 23 42 / 18%);
 
   /* Surface the chart sits on (used for marker rings and gaps) */
@@ -725,7 +725,7 @@
   /* A phone page's header once folded (#1838): its ground up to the screen's
      edges (the owner's « Brume »), then its round keys on it. */
   --page-head: #12151f;
-  --page-head-key: #2a2d38;
+  --page-head-key: #262a3a;
   --page-head-shade: rgb(0 0 0 / 70%);
 
   --muted: oklch(
@@ -849,7 +849,7 @@
     /* A phone page's header once folded (#1838): its ground up to the screen's
        edges, and its round keys on it. */
     --page-head: #12151f;
-    --page-head-key: #2a2d38;
+    --page-head-key: #262a3a;
     --page-head-shade: rgb(0 0 0 / 70%);
 
     --muted: oklch(from var(--background) calc(l + 0.08) c h);

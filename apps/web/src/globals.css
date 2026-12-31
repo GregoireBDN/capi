@@ -664,7 +664,7 @@ img[data-broken] {
     :is([data-app-name], [data-head-key='message'], [data-head-key='offline']) {
     visibility: hidden;
   }
-  /* The discs: raised on the page, flat on the ground. */
+  /* The discs stand out on the ground as they do on the page. */
   [data-page-folded]
     [data-app-keys]
     button:not(:active, [aria-expanded='true']) {
@@ -674,16 +674,12 @@ img[data-broken] {
       var(--card)
     );
   }
-  [data-page-folded='done'] [data-app-keys] button {
-    box-shadow: none;
-  }
   [data-app-keys] button,
   [data-page-actions] {
     transition:
       opacity 200ms ease-out,
       visibility 200ms,
-      translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 200ms ease-out;
+      translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   /* Beside the page's figure, the eye alone. */
   [data-app-shell]:has([data-page-header][data-shows])
@@ -831,7 +827,12 @@ img[data-broken] {
     margin-inline-start: 3px;
     opacity: 1;
     translate: 0;
-    animation: head-amount 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @starting-style {
+    [data-shows] [data-head-amount] {
+      opacity: 0;
+      translate: 0 26px;
+    }
   }
   [data-page-header][data-folded='done'] [data-head-column],
   [data-head-amount] {
@@ -839,11 +840,9 @@ img[data-broken] {
       translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
       opacity 200ms ease-out;
   }
-  @keyframes head-amount {
-    from {
-      opacity: 0;
-      translate: 0 26px;
-    }
+  /* Drawn anew (« Mode discret »): every piece is at its place at once. */
+  [data-redrawn] :is([data-app-header], [data-page-header]) * {
+    transition: none !important;
   }
 }
 /* The narrowest phones: no figure beside three keys, the search leaves too. */
@@ -874,7 +873,6 @@ img[data-broken] {
   [data-page-header][data-folded] [data-head-column],
   [data-head-amount] {
     transition: none;
-    animation: none;
   }
 }
 

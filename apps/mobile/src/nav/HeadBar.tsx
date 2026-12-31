@@ -90,12 +90,15 @@ function Bar({
   })
   const value = figure?.value
   const taken = group ? end * SMALL_KEYS : value ? drawn : 0
-  const alone = taken > 0
   const from = EDGE + (tile ? SMALL_TILE + GAP : 0)
   return (
     <>
       <Brand fold={fold} />
-      <Keys fold={fold} search={search} alone={folded && alone} />
+      <Keys
+        fold={fold}
+        search={search}
+        alone={folded && Boolean(group || value)}
+      />
       <Tile fold={fold} side={side} back={back} onSide={setSide}>
         {tile}
       </Tile>
@@ -363,7 +366,7 @@ function Figure({
   const [last, setLast] = useState(value)
   if (value && value !== last) setLast(value)
   const here = value !== null
-  const seen = useSharedValue(0)
+  const seen = useSharedValue(here ? 1 : 0)
   useEffect(() => {
     seen.value = withTiming(here ? 1 : 0, SLIDE)
   }, [seen, here])

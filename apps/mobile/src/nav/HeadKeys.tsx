@@ -16,24 +16,20 @@ import { HeadStateContext } from './head-slot'
 import { tellAbout } from './page-picture'
 
 /**
- * A disc of the header: white and raised on the page, flat and pale once
- * the header has folded on its own ground.
+ * A disc of the header, white and raised: on the page, then on the folded
+ * header's own ground, nearly as light, where its edge is crisper.
  */
 export function HeadDisc({ fold }: { fold: SharedValue<number> }) {
   const theme = useTheme()
-  const raised = useAnimatedStyle(() => ({ opacity: 1 - fold.value }))
-  const flat = useAnimatedStyle(() => ({ opacity: fold.value }))
+  const whole = useAnimatedStyle(() => ({ opacity: 1 - fold.value }))
+  const folded = useAnimatedStyle(() => ({ opacity: fold.value }))
   const disc = [StyleSheet.absoluteFill, { borderRadius: 99 }]
+  const onPage = { backgroundColor: theme.card, boxShadow: theme.shadow }
+  const onHead = { backgroundColor: theme.headKey, boxShadow: theme.keyShadow }
   return (
     <>
-      <Animated.View
-        style={[
-          disc,
-          { backgroundColor: theme.card, boxShadow: theme.shadow },
-          raised,
-        ]}
-      />
-      <Animated.View style={[disc, { backgroundColor: theme.headKey }, flat]} />
+      <Animated.View style={[disc, onPage, whole]} />
+      <Animated.View style={[disc, onHead, folded]} />
     </>
   )
 }

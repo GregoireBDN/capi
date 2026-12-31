@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { RefObject } from 'react'
 import { figureInHead } from '@capi/shared/head-figure'
 import type { HeadFigure, PassedFigure } from '@capi/shared/head-figure'
@@ -63,7 +64,9 @@ export function useHeadFigure(
     let frame = 0
     const later = () => {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(look)
+      // Drawn in the same frame: a page put back at its place (« Mode
+      // discret ») never shows its line without the figure.
+      frame = requestAnimationFrame(() => flushSync(look))
     }
     // `usePinnedHeader` folds the header on the same event, before this.
     scroller.addEventListener('scroll', later, { passive: true })

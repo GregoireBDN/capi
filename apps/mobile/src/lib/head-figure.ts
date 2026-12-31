@@ -17,6 +17,8 @@ export interface HeadWatch {
   /** The page, and how far it has moved. */
   page: AnimatedRef<Box>
   moved: SharedValue<number>
+  /** Goes up when the figures have to be looked for again. */
+  looks: SharedValue<number>
   /** The folded header's foot, from the page's top. */
   line: number
   /** A figure slid under the header, or came back in sight (null). */
@@ -43,10 +45,12 @@ export function useHeadFigure(
   const [at, setAt] = useState<number | null>(null)
   const page = watch?.page
   const moved = watch?.moved
+  const looks = watch?.looks
   const line = watch?.line ?? 0
   useAnimatedReaction(
     () => {
-      if (!page || !moved || moved.value <= 0) return null
+      if (!page || !moved || !looks) return null
+      if (looks.value < 0 || moved.value <= 0) return null
       const box = measure(ref)
       const around = measure(page)
       if (!box || !around) return null
@@ -57,7 +61,7 @@ export function useHeadFigure(
       if ((next === null) !== ((before ?? null) === null))
         scheduleOnRN(setAt, next)
     },
-    [line, moved, page],
+    [line, looks, moved, page],
   )
   const tell = watch?.tell
   useEffect(() => {

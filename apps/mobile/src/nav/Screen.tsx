@@ -1,5 +1,13 @@
 import { useScrollToTop } from 'expo-router'
-import { useCallback, useId, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { ComponentRef, ReactNode, RefObject } from 'react'
 import { RefreshControl, StyleSheet, View } from 'react-native'
 import type { FlatList, FlatListProps, ScrollView } from 'react-native'
@@ -13,10 +21,13 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
+import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { figureInHead, headFold } from '@capi/shared/head-figure'
-import type { PassedFigure } from '@capi/shared/head-figure'
+import type { HeadFigure, PassedFigure } from '@capi/shared/head-figure'
 import { haptic } from '#/lib/haptics'
 import { HeadWatchContext } from '#/lib/head-figure'
+import { useKeepPlace, useLeftPlace } from '#/lib/kept-place'
+import type { Place } from '#/lib/kept-place'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { barRoom } from '#/ui/TabBar'
@@ -92,11 +103,31 @@ const ROOM = HEAD.whole - HEAD.line
 
 type Scrolled = ReturnType<typeof useAnimatedScrollHandler>
 
+/** What a page draws itself with, given by the frame that holds its header. */
+interface Frame {
+  scrolled: Scrolled
+  /** The room the header, then the main key (`Docked`), take over it. */
+  top: number
+  foot: number
+  /** Where it stood before « Mode discret » drew it anew. */
+  left: Place | null
+  /** The rows of its list a finger has reached. */
+  rows: RefObject<number>
+}
+
+/** Drawn anew, the page is measured again once it is back at its place. */
+const LOOK_IN = 40
+/** Then what its header shows is what the page says, no longer what it said. */
+const SURE_IN = 240
+
 /** Where the page is, what its header shows of it. */
 function useHead(line: number) {
+  const left = useLeftPlace()
   const page = useAnimatedRef<ComponentRef<typeof View>>()
-  const moved = useSharedValue(0)
-  const farthest = useSharedValue(0)
+  const moved = useSharedValue(left?.moved ?? 0)
+  const farthest = useSharedValue(left?.farthest ?? 0)
+  const looks = useSharedValue(0)
+  const rows = useRef(left?.rows ?? 0)
   const fold = useDerivedValue(() =>
     headFold({ moved: moved.value, room: ROOM, farthest: farthest.value }),
   )
@@ -104,7 +135,9 @@ function useHead(line: number) {
     farthest.value = event.contentSize.height - event.layoutMeasurement.height
     moved.value = event.contentOffset.y
   })
-  const [folded, setFolded] = useState(false)
+  const [folded, setFolded] = useState(
+    () => left !== null && headFold({ ...left, room: ROOM }) > 0.5,
+  )
   useAnimatedReaction(
     () => fold.value > 0.5,
     (now, before) => {
@@ -112,7 +145,7 @@ function useHead(line: number) {
     },
   )
   const [passed] = useState(() => new Map<string, PassedFigure>())
-  const [figure, setFigure] = useState<PassedFigure | null>(null)
+  const [figure, setFigure] = useState<HeadFigure | null>(left?.figure ?? null)
   const tell = useCallback(
     (id: string, one: PassedFigure | null) => {
       if (one) passed.set(id, one)
@@ -121,26 +154,47 @@ function useHead(line: number) {
     },
     [passed],
   )
-  const watch = useMemo(
-    () => ({ page, moved, line, tell }),
-    [page, moved, line, tell],
+  useEffect(() => {
+    if (!left) return
+    const look = setTimeout(() => (looks.value += 1), LOOK_IN)
+    const sure = setTimeout(
+      () => setFigure(figureInHead(passed.values())),
+      SURE_IN,
+    )
+    return () => {
+      clearTimeout(look)
+      clearTimeout(sure)
+    }
+  }, [left, looks, passed])
+  const stands = useCallback(
+    (): Place => ({
+      moved: moved.value,
+      farthest: farthest.value,
+      rows: rows.current,
+      // Never in clear once hidden; shown again, the page says it at once.
+      figure: figure && {
+        name: figure.name,
+        leads: figure.leads,
+        value: figure.value && HIDDEN_AMOUNT,
+      },
+    }),
+    [moved, farthest, figure],
   )
-  return { page, scrolled, watch, state: { fold, folded, figure } }
+  useKeepPlace(stands)
+  const watch = useMemo(
+    () => ({ page, moved, looks, line, tell }),
+    [page, moved, looks, line, tell],
+  )
+  return { page, watch, state: { fold, folded, figure }, scrolled, left, rows }
 }
 
 /**
  * A page with its header held at its top (`HeadBar`): whole on the page's
  * own colour, then, as the page moves, one line on a ground of its own the
  * page passes under (#1838). The header and what goes with it (`Pinned`)
- * hand themselves over from wherever the page draws them. `children` get
- * what to do on a scroll and the room the header, then the main key
- * (`Docked`), take over the page.
+ * hand themselves over from wherever the page draws them.
  */
-function Held({
-  children,
-}: {
-  children: (scrolled: Scrolled, top: number, foot: number) => ReactNode
-}) {
+function Held({ children }: { children: (frame: Frame) => ReactNode }) {
   const theme = useTheme()
   const { top } = useSafeAreaInsets()
   const [parts, setParts] = useState<Partial<Record<HeadPart, ReactNode>>>({})
@@ -149,7 +203,7 @@ function Held({
       setParts((now) => (now[part] === node ? now : { ...now, [part]: node })),
     [],
   )
-  const { page, scrolled, watch, state } = useHead(top + HEAD.line)
+  const { page, watch, state, ...held } = useHead(top + HEAD.line)
   const under = parts.under ?? null
   return (
     <HeadSlot.Provider value={put}>
@@ -174,11 +228,11 @@ function Held({
               {under ? <Fade color={theme.background} /> : null}
             </View>
           )}
-          {children(
-            scrolled,
-            parts.head ? top + HEAD.whole : 0,
-            parts.foot ? FOOT.key + FOOT.under : 0,
-          )}
+          {children({
+            ...held,
+            top: parts.head ? top + HEAD.whole : 0,
+            foot: parts.foot ? FOOT.key + FOOT.under : 0,
+          })}
           {parts.foot && <Foot>{parts.foot}</Foot>}
           {parts.head && (
             <HeadGround
@@ -200,6 +254,10 @@ function Held({
 /** Left half way, the header ends its move by itself. */
 const settles = (top: number) =>
   top > 0 ? { snapToOffsets: [0, ROOM], snapToEnd: false } : {}
+
+/** Drawn there at once, not at the top first. */
+const startsAt = (left: Place | null) =>
+  left ? { contentOffset: { x: 0, y: left.moved } } : {}
 
 /** What every page under the tab bar shares: its room, its pull to read again. */
 function usePage(top: number, onPull: () => Promise<unknown> = refreshAll) {
@@ -249,13 +307,7 @@ type ScreenProps = {
 }
 
 export function Screen(props: ScreenProps) {
-  return (
-    <Held>
-      {(scrolled, top, foot) => (
-        <Scrolling {...props} scrolled={scrolled} top={top} foot={foot} />
-      )}
-    </Held>
-  )
+  return <Held>{(frame) => <Scrolling {...props} frame={frame} />}</Held>
 }
 
 function Scrolling({
@@ -264,19 +316,21 @@ function Scrolling({
   still = false,
   fill = false,
   onPull,
-  scrolled,
-  top,
-  foot,
-}: ScreenProps & { scrolled: Scrolled; top: number; foot: number }) {
+  frame: { scrolled, top, foot, left },
+}: ScreenProps & { frame: Frame }) {
   const { style, room, pull } = usePage(top, onPull)
   const own = useRef<ComponentRef<typeof ScrollView>>(null)
   const scroll = given ?? own
   useScrollToTop(scroll)
+  useLayoutEffect(() => {
+    if (left) scroll.current?.scrollTo({ y: left.moved, animated: false })
+  }, [left, scroll])
   return (
     <Animated.ScrollView
       // Reanimated types this ref as never: it is the scroll view itself.
       ref={scroll as RefObject<never>}
       {...settles(top)}
+      {...startsAt(left)}
       onScroll={scrolled}
       scrollEventThrottle={16}
       style={style}
@@ -308,31 +362,47 @@ type ListProps<T> = Omit<
 >
 
 export function ScreenList<T>(props: ListProps<T>) {
-  return (
-    <Held>
-      {(scrolled, top) => <Listing {...props} scrolled={scrolled} top={top} />}
-    </Held>
-  )
+  return <Held>{(frame) => <Listing {...props} frame={frame} />}</Held>
 }
 
 function Listing<T>({
-  scrolled,
-  top,
+  frame: { scrolled, top, left, rows },
+  initialNumToRender = 10,
   ...props
-}: ListProps<T> & { scrolled: Scrolled; top: number }) {
+}: ListProps<T> & { frame: Frame }) {
   const { style, room, pull } = usePage(top)
   const list = useRef<FlatList>(null)
   useScrollToTop(list)
+  // Down a list drawn anew, every row above has to be there at once.
+  const [first] = useState(Math.max(initialNumToRender, left?.rows ?? 0))
+  useLayoutEffect(() => {
+    if (left)
+      list.current?.scrollToOffset({ offset: left.moved, animated: false })
+  }, [left])
+  const onSeen = useCallback(
+    ({
+      viewableItems,
+    }: {
+      viewableItems: Array<{ index?: number | null }>
+    }) => {
+      rows.current =
+        1 + Math.max(0, ...viewableItems.map((it) => it.index ?? 0))
+    },
+    [rows],
+  )
   return (
     <Animated.FlatList
       ref={list}
       {...settles(top)}
+      {...startsAt(left)}
       style={style}
       contentContainerStyle={room}
       refreshControl={pull}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       {...props}
+      initialNumToRender={first}
+      onViewableItemsChanged={onSeen}
       scrollEventThrottle={16}
       onScroll={scrolled}
     />
