@@ -223,7 +223,7 @@ describe('saveFailure', () => {
     [new ApiError(503), 'Capi ne répond pas, réessaie'],
     [
       new ApiError(423),
-      'Données verrouillées : ouvre-les dans Menu › Réglages',
+      'Données verrouillées : ouvre-les dans Réglages',
     ],
     [new ApiError(400), 'Pas enregistré, réessaie'],
     [new TypeError('bug'), 'Pas enregistré, réessaie'],

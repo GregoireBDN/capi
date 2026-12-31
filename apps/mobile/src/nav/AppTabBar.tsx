@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useWaitingDocuments } from '#/filing/waiting'
 import { haptic } from '#/lib/haptics'
+import { isSettingsPage } from '#/lib/pages'
 import { isExample } from '#/lib/example'
 import { reviewCountQuery, todosQuery, useMe } from '#/lib/queries'
 import { TabBar } from '#/ui/TabBar'
@@ -44,6 +45,13 @@ function usePlaces(): Place[] {
 
 /** The tab that holds the Menu and every page opened from it. */
 const MENU_TAB = '(menu)'
+
+/** The place a page belongs to, wherever the stack holds it. */
+function placeOf(pathname: string, route: string): string | null {
+  if (pathname.startsWith('/shared-budgets')) return 'budget'
+  // Réglages is the header's wheel, in no place of the bar.
+  return isSettingsPage(pathname) ? null : route
+}
 
 export function AppTabBar({
   state,
@@ -84,8 +92,7 @@ export function AppTabBar({
   return (
     <TabBar
       places={places}
-      // A shared budget's page belongs to Budget, wherever the stack holds it.
-      current={pathname.startsWith('/shared-budgets') ? 'budget' : current.name}
+      current={placeOf(pathname, current.name)}
       safeBottom={bottom}
       onPlace={go}
       // Nothing is added while looking at the example (#1538).

@@ -27,6 +27,7 @@ export function RoundKey({
   icon: Icon,
   onPress,
   kind = 'plain',
+  ink: ownInk,
   disabled = false,
 }: {
   /** What it does, for VoiceOver. */
@@ -34,6 +35,8 @@ export function RoundKey({
   icon: LucideIcon
   onPress: () => void
   kind?: KeyKind
+  /** The icon's colour, instead of the kind's. */
+  ink?: string
   disabled?: boolean
 }) {
   const theme = useTheme()
@@ -56,7 +59,7 @@ export function RoundKey({
         boxShadow: kind === 'card' ? theme.shadow : undefined,
       }}
     >
-      <Icon size={22} color={ink} />
+      <Icon size={22} color={ownInk ?? ink} />
     </Press>
   )
 }

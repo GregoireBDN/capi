@@ -84,7 +84,9 @@ describe('the phone’s tab bar and Menu (#709)', () => {
     // Everything else is reached from Menu.
     expect(currentPhoneTab('/menu')).toBe('/menu')
     expect(currentPhoneTab('/accounts/abc')).toBe('/menu')
-    expect(currentPhoneTab('/settings/security')).toBe('/menu')
+    // Réglages is the header's wheel, in no tab.
+    expect(currentPhoneTab('/settings/security')).toBeNull()
+    expect(currentPhoneTab('/categories')).toBeNull()
   })
 })
 

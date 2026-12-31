@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { UserDto } from '#/api/types.gen'
 import { SIDEBAR_PAGES_STORAGE_KEY } from '#/lib/sidebar-pages'
 import { MenuPage } from './MenuPage'
 
@@ -32,7 +31,7 @@ vi.mock('#/components/app-shell', async (importOriginal) => ({
 function renderMenu() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MenuPage user={{ name: 'Owner Test' } as UserDto} />
+      <MenuPage />
     </QueryClientProvider>,
   )
 }
@@ -110,12 +109,7 @@ describe('MenuPage on a computer (#1475)', () => {
       ],
     })
 
-    // « Moi » is the phone's way to Réglages: a computer has the sidebar's.
-    const me = screen.getByRole('link', { name: /Compte et réglages/ })
-    expect(me).toHaveClass('md:hidden')
-
     await userEvent.click(screen.getByRole('button', { name: 'Terminé' }))
-    expect(me).toHaveClass('md:hidden')
     const nav = within(screen.getByRole('navigation', { name: 'Autres pages' }))
     expect(nav.getAllByRole('link').at(-1)).toHaveTextContent('Abonnements')
     expect(nav.queryByRole('link', { name: 'Bilans' })).toBeNull()

@@ -1,6 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect } from 'react'
 import { useTodos } from '#/components/todos'
 import { owedSummaryQuery } from '#/components/owed'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
@@ -33,7 +33,10 @@ import { plural } from '@capi/shared/plural'
 import { RAIL_ROW } from '#/components/app-shell'
 import type { UserDto } from '#/api/types.gen'
 import { SettingsNav } from '#/components/settings'
-import type { PageBefore } from '#/components/settings'
+import {
+  setPageBeforeSettings,
+  usePageBeforeSettings,
+} from '#/lib/page-before-settings'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
@@ -76,6 +79,7 @@ export function AppSidebar({ user: guardUser }: { user?: UserDto }) {
   const { isMobile } = useSidebar()
   // The guard's until the browser knows it: the right list at once.
   const user = useAuth().user ?? guardUser
+  useKeepPageBeforeSettings()
   const back = usePageBeforeSettings()
 
   // Phones navigate with the tab bar (#709, `AppTabBar`): no sheet.
@@ -270,17 +274,15 @@ function FoldRow() {
 }
 
 /**
- * Where « Retour » of the settings' column leads: the page left for
- * Réglages, else the dashboard (a settings page opened by its address).
+ * Keeps the page left for Réglages: where its way back leads, in this column
+ * and on a phone (`SettingsPage`), which has no column but renders this too.
  */
-function usePageBeforeSettings(): PageBefore {
+function useKeepPageBeforeSettings() {
   const location = useRouterState({ select: (s) => s.location })
-  const [page, setPage] = useState<PageBefore>({ to: ROUTES.dashboard })
   const { pathname: to, search } = location
   useEffect(() => {
-    if (!isSettingsPage(to)) setPage({ to, search })
+    if (!isSettingsPage(to)) setPageBeforeSettings({ to, search })
   }, [to, search])
-  return page
 }
 
 /**

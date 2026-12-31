@@ -3,10 +3,8 @@
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
-- tapOn: 'Menu.*'
-- runFlow: menu-pret.yaml
-# Réglages has no row of its own: its way in is the account's row, at the top of Menu.
-- tapOn: '.*Compte et réglages.*'
+# Réglages: the header's wheel, on every page.
+- tapOn: 'Réglages'
 - extendedWaitUntil:
     visible: 'Sécurité.*'
     timeout: 30000

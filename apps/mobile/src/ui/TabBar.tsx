@@ -52,8 +52,8 @@ export function TabBar({
 }: {
   /** Four: two on each side of « + ». */
   places: readonly Place[]
-  /** The `key` of the current one. */
-  current: string
+  /** The `key` of the current one, null on a page of none. */
+  current: string | null
   safeBottom: number
   onPlace: (key: string) => void
   /** « + » between them; without it, the places alone (the example, #1538). */
@@ -86,10 +86,12 @@ export function TabBar({
       >
         <Capsule />
         <View style={{ flex: 1, flexDirection: 'row', padding: INSET }}>
-          <Pill
-            slot={index < middle || !onAdd ? index : index + 1}
-            slots={places.length + (onAdd ? 1 : 0)}
-          />
+          {index >= 0 && (
+            <Pill
+              slot={index < middle || !onAdd ? index : index + 1}
+              slots={places.length + (onAdd ? 1 : 0)}
+            />
+          )}
           {places.slice(0, middle).map(place)}
           {onAdd && <AddKey onPress={onAdd} />}
           {places.slice(middle).map(place)}
