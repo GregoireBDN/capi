@@ -35,8 +35,8 @@ export function AutomaticCard({ data }: { data: ContactOwedDto }) {
     data.sharedItems.some((item) => item.direction === 'debit')
   if (!showAhead) return null
   return (
-    <section aria-label="Automatique" className="space-y-2">
-      <h2 className="text-muted-foreground px-3 text-sm font-medium">
+    <section aria-label="Automatique" className="space-y-[8px]">
+      <h2 className="text-muted-foreground px-2 text-xs font-semibold">
         Automatique
       </h2>
       <ChoicePill
@@ -75,7 +75,7 @@ function ChoicePill({
       aria-pressed={on}
       onClick={() => onFlip(!on)}
       className={cn(
-        'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-4 text-left text-sm font-medium transition',
+        'flex min-h-[56px] w-full items-center gap-3 rounded-full py-[8px] pr-4 pl-2 text-left text-sm font-medium transition',
         on ? 'card-surface' : 'track-surface text-muted-foreground',
       )}
     >

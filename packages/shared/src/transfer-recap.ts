@@ -1,3 +1,5 @@
+import type { FigureSlice } from './figure-bar'
+
 /** What the refund reads of an item owed either way. */
 export interface RecapItem {
   id: string
@@ -330,37 +332,74 @@ export function refundParts(
 }
 
 /**
- * What a person's big figure is made of, for the line under it (the
- * owner's « Sans carte », 2026-12-30): what is open today and what is still
- * to come, each counted the way of the transfer (negative: it goes the
- * other way and takes from it). `sameWay` when both add up, so a bar can
- * show them. Null when nothing is to come or nothing is open today: the
- * figure is one thing.
+ * Who owes, under the person's name (the owner, 2026-12-31: « en
+ * sous-titre, en dessous le nom »): « Vous doit », « Vous lui devez »,
+ * « Quittes »; null once all is paid, which the page says itself.
  */
-export interface RefundSplit {
-  todayCents: number
-  comingCents: number
-  sameWay: boolean
+export function wayWords(refund: {
+  net: number
+  when: string | null
+}): string | null {
+  if (refund.net === 0) return refund.when === null ? null : 'Quittes'
+  return refund.net < 0 ? 'Vous lui devez' : 'Vous doit'
 }
 
-export function refundSplit(
+/**
+ * When the charges to come fall, in the bar's own words (the owner,
+ * 2026-12-31: « jusqu'au 5 janv. » under the bar was « trop mal placé »):
+ * « le 5 janv. », « d'ici le 5 janv. » when they have several days. Null
+ * with nothing to come.
+ */
+export function comingWhen(
+  lines: readonly { date: string }[],
+  day: (date: string) => string,
+): string | null {
+  const days = [...new Set(lines.map(({ date }) => date))].sort()
+  const last = days.at(-1)
+  if (!last) return null
+  return `${days.length > 1 ? 'd’ici le' : 'le'} ${day(last)}`
+}
+
+/**
+ * What a person's figure is made of, as the slices of its thick bar (the
+ * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
+ * then what is still to come, pale, with its day (`comingWhen`); `owe` for
+ * what the owner owes. A part that goes the other way than the figure says
+ * who owes it, « Vous devez 17 € », never « −17 € » (he did not understand
+ * it). The person's name is the page's title, never repeated. A part at
+ * zero is left out.
+ */
+export function refundSlices(
   netCents: number,
   comingCents: number,
-): RefundSplit | null {
-  const todayCents = netCents - comingCents
-  if (comingCents === 0 || todayCents === 0) return null
-  const way = netCents < 0 ? -1 : 1
-  return {
-    todayCents: todayCents * way,
-    comingCents: comingCents * way,
-    sameWay: Math.sign(todayCents) === Math.sign(comingCents),
-  }
-}
-
-/** « 73,88 € », « −17 € »: a part of the figure, written by `text`. */
-export function refundPart(
-  cents: number,
-  text: (cents: number) => string,
-): string {
-  return `${cents < 0 ? '−' : ''}${text(Math.abs(cents))}`
+  { text, when }: { text: (cents: number) => string; when: string | null },
+): FigureSlice[] {
+  const parts = [
+    {
+      cents: netCents - comingCents,
+      said: 'aujourd’hui',
+      verbs: ['Vous devez', 'On vous doit'],
+    },
+    {
+      cents: comingCents,
+      said: when ?? 'à venir',
+      verbs: ['Vous devrez', 'On vous devra'],
+    },
+  ]
+  return parts
+    .map(({ cents, said, verbs }, index) => {
+      const owe = cents < 0
+      const amount = text(Math.abs(cents))
+      return {
+        size: Math.abs(cents),
+        text:
+          owe === netCents < 0
+            ? `${amount} ${said}`
+            : `${verbs[owe ? 0 : 1]} ${amount}`,
+        mine: true,
+        pale: index === 1,
+        owe,
+      }
+    })
+    .filter(({ size }) => size > 0)
 }

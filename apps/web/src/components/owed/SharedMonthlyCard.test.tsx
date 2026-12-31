@@ -77,7 +77,6 @@ describe('SharedMonthlyCard', () => {
   it('shows the day of a charge to come, a check once paid ahead', () => {
     render(
       <SharedMonthlyCard
-        name="Camille"
         items={[item('Netflix', 'debit', 750), item('Fibre', 'debit', 750)]}
         expected={[due('Netflix', 0), due('Fibre', 750)]}
       />,
@@ -91,7 +90,6 @@ describe('SharedMonthlyCard', () => {
   it('shows the net per month, then each side apart with its sum', () => {
     render(
       <SharedMonthlyCard
-        name="Camille"
         items={[
           item('Loyer', 'debit', 47_500),
           item('Netflix', 'debit', 750),
@@ -103,9 +101,9 @@ describe('SharedMonthlyCard', () => {
     expect(text(screen.getByText('Chaque mois').parentElement!)).toContain(
       '+359,50 €',
     )
-    expect(
-      text(screen.getByRole('heading', { name: /Camille vous doit/ })),
-    ).toContain('+482,50 €')
+    expect(text(screen.getByRole('heading', { name: /^Vous doit/ }))).toContain(
+      '+482,50 €',
+    )
     expect(
       text(screen.getByRole('heading', { name: /Vous lui devez/ })),
     ).toContain('−123 €')
@@ -113,12 +111,7 @@ describe('SharedMonthlyCard', () => {
   })
 
   it('does not split one way only', () => {
-    render(
-      <SharedMonthlyCard
-        name="Camille"
-        items={[item('Netflix', 'debit', 750)]}
-      />,
-    )
+    render(<SharedMonthlyCard items={[item('Netflix', 'debit', 750)]} />)
     expect(screen.queryByRole('heading', { name: /vous doit/ })).toBeNull()
     expect(screen.queryByText(/−/)).toBeNull()
   })
@@ -128,7 +121,6 @@ describe('SharedMonthlyCard', () => {
     api.contactChargesControllerStop.mockResolvedValue(ok({ id: 'charge-1' }))
     renderWithClient(
       <SharedMonthlyCard
-        name="Camille"
         items={[
           {
             ...item('Salle de sport', 'credit', 1_500),
@@ -155,7 +147,6 @@ describe('SharedMonthlyCard', () => {
   it('shows a charge not started yet with its first day (#1036)', () => {
     renderWithClient(
       <SharedMonthlyCard
-        name="Camille"
         items={[
           {
             ...item('Salle de sport', 'credit', 1_500),

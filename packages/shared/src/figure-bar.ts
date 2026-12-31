@@ -191,6 +191,10 @@ export interface FigureSlice {
   /** « Toi 30 € », « 30 € »; '' when it has no room. */
   text: string
   mine: boolean
+  /** Still to come: the slice's colour gone pale. */
+  pale?: boolean
+  /** What I owe, in the bar's second colour. */
+  owe?: boolean
 }
 
 /** The margin beside what is planned, each saying what it is. */

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ContactOwedDto, ExpectedRepaymentDto } from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
-import { PersonSummary } from './PersonSummary'
+import { PersonSummary, PersonWay } from './PersonSummary'
 import { comingOutTotal, comingTotal } from './coming'
 
 const api = vi.hoisted(() => ({ contactsControllerPayAhead: vi.fn() }))
@@ -133,12 +133,15 @@ describe('PersonSummary (#1179, #1175)', () => {
 
   it('says what he owes, the payer first', () => {
     renderWithClient(
-      <PersonSummary data={person(0, 1200)} onPayAhead={vi.fn()} />,
+      <>
+        <PersonWay data={person(0, 1200)} />
+        <PersonSummary data={person(0, 1200)} onPayAhead={vi.fn()} />
+      </>,
     )
     expect(
       screen.getByRole('region', { name: 'Vous devez à Maelis' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Vous devez à Maelis')).toBeInTheDocument()
+    expect(screen.getByText('Vous lui devez')).toBeInTheDocument()
   })
 
   it('says the refund’s own total, the charges to come included', async () => {
@@ -153,9 +156,13 @@ describe('PersonSummary (#1179, #1175)', () => {
     )
     renderWithClient(<PersonSummary data={person(0, 0)} onPayAhead={vi.fn()} />)
     expect(await screen.findByText('475 €')).toBeInTheDocument()
-    // Nothing open today: no bar, the day alone.
-    expect(screen.getByText('jusqu’au 5 janv.')).toBeInTheDocument()
-    expect(screen.getByText('Maelis vous doit')).toBeInTheDocument()
+    // Nothing open today: the whole bar is to come.
+    expect(
+      screen.getByRole('img', { name: /475.€ le 5 janv/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: 'Maelis vous doit' }),
+    ).toBeInTheDocument()
     vi.useRealTimers()
   })
 
@@ -181,7 +188,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(await screen.findByText('548,88 €')).toBeInTheDocument()
     expect(
       text(document.querySelector('[data-slot="person-summary-made"]')!),
-    ).toBe('73,88 € aujourd’hui · 475 € à venir, jusqu’au 5 janv.')
+    ).toBe('73,88 € aujourd’hui475 € le 5 janv.')
     vi.useRealTimers()
   })
 
