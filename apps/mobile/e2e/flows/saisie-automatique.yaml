@@ -27,7 +27,7 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: saisie-automatique-2-etape-1
-- tapOn: 'Suivant'
+- tapOn: 'Déjà installé'
 - extendedWaitUntil:
     visible: 'Étape 2 sur 4.*'
     timeout: 30000

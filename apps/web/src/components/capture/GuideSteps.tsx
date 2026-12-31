@@ -7,11 +7,11 @@ import {
   CopyIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
-  DownloadIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { writeClipboard } from '#/lib/clipboard'
+import { InstallStep, useInstall } from './InstallStep'
 import { PhoneScreen, ScreenApp } from './PhoneScreen'
 import { SetupGlyph } from './setup-icons'
 
@@ -157,13 +157,8 @@ function StepCard({
           </p>
         ))}
         {step.installs && (
-          <Button
-            type="button"
-            size="xl"
-            iconStart={<DownloadIcon aria-hidden />}
-            onClick={onInstall}
-          >
-            {CAPTURE_WORDS.install}
+          <Button type="button" size="xl" onClick={onInstall}>
+            {CAPTURE_WORDS.start}
           </Button>
         )}
       </div>
@@ -174,36 +169,43 @@ function StepCard({
 
 /**
  * A way's steps: `at` is the step shown, `end` what the last step offers in
- * place of « Suivant » (« Ouvrir Raccourcis » on a phone), `onInstall` makes
- * the code the shortcut asks when it is installed.
+ * place of « Suivant » (« Ouvrir Raccourcis » on a phone). The first step
+ * installs the shortcut right here (`InstallStep`): never a second panel,
+ * and « Retour » always goes one back (the owner, 2026-12-31).
  */
 export function GuideSteps({
   guide,
   at,
   onAt,
-  onInstall,
   end,
 }: {
   guide: SetupGuide
   at: number
   onAt: (at: number) => void
-  onInstall: () => void
   end?: ReactNode
 }) {
   const count = guide.steps.length
   const last = at === count - 1
   const step = guide.steps[at]
+  const install = useInstall()
+  const installing = step.installs !== undefined && install.phase !== 'start'
+  // How long and who: a choice moves on, not « Suivant ».
+  const asking = installing && install.phase !== 'ready'
   return (
     <div className="flex min-h-full flex-1 flex-col gap-4">
       <Stepper count={count} at={at} onAt={onAt} />
-      <StepCard
-        step={step}
-        heard={stepHeard(step, at, count)}
-        onInstall={onInstall}
-      />
+      {installing && step.installs ? (
+        <InstallStep install={install} file={step.installs} />
+      ) : (
+        <StepCard
+          step={step}
+          heard={stepHeard(step, at, count)}
+          onInstall={install.begin}
+        />
+      )}
       {/* Side by side, back on the left, as in the app (his ask, 2026-12-30). */}
       <div className="flex shrink-0 gap-2">
-        {at > 0 && (
+        {(at > 0 || installing) && (
           <Button
             type="button"
             variant="secondary"
@@ -212,22 +214,25 @@ export function GuideSteps({
             iconStart={
               <ArrowLeftIcon aria-hidden className="max-[360px]:hidden" />
             }
-            onClick={() => onAt(at - 1)}
+            onClick={() => (installing ? install.back() : onAt(at - 1))}
           >
             {CAPTURE_WORDS.back}
           </Button>
         )}
-        {last ? (
+        {asking ? null : last ? (
           end
         ) : (
           <Button
             type="button"
+            variant={step.installs ? 'secondary' : 'primary'}
             size="xl"
             className="min-w-0 flex-[1.8] px-2 whitespace-nowrap"
             iconEnd={<ArrowRightIcon aria-hidden />}
             onClick={() => onAt(at + 1)}
           >
-            {CAPTURE_WORDS.next}
+            {step.installs && !installing
+              ? CAPTURE_WORDS.installed
+              : CAPTURE_WORDS.next}
           </Button>
         )}
       </div>

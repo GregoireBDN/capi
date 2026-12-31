@@ -1,5 +1,3 @@
-import { captureUrl } from '@capi/shared/accesses'
-import { SHORTCUT_FILES } from '@capi/shared/capture-setup'
 import { getMovedItem } from '#/lib/legacy-storage'
 
 /**
@@ -15,8 +13,7 @@ import { getMovedItem } from '#/lib/legacy-storage'
  * What gets a token: Claude on this Mac (local MCP), Gemini CLI on this Mac
  * (the same local server, #1056), or a script.
  */
-/** `phone`: the capture key of « À confirmer » (#1017), scope `capture`. */
-export type TokenTarget = 'mac' | 'gemini' | 'script' | 'phone'
+export type TokenTarget = 'mac' | 'gemini' | 'script'
 
 export interface McpSetup {
   /** The app origin: the web server proxies `/api/*` with the bearer token. */
@@ -88,32 +85,6 @@ export function scriptExample({
   return [
     `curl -H ${shellQuote(`Authorization: Bearer ${token}`)}`,
     `  ${shellQuote(`${apiUrl}/api/accounts`)}`,
-  ].join(' \\\n')
-}
-
-/** The « Capi » shortcut, signed for any iPhone (#1018, `apps/web/shortcuts/`). */
-export const SHORTCUT_URL = SHORTCUT_FILES.capi
-
-/**
- * « Capi · capture », in the share sheet: the text of a screenshot or a
- * receipt photo, read on the iPhone (#1020). Same key and address.
- */
-export const IMAGE_SHORTCUT_URL = SHORTCUT_FILES.image
-
-/**
- * One payment sent with a capture key, as the shortcut does when Siri
- * hears « 8 € café » (#1018).
- */
-export function captureExample({
-  apiUrl,
-  token,
-}: Pick<McpSetup, 'apiUrl' | 'token'>): string {
-  const body = JSON.stringify({ text: '8 € café', source: 'dictation' })
-  return [
-    `curl -X POST -H ${shellQuote(`Authorization: Bearer ${token}`)}`,
-    `  -H 'Content-Type: application/json'`,
-    `  -d ${shellQuote(body)}`,
-    `  ${shellQuote(captureUrl(apiUrl))}`,
   ].join(' \\\n')
 }
 

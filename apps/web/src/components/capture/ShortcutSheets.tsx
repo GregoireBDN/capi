@@ -15,14 +15,12 @@ export function GuideSheet({
   guide,
   at,
   onAt,
-  onInstall,
   onClose,
 }: {
   /** The way shown; none closes the panel. */
   guide: SetupGuide | null
   at: number
   onAt: (at: number) => void
-  onInstall: () => void
   onClose: () => void
 }) {
   return (
@@ -39,10 +37,10 @@ export function GuideSheet({
           <SheetBar title={guide.title} />
           <StepFrameBody className="flex flex-col pt-2">
             <GuideSteps
+              key={guide.key}
               guide={guide}
               at={at}
               onAt={onAt}
-              onInstall={onInstall}
               end={
                 <Button
                   asChild

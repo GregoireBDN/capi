@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   ways: [] as string[],
   move: vi.fn(() => Promise.resolve()),
   forget: vi.fn(() => Promise.resolve()),
+  create: vi.fn((_body: object) => Promise.resolve({ token: 'jeton-test' })),
   copy: vi.fn((_text: string) => Promise.resolve()),
 }))
 
@@ -29,20 +30,19 @@ vi.mock('#/components/access-tokens', () => ({
     queryKey: ['tokens'],
     queryFn: () => Promise.resolve([]),
   },
+  accessTokenKeys: { all: ['tokens'] },
+  accessTokenErrorMessage: () => 'Pas créé',
+  createAccessToken: api.create,
 }))
-vi.mock('#/components/access', () => ({
-  ConnectSheet: ({
-    target,
-    onClose,
-  }: {
-    target: string | null
-    onClose: () => void
-  }) =>
-    target === 'phone' ? (
-      <button type="button" onClick={onClose}>
-        Code fait
-      </button>
-    ) : null,
+vi.mock('#/lib/reauth', () => ({
+  needsReauth: (error: Error) => error.message === 'old',
+}))
+vi.mock('#/components/auth', () => ({
+  ReauthForm: ({ onConfirmed }: { onConfirmed: () => void }) => (
+    <button type="button" onClick={onConfirmed}>
+      Confirmer
+    </button>
+  ),
 }))
 vi.mock('#/components/app-shell', () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
@@ -86,6 +86,8 @@ describe('AutoCapturePage (#1018, #1781)', () => {
   beforeEach(() => {
     api.mobile = true
     api.ways = []
+    api.create.mockClear()
+    api.copy.mockClear()
     api.move.mockClear()
     api.forget.mockClear()
   })
@@ -118,7 +120,9 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     ).toHaveLength(4)
     expect(dialog).toHaveTextContent('Le raccourci Capi')
     expect(within(dialog).queryByRole('button', { name: 'Retour' })).toBeNull()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Déjà installé' }),
+    )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     expect(dialog).toHaveTextContent('Exécuter immédiatement')
     // The iPhone's screen is drawn above the chips (#1806), under its app.
@@ -142,21 +146,54 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     ).toHaveAttribute('href', 'shortcuts://')
   })
 
-  it('makes the code in place of the steps, then gives the next step', async () => {
+  it('installs the shortcut in the same panel, « Retour » one back each time (#1821)', async () => {
+    api.create.mockRejectedValueOnce(new Error('old'))
     setup()
     fireEvent.click(
       await screen.findByRole('button', { name: /Avec une photo/ }),
     )
+    const dialog = screen.getByRole('dialog', { name: 'Avec une photo' })
+    const tap = (name: string) =>
+      fireEvent.click(within(dialog).getByRole('button', { name }))
+    tap('Commencer')
+    expect(dialog).toHaveTextContent('Pour combien de temps')
+    expect(within(dialog).queryByRole('button', { name: 'Suivant' })).toBeNull()
+    tap('Retour')
+    expect(
+      within(dialog).getByRole('button', { name: 'Commencer' }),
+    ).toBeVisible()
+    tap('Commencer')
+    fireEvent.click(within(dialog).getByRole('radio', { name: '90 jours' }))
+    // An old sign-in is asked again here, never in a second panel.
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Installer',
-      }),
+      await within(dialog).findByRole('button', { name: 'Confirmer' }),
     )
-    // Never a panel over a panel.
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Code fait' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Avec une photo' })
+    const install = await within(dialog).findByRole('link', {
+      name: 'Copier et installer',
+    })
+    expect(install).toHaveAttribute('href', '/shortcuts/Capi-capture.shortcut')
+    expect(api.create).toHaveBeenLastCalledWith({
+      name: 'Téléphone',
+      scope: 'capture',
+      expiresInDays: 90,
+    })
+    // One thing to paste: where to send, then the key. Shown nowhere.
+    fireEvent.click(install)
+    expect(api.copy).toHaveBeenCalledWith(
+      `${window.location.origin}/api/capture/phone jeton-test`,
+    )
+    expect(dialog).not.toHaveTextContent('jeton-test')
+    tap('Suivant')
     expect(dialog).toHaveTextContent('Une image')
+    // Back on the first step: the code made is kept.
+    tap('Retour')
+    tap('Retour')
+    tap('Commencer')
+    expect(
+      within(dialog).getByRole('link', { name: 'Copier et installer' }),
+    ).toBeVisible()
+    expect(api.create).toHaveBeenCalledTimes(2)
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
   it('shows the steps in the page on a computer, never in a panel', async () => {

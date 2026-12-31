@@ -3,11 +3,12 @@ import {
   captureGuide,
   SHORTCUTS_APP,
 } from '@capi/shared/capture-setup'
-import { router, useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { ArrowLeft, ArrowRight } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { GuideSteps } from '#/capture/GuideSteps'
+import { useInstall } from '#/capture/InstallStep'
 import { haptic } from '#/lib/haptics'
 import { Button } from '#/ui/Button'
 import { KeyboardDock } from '#/ui/KeyboardDock'
@@ -25,8 +26,8 @@ const firstStep = (asked: string | undefined, count: number) => {
  * (`?pour=apple_pay|siri|image`, #1018, #1020, redone in #1781), a half
  * panel: the steps to follow on the iPhone, one a screen, « Retour » and
  * « Suivant » side by side at its foot, « Ouvrir Raccourcis » on the last.
- * « Installer » gives its place to the code's panel (`/nouvelle-cle`),
- * which comes back here on the next step. The words are the web app's
+ * The shortcut is installed in the first step itself (#1821): never a
+ * second panel, and « Retour » always goes one back. The words are the web app's
  * (`CAPTURE_GUIDES`).
  */
 export default function ShortcutPanel() {
@@ -35,11 +36,14 @@ export default function ShortcutPanel() {
     etape?: string
   }>()
   const guide = captureGuide(pour)
-  const [at, setAt] = useState(() =>
-    firstStep(etape, guide?.steps.length ?? 0),
-  )
+  const [at, setAt] = useState(() => firstStep(etape, guide?.steps.length ?? 0))
+  const install = useInstall()
   if (!guide) return <Sheet>{null}</Sheet>
   const last = at === guide.steps.length - 1
+  const installs = guide.steps[at].installs !== undefined
+  const installing = installs && install.phase !== 'start'
+  // How long and who: a choice moves on, not « Suivant ».
+  const asking = installing && install.phase !== 'ready'
   const go = (to: number) => {
     haptic.key()
     setAt(to)
@@ -47,45 +51,44 @@ export default function ShortcutPanel() {
   return (
     <Sheet>
       <PanelPage title={guide.title} foot={110}>
-        <GuideSteps
-          guide={guide}
-          at={at}
-          onAt={setAt}
-          onInstall={() => {
-            haptic.open()
-            router.replace(`/nouvelle-cle?pour=phone&puis=${guide.key}`)
-          }}
-        />
+        <GuideSteps guide={guide} at={at} onAt={setAt} install={install} />
       </PanelPage>
       <KeyboardDock>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {at > 0 && (
+          {(at > 0 || installing) && (
             <View style={{ flex: 1 }}>
               <Button
                 kind="quiet"
                 icon={ArrowLeft}
                 label={CAPTURE_WORDS.back}
-                onPress={() => go(at - 1)}
+                onPress={() => (installing ? install.back() : go(at - 1))}
               />
             </View>
           )}
-          <View style={{ flex: 1.8 }}>
-            {last ? (
-              <Button
-                label={CAPTURE_WORDS.openShortcuts}
-                onPress={() => {
-                  haptic.open()
-                  void Linking.openURL(SHORTCUTS_APP).catch(() => undefined)
-                }}
-              />
-            ) : (
-              <Button
-                icon={ArrowRight}
-                label={CAPTURE_WORDS.next}
-                onPress={() => go(at + 1)}
-              />
-            )}
-          </View>
+          {!asking && (
+            <View style={{ flex: 1.8 }}>
+              {last ? (
+                <Button
+                  label={CAPTURE_WORDS.openShortcuts}
+                  onPress={() => {
+                    haptic.open()
+                    void Linking.openURL(SHORTCUTS_APP).catch(() => undefined)
+                  }}
+                />
+              ) : (
+                <Button
+                  kind={installs ? 'quiet' : 'solid'}
+                  icon={ArrowRight}
+                  label={
+                    installs && !installing
+                      ? CAPTURE_WORDS.installed
+                      : CAPTURE_WORDS.next
+                  }
+                  onPress={() => go(at + 1)}
+                />
+              )}
+            </View>
+          )}
         </View>
       </KeyboardDock>
     </Sheet>

@@ -288,7 +288,10 @@ export const captureGuide = (key: string | undefined) =>
 export const CAPTURE_WORDS = {
   title: 'Saisie automatique',
   cards: 'Mes cartes',
-  install: 'Installer',
+  start: 'Commencer',
+  install: 'Copier et installer',
+  /** Instead of « Suivant » before the install: only one key says what to do. */
+  installed: 'Déjà installé',
   copy: 'Copier',
   copied: 'Copié',
   back: 'Retour',
@@ -301,6 +304,24 @@ export const CAPTURE_WORDS = {
   moved: 'Carte déplacée',
   forgotten: 'Carte oubliée',
 } as const
+
+/**
+ * Where the first step of a way is (#1821, the owner's remarks of
+ * 2026-12-31): the shortcut's name, how long its code lasts, who is asking
+ * when the sign-in is old, then one key that copies the code and opens the
+ * shortcut. All in the steps' own panel, « Retour » going one back.
+ */
+export type InstallPhase = 'start' | 'duration' | 'identity' | 'ready'
+
+export const INSTALL_TITLES: Record<Exclude<InstallPhase, 'start'>, string> = {
+  duration: 'Pour combien de temps\u00a0?',
+  identity: 'C’est bien toi\u00a0?',
+  ready: 'Installe, puis colle le code',
+}
+
+/** « Retour » in the first step. The code made is kept, not made again. */
+export const installBack = (phase: InstallPhase): InstallPhase =>
+  phase === 'identity' ? 'duration' : 'start'
 
 /**
  * Whether a way works (#1781): Capi received at least one payment by it

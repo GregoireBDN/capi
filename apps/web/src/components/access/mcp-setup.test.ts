@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { captureUrl, uniqueName } from '@capi/shared/accesses'
+import { captureCode, uniqueName } from '@capi/shared/accesses'
 import {
-  captureExample,
   claudeCodeCommand,
   desktopConfig,
   loadServerPath,
@@ -108,17 +107,10 @@ describe('loadServerPath', () => {
   })
 })
 
-describe('captureExample (#1018)', () => {
-  it('posts a phrase to the shortcut’s route with the key', () => {
-    const text = captureExample({
-      apiUrl: 'https://capi.example.test',
-      token: 'capi_pat_test',
-    })
-    expect(text).toContain("'Authorization: Bearer capi_pat_test'")
-    expect(text).toMatch(/ https:\/\/capi.example.test\/api\/capture\/phone$/)
-    expect(text).toContain('"source":"dictation"')
-    expect(captureUrl('https://capi.example.test')).toBe(
-      'https://capi.example.test/api/capture/phone',
+describe('captureCode (#1821)', () => {
+  it('is one thing to paste: where to send, a space, the key', () => {
+    expect(captureCode('https://capi.example.test', 'capi_pat_test')).toBe(
+      'https://capi.example.test/api/capture/phone capi_pat_test',
     )
   })
 })

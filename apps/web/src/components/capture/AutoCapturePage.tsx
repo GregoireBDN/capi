@@ -4,11 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, CreditCardIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CaptureCardDto } from '#/api/types.gen'
-import { ConnectSheet } from '#/components/access'
-import { accessTokensQuery } from '#/components/access-tokens'
 import { PageHeader } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
-import { useAuth } from '#/lib/auth-context'
 import { accountsQuery } from '#/lib/queries'
 import {
   CAPTURE_GUIDES,
@@ -46,23 +43,11 @@ export function AutoCapturePage() {
   const isMobile = useIsMobile()
   const used = useQuery(captureWaysQuery).data ?? []
   const [picked, setPicked] = useState<Shown | null>(null)
-  // The code's panel replaces the steps while it is open, then gives the
-  // next step back: never a panel over a panel.
-  const [resume, setResume] = useState<Shown | null>(null)
 
   const shown =
     picked ?? (isMobile ? null : { key: firstWayToDo(used).key, at: 0 })
   const guide = captureGuide(shown?.key) ?? null
   const setAt = (at: number) => shown && setPicked({ key: shown.key, at })
-  const install = () => {
-    if (!shown) return
-    setResume({ key: shown.key, at: shown.at + 1 })
-    if (isMobile) setPicked(null)
-  }
-  const installed = () => {
-    setPicked(resume)
-    setResume(null)
-  }
 
   return (
     <div className="@container space-y-6">
@@ -95,10 +80,10 @@ export function AutoCapturePage() {
               {ON_IPHONE}
             </p>
             <GuideSteps
+              key={guide.key}
               guide={guide}
               at={shown.at}
               onAt={setAt}
-              onInstall={install}
             />
           </section>
         )}
@@ -109,10 +94,8 @@ export function AutoCapturePage() {
         guide={isMobile ? guide : null}
         at={shown?.at ?? 0}
         onAt={setAt}
-        onInstall={install}
         onClose={() => setPicked(null)}
       />
-      <CodeSheet open={resume !== null} onClose={installed} />
     </div>
   )
 }
@@ -231,19 +214,5 @@ function MyCards() {
         onClose={() => setCard(null)}
       />
     </section>
-  )
-}
-
-/** The code the shortcut asks when it is installed, shown once. */
-function CodeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { user } = useAuth()
-  const tokens = useQuery(accessTokensQuery)
-  return (
-    <ConnectSheet
-      target={open ? 'phone' : null}
-      onClose={onClose}
-      email={user?.email ?? ''}
-      takenNames={(tokens.data ?? []).map((token) => token.name)}
-    />
   )
 }

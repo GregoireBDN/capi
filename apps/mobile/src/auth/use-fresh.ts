@@ -29,6 +29,8 @@ export function useFresh(onFailure: (error: unknown) => void) {
     busy,
     stale: kept !== null,
     run,
+    /** Going back: what was asked is dropped. */
+    forget: () => setKept(null),
     again: async () => {
       const work = kept
       setKept(null)

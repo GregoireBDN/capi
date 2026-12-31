@@ -1,15 +1,8 @@
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Field,
-  FieldLabel,
-  PasswordInput,
-} from '@capi/ui'
-import { KeyRoundIcon } from 'lucide-react'
-import { useEffect, useId } from 'react'
+import { Button } from '@capi/ui'
+import { useEffect } from 'react'
 import { SecondFactorStep } from '#/components/auth/SecondFactorStep'
 import { PasskeySheet } from '#/components/passkeys'
+import { ReauthFields } from './ReauthForm'
 import { useReauthentication } from './use-reauthentication'
 
 /**
@@ -57,21 +50,9 @@ export function ReauthSheet({
    */
   passwordOnly?: boolean
 }) {
-  const id = useId()
-  const {
-    password,
-    setPassword,
-    error,
-    pending,
-    confirmed,
-    canUsePasskey,
-    challenge,
-    secondStepDone,
-    secondStepExpired,
-    reset,
-    confirmWithPassword,
-    confirmWithPasskey,
-  } = useReauthentication({ email, enabled: open })
+  const auth = useReauthentication({ email, enabled: open })
+  const { confirmed, challenge, secondStepDone, secondStepExpired, reset } =
+    auth
 
   useEffect(() => {
     if (open) reset()
@@ -129,58 +110,7 @@ export function ReauthSheet({
         `Pour ${purpose}, reconnectez-vous : la dernière connexion date de plus de 5 minutes.`
       }
     >
-      {canUsePasskey && !passwordOnly && (
-        <Button
-          type="button"
-          variant="secondary"
-          outline
-          className="w-full"
-          loading={pending === 'passkey'}
-          disabled={pending === 'password'}
-          onClick={() => void confirmWithPasskey()}
-        >
-          <KeyRoundIcon />
-          Cet appareil
-        </Button>
-      )}
-      <form
-        method="post"
-        noValidate
-        onSubmit={confirmWithPassword}
-        className="space-y-4"
-      >
-        {/* Lets the password manager match the account. */}
-        <input
-          type="email"
-          name="username"
-          autoComplete="username"
-          value={email}
-          readOnly
-          hidden
-        />
-        <Field>
-          <FieldLabel htmlFor={`${id}-password`}>Mot de passe</FieldLabel>
-          <PasswordInput
-            id={`${id}-password`}
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </Field>
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        <Button
-          type="submit"
-          className="w-full"
-          loading={pending === 'password'}
-          disabled={pending === 'passkey'}
-        >
-          Confirmer
-        </Button>
-      </form>
+      <ReauthFields auth={auth} email={email} passwordOnly={passwordOnly} />
     </PasskeySheet>
   )
 }

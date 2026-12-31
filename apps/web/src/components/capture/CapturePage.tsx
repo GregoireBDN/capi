@@ -1,14 +1,14 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheckIcon, KeyRoundIcon, SmartphoneNfcIcon } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { CircleCheckIcon, ZapIcon, SmartphoneNfcIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { CaptureInboxLineDto, TransactionKind } from '#/api/types.gen'
-import { ConnectSheet } from '#/components/access'
+import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
 import { accessTokensQuery } from '#/components/access-tokens'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { manualSuggestionsQuery } from '#/components/categories'
-import { useAuth } from '#/lib/auth-context'
 import { currentDay } from '@capi/shared/calendar'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
@@ -34,7 +34,6 @@ import {
  */
 export function CapturePage() {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
   const inbox = useQuery(captureInboxQuery)
   const categories = useQuery(categoriesQuery).data ?? []
   const accounts = cardAccounts(useQuery(accountsQuery).data ?? [])
@@ -44,7 +43,9 @@ export function CapturePage() {
   }
   const tokens = useQuery(accessTokensQuery)
   const [opened, setOpened] = useState<CaptureInboxLineDto | null>(null)
-  const [keyOpen, setKeyOpen] = useState(false)
+  const navigate = useNavigate()
+  // The one place the shortcut and its code are set up (#1821).
+  const setUp = () => void navigate({ to: '/settings/capture' })
   const lines = inbox.data ?? []
   const year = currentDay().slice(0, 4)
 
@@ -84,9 +85,9 @@ export function CapturePage() {
         leading={<PageTile icon={<SmartphoneNfcIcon />} />}
         actions={[
           {
-            label: 'Clé de capture',
-            icon: <KeyRoundIcon />,
-            onSelect: () => setKeyOpen(true),
+            label: CAPTURE_WORDS.title,
+            icon: <ZapIcon />,
+            onSelect: setUp,
           },
         ]}
       />
@@ -99,7 +100,7 @@ export function CapturePage() {
       ) : inbox.isError ? (
         <LoadError error={inbox.error} onRetry={() => inbox.refetch()} />
       ) : lines.length === 0 ? (
-        <EmptyInbox hasKey={hasKey} onKey={() => setKeyOpen(true)} />
+        <EmptyInbox hasKey={hasKey} onKey={setUp} />
       ) : (
         <ul aria-label="Paiements à confirmer" className="space-y-2.5">
           {lines.map((line) => (
@@ -124,12 +125,6 @@ export function CapturePage() {
         onConfirm={(filing) => file.mutate(filing)}
         onDelete={(line) => remove.mutate(line)}
       />
-      <ConnectSheet
-        target={keyOpen ? 'phone' : null}
-        onClose={() => setKeyOpen(false)}
-        email={user?.email ?? ''}
-        takenNames={(tokens.data ?? []).map((token) => token.name)}
-      />
     </div>
   )
 }
@@ -143,8 +138,8 @@ function EmptyInbox({ hasKey, onKey }: { hasKey: boolean; onKey: () => void }) {
       tone="var(--success)"
       actions={
         hasKey ? undefined : (
-          <Button type="button" iconStart={<KeyRoundIcon />} onClick={onKey}>
-            Créer la clé de capture
+          <Button type="button" iconStart={<ZapIcon />} onClick={onKey}>
+            Activer
           </Button>
         )
       }

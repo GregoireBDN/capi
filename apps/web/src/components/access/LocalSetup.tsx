@@ -1,7 +1,6 @@
 import {
   Alert,
   AlertDescription,
-  Button,
   Field,
   FieldDescription,
   FieldLabel,
@@ -9,12 +8,10 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@capi/ui'
-import { DownloadIcon, KeyRoundIcon } from 'lucide-react'
+import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { CopyBlock } from './CopyBlock'
-import { captureUrl } from '@capi/shared/accesses'
 import {
-  captureExample,
   claudeCodeCommand,
   desktopConfig,
   geminiCommand,
@@ -22,8 +19,6 @@ import {
   saveServerPath,
   scriptExample,
   SERVER_PATH_PLACEHOLDER,
-  SHORTCUT_URL,
-  IMAGE_SHORTCUT_URL,
 } from './mcp-setup'
 import type { McpSetup, TokenTarget } from './mcp-setup'
 
@@ -61,45 +56,12 @@ export function Setup({
       <Alert variant="warning">
         <KeyRoundIcon />
         <AlertDescription>
-          {target === 'phone'
-            ? 'Ce code n’est affiché qu’une fois\u00a0: le raccourci le demande à l’installation, avec le lien.'
-            : 'La clé n’est affichée qu’une fois\u00a0: copiez-la maintenant. Elle donne accès à vos finances, gardez-la hors de tout dépôt.'}
+          La clé n’est affichée qu’une fois&nbsp;: copiez-la maintenant. Elle
+          donne accès à vos finances, gardez-la hors de tout dépôt.
         </AlertDescription>
       </Alert>
 
-      {target === 'phone' ? (
-        <>
-          <CopyBlock
-            label="Code"
-            text={token}
-            copiedMessage="Code copié"
-          />
-          <CopyBlock
-            label="Lien"
-            text={captureUrl(apiUrl)}
-            copiedMessage="Lien copié"
-          />
-          {/* The shortcut asks for these two once, at install (#1018). */}
-          <Button asChild className="min-h-11 w-full font-medium">
-            <a href={SHORTCUT_URL}>
-              <DownloadIcon aria-hidden />
-              Installer le raccourci «&nbsp;Capi&nbsp;»
-            </a>
-          </Button>
-          {/* Same key and address, for a screenshot or a receipt (#1020). */}
-          <Button
-            asChild
-            variant="secondary"
-            className="min-h-11 w-full font-medium"
-          >
-            <a href={IMAGE_SHORTCUT_URL}>
-              <DownloadIcon aria-hidden />
-              Installer «&nbsp;Capi · capture&nbsp;»
-            </a>
-          </Button>
-          <CopyBlock label="Essai" text={captureExample(setup)} />
-        </>
-      ) : target === 'script' ? (
+      {target === 'script' ? (
         <>
           <CopyBlock
             label="Clé d’accès"

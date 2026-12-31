@@ -1,10 +1,10 @@
 import { CAPTURE_WORDS, stepHeard } from '@capi/shared/capture-setup'
 import type { SetupGuide, SetupStep } from '@capi/shared/capture-setup'
-import { Check, Copy, Download } from 'lucide-react-native'
-import { Fragment } from 'react'
+import { Check, Copy } from 'lucide-react-native'
+import { Fragment, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
+import { copyText } from '#/lib/copy-text'
 import { haptic } from '#/lib/haptics'
-import { shareText } from '#/lib/share-text'
 import { pale, useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -12,6 +12,8 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { TALL } from '#/ui/Sheet'
 import { T } from '#/ui/T'
+import { InstallStep } from './InstallStep'
+import type { Install } from './InstallStep'
 import { PhoneScreen, ScreenApp } from './PhoneScreen'
 import { SETUP_ICONS } from './setup-icons'
 
@@ -147,19 +149,18 @@ function Line({ verb, taps }: { verb: string; taps: readonly string[] }) {
 
 /**
  * « Copier », on the corner of the field the sentence is written in (the
- * owner's « La phrase dans l'écran », 2026-12-30). On a phone it hands the
- * sentence to the iPhone's share sheet, where the copy is.
+ * owner's « La phrase dans l'écran », 2026-12-30).
  */
 function CopyKey({ text }: { text: string }) {
   const theme = useTheme()
+  const [copied, setCopied] = useState(false)
+  const Icon = copied ? Check : Copy
+  const label = copied ? CAPTURE_WORDS.copied : CAPTURE_WORDS.copy
   return (
     <Press
-      accessibilityLabel={CAPTURE_WORDS.copy}
+      accessibilityLabel={label}
       hitSlop={6}
-      onPress={() => {
-        haptic.open()
-        void shareText(text)
-      }}
+      onPress={() => void copyText(text).then(setCopied)}
       style={{
         height: 38,
         borderRadius: 19,
@@ -171,14 +172,14 @@ function CopyKey({ text }: { text: string }) {
         boxShadow: `0px 0px 0px 3px ${theme.background}`,
       }}
     >
-      <Copy size={15} strokeWidth={2.6} color={theme.onPrimary} />
+      <Icon size={15} strokeWidth={2.6} color={theme.onPrimary} />
       <T
         size={14.5}
         weight={600}
         color={theme.onPrimary}
         maxFontSizeMultiplier={1}
       >
-        {CAPTURE_WORDS.copy}
+        {label}
       </T>
     </Press>
   )
@@ -255,11 +256,7 @@ function StepCard({
         </View>
       )}
       {step.installs && (
-        <Button
-          icon={Download}
-          label={CAPTURE_WORDS.install}
-          onPress={onInstall}
-        />
+        <Button label={CAPTURE_WORDS.start} onPress={onInstall} />
       )}
       {!low && phone}
     </Card>
@@ -267,31 +264,36 @@ function StepCard({
 }
 
 /**
- * A way's steps: `at` is the step shown; `onInstall` makes the code the
- * shortcut asks when it is installed. « Retour » and « Suivant » are the
+ * A way's steps: `at` is the step shown; `install` the first one,
+ * done right here (`InstallStep`), never in a second panel. « Retour » and « Suivant » are the
  * panel's own keys, docked at its foot.
  */
 export function GuideSteps({
   guide,
   at,
   onAt,
-  onInstall,
+  install,
 }: {
   guide: SetupGuide
   at: number
   onAt: (at: number) => void
-  onInstall: () => void
+  install: Install
 }) {
   const count = guide.steps.length
   const step = guide.steps[at]
+  const height = useCardHeight()
   return (
     <View style={{ gap: 18 }}>
       <Stepper count={count} at={at} onAt={onAt} />
-      <StepCard
-        step={step}
-        heard={stepHeard(step, at, count)}
-        onInstall={onInstall}
-      />
+      {step.installs && install.phase !== 'start' ? (
+        <InstallStep install={install} file={step.installs} height={height} />
+      ) : (
+        <StepCard
+          step={step}
+          heard={stepHeard(step, at, count)}
+          onInstall={install.begin}
+        />
+      )}
     </View>
   )
 }
