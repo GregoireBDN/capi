@@ -9,6 +9,7 @@ import type { SaidMeasure } from './measure'
 import { type Named, readName, sameWord, wordsOf } from './names'
 import { type OwnWord, ownWordsIn, takeOwn } from './own-words'
 import { currentLike, findPeriod, joined, type QuestionPeriod } from './period'
+import { takeSaidAround } from './said-around'
 import { Sentence } from './sentence'
 import {
   type OneThing,
@@ -272,6 +273,7 @@ export function readWords(
     known.accounts,
     own,
   )
+  takeSaidAround(sentence)
   const beside = takeBeside(sentence, names)
   const carId = takeCar(sentence, known)
   const personId =
@@ -330,7 +332,7 @@ export function readWords(
     others: several?.others ?? [],
     text: spellOut(question, names),
     left: sentence.left,
-    asked: /\?\s*$/.test(question),
+    asked: /\?\s*$|\bou (?:pas|non)\s*$/i.test(question),
   }
 }
 

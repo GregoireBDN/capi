@@ -163,6 +163,19 @@ const YEAR_MONTHS = 12
 
 /** In order: the first that reads something wins, the precise ones first. */
 const READERS: readonly [RegExp, Reader][] = [
+  // « Depuis le début du mois » is this month, not since ever.
+  [
+    /\bdepuis (?:le )?debut (?:du|de ce) mois\b/,
+    (_, today) => monthPeriod(monthOf(today)),
+  ],
+  [
+    /\bdepuis (?:le )?debut (?:de )?(?:l|cette) ?annee\b/,
+    (_, today) => yearPeriod(yearOf(today)),
+  ],
+  [
+    /\bdepuis (?:le )?debut de (?:la|cette) semaine\b/,
+    (_, today) => week(monday(today)),
+  ],
   [
     /\b(?:depuis (?:le debut|toujours)|de tout temps|au total depuis)\b/,
     (_, today) => ({ from: EVER, to: today, unit: 'all' }),

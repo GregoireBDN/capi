@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
 import { SEARCH_PAGES } from '@capi/shared/search-pages'
+import { foldForMatch } from '#/common/fold-for-match'
 import type { IntentId } from '../intents'
 import { readName } from '../reading/names'
 import {
@@ -79,11 +80,32 @@ const TALK: Answers = {
     ),
 }
 
+const PAGES = SEARCH_PAGES.map(({ path, name, also }) => ({
+  id: path,
+  name,
+  also,
+}))
+
+/** « Comment j’ajoute un compte », « où je change la langue »: none is named. */
+const PAGES_MEANT: readonly [RegExp, string][] = [
+  [/\b(?:ajout|cre)\w+ (?:un|mon) (?:\w+ )?compte\b/, '/accounts'],
+  [
+    /\b(?:regl|chang|modifi|activ|desactiv|configur|parametr)\w*\b/,
+    '/settings',
+  ],
+]
+
+function pageMeant(question: string) {
+  const text = foldForMatch(question)
+  const path = PAGES_MEANT.find(([words]) => words.test(text))?.[1]
+  return PAGES.find(({ id }) => id === path) ?? null
+}
+
 function openPage(question: string): Reply {
-  const page = readName(
-    question,
-    SEARCH_PAGES.map(({ path, name, also }) => ({ id: path, name, also })),
-  )
+  // « Comment j’invite un ami »: only the owner does, on the admin site.
+  if (/\binvit/.test(foldForMatch(question)))
+    return reply('text', 'Les invitations se font depuis l’administration.')
+  const page = readName(question, PAGES) ?? pageMeant(question)
   return page
     ? reply('text', page.name, {
         thing: { kind: 'page', id: page.id },

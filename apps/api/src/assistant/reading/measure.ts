@@ -75,7 +75,7 @@ const ORDERED: Read<Sorting> = [
   ],
   [
     'shop',
-    /\b(?:quels? (?:magasins?|commerces?|enseignes?|commercants?|marchands?|restos?|restaurants?)|quelles? (?:boutiques?|enseignes?)|chez qui|mes (?:magasins?|commerces?|commercants?|enseignes?)|par (?:magasin|commerce|commercant|enseigne)|ou je (?:vais|vas|suis alle\w*|depense|achete) le plus)\b/,
+    /\b(?:quels? (?:magasins?|supermarches?|commerces?|enseignes?|commercants?|marchands?|restos?|restaurants?)|quelles? (?:boutiques?|enseignes?)|chez qui|mes (?:magasins?|commerces?|commercants?|enseignes?)|par (?:magasin|commerce|commercant|enseigne)|ou je (?:vais|vas|suis alle\w*|depense|achete) le plus)\b/,
   ],
   [
     'category',
@@ -90,12 +90,15 @@ const LAST: readonly [Measure, RegExp] = [
 ]
 const COUNT: readonly [Measure, RegExp] = [
   'count',
-  /\b(?:combien de fois|(?:combien|nombre) d(?:e|es)? (?:operations?|transactions?|paiements?|achats?|depenses?|commandes?|pleins?|restos?|restaurants?|virements?|retraits?|remboursements?|abonnements?|comptes?|prelevements?|passages?))\b/,
+  /\b(?:combien de fois|(?:(?<!suis a )combien|nombre) d(?:e|es)? (?:operations?|transactions?|paiements?|achats?|depenses?|commandes?|pleins?|restos?|restaurants?|virements?|retraits?|remboursements?|abonnements?|comptes?|prelevements?|passages?))\b/,
 ]
 const COMPARE: readonly [Measure, RegExp] = [
   'compare',
-  /\b(?:(?:plus|moins|autant) (?:qu|que)|(?:plus|moins|autant)\b.*\bque?(?: \w+)? #|compar\w+|par rapport|versus|differences?|ecarts?|augment\w+|baiss\w+|diminu\w+|hausse|evolue\w*|d habitude|(?:trop|beaucoup) (?:depense|paye|claque|crame)\w*|(?:depense|paye|claque|crame)\w* (?:trop|beaucoup)|pourquoi\b.*\b(?:plus|moins|autant|trop))/,
+  /\b(?:(?:plus|moins|autant) (?:qu|que)|(?:plus|moins|autant)\b.*\bque?(?: \w+)? #|compar\w+|par rapport|versus|differences?|ecarts?|augment\w+|baiss\w+|diminu\w+|explos\w+|grimp\w+|ce qui a (?:chang|boug)\w+|hausse|evolue\w*|d habitude|ete (?:tres |assez |plutot )?(?:raisonnables?|sages?|econom\w+|depensi\w+)|(?:trop|beaucoup) (?:depense|paye|claque|crame)\w*|(?:depense|paye|claque|crame)\w* (?:trop|beaucoup)|pourquoi\b.*\b(?:plus|moins|autant|trop))/,
 ]
+/** « J’ai dépensé plus que je n’ai gagné »: what was kept says it. */
+export const LESS_THAN_EARNED =
+  /\bdepens\w+ (?:plus|moins|autant) (?:que?|qu)\b.*\b(?:gagn\w+|touch\w+|rentr\w+|recu|revenus?|salaires?)\b/
 const LARGEST: readonly [Measure, RegExp] = [
   'largest',
   /\b(?:(?:plus|tres) (?:gros|grosse|grosses|grand|grande|grandes|cher|chere|chers|cheres|eleve\w*|importante?s?|rempli|garni)|top|record|maximum|(?:le )?plus d argent|coute le plus|laquelle\b.*\ble plus)\b/,
@@ -123,7 +126,7 @@ const OPEN =
   /\b(?:combien|quand|quels?|quelles?|quoi|qui|pourquoi|comment|qu est ce|(?<!est )ce que j|^ou (?:est|sont|a|ont))\b/
 /** « Est passé », « a déjà été prélevé », « m’a remboursé ». */
 const HAPPENED =
-  /\b(?:est|sont|a|ont)(?: bien| deja| enfin| ete)* (?:passe|tombe|arrive|preleve|debite|credite|vire|verse|paye|encaisse|rembourse)e?s?\b/
+  /\b(?:est|sont|a|ont)(?: bien| deja| enfin| ete)* (?:passe|tombe|arrive|preleve|debite|credite|vire|verse|paye|encaisse|rembourse|recredite)e?s?\b/
 /** « J’ai reçu », « ai-je déjà payé »: asked, with or without « ? ». */
 const RECEIVED =
   /^(?:est ce que )?(?:j ai|ai je|on a)(?: bien| deja| ete)* (?:paye|recu|touche|regle|rembourse)\w*\b/
@@ -143,17 +146,28 @@ export const asksWhether = ({ left, asked }: Asking) =>
   (HAPPENED.test(left) ||
     RECEIVED.test(left) ||
     (DID.test(left) && (asked || /^(?:est ce que|ai je)\b/.test(left))))
+/** « J’ai payé deux fois ? »: the rows say it, no yes does. */
+const TWICE = /\b(?:(?:deux|2) fois|en double|doublons?)\b/
 const SHARE: readonly [Measure, RegExp] = [
   'share',
   /\b(?:pourcentages?|pourcent|quelle part|proportion|taux)\b/,
 ]
 const COMING: readonly [Measure, RegExp] = [
   'coming',
-  /\b(?:(?:va|vont)(?: encore)? (?:tomber|arriver|etre preleve\w*)|a venir|a payer|arrivent|prochain\w*|bientot)\b/,
+  /\b(?:(?:va|vont)(?: encore)? (?:tomber|arriver|etre preleve\w*)|(?:doit|doivent) (?:encore )?(?:etre )?(?:debite|preleve|passer|tomber|partir)\w*|a venir|a payer|arrivent|prochain\w*|bientot)\b/,
 ]
 const OVER: readonly [Measure, RegExp] = [
   'over',
-  /\b(?:depass\w+|explos\w+|creve\w*|trop depense)\b/,
+  /\b(?<!sans )(?:depass\w+|explos\w+|creve\w*|trop depense|debord\w+|a saute|ont saute)\b/,
+]
+/** « Je peux encore me faire un resto ? »: yes, while some is left. */
+const ONE_MORE: Asks<Measure> = [
+  'within',
+  (text) =>
+    !/\b(?:combien|quoi)\b/.test(text) &&
+    /\bpe(?:ux|ut) (?:je |on )?encore\b|\bsans (?:depasser|exploser|deborder)\b/.test(
+      text,
+    ),
 ]
 const WITHIN: readonly [Measure, RegExp] = [
   'within',
@@ -165,7 +179,7 @@ const IN_THE_RED: readonly [Measure, RegExp] = [
 ]
 const GAIN: readonly [Measure, RegExp] = [
   'gain',
-  /\b(?:gagn\w+|perd\w*|performances?|plus values?|moins values?|rendements?|rapport\w+|benefices?|gains?|pertes?)\b/,
+  /\b(?:gagn\w+|perd\w*|performances?|plus values?|moins values?|rendements?|rapport\w+|benefices?|gains?|pertes?|(?:a|ont) pris)\b/,
 ]
 const INVESTED: readonly [Measure, RegExp] = [
   'invested',
@@ -192,8 +206,14 @@ const ASKED_OF: Partial<Record<IntentId, Read<Measure>>> = {
   search: OPERATIONS,
   balances: [COUNT, COMPARE, LARGEST, IN_THE_RED],
   net_worth: [COMPARE],
-  savings: [SHARE, COMPARE],
-  budget: [OVER, WITHIN],
+  savings: [
+    SHARE,
+    [
+      'compare',
+      (text) => COMPARE[1].test(text) && !LESS_THAN_EARNED.test(text),
+    ],
+  ],
+  budget: [OVER, WITHIN, ONE_MORE],
   forecast: [COMING, IN_THE_RED],
   subscriptions: [COUNT, FIRST, NEXT, WHEN, LARGEST, COMPARE, COMING],
   envelopes: [WITHIN],
@@ -213,8 +233,8 @@ const ASKED_OF: Partial<Record<IntentId, Read<Measure>>> = {
   ],
   documents: [['count', /\b(?:combien|nombre)\b/]],
   cars: [
+    ['cost', /\b(?:conso|consomm\w*|(?:au|par|du) (?:km|kilometre))\b/],
     ['odometer', /\b(?:compteurs?|kilometrages?|km|kilometres?)\b/],
-    ['cost', /\b(?:conso|consomm\w*)\b/],
     LARGEST,
   ],
   trips: [['cost', /\b(?:cout\w*|prix|revien\w+)\b/]],
@@ -272,7 +292,10 @@ export function readMeasure(intent: IntentId, asking: Asking): SaidMeasure {
   const by = SORTED.has(intent) ? firstRead(text, ORDERED) : null
   const said = firstRead(text, ASKED_OF[intent] ?? [])
   const whether =
-    LOOKED_FOR.has(intent) && WHETHER_FIRST.has(said) && asksWhether(asking)
+    LOOKED_FOR.has(intent) &&
+    WHETHER_FIRST.has(said) &&
+    !TWICE.test(text) &&
+    asksWhether(asking)
   const measure = whether ? 'done' : said
   return {
     by,
