@@ -1,17 +1,19 @@
 import { announcementWords } from '@capi/shared/announcements'
 import type {
+  AnnouncementImage,
   AnnouncementPage,
   AnnouncementText,
 } from '@capi/shared/announcements'
 import { Bell, LayoutGrid, Megaphone } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { View } from 'react-native'
+import { Image, View, useWindowDimensions } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { PAGE_ICONS } from '#/nav/page-icons'
 import { CodePreview } from '#/settings/CodePreview'
 import { BlueContext } from '#/welcome/ink'
 import { Key, Title } from '#/welcome/parts'
 import { Foot, Rise, Screen } from '#/welcome/Stage'
+import { pictureSize } from './message'
 
 const ICONS: Record<AnnouncementPage, LucideIcon> = {
   statements: PAGE_ICONS['/import'],
@@ -49,6 +51,8 @@ export function MessageScreen({
             <Rise at={1}>
               {message.kind === 'code' ? (
                 <CodePreview />
+              ) : message.image ? (
+                <OwnPicture image={message.image} />
               ) : (
                 <Picture page={message.page} />
               )}
@@ -64,6 +68,28 @@ export function MessageScreen({
           </Foot>
         </Screen>
       </BlueContext>
+    </View>
+  )
+}
+
+/**
+ * The admin's own picture, whole, whatever its shape: as wide as the column,
+ * or as tall as the room between the title and the keys.
+ */
+function OwnPicture({ image }: { image: AnnouncementImage }) {
+  const theme = useTheme()
+  const window = useWindowDimensions()
+  const { width, height } = pictureSize(image, window)
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ alignSelf: 'center', borderRadius: 26, boxShadow: theme.shadow }}
+    >
+      <Image
+        source={{ uri: image.src }}
+        style={{ width, height, borderRadius: 26 }}
+      />
     </View>
   )
 }

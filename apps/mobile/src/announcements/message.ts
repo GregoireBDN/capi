@@ -47,3 +47,21 @@ export const giveMessage = (message: AnnouncementDto) => {
 
 /** What the screen shows; null when its address was opened by hand. */
 export const givenMessage = () => waiting
+
+/** The welcome's column, inside its margins, and the most of the height. */
+const MARGINS = 40
+const WIDEST = 420
+const TALLEST = 0.44
+
+/** A picture drawn whole in the room it has, never larger than it is. */
+export function pictureSize(
+  image: { width: number; height: number },
+  window: { width: number; height: number },
+): { width: number; height: number } {
+  const scale = Math.min(
+    1,
+    Math.min(window.width - MARGINS, WIDEST) / image.width,
+    (window.height * TALLEST) / image.height,
+  )
+  return { width: image.width * scale, height: image.height * scale }
+}

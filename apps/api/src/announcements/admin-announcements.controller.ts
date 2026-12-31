@@ -28,6 +28,7 @@ import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.intercep
 import { AdminAnnouncementsService } from './admin-announcements.service'
 import {
   AdminAnnouncementsDto,
+  AnnouncementImageDto,
   CreateAnnouncementDto,
 } from './announcements.dto'
 
@@ -60,12 +61,22 @@ export class AdminAnnouncementsController {
   @ApiOperation({ summary: 'Show a message to some users (admin)' })
   @ApiBody({ type: CreateAnnouncementDto })
   @ApiNoContentResponse()
-  @ApiBadRequestResponse({ description: 'Words, days or people not right.' })
+  @ApiBadRequestResponse({
+    description: 'Words, image, days or people not right.',
+  })
   @ApiConflictResponse({
     description: 'Nobody to show it to, or no phone app to install yet.',
   })
   async create(@Body() dto: CreateAnnouncementDto): Promise<void> {
     await this.announcements.create(dto)
+  }
+
+  @Get(':id/image')
+  @ApiOperation({ summary: 'The picture of a message (admin)' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: AnnouncementImageDto })
+  image(@Param('id', ParseUUIDPipe) id: string): Promise<AnnouncementImageDto> {
+    return this.announcements.image(id)
   }
 
   @Post(':id/stop')

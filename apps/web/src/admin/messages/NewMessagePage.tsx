@@ -54,7 +54,7 @@ function Making({ people, today, installable }: AdminAnnouncementsDto) {
   const [draft, setDraft] = useState(() => draftOf('app'))
   const set = (change: Partial<Draft>) =>
     setDraft((now) => ({ ...now, ...change }))
-  const { kind, page } = draft
+  const { kind, page, image } = draft
   const reached = audienceOf(draft, people)
   // The words as they are typed, their place kept before the first one.
   const message = {
@@ -62,6 +62,7 @@ function Making({ people, today, installable }: AdminAnnouncementsDto) {
     title: draft.title.trim() || 'Ton titre',
     body: draft.body.trim() || null,
     page,
+    image,
   }
   return (
     <div className="grid gap-5 @min-[34rem]:grid-cols-[auto_minmax(0,1fr)] @min-[34rem]:items-start @min-[34rem]:gap-9">

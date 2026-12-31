@@ -66,6 +66,10 @@ export type AnnouncementSurface = (typeof ANNOUNCEMENT_SURFACES)[number]
 
 export const ANNOUNCEMENT_TITLE_MAX = 40
 export const ANNOUNCEMENT_BODY_MAX = 120
+/** The picture of a written message: one JPEG, shrunk where it is picked. */
+export const ANNOUNCEMENT_IMAGE_MAX_BYTES = 300 * 1024
+export const ANNOUNCEMENT_IMAGE_MIN_SIDE = 32
+export const ANNOUNCEMENT_IMAGE_MAX_SIDE = 1200
 /** A message is never shown longer than this. */
 export const ANNOUNCEMENT_MAX_DAYS = 90
 /** One that ended is deleted, with who saw it, after this many days. */
@@ -138,12 +142,22 @@ export function announcementState(
   return message.startsOn > today ? 'planned' : 'now'
 }
 
+/** Shown whole: its sides give its shape before it is drawn. */
+export interface AnnouncementImage {
+  /** A JPEG as a `data:` URL. */
+  src: string
+  width: number
+  height: number
+}
+
 export interface AnnouncementText {
   kind: AnnouncementKind
-  /** The three are the written message's only. */
+  /** The four are the written message's only. */
   title: string | null
   body: string | null
   page: AnnouncementPage | null
+  /** The admin's own picture; without one, Capi draws the page's. */
+  image: AnnouncementImage | null
 }
 
 export interface AnnouncementWords {
@@ -159,7 +173,7 @@ const LATER = 'Plus tard'
 
 /** What the blue screen says, the same in the three versions. */
 export function announcementWords(
-  { kind, title, body, page }: AnnouncementText,
+  { kind, title, body, page }: Omit<AnnouncementText, 'image'>,
   surface: AnnouncementSurface,
 ): AnnouncementWords {
   if (kind === 'code') {

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { askMessage, givenMessage, giveMessage, markMessage } from './message'
+import {
+  askMessage,
+  givenMessage,
+  giveMessage,
+  markMessage,
+  pictureSize,
+} from './message'
 
 const api = vi.hoisted(() => ({
   announcementsControllerNext: vi.fn(),
@@ -13,6 +19,7 @@ const MESSAGE = {
   title: 'Bonjour',
   body: null,
   page: null,
+  image: null,
   installUrl: null,
 } as const
 
@@ -54,5 +61,24 @@ describe('the admin’s message', () => {
       path: { id: MESSAGE.id },
       body: { done: true },
     })
+  })
+})
+
+describe('the admin’s picture', () => {
+  const phone = { width: 390, height: 844 }
+
+  it('is drawn whole, by its width or by the room in height', () => {
+    expect(pictureSize({ width: 700, height: 350 }, phone)).toEqual({
+      width: 350,
+      height: 175,
+    })
+    const tall = pictureSize({ width: 600, height: 1200 }, phone)
+    expect(tall.height).toBeCloseTo(844 * 0.44)
+    expect(tall.width).toBeCloseTo(tall.height / 2)
+  })
+
+  it('is never made larger than it is', () => {
+    const small = { width: 120, height: 80 }
+    expect(pictureSize(small, phone)).toEqual(small)
   })
 })

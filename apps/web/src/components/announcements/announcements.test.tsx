@@ -27,6 +27,7 @@ const message = (over: Partial<AnnouncementDto>): AnnouncementDto => ({
   title: 'Les relevés changent',
   body: 'Regarde les tiens.',
   page: 'statements',
+  image: null,
   installUrl: null,
   ...over,
 })
@@ -116,6 +117,20 @@ describe('AnnouncementPrompt (#1850)', () => {
 
 describe('AnnouncementScreen', () => {
   const url = 'https://testflight.example/join/abc'
+  it('draws the admin’s own picture in place of the page’s', () => {
+    const image = { src: 'data:image/jpeg;base64,/9j/', width: 60, height: 90 }
+    const { container } = render(
+      <AnnouncementScreen
+        message={message({ image })}
+        surface="iphone"
+        installUrl={null}
+      />,
+    )
+    const [picture] = container.querySelectorAll('img[src^="data:"]')
+    expect(picture).toHaveAttribute('src', image.src)
+    expect(container.querySelector('.size-32')).toBeNull()
+  })
+
   const app = message({ kind: 'app', title: null, body: null, page: null })
 
   it('gives the link of the app on an iPhone', () => {

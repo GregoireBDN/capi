@@ -15,6 +15,7 @@ import {
   usersTable,
 } from '#/database/schema'
 import { knownPeople } from './announcement-facts'
+import { readImage } from './announcement-image'
 import type { AnnouncementDto } from './announcements.dto'
 
 /**
@@ -41,8 +42,9 @@ export class AnnouncementsService {
     )
     if (!next) return null
     const { id, kind, title, body, page } = next
+    const image = next.hasImage ? await readImage(this.database.db, id) : null
     const installUrl = (kind === 'app' && env.TESTFLIGHT_URL) || null
-    return { id, kind, title, body, page, installUrl }
+    return { id, kind, title, body, page, image, installUrl }
   }
 
   /** It was put on screen, or what it asks is done. */
@@ -98,6 +100,7 @@ export class AnnouncementsService {
         title: announcementsTable.title,
         body: announcementsTable.body,
         page: announcementsTable.page,
+        hasImage: sql<boolean>`${announcementsTable.image} is not null`,
         audience: announcementsTable.audience,
         repeat: announcementsTable.repeat,
         named: sql<boolean>`${announcementPeopleTable.userId} is not null`,

@@ -78,6 +78,8 @@ describe.skipIf(!process.env.DATABASE_URL)('messages (database)', () => {
     startsOn: '2027-01-02',
     endsOn: '2027-01-08',
   }
+  /** The first bytes of a JPEG are all the database looks at. */
+  const IMAGE = { image: '/9j/4AAQ', imageWidth: 600, imageHeight: 1200 }
   const READY: Message = { ...TEXT, kind: 'code', title: null }
 
   async function message(tx: Tx, change: Partial<Message> = {}) {
@@ -116,6 +118,16 @@ describe.skipIf(!process.env.DATABASE_URL)('messages (database)', () => {
     ['a ready-made one with a title', { ...READY, title: 'Bonjour' }],
     ['a ready-made one with a text', { ...READY, body: 'Bonjour' }],
     ['a ready-made one with a page', { ...READY, page: 'budget' }],
+    ['a ready-made one with an image', { ...READY, ...IMAGE }],
+    ['an image without its sides', { ...TEXT, image: IMAGE.image }],
+    ['sides without an image', { ...TEXT, ...IMAGE, image: null }],
+    ['an image that is no JPEG', { ...TEXT, ...IMAGE, image: 'iVBORw0K' }],
+    [
+      'a heavy image',
+      { ...TEXT, ...IMAGE, image: IMAGE.image.padEnd(409_604, 'A') },
+    ],
+    ['a wide image', { ...TEXT, ...IMAGE, imageWidth: 1201 }],
+    ['a tiny image', { ...TEXT, ...IMAGE, imageHeight: 31 }],
     ['an end before its start', { ...TEXT, endsOn: '2027-01-01' }],
     ['more than 90 days', { ...TEXT, endsOn: '2027-04-02' }],
   ])('refuses %s', async (_what, values) => {
@@ -128,6 +140,7 @@ describe.skipIf(!process.env.DATABASE_URL)('messages (database)', () => {
     // A name added to `@capi/shared/announcements` needs a migration.
     await inRollback(async (tx) => {
       await message(tx, { endsOn: '2027-04-01' })
+      await message(tx, IMAGE)
       for (const kind of keysOf(ANNOUNCEMENT_KINDS))
         await message(tx, { kind, title: kind === 'text' ? 'Bonjour' : null })
       for (const audience of keysOf(ANNOUNCEMENT_AUDIENCES))

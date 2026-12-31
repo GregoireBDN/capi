@@ -6,6 +6,7 @@ import {
 } from '@capi/shared/announcements'
 import type {
   AnnouncementAudience,
+  AnnouncementImage,
   AnnouncementKind,
   AnnouncementPage,
   AnnouncementRepeat,
@@ -24,6 +25,7 @@ export interface Draft {
   title: string
   body: string
   page: AnnouncementPage | null
+  image: AnnouncementImage | null
   audience: AnnouncementAudience
   /** Ticked one by one, for « Choisir ». */
   picked: readonly string[]
@@ -39,6 +41,7 @@ export const draftOf = (kind: AnnouncementKind): Draft => ({
   title: '',
   body: '',
   page: null,
+  image: null,
   audience: USUAL_AUDIENCE[kind],
   picked: [],
   repeat: 'once',
@@ -86,6 +89,7 @@ export function toSend(draft: Draft, today: string): CreateAnnouncementDto {
     title: written ? draft.title.trim() : null,
     body: (written && draft.body.trim()) || null,
     page: written ? draft.page : null,
+    image: (written && draft.image?.src) || null,
     audience,
     people: audience === 'picked' ? [...draft.picked] : [],
     repeat,

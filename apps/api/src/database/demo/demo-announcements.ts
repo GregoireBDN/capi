@@ -8,6 +8,7 @@ import {
 } from '#/database/schema'
 import type { DemoDb } from './demo-context'
 import { DEMO_EMAIL } from './demo-constants'
+import { DEMO_FEEDBACK_PICTURE } from './demo-feedback-picture'
 
 /** The four, with whom each names and how many of them saw it. */
 function demoMessages(
@@ -60,6 +61,9 @@ function demoMessages(
         kind: 'text' as const,
         title: 'Ton budget change de tête',
         page: 'budget' as const,
+        image: DEMO_FEEDBACK_PICTURE,
+        imageWidth: 240,
+        imageHeight: 420,
         repeat: 'once' as const,
         startsOn: day(-5),
         endsOn: day(-11),

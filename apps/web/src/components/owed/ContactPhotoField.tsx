@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { CameraIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
+import { loadPicture } from '#/lib/pictures'
 import { toast } from '#/lib/toast'
 import type { ContactDto } from '#/api/types.gen'
 import { ContactAvatar } from './ContactAvatar'
-import { contactPhotoQuery, loadPicture } from './contact-photo'
+import { contactPhotoQuery } from './contact-photo'
 import { PhotoCropSheet } from './PhotoCropSheet'
 
 /**

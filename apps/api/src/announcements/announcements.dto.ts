@@ -16,6 +16,7 @@ import {
 import {
   ANNOUNCEMENT_AUDIENCES,
   ANNOUNCEMENT_BODY_MAX,
+  ANNOUNCEMENT_IMAGE_MAX_BYTES,
   ANNOUNCEMENT_KINDS,
   ANNOUNCEMENT_PAGES,
   ANNOUNCEMENT_REPEATS,
@@ -36,6 +37,8 @@ const REPEATS = keysOf(ANNOUNCEMENT_REPEATS)
 const PAGES = keysOf(ANNOUNCEMENT_PAGES)
 /** Far more people than Capi will ever have. */
 const PEOPLE_MAX = 200
+/** Base64 of the largest picture, with room for a `data:` prefix. */
+const IMAGE_MAX_LENGTH = Math.ceil((ANNOUNCEMENT_IMAGE_MAX_BYTES * 4) / 3) + 64
 
 const trimmed = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() || null : value
@@ -45,6 +48,18 @@ export class AskAnnouncementDto {
   @IsIn(ANNOUNCEMENT_SURFACES)
   @ApiProperty({ enum: ANNOUNCEMENT_SURFACES })
   surface!: AnnouncementSurface
+}
+
+/** The admin's own picture, with its shape. */
+export class AnnouncementImageDto {
+  @ApiProperty({ type: String, description: 'A JPEG as a data URL.' })
+  src!: string
+
+  @ApiProperty({ type: 'integer' })
+  width!: number
+
+  @ApiProperty({ type: 'integer' })
+  height!: number
 }
 
 /** What the blue screen shows. */
@@ -63,6 +78,9 @@ export class AnnouncementDto {
 
   @ApiProperty({ enum: [...PAGES, null], nullable: true })
   page!: AnnouncementPage | null
+
+  @ApiProperty({ type: AnnouncementImageDto, nullable: true })
+  image!: AnnouncementImageDto | null
 
   @ApiProperty({
     type: String,
@@ -100,7 +118,7 @@ export class CreateAnnouncementDto {
     type: String,
     nullable: true,
     maxLength: ANNOUNCEMENT_TITLE_MAX,
-    description: 'For a written message (`text`) only, as `body` and `page`.',
+    description: 'For a written message (`text`) only, as all up to `image`.',
   })
   title!: string | null
 
@@ -119,6 +137,19 @@ export class CreateAnnouncementDto {
   @IsIn(PAGES)
   @ApiProperty({ enum: [...PAGES, null], nullable: true })
   page!: AnnouncementPage | null
+
+  @ValidateIf(given)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(IMAGE_MAX_LENGTH)
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    maxLength: IMAGE_MAX_LENGTH,
+    description:
+      'A JPEG (at most 300 KiB, 32 to 1200 px a side) in base64 or as a data URL. Its metadata is dropped.',
+  })
+  image!: string | null
 
   @IsIn(AUDIENCES)
   @ApiProperty({ enum: AUDIENCES })
@@ -148,7 +179,7 @@ export class CreateAnnouncementDto {
   endsOn!: string
 }
 
-/** A message in the admin's list. */
+/** A message in the admin's list; its picture has its own route. */
 export class AdminAnnouncementDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
@@ -164,6 +195,9 @@ export class AdminAnnouncementDto {
 
   @ApiProperty({ enum: [...PAGES, null], nullable: true })
   page!: AnnouncementPage | null
+
+  @ApiProperty({ type: Boolean })
+  hasImage!: boolean
 
   @ApiProperty({ enum: AUDIENCES })
   audience!: AnnouncementAudience

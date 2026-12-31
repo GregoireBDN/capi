@@ -3483,7 +3483,7 @@
             "description": ""
           },
           "400": {
-            "description": "Words, days or people not right."
+            "description": "Words, image, days or people not right."
           },
           "401": {
             "description": ""
@@ -3504,6 +3504,52 @@
           }
         ],
         "summary": "Show a message to some users (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/announcements/{id}/image": {
+      "get": {
+        "operationId": "AdminAnnouncementsController_image",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementImageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such message."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The picture of a message (admin)",
         "tags": [
           "Admin"
         ]
@@ -21198,6 +21244,26 @@
           "surface"
         ]
       },
+      "AnnouncementImageDto": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "description": "A JPEG as a data URL."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "src",
+          "width",
+          "height"
+        ]
+      },
       "AnnouncementDto": {
         "type": "object",
         "properties": {
@@ -21233,6 +21299,15 @@
             ],
             "nullable": true
           },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnnouncementImageDto"
+              }
+            ]
+          },
           "installUrl": {
             "type": "string",
             "nullable": true,
@@ -21245,6 +21320,7 @@
           "title",
           "body",
           "page",
+          "image",
           "installUrl"
         ]
       },
@@ -21312,6 +21388,9 @@
             ],
             "nullable": true
           },
+          "hasImage": {
+            "type": "boolean"
+          },
           "audience": {
             "type": "string",
             "enum": [
@@ -21358,6 +21437,7 @@
           "title",
           "body",
           "page",
+          "hasImage",
           "audience",
           "repeat",
           "startsOn",
@@ -21450,7 +21530,7 @@
             "type": "string",
             "nullable": true,
             "maxLength": 40,
-            "description": "For a written message (`text`) only, as `body` and `page`."
+            "description": "For a written message (`text`) only, as all up to `image`."
           },
           "body": {
             "type": "string",
@@ -21468,6 +21548,12 @@
               null
             ],
             "nullable": true
+          },
+          "image": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 409664,
+            "description": "A JPEG (at most 300 KiB, 32 to 1200 px a side) in base64 or as a data URL. Its metadata is dropped."
           },
           "audience": {
             "type": "string",
@@ -21509,6 +21595,7 @@
           "title",
           "body",
           "page",
+          "image",
           "audience",
           "people",
           "repeat",

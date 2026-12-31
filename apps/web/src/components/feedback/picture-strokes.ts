@@ -1,4 +1,5 @@
 import { FEEDBACK_PICTURE_MAX_BYTES } from '@capi/shared/feedback'
+import { lightJpeg } from '#/lib/pictures'
 
 /** One pass of the finger: its points, in shares of the picture's sides. */
 export type Stroke = readonly (readonly [number, number])[]
@@ -7,11 +8,6 @@ export type Stroke = readonly (readonly [number, number])[]
 const COVER = '#9aa3b2'
 /** How wide a pass is, in shares of the picture's shortest side. */
 const PASS = 0.06
-const JPEG_START = 0.85
-const JPEG_LEAST = 0.4
-const JPEG_STEP = 0.15
-const SMALLER = 0.75
-const TRIES = 8
 
 function paint(
   drawing: CanvasRenderingContext2D,
@@ -46,17 +42,6 @@ export function drawCovered(
   for (const stroke of strokes) paint(drawing, stroke, target)
 }
 
-function reduced(from: HTMLCanvasElement): HTMLCanvasElement {
-  const to = document.createElement('canvas')
-  to.width = Math.round(from.width * SMALLER)
-  to.height = Math.round(from.height * SMALLER)
-  to.getContext('2d')?.drawImage(from, 0, 0, to.width, to.height)
-  return to
-}
-
-const BASE64 = 4 / 3
-const PREFIX = 'data:image/jpeg;base64,'
-
 /**
  * The picture as sent: one flat JPEG, so what is covered is no longer in it,
  * light enough for the API. Undefined when the browser makes none.
@@ -65,16 +50,7 @@ export function coveredJpeg(
   picture: HTMLCanvasElement,
   strokes: readonly Stroke[],
 ): string | undefined {
-  let flat = document.createElement('canvas')
+  const flat = document.createElement('canvas')
   drawCovered(flat, picture, strokes)
-  let quality = JPEG_START
-  for (let tries = 0; tries < TRIES; tries += 1) {
-    const jpeg = flat.toDataURL('image/jpeg', quality)
-    if (!jpeg.startsWith(PREFIX)) return undefined
-    if (jpeg.length - PREFIX.length <= FEEDBACK_PICTURE_MAX_BYTES * BASE64)
-      return jpeg
-    if (quality > JPEG_LEAST) quality -= JPEG_STEP
-    else flat = reduced(flat)
-  }
-  return undefined
+  return lightJpeg(flat, FEEDBACK_PICTURE_MAX_BYTES)?.src
 }

@@ -21,6 +21,7 @@ import { addDays, parisToday } from '#/common/calendar'
 import { env } from '#/config/env'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { APP_ROLE } from '#/database/app-role'
+import { DEMO_FEEDBACK_PICTURE } from '#/database/demo/demo-feedback-picture'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { announcementsTable, announcementViewsTable } from '#/database/schema'
@@ -53,6 +54,7 @@ const TEXT = {
   title: 'Les relevés arrivent seuls',
   body: null,
   page: 'statements',
+  image: null,
   audience: 'everyone',
   people: [] as string[],
   repeat: 'once',
@@ -204,6 +206,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Messages (HTTP)', () => {
         title: TEXT.title,
         body: null,
         page: 'statements',
+        image: null,
         installUrl: null,
       })
       expect(await view(user, message!.id)).toBe(204)
@@ -214,6 +217,29 @@ describe.skipIf(!process.env.DATABASE_URL)('Messages (HTTP)', () => {
         seen: 1,
         people: 1,
       })
+    })
+  })
+
+  it('shows the picture the admin added, to whom it is for', async () => {
+    await inWorld(async (_tx, { admin, user }) => {
+      await sent(admin)
+      const [{ id: plain, hasImage }] = (await read(admin)).announcements
+      expect(hasImage).toBe(false)
+      const imageOf = (id: string, who = admin) =>
+        call('GET', `/admin/announcements/${id}/image`, who)
+      expect((await imageOf(plain)).statusCode).toBe(404)
+      await call('DELETE', `/admin/announcements/${plain}`, admin)
+
+      const src = `data:image/jpeg;base64,${DEMO_FEEDBACK_PICTURE}`
+      await sent(admin, { ...TEXT, image: src })
+      const image = { src, width: 240, height: 420 }
+      const { id } = (await opening(user))!
+      expect(await opening(user)).toMatchObject({ image })
+      const [listed] = (await read(admin)).announcements
+      expect(listed).toMatchObject({ id, hasImage: true })
+      expect(listed).not.toHaveProperty('image')
+      expect((await imageOf(id)).json()).toEqual(image)
+      expect((await imageOf(id, user)).statusCode).toBe(404)
     })
   })
 
@@ -344,6 +370,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Messages (HTTP)', () => {
     ['a written message without a title', { title: '  ' }],
     ['a ready-made one with words', { kind: 'code' }],
     ['a page out of the list', { page: 'https://example.test' }],
+    ['a picture that is no JPEG', { image: 'aVZCT1J3MEs=' }],
+    ['a ready-made one with a picture', { ...CODE, image: '/9j/' }],
     ['a first day gone by', { startsOn: YESTERDAY }],
     ['an end before its start', { endsOn: YESTERDAY }],
     ['more than 90 days', { endsOn: addDays(TODAY, 90) }],

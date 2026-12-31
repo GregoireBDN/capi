@@ -1,5 +1,5 @@
 {
-  "id": "d1c7a423-b356-4574-9b0c-137fa582daa7",
+  "id": "ff91ba1f-f7e1-4285-b79b-1c0f70cfd281",
   "prevId": "755084ea-b33f-4422-b7ba-38c57639a87a",
   "version": "7",
   "dialect": "postgresql",
@@ -16583,6 +16583,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_width": {
+          "name": "image_width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_height": {
+          "name": "image_height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "audience": {
           "name": "audience",
           "type": "text",
@@ -16647,7 +16665,19 @@
         },
         "announcements_words_when_written": {
           "name": "announcements_words_when_written",
-          "value": "(\"announcements\".\"kind\" = 'text') = (\"announcements\".\"title\" is not null) and (\"announcements\".\"kind\" = 'text' or (\"announcements\".\"body\" is null and \"announcements\".\"page\" is null))"
+          "value": "(\"announcements\".\"kind\" = 'text') = (\"announcements\".\"title\" is not null) and (\"announcements\".\"kind\" = 'text' or (\"announcements\".\"body\" is null and \"announcements\".\"page\" is null and \"announcements\".\"image\" is null))"
+        },
+        "announcements_image_with_its_sides": {
+          "name": "announcements_image_with_its_sides",
+          "value": "num_nulls(\"announcements\".\"image\", \"announcements\".\"image_width\", \"announcements\".\"image_height\") in (0, 3)"
+        },
+        "announcements_image_light": {
+          "name": "announcements_image_light",
+          "value": "\"announcements\".\"image\" like '/9j/%' and char_length(\"announcements\".\"image\") <= 409600"
+        },
+        "announcements_image_sides": {
+          "name": "announcements_image_sides",
+          "value": "\"announcements\".\"image_width\" between 32 and 1200 and \"announcements\".\"image_height\" between 32 and 1200"
         },
         "announcements_title_short": {
           "name": "announcements_title_short",

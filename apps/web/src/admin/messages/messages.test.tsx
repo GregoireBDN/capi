@@ -23,6 +23,7 @@ import { NewMessagePage } from './NewMessagePage'
 const api = vi.hoisted(() => ({
   adminAnnouncementsControllerRead: vi.fn(),
   adminAnnouncementsControllerCreate: vi.fn(),
+  adminAnnouncementsControllerImage: vi.fn(),
   adminAnnouncementsControllerStop: vi.fn(),
   adminAnnouncementsControllerRemove: vi.fn(),
 }))
@@ -63,6 +64,7 @@ const sent = (over: Partial<AdminAnnouncementDto>): AdminAnnouncementDto => ({
   title: null,
   body: null,
   page: null,
+  hasImage: false,
   audience: 'without_app',
   repeat: 'once',
   startsOn: '2027-01-08',

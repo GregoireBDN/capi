@@ -6,11 +6,15 @@ import {
 } from '@tanstack/react-query'
 import {
   adminAnnouncementsControllerCreate,
+  adminAnnouncementsControllerImage,
   adminAnnouncementsControllerRead,
   adminAnnouncementsControllerRemove,
   adminAnnouncementsControllerStop,
 } from '#/api'
-import type { CreateAnnouncementDto } from '#/api/types.gen'
+import type {
+  AdminAnnouncementDto,
+  CreateAnnouncementDto,
+} from '#/api/types.gen'
 import { adminUsersKeys } from '#/components/admin-users'
 import { unwrap } from '#/lib/queries'
 
@@ -22,6 +26,21 @@ const messagesQuery = queryOptions({
 })
 
 export const useMessages = () => useQuery(messagesQuery)
+
+/** The picture of one, read once it is opened: it never changes. */
+export const useMessageImage = (message: AdminAnnouncementDto | null) =>
+  useQuery({
+    queryKey: [...messagesQuery.queryKey, message?.id, 'image'],
+    queryFn: () =>
+      unwrap(
+        adminAnnouncementsControllerImage({
+          path: { id: message?.id ?? '' },
+          throwOnError: false,
+        }),
+      ),
+    enabled: message?.hasImage === true,
+    staleTime: Infinity,
+  }).data ?? null
 
 /** What is done to one, then the list read again. */
 function useThenRead<T>(act: (what: T) => Promise<unknown>) {

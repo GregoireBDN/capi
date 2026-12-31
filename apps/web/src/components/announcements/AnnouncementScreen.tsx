@@ -1,6 +1,7 @@
 import { Button } from '@capi/ui'
 import { announcementWords } from '@capi/shared/announcements'
 import type {
+  AnnouncementImage,
   AnnouncementPage,
   AnnouncementSurface,
   AnnouncementText,
@@ -127,9 +128,29 @@ function ActKey({
 
 const TILE = 'mx-auto grid size-32 place-items-center rounded-[1.8rem] bg-white'
 
+/**
+ * The admin's own picture, whole, whatever its shape: as wide or as tall as
+ * the room left allows (`cqh`, the blue's own height).
+ */
+function OwnPicture({
+  image: { src, width, height },
+}: {
+  image: AnnouncementImage
+}) {
+  return (
+    <img
+      src={src}
+      alt=""
+      width={width}
+      height={height}
+      className="shadow-glass-md mx-auto h-auto max-h-[44cqh] w-auto max-w-full rounded-[1.2rem] object-contain"
+    />
+  )
+}
+
 /** What it is about, on white: the app's icon, the code, a page. */
 function Art({
-  message: { kind, page },
+  message: { kind, page, image },
   surface,
   installUrl,
 }: {
@@ -150,6 +171,7 @@ function Art({
         <img src="/brand/capi-nom.svg" alt="" className="h-14 w-auto" />
       </div>
     )
+  if (image) return <OwnPicture image={image} />
   const Icon = page ? PAGE_ICONS[page] : MegaphoneIcon
   return (
     <div aria-hidden className={`${TILE} shadow-glass-md text-(--w-blue)`}>

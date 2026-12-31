@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm'
 import {
   ANNOUNCEMENT_MAX_DAYS,
   concerns,
@@ -20,21 +20,40 @@ import {
   announcementViewsTable,
 } from '#/database/schema'
 import { type KnownPerson, knownPeople } from './announcement-facts'
+import { checkedImage, readImage } from './announcement-image'
 import type {
   AdminAnnouncementDto,
   AdminAnnouncementsDto,
+  AnnouncementImageDto,
   CreateAnnouncementDto,
 } from './announcements.dto'
 
 const ERRORS = {
-  WORDS: 'Only a written message has a title, a text or a page, and needs one',
+  WORDS:
+    'Only a written message has a title, a text, a page or an image, and needs a title',
   DAYS: `From today on, for 1 to ${ANNOUNCEMENT_MAX_DAYS} days`,
   PEOPLE: 'People are named for « picked » only, each a user who can see it',
   NOBODY: 'Nobody to show it to',
   NO_APP: 'The phone app cannot be installed yet (TESTFLIGHT_URL)',
 } as const
 
-type Message = typeof announcementsTable.$inferSelect
+/** All of a message but its picture, read on its own. */
+const {
+  image: _image,
+  imageWidth: _width,
+  imageHeight: _height,
+  createdAt: _created,
+  updatedAt: _updated,
+  ...listColumns
+} = getTableColumns(announcementsTable)
+const MESSAGE = {
+  ...listColumns,
+  hasImage: sql<boolean>`${announcementsTable.image} is not null`,
+}
+type Message = Omit<
+  typeof announcementsTable.$inferSelect,
+  'image' | 'imageWidth' | 'imageHeight' | 'createdAt' | 'updatedAt'
+> & { hasImage: boolean }
 
 /**
  * The admin's « Messages » (#1850): what is shown to whom, and how many saw
@@ -48,7 +67,7 @@ export class AdminAnnouncementsService {
     const { db } = this.database
     const [messages, named, views, people] = await Promise.all([
       db
-        .select()
+        .select(MESSAGE)
         .from(announcementsTable)
         .orderBy(desc(announcementsTable.startsOn), announcementsTable.id),
       db.select().from(announcementPeopleTable),
@@ -83,11 +102,12 @@ export class AdminAnnouncementsService {
     if (!people.some((p) => concerns(dto, p, named.has(p.id))))
       throw new ConflictException(ERRORS.NOBODY)
 
-    const { people: _, ...message } = dto
+    const { people: _, image, ...message } = dto
+    const picture = image === null ? {} : checkedImage(image)
     await this.database.db.transaction(async (tx) => {
       const [{ id }] = await tx
         .insert(announcementsTable)
-        .values(message)
+        .values({ ...message, ...picture })
         .returning({ id: announcementsTable.id })
       if (named.size === 0) return
       await tx.insert(announcementPeopleTable).values(
@@ -98,6 +118,10 @@ export class AdminAnnouncementsService {
         })),
       )
     })
+  }
+
+  image(id: string): Promise<AnnouncementImageDto> {
+    return readImage(this.database.db, id)
   }
 
   /** Shown to nobody from now on; stopping again changes nothing. */
@@ -143,7 +167,7 @@ const usersOf = (
  * it still concerns. Someone who joined after its last day is not counted.
  */
 function listed(
-  { createdAt: _c, updatedAt: _u, stoppedAt, ...message }: Message,
+  { stoppedAt, ...message }: Message,
   who: { people: KnownPerson[]; named: Set<string>; seen: Set<string> },
 ): AdminAnnouncementDto {
   const lastDay = stoppedAt ? parisToday(stoppedAt) : message.endsOn
@@ -161,11 +185,12 @@ function listed(
   }
 }
 
-function checkWords({ kind, title, body, page }: CreateAnnouncementDto): void {
+function checkWords(dto: CreateAnnouncementDto): void {
+  const { kind, title, body, page, image } = dto
   const right =
     kind === 'text'
       ? title !== null
-      : title === null && body === null && page === null
+      : [title, body, page, image].every((one) => one === null)
   if (!right) throw new BadRequestException(ERRORS.WORDS)
 }
 

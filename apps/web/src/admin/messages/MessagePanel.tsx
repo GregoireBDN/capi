@@ -7,7 +7,7 @@ import { DeleteKey, FORM_SHEET_WHITE_KEY } from '#/components/sheets'
 import { toast } from '#/lib/toast'
 import { Panel } from '../pages/parts'
 import { PhonePreview } from './PhonePreview'
-import { useRemoveMessage, useStopMessage } from './queries'
+import { useMessageImage, useRemoveMessage, useStopMessage } from './queries'
 import { aboutOf } from './state'
 
 /** One of them as people see it, to stop or to delete. */
@@ -26,6 +26,7 @@ export function MessagePanel({
   const [asking, setAsking] = useState(false)
   const stop = useStopMessage()
   const remove = useRemoveMessage()
+  const image = useMessageImage(message)
   if (!message) return null
   const busy = stop.isPending || remove.isPending
   const said = (words: string) => ({
@@ -42,7 +43,7 @@ export function MessagePanel({
       title={announcementName(message)}
       description={aboutOf(message, today)}
     >
-      <PhonePreview message={message} small />
+      <PhonePreview message={{ ...message, image }} small />
       <div className="space-y-2">
         {announcementState(message, today) !== 'over' && (
           <Button
