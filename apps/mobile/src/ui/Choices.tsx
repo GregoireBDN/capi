@@ -72,7 +72,10 @@ export function ChoiceTiles<TValue extends string>({
         const tone = color ?? theme.primary
         const text = chosen ? ink(tone, theme) : theme.muted
         return (
-          <View key={own} style={{ width: `${widthOf(room ?? 1)}%`, padding: 4 }}>
+          <View
+            key={own}
+            style={{ width: `${widthOf(room ?? 1)}%`, padding: 4 }}
+          >
             <Press
               accessibilityRole="radio"
               accessibilityState={{ checked: chosen, disabled }}

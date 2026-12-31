@@ -19,9 +19,11 @@ export function seriesKey(
  * Payment intermediaries (#773): every charge through them carries their
  * name, whatever was bought (a monthly subscription and one-off purchases
  * alike). Their series are split by amount, so a fixed price charged every
- * month stands out as its own series.
+ * month stands out as its own series. Apple is one (#1832): iCloud+, an
+ * app and the developer programme all read `APPLE.COM/BILL`.
  */
 export const INTERMEDIARY_MERCHANT_KEYS: ReadonlySet<string> = new Set([
+  'APPLE',
   'PAYPAL',
 ])
 
@@ -44,6 +46,11 @@ export function seriesMerchantKey(
   const { merchantKey } = normalizeLabel(rawLabel, amountCents)
   if (!merchantKey) return null
   return INTERMEDIARY_MERCHANT_KEYS.has(merchantKey)
-    ? `${merchantKey} ${amountTag(amountCents)}`
+    ? intermediaryKey(merchantKey, amountCents)
     : merchantKey
+}
+
+/** An intermediary's series key at one price: « PAYPAL 14,99 ». */
+export function intermediaryKey(base: string, amountCents: number): string {
+  return `${base} ${amountTag(amountCents)}`
 }

@@ -13,12 +13,7 @@ import { AmountPage } from '#/add/AmountPage'
 import { AmountTop } from '#/add/AmountTop'
 import { DayPage } from '#/add/DayPage'
 import { Detour } from '#/add/Detour'
-import {
-  isRefundDraft,
-  isStarted,
-  newKey,
-  shortcutsOf,
-} from '#/add/draft'
+import { isRefundDraft, isStarted, newKey, shortcutsOf } from '#/add/draft'
 import type { Shortcut } from '#/add/draft'
 import { addingOf, cardFor } from '#/add/entry'
 import { MyPart } from '#/add/MyPart'

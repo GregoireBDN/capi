@@ -90,7 +90,11 @@ export class RecurringController {
   @ApiQuery({ type: RecurringListQueryDto })
   @ApiOkResponse({ type: [RecurringItemDto] })
   @ApiBadRequestResponse({ description: 'Invalid status.' })
-  list(@Query() query: RecurringListQueryDto): Promise<RecurringItemDto[]> {
+  async list(
+    @Query() query: RecurringListQueryDto,
+  ): Promise<RecurringItemDto[]> {
+    // Needs the user's key, so a migration cannot do it (#1832).
+    await this.recurringService.splitMerged()
     return this.recurringService.list(query.status)
   }
 
