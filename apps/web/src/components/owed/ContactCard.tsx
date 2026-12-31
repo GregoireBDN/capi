@@ -1,17 +1,21 @@
 import { cn, IconDisc, Switch } from '@capi/ui'
 import { wordsCount } from '@capi/shared/people'
+import { splitText, WHOLE_BPS } from '@capi/shared/usual-share'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
   ArrowDownLeftIcon,
   ChevronRightIcon,
   Link2Icon,
   PencilIcon,
+  PieChartIcon,
   ZapIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ContactDto } from '#/api/types.gen'
+import { ROUTES } from '#/lib/routes'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { toast } from '#/lib/toast'
 import { ContactAvatar } from './ContactAvatar'
@@ -127,12 +131,46 @@ function PayAheadLine({ contact }: { contact: ContactDto }) {
   )
 }
 
+/** What a line that opens something shows at its end. */
+function LineValue({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span className="text-muted-foreground shrink-0 whitespace-nowrap">
+        {children}
+      </span>
+      <ChevronRightIcon
+        aria-hidden
+        // Left out on a narrow phone: the value keeps the room.
+        className="text-muted-foreground hidden size-4 shrink-0 @[300px]:block"
+      />
+    </>
+  )
+}
+
+/** « Partage habituel » (#1879): « 60-40 », its page a tap away. */
+function UsualShareLine({ contact }: { contact: ContactDto }) {
+  const bps = contact.usualShareBps
+  return (
+    <Link
+      to={ROUTES.settingsContact}
+      params={{ contactId: contact.id }}
+      aria-label={`Partage habituel, ${contact.name}`}
+      className={cn(ROW_BUTTON, ROW)}
+    >
+      <SettingLine icon={PieChartIcon} color="var(--chart-7)" label="Partage">
+        <LineValue>{splitText(WHOLE_BPS - bps, [{ bps }])}</LineValue>
+      </SettingLine>
+    </Link>
+  )
+}
+
 /**
  * One contact of Réglages › Contacts in a card of their own (#1783): a
  * quiet, near-white head (#1846, the owner found a blue band on every card
  * pointless) with their disc and name, which opens their editor,
  * then what is set for them, changed where it is read: « Sur Capi »,
- * « Ses virements », « Régler d’avance ». A page of settings: never an
+ * « Partage habituel » (its own page, #1879), « Ses virements », « Régler
+ * d’avance ». A page of settings: never an
  * amount (his words). An archived contact keeps its head alone.
  */
 export function ContactCard({
@@ -175,6 +213,7 @@ export function ContactCard({
       {!archived && (
         <div className="space-y-0.5 p-1">
           <LinkLine contact={contact} />
+          <UsualShareLine contact={contact} />
           <button
             type="button"
             aria-label={`Ses virements, ${contact.name}`}
@@ -186,14 +225,7 @@ export function ContactCard({
               color="var(--chart-income)"
               label="Ses virements"
             >
-              <span className="text-muted-foreground shrink-0 whitespace-nowrap">
-                {wordsCount(contact.matchLabels)}
-              </span>
-              <ChevronRightIcon
-                aria-hidden
-                // Left out on a narrow phone: the count keeps the room.
-                className="text-muted-foreground hidden size-4 shrink-0 @[300px]:block"
-              />
+              <LineValue>{wordsCount(contact.matchLabels)}</LineValue>
             </SettingLine>
           </button>
           <PayAheadLine contact={contact} />

@@ -11,7 +11,7 @@ import { useId, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { RecurringItemDto, UpdateRecurringItemDto } from '#/api/types.gen'
 import { CategoryPickerSheet } from '#/components/categories'
-import { RecurringShareSectionIfOn } from '#/components/owed'
+import { RecurringShareFormIfOn } from '#/components/owed'
 import {
   EDITOR_STEADY_HEIGHT,
   editorSide,
@@ -48,11 +48,10 @@ import { SECTIONS } from './sections'
 /** The editor's own screens, over its overview; ‹ goes back. */
 type Screen = 'overview' | 'amount' | 'section' | 'rhythm' | 'share'
 
-const SCREEN_TITLES: Record<Exclude<Screen, 'overview'>, string> = {
+const SCREEN_TITLES: Record<Exclude<Screen, 'overview' | 'share'>, string> = {
   amount: 'Montant',
   section: 'Rangé dans',
   rhythm: 'Rythme',
-  share: 'Partager',
 }
 
 /** The toast of a saved item, by what was asked. */
@@ -118,9 +117,9 @@ type ContentProps = Omit<RecurringEditorProps, 'item'> & {
 }
 
 /** The draft of one item, its screens and what saves them. */
-function useEditor({ item, onOpenChange }: ContentProps) {
+function useEditor({ item, onOpenChange, sharing = false }: ContentProps) {
   const id = useId()
-  const [screen, setScreen] = useState<Screen>('overview')
+  const [screen, setScreen] = useState<Screen>(sharing ? 'share' : 'overview')
   /** The panels opened over the editor. */
   const [picking, setPicking] = useState<'icon' | 'category' | null>(null)
   const form = useRecurringDraft(item)
@@ -193,9 +192,13 @@ function Overview({ editor, ...props }: ContentProps & { editor: Editor }) {
   )
 }
 
-function ScreenBody({ editor, ...props }: ContentProps & { editor: Editor }) {
+function ScreenBody({
+  editor,
+  screen,
+  ...props
+}: ContentProps & { editor: Editor; screen: Exclude<Screen, 'share'> }) {
   const { item } = props
-  const { id, draft, change, screen, setScreen } = editor
+  const { id, draft, change, setScreen } = editor
   switch (screen) {
     case 'overview':
       return <Overview {...props} editor={editor} />
@@ -221,13 +224,6 @@ function ScreenBody({ editor, ...props }: ContentProps & { editor: Editor }) {
             change({ section })
             setScreen('overview')
           }}
-        />
-      )
-    case 'share':
-      return (
-        <RecurringShareSectionIfOn
-          item={item}
-          onDone={() => setScreen('overview')}
         />
       )
   }
@@ -275,10 +271,21 @@ function EditorContent(props: ContentProps) {
   const title =
     item.direction === 'debit' ? SECTION_LABELS[draft.section] : 'Revenu'
 
+  // Its share is a form of its own (#1879), saved by itself.
+  if (screen === 'share') {
+    const back = () => setScreen('overview')
+    return (
+      <RecurringShareFormIfOn
+        item={item}
+        onBack={props.sharing ? undefined : back}
+        onDone={() => (props.sharing ? props.onOpenChange(false) : back())}
+      />
+    )
+  }
+
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    // A share is saved by its own key, on its screen.
-    if (invalid || screen === 'share') return
+    if (invalid) return
     saves.save.mutate(draftBody(item, draft))
   }
 
@@ -295,30 +302,28 @@ function EditorContent(props: ContentProps) {
         </SheetDescription>
         {/* Each screen opens at its top. */}
         <FormSheetBody key={screen} className="space-y-5 pt-1 pb-6">
-          <ScreenBody {...props} editor={editor} />
+          <ScreenBody {...props} editor={editor} screen={screen} />
         </FormSheetBody>
-        {screen !== 'share' && (
-          <FormSheetSave
-            disabled={invalid || saves.pending}
-            loading={saves.save.isPending}
-            second={
-              item.status === 'suggested'
-                ? {
-                    icon: BadgeCheckIcon,
-                    label: 'Confirmer',
-                    name: 'Enregistrer et confirmer',
-                    variant: 'success',
-                    disabled: invalid || saves.pending,
-                    onClick: () =>
-                      saves.save.mutate({
-                        ...draftBody(item, draft),
-                        status: 'confirmed',
-                      }),
-                  }
-                : undefined
-            }
-          />
-        )}
+        <FormSheetSave
+          disabled={invalid || saves.pending}
+          loading={saves.save.isPending}
+          second={
+            item.status === 'suggested'
+              ? {
+                  icon: BadgeCheckIcon,
+                  label: 'Confirmer',
+                  name: 'Enregistrer et confirmer',
+                  variant: 'success',
+                  disabled: invalid || saves.pending,
+                  onClick: () =>
+                    saves.save.mutate({
+                      ...draftBody(item, draft),
+                      status: 'confirmed',
+                    }),
+                }
+              : undefined
+          }
+        />
       </form>
       <Pickers {...props} editor={editor} />
     </>

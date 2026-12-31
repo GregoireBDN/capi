@@ -12,7 +12,7 @@ import { takeMissing } from '@capi/shared/amount-shortcut'
 import { cutBar } from '@capi/shared/figure-bar'
 import { formatBudgetAmount, formatCents } from '@capi/shared/money'
 import { cutWords } from '@capi/shared/step-keys'
-import { FigureBar } from '#/components/amount'
+import { FigureBar, StepFigure } from '#/components/amount'
 import {
   CardPage,
   HalfFormSheet,
@@ -25,7 +25,6 @@ import {
   envelopeErrorMessage,
   moveEnvelopeMoney,
 } from './queries'
-import { StepFigure } from './StepFigure'
 import { NARROW_HIDDEN, ValueRows } from './ValueRows'
 
 /**

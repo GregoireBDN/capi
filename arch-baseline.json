@@ -202,7 +202,7 @@
     ]
   },
   "web": {
-    "domains": 69,
+    "domains": 70,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -212,17 +212,17 @@
       "account-source": { "in": 1, "out": 4 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 5 },
-      "amount": { "in": 14, "out": 0 },
+      "amount": { "in": 15, "out": 0 },
       "announcements": { "in": 0, "out": 3 },
       "app-nav": { "in": 1, "out": 8 },
-      "app-shell": { "in": 31, "out": 1 },
+      "app-shell": { "in": 32, "out": 1 },
       "auth": { "in": 16, "out": 4 },
       "bank-connections": { "in": 5, "out": 3 },
       "bank-guide": { "in": 2, "out": 2 },
       "brand": { "in": 8, "out": 0 },
       "budget": { "in": 5, "out": 10 },
       "capture": { "in": 0, "out": 8 },
-      "categories": { "in": 13, "out": 4 },
+      "categories": { "in": 14, "out": 4 },
       "crypto": { "in": 2, "out": 9 },
       "dashboard": { "in": 3, "out": 18 },
       "data-export": { "in": 0, "out": 2 },
@@ -248,7 +248,7 @@
       "notifications": { "in": 0, "out": 3 },
       "oauth": { "in": 1, "out": 2 },
       "oidc": { "in": 1, "out": 2 },
-      "owed": { "in": 9, "out": 6 },
+      "owed": { "in": 10, "out": 6 },
       "passkeys": { "in": 3, "out": 1 },
       "payslips": { "in": 2, "out": 10 },
       "positions": { "in": 1, "out": 4 },
@@ -264,13 +264,14 @@
       "security": { "in": 0, "out": 9 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 10, "out": 4 },
-      "shared": { "in": 35, "out": 0 },
+      "shared": { "in": 36, "out": 0 },
       "shared-budget": { "in": 3, "out": 8 },
-      "sheets": { "in": 34, "out": 3 },
+      "sheets": { "in": 35, "out": 3 },
       "spending": { "in": 1, "out": 0 },
-      "subscriptions": { "in": 8, "out": 8 },
+      "subscriptions": { "in": 9, "out": 8 },
       "todos": { "in": 1, "out": 4 },
       "transactions": { "in": 9, "out": 11 },
+      "usual-share": { "in": 0, "out": 7 },
       "vivid-row": { "in": 3, "out": 1 },
       "welcome": { "in": 0, "out": 12 },
       "year-ahead": { "in": 0, "out": 6 },
@@ -308,7 +309,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 562,
       "apps/api/src/recurring/recurring.service.ts": 425,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 543,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 540,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 497,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -553,7 +554,7 @@
           474
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          457
+          454
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           309
@@ -884,7 +885,7 @@
       }
     },
     "complex": {
-      "count": 94,
+      "count": 93,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1039,7 +1040,6 @@
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           32
         ],
-        "apps/web/src/components/owed/queries.ts owedErrorMessage": [22],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           22
         ],
@@ -1055,7 +1055,7 @@
         ],
         "packages/shared/src/transaction-changes.ts applyChanges": [19],
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
-          56
+          55
         ],
         "apps/web/src/components/transactions/row-flags.tsx RowFlags": [19],
         "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],

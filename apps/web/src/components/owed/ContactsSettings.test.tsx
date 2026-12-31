@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ContactDto, UpdateContactDto } from '#/api/types.gen'
 import { fail, ok, renderWithClient } from '#/components/import/test-fixtures'
@@ -19,6 +20,22 @@ const toast = vi.hoisted(() =>
 )
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    to,
+    params,
+    children,
+    ...props
+  }: {
+    to: string
+    params: Record<string, string>
+    children: ReactNode
+  }) => (
+    <a href={to.replace('$contactId', params.contactId)} {...props}>
+      {children}
+    </a>
+  ),
+}))
 
 const SAM = 'a0000000-0000-4000-8000-000000000001'
 const DOMINIQUE = 'a0000000-0000-4000-8000-000000000002'
@@ -33,6 +50,7 @@ const contact = (id: string, name: string, owedToMeCents = 0): ContactDto => ({
   owedToMeCents,
   iOweCents: 0,
   alwaysPayAhead: false,
+  usualShareBps: 5_000,
   photoAt: null,
   link: null,
 })

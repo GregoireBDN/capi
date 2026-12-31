@@ -34,9 +34,6 @@ type TransactionRow = Omit<
   categoryKind: TransactionDto['kind'] | null
 }
 
-const isOwedToMe = (share: Pick<TransactionShareDto, 'direction'>) =>
-  share.direction === 'owed_to_me'
-
 function toDto(
   row: TransactionRow,
   {
@@ -63,7 +60,7 @@ function toDto(
   } = row
   return {
     ...transaction,
-    justForMe: sharingByHand && !shares.some(isOwedToMe),
+    justForMe: sharingByHand && shares.length === 0,
     category:
       categoryKey === null
         ? null

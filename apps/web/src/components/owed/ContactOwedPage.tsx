@@ -4,12 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { AutomaticCard } from './AutomaticCard'
-import { initialsOf } from '@capi/shared/people'
-import { contactPhotoQuery } from './contact-photo'
+import { ContactTile } from './ContactTile'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
 import { LedgerCard } from './LedgerCard'
@@ -52,11 +51,6 @@ export function ContactOwedPage({
   const fuelOpen = tappedMonth ?? askedMonth
   const fuel = useContactFuel(contactId)
   const [payingAhead, setPayingAhead] = useState(false)
-  // Their photo in the tile (#1227).
-  const photo =
-    useQuery(
-      contactPhotoQuery(detail.data?.contact ?? { id: '', photoAt: null }),
-    ).data ?? null
   const back = {
     label: 'Remboursements',
     to: ROUTES.owed,
@@ -106,27 +100,7 @@ export function ContactOwedPage({
         title={contact.name}
         description={<PersonWay data={data} />}
         back={back}
-        // Their disc is the way back, with the small « ‹ » badge
-        // (`PageTile` `back`, the owner, 2026-12-19).
-        leading={
-          <PageTile
-            icon={
-              photo ? (
-                <img
-                  src={photo}
-                  alt=""
-                  className="absolute inset-0 size-full rounded-[inherit] object-cover"
-                />
-              ) : (
-                <span className="text-lg font-bold">
-                  {initialsOf(contact.name)}
-                </span>
-              )
-            }
-            color="var(--primary)"
-            back
-          />
-        }
+        leading={<ContactTile name={contact.name} />}
         actions={[
           {
             label: 'Quelqu’un a payé pour moi',

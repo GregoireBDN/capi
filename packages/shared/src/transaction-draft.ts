@@ -1,4 +1,6 @@
 import { centsToInput, parseEurosToCents } from './amounts'
+import { sharedByOf, sharingBody } from './category-sharing'
+import type { SharedBy } from './category-sharing'
 import { partsOf, shareDirectionOf, shareDraftOf, sharesOf } from './shares'
 import type { ShareDraft } from './shares'
 import { fieldChanges, manualBody, signedCents } from './transaction-edit'
@@ -25,7 +27,11 @@ export interface DraftRow extends EditedRow {
     contactName: string
     amountCents: number
     splitId: string | null
+    /** `category`: made by the sharing of its category (#1879). */
+    origin: string
   }[]
+  /** « Juste pour moi »: its category's sharing leaves it alone. */
+  justForMe: boolean
   prepaidItemId: string | null
   prepaidTermMonths: number | null
   recurringItem: { cadence: string } | null
@@ -76,6 +82,7 @@ export interface EditBody {
 export interface RowChanges extends RowFieldChanges {
   counterpartAccountId?: string | null
   ruleId?: string | null
+  justForMe?: boolean
 }
 
 /** One item a transfer repays, chosen in « On me rembourse » / « Je rembourse ». */
@@ -198,6 +205,8 @@ export interface EditDraft {
   counterpartAccountId: string | null
   /** The parts of its split as typed, empty when not split. */
   splits: SplitPartDraft[]
+  /** Who says how it is shared (#1879): `share` counts by hand only. */
+  sharedBy: SharedBy
   /** Who owes the owner what on it (#359). */
   share: ShareDraft
   /** The prepaid term of the item it pays (#314), null when none. */
@@ -228,6 +237,7 @@ export function editDraftOf(item: DraftRow): EditDraft {
       categoryId: part.categoryId,
       amount: centsToInput(Math.abs(part.amountCents)),
     })),
+    sharedBy: sharedByOf(item),
     share: shareDraftOf(item),
     prepaidTermMonths: item.prepaidItemId ? item.prepaidTermMonths : null,
     recurringCadence: followedCadence(item),
@@ -312,14 +322,8 @@ export function editBody({
         : null
   }
 
-  // Shares follow the amount when split evenly: compared on the amounts.
   const total = Math.abs(signedCents(fields) ?? item.amountCents)
-  if (
-    shareKey(draft.share, total) !==
-    shareKey(initial.share, Math.abs(item.amountCents))
-  ) {
-    body.shares = { shares: sharesOf(draft.share, total) }
-  }
+  Object.assign(body, sharingChange({ item, initial, draft }, total, changes))
 
   if (draft.prepaidTermMonths !== initial.prepaidTermMonths) {
     body.prepaidTermMonths = draft.prepaidTermMonths
@@ -336,6 +340,30 @@ export function editBody({
 
   if (draft.restoreBank) body.restoreBankValues = true
   return body
+}
+
+/**
+ * Who shares it, by hand; or left to its category or to the owner alone
+ * (#1879), once that changed: its category then does it on the server.
+ */
+function sharingChange(
+  { item, initial, draft }: Pick<EditBodyInput, 'item' | 'initial' | 'draft'>,
+  total: number,
+  changes: RowChanges,
+): Pick<EditBody, 'shares' | 'changes'> {
+  if (draft.sharedBy !== 'hand') {
+    if (draft.sharedBy === initial.sharedBy) return {}
+    const { justForMe, ...shares } = sharingBody(item, draft.sharedBy)
+    return justForMe === undefined
+      ? shares
+      : { ...shares, changes: { ...changes, justForMe } }
+  }
+  // Shares follow the amount when split evenly: compared on the amounts.
+  const same =
+    initial.sharedBy === 'hand' &&
+    shareKey(draft.share, total) ===
+      shareKey(initial.share, Math.abs(item.amountCents))
+  return same ? {} : { shares: { shares: sharesOf(draft.share, total) } }
 }
 
 /** The envelope part of an edit (#430): undefined when it did not change. */
@@ -431,7 +459,13 @@ function undoChanges(previous: DraftRow, edit: EditBody): RowChanges {
 /** The shares, prepaid term, cadence and envelope of an edit, put back. */
 function undoOptions(previous: DraftRow, edit: EditBody): EditBody {
   const undo: EditBody = {}
-  if (edit.shares) {
+  const by = sharedByOf(previous)
+  if (by !== 'hand') {
+    if (edit.shares || edit.changes?.justForMe !== undefined) {
+      undo.shares = { shares: [] }
+      undo.changes = { justForMe: by === 'mine' }
+    }
+  } else if (edit.shares) {
     undo.shares = {
       shares: previous.shares
         .filter(
@@ -486,7 +520,9 @@ export function undoBody(
     undo.split =
       previous.splits.length > 0 ? { parts: splitParts(previous) } : null
   }
-  Object.assign(undo, undoOptions(previous, edit))
+  const { changes: sharing, ...options } = undoOptions(previous, edit)
+  Object.assign(undo, options)
+  if (sharing) undo.changes = { ...undo.changes, ...sharing }
 
   if (edit.repayments) {
     const repayments = repaymentUndo(previous, edit.repayments, saved)

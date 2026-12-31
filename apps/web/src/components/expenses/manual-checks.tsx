@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { parseEurosToCents } from '@capi/shared/amounts'
+import { useCategoryShares } from '#/components/owed'
 import type { Repeat } from '#/components/owed'
 import {
   isTransactional,
@@ -13,6 +14,7 @@ import type { ManualAdd } from './manual-create'
 import { VoucherDayGauge } from './manual-fields'
 import type { ManualFields } from './manual-editor-state'
 import { voucherDayQuery } from './queries'
+import { addedSharing, usualShareOf } from '@capi/shared/category-sharing'
 import { myPartCents, shareValid } from '@capi/shared/shares'
 import type { Person, ShareDraft } from '@capi/shared/shares'
 
@@ -62,26 +64,35 @@ export function manualAccounts({
 
 /**
  * The amount typed, and who pays it (#398): someone else (« Payé pour
- * moi »: my part, how many we were or typed) or the owner sharing it.
+ * moi »: my part, how many we were or typed) or the owner sharing it, by
+ * hand or as its category always is (#1879).
  */
-export function manualShare({
-  amount,
+export function useManualShare({
+  fields: { amount, categoryId, date },
   canShare,
-  payer,
-  share,
-  part,
+  flow: { payer, share, justForMe, partPeople, partTyped },
 }: {
-  amount: string
+  fields: Pick<ManualFields, 'amount' | 'categoryId' | 'date'>
   /** Sharing while adding: only an expense paid out. */
   canShare: boolean
-  payer: Person | null
-  share: ShareDraft
-  part: { people: number | null; typed: string }
+  flow: {
+    payer: Person | null
+    share: ShareDraft
+    justForMe: boolean
+    partPeople: number | null
+    partTyped: string
+  }
 }) {
+  const shared = useCategoryShares()
   const typedCents = parseEurosToCents(amount) ?? 0
   const paidByOther = canShare && payer !== null
   const sharing = canShare && !paidByOther && share.people.length > 0
-  const myPart = myPartCents(typedCents, part.people, part.typed)
+  const usual =
+    canShare && !paidByOther
+      ? usualShareOf(shared, [{ categoryId, amountCents: typedCents }], date)
+      : null
+  const split = addedSharing(usual, { share, justForMe })
+  const myPart = myPartCents(typedCents, partPeople, partTyped)
   const shareError = paidByOther
     ? myPart <= 0 || myPart > typedCents
     : sharing && !shareValid(share, typedCents)
@@ -94,7 +105,9 @@ export function manualShare({
     myPart,
     shareError,
     /** Who shares it, said on its row (« Camille, Sam »). */
-    sharedNames: share.people.map((person) => person.name).join(', '),
+    sharedNames: split.share.people.map((person) => person.name).join(', '),
+    /** Who shares it, whoever decided. */
+    split,
   }
 }
 
@@ -221,7 +234,7 @@ export function manualAdding({
   flow,
 }: {
   fields: ManualFields
-  shared: ReturnType<typeof manualShare>
+  shared: ReturnType<typeof useManualShare>
   places: ReturnType<typeof manualAccounts>
   flow: { toAccountId: string; share: ShareDraft; repeat: Repeat }
 }): ManualAdd {
@@ -248,5 +261,6 @@ export function manualAdding({
         }
       : null,
     share: sharing ? flow.share : null,
+    justForMe: shared.split.usual !== null && shared.split.by === 'mine',
   }
 }

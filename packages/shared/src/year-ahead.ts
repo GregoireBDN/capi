@@ -29,7 +29,10 @@ export interface YearAhead<T extends RecurringItem = RecurringItem> {
 
 /** What one charge costs the owner: its price less a contact's share. */
 function ownChargeCents(item: RecurringItem): number {
-  if (!item.share || item.yearlyCostCents === 0) return item.typicalAmountCents
+  // Shared on its own or by its category (#1879): the API says my part.
+  if (item.ownYearlyCostCents === item.yearlyCostCents) {
+    return item.typicalAmountCents
+  }
   return Math.round(
     (item.typicalAmountCents * item.ownYearlyCostCents) / item.yearlyCostCents,
   )

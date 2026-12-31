@@ -15,7 +15,7 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import type { AccountDto, CategoryDto, ContactDto } from '#/api/types.gen'
-import { parseEurosToCents } from '@capi/shared/amounts'
+import { partText } from '@capi/shared/charge-part'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   BARE_DATE,
@@ -23,7 +23,6 @@ import {
   FieldLine,
   WHOLE_VALUE,
 } from '#/components/sheets'
-import { formatCents } from '@capi/shared/money'
 import { addDays } from '@capi/shared/days'
 import { planPeriod, shareWrong } from '@capi/shared/new-subscription'
 import { periodLabel } from '@capi/shared/subscription-follow'
@@ -48,9 +47,7 @@ function shareText(
   const contact = contacts.find((one) => one.id === draft.contactId)
   if (!contact) return 'Non'
   if (shareWrong(draft)) return 'À compléter'
-  return draft.shareHow === 'half'
-    ? `${contact.name} · moitié`
-    : `${contact.name} · ${formatCents(parseEurosToCents(draft.shareAmount) ?? 0)}`
+  return `${contact.name} · ${partText(draft.part)}`
 }
 
 /** « Rythme », the first row: its choices are a page of the panel. */

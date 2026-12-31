@@ -1,6 +1,13 @@
 // Public surface of components/owed: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
 export { CONTACT_PART, ContactAvatar, useContactPhoto } from './ContactAvatar'
+export {
+  categorySharesQuery,
+  shareCategory,
+  useCategoryShares,
+} from './category-shares'
+export { CategorySharingCard } from './CategorySharingCard'
+export { ContactTile } from './ContactTile'
 export { PhotoDisc } from './ContactPhotoField'
 export { PhotoCropSheet } from './PhotoCropSheet'
 export { ContactsSettings } from './ContactsSettings'
@@ -21,9 +28,12 @@ export {
   replaceShares,
   setRecurringShare,
   transferOptionsQuery,
+  updateContact,
   useShareContacts,
 } from './queries'
-export { RecurringShareSectionIfOn } from './RecurringShareSection'
+export { ChargePartFields } from './ChargePartFields'
+export { PartFigure } from './PartFigure'
+export { RecurringShareFormIfOn } from './RecurringShareForm'
 export { type Repeat, RepeatChoice, useRepeat } from './RepeatChoice'
 export { RepaymentSuggestionsIfOn } from './RepaymentSuggestions'
 export { RepaymentChoice } from './RepaymentScreen'

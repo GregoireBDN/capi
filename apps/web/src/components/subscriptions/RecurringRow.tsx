@@ -8,12 +8,12 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
+import { shareText } from '@capi/shared/charge-part'
 import { nextDate, rowAmount } from '@capi/shared/recurring-page'
 import {
   formatChargedAfterEnd,
   formatEnd,
   formatPriceChange,
-  shareText,
 } from '@capi/shared/recurring'
 
 /**
@@ -86,7 +86,8 @@ function RowSignals({
     item.nextExpectedDate !== null &&
     item.nextExpectedDate < item.endedOn!
   const charged = formatChargedAfterEnd(item, today)
-  if (!priceChange && !showsEnd && !charged && !item.share) return null
+  const shared = shareText(item)
+  if (!priceChange && !showsEnd && !charged && !shared) return null
   const up = (item.priceChangeCents ?? 0) > 0
   return (
     <span className="ml-auto flex shrink-0 items-center gap-1.5 [&_svg]:size-3.5">
@@ -107,10 +108,10 @@ function RowSignals({
           <span className="sr-only">{priceChange}</span>
         </span>
       )}
-      {item.share && (
+      {shared && (
         <span className="text-muted-foreground flex items-center">
           <UsersIcon aria-hidden="true" />
-          <span className="sr-only">{shareText(item)}</span>
+          <span className="sr-only">{shared}</span>
         </span>
       )}
       {showsEnd && (
