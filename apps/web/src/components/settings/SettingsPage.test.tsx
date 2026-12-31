@@ -76,7 +76,6 @@ async function renderPage(user: UserDto = USER, { assistant = true } = {}) {
     ...SECTIONS.map(([, path]) => path),
     '/auth',
     '/settings/users',
-    '/settings/appearance',
   ].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -151,9 +150,8 @@ describe('SettingsPage', () => {
     expect(
       await screen.findByRole('link', { name: 'Sécurité 1 chose à faire' }),
     ).toHaveAttribute('href', '/settings/security')
-    expect(
-      screen.getByRole('link', { name: 'Apparence Système' }),
-    ).toHaveAttribute('href', '/settings/appearance')
+    // The theme is in Compte (#1858), with no row of its own.
+    expect(screen.queryByRole('link', { name: /Apparence/ })).toBeNull()
   })
 
   it('opens a section', async () => {
@@ -181,7 +179,7 @@ describe('SettingsPage', () => {
     const tiles = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
       (tile) => tile.getAttribute('style'),
     )
-    expect(tiles).toHaveLength(3)
+    expect(tiles).toHaveLength(2)
     expect(new Set(tiles).size).toBe(1)
   })
 

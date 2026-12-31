@@ -75,7 +75,7 @@ export function MenuPage({ user }: { user: UserDto }) {
               {user.name}
             </span>
             <span className="text-muted-foreground text-sm leading-none">
-              Réglages · Apparence
+              Compte et réglages
             </span>
           </span>
           <ChevronRightIcon

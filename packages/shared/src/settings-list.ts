@@ -4,12 +4,12 @@ import type { GlyphName } from './phosphor.gen'
  * Réglages (#1643, the owner's « Blocs et icônes pleines », 2026-12-29): the
  * list the web and the phone app both draw, like a phone's own settings. The
  * user on top, then blocks of rows: a white icon on a solid tile, one colour
- * per block, the name, what is set now on the right.
+ * per block, the name, what is set now on the right. The theme has no row:
+ * it is in Compte, which the user on top opens (#1858).
  */
 export type SettingId =
   | 'security'
   | 'notifications'
-  | 'appearance'
   | 'modules'
   | 'capture'
   | 'tools'
@@ -28,7 +28,6 @@ export const SETTINGS: Record<SettingId, { label: string; glyph: GlyphName }> =
   {
     security: { label: 'Sécurité', glyph: 'shield-check' },
     notifications: { label: 'Notifications', glyph: 'bell' },
-    appearance: { label: 'Apparence', glyph: 'moon' },
     modules: { label: 'Modules', glyph: 'squares-four' },
     capture: { label: 'Saisie automatique', glyph: 'lightning' },
     /**
@@ -57,7 +56,7 @@ const BLOCKS: readonly SettingBlock[] = [
   {
     label: 'Moi',
     tone: 'blue',
-    items: ['security', 'notifications', 'appearance'],
+    items: ['security', 'notifications'],
   },
   {
     label: 'Mon Capi',
@@ -74,7 +73,7 @@ const BLOCKS: readonly SettingBlock[] = [
 
 /** The admin account holds no money (#704): nothing that reads data. */
 const ADMIN_BLOCKS: readonly SettingBlock[] = [
-  { label: 'Moi', tone: 'blue', items: ['security', 'appearance'] },
+  { label: 'Moi', tone: 'blue', items: ['security'] },
   { label: 'Administration', tone: 'green', items: ['users'] },
 ]
 
@@ -101,6 +100,9 @@ export interface SettingValue {
   /** It asks for something. */
   warn?: boolean
 }
+
+/** The themes, three pictures to tap in Compte (#1858). */
+export const THEME_TITLE = 'Apparence'
 
 export const THEME_WORDS = {
   light: 'Clair',

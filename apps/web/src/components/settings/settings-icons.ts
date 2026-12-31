@@ -8,7 +8,6 @@ import { ROUTES } from '#/lib/routes'
 export const SETTING_ROUTES = {
   security: ROUTES.settingsSecurity,
   notifications: ROUTES.settingsNotifications,
-  appearance: ROUTES.settingsAppearance,
   modules: ROUTES.settingsModules,
   capture: ROUTES.settingsCapture,
   tools: ROUTES.settingsAccess,

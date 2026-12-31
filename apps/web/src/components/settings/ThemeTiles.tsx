@@ -94,7 +94,7 @@ function Preview({ mode }: { mode: ThemeMode }) {
 }
 
 /**
- * The theme as three pictures (« Apparence », 2026-12-05): a little screen
+ * The theme as three pictures (Compte › Apparence, #1858): a little screen
  * in each look on a white card (#1097), the system one half and half, its name and a round check
  * under it. Applied at once and saved on the account. Radio semantics: an
  * arrow key moves to the next one and chooses it.

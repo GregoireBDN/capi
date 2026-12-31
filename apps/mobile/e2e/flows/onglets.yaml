@@ -40,11 +40,11 @@ appId: ${APP_ID}
     timeout: 30000
 # Menu comes back scrolled down to Patrimoine: the account's row is above.
 - scrollUntilVisible:
-    element: '.*Réglages · Apparence.*'
+    element: '.*Compte et réglages.*'
     direction: UP
     centerElement: true
     timeout: 60000
-- tapOn: '.*Réglages · Apparence.*'
+- tapOn: '.*Compte et réglages.*'
 - extendedWaitUntil:
     visible: 'Sécurité.*'
     timeout: 30000

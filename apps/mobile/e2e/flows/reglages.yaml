@@ -5,16 +5,16 @@ appId: ${APP_ID}
 - runFlow: sign-in.yaml
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
-- tapOn: '.*Réglages · Apparence.*'
+- tapOn: '.*Compte et réglages.*'
 - extendedWaitUntil:
     visible: 'Sécurité.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-1-liste
-# The account's row: the name over the email.
+# The account's row: the name over the email. The theme is in it (#1858).
 - tapOn: 'Compte démo.*'
 - extendedWaitUntil:
-    visible: 'Supprimer le compte'
+    visible: 'Apparence'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-2-compte

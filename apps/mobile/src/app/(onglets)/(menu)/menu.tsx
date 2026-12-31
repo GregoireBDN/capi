@@ -56,7 +56,7 @@ export default function Menu() {
             card
             leading={<AccountDisc name={me?.name ?? ''} size={40} />}
             title={me?.name ?? 'Moi'}
-            subtitle="Réglages · Apparence"
+            subtitle="Compte et réglages"
             onPress={() => open('/settings')}
           />
         )}

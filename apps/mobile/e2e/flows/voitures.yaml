@@ -6,7 +6,7 @@ appId: ${APP_ID}
 - tapOn: 'Menu.*'
 - runFlow: menu-pret.yaml
 # Réglages has no row of its own: its way in is the account's row, at the top of Menu.
-- tapOn: '.*Réglages · Apparence.*'
+- tapOn: '.*Compte et réglages.*'
 - extendedWaitUntil:
     visible: 'Sécurité.*'
     timeout: 30000
