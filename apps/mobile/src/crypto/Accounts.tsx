@@ -43,7 +43,7 @@ function AccountLine({
   const value =
     account.holdingCount === 0 ? '—' : formatCents(account.valueCents)
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         accessibilityLabel={[

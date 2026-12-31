@@ -1,4 +1,4 @@
-import { AnswerFigure, Card, cn, Meter } from '@capi/ui'
+import { AnswerFigure, Card, CardRows, cn, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
@@ -283,7 +283,7 @@ export function InvestmentsElement({
           )
         }
       />
-      <ul className="space-y-2">
+      <CardRows>
         {accounts.map((account) => (
           <AccountCard
             key={account.id}
@@ -292,7 +292,7 @@ export function InvestmentsElement({
             cents={account.valueCents}
           />
         ))}
-      </ul>
+      </CardRows>
     </section>
   )
 }

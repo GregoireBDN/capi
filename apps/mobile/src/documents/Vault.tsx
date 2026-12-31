@@ -61,6 +61,7 @@ import {
   vaultJustOpened,
 } from './flight'
 import { VaultFolder } from './VaultFolder'
+import { radii } from '#/lib/tokens'
 
 /** The page's own gap between blocks (`Screen`). */
 const OPEN_GAP = 28
@@ -342,7 +343,7 @@ export function VaultOpen({ status }: { status: VaultStatusDto }) {
             accessibilityLabel="Chargement"
             style={{
               height: 220,
-              borderRadius: 30,
+              borderRadius: radii.card,
               backgroundColor: theme.skeleton,
             }}
           />

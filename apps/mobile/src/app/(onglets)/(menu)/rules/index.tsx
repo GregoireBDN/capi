@@ -30,6 +30,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { toastFailed } from '#/ui/Toast'
+import { radii } from '#/lib/tokens'
 
 /** The rule's half panel; without one, a new rule. */
 function open(rule?: CategorizationRuleDto) {
@@ -74,7 +75,7 @@ export default function RulesPage() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

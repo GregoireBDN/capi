@@ -79,7 +79,7 @@ function CategoryCard({
   const name = categoryName(category)
   const amount = formatWholeEuros(category.amountCents)
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         accessibilityLabel={[name, amount, deltaWords, 'voir les opérations']

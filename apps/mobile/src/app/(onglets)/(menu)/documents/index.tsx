@@ -8,6 +8,7 @@ import { Gated } from '#/nav/Gated'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { LoadError } from '#/ui/LoadError'
+import { radii } from '#/lib/tokens'
 
 /**
  * « Documents » (#789): the vault of PDFs kept, encrypted with the user's
@@ -37,7 +38,7 @@ function Documents() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />
