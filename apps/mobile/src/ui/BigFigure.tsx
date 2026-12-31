@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { Circle, Svg } from 'react-native-svg'
+import { useHeadFigure } from '#/lib/head-figure'
 import { useTheme } from '#/lib/theme'
 import { Press } from './Press'
 import { T } from './T'
@@ -11,9 +12,11 @@ const SIZES = { page: 56, card: 50 }
 /**
  * The one big figure of a screen, in the narrow face and whole euros: a few
  * words over it, how far the month goes under it, then what explains it.
+ * The page's header shows it once it has slid under it (`useHeadFigure`).
  */
 export function BigFigure({
   label,
+  name,
   value,
   tone = 'plain',
   size = 'page',
@@ -23,6 +26,8 @@ export function BigFigure({
   children,
 }: {
   label?: string
+  /** What the header calls it: its section's name, on a page of several. */
+  name?: string
   /** Already written: `formatWholeEuros(cents)`. */
   value: string
   tone?: 'plain' | 'good' | 'bad'
@@ -36,6 +41,7 @@ export function BigFigure({
   children?: ReactNode
 }) {
   const theme = useTheme()
+  const passed = useHeadFigure({ value, name })
   const figure = (
     <>
       {label && (
@@ -43,7 +49,11 @@ export function BigFigure({
           {label}
         </T>
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View
+        ref={passed}
+        collapsable={false}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+      >
         <T
           size={SIZES[size]}
           weight="figure"

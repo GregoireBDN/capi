@@ -27,6 +27,7 @@ export function OfflineMark() {
   return (
     <span
       role="img"
+      data-head-key="offline"
       aria-label="Hors ligne"
       title="Hors ligne"
       className={cn(

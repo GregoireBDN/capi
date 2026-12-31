@@ -63,6 +63,7 @@ export function OwedElement({ widget }: { widget: DashboardWidgetDto }) {
       <ElementTitle title={title} to={ROUTES.owed} />
       <dl className="px-1">
         <OwedFigure
+          title={title}
           label={side === 'both' ? 'Solde' : title}
           toMe={toMe}
           iOwe={iOwe}
@@ -92,11 +93,13 @@ export function OwedElement({ widget }: { widget: DashboardWidgetDto }) {
  * side only, that side's total as it reads. Green when I'm owed, else ink.
  */
 function OwedFigure({
+  title,
   label,
   toMe,
   iOwe,
   signed,
 }: {
+  title: string
   label: string
   toMe: number
   iOwe: number
@@ -109,6 +112,7 @@ function OwedFigure({
       <dd data-testid="owed-figure">
         <AnswerFigure
           size="card"
+          headName={title}
           tone={balance > 0 ? 'good' : 'neutral'}
           value={
             signed

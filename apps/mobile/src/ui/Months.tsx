@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { useContext, useState } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { formatMonth, shiftMonth } from '@capi/shared/calendar'
+import { formatMonth, formatShortMonth, shiftMonth } from '@capi/shared/calendar'
 import { monthsOf, yearOf } from '#/lib/months'
 import { Button } from './Button'
 import { Press } from './Press'
@@ -36,6 +36,7 @@ export function MonthBar({
     return (
       <TurnLine
         name={name}
+        short={month ? formatShortMonth(month) : undefined}
         label={`${name}, choisir un mois`}
         onOpen={onOpen}
         before={{

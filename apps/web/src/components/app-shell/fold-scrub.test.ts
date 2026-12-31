@@ -74,4 +74,33 @@ describe('FoldScrub', () => {
     expect(shell.style.getPropertyValue('--fold')).toBe('')
     expect(title.style.transform).toBe('')
   })
+
+  it('on a phone, keeps the month under the title all the way', () => {
+    scrub.phone = true
+    scrub.to(40)
+    expect(header).toHaveAttribute('data-folded', '')
+    expect(month.style.transform).not.toBe('')
+    expect(title.style.transform).not.toBe('')
+    scrub.to(400)
+    expect(header).toHaveAttribute('data-folded', 'done')
+    expect(shell).toHaveAttribute('data-page-folded', 'done')
+    expect(month.style.transform).toBe('')
+  })
+
+  it('on a phone, stays whole on a page too short to fold it', () => {
+    scrub.phone = true
+    scrub.to(30, 30)
+    expect(header).not.toHaveAttribute('data-folded')
+    expect(shell).not.toHaveAttribute('data-page-folded')
+  })
+
+  it('says where a page let go half way goes', () => {
+    expect(scrub.rest()).toBeNull()
+    scrub.to(20)
+    expect(scrub.rest()).toBe(0)
+    scrub.to(40)
+    expect(scrub.rest()).toBe(65)
+    scrub.to(400)
+    expect(scrub.rest()).toBeNull()
+  })
 })

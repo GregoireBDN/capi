@@ -86,6 +86,7 @@ export function BalancesElement({
       <AnswerFigure
         size="card"
         data-testid="balances-total"
+        headName="Soldes"
         value={formatWholeEuros(total)}
         className="px-1 pb-2"
       />

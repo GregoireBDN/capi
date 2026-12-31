@@ -11,7 +11,7 @@ const NOT_A_PANEL = [
   'app/guide-banque.tsx',
   'documents/Vault.tsx',
   'gallery/Frame.tsx',
-  'nav/PageHeader.tsx',
+  'nav/HeadBar.tsx',
   'review/YearParts.tsx',
   'salary/PayslipForm.tsx',
   'ui/Months.tsx',
