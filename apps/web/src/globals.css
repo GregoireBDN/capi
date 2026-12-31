@@ -926,6 +926,29 @@ img[data-broken] {
     inset-inline: 1.5rem;
   }
 }
+/* On a computer « + Ajouter » is as tall as the page's tile, 3rem then half,
+   all the way (the owner, 2026-12-31: nothing on the line had one height).
+   Its box keeps one height, for `FoldScrub` to move it and not scale it. */
+@media (width >= 48rem) {
+  [data-page-header][data-group] [data-head-add] {
+    --whole: calc(1 - var(--fold, 0));
+    display: flex;
+    align-items: center;
+    height: 1.5rem;
+    margin-block: 0;
+    & button {
+      height: calc(1.5rem + 1.5rem * var(--whole));
+      padding-block: 0;
+      padding-inline: calc(0.6rem + 0.45rem * var(--whole))
+        calc(0.75rem + 0.6rem * var(--whole));
+      font-size: calc(0.75rem + 0.25rem * var(--whole));
+      & svg {
+        width: calc(0.8rem + 0.45rem * var(--whole));
+        height: calc(0.8rem + 0.45rem * var(--whole));
+      }
+    }
+  }
+}
 /* A short group chosen while the header is folded keeps it folded. */
 [data-page-folded]:has([data-page-header][data-group]) #main-content {
   min-height: calc(100dvh + 8rem);
