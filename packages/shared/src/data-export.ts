@@ -1,8 +1,9 @@
 /**
  * What the archive of « Mes données » holds (#548), in the tiles' order,
- * each with the name read aloud and its colour (a token both apps have):
- * the tiles carry an icon and a figure, no word (the owner's « Le petit
- * dossier », 2026-12-30, #1784).
+ * each with its name and its colour (a token both apps have): a white tile
+ * carries its icon, its name and its figure (the owner's « Le petit
+ * dossier », 2026-12-30, #1784, then « Côte à côte, avec les noms »,
+ * 2026-12-31).
  */
 export const EXPORT_KINDS = [
   { key: 'transactions', one: 'opération', many: 'opérations', tone: 'chart3' },
@@ -21,6 +22,15 @@ const COUNT = new Intl.NumberFormat('fr-FR')
 /** A tile's figure, « – » until it is known. */
 export const exportCount = (value: number | undefined): string =>
   value === undefined ? '–' : COUNT.format(value)
+
+/** A tile's name beside its icon: « Opérations », « Compte » for one. */
+export function exportName(
+  kind: (typeof EXPORT_KINDS)[number],
+  value: number | undefined,
+): string {
+  const word = value === 1 ? kind.one : kind.many
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
 
 /** A tile read aloud: « 1 248 opérations ». */
 export function exportCountLabel(

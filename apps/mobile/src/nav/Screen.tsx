@@ -84,7 +84,8 @@ function Foot({ children }: { children: ReactNode }) {
         right: 0,
         bottom: 0,
         paddingTop: FOOT.fade,
-        paddingHorizontal: EDGE,
+        // As wide as the tab bar under it (the owner, 2026-12-31).
+        paddingHorizontal: 22,
         paddingBottom: bar + FOOT.under,
       }}
     >
