@@ -19,7 +19,7 @@ import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { AmountSign } from '#/ui/AmountSign'
 import { Card } from '#/ui/Card'
-import { KindTiles } from '#/categories/KindTiles'
+import { KindTiles } from '#/ui/KindTiles'
 import { ChoiceRows } from '#/ui/Choices'
 import {
   NoteRow,

@@ -1,11 +1,11 @@
 import { Undo2 } from 'lucide-react-native'
 import { kindChoices } from '@capi/shared/refunds'
 import type { TransactionKind } from '@capi/shared/transaction-labels'
-import { ChoiceTiles } from '#/ui/Choices'
+import { ChoiceTiles } from './Choices'
 import { KIND_ICONS } from './kinds'
 
 /** « Remboursement » on one line beside two short names. */
-const LONG_NAME = 1.45
+const LONG_NAME = 1.65
 
 /**
  * The kind of an operation, over its categories. Money in is a revenue or a

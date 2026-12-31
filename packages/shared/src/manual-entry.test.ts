@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { defaultDirection, directionAfterKind } from './manual-entry'
+import {
+  accountTitleOf,
+  defaultDirection,
+  directionAfterKind,
+} from './manual-entry'
 
 describe('the side of an entry by hand', () => {
   it('starts out, but for a revenue', () => {
@@ -26,6 +30,21 @@ describe('the side of an entry by hand', () => {
   it('leaves a transfer on the side it has', () => {
     expect(directionAfterKind('transfer', { own: 'out', current: 'in' })).toBe(
       'in',
+    )
+  })
+})
+
+describe('the title over the accounts of an entry by hand', () => {
+  const alone = { canShare: false, transferAdd: false }
+  it('says « Crédité sur » for money in, a refund too (#1834)', () => {
+    expect(accountTitleOf({ kind: 'expense', direction: 'out' }, alone)).toBe(
+      'Payé avec',
+    )
+    expect(accountTitleOf({ kind: 'expense', direction: 'in' }, alone)).toBe(
+      'Crédité sur',
+    )
+    expect(accountTitleOf({ kind: 'income', direction: 'in' }, alone)).toBe(
+      'Crédité sur',
     )
   })
 })

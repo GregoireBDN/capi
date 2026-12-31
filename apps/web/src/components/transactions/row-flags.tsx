@@ -135,14 +135,27 @@ function FlagPill({
   )
 }
 
+/** Money in that gives back a spending, no one's repayment (#1834). */
+function refundFlag(item: TransactionDto): Flag | false {
+  if (item.repayments.length > 0 || !isRefund(item)) return false
+  return {
+    key: 'refund',
+    short: REFUND_LABEL,
+    icon: Undo2Icon,
+    tone: OWED_TONE,
+    label: `${REFUND_LABEL} : déduit de ${item.category?.name ?? 'vos dépenses'}`,
+  }
+}
+
 /**
  * A row's flags (#512, the owner's « A · Pastilles »), most telling first:
  * the envelope that paid it in its colour, money owed (green: owed to me,
- * orange: I owe, #484), a repayment or a refund (#1834), a prepaid subscription, a one-off, a
- * receipt (#889), a note, a hand correction, « Prévu ». An entry by hand is
- * the pencil of its icon instead (`CornerBadge`). Each a small tinted glyph
- * with its name for screen readers and as a tooltip; on wide pages a pill, the
- * glyph and its name in a word or two (the owner, 2026-12-26).
+ * orange: I owe, #484), a repayment or a refund (#1834), a prepaid
+ * subscription, a one-off, a receipt (#889), a note, a hand correction,
+ * « Prévu ». An entry by hand is the pencil of its icon instead
+ * (`CornerBadge`). Each a small tinted glyph with its name for screen readers
+ * and as a tooltip; on wide pages a pill, the glyph and its name in a word or
+ * two (the owner, 2026-12-26).
  */
 export function RowFlags({
   item,
@@ -178,15 +191,7 @@ export function RowFlags({
         .map((r) => `${formatCents(r.amountCents)} ${r.contactName}`)
         .join(', ')}`,
     },
-    // Money in that gives back a spending, no one's repayment (#1834).
-    item.repayments.length === 0 &&
-      isRefund(item) && {
-        key: 'refund',
-        short: REFUND_LABEL,
-        icon: Undo2Icon,
-        tone: OWED_TONE,
-        label: `${REFUND_LABEL} : déduit de ${item.category?.name ?? 'vos dépenses'}`,
-      },
+    refundFlag(item),
     item.prepaidItemId !== null && {
       key: 'prepaid',
       short: 'Abonnement',

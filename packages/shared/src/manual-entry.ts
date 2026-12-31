@@ -67,11 +67,13 @@ export function voucherWhenOf(day: string, today: string): string {
 
 /** « Payé avec », « Crédité sur » or « Compte ». */
 export function accountTitleOf(
-  kind: EntryKind,
+  { kind, direction }: { kind: EntryKind; direction: MoneyDirection },
   { canShare, transferAdd }: { canShare: boolean; transferAdd: boolean },
 ): string {
+  // A refund is money in too (#1834).
+  if (kind === 'income' || (kind === 'expense' && direction === 'in'))
+    return 'Crédité sur'
   if (kind === 'expense') return canShare ? 'Payé par' : 'Payé avec'
-  if (kind === 'income') return 'Crédité sur'
   return transferAdd ? 'Depuis' : 'Compte'
 }
 

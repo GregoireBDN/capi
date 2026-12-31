@@ -11,8 +11,6 @@ export {
   type CategoryHabit,
   CategoryPicker,
   CategoryPickerSheet,
-  KIND_TILES,
-  REFUND_TILE,
 } from './CategoryPicker'
 export { ColorPalette } from './ColorPalette'
 export { categoryErrorMessage } from './errors'
@@ -20,5 +18,6 @@ export { IconBadgeField } from './IconBadgeField'
 export { type IconChoice, IconChoiceSheet } from './IconChoiceSheet'
 export { IdentityCard } from './IdentityCard'
 export { IconPicker } from './IconPicker'
+export { KIND_TILES, REFUND_TILE } from './KindTiles'
 export { NO_CATEGORY } from './palette'
 export { createCategory, manualSuggestionsQuery } from './queries'

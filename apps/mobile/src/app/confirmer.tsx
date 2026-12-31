@@ -23,7 +23,7 @@ import {
   fileCapture,
 } from '#/capture/queries'
 import { SOURCE_ICONS } from '#/capture/source-icons'
-import { KindTiles } from '#/categories/KindTiles'
+import { KindTiles } from '#/ui/KindTiles'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
@@ -131,8 +131,7 @@ export default function SheetConfirm() {
   const [pickedKind, setPickedKind] = useState<Kind | null>(null)
   const kinds = line ? captureKinds(line) : EXPENSE_ONLY
   const ruledKind = categories.find((own) => own.id === line?.categoryId)?.kind
-  const kind =
-    pickedKind ?? kinds.find((own) => own === ruledKind) ?? kinds[0]
+  const kind = pickedKind ?? kinds.find((own) => own === ruledKind) ?? kinds[0]
   const { all } = shortcutsOf(
     categories,
     useQuery(suggestionsQuery(kind)).data,

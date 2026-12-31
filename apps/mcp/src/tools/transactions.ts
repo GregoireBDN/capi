@@ -83,6 +83,13 @@ export function transactionLine(t: TransactionDto): string {
   return `- ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${label} · ${category}${parts}${owedText} · ${accountOf(t)}${link}${suffix}${note} · id ${t.id}`
 }
 
+/** What a search can keep: a kind, or the refunds, which are none (#1834). */
+const SEARCH_KIND_LABELS = { ...KIND_LABELS, refund: 'remboursements' }
+
+function kindFilter(kind: keyof typeof SEARCH_KIND_LABELS | undefined) {
+  return kind === 'refund' ? { refund: true } : { kind }
+}
+
 export const searchTransactionsTool = defineTool({
   name: 'search_transactions',
   title: 'Rechercher des opérations',
@@ -141,7 +148,7 @@ export const searchTransactionsTool = defineTool({
       from: args.from,
       to: args.to,
       q: args.text,
-      ...(args.kind === 'refund' ? { refund: true } : { kind: args.kind }),
+      ...kindFilter(args.kind),
       accountId: account?.id,
       categoryId: category?.id,
       uncategorized: category === null ? true : undefined,
@@ -168,11 +175,7 @@ export const searchTransactionsTool = defineTool({
         : category === null
           ? 'sans catégorie'
           : null,
-      args.kind === 'refund'
-        ? 'remboursements'
-        : args.kind
-          ? KIND_LABELS[args.kind]
-          : null,
+      args.kind ? SEARCH_KIND_LABELS[args.kind] : null,
       args.text ? `texte « ${args.text} »` : null,
     ].filter(Boolean)
     const pages = Math.max(1, Math.ceil(list.total / list.limit))

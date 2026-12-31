@@ -235,7 +235,7 @@ function AmountStep<TDetour extends string>(props: StepProps<TDetour>) {
 
 function DetailsStep<TDetour extends string>(props: StepProps<TDetour>) {
   const { manual, flow, derived } = props
-  const { kind, date, accountId } = manual.fields
+  const { date, accountId } = manual.fields
   const { submitted, payer, setPayer, toAccountId, setToAccountId } = flow
   const { view, places } = derived
   const { transferAdd } = places
@@ -256,7 +256,7 @@ function DetailsStep<TDetour extends string>(props: StepProps<TDetour>) {
       onPickingDayChange={flow.setPickingDay}
       voucherGauge={view.voucherGauge}
       account={{
-        title: accountTitleOf(kind, { canShare, transferAdd }),
+        title: accountTitleOf(manual.fields, { canShare, transferAdd }),
         fixed: bank || paidBy ? { paidBy, item } : null,
         accounts: derived.lists.accounts.data ?? [],
         choices: places.accountChoices,

@@ -145,7 +145,7 @@ export function ManualTransactionSheet({
 
   useManualDefaults({
     active: open && !editing,
-    kind,
+    fields: manual.fields,
     defaultCategoryId,
     cashAccounts,
     set: { categoryId: setCategoryId, accountId: setAccountId },
@@ -168,8 +168,7 @@ export function ManualTransactionSheet({
     lists,
     context: { editing, fileAtOnce },
   })
-  const { allowNoCategory, chosenCategory, changeKind, refileKind } = choices
-  const { pickSuggestion, chooseCategory } = choices
+  const { allowNoCategory, chosenCategory } = choices
 
   // Adding (#1231): the category a tap away, under the amount.
   const at = { editing, envelope: Boolean(initialCategoryId) }
@@ -450,10 +449,7 @@ export function ManualTransactionSheet({
       </div>
     ),
     on: {
-      chooseCategory,
-      changeKind,
-      refileKind,
-      pickSuggestion,
+      ...choices,
       amountBlur: onAmountBlur,
       openSplit: () => setDetour('split'),
     },
