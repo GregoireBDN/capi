@@ -1,7 +1,6 @@
-import { RotateCcw, X } from 'lucide-react-native'
+import { RotateCcw } from 'lucide-react-native'
 import { View } from 'react-native'
 import { centsToInput } from '@capi/shared/amounts'
-import { pickableCategories } from '@capi/shared/categories'
 import { formatCents } from '@capi/shared/money'
 import { RECURRING_SECTIONS, SECTION_LABELS } from '@capi/shared/recurring'
 import type { RecurringSection } from '@capi/shared/recurring'
@@ -25,10 +24,10 @@ import { SECTION_TONES } from '@capi/shared/tones'
 import { typedText } from '#/lib/typed-text'
 import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
 import { Button } from '#/ui/Button'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import { TextInput } from '#/ui/covered'
@@ -176,8 +175,6 @@ export function SectionPage({ item, draft, onChange, onBack }: PageProps) {
   )
 }
 
-const NONE = 'none'
-
 /**
  * « Catégorie »: the categories of the item's side. Never changes the
  * section: a subscription is a criterion, not a category (#1772).
@@ -189,37 +186,19 @@ export function CategoryPage({
   onChange,
   onBack,
 }: PageProps & { categories: readonly CategoryDto[] }) {
-  const theme = useTheme()
-  const debit = item.direction === 'debit'
-  const offered = pickableCategories(categories, draft.categoryId).filter(
-    ({ kind }) => kind === (debit ? 'expense' : 'income'),
-  )
+  function pick(categoryId: string) {
+    onChange({ categoryId })
+    onBack()
+  }
   return (
     <DetailPage title="Catégorie" back={back(item)} onBack={onBack}>
-      <Card style={{ padding: 7 }}>
-        <ChoiceRows
-          value={draft.categoryId || NONE}
-          onChange={(id) => {
-            const picked = offered.find((category) => category.id === id)
-            onChange({ categoryId: picked?.id ?? '' })
-            onBack()
-          }}
-          options={[
-            ...offered.map(({ id, name, icon, color }) => ({
-              value: id,
-              label: name,
-              icon: categoryIcon(icon),
-              color: color ?? theme.muted,
-            })),
-            {
-              value: NONE,
-              label: 'Sans catégorie',
-              icon: X,
-              color: theme.muted,
-            },
-          ]}
-        />
-      </Card>
+      <CategoryPicker
+        categories={categories}
+        kinds={[item.direction === 'debit' ? 'expense' : 'income']}
+        value={draft.categoryId || null}
+        none={{ chosen: !draft.categoryId, onPick: () => pick('') }}
+        onPick={({ id }) => pick(id)}
+      />
     </DetailPage>
   )
 }

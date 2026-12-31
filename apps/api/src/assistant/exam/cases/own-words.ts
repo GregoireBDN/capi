@@ -81,7 +81,7 @@ export const unknownThingCases: readonly UseCase[] = [
   // Paid back is money in, never the last payment to them.
   [
     'la mutuelle a remboursé ?',
-    'income',
+    'refunds',
     { cat: 'insurance', measure: 'done' },
   ],
 ]

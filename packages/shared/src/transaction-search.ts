@@ -1,4 +1,5 @@
 import { currentMonth } from './calendar'
+import { KIND_GROUP_LABELS } from './transaction-labels'
 import type { TransactionKind } from './transaction-labels'
 
 /**
@@ -40,13 +41,30 @@ export const SORT_LABELS: Record<TransactionSort, string> = {
   amount_desc: 'Crédits d’abord',
 }
 
+/**
+ * What « Type » lists: a kind, or the refunds (#1834), which are no kind of
+ * their own: money in deducted from a spending.
+ */
+export type KindFilter = TransactionKind | 'refund'
+
+export const KIND_FILTERS: readonly KindFilter[] = [
+  'expense',
+  'income',
+  'refund',
+  'transfer',
+]
+export const KIND_FILTER_LABELS: Record<KindFilter, string> = {
+  ...KIND_GROUP_LABELS,
+  refund: 'Remboursements',
+}
+
 export interface TransactionsSearch {
   /** A month (`YYYY-MM`) or `ALL_MONTHS`. */
   month?: string
   account?: string
   /** A category's id or `UNCATEGORIZED`. */
   category?: string
-  kind?: TransactionKind
+  kind?: KindFilter
   q?: string
   /** Only `true` means something for the toggles. */
   review?: true
@@ -67,6 +85,7 @@ export interface TransactionFilters {
   categoryId?: string
   uncategorized?: boolean
   kind?: TransactionKind
+  refund?: boolean
   q?: string
   needsReview?: boolean
   isOneOff?: boolean
@@ -88,7 +107,8 @@ export function toFilters(
   if (search.account) filters.accountId = search.account
   if (search.category === UNCATEGORIZED) filters.uncategorized = true
   else if (search.category) filters.categoryId = search.category
-  if (search.kind) filters.kind = search.kind
+  if (search.kind === 'refund') filters.refund = true
+  else if (search.kind) filters.kind = search.kind
   if (search.q) filters.q = search.q
   if (search.review) filters.needsReview = true
   if (search.oneOff) filters.isOneOff = true

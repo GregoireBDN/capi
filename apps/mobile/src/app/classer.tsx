@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router'
 import { useState } from 'react'
 import { categoriesQuery } from '#/lib/queries'
 import { categoryAsked } from '#/statements/ask-category'
-import { CategoryChoice } from '#/statements/CategoryChoice'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { PanelPage } from '#/ui/PanelPage'
 import { Sheet } from '#/ui/Sheet'
 
@@ -19,9 +19,9 @@ export default function ClassIn() {
   return (
     <Sheet>
       <PanelPage title="Classer dans" about={asked.name}>
-        <CategoryChoice
+        <CategoryPicker
           categories={categories.data ?? []}
-          kind={asked.kind}
+          moneyIn={asked.moneyIn}
           value={asked.categoryId}
           onPick={({ id }) => {
             router.back()

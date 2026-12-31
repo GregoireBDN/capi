@@ -10,7 +10,7 @@ import { T } from '#/ui/T'
 /** Money going out, coming in, or staying in the owner's accounts (#1242). */
 const KINDS: readonly { kind: EntryKind; label: string; icon: LucideIcon }[] = [
   { kind: 'expense', label: 'Dépense', icon: ArrowUpRight },
-  { kind: 'income', label: 'Revenu', icon: ArrowDownLeft },
+  { kind: 'income', label: 'Argent reçu', icon: ArrowDownLeft },
   { kind: 'transfer', label: 'Virement', icon: RotateCw },
 ]
 
@@ -19,12 +19,16 @@ const SIZE = 44
 /** The chosen kind is a blue pill with its word, the two others round icons. */
 export function KindSwitch({
   kind,
+  refund,
   onChange,
 }: {
   kind: EntryKind
+  /** Money in filed in an expense category (#1834): money coming in too. */
+  refund: boolean
   onChange: (kind: EntryKind) => void
 }) {
   const theme = useTheme()
+  const shown = refund ? 'income' : kind
   return (
     <View
       accessibilityRole="radiogroup"
@@ -32,7 +36,7 @@ export function KindSwitch({
       style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}
     >
       {KINDS.map(({ kind: own, label, icon: Icon }) => {
-        const chosen = own === kind
+        const chosen = own === shown
         return (
           <Press
             key={own}

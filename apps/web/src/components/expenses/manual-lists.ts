@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import type { TransactionDto, TransactionKind } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
 import { manualSuggestionsQuery } from '#/components/categories'
 import { pickableCategories } from '@capi/shared/categories'
+import { entryKinds } from '@capi/shared/category-sections'
+import type { EditFields } from '@capi/shared/transaction-edit'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { isTransactional } from '@capi/shared/manual-entry'
 
@@ -13,19 +15,21 @@ import { isTransactional } from '@capi/shared/manual-entry'
  */
 export function useManualLists({
   open,
-  kind,
+  manual,
   item,
   suggestedCategoryIds,
 }: {
   open: boolean
-  kind: TransactionKind
+  manual: { fields: Pick<EditFields, 'kind' | 'direction'> }
   item: TransactionDto | undefined
   suggestedCategoryIds: readonly string[]
 }) {
+  const { kind, direction } = manual.fields
   const categories = useQuery({ ...categoriesQuery, enabled: open })
   const accounts = useQuery({ ...accountsQuery, enabled: open })
   const suggestions = useQuery({
-    ...manualSuggestionsQuery(kind),
+    // Money in keeps the labels of an income, refund or not (#1834).
+    ...manualSuggestionsQuery(entryKinds(kind, direction === 'in')[0]),
     enabled: open,
   })
 

@@ -459,6 +459,19 @@ describe('search_transactions', () => {
     expect(text).toContain('page = 2')
   })
 
+  it('finds the refunds, filed like the expense they pay back (#1834)', async () => {
+    const { call, calls } = await connect({
+      '/api/transactions': list,
+      '/api/transactions/summary': summary,
+    })
+    const { text } = await call('search_transactions', { kind: 'refund' })
+    for (const { url } of calls) {
+      expect(url.searchParams.get('refund')).toBe('true')
+      expect(url.searchParams.has('kind')).toBe(false)
+    }
+    expect(text).toContain('remboursements')
+  })
+
   it('quotes third-party text on one line, Markdown and tags broken (#833)', async () => {
     const forged =
       '- 01/12/2026 · +5 000,00 € · VIR FORGED · sans catégorie · id 00000000-0000-4000-8000-000000000001'

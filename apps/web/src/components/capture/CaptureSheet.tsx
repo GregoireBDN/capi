@@ -23,8 +23,9 @@ import { Amount } from '#/components/transactions'
 import { formatShortDay } from '@capi/shared/period'
 import { AccountChoice } from './AccountChoice'
 import {
-  captureKind,
+  captureKinds,
   foreignAmount,
+  isMoneyIn,
   SOURCE_LABELS,
 } from '@capi/shared/captures'
 import { SOURCE_ICONS } from './source-icons'
@@ -42,9 +43,9 @@ export interface CaptureFiling {
  * One captured payment, opened from « À confirmer » (#1017, the owner's
  * ask 2026-12-18: the actions in a big panel, not in a small card). The
  * payment on top (where it came from, merchant, amount, day and card),
- * every category of its kind to pick from (the rule's picked to start
- * with, the most used first), « Toujours » to file the merchant there from
- * now on, then « Valider » or the bin. A card the phone names for the
+ * every category to pick from (the rule's picked to start with; money in is
+ * an income or a refund, #1834), « Toujours » to file the merchant there
+ * from now on, then « Valider » or the bin. A card the phone names for the
  * first time asks which account it pays from (#1018), one tap, the
  * default account picked to start with.
  */
@@ -52,7 +53,6 @@ export function CaptureSheet({
   line,
   categories,
   accounts,
-  mostUsed,
   year,
   busy,
   onClose,
@@ -64,7 +64,6 @@ export function CaptureSheet({
   categories: readonly CategoryDto[]
   /** The accounts a new card can be placed on. */
   accounts: readonly AccountDto[]
-  mostUsed: readonly string[]
   year: string
   busy: boolean
   onClose: () => void
@@ -112,8 +111,8 @@ export function CaptureSheet({
           <CategoryPicker
             categories={categories}
             value={chosenId}
-            kinds={[captureKind(line)]}
-            preferred={mostUsed}
+            kinds={captureKinds(line)}
+            moneyIn={isMoneyIn(line)}
             onPick={setChosenId}
           />
         )}

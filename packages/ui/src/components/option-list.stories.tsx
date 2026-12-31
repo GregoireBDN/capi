@@ -109,8 +109,8 @@ function Tiles() {
 }
 
 /**
- * Four a line (#1231, « A · Montant + raccourcis »): a disc and its name,
- * the chosen one ringed. Eight fit above a phone's keyboard.
+ * White tiles, two a line on a phone and three where there is room
+ * (#1834): an icon and its name beside it, the chosen one in the primary colour.
  */
 export const Tiled: Story = {
   render: () => <Tiles />,

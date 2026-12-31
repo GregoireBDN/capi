@@ -25,7 +25,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
    - **several things at once** (`several.ts`): « courses et restos » are added up, one row each, « tout sauf le loyer » takes the rent out;
    - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
    - **whether, or the next time** (#1714): « mon loyer est passé ? », « j'ai déjà payé… ? » (`done`), « je tiens mon budget ? » (`within`, `over`), « quand est-ce que je touche mon salaire ? » (`coming`, against « quand j'ai touché », `when`); « quel jour je dépense le plus » is a habit (`weekday`), « quel jour j'ai le plus dépensé » one day (`day`).
-3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 919 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
+3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 929 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
 4. **A broad question** (#1809; `broad.ts`): « des infos sur… », « parle-moi de… », « dis-moi tout sur… » are taken out first, and only say that all there is on a thing is asked. They never go on from the question before, unless they point back (« dis-moi tout là-dessus »).
 5. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
 
@@ -48,6 +48,7 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | Request                         | Figure of                                                                      |
 | ------------------------------- | ------------------------------------------------------------------------------ |
 | Spending, income, operations    | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)           |
+| What was paid back              | The refunds of Opérations, never a category (#1834)                            |
 | Budget                          | Budget, the whole month or one category                                        |
 | End of the month                | The forecast (`ForecastService`): it has no page, the answer is it             |
 | Subscriptions, one of them      | Abonnements (the user's own part of a shared one)                              |
@@ -160,7 +161,7 @@ For what Capi cannot do: a request of the `claude` kind (advice, a plan, a lette
 
 ## The requests
 
-`intents.ts` lists the 41 requests, what the assistant does with each (answer, prepare an entry, open a page, hand over to Claude, talk) and the module each belongs to. A module switched off hides its answers, it changes no figure ([`modules.md`](modules.md)).
+`intents.ts` lists the 42 requests, what the assistant does with each (answer, prepare an entry, open a page, hand over to Claude, talk) and the module each belongs to. A module switched off hides its answers, it changes no figure ([`modules.md`](modules.md)).
 
 To add one: its line in `INTENTS`, at least ten example phrases, at least two exam phrases. The spec refuses less.
 

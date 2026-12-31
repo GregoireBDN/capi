@@ -9,7 +9,6 @@ import { formatListDay } from '@capi/shared/calendar'
 import {
   lineChoices,
   lineReady,
-  NOTHING_SAID,
   repaymentDraftOf,
   transferCategoryId,
   withKind,
@@ -28,7 +27,6 @@ import {
   CircleDashedIcon,
   HandCoinsIcon,
   HandshakeIcon,
-  ShoppingBagIcon,
   ZapIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -88,7 +86,6 @@ type Page = 'category' | Exclude<LineChoice['key'], 'one-off'>
 
 const LOOKS: Record<LineChoice['key'], { icon: LucideIcon; color: string }> = {
   repayment: { icon: HandshakeIcon, color: 'var(--chart-income)' },
-  refund: { icon: ShoppingBagIcon, color: 'var(--chart-7)' },
   share: { icon: HandCoinsIcon, color: 'var(--chart-2)' },
   subscription: { icon: CalendarClockIcon, color: 'var(--chart-5)' },
   transfer: { icon: ArrowLeftRightIcon, color: 'var(--chart-savings)' },
@@ -117,10 +114,7 @@ function LineForm({
   const choices = lineChoices({
     amountCents: row.amountCents,
     edit,
-    category: {
-      name: category?.name ?? null,
-      kind: category?.kind ?? row.kind,
-    },
+    kind: category?.kind ?? row.kind,
     accounts: accounts.filter(
       ({ id, archivedAt }) => id !== accountId && !archivedAt,
     ),
@@ -220,13 +214,6 @@ function linePage(page: Page, props: PageProps): HalfSheetPage {
         tall: true,
         content: <CategoryPage {...props} />,
       }
-    case 'refund':
-      return {
-        title: 'Achat remboursé',
-        onBack,
-        tall: true,
-        content: <CategoryPage {...props} refund />,
-      }
     case 'share':
       return { title: 'Partagée', onBack, content: <SharePage {...props} /> }
     case 'subscription':
@@ -271,26 +258,15 @@ function linePage(page: Page, props: PageProps): HalfSheetPage {
   }
 }
 
-/** Every category, or for a purchase paid back the expenses' only. */
-function CategoryPage({
-  categories,
-  said,
-  setSaid,
-  onBack,
-  refund = false,
-}: PageProps & { refund?: boolean }) {
+function CategoryPage({ asked, categories, said, setSaid, onBack }: PageProps) {
   return (
     <CategoryPicker
       categories={categories}
-      kinds={refund ? ['expense'] : undefined}
+      moneyIn={asked.row.amountCents > 0}
       value={said.categoryId}
       onPick={(categoryId) => {
         const kind = categories.find(({ id }) => id === categoryId)!.kind
-        // A purchase paid back is nothing else.
-        const edit = refund
-          ? { ...NOTHING_SAID, isOneOff: said.edit.isOneOff }
-          : withKind(said.edit, kind)
-        setSaid({ categoryId, edit })
+        setSaid({ categoryId, edit: withKind(said.edit, kind) })
         onBack()
       }}
     />

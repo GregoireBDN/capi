@@ -111,7 +111,7 @@ describe('what is said of a line', () => {
       lineChoices({
         amountCents,
         edit: NOTHING_SAID,
-        category: { name: 'Courses', kind },
+        kind,
         accounts: [{ id: 'livret', name: 'Livret' }],
         on: { repayments: true, subscriptions: true },
       }).map(({ key }) => key)
@@ -123,12 +123,8 @@ describe('what is said of a line', () => {
       'one-off',
     ])
     expect(keys(-100, 'transfer')).toEqual(['repayment', 'transfer', 'one-off'])
-    expect(keys(100, 'income')).toEqual([
-      'repayment',
-      'refund',
-      'transfer',
-      'one-off',
-    ])
+    // A purchase paid back is said with its category (#1834).
+    expect(keys(100, 'income')).toEqual(['repayment', 'transfer', 'one-off'])
   })
 
   it('says a purchase paid back as a refund', () => {

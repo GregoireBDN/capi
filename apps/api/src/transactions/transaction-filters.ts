@@ -15,6 +15,9 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { currentTextKeys, TextLockedError } from '#/common/encryption/user-text'
 import {
+  categoriesTable,
+  receivableAdvancesTable,
+  receivablePaymentsTable,
   transactionLinesView,
   transactionSplitsTable,
   transactionsTable,
@@ -95,6 +98,28 @@ function counterpartCondition(source: FilterSource, accountId: string) {
     : linked
 }
 
+/**
+ * The refunds (#1834): money in whose line counts in an expense category,
+ * or that a person paid back (#359), or that an older account keeps in its
+ * category « Remboursements ». A split one matches by any of its parts; a
+ * plain income never does.
+ */
+function refundCondition(source: FilterSource, wanted: boolean) {
+  const line = transactionLinesView
+  const linked = (table: LinkedTable) =>
+    sql`exists (select 1 from ${table} where ${table.transactionId} = ${line.id} and ${table.splitId} is not distinct from ${line.splitId})`
+  const filed = sql`${line.categoryId} in (select ${categoriesTable.id} from ${categoriesTable} where ${categoriesTable.slug} = 'refunds')`
+  const refund = sql`(${line.grossAmountCents} > 0 and (${line.kind} = 'expense' or ${filed} or ${linked(receivablePaymentsTable)} or ${linked(receivableAdvancesTable)}))`
+  const matches =
+    source === line
+      ? refund
+      : sql`${source.id} in (select ${line.id} from ${line} where ${refund})`
+  return wanted ? matches : sql`not (${matches})`
+}
+type LinkedTable =
+  | typeof receivablePaymentsTable
+  | typeof receivableAdvancesTable
+
 /** The conditions on plain columns: flags, account, kind, dates. */
 function columnConditions(
   query: TransactionFiltersQueryDto,
@@ -115,6 +140,7 @@ function columnConditions(
       v ? isNull(t.categoryId) : isNotNull(t.categoryId),
     ),
     when(query.kind, (v) => eq(t.kind, v)),
+    when(query.refund, (v) => refundCondition(source, v)),
     when(query.from, (v) => gte(t.bookingDate, v)),
     when(query.to, (v) => lte(t.bookingDate, v)),
     when(query.minAmountCents, (v) => sql`abs(${t.amountCents}) >= ${v}`),

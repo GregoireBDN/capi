@@ -3,6 +3,7 @@ import { isMonth } from '@capi/shared/calendar'
 import {
   ALL_MONTHS,
   compactSearch,
+  KIND_FILTERS,
   SORTS,
   UNCATEGORIZED,
 } from '@capi/shared/transaction-search'
@@ -40,7 +41,7 @@ const transactionsSearchSchema = z.object({
     .union([z.guid(), z.literal(UNCATEGORIZED)])
     .optional()
     .catch(undefined),
-  kind: z.enum(['expense', 'income', 'transfer']).optional().catch(undefined),
+  kind: z.enum(KIND_FILTERS).optional().catch(undefined),
   q: text.optional().catch(undefined),
   review: flag,
   oneOff: flag,

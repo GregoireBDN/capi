@@ -83,6 +83,13 @@ export function transactionLine(t: TransactionDto): string {
   return `- ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${label} · ${category}${parts}${owedText} · ${accountOf(t)}${link}${suffix}${note} · id ${t.id}`
 }
 
+/** What a search can keep: a kind, or the refunds, which are none (#1834). */
+const SEARCH_KIND_LABELS = { ...KIND_LABELS, refund: 'remboursements' }
+
+function kindFilter(kind: keyof typeof SEARCH_KIND_LABELS | undefined) {
+  return kind === 'refund' ? { refund: true } : { kind }
+}
+
 export const searchTransactionsTool = defineTool({
   name: 'search_transactions',
   title: 'Rechercher des opérations',
@@ -98,12 +105,12 @@ export const searchTransactionsTool = defineTool({
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe('Booked from, YYYY-MM-DD.'),
+      .describe('From, YYYY-MM-DD.'),
     to: z
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe('Booked until, YYYY-MM-DD.'),
+      .describe('Until, YYYY-MM-DD.'),
     category: z
       .string()
       .max(100)
@@ -114,8 +121,11 @@ export const searchTransactionsTool = defineTool({
       .max(100)
       .optional()
       .describe('Account name (accounts_overview).'),
-    text: z.string().max(200).optional().describe('In the label and merchant.'),
-    kind: z.enum(['expense', 'income', 'transfer']).optional(),
+    text: z.string().max(200).optional().describe('In label and merchant.'),
+    kind: z
+      .enum(['expense', 'income', 'transfer', 'refund'])
+      .optional()
+      .describe('refund: money back.'),
     sort: z
       .enum(['date_desc', 'date_asc', 'amount_asc', 'amount_desc'])
       .optional()
@@ -138,7 +148,7 @@ export const searchTransactionsTool = defineTool({
       from: args.from,
       to: args.to,
       q: args.text,
-      kind: args.kind,
+      ...kindFilter(args.kind),
       accountId: account?.id,
       categoryId: category?.id,
       uncategorized: category === null ? true : undefined,
@@ -165,7 +175,7 @@ export const searchTransactionsTool = defineTool({
         : category === null
           ? 'sans catégorie'
           : null,
-      args.kind ? KIND_LABELS[args.kind] : null,
+      args.kind ? SEARCH_KIND_LABELS[args.kind] : null,
       args.text ? `texte « ${args.text} »` : null,
     ].filter(Boolean)
     const pages = Math.max(1, Math.ceil(list.total / list.limit))

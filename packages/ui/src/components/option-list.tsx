@@ -8,14 +8,17 @@ import { cn } from '../lib/utils'
  * ========================================================================= */
 
 type OptionGroupProps = React.ComponentProps<'div'> & {
-  /** The group's title (« Habituels »), small capitals above its rows. */
+  /**
+   * The group's title: small capitals above rows (« Habituels »), a
+   * section's title above tiles (« Remboursement de… »).
+   */
   title: React.ReactNode
   /**
-   * `rows` (default): one choice a line. `tiles`: `OptionTile`s four a
-   * line (#1231), many choices in little room (the keyboard open).
+   * `rows` (default): one choice a line. `tiles`: `OptionTile`s, two a
+   * line on a phone and three where there is room (#1834).
    */
   layout?: 'rows' | 'tiles'
-  /** The title for screen readers only (a search's results). */
+  /** The title for screen readers only (a single group). */
   titleHidden?: boolean
 }
 
@@ -23,11 +26,11 @@ type OptionTileProps = Omit<
   React.ComponentProps<'button'>,
   'children' | 'role'
 > & {
-  /** Drawn chosen: a ring of the primary colour round its disc. */
+  /** Drawn chosen: the whole tile in the primary colour. */
   selected?: boolean
-  /** The disc: a `CategoryIcon`, drawn round and large here. */
+  /** Its icon: a `CategoryIcon`, drawn alone, without its disc. */
   leading: React.ReactNode
-  /** Under the disc, two short lines at most. */
+  /** Under the icon, two short lines at most. */
   label: React.ReactNode
   /** Said to screen readers only (a habit's category): no room under it. */
   detail?: React.ReactNode
@@ -87,20 +90,23 @@ function OptionGroup({
       <p
         id={id}
         className={cn(
-          'text-muted-foreground px-4 pt-4 pb-1 text-[12px] font-semibold tracking-wide uppercase',
+          layout === 'tiles'
+            ? 'px-5 pt-4 pb-2 text-[18px] font-bold tracking-tight'
+            : 'text-muted-foreground px-4 pt-4 pb-1 text-[12px] font-semibold tracking-wide uppercase',
           titleHidden && 'sr-only',
         )}
       >
         {title}
       </p>
-      <div
-        className={cn(
-          layout === 'tiles' &&
-            'grid grid-cols-4 gap-x-1 gap-y-2 px-2.5 pt-1 pb-2',
-        )}
-      >
-        {children}
-      </div>
+      {layout === 'tiles' ? (
+        <div className="@container px-4 pb-2">
+          <div className="grid grid-cols-2 gap-[9px] @min-[480px]:grid-cols-3">
+            {children}
+          </div>
+        </div>
+      ) : (
+        <div>{children}</div>
+      )}
     </div>
   )
 }
@@ -220,10 +226,11 @@ function OptionRow({
 
 /**
  * Option Tile
- * One choice as a disc and its name under it (#1231, the owner's « A ·
- * Montant + raccourcis »), four a line in an `OptionGroup layout="tiles"`:
- * eight or more choices above a phone's keyboard, where rows show two. The
- * whole tile is the target (at least 44px); chosen, a ring round the disc.
+ * One choice as a white tile of its own, its name beside its icon (#1834,
+ * the owner's « je préfère que tout soit blanc », then « avec le label sur
+ * le côté […] vraiment plus lisible »), in an `OptionGroup layout="tiles"`: many choices at a glance, with no disc
+ * and no line between them. The whole tile is the target; chosen, it takes
+ * the primary colour.
  */
 function OptionTile({
   selected = false,
@@ -243,14 +250,16 @@ function OptionTile({
       data-selected={selected || undefined}
       className={cn(
         [
-          'group/tile flex min-h-[44px] min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 pt-1 pb-1.5 text-center',
-          'transition-colors outline-none',
+          'flex min-h-[56px] min-w-0 items-center gap-[10px] rounded-card py-[8px] pr-[10px] pl-[14px] text-left max-[359px]:gap-[8px] max-[359px]:pr-[6px] max-[359px]:pl-[10px]',
+          'transition-[background-color,scale] outline-none active:scale-[0.97]',
           'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-          'hover:bg-muted/50 disabled:pointer-events-none disabled:opacity-50',
-          // The disc: large and round, whatever its own size.
-          '[&_[data-slot=category-icon]]:size-[52px] [&_[data-slot=category-icon]]:rounded-full [&_[data-slot=category-icon]_svg]:size-[24px]',
-          'data-selected:[&_[data-slot=category-icon]]:ring-primary data-selected:[&_[data-slot=category-icon]]:ring-offset-popover data-selected:[&_[data-slot=category-icon]]:ring-2 data-selected:[&_[data-slot=category-icon]]:ring-offset-2',
+          'disabled:pointer-events-none disabled:opacity-50',
+          // The icon alone: no disc behind it, whatever its own size.
+          '[&_[data-slot=category-icon]]:size-[24px] [&_[data-slot=category-icon]]:shrink-0 [&_[data-slot=category-icon]]:bg-transparent! [&_[data-slot=category-icon]_svg]:size-[24px]',
         ].join(' '),
+        selected
+          ? 'key-primary [&_[data-slot=category-icon]]:text-current!'
+          : 'card-surface hover:bg-muted/50',
         className,
       )}
       {...props}
@@ -259,8 +268,7 @@ function OptionTile({
       <span
         data-slot="option-label"
         className={cn(
-          'line-clamp-2 max-w-full text-[12px] leading-[1.15] hyphens-auto',
-          selected && 'font-semibold',
+          'line-clamp-2 min-w-0 text-[16px] leading-[1.12] font-medium hyphens-auto max-[359px]:line-clamp-3 max-[359px]:text-[14px]',
         )}
       >
         {label}

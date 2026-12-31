@@ -5,8 +5,9 @@ import type { useManualFields, useManualFlow } from './manual-editor-state'
 import type { useManualLists } from './manual-lists'
 import type { Step } from './manual-steps'
 import { expenseAmountError } from '@capi/shared/amounts'
+import { categorySections, entryKinds } from '@capi/shared/category-sections'
 
-/** Shortcuts under the amount: two lines of four (the search in the dock). */
+/** Shortcuts under the amount: four lines of two (the rest in the dock). */
 const SHORTCUTS_MAX = 8
 /** Usual labels among them, so frequent categories still show. */
 const HABITS_MAX = 4
@@ -54,12 +55,16 @@ export function manualShortcutFlow<TDetour extends string>({
   manual: ReturnType<typeof useManualFields>
   flow: ReturnType<typeof useManualFlow<TDetour>>
   lists: ReturnType<typeof useManualLists>
-  choices: Pick<ReturnType<typeof manualChoices>, 'chooseAccountFor'>
+  choices: Pick<
+    ReturnType<typeof manualChoices>,
+    'chooseAccountFor' | 'refileKind'
+  >
   at: { editing: boolean; envelope: boolean }
 }) {
   const { editing } = at
+  const { kind, direction } = manual.fields
   const amountOk = expenseAmountError(manual.fields.amount) === null
-  const shown = !editing && manual.fields.kind !== 'transfer'
+  const shown = !editing && kind !== 'transfer'
   const habits = lists.suggestions.data?.items ?? []
   const afterAmount: Step =
     (at.envelope || flow.categoryPicked) && !editing ? 'details' : 'category'
@@ -69,6 +74,7 @@ export function manualShortcutFlow<TDetour extends string>({
     if (habit) manual.setLabel(habit.label)
     else if (habits.some((usual) => usual.label === manual.fields.label))
       manual.setLabel('')
+    if (category.kind !== kind) choices.refileKind(category.kind)
     manual.setCategoryId(category.id)
     choices.chooseAccountFor(category.id)
     flow.setCategoryPicked(true)
@@ -76,7 +82,18 @@ export function manualShortcutFlow<TDetour extends string>({
     else flow.setSubmitted(true)
   }
 
-  const list = shown ? manualShortcuts(habits, lists.kindCategories) : []
+  // Money in (#1834): an income, or the refund of an expense, all of them.
+  const every = shown && direction === 'in'
+  const sections = every
+    ? categorySections(lists.categories.data ?? [], {
+        moneyIn: true,
+        kinds: entryKinds(kind, true),
+      })
+    : []
+  const usual = every
+    ? manualShortcuts(habits, lists.categories.data ?? [])
+    : manualShortcuts(habits, lists.kindCategories)
+  const list = shown ? usual.filter(({ habit }) => habit || !every) : []
   return {
     afterAmount,
     /**
@@ -84,7 +101,8 @@ export function manualShortcutFlow<TDetour extends string>({
      * turning red as the amount does (the owner, 2026-12-22), instead of
      * opening every category.
      */
-    awaited: list.length > 0 && !at.envelope && !flow.categoryPicked,
+    awaited:
+      list.length + sections.length > 0 && !at.envelope && !flow.categoryPicked,
     /** The keyboard's ✓ on a valid amount: stays on the shortcuts. */
     moveOn: editing
       ? null
@@ -93,6 +111,7 @@ export function manualShortcutFlow<TDetour extends string>({
         },
     view: {
       list,
+      sections,
       pick,
       /** « Toutes les catégories », in the dock. */
       more: () =>

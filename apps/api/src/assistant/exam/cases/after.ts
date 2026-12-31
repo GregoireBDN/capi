@@ -77,6 +77,13 @@ export const afterCases: readonly UseCaseAfter[] = [
   ],
   ['combien Léa me doit', 'et Hugo ?', 'owed', { who: 'Hugo' }],
   ['mon budget courses', 'et les loisirs', 'budget', { cat: 'leisure' }],
+  ['combien on m’a remboursé', 'et en octobre ?', 'refunds', { on: '2026-10' }],
+  [
+    'combien on m’a remboursé en novembre',
+    'et en santé ?',
+    'refunds',
+    { cat: 'health', on: '2026-11' },
+  ],
   [
     'mon budget courses',
     'et en novembre',

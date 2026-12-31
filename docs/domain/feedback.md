@@ -23,24 +23,36 @@ A tester shows a page and says a few words; the admin reads, sorts and settles t
 - `FeedbackRetentionJob` deletes, every night, what was settled 90 days ago or more. The account's deletion takes them all. « Télécharger mes données » holds them (`tables/tester_feedback.csv`).
 - The API can't tell whether a picture hides the amounts: the web and the phone app do it before sending (#1686, #1687).
 
+## The tab, everywhere (#1845)
+
+A drop of Capi's blue flowing out of the screen's right edge, over every page **and every open panel**, which stretches into « Un retour » when touched. The owner's choice (« Goutte bleue », 2026-12-31): the key that was in the header left with the folded header and was out of reach in a panel, and « la possibilité de faire des retours » must always be there « sans que ça pollue l'interface ». Drawn for a tester only.
+
+- **One drawing for the three versions**: `tabScene` (`@capi/shared/feedback-tab`) gives its outline, its icon and its words at each moment, with the spring, the places and the times. Asleep it stays in the page's margin, 20 px wide, and takes the finger on 24 × 72: at 44 wide it took the taps of the switches and keys beside it (`mobile-layout.spec.ts` found it, and lets this one be narrow).
+- **It opens « Un retour », a whole page**, the only one of its kind (the owner, 2026-12-31: a panel over a panel « fait bizarre »; every other panel is a half panel). The screen shrinks into the picture it will send, and that picture grows back into the screen when the page is left with ‹. A panel already open stays under it, with what was typed, and is on the picture. With reduced motion, the page is simply there.
+- **Told before the account**, by the last screen of what a tester reads ([invitations](invitations.md), the owner's ask), and it stretches by itself once on each device, for those who signed up before.
+- Web: `FeedbackTab` hangs on the body with `data-over-panels`, which `SheetContent` and `DialogContent` don't take for a tap outside (`fromOverPanels`, as for a toast), and `aria-live="off"`, which keeps it readable while a dialog hides the rest.
+- Web page: `SheetContent side="page"` (`WHOLE_PAGE`, for this page alone); the browser moves the screen into the picture (`moveScreen`, view transitions; without them it opens at once). A wide window has the picture on the left, the words on the right.
+- App page: `app/retour.tsx`, a `transparentModal` that draws its own ground (`use-screen-picture.ts`): the screen is seen until its picture covers it.
+- App: `nav/FeedbackTab.tsx`, in a window of its own on an iPhone (`FullWindowOverlay`, as the bubbles), taken again when a page or a panel opens: a panel comes over what was already there. Never over the lock, on the picture, nor on `/retour`.
+
 ## Sending from the web (#1686)
 
-A round key beside the magnifier and the eye (the owner's choice, 2026-12-29), `FeedbackKey`, drawn for a tester only, opens « Un retour »: the page as a picture, the kind, a few words, « Envoyer ». It speaks of a page only: a half panel covers the header.
+« Un retour »: the page as a picture, the kind, a few words, « Envoyer ».
 
-- **The picture is drawn from a covered copy** (`lib/page-picture.ts`, `modern-screenshot`, loaded when the key is used): the shell's copy is covered, drawn as an SVG in a canvas, then sent as one flat JPEG. The page itself never changes and nothing goes to another service. What is covered is not in the picture any more.
-- **What is covered** is decided in `@capi/shared/covered-text`, refused by default: every figure but a date, a time, a percentage or a count (« 3 jours »), amounts spelled out, initials, and every text that repeats a text of the API's answers held by the page (`namesIn`); categories and page names stay. Fields are emptied; shop, bank and face pictures become a grey disc. The bars' lengths and percentages stay readable.
+- **The picture is drawn from a covered copy** (`lib/page-picture.ts`, `modern-screenshot`, loaded when the tab is used): the copy of the shell, or of the whole body when a panel is over it (`whatIsShown`), is covered, drawn as an SVG in a canvas, then sent as one flat JPEG. The page itself never changes and nothing goes to another service. What is covered is not in the picture any more.
+- **What is covered** is decided in `@capi/shared/covered-text`, refused by default: every figure but a date, a time, a percentage or a count (« 3 jours »), amounts spelled out, initials, and every text that repeats a text of the API's answers held by the page (`namesIn`); categories and page names stay. Fields are emptied; shop, bank and face pictures become a grey disc. A code or a key shown once (« Code anti-oubli », recovery codes, an access key) is covered whole, its letters too: `data-secret` on the web, any `selectable` text in the app. The bars' lengths and percentages stay readable.
 - « Cacher une partie » covers more by finger, painted into the picture.
 - **No Content-Security-Policy change**: the library's own frame is replaced (`plainFrame`), its HTML being refused by Trusted Types (#846). A change of the library's version is tried again on a production build.
 - When the browser can't draw the page (« Sans image »), the words go alone.
-- Not there on the screens without the header: the welcome (`/bienvenue`), « Documents » just added on a phone, sign-in.
+- Not there before the sign-in.
 
 ## Sending from the phone app (#1687)
 
-The same key in every page's header (`FeedbackKey` in `nav/HeadKeys.tsx`), the same panel (`/retour`), the same rules of what is covered.
+The same tab, the same page (`/retour`), the same rules of what is covered.
 
 - **The app covers itself for a blink** (`lib/covering.ts`), then the phone takes the picture (`nav/page-picture.ts`, `react-native-view-shot`). While it lasts every `T`, and the `TextInput` and `Image` of `ui/covered.tsx`, draw themselves covered; a coin's logo, a brand's and a PDF do it themselves, and a conversation with the assistant names what no query holds (`useHeldNames`). So nothing else may draw a text, a field or a photo: `ui/covered.test.ts` refuses React Native's own.
-- **An iPhone screenshot offers it too** (`nav/ScreenshotOffer.tsx`): « Un souci ici ? · Le dire ». It is the way in from a panel and from the first minutes, which have no header. That screenshot stays in the tester's photos and is never read: Capi takes its own, covered.
-- « Cacher une partie » is flattened when the page is left. The files are in the app's cache, deleted with the panel.
+- **An iPhone screenshot offers it too** (`nav/ScreenshotOffer.tsx`): « Un souci ici ? · Le dire ». That screenshot stays in the tester's photos and is never read: Capi takes its own, covered.
+- « Cacher une partie » is flattened when the page is left. The files are in the app's cache, deleted with the page.
 - `device` is the system and the screen's size, never the phone's name.
 
 ## A wrong answer of the assistant (#1715)

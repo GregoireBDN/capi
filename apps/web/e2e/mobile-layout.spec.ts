@@ -756,6 +756,9 @@ function auditPage(min: { target: number; font: number; width: number }) {
     if (!visible(el)) continue
     // Disabled controls are exempt (and ignore pointer events anyway).
     if (el.matches(':disabled,[aria-disabled="true"],[data-disabled]')) continue
+    // The testers' tab (#1845): against the edge, which stops the finger, and
+    // narrow so that it takes nothing from the keys beside it.
+    if (el.closest('[data-over-panels]')) continue
     // Native inputs visually replaced by a styled sibling are measured there.
     if (el instanceof HTMLInputElement && getComputedStyle(el).opacity === '0')
       continue

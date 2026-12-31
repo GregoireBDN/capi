@@ -156,6 +156,22 @@ describe('the panel of a new line', () => {
     ])
   })
 
+  it('says a purchase paid back over its categories (#1834)', async () => {
+    const user = userEvent.setup()
+    show([pay])
+    await user.click(await screen.findByRole('button', { name: /^Nouvelles/ }))
+    await user.click(screen.getByRole('button', { name: /^Préciser/ }))
+    await user.click(await screen.findByRole('button', { name: /^Catégorie/ }))
+    // Money in: the expense categories are the refunds, never « Dépenses ».
+    expect(await screen.findByText('Remboursement de…')).toBeVisible()
+    expect(screen.queryByText('Dépenses')).toBeNull()
+    await user.click(screen.getByRole('radio', { name: categories[0].name }))
+    await user.click(screen.getByRole('button', { name: 'C’est bon' }))
+    expect(await sent(user)).toMatchObject({
+      categoryOverrides: [{ rowIndex: 1, categoryId: categories[0].id }],
+    })
+  })
+
   it('files a move under the other account’s own category', async () => {
     const user = userEvent.setup()
     show([bakery])

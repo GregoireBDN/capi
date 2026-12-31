@@ -1,4 +1,4 @@
-import { OptionGroup, OptionRow } from '@capi/ui'
+import { OptionRow } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { SplitIcon } from 'lucide-react'
 import { toast } from '#/lib/toast'
@@ -11,8 +11,8 @@ import {
 } from '#/components/categories'
 import type { CategoryHabit } from '#/components/categories'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
+import { entryKinds } from '@capi/shared/category-sections'
 import { categoriesQuery } from '#/lib/queries'
-import { KIND_ICONS } from './manual-steps'
 
 /** A split's categories are its parts' (#74): changed on its screen. */
 function SplitCategories({
@@ -42,60 +42,28 @@ function SplitCategories({
   )
 }
 
-/** An edit's other kinds: « Classer en revenu »… */
-function OtherKinds({
-  kinds,
-  onChange,
-}: {
-  kinds: readonly { kind: TransactionKind; label: string }[]
-  onChange: (kind: TransactionKind) => void
-}) {
-  return (
-    <OptionGroup title="Un autre type">
-      {kinds.map(({ kind: other, label }) => {
-        const Icon = KIND_ICONS[other]
-        return (
-          <OptionRow
-            key={other}
-            role="button"
-            leading={
-              <span className="bg-muted text-muted-foreground flex size-[36px] shrink-0 items-center justify-center rounded-full">
-                <Icon aria-hidden className="size-[18px]" />
-              </span>
-            }
-            label={`Classer en ${label.toLowerCase()}`}
-            detail="Ses catégories, ou sans catégorie"
-            onClick={() => onChange(other)}
-          />
-        )
-      })}
-    </OptionGroup>
-  )
-}
-
 interface ManualCategoryStepProps {
   categories: readonly CategoryDto[]
   categoryId: string
   onPick: (categoryId: string) => void
   kind: TransactionKind
+  /** Money in: an income, or the refund of an expense (#1834). */
+  moneyIn: boolean
   editing: boolean
-  /** An edit's other kinds, with their names. */
-  otherKinds: readonly { kind: TransactionKind; label: string }[]
   onKindChange: (kind: TransactionKind) => void
   /** A split: its categories' names, and its screen. */
   split: { names: string; onOpen: () => void } | null
   habits: readonly CategoryHabit[]
   habitChosen: string
   onPickHabit: (habit: CategoryHabit) => void
-  preferred: readonly string[]
   /** It may stay without a category. */
   allowNone: boolean
-  /** Discs instead of rows (adding, #1231). */
-  tiles: boolean
 }
 
 /** « Nouvelle catégorie », from a name searched for while adding. */
-function useNewCategory(onPick: (categoryId: string) => void) {
+function useNewCategory(
+  onPick: (categoryId: string, category: { kind: TransactionKind }) => void,
+) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: { name: string; kind: TransactionKind }) =>
@@ -107,42 +75,44 @@ function useNewCategory(onPick: (categoryId: string) => void) {
     onSuccess: async (created) => {
       const { queryKey } = categoriesQuery
       await queryClient.invalidateQueries({ queryKey })
-      onPick(created.id)
+      onPick(created.id, created)
     },
     onError: (error) => toast.error(categoryErrorMessage(error)),
   })
 }
 
-/** « Catégorie »: the kind's categories, the usual labels first. */
+/**
+ * « Catégorie »: every category of an edit; adding, those of the kind
+ * chosen before (#398), money in being an income or a refund (#1834).
+ */
 export function ManualCategoryStep(props: ManualCategoryStepProps) {
-  const { split, editing, kind, categoryId } = props
-  const created = useNewCategory(props.onPick)
+  const { split, editing, kind, moneyIn, categoryId } = props
+  function pick(next: string, category: { kind: TransactionKind }) {
+    if (category.kind !== kind) props.onKindChange(category.kind)
+    props.onPick(next)
+  }
+  const created = useNewCategory(pick)
   if (split) return <SplitCategories {...split} />
   return (
     <CategoryPicker
       categories={props.categories}
       value={categoryId || null}
-      onPick={props.onPick}
-      // The kind is chosen before adding (#398): its categories only.
-      kinds={[kind]}
-      kind={kind}
-      footer={
-        editing && (
-          <OtherKinds kinds={props.otherKinds} onChange={props.onKindChange} />
-        )
-      }
+      onPick={pick}
+      kinds={editing ? undefined : entryKinds(kind, moneyIn)}
+      moneyIn={moneyIn}
       habits={editing ? [] : props.habits}
       habitChosen={props.habitChosen}
       onPickHabit={props.onPickHabit}
-      preferred={props.preferred}
-      tiles={props.tiles}
-      onCreate={editing ? undefined : (name) => created.mutate({ name, kind })}
+      onCreate={
+        editing
+          ? undefined
+          : (name, kindTapped) => created.mutate({ name, kind: kindTapped })
+      }
       creating={created.isPending}
       none={
         props.allowNone
           ? {
-              label: editing ? 'Sans catégorie, à revoir' : 'Sans catégorie',
-              detail: editing ? undefined : 'À classer plus tard',
+              label: 'Sans catégorie',
               selected: categoryId === '',
               onPick: () => props.onPick(''),
             }

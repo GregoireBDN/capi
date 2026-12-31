@@ -14,18 +14,15 @@ const LOOK: Record<PageFeedbackKind, { icon: LucideIcon; tone: string }> = {
 export function KindChoice({
   value,
   onChange,
-  inRow,
 }: {
   value: PageFeedbackKind
   onChange: (kind: PageFeedbackKind) => void
-  /** Side by side, under a wide picture. */
-  inRow: boolean
 }) {
   return (
     <div
       role="radiogroup"
       aria-label="Quel genre de retour"
-      className={cn('flex min-w-0 flex-1 gap-2', !inRow && 'flex-col')}
+      className="flex min-w-0 flex-1 flex-col gap-2.5"
     >
       {PAGE_FEEDBACK_KINDS.map((kind) => {
         const { icon: Icon, tone } = LOOK[kind]
@@ -38,8 +35,7 @@ export function KindChoice({
             aria-checked={picked}
             onClick={() => onChange(kind)}
             className={cn(
-              'focus-visible:ring-ring/50 flex min-h-11 flex-1 items-center gap-2 rounded-2xl px-3 text-sm font-semibold whitespace-nowrap outline-none focus-visible:ring-[3px] max-[360px]:gap-1.5 max-[360px]:px-2.5 [&_svg]:size-4.5 [&_svg]:shrink-0',
-              inRow && 'justify-center',
+              'focus-visible:ring-ring/50 flex min-h-12 flex-1 items-center gap-2.5 rounded-3xl px-4 text-sm font-semibold whitespace-nowrap outline-none focus-visible:ring-[3px] max-[360px]:gap-1.5 max-[360px]:px-2.5 [&_svg]:size-5 [&_svg]:shrink-0',
               picked ? 'bg-primary text-primary-foreground' : 'card-surface',
             )}
           >

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TESTER_SIGN_UP } from './privacy'
-import { FIRST_SCENE, sceneAt, stillScene, wayPath } from './tester-dot'
+import { FIRST_SCENE, PHONE, sceneAt, stillScene, wayPath } from './tester-dot'
 import type { DotScene } from './tester-dot'
 
 const FRAME = 1000 / 60
@@ -27,6 +27,7 @@ describe('the dot a tester follows (#1693)', () => {
     expect(largestJump(0, 20_000)).toBeLessThan(45)
     expect(largestJump(1, 30_000, stillScene(0))).toBeLessThan(25)
     expect(largestJump(2, 5_000, stillScene(1))).toBeLessThan(25)
+    expect(largestJump(3, 20_000, stillScene(2))).toBeLessThan(25)
   })
 
   it('goes on from wherever « Suivant » found it', () => {
@@ -48,6 +49,24 @@ describe('the dot a tester follows (#1693)', () => {
       amount: 1,
       lock: 0,
     })
+  })
+
+  it('touches the tab before it stretches, then says thank you', () => {
+    const from = stillScene(2)
+    const { tab } = PHONE
+    const touching = sceneAt(3, 1_490, from)
+    expect(touching.tab).toBe(0)
+    // Against the tab, asleep: 20 wide.
+    expect(touching.x + touching.r).toBeGreaterThan(tab.x - 20 * tab.scale)
+    expect(stillScene(3)).toMatchObject({ phone: 1, tab: 1, sheet: 0, sent: 0 })
+    expect(sceneAt(3, 4_000, from)).toMatchObject({ sheet: 1, tab: 0 })
+    expect(sceneAt(3, 6_500, from)).toMatchObject({ sheet: 0, sent: 1 })
+  })
+
+  it('starts the tab again as it first played it', () => {
+    const from = stillScene(2)
+    const loop = 7_840 - 620
+    expect(sceneAt(3, 1_800 + loop, from)).toEqual(sceneAt(3, 1_800, from))
   })
 
   it('finds the same way ahead after each step', () => {

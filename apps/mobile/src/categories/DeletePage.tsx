@@ -8,12 +8,10 @@ import {
   moveTargets,
 } from '@capi/shared/categories'
 import type { CategoryDto } from '#/api/types.gen'
-import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
 import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
-import { ChoiceRows } from '#/ui/Choices'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { T } from '#/ui/T'
 import { categoryFailure, usageQuery } from './queries'
 
@@ -58,18 +56,12 @@ export function DeletePage({
         </T>
       )}
       {moves && targets.length > 0 && (
-        <Card style={{ padding: 7 }}>
-          <ChoiceRows
-            value={targetId}
-            onChange={setTargetId}
-            options={targets.map(({ id, name, icon, color }) => ({
-              value: id,
-              label: name,
-              icon: categoryIcon(icon),
-              color: color ?? theme.muted,
-            }))}
-          />
-        </Card>
+        <CategoryPicker
+          categories={targets}
+          kinds={[category.kind]}
+          value={targetId}
+          onPick={({ id }) => setTargetId(id)}
+        />
       )}
       {moves && targets.length === 0 && (
         <T size={16.5} color={theme.destructive}>
