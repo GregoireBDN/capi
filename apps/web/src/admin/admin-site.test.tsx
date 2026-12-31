@@ -397,9 +397,7 @@ describe('Testeurs', () => {
     )
     await actor.click(await screen.findByRole('switch', { name: /Testeur/ }))
     expect(api.adminUsersControllerRemoveTester).not.toHaveBeenCalled()
-    await actor.click(
-      await screen.findByRole('button', { name: 'Ne plus compter' }),
-    )
+    await actor.click(await screen.findByRole('button', { name: 'Arrêter' }))
     await waitFor(() =>
       expect(api.adminUsersControllerRemoveTester).toHaveBeenCalledWith(
         expect.objectContaining({ path: { id: id(2) } }),

@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   Card,
@@ -290,10 +291,7 @@ function Editor({
           setConfirming(false)
           onClose()
         }}
-        title={'Abandonner les modifications\u00a0?'}
-        confirmLabel="Abandonner"
-        cancelLabel="Continuer"
-        variant="danger"
+        question={QUESTIONS.leaveChanges()}
       />
     </>
   )

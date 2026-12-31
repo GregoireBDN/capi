@@ -1,7 +1,9 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Platform, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { PRIORITY_MAX } from '@capi/shared/rule-form'
 import type { RuleDraft } from '@capi/shared/rule-form'
 import type {
@@ -164,17 +166,7 @@ function Editor({
   function remove(existing: CategorizationRuleDto) {
     const run = () =>
       void send('remove', () => Promise.resolve(() => removeRule(existing)))
-    // A browser has no such question: that build is for screenshots only.
-    if (Platform.OS === 'web') return run()
-    haptic.key()
-    Alert.alert(
-      'Supprimer la règle ?',
-      'Ses opérations repassent par les autres règles, ou retournent dans « À revoir ».',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer', style: 'destructive', onPress: run },
-      ],
-    )
+    ask({ question: QUESTIONS.rule(), run })
   }
 
   return (

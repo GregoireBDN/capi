@@ -1,6 +1,5 @@
 import type { ApiRefusal } from './crypto-sources'
 import { DEFAULT_CATEGORY_COLOR } from './palette'
-import { plural } from './plural'
 import type { TransactionKind } from './transaction-labels'
 
 /**
@@ -21,21 +20,6 @@ export interface CategoryUsage {
   rules: number
   budgets: number
   recurringItems: number
-}
-
-/** "12 opérations, 1 règle et 3 objectifs de budget". */
-export function describeUsage(usage: CategoryUsage): string {
-  const parts = [
-    usage.transactions > 0 &&
-      plural(usage.transactions, 'opération', 'opérations'),
-    usage.rules > 0 && plural(usage.rules, 'règle', 'règles'),
-    usage.budgets > 0 &&
-      plural(usage.budgets, 'objectif de budget', 'objectifs de budget'),
-    usage.recurringItems > 0 &&
-      plural(usage.recurringItems, 'abonnement', 'abonnements'),
-  ].filter((part): part is string => typeof part === 'string')
-  if (parts.length <= 1) return parts.join('')
-  return `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}`
 }
 
 /** Something uses it: deleting it asks where its content goes. */

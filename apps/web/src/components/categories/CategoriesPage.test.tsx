@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { categoryField, pickCategory } from '#/test/category-picker'
+import { pickCategory } from '#/test/category-picker'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -257,17 +257,17 @@ describe('CategoriesPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Courses' }))
     await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
-    const dialog = await screen.findByRole('dialog', { name: /^Supprimer/ })
-    expect(
-      await within(dialog).findByText(/12 opérations et 1 règle seront/),
-    ).toBeTruthy()
-    const confirm = within(dialog).getByRole('button', {
-      name: 'Déplacer et supprimer',
+    const dialog = await screen.findByRole('dialog', {
+      name: /^Où vont ses opérations/,
     })
+    expect(within(dialog).getByText('12')).toBeInTheDocument()
+    const confirm = within(dialog).getByRole('button', { name: 'Supprimer' })
     expect((confirm as HTMLButtonElement).disabled).toBe(true)
 
     // Same kind, not itself, not archived.
-    await user.click(categoryField('Déplacer vers', dialog))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Déplacer vers : Choisir' }),
+    )
     const list = await screen.findByRole('radiogroup', { name: 'Catégorie' })
     expect(
       within(list)
@@ -308,7 +308,6 @@ describe('CategoriesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Salaire' }))
     await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
     const dialog = await screen.findByRole('dialog', { name: /^Supprimer/ })
-    await within(dialog).findByText(/Aucune opération/)
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
 
     await waitFor(() =>

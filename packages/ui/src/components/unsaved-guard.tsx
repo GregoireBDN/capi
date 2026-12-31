@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog } from './confirm-dialog'
 import { followTypedFields } from './typed-fields'
 
@@ -49,11 +50,7 @@ export function useUnsavedGuard({
     <ConfirmDialog
       open={asking}
       onOpenChange={setAsking}
-      title={'Abandonner la saisie\u00a0?'}
-      description=""
-      confirmLabel="Abandonner"
-      cancelLabel="Continuer"
-      variant="danger"
+      question={QUESTIONS.leaveTyping()}
       onConfirm={() => {
         setAsking(false)
         onOpenChange?.(false)

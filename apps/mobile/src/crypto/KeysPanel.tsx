@@ -1,3 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import {
   walletKeyRefusal,
   walletKeyTypeLabel,
@@ -14,7 +16,7 @@ import {
 import type { WalletKeyValues } from '@capi/shared/crypto-wallet-keys'
 import { Copy, KeyRound, MoonStar, Plus, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Keyboard, Platform, View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import type { WalletKeyDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { queryClient } from '#/lib/queries'
@@ -121,17 +123,7 @@ function KeyPage({
   }
   const remove = () =>
     void run(() => removeWalletKey(accountId, walletKey.id), 'Clé retirée')
-  const askRemove = () => {
-    if (Platform.OS === 'web') return remove()
-    Alert.alert(
-      'Retirer cette clé ?',
-      'Les avoirs lus avec elle ne seront plus synchronisés. Vous pourrez l’ajouter à nouveau.',
-      [
-        { text: 'Garder', style: 'cancel' },
-        { text: 'Retirer', style: 'destructive', onPress: remove },
-      ],
-    )
-  }
+  const askRemove = () => ask({ question: QUESTIONS.walletKey(), run: remove })
   return (
     <PanelPage title={keyTitle(walletKey)} back={backTo(onBack)}>
       <Card style={{ gap: 4, paddingVertical: 12, paddingHorizontal: 16 }}>

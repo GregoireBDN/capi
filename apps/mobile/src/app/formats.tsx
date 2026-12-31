@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { currentDay } from '@capi/shared/calendar'
 import { genericErrorMessage } from '@capi/shared/import-errors'
 import { formatShortDay } from '@capi/shared/statements'
@@ -33,9 +34,7 @@ export default function SavedFormats() {
 
   const remove = (format: ImportProfileDto) =>
     ask({
-      title: 'Supprimer ce format ?',
-      about: `Les prochains fichiers de « ${format.name} » redemanderont leurs colonnes. Les imports déjà faits restent.`,
-      action: 'Supprimer',
+      question: QUESTIONS.format(),
       run: () => {
         setRemoving(format.id)
         removeFormat(format.id)

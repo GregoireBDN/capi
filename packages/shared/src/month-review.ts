@@ -389,12 +389,6 @@ export function closeKey(
   }
 }
 
-/** What closing with steps left asks. */
-export const closeAnywayWords = (left: number) => ({
-  title: 'Clôturer quand même ?',
-  description: `Il reste ${left} chose${left > 1 ? 's' : ''} à régler. Le rapport sera figé tel quel ; vous pourrez rouvrir le mois.`,
-})
-
 // What a step shows -----------------------------------------------------------
 
 /** How far an account's statements go, and whether days are missing. */

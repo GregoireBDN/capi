@@ -864,9 +864,7 @@ describe('BudgetPage', () => {
     const confirm = await screen.findByRole('dialog', {
       name: /^Supprimer le budget Loisirs/,
     })
-    await user.click(
-      within(confirm).getByRole('button', { name: 'Supprimer le budget' }),
-    )
+    await user.click(within(confirm).getByRole('button', { name: 'Supprimer' }))
 
     await waitFor(() =>
       expect(api.budgetsControllerRemove).toHaveBeenCalledWith(

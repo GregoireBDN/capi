@@ -521,7 +521,7 @@ describe('ImportPage — drop any PDF (#793)', () => {
     ])
     await press(user, 'Annuler l’import')
     expect(
-      await screen.findByText('Les 2 documents seront retirés de Capi.'),
+      await screen.findByText('Les 2 documents seront retirés'),
     ).toBeVisible()
     await press(user, 'Retirer')
     expect(await screen.findByLabelText('Fichier CSV ou PDF')).toBeVisible()

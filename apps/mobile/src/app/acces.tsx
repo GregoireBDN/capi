@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { formatDay } from '@capi/shared/access-labels'
 import type { AccessItem } from '@capi/shared/accesses'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -95,12 +96,9 @@ export default function AccessPanel() {
   const isApp = access.kind === 'app'
   const end = () =>
     ask({
-      title: `${isApp ? 'Déconnecter' : 'Révoquer'} ${access.name} ?`,
-      about: isApp
-        ? 'L’application perd l’accès tout de suite. Pour la reconnecter, ajoute à nouveau le connecteur depuis l’assistant.'
-        : 'Ce qui l’utilise perd l’accès tout de suite. C’est définitif.',
-      action: isApp ? 'Déconnecter' : 'Révoquer',
-      cancel: 'Annuler',
+      question: isApp
+        ? QUESTIONS.assistant(access.name)
+        : QUESTIONS.access(access.name),
       run: () => {
         setFailure(null)
         void fresh.run(async () => {

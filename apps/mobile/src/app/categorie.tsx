@@ -8,15 +8,16 @@ import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import type { TransactionKind } from '@capi/shared/transaction-labels'
 import type { CategoryDto } from '#/api/types.gen'
-import { DeletePage } from '#/categories/DeletePage'
 import { Form } from '#/categories/Form'
 import type { Draft } from '#/categories/Form'
+import { MovePage } from '#/categories/MovePage'
 import {
   categoryFailure,
   createCategory,
   removeCategory,
   updateCategory,
 } from '#/categories/queries'
+import { useRemoval } from '#/categories/use-removal'
 import { IconPage } from '#/envelopes/EditorPages'
 import { haptic } from '#/lib/haptics'
 import { categoriesQuery } from '#/lib/queries'
@@ -30,7 +31,8 @@ import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * A category added or edited (#1286), a half panel: `?id=` edits that one,
- * none adds one, of the group `?kind=` names. Its icons and « Supprimer » are pages of the same panel.
+ * none adds one, of the group `?kind=` names. Its icons and the
+ * category its content moves to are pages of the same panel.
  */
 export default function CategoryPanel() {
   const { id, kind } = useLocalSearchParams<{ id?: string; kind?: string }>()
@@ -72,7 +74,7 @@ const draftOf = (
 })
 
 type Sending = 'save' | 'archive' | 'remove' | null
-type Detail = 'icon' | 'remove'
+type Detail = 'icon' | 'move'
 
 function Editor({
   category,
@@ -169,6 +171,13 @@ function Editor({
       }
     })
 
+  const removal = useRemoval({
+    category,
+    categories,
+    onRemove: remove,
+    onChoose: () => open('move'),
+  })
+
   const pages = {
     icon: (
       <IconPage
@@ -178,14 +187,16 @@ function Editor({
         onPick={(icon) => change({ icon: icon as Draft['icon'] })}
       />
     ),
-    remove: category && (
-      <DeletePage
+    move: category && (
+      <MovePage
         category={category}
-        categories={categories}
-        busy={sending === 'remove'}
-        error={error}
+        targets={removal.targets}
+        value={removal.targetId}
         onBack={back}
-        onDelete={(target) => remove(category, target)}
+        onPick={(target) => {
+          back()
+          removal.askWith(target)
+        }}
       />
     ),
   }
@@ -209,7 +220,7 @@ function Editor({
         <SaveDock
           label={category ? 'Enregistrer' : 'Ajouter'}
           onSave={save}
-          onDelete={category ? () => open('remove') : undefined}
+          onDelete={category ? removal.start : undefined}
           beside={
             category
               ? {

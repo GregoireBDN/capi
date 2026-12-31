@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   ConfirmDialog,
@@ -302,10 +303,7 @@ function RemovalDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`${words.removeTitle} du ${formatCalendarDate(snapshot.date)} ?`}
-      description="Le solde et l’historique du compte seront recalculés."
-      confirmLabel="Supprimer"
-      variant="danger"
+      question={QUESTIONS.value(words.named, formatCalendarDate(snapshot.date))}
       loading={loading}
       onConfirm={onRemoveValue}
     />

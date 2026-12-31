@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -118,14 +119,7 @@ function FormatList({ list }: { list: readonly ImportProfileDto[] }) {
         onConfirm={() => {
           if (toDelete) remove.mutate(toDelete)
         }}
-        title="Supprimer ce format ?"
-        description={
-          toDelete
-            ? `Les prochains fichiers de « ${toDelete.name} » ne seront plus reconnus : il faudra indiquer à nouveau leurs colonnes. Les imports déjà faits restent.`
-            : undefined
-        }
-        confirmLabel="Supprimer"
-        variant="danger"
+        question={QUESTIONS.format()}
         loading={remove.isPending}
       />
     </>

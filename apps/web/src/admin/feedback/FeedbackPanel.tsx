@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { Button, ConfirmDialog, IconDisc, Skeleton, cn } from '@capi/ui'
 import { FEEDBACK_KINDS } from '@capi/shared/feedback'
 import { CheckIcon, ListTodoIcon, RotateCcwIcon } from 'lucide-react'
@@ -164,10 +165,7 @@ function Settle({
         open={asking}
         onOpenChange={setAsking}
         onConfirm={() => remove.mutate(id)}
-        title="Supprimer ce retour ?"
-        description="Ses mots et son image. Sans retour."
-        confirmLabel="Supprimer"
-        variant="danger"
+        question={QUESTIONS.feedback()}
         loading={remove.isPending}
         trigger={<DeleteKey disabled={busy} />}
       />

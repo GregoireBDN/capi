@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -49,9 +50,7 @@ export function TesterSwitch({ user }: { user: AdminUserDto }) {
         onOpenChange={setAsking}
         onConfirm={() => save.mutate(false)}
         loading={save.isPending}
-        title={`Ne plus compter ${user.name} ?`}
-        description="Son temps et ses blocages sont effacés. Son compte reste."
-        confirmLabel="Ne plus compter"
+        question={QUESTIONS.stopCounting(user.name)}
       />
     </>
   )

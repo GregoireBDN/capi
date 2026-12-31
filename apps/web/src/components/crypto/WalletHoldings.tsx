@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Badge,
   Button,
@@ -354,10 +355,7 @@ export function WalletHoldings({
       <ConfirmDialog
         open={deleting !== undefined}
         onOpenChange={(open) => !open && setDeleting(undefined)}
-        title={`Supprimer ${deleting?.symbol ?? 'cet avoir'} ?`}
-        description="Cette ligne a été saisie à la main : les avoirs d’un wallet sont lus sur la blockchain. Elle ne pourra pas être saisie à nouveau."
-        confirmLabel="Supprimer"
-        variant="danger"
+        question={QUESTIONS.typedHolding(deleting?.symbol ?? 'cet avoir')}
         loading={remove.isPending}
         onConfirm={() => deleting && remove.mutate(deleting)}
       />

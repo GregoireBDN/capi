@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   cn,
@@ -218,10 +219,7 @@ export function WalletKeySheet({
       <ConfirmDialog
         open={removing}
         onOpenChange={setRemoving}
-        title="Retirer cette clé ?"
-        description="Les avoirs lus avec elle ne seront plus synchronisés. Vous pourrez l’ajouter à nouveau."
-        confirmLabel="Retirer"
-        variant="danger"
+        question={QUESTIONS.walletKey()}
         loading={remove.isPending}
         onConfirm={() => key && remove.mutate(key)}
       />
