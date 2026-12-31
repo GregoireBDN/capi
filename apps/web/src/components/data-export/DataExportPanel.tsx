@@ -2,11 +2,12 @@ import {
   EXPORT_KINDS,
   exportCount,
   exportCountLabel,
+  exportName,
   exportSince,
   fileNameOf,
 } from '@capi/shared/data-export'
 import type { ExportKind, ExportTone } from '@capi/shared/data-export'
-import { Button, IconDisc } from '@capi/ui'
+import { Button } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeftRightIcon,
@@ -62,8 +63,10 @@ function save(blob: Blob, fileName: string) {
 /**
  * Réglages › Mes données (#548; the owner's « Le petit dossier »,
  * 2026-12-30, #1784): the folder of Documents with an arrow on its flap,
- * since when under it, six tiles (an icon and a figure, the word read
- * aloud only), then « Tout télécharger », at the bottom on a phone. The
+ * since when under it, six white tiles (an icon, its name, a figure, two a
+ * line: the owner's « Côte à côte, avec les noms », 2026-12-31), then
+ * « Tout télécharger », at the bottom on a phone; on a computer the tiles
+ * and the key sit beside the folder. The
  * API wants a fresh session; when the last sign-in is too old,
  * `ReauthSheet` asks for the password or a passkey, then a last press
  * downloads (a download needs a user gesture).
@@ -101,9 +104,9 @@ export function DataExportPanel({ email }: { email: string }) {
     <section
       ref={section}
       aria-label="Mes données"
-      className="flex flex-col items-center md:items-start"
+      className="flex flex-col @min-[640px]:flex-row @min-[640px]:items-start @min-[640px]:gap-[44px]"
     >
-      <div className="flex w-full flex-col items-center md:max-w-[420px]">
+      <div className="flex flex-col items-center">
         {/* The folder downloads too; the key says so. */}
         <button
           type="button"
@@ -118,7 +121,14 @@ export function DataExportPanel({ email }: { email: string }) {
         <p className="text-muted-foreground mt-[18px] min-h-[22px] text-center text-[16.5px] leading-[22px]">
           {since}
         </p>
-        <ul aria-label="Contenu" className="mt-[26px] grid w-full grid-cols-6 gap-x-[6px]">
+      </div>
+
+      {/* Beside the folder on a computer, under it on a phone. */}
+      <div className="flex w-full flex-1 flex-col @min-[640px]:max-w-[430px] @min-[640px]:flex-none @min-[640px]:pt-[18px]">
+        <ul
+          aria-label="Contenu"
+          className="mt-[26px] grid grid-cols-1 gap-[9px] @min-[330px]:grid-cols-2 @min-[640px]:mt-0"
+        >
           {EXPORT_KINDS.map((kind) => {
             const value = summary.data?.[kind.key]
             const Icon = ICONS[kind.key]
@@ -126,19 +136,22 @@ export function DataExportPanel({ email }: { email: string }) {
               <li
                 key={kind.key}
                 aria-label={exportCountLabel(kind, value)}
-                className="flex flex-col items-center gap-[7px]"
+                className="card-surface flex min-h-[54px] min-w-0 items-center gap-[8px] rounded-[22px] px-[12px] @min-[640px]:gap-[10px] @min-[640px]:px-[14px]"
               >
-                <IconDisc
-                  color={COLORS[kind.tone]}
-                  tone="solid"
-                  shape="tile"
-                  className="aspect-square size-auto w-full max-w-[44px] rounded-[14px] text-white [&_svg]:size-[21px]"
-                >
-                  <Icon />
-                </IconDisc>
+                <Icon
+                  aria-hidden
+                  className="size-[20px] shrink-0"
+                  style={{ color: COLORS[kind.tone] }}
+                />
                 <span
                   aria-hidden
-                  className="text-[16.5px] leading-none font-semibold whitespace-nowrap tabular-nums"
+                  className="min-w-0 flex-1 truncate text-[14.5px] font-medium @min-[640px]:text-[16px]"
+                >
+                  {exportName(kind, value)}
+                </span>
+                <span
+                  aria-hidden
+                  className="text-[15px] font-semibold whitespace-nowrap tabular-nums @min-[640px]:text-[16.5px]"
                 >
                   {exportCount(value)}
                 </span>
@@ -146,20 +159,22 @@ export function DataExportPanel({ email }: { email: string }) {
             )
           })}
         </ul>
+        {/* The key at the bottom on a phone, under the thumb. */}
+        <div
+          aria-hidden
+          className="min-h-[22px] flex-1 @min-[640px]:flex-none"
+        />
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          iconStart={<DownloadIcon />}
+          loading={downloading}
+          onClick={() => void download()}
+        >
+          Tout télécharger
+        </Button>
       </div>
-
-      {/* The key at the bottom on a phone, under the thumb. */}
-      <div aria-hidden className="min-h-[30px] flex-1 md:flex-none" />
-      <Button
-        type="button"
-        size="lg"
-        className="w-full md:max-w-[420px]"
-        iconStart={<DownloadIcon />}
-        loading={downloading}
-        onClick={() => void download()}
-      >
-        Tout télécharger
-      </Button>
 
       <ReauthSheet
         open={reauthOpen}
