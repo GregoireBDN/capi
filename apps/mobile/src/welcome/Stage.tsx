@@ -229,7 +229,8 @@ export function Screen({
               minHeight: 48,
               flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'space-between',
+              // Alone in the bar (an admin's message), the name is centred.
+              justifyContent: onBack || onSkip ? 'space-between' : 'center',
             }}
           >
             {onBack && (

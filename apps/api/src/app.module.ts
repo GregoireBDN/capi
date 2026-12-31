@@ -28,6 +28,7 @@ import { AdminModule, EmailAdminModule } from '#/admin'
 import { UsageModule } from '#/usage'
 import { TestersReportModule } from '#/testers-report'
 import { FeedbackModule } from '#/feedback'
+import { AnnouncementsModule } from '#/announcements'
 import { EmailModule } from '#/email'
 import { ForecastModule } from '#/forecast'
 import { HealthModule } from '#/health'
@@ -77,6 +78,7 @@ import { ModulesModule } from '#/modules'
     AdminModule,
     UsageModule,
     FeedbackModule,
+    AnnouncementsModule,
     TestersReportModule,
     TransparencyModule,
     NotificationsModule,

@@ -9,6 +9,7 @@
     "noEmit": false
   },
   "files": [
+    "src/announcements.ts",
     "src/ask-capi.ts",
     "src/documents.ts",
     "src/feedback.ts",

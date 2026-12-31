@@ -14,7 +14,7 @@ This page is the index (#1498): each part has its file in [`mobile/`](mobile/con
 | [`dashboard.md`](mobile/dashboard.md)             | Dashboard, « À faire »                                                                                     |
 | [`operations.md`](mobile/operations.md)           | Opérations                                                                                                 |
 | [`subscriptions.md`](mobile/subscriptions.md)     | Abonnements                                                                                                |
-| [`shared-expenses.md`](mobile/shared-expenses.md) | Remboursements, the contacts                                                                           |
+| [`shared-expenses.md`](mobile/shared-expenses.md) | Remboursements, the contacts                                                                               |
 | [`budget.md`](mobile/budget.md)                   | Budget                                                                                                     |
 | [`crypto.md`](mobile/crypto.md)                   | Crypto                                                                                                     |
 | [`accounts.md`](mobile/accounts.md)               | Patrimoine, Placements                                                                                     |
@@ -26,5 +26,6 @@ This page is the index (#1498): each part has its file in [`mobile/`](mobile/con
 | [`cars-salary.md`](mobile/cars-salary.md)         | Voitures, Salaire                                                                                          |
 | [`settings.md`](mobile/settings.md)               | Réglages, Assistants                                                                                       |
 | [`../search.md`](search.md)                       | The search that finds anything (`/rechercher`), the web's own                                              |
+| [`../announcements.md`](announcements.md)         | The admin's message over the tabs (`/message`), the web's own                                              |
 | [`comparison.md`](mobile/comparison.md)           | Every page against the web's: same, or the difference and its issue (#1505)                                |
 | [`builds.md`](mobile/builds.md)                   | The installed app: identity, builds, staying compatible with the API (#1500)                               |

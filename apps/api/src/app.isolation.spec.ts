@@ -8,6 +8,7 @@ import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from './app.module'
+import { addDays, parisToday } from '#/common/calendar'
 import { AccessTokensService } from './auth/access-tokens/access-tokens.service'
 import { createFastifyAdapter } from './config/fastify-adapter'
 import { createOpenApiDocument } from './config/swagger'
@@ -412,6 +413,9 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             notifications: 'push_subscriptions',
             invitations: 'invitations',
           }
+          // A message (#1850) that names B, and nobody else.
+          if (prefix === 'announcements')
+            return firstOf('announcement_people')?.announcement_id as string
           // A captured line (#1017) is a manual transaction.
           if (prefix === 'capture') {
             return firstOf('transactions', (row) => row.manual === true)
@@ -862,6 +866,21 @@ async function seedMissingRows(tx: Tx, userId: string) {
     codeHash: 'b'.repeat(64),
     expiresAt: new Date(Date.now() + 86_400_000),
   })
+  const audience = 'picked' as const
+  const [message] = await tx
+    .insert(schema.announcementsTable)
+    .values({
+      kind: 'text',
+      title: 'Message pour B',
+      audience,
+      repeat: 'once',
+      startsOn: parisToday(),
+      endsOn: addDays(parisToday(), 6),
+    })
+    .returning({ announcementId: schema.announcementsTable.id })
+  await tx
+    .insert(schema.announcementPeopleTable)
+    .values({ ...message, userId, audience })
   await tx.insert(schema.webauthnCredentialsTable).values({
     userId,
     credentialId: `cred-${userId}`,

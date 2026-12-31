@@ -22,7 +22,7 @@ export interface ExtraFile {
 export const ME = sql`app_user_id()`
 
 /** Who the user is and how they sign in. */
-export function identityFiles(): ExtraFile[] {
+function identityFiles(): ExtraFile[] {
   return [
     {
       path: 'compte/profil.csv',
@@ -32,7 +32,8 @@ export function identityFiles(): ExtraFile[] {
                email_verified_at::text, role::text, status::text, theme::text,
                last_sign_in_at::text, privacy_notice_seen_at::text,
                terms_accepted_at::text, terms_version::text,
-               disabled_at::text, tester_since::text, usage_refused_at::text
+               disabled_at::text, tester_since::text, usage_refused_at::text,
+               app_opened_at::text
           from users where id = ${ME}`,
     },
     {
@@ -70,8 +71,29 @@ export function identityFiles(): ExtraFile[] {
   ]
 }
 
+/** The admin's messages (#1850): which named them, which they saw. */
+function announcementFiles(): ExtraFile[] {
+  return [
+    {
+      path: 'compte/messages-de-capi.csv',
+      tables: ['announcement_people', 'announcement_views'],
+      query: sql`
+        select a.kind, a.title, a.starts_on::text, a.ends_on::text,
+               (p.user_id is not null)::text as named_me,
+               v.last_shown_on::text, v.done_at::text
+          from announcements a
+          left join announcement_people p
+            on p.announcement_id = a.id and p.user_id = ${ME}
+          left join announcement_views v
+            on v.announcement_id = a.id and v.user_id = ${ME}
+         where p.user_id is not null or v.user_id is not null
+         order by a.starts_on, a.created_at`,
+    },
+  ]
+}
+
 /** What a tester's use of Capi counted with their name (#1523). */
-export function testerFiles(): ExtraFile[] {
+function testerFiles(): ExtraFile[] {
   return [
     {
       path: 'compte/temps-dans-capi.csv',
@@ -91,3 +113,10 @@ export function testerFiles(): ExtraFile[] {
     },
   ]
 }
+
+/** The user's rows of the identity tables: who they are, their trial, their messages. */
+export const accountFiles = (): ExtraFile[] => [
+  ...identityFiles(),
+  ...testerFiles(),
+  ...announcementFiles(),
+]

@@ -145,6 +145,12 @@ async function seedTester(
       name: tester.name,
       createdAt: joined,
       testerSince: joined,
+      lastSignInAt: at(
+        addDays(
+          today,
+          -Math.min(tester.joined, ...Object.keys(tester.minutes).map(Number)),
+        ),
+      ),
       usageRefusedAt: tester.refused ? joined : null,
     })
     .returning({ userId: usersTable.id })

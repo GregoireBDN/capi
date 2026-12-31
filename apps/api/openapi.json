@@ -3336,6 +3336,257 @@
         ]
       }
     },
+    "/api/announcements/next": {
+      "post": {
+        "description": "Asked once each time Capi is opened. Opened in the phone app, it notes that this user has it.",
+        "operationId": "AnnouncementsController_next",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextAnnouncementDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The message to show now, if any",
+        "tags": [
+          "Announcements"
+        ]
+      }
+    },
+    "/api/announcements/{id}/view": {
+      "put": {
+        "operationId": "AnnouncementsController_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementViewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not a message for them now."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A message was shown, or what it asks is done",
+        "tags": [
+          "Announcements"
+        ]
+      }
+    },
+    "/api/admin/announcements": {
+      "get": {
+        "description": "How many saw each, never who. Of each person: first name, tester, « Code anti-oubli », phone app, here lately; nothing of their money.",
+        "operationId": "AdminAnnouncementsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnnouncementsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such message."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The messages, and whom one can be for (admin)",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "post": {
+        "operationId": "AdminAnnouncementsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Words, days or people not right."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such message."
+          },
+          "409": {
+            "description": "Nobody to show it to, or no phone app to install yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Show a message to some users (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/announcements/{id}/stop": {
+      "post": {
+        "operationId": "AdminAnnouncementsController_stop",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such message."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Stop showing a message (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/announcements/{id}": {
+      "delete": {
+        "operationId": "AdminAnnouncementsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such message."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a message and who saw it (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/testers-report": {
       "get": {
         "operationId": "ReportAccessController_read",
@@ -20928,6 +21179,341 @@
         },
         "required": [
           "state"
+        ]
+      },
+      "AskAnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string",
+            "enum": [
+              "app",
+              "iphone",
+              "computer",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "surface"
+        ]
+      },
+      "AnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "app",
+              "code",
+              "text"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "statements",
+              "budget",
+              "accounts",
+              "notifications",
+              "modules",
+              null
+            ],
+            "nullable": true
+          },
+          "installUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the phone app is installed from; for `app` only."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "page",
+          "installUrl"
+        ]
+      },
+      "NextAnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "announcement": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnnouncementDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "announcement"
+        ]
+      },
+      "AnnouncementViewDto": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "description": "True: what it asks is done, it never comes back."
+          }
+        },
+        "required": [
+          "done"
+        ]
+      },
+      "AdminAnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "app",
+              "code",
+              "text"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "statements",
+              "budget",
+              "accounts",
+              "notifications",
+              "modules",
+              null
+            ],
+            "nullable": true
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "testers",
+              "without_app",
+              "without_code",
+              "away",
+              "picked"
+            ]
+          },
+          "repeat": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily"
+            ]
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "seen": {
+            "type": "integer",
+            "description": "How many people saw it."
+          },
+          "people": {
+            "type": "integer",
+            "description": "How many it is for, those who saw it included."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "page",
+          "audience",
+          "repeat",
+          "startsOn",
+          "endsOn",
+          "stoppedAt",
+          "seen",
+          "people"
+        ]
+      },
+      "AnnouncementPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "First name only."
+          },
+          "tester": {
+            "type": "boolean"
+          },
+          "hasCode": {
+            "type": "boolean",
+            "description": "Has a « Code anti-oubli »."
+          },
+          "hasApp": {
+            "type": "boolean",
+            "description": "Opened the phone app once."
+          },
+          "away": {
+            "type": "boolean",
+            "description": "Not here for two weeks."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tester",
+          "hasCode",
+          "hasApp",
+          "away"
+        ]
+      },
+      "AdminAnnouncementsDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "Europe/Paris."
+          },
+          "announcements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnnouncementDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementPersonDto"
+            }
+          },
+          "installable": {
+            "type": "boolean",
+            "description": "Whether the phone app can be installed (`TESTFLIGHT_URL`)."
+          }
+        },
+        "required": [
+          "today",
+          "announcements",
+          "people",
+          "installable"
+        ]
+      },
+      "CreateAnnouncementDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "app",
+              "code",
+              "text"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "For a written message (`text`) only, as `body` and `page`."
+          },
+          "body": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "statements",
+              "budget",
+              "accounts",
+              "notifications",
+              "modules",
+              null
+            ],
+            "nullable": true
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "testers",
+              "without_app",
+              "without_code",
+              "away",
+              "picked"
+            ]
+          },
+          "people": {
+            "description": "Whom it names, for the audience `picked` only.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "repeat": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily"
+            ]
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "body",
+          "page",
+          "audience",
+          "people",
+          "repeat",
+          "startsOn",
+          "endsOn"
         ]
       },
       "ReportAccessDto": {

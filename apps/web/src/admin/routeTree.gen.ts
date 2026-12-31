@@ -20,6 +20,8 @@ import { Route as AdminUsageRouteImport } from './routes/_admin/usage'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AdminDashboardIndexRouteImport } from './routes/_admin/dashboard.index'
 import { Route as AdminDashboardTimeRouteImport } from './routes/_admin/dashboard.time'
+import { Route as AdminMessagesIndexRouteImport } from './routes/_admin/messages.index'
+import { Route as AdminMessagesNewRouteImport } from './routes/_admin/messages.new'
 import { Route as AdminSettingsIndexRouteImport } from './routes/_admin/settings.index'
 import { Route as AdminSettingsAccountRouteImport } from './routes/_admin/settings.account'
 import { Route as AdminSettingsSecurityRouteImport } from './routes/_admin/settings.security'
@@ -78,6 +80,16 @@ const AdminDashboardTimeRoute = AdminDashboardTimeRouteImport.update({
   path: '/dashboard/time',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminMessagesIndexRoute = AdminMessagesIndexRouteImport.update({
+  id: '/messages/',
+  path: '/messages/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMessagesNewRoute = AdminMessagesNewRouteImport.update({
+  id: '/messages/new',
+  path: '/messages/new',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -104,9 +116,11 @@ export interface FileRoutesByFullPath {
   '/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/time': typeof AdminDashboardTimeRoute
+  '/messages/new': typeof AdminMessagesNewRoute
   '/settings/account': typeof AdminSettingsAccountRoute
   '/settings/security': typeof AdminSettingsSecurityRoute
   '/dashboard/': typeof AdminDashboardIndexRoute
+  '/messages/': typeof AdminMessagesIndexRoute
   '/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -119,9 +133,11 @@ export interface FileRoutesByTo {
   '/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
   '/dashboard/time': typeof AdminDashboardTimeRoute
+  '/messages/new': typeof AdminMessagesNewRoute
   '/settings/account': typeof AdminSettingsAccountRoute
   '/settings/security': typeof AdminSettingsSecurityRoute
   '/dashboard': typeof AdminDashboardIndexRoute
+  '/messages': typeof AdminMessagesIndexRoute
   '/settings': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -136,9 +152,11 @@ export interface FileRoutesById {
   '/_admin/usage': typeof AdminUsageRoute
   '/api/$': typeof ApiSplatRoute
   '/_admin/dashboard/time': typeof AdminDashboardTimeRoute
+  '/_admin/messages/new': typeof AdminMessagesNewRoute
   '/_admin/settings/account': typeof AdminSettingsAccountRoute
   '/_admin/settings/security': typeof AdminSettingsSecurityRoute
   '/_admin/dashboard/': typeof AdminDashboardIndexRoute
+  '/_admin/messages/': typeof AdminMessagesIndexRoute
   '/_admin/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -153,9 +171,11 @@ export interface FileRouteTypes {
     | '/usage'
     | '/api/$'
     | '/dashboard/time'
+    | '/messages/new'
     | '/settings/account'
     | '/settings/security'
     | '/dashboard/'
+    | '/messages/'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -168,9 +188,11 @@ export interface FileRouteTypes {
     | '/usage'
     | '/api/$'
     | '/dashboard/time'
+    | '/messages/new'
     | '/settings/account'
     | '/settings/security'
     | '/dashboard'
+    | '/messages'
     | '/settings'
   id:
     | '__root__'
@@ -184,9 +206,11 @@ export interface FileRouteTypes {
     | '/_admin/usage'
     | '/api/$'
     | '/_admin/dashboard/time'
+    | '/_admin/messages/new'
     | '/_admin/settings/account'
     | '/_admin/settings/security'
     | '/_admin/dashboard/'
+    | '/_admin/messages/'
     | '/_admin/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -277,6 +301,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardTimeRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/messages/': {
+      id: '/_admin/messages/'
+      path: '/messages'
+      fullPath: '/messages/'
+      preLoaderRoute: typeof AdminMessagesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/messages/new': {
+      id: '/_admin/messages/new'
+      path: '/messages/new'
+      fullPath: '/messages/new'
+      preLoaderRoute: typeof AdminMessagesNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/settings/': {
       id: '/_admin/settings/'
       path: '/settings'
@@ -307,9 +345,11 @@ interface AdminRouteChildren {
   AdminTestersRoute: typeof AdminTestersRoute
   AdminUsageRoute: typeof AdminUsageRoute
   AdminDashboardTimeRoute: typeof AdminDashboardTimeRoute
+  AdminMessagesNewRoute: typeof AdminMessagesNewRoute
   AdminSettingsAccountRoute: typeof AdminSettingsAccountRoute
   AdminSettingsSecurityRoute: typeof AdminSettingsSecurityRoute
   AdminDashboardIndexRoute: typeof AdminDashboardIndexRoute
+  AdminMessagesIndexRoute: typeof AdminMessagesIndexRoute
   AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
@@ -319,9 +359,11 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminTestersRoute: AdminTestersRoute,
   AdminUsageRoute: AdminUsageRoute,
   AdminDashboardTimeRoute: AdminDashboardTimeRoute,
+  AdminMessagesNewRoute: AdminMessagesNewRoute,
   AdminSettingsAccountRoute: AdminSettingsAccountRoute,
   AdminSettingsSecurityRoute: AdminSettingsSecurityRoute,
   AdminDashboardIndexRoute: AdminDashboardIndexRoute,
+  AdminMessagesIndexRoute: AdminMessagesIndexRoute,
   AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 

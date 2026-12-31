@@ -1,10 +1,10 @@
 import '#/load-env'
-import { eq, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { env } from '#/config/env'
 import { APP_ROLE, DEPLOY_APPLICATION_NAME, ensureAppRole } from './app-role'
-import { seedOwnerExtras } from './demo/demo-gift-card'
+import { seedDemoAccounts } from './demo/demo-accounts'
 import { assertDemoTarget, DemoTargetError } from './demo/guard'
 import {
   DEMO_ADMIN_EMAIL,
@@ -12,11 +12,7 @@ import {
   DEMO_FRIEND,
   DEMO_INVITATION,
   DEMO_PASSWORD,
-  generateDemoData,
   hasExistingData,
-  seedDemoLink,
-  seedDemoPeople,
-  seedDemoSharedBudget,
   wipeAllData,
 } from './demo/demo-data'
 import { DEMO_SHARED_LINK } from './demo/demo-constants'
@@ -92,29 +88,7 @@ async function main() {
       // As the API reads (#557): the demo's own services see one user's
       // rows at a time, as they would in a request.
       await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
-      const main = await generateDemoData(tx)
-      // A second user (#559): staging shows that neither sees the other.
-      await generateDemoData(tx, { user: DEMO_FRIEND })
-      // A pending invitation (#546) from the admin account (#704):
-      // previews send no email. And invented testers (#1683).
-      const [admin] = await tx
-        .select({ id: schema.usersTable.id })
-        .from(schema.usersTable)
-        .where(eq(schema.usersTable.email, DEMO_ADMIN_EMAIL))
-      await seedDemoPeople(tx, admin.id)
-      const [owner] = await tx
-        .select({ id: schema.usersTable.id })
-        .from(schema.usersTable)
-        .where(eq(schema.usersTable.email, DEMO_EMAIL))
-      // The owner's « Alex » linked to the friend's account (#561).
-      const [friend] = await tx
-        .select({ id: schema.usersTable.id })
-        .from(schema.usersTable)
-        .where(eq(schema.usersTable.email, DEMO_FRIEND.email))
-      await seedDemoLink(tx, owner.id, friend.id)
-      // A budget the two share (#562), the journal (#1058), a gift card (#941).
-      await seedDemoSharedBudget(tx, owner.id, friend.id)
-      return seedOwnerExtras(tx, owner.id).then(() => main)
+      return seedDemoAccounts(tx, databaseName)
     })
     if (!result && ifEmpty) {
       console.log(

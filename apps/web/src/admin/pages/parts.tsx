@@ -69,6 +69,7 @@ export function Panel({
   description,
   open,
   onClose,
+  onBack,
   className,
   children,
 }: {
@@ -76,6 +77,8 @@ export function Panel({
   description?: ReactNode
   open: boolean
   onClose: () => void
+  /** ‹ back to what the panel showed before. */
+  onBack?: () => void
   /** Its width on a computer, when not the usual one. */
   className?: string
   children: ReactNode
@@ -84,7 +87,7 @@ export function Panel({
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <HalfSheetContent isMobile={phone} className={className}>
-        <SheetBar title={title} description={description} />
+        <SheetBar title={title} description={description} onBack={onBack} />
         <FormSheetBody className="pt-1 pb-6">{children}</FormSheetBody>
       </HalfSheetContent>
     </Sheet>
