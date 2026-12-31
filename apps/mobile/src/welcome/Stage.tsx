@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react-native'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -189,15 +190,19 @@ export function Drifts() {
 /**
  * A screen of the welcome: its background (the action colour, or the pale
  * page for « Ton mois »), its own bar with Capi's name and « Passer », the
- * step's parts, and where one is of the four steps.
+ * step's parts, and where one is of the four steps. With `onBack`, a
+ * screen alone (the « Code anti-oubli » from Réglages): a way back on the
+ * left, the name in the middle, no « Passer » and no steps.
  */
 export function Screen({
   step,
   onSkip,
+  onBack,
   children,
 }: {
-  step: 1 | 2 | 3 | 4
-  onSkip: () => void
+  step?: 1 | 2 | 3 | 4
+  onSkip?: () => void
+  onBack?: () => void
   children: ReactNode
 }) {
   const theme = useTheme()
@@ -227,6 +232,25 @@ export function Screen({
               justifyContent: 'space-between',
             }}
           >
+            {onBack && (
+              <Press
+                accessibilityLabel="Retour"
+                onPress={() => {
+                  haptic.key()
+                  onBack()
+                }}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: ink.veil,
+                }}
+              >
+                <ChevronLeft size={24} color={ink.text} />
+              </Press>
+            )}
             <View
               accessible
               accessibilityRole="image"
@@ -234,54 +258,59 @@ export function Screen({
             >
               <Name height={26} color={ink.blue ? ink.text : undefined} />
             </View>
-            <Press
-              onPress={() => {
-                haptic.key()
-                onSkip()
-              }}
-              style={{
-                minHeight: 44,
-                paddingLeft: 12,
-                justifyContent: 'center',
-              }}
-            >
-              <T size={17} weight={500} color={ink.soft}>
-                Passer
-              </T>
-            </Press>
+            {onBack && <View style={{ width: 44 }} />}
+            {onSkip && (
+              <Press
+                onPress={() => {
+                  haptic.key()
+                  onSkip()
+                }}
+                style={{
+                  minHeight: 44,
+                  paddingLeft: 12,
+                  justifyContent: 'center',
+                }}
+              >
+                <T size={17} weight={500} color={ink.soft}>
+                  Passer
+                </T>
+              </Press>
+            )}
           </View>
           <View style={{ flex: 1, gap: 16, paddingTop: 28 }}>
             <View style={{ flexGrow: 0.7, marginBottom: -16 }} />
             {children}
           </View>
-          <View
-            accessible
-            accessibilityLabel={`Étape ${step} sur 4`}
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'center',
-              gap: 6,
-              paddingTop: 16,
-              paddingBottom: 4,
-            }}
-          >
-            {[1, 2, 3, 4].map((dot) => (
-              <View
-                key={dot}
-                style={{
-                  height: 6,
-                  width: dot === step ? 22 : 6,
-                  borderRadius: 3,
-                  backgroundColor:
-                    dot === step
-                      ? ink.blue
-                        ? ink.text
-                        : theme.primary
-                      : ink.track,
-                }}
-              />
-            ))}
-          </View>
+          {step && (
+            <View
+              accessible
+              accessibilityLabel={`Étape ${step} sur 4`}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: 6,
+                paddingTop: 16,
+                paddingBottom: 4,
+              }}
+            >
+              {[1, 2, 3, 4].map((dot) => (
+                <View
+                  key={dot}
+                  style={{
+                    height: 6,
+                    width: dot === step ? 22 : 6,
+                    borderRadius: 3,
+                    backgroundColor:
+                      dot === step
+                        ? ink.blue
+                          ? ink.text
+                          : theme.primary
+                        : ink.track,
+                  }}
+                />
+              ))}
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

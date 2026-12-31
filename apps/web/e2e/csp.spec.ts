@@ -113,19 +113,6 @@ test('signed-in pages load with no CSP violation', async ({
   await expect(later.or(home).first()).toBeVisible()
   if (await later.isVisible()) await later.click()
   await expect(page).toHaveURL(/\/dashboard/)
-  // Then the recovery key's sheet (#745), until one is saved.
-  const recoveryLater = page
-    .getByRole('dialog', { name: 'Code anti-oubli' })
-    .getByRole('button', { name: 'Plus tard' })
-  if (
-    await recoveryLater
-      .waitFor({ timeout: 3000 })
-      .then(() => true)
-      .catch(() => false)
-  ) {
-    await recoveryLater.click()
-  }
-
   // The main pages, loaded one by one (the phone and desktop navigations
   // differ, #709).
   for (const path of ['/budget', '/accounts', '/transactions']) {
