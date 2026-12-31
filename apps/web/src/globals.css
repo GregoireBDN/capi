@@ -739,6 +739,9 @@ img[data-broken] {
     gap: 7px;
     min-width: 0;
   }
+  [data-page-header][data-group][data-folded] > [data-page-header-bar] {
+    height: calc(var(--head-line) + var(--head-tabs));
+  }
   /* 23px of title, 17px of words: alone, the title is in the middle. */
   [data-page-header][data-folded] [data-head-column] {
     flex: 1;
@@ -874,6 +877,33 @@ img[data-broken] {
   [data-head-amount] {
     transition: none;
   }
+}
+
+/* A group's tabs: the header's second line, whole or folded, until a
+   computer has room for them in the title's own. */
+@media (width < 72rem) {
+  [data-page-header][data-group] {
+    --head-tabs: 54px;
+  }
+  [data-page-header][data-group] > [data-page-header-bar] {
+    padding-block-end: var(--head-tabs);
+  }
+  [data-head-tabs] {
+    position: absolute;
+    inset: auto 1rem 0;
+  }
+  [data-page-header][data-folded] [data-head-tabs] {
+    bottom: 8px;
+  }
+}
+@media (40rem <= width < 72rem) {
+  [data-head-tabs] {
+    inset-inline: 1.5rem;
+  }
+}
+/* A short group chosen while the header is folded keeps it folded. */
+[data-page-folded]:has([data-page-header][data-group]) #main-content {
+  min-height: calc(100dvh + 8rem);
 }
 
 /* The folded page header on a computer (the owner's « Collé au cadre »,

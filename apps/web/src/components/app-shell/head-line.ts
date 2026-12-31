@@ -11,15 +11,15 @@ export function headLine({
   figure: passed,
   description,
   atRest = false,
-  group,
+  group = false,
 }: {
   figure: HeadFigure | null
   /** What is under the title: words, or the month. */
   description: ReactNode
   /** It does not stay there (`descriptionAtRest`). */
   atRest?: boolean
-  /** The group shown, whose own key keeps the figure's place. */
-  group?: string
+  /** One group at a time: its own key keeps the figure's place. */
+  group?: boolean
 }): {
   value: string | null
   /** In place of the description. */
@@ -36,13 +36,13 @@ export function headLine({
     'data-group'?: ''
   }
 } {
-  const figure = group === undefined ? passed : null
+  const figure = group ? null : passed
   const kept = atRest ? undefined : description
   const own = typeof kept === 'string' ? kept : undefined
   const said = headWords({
     figure,
     month: Boolean(kept) && own === undefined,
-    words: group ?? own,
+    words: own,
   })
   const value = figure?.value ?? null
   const words = said === own ? null : said
@@ -53,7 +53,7 @@ export function headLine({
       'data-two-lines': mark(said !== null || Boolean(kept)),
       'data-says': mark(words !== null),
       'data-shows': mark(value !== null),
-      'data-group': mark(group !== undefined),
+      'data-group': mark(group),
     },
   }
 }

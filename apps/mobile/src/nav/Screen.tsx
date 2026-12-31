@@ -9,7 +9,12 @@ import {
   useState,
 } from 'react'
 import type { ComponentRef, ReactNode, RefObject } from 'react'
-import { RefreshControl, StyleSheet, View } from 'react-native'
+import {
+  RefreshControl,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import type { FlatList, FlatListProps, ScrollView } from 'react-native'
 import Animated, {
   useAnimatedReaction,
@@ -31,8 +36,9 @@ import type { Place } from '#/lib/kept-place'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { barRoom } from '#/ui/TabBar'
-import { HEAD } from './head-places'
+import { HEAD, TABS } from './head-places'
 import { HeadGround } from './HeadGround'
+import { HeadTabs } from './HeadTabs'
 import { HeadSlot, HeadStateContext } from './head-slot'
 import type { HeadPart } from './head-slot'
 
@@ -109,6 +115,8 @@ interface Frame {
   /** The room the header, then the main key (`Docked`), take over it. */
   top: number
   foot: number
+  /** Its header is on its one line. */
+  folded: boolean
   /** Where it stood before « Mode discret » drew it anew. */
   left: Place | null
   /** The rows of its list a finger has reached. */
@@ -204,6 +212,7 @@ function Held({ children }: { children: (frame: Frame) => ReactNode }) {
     [],
   )
   const { page, watch, state, ...held } = useHead(top + HEAD.line)
+  const tabs = parts.tabs ? TABS.room : 0
   const under = parts.under ?? null
   return (
     <HeadSlot.Provider value={put}>
@@ -230,19 +239,21 @@ function Held({ children }: { children: (frame: Frame) => ReactNode }) {
           )}
           {children({
             ...held,
-            top: parts.head ? top + HEAD.whole : 0,
+            folded: state.folded,
+            top: parts.head ? top + HEAD.whole + tabs : 0,
             foot: parts.foot ? FOOT.key + FOOT.under : 0,
           })}
           {parts.foot && <Foot>{parts.foot}</Foot>}
           {parts.head && (
             <HeadGround
               fold={state.fold}
-              whole={top + HEAD.whole}
-              folded={top + HEAD.line}
+              whole={top + HEAD.whole + tabs}
+              folded={top + HEAD.line + tabs}
             >
               <HeadStateContext.Provider value={{ ...state, under }}>
                 {parts.head}
               </HeadStateContext.Provider>
+              {parts.tabs && <HeadTabs>{parts.tabs}</HeadTabs>}
             </HeadGround>
           )}
         </View>
@@ -302,6 +313,8 @@ type ScreenProps = {
   /** The page is at least as tall as the screen: its last block can sit
    *  at the bottom. */
   fill?: boolean
+  /** The group shown under the header's tabs: another starts at its top. */
+  shown?: string
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
 }
@@ -316,7 +329,8 @@ function Scrolling({
   still = false,
   fill = false,
   onPull,
-  frame: { scrolled, top, foot, left },
+  shown,
+  frame: { scrolled, top, foot, left, folded },
 }: ScreenProps & { frame: Frame }) {
   const { style, room, pull } = usePage(top, onPull)
   const own = useRef<ComponentRef<typeof ScrollView>>(null)
@@ -325,6 +339,14 @@ function Scrolling({
   useLayoutEffect(() => {
     if (left) scroll.current?.scrollTo({ y: left.moved, animated: false })
   }, [left, scroll])
+  const { height } = useWindowDimensions()
+  const last = useRef(shown)
+  useLayoutEffect(() => {
+    if (last.current === shown) return
+    last.current = shown
+    // The header stays folded: its tabs do not move from under the finger.
+    if (folded) scroll.current?.scrollTo({ y: ROOM, animated: false })
+  }, [shown, folded, scroll])
   return (
     <Animated.ScrollView
       // Reanimated types this ref as never: it is the scroll view itself.
@@ -339,6 +361,8 @@ function Scrolling({
         paddingBottom: room.paddingBottom + foot,
         gap: 28,
         flexGrow: fill ? 1 : 0,
+        // A short group keeps the header folded too.
+        minHeight: shown && folded ? height + ROOM : undefined,
       }}
       scrollEnabled={!still}
       refreshControl={pull}

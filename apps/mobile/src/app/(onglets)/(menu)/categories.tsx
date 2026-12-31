@@ -110,11 +110,18 @@ export default function CategoriesPage() {
   const archived = own.filter((category) => category.archivedAt)
   const name = KIND_GROUP_LABELS[kind]
   return (
-    <Screen>
+    <Screen shown={kind}>
       <PageHeader
         {...HEAD}
         group={{
-          name,
+          tabs: (
+            <Segments
+              label="Type de catégorie"
+              options={TABS}
+              value={kind}
+              onChange={setKind}
+            />
+          ),
           end: (
             <AddPill
               label={`Ajouter une catégorie, ${name}`}
@@ -122,12 +129,6 @@ export default function CategoriesPage() {
             />
           ),
         }}
-      />
-      <Segments
-        label="Type de catégorie"
-        options={TABS}
-        value={kind}
-        onChange={setKind}
       />
       <Rows categories={own.filter((category) => !category.archivedAt)} />
       {archived.length > 0 && (

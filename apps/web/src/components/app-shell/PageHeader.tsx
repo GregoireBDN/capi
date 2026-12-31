@@ -48,11 +48,11 @@ interface PageHeaderProps {
    */
   trailing?: ReactNode
   /**
-   * The group the page shows, one at a time under tabs (Catégories, the
-   * owner's « Onglets », 2026-12-31): what ends the title's line, always
-   * there, and once folded its name in small under the title.
+   * One group at a time under tabs (Catégories, the owner's « Onglets »,
+   * 2026-12-31): the tabs and what ends the title's line stay in the
+   * header, folded or not. Another group `shown` starts at its top.
    */
-  group?: { name: string; end: ReactNode }
+  group?: { shown: string; tabs: ReactNode; end: ReactNode }
 }
 
 /**
@@ -76,11 +76,6 @@ const FOLDED = {
   // `zoom`: the month's picker is a popover placed on it.
   column:
     'md:group-data-[folded]/head:flex md:group-data-[folded]/head:items-center md:group-data-[folded]/head:justify-between md:group-data-[folded]/head:gap-3',
-  // With a group's name under the title: two lines, close together. They
-  // take the bar's own padding, for the header to stay as tall as the
-  // chrome's band around it (`--fold-band`).
-  named:
-    'md:group-data-[folded]/head:flex-col md:group-data-[folded]/head:items-start md:group-data-[folded]/head:justify-center md:group-data-[folded]/head:gap-0 md:group-data-[folded]/head:-my-[0.22rem] md:group-data-[folded]/head:[&_h1]:text-base md:group-data-[folded]/head:[&_h1]:leading-[1.15]',
   row: 'group-data-[folded]/head:min-h-0 group-data-[folded]/head:min-w-0 group-data-[folded]/head:flex-nowrap',
   title:
     'md:group-data-[folded]/head:truncate md:group-data-[folded]/head:text-lg md:group-data-[folded]/head:leading-snug',
@@ -216,19 +211,22 @@ function HeaderDescription({
 }
 
 /**
- * The group shown, under a computer's folded title once its tabs have
- * scrolled away (a phone's is `HeadWords`).
- * Out of the readers' way: the list says its own name.
+ * The group's tabs, in the header on every width (the owner, 2026-12-31:
+ * « qu'elle soit intégrée même au header »): on a computer in the title's
+ * line, on a phone or a narrow window a line of their own under it
+ * (`globals.css`), folded or not.
  */
-function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
+function GroupTabs({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
   return (
-    <p
-      aria-hidden
-      className="text-primary hidden w-full truncate text-xs leading-[1.15] font-semibold md:group-data-[folded]/head:block"
+    <div
+      data-head-part
+      data-head-tabs
+      // The narrowest phones: a step smaller, the three names whole.
+      className="max-[360px]:[&_button]:text-[0.8rem] min-[72rem]:-my-2 min-[72rem]:w-[15rem] min-[72rem]:shrink-0"
     >
-      {group.name}
-    </p>
+      {group.tabs}
+    </div>
   )
 }
 
@@ -236,7 +234,7 @@ function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
 function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
   return (
-    <div data-head-part="phone" className="shrink-0 md:-my-2">
+    <div data-head-part className="shrink-0 md:-my-2">
       {group.end}
     </div>
   )
@@ -267,12 +265,12 @@ export function PageHeader({
   const setTitleEndSlot = useSetPageTitleEndSlot()
   const lead = pageLead(back, leading)
   const fit = useTrailingFit(Boolean(trailing), title)
-  const pinned = usePinnedHeader()
+  const pinned = usePinnedHeader(group?.shown)
   const line = headLine({
     figure: pinned.figure,
     description,
     atRest: descriptionAtRest,
-    group: group?.name,
+    group: Boolean(group),
   })
   const amount = useLeaving(line.value)
   const beside = fit.under ? undefined : trailing
@@ -330,7 +328,6 @@ export function PageHeader({
                 'relative',
                 lead && 'min-w-0 flex-1',
                 FOLDED.column,
-                group && FOLDED.named,
               )}
             >
               {trailing && (
@@ -393,8 +390,8 @@ export function PageHeader({
                 atRest={descriptionAtRest}
               />
               <HeadWords words={line.words} />
-              <GroupName group={group} />
             </div>
+            <GroupTabs group={group} />
             <GroupEnd group={group} />
             {beside && (
               <div
