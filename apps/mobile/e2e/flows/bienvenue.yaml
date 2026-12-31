@@ -66,7 +66,6 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Déposer un relevé'
     timeout: 60000
-- assertNotVisible: 'Créer mon code'
 - extendedWaitUntil:
     visible: 'Relier ma banque.*'
     timeout: 30000

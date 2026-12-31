@@ -18,6 +18,8 @@ const NOT_A_PANEL = [
   'ui/StepDock.tsx',
   'ui/TurnLine.tsx',
   'ui/WeekCard.tsx',
+  // The « Code anti-oubli » alone, a blue screen of the welcome.
+  'welcome/Stage.tsx',
 ]
 
 describe('‹ of the panels (#1707)', () => {

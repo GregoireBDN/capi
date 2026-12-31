@@ -1,9 +1,12 @@
+import type { CSSProperties } from 'react'
 import { SETTINGS } from '@capi/shared/settings-list'
+import type { SettingBlock } from '@capi/shared/settings-list'
 import type { GlyphName } from '@capi/shared/phosphor.gen'
 import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -23,6 +26,28 @@ import { useSecurityValue, useSettingBlocks } from './use-settings'
 export interface PageBefore {
   to: string
   search?: Record<string, unknown>
+}
+
+/** Folded, the icons scroll too in a very low window. */
+const LIST =
+  '[container-type:size] group-data-[collapsible=icon]:overflow-y-auto'
+
+/** 44px; lower under a mouse when the window is (`rowHeight`). */
+const ROW =
+  'pointer-fine:h-(--setting-row) pointer-fine:group-data-[collapsible=icon]:h-(--setting-row)!'
+
+/**
+ * The whole list fits the window: its rows share the height left, between
+ * 30 and 44px (the owner, 2026-12-31: a list a little too tall for the
+ * screen scrolled by a few pixels). Lower still, it scrolls.
+ */
+function rowHeight(blocks: readonly SettingBlock[]): CSSProperties {
+  const rows = blocks.reduce((sum, { items }) => sum + items.length, 1)
+  // In rem: the room above and below, between blocks, between their rows.
+  const gaps = 0.5 + blocks.length * 0.5 + (rows - 1 - blocks.length) * 0.125
+  return {
+    '--setting-row': `clamp(1.36rem, (100cqh - ${gaps}rem) / ${rows}, 2rem)`,
+  } as CSSProperties
 }
 
 /** On the setting's screen, or on one of its own (a notification subject). */
@@ -54,54 +79,59 @@ export function SettingsNav({
     path === ROUTES.settingsAccount ||
     path === ROUTES.settingsDanger
   return (
-    <SidebarContent>
-      <SidebarGroup className="py-1 group-data-[collapsible=icon]:py-1.5">
-        <SidebarGroupContent className="space-y-2">
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                tooltip="Quitter les Réglages"
-                className={RAIL_ROW}
+    <>
+      {/* Out of what scrolls: the way back is always there. */}
+      <SidebarHeader className="py-1 group-data-[collapsible=icon]:py-1.5">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              tooltip="Quitter les Réglages"
+              className={RAIL_ROW}
+            >
+              <Link
+                to={back.to}
+                search={back.search}
+                aria-label="Quitter les Réglages"
               >
-                <Link
-                  to={back.to}
-                  search={back.search}
-                  aria-label="Quitter les Réglages"
-                >
-                  <ChevronLeftIcon />
-                  <span className="text-base font-semibold">Réglages</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-          <nav aria-label="Réglages" className="space-y-2">
-            <SidebarMenu>
-              <NavRow
-                to={ROUTES.settingsAccount}
-                glyph="user"
-                label="Compte"
-                current={accountOpen}
-              />
-            </SidebarMenu>
-            {blocks.map(({ label, items }) => (
-              <SidebarMenu key={label} aria-label={label} className="gap-0.5">
-                {items.map((id) => (
-                  <NavRow
-                    key={id}
-                    to={SETTING_ROUTES[id]}
-                    glyph={SETTINGS[id].glyph}
-                    label={SETTINGS[id].label}
-                    current={isOpen(path, SETTING_ROUTES[id])}
-                    waiting={id === 'security' && waiting}
-                  />
-                ))}
+                <ChevronLeftIcon />
+                <span className="text-base font-semibold">Réglages</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent className={LIST} style={rowHeight(blocks)}>
+        <SidebarGroup className="py-1">
+          <SidebarGroupContent>
+            <nav aria-label="Réglages" className="space-y-2">
+              <SidebarMenu>
+                <NavRow
+                  to={ROUTES.settingsAccount}
+                  glyph="user"
+                  label="Compte"
+                  current={accountOpen}
+                />
               </SidebarMenu>
-            ))}
-          </nav>
-        </SidebarGroupContent>
-      </SidebarGroup>
-    </SidebarContent>
+              {blocks.map(({ label, items }) => (
+                <SidebarMenu key={label} aria-label={label} className="gap-0.5">
+                  {items.map((id) => (
+                    <NavRow
+                      key={id}
+                      to={SETTING_ROUTES[id]}
+                      glyph={SETTINGS[id].glyph}
+                      label={SETTINGS[id].label}
+                      current={isOpen(path, SETTING_ROUTES[id])}
+                      waiting={id === 'security' && waiting}
+                    />
+                  ))}
+                </SidebarMenu>
+              ))}
+            </nav>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </>
   )
 }
 
@@ -125,7 +155,7 @@ function NavRow({
         asChild
         isActive={current}
         tooltip={label}
-        className={RAIL_ROW}
+        className={cn(RAIL_ROW, ROW)}
       >
         <Link to={to} aria-current={current ? 'page' : undefined}>
           <Glyph

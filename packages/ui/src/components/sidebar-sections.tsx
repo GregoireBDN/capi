@@ -156,7 +156,9 @@ function useVerticalOverflow(scroller: HTMLDivElement | null) {
  * Sidebar Content
  * Scrollable content area of sidebar, between the header and the footer.
  * When the entries don't fit (e.g. a phone held sideways), a fade on the
- * clipped edge(s) shows that the menu scrolls; the scrollbar is kept.
+ * clipped edge(s) alone shows that the menu scrolls: no scrollbar, a grey
+ * strip beside the entries (the owner, 2026-12-31). `--sidebar-fade` is the
+ * colour behind the column where it is not the sidebar's own.
  * Automatically hides overflow in collapsed icon mode
  */
 function SidebarContent({ className, ref, ...props }: SidebarContentProps) {
@@ -171,7 +173,7 @@ function SidebarContent({ className, ref, ...props }: SidebarContentProps) {
     [ref],
   )
   const fade =
-    'pointer-events-none absolute inset-x-0 z-10 h-8 from-sidebar to-transparent transition-opacity motion-reduce:transition-none group-data-[collapsible=icon]:hidden'
+    'pointer-events-none absolute inset-x-0 z-10 h-8 from-[var(--sidebar-fade,var(--sidebar))] to-transparent transition-opacity motion-reduce:transition-none group-data-[collapsible=icon]:hidden'
 
   return (
     <div
@@ -193,7 +195,7 @@ function SidebarContent({ className, ref, ...props }: SidebarContentProps) {
             'gap-0',
 
             // Scrolling
-            'overflow-auto overscroll-contain',
+            'overflow-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
 
             // Collapsed Icon Mode
             'group-data-[collapsible=icon]:overflow-hidden',

@@ -1,14 +1,19 @@
-import { RECOVERY_KEY_WORDS } from '@capi/shared/security'
+import {
+  RECOVERY_KEY_NEW,
+  RECOVERY_KEY_REPLACES,
+  RECOVERY_KEY_WORDS,
+} from '@capi/shared/security'
 import { KeyRound, Share2 } from 'lucide-react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
 import { haptic } from '#/lib/haptics'
 import { shareText } from '#/lib/share-text'
-import { CodePreview } from '#/settings/CodePreview'
+import { CodePreview, CodeShown } from '#/settings/CodePreview'
 import { useRecoveryKey } from '#/settings/use-recovery-key'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
+import { useInk } from './ink'
 import { Key, Title } from './parts'
 import { Foot, Rise } from './Stage'
 
@@ -18,11 +23,21 @@ import { Foot, Rise } from './Stage'
  * the app; a new user must see why; never in the way). Why in everyday
  * words (« code », never « chiffré ») over the code itself, blurred while
  * it is not made (his choice, « Le code flouté »), then the key's usual
- * steps on the blue: make it, keep it, type it back. « Plus tard » leaves at once; the key then waits
- * in Réglages › Sécurité.
+ * steps on the blue: make it, keep it, type it back. « Plus tard » leaves
+ * at once; the key then waits in Réglages › Sécurité, which opens this
+ * same screen (`/cle-de-secours`, the owner, 2026-12-31: asked at sign-up
+ * only, never again by itself), where a kept code is replaced.
  */
-export function KeyStep({ onDone }: { onDone: () => void }) {
+export function KeyStep({
+  replaces = false,
+  onDone,
+}: {
+  /** A code is already kept: the new one replaces it, said before. */
+  replaces?: boolean
+  onDone: () => void
+}) {
   const recovery = useRecoveryKey('Code anti-oubli gardé')
+  const ink = useInk()
   const { step, key, fresh } = recovery
   const words = RECOVERY_KEY_WORDS[step]
   const check = async () => {
@@ -44,31 +59,12 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
               <CodePreview />
             </Rise>
           )}
-          {step === 'keep' && key && (
-            <Card
-              accessible
-              accessibilityLabel="Code anti-oubli"
-              style={{
-                padding: 16,
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                rowGap: 10,
-              }}
-            >
-              {key.split('-').map((group, index) => (
-                <T
-                  key={index}
-                  size={17}
-                  weight={600}
-                  tabular
-                  selectable
-                  style={{ width: '25%', textAlign: 'center' }}
-                >
-                  {group}
-                </T>
-              ))}
-            </Card>
+          {step === 'create' && replaces && (
+            <T weight={500} color={ink.text} style={{ textAlign: 'center' }}>
+              {RECOVERY_KEY_REPLACES}
+            </T>
           )}
+          {step === 'keep' && key && <CodeShown code={key} />}
           {step === 'check' && (
             <Card style={{ padding: 8 }}>
               <TextField
@@ -92,14 +88,12 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
       {!fresh.stale && (
         <Foot>
           {step === 'create' && (
-            <>
-              <Key
-                label={words.action}
-                busy={fresh.busy}
-                onPress={recovery.make}
-              />
-              <Key quiet label={words.other} onPress={onDone} />
-            </>
+            <CreateKeys
+              replaces={replaces}
+              busy={fresh.busy}
+              onMake={recovery.make}
+              onLater={onDone}
+            />
           )}
           {step === 'keep' && key && (
             <>
@@ -137,6 +131,32 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
             </>
           )}
         </Foot>
+      )}
+    </>
+  )
+}
+
+/** The first screen's keys: make the code, or leave it for later. */
+function CreateKeys({
+  replaces,
+  busy,
+  onMake,
+  onLater,
+}: {
+  replaces: boolean
+  busy: boolean
+  onMake: () => void
+  onLater: () => void
+}) {
+  return (
+    <>
+      <Key
+        label={replaces ? RECOVERY_KEY_NEW : RECOVERY_KEY_WORDS.create.action}
+        busy={busy}
+        onPress={onMake}
+      />
+      {!replaces && (
+        <Key quiet label={RECOVERY_KEY_WORDS.create.other} onPress={onLater} />
       )}
     </>
   )
