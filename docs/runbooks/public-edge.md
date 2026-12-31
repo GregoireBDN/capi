@@ -63,8 +63,9 @@ What it changes:
 To check, as the database owner (counts only, never a label):
 
 ```sql
-SELECT count(*) FILTER (WHERE raw_label LIKE 'ut:v1:%'), count(*) FROM transactions;
+SELECT count(*) FILTER (WHERE raw_label LIKE 'ut:v1:%'), count(*) FROM transactions
+  WHERE user_id IN (SELECT user_id FROM user_keys);
 SELECT count(*) FILTER (WHERE text_encrypted_at IS NOT NULL), count(*) FROM user_keys;
 ```
 
-After the owner's next sign-in the first pair is equal for his rows and his line of `user_keys` is dated.
+After the owner's next sign-in the two numbers of the first line are equal and his line of `user_keys` is dated; an account that has not come back since keeps its old rows until it does. The example account ([« Voir un exemple »](../domain/example.md)) has no key: its made-up labels stay in clear, so the first line leaves it out.
