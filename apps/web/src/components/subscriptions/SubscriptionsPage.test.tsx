@@ -235,12 +235,12 @@ describe('SubscriptionsPage', () => {
       )
     expect(titleOf('Abonnements')).toBe('Abonnements13 € par mois')
     expect(titleOf('Charges fixes')).toBe('Charges fixes4 € par mois')
-    // One bar, the biggest part first, its name a link to its list.
+    // One bar, the biggest part first, each a link to its list.
     const links = within(answer).getAllByRole('link')
-    expect(links.map((link) => text(link.textContent))).toEqual([
-      'Abonnements13 €',
-      'Charges fixes4 €',
-    ])
+    expect(links.map((link) => text(link.getAttribute('aria-label')!))).toEqual(
+      ['Abonnements : 13 € par mois', 'Charges fixes : 4 € par mois'],
+    )
+    expect(text(links[1].textContent)).toContain('4 €')
     expect(links[0]).toHaveAttribute('href', '#recurring-abonnements')
     // A global view: no next debit under the total (2026-12-19).
     expect(text(answer.textContent)).not.toContain('Prochain')

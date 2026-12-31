@@ -6,7 +6,8 @@ import { View } from 'react-native'
 import { currentDay, formatMonth } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { formatDayMonth } from '@capi/shared/recurring'
-import { yearAhead } from '@capi/shared/year-ahead'
+import { SECTION_TONES } from '@capi/shared/tones'
+import { monthParts, yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead, YearAheadMonth } from '@capi/shared/year-ahead'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -100,13 +101,16 @@ function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
       />
       <YearCalendar
         ringTotal={Math.max(1, ...year.months.map((m) => m.totalCents))}
-        months={year.months.map(({ month, totalCents }) => {
+        months={year.months.map(({ month, totalCents, charges }) => {
           const empty = totalCents === 0
           return {
             month,
             label: `${formatMonth(month)} : ${empty ? 'rien' : formatWholeEuros(totalCents)}`,
             amount: empty ? undefined : formatWholeEuros(totalCents),
-            ring: [{ value: totalCents, color: theme.primary }],
+            ring: monthParts({ charges }).map(({ key, value }) => ({
+              value,
+              color: theme[SECTION_TONES[key]],
+            })),
             empty,
             disabled: empty,
             chosen: shown.month === month,

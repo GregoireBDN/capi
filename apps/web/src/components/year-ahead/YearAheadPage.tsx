@@ -7,7 +7,7 @@ import { PageHeader, PageTile } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import {
   recurringListQuery,
-  SECTIONS,
+  markColor,
   SubscriptionMark,
   useItemPanels,
 } from '#/components/subscriptions'
@@ -127,10 +127,7 @@ function YearCalendar({
                   <SubscriptionMark
                     name={item.name}
                     icon={item.icon}
-                    color={
-                      SECTIONS[item.isSubscription ? 'subscription' : 'fixed']
-                        .color
-                    }
+                    color={markColor(item)}
                   />
                 }
                 title={item.name}

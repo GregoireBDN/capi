@@ -16,8 +16,9 @@ import { SECTION_COLORS } from './SectionChoice'
 const ARCHIVE = 'var(--primary)'
 
 /**
- * Every section of Abonnements, its icon and the colour of its marks: one
- * blue for the whole page (#1878), green for the incomes of Salaire.
+ * Every section of Abonnements, its icon and the colour of its marks: pink
+ * for the subscriptions, blue for the charges and what folds (#1878), green
+ * for the incomes of Salaire.
  */
 export const SECTIONS = {
   todo: { title: 'À vérifier', color: 'var(--primary)', icon: <InboxIcon /> },

@@ -9,6 +9,7 @@ import {
 } from '@capi/shared/recurring'
 import { SubscriptionMark } from './SubscriptionMark'
 import { RowAmount } from './RecurringRow'
+import { markColor } from './SectionChoice'
 import { SECTIONS } from './sections'
 
 /** The mark of what no longer counts. */
@@ -18,7 +19,7 @@ function PaleMark({ item }: { item: RecurringItemDto }) {
       <SubscriptionMark
         name={item.name}
         icon={item.icon}
-        color={SECTIONS.ended.color}
+        color={markColor(item)}
       />
     </span>
   )

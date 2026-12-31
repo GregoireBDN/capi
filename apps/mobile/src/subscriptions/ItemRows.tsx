@@ -23,6 +23,7 @@ import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { Mark } from './Mark'
+import { SECTIONS, toneOf } from './sections'
 
 const SMALL = 15.5
 
@@ -218,7 +219,7 @@ export function DecisionRow({
   return (
     <Line
       label={`${item.name}, ${amount}, ${line}`}
-      mark={<Mark item={item} color={theme.primary} />}
+      mark={<Mark item={item} color={theme[toneOf(item)]} />}
       name={item.name}
       short={line}
       amount={amount}
@@ -252,7 +253,12 @@ export function UnfollowedRow({
       label={[name, looksLike && `peut-être ${looksLike}`, amount, day]
         .filter(Boolean)
         .join(', ')}
-      mark={<Mark item={{ name, icon: null }} color={theme.primary} />}
+      mark={
+        <Mark
+          item={{ name, icon: null }}
+          color={theme[SECTIONS.unfollowed.tone]}
+        />
+      }
       name={name}
       short={looksLike ? `${day} · ${looksLike} ?` : day}
       amount={amount}
@@ -287,7 +293,7 @@ export function EndedRow({
   return (
     <Line
       label={spoken.filter(Boolean).join(', ')}
-      mark={<Mark item={item} color={theme.primary} faded />}
+      mark={<Mark item={item} color={theme[toneOf(item)]} faded />}
       name={item.name}
       amount={amountText(item)}
       struck
@@ -318,7 +324,7 @@ export function DismissedRow({
   return (
     <Line
       label={item.name}
-      mark={<Mark item={item} color={theme.primary} faded />}
+      mark={<Mark item={item} color={theme[toneOf(item)]} faded />}
       name={item.name}
       onPress={onPress}
     />

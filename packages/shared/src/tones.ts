@@ -1,7 +1,8 @@
 import type { AccountKind } from './dashboard'
 import type { FlowBlockKey, FlowSourceKey } from './money-flow'
 import type { WorthSquare } from './net-worth'
-import type { RecurringSection } from './recurring'
+import { sectionOf } from './recurring'
+import type { RecurringItem, RecurringSection } from './recurring'
 
 /**
  * Which colour each thing takes (#1723), the families of the categories
@@ -37,20 +38,28 @@ export const ACCOUNT_TONES: Record<AccountKind, FamilyTone> = {
   crypto: 'chart7',
 }
 
+/** A section's colour: pink, the primary, the primary gone deep, green. */
+export type SectionTone = 'chart5' | 'primary' | 'primaryDeep' | 'chart6'
+
 /**
- * An item's mark on Abonnements, its panels and the search: one blue
- * whatever its section (#1878, the owner: « il y a trop de couleurs »); an
- * income stays green.
+ * A section of Abonnements, its part of the bars and its items' marks, in
+ * the panels and the search too: two hues only (#1878, the owner: « trop de
+ * couleurs », then « un petit peu monochrome » in one blue), pink for the
+ * subscriptions and blue for the charges; an income is green.
  */
-export const SECTION_TONES: Record<
-  RecurringSection | 'incomes',
-  'primary' | 'chart6'
-> = {
-  subscription: 'primary',
-  fixed: 'primary',
-  variable: 'primary',
-  incomes: 'chart6',
-}
+export const SECTION_TONES: Record<RecurringSection | 'incomes', SectionTone> =
+  {
+    subscription: 'chart5',
+    fixed: 'primary',
+    variable: 'primaryDeep',
+    incomes: 'chart6',
+  }
+
+/** The section an item's mark takes its colour from. */
+export const markSection = (
+  item: Pick<RecurringItem, 'direction' | 'isSubscription' | 'isFixedCost'>,
+): keyof typeof SECTION_TONES =>
+  item.direction === 'credit' ? 'incomes' : sectionOf(item)
 
 /** Where the money of Répartition comes from (#998). */
 export const FLOW_SOURCE_TONES: Record<FlowSourceKey, FamilyTone> = {

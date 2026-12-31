@@ -11,7 +11,7 @@ import {
   Waves,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { SECTION_TONES } from '@capi/shared/tones'
+import { markSection, SECTION_TONES } from '@capi/shared/tones'
 import { mix } from '#/lib/theme'
 import type { Tone } from '#/lib/theme'
 
@@ -27,8 +27,9 @@ export interface PageSection {
 export const cardFill = (color: string) => mix(color, '#000000', 0.8)
 
 /**
- * Every section of Abonnements, its icon and the colour of its marks: one
- * blue for the whole page (#1878), green for the incomes of Salaire.
+ * Every section of Abonnements, its icon and the colour of its marks: pink
+ * for the subscriptions, blue for the charges and what folds (#1878), green
+ * for the incomes of Salaire.
  */
 export const SECTIONS = {
   todo: { title: 'À vérifier', tone: 'primary', icon: Inbox },
@@ -59,13 +60,6 @@ export const SECTIONS = {
   dismissed: { title: 'Ignorés', tone: 'primary', icon: EyeOff },
 } satisfies Record<string, PageSection>
 
-/** The colour of an item's own section: its mark in a panel. */
-export function toneOf(item: {
-  direction: 'debit' | 'credit'
-  isSubscription: boolean
-  isFixedCost: boolean
-}): Tone {
-  if (item.direction === 'credit') return SECTIONS.incomes.tone
-  if (item.isSubscription) return SECTION_TONES.subscription
-  return item.isFixedCost ? SECTION_TONES.fixed : SECTION_TONES.variable
-}
+/** An item's mark: its section's colour, wherever it is listed. */
+export const toneOf = (item: Parameters<typeof markSection>[0]) =>
+  SECTION_TONES[markSection(item)]

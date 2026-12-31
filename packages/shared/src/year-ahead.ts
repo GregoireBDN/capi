@@ -1,6 +1,7 @@
 import { formatMonth, shiftMonth } from './calendar'
 import { addMonths } from './days'
-import type { RecurringItem } from './recurring'
+import { RECURRING_SECTIONS, sectionOf } from './recurring'
+import type { RecurringItem, RecurringSection } from './recurring'
 
 /** The window of « L'année qui vient »: the months after the current one. */
 export const YEAR_AHEAD_MONTHS = 12
@@ -109,7 +110,26 @@ export interface YearLine {
   totalCents: number
   /** Its bar against the heaviest month's, 0 to 1. */
   share: number
+  /** Its bar cut by section, each in its colour. */
+  parts: YearPart[]
 }
+
+/** What a section takes in a month. */
+export interface YearPart {
+  key: RecurringSection
+  value: number
+}
+
+/** A month cut into the sections of its charges, none left empty. */
+export const monthParts = ({
+  charges,
+}: Pick<YearAheadMonth, 'charges'>): YearPart[] =>
+  RECURRING_SECTIONS.map((key) => ({
+    key,
+    value: charges
+      .filter(({ item }) => sectionOf(item) === key)
+      .reduce((sum, { amountCents }) => sum + amountCents, 0),
+  })).filter(({ value }) => value > 0)
 
 /** The months with something to pay, oldest first. */
 export function yearLines(year: YearAhead): YearLine[] {
@@ -121,5 +141,6 @@ export function yearLines(year: YearAhead): YearLine[] {
     who: [...new Set(charges.map(({ item }) => item.name))].join(', '),
     totalCents,
     share: totalCents / max,
+    parts: monthParts({ charges }),
   }))
 }

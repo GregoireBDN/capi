@@ -64,9 +64,8 @@ export function RenewalReminders({
   const [open, setOpen] = useState<RecurringItemDto | null>(null)
   const due = dueRenewals(items)
   if (due.length === 0 && open === null) return null
-  const section = SECTIONS.renew
   return (
-    <FoldGroup id="renewals-title" title={section.title}>
+    <FoldGroup id="renewals-title" title={SECTIONS.renew.title}>
       {/* One short row each, a tap opens the decision (the owner,
           2026-12-19: the row says little, the panel says more). */}
       <ul className="space-y-0.5">
@@ -74,7 +73,6 @@ export function RenewalReminders({
           <li key={item.id}>
             <DecisionRow
               item={item}
-              color={section.color}
               amount={formatCents(item.typicalAmountCents)}
               line={`fin ${formatRelativeDay(item.renewalDate!, today)}`}
               onOpen={() => setOpen(item)}
@@ -85,7 +83,6 @@ export function RenewalReminders({
       <DecisionSheet
         item={open}
         today={today}
-        color={section.color}
         amount={(item) => formatCents(item.typicalAmountCents)}
         facts={(item) => [
           `Payé ${everyWords(item.termMonths ?? DEFAULT_TERM)}`,

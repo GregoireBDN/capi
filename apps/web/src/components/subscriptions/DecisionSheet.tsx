@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { HalfSheetContent, useWhileOpen } from '#/components/sheets'
 import { RecurringAvatar } from './RecurringAvatar'
+import { markColor } from './SectionChoice'
 import { SubscriptionMark } from './SubscriptionMark'
 
 interface SheetAction {
@@ -132,7 +133,6 @@ export function DecisionFrame({
 export function DecisionSheet({
   item: opened,
   today,
-  color,
   amount,
   facts,
   explain,
@@ -143,8 +143,6 @@ export function DecisionSheet({
 }: {
   item: RecurringItemDto | null
   today: string
-  /** Its section's colour, for the monogram. */
-  color: string
   amount: (item: RecurringItemDto) => ReactNode
   facts: (item: RecurringItemDto) => readonly (string | null)[]
   explain: string
@@ -158,7 +156,9 @@ export function DecisionSheet({
   return (
     <DecisionFrame
       open={opened !== null}
-      mark={<RecurringAvatar item={item} today={today} color={color} />}
+      mark={
+        <RecurringAvatar item={item} today={today} color={markColor(item)} />
+      }
       name={item.name}
       amount={amount(item)}
       facts={facts(item)}
@@ -177,13 +177,11 @@ export function DecisionSheet({
  */
 export function DecisionRow({
   item,
-  color,
   amount,
   line,
   onOpen,
 }: {
   item: RecurringItemDto
-  color: string
   amount: ReactNode
   line: ReactNode
   onOpen: () => void
@@ -194,7 +192,11 @@ export function DecisionRow({
       aria-label={`Ouvrir ${item.name}`}
       className="px-2.5"
       leading={
-        <SubscriptionMark name={item.name} icon={item.icon} color={color} />
+        <SubscriptionMark
+          name={item.name}
+          icon={item.icon}
+          color={markColor(item)}
+        />
       }
       title={item.name}
       wrapTitle

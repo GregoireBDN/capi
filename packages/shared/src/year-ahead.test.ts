@@ -119,6 +119,24 @@ describe('yearAhead', () => {
 })
 
 describe('yearLines', () => {
+  it('cuts a month into the sections of its charges', () => {
+    const [march] = yearLines(
+      yearAhead(
+        [
+          prepaid({ id: 'a' }),
+          prepaid({ id: 'b', isSubscription: true, typicalAmountCents: 500 }),
+          prepaid({ id: 'c', isFixedCost: false, typicalAmountCents: 300 }),
+        ],
+        TODAY,
+      ),
+    )
+    expect(march.parts).toEqual([
+      { key: 'subscription', value: 500 },
+      { key: 'fixed', value: 12_000 },
+      { key: 'variable', value: 300 },
+    ])
+  })
+
   it('keeps the charged months, each against the heaviest', () => {
     const lines = yearLines(
       yearAhead(
@@ -142,6 +160,7 @@ describe('yearLines', () => {
         who: 'Assurance, Carte',
         totalCents: 16_000,
         share: 1,
+        parts: [{ key: 'fixed', value: 16_000 }],
       },
       {
         month: '2027-06',
@@ -149,6 +168,7 @@ describe('yearLines', () => {
         who: 'Eau',
         totalCents: 4_000,
         share: 0.25,
+        parts: [{ key: 'fixed', value: 4_000 }],
       },
     ])
   })

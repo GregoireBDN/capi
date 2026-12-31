@@ -13,7 +13,7 @@ export {
 } from './queries'
 export { RecurringIncomes } from './RecurringIncomes'
 export { RecurringCategoryIcon } from './RecurringCategoryIcon'
-export { SECTION_COLORS } from './SectionChoice'
+export { markColor, SECTION_COLORS } from './SectionChoice'
 export { SECTIONS } from './sections'
 export { SubscriptionMark } from './SubscriptionMark'
 export { SubscriptionsPage } from './SubscriptionsPage'

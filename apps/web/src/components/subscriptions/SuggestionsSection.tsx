@@ -85,11 +85,10 @@ export function SuggestionsSection({
     if (open)
       review.mutate({ item: open, status }, { onSuccess: () => setOpen(null) })
   }
-  const section = SECTIONS.news
   return (
     <FoldGroup
       id="suggestions-title"
-      title={section.title}
+      title={SECTIONS.news.title}
       action={
         confident.length > 0 && (
           <Button
@@ -110,7 +109,6 @@ export function SuggestionsSection({
             <li key={item.id}>
               <DecisionRow
                 item={item}
-                color={section.color}
                 amount={
                   <RowAmount item={item} credit={item.direction === 'credit'} />
                 }
@@ -135,7 +133,6 @@ export function SuggestionsSection({
       <DecisionSheet
         item={open}
         today={today}
-        color={section.color}
         amount={(item) => (
           <RowAmount item={item} credit={item.direction === 'credit'} />
         )}
