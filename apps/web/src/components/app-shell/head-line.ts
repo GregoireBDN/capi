@@ -10,14 +10,14 @@ const LEAVES_IN = 280
 export function headLine({
   figure: passed,
   description,
-  atRest = false,
+  field = false,
   group = false,
 }: {
   figure: HeadFigure | null
   /** What is under the title: words, or the month. */
   description: ReactNode
-  /** It does not stay there (`descriptionAtRest`). */
-  atRest?: boolean
+  /** Its own field takes the figure's place, as the magnifier. */
+  field?: boolean
   /** One group at a time: its own key keeps the figure's place. */
   group?: boolean
 }): {
@@ -34,14 +34,15 @@ export function headLine({
     'data-shows'?: ''
     /** So it does beside the group's own key. */
     'data-group'?: ''
+    /** The magnifier comes from the page's own field. */
+    'data-field'?: ''
   }
 } {
-  const figure = group ? null : passed
-  const kept = atRest ? undefined : description
-  const own = typeof kept === 'string' ? kept : undefined
+  const figure = group || field ? null : passed
+  const own = typeof description === 'string' ? description : undefined
   const said = headWords({
     figure,
-    month: Boolean(kept) && own === undefined,
+    month: Boolean(description) && own === undefined,
     words: own,
   })
   const value = figure?.value ?? null
@@ -50,10 +51,11 @@ export function headLine({
     value,
     words,
     marks: {
-      'data-two-lines': mark(said !== null || Boolean(kept)),
+      'data-two-lines': mark(said !== null || Boolean(description)),
       'data-says': mark(words !== null),
       'data-shows': mark(value !== null),
       'data-group': mark(group),
+      'data-field': mark(field),
     },
   }
 }

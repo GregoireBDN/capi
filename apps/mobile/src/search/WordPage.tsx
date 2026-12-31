@@ -8,7 +8,7 @@ import { backTo } from '#/ui/PanelTop'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT } from '#/ui/T'
 import { AskDock } from './AskDock'
-import { FIELD, FieldPill } from './AskField'
+import { FieldPill, PILL } from '#/ui/FieldPill'
 import type { SearchEntry } from './entries'
 import { useNameables } from './own-words'
 import type { Nameable } from './own-words'
@@ -31,7 +31,7 @@ export function WordPage({
 }) {
   const theme = useTheme()
   const [typed, setTyped] = useState('')
-  const [dock, setDock] = useState(FIELD + 40)
+  const [dock, setDock] = useState(PILL.height + 40)
   const groups = nameableGroups(useNameables(entries), typed).map(
     ({ label, items }) => ({ key: label, label, rows: items }),
   )
@@ -59,7 +59,7 @@ export function WordPage({
             style={{
               flex: 1,
               minWidth: 0,
-              height: FIELD,
+              height: PILL.height,
               fontSize: 18,
               fontFamily: face(400),
               color: theme.foreground,

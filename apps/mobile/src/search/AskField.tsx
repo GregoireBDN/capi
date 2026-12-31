@@ -1,43 +1,18 @@
-import { ArrowUp, MessageCirclePlus, Search } from 'lucide-react-native'
-import type { ReactNode } from 'react'
+import { ArrowUp, MessageCirclePlus } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { TextInputProps } from 'react-native'
 import Animated, { ZoomIn } from 'react-native-reanimated'
-import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
+import { ASK_CAPI, ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
 import { NEW_CONVERSATION } from '@capi/shared/conversation'
 import { router } from 'expo-router'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { FieldPill, PILL } from '#/ui/FieldPill'
 import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 
-const ASK_CAPI = 'Demander à Capi'
-export const FIELD = 56
 const KEY = 40
-
-/** The white pill: the panel's fields and the home screen's way to them. */
-export function FieldPill({ children }: { children: ReactNode }) {
-  const theme = useTheme()
-  return (
-    <View
-      style={{
-        height: FIELD,
-        borderRadius: FIELD / 2,
-        paddingLeft: 18,
-        paddingRight: 8,
-        gap: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: theme.card,
-        boxShadow: theme.shadow,
-      }}
-    >
-      <Search size={21} color={theme.primary} />
-      {children}
-    </View>
-  )
-}
 
 /**
  * The one field of the panel (#1670): what is typed searches as it goes,
@@ -63,9 +38,9 @@ export function AskField({
             accessibilityLabel={NEW_CONVERSATION}
             onPress={onRestart}
             style={{
-              width: FIELD,
-              height: FIELD,
-              borderRadius: FIELD / 2,
+              width: PILL.height,
+              height: PILL.height,
+              borderRadius: PILL.height / 2,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: theme.card,
@@ -91,7 +66,7 @@ export function AskField({
             style={{
               flex: 1,
               minWidth: 0,
-              height: FIELD,
+              height: PILL.height,
               fontSize: 18,
               fontFamily: face(400),
               color: theme.foreground,
@@ -136,7 +111,7 @@ export function AskCapiKey() {
       }}
     >
       <FieldPill>
-        <T size={18} color={theme.muted}>
+        <T size={PILL.words} color={theme.muted}>
           {ASK_CAPI}
         </T>
       </FieldPill>
