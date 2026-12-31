@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { APP_SCROLL_ID } from './app-scroll'
+import { FieldFlight } from './field-flight'
 import { FoldScrub } from './fold-scrub'
 import { useHeadFigure } from './head-figure'
 
@@ -44,20 +45,28 @@ export function usePinnedHeader(group?: string) {
       scroller.style.setProperty(PAGE_HEADER_HEIGHT, `${foot}px`)
     }
     const scrub = shell && new FoldScrub(own, inner, shell)
-    if (scrub) scrub.phone = !computer.matches
-    const onScroll = () =>
+    const flight = shell && new FieldFlight(own, inner, shell)
+    const onWidth = () => {
+      if (scrub) scrub.phone = !computer.matches
+      if (flight) flight.phone = !computer.matches
+    }
+    onWidth()
+    const onScroll = () => {
       scrub?.to(
         scroller.scrollTop,
         scroller.scrollHeight - scroller.clientHeight,
       )
+      flight?.look()
+    }
     const onScrollEnd = () => {
       const top = computer.matches ? null : scrub?.rest()
       if (top !== null && top !== undefined)
         scroller.scrollTo({ top, behavior: 'smooth' })
     }
     const onResize = () => {
-      if (scrub) scrub.phone = !computer.matches
+      onWidth()
       scrub?.reset(scroller.scrollTop)
+      flight?.look()
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
     scroller.addEventListener('scrollend', onScrollEnd)
@@ -75,6 +84,7 @@ export function usePinnedHeader(group?: string) {
       scroller.removeEventListener('scrollend', onScrollEnd)
       window.removeEventListener('resize', onResize)
       scrub?.open()
+      flight?.stop()
       observer?.disconnect()
       scroller.style.removeProperty(PAGE_HEADER_HEIGHT)
     }

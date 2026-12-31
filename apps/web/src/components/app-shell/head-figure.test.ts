@@ -147,9 +147,13 @@ describe('headLine', () => {
     expect(line).toEqual({ value: null, words: null, on: ['two-lines'] })
   })
 
-  it('lets go of words that are the whole header’s only', () => {
-    const line = said({ figure: null, description: 'Jeudi', atRest: true })
-    expect(line).toEqual({ value: null, words: null, on: [] })
+  it('keeps the page’s own words beside the magnifier its field becomes', () => {
+    const line = said({ figure, description: 'Jeudi', field: true })
+    expect(line).toEqual({
+      value: null,
+      words: null,
+      on: ['two-lines', 'field'],
+    })
   })
 
   it('leaves the figure’s place to a group’s key', () => {
