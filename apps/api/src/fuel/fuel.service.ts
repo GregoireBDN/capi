@@ -316,7 +316,7 @@ export class FuelService {
 
   /**
    * Stops sharing fuel with them: the share, its cars and trips go; what
-   * past month ends wrote stays in « Dépenses partagées ».
+   * past month ends wrote stays in « Remboursements ».
    */
   async remove(id: string): Promise<void> {
     await this.write(async (tx) => {

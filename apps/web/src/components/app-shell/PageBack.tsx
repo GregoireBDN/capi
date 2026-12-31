@@ -13,8 +13,11 @@ export interface PageBackLink {
   to: LinkProps['to']
   params?: LinkProps['params']
   search?: LinkProps['search']
-  /** A computer shows the parent beside the page (Réglages, #1643). */
-  phoneOnly?: boolean
+  /**
+   * On a computer the app's column shows the parent (Réglages): the page's
+   * picture stands there alone, leading nowhere.
+   */
+  onComputer?: ReactNode
 }
 
 /**
@@ -89,6 +92,19 @@ export function PageBack({
   tile?: ReactNode
   className?: string
 }) {
+  if (back.onComputer) {
+    const { onComputer, ...phone } = back
+    return (
+      <>
+        <PageBack
+          back={phone}
+          tile={tile}
+          className={cn('md:hidden', className)}
+        />
+        <span className="flex max-md:hidden">{onComputer}</span>
+      </>
+    )
+  }
   if (tile) {
     return (
       <Link

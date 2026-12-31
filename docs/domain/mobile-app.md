@@ -14,7 +14,7 @@ This page is the index (#1498): each part has its file in [`mobile/`](mobile/con
 | [`dashboard.md`](mobile/dashboard.md)             | Dashboard, « À faire »                                                                                     |
 | [`operations.md`](mobile/operations.md)           | Opérations                                                                                                 |
 | [`subscriptions.md`](mobile/subscriptions.md)     | Abonnements                                                                                                |
-| [`shared-expenses.md`](mobile/shared-expenses.md) | Dépenses partagées, the contacts                                                                           |
+| [`shared-expenses.md`](mobile/shared-expenses.md) | Remboursements, the contacts                                                                           |
 | [`budget.md`](mobile/budget.md)                   | Budget                                                                                                     |
 | [`crypto.md`](mobile/crypto.md)                   | Crypto                                                                                                     |
 | [`accounts.md`](mobile/accounts.md)               | Patrimoine, Placements                                                                                     |

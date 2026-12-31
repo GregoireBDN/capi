@@ -19,7 +19,7 @@ export const PAGES = {
   '/reserves': 'Réserves',
   '/envelopes': 'Enveloppe',
   '/salary': 'Salaire',
-  '/owed': 'Dépenses partagées',
+  '/owed': 'Remboursements',
   '/import': 'Relevés',
   '/documents': 'Documents',
   '/assistants': 'Assistants',
@@ -36,7 +36,7 @@ export type IsOn = (id: ModuleId) => boolean
 
 const PATHS = Object.keys(PAGES) as PagePath[]
 
-/** The page an address belongs to: `/owed/12` is « Dépenses partagées ». */
+/** The page an address belongs to: `/owed/12` is « Remboursements ». */
 export const pageOf = (path: string): PagePath | undefined =>
   PATHS.find((page) => path === page || path.startsWith(`${page}/`))
 

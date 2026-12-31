@@ -207,7 +207,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       // What people owe the owner, both ways on its page (#359).
       {
-        label: 'Dépenses partagées',
+        label: 'Remboursements',
         to: ROUTES.owed,
         icon: UsersRoundIcon,
         badge: 'owedTotal',

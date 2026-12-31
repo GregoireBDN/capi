@@ -28,7 +28,7 @@ export const USAGE_SCREENS = {
   subscriptions: 'Abonnements',
   wealth: 'Patrimoine',
   envelopes: 'Enveloppes',
-  owed: 'Dépenses partagées',
+  owed: 'Remboursements',
   reviews: 'Bilans',
   forecast: 'Prévision',
   flow: 'Répartition',

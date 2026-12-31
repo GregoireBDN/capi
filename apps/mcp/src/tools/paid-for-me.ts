@@ -227,7 +227,7 @@ async function save(
       `- ${thirdParty(charge.name)} le ${charge.dayOfMonth} : facture ${euros(charge.billCents)}, ma part ${euros(charge.partCents)}`,
       owes,
       '',
-      'Pour arrêter : « Arrêter » sur la carte « Chaque mois » de la personne, dans Dépenses partagées.',
+      'Pour arrêter : « Arrêter » sur la carte « Chaque mois » de la personne, dans Remboursements.',
     ].join('\n')
   }
   const saved = await api.send<TransactionDto>(
@@ -240,7 +240,7 @@ async function save(
     `- ${transactionRef(saved)}`,
     owes,
     '',
-    'Pour annuler : page de la personne dans Dépenses partagées.',
+    'Pour annuler : page de la personne dans Remboursements.',
   ].join('\n')
 }
 

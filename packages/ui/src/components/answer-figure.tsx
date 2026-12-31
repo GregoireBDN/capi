@@ -24,6 +24,11 @@ type AnswerFigureProps = Omit<React.ComponentProps<'section'>, 'children'> & {
    */
   value: React.ReactNode
   /**
+   * Keeps the cents of a string `value`: an amount to transfer, which the
+   * person types as it is written (a person's refund).
+   */
+  exact?: boolean
+  /**
    * Its colour: green, a calm red (#959), or the text's. Never amber: a
    * warning is said by what sits under it, the figure stays ink.
    */
@@ -56,7 +61,8 @@ const TONE: Record<AnswerTone, string> = {
  * FIGURE
  * ========================================================================= */
 
-const AMOUNT = /^([^\d]*?)(\d[\d\s\u00a0\u202f]*)(?:,(\d{1,2}))?([\s\u00a0\u202f]*€)?$/u
+const AMOUNT =
+  /^([^\d]*?)(\d[\d\s\u00a0\u202f]*)(?:,(\d{1,2}))?([\s\u00a0\u202f]*€)?$/u
 const GROUPS = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 
 /**
@@ -77,13 +83,19 @@ export function wholeEuros(text: string): string {
 }
 
 /** The figure's text, in whole euros (#1162). */
-function FigureText({ value }: { value: React.ReactNode }) {
+function FigureText({
+  value,
+  exact,
+}: {
+  value: React.ReactNode
+  exact?: boolean
+}) {
   if (typeof value !== 'string') return <>{value}</>
   // « Mode discret »: the hidden amount's glyph lives in the regular sans
   // only, at its normal width.
   if (value.includes(HIDDEN_AMOUNT))
     return <span className="font-sans">{value}</span>
-  return <>{wholeEuros(value)}</>
+  return <>{exact ? value : wholeEuros(value)}</>
 }
 
 /* ============================================================================
@@ -103,6 +115,7 @@ function FigureText({ value }: { value: React.ReactNode }) {
 function AnswerFigure({
   label,
   value,
+  exact,
   tone = 'neutral',
   size = 'page',
   pill,
@@ -129,7 +142,7 @@ function AnswerFigure({
           TONE[tone],
         )}
       >
-        <FigureText value={value} />
+        <FigureText value={value} exact={exact} />
       </span>
     </>
   )

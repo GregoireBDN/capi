@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  refundPart,
+  refundSplit,
   chargeKey,
   comingLines,
   defaultTicks,
@@ -160,5 +162,35 @@ describe('transfer recap (#1178)', () => {
     })
     expect(recap.ticked.map((l) => l.name)).toEqual(['musique'])
     expect(recap.tickedCents).toBe(599)
+  })
+})
+
+describe('refundSplit', () => {
+  it('splits the figure into today and to come', () => {
+    expect(refundSplit(54888, 47500)).toEqual({
+      todayCents: 7388,
+      comingCents: 47500,
+      sameWay: true,
+    })
+    expect(refundSplit(-3000, -1000)).toEqual({
+      todayCents: 2000,
+      comingCents: 1000,
+      sameWay: true,
+    })
+  })
+
+  it('counts a part going the other way as negative', () => {
+    expect(refundSplit(45800, 47500)).toEqual({
+      todayCents: -1700,
+      comingCents: 47500,
+      sameWay: false,
+    })
+    expect(refundPart(-1700, (cents) => `${cents / 100} €`)).toBe('−17 €')
+    expect(refundPart(47500, (cents) => `${cents / 100} €`)).toBe('475 €')
+  })
+
+  it('says nothing when the figure is one thing', () => {
+    expect(refundSplit(7388, 0)).toBeNull()
+    expect(refundSplit(47500, 47500)).toBeNull()
   })
 })

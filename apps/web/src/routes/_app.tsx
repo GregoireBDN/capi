@@ -148,7 +148,7 @@ function AppLayout() {
             data-app-shell
             style={
               {
-                // 34vw: « Dépenses partagées » whole on a small tablet (#409).
+                // 34vw: « Remboursements » whole on a small tablet (#409).
                 '--sidebar-width': 'min(16rem, 34vw)',
                 // The environment's strip above the header (#932), none on
                 // production (`EnvironmentStrip`).
@@ -173,7 +173,7 @@ function AppLayout() {
               {example && <ExampleFrame />}
               <AppHeader user={currentUser} />
               <div className="flex min-h-0 min-w-0 flex-1">
-                <AppSidebar />
+                <AppSidebar user={currentUser} />
                 {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
                 <SidebarInset className="relative min-h-0 min-w-0">
                   {/* The one area that scrolls (#418): sticky elements inside it

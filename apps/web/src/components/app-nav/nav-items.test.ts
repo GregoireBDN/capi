@@ -143,7 +143,7 @@ describe('sidebarEntries (#1475)', () => {
         'Opérations',
         'Abonnements',
         'Patrimoine',
-        'Dépenses partagées',
+        'Remboursements',
       ],
       ['Bilans', 'Réserves', 'Salaire', 'Relevés', 'Documents', 'Assistants'],
     ])

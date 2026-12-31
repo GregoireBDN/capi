@@ -32,7 +32,7 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   { path: '/accounts', name: 'Patrimoine', also: ['Comptes', 'Soldes'] },
   {
     path: '/owed',
-    name: 'Dépenses partagées',
+    name: 'Remboursements',
     also: ['Argent dû', 'Remboursements'],
   },
   {

@@ -21,7 +21,7 @@ const row = (over: Partial<RepaymentRow>): RepaymentRow => ({
   ...over,
 })
 
-describe('an item of Dépenses partagées', () => {
+describe('an item of Remboursements', () => {
   it('says what it is', () => {
     expect(
       contextText({ direction: 'owed_to_me', income: false, label: 'Courses' }),

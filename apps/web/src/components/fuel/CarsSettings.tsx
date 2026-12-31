@@ -49,7 +49,7 @@ function useShare() {
  * a page of settings, so no month, no pot, no amount. « Comment
  * partager ? » on top, answered on the page; then the cars; then with whom
  * and which categories are fills; « Arrêter le partage » last. A month's
- * fuel is read on the person's page of Dépenses partagées.
+ * fuel is read on the person's page of Remboursements.
  */
 export function CarsSettings() {
   const { share, wait } = useShare()

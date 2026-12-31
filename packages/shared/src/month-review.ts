@@ -483,7 +483,7 @@ export interface IntegrityFinding {
 const CHECK_NAMES: Record<IntegrityCheckKey, string> = {
   balances: 'soldes',
   crypto: 'crypto',
-  owed: 'dépenses partagées',
+  owed: 'remboursements',
   totals: 'totaux du mois',
 }
 
@@ -499,7 +499,7 @@ export function uncheckedText(
 export const INTEGRITY_WORDS = {
   pending: 'Vérification en cours…',
   failed: 'La vérification n’a pas pu se faire.',
-  fine: 'Soldes, crypto, dépenses partagées et totaux du mois concordent.',
+  fine: 'Soldes, crypto, remboursements et totaux du mois concordent.',
   readOnly:
     'Rien n’est corrigé automatiquement : vérifiez chaque point là où il se trouve.',
 }

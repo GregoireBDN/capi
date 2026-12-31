@@ -13,6 +13,8 @@ const NOT_A_PANEL = [
   'month/MonthPicker.tsx',
   'month/MonthTitle.tsx',
   'month/YearTitle.tsx',
+  // Out of Réglages, on top of the app's column.
+  'settings/SettingsNav.tsx',
   'shared/TileBackBadge.tsx',
 ]
 

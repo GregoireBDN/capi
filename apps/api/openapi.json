@@ -5986,7 +5986,7 @@
     },
     "/api/owed": {
       "get": {
-        "description": "« Dépenses partagées »: « On me doit » and « Je dois » as two lists, one row per person (the oldest open item’s age, the net position both ways), the people all settled apart, and this month’s repayments expected from shared recurring items. Outside the net worth.",
+        "description": "« Remboursements »: « On me doit » and « Je dois » as two lists, one row per person (the oldest open item’s age, the net position both ways), the people all settled apart, and this month’s repayments expected from shared recurring items. Outside the net worth.",
         "operationId": "OwedController_summary",
         "parameters": [],
         "responses": {
@@ -13022,7 +13022,7 @@
         ]
       },
       "post": {
-        "description": "From `startsIn` (this month by default) each month end splits the pot into « Dépenses partagées ».",
+        "description": "From `startsIn` (this month by default) each month end splits the pot into « Remboursements ».",
         "operationId": "FuelController_create",
         "parameters": [],
         "requestBody": {
@@ -13121,7 +13121,7 @@
         ]
       },
       "delete": {
-        "description": "The share, its cars and trips go; what past month ends wrote stays in « Dépenses partagées ».",
+        "description": "The share, its cars and trips go; what past month ends wrote stays in « Remboursements ».",
         "operationId": "FuelController_remove",
         "parameters": [
           {
@@ -34132,7 +34132,7 @@
           },
           "written": {
             "type": "boolean",
-            "description": "Written: its receivables are in « Dépenses partagées », never computed again. Else what it would be now (pale on the person’s page)."
+            "description": "Written: its receivables are in « Remboursements », never computed again. Else what it would be now (pale on the person’s page)."
           },
           "mode": {
             "description": "`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower; `per_km`: in proportion to each one’s habitual km × their car’s cost per km.",
