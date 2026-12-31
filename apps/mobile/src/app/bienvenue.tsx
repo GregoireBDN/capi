@@ -19,7 +19,6 @@ import { seeExample } from '#/lib/example-visit'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
 import { dataKeyQuery, queryClient, useMe } from '#/lib/queries'
-import { recoveryKeyWasOffered } from '#/lib/recovery-key'
 import { refusal } from '#/lib/refusal'
 import { importQuery } from '#/statements/queries'
 import { useTheme } from '#/lib/theme'
@@ -237,11 +236,8 @@ export default function Welcome() {
     <BlueContext value={blue}>
       <Screen
         step={welcomeDot(step, another !== undefined)}
-        // Left before its last screen: the key's panel does not rise on
-        // the home screen, it waits for the next opening (#1568).
         onSkip={() => {
           tellLeft()
-          if (me) recoveryKeyWasOffered(me.id)
           leave()
         }}
       >
@@ -320,15 +316,7 @@ export default function Welcome() {
             onDone={withKey ? () => go('key') : leave}
           />
         )}
-        {step === 'key' && (
-          <KeyStep
-            onDone={() => {
-              // Kept or put off here: its panel does not rise on the home.
-              if (me) recoveryKeyWasOffered(me.id)
-              leave()
-            }}
-          />
-        )}
+        {step === 'key' && <KeyStep onDone={leave} />}
       </Screen>
     </BlueContext>
   )
