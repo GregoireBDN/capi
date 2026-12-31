@@ -54,6 +54,7 @@ export function OwedSection({ widget }: { widget: DashboardWidgetDto }) {
       {title}
       <BigFigure
         size="card"
+        name={TITLE[side]}
         tone={balance > 0 ? 'good' : 'plain'}
         value={
           side === 'both'

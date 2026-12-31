@@ -13,6 +13,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import { Circle, Defs, LinearGradient, Stop, Svg } from 'react-native-svg'
+import { useHeadFigure } from '#/lib/head-figure'
 import { mix } from '#/lib/theme'
 import { T, TIGHT_TEXT } from './T'
 
@@ -56,6 +57,7 @@ const ROOM = { side: 6, top: 5, bottom: 9 }
 export function ArchFigure({
   parts,
   label,
+  name,
   value,
   above,
   children,
@@ -63,6 +65,8 @@ export function ArchFigure({
   parts: readonly ArchPart[]
   /** What VoiceOver says of the whole. */
   label: string
+  /** What the page's header calls the figure, on a page of several. */
+  name?: string
   /** The figure, already written in whole euros. */
   value: string
   /** One short line just over the figure, inside the arch. */
@@ -71,6 +75,7 @@ export function ArchFigure({
   children?: ReactNode
 }) {
   const window = useWindowDimensions()
+  const passed = useHeadFigure({ value, name })
   // As wide as the page lets it be, the web's width at most.
   const [room, setRoom] = useState(window.width - 2 * PAGE_MARGIN)
   const width = Math.min(ARCH_MAX.width, room - 2 * INSET)
@@ -194,6 +199,8 @@ export function ArchFigure({
         {/* The figure stands on the line the arch ends on, at the same
             place whatever follows (the owner, 2026-12-27). */}
         <View
+          ref={passed}
+          collapsable={false}
           style={{
             position: 'absolute',
             left: 0,

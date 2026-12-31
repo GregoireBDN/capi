@@ -43,6 +43,7 @@ export function MonthFlowsElement({
         <dd data-testid="month-saved">
           <AnswerFigure
             size="card"
+            headName="Le mois"
             tone={saved > 0 ? 'good' : 'neutral'}
             value={formatSignedWholeEuros(saved)}
           />

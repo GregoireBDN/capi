@@ -39,6 +39,7 @@ export function InvestmentsSection({ widget }: { widget: DashboardWidgetDto }) {
         <>
           <BigFigure
             size="card"
+            name="Placements"
             value={formatWholeEuros(
               accounts.reduce(
                 (sum, { valueCents }) => sum + (valueCents ?? 0),

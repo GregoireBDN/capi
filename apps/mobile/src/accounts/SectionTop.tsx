@@ -58,6 +58,7 @@ export function SectionTop({
     <View style={{ paddingTop: 6, paddingBottom: 16 }}>
       <ArchFigure
         label={`${title} : ${formatWholeEuros(totalCents)}${gainText ? `, résultat ${gainText}` : ''}`}
+        name={title}
         value={formatWholeEuros(totalCents)}
         parts={parts}
         above={

@@ -46,6 +46,10 @@ import { FeedbackKey } from '#/components/feedback'
  * scrolling area (#418): the page scrolls under it in its own area, so a
  * page's sticky elements stick to that area's top (`top-0`).
  *
+ * As a phone's page moves, the page's folded header takes its place: « Capi »
+ * goes, the keys stay, the eye alone beside the page's figure (« Le chiffre te
+ * suit », #1838, `globals.css`).
+ *
  * No glass of its own on any width: the page does not scroll under it, and
  * the owner wants the blur on the phone's tab bar only (2026-12-11). On
  * phones it is the page's own colour, opaque and sticky, no blur or shadow,
@@ -88,6 +92,7 @@ export function AppHeader({ user }: { user: UserDto }) {
       </a>
       <Link
         to={homeFor(user)}
+        data-app-name
         className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline"
       >
         {/* 30px on phones (« B · Compact », #1176), 44px from md up, moved
@@ -96,7 +101,7 @@ export function AppHeader({ user }: { user: UserDto }) {
         <CapiWordmark className="h-[30px] translate-y-[9%] md:h-8" />
         <EnvironmentBadge environment={environment} />
       </Link>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div data-app-keys className="ml-auto flex shrink-0 items-center gap-2">
         {/* « Mode discret » (#888); the admin account holds no money. */}
         <OfflineMark />
         {/* A tester says something about the page (#1686). */}

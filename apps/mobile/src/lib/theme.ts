@@ -73,6 +73,10 @@ function themeOf(c: Tokens, dark: boolean) {
     posterPink: c.posterPink,
     posterForeground: c.posterForeground,
     posterInk: c.posterInk,
+    /** A page's header once folded: its ground, its round keys on it. */
+    head: c.pageHead,
+    headKey: c.pageHeadKey,
+    headShade: c.pageHeadShade,
     shadow: dark
       ? '0 10px 24px -14px #000000cc'
       : '0 1px 2px #0f172a0d, 0 8px 20px -14px #0f172a40',

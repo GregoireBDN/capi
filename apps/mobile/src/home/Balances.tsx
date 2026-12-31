@@ -68,6 +68,7 @@ export function BalancesSection({
       {accounts.length > 0 && (
         <BigFigure
           size="card"
+          name="Soldes"
           value={formatWholeEuros(
             accounts.reduce(
               (sum, { balanceCents }) => sum + (balanceCents ?? 0),

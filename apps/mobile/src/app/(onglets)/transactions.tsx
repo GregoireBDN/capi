@@ -162,6 +162,7 @@ export default function Operations() {
             look={page.look}
             actions={actions}
             selection={rows}
+            followed
           />
         )}
         ListHeaderComponent={<Head search={search} page={page} />}

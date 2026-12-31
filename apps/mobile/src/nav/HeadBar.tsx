@@ -1,0 +1,402 @@
+import { router } from 'expo-router'
+import type { Href } from 'expo-router'
+import { ChevronLeft } from 'lucide-react-native'
+import { useContext, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useWindowDimensions, View } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
+import type { SharedValue } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { headWords } from '@capi/shared/head-figure'
+import { haptic } from '#/lib/haptics'
+import { useTheme } from '#/lib/theme'
+import { Press } from '#/ui/Press'
+import { T } from '#/ui/T'
+import { Name } from '#/ui/Wordmark'
+import { HeadStateContext } from './head-slot'
+import type { HeadState } from './head-slot'
+import {
+  EDGE,
+  GAP,
+  KEY,
+  MIDDLE,
+  NARROW,
+  SLIDE,
+  SMALL_KEYS,
+  SMALL_TILE,
+  TILE,
+  during,
+  unread,
+} from './head-places'
+import { DiscreetKey, FeedbackKey, HeadDisc, SearchKey } from './HeadKeys'
+import { LineWords, Title, WholeWords } from './HeadTitle'
+
+const FIGURE = { size: 27, narrow: 23, line: 38 }
+export type HeadBack = { label: string; href: Href }
+export type HeadGroup = { name: string; end: ReactNode }
+
+export interface HeadBarProps {
+  title: string
+  /** The page's tile or picture, 54 high. */
+  tile: ReactNode
+  /** Under the big title, without a month. */
+  subtitle?: string
+  /** Under the small one, when nothing better is known. */
+  words?: string
+  group?: HeadGroup
+  back?: HeadBack
+  search: boolean
+}
+
+/**
+ * The page's header in its frame (« Le chiffre te suit », the owner's
+ * choice, 2026-12-31, #1838): « Capi » and the round keys, then the tile,
+ * the title and its month. As the page moves every piece goes to its place
+ * on one line, and what the page answers joins it: its big figure, or the
+ * day being read and its total. The eye alone stays beside the figure.
+ */
+export function HeadBar(props: HeadBarProps) {
+  const state = useContext(HeadStateContext)
+  return state && <Bar {...props} {...state} />
+}
+
+function Bar({
+  title,
+  tile,
+  subtitle,
+  words,
+  group,
+  back,
+  search,
+  fold,
+  folded,
+  figure: passed,
+  under,
+}: HeadBarProps & HeadState) {
+  const { width } = useWindowDimensions()
+  const [side, setSide] = useState(TILE)
+  const [end, setEnd] = useState(0)
+  const [drawn, setDrawn] = useState(0)
+  // What the group offers keeps the figure's place.
+  const figure = group ? null : passed
+  const said = headWords({
+    figure,
+    month: Boolean(under),
+    words: group?.name ?? words,
+  })
+  const value = figure?.value
+  const taken = group ? end * SMALL_KEYS : value ? drawn : 0
+  const alone = taken > 0
+  const from = EDGE + (tile ? SMALL_TILE + GAP : 0)
+  return (
+    <>
+      <Brand fold={fold} />
+      <Keys fold={fold} search={search} alone={folded && alone} />
+      <Tile fold={fold} side={side} back={back} onSide={setSide}>
+        {tile}
+      </Tile>
+      <Title
+        fold={fold}
+        folded={folded}
+        from={EDGE + (tile ? side + 16 : 0)}
+        to={from}
+        room={width - from - GAP - endOfLine(taken, search)}
+        endRoom={group ? end + GAP : 0}
+        tall={Boolean(under || subtitle)}
+        two={said !== null || Boolean(under)}
+        title={title}
+        whole={<WholeWords under={under} subtitle={subtitle} />}
+        line={<LineWords said={said} under={under} narrow={width < NARROW} />}
+      />
+      {group && (
+        <End fold={fold} onWidth={setEnd}>
+          {group.end}
+        </End>
+      )}
+      <Figure
+        fold={fold}
+        value={folded && value ? value : null}
+        most={width * 0.42}
+        onWidth={setDrawn}
+      />
+    </>
+  )
+}
+
+/** What the folded line ends with: the eye, what is beside it, the edge. */
+function endOfLine(taken: number, search: boolean): number {
+  const eye = EDGE + KEY * SMALL_KEYS
+  if (taken > 0) return eye + GAP + taken
+  return search ? eye + (KEY + GAP) * SMALL_KEYS : eye
+}
+
+/** « Capi » leaves by the top as the title takes its line. */
+function Brand({ fold }: { fold: SharedValue<number> }) {
+  const top = useSafeAreaInsets().top
+  const style = useAnimatedStyle(() => ({
+    opacity: during(fold.value, [0, 0.45], [1, 0]),
+    transform: [{ translateY: -18 * fold.value }],
+  }))
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: EDGE, top: top + 12 }, style]}
+    >
+      <Name height={32} />
+    </Animated.View>
+  )
+}
+
+/** A key that leaves: out of sight, out of reach, out of what is read. */
+function Leaving({ gone, children }: { gone: boolean; children: ReactNode }) {
+  const seen = useSharedValue(gone ? 0 : 1)
+  useEffect(() => {
+    seen.value = withTiming(gone ? 0 : 1, { duration: 200 })
+  }, [seen, gone])
+  const style = useAnimatedStyle(() => ({ opacity: seen.value }))
+  return (
+    <Animated.View
+      pointerEvents={gone ? 'none' : 'auto'}
+      accessibilityElementsHidden={gone}
+      importantForAccessibility={gone ? 'no-hide-descendants' : 'auto'}
+      style={style}
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
+function Keys({
+  fold,
+  search,
+  alone,
+}: {
+  fold: SharedValue<number>
+  search: boolean
+  /** The eye alone, beside the figure. */
+  alone: boolean
+}) {
+  const top = useSafeAreaInsets().top
+  const { folded } = useContext(HeadStateContext) ?? { folded: false }
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: during(fold.value, [0, 1], [1, SMALL_KEYS]) }],
+  }))
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        {
+          position: 'absolute',
+          right: EDGE,
+          top: top + MIDDLE.line - KEY / 2,
+          flexDirection: 'row',
+          gap: GAP,
+          transformOrigin: 'right center',
+        },
+        style,
+      ]}
+    >
+      <Leaving gone={folded}>
+        <FeedbackKey />
+      </Leaving>
+      {search && (
+        <Leaving gone={alone}>
+          <SearchKey />
+        </Leaving>
+      )}
+      <DiscreetKey />
+    </Animated.View>
+  )
+}
+
+/** The page's tile, which leads back when the page has one above it. */
+function Tile({
+  fold,
+  side,
+  back,
+  onSide,
+  children,
+}: {
+  fold: SharedValue<number>
+  side: number
+  back?: HeadBack
+  onSide: (width: number) => void
+  children: ReactNode
+}) {
+  const top = useSafeAreaInsets().top
+  const style = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: (MIDDLE.line - MIDDLE.whole) * fold.value },
+      { scale: during(fold.value, [0, 1], [1, SMALL_TILE / side]) },
+    ],
+  }))
+  if (!children) return null
+  return (
+    <Animated.View
+      onLayout={(event) => onSide(event.nativeEvent.layout.width)}
+      style={[
+        {
+          position: 'absolute',
+          left: EDGE,
+          top: top + MIDDLE.whole - TILE / 2,
+          height: TILE,
+          justifyContent: 'center',
+          transformOrigin: 'left center',
+        },
+        style,
+      ]}
+    >
+      {back ? <BackTile back={back}>{children}</BackTile> : children}
+    </Animated.View>
+  )
+}
+
+export function BackTile({
+  back,
+  children,
+}: {
+  back: HeadBack
+  children: ReactNode
+}) {
+  return (
+    <Press
+      sink={0.94}
+      // Folded, the tile is 35 wide: a finger keeps its 44.
+      hitSlop={8}
+      accessibilityLabel={`Retour à ${back.label}`}
+      onPress={() => {
+        haptic.key()
+        router.dismissTo(back.href)
+      }}
+    >
+      {children}
+      <BackBadge />
+    </Press>
+  )
+}
+
+/** « ‹ » on the tile's corner. */
+function BackBadge() {
+  const theme = useTheme()
+  const state = useContext(HeadStateContext)
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: -7,
+        bottom: -7,
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.card,
+        boxShadow: state ? undefined : theme.shadow,
+      }}
+    >
+      {state && <HeadDisc fold={state.fold} />}
+      {/* In its own view: a browser paints the disc over a bare icon. */}
+      <View>
+        <ChevronLeft size={18} color={theme.primary} strokeWidth={2.4} />
+      </View>
+    </View>
+  )
+}
+
+/** What the group offers, at the title's end, then beside the eye. */
+function End({
+  fold,
+  onWidth,
+  children,
+}: {
+  fold: SharedValue<number>
+  onWidth: (width: number) => void
+  children: ReactNode
+}) {
+  const top = useSafeAreaInsets().top
+  const style = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: -(KEY * SMALL_KEYS + GAP) * fold.value },
+      { translateY: (MIDDLE.line - MIDDLE.whole) * fold.value },
+      { scale: during(fold.value, [0, 1], [1, SMALL_KEYS]) },
+    ],
+  }))
+  return (
+    <Animated.View
+      onLayout={(event) => onWidth(event.nativeEvent.layout.width)}
+      style={[
+        {
+          position: 'absolute',
+          right: EDGE,
+          top: top + MIDDLE.whole - TILE / 2,
+          height: TILE,
+          justifyContent: 'center',
+          transformOrigin: 'right center',
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
+/** The page's figure, which slides in once the page's own is under it. */
+function Figure({
+  fold,
+  value,
+  most,
+  onWidth,
+}: {
+  fold: SharedValue<number>
+  value: string | null
+  most: number
+  onWidth: (width: number) => void
+}) {
+  const top = useSafeAreaInsets().top
+  const { width } = useWindowDimensions()
+  // The last one stays drawn while it leaves.
+  const [last, setLast] = useState(value)
+  if (value && value !== last) setLast(value)
+  const here = value !== null
+  const seen = useSharedValue(0)
+  useEffect(() => {
+    seen.value = withTiming(here ? 1 : 0, SLIDE)
+  }, [seen, here])
+  const style = useAnimatedStyle(() => ({
+    opacity: seen.value * fold.value,
+    transform: [{ translateY: (1 - seen.value) * FIGURE.line * 0.7 }],
+  }))
+  return (
+    <View
+      {...unread(!here)}
+      onLayout={(event) => onWidth(event.nativeEvent.layout.width)}
+      style={{
+        position: 'absolute',
+        right: EDGE + KEY * SMALL_KEYS + GAP,
+        top: top + MIDDLE.line - FIGURE.line / 2,
+        height: FIGURE.line,
+        maxWidth: most,
+        overflow: 'hidden',
+      }}
+    >
+      <Animated.View style={style}>
+        <T
+          size={width < NARROW ? FIGURE.narrow : FIGURE.size}
+          weight="figure"
+          tabular
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1}
+          style={{ lineHeight: FIGURE.line, textAlign: 'right' }}
+        >
+          {last}
+        </T>
+      </Animated.View>
+    </View>
+  )
+}

@@ -1,34 +1,20 @@
-import { createPortal } from 'react-dom'
-import { useId } from 'react'
 import type { ReactNode, Ref } from 'react'
-import {
-  Button,
-  CountPill,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  NotificationDot,
-  Spinner,
-  cn,
-} from '@capi/ui'
-import { EllipsisVerticalIcon } from 'lucide-react'
-import { CHROME_DISC } from './chrome-disc'
+import { cn } from '@capi/ui'
+import { HeadAmount, HeadWords } from './HeadLine'
+import { headLine, useLeaving } from './head-line'
+import { HeaderActions } from './HeaderActions'
 import { PageBack, usePageLead } from './PageBack'
 import { usePinnedHeader } from './pinned-header'
 import type { PageBackLink } from './PageBack'
-import {
-  useInShell,
-  usePageActionsSlot,
-  useRegisteredPageActions,
-  useSetPageTitleEndSlot,
-} from './page-actions'
+import { useSetPageTitleEndSlot } from './page-actions'
 import type { PageAction } from './page-actions'
 import { TrailingUnderProvider, useTrailingFit } from './trailing-fit'
 
 interface PageHeaderProps {
   title: string
   description?: ReactNode
+  /** The description goes as the header folds (the dashboard's weekday). */
+  descriptionAtRest?: boolean
   /** Shown right after the title (e.g. an « Archivé » badge). */
   titleAddon?: ReactNode
   /**
@@ -70,36 +56,36 @@ interface PageHeaderProps {
 }
 
 /**
- * Once the page has moved, the header is one small line: on a phone under
- * « Capi » (the owner, 2026-12-27: « le titre de la page en plus petit, en
- * dessous »), on a computer too (the owner, 2026-12-29: « ça prend un peu
- * beaucoup de place quand on scrolle »). `data-folded` is put on the header
- * by `usePinnedHeader`.
+ * Once the page has moved, the header is one small line on a computer (the
+ * owner, 2026-12-29: « ça prend un peu beaucoup de place quand on
+ * scrolle »). `data-folded` is put on the header by `usePinnedHeader`. The
+ * line of a phone, over « Capi » (« Le chiffre te suit », #1838), is in
+ * `globals.css`: it is drawn with the app's header.
  */
 // Each class whole: Tailwind reads them from this file's text.
 const FOLDED = {
-  // From md up it is part of the chrome (`globals.css`), so no fill nor fade.
-  bar: 'group-data-[folded]/head:pb-1.5 md:group-data-[folded]/head:pt-1.5 md:group-data-[folded]/head:bg-transparent md:group-data-[folded]/head:after:hidden',
-  // From md up the line is as tall as its tile, no more.
+  // Part of the chrome (`globals.css`), so no fill nor fade.
+  bar: 'md:group-data-[folded]/head:pt-1.5 md:group-data-[folded]/head:pb-1.5 md:group-data-[folded]/head:bg-transparent md:group-data-[folded]/head:after:hidden',
+  // As tall as its tile, no more.
   line: 'md:group-data-[folded]/head:min-h-0',
   // The tile and « ‹ » shrink whole, and keep a finger's room: 44px,
   // over the title beside them and within the folded bar's height. A
   // round « ‹ » alone is small already: it shrinks less.
-  lead: 'group-data-[folded]/head:relative group-data-[folded]/head:z-10 group-data-[folded]/head:[zoom:0.45] md:group-data-[folded]/head:[zoom:0.5] group-data-[folded]/head:[&>a]:relative group-data-[folded]/head:[&>a]:before:absolute group-data-[folded]/head:[&>a]:before:-inset-[24px] group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
+  lead: 'group-data-[folded]/head:relative group-data-[folded]/head:z-10 md:group-data-[folded]/head:[zoom:0.5] max-md:group-data-[folded]/head:[zoom:0.53] max-[360px]:group-data-[folded]/head:[zoom:0.64] group-data-[folded]/head:[&>a]:relative group-data-[folded]/head:[&>a]:before:absolute group-data-[folded]/head:[&>a]:before:-inset-[10px] md:group-data-[folded]/head:[&>a]:before:-inset-[24px] group-data-[folded]/head:[&>a.rounded-full]:[zoom:1.7] md:group-data-[folded]/head:[&>a.rounded-full]:before:-inset-[11px]',
   // The title, then what was under it at the end of the same line. No
-  // `zoom` from md up: the month's picker is a popover placed on it.
+  // `zoom`: the month's picker is a popover placed on it.
   column:
-    'group-data-[folded]/head:flex group-data-[folded]/head:items-center group-data-[folded]/head:justify-between group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
-  // With a group's name under the title: two lines, close together. On a
-  // computer they take the bar's own padding, for the header to stay as
-  // tall as the chrome's band around it (`--fold-band`).
+    'md:group-data-[folded]/head:flex md:group-data-[folded]/head:items-center md:group-data-[folded]/head:justify-between md:group-data-[folded]/head:gap-3',
+  // With a group's name under the title: two lines, close together. They
+  // take the bar's own padding, for the header to stay as tall as the
+  // chrome's band around it (`--fold-band`).
   named:
-    'group-data-[folded]/head:flex-col group-data-[folded]/head:items-start group-data-[folded]/head:justify-center group-data-[folded]/head:gap-0 group-data-[folded]/head:[&_h1]:leading-tight md:group-data-[folded]/head:-my-[0.22rem] md:group-data-[folded]/head:[&_h1]:text-base md:group-data-[folded]/head:[&_h1]:leading-[1.15]',
+    'md:group-data-[folded]/head:flex-col md:group-data-[folded]/head:items-start md:group-data-[folded]/head:justify-center md:group-data-[folded]/head:gap-0 md:group-data-[folded]/head:-my-[0.22rem] md:group-data-[folded]/head:[&_h1]:text-base md:group-data-[folded]/head:[&_h1]:leading-[1.15]',
   row: 'group-data-[folded]/head:min-h-0 group-data-[folded]/head:min-w-0 group-data-[folded]/head:flex-nowrap',
   title:
-    'group-data-[folded]/head:truncate group-data-[folded]/head:leading-snug md:group-data-[folded]/head:text-lg',
+    'md:group-data-[folded]/head:truncate md:group-data-[folded]/head:text-lg md:group-data-[folded]/head:leading-snug',
   // Their size changes at once: `fold-scrub.ts` measures it.
-  keys: 'md:[&_button]:transition-colors max-md:group-data-[folded]/head:[zoom:0.55] md:group-data-[folded]/head:[&_button]:size-[1.5rem] md:group-data-[folded]/head:[&_button_svg]:size-[0.95rem]',
+  keys: 'md:[&_button]:transition-colors md:group-data-[folded]/head:[&_button]:size-[1.5rem] md:group-data-[folded]/head:[&_button_svg]:size-[0.95rem]',
 }
 
 /**
@@ -188,16 +174,23 @@ function HeaderDescription({
   description,
   under,
   truncate,
+  atRest,
 }: {
   description: ReactNode
   under: ReactNode
   truncate: boolean
+  atRest: boolean
 }) {
   if (!description && !under) return null
   return (
     <div
       data-head-part="hops"
-      className={cn(under && 'flex items-center gap-2.5')}
+      data-at-rest={atRest || undefined}
+      className={cn(
+        'text-sm leading-snug',
+        under && 'flex items-center gap-2.5',
+        atRest && 'md:group-data-[folded]/head:hidden',
+      )}
     >
       {description && (
         <p
@@ -223,7 +216,8 @@ function HeaderDescription({
 }
 
 /**
- * The group shown, under the folded title once its tabs have scrolled away.
+ * The group shown, under a computer's folded title once its tabs have
+ * scrolled away (a phone's is `HeadWords`).
  * Out of the readers' way: the list says its own name.
  */
 function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
@@ -231,7 +225,7 @@ function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
   return (
     <p
       aria-hidden
-      className="text-primary hidden w-full truncate text-sm leading-tight font-semibold group-data-[folded]/head:block md:text-xs md:leading-[1.15]"
+      className="text-primary hidden w-full truncate text-xs leading-[1.15] font-semibold md:group-data-[folded]/head:block"
     >
       {group.name}
     </p>
@@ -241,7 +235,11 @@ function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
 /** What the group offers, at the end of the title's line, folded or not. */
 function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
-  return <div className="shrink-0 md:-my-2">{group.end}</div>
+  return (
+    <div data-head-part="phone" className="shrink-0 md:-my-2">
+      {group.end}
+    </div>
+  )
 }
 
 /**
@@ -256,6 +254,7 @@ function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
 export function PageHeader({
   title,
   description,
+  descriptionAtRest = false,
   titleAddon,
   actions = [],
   back: ownBack,
@@ -265,19 +264,17 @@ export function PageHeader({
   group,
 }: PageHeaderProps) {
   const { back, leading } = usePageLead(ownBack, ownLeading)
-  const inShell = useInShell()
-  const slot = usePageActionsSlot()
   const setTitleEndSlot = useSetPageTitleEndSlot()
-  // The page's own actions, then the « add » of its sections.
-  const registered = useRegisteredPageActions()
-  const menu = [...actions, ...registered].filter(
-    (action, index, all) =>
-      all.findIndex((other) => other.label === action.label) === index,
-  )
-
   const lead = pageLead(back, leading)
   const fit = useTrailingFit(Boolean(trailing), title)
   const pinned = usePinnedHeader()
+  const line = headLine({
+    figure: pinned.figure,
+    description,
+    atRest: descriptionAtRest,
+    group: group?.name,
+  })
+  const amount = useLeaving(line.value)
   const beside = fit.under ? undefined : trailing
   return (
     // On a computer the same room under the header on every page, whatever
@@ -289,6 +286,7 @@ export function PageHeader({
     <header
       ref={pinned.header}
       data-page-header
+      {...line.marks}
       className={cn(
         // On a phone that top is under `AppHeader`: the scrolling area
         // reaches behind it with as much padding, which a sticky element
@@ -305,8 +303,7 @@ export function PageHeader({
         className={cn(
           // On a phone no room under it at rest: a page's first line sits
           // right under the title (Budget's « Reste à dépenser »), and no
-          // fade: folded, it is the bottom of a capsule of glass
-          // (`globals.css`).
+          // fade: folded, it has a ground of its own (`globals.css`).
           'bg-background pointer-events-auto relative px-4 pt-2.5 sm:px-6 md:pt-5 md:pb-2',
           'max-md:after:hidden',
           'after:from-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:to-transparent',
@@ -315,6 +312,7 @@ export function PageHeader({
       >
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div
+            data-head-line
             className={cn(
               'min-w-[min(100%,14rem)] flex-1',
               'md:min-h-14',
@@ -327,6 +325,7 @@ export function PageHeader({
             <HeaderLead>{lead}</HeaderLead>
             <div
               ref={fit.column}
+              data-head-column
               className={cn(
                 'relative',
                 lead && 'min-w-0 flex-1',
@@ -352,6 +351,7 @@ export function PageHeader({
                 nothing when it arrives. */}
               <div
                 ref={fit.row}
+                data-head-row
                 className={cn(
                   'flex items-center gap-x-2 gap-y-1',
                   back ? 'flex-nowrap' : 'min-h-8 flex-wrap',
@@ -390,7 +390,9 @@ export function PageHeader({
                 description={description}
                 under={fit.under ? trailing : undefined}
                 truncate={Boolean(back)}
+                atRest={descriptionAtRest}
               />
+              <HeadWords words={line.words} />
               <GroupName group={group} />
             </div>
             <GroupEnd group={group} />
@@ -398,110 +400,17 @@ export function PageHeader({
               <div
                 ref={fit.keys}
                 data-head-part
+                data-head-keys
                 className={cn('flex shrink-0', FOLDED.keys)}
               >
                 {beside}
               </div>
             )}
+            <HeadAmount value={amount} />
           </div>
-          {inShell
-            ? // They need JavaScript anyway: the menu appears once the header
-              // has mounted.
-              slot !== null &&
-              menu.length > 0 &&
-              createPortal(<PageActionsMenu actions={menu} />, slot)
-            : actions.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {actions.map((action) => (
-                    <Button
-                      key={action.label}
-                      variant={action.primary ? 'primary' : 'secondary'}
-                      outline={!action.primary}
-                      iconStart={action.icon}
-                      loading={action.loading}
-                      disabled={action.disabled}
-                      onClick={action.onSelect}
-                    >
-                      {action.label}
-                    </Button>
-                  ))}
-                </div>
-              )}
+          <HeaderActions actions={actions} />
         </div>
       </div>
     </header>
-  )
-}
-
-/**
- * The page's actions in the header: « ⋮ » named « Actions de la page »,
- * opening a menu of them, the main one first.
- */
-function PageActionsMenu({ actions }: { actions: readonly PageAction[] }) {
-  const ordered = [
-    ...actions.filter((action) => action.primary),
-    ...actions.filter((action) => !action.primary),
-  ]
-  const busy = actions.some((action) => action.loading)
-  // Something waits behind an item (#393): a dot on the « ⋮ », seen
-  // without opening the menu (its number is on the item), said to screen
-  // readers after the button's name.
-  const counted = actions.filter(
-    (action) => action.count && action.count.value > 0,
-  )
-  const waiting = counted.length > 0
-  const countId = useId()
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="secondary"
-          // A light filled disc, neither outlined nor tinted like a chosen
-          // item, so its dot shows (#393, the owner); round like the
-          // avatar and the month's arrows (#434); white and raised in E (#1088).
-          iconOnly
-          aria-label="Actions de la page"
-          aria-describedby={waiting ? countId : undefined}
-          title="Actions de la page"
-          className={cn(
-            CHROME_DISC,
-            'rounded-full bg-clip-border [&_svg]:size-[20px]',
-          )}
-        >
-          {busy ? <Spinner /> : <EllipsisVerticalIcon />}
-          {waiting && (
-            <NotificationDot
-              data-testid="page-actions-count"
-              labelId={countId}
-              label={counted.map((action) => action.count?.label).join(', ')}
-            />
-          )}
-        </Button>
-      </DropdownMenuTrigger>
-      {/* As wide as its labels (not the icon trigger), within the screen. */}
-      <DropdownMenuContent
-        align="end"
-        className="w-max max-w-(--radix-dropdown-menu-content-available-width)"
-      >
-        {ordered.map((action) => (
-          <DropdownMenuItem
-            key={action.label}
-            disabled={action.disabled || action.loading}
-            onSelect={action.onSelect}
-          >
-            {action.loading ? <Spinner /> : action.icon}
-            {action.label}
-            {action.count && action.count.value > 0 && (
-              <CountPill
-                value={action.count.value}
-                label={action.count.label}
-                className="ml-auto"
-              />
-            )}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
