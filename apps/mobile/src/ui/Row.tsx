@@ -76,7 +76,7 @@ export function Row({
       <Body {...body} slim={slim} />
     </View>
   )
-  return card ? <Card style={{ borderRadius: 30 }}>{line}</Card> : line
+  return card ? <Card>{line}</Card> : line
 }
 
 function rowState(open?: boolean, ticked?: boolean) {

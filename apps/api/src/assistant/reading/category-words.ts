@@ -40,5 +40,7 @@ export const CATEGORY_WORDS: Readonly<Record<string, readonly string[]>> = {
 
 /** Wider than one category, for when nothing more precise is said. */
 export const WIDER_WORDS: Readonly<Record<string, readonly string[]>> = {
-  transport: ['voiture', 'auto', 'transport', 'bagnole'],
+  // What a car costs month after month; its trains were never its own.
+  fuel: ['voiture', 'auto', 'bagnole', 'véhicule'],
+  transport: ['transport'],
 }

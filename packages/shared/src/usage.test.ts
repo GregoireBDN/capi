@@ -47,6 +47,8 @@ describe('usageScreenOf', () => {
   })
 
   it('names every page of the list at least once', () => {
+    // Prévision has no page since #1551: its past counts keep their name.
+    const gone = ['forecast']
     const paths = [
       '/dashboard',
       '/transactions',
@@ -57,7 +59,6 @@ describe('usageScreenOf', () => {
       '/envelopes',
       '/owed',
       '/month-review',
-      '/forecast',
       '/money-flow',
       '/salary',
       '/documents',
@@ -67,7 +68,7 @@ describe('usageScreenOf', () => {
       '/bienvenue',
       '/auth',
     ]
-    expect(paths.map(usageScreenOf).sort()).toEqual(
+    expect([...paths.map(usageScreenOf), ...gone].sort()).toEqual(
       keysOf(USAGE_SCREENS).sort(),
     )
   })

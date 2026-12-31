@@ -7,6 +7,7 @@ export type Narrowing =
   | 'shop'
   | 'person'
   | 'envelope'
+  | 'car'
   | 'period'
   /** What no list knows: looked for as it is written. */
   | 'words'
@@ -56,6 +57,9 @@ export const NARROWED_BY: Partial<Record<IntentId, readonly Narrowing[]>> = {
     'words',
   ],
   trips: ['category', 'person', 'period'],
+  // « Ma voiture » is its fuel too.
+  cars: ['category', 'person', 'car', 'period'],
+  overview: [],
 }
 
 /**
@@ -74,4 +78,5 @@ export const NAMES_THINGS: ReadonlySet<IntentId> = new Set<IntentId>([
   'envelopes',
   'investments',
   'trips',
+  'cars',
 ])

@@ -32,7 +32,7 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   { path: '/accounts', name: 'Patrimoine', also: ['Comptes', 'Soldes'] },
   {
     path: '/owed',
-    name: 'Dépenses partagées',
+    name: 'Remboursements',
     also: ['Argent dû', 'Remboursements'],
   },
   {
@@ -45,7 +45,6 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   { path: '/import', name: 'Relevés', also: ['Importer', 'Banque'] },
   { path: '/documents', name: 'Documents', also: ['Coffre'] },
   { path: '/assistants', name: 'Assistants', also: ['IA', 'Claude'] },
-  { path: '/forecast', name: 'Prévision', also: ['Fin de mois'] },
   { path: '/money-flow', name: 'Répartition', also: ['Où va l’argent'] },
   { path: '/net-worth', name: 'Patrimoine net' },
   { path: '/crypto', name: 'Crypto' },
@@ -65,7 +64,9 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
       'Touch ID',
       'Code par e-mail',
       'Double authentification',
+      'Code anti-oubli',
       'Code de secours',
+      'Codes de récupération',
       'Appareils',
     ],
   },

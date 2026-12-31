@@ -70,7 +70,7 @@ function GhostTube({
   fill: number
 }) {
   return (
-    <div className="card-surface relative flex h-[2.2rem] items-center gap-1.5 rounded-2xl px-2.5">
+    <div className="card-surface relative flex h-[2.2rem] items-center gap-1.5 rounded-card px-2.5">
       <Meter
         variant="backdrop"
         tint="flat"

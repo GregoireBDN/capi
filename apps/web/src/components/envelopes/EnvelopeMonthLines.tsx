@@ -6,10 +6,12 @@ import { toast } from '#/lib/toast'
 import type { EnvelopeMonthItemDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { withModule } from '#/lib/modules'
+import { rowBar } from '@capi/shared/figure-bar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ChoiceList } from '#/components/shared'
-import { EnvelopeAvatar, Gauge } from './EnvelopeAvatar'
+import { FigureBar } from '#/components/amount'
+import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
 import { envelopeColor } from './colors'
 import {
@@ -23,8 +25,8 @@ import {
 
 /**
  * The month's budget, « C. Une ligne Enveloppe » (#428): an envelope that
- * paid this month is a line among the categories, « 715 € / 800 € » (paid /
- * put aside) on a gauge in its colour; it opens to what it paid per category
+ * paid this month is a line among the categories, what was put aside beside
+ * its name, what it paid in its bar and what is left at its end (#1814); it opens to what it paid per category
  * and what is left.
  */
 function EnvelopeMonthLines({ month }: { month: string }) {
@@ -49,19 +51,18 @@ function EnvelopeMonthLines({ month }: { month: string }) {
                   <span className="min-w-0 truncate font-medium">
                     {item.name}
                   </span>
-                  <span className="font-semibold whitespace-nowrap tabular-nums">
-                    {formatWholeEuros(item.paidCents)}
-                    <span className="text-muted-foreground font-normal">
-                      {' '}
-                      / {formatWholeEuros(item.putAsideCents)}
-                    </span>
+                  <span className="text-muted-foreground font-semibold whitespace-nowrap tabular-nums">
+                    {formatWholeEuros(item.putAsideCents)}
                   </span>
                 </span>
-                <Gauge
-                  value={item.paidCents}
-                  max={item.putAsideCents}
+                <FigureBar
+                  size="row"
+                  label={`Payé par ${item.name}`}
+                  bar={rowBar({
+                    doneCents: item.paidCents,
+                    targetCents: item.putAsideCents,
+                  })}
                   color={envelopeColor(item)}
-                  className="h-1.5"
                 />
               </span>
               <ChevronRightIcon

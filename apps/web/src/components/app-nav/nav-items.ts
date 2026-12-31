@@ -129,11 +129,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         // A house, on the computer as on the phone: the Menu has the grid
         // of squares, and two grids looked alike (the owner, 2026-12-26).
         icon: HouseIcon,
-        // Its cards open the forecast and the net worth: still « Accueil ».
-        tab: {
-          label: 'Accueil',
-          alsoActiveOn: [ROUTES.forecast, ROUTES.netWorth],
-        },
+        // Its card opens the net worth: still « Accueil ».
+        tab: { label: 'Accueil', alsoActiveOn: [ROUTES.netWorth] },
       },
       // Budget then Opérations, on each side of the phone's « + » (the
       // owner, 2026-12-12).
@@ -210,7 +207,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       // What people owe the owner, both ways on its page (#359).
       {
-        label: 'Dépenses partagées',
+        label: 'Remboursements',
         to: ROUTES.owed,
         icon: UsersRoundIcon,
         badge: 'owedTotal',

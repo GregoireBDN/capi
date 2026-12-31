@@ -45,6 +45,7 @@ import {
   removeHolding,
   syncWallet,
 } from './queries'
+import { radii } from '#/lib/tokens'
 
 /** What « Actualiser » read, in a few words. */
 function refreshedWords(
@@ -145,7 +146,11 @@ function Loading() {
       {[110, 200, 230].map((height) => (
         <View
           key={height}
-          style={{ height, borderRadius: 30, backgroundColor: theme.skeleton }}
+          style={{
+            height,
+            borderRadius: radii.card,
+            backgroundColor: theme.skeleton,
+          }}
         />
       ))}
     </View>

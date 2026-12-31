@@ -16,7 +16,7 @@ const PAGES = [
   { name: 'Tableau de bord', web: '/dashboard', app: '/' },
   { name: 'Budget', web: '/budget', app: '/budget' },
   { name: 'Patrimoine', web: '/accounts', app: '/accounts' },
-  { name: 'Dépenses partagées', web: '/owed', app: '/owed' },
+  { name: 'Remboursements', web: '/owed', app: '/owed' },
 ]
 
 /** « 1 234,56 € », with its sign: every amount in euros of a text, sorted. */
@@ -32,7 +32,7 @@ async function signedIn(browser: Browser, origin: string): Promise<Page> {
     data: { email: EMAIL, password: PASSWORD },
   })
   expect(login.ok(), `sign-in on ${origin}`).toBe(true)
-  // Its recovery key kept, so the « Code de secours » sheet covers nothing.
+  // Its recovery key kept, so the « Code anti-oubli » sheet covers nothing.
   const made = await context.request.post(
     `${origin}/api/auth/keys/recovery-key`,
   )

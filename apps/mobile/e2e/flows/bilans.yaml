@@ -1,5 +1,5 @@
-# Bilans: the month's review, its report, the year, then Prévision and
-# Répartition with one of its blocks.
+# Bilans: the month's review, Répartition with one of its blocks, its report,
+# then the year.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -58,23 +58,3 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-5-annee
-- tapOn: 'Retour à Menu'
-# Menu comes back scrolled as it was left: never under the tab bar (#1558).
-- scrollUntilVisible:
-    element: 'Prévision'
-    timeout: 60000
-    centerElement: true
-- tapOn: 'Prévision'
-# The forecast is the longest answer of the API: a busy Mac takes more than
-# half a minute to draw it.
-- extendedWaitUntil:
-    visible: 'Jour par jour'
-    timeout: 90000
-- waitForAnimationToEnd
-- takeScreenshot: bilans-6-prevision
-- tapOn: 'Réglages'
-- extendedWaitUntil:
-    visible: 'Seuil d’alerte'
-    timeout: 30000
-- waitForAnimationToEnd
-- takeScreenshot: bilans-7-reglages

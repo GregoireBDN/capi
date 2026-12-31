@@ -61,6 +61,12 @@ interface PageHeaderProps {
    * the title, after the description, drawn small (#1206).
    */
   trailing?: ReactNode
+  /**
+   * The group the page shows, one at a time under tabs (Catégories, the
+   * owner's « Onglets », 2026-12-31): what ends the title's line, always
+   * there, and once folded its name in small under the title.
+   */
+  group?: { name: string; end: ReactNode }
 }
 
 /**
@@ -84,6 +90,11 @@ const FOLDED = {
   // `zoom` from md up: the month's picker is a popover placed on it.
   column:
     'group-data-[folded]/head:flex group-data-[folded]/head:items-center group-data-[folded]/head:justify-between group-data-[folded]/head:gap-3 max-md:group-data-[folded]/head:[zoom:0.72]',
+  // With a group's name under the title: two lines, close together. On a
+  // computer they take the bar's own padding, for the header to stay as
+  // tall as the chrome's band around it (`--fold-band`).
+  named:
+    'group-data-[folded]/head:flex-col group-data-[folded]/head:items-start group-data-[folded]/head:justify-center group-data-[folded]/head:gap-0 group-data-[folded]/head:[&_h1]:leading-tight md:group-data-[folded]/head:-my-[0.22rem] md:group-data-[folded]/head:[&_h1]:text-base md:group-data-[folded]/head:[&_h1]:leading-[1.15]',
   row: 'group-data-[folded]/head:min-h-0 group-data-[folded]/head:min-w-0 group-data-[folded]/head:flex-nowrap',
   title:
     'group-data-[folded]/head:truncate group-data-[folded]/head:leading-snug md:group-data-[folded]/head:text-lg',
@@ -112,21 +123,12 @@ function pageLead(back: PageBackLink | undefined, leading: ReactNode) {
   return <PageBack back={back} tile={leading} />
 }
 
-/** The lead's place; a parent shown beside the page needs none (#1643). */
-function HeaderLead({
-  phoneOnly = false,
-  children,
-}: {
-  phoneOnly?: boolean
-  children: ReactNode
-}) {
+/** The lead's place. */
+function HeaderLead({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
     // Moved from outside the part that is zoomed (`fold-scrub.ts`).
-    <div
-      data-head-part
-      className={cn('relative z-10 shrink-0', phoneOnly && 'lg:hidden')}
-    >
+    <div data-head-part className="relative z-10 shrink-0">
       <div className={cn('flex', FOLDED.lead)}>{children}</div>
     </div>
   )
@@ -221,6 +223,28 @@ function HeaderDescription({
 }
 
 /**
+ * The group shown, under the folded title once its tabs have scrolled away.
+ * Out of the readers' way: the list says its own name.
+ */
+function GroupName({ group }: Pick<PageHeaderProps, 'group'>) {
+  if (!group) return null
+  return (
+    <p
+      aria-hidden
+      className="text-primary hidden w-full truncate text-sm leading-tight font-semibold group-data-[folded]/head:block md:text-xs md:leading-[1.15]"
+    >
+      {group.name}
+    </p>
+  )
+}
+
+/** What the group offers, at the end of the title's line, folded or not. */
+function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
+  if (!group) return null
+  return <div className="shrink-0 md:-my-2">{group.end}</div>
+}
+
+/**
  * Title block shared by every page of the authenticated app. On phones the
  * title stays on one line (`text-xl` fits « Prévision fin de mois » at
  * 320px: keep new titles that short) and the description goes below in a
@@ -238,6 +262,7 @@ export function PageHeader({
   compactTitle = false,
   leading: ownLeading,
   trailing,
+  group,
 }: PageHeaderProps) {
   const { back, leading } = usePageLead(ownBack, ownLeading)
   const inShell = useInShell()
@@ -299,13 +324,14 @@ export function PageHeader({
           >
             {/* « ‹ » before the title, centred on the title and its subtitle
               together (#957, the owner's « D · Pastille »). */}
-            <HeaderLead phoneOnly={back?.phoneOnly}>{lead}</HeaderLead>
+            <HeaderLead>{lead}</HeaderLead>
             <div
               ref={fit.column}
               className={cn(
                 'relative',
                 lead && 'min-w-0 flex-1',
                 FOLDED.column,
+                group && FOLDED.named,
               )}
             >
               {trailing && (
@@ -365,7 +391,9 @@ export function PageHeader({
                 under={fit.under ? trailing : undefined}
                 truncate={Boolean(back)}
               />
+              <GroupName group={group} />
             </div>
+            <GroupEnd group={group} />
             {beside && (
               <div
                 ref={fit.keys}

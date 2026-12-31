@@ -71,7 +71,7 @@ export class FuelController {
   @ApiOperation({
     summary: 'Share fuel with a contact',
     description:
-      'From `startsIn` (this month by default) each month end splits the pot into « Dépenses partagées ».',
+      'From `startsIn` (this month by default) each month end splits the pot into « Remboursements ».',
   })
   @ApiBody({ type: CreateFuelShareDto })
   @ApiOkResponse({ type: FuelShareDto })
@@ -109,7 +109,7 @@ export class FuelController {
   @ApiOperation({
     summary: 'Stop sharing fuel',
     description:
-      'The share, its cars and trips go; what past month ends wrote stays in « Dépenses partagées ».',
+      'The share, its cars and trips go; what past month ends wrote stays in « Remboursements ».',
   })
   @ApiParam(ID)
   @ApiNoContentResponse()

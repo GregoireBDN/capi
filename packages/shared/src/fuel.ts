@@ -63,6 +63,18 @@ export function modeTile(mode: FuelMode): Exclude<FuelMode, 'half'> {
   return mode === 'half' ? 'percent' : mode
 }
 
+/**
+ * The three ways of sharing, as « Comment partager ? » asks them in
+ * Réglages › Voitures (the owner's choice, 2026-12-30), in that order.
+ */
+export const MODE_WORDS = {
+  percent: 'Chacun sa part',
+  own_car: 'Chacun sa voiture',
+  per_km: 'Au km',
+} as const
+
+export const MODE_ORDER = ['percent', 'own_car', 'per_km'] as const
+
 /** « 1 140 km », never broken. */
 export function kmText(km: number): string {
   return `${km.toLocaleString('fr-FR')} km`
@@ -73,6 +85,27 @@ export function costPerKmText(costPerKm: number | null): string | null {
   if (costPerKm === null) return null
   const cents = costPerKm / 10
   return `${cents.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} cts/km`
+}
+
+/**
+ * What Capi read of a car, said in its panel (Réglages › Voitures is a page
+ * of settings and shows no figure, 2026-12-30): the km between its last
+ * two odometer readings and what a km cost there; without readings, the
+ * cost « Au km » uses now. Null when there is neither.
+ */
+export function carRead(car: {
+  odometer: { km: number; costPerKm: number | null } | null
+  costNow: number | null
+}): { label: string; value: string } | null {
+  if (car.odometer) {
+    const cost = costPerKmText(car.odometer.costPerKm ?? car.costNow)
+    return {
+      label: 'Au compteur',
+      value: [kmText(car.odometer.km), cost].filter(Boolean).join(' · '),
+    }
+  }
+  const cost = costPerKmText(car.costNow)
+  return cost ? { label: 'Coût utilisé', value: cost } : null
 }
 
 /** Tenths of a cent as typed: « 9,5 ». Empty without a cost. */

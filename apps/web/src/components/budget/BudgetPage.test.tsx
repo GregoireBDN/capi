@@ -448,8 +448,12 @@ describe('BudgetPage', () => {
     expect(text(rows[0].textContent)).toContain('50 € dépassés')
     expect(text(rows[0].textContent)).toContain('dont exceptionnel 100,00 €')
     expect(rows[1]).toHaveAttribute('data-status', 'ok')
-    // « reste » written before the amount (#1090), with no landmark on the bar.
-    expect(text(rows[1].textContent)).toContain('reste 200 € sur')
+    // The target beside the name, then what is paid and what is left in the
+    // bar (#1814), with no landmark on it.
+    expect(text(rows[1].textContent)).toContain('sur 400 €200 €200 €')
+    expect(
+      rows[1].querySelector('[data-slot="figure-bar"][data-size="row"]'),
+    ).toBeInTheDocument()
     expect(
       rows[1].querySelector('[data-slot="meter-mark"]'),
     ).not.toBeInTheDocument()
@@ -543,7 +547,8 @@ describe('BudgetPage', () => {
     const envelopeLine = await screen.findByRole('button', {
       name: 'Enveloppe Lisbonne',
     })
-    expect(envelopeLine).toHaveTextContent(/95\s€\s\/\s200\s€/)
+    // What was put aside, then what it paid and what is left in the bar.
+    expect(envelopeLine).toHaveTextContent(/200\s€95\s€105\s€/)
     expect(await screen.findByText(/\+ 95\s€ par Lisbonne/)).toBeInTheDocument()
   })
 

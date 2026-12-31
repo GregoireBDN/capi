@@ -76,7 +76,6 @@ describe('the phone’s tab bar and Menu (#709)', () => {
 
   it('makes the right place current', () => {
     expect(currentPhoneTab('/dashboard')).toBe('/dashboard')
-    expect(currentPhoneTab('/forecast')).toBe('/dashboard')
     expect(currentPhoneTab('/net-worth')).toBe('/dashboard')
     expect(currentPhoneTab('/transactions')).toBe('/transactions')
     expect(currentPhoneTab('/budget')).toBe('/budget')
@@ -144,7 +143,7 @@ describe('sidebarEntries (#1475)', () => {
         'Opérations',
         'Abonnements',
         'Patrimoine',
-        'Dépenses partagées',
+        'Remboursements',
       ],
       ['Bilans', 'Réserves', 'Salaire', 'Relevés', 'Documents', 'Assistants'],
     ])

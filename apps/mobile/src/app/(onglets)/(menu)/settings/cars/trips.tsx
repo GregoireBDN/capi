@@ -1,8 +1,8 @@
-import { SETTING_ICONS } from '#/settings/setting-pages'
+import { Redirect } from 'expo-router'
+import { Route } from 'lucide-react-native'
 import { View } from 'react-native'
+import { Habits } from '#/cars/Habits'
 import { useFuelShares } from '#/cars/queries'
-import { Share } from '#/cars/Share'
-import { Start } from '#/cars/Start'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -11,8 +11,8 @@ import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
 import { LoadError } from '#/ui/LoadError'
 
-/** Réglages › Voitures (#963): fuel shared with someone. */
-export default function Cars() {
+/** Réglages › Voitures › Trajets habituels (« Au km », #964). */
+export default function Trips() {
   const off = moduleOff('/settings/cars', useModules())
   return off ? <ToCome path="/settings/cars" /> : <Page />
 }
@@ -29,14 +29,17 @@ function Page() {
       />
     )
   const share = shares.data?.shares.at(0)
+  if (shares.data && !share) return <Redirect href="/settings/cars" />
   return (
     <Screen>
       <PageHeader
-        title="Voitures"
-        icon={SETTING_ICONS.cars}
-        back={{ label: 'Réglages', href: '/settings' }}
+        title="Trajets habituels"
+        icon={Route}
+        back={{ label: 'Voitures', href: '/settings/cars' }}
       />
-      {!shares.data && (
+      {share ? (
+        <Habits share={share} />
+      ) : (
         <View
           accessibilityLabel="Chargement"
           style={{
@@ -46,9 +49,6 @@ function Page() {
           }}
         />
       )}
-      {/* Its own state follows the share: a mode saved elsewhere redraws. */}
-      {share && <Share key={share.id} share={share} />}
-      {shares.data && !share && <Start />}
     </Screen>
   )
 }

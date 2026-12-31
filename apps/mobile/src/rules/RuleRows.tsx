@@ -1,4 +1,4 @@
-import { ArrowRight, PenLine } from 'lucide-react-native'
+import { PenLine } from 'lucide-react-native'
 import { View } from 'react-native'
 import { plural } from '@capi/shared/plural'
 import { MATCH_TYPE_LABELS, ruleDetails, ruleUse } from '@capi/shared/rules'
@@ -8,7 +8,7 @@ import type {
   CategoryDto,
 } from '#/api/types.gen'
 import { categoryIcon } from '#/lib/icons'
-import { textOn, useTheme } from '#/lib/theme'
+import { ink, pale, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
@@ -16,8 +16,9 @@ import { T } from '#/ui/T'
 /**
  * One rule (#1782, the owner's « Mot, flèche, bloc de couleur »): the word
  * looked for with how often it was used over 12 months (« Jamais » in
- * amber), an arrow, then its category as a block of its own colour. The
- * whole row opens its panel.
+ * amber) on white, pointing into its category on that category's own
+ * colour, pale as in its panel (« trop vif » filled), like the rule's card in its panel laid on its side (his ask,
+ * 2026-12-30). The whole row opens its panel.
  */
 export function RuleRow({
   rule,
@@ -36,7 +37,6 @@ export function RuleRow({
 }) {
   const theme = useTheme()
   const color = category?.color ?? theme.muted
-  const on = textOn(color, theme)
   const Glyph = categoryIcon(category?.icon ?? null)
   const facts = [
     ...(rule.merchant ? [rule.merchant] : []),
@@ -44,14 +44,13 @@ export function RuleRow({
     ...(category?.archivedAt ? ['catégorie archivée'] : []),
   ]
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card style={{ overflow: 'hidden' }}>
       <Press
         sink={0.98}
         accessibilityLabel={spoken({ rule, category, facts, count })}
         onPress={onOpen}
         style={{
           minHeight: 66,
-          padding: 7,
           flexDirection: 'row',
           alignItems: 'stretch',
         }}
@@ -60,8 +59,9 @@ export function RuleRow({
           style={{
             flex: 1,
             gap: 1,
-            paddingLeft: 11,
-            paddingVertical: 4,
+            paddingLeft: 18,
+            paddingRight: 8,
+            paddingVertical: 11,
             justifyContent: 'center',
           }}
         >
@@ -75,27 +75,38 @@ export function RuleRow({
           </T>
           <Facts count={count} renamed={Boolean(rule.merchant)} facts={facts} />
         </View>
-        <View style={{ paddingHorizontal: 7, justifyContent: 'center' }}>
-          <ArrowRight size={17} color={color} />
-        </View>
         <View
           style={{
-            width: '43%',
-            gap: 7,
-            borderRadius: 23,
-            paddingHorizontal: 10,
+            width: '47%',
+            gap: 6,
+            paddingLeft: 20,
+            paddingRight: 8,
             paddingVertical: 8,
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: color,
-            opacity: rule.enabled ? 1 : 0.5,
+            overflow: 'hidden',
+            backgroundColor: pale(color, theme.card, theme),
           }}
         >
-          <Glyph size={17} color={on} strokeWidth={2} />
+          <View
+            style={{
+              position: 'absolute',
+              left: -POINT / 2,
+              top: '50%',
+              width: POINT,
+              height: POINT,
+              marginTop: -POINT / 2,
+              backgroundColor: theme.card,
+              transform: [{ rotate: '45deg' }],
+            }}
+          />
+          <View style={{ flexShrink: 0 }}>
+            <Glyph size={17} color={ink(color, theme)} strokeWidth={2} />
+          </View>
           <T
             size={15.5}
             weight={600}
-            color={on}
+            color={rule.enabled ? undefined : theme.muted}
             numberOfLines={2}
             style={{ flex: 1 }}
           >
@@ -106,6 +117,9 @@ export function RuleRow({
     </Card>
   )
 }
+
+/** The side of the white square whose corner points into the colour. */
+const POINT = 17
 
 /** The row for VoiceOver: the rule as a sentence, then what is under it. */
 function spoken({

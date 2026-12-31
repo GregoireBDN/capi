@@ -119,7 +119,7 @@ function LineCard({
 }) {
   const theme = useTheme()
   return (
-    <Card style={{ borderRadius: 30, overflow: 'hidden' }}>
+    <Card style={{ overflow: 'hidden' }}>
       {fill && fill.ratio > 0 && (
         <View
           pointerEvents="none"

@@ -20,7 +20,6 @@ The epic's acceptance (#1325) says « same figures as the web app everywhere ».
 | L'année qui vient                 | Same    | Same                                                                                                                                                |              | Same (#1553)                            |
 | Bilan du mois `/month-review`     | Same    | No CSV file of the report                                                                                                                           | Kept (#1344) | Same (#1550); #1542                     |
 | Bilan de l'année `/year-review`   | Same    | Same                                                                                                                                                |              | Same (#1550)                            |
-| Prévision `/forecast`             | Same    | A Menu row leads to it (the web's dashboard card is gone); the dates are not under the title                                                        | Kept         | #1551                                   |
 | Répartition `/money-flow`         | Same    | The flow is drawn by the app, no PNG to share                                                                                                       | Kept (#1344) | #1552                                   |
 | Patrimoine `/accounts`            | Same    | A new « Solde seul » account could not start below zero: fixed (« + / − » key)                                                                      | Fixed        | Same (#1546); #1541                     |
 | An account's page                 | Same    | The envelopes' warning is one line on both (#1531, « Plus tard » gone). No history of values pasted (dropped on the web too, #1278)                 | Fixed        | A placement: same (#1548); #1547, #1541 |
@@ -29,8 +28,8 @@ The epic's acceptance (#1325) says « same figures as the web app everywhere ».
 | Réserves `/reserves`              | Same    | In « Ranger » an amount could not be typed to the cent: fixed                                                                                       | Fixed        | Same (#1553)                            |
 | Enveloppe `/envelopes/…`          | Same    | A colour outside the ten swatches cannot be chosen (one set on the web is kept)                                                                     | #1519        | Same                                    |
 | Salaire `/salary`                 | Same    | « Novembre · le 27 nov. » said the month twice: now « le 27 », as on the web                                                                        | Fixed        | #1557, #1542                            |
-| Dépenses partagées `/owed`        | Same    | Same                                                                                                                                                |              | #1541, #1557                            |
-| Relevés `/import`                 | Same    | No file from Google Drive (the iPhone's file picker reaches it)                                                                                     | Kept         | #1554                                   |
+| Remboursements `/owed`            | Same    | Same                                                                                                                                                |              | #1541, #1557                            |
+| Relevés `/import`                 | Same    | No file from Google Drive (the iPhone's file picker reaches it)                                                                                     | Kept         | Same                                    |
 | Documents `/documents`            | Same    | « Sans mot de passe la prochaine fois » waits for passkeys                                                                                          | #1351        | Same                                    |
 | Assistants `/assistants`          | Same    | No « Bientôt » row (Mistral, Grok, DeepSeek); connecting on a computer and the Skill's download stay on the web                                     | Kept         | #1545                                   |
 | Réglages `/settings`              | Same    | Passkeys; notifications on this phone                                                                                                               | #1351, #1352 | Same                                    |
@@ -48,7 +47,7 @@ Two differences come back on most pages and have their own issue: where a page's
 
 ## What the app does that the web's phone pages do not
 
-For the owner to decide, since the three (app, web on a phone, web on a computer) move together: where a payment noted on the phone comes from, on « À confirmer »; a Menu row for Prévision. Nothing was changed on the web here. « À ranger » at the top of Réserves was decided with #1553: the web follows the app.
+For the owner to decide, since the three (app, web on a phone, web on a computer) move together: where a payment noted on the phone comes from, on « À confirmer » (Prévision is gone from the three, #1551). Nothing was changed on the web here. « À ranger » at the top of Réserves was decided with #1553: the web follows the app.
 
 ## Small screens
 
@@ -62,4 +61,4 @@ A placement's page (PEA, compte-titres, life insurance, employee savings) is dra
 
 ## The check
 
-`apps/web/e2e/app-figures.spec.ts` reads the amounts in euros off the screen of the web page and of the app's page, on the dashboard, Budget, Patrimoine and Dépenses partagées, and fails when the two lists differ. How to run it: [Tests](tests.md#the-apps-figures-against-the-webs).
+`apps/web/e2e/app-figures.spec.ts` reads the amounts in euros off the screen of the web page and of the app's page, on the dashboard, Budget, Patrimoine and Remboursements, and fails when the two lists differ. How to run it: [Tests](tests.md#the-apps-figures-against-the-webs).

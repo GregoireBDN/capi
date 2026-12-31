@@ -2,7 +2,7 @@ import { DAY_MS } from './durations'
 import { formatCents } from './money'
 
 /**
- * One item of « Dépenses partagées » (#359): what its panel says and which
+ * One item of « Remboursements » (#359): what its panel says and which
  * transfers can repay it. The web and the phone app read the same.
  */
 

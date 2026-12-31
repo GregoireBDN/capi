@@ -166,7 +166,7 @@ export class OwedController {
   @ApiOperation({
     summary: 'Money owed, both ways',
     description:
-      '« Dépenses partagées »: « On me doit » and « Je dois » as two lists, one row per person (the oldest open item’s age, the net position both ways), the people all settled apart, and this month’s repayments expected from shared recurring items. Outside the net worth.',
+      '« Remboursements »: « On me doit » and « Je dois » as two lists, one row per person (the oldest open item’s age, the net position both ways), the people all settled apart, and this month’s repayments expected from shared recurring items. Outside the net worth.',
   })
   @ApiOkResponse({ type: OwedSummaryDto })
   summary(): Promise<OwedSummaryDto> {

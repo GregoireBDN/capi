@@ -14,7 +14,7 @@ import { useSettingBlocks, useSettingValues } from './use-settings'
  * Réglages (#300; the owner's « Blocs et icônes pleines », #1643): like a
  * phone's own settings, the user on top, then blocks of rows, a solid icon
  * in the block's colour, the name, what is set now on the right. On a
- * computer it is the list beside the open page (`SettingsNav`) and this page
+ * computer the list is the app's column (`SettingsNav`) and this page
  * is not shown. A phone has no avatar in its header since #714 and signs out
  * here. Deleting the account is reached from Compte.
  */

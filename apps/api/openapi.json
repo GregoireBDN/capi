@@ -5986,7 +5986,7 @@
     },
     "/api/owed": {
       "get": {
-        "description": "« Dépenses partagées »: « On me doit » and « Je dois » as two lists, one row per person (the oldest open item’s age, the net position both ways), the people all settled apart, and this month’s repayments expected from shared recurring items. Outside the net worth.",
+        "description": "« Remboursements »: « On me doit » and « Je dois » as two lists, one row per person (the oldest open item’s age, the net position both ways), the people all settled apart, and this month’s repayments expected from shared recurring items. Outside the net worth.",
         "operationId": "OwedController_summary",
         "parameters": [],
         "responses": {
@@ -13022,7 +13022,7 @@
         ]
       },
       "post": {
-        "description": "From `startsIn` (this month by default) each month end splits the pot into « Dépenses partagées ».",
+        "description": "From `startsIn` (this month by default) each month end splits the pot into « Remboursements ».",
         "operationId": "FuelController_create",
         "parameters": [],
         "requestBody": {
@@ -13121,7 +13121,7 @@
         ]
       },
       "delete": {
-        "description": "The share, its cars and trips go; what past month ends wrote stays in « Dépenses partagées ».",
+        "description": "The share, its cars and trips go; what past month ends wrote stays in « Remboursements ».",
         "operationId": "FuelController_remove",
         "parameters": [
           {
@@ -34132,7 +34132,7 @@
           },
           "written": {
             "type": "boolean",
-            "description": "Written: its receivables are in « Dépenses partagées », never computed again. Else what it would be now (pale on the person’s page)."
+            "description": "Written: its receivables are in « Remboursements », never computed again. Else what it would be now (pale on the person’s page)."
           },
           "mode": {
             "description": "`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower; `per_km`: in proportion to each one’s habitual km × their car’s cost per km.",
@@ -39599,6 +39599,8 @@
           "payslips",
           "documents",
           "trips",
+          "cars",
+          "overview",
           "add_transaction",
           "add_to_envelope",
           "create_envelope",
@@ -39667,7 +39669,8 @@
           "taxable",
           "tax",
           "contributions",
-          "cost"
+          "cost",
+          "odometer"
         ],
         "description": "What was asked of the figure: « combien de fois »."
       },
@@ -39769,6 +39772,11 @@
             "format": "uuid",
             "nullable": true
           },
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "sought": {
             "type": "string",
             "nullable": true,
@@ -39835,6 +39843,7 @@
           "categoryId",
           "personId",
           "envelopeId",
+          "carId",
           "sought",
           "others",
           "measure",
@@ -40094,15 +40103,18 @@
           "payslip",
           "document",
           "trip",
-          "dividend"
+          "dividend",
+          "car",
+          "forecast",
+          "fact"
         ],
-        "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens."
+        "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens."
       },
       "AssistantThingDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -40193,7 +40205,7 @@
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -40211,6 +40223,20 @@
             "type": "integer",
             "nullable": true,
             "description": "Signed cents; null when the row has none."
+          },
+          "wholeEuros": {
+            "type": "boolean",
+            "description": "Said without its cents: part of an estimate."
+          },
+          "words": {
+            "type": "string",
+            "example": "84 210 km",
+            "description": "What it says in the amount’s place, when it is no amount."
+          },
+          "detail": {
+            "type": "string",
+            "example": "84 210 km, 9 cts/km",
+            "description": "A second line, under the name. Never holds an amount."
           },
           "date": {
             "type": "string",
@@ -40354,6 +40380,10 @@
             "type": "integer",
             "nullable": true,
             "description": "The figure of the answer."
+          },
+          "wholeEuros": {
+            "type": "boolean",
+            "description": "Said without its cents: an estimate, already rounded."
           },
           "words": {
             "type": "string",

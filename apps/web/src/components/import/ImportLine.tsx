@@ -1,9 +1,13 @@
 import { formatShortPeriod, shortImportLine } from '@capi/shared/statements'
 import { Button } from '@capi/ui'
-import { FileCheckIcon } from 'lucide-react'
+import { FileCheckIcon, Undo2Icon } from 'lucide-react'
 import type { ImportSummaryDto } from '#/api'
 
-/** A committed import: its period, what it added and when, « Annuler ». */
+/**
+ * A committed import, a line of the account's one card (#1554, as in the
+ * app): its period, what it added and when, and the round ↶ key that undoes
+ * it.
+ */
 export function ImportLine({
   item,
   today,
@@ -19,7 +23,7 @@ export function ImportLine({
   return (
     <li
       aria-label={`Import ${item.fileName}`}
-      className="card-surface rounded-control flex items-center gap-2.5 py-1.5 pr-1 pl-2"
+      className="flex min-h-[58px] items-center gap-3 py-1.5 pr-1.5 pl-3"
     >
       <span
         aria-hidden
@@ -36,14 +40,15 @@ export function ImportLine({
         </span>
       </span>
       <Button
-        size="sm"
-        variant="danger"
+        iconOnly
+        variant="secondary"
         ghost
+        className="touch-hitbox text-foreground shrink-0 rounded-full"
         aria-label={`Annuler l’import ${item.fileName}`}
         disabled={busy}
         onClick={onUndo}
       >
-        Annuler
+        <Undo2Icon />
       </Button>
     </li>
   )

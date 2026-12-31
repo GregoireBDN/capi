@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
 import { ArrowUpRightIcon, ChevronRightIcon } from 'lucide-react'
 import { Meter, cn } from '@capi/ui'
-import { answerDay } from '@capi/shared/answer-day'
 import { ownAskLink } from '@capi/shared/ask-phrases'
 import { choicesOf, unbroken } from '@capi/shared/conversation'
-import { formatBudgetAmount, formatCents } from '@capi/shared/money'
+import { formatBudgetAmount } from '@capi/shared/money'
 import { ANSWER_TONE } from '@capi/shared/tones'
 import type {
   AssistantGaugeDto,
@@ -14,9 +13,9 @@ import type {
 import { AssistantLogo, useConnectedOnceRead } from '#/components/access'
 import { TONE_COLORS } from '#/components/shared'
 import { AnswerFigure } from './AnswerFigure'
+import { AnswerRow, MARK } from './AnswerRow'
 import { AskPills } from './AskPills'
 import type { PickedWord } from './AskedBubble'
-import { DayMark } from './DayMark'
 import type { NamedThing } from './entries'
 import { Learnt } from './Learnt'
 import type { CapiAsking, CapiTurn } from './use-conversation'
@@ -33,9 +32,6 @@ export interface BubbleKeys {
     color?: string,
   ) => NamedThing | undefined
 }
-
-/** Every mark at one size, in a bubble: a person's is larger elsewhere. */
-export const MARK = 'grid size-[40px] shrink-0 place-items-center *:size-[40px]'
 
 const KEY =
   'focus-visible:ring-ring/85 mt-[14px] flex min-h-[44px] w-full items-center justify-center gap-[4px] rounded-full px-[16px] text-[16px] font-semibold outline-none focus-visible:ring-3'
@@ -100,7 +96,12 @@ export function AnswerBubble({
               reply={reply}
               color={color}
               mark={keys.entryOf(row, color)?.mark}
-              onOpen={() => keys.onOpenRow(row, link)}
+              // They open what the title opens: nothing without a page.
+              onOpen={
+                !link && (row.kind === 'fact' || row.kind === 'forecast')
+                  ? undefined
+                  : () => keys.onOpenRow(row, link)
+              }
             />
           ))}
         </ul>
@@ -270,55 +271,5 @@ function Gauge({ gauge, color }: { gauge: AssistantGaugeDto; color: string }) {
         {formatBudgetAmount(gauge.totalCents)}
       </p>
     </>
-  )
-}
-
-function AnswerRow({
-  row,
-  reply,
-  color,
-  mark,
-  onOpen,
-}: {
-  row: AssistantRowDto
-  reply: AssistantReplyDto
-  /** The answer's. */
-  color: string
-  /** The thing's own; an operation has its day instead. */
-  mark?: ReactNode
-  onOpen: () => void
-}) {
-  const day = row.date ? answerDay(row.date, reply) : null
-  const isMarked = day !== null && row.kind === 'operation'
-  const under = isMarked ? day.year : day?.spoken
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="active:bg-accent md:hover:bg-month-band focus-visible:ring-ring/85 flex min-h-[48px] w-full items-center gap-[10px] rounded-[14px] px-[8px] text-left text-[16px] outline-none focus-visible:ring-3"
-      >
-        <span aria-hidden className={MARK}>
-          {isMarked ? <DayMark day={day} color={color} /> : mark}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{row.name}</span>
-          {isMarked && <span className="sr-only">, {day.spoken}</span>}
-          {under && (
-            <span
-              aria-hidden={isMarked}
-              className="text-muted-foreground block text-[13px]"
-            >
-              {under}
-            </span>
-          )}
-        </span>
-        {row.amountCents !== null && (
-          <span className="shrink-0 tabular-nums">
-            {formatCents(row.amountCents)}
-          </span>
-        )}
-      </button>
-    </li>
   )
 }

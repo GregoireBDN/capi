@@ -4,6 +4,7 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
+import { radii } from '#/lib/tokens'
 
 /**
  * A quiet line in place of the figures: nothing to show. With `onChoose`,
@@ -59,7 +60,11 @@ export function Loading() {
   return (
     <View
       accessibilityLabel="Chargement"
-      style={{ height: 60, borderRadius: 30, backgroundColor: theme.skeleton }}
+      style={{
+        height: 60,
+        borderRadius: radii.card,
+        backgroundColor: theme.skeleton,
+      }}
     />
   )
 }

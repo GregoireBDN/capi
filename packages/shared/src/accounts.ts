@@ -277,23 +277,14 @@ export const gainTone = (cents: number | null | undefined): GainTone =>
   cents == null || cents === 0 ? 'neutral' : cents > 0 ? 'good' : 'bad'
 
 /**
- * After a row's value on a phone (#344, « D. Nom puis chiffres »): the
- * value's day when it is to update (« 30 sept. »), else the rate, else the
- * gain, else nothing.
+ * After a row's value on a phone (#344, « D. Nom puis chiffres »): the rate,
+ * else the gain, else nothing. A value to update says so under the account's
+ * name instead (« À mettre à jour », the owner, 2026-12-30).
  */
 export function rowAside(
   account: AccountListItem,
-  today: string = currentDay(),
-): { text: string; tone: GainTone | 'stale' } | null {
-  if (account.stale) {
-    return {
-      tone: 'stale',
-      text:
-        account.valueDate === null
-          ? 'à mettre à jour'
-          : valueDateText(account.valueDate, today).replace(/^au /, ''),
-    }
-  }
+): { text: string; tone: GainTone } | null {
+  if (account.stale) return null
   if (account.gainCents == null) return null
   return {
     tone: gainTone(account.gainCents),

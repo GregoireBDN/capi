@@ -44,7 +44,7 @@ import { afterOwedChanged } from './queries'
 
 /**
  * « Essence » (#963): fuel shared with a contact. Its month ends are
- * « Dépenses partagées », so its settings and the person's page read the
+ * « Remboursements », so its settings and the person's page read the
  * same queries.
  */
 

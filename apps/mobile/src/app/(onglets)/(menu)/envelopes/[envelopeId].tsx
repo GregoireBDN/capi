@@ -19,6 +19,7 @@ import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { radii } from '#/lib/tokens'
 
 const BACK = { label: 'Réserves', href: '/reserves' } as const
 
@@ -48,7 +49,7 @@ function Envelope() {
           accessibilityLabel="Chargement"
           style={{
             height: 260,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

@@ -28,7 +28,7 @@ function spoken(person: PersonLine): string {
 }
 
 /**
- * One person of « Dépenses partagées » in a card of their own (the owner,
+ * One person of « Remboursements » in a card of their own (the owner,
  * 2026-12-18: « chacun sa carte », no bar): their disc, their name, under it
  * what is still to come this month, and where they stand both ways as one
  * signed figure: green they owe, orange he owes, « ✓ 0 € » even. A tap opens
@@ -38,7 +38,7 @@ export function PersonCard({ person }: { person: PersonLine }) {
   const theme = useTheme()
   const settled = person.netCents === 0 && person.toComeCents === 0
   return (
-    <Card style={{ borderRadius: 30, opacity: settled ? 0.6 : 1 }}>
+    <Card style={{ opacity: settled ? 0.6 : 1 }}>
       <Press
         sink={0.98}
         onPress={() => openPage(`/owed/${person.contactId}`)}

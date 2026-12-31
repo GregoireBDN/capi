@@ -6,7 +6,7 @@ import { validateContactSearch } from '#/components/owed'
 export const Route = createFileRoute('/_app/owed/$contactId')({
   // `?side=owe` of old links: kept valid, one list now (#1070).
   validateSearch: checkedSearch(validateContactSearch),
-  head: () => ({ meta: [{ title: 'Dépenses partagées · Capi' }] }),
+  head: () => ({ meta: [{ title: 'Remboursements · Capi' }] }),
   component: ContactRoute,
 })
 

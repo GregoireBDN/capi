@@ -17,6 +17,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { radii } from '#/lib/tokens'
 
 /** « Quelqu’un a payé pour moi »: the « + » panel, on who paid (#1270). */
 function addPaidForMe() {
@@ -25,7 +26,7 @@ function addPaidForMe() {
 }
 
 /**
- * « Dépenses partagées » (#359; the owner's « A · Balance », #1070): one
+ * « Remboursements » (#359; the owner's « A · Balance », #1070): one
  * card per person with where they stand both ways as one signed figure and
  * their shared charges to come beside it, everything entered counted
  * (#1230); the people all settled below. Outside the net worth.
@@ -53,7 +54,7 @@ function People() {
   return (
     <Screen>
       <PageHeader
-        title="Dépenses partagées"
+        title="Remboursements"
         icon={UsersRound}
         back={{ label: 'Menu', href: '/menu' }}
       />
@@ -65,7 +66,7 @@ function People() {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

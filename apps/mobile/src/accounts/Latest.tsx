@@ -17,6 +17,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { openOperations } from './open'
+import { radii } from '#/lib/tokens'
 
 /**
  * An account's latest operations by day, as on Opérations: a row opens its
@@ -84,7 +85,7 @@ export function Latest({
           accessibilityLabel="Chargement"
           style={{
             height: 140,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

@@ -52,7 +52,7 @@ describe('switched-off modules (#982)', () => {
       ],
     })
     expect(result.isError).toBe(true)
-    expect(result.text).toContain('Dépenses partagées est coupé')
+    expect(result.text).toContain('Remboursements est coupé')
     expect(writes()).toEqual([])
   })
 })

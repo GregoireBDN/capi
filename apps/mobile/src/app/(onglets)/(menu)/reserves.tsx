@@ -18,6 +18,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { radii } from '#/lib/tokens'
 
 /** A panel of the page: the month's amount, a reserve's part, the cushion. */
 function openPanel(pathname: '/chaque-mois' | '/matelas', reserve?: string) {
@@ -62,7 +63,7 @@ function Reserves() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

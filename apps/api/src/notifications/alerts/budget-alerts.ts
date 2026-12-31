@@ -176,7 +176,7 @@ export class BudgetAlerts implements OnModuleInit {
       message: () => ({
         title: 'Fin de mois sous le seuil',
         body: 'Fin de mois : sous ton seuil',
-        url: '/forecast',
+        url: '/dashboard',
       }),
     })
     this.alerts.register('envelope_filled', {
@@ -260,7 +260,7 @@ export class BudgetAlerts implements OnModuleInit {
       now,
     )
     return forecast.belowThreshold
-      ? [{ subject: monthOf(today), name: null, url: '/forecast' }]
+      ? [{ subject: monthOf(today), name: null, url: '/dashboard' }]
       : []
   }
 

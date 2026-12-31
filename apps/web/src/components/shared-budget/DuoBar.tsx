@@ -1,4 +1,6 @@
-import { cn, SplitBar } from '@capi/ui'
+import { cn, SplitBar, textOn } from '@capi/ui'
+import type { DuoBar as Duo } from '@capi/shared/figure-bar'
+import { barTextSize } from '#/components/amount'
 
 /** Colours of the two members (#562): the user blue, the other violet. */
 export const MEMBER_COLOR = {
@@ -41,6 +43,58 @@ export function DuoBar({
           : []
       }
     />
+  )
+}
+
+/**
+ * A shared line's bar in a row (#1814): the same tall bar as an own
+ * budget, « Toi 416 € » then « Alex 381 € » in their colours and what is
+ * left at its end, so no legend is needed under it. The row around it says
+ * the figures to readers.
+ */
+export function DuoRowBar({ bar: { parts, rest, restSize } }: { bar: Duo }) {
+  const side = 'flex min-w-max items-center px-[0.7em]'
+  return (
+    <span className="@container block">
+      <span
+        aria-hidden
+        data-slot="duo-row-bar"
+        className="bg-muted text-muted-foreground flex min-h-[36px] overflow-hidden rounded-[13px] font-semibold whitespace-nowrap tabular-nums"
+        style={{
+          fontSize: barTextSize(
+            [...parts.map((part) => part.text), rest],
+            17,
+            22,
+          ),
+        }}
+      >
+        {parts.map((part, index) => (
+          <span
+            key={part.key}
+            className={cn(
+              side,
+              index === 0 && 'rounded-l-[13px]',
+              index === parts.length - 1 && 'rounded-r-[13px]',
+            )}
+            style={{
+              flex: `${part.size} 1 0%`,
+              backgroundColor: MEMBER_COLOR[part.key],
+              color: textOn(MEMBER_COLOR[part.key]),
+            }}
+          >
+            {part.text}
+          </span>
+        ))}
+        {restSize > 0 && (
+          <span
+            className={cn(side, 'justify-end')}
+            style={{ flex: `${restSize} 1 0%` }}
+          >
+            {rest}
+          </span>
+        )}
+      </span>
+    </span>
   )
 }
 

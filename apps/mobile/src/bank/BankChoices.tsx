@@ -60,7 +60,7 @@ export function BankChoices({
           accessibilityLabel="Chargement des banques"
           style={{
             height: 260,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

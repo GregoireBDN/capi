@@ -31,7 +31,7 @@ export function Cushion({
   )
   if (!cushion)
     return (
-      <Card style={{ borderRadius: 30 }}>
+      <Card>
         <Press
           sink={0.98}
           accessibilityLabel="Matelas, choisir"
@@ -58,7 +58,7 @@ export function Cushion({
   const months = cushionMonths(cushion.totalCents, plan.averageExpenseCents)
   const held = formatWholeEuros(cushion.totalCents)
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         accessibilityLabel={

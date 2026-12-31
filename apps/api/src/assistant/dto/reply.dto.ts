@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { INTENT_IDS, type IntentId } from '../intents'
 import { AssistantReadDto } from './read.dto'
 import { AssistantSubjectDto } from './subject.dto'
@@ -26,6 +26,9 @@ export const REPLY_KINDS = [
   'document',
   'trip',
   'dividend',
+  'car',
+  'forecast',
+  'fact',
 ] as const
 export type ReplyKind = (typeof REPLY_KINDS)[number]
 
@@ -37,7 +40,7 @@ export class AssistantThingDto {
     enum: REPLY_KINDS,
     enumName: 'AssistantThingKind',
     description:
-      'With `id`, the mark and the page the search gives the same thing. A `trip` and a `dividend` have a mark only: they open what the title opens.',
+      'With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens.',
   })
   kind!: ReplyKind
 
@@ -54,6 +57,26 @@ export class AssistantRowDto extends AssistantThingDto {
 
   @ApiProperty(CENTS('Signed cents; null when the row has none.'))
   amountCents!: number | null
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Said without its cents: part of an estimate.',
+  })
+  wholeEuros?: boolean
+
+  @ApiPropertyOptional({
+    type: String,
+    example: '84 210 km',
+    description: 'What it says in the amount’s place, when it is no amount.',
+  })
+  words?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    example: '84 210 km, 9 cts/km',
+    description: 'A second line, under the name. Never holds an amount.',
+  })
+  detail?: string
 
   @ApiProperty({
     type: String,
@@ -182,6 +205,12 @@ export class AssistantReplyDto {
 
   @ApiProperty(CENTS('The figure of the answer.'))
   amountCents!: number | null
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Said without its cents: an estimate, already rounded.',
+  })
+  wholeEuros?: boolean
 
   @ApiProperty({
     type: String,

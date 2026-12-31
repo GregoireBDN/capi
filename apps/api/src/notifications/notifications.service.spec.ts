@@ -399,7 +399,7 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
   it('sends nothing of a module the user switched off, and sends it again once on (#982)', async () => {
     await inRollback(async ({ tx, service, pushes }) => {
       await tx.insert(pushSubscriptionsTable).values(device('iphone'))
-      const message = { title: 'Fin de mois sous le seuil', url: '/forecast' }
+      const message = { title: 'Fin de mois sous le seuil', url: '/dashboard' }
       await tx
         .insert(userModulesTable)
         .values({ module: 'forecast', enabled: false })

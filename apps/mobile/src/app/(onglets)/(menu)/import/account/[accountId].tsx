@@ -11,7 +11,7 @@ import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { AccountImports } from '#/statements/AccountImports'
-import { Gaps, ImportedMonths, StatusPill } from '#/statements/AccountMonths'
+import { Gaps, ImportedMonths } from '#/statements/AccountMonths'
 import {
   AddFiles,
   NextStepsRow,
@@ -22,11 +22,12 @@ import { importsQuery, takesImports } from '#/statements/queries'
 import { StepCard } from '#/statements/StepCard'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { radii } from '#/lib/tokens'
 
 /**
  * One account's statements, a page of its own under Relevés (the owner's
  * « Une ligne par compte », 2026-12-26, as on the web): its twelve months on
- * the page itself with its state as a pill, the days where its balances do
+ * the page itself, the days where its balances do
  * not follow on, each import with « Annuler », and « Ajouter un relevé » for
  * this account above the tab bar.
  */
@@ -62,7 +63,7 @@ export default function AccountStatements() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />
@@ -87,9 +88,7 @@ export default function AccountStatements() {
       {header}
       <NextStepsRow />
       <View style={{ gap: 14 }}>
-        <SectionTitle end={<StatusPill group={group} today={today} />}>
-          Mois
-        </SectionTitle>
+        <SectionTitle>Mois</SectionTitle>
         <ImportedMonths months={coverageMonths(group.imports, today)} />
         <Gaps group={group} today={today} />
       </View>

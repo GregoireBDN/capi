@@ -123,7 +123,7 @@ describe('ModulesSettings (#981)', () => {
       },
     })
     renderPage([], undefined, 'shared-expenses')
-    await userEvent.click(toggle(/Dépenses partagées/))
+    await userEvent.click(toggle(/Remboursements/))
     expect(api.modulesControllerSwitch).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
     expect(
@@ -138,7 +138,7 @@ describe('ModulesSettings (#981)', () => {
         body: { id: 'shared-expenses', enabled: false },
       }),
     )
-    await waitFor(() => expect(toggle(/Dépenses partagées/)).not.toBeChecked())
+    await waitFor(() => expect(toggle(/Remboursements/)).not.toBeChecked())
     expect(toggle(/Budget partagé/)).not.toBeChecked()
   })
 

@@ -1,11 +1,15 @@
-import { formatMonth } from '@capi/shared/calendar'
+import { currentMonth, formatMonth } from '@capi/shared/calendar'
 import {
   ledgerEntries,
-  ledgerMonths,
-  ledgerTotal,
+  ledgerSteps,
   sinceEven,
+  stepName,
 } from '@capi/shared/owed-ledger'
-import type { LedgerEntry, LedgerFuelMonth } from '@capi/shared/owed-ledger'
+import type {
+  LedgerEntry,
+  LedgerFuelMonth,
+  LedgerStep,
+} from '@capi/shared/owed-ledger'
 import { isNewForMe } from '@capi/shared/owed-item'
 import {
   Banknote,
@@ -16,6 +20,7 @@ import {
   HandHeart,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { ViewStyle } from 'react-native'
@@ -26,6 +31,7 @@ import type {
   ReceivableDto,
 } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
+import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
@@ -33,6 +39,7 @@ import { radii } from '#/lib/tokens'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
+import { TurnLine } from '#/ui/TurnLine'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { shortCents, signedCents } from './format'
@@ -48,9 +55,8 @@ const toneOf = (cents: number, theme: Theme) =>
 /**
  * « Les comptes » on a person's page (the owner's « D · Les comptes »,
  * 2026-12-11; on the page in E, #1179): every flow between them since they
- * were last even (once all is repaid the list starts again), signed, by
- * month with each month's sum, newest first; the sum beside the title is
- * what is left to settle (green they owe, orange he owes). Settled expenses
+ * were last even (once all is repaid the list starts again), signed, one
+ * month at a time (`Months`), newest first. Settled expenses
  * stay, marked ✓. This month's shared charges paid ahead are shown and not
  * counted. `fuelMonths`: the months of the fuel shared with them (#963),
  * one « Essence » row each that opens the month, pale while not shared out.
@@ -63,72 +69,106 @@ export function Ledger({
   /** None while « Essence » is off or nothing is shared with them. */
   fuelMonths?: readonly LedgerFuelMonth[]
 }) {
-  const theme = useTheme()
   const entries = sinceEven(ledgerEntries(data, fuelMonths))
   // A fuel row opens its month only where there is a share to read.
   const fuel = fuelMonths ? data.contact.id : null
   if (entries.length === 0) return null
-  const total = ledgerTotal(entries)
   return (
-    <View style={{ gap: 12 }}>
+    <Months
+      steps={ledgerSteps(entries)}
+      row={(entry) => (
+        <EntryRow
+          key={entry.key}
+          entry={entry}
+          name={data.contact.name}
+          fuel={fuel}
+        />
+      )}
+    />
+  )
+}
+
+/**
+ * One month at a time (the owner's « Un mois à la fois », 2026-12-30): the
+ * arrows beside the title go from month to month, among those that hold a
+ * flow; above the month's card what was left at its start, under it what is
+ * left at its end. It opens on the newest month, whose end is what is left
+ * to settle today.
+ */
+function Months({
+  steps,
+  row,
+}: {
+  steps: LedgerStep<Entry>[]
+  row: (entry: Entry) => ReactNode
+}) {
+  const [month, setMonth] = useState<string | null>(null)
+  const at = Math.max(
+    steps.findIndex((step) => step.month === month),
+    0,
+  )
+  const step = steps[at]
+  const go = (to: number) => () => {
+    haptic.key()
+    setMonth(steps[to].month)
+  }
+  return (
+    <View style={{ gap: 10 }}>
       <SectionTitle
         end={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            {total === 0 && (
-              <Check size={17} color={theme.muted} strokeWidth={2.6} />
-            )}
-            <T
-              weight={700}
-              tabular
-              numberOfLines={1}
-              maxFontSizeMultiplier={TIGHT_TEXT}
-              color={toneOf(total, theme)}
-            >
-              {total === 0 ? shortCents(0) : signedCents(total)}
-            </T>
-          </View>
+          <TurnLine
+            name={stepName(step.month, currentMonth())}
+            label={formatMonth(step.month)}
+            before={{
+              label: 'Mois précédent',
+              disabled: at === steps.length - 1,
+              onPress: go(at + 1),
+            }}
+            after={{
+              label: 'Mois suivant',
+              disabled: at === 0,
+              onPress: go(at - 1),
+            }}
+          />
         }
       >
         Les comptes
       </SectionTitle>
-      {ledgerMonths(entries).map((month) => (
-        <View key={month.month} accessibilityLabel={formatMonth(month.month)}>
-          <View
-            style={{
-              gap: 12,
-              paddingHorizontal: 10,
-              paddingBottom: 8,
-              flexDirection: 'row',
-              alignItems: 'baseline',
-              justifyContent: 'space-between',
-            }}
-          >
-            <T
-              size={16}
-              weight={600}
-              color={theme.muted}
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={{ flexShrink: 1 }}
-            >
-              {formatMonth(month.month)}
-            </T>
-            <T size={16} weight={600} color={theme.muted} tabular>
-              {signedCents(month.cents)}
-            </T>
-          </View>
-          <Card style={{ borderRadius: radii.card, paddingVertical: 4 }}>
-            {month.entries.map((entry) => (
-              <EntryRow
-                key={entry.key}
-                entry={entry}
-                name={data.contact.name}
-                fuel={fuel}
-              />
-            ))}
-          </Card>
-        </View>
-      ))}
+      {!step.first && <Edge label="Au début du mois" cents={step.startCents} />}
+      <Card style={{ borderRadius: radii.card, paddingVertical: 4 }}>
+        {step.entries.map(row)}
+      </Card>
+      <Edge label="À la fin du mois" cents={step.endCents} />
+    </View>
+  )
+}
+
+/** What was left to settle at an edge of the month. */
+function Edge({ label, cents }: { label: string; cents: number }) {
+  const theme = useTheme()
+  return (
+    <View
+      accessible
+      style={{
+        gap: 12,
+        paddingHorizontal: 10,
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+      }}
+    >
+      <T size={16} weight={600} color={theme.muted} numberOfLines={1}>
+        {label}
+      </T>
+      <T
+        size={16}
+        weight={700}
+        tabular
+        maxFontSizeMultiplier={TIGHT_TEXT}
+        color={toneOf(cents, theme)}
+      >
+        {cents === 0 ? shortCents(0) : signedCents(cents)}
+      </T>
     </View>
   )
 }

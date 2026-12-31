@@ -194,10 +194,10 @@ describe('AccountsPage', () => {
     expect(row).toHaveAttribute('href', `/accounts/${checking.id}`)
     expect(row).toHaveTextContent('Compte courant · Banque test · au 3 nov.')
 
-    // Stale: « à mettre à jour » on the right; the name says it is a PEA.
+    // Stale: « À mettre à jour » under the name, which says it is a PEA.
     const peaRow = screen.getByRole('link', { name: /PEA test/ })
     expect(peaRow).toHaveTextContent('au 30 sept.')
-    expect(peaRow).toHaveTextContent('à mettre à jour')
+    expect(peaRow).toHaveTextContent('À mettre à jour')
     expect(peaRow).not.toHaveTextContent('PEA testPEA')
 
     // Gain over contributions on the right.
@@ -219,9 +219,7 @@ describe('AccountsPage', () => {
       await screen.findByRole('link', { name: /Ancien livret/ }),
     ).toHaveTextContent(/^Ancien livretBanque test · au 31 déc\. 2025/)
 
-    // Phones (#1546): the name, the value on its right and under it its
-    // rate or the stale value's date.
-    expect(peaRow).toHaveTextContent('À mettre à jour, valeur 30 sept.')
+    // Phones (#1546): the name, the value on its right and its rate under it.
     expect(
       screen.getByRole('link', { name: /Contrat test/ }),
     ).toHaveTextContent(/€ \(estimé\)\+33 %/)

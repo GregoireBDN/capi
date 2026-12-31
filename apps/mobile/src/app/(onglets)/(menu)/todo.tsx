@@ -35,6 +35,7 @@ import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Row } from '#/ui/Row'
+import { radii } from '#/lib/tokens'
 
 /** « À revoir »: the transactions to review, every date. */
 const REVIEW = '/transactions?review=true&month=all'
@@ -133,7 +134,7 @@ export default function Todos() {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

@@ -22,7 +22,7 @@ The scripts of `apps/mobile/e2e/` are what the workflow runs, and run on any Mac
 
 ## The app's figures against the web's
 
-`apps/web/e2e/app-figures.spec.ts` (#1505, its own config `playwright.figures.config.ts`) signs in on the web app and on the app's browser build, opens the dashboard, Budget, Patrimoine and Dépenses partagées on both, and compares every amount in euros on the screen. It needs both running on the same demo database, so it is run by hand, after a change to a figure of one of these pages:
+`apps/web/e2e/app-figures.spec.ts` (#1505, its own config `playwright.figures.config.ts`) signs in on the web app and on the app's browser build, opens the dashboard, Budget, Patrimoine and Remboursements on both, and compares every amount in euros on the screen. It needs both running on the same demo database, so it is run by hand, after a change to a figure of one of these pages:
 
 ```bash
 pnpm --filter @capi/mobile exec expo export -p web   # served on an origin that forwards /api

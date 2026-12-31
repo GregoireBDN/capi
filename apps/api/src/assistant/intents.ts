@@ -42,6 +42,8 @@ export const INTENTS = {
   payslips: { kind: 'answer', module: 'salary' },
   documents: { kind: 'answer', module: 'documents' },
   trips: { kind: 'answer', module: 'fuel' },
+  cars: { kind: 'answer', module: 'fuel' },
+  overview: { kind: 'answer' },
   add_transaction: { kind: 'prepare' },
   add_to_envelope: { kind: 'prepare', module: 'envelopes' },
   create_envelope: { kind: 'prepare', module: 'envelopes' },

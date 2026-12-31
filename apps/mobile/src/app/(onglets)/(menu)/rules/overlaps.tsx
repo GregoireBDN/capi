@@ -14,6 +14,7 @@ import { insightsQuery, ruleFailure, rulesQuery } from '#/rules/queries'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { toastFailed } from '#/ui/Toast'
+import { radii } from '#/lib/tokens'
 
 /**
  * Règles › « À départager » (#1782): the rules that catch the same
@@ -59,7 +60,7 @@ export default function RuleOverlapsPage() {
           accessibilityLabel="Chargement"
           style={{
             height: 160,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

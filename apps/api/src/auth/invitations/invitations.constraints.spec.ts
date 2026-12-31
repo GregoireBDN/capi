@@ -288,11 +288,15 @@ describe.skipIf(!process.env.DATABASE_URL)('invitations (database)', () => {
       releaseFirst()
       expect(await Promise.all([first, second])).toEqual([1, 0])
     } finally {
-      await db.delete(usersTable).where(eq(usersTable.id, userId))
       // Committed above: the instance it claimed is never-used again (#547).
-      await db.execute(
-        sql`delete from instance_claim where not exists (select 1 from users)`,
-      )
+      // At once: between the two, a claimed instance without a user would
+      // refuse the user another spec inserts at that moment.
+      await db.transaction(async (tx) => {
+        await tx.delete(usersTable).where(eq(usersTable.id, userId))
+        await tx.execute(
+          sql`delete from instance_claim where not exists (select 1 from users)`,
+        )
+      })
     }
   })
 })

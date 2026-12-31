@@ -36,7 +36,7 @@ export function AccountCards({
   const history = useQuery(importsQuery)
   if (history.isPending) {
     return (
-      <div className="space-y-3" aria-label="Chargement des comptes">
+      <div className="space-y-2" aria-label="Chargement des comptes">
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />
       </div>
@@ -47,7 +47,7 @@ export function AccountCards({
   }
   const today = currentDay()
   return (
-    <ul aria-label="Comptes" className="space-y-3">
+    <ul aria-label="Comptes" className="space-y-2">
       {groupByAccount(accounts, history.data, firstId).map((group) => (
         <AccountCard
           key={group.id}
