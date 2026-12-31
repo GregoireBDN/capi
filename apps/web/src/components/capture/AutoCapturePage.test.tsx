@@ -1,3 +1,4 @@
+import { SHORTCUT_LINKS } from '@capi/shared/capture-setup'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   fireEvent,
@@ -171,7 +172,7 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     const install = await within(dialog).findByRole('link', {
       name: 'Installer',
     })
-    expect(install).toHaveAttribute('href', '/shortcuts/Capi-capture.bin')
+    expect(install).toHaveAttribute('href', SHORTCUT_LINKS.image)
     expect(api.create).toHaveBeenLastCalledWith({
       name: 'Téléphone',
       scope: 'capture',

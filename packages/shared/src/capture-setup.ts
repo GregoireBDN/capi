@@ -388,7 +388,7 @@ export const SHORTCUTS_APP = 'shortcuts://'
  */
 export const SHORTCUT_LINKS = {
   capi: 'https://www.icloud.com/shortcuts/d18df2b414ea4947832778c3dfee6b80',
-  image: '/shortcuts/Capi-capture.bin',
+  image: 'https://www.icloud.com/shortcuts/aff62b98cd9a4aa39bba21dcf4a58ff2',
 } as const
 
 /** The name iOS gives an installed shortcut: the shared one's. */

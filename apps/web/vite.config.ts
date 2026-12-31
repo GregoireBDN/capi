@@ -17,9 +17,7 @@ import { assertServerTrace, serverTraceDeps } from './plugins/server-trace'
 const ADMIN = 'admin'
 const NOT_FOR_ADMIN = [
   'public/*.*',
-  ...['banks', 'brands', 'coins', 'icons', 'shortcuts'].map(
-    (d) => `public/${d}/**`,
-  ),
+  ...['banks', 'brands', 'coins', 'icons'].map((d) => `public/${d}/**`),
 ]
 
 /** A day, then the copy is shown while a newer one is looked for (a week). */
@@ -69,18 +67,6 @@ const config = defineConfig(({ mode }) => ({
         '/manifest.json': { headers: { 'cache-control': 'no-cache' } },
         '/manifest-staging.json': { headers: { 'cache-control': 'no-cache' } },
         '/offline.html': { headers: offlinePageHeaders() },
-        // iOS shortcuts (#1821): a file to open, or Safari shows it as text.
-        // Kept as `.bin`, since Nitro calls an unknown extension plain text.
-        ...Object.fromEntries(
-          ['Capi-capture'].map((name) => [
-            `/shortcuts/${name}.bin`,
-            {
-              headers: {
-                'content-disposition': `attachment; filename="${name}.shortcut"`,
-              },
-            },
-          ]),
-        ),
         // The logos Capi carries: kept a day by the browser, then shown at
         // once while it checks for a newer one. Without it every logo was
         // asked again on every page.

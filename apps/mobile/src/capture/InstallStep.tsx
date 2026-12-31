@@ -140,10 +140,7 @@ export function InstallStep({
           label={CAPTURE_WORDS.install}
           onPress={() => {
             haptic.open()
-            const link = SHORTCUT_LINKS[file]
-            void Linking.openURL(
-              link.startsWith('/') ? `${ORIGIN}${link}` : link,
-            ).catch(() => undefined)
+            void Linking.openURL(SHORTCUT_LINKS[file]).catch(() => undefined)
             install.next()
           }}
         />
