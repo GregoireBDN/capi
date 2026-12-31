@@ -2,30 +2,40 @@ import { currentMonth } from '@capi/shared/calendar'
 import { paidAhead } from '@capi/shared/owed'
 import {
   comingLines,
+  comingWhen,
   defaultTicks,
-  refundPart,
-  refundSplit,
+  refundSlices,
   transferRecap,
+  wayWords,
 } from '@capi/shared/transfer-recap'
 import { useQuery } from '@tanstack/react-query'
-import { Check, HandCoins } from 'lucide-react-native'
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  HandCoins,
+} from 'lucide-react-native'
+import type { ComponentProps } from 'react'
 import { View } from 'react-native'
+import { SliceBar } from '#/amount/SliceBar'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
-import { useTheme } from '#/lib/theme'
+import { deep, useTheme } from '#/lib/theme'
+import { PageHeader } from '#/nav/PageHeader'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
-import { Meter } from '#/ui/Meter'
 import { T } from '#/ui/T'
 import { shortCents } from './format'
 import { openRefund } from './open'
+import { PersonDisc } from './PersonDisc'
 import { payAheadQuery } from './queries'
 
 interface Refund {
   net: number
   /** The charges to come counted in `net`, signed like it. */
   coming: number
-  until: string | null
+  /** When it falls: « le 5 janv. ». */
+  when: string | null
 }
 
 /**
@@ -39,26 +49,25 @@ function useRefund(data: ContactOwedDto): Refund {
     return {
       net: data.contact.owedToMeCents - data.contact.iOweCents,
       coming: 0,
-      until: null,
+      when: null,
     }
   const recap = transferRecap(data, charges, {
     ticks: defaultTicks(comingLines(charges)),
     from: `${currentMonth()}-01`,
   })
-  const until =
-    recap.ticked
-      .map((line) => line.date)
-      .sort()
-      .at(-1) ?? null
-  return { net: recap.netCents, coming: recap.tickedCents, until }
+  return {
+    net: recap.netCents,
+    coming: recap.tickedCents,
+    when: comingWhen(recap.ticked, shortDay),
+  }
 }
 
 /**
  * The top of a person's page (the owner's « Sans carte », 2026-12-30, after
  * he found the blue card of #1213 « trop extravagante »): the screen's big
- * figure on the page, « Camille vous doit », the refund's own total (the
- * charges to come included), a bar and one line saying what is open today
- * and what is to come up to which day, then « Voir le remboursement ».
+ * figure on the page, the refund's own total (the
+ * charges to come included), a thick bar saying what is open today
+ * and what is to come and when, then « Voir le remboursement ».
  * Nothing open and nothing to come: « Tout est déjà payé »; what they sent
  * ahead reads « 30 € déjà avancé ».
  */
@@ -66,9 +75,9 @@ export function Summary({ data }: { data: ContactOwedDto }) {
   const theme = useTheme()
   const { name } = data.contact
   const refund = useRefund(data)
-  const { net, until } = refund
+  const { net, when } = refund
   const ahead = paidAhead(data.expected)
-  if (net === 0 && until === null)
+  if (net === 0 && when === null)
     return (
       <View
         accessible
@@ -97,14 +106,8 @@ export function Summary({ data }: { data: ContactOwedDto }) {
         </T>
       </View>
     )
-  const label =
-    net === 0
-      ? 'Quittes'
-      : net < 0
-        ? `Vous devez à ${name}`
-        : `${name} vous doit`
   return (
-    <BigFigure label={label} value={shortCents(Math.abs(net))}>
+    <BigFigure value={shortCents(Math.abs(net))}>
       <Made refund={refund} />
       {ahead && (
         <View
@@ -135,6 +138,7 @@ export function Summary({ data }: { data: ContactOwedDto }) {
       )}
       <View style={{ marginTop: 6 }}>
         <Button
+          compact
           label="Voir le remboursement"
           icon={HandCoins}
           onPress={() => openRefund(data.contact.id)}
@@ -144,39 +148,67 @@ export function Summary({ data }: { data: ContactOwedDto }) {
   )
 }
 
+/** The page's header, « Vous doit » under the person's name. */
+export function PersonHeader({
+  data,
+  back,
+}: {
+  data: ContactOwedDto
+  back: ComponentProps<typeof PageHeader>['back']
+}) {
+  const { name, link } = data.contact
+  return (
+    <PageHeader
+      title={name}
+      subtitle={wayWords(useRefund(data)) ?? undefined}
+      // Their disc is the way back, with the small « ‹ ».
+      picture={
+        <PersonDisc name={name} size={54} linked={link?.state === 'linked'} />
+      }
+      back={back}
+    />
+  )
+}
+
 /**
- * What the figure is made of: the part open today solid, the charges to
- * come pale after it, and both in one line with the day it goes up to.
+ * What the figure is made of, in one thick bar with its amounts inside (the
+ * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
+ * then the charges to come, pale, with their day.
  */
 function Made({ refund }: { refund: Refund }) {
   const theme = useTheme()
-  const split = refundSplit(refund.net, refund.coming)
-  const until = refund.until ? `jusqu’au ${shortDay(refund.until)}` : null
-  if (!split)
-    return until ? (
-      <T size={14.5} color={theme.muted} style={{ marginHorizontal: 5 }}>
-        {until}
-      </T>
-    ) : null
+  const slices = refundSlices(refund.net, refund.coming, {
+    text: shortCents,
+    when: refund.when,
+  })
+  if (slices.length === 0) return null
   return (
-    <View style={{ gap: 8, marginHorizontal: 5 }}>
-      {split.sameWay && (
-        <Meter
-          value={split.todayCents}
-          coming={split.comingCents}
-          max={split.todayCents + split.comingCents}
-        />
+    <SliceBar
+      row
+      slices={slices}
+      color={theme.primary}
+      oweColor={deep(theme.primary)}
+      mark={({ owe }, size, color) => (
+        <Way owe={owe} size={size} color={color} />
       )}
-      <T size={14.5} color={theme.muted} tabular>
-        <T size={14.5} weight={600} tabular>
-          {refundPart(split.todayCents, shortCents)}
-        </T>
-        {' aujourd’hui · '}
-        <T size={14.5} weight={600} tabular>
-          {refundPart(split.comingCents, shortCents)}
-        </T>
-        {` à venir${until ? `, ${until}` : ''}`}
-      </T>
-    </View>
+      label={slices.map(({ text }) => text).join(', ')}
+    />
   )
+}
+
+/**
+ * Which way a part of the figure goes (the owner's « Une flèche »,
+ * 2026-12-31): ↙ it comes in, ↗ it goes to them.
+ */
+function Way({
+  owe,
+  size,
+  color,
+}: {
+  owe?: boolean
+  size: number
+  color: string
+}) {
+  const Arrow = owe ? ArrowUpRight : ArrowDownLeft
+  return <Arrow size={size * 1.05} color={color} strokeWidth={2.6} />
 }

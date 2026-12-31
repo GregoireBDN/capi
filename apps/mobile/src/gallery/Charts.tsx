@@ -159,7 +159,7 @@ export function Calendars() {
         />
       </Shown>
       <Shown title="Mois, dans l’en-tête">
-        <InHeader.Provider value>
+        <InHeader.Provider value="keys">
           <MonthBar
             month={month}
             max={NOW}

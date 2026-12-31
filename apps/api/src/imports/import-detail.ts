@@ -15,6 +15,7 @@ import type {
 import { undoImpact } from '#/imports/undo/import-undo'
 import type { ImportDetailDto, ImportSummaryDto } from './dto/import.dto'
 import type { ManualExpenseMatchDto } from './dto/manual-match.dto'
+import { rowGuesses } from './row-guesses'
 
 export type Db = PostgresJsDatabase<typeof schema>
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -102,7 +103,12 @@ async function profileName(executor: Executor, profileId: string | null) {
 }
 
 /** The pending preview as the API shows it (no dedupe hash). */
-function previewDto(preview: ImportPreviewData): ImportDetailDto['preview'] {
+async function previewDto(
+  executor: Executor,
+  accountId: string,
+  preview: ImportPreviewData,
+): Promise<ImportDetailDto['preview']> {
+  const guesses = await rowGuesses(executor, { accountId, preview })
   return {
     previousBalanceCents: preview.previousBalanceCents,
     continuity: preview.continuity,
@@ -112,6 +118,7 @@ function previewDto(preview: ImportPreviewData): ImportDetailDto['preview'] {
       ...row,
       manualMatch: row.manualMatch ? manualDto(row.manualMatch) : null,
       fixedFrom: row.fixedFrom ? issueDto(row.fixedFrom) : null,
+      guess: guesses.get(row.index) ?? null,
     })),
     unmatchedManual: (preview.unmatchedManual ?? []).map(manualDto),
     missingExpected: (preview.missingExpected ?? []).map(manualDto),
@@ -146,6 +153,8 @@ export async function toDetail(
     undo: record.committedAt
       ? await undoImpact(executor, record.id, record.source)
       : null,
-    preview: record.preview ? previewDto(record.preview) : null,
+    preview: record.preview
+      ? await previewDto(executor, record.accountId, record.preview)
+      : null,
   }
 }

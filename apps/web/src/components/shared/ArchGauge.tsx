@@ -134,6 +134,7 @@ function ArchGauge({
 export function ArchFigure({
   parts,
   label,
+  headName,
   value,
   above,
   children,
@@ -142,6 +143,8 @@ export function ArchFigure({
   parts: readonly ArchPart[]
   /** What the figure is, for screen readers. */
   label: string
+  /** What a phone's page header calls it, on a page of several (#1838). */
+  headName?: string
   /** The figure, already written in whole euros. */
   value: string
   /** One short line just over the figure, inside the arch. */
@@ -177,6 +180,8 @@ export function ArchFigure({
           {above && <div className="mb-0.5 text-xs">{above}</div>}
           <span
             data-slot="arch-figure-value"
+            data-head-figure
+            data-head-name={headName}
             className="font-figure block whitespace-nowrap"
           >
             {figure}

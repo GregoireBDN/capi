@@ -132,7 +132,10 @@ export function ValueHeading({
         <span id={id}>{estimated ? `${label} estimée` : label}</span>
         {asOf && ` ${asOf}`}
       </h2>
-      <p className="font-figure text-[min(56px,18cqi)] whitespace-nowrap">
+      <p
+        {...headFigure(valueCents, estimated)}
+        className="font-figure text-[min(56px,18cqi)] whitespace-nowrap"
+      >
         {valueCents === null ? (
           '—'
         ) : (
@@ -164,6 +167,16 @@ export function ValueHeading({
       {status}
     </div>
   )
+}
+
+/** What the page's folded header shows of the value (#1838): « ≈ 1 200 € ». */
+function headFigure(valueCents: number | null, estimated: boolean) {
+  if (valueCents === null) return {}
+  const value = formatWholeEuros(valueCents)
+  return {
+    'data-head-figure': '',
+    'data-head-value': estimated ? `≈ ${value}` : value,
+  }
 }
 
 /** An invested amount not known yet: one line, and its button where typed. */

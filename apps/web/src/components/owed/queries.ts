@@ -29,6 +29,7 @@ import {
   receivablesControllerForgive,
   receivablesControllerLink,
   receivablesControllerOptions,
+  transferOptionsControllerOptions,
   receivablesControllerRemove,
   receivablesControllerSuggestions,
   receivablesControllerUnforgive,
@@ -112,6 +113,22 @@ export function repaymentOptionsQuery(
       ),
   })
 }
+
+/** The same for a statement's line not added yet, by its amount (#1833). */
+export const transferOptionsQuery = (
+  amountCents: number,
+  contactId: string | null,
+) =>
+  queryOptions({
+    queryKey: owedKeys.options(`amount:${amountCents}`, contactId),
+    queryFn: () =>
+      unwrap(
+        transferOptionsControllerOptions({
+          query: { amountCents, ...(contactId ? { contactId } : {}) },
+          throwOnError: false,
+        }),
+      ),
+  })
 
 export const repaymentSuggestionsQuery = queryOptions({
   queryKey: owedKeys.suggestions,

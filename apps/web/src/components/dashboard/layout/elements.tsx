@@ -87,6 +87,7 @@ export function UpcomingElement({
       <AnswerFigure
         size="card"
         data-testid="upcoming-total"
+        headName="Prélèvements"
         value={formatWholeEuros(total)}
         className="px-1 pb-2"
       />
@@ -267,6 +268,7 @@ export function InvestmentsElement({
       <AnswerFigure
         size="card"
         data-testid="investments-total"
+        headName="Placements"
         value={formatWholeEuros(total)}
         className="px-1 pb-2"
         aside={

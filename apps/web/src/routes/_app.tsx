@@ -20,6 +20,7 @@ import {
   EnvironmentStrip,
   PageEdge,
   PageActionsSlotProvider,
+  useKeptScroll,
 } from '#/components/app-shell'
 import type { UserDto } from '#/api/types.gen'
 import { useAppEnvironment } from '#/lib/app-environment'
@@ -185,9 +186,8 @@ function AppLayout() {
                   <div
                     id={APP_SCROLL_ID}
                     data-scroll-restoration-id={APP_SCROLL_ID}
-                    // On a phone it reaches up behind `AppHeader`, which stays
-                    // opaque until a page's header folds: then the rows pass
-                    // under the whole capsule (`globals.css`).
+                    // On a phone it reaches up behind `AppHeader`: the page's
+                    // folded header takes its place (`globals.css`).
                     className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain max-md:-mt-(--app-header) max-md:scroll-pt-(--app-header) max-md:pt-(--app-header)"
                   >
                     {/* A month page's toolbar, the first thing of the page, above
@@ -316,6 +316,7 @@ function ChromeSurface() {
  */
 function useDiscreetShell(): boolean {
   const discreet = useDiscreet()
+  useKeptScroll(discreet)
   const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     loadDiscreet()

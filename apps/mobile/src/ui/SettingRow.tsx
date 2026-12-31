@@ -225,11 +225,14 @@ export function ValueRow({
   label,
   value,
   amount,
+  chosen = false,
   onPress,
   ...look
 }: SettingProps & {
   /** A few words; cut with « … » before the name is. */
   value?: string
+  /** The value was chosen here, and says so in blue. */
+  chosen?: boolean
   /** After the words, never cut. */
   amount?: string
   onPress?: () => void
@@ -242,7 +245,8 @@ export function ValueRow({
       </T>
       <T
         size={18}
-        color={theme.muted}
+        weight={chosen ? 600 : undefined}
+        color={chosen ? theme.primary : theme.muted}
         numberOfLines={1}
         style={{ flex: 1, textAlign: 'right' }}
       >

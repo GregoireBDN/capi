@@ -120,6 +120,35 @@ export function formatListDay(date: string, withMonth: boolean): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+const shortDay = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+const shortDayYear = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+const weekdayName = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  timeZone: 'UTC',
+})
+
+/**
+ * The day being read, in a phone's folded header: `2026-12-28` →
+ * "Lundi 28 déc.", and "28 déc. 2025" outside the current year.
+ */
+export function formatHeadDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const at = new Date(Date.UTC(year, month - 1, day))
+  if (String(year) !== currentMonth().slice(0, 4))
+    return shortDayYear.format(at)
+  const text = `${weekdayName.format(at)} ${shortDay.format(at)}`
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /** "d’octobre", "de novembre" (lower case, no year). */
 export function ofMonth(month: string): string {
   const word = formatMonth(month)

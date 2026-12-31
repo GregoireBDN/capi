@@ -14,10 +14,9 @@ import { Automatic } from '#/owed/Automatic'
 import { Ledger } from '#/owed/Ledger'
 import { AskKey, LinkLine } from '#/owed/Linked'
 import { Monthly } from '#/owed/Monthly'
-import { PersonDisc } from '#/owed/PersonDisc'
 import { openContact } from '#/owed/open'
 import { contactOwedQuery } from '#/owed/queries'
-import { Summary } from '#/owed/Summary'
+import { PersonHeader, Summary } from '#/owed/Summary'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { radii } from '#/lib/tokens'
@@ -67,27 +66,12 @@ function PersonPage({ contactId }: { contactId: string }) {
   const { contact } = data
   return (
     <Screen>
-      <PageHeader
-        title={contact.name}
-        // Their disc is the way back, with the small « ‹ ».
-        picture={
-          <PersonDisc
-            name={contact.name}
-            size={54}
-            linked={contact.link?.state === 'linked'}
-          />
-        }
-        back={BACK}
-      />
+      <PersonHeader data={data} back={BACK} />
       <Summary data={data} />
       <AskKey contact={contact} />
       <Ledger data={data} fuelMonths={fuel.share ? fuel.months : undefined} />
       {data.sharedItems.length > 0 && (
-        <Monthly
-          name={contact.name}
-          items={data.sharedItems}
-          expected={data.expected}
-        />
+        <Monthly items={data.sharedItems} expected={data.expected} />
       )}
       <Automatic data={data} />
       <LinkLine contact={contact} />

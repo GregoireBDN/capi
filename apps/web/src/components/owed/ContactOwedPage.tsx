@@ -18,10 +18,13 @@ import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { PayAheadSheet } from './PayAheadSheet'
 import { PaidForMeEditor } from './paid-for-me-slot'
 import { PendingClaimSheet } from './PendingClaim'
-import { PersonSummary } from './PersonSummary'
+import { PersonSummary, PersonWay } from './PersonSummary'
 import { contactOwedQuery } from './queries'
 import { ReceivableSheet } from './ReceivableSheet'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
+
+/** The app's gap between the blocks of a person's page (#1829). */
+const PAGE = '@container space-y-[28px]'
 
 /**
  * A person's page (#359; structure: the owner's « A · À régler d'abord » with his « D · Les comptes »,
@@ -62,7 +65,7 @@ export function ContactOwedPage({
 
   if (detail.isPending) {
     return (
-      <div className="@container space-y-6">
+      <div className={PAGE}>
         <PageHeader title="…" back={back} />
         <Skeleton className="h-48 w-full rounded-xl" />
       </div>
@@ -70,7 +73,7 @@ export function ContactOwedPage({
   }
   if (detail.isError) {
     return (
-      <div className="@container space-y-6">
+      <div className={PAGE}>
         <PageHeader title="Contact" back={back} />
         <LoadError
           error={detail.error}
@@ -99,9 +102,10 @@ export function ContactOwedPage({
   const pendingClaim =
     data.pendingClaims.find((claim) => claim.claimId === pendingOpen) ?? null
   return (
-    <div className="@container space-y-6">
+    <div className={PAGE}>
       <PageHeader
         title={contact.name}
+        description={<PersonWay data={data} />}
         back={back}
         // Their disc is the way back, with the small « ‹ » badge
         // (`PageTile` `back`, the owner, 2026-12-19).
@@ -151,11 +155,7 @@ export function ContactOwedPage({
         onOpenFuel={fuel.share ? setFuelOpen : undefined}
       />
       {data.sharedItems.length > 0 && (
-        <SharedMonthlyCard
-          name={contact.name}
-          items={data.sharedItems}
-          expected={data.expected}
-        />
+        <SharedMonthlyCard items={data.sharedItems} expected={data.expected} />
       )}
       <AutomaticCard data={data} />
 

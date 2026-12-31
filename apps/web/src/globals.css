@@ -559,44 +559,320 @@ img[data-broken] {
   }
 }
 
-/* The folded page header on a phone (the owner's « Capsule flottante »,
-   2026-12-27, as the tab bar): « Capi » and the page's small line float in
-   ONE capsule of glass, one surface with one fill, the rows passing under
-   all of it. The scrolling area reaches up behind `AppHeader`
-   (`routes/_app.tsx`), which turns clear once the page header has folded
-   (`usePinnedHeader`: `data-page-folded` on the shell, `data-folded` on the
-   header); the capsule itself is the page header's bar, drawn up to the
-   top. At the page's very top nothing is drawn.
+/* The page header on a phone (the owner's « Le chiffre te suit »,
+   2026-12-31, #1838; the phone app's `nav/HeadBar.tsx`). At the page's top:
+   « Capi » and the keys (`AppHeader`), the page's title under them, on the
+   page's own colour. As the page moves, the title takes the place of
+   « Capi » on ONE line, with the page's figure once it has gone under it,
+   on a ground of its own from the top of the screen to its sides; the page
+   is a sheet with two round corners under it. Never a floating capsule.
 
-   Concentric corners: the header's 36px discs sit 6px from the capsule's
-   top and end, so its corner is 18 + 6 = 24px. */
+   `FoldScrub` lays the header out folded as soon as it moves and draws its
+   parts on their way; on the shell, `--fold` goes from 0, whole, to 1, one
+   line, and `--fold-band` is the header's height on the way.
+   `data-folded` and `data-page-folded` are empty on the way, `done` at the
+   end. */
 @media (width < 48rem) {
   [data-app-shell] {
-    --capsule-gap: 0.5rem;
-    --capsule-top: 2px;
-    --capsule-radius: 24px;
+    --head-line: 58px;
+    --head-sheet: 26px;
+    /* A key's 36px and its gap. */
+    --head-key: calc(36px + 0.5rem);
+    --head-search: 0px;
+    --head-more: 0px;
+    /* The room of the eye, and of the keys that stay before it. */
+    --head-end: calc(
+      0.5rem + 36px + 10px + var(--head-search) + var(--head-more)
+    );
+    /* Slow at both ends: a page barely moved shows nothing yet. */
+    --fold-own: calc(
+      var(--fold, 0) * var(--fold, 0) * (3 - 2 * var(--fold, 0))
+    );
   }
-  [data-app-shell][data-page-folded] [data-app-header] {
-    background-color: transparent;
-    /* 6px from the capsule's end to the disc, 14px to the name. */
-    padding-inline: calc(var(--capsule-gap) + 14px)
-      calc(var(--capsule-gap) + 6px);
+  [data-app-shell]:has([data-head-key='search']) {
+    --head-search: var(--head-key);
   }
-  [data-page-header][data-folded] > [data-page-header-bar] {
-    background-color: transparent;
-    padding-inline: calc(var(--capsule-gap) + 14px);
+  [data-app-shell]:has([data-page-actions]:not(:empty)) {
+    --head-more: var(--head-key);
   }
-  [data-page-header][data-folded] > [data-page-header-bar]::before {
+  /* The page's figure, or its group's own key, leaves room for the eye. */
+  [data-app-shell]:has([data-page-header]:is([data-shows], [data-group])) {
+    --head-search: 0px;
+    --head-more: 0px;
+  }
+
+  /* The ground: the page's colour, its own over it. Its foot is the page's
+     sheet, two round corners and one shade. */
+  [data-page-folded] [data-head-ground] {
+    position: absolute;
+    inset: calc(-1 * var(--app-header)) 0 auto;
+    height: calc(var(--app-header) + var(--fold-band));
+    z-index: 9;
+    background-color: var(--background);
+    pointer-events: none;
+  }
+  [data-page-folded] [data-head-ground]::before {
+    --corner: #0000 calc(var(--head-sheet) - 0.5px), #000 var(--head-sheet);
+    --cut:
+      radial-gradient(circle at 100% 100%, var(--corner)) 0 100% /
+        var(--head-sheet) var(--head-sheet) no-repeat,
+      radial-gradient(circle at 0 100%, var(--corner)) 100% 100% /
+        var(--head-sheet) var(--head-sheet) no-repeat,
+      linear-gradient(#000, #000) 0 0 / 100% calc(100% - var(--head-sheet))
+        no-repeat;
     content: '';
     position: absolute;
-    inset: calc(var(--capsule-top) - var(--app-header)) var(--capsule-gap) 0;
-    z-index: -1;
-    border-radius: var(--capsule-radius);
-    background-color: var(--glass-lens);
-    -webkit-backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
-    backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
-    box-shadow: var(--glass-lens-edge), var(--glass-shadow-lg);
+    inset: 0 0 calc(-1 * var(--head-sheet));
+    background-color: var(--page-head);
+    opacity: var(--fold-own);
+    -webkit-mask: var(--cut);
+    mask: var(--cut);
+  }
+  [data-page-folded] [data-head-ground]::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: calc(2 * var(--head-sheet));
+    border-radius: var(--head-sheet) var(--head-sheet) 0 0;
+    box-shadow: inset 0 7px 8px -7px var(--page-head-shade);
+    opacity: var(--fold-own);
+  }
+
+  /* `AppHeader`: opaque in the ground's colour, for iOS to paint its status
+     bar with it. « Capi » leaves, the keys go down to the line's middle. */
+  [data-page-folded] [data-app-header] {
+    background-color: color-mix(
+      in srgb,
+      var(--page-head) calc(var(--fold-own) * 100%),
+      var(--background)
+    );
+  }
+  [data-page-folded] [data-app-name] {
+    opacity: calc(1 - var(--fold) * 2.2);
+    transform: translateY(calc(var(--fold) * -18px));
+  }
+  [data-page-folded] [data-app-keys] {
+    transform: translateY(
+      calc(var(--fold) * (var(--head-line) - var(--app-header)) / 2)
+    );
+  }
+  [data-page-folded] [data-head-key='message'],
+  [data-page-folded] [data-head-key='offline'] {
+    opacity: calc(1 - var(--fold) * 2);
+  }
+  [data-page-folded='done']
+    :is([data-app-name], [data-head-key='message'], [data-head-key='offline']) {
+    visibility: hidden;
+  }
+  /* The discs stand out on the ground as they do on the page. */
+  [data-page-folded]
+    [data-app-keys]
+    button:not(:active, [aria-expanded='true']) {
+    background-color: color-mix(
+      in srgb,
+      var(--page-head-key) calc(var(--fold-own) * 100%),
+      var(--card)
+    );
+  }
+  [data-app-keys] button,
+  [data-page-actions] {
+    transition:
+      opacity 200ms ease-out,
+      visibility 200ms,
+      translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* Beside the page's figure, the eye alone. */
+  [data-app-shell]:has([data-page-header][data-shows])
+    :is([data-head-key='search'], [data-page-actions]) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  [data-app-shell]:has([data-page-header][data-shows]):has(
+      [data-page-actions]:not(:empty)
+    )
+    [data-head-key='eye'] {
+    translate: var(--head-key);
+  }
+
+  /* So it is with a group's key, there from the start: with the page. */
+  [data-page-folded]:has([data-page-header][data-group])
+    :is([data-head-key='search'], [data-page-actions]) {
+    opacity: calc(1 - var(--fold) * 2.5);
+    transition: none;
+  }
+  [data-page-folded='done']:has([data-page-header][data-group])
+    :is([data-head-key='search'], [data-page-actions]) {
+    visibility: hidden;
+  }
+  [data-page-folded]:has([data-page-header][data-group]):has(
+      [data-page-actions]:not(:empty)
+    )
+    [data-head-key='eye'] {
+    translate: calc(var(--fold) * var(--head-key));
+    transition: none;
+  }
+
+  /* The page's line, over `AppHeader`: its texts let its keys be pressed. */
+  [data-page-header][data-folded] {
+    z-index: 21;
+  }
+  [data-page-header][data-folded] > [data-page-header-bar] {
+    position: relative;
+    top: calc(-1 * var(--app-header));
+    display: flex;
+    align-items: center;
+    height: var(--head-line);
+    padding-block: 0;
+    padding-inline-end: var(--head-end);
+    background-color: transparent;
     pointer-events: none;
+  }
+  [data-page-header][data-folded] :is(a, button) {
+    pointer-events: auto;
+  }
+  [data-page-header][data-folded] > [data-page-header-bar] > div {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  [data-page-header][data-folded] [data-head-line] {
+    gap: 7px;
+    min-width: 0;
+  }
+  /* 23px of title, 17px of words: alone, the title is in the middle. */
+  [data-page-header][data-folded] [data-head-column] {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+  }
+  [data-page-header][data-folded]:not([data-two-lines]) [data-head-column] {
+    translate: 0 8.5px;
+  }
+  [data-page-header][data-folded] [data-head-row] {
+    height: 23px;
+  }
+  [data-page-header][data-folded] h1 {
+    display: block;
+    font-size: 19px;
+    line-height: 23px;
+    white-space: nowrap;
+  }
+  [data-page-header][data-folded='done'] h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-page-header][data-folded] [data-head-part='hops'],
+  [data-page-header][data-folded] [data-head-words] {
+    font-size: 13.5px;
+    line-height: 17px;
+    white-space: nowrap;
+  }
+  [data-page-header][data-folded] [data-head-part='hops'] :is(p, button) {
+    display: block;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  [data-page-header][data-folded='done'] [data-head-part='hops'] > p,
+  [data-page-header][data-folded] [data-head-words] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-page-header]:not([data-folded]) [data-head-words] {
+    display: none;
+  }
+  [data-page-header][data-folded] [data-head-words] {
+    position: absolute;
+    inset: 23px 0 auto;
+    opacity: calc(var(--fold) * 2.5 - 1.5);
+  }
+
+  /* What the line has no room for: the ‹ › (the month's name opens them
+     all), what ends the title's row, a line of the whole header only. */
+  [data-page-header][data-folded]
+    :is(
+      [data-head-keys],
+      h1 ~ *,
+      [data-head-part='hops'] > p ~ *,
+      [data-at-rest]
+    ) {
+    position: absolute;
+    opacity: calc(1 - var(--fold) * 2.5);
+  }
+  [data-page-header][data-folded] [data-head-keys] {
+    inset-inline-end: 1rem;
+  }
+  [data-page-header][data-folded='done']
+    :is(
+      [data-head-keys],
+      h1 ~ *,
+      [data-head-part='hops'] > p ~ *,
+      [data-at-rest]
+    ),
+  [data-page-header][data-folded][data-says] [data-head-part='hops'] {
+    visibility: hidden;
+  }
+
+  /* The figure: it comes up from under the line, and goes back there. */
+  [data-head-amount] {
+    position: absolute;
+    inset-inline-end: var(--head-end);
+    font-size: 27px;
+    line-height: 38px;
+    white-space: nowrap;
+    opacity: 0;
+    translate: 0 26px;
+  }
+  [data-shows] [data-head-amount] {
+    position: static;
+    margin-inline-start: 3px;
+    opacity: 1;
+    translate: 0;
+  }
+  @starting-style {
+    [data-shows] [data-head-amount] {
+      opacity: 0;
+      translate: 0 26px;
+    }
+  }
+  [data-page-header][data-folded='done'] [data-head-column],
+  [data-head-amount] {
+    transition:
+      translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 200ms ease-out;
+  }
+  /* Drawn anew (« Mode discret »): every piece is at its place at once. */
+  [data-redrawn] :is([data-app-header], [data-page-header]) * {
+    transition: none !important;
+  }
+}
+/* The narrowest phones: no figure beside three keys, the search leaves too. */
+@media (width < 360px) {
+  [data-app-shell]:has([data-page-actions]:not(:empty)) {
+    --head-search: 0px;
+  }
+  [data-page-folded]:has([data-page-actions]:not(:empty))
+    [data-head-key='search'] {
+    opacity: calc(1 - var(--fold) * 2.5);
+  }
+  [data-page-folded='done']:has([data-page-actions]:not(:empty))
+    [data-head-key='search'] {
+    visibility: hidden;
+  }
+  [data-head-amount] {
+    font-size: 23px;
+  }
+}
+@media (width >= 48rem) {
+  :is([data-head-ground], [data-head-words], [data-head-amount]) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-app-keys] button,
+  [data-page-actions],
+  [data-page-header][data-folded] [data-head-column],
+  [data-head-amount] {
+    transition: none;
   }
 }
 

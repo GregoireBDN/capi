@@ -10,6 +10,7 @@ export {
 export { CHROME_DISC } from './chrome-disc'
 export { EnvironmentBadge, EnvironmentStrip } from './EnvironmentBadge'
 export { initials } from '@capi/shared/initials'
+export { useKeptScroll } from './kept-scroll'
 export { NavigationProgress } from './NavigationProgress'
 export {
   type PageAction,

@@ -40,6 +40,15 @@ const DAILY: ReadonlyArray<[cents: number, merchant: string] | null> = [
   [-3_150, 'PIZZERIA NAPOLI'],
 ]
 
+/**
+ * Days after the files' last one: a repayment and a subscription, for Capi to
+ * ask about while the statement is checked (#1833). The demo data knows both.
+ */
+const TO_ASK: ReadonlyArray<[after: number, cents: number, label: string]> = [
+  [2, 47_500, 'VIR SEPA CAMILLE MARTIN LOYER'],
+  [3, -2_999, 'PRLV SEPA BASIC FIT'],
+]
+
 /** Among the days the files hold: one operation the bank lacks, one it adds. */
 const MISSING_EVERY_DAYS = 23
 const EXTRA_EVERY_DAYS = 47
@@ -99,8 +108,9 @@ export class DemoBankConnector implements BankConnector {
       for (let day = days.from; day <= days.to; day = addDays(day, 1)) {
         const made = DAILY[dayNumber(day) % DAILY.length]
         const known = day <= lastHeld && dayNumber(day) % EXTRA_EVERY_DAYS !== 0
-        if (made && !known) operations.push(operation(day, made))
+        if (made && !known) operations.push(cardPayment(day, made))
       }
+      if (lastHeld) operations.push(...toAsk(lastHeld, days.to))
     }
     // Today's payment is not confirmed yet: the screens show it waiting.
     const waiting =
@@ -117,16 +127,27 @@ export class DemoBankConnector implements BankConnector {
 
 const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY_MS
 
-function operation(
+const toAsk = (lastHeld: string, to: string): BankOperation[] =>
+  TO_ASK.map(([after, amountCents, label]) =>
+    operation(addDays(lastHeld, after), amountCents, label),
+  ).filter(({ bookingDate }) => bookingDate <= to)
+
+function cardPayment(
   day: string,
   [amountCents, merchant]: [number, string],
 ): BankOperation {
   const [, month, date] = day.split('-')
-  return {
-    bookingDate: day,
-    valueDate: day,
-    amountCents,
-    balanceAfterCents: null,
-    label: `PAIEMENT CB ${date}${month} ${merchant}`,
-  }
+  return operation(day, amountCents, `PAIEMENT CB ${date}${month} ${merchant}`)
 }
+
+const operation = (
+  day: string,
+  amountCents: number,
+  label: string,
+): BankOperation => ({
+  bookingDate: day,
+  valueDate: day,
+  amountCents,
+  balanceAfterCents: null,
+  label,
+})

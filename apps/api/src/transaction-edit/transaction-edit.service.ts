@@ -1,6 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { AccountsService } from '#/accounts'
-import { DatabaseService } from '#/database/database.service'
+import {
+  DatabaseService,
+  type DatabaseTransaction,
+} from '#/database/database.service'
 import { documentsTable } from '#/database/schema'
 import { eq } from 'drizzle-orm'
 import { EnvelopesService } from '#/envelopes'
@@ -49,20 +52,7 @@ export class TransactionEditService {
     now: Date = new Date(),
   ): Promise<TransactionDto> {
     return this.database.db.transaction(async (tx) => {
-      const database = DatabaseService.within(tx)
-      const transactions = new TransactionsService(database)
-      const recurring = new RecurringService(database, recurringShareHooks)
-      const scoped: Scoped = {
-        transactions,
-        recurring,
-        manual: new ManualTransactionsService(database, transactions),
-        owed: new OwedService(database, recurring),
-        envelopes: new EnvelopesService(
-          database,
-          new AccountsService(database),
-        ),
-      }
-      let applied = await this.apply(scoped, id, dto, now)
+      let applied = await this.applyWithin(tx, { id, dto, now })
       if (dto.detachReceipt) {
         // #889: the receipt stays in the vault, unlinked.
         await tx
@@ -72,8 +62,34 @@ export class TransactionEditService {
         applied = true
       }
       if (!applied) throw new BadRequestException('Nothing to update')
-      return transactions.findOne(id)
+      return new TransactionsService(DatabaseService.within(tx)).findOne(id)
     })
+  }
+
+  /**
+   * Applies `dto` on a transaction already open, for a caller that writes
+   * more with it (the rows of an import, #1833): false when the transaction
+   * already was as asked.
+   */
+  applyWithin(
+    tx: DatabaseTransaction,
+    {
+      id,
+      dto,
+      now = new Date(),
+    }: { id: string; dto: SaveTransactionEditDto; now?: Date },
+  ): Promise<boolean> {
+    const database = DatabaseService.within(tx)
+    const transactions = new TransactionsService(database)
+    const recurring = new RecurringService(database, recurringShareHooks)
+    const scoped: Scoped = {
+      transactions,
+      recurring,
+      manual: new ManualTransactionsService(database, transactions),
+      owed: new OwedService(database, recurring),
+      envelopes: new EnvelopesService(database, new AccountsService(database)),
+    }
+    return this.apply(scoped, id, dto, now)
   }
 
   /** Applies `dto` in order; false when there was nothing to apply. */

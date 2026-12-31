@@ -113,8 +113,14 @@ async function newPrepaidItem(
   { dto, merchantKey }: { dto: DeclarePrepaidDto; merchantKey: string },
 ) {
   const normalized = normalizeLabel(expense.rawLabel, expense.amountCents)
+  // Through an intermediary, named with its price like a followed one (#773).
   const name =
-    dto.name ?? expense.merchant ?? normalized.merchant ?? merchantKey
+    dto.name ??
+    intermediaryName(
+      expense.merchant ?? normalized.merchant ?? merchantKey,
+      merchantKey,
+      -expense.amountCents,
+    )
   const isFixedCost = dto.isFixedCost ?? true
   return {
     accountId: expense.accountId,

@@ -60,6 +60,7 @@ export function SectionFigure({
     <div data-slot="answer-figure" className="px-1 pt-1 pb-3">
       <ArchFigure
         label={`${label} : ${formatWholeEuros(totalCents)}`}
+        headName={label}
         value={formatWholeEuros(totalCents)}
         parts={accountParts(accounts, color)}
         above={

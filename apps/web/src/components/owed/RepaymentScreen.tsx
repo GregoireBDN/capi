@@ -7,6 +7,7 @@ import {
   Skeleton,
 } from '@capi/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import {
   CalendarClockIcon,
   CheckIcon,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
 import {
   FORM_SHEET_KEY,
   FormSheetFooter,
@@ -25,6 +26,7 @@ import {
 import { ContactAvatar } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import { owedErrorMessage, repaymentOptionsQuery } from './queries'
+import type { RepaymentChoices } from './repayment-choices'
 import { useRepaymentForm } from './repayment-form'
 import { RepaymentPerson } from './RepaymentPerson'
 import { repaymentKeyText } from '@capi/shared/repayment-form'
@@ -41,7 +43,7 @@ export function repaymentTitle(item: TransactionDto): string {
 
 interface ScreenProps {
   /** The transaction as saved: its repayments, its category. */
-  item: TransactionDto
+  item: Pick<TransactionDto, 'repayments' | 'category'>
   draft: RepaymentDraft
   onChange: (draft: RepaymentDraft) => void
   onDone: () => void
@@ -59,14 +61,32 @@ interface ScreenProps {
  * In the editor's draft (#435): it and « Retirer » change only what
  * « Enregistrer » will send.
  */
-export function RepaymentScreen(props: ScreenProps) {
+export function RepaymentScreen(
+  props: ScreenProps & { item: Pick<TransactionDto, 'id'> },
+) {
   const [contactId, setContactId] = useState<string | null>(null)
   const options = useQuery({
     ...repaymentOptionsQuery(props.item.id, contactId),
     // The cards stay in place while another person's lines load.
     placeholderData: keepPreviousData,
   })
+  return <RepaymentChoice {...props} options={options} onPick={setContactId} />
+}
 
+/**
+ * The same cards for any transfer: one saved, or a statement's line not
+ * added yet (#1833), which lists what it can repay its own way.
+ */
+export function RepaymentChoice({
+  options,
+  ...props
+}: ScreenProps & {
+  options: Pick<
+    UseQueryResult<RepaymentChoices>,
+    'data' | 'isPending' | 'isError' | 'error'
+  >
+  onPick: (contactId: string) => void
+}) {
   if (options.isPending) {
     return (
       <SheetScroll className={BODY}>
@@ -77,7 +97,7 @@ export function RepaymentScreen(props: ScreenProps) {
       </SheetScroll>
     )
   }
-  if (options.isError) {
+  if (options.isError || !options.data) {
     return (
       <SheetScroll className={BODY}>
         <p className="text-destructive text-sm">
@@ -92,7 +112,6 @@ export function RepaymentScreen(props: ScreenProps) {
       key={options.data.contactId ?? 'nobody'}
       {...props}
       options={options.data}
-      onPick={setContactId}
     />
   )
 }
@@ -105,7 +124,7 @@ function RepaymentFields({
   onPick,
   onDone,
 }: ScreenProps & {
-  options: RepaymentOptionsDto
+  options: RepaymentChoices
   onPick: (contactId: string) => void
 }) {
   const form = useRepaymentForm({ item, options, draft })
@@ -194,7 +213,7 @@ function LinkedNow({
   options,
   draft,
   onChange,
-}: Omit<ScreenProps, 'onDone'> & { options: RepaymentOptionsDto }) {
+}: Omit<ScreenProps, 'onDone'> & { options: RepaymentChoices }) {
   const { unlink, unlinkAdvances } = draft
   if (item.repayments.length === 0 && options.advances.length === 0) return null
   return (

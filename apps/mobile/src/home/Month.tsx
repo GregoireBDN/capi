@@ -28,6 +28,7 @@ export function MonthSection({ overview }: { overview: DashboardOverviewDto }) {
       {title}
       <BigFigure
         size="card"
+        name="Le mois"
         value={formatSignedWholeEuros(netCents)}
         tone={netCents > 0 ? 'good' : 'plain'}
       />

@@ -11,7 +11,7 @@ export interface OpenItem {
   leftCents: number
 }
 
-interface SuggestedLink {
+export interface SuggestedLink {
   receivableId: string
   amountCents: number
 }

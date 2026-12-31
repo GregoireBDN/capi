@@ -207,6 +207,17 @@ describe('ImportsController (HTTP)', () => {
       expect(service.commit).toHaveBeenCalledWith(IMPORT_ID, {})
     })
 
+    it('refuses a token that says what the rows are (#1833)', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/imports/${IMPORT_ID}/commit`,
+        payload: { rowEdits: [{ rowIndex: 0, recurringCadence: 'monthly' }] },
+        headers: bearer(WRITE_TOKEN),
+      })
+      expect(response.statusCode).toBe(403)
+      expect(service.commit).not.toHaveBeenCalled()
+    })
+
     it('never lets a token discard or undo an import', async () => {
       const response = await app.inject({
         method: 'DELETE',

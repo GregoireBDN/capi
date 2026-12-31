@@ -1,41 +1,69 @@
 import { formatListDay } from '@capi/shared/calendar'
+import { lineTags } from '@capi/shared/statement-line'
+import type { LineTag } from '@capi/shared/statement-line'
 import { groupByDay } from '@capi/shared/transaction-changes'
 import { formatShortDay } from '@capi/shared/statements'
 import { formatForeign, effectiveCategoryId } from '@capi/shared/import-preview'
 import { Amount, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
-import { CircleHelpIcon } from 'lucide-react'
-import { useState } from 'react'
+import {
+  ArrowLeftRightIcon,
+  CalendarClockIcon,
+  CircleHelpIcon,
+  HandCoinsIcon,
+  HandshakeIcon,
+  ZapIcon,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { CategoryDto, ImportPreviewDto, ImportPreviewRowDto } from '#/api'
-import { CategoryPickerSheet } from '#/components/categories'
 import { DayHeading } from '#/components/transactions'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { formatDate } from './format'
 import { ExistingMatch, FixedBadge } from './preview-parts'
+import type { AskLine } from './use-line-sheet'
 
 /** Lines in one white card, as a day's in Opérations. */
 export const LINES_CARD = 'card-surface rounded-card space-y-0.5 px-1 py-1'
+
+const TAG_ICONS: Record<LineTag['kind'], LucideIcon> = {
+  repayment: HandshakeIcon,
+  subscription: CalendarClockIcon,
+  share: HandCoinsIcon,
+  transfer: ArrowLeftRightIcon,
+  'one-off': ZapIcon,
+}
+
+/** What was said of a line, in blue under its name (#1833). */
+function LineTags({ tags }: { tags: LineTag[] }) {
+  const Icon = TAG_ICONS[tags[0].kind]
+  return (
+    <span className="text-primary flex min-w-0 items-center gap-1 font-medium">
+      <Icon aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
+      <span className="truncate">
+        {tags.map(({ label }) => label).join(' · ')}
+      </span>
+    </span>
+  )
+}
 
 interface NewRowProps {
   row: ImportPreviewRowDto
   categories: CategoryDto[]
   choices: PreviewChoices
-  onCategoryChange: (lineNumber: number, categoryId: string) => void
+  onLine: AskLine
 }
 
 /**
- * A new operation: its category's disc, the merchant, the day (or « À
- * classer »), the amount; a tap opens the category picker.
+ * A new operation: its category's disc, the merchant, what was said of it,
+ * else its category (or « À classer »), the amount; a tap opens its panel.
  */
-function NewOperationRow({
-  row,
-  categories,
-  choices,
-  onCategoryChange,
-}: NewRowProps) {
-  const [picking, setPicking] = useState(false)
+function NewOperationRow({ row, categories, choices, onLine }: NewRowProps) {
   const categoryId = effectiveCategoryId(row, choices)
   const category = categories.find((c) => c.id === categoryId)
-  const name = row.merchant ?? row.rawLabel
+  const tags = lineTags(choices.edits?.[row.lineNumber], {
+    amountCents: row.amountCents,
+    categoryKind: category?.kind,
+  })
+  const filed = category?.name ?? 'À classer'
   return (
     <li data-testid={`line-${row.lineNumber}`}>
       <ItemRow
@@ -45,10 +73,12 @@ function NewOperationRow({
             color={category?.color ?? null}
           />
         }
-        title={name}
+        title={row.merchant ?? row.rawLabel}
         chevron="none"
         subtitle={
-          category ? (
+          tags.length > 0 ? (
+            <LineTags tags={tags} />
+          ) : category ? (
             category.name
           ) : (
             <span className="text-warning-foreground dark:text-warning font-medium">
@@ -57,17 +87,8 @@ function NewOperationRow({
           )
         }
         amount={<Amount cents={row.amountCents} className="font-semibold" />}
-        aria-label={`Catégorie de « ${row.rawLabel} » : ${category?.name ?? 'À classer'}`}
-        onClick={() => setPicking(true)}
-      />
-      <CategoryPickerSheet
-        open={picking}
-        onOpenChange={setPicking}
-        title="Classer dans"
-        description={name}
-        categories={categories}
-        value={categoryId}
-        onPick={(id) => onCategoryChange(row.lineNumber, id)}
+        aria-label={`Préciser « ${row.rawLabel} » : ${[filed, ...tags.map(({ label }) => label)].join(', ')}`}
+        onClick={() => onLine(row)}
       />
     </li>
   )

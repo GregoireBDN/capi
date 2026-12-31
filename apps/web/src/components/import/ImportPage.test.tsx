@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { categoryField, chooseCategory } from '#/test/category-picker'
+import { categoryField, pickCategory } from '#/test/category-picker'
 import { PRIVACY_FACTS } from '#/components/privacy/privacy-facts'
 import { ImportPage } from './ImportPage'
 import { addDocuments, DocumentsPage, FilingPage } from '#/components/filing'
@@ -1072,11 +1072,10 @@ describe('ImportPage — preview', () => {
     // A category picked for a new row; the duplicate said to be another
     // operation keeps the category the rules gave it.
     await user.click(screen.getByRole('button', { name: /^Nouvelles/ }))
-    await chooseCategory(
-      user,
-      categoryField('Catégorie de « CB FAKE BAKERY »'),
-      'Loisirs',
-    )
+    await user.click(categoryField('Préciser « CB FAKE BAKERY »'))
+    await user.click(await screen.findByRole('button', { name: /^Catégorie/ }))
+    await pickCategory(user, 'Loisirs')
+    await user.click(screen.getByRole('button', { name: 'C’est bon' }))
     await user.click(screen.getByRole('button', { name: 'Une autre' }))
 
     const historyCalls = api.importsControllerList.mock.calls.length

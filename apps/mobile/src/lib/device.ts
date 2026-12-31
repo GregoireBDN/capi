@@ -72,8 +72,8 @@ export const keptDraft = () => read(DRAFT) || null
 export const keepDraft = (text: string | null) => keep(DRAFT, text ?? '')
 
 /**
- * When « Importer » last read everything from this phone (#1478), in
- * milliseconds; 0 when never. The key stays away for an hour after it.
+ * When this phone last read everything by itself (#1831), in milliseconds;
+ * 0 when never. Once a day.
  */
 export const syncedAt = () => Number(read(SYNCED_AT)) || 0
 export const keepSyncedAt = (at: number) => keep(SYNCED_AT, String(at))
