@@ -9,6 +9,7 @@ import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
 import { OfflineMark } from './OfflineMark'
 import { SearchKey } from './SearchKey'
+import { SettingsKey } from './SettingsKey'
 import { useSetPageActionsSlot, EnvironmentBadge } from '#/components/app-shell'
 import { CapiWordmark } from '#/components/brand'
 
@@ -31,9 +32,9 @@ import { CapiWordmark } from '#/components/brand'
  * - The eye of « Mode discret » (#888), on every width: hides every amount.
  * - On a phone, before the eye, the magnifier of the search that finds
  *   anything (#1570, `SearchKey`); a computer has it in the sidebar.
- * - The avatar, from `md` up: the account menu (`AccountMenu`). A phone
- *   has none (#714): theme and sign-out are in Réglages, « Moi » on top of
- *   the Menu tab.
+ * - On a phone, after the eye, the wheel of Réglages (`SettingsKey`), where
+ *   a phone finds its account, the theme and the sign-out (#714).
+ * - The avatar, from `md` up: the account menu (`AccountMenu`).
  *
  * A month page's month is not in it: it is the bar at the top of the page's
  * column (`MonthBarSlot`, #401), at the top of the page (#505).
@@ -44,7 +45,7 @@ import { CapiWordmark } from '#/components/brand'
  * page's sticky elements stick to that area's top (`top-0`).
  *
  * As a phone's page moves, the page's folded header takes its place: « Capi »
- * goes, the keys stay, the eye alone beside the page's figure (« Le chiffre te
+ * goes, the keys stay, the eye and the wheel alone beside the page's figure (« Le chiffre te
  * suit », #1838, `globals.css`).
  *
  * No glass of its own on any width: the page does not scroll under it, and
@@ -104,6 +105,9 @@ export function AppHeader({ user }: { user: UserDto }) {
         {/* The search that finds anything (#1570), a phone's way to it. */}
         {!isAdminAccount(user) && <SearchKey />}
         {!isAdminAccount(user) && <DiscreetToggle />}
+        {/* Not the admin's, whose tab bar holds it, nor the example's
+            (#1538): the settings are the user's own. */}
+        {!isAdminAccount(user) && !isExampleAccount(user) && <SettingsKey />}
         <div
           ref={setActionsSlot}
           data-page-actions

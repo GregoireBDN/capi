@@ -357,7 +357,7 @@ export const MENU_ITEMS: readonly NavItem[] = NAV_ITEMS.filter(
  * sub-pages, else « Menu », which every other page is reached from (the
  * Menu screen, its tiles' pages, Réglages).
  */
-export function currentPhoneTab(pathname: string): string {
+export function currentPhoneTab(pathname: string): string | null {
   const tab = PHONE_TABS.find(
     (item) =>
       isNavEntryActive(pathname, item) ||
@@ -365,7 +365,8 @@ export function currentPhoneTab(pathname: string): string {
         isNavItemActive(pathname, to),
       ),
   )
-  return tab?.to ?? ROUTES.menu
+  if (tab) return tab.to
+  return isSettingsPage(pathname) ? null : ROUTES.menu
 }
 
 /**

@@ -56,7 +56,7 @@ export function saveFailure(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Pas enregistré, réessaie'
   if (mayPassLater(error)) return 'Capi ne répond pas, réessaie'
   if (error.status === LOCKED)
-    return 'Données verrouillées : ouvre-les dans Menu › Réglages'
+    return 'Données verrouillées : ouvre-les dans Réglages'
   return 'Pas enregistré, réessaie'
 }
 

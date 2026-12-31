@@ -40,6 +40,14 @@ const PATHS = Object.keys(PAGES) as PagePath[]
 export const pageOf = (path: string): PagePath | undefined =>
   PATHS.find((page) => path === page || path.startsWith(`${page}/`))
 
+const SETTINGS: readonly PagePath[] = ['/settings', '/categories', '/rules']
+
+/** Réglages and the pages it opens: the header's wheel, in no tab. */
+export function isSettingsPage(path: string): boolean {
+  const page = pageOf(path)
+  return page !== undefined && SETTINGS.includes(page)
+}
+
 /** The module that switched the page at this address off, if any. */
 export function moduleOff(path: string, isOn: IsOn): ModuleId | undefined {
   const id = moduleOfPath(path)
