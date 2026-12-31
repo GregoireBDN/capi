@@ -25,6 +25,7 @@ import {
   type ReminderMessage,
 } from './notification-hooks'
 import { isReminderTime, ownerIsAdmin, remind } from './reminder-run'
+import { noticeEmail } from './notification-email'
 import { assertSafeMessage } from './notification-text'
 import { unsubscribeUrl } from './unsubscribe'
 import {
@@ -58,7 +59,8 @@ const DIGEST_URL = '/dashboard'
  * sends what is due on the phone (the installed app, Web Push) and / or
  * by email. The text is checked
  * (`notification-text.ts`, and again by the database) so it never shows an
- * amount, a balance, a bank label or an account number.
+ * amount, a balance, a bank label or an account number. Only the email about
+ * shared expenses adds their amounts, read when it goes (`noticeEmail`).
  */
 @Injectable()
 export class NotificationsService {
@@ -134,6 +136,7 @@ export class NotificationsService {
       url: message.url,
       channel: setting.channel,
       digest,
+      claimIds: message.claimIds ?? null,
       deliverAfter: at,
     })
     if (at.getTime() > now.getTime()) return 'queued'
@@ -252,11 +255,13 @@ export class NotificationsService {
       await this.email.sendMail('notification', user.email, {
         subject: message.title,
         element: NotificationEmail({
-          title: message.title,
-          lines: message.body ? message.body.split('\n') : [],
+          ...noticeEmail(kind, message, await this.claims(message)),
           openUrl: new URL(message.url, env.APP_URL).toString(),
           ...(stoppable
             ? { unsubscribeUrl: unsubscribeUrl(user.id, kind) }
+            : {}),
+          ...(this.kinds[kind]?.family === 'friends' && env.TESTFLIGHT_URL
+            ? { installUrl: env.TESTFLIGHT_URL }
             : {}),
         }),
       })
@@ -264,6 +269,15 @@ export class NotificationsService {
       // EmailService has logged the SMTP error class; the push still went.
       this.logger.warn(`email ${kind}: not sent`)
     }
+  }
+
+  /**
+   * The shared expenses of a message as they are now, for its email alone:
+   * the queue and the phone only ever hold their ids, titles and days.
+   */
+  private async claims({ claimIds }: NotificationMessage) {
+    const read = this.notices.claimsReader()
+    return claimIds && read ? read(this.database.db, claimIds) : []
   }
 
   /** The app badge: how many operations wait in « À revoir ». */
@@ -346,6 +360,7 @@ function asMessage(row: NotificationQueueRow): NotificationMessage {
     title: row.title,
     ...(row.body ? { body: row.body } : {}),
     url: row.url,
+    ...(row.claimIds ? { claimIds: row.claimIds } : {}),
   }
 }
 

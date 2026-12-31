@@ -222,10 +222,15 @@ export class InvitationsService {
         .select({ name: usersTable.name })
         .from(usersTable)
         .where(eq(usersTable.id, adminId))
+      const [guest] = await this.db.db
+        .select({ testerSince: usersTable.testerSince })
+        .from(usersTable)
+        .where(eq(usersTable.email, invitation.email))
       try {
         await this.email.sendInvitation(invitation.email, link, {
           invitedBy: admin?.name ?? null,
           name: invitation.name,
+          tester: guest?.testerSince != null,
         })
         emailed = true
       } catch {

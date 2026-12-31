@@ -1,38 +1,48 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`friend-expenses > renders as before 1`] = `
-"Alex a ajouté 2 dépenses à partager
-
-Restaurant · 19 nov.
-
-Courses · 21 nov.
-
-Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
-
-Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=shared_expense_added&t=y"
-`;
-
 exports[`friend-link > renders as before 1`] = `
-"Alex veut te relier dans Capi
+"Tes amis
+
+Alex veut te relier dans Capi.
 
 À accepter dans Remboursements
 
 Ouvrir Capi https://capi.exemple.test/owed
 
-Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=link_requested&t=y"
-`;
-
-exports[`friend-repaid > renders as before 1`] = `
-"Alex t’a remboursé
-
-Cinéma · 2 nov.
-
-Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
-
-Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=friend_repaid&t=y"
+Tes notifications se règlent dans Capi, Réglages.
+Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=link_requested&t=y"
 `;
 
 exports[`invitation > renders as before 1`] = `
+"Invitation
+
+Ami
+
+J’aimerais ton avis sur mon app.
+Proprio
+
+Créer mon compte sur le site https://capi.exemple.test/chemin?code=abc
+
+L’app iPhone arrive bientôt
+
+Ton lien marche 7 jours."
+`;
+
+exports[`invitation-ami > renders as before 1`] = `
+"Invitation
+
+Ami
+
+Proprio t’invite sur Capi.
+
+Créer mon compte sur le site https://capi.exemple.test/chemin?code=abc
+
+L’app iPhone arrive bientôt
+
+Ton lien marche 7 jours."
+`;
+
+exports[`invitation-app > renders as before 1`] = `
 "Invitation
 
 Ami
@@ -47,20 +57,10 @@ Proprio
 Ton lien marche 7 jours."
 `;
 
-exports[`invitation-sans-lien > renders as before 1`] = `
-"Invitation
-
-Ami
-
-Proprio t’invite sur Capi.
-
-Créer mon compte https://capi.exemple.test/chemin?code=abc
-
-Ton lien marche 7 jours."
-`;
-
 exports[`notification > renders as before 1`] = `
-"Résumé du jour
+"Aujourd’hui
+
+Résumé du jour.
 
 Budget Courses dépassé
 
@@ -72,97 +72,124 @@ Tes notifications se règlent dans Capi, Réglages."
 `;
 
 exports[`repayment-request > renders as before 1`] = `
-"Alex te demande un remboursement
+"Remboursements
 
-Restaurant · 19 nov.
+Alex te demande un remboursement.
 
-Brasserie du Marché · 21 nov.
+Restaurant
+
+19 novembre
+
+12,00 €
+
+sur 24,00 €
+
+Taxi
+
+21 novembre
+
+« Pas moi »
+
+8,00 €
+
+Total
+
+20,00 €
+
+
 
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
 
-Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=repayment_requested&t=y"
+Installer l’app https://testflight.apple.com/join/exemple
+
+Tes notifications se règlent dans Capi, Réglages.
+Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=repayment_requested&t=y"
 `;
 
 exports[`reset-password > renders as before 1`] = `
-"Nouveau mot de passe
+"Ton compte
 
-Choisissez-en un nouveau pour votre compte Capi.
+Mot de passe oublié ?
 
-Choisir un mot de passe https://capi.exemple.test/chemin?code=abc
+Pas
+grave.
 
-Valable 1 heure.
+En choisir un nouveau https://capi.exemple.test/chemin?code=abc
 
-Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
-
-Pas demandé ? Ignorez ce message, votre mot de passe ne change pas."
+Ton lien marche 1 heure.
+Pas toi ? Ignore ce message, rien ne change."
 `;
 
 exports[`sign-in-code > renders as before 1`] = `
-"Votre code de connexion
+"Connexion
 
-À taper dans Capi, valable 10 minutes.
+Ton code
+
+À taper dans Capi, dans les 10 minutes.
 
 042917
 
-Pas vous ? Quelqu’un connaît votre mot de passe : changez-le dans Réglages › Sécurité."
+Pas toi ? Quelqu’un connaît ton mot de passe : change-le dans Réglages › Sécurité."
 `;
 
 exports[`sign-in-locked > renders as before 1`] = `
-"Compte bloqué 15 min
+"Ton compte
 
-Trop de mauvais mots de passe. Ce lien le débloque.
+Compte bloqué
 
-Changer le mot de passe https://capi.exemple.test/chemin?code=abc
+Trop de mauvais mots de passe. Change le tien pour le débloquer.
 
-Valable 1 heure.
+15:00
 
-Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
+Changer mon mot de passe https://capi.exemple.test/chemin?code=abc
 
-Pas vous ? Changez-le quand même."
+Dans 15 min, il se débloque tout seul.
+Pas toi ? Change-le quand même."
 `;
 
 exports[`test-email > renders as before 1`] = `
-"Les emails arrivent bien
+"Test
 
-Envoyé depuis Capi le 30 novembre 2026 à 19:00.
+Les emails arrivent
 
-Si tu le lis, les invitations et les liens de mot de passe arriveront aussi.
+Envoyé le 30 novembre 2026 à 19:00.
 
-Pense à regarder s’il est arrivé dans les indésirables."
+Reçu.
+
+Regarde s’il est arrivé dans les indésirables."
 `;
 
 exports[`verify-email > renders as before 1`] = `
-"Confirmez votre adresse
+"Ton compte
 
-Un clic, et votre compte Capi est activé.
+C’est bien ton adresse ?
 
-Confirmer mon adresse https://capi.exemple.test/chemin?code=abc
+Oui https://capi.exemple.test/chemin?code=abc
 
-Valable 24 heures.
-
-Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
-
-Pas vous ? Ignorez ce message."
+Ton lien marche 24 heures.
+Pas toi ? Ignore ce message."
 `;
 
 exports[`welcome > renders as before 1`] = `
-"Bienvenue, Ami
+"Bienvenue
 
-Votre compte Capi est prêt.
+Ami
 
-Trois choses pour bien démarrer :
+Prêt.
 
-1
+Ouvrir Capi https://capi.exemple.test
 
-Ajoutez Capi à l’écran d’accueil
+L’app iPhone arrive bientôt"
+`;
 
-2
+exports[`welcome-app > renders as before 1`] = `
+"Bienvenue
 
-Créez vos comptes
+Ami
 
-3
+Prêt.
 
-Importez un relevé de votre banque
+Ouvrir Capi https://capi.exemple.test
 
-Ouvrir Capi https://capi.exemple.test"
+Installer l’app https://testflight.apple.com/join/exemple"
 `;

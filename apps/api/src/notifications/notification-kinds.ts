@@ -6,6 +6,8 @@ export interface NotificationMessage {
   body?: string
   /** A path of the app, e.g. `/review`. */
   url: string
+  /** The shared expenses it is about: its email alone shows them in full. */
+  claimIds?: string[]
 }
 
 /** The families of Réglages › Notifications (#722), in screen order. */

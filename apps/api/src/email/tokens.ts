@@ -5,35 +5,22 @@ export const emailTokens = {
   primary: '#2f63e1',
   primaryFg: '#ffffff',
 
-  /** The pale blue page around the card. */
-  page: '#e8eefc',
-  card: '#ffffff',
-  /** The numbered circles of the steps. */
-  chip: '#eaf0ff',
-
-  // oklch(0.22 0.025 55): warm dark brown, the app's text colour
-  foreground: '#1e1813',
-  mutedFg: '#7a6e68',
-  /** The line under the card, on the blue page. */
-  footFg: '#6b7590',
+  /** White, so the phone and its cards stand out (#1666). */
+  page: '#ffffff',
+  foreground: '#14161c',
+  mutedFg: '#565d70',
+  /** The second of two buttons. */
+  pale: '#e3ebfd',
+  paleFg: '#2352c9',
+  /** What is only read: the lines of a notice, « L'app arrive bientôt ». */
+  quiet: '#f1f4fb',
 
   /** Apple Mail in dark mode (prefers-color-scheme). */
   dark: {
     page: '#0c1426',
-    card: '#161d2e',
-    chip: '#24304a',
-    chipFg: '#c9d6ff',
     foreground: '#f2f4f8',
     mutedFg: '#a3acbd',
+    accent: '#8fb0ff',
+    quiet: '#1a2338',
   },
-} as const
-
-/** The invitation: white, so the phone and its cards stand out (#1666). */
-export const invitationTokens = {
-  page: '#ffffff',
-  foreground: '#14161c',
-  mutedFg: '#565d70',
-  /** « Créer mon compte », beside « Installer l'app ». */
-  pale: '#e3ebfd',
-  paleFg: '#2352c9',
 } as const

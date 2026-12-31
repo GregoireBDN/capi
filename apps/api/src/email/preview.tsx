@@ -11,8 +11,8 @@ import type { ReactElement } from 'react'
 import { renderEmail } from './email.service'
 import { withDataUrls } from './inline-images'
 import { InvitationEmail } from './templates/invitation'
-import { NotificationEmail } from './templates/notification'
 import { ResetPasswordEmail } from './templates/reset-password'
+import { SignInCodeEmail } from './templates/sign-in-code'
 import { SignInLockedEmail } from './templates/sign-in-locked'
 import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
@@ -20,18 +20,21 @@ import { WelcomeEmail } from './templates/welcome'
 
 const APP = 'https://capi.exemple.test'
 
+const INVITATION = {
+  signUpUrl: `${APP}/inscription#code=exemple`,
+  invitedBy: 'Alex',
+  name: 'Camille',
+}
+
 const EMAIL_PREVIEWS = {
-  invitation: InvitationEmail({
-    signUpUrl: `${APP}/inscription#code=exemple`,
+  invitation: InvitationEmail({ ...INVITATION, tester: true }),
+  // Once TestFlight's public link is set.
+  'invitation-avec-app': InvitationEmail({
+    ...INVITATION,
+    tester: true,
     installUrl: 'https://testflight.apple.com/join/exemple',
-    invitedBy: 'Alex',
-    name: 'Camille',
   }),
-  'invitation-ami': InvitationEmail({
-    signUpUrl: `${APP}/inscription#code=exemple`,
-    invitedBy: 'Alex',
-    name: 'Camille',
-  }),
+  'invitation-ami': InvitationEmail({ ...INVITATION, tester: false }),
   bienvenue: WelcomeEmail({ name: 'Camille', appUrl: APP }),
   verification: VerifyEmail({ verifyUrl: `${APP}/verify-email?token=exemple` }),
   'mot-de-passe': ResetPasswordEmail({
@@ -40,18 +43,13 @@ const EMAIL_PREVIEWS = {
   'compte-bloque': SignInLockedEmail({
     resetUrl: `${APP}/reset-password?token=exemple`,
   }),
+  code: SignInCodeEmail({ code: '042917' }),
   test: TestEmail({ sentAt: new Date('2026-12-04T09:00:00Z') }),
-  'demande-remboursement': NotificationEmail({
-    title: 'Alex te demande un remboursement',
-    lines: ['Restaurant · 19 nov.', 'Brasserie du Marché · 21 nov.'],
-    openUrl: `${APP}/owed/exemple`,
-    unsubscribeUrl: `${APP}/ne-plus-recevoir?u=exemple&k=repayment_requested&t=exemple`,
-  }),
 }
 
 /**
- * Writes every email of `EMAIL_PREVIEWS` and `more` (the notices of #580,
- * given by notifications, #1151) to `email-previews/`.
+ * Writes every email of `EMAIL_PREVIEWS` and `more` (the notifications',
+ * given by their domain, #1151) to `email-previews/`.
  */
 export async function writeEmailPreviews(
   more: Readonly<Record<string, ReactElement>> = {},
