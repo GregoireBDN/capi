@@ -1,118 +1,174 @@
+import { readableBanks } from '@capi/shared/bank-connection'
+import { currentDay } from '@capi/shared/calendar'
+import {
+  afterSteps,
+  banksDue,
+  isWallet,
+  readToday,
+  syncFace,
+  syncWords,
+  waitingReads,
+} from '@capi/shared/sync-all'
+import type { SyncFace } from '@capi/shared/sync-all'
+import { cn } from '@capi/ui/lib/utils'
 import { Spinner } from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DownloadIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { toast } from '#/lib/toast'
+import { focusManager, useMutation, useQuery } from '@tanstack/react-query'
+import { CheckIcon, ChevronRightIcon, RotateCwIcon } from 'lucide-react'
+import { useEffect, useEffectEvent } from 'react'
 import {
   bankConnectionsQuery,
   bankErrorMessage,
-  readBanks,
 } from '#/components/bank-connections'
-import { importsQuery, useOpenSync } from '#/components/import'
-import { feedsOf, readableBanks } from '@capi/shared/bank-connection'
-import { currentDay } from '@capi/shared/calendar'
-import { formatShortDay } from '@capi/shared/period'
-import { isWallet, lastImportDay } from '@capi/shared/sync-all'
+import {
+  importsQuery,
+  useOpenSync,
+  useReadStatements,
+} from '#/components/import'
+import { lookingAtExample } from '#/lib/example'
 import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
-import { readLately, readWallets, rememberRead, rememberedAt } from './sync-all'
+import { toast } from '#/lib/toast'
+import { useDayRead } from './sync-all'
 
 /**
- * « Importer » on the dashboard (#1478, the owner's « Grande pastille
- * bleue », 2026-12-26): one key for everything connected, whatever it is,
- * so it names no bank or account, with the day of the last import. Every
- * bank is read into statements to confirm and the wallets on their chains;
- * while it reads, the key fills account after account. Then the steps: each
- * statement on its page, the accounts with nothing new, how the placements
- * moved. The key leaves for an hour after a read that went well, and is
- * never there with nothing connected.
+ * What the banks brought, on the dashboard (#1831, the owner's « La touche
+ * bleue », 2026-12-31; it was « Importer », #1478). The first opening of
+ * the day reads every bank and wallet by itself; the key keeps its place
+ * meanwhile, pale, then says it: blue with the number of new operations, or
+ * « À jour ». A press opens the steps: each statement to confirm on its
+ * page, the accounts with nothing new, how the placements moved. Nothing
+ * enters an account before it is confirmed there.
  */
 export function SyncCard() {
-  const queryClient = useQueryClient()
+  const { day, state } = useDayRead()
   const banks = useQuery(bankConnectionsQuery)
   const accounts = useQuery(accountsQuery)
   const imports = useQuery(importsQuery)
   const cryptoOn = useModuleOn('crypto')
   const openSync = useOpenSync()
-  // Known after the page is in the browser only: the server has no say.
-  const [lately, setLately] = useState(true)
-  useEffect(() => setLately(readLately()), [])
-  const [done, setDone] = useState(0)
+  const readStatements = useReadStatements()
 
   const today = currentDay()
-  const readable = readableBanks(banks.data?.connections ?? [], today)
-  const wallets = cryptoOn && (accounts.data ?? []).some(isWallet)
-  const total =
-    readable.reduce((count, bank) => count + feedsOf(bank).length, 0) +
-    Number(wallets)
-  const last = lastImportDay(
-    rememberedAt(),
-    imports.data ?? [],
-    accounts.data ?? [],
-  )
+  const connections = banks.data?.connections ?? []
+  const known = banks.data && accounts.data && imports.data
+  const sources = {
+    banks: readableBanks(connections, today).length > 0,
+    wallets: cryptoOn && (accounts.data ?? []).some(isWallet),
+  }
+  const open = useEffectEvent(() => {
+    if (known && !lookingAtExample()) void day.open(sources)
+  })
+  const ready = Boolean(known)
+  useEffect(() => {
+    if (ready) open()
+    // Back in front, perhaps on another day.
+    return focusManager.subscribe((focused) => focused && open())
+  }, [ready])
 
-  const sync = useMutation({
-    mutationFn: async () => {
-      setDone(0)
-      const one = () => setDone((count) => count + 1)
-      // A chain that fails never fails this: the Crypto page tells it.
-      const chains = wallets
-        ? readWallets()
-            .catch(() => [])
-            .finally(one)
-        : []
-      const [read, placements] = await Promise.all([
-        readBanks(readable, one),
-        chains,
-      ])
-      return { ...read, placements }
-    },
-    onSuccess: ({ reads, upToDate, placements, problem }) => {
-      if (problem) toast.error(problem)
-      else {
-        rememberRead()
-        setLately(true)
-      }
-      const name = (id: string) =>
-        accounts.data?.find((account) => account.id === id)?.name
-      const unchanged = upToDate.map(name).filter((n) => n !== undefined)
-      if (reads.length + unchanged.length + placements.length > 0) {
-        openSync(reads, { unchanged, placements })
-      }
+  const again = useMutation({
+    mutationFn: () => day.again(sources),
+    onSuccess: (problem) => problem && toast.error(problem),
+    onError: (error) => toast.error(bankErrorMessage(error)),
+  })
+  const waiting = waitingReads(imports.data ?? [])
+  const confirm = useMutation({
+    mutationFn: () => readStatements(waiting.map(({ id }) => id)),
+    onSuccess: (reads) => {
+      const after = day.takeAfter()
+      if (reads.length + afterSteps(after).length > 0) openSync(reads, after)
     },
     onError: (error) => toast.error(bankErrorMessage(error)),
-    // Balances, values and what is to do may all have moved.
-    onSettled: () => queryClient.invalidateQueries(),
   })
 
-  if (!sync.isPending && (lately || total === 0)) return null
+  const face = syncFace({
+    reading: state.reading,
+    waiting,
+    due:
+      readToday(state.at, today) &&
+      banksDue(connections, imports.data ?? [], today).length > 0,
+    justRead: state.justRead,
+  })
+  if (!face) return null
+  const steps = afterSteps(state.after).length > 0
+  return (
+    <SyncKey
+      face={face}
+      opens={face.kind === 'news' || (face.kind === 'upToDate' && steps)}
+      busy={confirm.isPending}
+      filled={state.total > 0 ? state.done / state.total : 0}
+      onPress={() =>
+        face.kind === 'again' ? again.mutate() : confirm.mutate()
+      }
+    />
+  )
+}
+
+const ICONS = {
+  reading: <Spinner />,
+  news: null,
+  again: <RotateCwIcon aria-hidden />,
+  upToDate: <CheckIcon aria-hidden />,
+}
+
+/** The key itself: one height in every state, so nothing moves under it. */
+function SyncKey({
+  face,
+  opens,
+  busy,
+  filled,
+  onPress,
+}: {
+  face: NonNullable<SyncFace>
+  /** Whether a press opens the steps. */
+  opens: boolean
+  busy: boolean
+  /** From 0 to 1, while it reads. */
+  filled: number
+  onPress: () => void
+}) {
+  const news = face.kind === 'news'
+  const count = news ? face.operations : 0
+  const words = syncWords(face)
+  const pressed = opens || face.kind === 'again'
   return (
     <button
       type="button"
-      aria-label={sync.isPending ? 'Import en cours' : 'Importer'}
-      aria-busy={sync.isPending}
-      onClick={() => !sync.isPending && sync.mutate()}
-      className="key-primary key-shadow focus-visible:ring-ring/50 relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-full px-5 text-left font-semibold outline-none focus-visible:ring-[3px]"
+      disabled={!pressed}
+      aria-label={count > 0 ? `${count} ${words.toLowerCase()}` : words}
+      aria-busy={face.kind === 'reading' || busy}
+      onClick={() => !busy && onPress()}
+      className={cn(
+        'focus-visible:ring-ring/50 relative flex min-h-[56px] w-full items-center gap-[12px] overflow-hidden rounded-full px-[20px] text-left text-[18px] font-semibold max-[360px]:gap-[8px] max-[360px]:px-[16px] max-[360px]:text-[16px] outline-none focus-visible:ring-[3px]',
+        news ? 'key-primary key-shadow' : 'bg-month-band',
+      )}
     >
       {/* Fills as the accounts come, one after the other. */}
-      {sync.isPending && (
+      {face.kind === 'reading' && (
         <span
           aria-hidden
-          className="bg-primary-foreground/20 absolute inset-y-0 left-0 transition-[width] duration-500 ease-out motion-reduce:transition-none"
-          style={{ width: `${(Math.max(done, 0.15) / total) * 100}%` }}
+          className="bg-primary/10 absolute inset-y-0 left-0 transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: `${filled * 100}%` }}
         />
       )}
-      <span className="relative grid size-5 shrink-0 place-items-center [&_svg]:size-5">
-        {sync.isPending ? <Spinner /> : <DownloadIcon aria-hidden />}
+      {count > 0 ? (
+        <span className="bg-primary-foreground text-primary relative grid h-[32px] min-w-[32px] shrink-0 place-items-center rounded-full px-[8px] tabular-nums">
+          <span className="cap-trim">{count}</span>
+        </span>
+      ) : (
+        ICONS[face.kind] && (
+          <span className="text-primary relative grid size-[22px] shrink-0 place-items-center [&_svg]:size-[22px]">
+            {ICONS[face.kind]}
+          </span>
+        )
+      )}
+      <span role="status" className="relative min-w-0 flex-1 truncate">
+        {words}
       </span>
-      <span className="relative flex-1">
-        {sync.isPending ? 'Lecture…' : 'Importer'}
-      </span>
-      <span className="relative text-sm font-normal whitespace-nowrap opacity-80">
-        {sync.isPending
-          ? `${done} / ${total}`
-          : last && formatShortDay(last, today.slice(0, 4))}
-      </span>
+      {opens && (
+        <span className="relative grid size-[22px] shrink-0 place-items-center [&_svg]:size-[22px]">
+          {busy ? <Spinner /> : <ChevronRightIcon aria-hidden />}
+        </span>
+      )}
     </button>
   )
 }

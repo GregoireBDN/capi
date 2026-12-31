@@ -45,3 +45,19 @@ export function useOpenSync() {
     void navigate({ to: ROUTES.importSummary })
   }
 }
+
+/**
+ * The statements read before, to go on with: asked again, and those
+ * confirmed or thrown away meanwhile left out.
+ */
+export function useReadStatements() {
+  const queryClient = useQueryClient()
+  return async (ids: readonly string[]): Promise<ImportDetailDto[]> => {
+    const details = await Promise.all(
+      ids.map((id) =>
+        queryClient.fetchQuery({ ...importQuery(id), staleTime: 0 }),
+      ),
+    )
+    return details.filter((detail) => detail.status === 'pending')
+  }
+}

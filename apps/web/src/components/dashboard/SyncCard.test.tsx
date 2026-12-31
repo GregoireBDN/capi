@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, BankConnectionDto } from '#/api'
 import { SyncCard } from './SyncCard'
-import { readLately, rememberRead } from './sync-all'
 
 const api = vi.hoisted(() => ({
   accountsControllerList: vi.fn(),
@@ -16,6 +15,7 @@ const api = vi.hoisted(() => ({
 }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const openSync = vi.hoisted(() => vi.fn())
+const readStatements = vi.hoisted(() => vi.fn())
 const cryptoOn = vi.hoisted(() => ({ value: true }))
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast }))
@@ -24,6 +24,7 @@ vi.mock('#/components/import', async () => {
   const { importsControllerList } = await import('#/api')
   return {
     useOpenSync: () => openSync,
+    useReadStatements: () => readStatements,
     importsQuery: queryOptions({
       queryKey: ['imports'],
       queryFn: async () =>
@@ -89,118 +90,117 @@ function show(connections: BankConnectionDto[], accounts: AccountDto[] = []) {
   )
 }
 
-const key = () => screen.findByRole('button', { name: 'Importer' })
+/** A bank's statement read and not confirmed yet. */
+const waiting = (id: string, operations: number) => ({
+  id,
+  accountId: 'capi-CIC',
+  source: 'bank_connection',
+  status: 'pending',
+  createdAt: new Date().toISOString(),
+  counts: { new: operations },
+})
+/** What the read of a bank leaves to confirm, seen by the page after it. */
+const brings = (...imports: ReturnType<typeof waiting>[]) =>
+  api.bankSyncControllerSync.mockImplementation(async () => {
+    api.importsControllerList.mockResolvedValue(ok(imports))
+    return toConfirm(imports[0].id)
+  })
+const KEY = 'capi.sync-all.at'
+const news = () =>
+  screen.findByRole('button', { name: '12 nouvelles opérations' })
 const loaded = () =>
   waitFor(() => {
     expect(api.bankConnectionsControllerList).toHaveBeenCalled()
     expect(api.accountsControllerList).toHaveBeenCalled()
+    expect(api.importsControllerList).toHaveBeenCalled()
   })
 
 describe('SyncCard', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     window.localStorage.clear()
     cryptoOn.value = true
     api.importsControllerList.mockResolvedValue(ok([]))
     api.cryptoControllerPortfolio.mockResolvedValue(portfolio(100_000))
     api.cryptoControllerRefreshPortfolio.mockResolvedValue(portfolio(112_000))
+    readStatements.mockImplementation(async (ids: string[]) =>
+      ids.map((id) => ({ id })),
+    )
   })
 
   it('is not there with nothing connected', async () => {
     show([])
     await loaded()
     expect(screen.queryByRole('button')).toBeNull()
+    expect(window.localStorage.getItem(KEY)).toBeNull()
   })
 
-  it('names no bank or account', async () => {
-    show([bank('CIC')])
-    await key()
-    expect(screen.queryByText('CIC')).toBeNull()
-  })
-
-  it('shows the day of the last import', async () => {
-    api.importsControllerList.mockResolvedValue(
-      ok([
-        { source: 'bank_connection', createdAt: '2026-03-04T10:00:00.000Z' },
-        { source: 'cic_csv', createdAt: '2026-05-01T10:00:00.000Z' },
-      ]),
-    )
-    show([bank('CIC')])
-    expect(await screen.findByText(/4 mars/)).toBeVisible()
-  })
-
-  it('reads every bank and the wallets, then opens the steps', async () => {
-    api.bankSyncControllerSync
-      .mockResolvedValueOnce(UP_TO_DATE)
-      .mockResolvedValueOnce(toConfirm('import-2'))
-    show([bank('CIC'), bank('Autre')], [WALLET, COURANT])
-    await userEvent.click(await key())
+  it('reads by itself at the first opening of the day, then counts the news', async () => {
+    brings(waiting('import-1', 12))
+    show([bank('CIC')], [WALLET, COURANT])
+    await userEvent.click(await news())
+    expect(api.bankSyncControllerSync).toHaveBeenCalledOnce()
+    expect(readStatements).toHaveBeenCalledWith(['import-1'])
     await waitFor(() =>
-      expect(openSync).toHaveBeenCalledWith([{ id: 'import-2' }], {
-        unchanged: ['Mon courant'],
+      expect(openSync).toHaveBeenCalledWith([{ id: 'import-1' }], {
+        unchanged: [],
         placements: [
           { name: 'Ledger', valueCents: 112_000, deltaCents: 12_000 },
         ],
       }),
     )
-    expect(readLately()).toBe(true)
   })
 
-  it('stays away when everything was read less than an hour ago', async () => {
-    rememberRead(Date.now() - 59 * 60_000)
-    show([bank('CIC')])
-    await loaded()
-    expect(screen.queryByRole('button')).toBeNull()
-  })
-
-  it('is back an hour after the last read', async () => {
-    rememberRead(Date.now() - 61 * 60_000)
-    show([bank('CIC')])
-    expect(await key()).toBeVisible()
-  })
-
-  it('shows for a wallet alone, and reads no bank', async () => {
+  it('says « À jour » when nothing is new, and opens how the wallets moved', async () => {
+    api.bankSyncControllerSync.mockResolvedValue(UP_TO_DATE)
     show([], [WALLET])
-    await userEvent.click(await key())
-    await waitFor(() => expect(openSync).toHaveBeenCalled())
+    await userEvent.click(await screen.findByRole('button', { name: 'À jour' }))
+    await waitFor(() =>
+      expect(openSync).toHaveBeenCalledWith([], {
+        unchanged: [],
+        placements: [expect.objectContaining({ name: 'Ledger' })],
+      }),
+    )
+  })
+
+  it('reads nothing at a second opening the same day', async () => {
+    window.localStorage.setItem(KEY, String(Date.now()))
+    api.importsControllerList.mockResolvedValue(ok([waiting('import-1', 12)]))
+    show([bank('CIC')])
+    expect(await news()).toBeEnabled()
     expect(api.bankSyncControllerSync).not.toHaveBeenCalled()
+  })
+
+  it('offers to read again, without a word, a bank that did not answer', async () => {
+    api.bankSyncControllerSync.mockResolvedValue(fail(503))
+    show([bank('CIC')])
+    const again = await screen.findByRole('button', {
+      name: 'Relire la banque',
+    })
+    expect(toast.error).not.toHaveBeenCalled()
+    await userEvent.click(again)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce())
+    expect(api.bankSyncControllerSync).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps what a bank gave when another does not answer', async () => {
+    api.bankSyncControllerSync
+      .mockResolvedValueOnce(fail(503))
+      .mockImplementationOnce(async () => {
+        api.importsControllerList.mockResolvedValue(
+          ok([waiting('import-2', 12)]),
+        )
+        return toConfirm('import-2')
+      })
+    show([bank('CIC'), bank('Autre')])
+    expect(await news()).toBeVisible()
   })
 
   it('leaves the wallets alone when Crypto is switched off', async () => {
     cryptoOn.value = false
     show([], [WALLET])
     await loaded()
+    expect(api.cryptoControllerRefreshPortfolio).not.toHaveBeenCalled()
     expect(screen.queryByRole('button')).toBeNull()
-  })
-
-  it('stays to be tried again, and keeps what a bank gave, when another does not answer', async () => {
-    api.bankSyncControllerSync
-      .mockResolvedValueOnce(fail(503))
-      .mockResolvedValueOnce(toConfirm('import-2'))
-    show([bank('CIC'), bank('Autre')])
-    await userEvent.click(await key())
-    await waitFor(() =>
-      expect(openSync).toHaveBeenCalledWith([{ id: 'import-2' }], {
-        unchanged: [],
-        placements: [],
-      }),
-    )
-    expect(toast.error).toHaveBeenCalledWith(
-      'La banque ne répond pas, réessayez plus tard',
-    )
-    expect(readLately()).toBe(false)
-  })
-
-  it('a chain that fails does not fail the banks', async () => {
-    api.cryptoControllerRefreshPortfolio.mockResolvedValue(fail(503))
-    api.bankSyncControllerSync.mockResolvedValue(UP_TO_DATE)
-    show([bank('CIC')], [WALLET, COURANT])
-    await userEvent.click(await key())
-    await waitFor(() =>
-      expect(openSync).toHaveBeenCalledWith([], {
-        unchanged: ['Mon courant'],
-        placements: [],
-      }),
-    )
   })
 })

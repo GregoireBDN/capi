@@ -1,13 +1,17 @@
 import { readBanks } from '@capi/shared/bank-connection'
+import { createDayRead } from '@capi/shared/day-read'
 import { walletChanges } from '@capi/shared/sync-all'
 import type { PlacementChange } from '@capi/shared/sync-all'
+import { useSyncExternalStore } from 'react'
+import { importsQuery } from '#/accounts/queries'
 import {
   cryptoControllerPortfolio,
   cryptoControllerRefreshPortfolio,
 } from '#/api'
 import type { BankConnectionDto } from '#/api/types.gen'
-import { dataOf } from '#/lib/queries'
-import { bankApi } from './queries'
+import { keepSyncedAt, syncedAt } from '#/lib/device'
+import { accountsQuery, dataOf, queryClient } from '#/lib/queries'
+import { bankApi, bankConnectionsQuery, banksRead } from './queries'
 
 /**
  * Reads every wallet on its chains, then the prices (the Crypto page's
@@ -22,25 +26,23 @@ async function readWallets(): Promise<PlacementChange[]> {
   return walletChanges(before.accounts, after.accounts)
 }
 
-/**
- * « Importer » (#1478): every bank that can be read, one after the other,
- * and the wallets on their chains beside them. `onRead` after each account,
- * and once for the wallets. A chain that fails never fails this: the Crypto
- * page tells it.
- */
-export async function readEverything(
-  banks: readonly BankConnectionDto[],
-  wallets: boolean,
-  onRead: () => void,
-) {
-  const chains = wallets
-    ? readWallets()
-        .catch((): PlacementChange[] => [])
-        .finally(onRead)
-    : Promise.resolve<PlacementChange[]>([])
-  const [read, placements] = await Promise.all([
-    readBanks(banks, bankApi, onRead),
-    chains,
-  ])
-  return { ...read, placements }
-}
+/** The read of the day (#1831): it goes on when the home screen is left. */
+export const dayRead = createDayRead<BankConnectionDto>({
+  connected: async () => {
+    const fresh = { staleTime: 0 }
+    const [{ connections }, imports, accounts] = await Promise.all([
+      queryClient.fetchQuery({ ...bankConnectionsQuery, ...fresh }),
+      queryClient.fetchQuery({ ...importsQuery, ...fresh }),
+      queryClient.fetchQuery({ ...accountsQuery, ...fresh }),
+    ])
+    return { banks: connections, imports, accounts }
+  },
+  readBanks: (banks, onRead) => readBanks(banks, bankApi, onRead),
+  readWallets,
+  lastAt: syncedAt,
+  keepAt: keepSyncedAt,
+  changed: banksRead,
+})
+
+export const useDayRead = () =>
+  useSyncExternalStore(dayRead.subscribe, dayRead.get)
