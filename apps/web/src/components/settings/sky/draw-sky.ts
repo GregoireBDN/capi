@@ -16,5 +16,6 @@ export function drawSky(sky: SVGSVGElement, at: number, width: number) {
   set('glow', 'r', 44 - 8 * night)
   set('glow', 'fill-opacity', 0.4 - 0.22 * night)
   set('clouds', 'transform', `translate(${at * SKY_DRIFT} 0)`)
+  sky.style.visibility = 'visible'
   for (const part of FADES) set(part, 'opacity', skyFade(part, at))
 }

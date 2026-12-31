@@ -14,8 +14,8 @@ import { useId } from 'react'
 import type { RefObject } from 'react'
 
 /**
- * The sky's picture, by day: `drawSky` moves its parts, found by their
- * `data-sky`. An illustration: its colours stay the same in both themes.
+ * The sky's picture, hidden until `drawSky` puts its parts, found by their
+ * `data-sky`, in their places. An illustration: its colours stay the same in both themes.
  */
 export function SkyDrawing({
   ref,
@@ -32,6 +32,7 @@ export function SkyDrawing({
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
       className="block size-full"
+      style={{ visibility: 'hidden' }}
     >
       <defs>
         {(['day', 'dusk', 'night'] as const).map((hour) => (

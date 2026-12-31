@@ -34,7 +34,7 @@ function useSky(mode: SkyTheme) {
     if (picture.current) drawSky(picture.current, at, shown.current)
   })
   const moving = spring.current
-  // Before the paint: the picture is drawn by day until then.
+  // Before the paint: the picture is not seen until then.
   useLayoutEffect(() => {
     shown.current = width
     moving.hold(moving.at, moving.speed)
