@@ -157,7 +157,7 @@ function Bar({
         fold={fold}
         here={folded && joined}
         from={from}
-        to={endOfLine(0, false) + GAP}
+        to={endOfLine(0, kept, false) + GAP}
       >
         {field}
       </Field>
