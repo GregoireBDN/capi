@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
+import { Ban } from 'lucide-react-native'
 import { useState } from 'react'
 import {
   categoryPartDraft,
@@ -205,6 +206,7 @@ function Dock({
         send(bps, `Partage enregistré · ${category.name}, avec ${contact.name}`)
       }
       deleteLabel="Ne plus partager"
+      deleteIcon={Ban}
       onDelete={
         part.set
           ? () => send(null, `Partage arrêté · ${category.name}`)

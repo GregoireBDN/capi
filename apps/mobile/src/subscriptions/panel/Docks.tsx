@@ -1,4 +1,4 @@
-import { BadgeCheck, Check } from 'lucide-react-native'
+import { BadgeCheck, Ban, Check } from 'lucide-react-native'
 import { PanelNote } from '#/ui/PanelNote'
 import { Button } from '#/ui/Button'
 import { KeyboardDock, SaveDock } from '#/ui/KeyboardDock'
@@ -63,6 +63,7 @@ export function ShareDock({
       disabled={!ready || sending !== null}
       onSave={() => onSend('share', save)}
       deleteLabel="Ne plus partager"
+      deleteIcon={Ban}
       onDelete={stop && (() => onSend('unshare', stop))}
       above={<PanelNote>{error}</PanelNote>}
     />
