@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -35,7 +36,6 @@ import { validate } from 'class-validator'
 import type { FastifyRequest } from 'fastify'
 import { TokenAccess, JwtGuard } from '#/auth'
 import {
-  CommitImportDto,
   DeleteImportResultDto,
   FixImportLineDto,
   IdentifiedDocumentDto,
@@ -45,6 +45,7 @@ import {
   PreviewImportBodyDto,
   PreviewImportFieldsDto,
 } from './dto/import.dto'
+import { CommitImportDto } from './dto/commit-import.dto'
 import { ImportsService } from './imports.service'
 import { IMPORT_FILE_FIELD, readMultipartUpload } from './upload/multipart'
 import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
@@ -162,12 +163,18 @@ export class ImportsController {
     description: 'Already committed, or the preview is outdated.',
   })
   @ApiForbiddenResponse({
-    description: 'Personal access token without the `write` scope.',
+    description:
+      'Personal access token without the `write` scope, or with `rowEdits`.',
   })
   commit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommitImportDto,
+    @Req() request: FastifyRequest,
   ): Promise<ImportDetailDto> {
+    // As the transaction editor's own route, which no token opens (#1833).
+    if (request.accessToken && dto.rowEdits) {
+      throw new ForbiddenException('rowEdits is only for a signed-in session')
+    }
     return this.importsService.commit(id, dto)
   }
 

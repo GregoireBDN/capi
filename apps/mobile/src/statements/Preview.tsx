@@ -8,6 +8,7 @@ import {
   countForReview,
   previewSections,
   previewTotals,
+  withLineSaid,
 } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { plural } from '@capi/shared/plural'
@@ -17,12 +18,13 @@ import {
   answerDecision,
   statementDecisions,
 } from '@capi/shared/statement-preview'
+import type { Answer } from '@capi/shared/statement-preview'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
-import type { ImportDetailDto } from '#/api/types.gen'
+import type { ImportDetailDto, ImportPreviewRowDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { categoriesQuery } from '#/lib/queries'
+import { categoriesQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Docked } from '#/nav/head-slot'
 import { Button } from '#/ui/Button'
@@ -30,8 +32,10 @@ import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { toast, toastFailed } from '#/ui/Toast'
+import { askNewLine } from './ask-new-line'
 import { ChangeFormat } from './ChangeFormat'
 import { DecisionPile } from './DecisionPile'
+import type { StatementDecision } from './DecisionPile'
 import type { LineProps } from './PreviewLines'
 import { PreviewNotices } from './PreviewNotices'
 import { PreviewRest } from './PreviewRest'
@@ -77,19 +81,41 @@ export function Preview({
   const [busy, setBusy] = useState<'commit' | 'discard' | null>(null)
   const rows = detail.preview?.rows ?? []
   const { netCents } = previewTotals(rows, choices)
-  const decisions = statementDecisions(detail.preview)
+  const isOn = useModules()
+  const decisions = statementDecisions(detail.preview, {
+    repayments: isOn('shared-expenses'),
+    subscriptions: isOn('subscriptions'),
+  })
   const waiting = decisions.filter(({ key }) => !answered.includes(key))
   const undoAnswer = () => {
     const last = decisions.find(({ key }) => key === answered.at(-1))
     setAnswered(answered.slice(0, -1))
     if (last) setChoices((c) => answerDecision(c, last))
   }
+  const ask = (row: ImportPreviewRowDto, then?: () => void) =>
+    askNewLine({
+      detail,
+      row,
+      categories,
+      choices,
+      onSaid: (said) => {
+        setChoices((c) => withLineSaid(c, row, said))
+        then?.()
+      },
+    })
+  const answer = (decision: StatementDecision, given: Answer) => {
+    const done = () => setAnswered((keys) => [...keys, decision.key])
+    // « Autre »: its panel says it, and closing it answers nothing.
+    if (given === 'other' && decision.kind === 'guess')
+      return ask(decision.row, done)
+    setChoices((c) => answerDecision(c, decision, given))
+    done()
+  }
   const line: LineProps = {
     categories,
     choices,
     year,
-    onCategory: (lineNumber, id) =>
-      setChoices((c) => withChoice(c, 'categories', { [lineNumber]: id })),
+    onLine: (row) => ask(row),
     onUnlink: (lineNumber, unlinked) =>
       setChoices((c) => withChoice(c, 'unlinked', { [lineNumber]: unlinked })),
   }
@@ -141,10 +167,7 @@ export function Preview({
         choices={choices}
         detail={detail}
         year={year}
-        onAnswer={(decision, answer) => {
-          setChoices((c) => answerDecision(c, decision, answer))
-          setAnswered((keys) => [...keys, decision.key])
-        }}
+        onAnswer={answer}
         onUndo={undoAnswer}
       />
       {nothingNew(detail) && (

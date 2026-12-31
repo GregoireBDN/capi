@@ -28,6 +28,7 @@ import {
   answerDecision,
   statementDecisions,
 } from '@capi/shared/statement-preview'
+import type { Answer } from '@capi/shared/statement-preview'
 import {
   commitErrorMessage,
   genericErrorMessage,
@@ -35,12 +36,15 @@ import {
 } from './errors'
 import { bankKeys } from '#/components/bank-connections'
 import { envelopeKeys } from '#/components/budget'
+import { useModules } from '#/lib/modules'
 import { plural } from './format'
 import { DecisionPile } from './DecisionPile'
+import type { StatementDecision } from './DecisionPile'
 import { PreviewNotices } from './PreviewNotices'
 import { PreviewRows } from './PreviewRows'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { StatementHero } from './StatementHero'
+import { useLineSheet } from './use-line-sheet'
 
 export interface CommitOutcome {
   detail: ImportDetailDto
@@ -94,12 +98,31 @@ export function ImportPreview({
     detail.source === 'csv_profile' &&
     profile !== undefined
   const { netCents } = previewTotals(rows, choices)
-  const decisions = statementDecisions(detail.preview)
+  const isOn = useModules()
+  const decisions = statementDecisions(detail.preview, {
+    repayments: isOn('shared-expenses'),
+    subscriptions: isOn('subscriptions'),
+  })
   const waiting = decisions.filter(({ key }) => !answered.includes(key))
   const undoAnswer = () => {
     const last = decisions.find(({ key }) => key === answered.at(-1))
     setAnswered(answered.slice(0, -1))
     if (last) setChoices((prev) => answerDecision(prev, last))
+  }
+
+  const line = useLineSheet({
+    detail,
+    categories: categories.data ?? [],
+    choices,
+    setChoices,
+  })
+  const answer = (decision: StatementDecision, given: Answer) => {
+    const done = () => setAnswered((prev) => [...prev, decision.key])
+    // « Autre »: its panel says it, and closing it answers nothing.
+    if (given === 'other' && decision.kind === 'guess')
+      return line.ask(decision.row, done)
+    setChoices((prev) => answerDecision(prev, decision, given))
+    done()
   }
 
   const refreshAfterWrite = () =>
@@ -212,10 +235,7 @@ export function ImportPreview({
         categories={categories.data ?? []}
         choices={choices}
         detail={detail}
-        onAnswer={(decision, answer) => {
-          setChoices((prev) => answerDecision(prev, decision, answer))
-          setAnswered((prev) => [...prev, decision.key])
-        }}
+        onAnswer={answer}
         onUndo={undoAnswer}
       />
       {detail.preview && (
@@ -223,12 +243,7 @@ export function ImportPreview({
           detail={detail}
           categories={categories.data ?? []}
           choices={choices}
-          onCategoryChange={(lineNumber, categoryId) =>
-            setChoices((prev) => ({
-              ...prev,
-              categories: { ...prev.categories, [lineNumber]: categoryId },
-            }))
-          }
+          onLine={line.ask}
           onUnlinkChange={(lineNumber, unlinked) =>
             setChoices((prev) => ({
               ...prev,
@@ -238,6 +253,7 @@ export function ImportPreview({
           onDetail={setDetail}
         />
       )}
+      {line.sheet}
       <LeftAside detail={detail} />
       <div className="flex flex-wrap justify-center gap-x-2">
         {canRemap && (

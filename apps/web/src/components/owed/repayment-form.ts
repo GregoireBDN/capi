@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
 import {
   firstTicks,
   linkedDraft,
@@ -9,11 +9,12 @@ import {
   toggledTicks,
 } from '@capi/shared/repayment-form'
 import type { RepaymentDraft } from '@capi/shared/transaction-draft'
+import type { RepaymentChoices } from './repayment-choices'
 
 /** The transfer as saved, what it can repay, and the editor's draft. */
 interface Repayment {
-  item: TransactionDto
-  options: RepaymentOptionsDto
+  item: Pick<TransactionDto, 'repayments'>
+  options: RepaymentChoices
   draft: RepaymentDraft
 }
 

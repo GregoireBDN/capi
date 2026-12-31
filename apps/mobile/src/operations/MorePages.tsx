@@ -114,11 +114,7 @@ export function MoreRows({
   )
 }
 
-/**
- * « Abonnement » (#784): one question, how often it is paid (the owner's
- * « Une liste », 2026-12-30), each answer with what it comes to a month.
- * The choice goes in the draft, saved by « Enregistrer ».
- */
+/** An operation's « Abonnement » page: the choice goes in its draft. */
 export function FollowPage({
   item,
   draft,
@@ -130,23 +126,49 @@ export function FollowPage({
   onChange: (draft: EditDraft) => void
   onBack: () => void
 }) {
-  const chosen = periodOf({
-    cadence: draft.recurringCadence,
-    termMonths: draft.prepaidTermMonths,
-  })
-  const follow = ({ cadence, termMonths }: FollowChoice) =>
-    onChange({
-      ...draft,
-      recurringCadence: cadence,
-      prepaidTermMonths: termMonths,
-    })
+  return (
+    <FollowChoicePage
+      item={item}
+      value={{
+        cadence: draft.recurringCadence,
+        termMonths: draft.prepaidTermMonths,
+      }}
+      onChange={({ cadence, termMonths }) =>
+        onChange({
+          ...draft,
+          recurringCadence: cadence,
+          prepaidTermMonths: termMonths,
+        })
+      }
+      onBack={onBack}
+    />
+  )
+}
+
+/**
+ * « Abonnement » (#784): one question, how often it is paid (the owner's
+ * « Une liste », 2026-12-30), each answer with what it comes to a month.
+ * An operation's, or a statement's line not added yet (#1833).
+ */
+export function FollowChoicePage({
+  item,
+  value,
+  onChange,
+  onBack,
+}: {
+  item: Pick<TransactionDto, 'amountCents'>
+  value: FollowChoice
+  onChange: (choice: FollowChoice) => void
+  onBack: () => void
+}) {
+  const chosen = periodOf(value)
   const paid = Math.abs(item.amountCents)
   return (
     <DetailPage title="Abonnement" onBack={onBack}>
       <Card style={{ padding: 7 }}>
         <ChoiceRows
           value={chosen === null ? null : periodKey(chosen)}
-          onChange={(key) => follow(choiceOf(periodOfKey(key)))}
+          onChange={(key) => onChange(choiceOf(periodOfKey(key)))}
           options={periodsWith(chosen).map((period) => ({
             value: periodKey(period),
             label: periodLabel(period),
@@ -161,7 +183,7 @@ export function FollowPage({
           label="Ne plus suivre"
           onPress={() => {
             haptic.key()
-            follow({ cadence: null, termMonths: null })
+            onChange({ cadence: null, termMonths: null })
           }}
         />
       )}

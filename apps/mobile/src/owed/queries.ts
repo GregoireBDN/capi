@@ -27,6 +27,7 @@ import {
   receivablesControllerLink,
   receivablesControllerLinkAdvance,
   receivablesControllerOptions,
+  transferOptionsControllerOptions,
   receivablesControllerUnforgive,
   receivablesControllerUnlink,
   receivablesControllerUnlinkAdvance,
@@ -183,6 +184,21 @@ export const repaymentOptionsQuery = (
       dataOf(
         receivablesControllerOptions<true>({
           query: { transactionId, ...(contactId ? { contactId } : {}) },
+        }),
+      ),
+  })
+
+/** The same for a transfer not in Capi yet: a statement's line (#1833). */
+export const transferOptionsQuery = (
+  amountCents: number,
+  contactId: string | null,
+) =>
+  queryOptions({
+    queryKey: ['owed', 'transfer-options', amountCents, contactId],
+    queryFn: () =>
+      dataOf(
+        transferOptionsControllerOptions<true>({
+          query: { amountCents, ...(contactId ? { contactId } : {}) },
         }),
       ),
   })

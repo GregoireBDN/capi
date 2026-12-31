@@ -27,15 +27,11 @@ import { DocumentReaders } from '#/imports/readers/document-readers'
 import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
 import { deletePaymentsOfShares } from '#/owed'
 import { SharedBudgetsService } from '#/shared-budgets'
-import { linkMatchingTransfers } from '#/transactions'
 import { periodOf, toParsedRow } from '#/imports/preview/build-preview'
 import { classifyLines } from '#/imports/preview/classify-lines'
+import type { CommitImportDto } from './dto/commit-import.dto'
+import type { ImportPreviewData } from '#/imports/preview/preview.types'
 import type {
-  ImportPreviewData,
-  PreviewRow,
-} from '#/imports/preview/preview.types'
-import type {
-  CommitImportDto,
   FixImportLineDto,
   DeleteImportResultDto,
   ImportDetailDto,
@@ -44,7 +40,6 @@ import type {
   UploadSource,
 } from './dto/import.dto'
 import {
-  flagYearlyFees,
   insertRows,
   learnStatementNumber,
   lockPending,
@@ -53,15 +48,10 @@ import {
 } from './commit-writes'
 import { advanceFeed, rewindFeed } from './connections/connection-feed'
 import type { ConnectionRead } from './connections/connection-imports'
+import { afterInsert } from './after-insert'
 import { accountForImport } from './importable-account'
 import { identifyStatements, unknownDocument } from './identify-statements'
-import {
-  accountName,
-  type Db,
-  toDetail,
-  toSummary,
-  type Tx,
-} from './import-detail'
+import { accountName, type Db, toDetail, toSummary } from './import-detail'
 import { discardConnectionPreviews, storePending } from './pending-imports'
 import { transactionValues } from './transaction-values'
 import {
@@ -238,7 +228,11 @@ export class ImportsService {
         { record, manual },
         { replaced, decisions: dto.expectedDecisions ?? [] },
       )
-      await this.afterInsert(tx, { toInsert, insertedIds })
+      await afterInsert(
+        tx,
+        { id, dto, preview, toInsert, insertedIds },
+        { sharedBudgets: this.sharedBudgets, hooks: this.afterImport },
+      )
       if (preview.statementNumberHash) {
         await learnStatementNumber(
           tx,
@@ -270,24 +264,6 @@ export class ImportsService {
     // New transactions may start, continue or end recurring series.
     await this.recurringService?.detectNow()
     return detail
-  }
-
-  /** Links transfers, flags yearly fees and refreshes shared budgets. */
-  private async afterInsert(
-    tx: Tx,
-    {
-      toInsert,
-      insertedIds,
-    }: { toInsert: PreviewRow[]; insertedIds: string[] },
-  ) {
-    // The other side of a transfer between two cash accounts (#296).
-    await linkMatchingTransfers(tx, insertedIds)
-    await flagYearlyFees(tx, insertedIds)
-    // The user's months in a shared budget (#562): the other sees them
-    // without waiting for the user's next visit.
-    await this.sharedBudgets?.syncAll(tx, [
-      ...new Set(toInsert.map((row) => row.bookingDate.slice(0, 7))),
-    ])
   }
 
   /**

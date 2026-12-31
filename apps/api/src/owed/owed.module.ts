@@ -19,6 +19,7 @@ import { LinkedService } from './linked/linked.service'
 import { RepaymentRequestsService } from './linked/repayment-requests.service'
 import { OwedService } from './owed.service'
 import { PayAheadService } from './pay-ahead.service'
+import { TransferOptionsController } from './transfer-options.controller'
 import { applyRecurringShares } from './recurring-shares'
 
 /** Money owed between the owner and the people around him (#359). */
@@ -37,6 +38,7 @@ import { applyRecurringShares } from './recurring-shares'
     LinkedController,
     ContactChargesController,
     ContactPhotosController,
+    TransferOptionsController,
   ],
   providers: [
     OwedService,

@@ -14,7 +14,7 @@ export function CounterpartScreen({
   value,
   onPick,
 }: {
-  item: TransactionDto
+  item: Pick<TransactionDto, 'accountId' | 'amountCents'>
   value: string | null
   onPick: (accountId: string | null) => void
 }) {
