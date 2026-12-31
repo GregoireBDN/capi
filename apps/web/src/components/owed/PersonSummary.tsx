@@ -4,9 +4,7 @@ import {
   ArrowUpRightIcon,
   CheckIcon,
   HandCoinsIcon,
-  WalletIcon,
 } from 'lucide-react'
-import { ContactAvatar } from './ContactAvatar'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { ContactOwedDto } from '#/api/types.gen'
@@ -111,7 +109,7 @@ function Made({ refund, name }: { refund: Refund; name: string }) {
         slices={slices}
         color="var(--primary)"
         oweColor={deep('var(--primary)')}
-        mark={({ owe }) => <Way owe={owe} name={name} />}
+        mark={({ owe }) => <Way owe={owe} />}
         label={slices.map(({ text }) => text).join(', ')}
       />
       {until && (
@@ -124,27 +122,15 @@ function Made({ refund, name }: { refund: Refund; name: string }) {
 }
 
 /**
- * Where a part of the figure goes (the owner, 2026-12-31: « qu'on comprenne
- * bien que c'est pour elle et que c'est une rentrée d'argent »): ↗ and their
- * disc, or ↙ and a wallet, the owner's.
+ * Which way a part of the figure goes (the owner's « Une flèche »,
+ * 2026-12-31): ↙ it comes in, ↗ it goes to them.
  */
-function Way({ owe, name }: { owe?: boolean; name: string }) {
-  if (owe)
-    return (
-      <>
-        <ArrowUpRightIcon aria-hidden className={GLYPH} strokeWidth={2.6} />
-        <ContactAvatar name={name} className="size-[2.2em] text-[0.6em]" />
-      </>
-    )
+function Way({ owe }: { owe?: boolean }) {
+  const Arrow = owe ? ArrowUpRightIcon : ArrowDownLeftIcon
   return (
-    <>
-      <ArrowDownLeftIcon aria-hidden className={GLYPH} strokeWidth={2.6} />
-      <WalletIcon aria-hidden className={GLYPH} strokeWidth={2.4} />
-    </>
+    <Arrow aria-hidden className="size-[1.05em] shrink-0" strokeWidth={2.6} />
   )
 }
-
-const GLYPH = 'size-[1.05em] shrink-0'
 
 interface Refund {
   net: number

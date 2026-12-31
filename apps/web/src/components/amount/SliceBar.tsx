@@ -10,7 +10,7 @@ const paint = (color: string, light?: boolean) =>
     : { backgroundColor: color, color: textOn(color) }
 
 /** The room of a slice's `mark`, in px at full size. */
-const MARK = 46
+const MARK = 22
 
 /** Past it the slices come closer. */
 const MANY = 8
@@ -35,7 +35,7 @@ export function SliceBar({
   /** Read out in the slices' place. */
   label: string
   row?: boolean
-  /** Small icons before a slice's words, sized in em (`MARK` wide at most). */
+  /** A small icon before a slice's words, sized in em (`MARK` wide at most). */
   mark?: (slice: FigureSlice) => ReactNode
 }) {
   return (

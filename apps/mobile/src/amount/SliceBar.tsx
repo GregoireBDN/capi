@@ -19,7 +19,7 @@ const THIN = 8
 const MANY = 8
 
 /** The room of a slice's `mark`, at full size. */
-const MARK = 46
+const MARK = 22
 
 const roomOf = (text: string, mark: number) =>
   text ? text.length * TEXT * CHARACTER + 2 * PADDING + mark : THIN
@@ -44,7 +44,7 @@ export function SliceBar({
   /** Read out in the slices' place. */
   label: string
   row?: boolean
-  /** Small icons before a slice's words, for words of `size` in `color`. */
+  /** A small icon before a slice's words, for words of `size` in `color`. */
   mark?: (slice: FigureSlice, size: number, color: string) => ReactNode
 }) {
   const theme = useTheme()

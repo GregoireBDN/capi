@@ -12,7 +12,6 @@ import {
   ArrowUpRight,
   Check,
   HandCoins,
-  Wallet,
 } from 'lucide-react-native'
 import { View } from 'react-native'
 import { SliceBar } from '#/amount/SliceBar'
@@ -23,7 +22,6 @@ import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
 import { shortCents } from './format'
-import { PersonDisc } from './PersonDisc'
 import { openRefund } from './open'
 import { payAheadQuery } from './queries'
 
@@ -170,7 +168,7 @@ function Made({ refund, name }: { refund: Refund; name: string }) {
         color={theme.primary}
         oweColor={deep(theme.primary)}
         mark={({ owe }, size, color) => (
-          <Way owe={owe} name={name} size={size} color={color} />
+          <Way owe={owe} size={size} color={color} />
         )}
         label={slices.map(({ text }) => text).join(', ')}
       />
@@ -188,30 +186,18 @@ function Made({ refund, name }: { refund: Refund; name: string }) {
 }
 
 /**
- * Where a part of the figure goes (the owner, 2026-12-31: « qu'on comprenne
- * bien que c'est pour elle et que c'est une rentrée d'argent »): ↗ and their
- * disc, or ↙ and a wallet, the owner's.
+ * Which way a part of the figure goes (the owner's « Une flèche »,
+ * 2026-12-31): ↙ it comes in, ↗ it goes to them.
  */
 function Way({
   owe,
-  name,
   size,
   color,
 }: {
   owe?: boolean
-  name: string
   size: number
   color: string
 }) {
   const Arrow = owe ? ArrowUpRight : ArrowDownLeft
-  return (
-    <>
-      <Arrow size={size * 1.05} color={color} strokeWidth={2.6} />
-      {owe ? (
-        <PersonDisc name={name} size={size * 1.32} />
-      ) : (
-        <Wallet size={size * 1.05} color={color} strokeWidth={2.4} />
-      )}
-    </>
-  )
+  return <Arrow size={size * 1.05} color={color} strokeWidth={2.6} />
 }
