@@ -162,8 +162,8 @@ describe('YearReviewPage', () => {
       text(document.querySelector('[data-slot="year-compared"]')!.textContent),
     ).toBe('Données jusqu’au 28 nov. · +1 000 € vs 2025')
     expect(
-      screen.getByRole('button', { name: 'Année suivante' }),
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: 'Année suivante' }),
+    ).not.toBeInTheDocument()
 
     // Twelve months, the partial one said so, the empty one not a link.
     expect(
@@ -221,7 +221,6 @@ describe('YearReviewPage', () => {
         name: 'Année 2026, choisir un mois ou l’année',
       }),
     )
-    // The picker's own ‹ (the title's ‹ › keys have the same name).
     const picker = screen.getByRole('dialog')
     await user.click(
       within(picker).getByRole('button', { name: 'Année précédente' }),

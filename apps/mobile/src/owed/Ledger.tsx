@@ -1,4 +1,4 @@
-import { currentMonth, formatMonth } from '@capi/shared/calendar'
+import { currentMonth } from '@capi/shared/calendar'
 import {
   ledgerEntries,
   ledgerSteps,
@@ -31,15 +31,15 @@ import type {
   ReceivableDto,
 } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
-import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
+import { yearOf } from '#/lib/months'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
-import { TurnLine } from '#/ui/TurnLine'
+import { MonthKey } from '#/ui/MonthKey'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { shortCents, signedCents } from './format'
@@ -90,10 +90,10 @@ export function Ledger({
 
 /**
  * One month at a time (the owner's « Un mois à la fois », 2026-12-30): the
- * arrows beside the title go from month to month, among those that hold a
- * flow; above the month's card what was left at its start, under it what is
- * left at its end. It opens on the newest month, whose end is what is left
- * to settle today.
+ * month beside the title opens the picker, where only those that hold a
+ * flow can be chosen; above the month's card what was left at its start,
+ * under it what is left at its end. It opens on the newest month, whose end
+ * is what is left to settle today.
  */
 function Months({
   steps,
@@ -108,28 +108,28 @@ function Months({
     0,
   )
   const step = steps[at]
-  const go = (to: number) => () => {
-    haptic.key()
-    setMonth(steps[to].month)
-  }
+  const current = currentMonth()
+  const name = stepName(step.month, current)
   return (
     <View style={{ gap: 10 }}>
       <SectionTitle
         end={
-          <TurnLine
-            name={stepName(step.month, currentMonth())}
-            label={formatMonth(step.month)}
-            before={{
-              label: 'Mois précédent',
-              disabled: at === steps.length - 1,
-              onPress: go(at + 1),
-            }}
-            after={{
-              label: 'Mois suivant',
-              disabled: at === 0,
-              onPress: go(at - 1),
-            }}
-          />
+          steps.length > 1 ? (
+            <MonthKey
+              name={name}
+              month={step.month}
+              current={current}
+              max={steps[0].month}
+              firstYear={yearOf(steps[steps.length - 1].month)}
+              withData={new Set(steps.map((one) => one.month))}
+              strict
+              onPick={setMonth}
+            />
+          ) : (
+            <T weight={600} numberOfLines={1}>
+              {name}
+            </T>
+          )
         }
       >
         Les comptes

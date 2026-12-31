@@ -19,8 +19,6 @@ import type { VaultPhase } from '@capi/shared/vault-folder'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
-  ChevronLeft,
-  ChevronRight,
   FolderOpen,
   LockKeyholeOpen,
   Plus,
@@ -40,9 +38,9 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { placeOf } from '#/ui/place-of'
 import { Press } from '#/ui/Press'
-import { RoundKey } from '#/ui/RoundKey'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { toastFailed } from '#/ui/Toast'
+import { YearTurn } from '#/ui/YearTurn'
 import { askFiling } from './ask'
 import { EmptyFolders, Folders } from './Folders'
 import {
@@ -203,51 +201,6 @@ function TimerPill({ openUntil }: { openUntil: string }) {
   )
 }
 
-/** ‹ 2026 ›, between the first year with documents and this one. */
-function YearKeys({
-  year,
-  min,
-  max,
-  onChange,
-}: {
-  year: number
-  min: number
-  max: number
-  onChange: (year: number) => void
-}) {
-  const turn = (by: number) => {
-    haptic.key()
-    onChange(year + by)
-  }
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}
-    >
-      <RoundKey
-        kind="band"
-        icon={ChevronLeft}
-        label="Année précédente"
-        disabled={year <= min}
-        onPress={() => turn(-1)}
-      />
-      <T size={20} weight={600} tabular accessibilityRole="header">
-        {year}
-      </T>
-      <RoundKey
-        kind="band"
-        icon={ChevronRight}
-        label="Année suivante"
-        disabled={year >= max}
-        onPress={() => turn(1)}
-      />
-    </View>
-  )
-}
-
 /**
  * The vault open: « Ajouter un PDF » and the time left, the year between
  * ‹ › (the owner's « année par année », 2026-12-09), its documents by kind
@@ -354,10 +307,10 @@ export function VaultOpen({ status }: { status: VaultStatusDto }) {
         {docs.length > 0 && (
           <>
             <FlyIn index={1}>
-              <YearKeys
+              <YearTurn
                 year={year}
-                min={Math.min(years.at(-1) ?? year, year)}
-                max={Math.max(currentYear(), years.at(0) ?? year)}
+                first={Math.min(years.at(-1) ?? year, year)}
+                last={Math.max(currentYear(), years.at(0) ?? year)}
                 onChange={setChosen}
               />
             </FlyIn>

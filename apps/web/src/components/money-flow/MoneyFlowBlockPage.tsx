@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { MoneyFlowBlockKey } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
 import { BLOCK_LOOKS } from './blocks'
 import { BLOCK_ICONS, BlockFlowCards } from './FlowCards'
@@ -34,13 +34,8 @@ export function MoneyFlowBlockPage({
         title={look.name}
         back={{ label: 'Répartition', to: ROUTES.moneyFlow, search: { month } }}
         leading={<PageTile icon={<Icon />} back />}
-        // A block's name can be long: the keys go under it when both
-        // don't fit (#1206).
         description={
           <MonthTitleLabel month={month} onMonthChange={onMonthChange} />
-        }
-        trailing={
-          <MonthTitleKeys month={month} onMonthChange={onMonthChange} />
         }
       />
       <FlowState query={flow}>

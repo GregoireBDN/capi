@@ -17,7 +17,14 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-2-compte
-# The sky it is chosen in: the moon, then the phone's own look again.
+# The sky it is chosen in: the moon, then the phone's own look again. Its
+# words are under the tab bar, where a tap opens the Menu.
+- scrollUntilVisible:
+    element: 'Sombre'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- waitForAnimationToEnd
 - tapOn: 'Sombre'
 - waitForAnimationToEnd
 - takeScreenshot: reglages-2-sombre

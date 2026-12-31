@@ -26,7 +26,7 @@ function themeOf(c: Tokens, dark: boolean) {
     /** The primary gone deep: the third shade of one hue. */
     primaryDeep: deep(c.primary),
     onPrimary: c.primaryForeground,
-    /** The primary at 9 %: the month's ‹ ›, a pill. */
+    /** The primary at 9 %: a pill. */
     band: c.monthBand,
     card: c.card,
     panel: c.panel,

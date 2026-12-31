@@ -10,8 +10,8 @@ import type { SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '#/lib/theme'
 import { LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
-import { InHeader } from '#/ui/TurnLine'
-import { EDGE, MIDDLE, SLIDE, TITLE, during, unread } from './head-places'
+import { InHeader } from '#/ui/MonthKey'
+import { EDGE, KEY, MIDDLE, SLIDE, TITLE, during, unread } from './head-places'
 
 /**
  * The title from its big place to its small one, with what is under it.
@@ -50,7 +50,7 @@ export function Title({
   const top = useSafeAreaInsets().top
   const { width, fontScale } = useWindowDimensions()
   const big = Math.min(fontScale, LARGEST_TEXT)
-  const high = top + MIDDLE.whole - (TITLE.line * big + (tall ? 29 : 0)) / 2
+  const high = top + MIDDLE.whole - (TITLE.line * big + (tall ? 26 : 0)) / 2
   const both = useSharedValue(two ? 1 : 0)
   useEffect(() => {
     both.value = withTiming(two ? 1 : 0, SLIDE)
@@ -85,11 +85,18 @@ export function Title({
     opacity: during(fold.value, [0.6, 1], [0, 1]) * both.value,
   }))
   const start = { position: 'absolute', transformOrigin: 'left top' } as const
+  const bigRoom = width - from - EDGE - endRoom
+  // All in it is absolute: without a size of its own it is 0 × 0, and an
+  // iPhone then reads none of its texts (#1885).
+  const size = {
+    width: Math.max(bigRoom, room),
+    height: TITLE.line * big + 3 + KEY,
+  }
   return (
-    <Animated.View pointerEvents="box-none" style={[start, place]}>
+    <Animated.View pointerEvents="box-none" style={[start, size, place]}>
       <Animated.View
         {...unread(folded)}
-        style={[start, { width: width - from - EDGE - endRoom }, bigText]}
+        style={[start, { width: bigRoom }, bigText]}
       >
         <T
           size={TITLE.size}
@@ -126,7 +133,7 @@ export function Title({
           start,
           {
             top: TITLE.line * big + 3,
-            width: width - from - EDGE - endRoom,
+            width: bigRoom,
           },
           above,
         ]}
@@ -143,7 +150,7 @@ export function Title({
   )
 }
 
-/** Under the big title: the month's ‹ ›, else a few words. */
+/** Under the big title: the month's key, else a few words. */
 export function WholeWords({
   under,
   subtitle,
@@ -152,7 +159,7 @@ export function WholeWords({
   subtitle?: string
 }) {
   const theme = useTheme()
-  if (under) return <InHeader.Provider value="keys">{under}</InHeader.Provider>
+  if (under) return <InHeader.Provider value="whole">{under}</InHeader.Provider>
   if (!subtitle) return null
   return (
     <T weight={600} color={theme.primary} numberOfLines={1}>

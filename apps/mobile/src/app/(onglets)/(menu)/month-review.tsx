@@ -24,16 +24,15 @@ import { MonthTop } from '#/review/MonthTop'
 import { Note } from '#/review/Note'
 import { openPage, openReport, showMonth, switchReview } from '#/review/open'
 import { integrityQuery, monthCloseQuery } from '#/review/queries'
-import { askMonth } from '#/ui/ask-month'
 import { Button } from '#/ui/Button'
 import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
-import { MonthBar } from '#/ui/Months'
+import { MonthKey } from '#/ui/MonthKey'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { Pinned } from '#/nav/head-slot'
 
-/** ‹ the month ›; « Toute l’année » in its picker while the year's page is on. */
+/** The month; « Toute l’année » in its picker while the year's page is on. */
 function ReviewMonth({ month, previous }: { month: string; previous: string }) {
   const today = currentMonth()
   const isOn = useModules()
@@ -41,22 +40,17 @@ function ReviewMonth({ month, previous }: { month: string; previous: string }) {
   const pick = (next: string) => showMonth(next, previous)
   return (
     <Pinned>
-      <MonthBar
+      <MonthKey
         month={month}
+        current={today}
         max={today}
-        onChange={pick}
-        onOpen={() =>
-          askMonth({
-            month,
-            current: today,
-            max: today,
-            firstYear: yearOf(months.at(0) ?? today),
-            withData: new Set(months),
-            onPick: pick,
-            onYear: isOn('year-review')
-              ? (year) => switchReview(`/year-review?year=${year}`)
-              : undefined,
-          })
+        firstYear={yearOf(months.at(0) ?? today)}
+        withData={new Set(months)}
+        onPick={pick}
+        onYear={
+          isOn('year-review')
+            ? (year) => switchReview(`/year-review?year=${year}`)
+            : undefined
         }
       />
     </Pinned>
