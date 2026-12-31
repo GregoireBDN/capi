@@ -1,3 +1,4 @@
+import { SHORTCUT_LINKS } from '@capi/shared/capture-setup'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   fireEvent,
@@ -15,7 +16,11 @@ const api = vi.hoisted(() => ({
   ways: [] as string[],
   move: vi.fn(() => Promise.resolve()),
   forget: vi.fn(() => Promise.resolve()),
+  create: vi.fn((_body: object) => Promise.resolve({ token: 'jeton-test' })),
+  assign: vi.fn((_address: string) => undefined),
 }))
+
+vi.mock('./open-app', () => ({ openApp: api.assign }))
 
 vi.mock('@capi/ui', async (original) => ({
   ...(await original<object>()),
@@ -26,20 +31,19 @@ vi.mock('#/components/access-tokens', () => ({
     queryKey: ['tokens'],
     queryFn: () => Promise.resolve([]),
   },
+  accessTokenKeys: { all: ['tokens'] },
+  accessTokenErrorMessage: () => 'Pas créé',
+  createAccessToken: api.create,
 }))
-vi.mock('#/components/access', () => ({
-  ConnectSheet: ({
-    target,
-    onClose,
-  }: {
-    target: string | null
-    onClose: () => void
-  }) =>
-    target === 'phone' ? (
-      <button type="button" onClick={onClose}>
-        Code fait
-      </button>
-    ) : null,
+vi.mock('#/lib/reauth', () => ({
+  needsReauth: (error: Error) => error.message === 'old',
+}))
+vi.mock('#/components/auth', () => ({
+  ReauthForm: ({ onConfirmed }: { onConfirmed: () => void }) => (
+    <button type="button" onClick={onConfirmed}>
+      Confirmer
+    </button>
+  ),
 }))
 vi.mock('#/components/app-shell', () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
@@ -83,6 +87,7 @@ describe('AutoCapturePage (#1018, #1781)', () => {
   beforeEach(() => {
     api.mobile = true
     api.ways = []
+    api.create.mockClear()
     api.move.mockClear()
     api.forget.mockClear()
   })
@@ -96,50 +101,76 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     const pay = screen.getByRole('button', { name: /Quand je paie/ })
     expect(within(pay).getByRole('img', { name: 'Activé' })).toBeInTheDocument()
     const say = screen.getByRole('button', { name: /En le disant/ })
-    expect(within(say).getByRole('img', { name: 'À faire' })).toBeInTheDocument()
+    expect(
+      within(say).getByRole('img', { name: 'À faire' }),
+    ).toBeInTheDocument()
     // Never the owner's rejected words.
     expect(document.body).not.toHaveTextContent(/clé|adresse/i)
   })
 
-  it('walks the Apple Pay steps one a screen, in a panel on a phone', async () => {
+  it('leaves only a switch once linked for the payments, no numbered step', async () => {
     setup()
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(await screen.findByRole('button', { name: /Quand je paie/ }))
-    const dialog = screen.getByRole('dialog', { name: 'Quand je paie' })
-    expect(within(dialog).getAllByRole('button', { name: /^Étape/ })).toHaveLength(
-      5,
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Quand je paie/ }),
     )
-    expect(dialog).toHaveTextContent('Le raccourci Capi')
+    const dialog = screen.getByRole('dialog', { name: 'Quand je paie' })
+    const tap = (name: string) =>
+      fireEvent.click(within(dialog).getByRole('button', { name }))
+    expect(dialog).toHaveTextContent('Installe le raccourci')
     expect(within(dialog).queryByRole('button', { name: 'Retour' })).toBeNull()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-    expect(dialog).toHaveTextContent('Exécuter immédiatement')
-    // The iPhone's screen is drawn above the chips (#1806), under its app.
-    expect(dialog).toHaveTextContent('Raccourcis')
-    expect(dialog).toHaveTextContent('Exécuter après confirmation')
-    expect(dialog).not.toHaveTextContent('Le raccourci Capi')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Retour' }))
-    expect(dialog).toHaveTextContent('Nouvelle automatisation')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Étape 5' }))
-    expect(within(dialog).queryByRole('button', { name: 'Suivant' })).toBeNull()
+    tap('Déjà installé')
+    tap('Déjà relié')
+    expect(dialog).toHaveTextContent('Allume-le pour tes paiements')
+    // His rejections of 2026-12-31: rounds to follow, and « Suivant ».
     expect(
-      within(dialog).getByRole('link', { name: 'Ouvrir Raccourcis' }),
-    ).toHaveAttribute('href', 'shortcuts://')
+      within(dialog).queryByRole('button', { name: /^Étape|Suivant/ }),
+    ).toBeNull()
+    expect(
+      within(dialog).getByRole('link', { name: 'Ouvrir le raccourci' }),
+    ).toHaveAttribute('href', 'shortcuts://open-shortcut?name=Capi')
+    tap('Retour')
+    expect(dialog).toHaveTextContent('Relie-le à Capi')
   })
 
-  it('makes the code in place of the steps, then gives the next step', async () => {
+  it('installs the shortcut in the same panel, « Retour » one back each time (#1821)', async () => {
+    api.create.mockRejectedValueOnce(new Error('old'))
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: /Avec une photo/ }))
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Installer',
-      }),
+      await screen.findByRole('button', { name: /Avec une photo/ }),
     )
-    // Never a panel over a panel.
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Code fait' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Avec une photo' })
-    expect(dialog).toHaveTextContent('Une image')
+    const dialog = screen.getByRole('dialog', { name: 'Avec une photo' })
+    const tap = (name: string) =>
+      fireEvent.click(within(dialog).getByRole('button', { name }))
+    expect(
+      within(dialog).getByRole('link', { name: 'Installer' }),
+    ).toHaveAttribute('href', SHORTCUT_LINKS.image)
+    tap('Déjà installé')
+    tap('Retour')
+    tap('Déjà installé')
+    tap('Relier')
+    // An old sign-in is asked again here, never in a second panel.
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: 'Confirmer' }),
+    )
+    // Nothing to copy, no length to choose, the code shown nowhere.
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: 'Relier' }),
+    )
+    expect(await within(dialog).findByText('C’est prêt')).toBeVisible()
+    expect(api.assign).toHaveBeenCalledWith(
+      `shortcuts://run-shortcut?name=Capi-capture&input=text&text=${encodeURIComponent(
+        `${window.location.origin}/api/capture/phone jeton-test`,
+      )}`,
+    )
+    expect(api.create).toHaveBeenCalledTimes(2)
+    expect(api.create).toHaveBeenLastCalledWith({
+      name: 'Téléphone',
+      scope: 'capture',
+      expiresInDays: null,
+    })
+    expect(dialog).not.toHaveTextContent('jeton-test')
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
   it('shows the steps in the page on a computer, never in a panel', async () => {
@@ -148,13 +179,16 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     setup()
     // The first way left to do, without a tap.
     const steps = await screen.findByRole('region', { name: 'En le disant' })
-    expect(steps).toHaveTextContent('Le raccourci Capi')
+    expect(steps).toHaveTextContent('Installe le raccourci')
     fireEvent.click(screen.getByRole('button', { name: /Avec une photo/ }))
     const photo = screen.getByRole('region', { name: 'Avec une photo' })
-    fireEvent.click(within(photo).getByRole('button', { name: 'Étape 4' }))
-    expect(photo).toHaveTextContent('À confirmer')
-    // No « Ouvrir Raccourcis » on a computer: there is no such app.
-    expect(screen.queryByRole('link', { name: 'Ouvrir Raccourcis' })).toBeNull()
+    fireEvent.click(
+      within(photo).getByRole('button', { name: 'Déjà installé' }),
+    )
+    fireEvent.click(within(photo).getByRole('button', { name: 'Déjà relié' }))
+    expect(photo).toHaveTextContent('C’est prêt')
+    // Nothing to open nor to close on a computer.
+    expect(within(photo).queryByRole('button', { name: 'Terminé' })).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

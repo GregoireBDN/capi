@@ -1,3 +1,4 @@
+import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
 import { assistantSteps } from '@capi/shared/assistant-steps'
 import { journalWeekLine } from '@capi/shared/assistant-journal'
 import type { AssistantState } from '@capi/shared/assistants'
@@ -204,8 +205,8 @@ function Accesses() {
       <Button
         kind="quiet"
         icon={Smartphone}
-        label="Clé de capture"
-        onPress={() => open('/nouvelle-cle?pour=phone')}
+        label={CAPTURE_WORDS.title}
+        onPress={() => open('/settings/capture')}
       />
     </>
   )

@@ -1,5 +1,7 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
+import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { PlusIcon, ShieldCheckIcon, SmartphoneIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { OAuthGrantDto } from '#/api/types.gen'
@@ -17,8 +19,7 @@ import type { TokenTarget } from './ConnectSheet'
  * Every access, listed once (#1291): the personal keys (Claude on a Mac, a
  * script, the capture key) and, with `apps`, the apps connected through the
  * connector. Each opens its detail; « Nouvelle clé » makes a script's,
- * « Clé de capture » the phone's (#1017: it only notes payments « à
- * confirmer »). On the Assistants page, and in Réglages › Sécurité while
+ * the phone's is made in Réglages › Saisie automatique (#1821). On the Assistants page, and in Réglages › Sécurité while
  * « Assistant IA » is off: a script reads Capi whatever that switch says
  * (#1053).
  */
@@ -78,15 +79,11 @@ export function AccessList({
       >
         Nouvelle clé
       </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        outline
-        className="w-full"
-        iconStart={<SmartphoneIcon />}
-        onClick={() => setCreating('phone')}
-      >
-        Clé de capture
+      <Button asChild variant="secondary" outline className="w-full">
+        <Link to="/settings/capture">
+          <SmartphoneIcon aria-hidden />
+          {CAPTURE_WORDS.title}
+        </Link>
       </Button>
       <ConnectSheet
         target={creating}

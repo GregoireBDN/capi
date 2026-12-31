@@ -1,45 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import {
   CAPTURE_GUIDES,
-  numberedScreen,
   captureGuide,
   firstWayToDo,
-  stepHeard,
+  installBack,
+  openShortcut,
+  readyHeard,
   waysCount,
   wayWorks,
 } from './capture-setup'
 
 describe('CAPTURE_GUIDES', () => {
-  it('holds the three ways, each starting with its shortcut', () => {
-    expect(CAPTURE_GUIDES.map((guide) => guide.key)).toEqual([
-      'apple_pay',
-      'siri',
-      'image',
-    ])
-    expect(CAPTURE_GUIDES.map((guide) => guide.steps.length)).toEqual([5, 3, 4])
-    expect(CAPTURE_GUIDES.map((guide) => guide.steps[0].installs)).toEqual([
-      'capi',
-      'capi',
-      'image',
+  it('holds the three ways, each with its shortcut', () => {
+    expect(CAPTURE_GUIDES.map(({ key, shortcut }) => [key, shortcut])).toEqual([
+      ['apple_pay', 'capi'],
+      ['siri', 'capi'],
+      ['image', 'image'],
     ])
   })
 
-  it('names each step and each gesture once in its guide', () => {
-    for (const { steps } of CAPTURE_GUIDES) {
-      const says = steps.map((step) => step.say)
-      expect(new Set(says).size).toBe(says.length)
-      for (const { does } of steps) {
-        const taps = does.map((gesture) => gesture.tap)
-        expect(new Set(taps).size).toBe(taps.length)
-      }
-    }
-  })
-
-  it('types the payment as three lines in the Apple Pay automation', () => {
-    const lines = captureGuide('apple_pay')?.steps.flatMap(
-      (step) => step.lines ?? [],
-    )
-    expect(lines).toEqual(['Montant', 'Marchand', 'Carte ou pass'])
+  it('leaves a switch to turn on for the payments only', () => {
+    expect(
+      CAPTURE_GUIDES.filter(({ ready }) => ready.switchOn).map((g) => g.key),
+    ).toEqual(['apple_pay'])
   })
 
   it('never says « clé » nor « adresse »', () => {
@@ -84,30 +67,20 @@ describe('the ways that work', () => {
   })
 })
 
-describe('stepHeard', () => {
-  it('reads a step with its place, its gestures and its lines', () => {
-    const steps = captureGuide('apple_pay')!.steps
-    expect(stepHeard(steps[3], 3, 5)).toBe(
-      'Étape 4 sur 5\u00a0: Le paiement en texte, Ajoutez Texte, Dedans Montant, Marchand, Carte ou pass',
+describe('setting a way up', () => {
+  it('goes one back each time', () => {
+    expect(installBack('ready')).toBe('link')
+    expect(installBack('identity')).toBe('link')
+    expect(installBack('link')).toBe('install')
+  })
+
+  it('reads what is left in order', () => {
+    expect(readyHeard(captureGuide('image')!.ready)).toBe(
+      'C’est prêt, Sur une image, touche Partager, Choisis Capi-capture',
     )
   })
 
-  it('draws a screen with words of its step only, what to tap numbered (#1806)', () => {
-    for (const guide of CAPTURE_GUIDES) {
-      for (const step of guide.steps) {
-        if (!step.screen) continue
-        const { groups, actionHit } = numberedScreen(step.screen)
-        const hits = [
-          ...groups.flatMap((group) => group.rows.map((row) => row.hit)),
-          actionHit,
-        ].filter((hit) => hit > 0)
-        expect(hits).toEqual(hits.map((_, i) => i + 1))
-        expect(hits.length).toBeGreaterThan(0)
-        // Never an amount in a drawing.
-        expect(JSON.stringify(step.screen)).not.toMatch(/\d/)
-      }
-    }
-    // A step done in Capi or by voice has nothing of the iPhone to draw.
-    expect(CAPTURE_GUIDES[0].steps[0].screen).toBeUndefined()
+  it('opens the shortcut itself, by its name', () => {
+    expect(openShortcut('capi')).toBe('shortcuts://open-shortcut?name=Capi')
   })
 })
