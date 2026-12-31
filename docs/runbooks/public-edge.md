@@ -45,7 +45,7 @@ And the admin: a password or passkey sign-in at `https://capi.<domain>` answers 
 
 ## Each user's texts under their key (#1752)
 
-ADR 0011 level B (labels, notes and names under each user's own key, [data key](../domain/data-key.md#labels-notes-and-names-under-the-key-b2-746)) is built, on by default on staging and the previews, and **off in production until the owner turns it on**. His choice is written in #579: on before the first invited tester, or accepted off with its reason.
+ADR 0011 level B (labels, notes and names under each user's own key, [data key](../domain/data-key.md#labels-notes-and-names-under-the-key-b2-746)) is built, on by default on staging and the previews, and **off in production until the server's `.env` says otherwise**. The owner chose on 2026-12-30 (written in #579): on before the first invited tester.
 
 To turn it on, in the server's `.env`, then a deploy (or `docker compose up -d api`):
 
@@ -55,8 +55,8 @@ USER_TEXT_ENCRYPTION=true
 
 What it changes:
 
-- Each account's texts move under its key at its next request with an open session (the owner's own account included): nothing to do by hand.
-- A personal access token or a remote MCP connection made before has no copy of the key: it reads « Verrouillé » until it is made again (Réglages › Assistants).
+- Each account's texts move under its key at its next request that carries the key, from a session or a token (the owner's own account included): nothing to do by hand.
+- A personal access token or a remote MCP connection made before v0.8.0 (2026-12-11, #748) has no copy of the key: it reads « Verrouillé » until it is made again (Réglages › Assistants). One made since keeps working.
 - A forgotten password **without the recovery key** makes a new key: the old texts read « Illisible ». Check « Code anti-oubli » is saved before turning it on.
 - Turning it off again does not bring the texts back in clear: a moved account stays under its key.
 
