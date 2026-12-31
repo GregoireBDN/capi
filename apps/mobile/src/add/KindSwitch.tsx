@@ -1,7 +1,13 @@
-import { ArrowDownLeft, ArrowUpRight, RotateCw } from 'lucide-react-native'
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  RotateCw,
+  Undo2,
+} from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { EntryKind } from '@capi/shared/manual-entry'
+import { REFUND_LABEL } from '@capi/shared/refunds'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
@@ -13,26 +19,35 @@ const KINDS: readonly { kind: EntryKind; label: string; icon: LucideIcon }[] = [
   { kind: 'income', label: 'Revenu', icon: ArrowDownLeft },
   { kind: 'transfer', label: 'Virement', icon: RotateCw },
 ]
+const REFUND = { label: REFUND_LABEL, icon: Undo2 }
 
 const SIZE = 44
 
 /** The chosen kind is a blue pill with its word, the two others round icons. */
 export function KindSwitch({
   kind,
+  refund,
   onChange,
 }: {
   kind: EntryKind
+  /**
+   * Money in filed in an expense category (#1834): « Remboursement », in the
+   * place of money coming in.
+   */
+  refund: boolean
   onChange: (kind: EntryKind) => void
 }) {
   const theme = useTheme()
+  const shown = refund ? 'income' : kind
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel="Type d’opération"
       style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}
     >
-      {KINDS.map(({ kind: own, label, icon: Icon }) => {
-        const chosen = own === kind
+      {KINDS.map(({ kind: own, ...look }) => {
+        const chosen = own === shown
+        const { label, icon: Icon } = chosen && refund ? REFUND : look
         return (
           <Press
             key={own}

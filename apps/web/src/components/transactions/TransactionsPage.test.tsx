@@ -1157,15 +1157,13 @@ describe('TransactionsPage', () => {
       within(editor).getByRole('button', { name: 'Enregistrer' }),
     ).toBeDisabled()
 
-    // The category step: the row's kind only, another one at its end; its
-    // search ignores accents.
+    // The category step: the row's kind only, another one with the tiles on
+    // top; its search ignores accents.
     await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
     expect(
       within(editor).queryByRole('radio', { name: /^Épargne/ }),
     ).not.toBeInTheDocument()
-    await user.click(
-      within(editor).getByRole('button', { name: /^Classer en virement/ }),
-    )
+    await user.click(within(editor).getByRole('radio', { name: 'Virement' }))
     await user.type(
       within(editor).getByRole('searchbox', {
         name: 'Rechercher une catégorie',
@@ -1185,9 +1183,7 @@ describe('TransactionsPage', () => {
     )
 
     // An uncategorized row takes a kind alone.
-    await user.click(
-      within(editor).getByRole('button', { name: /^Classer en revenu/ }),
-    )
+    await user.click(within(editor).getByRole('radio', { name: 'Revenu' }))
     await user.click(
       within(editor).getByRole('radio', { name: 'Sans catégorie, à revoir' }),
     )
@@ -1209,14 +1205,43 @@ describe('TransactionsPage', () => {
     )
     const editor = await screen.findByRole('dialog')
     await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
-    await user.click(
-      within(editor).getByRole('button', { name: /^Classer en dépense/ }),
-    )
+    await user.click(within(editor).getByRole('radio', { name: 'Dépense' }))
     // No request yet: the categories of that kind, and only them.
     expect(api.transactionEditControllerSave).not.toHaveBeenCalled()
     expect(
       within(editor).queryByRole('radio', { name: /^Épargne/ }),
     ).not.toBeInTheDocument()
+    await pickCategory(user, 'Courses')
+    await user.click(
+      within(editor).getByRole('button', { name: 'Enregistrer' }),
+    )
+    expect(api.transactionEditControllerSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: { changes: { categoryId: groceries.id } },
+      }),
+    )
+  })
+
+  it('files money in as a refund of the expense it pays back (#1834)', async () => {
+    const { user } = setup()
+    await waitForRows()
+    savesOnto(salaryRow)
+
+    await user.click(
+      screen.getByRole('button', { name: `Modifier ${salaryRow.rawLabel}` }),
+    )
+    const editor = await screen.findByRole('dialog')
+    // Without a category, it opens on its categories.
+    const tiles = within(editor).getByRole('radiogroup', { name: 'Type' })
+    expect(
+      within(tiles)
+        .getAllByRole('radio')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Revenu', 'Remboursement', 'Virement'])
+    expect(within(tiles).getByRole('radio', { name: 'Revenu' })).toBeChecked()
+    await user.click(
+      within(tiles).getByRole('radio', { name: 'Remboursement' }),
+    )
     await pickCategory(user, 'Courses')
     await user.click(
       within(editor).getByRole('button', { name: 'Enregistrer' }),
@@ -1238,9 +1263,7 @@ describe('TransactionsPage', () => {
     )
     const editor = await screen.findByRole('dialog')
     await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
-    await user.click(
-      within(editor).getByRole('button', { name: /^Classer en revenu/ }),
-    )
+    await user.click(within(editor).getByRole('radio', { name: 'Revenu' }))
     await user.click(
       within(editor).getByRole('radio', { name: 'Sans catégorie, à revoir' }),
     )

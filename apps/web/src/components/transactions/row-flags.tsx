@@ -11,6 +11,7 @@ import {
   PencilLineIcon,
   ReceiptTextIcon,
   StickyNoteIcon,
+  Undo2Icon,
   ZapIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -24,6 +25,7 @@ import { OWE_TONE, OWED_TONE } from '#/components/owed'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { formatCents } from '@capi/shared/money'
+import { isRefund, REFUND_LABEL } from '@capi/shared/refunds'
 import { othersPartCents } from '@capi/shared/shares'
 
 /** A round tile tinted with its own text colour. */
@@ -136,7 +138,7 @@ function FlagPill({
 /**
  * A row's flags (#512, the owner's « A · Pastilles »), most telling first:
  * the envelope that paid it in its colour, money owed (green: owed to me,
- * orange: I owe, #484), a repayment, a prepaid subscription, a one-off, a
+ * orange: I owe, #484), a repayment or a refund (#1834), a prepaid subscription, a one-off, a
  * receipt (#889), a note, a hand correction, « Prévu ». An entry by hand is
  * the pencil of its icon instead (`CornerBadge`). Each a small tinted glyph
  * with its name for screen readers and as a tooltip; on wide pages a pill, the
@@ -176,6 +178,15 @@ export function RowFlags({
         .map((r) => `${formatCents(r.amountCents)} ${r.contactName}`)
         .join(', ')}`,
     },
+    // Money in that gives back a spending, no one's repayment (#1834).
+    item.repayments.length === 0 &&
+      isRefund(item) && {
+        key: 'refund',
+        short: REFUND_LABEL,
+        icon: Undo2Icon,
+        tone: OWED_TONE,
+        label: `${REFUND_LABEL} : déduit de ${item.category?.name ?? 'vos dépenses'}`,
+      },
     item.prepaidItemId !== null && {
       key: 'prepaid',
       short: 'Abonnement',

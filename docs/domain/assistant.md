@@ -48,6 +48,7 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | Request                         | Figure of                                                                      |
 | ------------------------------- | ------------------------------------------------------------------------------ |
 | Spending, income, operations    | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)           |
+| What was paid back              | The refunds of Opérations, never a category (#1834)                            |
 | Budget                          | Budget, the whole month or one category                                        |
 | End of the month                | Prévision                                                                      |
 | Subscriptions, one of them      | Abonnements (the user's own part of a shared one)                              |

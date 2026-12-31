@@ -6,6 +6,8 @@ export interface CategoryAsked {
   /** The operation classed, said under the title. */
   name: string
   kind: TransactionKind
+  /** Money in: « Remboursement » in place of « Dépense » (#1834). */
+  moneyIn?: boolean
   categoryId: string | null
   onPick: (categoryId: string) => void
 }

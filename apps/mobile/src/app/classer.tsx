@@ -1,14 +1,14 @@
 import { pickableCategories } from '@capi/shared/categories'
-import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, router } from 'expo-router'
 import { useState } from 'react'
+import { KindTiles } from '#/categories/KindTiles'
 import { categoryIcon } from '#/lib/icons'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { categoryAsked } from '#/statements/ask-category'
 import { Card } from '#/ui/Card'
-import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
+import { ChoiceRows } from '#/ui/Choices'
 import { Sheet } from '#/ui/Sheet'
 import { PanelPage } from '#/ui/PanelPage'
 
@@ -30,11 +30,8 @@ export default function ClassIn() {
   return (
     <Sheet>
       <PanelPage title="Classer dans" about={asked.name}>
-        <ChoiceTiles
-          options={TRANSACTION_KINDS.map((value) => ({
-            value,
-            label: KIND_LABELS[value],
-          }))}
+        <KindTiles
+          moneyIn={asked.moneyIn === true}
           value={kind}
           onChange={setKind}
         />

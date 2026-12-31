@@ -11,7 +11,7 @@ const USUAL_SLUGS: Record<RecurringItemDto['direction'], readonly string[]> = {
     'energy',
     'rent',
   ],
-  credit: ['salary', 'refunds'],
+  credit: ['salary', 'benefits'],
 }
 
 /** The usual categories of the item's direction, shown first (#279). */

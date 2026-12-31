@@ -1,10 +1,6 @@
-import type { LucideIcon } from 'lucide-react'
-import {
-  ArrowDownLeftIcon,
-  ArrowLeftRightIcon,
-  ArrowUpRightIcon,
-} from 'lucide-react'
 import type { TransactionDto, TransactionKind } from '#/api/types.gen'
+import { editTitleOf } from '@capi/shared/refunds'
+import type { EditFields } from '@capi/shared/transaction-edit'
 
 /**
  * The steps, screens and words of `ManualTransactionSheet`. Pure values
@@ -48,27 +44,22 @@ export function openingStep(
 /** How long after a tap a blur counts as caused by it. */
 export const TAP_BLUR_MS = 600
 
-/** A kind's icon, as on its tile (#396). */
-export const KIND_ICONS: Record<TransactionKind, LucideIcon> = {
-  expense: ArrowUpRightIcon,
-  income: ArrowDownLeftIcon,
-  transfer: ArrowLeftRightIcon,
-}
-
-const TITLES: Record<TransactionKind, [add: string, edit: string]> = {
-  expense: ['Ajouter une dépense', 'Modifier la dépense'],
-  income: ['Ajouter un revenu', 'Modifier le revenu'],
-  transfer: ['Ajouter un virement', 'Modifier le virement'],
+const ADD_TITLES: Record<TransactionKind, string> = {
+  expense: 'Ajouter une dépense',
+  income: 'Ajouter un revenu',
+  transfer: 'Ajouter un virement',
 }
 
 /** The sheet's title: adding, editing, or editing a bank row. */
 export function sheetTitle(
-  kind: TransactionKind,
+  { kind, direction }: Pick<EditFields, 'kind' | 'direction'>,
   { editing, bank }: { editing: boolean; bank: boolean },
 ): string {
-  const [addTitle, editTitle] = TITLES[kind]
-  if (!editing) return addTitle
-  return bank ? 'Modifier l’opération' : editTitle
+  const moneyIn = direction === 'in'
+  if (editing) return bank ? 'Modifier l’opération' : editTitleOf(kind, moneyIn)
+  return moneyIn && kind === 'expense'
+    ? 'Ajouter un remboursement'
+    : ADD_TITLES[kind]
 }
 
 /**

@@ -22,6 +22,19 @@ export function defaultDirection(kind: EntryKind): MoneyDirection {
   return kind === 'income' ? 'in' : 'out'
 }
 
+/**
+ * The side of an entry by hand called another kind: a revenue came in, an
+ * expense takes back its own side (money in is then a refund, #1834), a
+ * transfer keeps the one it has.
+ */
+export function directionAfterKind(
+  kind: EntryKind,
+  { own, current }: { own: MoneyDirection; current: MoneyDirection },
+): MoneyDirection {
+  if (kind === 'income') return 'in'
+  return kind === 'expense' ? own : current
+}
+
 /** Income category of the meal-voucher card's credits (#298). */
 export const MEAL_VOUCHER_CATEGORY_SLUG = 'meal_vouchers'
 

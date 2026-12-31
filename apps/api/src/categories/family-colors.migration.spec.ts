@@ -75,8 +75,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ].map(([, slug, color]) => ({ slug, color }))
       expect(moved.length).toBeGreaterThan(20)
       for (const { slug, color } of moved) {
-        // No longer a default category (#1772); its rows keep their colour.
-        if (slug === 'subscriptions') continue
+        // No longer default categories (#1772, #1834); their rows keep
+        // their colour.
+        if (['subscriptions', 'refunds'].includes(slug)) continue
         expect(DEFAULT_CATEGORIES.find((one) => one.slug === slug)?.color).toBe(
           color,
         )

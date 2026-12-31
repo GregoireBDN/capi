@@ -48,7 +48,7 @@ async function ranked(of: OperationsAsked): Promise<Reply> {
   const small = details.measure === 'smallest'
   // An expense is negative: its biggest is the lowest.
   const { items } = await scope.list(period, {
-    sort: (scope.kind === 'income') === small ? 'amount_asc' : 'amount_desc',
+    sort: scope.isMoneyIn === small ? 'amount_asc' : 'amount_desc',
     limit: RANKED_AMONG,
     least: 1,
   })

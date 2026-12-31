@@ -10,19 +10,17 @@ import { ScrollView, View } from 'react-native'
 import { pickableCategories } from '@capi/shared/categories'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import type { EditFields } from '@capi/shared/transaction-edit'
-import {
-  displayLabel,
-  KIND_LABELS,
-  TRANSACTION_KINDS,
-} from '@capi/shared/transaction-labels'
-import type { TransactionKind } from '@capi/shared/transaction-labels'
+import { editTitleOf } from '@capi/shared/refunds'
+import { displayLabel } from '@capi/shared/transaction-labels'
 import { typedText } from '#/lib/typed-text'
 import { WeekCard } from '#/ui/WeekCard'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
+import { AmountSign } from '#/ui/AmountSign'
 import { Card } from '#/ui/Card'
-import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
+import { KindTiles } from '#/categories/KindTiles'
+import { ChoiceRows } from '#/ui/Choices'
 import {
   NoteRow,
   SettingRow,
@@ -45,11 +43,6 @@ export type Detail =
   | Option
   | More
 
-const TITLES: Record<TransactionKind, string> = {
-  expense: 'Modifier la dépense',
-  income: 'Modifier le revenu',
-  transfer: 'Modifier le virement',
-}
 /** No category: the row keeps its kind and waits in « À revoir ». */
 const NONE = 'none'
 /** The room a figure of the amount takes. */
@@ -95,7 +88,7 @@ export function MainPage({
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={ROOM}
     >
-      <PanelTop title={TITLES[fields.kind]} />
+      <PanelTop title={editTitleOf(fields.kind, fields.direction === 'in')} />
       <AmountLine item={item} fields={fields} onChange={onChange} />
       <Card style={CARD}>
         <ValueRow
@@ -212,9 +205,16 @@ function AmountLine({
         paddingVertical: 2,
       }}
     >
-      <T size={40} weight="figure" maxFontSizeMultiplier={TIGHT_TEXT}>
-        {fields.direction === 'out' ? '−' : '+'}
-      </T>
+      <AmountSign
+        direction={fields.direction}
+        fixed={item.splits.length > 0 || item.paidByContactName !== null}
+        size={40}
+        weight="figure"
+        color={theme.foreground}
+        onToggle={() =>
+          onChange({ direction: fields.direction === 'in' ? 'out' : 'in' })
+        }
+      />
       <TextInput
         accessibilityLabel="Montant"
         value={fields.amount}
@@ -245,11 +245,14 @@ function AmountLine({
  */
 export function CategoryPage({
   fields,
+  moneyIn,
   categories,
   onChange,
   onBack,
   onPicked,
 }: Pick<PageProps, 'fields' | 'categories' | 'onChange'> & {
+  /** Money in: a revenue or a refund, never a spending. */
+  moneyIn: boolean
   onBack: () => void
   /** A category is chosen: back to the editor, or saved at once. */
   onPicked: (change: Partial<EditFields>) => void
@@ -260,11 +263,8 @@ export function CategoryPage({
   )
   return (
     <DetailPage title="Catégorie" onBack={onBack}>
-      <ChoiceTiles
-        options={TRANSACTION_KINDS.map((kind) => ({
-          value: kind,
-          label: KIND_LABELS[kind],
-        }))}
+      <KindTiles
+        moneyIn={moneyIn}
         value={fields.kind}
         // Another kind: its own categories, none chosen yet.
         onChange={(kind) => onChange({ kind, categoryId: '' })}

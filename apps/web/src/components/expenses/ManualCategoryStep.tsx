@@ -1,4 +1,4 @@
-import { OptionGroup, OptionRow } from '@capi/ui'
+import { OptionRow } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { SplitIcon } from 'lucide-react'
 import { toast } from '#/lib/toast'
@@ -12,7 +12,6 @@ import {
 import type { CategoryHabit } from '#/components/categories'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { categoriesQuery } from '#/lib/queries'
-import { KIND_ICONS } from './manual-steps'
 
 /** A split's categories are its parts' (#74): changed on its screen. */
 function SplitCategories({
@@ -42,45 +41,14 @@ function SplitCategories({
   )
 }
 
-/** An edit's other kinds: « Classer en revenu »… */
-function OtherKinds({
-  kinds,
-  onChange,
-}: {
-  kinds: readonly { kind: TransactionKind; label: string }[]
-  onChange: (kind: TransactionKind) => void
-}) {
-  return (
-    <OptionGroup title="Un autre type">
-      {kinds.map(({ kind: other, label }) => {
-        const Icon = KIND_ICONS[other]
-        return (
-          <OptionRow
-            key={other}
-            role="button"
-            leading={
-              <span className="bg-muted text-muted-foreground flex size-[36px] shrink-0 items-center justify-center rounded-full">
-                <Icon aria-hidden className="size-[18px]" />
-              </span>
-            }
-            label={`Classer en ${label.toLowerCase()}`}
-            detail="Ses catégories, ou sans catégorie"
-            onClick={() => onChange(other)}
-          />
-        )
-      })}
-    </OptionGroup>
-  )
-}
-
 interface ManualCategoryStepProps {
   categories: readonly CategoryDto[]
   categoryId: string
   onPick: (categoryId: string) => void
   kind: TransactionKind
+  /** Money in: « Revenu » or « Remboursement » (#1834). */
+  moneyIn: boolean
   editing: boolean
-  /** An edit's other kinds, with their names. */
-  otherKinds: readonly { kind: TransactionKind; label: string }[]
   onKindChange: (kind: TransactionKind) => void
   /** A split: its categories' names, and its screen. */
   split: { names: string; onOpen: () => void } | null
@@ -113,6 +81,21 @@ function useNewCategory(onPick: (categoryId: string) => void) {
   })
 }
 
+/**
+ * The kinds offered over the categories: an edit's, all three. Adding, the
+ * kind was chosen before (#398), but money in is an income or a refund,
+ * told here with its category (#1834).
+ */
+function kindsOffered({
+  editing,
+  kind,
+  moneyIn,
+}: Pick<ManualCategoryStepProps, 'editing' | 'kind' | 'moneyIn'>) {
+  if (editing) return undefined
+  return moneyIn && kind !== 'transfer' ? MONEY_IN_KINDS : [kind]
+}
+const MONEY_IN_KINDS: readonly TransactionKind[] = ['income', 'expense']
+
 /** « Catégorie »: the kind's categories, the usual labels first. */
 export function ManualCategoryStep(props: ManualCategoryStepProps) {
   const { split, editing, kind, categoryId } = props
@@ -123,14 +106,10 @@ export function ManualCategoryStep(props: ManualCategoryStepProps) {
       categories={props.categories}
       value={categoryId || null}
       onPick={props.onPick}
-      // The kind is chosen before adding (#398): its categories only.
-      kinds={[kind]}
+      kinds={kindsOffered(props)}
+      moneyIn={props.moneyIn}
       kind={kind}
-      footer={
-        editing && (
-          <OtherKinds kinds={props.otherKinds} onChange={props.onKindChange} />
-        )
-      }
+      onKindChange={props.onKindChange}
       habits={editing ? [] : props.habits}
       habitChosen={props.habitChosen}
       onPickHabit={props.onPickHabit}

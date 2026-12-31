@@ -4,6 +4,7 @@ import { SearchX } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
 import { Alert, Keyboard, Platform, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
+import { directionAfterKind } from '@capi/shared/manual-entry'
 import { shareValid } from '@capi/shared/shares'
 import { editBody, editDraftOf, undoBody } from '@capi/shared/transaction-draft'
 import type { EditDraft } from '@capi/shared/transaction-draft'
@@ -137,6 +138,8 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
   const was = useMemo(() => fieldsOf(item), [item])
   const initial = useMemo(() => editDraftOf(item), [item])
   const [fields, setFields] = useState(was)
+  /** The sign chosen with the amount: a kind never changes it for good. */
+  const [side, setSide] = useState(was.direction)
   const [draft, setDraft] = useState(initial)
   const [detached, setDetached] = useState(false)
   const [detail, setDetail] = useState<Detail>('category')
@@ -160,18 +163,21 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
   const envelopes =
     useQuery({ ...envelopesQuery, enabled: isOn('envelopes') }).data ?? []
 
-  const change = (next: Partial<EditFields>) =>
-    setFields((current) => {
-      const kind = next.kind ?? current.kind
-      // An entry by hand takes its kind's side; a transfer keeps its own.
-      const direction =
-        item.manual && next.kind && kind !== 'transfer'
-          ? kind === 'income'
-            ? 'in'
-            : 'out'
-          : current.direction
-      return { ...current, ...next, direction }
-    })
+  function change(next: Partial<EditFields>) {
+    if (next.direction) setSide(next.direction)
+    setFields((current) => ({
+      ...current,
+      // A bank row keeps the bank's sign.
+      ...(item.manual &&
+        next.kind && {
+          direction: directionAfterKind(next.kind, {
+            own: side,
+            current: current.direction,
+          }),
+        }),
+      ...next,
+    }))
+  }
 
   const bodyOf = (now: Edit): SaveTransactionEditDto => ({
     ...editBody({ item, was, initial, ...now }),
@@ -254,6 +260,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
     category: (
       <CategoryPage
         fields={fields}
+        moneyIn={side === 'in'}
         categories={categories}
         onChange={change}
         onBack={back}

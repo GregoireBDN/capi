@@ -17,11 +17,12 @@ import { type Kind, operationRow, Scope } from './scope'
 import { unknownAfter } from './unknown-after'
 
 const WORDS: Record<Kind, { caption: string; asked: string }> = {
-  expense: { caption: 'dépensés', asked: 'dépensé' },
-  income: { caption: 'reçus', asked: 'reçu' },
+  expense: { caption: 'dépensés', asked: 'j’ai dépensé' },
+  income: { caption: 'reçus', asked: 'j’ai reçu' },
+  refund: { caption: 'remboursés', asked: 'on m’a remboursé' },
 }
 
-const WAYS = { expense: 'debit', income: 'credit' } as const
+const WAYS = { expense: 'debit', income: 'credit', refund: 'credit' } as const
 
 /** Spending, income and the operations themselves, as Opérations counts. */
 @Injectable()
@@ -37,6 +38,10 @@ export class SpendingAnswers {
       this.narrowed(asked, 'expense', (scope) => this.total(asked, scope)),
     income: (asked) =>
       this.narrowed(asked, 'income', (scope) => this.total(asked, scope)),
+    refunds: (asked) =>
+      this.narrowed(everyRefund(asked), 'refund', (scope) =>
+        this.total(asked, scope),
+      ),
     search: (asked) =>
       this.narrowed(asked, null, (scope) => this.search(asked, scope)),
   }
@@ -86,7 +91,7 @@ export class SpendingAnswers {
         ...nothing({ asked, scope }, period),
         thing: scope.thing,
         followUps: [
-          `Combien j’ai ${WORDS[kind].asked} ${periodWords(period, today)} ?`,
+          `Combien ${WORDS[kind].asked} ${periodWords(period, today)} ?`,
         ],
       }
     const { chart, rows } = await this.beside(asked, scope, period)
@@ -152,7 +157,9 @@ export class SpendingAnswers {
       return scope.rows(items, total === 1 ? items[0] : undefined)
     }
     const totals = await scope.categories(this.database.db, period)
-    return totals.map(({ categoryId, name, amountCents }) => ({
+    // What a person paid back counts neither in nor out.
+    const counted = totals.filter(({ amountCents }) => amountCents !== 0)
+    return counted.map(({ categoryId, name, amountCents }) => ({
       kind: 'category',
       id: categoryId,
       name,
@@ -176,6 +183,15 @@ export class SpendingAnswers {
       link: scope.link(details.period),
     })
   }
+}
+
+/** Accounts that kept a category « Remboursements »: a part of them. */
+function everyRefund(asked: Asked): Asked {
+  const { details, known } = asked
+  const filed = known.categories.find(({ id }) => id === details.categoryId)
+  return filed?.slug === 'refunds'
+    ? { ...asked, details: { ...details, categoryId: null } }
+    : asked
 }
 
 const NOTHING_NAMED = {

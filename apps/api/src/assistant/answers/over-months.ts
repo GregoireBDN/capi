@@ -19,6 +19,7 @@ import { monthWords } from './period-words'
 const BY_MONTH: ReadonlySet<IntentId> = new Set<IntentId>([
   'spending',
   'income',
+  'refunds',
   'savings',
   'balances',
   'net_worth',

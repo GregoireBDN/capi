@@ -24,15 +24,25 @@ export const SOURCE_LABELS: Record<CaptureSource, string> = {
   offline: 'Hors ligne',
 }
 
-/** Money back (a leading `-` when captured) is income; the rest an expense. */
-export function captureKind(line: CapturedAmount): 'income' | 'expense' {
+/** Money back (a leading `-` when captured), never a spending. */
+export function isMoneyIn(line: CapturedAmount): boolean {
   const sign =
     line.amountCents !== 0
       ? Math.sign(line.amountCents)
       : line.capturedAmount?.startsWith('-')
         ? -1
         : 1
-  return sign > 0 ? 'income' : 'expense'
+  return sign > 0
+}
+
+/**
+ * The kinds a line can be filed in, the likeliest first: money in is an
+ * income, or a refund in the category it pays back (#1834).
+ */
+export function captureKinds(
+  line: CapturedAmount,
+): readonly ('income' | 'expense')[] {
+  return isMoneyIn(line) ? ['income', 'expense'] : ['expense']
 }
 
 /**

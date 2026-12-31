@@ -109,6 +109,7 @@ export function SplitEditor({
               <CategoryField
                 id={`${id}-category-${index}`}
                 categories={categories}
+                moneyIn={item.amountCents > 0}
                 value={part.categoryId || null}
                 onPick={(categoryId) => change(index, { categoryId })}
                 label={`Catégorie de la part ${index + 1}`}

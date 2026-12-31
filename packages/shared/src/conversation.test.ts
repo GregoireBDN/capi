@@ -187,6 +187,12 @@ describe('the conversation (#1670)', () => {
     expect(
       operationsOf({ ...none, month: '2026-11', categoryId: 'c1' }),
     ).toEqual({ month: '2026-11', category: 'c1' })
+    // « Combien on m’a remboursé »: a filter, no category (#1834).
+    expect(operationsOf({ ...none, refund: true })).toEqual({
+      month: 'all',
+      kind: 'refund',
+    })
+    expect(operationsOf({ ...none, refund: false })).toEqual({ month: 'all' })
   })
 
   it('opens a review on its month or its year', () => {

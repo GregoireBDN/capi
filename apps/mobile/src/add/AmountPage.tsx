@@ -2,16 +2,20 @@ import type { ReactNode, RefObject } from 'react'
 import { ScrollView, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { signHintOf } from '@capi/shared/manual-entry'
-import { haptic } from '#/lib/haptics'
+import type { EntryKind } from '@capi/shared/manual-entry'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import type { CategoryDto } from '#/api/types.gen'
-import { Press } from '#/ui/Press'
+import { KindTiles } from '#/categories/KindTiles'
+import { AmountSign } from '#/ui/AmountSign'
 import { T } from '#/ui/T'
 import { AmountField } from './AmountField'
 import { CategoryTiles } from './CategoryTiles'
 import type { Draft, Shortcut } from './draft'
 import type { Entry } from './entry'
+
+/** Money in is a revenue, or a refund told with its category (#1834). */
+const MONEY_IN_KINDS: readonly EntryKind[] = ['income', 'expense']
 
 /** What the sign means when it is not the kind's own, or where a transfer goes. */
 function hintOf(draft: Draft, entry: Entry): string | null {
@@ -63,54 +67,6 @@ function Hint({
     >
       {text ?? ' '}
     </T>
-  )
-}
-
-/** The sign before the amount: the kind's own, a tap for the other one. */
-function Sign({
-  draft,
-  fixed,
-  size,
-  color,
-  onToggle,
-}: {
-  draft: Draft
-  /** What someone else paid is always an expense. */
-  fixed: boolean
-  size: number
-  color: string
-  onToggle: () => void
-}) {
-  const theme = useTheme()
-  const coming = draft.direction === 'in'
-  const sign = (
-    <T size={size} weight={700} color={coming ? theme.good : color}>
-      {coming ? '+' : '−'}
-    </T>
-  )
-  if (fixed) return sign
-  return (
-    <Press
-      sink={0.85}
-      hitSlop={6}
-      accessibilityLabel={
-        coming
-          ? 'Entrée d’argent, changer de signe'
-          : 'Sortie d’argent, changer de signe'
-      }
-      onPress={() => {
-        haptic.choice()
-        onToggle()
-      }}
-      style={{
-        minWidth: 44,
-        minHeight: 44,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {sign}
-    </Press>
   )
 }
 
@@ -168,8 +124,8 @@ export function AmountPage({
         }}
       >
         {!entry.transfer && (
-          <Sign
-            draft={draft}
+          <AmountSign
+            direction={draft.direction}
             fixed={entry.payer !== null}
             size={size}
             color={color}
@@ -197,6 +153,18 @@ export function AmountPage({
         waiting={waiting}
         missing={missing}
       />
+      {showAll && draft.direction === 'in' && !entry.transfer && (
+        <View style={{ marginBottom: 18 }}>
+          <KindTiles
+            moneyIn
+            kinds={MONEY_IN_KINDS}
+            value={draft.kind}
+            onChange={(kind) =>
+              onChange({ kind, categoryId: null, picked: false })
+            }
+          />
+        </View>
+      )}
       <CategoryTiles
         shortcuts={
           showAll

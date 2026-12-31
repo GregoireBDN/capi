@@ -6,9 +6,10 @@ import { Alert, Platform, ScrollView, View } from 'react-native'
 import { amountText } from '@capi/shared/amount-text'
 import { currentDay } from '@capi/shared/calendar'
 import {
-  captureKind,
+  captureKinds,
   cardAccounts,
   foreignAmount,
+  isMoneyIn,
   SOURCE_LABELS,
 } from '@capi/shared/captures'
 import { formatShortDay } from '@capi/shared/period'
@@ -22,6 +23,7 @@ import {
   fileCapture,
 } from '#/capture/queries'
 import { SOURCE_ICONS } from '#/capture/source-icons'
+import { KindTiles } from '#/categories/KindTiles'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
@@ -36,6 +38,9 @@ import { Sheet } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast } from '#/ui/Toast'
 import { PANEL_ROOM } from '#/ui/PanelTop'
+
+type Kind = ReturnType<typeof captureKinds>[number]
+const EXPENSE_ONLY: readonly Kind[] = ['expense']
 
 /** The payment, as the phone captured it. */
 function Payment({ line }: { line: CaptureInboxLineDto }) {
@@ -115,15 +120,19 @@ function askDelete(run: () => void) {
 /**
  * One captured payment, opened from « À confirmer » (#1017): the payment on
  * top, every category of its kind (the rule's picked to start with, the most
- * used first), « Toujours » to file the merchant there from now on, then
+ * used first; money in is a revenue or a refund, #1834), « Toujours » to file the merchant there from now on, then
  * « Valider » or « Supprimer ».
  */
 export default function SheetConfirm() {
   const theme = useTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
   const line = useQuery(captureInboxQuery).data?.find((one) => one.id === id)
-  const kind = line ? captureKind(line) : 'expense'
   const categories = useQuery(categoriesQuery).data ?? []
+  const [pickedKind, setPickedKind] = useState<Kind | null>(null)
+  const kinds = line ? captureKinds(line) : EXPENSE_ONLY
+  const ruledKind = categories.find((own) => own.id === line?.categoryId)?.kind
+  const kind =
+    pickedKind ?? kinds.find((own) => own === ruledKind) ?? kinds[0]
   const { all } = shortcutsOf(
     categories,
     useQuery(suggestionsQuery(kind)).data,
@@ -210,6 +219,14 @@ export default function SheetConfirm() {
           >
             {error}
           </T>
+        )}
+        {kinds.length > 1 && (
+          <KindTiles
+            moneyIn={isMoneyIn(line)}
+            kinds={kinds}
+            value={kind}
+            onChange={setPickedKind}
+          />
         )}
         <CategoryTiles
           shortcuts={all.map((category) => ({ label: null, category }))}

@@ -2,7 +2,7 @@ import { CategoryIcon, OptionGroup, OptionRow, OptionTile } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
-import { KIND_LABELS } from '@capi/shared/transaction-labels'
+import { kindLabelOf } from '@capi/shared/refunds'
 
 /** A usual label and the category it is usually filed in. */
 export interface CategoryHabit {
@@ -115,12 +115,12 @@ function HabitChoice({
 
 /** « Nouvelle catégorie « … » » under a search that names none (#394). */
 function CreateRow({
-  kind,
+  kindLabel,
   name,
   creating,
   onCreate,
 }: {
-  kind: TransactionKind
+  kindLabel: string
   name: string
   creating: boolean
   onCreate: () => void
@@ -138,7 +138,7 @@ function CreateRow({
         </span>
       }
       label={`Nouvelle catégorie « ${name} »`}
-      detail={KIND_LABELS[kind]}
+      detail={kindLabel}
       onClick={onCreate}
     />
   )
@@ -151,6 +151,8 @@ interface CategoryPickerListProps {
   query: string
   /** The kind shown. */
   kind: TransactionKind
+  /** What is filed is money in: an expense category is a refund's. */
+  moneyIn: boolean
   value: string | null
   /** Every category of the kind A–Z, or the search's results. */
   results: readonly CategoryDto[]
@@ -174,7 +176,7 @@ interface CategoryPickerListProps {
  * results.
  */
 export function CategoryPickerList(props: CategoryPickerListProps) {
-  const { tiles, searching, kind, value, shownHabits, none } = props
+  const { tiles, searching, kind, moneyIn, value, shownHabits, none } = props
   const { habitChosen, byId } = props
   const isHabitChosen = (habit: CategoryHabit) =>
     habitChosen !== undefined &&
@@ -188,7 +190,9 @@ export function CategoryPickerList(props: CategoryPickerListProps) {
       selected={!habitSelected && category.id === value}
       leading={<CategoryIcon icon={category.icon} color={category.color} />}
       label={category.name}
-      detail={category.kind !== kind ? KIND_LABELS[category.kind] : undefined}
+      detail={
+        category.kind !== kind ? kindLabelOf(category.kind, moneyIn) : undefined
+      }
       onClick={() => props.onPick(category)}
     />
   )
@@ -243,7 +247,9 @@ export function CategoryPickerList(props: CategoryPickerListProps) {
         )}
         {!searching && props.footer}
       </div>
-      {props.create && <CreateRow kind={kind} {...props.create} />}
+      {props.create && (
+        <CreateRow kindLabel={kindLabelOf(kind, moneyIn)} {...props.create} />
+      )}
     </>
   )
 }

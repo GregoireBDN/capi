@@ -98,12 +98,12 @@ export const searchTransactionsTool = defineTool({
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe('Booked from, YYYY-MM-DD.'),
+      .describe('From, YYYY-MM-DD.'),
     to: z
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe('Booked until, YYYY-MM-DD.'),
+      .describe('Until, YYYY-MM-DD.'),
     category: z
       .string()
       .max(100)
@@ -114,8 +114,11 @@ export const searchTransactionsTool = defineTool({
       .max(100)
       .optional()
       .describe('Account name (accounts_overview).'),
-    text: z.string().max(200).optional().describe('In the label and merchant.'),
-    kind: z.enum(['expense', 'income', 'transfer']).optional(),
+    text: z.string().max(200).optional().describe('In label and merchant.'),
+    kind: z
+      .enum(['expense', 'income', 'transfer', 'refund'])
+      .optional()
+      .describe('refund: money back.'),
     sort: z
       .enum(['date_desc', 'date_asc', 'amount_asc', 'amount_desc'])
       .optional()
@@ -138,7 +141,7 @@ export const searchTransactionsTool = defineTool({
       from: args.from,
       to: args.to,
       q: args.text,
-      kind: args.kind,
+      ...(args.kind === 'refund' ? { refund: true } : { kind: args.kind }),
       accountId: account?.id,
       categoryId: category?.id,
       uncategorized: category === null ? true : undefined,
@@ -165,7 +168,11 @@ export const searchTransactionsTool = defineTool({
         : category === null
           ? 'sans catégorie'
           : null,
-      args.kind ? KIND_LABELS[args.kind] : null,
+      args.kind === 'refund'
+        ? 'remboursements'
+        : args.kind
+          ? KIND_LABELS[args.kind]
+          : null,
       args.text ? `texte « ${args.text} »` : null,
     ].filter(Boolean)
     const pages = Math.max(1, Math.ceil(list.total / list.limit))

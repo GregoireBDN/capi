@@ -1,9 +1,16 @@
 import { cn } from '@capi/ui/lib/utils'
-import { ArrowDownLeftIcon, ArrowUpRightIcon, RotateCwIcon } from 'lucide-react'
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  RotateCwIcon,
+  Undo2Icon,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { TransactionKind } from '#/api/types.gen'
+import { REFUND_LABEL } from '@capi/shared/refunds'
+import type { EditFields } from '@capi/shared/transaction-edit'
 import type { Step } from './manual-steps'
 
 /**
@@ -23,12 +30,19 @@ export const ChooseKindProvider = ChooseKindContext.Provider
 export function useKindSwitch(at: {
   adding: boolean
   step: Step
-  kind: TransactionKind
+  fields: Pick<EditFields, 'kind' | 'direction'>
   onChange: (kind: TransactionKind) => void
 }): ReactNode | undefined {
   const chooseKind = useContext(ChooseKindContext)
   if (!chooseKind || !at.adding || at.step !== 'amount') return undefined
-  return <ManualKindSwitch kind={at.kind} onChange={at.onChange} />
+  const { kind, direction } = at.fields
+  return (
+    <ManualKindSwitch
+      kind={kind}
+      refund={kind === 'expense' && direction === 'in'}
+      onChange={at.onChange}
+    />
+  )
 }
 
 /**
@@ -44,6 +58,7 @@ const KINDS: readonly {
   { kind: 'income', label: 'Revenu', icon: ArrowDownLeftIcon },
   { kind: 'transfer', label: 'Virement', icon: RotateCwIcon },
 ]
+const REFUND = { label: REFUND_LABEL, icon: Undo2Icon }
 
 /**
  * « Dépense · Revenu · Virement » in the title's place: the chosen kind is
@@ -52,19 +67,27 @@ const KINDS: readonly {
  */
 function ManualKindSwitch({
   kind,
+  refund,
   onChange,
 }: {
   kind: TransactionKind
+  /**
+   * Money in filed in an expense category (#1834): « Remboursement », in the
+   * place of money coming in.
+   */
+  refund: boolean
   onChange: (kind: TransactionKind) => void
 }) {
+  const shown = refund ? 'income' : kind
   return (
     <div
       role="radiogroup"
       aria-label="Type d’opération"
       className="flex items-center gap-[6px] max-[359px]:gap-[4px]"
     >
-      {KINDS.map(({ kind: each, label, icon: Icon }) => {
-        const chosen = each === kind
+      {KINDS.map(({ kind: each, ...own }) => {
+        const chosen = each === shown
+        const { label, icon: Icon } = chosen && refund ? REFUND : own
         return (
           <button
             key={each}

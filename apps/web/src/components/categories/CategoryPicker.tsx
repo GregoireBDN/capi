@@ -16,6 +16,7 @@ import {
   ArrowUpRightIcon,
   ChevronRightIcon,
   TagIcon,
+  Undo2Icon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -31,6 +32,7 @@ import { manualSuggestionsQuery } from './queries'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import { pickableCategories } from '@capi/shared/categories'
+import { kindChoices, REFUND_LABEL } from '@capi/shared/refunds'
 
 /*
  * The kind and category picker (#396, the owner's « A. Tuiles »): the kinds
@@ -67,6 +69,24 @@ export const KIND_TILES: Record<
   },
 }
 
+/**
+ * Money in that gives back something paid (#1834): the expense categories,
+ * under its own name. Never a category of its own.
+ */
+export const REFUND_TILE: ChoiceTileOption<TransactionKind> = {
+  value: 'expense',
+  label: REFUND_LABEL,
+  icon: <Undo2Icon />,
+  color: 'var(--chart-3)',
+}
+
+/** « Remboursement » whole down to 320px: its column as wide as its name. */
+const REFUND_COLUMNS = {
+  gridTemplateColumns: 'minmax(0, 1fr) minmax(max-content, 1fr) minmax(0, 1fr)',
+}
+const KIND_TILES_CLASS =
+  'max-[359px]:[&_[data-slot=choice-tile]]:px-0.5 max-[359px]:[&_[data-slot=choice-tile]]:text-[13px]'
+
 export type { CategoryHabit }
 
 export interface CategoryPickerProps {
@@ -77,6 +97,8 @@ export interface CategoryPickerProps {
   onPick: (categoryId: string) => void
   /** The kinds offered: one hides the tiles. All three by default. */
   kinds?: readonly TransactionKind[]
+  /** What is filed is money in: « Remboursement » in place of « Dépense ». */
+  moneyIn?: boolean
   /**
    * The kind shown, when the caller keeps it (the quick entry); otherwise
    * the picker starts on the chosen category's kind, else the first.
@@ -132,6 +154,7 @@ export function CategoryPicker({
   value,
   onPick,
   kinds = TRANSACTION_KINDS,
+  moneyIn = false,
   kind: kindProp,
   onKindChange,
   headerExtra,
@@ -154,8 +177,9 @@ export function CategoryPicker({
       kinds.includes(category.kind) && !exclude.includes(category.id),
   )
   const chosen = pickable.find((category) => category.id === value)
+  const offered = kindChoices(moneyIn, kinds)
   const [ownKind, setOwnKind] = useState<TransactionKind>(
-    chosen?.kind ?? kinds[0],
+    chosen?.kind ?? offered[0].kind,
   )
   const kind = kindProp ?? ownKind
   const setKind = (next: TransactionKind) => {
@@ -222,10 +246,16 @@ export function CategoryPicker({
           headerClassName,
         )}
       >
-        {kinds.length > 1 && (
+        {offered.length > 1 && (
           <ChoiceTiles
             aria-label="Type"
-            options={kinds.map((option) => KIND_TILES[option])}
+            className={KIND_TILES_CLASS}
+            style={
+              moneyIn && offered.length === 3 ? REFUND_COLUMNS : undefined
+            }
+            options={offered.map((option) =>
+              option.refund ? REFUND_TILE : KIND_TILES[option.kind],
+            )}
             value={kind}
             onValueChange={setKind}
           />
@@ -247,6 +277,7 @@ export function CategoryPicker({
           searching={searching}
           query={query}
           kind={kind}
+          moneyIn={moneyIn}
           value={value}
           results={results}
           shownHabits={shownHabits}
@@ -329,6 +360,7 @@ export function CategoryField({
   sheetTitle,
   sheetDescription,
   kinds,
+  moneyIn,
   exclude,
   preferred,
   none,
@@ -346,6 +378,8 @@ export function CategoryField({
   sheetTitle?: string
   sheetDescription?: string
   kinds?: readonly TransactionKind[]
+  /** « Remboursement » in place of « Dépense ». */
+  moneyIn?: boolean
   exclude?: readonly string[]
   /** Shown first in « Les plus utilisées ». */
   preferred?: readonly string[]
@@ -414,6 +448,7 @@ export function CategoryField({
         value={value}
         onPick={onPick}
         kinds={kinds}
+        moneyIn={moneyIn}
         exclude={exclude}
         preferred={preferred}
         none={none}

@@ -16,6 +16,7 @@ import type {
   AccountDto,
   CaptureInboxLineDto,
   CategoryDto,
+  TransactionKind,
 } from '#/api/types.gen'
 import { CategoryPicker } from '#/components/categories'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
@@ -23,8 +24,9 @@ import { Amount } from '#/components/transactions'
 import { formatShortDay } from '@capi/shared/period'
 import { AccountChoice } from './AccountChoice'
 import {
-  captureKind,
+  captureKinds,
   foreignAmount,
+  isMoneyIn,
   SOURCE_LABELS,
 } from '@capi/shared/captures'
 import { SOURCE_ICONS } from './source-icons'
@@ -43,7 +45,7 @@ export interface CaptureFiling {
  * ask 2026-12-18: the actions in a big panel, not in a small card). The
  * payment on top (where it came from, merchant, amount, day and card),
  * every category of its kind to pick from (the rule's picked to start
- * with, the most used first), « Toujours » to file the merchant there from
+ * with, the most used first; money in is a revenue or a refund, #1834), « Toujours » to file the merchant there from
  * now on, then « Valider » or the bin. A card the phone names for the
  * first time asks which account it pays from (#1018), one tap, the
  * default account picked to start with.
@@ -75,9 +77,11 @@ export function CaptureSheet({
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [always, setAlways] = useState(false)
   const [accountId, setAccountId] = useState<string | null>(null)
+  const [pickedKind, setPickedKind] = useState<TransactionKind | null>(null)
   // A fresh choice on every line opened.
   useEffect(() => {
     setChosenId(line?.categoryId ?? null)
+    setPickedKind(null)
     setAlways(false)
     setAccountId(line?.accountId ?? null)
   }, [line])
@@ -112,7 +116,10 @@ export function CaptureSheet({
           <CategoryPicker
             categories={categories}
             value={chosenId}
-            kinds={[captureKind(line)]}
+            kinds={captureKinds(line)}
+            moneyIn={isMoneyIn(line)}
+            kind={pickedKind ?? chosen?.kind ?? captureKinds(line)[0]}
+            onKindChange={setPickedKind}
             preferred={mostUsed}
             onPick={setChosenId}
           />

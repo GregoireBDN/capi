@@ -12,7 +12,7 @@ import { useAuth } from '#/lib/auth-context'
 import { currentDay } from '@capi/shared/calendar'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { cardAccounts, captureKind } from '@capi/shared/captures'
+import { cardAccounts, captureKinds } from '@capi/shared/captures'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
 import type { CaptureFiling } from './CaptureSheet'
@@ -117,7 +117,11 @@ export function CapturePage() {
         line={opened}
         categories={categories}
         accounts={accounts}
-        mostUsed={(opened && mostUsed[captureKind(opened)]) || []}
+        mostUsed={
+          opened
+            ? captureKinds(opened).flatMap((kind) => mostUsed[kind] ?? [])
+            : []
+        }
         year={year}
         busy={file.isPending || remove.isPending}
         onClose={() => setOpened(null)}

@@ -12,6 +12,7 @@ export {
   CategoryPicker,
   CategoryPickerSheet,
   KIND_TILES,
+  REFUND_TILE,
 } from './CategoryPicker'
 export { ColorPalette } from './ColorPalette'
 export { categoryErrorMessage } from './errors'

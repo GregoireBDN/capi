@@ -177,14 +177,14 @@ export function ManualEditorBar<TDetour extends string>({
     detailsBlocked: boolean
   }
 }) {
-  const { kind, categoryId } = manual.fields
+  const { categoryId } = manual.fields
   const { step, setStep, detour, setDetour } = flow
   const { item, split, amountError, amountText, allowNoCategory } = view
   const editing = item !== undefined
   const kindSwitch = useKindSwitch({
     adding: !editing,
     step,
-    kind,
+    fields: manual.fields,
     onChange: view.on.changeKind,
   })
   const bank = item !== undefined && !item.manual
@@ -202,7 +202,7 @@ export function ManualEditorBar<TDetour extends string>({
   if (editing) {
     return (
       <EditBar
-        title={sheetTitle(kind, { editing, bank })}
+        title={sheetTitle(manual.fields, { editing, bank })}
         step={step}
         stepRef={bar.stepRef}
         onBack={() => setStep('options')}
@@ -228,7 +228,7 @@ export function ManualEditorBar<TDetour extends string>({
         canShare: view.canShare,
         onPayer: () => setDetour('payer'),
         kindSwitch,
-        title: sheetTitle(kind, { editing, bank }),
+        title: sheetTitle(manual.fields, { editing, bank }),
       })}
       step={shownStep}
       shownSteps={shownSteps}

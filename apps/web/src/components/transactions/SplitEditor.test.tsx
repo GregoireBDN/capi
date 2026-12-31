@@ -131,11 +131,12 @@ describe('SplitEditor (#357)', () => {
     const amount1 = screen.getByLabelText('Montant de la part 1')
     await user.clear(amount1)
     await user.type(amount1, '40')
-    await chooseCategory(
-      user,
-      categoryField('Catégorie de la part 2'),
-      restaurants.name,
+    await user.click(categoryField('Catégorie de la part 2'))
+    // Money in: the expense categories are under « Remboursement » (#1834).
+    await user.click(
+      await screen.findByRole('radio', { name: 'Remboursement' }),
     )
+    await pickCategory(user, restaurants.name)
     await user.type(screen.getByLabelText('Montant de la part 2'), '20')
     expect(screen.getByText('Remboursement')).toBeInTheDocument()
     expect(

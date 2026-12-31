@@ -67,6 +67,10 @@ export function newDraft(
   }
 }
 
+/** Money in filed in an expense category: a refund (#1834). */
+export const isRefundDraft = ({ kind, direction }: Draft) =>
+  kind === 'expense' && direction === 'in'
+
 /** Something was typed: closing asks first, and the phone keeps it. */
 export const isStarted = (draft: Draft) =>
   draft.amount !== '' || draft.label.trim() !== '' || draft.note.trim() !== ''

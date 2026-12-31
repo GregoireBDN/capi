@@ -168,7 +168,7 @@ export function ManualTransactionSheet({
     lists,
     context: { editing, fileAtOnce },
   })
-  const { allowNoCategory, chosenCategory, changeKind } = choices
+  const { allowNoCategory, chosenCategory, changeKind, refileKind } = choices
   const { pickSuggestion, chooseCategory } = choices
 
   // Adding (#1231): the category a tap away, under the amount.
@@ -452,6 +452,7 @@ export function ManualTransactionSheet({
     on: {
       chooseCategory,
       changeKind,
+      refileKind,
       pickSuggestion,
       amountBlur: onAmountBlur,
       openSplit: () => setDetour('split'),

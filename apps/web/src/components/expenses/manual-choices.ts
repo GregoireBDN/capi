@@ -53,10 +53,10 @@ export function manualChoices<TDetour extends string>({
     if (card) manual.setAccountId(card.id)
   }
 
-  function changeKind(next: TransactionKind) {
+  // The sign stays: a bank row's is the bank's, and money in filed in an
+  // expense category is a refund (#1834).
+  function refileKind(next: TransactionKind) {
     manual.setKind(next)
-    // An edit keeps its sign (a bank row's is the bank's).
-    if (!editing) manual.setDirection(defaultDirection(next))
     // A category of another kind no longer fits.
     manual.setCategoryId((current) =>
       lists.categories.data?.find((category) => category.id === current)
@@ -64,6 +64,12 @@ export function manualChoices<TDetour extends string>({
         ? current
         : '',
     )
+  }
+
+  /** The switch over the amount, while adding: the kind says the sign. */
+  function changeKind(next: TransactionKind) {
+    refileKind(next)
+    manual.setDirection(defaultDirection(next))
   }
 
   // A usual label fills its category too, and moves on to the details when
@@ -99,6 +105,7 @@ export function manualChoices<TDetour extends string>({
     chosenCategory: categoryOf(categoryId),
     chooseAccountFor,
     changeKind,
+    refileKind,
     pickSuggestion,
     chooseCategory,
   }
