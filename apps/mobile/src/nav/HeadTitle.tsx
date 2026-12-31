@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '#/lib/theme'
 import { LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
 import { InHeader } from '#/ui/MonthKey'
-import { EDGE, MIDDLE, SLIDE, TITLE, during, unread } from './head-places'
+import { EDGE, KEY, MIDDLE, SLIDE, TITLE, during, unread } from './head-places'
 
 /**
  * The title from its big place to its small one, with what is under it.
@@ -85,11 +85,18 @@ export function Title({
     opacity: during(fold.value, [0.6, 1], [0, 1]) * both.value,
   }))
   const start = { position: 'absolute', transformOrigin: 'left top' } as const
+  const bigRoom = width - from - EDGE - endRoom
+  // All in it is absolute: without a size of its own it is 0 × 0, and an
+  // iPhone then reads none of its texts (#1885).
+  const size = {
+    width: Math.max(bigRoom, room),
+    height: TITLE.line * big + 3 + KEY,
+  }
   return (
-    <Animated.View pointerEvents="box-none" style={[start, place]}>
+    <Animated.View pointerEvents="box-none" style={[start, size, place]}>
       <Animated.View
         {...unread(folded)}
-        style={[start, { width: width - from - EDGE - endRoom }, bigText]}
+        style={[start, { width: bigRoom }, bigText]}
       >
         <T
           size={TITLE.size}
@@ -126,7 +133,7 @@ export function Title({
           start,
           {
             top: TITLE.line * big + 3,
-            width: width - from - EDGE - endRoom,
+            width: bigRoom,
           },
           above,
         ]}
