@@ -169,18 +169,23 @@ describe('AutoCapturePage (#1018, #1781)', () => {
       await within(dialog).findByRole('button', { name: 'Confirmer' }),
     )
     const install = await within(dialog).findByRole('link', {
-      name: 'Copier et installer',
+      name: 'Installer',
     })
-    expect(install).toHaveAttribute('href', '/shortcuts/Capi-capture.shortcut')
+    expect(install).toHaveAttribute('href', '/shortcuts/Capi-capture.bin')
     expect(api.create).toHaveBeenLastCalledWith({
       name: 'Téléphone',
       scope: 'capture',
       expiresInDays: 90,
     })
-    // One thing to paste: where to send, then the key. Shown nowhere.
+    // Installed, then linked with its code: nothing to copy, shown nowhere.
     fireEvent.click(install)
-    expect(api.copy).toHaveBeenCalledWith(
-      `${window.location.origin}/api/capture/phone jeton-test`,
+    expect(
+      within(dialog).getByRole('link', { name: 'Relier' }),
+    ).toHaveAttribute(
+      'href',
+      `shortcuts://run-shortcut?name=Capi-capture&input=text&text=${encodeURIComponent(
+        `${window.location.origin}/api/capture/phone jeton-test`,
+      )}`,
     )
     expect(dialog).not.toHaveTextContent('jeton-test')
     tap('Suivant')
@@ -188,9 +193,8 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     // Back on the first step: the code made is kept.
     tap('Retour')
     tap('Retour')
-    tap('Commencer')
     expect(
-      within(dialog).getByRole('link', { name: 'Copier et installer' }),
+      within(dialog).getByRole('link', { name: 'Installer' }),
     ).toBeVisible()
     expect(api.create).toHaveBeenCalledTimes(2)
     expect(screen.getAllByRole('dialog')).toHaveLength(1)

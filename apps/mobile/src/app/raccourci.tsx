@@ -43,7 +43,8 @@ export default function ShortcutPanel() {
   const installs = guide.steps[at].installs !== undefined
   const installing = installs && install.phase !== 'start'
   // How long and who: a choice moves on, not « Suivant ».
-  const asking = installing && install.phase !== 'ready'
+  const asking =
+    installing && install.phase !== 'ready' && install.phase !== 'link'
   const go = (to: number) => {
     haptic.key()
     setAt(to)
@@ -84,7 +85,11 @@ export default function ShortcutPanel() {
                       ? CAPTURE_WORDS.installed
                       : CAPTURE_WORDS.next
                   }
-                  onPress={() => go(at + 1)}
+                  onPress={() =>
+                    installing && install.phase === 'ready'
+                      ? install.next()
+                      : go(at + 1)
+                  }
                 />
               )}
             </View>

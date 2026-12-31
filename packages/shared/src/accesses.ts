@@ -118,8 +118,8 @@ export function captureUrl(apiUrl: string): string {
 }
 
 /**
- * The one thing pasted when a shortcut is installed (#1821): where it
- * sends, a space, the key it sends with. The shortcut splits them itself.
+ * What a shortcut is linked with (#1821, `linkShortcut`): where it sends, a
+ * space, the key it sends with. The shortcut splits them itself.
  */
 export function captureCode(apiUrl: string, token: string): string {
   return `${captureUrl(apiUrl)} ${token}`

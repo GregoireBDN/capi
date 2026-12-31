@@ -289,7 +289,8 @@ export const CAPTURE_WORDS = {
   title: 'Saisie automatique',
   cards: 'Mes cartes',
   start: 'Commencer',
-  install: 'Copier et installer',
+  install: 'Installer',
+  link: 'Relier',
   /** Instead of « Suivant » before the install: only one key says what to do. */
   installed: 'Déjà installé',
   copy: 'Copier',
@@ -308,20 +309,23 @@ export const CAPTURE_WORDS = {
 /**
  * Where the first step of a way is (#1821, the owner's remarks of
  * 2026-12-31): the shortcut's name, how long its code lasts, who is asking
- * when the sign-in is old, then one key that copies the code and opens the
- * shortcut. All in the steps' own panel, « Retour » going one back.
+ * when the sign-in is old, the shortcut to install, then the key that opens
+ * it with its code. All in the steps' own panel, « Retour » going one back.
  */
-export type InstallPhase = 'start' | 'duration' | 'identity' | 'ready'
+export type InstallPhase = 'start' | 'duration' | 'identity' | 'ready' | 'link'
 
 export const INSTALL_TITLES: Record<Exclude<InstallPhase, 'start'>, string> = {
   duration: 'Pour combien de temps\u00a0?',
   identity: 'C’est bien toi\u00a0?',
-  ready: 'Installe, puis colle le code',
+  ready: 'Installe le raccourci',
+  link: 'Relie-le à Capi',
 }
 
 /** « Retour » in the first step. The code made is kept, not made again. */
-export const installBack = (phase: InstallPhase): InstallPhase =>
-  phase === 'identity' ? 'duration' : 'start'
+export const installBack = (phase: InstallPhase): InstallPhase => {
+  if (phase === 'link') return 'ready'
+  return phase === 'identity' ? 'duration' : 'start'
+}
 
 /**
  * Whether a way works (#1781): Capi received at least one payment by it
@@ -376,8 +380,19 @@ export const ON_IPHONE = 'À faire sur ton iPhone'
 /** The app that holds the shortcuts and the automations, on an iPhone. */
 export const SHORTCUTS_APP = 'shortcuts://'
 
-/** The signed shortcuts the web app serves (#1018, #1020). */
+/** The signed shortcuts the web app serves, as `.shortcut` files (#1018, #1020). */
 export const SHORTCUT_FILES = {
-  capi: '/shortcuts/Capi.shortcut',
-  image: '/shortcuts/Capi-capture.shortcut',
+  capi: '/shortcuts/Capi.bin',
+  image: '/shortcuts/Capi-capture.bin',
 } as const
+
+/** The name iOS gives an installed shortcut: its file's. */
+const SHORTCUT_NAMES = { capi: 'Capi', image: 'Capi-capture' } as const
+
+/**
+ * Opens the installed shortcut with its code (#1821), which it keeps: no
+ * question at its import, which leaves iOS 27's « Ajouter le raccourci »
+ * doing nothing, and nothing to copy.
+ */
+export const linkShortcut = (file: keyof typeof SHORTCUT_FILES, code: string) =>
+  `${SHORTCUTS_APP}run-shortcut?name=${SHORTCUT_NAMES[file]}&input=text&text=${encodeURIComponent(code)}`

@@ -3,20 +3,20 @@ import {
   CAPTURE_WORDS,
   INSTALL_TITLES,
   installBack,
+  linkShortcut,
   SHORTCUT_FILES,
 } from '@capi/shared/capture-setup'
 import type { InstallPhase, ShortcutFile } from '@capi/shared/capture-setup'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, Download } from 'lucide-react-native'
+import { ChevronRight, Download, Link } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { Linking, View } from 'react-native'
 import { accessKeysQuery, createAccessKey } from '#/assistants/queries'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
 import { useFresh } from '#/auth/use-fresh'
 import { ORIGIN } from '#/lib/api-client'
-import { copyText } from '#/lib/copy-text'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
@@ -29,7 +29,7 @@ import { T } from '#/ui/T'
 import { ShortcutsMark } from './PhoneScreen'
 
 /**
- * The code the shortcut asks (#1017: it only notes payments), made in the
+ * The code the shortcut needs (#1017: it only notes payments), made in the
  * first step (#1821, the web's `useInstall`). Shown nowhere, kept in the
  * panel's state only: gone once the panel closes.
  */
@@ -47,6 +47,8 @@ export function useInstall() {
     failure,
     busy: fresh.busy,
     again: fresh.again,
+    /** The file is on its way: next, its code. */
+    next: () => setAsked('link'),
     begin: () => {
       haptic.open()
       setAsked(token ? 'ready' : 'duration')
@@ -122,15 +124,27 @@ export function InstallStep({
     <ReadyCard height={height}>
       <ShortcutsMark size={72} />
       {title}
-      <Button
-        icon={Download}
-        label={CAPTURE_WORDS.install}
-        onPress={() =>
-          void copyText(captureCode(ORIGIN, token ?? '')).then((copied) => {
-            if (copied) openWeb(SHORTCUT_FILES[file])
-          })
-        }
-      />
+      {phase === 'link' ? (
+        <Button
+          icon={Link}
+          label={CAPTURE_WORDS.link}
+          onPress={() => {
+            haptic.open()
+            void Linking.openURL(
+              linkShortcut(file, captureCode(ORIGIN, token ?? '')),
+            ).catch(() => undefined)
+          }}
+        />
+      ) : (
+        <Button
+          icon={Download}
+          label={CAPTURE_WORDS.install}
+          onPress={() => {
+            openWeb(SHORTCUT_FILES[file])
+            install.next()
+          }}
+        />
+      )}
     </ReadyCard>
   )
 }

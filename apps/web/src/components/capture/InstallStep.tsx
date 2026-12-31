@@ -4,11 +4,12 @@ import {
   CAPTURE_WORDS,
   INSTALL_TITLES,
   installBack,
+  linkShortcut,
   SHORTCUT_FILES,
 } from '@capi/shared/capture-setup'
 import type { InstallPhase, ShortcutFile } from '@capi/shared/capture-setup'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DownloadIcon } from 'lucide-react'
+import { DownloadIcon, LinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   accessTokenErrorMessage,
@@ -18,13 +19,12 @@ import {
 } from '#/components/access-tokens'
 import { ReauthForm } from '#/components/auth'
 import { useAuth } from '#/lib/auth-context'
-import { writeClipboard } from '#/lib/clipboard'
 import { needsReauth } from '#/lib/reauth'
 import { toast } from '#/lib/toast'
 import { ShortcutsMark } from './PhoneScreen'
 
 /**
- * The code the shortcut asks (#1017: it only notes payments), made in the
+ * The code the shortcut needs (#1017: it only notes payments), made in the
  * first step. Shown nowhere, kept in this state only: gone once the steps
  * close.
  */
@@ -65,6 +65,8 @@ export function useInstall() {
       create.mutate(chosen)
     },
     again: () => create.mutate(days),
+    /** The file is on its way: next, its code. */
+    next: () => setPhase('link'),
   }
 }
 
@@ -123,40 +125,32 @@ export function InstallStep({
         </div>
       </section>
     )
+  const linking = phase === 'link'
   return (
     <section
-      aria-label={INSTALL_TITLES.ready}
+      aria-label={INSTALL_TITLES[phase]}
       className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-5 rounded-3xl px-4 py-5 text-center"
     >
       <ShortcutsMark className="size-[72px]" />
       {title}
-      <InstallKey token={token ?? ''} file={file} />
+      <Button key={phase} asChild size="xl" className="max-w-full">
+        {linking ? (
+          <a
+            href={linkShortcut(
+              file,
+              captureCode(window.location.origin, token ?? ''),
+            )}
+          >
+            <LinkIcon aria-hidden />
+            {CAPTURE_WORDS.link}
+          </a>
+        ) : (
+          <a href={SHORTCUT_FILES[file]} onClick={install.next}>
+            <DownloadIcon aria-hidden />
+            {CAPTURE_WORDS.install}
+          </a>
+        )}
+      </Button>
     </section>
-  )
-}
-
-/** One tap: the code is copied, then Raccourcis opens on the shortcut. */
-function InstallKey({ token, file }: { token: string; file: ShortcutFile }) {
-  const href = SHORTCUT_FILES[file]
-  return (
-    <Button
-      asChild
-      size="xl"
-      className="max-w-full max-[360px]:px-3 max-[360px]:text-base"
-    >
-      <a
-        href={href}
-        onClick={(event) => {
-          event.preventDefault()
-          void writeClipboard(captureCode(window.location.origin, token)).then(
-            () => window.location.assign(href),
-            () => toast.error('Code pas copié, réessaie'),
-          )
-        }}
-      >
-        <DownloadIcon aria-hidden className="max-[360px]:hidden" />
-        {CAPTURE_WORDS.install}
-      </a>
-    </Button>
   )
 }

@@ -190,7 +190,8 @@ export function GuideSteps({
   const install = useInstall()
   const installing = step.installs !== undefined && install.phase !== 'start'
   // How long and who: a choice moves on, not « Suivant ».
-  const asking = installing && install.phase !== 'ready'
+  const asking =
+    installing && install.phase !== 'ready' && install.phase !== 'link'
   return (
     <div className="flex min-h-full flex-1 flex-col gap-4">
       <Stepper count={count} at={at} onAt={onAt} />
@@ -228,7 +229,11 @@ export function GuideSteps({
             size="xl"
             className="min-w-0 flex-[1.8] px-2 whitespace-nowrap"
             iconEnd={<ArrowRightIcon aria-hidden />}
-            onClick={() => onAt(at + 1)}
+            onClick={() =>
+              installing && install.phase === 'ready'
+                ? install.next()
+                : onAt(at + 1)
+            }
           >
             {step.installs && !installing
               ? CAPTURE_WORDS.installed
