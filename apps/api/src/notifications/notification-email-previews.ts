@@ -14,7 +14,7 @@ import {
   noticeMessage,
 } from './friend-notices.service'
 import { noticeEmail } from './notification-email'
-import { claimLines } from './notification-text'
+import type { NoticeClaim } from './notification-hooks'
 import {
   SECURITY_NOTIFICATION_KIND,
   securityMessage,
@@ -30,47 +30,47 @@ const APP = 'https://capi.exemple.test'
  * dashboard, crypto and money owed, which import this one, are copied.
  */
 export const NOTIFICATION_EMAIL_PREVIEWS = {
-  // Entre amis
+  // Entre amis, every figure invented
   'ami-demande': asked([{ title: 'Restaurant', bookedOn: '2026-11-19' }]),
-  'ami-demande-autre-nom': asked([
-    { title: 'Brasserie du Marché', bookedOn: '2026-11-19' },
-  ]),
   // Written by a job that cannot read the title (#750).
   'ami-demande-sans-nom': asked([{ title: '', bookedOn: '2026-11-19' }]),
   'ami-demande-plusieurs': asked([
     { title: 'Restaurant', bookedOn: '2026-11-19' },
-    { title: 'Brasserie du Marché', bookedOn: '2026-11-21' },
-    { title: 'Taxi', bookedOn: '2026-11-21' },
+    {
+      title: 'Week-end à la mer avec toute la bande',
+      bookedOn: '2026-11-21',
+      amountCents: 14250,
+      remainingCents: 9250,
+    },
+    { title: 'Taxi', bookedOn: '2026-11-21', amountCents: 1180 },
   ]),
-  'ami-rembourse': friend({
-    kind: 'friend_repaid',
-    claims: [{ title: 'Cinéma', bookedOn: '2026-11-02', fullyRepaid: true }],
-  }),
-  'ami-rembourse-partie': friend({
-    kind: 'friend_repaid',
-    claims: [{ title: 'Dîner', bookedOn: '2026-11-14', fullyRepaid: false }],
-  }),
-  'ami-depense-ajoutee': friend({
-    kind: 'shared_expense_added',
-    claims: [{ title: 'Restaurant', bookedOn: '2026-11-19' }],
-  }),
-  'ami-depenses-ajoutees': friend({
-    kind: 'shared_expense_added',
-    claims: [
-      { title: 'Restaurant', bookedOn: '2026-11-19' },
-      { title: 'Courses', bookedOn: '2026-11-21' },
-    ],
-  }),
-  'ami-depense-contestee': friend({
-    kind: 'shared_expense_disputed',
-    claims: [{ title: 'Taxi', bookedOn: '2026-11-12' }],
-  }),
-  'ami-lien-demande': friend({ kind: 'link_requested', contactId: null }),
-  'ami-lien-accepte': friend({ kind: 'link_accepted' }),
-  'ami-a-rejoint-capi': friend({ kind: 'invitation_accepted' }),
-  'ami-budget-invitation': friend({ kind: 'shared_budget_invited' }),
-  'ami-budget-rejoint': friend({ kind: 'shared_budget_joined' }),
-  'ami-budget-quitte': friend({ kind: 'shared_budget_left' }),
+  'ami-rembourse': friend('friend_repaid', [
+    { title: 'Cinéma', bookedOn: '2026-11-02', fullyRepaid: true },
+  ]),
+  'ami-rembourse-partie': friend('friend_repaid', [
+    { title: 'Dîner', bookedOn: '2026-11-14', repaidCents: 1000 },
+  ]),
+  'ami-depense-ajoutee': friend('shared_expense_added', [
+    { title: 'Restaurant', bookedOn: '2026-11-19' },
+  ]),
+  'ami-depenses-ajoutees': friend('shared_expense_added', [
+    { title: 'Restaurant', bookedOn: '2026-11-19' },
+    { title: 'Courses', bookedOn: '2026-11-21', amountCents: 3140 },
+  ]),
+  'ami-depense-contestee': friend('shared_expense_disputed', [
+    {
+      title: 'Taxi',
+      bookedOn: '2026-11-12',
+      amountCents: 1180,
+      disputeNote: 'Déjà payé en liquide',
+    },
+  ]),
+  'ami-lien-demande': friend('link_requested'),
+  'ami-lien-accepte': friend('link_accepted'),
+  'ami-a-rejoint-capi': friend('invitation_accepted'),
+  'ami-budget-invitation': friend('shared_budget_invited'),
+  'ami-budget-rejoint': friend('shared_budget_joined'),
+  'ami-budget-quitte': friend('shared_budget_left'),
   // Rappels
   'rappel-journee': email('note_my_day', {
     title: 'Noter ma journée',
@@ -187,9 +187,10 @@ function item(name: string | null): AlertItem {
 function email(
   kind: string,
   message: Parameters<typeof noticeEmail>[1] & { url?: string },
+  claims: NoticeClaim[] = [],
 ) {
   return NotificationEmail({
-    ...noticeEmail(kind, message),
+    ...noticeEmail(kind, message, claims),
     openUrl: `${APP}${message.url ?? '/dashboard'}`,
     unsubscribeUrl: kind.startsWith('security_')
       ? undefined
@@ -201,18 +202,38 @@ function security(event: Parameters<typeof securityMessage>[0]) {
   return email(SECURITY_NOTIFICATION_KIND[event.kind], securityMessage(event))
 }
 
-function friend(facts: Partial<NoticeFacts> & Pick<NoticeFacts, 'kind'>) {
+/** An invented expense of 24,60 €, nothing repaid unless said. */
+function claim(change: Partial<NoticeClaim>): NoticeClaim {
+  const amountCents = change.amountCents ?? 2460
+  return {
+    title: '',
+    bookedOn: '2026-11-19',
+    fullyRepaid: false,
+    amountCents,
+    repaidCents: amountCents,
+    remainingCents: amountCents,
+    disputeNote: null,
+    ...change,
+  }
+}
+
+function friend(
+  kind: NoticeFacts['kind'],
+  changes: Partial<NoticeClaim>[] = [],
+) {
+  const claims = changes.map(claim)
   return email(
-    NOTICE_NOTIFICATION_KIND[facts.kind],
-    noticeMessage({ name: 'Alex', contactId: 'exemple', claims: [], ...facts }),
+    NOTICE_NOTIFICATION_KIND[kind],
+    noticeMessage({ kind, name: 'Alex', contactId: 'exemple', claims }),
+    claims,
   )
 }
 
 /** As `repaymentMessage` of money owed writes it. */
-function asked(claims: Parameters<typeof claimLines>[0]) {
-  return email('repayment_requested', {
-    title: 'Alex te demande un remboursement',
-    body: claimLines(claims),
-    url: '/owed/exemple',
-  })
+function asked(changes: Partial<NoticeClaim>[]) {
+  return email(
+    'repayment_requested',
+    { title: 'Alex te demande un remboursement', url: '/owed/exemple' },
+    changes.map(claim),
+  )
 }

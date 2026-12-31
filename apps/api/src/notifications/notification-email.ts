@@ -1,4 +1,5 @@
 import type { EmailExpense, NotificationSubject } from '#/email'
+import type { NoticeClaim } from './notification-hooks'
 import {
   NOTIFICATION_KINDS,
   type NotificationFamily,
@@ -10,8 +11,10 @@ interface NoticeEmail {
   about: NotificationSubject
   /** In giant letters. */
   sentence: string
-  /** The expenses it is about, between friends. */
+  /** The shared expenses it is about, between friends. */
   expenses?: EmailExpense[]
+  /** Their sum, when there are several. */
+  total?: string
   lines: string[]
 }
 
@@ -57,64 +60,73 @@ const SAID_BY_THE_BODY: ReadonlySet<string> = new Set([
   'wallet_sync_failed',
 ])
 
-/** Kinds whose lines are the expenses `claimLines` wrote. */
-const ABOUT_EXPENSES: ReadonlySet<string> = new Set([
-  'repayment_requested',
-  'friend_repaid',
-  'shared_expense_added',
-])
+/** Beyond these, « et 4 autres »: the total still counts them all. */
+const MAX_EXPENSES = 10
 
-/** What the email of a notification says, from the phone's title and line. */
+/**
+ * What the email of a notification says, from the phone's title and line.
+ * About shared expenses (`claims`), it says everything, amounts included, so
+ * that nobody has to open Capi to understand it (the owner, 2026-12-31); a
+ * phone's notification never does.
+ */
 export function noticeEmail(
   kind: string,
   { title, body }: Pick<NotificationMessage, 'title' | 'body'>,
+  claims: readonly NoticeClaim[] = [],
 ): NoticeEmail {
   const known = NOTIFICATION_KINDS[kind]
   const about = OF_KIND[kind] ?? (known ? OF_FAMILY[known.family] : 'digest')
-  const lines = body ? body.split('\n') : []
+  if (claims.length > 0) {
+    return { about, sentence: title, ...inFull(kind, claims) }
+  }
   if (body && SAID_BY_THE_BODY.has(kind)) {
     return { about, sentence: body, lines: [] }
   }
-  const read = ABOUT_EXPENSES.has(kind) ? readExpenses(lines) : null
-  return { about, sentence: title, ...(read ?? { lines }) }
+  return { about, sentence: title, lines: body ? body.split('\n') : [] }
 }
 
-/** « 19 nov. » → « 19 novembre », for the twelve months. */
-const LONG_MONTHS = new Map(
-  Array.from({ length: 12 }, (_, month) => {
-    const day = new Date(Date.UTC(2026, month, 1))
-    const name = (style: 'short' | 'long') =>
-      new Intl.DateTimeFormat('fr-FR', {
-        month: style,
-        timeZone: 'UTC',
-      }).format(day)
-    return [name('short'), name('long')] as const
-  }),
-)
+/** The figure that matters: what came back, what is left, or the share. */
+function shownCents(kind: string, claim: NoticeClaim): number {
+  if (kind === 'friend_repaid') return claim.repaidCents
+  if (kind === 'repayment_requested') return claim.remainingCents
+  return claim.amountCents
+}
 
-const CLAIM_LINE = /^(?:(.+) · )?(\d{1,2}) (\S+)$/
-const MORE_LINE = /^et \d+ autres?$/
+const EUROS = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'EUR',
+})
 
-/**
- * The lines of `claimLines` read back as expenses, « et 2 autres » left as a
- * line; null when one is not of its own.
- */
-function readExpenses(
-  lines: readonly string[],
-): Required<Pick<NoticeEmail, 'expenses' | 'lines'>> | null {
-  const expenses: EmailExpense[] = []
-  const rest: string[] = []
-  for (const line of lines) {
-    const [, title, date, month] = CLAIM_LINE.exec(line) ?? []
-    const long = LONG_MONTHS.get(month)
-    if (long) {
-      expenses.push({
-        // A job cannot read the title (#750).
-        name: title ?? 'Une dépense',
-        day: `${date === '1' ? '1er' : date} ${long}`,
-      })
-    } else if (MORE_LINE.test(line)) rest.push(line)
-    else return null
+const formatCents = (cents: number) => EUROS.format(cents / 100)
+
+const DAY = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+
+function inFull(
+  kind: string,
+  claims: readonly NoticeClaim[],
+): Pick<NoticeEmail, 'expenses' | 'total' | 'lines'> {
+  const expenses = claims.slice(0, MAX_EXPENSES).map((claim) => {
+    const cents = shownCents(kind, claim)
+    return {
+      // A job cannot always read the title (#750).
+      name: claim.title.trim() || 'Une dépense',
+      day: DAY.format(new Date(`${claim.bookedOn}T00:00:00Z`)),
+      amount: formatCents(cents),
+      ...(cents < claim.amountCents
+        ? { outOf: `sur ${formatCents(claim.amountCents)}` }
+        : {}),
+      ...(claim.disputeNote ? { note: `« ${claim.disputeNote} »` } : {}),
+    }
+  })
+  const more = claims.length - expenses.length
+  const sum = claims.reduce((all, claim) => all + shownCents(kind, claim), 0)
+  return {
+    expenses,
+    ...(claims.length > 1 ? { total: formatCents(sum) } : {}),
+    lines: more > 0 ? [more === 1 ? 'et 1 autre' : `et ${more} autres`] : [],
   }
-  return expenses.length > 0 ? { expenses, lines: rest } : null
 }

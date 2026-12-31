@@ -232,6 +232,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
                 title: 'Alex te demande un remboursement',
                 body: 'Cinéma · 2 nov.\nRestaurant · 21 nov.',
                 url: `/owed/${alexContact}`,
+                // Their ids, for the email alone.
+                claimIds: [expect.any(String), expect.any(String)],
               },
             },
           ])

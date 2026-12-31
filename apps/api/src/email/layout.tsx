@@ -10,6 +10,7 @@ import {
   Text,
 } from '@react-email/components'
 import type { ReactNode } from 'react'
+import { EmailBill, type EmailExpense } from '#/email/bill'
 import { PHONE_CID } from '#/email/invitation-image'
 import { emailTokens as t } from '#/email/tokens'
 
@@ -75,7 +76,9 @@ const CENTRED_CSS = `
   .mail-code { font-size: 136px !important; letter-spacing: -5px !important; }
   .mail-hero { max-width: 560px !important; margin: 0 auto !important; }
   .mail-actions { max-width: 416px !important; margin: 0 auto !important; }
-  .mail-expense { font-size: 30px !important; }
+  .mail-rows { max-width: 416px !important; margin: 0 auto !important; }
+  .mail .mail-rows p { text-align: left !important; }
+  .mail .mail-rows .mail-amount { text-align: right !important; }
   .mail-picture { display: flex !important; flex-direction: column !important; }
   .mail-picture .mail-hero { order: 3 !important; margin-top: 32px !important; }
 }`
@@ -132,18 +135,13 @@ export function EmailLayout({
   )
 }
 
-/** A shared expense: its title over its day, « 19 novembre ». */
-export interface EmailExpense {
-  name: string
-  day: string
-}
-
 interface EmailSentenceProps {
   preview: string
   eyebrow: string
   /** Said in giant letters. */
   sentence: string
   expenses?: EmailExpense[]
+  total?: string
   lines: string[]
   children: ReactNode
 }
@@ -154,6 +152,7 @@ export function EmailSentence({
   eyebrow,
   sentence,
   expenses = [],
+  total,
   lines,
   children,
 }: EmailSentenceProps) {
@@ -176,19 +175,9 @@ export function EmailSentence({
           ) : null}
           <Dotted>{words.replace(/ à (\S+)$/, ' à\u00a0$1')}</Dotted>
         </Text>
-        {expenses.map(({ name, day }) => (
-          <Text
-            key={`${name} ${day}`}
-            style={expenseText}
-            className="c-fg mail-expense"
-          >
-            {name}
-            <br />
-            <span style={expenseDay} className="c-muted">
-              {day}
-            </span>
-          </Text>
-        ))}
+      </Section>
+      <EmailBill expenses={expenses} total={total} />
+      <Section className="mail-words">
         {lines.map((line) => (
           <Text key={line} style={lineText} className="c-muted mail-lead">
             {line}
@@ -444,23 +433,6 @@ const sentenceText: React.CSSProperties = {
   margin: '6px 18px 14px',
   textWrap: 'balance',
   wordBreak: 'break-word',
-}
-
-const expenseText: React.CSSProperties = {
-  color: t.foreground,
-  fontSize: '25px',
-  fontWeight: 500,
-  letterSpacing: '-0.4px',
-  lineHeight: 1.3,
-  margin: '0 18px 12px',
-  wordBreak: 'break-word',
-}
-
-const expenseDay: React.CSSProperties = {
-  color: t.mutedFg,
-  fontSize: '18px',
-  fontWeight: 400,
-  letterSpacing: 0,
 }
 
 const lineText: React.CSSProperties = {

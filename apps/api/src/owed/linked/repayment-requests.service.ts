@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common'
 import { and, asc, desc, eq, isNull, ne, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import { claimsOf } from './claim-titles'
+import { claimsOf, remainingCents } from './claim-titles'
 import { TextLockedError } from '#/common/encryption/user-text'
 import {
   contactLinksTable,
@@ -144,7 +144,10 @@ export class RepaymentRequestsService implements OnModuleInit {
       const claims = await claimsOf(this.db, row.claimIds)
       await this.notifications.notify(
         'repayment_requested',
-        repaymentMessage(name, row.contactId, claims),
+        {
+          ...repaymentMessage(name, row.contactId, claims),
+          claimIds: row.claimIds,
+        },
         now,
       )
       await this.db.update(r).set({ notifiedAt: now }).where(eq(r.id, row.id))
@@ -190,13 +193,12 @@ export class RepaymentRequestsService implements OnModuleInit {
   /** The person's open shared claims owed to the owner, oldest first. */
   private async openClaims(link: { id: string; me: string }) {
     const c = sharedClaimsTable
-    const remaining = sql<number>`(${c.amountCents} - ${c.fromForgivenCents} - greatest(${c.fromRepaidCents}, ${c.toRepaidCents}))::bigint`
     const rows = await this.db
       .select({
         id: c.id,
         title: c.title,
         bookedOn: c.bookedOn,
-        remainingCents: remaining,
+        remainingCents,
       })
       .from(c)
       .where(
@@ -204,7 +206,7 @@ export class RepaymentRequestsService implements OnModuleInit {
           eq(c.linkId, link.id),
           eq(c.fromUserId, link.me),
           ne(c.state, 'disputed'),
-          sql`${remaining} > 0`,
+          sql`${remainingCents} > 0`,
         ),
       )
       .orderBy(asc(c.bookedOn), asc(c.id))

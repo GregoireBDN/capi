@@ -1,22 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`friend-expenses > renders as before 1`] = `
-"Remboursements
-
-Alex a ajouté 2 dépenses à partager.
-
-Restaurant
-19 novembre
-
-Courses
-21 novembre
-
-Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
-
-Tes notifications se règlent dans Capi, Réglages.
-Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=shared_expense_added&t=y"
-`;
-
 exports[`friend-link > renders as before 1`] = `
 "Tes amis
 
@@ -28,20 +11,6 @@ Ouvrir Capi https://capi.exemple.test/owed
 
 Tes notifications se règlent dans Capi, Réglages.
 Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=link_requested&t=y"
-`;
-
-exports[`friend-repaid > renders as before 1`] = `
-"Remboursements
-
-Alex t’a remboursé.
-
-Cinéma
-2 novembre
-
-Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
-
-Tes notifications se règlent dans Capi, Réglages.
-Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=friend_repaid&t=y"
 `;
 
 exports[`invitation > renders as before 1`] = `
@@ -108,9 +77,30 @@ exports[`repayment-request > renders as before 1`] = `
 Alex te demande un remboursement.
 
 Restaurant
+
 19 novembre
 
+12,00 €
+
+sur 24,00 €
+
+Taxi
+
+21 novembre
+
+« Pas moi »
+
+8,00 €
+
+Total
+
+20,00 €
+
+
+
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
+
+Installer l’app https://testflight.apple.com/join/exemple
 
 Tes notifications se règlent dans Capi, Réglages.
 Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=repayment_requested&t=y"

@@ -34,6 +34,7 @@ import {
 import { RecurringService } from '#/recurring/recurring.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { OwedService } from '../owed.service'
+import { claimsOf } from './claim-titles'
 import { LinkedService } from './linked.service'
 import { acceptedTerms } from '#/user/user.schema'
 
@@ -1133,6 +1134,12 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
         })
         ;[row] = (await dump(tx)).claims
         expect(String(row.dispute_note)).toMatch(/^sk:v1:/)
+        // The job that writes a notification reads neither, nor fails: its
+        // email keeps the day and the amounts.
+        await sam.act()
+        expect(await claimsOf(tx as never, [before.id])).toMatchObject([
+          { title: '', disputeNote: null, remainingCents: 4_500 },
+        ])
 
         // Sam's keys made anew (a reset without the recovery key): Alex
         // seals the link's key to the new ones, the texts stay readable.

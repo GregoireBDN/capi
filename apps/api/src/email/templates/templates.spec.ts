@@ -4,7 +4,6 @@ import { PHONE_CID } from '#/email/invitation-image'
 import {
   NOTICE_NOTIFICATION_KIND,
   noticeMessage,
-  type NoticeFacts,
 } from '#/notifications/friend-notices.service'
 import { noticeEmail } from '#/notifications/notification-email'
 import { InvitationEmail } from './invitation'
@@ -56,40 +55,42 @@ const TEMPLATES = {
   }),
   // #580: a friend's request, with its « Ne plus recevoir » link.
   'repayment-request': NotificationEmail({
-    ...noticeEmail('repayment_requested', {
-      title: 'Alex te demande un remboursement',
-      body: 'Restaurant · 19 nov.',
-    }),
+    about: 'owed',
+    sentence: 'Alex te demande un remboursement',
+    expenses: [
+      {
+        name: 'Restaurant',
+        day: '19 novembre',
+        amount: '12,00 €',
+        outOf: 'sur 24,00 €',
+      },
+      {
+        name: 'Taxi',
+        day: '21 novembre',
+        amount: '8,00 €',
+        note: '« Pas moi »',
+      },
+    ],
+    total: '20,00 €',
+    lines: [],
     openUrl: `${APP_URL}/owed/00000000-0000-4000-8000-000000000001`,
+    installUrl: INSTALL,
     unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=repayment_requested&t=y`,
   }),
   // #580: what a linked friend did, in the words the API writes.
-  'friend-expenses': friendEmail({
-    kind: 'shared_expense_added',
-    claims: [
-      { title: 'Restaurant', bookedOn: '2026-11-19' },
-      { title: 'Courses', bookedOn: '2026-11-21' },
-    ],
+  'friend-link': NotificationEmail({
+    ...noticeEmail(
+      NOTICE_NOTIFICATION_KIND.link_requested,
+      noticeMessage({
+        kind: 'link_requested',
+        name: 'Alex',
+        contactId: null,
+        claims: [],
+      }),
+    ),
+    openUrl: `${APP_URL}/owed`,
+    unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=link_requested&t=y`,
   }),
-  'friend-repaid': friendEmail({
-    kind: 'friend_repaid',
-    claims: [{ title: 'Cinéma', bookedOn: '2026-11-02', fullyRepaid: true }],
-  }),
-  'friend-link': friendEmail({ kind: 'link_requested', contactId: null }),
-}
-
-function friendEmail(facts: Partial<NoticeFacts> & Pick<NoticeFacts, 'kind'>) {
-  const message = noticeMessage({
-    name: 'Alex',
-    contactId: '00000000-0000-4000-8000-000000000001',
-    claims: [],
-    ...facts,
-  })
-  return NotificationEmail({
-    ...noticeEmail(NOTICE_NOTIFICATION_KIND[facts.kind], message),
-    openUrl: `${APP_URL}${message.url}`,
-    unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=${NOTICE_NOTIFICATION_KIND[facts.kind]}&t=y`,
-  })
 }
 
 describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
@@ -135,9 +136,14 @@ describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
     expect(text).not.toMatch(/\b(vous|votre|vos)\b/i)
   })
 
-  it('never shows an amount', async () => {
-    const { text } = await renderEmail(element)
-    expect(text).not.toMatch(/€|\d+,\d{2}/)
+  // Only the shared expenses of a friend's email, and never in the line a
+  // phone shows beside the subject.
+  it('shows no amount but a shared expense’s', async () => {
+    const { html, text } = await renderEmail(element)
+    if (name !== 'repayment-request') expect(text).not.toMatch(/€|\d+,\d{2}/)
+    const [, preview] = /data-skip-in-text="true"[^>]*>([^<]*)/.exec(html) ?? []
+    expect(preview).toBeTruthy()
+    expect(preview).not.toMatch(/€|\d+,\d{2}/)
   })
 })
 

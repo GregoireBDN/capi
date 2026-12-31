@@ -1,74 +1,82 @@
 import { describe, expect, it } from 'vitest'
 import { noticeEmail } from './notification-email'
-import { claimLines } from './notification-text'
+import type { NoticeClaim } from './notification-hooks'
 
 const ASKED = 'Alex te demande un remboursement'
 
-const say = (
-  kind: string,
-  title: string,
-  ...claims: [title: string, bookedOn: string][]
-) =>
-  noticeEmail(kind, {
-    title,
-    body: claimLines(claims.map(([t, bookedOn]) => ({ title: t, bookedOn }))),
-  })
+/** An invented share of 48,00 €, of which 12,00 € came back. */
+const claim = (change: Partial<NoticeClaim> = {}): NoticeClaim => ({
+  title: 'Restaurant',
+  bookedOn: '2026-11-19',
+  fullyRepaid: false,
+  amountCents: 4800,
+  repaidCents: 1200,
+  remainingCents: 3600,
+  disputeNote: null,
+  ...change,
+})
+
+/** Intl's narrow and plain no-break spaces, as plain ones. */
+const plain = (value: unknown): unknown =>
+  JSON.parse(JSON.stringify(value).replace(/[\u00a0\u202f]/g, ' '))
+
+const say = (kind: string, title: string, ...claims: NoticeClaim[]) =>
+  plain(noticeEmail(kind, { title, body: 'Restaurant · 19 nov.' }, claims))
 
 describe('noticeEmail, between friends', () => {
-  it('says the short title, then the expense and its day', () => {
-    expect(
-      say('repayment_requested', ASKED, ['Restaurant', '2026-11-19']),
-    ).toEqual({
+  it('says the short title, then the expense in full, what is left first', () => {
+    expect(say('repayment_requested', ASKED, claim())).toEqual({
       about: 'owed',
       sentence: ASKED,
-      expenses: [{ name: 'Restaurant', day: '19 novembre' }],
+      expenses: [
+        {
+          name: 'Restaurant',
+          day: '19 novembre',
+          amount: '36,00 €',
+          outOf: 'sur 48,00 €',
+        },
+      ],
       lines: [],
+    })
+  })
+
+  it('says what came back, or the whole share', () => {
+    expect(say('friend_repaid', 'Alex t’a remboursé', claim())).toMatchObject({
+      expenses: [{ amount: '12,00 €', outOf: 'sur 48,00 €' }],
+    })
+    expect(
+      say(
+        'shared_expense_added',
+        'Alex a contesté une dépense',
+        claim({ disputeNote: 'Déjà payé' }),
+      ),
+    ).toMatchObject({
+      expenses: [{ amount: '48,00 €', note: '« Déjà payé »' }],
     })
   })
 
   it('stays right when a job cannot read the title', () => {
     expect(
-      say('friend_repaid', 'Alex t’a remboursé', ['', '2026-12-01']).expenses,
-    ).toEqual([{ name: 'Une dépense', day: '1er décembre' }])
+      say('repayment_requested', ASKED, claim({ title: '' })),
+    ).toMatchObject({ expenses: [{ name: 'Une dépense' }] })
   })
 
-  it('lists several expenses, three at most', () => {
-    const { expenses, lines } = say(
-      'shared_expense_added',
-      'Alex a ajouté 5 dépenses à partager',
-      ['Restaurant', '2026-11-19'],
-      ['Taxi', '2026-11-20'],
-      ['', '2026-11-21'],
-      ['Courses', '2026-11-22'],
-      ['Cinéma', '2026-11-23'],
+  it('adds them all up, ten shown at most', () => {
+    const email = noticeEmail(
+      'repayment_requested',
+      { title: ASKED },
+      Array.from({ length: 12 }, () => claim({ remainingCents: 101 })),
     )
-    expect(expenses).toEqual([
-      { name: 'Restaurant', day: '19 novembre' },
-      { name: 'Taxi', day: '20 novembre' },
-      { name: 'Une dépense', day: '21 novembre' },
-    ])
-    expect(lines).toEqual(['et 2 autres'])
+    expect(email.expenses).toHaveLength(10)
+    expect(email.lines).toEqual(['et 2 autres'])
+    expect(plain(email.total)).toBe('12,12 €')
   })
 
-  it('reads back every month `claimLines` writes', () => {
-    for (let month = 1; month <= 12; month++) {
-      const bookedOn = `2026-${String(month).padStart(2, '0')}-09`
-      const day = new Intl.DateTimeFormat('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        timeZone: 'UTC',
-      }).format(new Date(`${bookedOn}T00:00:00Z`))
-      expect(
-        say('repayment_requested', ASKED, ['Taxi · retour', bookedOn]).expenses,
-      ).toEqual([{ name: 'Taxi · retour', day }])
-    }
-  })
-
-  it('leaves a request without its expenses as it is', () => {
-    expect(noticeEmail('repayment_requested', { title: ASKED })).toEqual({
+  it('says the phone’s lines when the expenses are gone', () => {
+    expect(say('repayment_requested', ASKED)).toEqual({
       about: 'owed',
       sentence: ASKED,
-      lines: [],
+      lines: ['Restaurant · 19 nov.'],
     })
   })
 })

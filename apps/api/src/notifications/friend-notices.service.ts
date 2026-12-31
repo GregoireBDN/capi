@@ -34,6 +34,8 @@ const CLAIM_KINDS: readonly FriendNoticeKind[] = [
 ]
 
 const MAX_NAME = 40
+/** As many as a queued notification holds. */
+const MAX_CLAIMS = 100
 
 /** A claim as its notification shows it: its title and day, no amount. */
 interface NoticeClaim {
@@ -62,7 +64,7 @@ export interface NoticeFacts {
  * reads those addressed to the owner, in their own session, notifies
  * through `NotificationsService` and marks them told. Several notices of
  * one kind about claims from one person go as one notification. Never an
- * amount (the owner's « Sans montant », 2026-12-04).
+ * amount on a phone; the email reads them itself (`claimIds`, 2026-12-31).
  */
 @Injectable()
 export class FriendNoticesService implements OnModuleInit {
@@ -98,10 +100,16 @@ export class FriendNoticesService implements OnModuleInit {
     }
     for (const group of groups.values()) {
       const [first] = group
-      const facts = await this.facts(first, group)
+      const claimIds = group
+        .flatMap(({ claimId }) => claimId ?? [])
+        .slice(0, MAX_CLAIMS)
+      const facts = await this.facts(first, claimIds)
       await this.notifications.notify(
         NOTICE_NOTIFICATION_KIND[first.kind],
-        noticeMessage(facts),
+        {
+          ...noticeMessage(facts),
+          ...(claimIds.length > 0 ? { claimIds } : {}),
+        },
         now,
       )
       await this.db
@@ -118,7 +126,7 @@ export class FriendNoticesService implements OnModuleInit {
 
   private async facts(
     notice: typeof friendNoticesTable.$inferSelect,
-    group: (typeof friendNoticesTable.$inferSelect)[],
+    claimIds: string[],
   ): Promise<NoticeFacts> {
     const contactId =
       notice.kind === 'link_requested'
@@ -130,9 +138,6 @@ export class FriendNoticesService implements OnModuleInit {
     const name =
       (contactId && (await this.contactName(contactId))) ??
       (await this.userName(notice.fromUserId))
-    const claimIds = group
-      .map((item) => item.claimId)
-      .filter((id): id is string => id !== null)
     const read = this.notifications.notices.claimsReader()
     const claims =
       claimIds.length === 0 || !read ? [] : await read(this.db, claimIds)
