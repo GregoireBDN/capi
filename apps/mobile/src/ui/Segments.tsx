@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import { Press } from './Press'
 import { T, TIGHT_TEXT } from './T'
 
@@ -22,6 +22,8 @@ export function Segments<TValue extends string>({
   onChange: (value: TValue) => void
 }) {
   const theme = useTheme()
+  // On dark the card is no lighter than the track: a step up, as the web's.
+  const pill = theme.dark ? mix(theme.card, '#ffffff', 0.86) : theme.card
   return (
     <View
       accessibilityRole="radiogroup"
@@ -52,7 +54,7 @@ export function Segments<TValue extends string>({
               borderRadius: 22,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: shown ? theme.card : 'transparent',
+              backgroundColor: shown ? pill : 'transparent',
               boxShadow: shown ? '0 1px 4px rgba(15, 23, 42, 0.14)' : undefined,
             }}
           >
