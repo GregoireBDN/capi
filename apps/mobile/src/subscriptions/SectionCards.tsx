@@ -108,6 +108,50 @@ export function FoldCard({
   )
 }
 
+/** The rows of a list filed under one category, its name over them. */
+export function CategoryRows({
+  title,
+  total,
+  children,
+}: {
+  title: string
+  /** Already written, « 27 € »; none when its one row says it. */
+  total?: string
+  children: ReactNode
+}) {
+  const { muted } = useTheme()
+  const small = { size: 15.5, weight: 600, color: muted } as const
+  return (
+    <View style={{ paddingBottom: 4 }}>
+      <View
+        style={{
+          gap: 12,
+          paddingTop: 9,
+          paddingHorizontal: 14,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+        }}
+      >
+        <T {...small} accessibilityRole="header" style={{ flexShrink: 1 }}>
+          {title}
+        </T>
+        {total && (
+          <T
+            {...small}
+            tabular
+            numberOfLines={1}
+            accessibilityLabel={`${total} par mois`}
+            maxFontSizeMultiplier={TIGHT_TEXT}
+          >
+            {total}
+          </T>
+        )}
+      </View>
+      {children}
+    </View>
+  )
+}
+
 /** A kind of thing to check inside « À vérifier »: its name, its rows. */
 export function FoldGroup({
   title,

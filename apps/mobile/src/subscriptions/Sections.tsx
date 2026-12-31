@@ -8,6 +8,7 @@ import {
   HIGH_CONFIDENCE,
 } from '@capi/shared/recurring'
 import {
+  byCategory,
   byMonthlyShare,
   sectionMonthlyCents,
 } from '@capi/shared/recurring-page'
@@ -26,7 +27,7 @@ import {
   ItemRow,
 } from './ItemRows'
 import { confirmItems } from './queries'
-import { FoldCard, FoldGroup, ListCard } from './SectionCards'
+import { CategoryRows, FoldCard, FoldGroup, ListCard } from './SectionCards'
 import { SECTIONS } from './sections'
 import type { PageSection } from './sections'
 
@@ -169,7 +170,8 @@ export function Suggestions({
 
 /**
  * One group of confirmed items (#545, #1878): its name and what it costs a
- * month on the page, then the biggest first in one card.
+ * month on the page, then its rows in one card, by category when there are
+ * several, the biggest first.
  */
 export function Debits({
   section,
@@ -187,20 +189,37 @@ export function Debits({
   const approx = items.every((item) => item.amountType === 'variable')
   const sign = items[0].direction === 'credit' ? '+' : ''
   const total = formatWholeEuros(sectionMonthlyCents(items))
+  // The incomes stay one list: their category says what the title does.
+  const groups = sign ? [] : byCategory(items)
+  const rowOf = (item: RecurringItemDto) => (
+    <ItemRow
+      key={item.id}
+      item={item}
+      today={today}
+      color={theme[section.tone]}
+      onPress={() => onOpen(item)}
+    />
+  )
   return (
     <ListCard
       title={section.title}
       total={`${approx ? '~ ' : ''}${sign}${total}`}
     >
-      {byMonthlyShare(items).map((item) => (
-        <ItemRow
-          key={item.id}
-          item={item}
-          today={today}
-          color={theme[section.tone]}
-          onPress={() => onOpen(item)}
-        />
-      ))}
+      {groups.length > 1
+        ? groups.map(({ key, title, items: own, monthlyCents }) => (
+            <CategoryRows
+              key={key}
+              title={title}
+              total={
+                monthlyCents === null
+                  ? undefined
+                  : formatWholeEuros(monthlyCents)
+              }
+            >
+              {own.map(rowOf)}
+            </CategoryRows>
+          ))
+        : byMonthlyShare(items).map(rowOf)}
     </ListCard>
   )
 }

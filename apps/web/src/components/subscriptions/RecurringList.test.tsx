@@ -38,6 +38,40 @@ describe('row lists of Abonnements (#291)', () => {
     expectRows(screen.getByRole('list'))
   })
 
+  it('files a section’s rows under their category (#1878)', () => {
+    const filed = (id: string, categoryName: string, yearly: number) =>
+      recurringItem({
+        id,
+        name: id,
+        categoryId: categoryName,
+        categoryName,
+        ownYearlyCostCents: yearly,
+      })
+    render(
+      <RecurringList
+        section={SECTIONS.subscription}
+        items={[
+          filed('Vidéo', 'Loisirs', 12_000),
+          filed('Nuage', 'Numérique', 6_000),
+          filed('Musique', 'Loisirs', 18_000),
+        ]}
+        today="2026-11-19"
+        onEdit={vi.fn()}
+      />,
+    )
+    const leisure = screen.getByRole('region', { name: 'Loisirs' })
+    expect(leisure).toHaveTextContent(/^Loisirs25\s€ par mois/)
+    expect(
+      within(leisure)
+        .getAllByRole('button')
+        .map((row) => row.getAttribute('aria-label')),
+    ).toEqual(['Modifier Musique', 'Modifier Vidéo'])
+    // One row alone: its amount is not written twice.
+    expect(screen.getByRole('region', { name: 'Numérique' })).toHaveTextContent(
+      /^NumériqueN/,
+    )
+  })
+
   it('does the same for the cancelled items', () => {
     render(
       <EndedSection

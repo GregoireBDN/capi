@@ -1,5 +1,6 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import {
+  byCategory,
   byMonthlyShare,
   sectionMonthlyCents,
 } from '@capi/shared/recurring-page'
@@ -22,8 +23,8 @@ export function sectionHeadingId(title: string) {
 
 /**
  * One group of confirmed items (#545, #1878): its name and what it costs a
- * month on the page, then the biggest first in one card. Tapping a row
- * opens the editor.
+ * month on the page, then its rows in one card, by category when there are
+ * several, the biggest first. Tapping a row opens the editor.
  */
 export function RecurringList({
   section,
@@ -33,9 +34,26 @@ export function RecurringList({
 }: RecurringListProps) {
   if (items.length === 0) return null
   const credit = items[0].direction === 'credit'
+  const headingId = sectionHeadingId(section.title)
+  // The incomes stay one list: their category says what the title does.
+  const groups = credit ? [] : byCategory(items)
+  const rowsOf = (rows: readonly RecurringItemDto[]) => (
+    <ul>
+      {rows.map((item) => (
+        <li key={item.id}>
+          <RecurringRow
+            item={item}
+            today={today}
+            color={section.color}
+            onEdit={onEdit}
+          />
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <ListCard
-      id={sectionHeadingId(section.title)}
+      id={headingId}
       title={section.title}
       total={
         <>
@@ -46,18 +64,27 @@ export function RecurringList({
         </>
       }
     >
-      <ul>
-        {byMonthlyShare(items).map((item) => (
-          <li key={item.id}>
-            <RecurringRow
-              item={item}
-              today={today}
-              color={section.color}
-              onEdit={onEdit}
-            />
-          </li>
-        ))}
-      </ul>
+      {groups.length > 1
+        ? groups.map((group) => {
+            const id = `${headingId}-${group.key}`
+            return (
+              <section key={group.key} aria-labelledby={id} className="pb-1">
+                <div className="text-muted-foreground flex items-baseline justify-between gap-3 px-2.5 pt-2 text-xs font-semibold">
+                  <h3 id={id} className="min-w-0 break-words">
+                    {group.title}
+                  </h3>
+                  {group.monthlyCents !== null && (
+                    <span className="shrink-0 tabular-nums">
+                      {formatWholeEuros(group.monthlyCents)}
+                      <span className="sr-only"> par mois</span>
+                    </span>
+                  )}
+                </div>
+                {rowsOf(group.items)}
+              </section>
+            )
+          })
+        : rowsOf(byMonthlyShare(items))}
     </ListCard>
   )
 }

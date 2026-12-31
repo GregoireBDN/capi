@@ -77,6 +77,49 @@ export function sectionMonthlyCents(items: readonly RecurringItem[]): number {
   )
 }
 
+const NO_CATEGORY = 'none'
+
+/** An item with its category's name, as the API sends it. */
+type Filed = RecurringItem & { categoryName: string | null }
+
+/** The items of a list filed under one category. */
+export interface CategoryGroup<T> {
+  /** The category's id, « none » without one. */
+  key: string
+  title: string
+  items: T[]
+  /** What they cost a month together; null when the one row says it. */
+  monthlyCents: number | null
+}
+
+/**
+ * A list of debits by category (#1878, the owner: « ranger les abonnements
+ * et les charges par catégorie »): the dearest category first, what has none
+ * last, the biggest item first in each.
+ */
+export function byCategory<T extends Filed>(
+  items: readonly T[],
+): CategoryGroup<T>[] {
+  const filed = new Map<string, T[]>()
+  for (const item of byMonthlyShare(items)) {
+    const key = item.categoryId ?? NO_CATEGORY
+    filed.set(key, [...(filed.get(key) ?? []), item])
+  }
+  return [...filed]
+    .map(([key, own]) => ({ key, own, cents: sectionMonthlyCents(own) }))
+    .sort(
+      (a, b) =>
+        Number(a.key === NO_CATEGORY) - Number(b.key === NO_CATEGORY) ||
+        b.cents - a.cents,
+    )
+    .map(({ key, own, cents }) => ({
+      key,
+      title: own[0].categoryName ?? 'Sans catégorie',
+      items: own,
+      monthlyCents: own.length > 1 ? cents : null,
+    }))
+}
+
 /** Prepaid plans whose renewal asks to keep or cancel them. */
 export function dueRenewals<
   T extends Pick<RecurringItem, 'renewalReminder' | 'renewalDate'>,
