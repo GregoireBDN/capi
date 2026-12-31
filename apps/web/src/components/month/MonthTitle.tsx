@@ -150,7 +150,7 @@ export function MonthTitleLabel({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent aria-describedby={undefined} className="gap-3">
-        <DialogTitle className="justify-center pl-[48px] font-semibold">
+        <DialogTitle className="pr-[48px] pl-2 font-semibold">
           {title}
         </DialogTitle>
         <div>{panel}</div>

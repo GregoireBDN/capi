@@ -12,9 +12,9 @@ interface YearArrowsProps {
 }
 
 /**
- * Thin blue ‹ › with nothing behind them, 44px to the finger: the year
- * before, the year after (the owner's « Flèches fines », 2026-12-31, over
- * round keys, « pas dingues »).
+ * Thin blue ‹ › in one white pill, 44px to the finger: the year before, the
+ * year after (the owner, 2026-12-31: « met leur un fond », never a pale round
+ * key each side of the year, « pas dingues »).
  */
 export function YearArrows({
   year,
@@ -30,7 +30,7 @@ export function YearArrows({
       aria-keyshortcuts={by < 0 ? 'ArrowLeft' : 'ArrowRight'}
       disabled={by < 0 ? year <= first : year >= last}
       onClick={() => onYearChange(year + by)}
-      className="text-primary hover:bg-month-band focus-visible:ring-ring/50 grid size-[2rem] shrink-0 place-items-center rounded-full transition outline-none focus-visible:ring-[3px] active:scale-90 disabled:pointer-events-none disabled:opacity-30"
+      className="text-primary hover:bg-month-band focus-visible:ring-ring/50 grid size-[2rem] shrink-0 place-items-center rounded-full transition outline-none focus-visible:ring-[3px] active:scale-90 disabled:pointer-events-none disabled:[&_svg]:opacity-30"
     >
       <Icon aria-hidden className="size-[1.25rem]" strokeWidth={2.4} />
     </button>
@@ -39,7 +39,10 @@ export function YearArrows({
     <div
       role="group"
       aria-label="Année"
-      className={cn('flex shrink-0 items-center', className)}
+      className={cn(
+        'bg-card raised-surface flex shrink-0 items-center rounded-full px-1',
+        className,
+      )}
     >
       {arrow('Année précédente', ChevronLeftIcon, -1)}
       {arrow('Année suivante', ChevronRightIcon, 1)}
@@ -47,7 +50,7 @@ export function YearArrows({
   )
 }
 
-/** The picker's year, big on the left, its thin ‹ › on the right. */
+/** The picker's year, big on the left, its ‹ › on the right. */
 export function YearTurn({
   large = false,
   ...arrows
@@ -69,8 +72,7 @@ export function YearTurn({
       >
         {arrows.year}
       </p>
-      {/* The arrow's ink, not its touch area, on the months' edge. */}
-      <YearArrows {...arrows} className="-mr-1" />
+      <YearArrows {...arrows} />
     </div>
   )
 }

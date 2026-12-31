@@ -9,9 +9,9 @@ import { T } from './T'
 const KEY = 44
 
 /**
- * A year big on the left, thin blue ‹ › on the right with nothing behind
- * them (the owner's « Flèches fines », 2026-12-31, over round keys, « pas
- * dingues »): the month picker's and « Documents »'.
+ * A year big on the left, thin blue ‹ › on the right in one white pill (the
+ * owner, 2026-12-31: « met leur un fond »): the month picker's and
+ * « Documents »'.
  */
 export function YearTurn({
   year,
@@ -43,10 +43,14 @@ export function YearTurn({
           height: KEY,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: disabled ? 0.3 : 1,
         }}
       >
-        <Icon size={28} color={theme.primary} strokeWidth={2.4} />
+        <Icon
+          size={26}
+          color={theme.primary}
+          strokeWidth={2.4}
+          opacity={disabled ? 0.3 : 1}
+        />
       </Press>
     )
   }
@@ -62,7 +66,15 @@ export function YearTurn({
       <T size={40} weight="figure" tabular accessibilityLiveRegion="polite">
         {String(year)}
       </T>
-      <View style={{ flexDirection: 'row' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          borderRadius: KEY / 2,
+          paddingHorizontal: 5,
+          backgroundColor: theme.card,
+          boxShadow: theme.shadow,
+        }}
+      >
         {arrow('Année précédente', ChevronLeft, -1)}
         {arrow('Année suivante', ChevronRight, 1)}
       </View>
