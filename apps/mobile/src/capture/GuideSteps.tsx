@@ -24,14 +24,21 @@ import { SETUP_ICONS } from './setup-icons'
  */
 
 const ROUND = 30
+/** Between the rounds and the card. */
+const GAP = 18
 /** What a panel holds around the card: its top, the rounds, the keys. */
 const AROUND = 242
 /** On a small screen the card keeps this, and the panel scrolls. */
 const LEAST = 330
 
 /** A step's card fills the panel, whatever the step (his ask, 2026-12-30). */
-const useCardHeight = () =>
-  Math.max(LEAST, Math.round(useWindowDimensions().height * TALL) - AROUND)
+const useCardHeight = (rounds: boolean) =>
+  Math.max(
+    LEAST,
+    Math.round(useWindowDimensions().height * TALL) -
+      AROUND +
+      (rounds ? 0 : ROUND + GAP),
+  )
 
 /** A word to find and tap in Raccourcis. */
 function Chip({ children }: { children: string }) {
@@ -185,9 +192,16 @@ function CopyKey({ text }: { text: string }) {
 }
 
 /** One step: its icon, its few words, what to tap. */
-function StepCard({ step, heard }: { step: SetupStep; heard: string }) {
+function StepCard({
+  step,
+  heard,
+  height,
+}: {
+  step: SetupStep
+  heard: string
+  height: number
+}) {
   const theme = useTheme()
-  const height = useCardHeight()
   // A drawn telephone is cut by the card: it stands on its foot, or hangs
   // from its top when what to tap is at the bottom of the screen.
   const low = step.screen?.foot !== undefined
@@ -269,15 +283,20 @@ export function GuideSteps({
 }) {
   const count = guide.steps.length
   const step = guide.steps[at]
-  const height = useCardHeight()
+  // Install, then ready: two steps need no rounds.
+  const rounds = count > 2
+  const height = useCardHeight(rounds)
   return (
-    <View style={{ gap: 18 }}>
-      {/* Install, then ready: two steps need no rounds. */}
-      {count > 2 && <Stepper count={count} at={at} onAt={onAt} />}
+    <View style={{ gap: GAP }}>
+      {rounds && <Stepper count={count} at={at} onAt={onAt} />}
       {step.installs ? (
         <InstallStep install={install} file={step.installs} height={height} />
       ) : (
-        <StepCard step={step} heard={stepHeard(step, at, count)} />
+        <StepCard
+          step={step}
+          heard={stepHeard(step, at, count)}
+          height={height}
+        />
       )}
     </View>
   )

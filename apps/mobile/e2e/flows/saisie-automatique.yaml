@@ -23,11 +23,15 @@ appId: ${APP_ID}
 - takeScreenshot: saisie-automatique-1-page
 - tapOn: 'Quand je paie.*'
 - extendedWaitUntil:
-    visible: 'Étape 1 sur 4.*'
+    visible: 'Installe le raccourci'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: saisie-automatique-2-etape-1
 - tapOn: 'Déjà installé'
+- extendedWaitUntil:
+    visible: 'Relie-le à Capi'
+    timeout: 30000
+- tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'Étape 2 sur 4.*'
     timeout: 30000

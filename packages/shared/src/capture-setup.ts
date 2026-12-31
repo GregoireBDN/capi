@@ -150,8 +150,8 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
         icon: 'card',
         say: 'À chaque paiement',
         does: [
-          { verb: 'Choisissez', tap: 'Transaction' },
-          { verb: 'Cochez', tap: 'Vos cartes' },
+          { verb: 'Choisis', tap: 'Transaction' },
+          { verb: 'Coche', tap: 'Tes cartes' },
           { verb: 'Puis', tap: 'Exécuter immédiatement' },
         ],
         screen: {
@@ -161,7 +161,7 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
           groups: [
             {
               label: 'Lorsque je touche',
-              rows: [{ text: 'Vos cartes', ticked: true, hit: true }],
+              rows: [{ text: 'Tes cartes', ticked: true, hit: true }],
             },
             {
               rows: [
@@ -206,7 +206,7 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
         icon: 'mic',
         say: 'C’est prêt',
         does: [
-          { verb: 'Dites', tap: '«\u00a0Dis Siri, Capi\u00a0»' },
+          { verb: 'D’abord', tap: '«\u00a0Dis Siri, Capi\u00a0»' },
           { verb: 'Puis', tap: '8 € café' },
           { verb: 'Ou le bouton Action\u00a0:', tap: 'Raccourci Capi' },
         ],
@@ -225,8 +225,8 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
         icon: 'share',
         say: 'C’est prêt',
         does: [
-          { verb: 'Sur une image, touchez', tap: 'Partager' },
-          { verb: 'Choisissez', tap: 'Capi-capture' },
+          { verb: 'Sur une image, touche', tap: 'Partager' },
+          { verb: 'Choisis', tap: 'Capi-capture' },
         ],
       },
     ],
