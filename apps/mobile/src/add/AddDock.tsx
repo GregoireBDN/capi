@@ -5,8 +5,8 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react-native'
-import { View } from 'react-native'
-import { mix, useTheme } from '#/lib/theme'
+import { deep, useTheme } from '#/lib/theme'
+import { DockFade } from '#/ui/DockFade'
 import { Press } from '#/ui/Press'
 import { StepDock } from '#/ui/StepDock'
 import { T } from '#/ui/T'
@@ -54,34 +54,31 @@ export function AddDock({
       onNext={onNext}
       above={
         step === 0 && (
-          <View
-            style={{
-              padding: 6,
-              borderRadius: 31,
-              backgroundColor: theme.panelCard,
-              boxShadow: theme.floating,
-            }}
-          >
+          <>
+            <DockFade />
             <Press
               sink={0.98}
               onPress={onToggleAll}
+              // The bar's height, full deep blue, as on the web (the owner's
+              // « Bleu nuit », #1834): neither a white category nor the blue
+              // of the chosen one.
               style={{
-                minHeight: 50,
-                borderRadius: 25,
+                minHeight: 60,
+                borderRadius: 30,
+                paddingHorizontal: 14,
                 flexDirection: 'row',
                 gap: 10,
                 alignItems: 'center',
                 justifyContent: 'center',
-                // Blue, as on the web: never taken for a category (#1834).
-                backgroundColor: mix(theme.primary, theme.panelCard, 0.22),
+                backgroundColor: deep(theme.primary),
               }}
             >
-              <Icon size={19} color={theme.primary} />
-              <T size={17} weight={600} color={theme.primary}>
+              <Icon size={20} color="#ffffff" />
+              <T size={17} weight={600} color="#ffffff">
                 {showAll ? 'Mes raccourcis' : name}
               </T>
             </Press>
-          </View>
+          </>
         )
       }
     />

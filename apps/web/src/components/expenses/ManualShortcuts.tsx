@@ -1,20 +1,30 @@
-import type { CSSProperties } from 'react'
-import { CategoryIcon, cn, OptionGroup, OptionTile, SheetDock } from '@capi/ui'
+import {
+  CategoryIcon,
+  cn,
+  deep,
+  OptionGroup,
+  OptionTile,
+  SheetDock,
+} from '@capi/ui'
 import { LayoutGridIcon, SearchIcon } from 'lucide-react'
 import type { CategoryDto } from '#/api/types.gen'
 import { CategoryTile } from '#/components/categories'
 import type { CategorySection } from '@capi/shared/category-sections'
 import type { ManualShortcut } from './manual-shortcuts'
 
-/** The dock's key: every category, or a search among those shown. */
+/**
+ * The dock's key: every category, or a search among those shown. Full deep
+ * blue (the owner's « Bleu nuit », #1834): neither a white category nor the
+ * blue of the chosen one.
+ */
 function MoreKey({ all, onMore }: { all: boolean; onMore: () => void }) {
   const Icon = all ? SearchIcon : LayoutGridIcon
   return (
     <button
       type="button"
       onClick={onMore}
-      style={{ '--fill': 'var(--primary)' } as CSSProperties}
-      className="flat-fill text-primary focus-visible:ring-ring/50 flex h-[44px] w-full items-center justify-center gap-2 rounded-full font-semibold outline-none focus-visible:ring-[3px]"
+      style={{ backgroundColor: deep('var(--primary)') }}
+      className="key-shadow focus-visible:ring-ring/50 flex h-[56px] w-full items-center justify-center gap-2 rounded-full font-semibold text-white transition-[filter] outline-none hover:brightness-110 focus-visible:ring-[3px] active:brightness-90"
     >
       <Icon aria-hidden className="size-[20px]" />
       <span className="cap-trim">
@@ -115,7 +125,6 @@ export function ManualShortcuts({
           ))}
         </OptionGroup>
       ))}
-      {/* Its frame where there is no dock (a modal on a computer). */}
       <div className="px-4 pt-2">
         <SheetDock>
           <MoreKey all={sections.length > 0} onMore={onMore} />
