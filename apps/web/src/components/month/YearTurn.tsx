@@ -12,9 +12,9 @@ interface YearArrowsProps {
 }
 
 /**
- * Thin blue ‹ › in one white pill, 44px to the finger: the year before, the
- * year after (the owner, 2026-12-31: « met leur un fond », never a pale round
- * key each side of the year, « pas dingues »).
+ * Blue ‹ › on two white discs side by side, raised like the panels' ✕, 44px
+ * to the finger: the year before, the year after (the owner's « Deux ronds
+ * blancs », 2026-12-31, never a pale key each side of the year).
  */
 export function YearArrows({
   year,
@@ -30,7 +30,7 @@ export function YearArrows({
       aria-keyshortcuts={by < 0 ? 'ArrowLeft' : 'ArrowRight'}
       disabled={by < 0 ? year <= first : year >= last}
       onClick={() => onYearChange(year + by)}
-      className="text-primary hover:bg-month-band focus-visible:ring-ring/50 grid size-[2rem] shrink-0 place-items-center rounded-full transition outline-none focus-visible:ring-[3px] active:scale-90 disabled:pointer-events-none disabled:[&_svg]:opacity-30"
+      className="bg-card raised-surface text-primary focus-visible:ring-ring/50 grid size-[2rem] shrink-0 place-items-center rounded-full transition outline-none focus-visible:ring-[3px] active:scale-90 disabled:pointer-events-none disabled:[&_svg]:opacity-30"
     >
       <Icon aria-hidden className="size-[1.25rem]" strokeWidth={2.4} />
     </button>
@@ -39,10 +39,7 @@ export function YearArrows({
     <div
       role="group"
       aria-label="Année"
-      className={cn(
-        'bg-card raised-surface flex shrink-0 items-center rounded-full px-1',
-        className,
-      )}
+      className={cn('flex shrink-0 items-center gap-2', className)}
     >
       {arrow('Année précédente', ChevronLeftIcon, -1)}
       {arrow('Année suivante', ChevronRightIcon, 1)}

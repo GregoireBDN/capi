@@ -72,7 +72,7 @@ export interface MonthPickerPanelProps {
   wholeYear?: WholeYearEntry
   /**
    * The phone's bottom sheet (the owner's « A · Cartes », 2026-12-18): the
-   * year big, its thin ‹ › (`YearTurn`), the shortcuts
+   * year big, its ‹ › (`YearTurn`), the shortcuts
    * side by side at the bottom, under the thumb.
    */
   large?: boolean

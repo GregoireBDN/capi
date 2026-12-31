@@ -44,9 +44,9 @@ export function YearTitleKeys(props: YearKeysProps) {
       first={min}
       last={max}
       onYearChange={onYearChange}
-      // As high as the line it ends, in reach on 44px all the same; no wider
-      // than its arrows, « Année 2026 » keeps its one line at 320px.
-      className="-my-2 px-0"
+      // As high as the line it ends, in reach on 44px all the same; closer
+      // at 320px, where « Année 2026 » keeps its one line.
+      className="-my-2 max-[340px]:-ml-1 max-[340px]:gap-0.5"
     />
   )
 }
