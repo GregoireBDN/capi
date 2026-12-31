@@ -23,7 +23,7 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
 import { openContact, openLink } from '#/owed/open'
-import { PersonDisc, contactPart } from '#/owed/PersonDisc'
+import { PersonDisc } from '#/owed/PersonDisc'
 import { everyContactQuery, setPayAhead } from '#/owed/queries'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -118,8 +118,6 @@ const ROW = {
   alignItems: 'center',
 } as const
 
-const ON_BAND = 'rgba(255,255,255,0.2)'
-
 /** A setting's white icon on a solid tile, Réglages' own look. */
 function Tile({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
   return (
@@ -139,11 +137,10 @@ function Tile({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
 }
 
 /**
- * One contact in a card of their own (#1783, the owner's « Bandeau à sa
- * couleur »): a band in the blue gone deep, their disc and name in
- * white, which opens their editor, then what is set for them, changed where
+ * One contact in a card of their own (#1783): a quiet, near-white head
+ * (#1846) with their disc and name, which opens their editor, then what is set for them, changed where
  * it is read. A page of settings: never an amount. An archived contact
- * keeps its band alone.
+ * keeps its head alone.
  */
 function ContactCard({ contact }: { contact: ContactDto }) {
   const theme = useTheme()
@@ -163,22 +160,11 @@ function ContactCard({ contact }: { contact: ContactDto }) {
           borderTopRightRadius: 30,
           borderBottomLeftRadius: archived ? 30 : 0,
           borderBottomRightRadius: archived ? 30 : 0,
-          backgroundColor: contactPart(theme),
+          backgroundColor: theme.head,
         }}
       >
-        <PersonDisc
-          name={contact.name}
-          size={56}
-          fill={ON_BAND}
-          ring="rgba(255,255,255,0.35)"
-        />
-        <T
-          size={22}
-          weight={600}
-          color="#ffffff"
-          numberOfLines={1}
-          style={{ flex: 1 }}
-        >
+        <PersonDisc name={contact.name} size={56} />
+        <T size={22} weight={600} numberOfLines={1} style={{ flex: 1 }}>
           {contact.name}
         </T>
         {!archived && (
@@ -189,10 +175,10 @@ function ContactCard({ contact }: { contact: ContactDto }) {
               borderRadius: 17,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: ON_BAND,
+              backgroundColor: theme.band,
             }}
           >
-            <Pencil size={16} color="#ffffff" strokeWidth={2.2} />
+            <Pencil size={16} color={theme.primary} strokeWidth={2.2} />
           </View>
         )}
       </Press>

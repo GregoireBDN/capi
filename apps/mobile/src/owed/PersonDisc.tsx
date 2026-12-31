@@ -42,7 +42,6 @@ export function PersonDisc({
   size = 36,
   linked = false,
   ring,
-  fill,
   photo: shown,
 }: {
   name: string
@@ -50,8 +49,6 @@ export function PersonDisc({
   linked?: boolean
   /** A border in this colour: the disc sits on a picture. */
   ring?: string
-  /** Under the initials instead of the blue: the disc sits on it. */
-  fill?: string
   /** The editor's own: the photo just picked, or null once taken off. */
   photo?: string | null
 }) {
@@ -73,7 +70,7 @@ export function PersonDisc({
           overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: fill ?? theme.primary,
+          backgroundColor: theme.primary,
           borderWidth: ring ? 2 : 0,
           borderColor: ring,
         }}
@@ -87,7 +84,7 @@ export function PersonDisc({
           <T
             size={size * 0.38}
             weight={600}
-            color={fill ? '#ffffff' : theme.onPrimary}
+            color={theme.onPrimary}
             allowFontScaling={false}
           >
             {initialsOf(name)}
