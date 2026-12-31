@@ -103,8 +103,11 @@ export function ManualAmountStep(props: ManualAmountStepProps) {
   const { id, amount, split, showError, direction, sign } = props
   return (
     <div
+      // The categories scroll under the dock, which stays: the panel itself
+      // would carry it away.
+      data-sheet-scroll=""
       className={cn(
-        '@container flex flex-1 flex-col justify-center px-4 pt-2 pb-5 text-center group-data-[side=editor]/sheet:justify-start',
+        '@container flex min-h-0 flex-1 flex-col justify-center-safe overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-2 pb-5 text-center group-data-[side=editor]/sheet:justify-start',
         // With the shortcuts, both rows clear « Toutes les catégories »
         // above the keyboard (#1231).
         props.shortcuts
