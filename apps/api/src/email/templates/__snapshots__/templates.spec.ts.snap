@@ -1,13 +1,13 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`friend-expenses > renders as before 1`] = `
-"Dépenses partagées
+"Remboursements
 
 Alex a ajouté 2 dépenses à partager.
 
-Restaurant · 19 nov.
+Restaurant, 19 novembre
 
-Courses · 21 nov.
+Courses, 21 novembre
 
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
 
@@ -29,11 +29,9 @@ Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=lin
 `;
 
 exports[`friend-repaid > renders as before 1`] = `
-"Dépenses partagées
+"Remboursements
 
-Alex t’a remboursé.
-
-Cinéma · 2 nov.
+Alex t’a remboursé le cinéma du 2 novembre.
 
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
 
@@ -100,13 +98,9 @@ Tes notifications se règlent dans Capi, Réglages."
 `;
 
 exports[`repayment-request > renders as before 1`] = `
-"Dépenses partagées
+"Remboursements
 
-Alex te demande un remboursement.
-
-Restaurant · 19 nov.
-
-Brasserie du Marché · 21 nov.
+Alex te demande un remboursement pour le restaurant du 19 novembre.
 
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
 

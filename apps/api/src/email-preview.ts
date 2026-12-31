@@ -4,6 +4,6 @@
  * Above both domains, since notifications sends through email (#1151).
  */
 import { writeEmailPreviews } from '#/email'
-import { NOTICE_EMAIL_PREVIEWS } from '#/notifications'
+import { NOTIFICATION_EMAIL_PREVIEWS } from '#/notifications'
 
-void writeEmailPreviews(NOTICE_EMAIL_PREVIEWS)
+void writeEmailPreviews(NOTIFICATION_EMAIL_PREVIEWS)

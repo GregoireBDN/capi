@@ -23,7 +23,7 @@ import { emailTokens as t } from '#/email/tokens'
  * Mail apps keep inline styles only, so every colour is inline. Dark mode:
  * Apple Mail reads `prefers-color-scheme` and gets the dark colours below
  * through the `c-*` classes; Gmail ignores media queries and darkens the
- * light colours by itself. The invitation stays white (`light`).
+ * light colours by itself. The invitation stays white.
  */
 
 const FONT =
@@ -53,13 +53,31 @@ const NARROW_CSS = `
 }`
 
 /**
- * On a computer: the words and the buttons on the left, the striking thing on
- * the right, so that the buttons show without scrolling. One column everywhere
- * else, which is also what a mail app that reads no `@media` keeps. A webmail
- * answers `@media` with its window's width, not its reading pane's: the `calc`
- * gives each part the whole width again in a pane under 600px.
+ * On a computer: the same column, centred and larger. The widest word stays
+ * under 480px, as a webmail answers `@media` with its window's width, not its
+ * reading pane's.
  */
-const WIDE_CSS = `
+const CENTRED_CSS = `
+@media (min-width: 760px) {
+  .mail { max-width: 680px !important; padding: 40px 0 !important; }
+  .mail p { text-align: center !important; }
+  .mail-eyebrow { font-size: 22px !important; }
+  .mail-name { font-size: 64px !important; }
+  .mail-title { font-size: 44px !important; }
+  .mail-lead { font-size: 21px !important; }
+  .mail-sentence { font-size: 64px !important; letter-spacing: -3px !important; margin-bottom: 24px !important; }
+  .mail-huge { font-size: 168px !important; letter-spacing: -9px !important; }
+  .mail-code { font-size: 136px !important; letter-spacing: -5px !important; }
+  .mail-hero { max-width: 560px !important; margin: 0 auto !important; }
+  .mail-actions { max-width: 416px !important; margin: 0 auto !important; }
+}`
+
+/**
+ * The invitation on a computer: the words and the buttons on the left, its
+ * iPhone on the right, so that the buttons show without scrolling. The `calc`
+ * gives each part the whole width again in a reading pane under 600px.
+ */
+const TWO_COLUMNS_CSS = `
 @media (min-width: 760px) {
   .mail { max-width: 868px !important; padding: 0 24px !important; }
   .mail-words, .mail-hero, .mail-actions {
@@ -67,15 +85,13 @@ const WIDE_CSS = `
     min-width: 46% !important; width: calc((600px - 100%) * 999) !important;
   }
   .mail-hero { float: right !important; }
+  .mail-words { padding-top: 128px !important; }
   .mail-actions { clear: left !important; padding: 20px 0 0 !important; }
   .mail-words p, .mail-actions .mail-note { text-align: left !important; }
   .mail-words p { margin-left: 0 !important; margin-right: 0 !important; }
-  .mail-tall { padding-top: 128px !important; }
   .mail-name { font-size: 60px !important; }
   .mail-title { font-size: 40px !important; }
   .mail-lead { font-size: 20px !important; }
-  .mail-whole { min-width: 100% !important; }
-  .mail-sentence { font-size: 76px !important; letter-spacing: -4px !important; }
 }`
 
 interface EmailLayoutProps {
@@ -86,14 +102,12 @@ interface EmailLayoutProps {
   title: string
   /** One sentence under the title. */
   lead?: ReactNode
-  /** The striking thing, on the right on a computer. */
+  /** The striking thing. */
   hero: ReactNode
   /** The buttons, then the small print. */
   children?: ReactNode
-  /** The iPhone is tall: the words beside it start lower on a computer. */
-  tall?: boolean
-  /** White in dark mode too: the invitation. */
-  light?: boolean
+  /** The invitation: white in dark mode too, in two columns on a computer. */
+  invitation?: boolean
 }
 
 export function EmailLayout({
@@ -103,14 +117,13 @@ export function EmailLayout({
   lead,
   hero,
   children,
-  tall = false,
-  light = false,
+  invitation = false,
 }: EmailLayoutProps) {
   const short = title.length <= SHORT_TITLE
   return (
-    <EmailPage preview={preview} light={light}>
-      <Section className={tall ? 'mail-words mail-tall' : 'mail-words'}>
-        <Text style={eyebrowText} className="c-accent">
+    <EmailPage preview={preview} invitation={invitation}>
+      <Section className="mail-words">
+        <Text style={eyebrowText} className="c-accent mail-eyebrow">
           {eyebrow}
         </Text>
         <Text
@@ -136,7 +149,7 @@ export function EmailLayout({
 interface EmailSentenceProps {
   preview: string
   eyebrow: string
-  /** Said in giant letters, over the whole width. */
+  /** Said in giant letters. */
   sentence: string
   lines: string[]
   children: ReactNode
@@ -152,8 +165,11 @@ export function EmailSentence({
 }: EmailSentenceProps) {
   return (
     <EmailPage preview={preview}>
-      <Section className="mail-words mail-whole">
-        <Text style={{ ...eyebrowText, ...left }} className="c-accent">
+      <Section className="mail-words">
+        <Text
+          style={{ ...eyebrowText, ...left }}
+          className="c-accent mail-eyebrow"
+        >
           {eyebrow}
         </Text>
         <Text style={sentenceText} className="c-fg mail-sentence">
@@ -174,20 +190,22 @@ export function EmailSentence({
 
 function EmailPage({
   preview,
-  light = false,
+  invitation = false,
   children,
 }: {
   preview: string
-  light?: boolean
+  invitation?: boolean
   children: ReactNode
 }) {
-  const scheme = light ? 'light' : 'light dark'
+  const scheme = invitation ? 'light' : 'light dark'
   return (
     <Html lang="fr">
       <Head>
         <meta name="color-scheme" content={scheme} />
         <meta name="supported-color-schemes" content={scheme} />
-        <style>{(light ? '' : DARK_CSS) + NARROW_CSS + WIDE_CSS}</style>
+        <style>
+          {NARROW_CSS + (invitation ? TWO_COLUMNS_CSS : DARK_CSS + CENTRED_CSS)}
+        </style>
       </Head>
       <Preview>{preview}</Preview>
       <Body className="c-page" style={page}>
@@ -398,6 +416,7 @@ const leadText: React.CSSProperties = {
   lineHeight: 1.4,
   margin: '0 18px 20px',
   textAlign: 'center',
+  textWrap: 'balance',
 }
 
 const left: React.CSSProperties = { textAlign: 'left' }

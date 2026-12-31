@@ -10,7 +10,7 @@ import {
 } from '#/database/schema'
 import type { FriendNoticeKind } from '#/database/schema/domain-enums'
 import type { NotificationMessage } from './notification-kinds'
-import { isSafeNotificationText } from './notification-text'
+import { claimLines, isSafeNotificationText } from './notification-text'
 import { NotificationsService } from './notifications.service'
 
 /** The notification kind (Réglages › Notifications) of each notice. */
@@ -34,14 +34,6 @@ const CLAIM_KINDS: readonly FriendNoticeKind[] = [
 ]
 
 const MAX_NAME = 40
-const MAX_LINES = 3
-const MAX_LINE = 44
-const MAX_BODY = 160
-const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
 
 /** A claim as its notification shows it: its title and day, no amount. */
 interface NoticeClaim {
@@ -134,9 +126,10 @@ export class FriendNoticesService implements OnModuleInit {
         : notice.linkId
           ? await this.myContactOnLink(notice.linkId)
           : await this.myContactFor(notice.fromUserId)
-    const name = contactId
-      ? await this.contactName(contactId)
-      : await this.userName(notice.fromUserId)
+    // A job cannot read the contact's name (#746): the account's then.
+    const name =
+      (contactId && (await this.contactName(contactId))) ??
+      (await this.userName(notice.fromUserId))
     const claimIds = group
       .map((item) => item.claimId)
       .filter((id): id is string => id !== null)
@@ -215,29 +208,6 @@ function shownName(name: string | null): string | null {
     isSafeNotificationText(trimmed)
     ? trimmed
     : null
-}
-
-/** The claims as lines « Title · 21 nov. », at most three and « et N autres ». */
-function claimLines(claims: NoticeClaim[]): string | undefined {
-  const lines = claims
-    .map((claim) => {
-      const day = SHORT_DATE.format(new Date(`${claim.bookedOn}T00:00:00Z`))
-      const text = claim.title.trim()
-      if (text === '') return day
-      const short =
-        text.length > MAX_LINE ? `${text.slice(0, MAX_LINE - 1)}…` : text
-      return `${short} · ${day}`
-    })
-    .filter(isSafeNotificationText)
-  const shown: string[] = []
-  for (const line of lines) {
-    const next = [...shown, line].join('\n')
-    if (shown.length === MAX_LINES || next.length > MAX_BODY - 14) break
-    shown.push(line)
-  }
-  const more = lines.length - shown.length
-  if (more > 0) shown.push(more === 1 ? 'et 1 autre' : `et ${more} autres`)
-  return shown.length > 0 ? shown.join('\n') : undefined
 }
 
 /**

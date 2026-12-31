@@ -5,7 +5,7 @@ const stopLink = { color: 'inherit', textDecoration: 'underline' }
 
 /** What a notification may be about: its blue word. */
 const SUBJECTS = {
-  bill: 'Dépenses partagées',
+  owed: 'Remboursements',
   friends: 'Tes amis',
   shared: 'Budget partagé',
   budget: 'Budget',
@@ -20,8 +20,9 @@ export type NotificationSubject = keyof typeof SUBJECTS
 
 interface NotificationEmailProps {
   about: NotificationSubject
-  title: string
-  /** The digest's titles, or the notification's one line. */
+  /** Said in giant letters. */
+  sentence: string
+  /** Under it: the digest's titles, the expenses, or nothing. */
   lines: string[]
   /** The page to open, a full URL. */
   openUrl: string
@@ -30,22 +31,22 @@ interface NotificationEmailProps {
 }
 
 /**
- * A notification sent by email (#721): the same short text as the phone's,
- * never an amount; the detail opens in Capi, after sign-in. Each kind but
- * security ones carries its « Ne plus recevoir » link (#580).
+ * A notification sent by email (#721): one whole sentence, never an amount;
+ * the detail opens in Capi, after sign-in. Each kind but security ones
+ * carries its « Ne plus recevoir » link (#580).
  */
 export function NotificationEmail({
   about,
-  title,
+  sentence,
   lines,
   openUrl,
   unsubscribeUrl,
 }: NotificationEmailProps) {
   return (
     <EmailSentence
-      preview={lines[0] ?? title}
+      preview={sentence}
       eyebrow={SUBJECTS[about]}
-      sentence={title}
+      sentence={sentence}
       lines={lines}
     >
       <EmailButton href={openUrl}>Ouvrir Capi</EmailButton>

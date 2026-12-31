@@ -6,7 +6,7 @@ import {
   noticeMessage,
   type NoticeFacts,
 } from '#/notifications/friend-notices.service'
-import { notificationSubject } from '#/notifications/notification-subject'
+import { noticeEmail } from '#/notifications/notification-email'
 import { InvitationEmail } from './invitation'
 import { NotificationEmail } from './notification'
 import { ResetPasswordEmail } from './reset-password'
@@ -50,15 +50,16 @@ const TEMPLATES = {
   'test-email': TestEmail({ sentAt: new Date('2026-11-30T18:00:00Z') }),
   notification: NotificationEmail({
     about: 'digest',
-    title: 'Résumé du jour',
+    sentence: 'Résumé du jour',
     lines: ['Budget Courses dépassé', 'Trois opérations à revoir'],
     openUrl: `${APP_URL}/dashboard`,
   }),
   // #580: a friend's request, with its « Ne plus recevoir » link.
   'repayment-request': NotificationEmail({
-    about: 'bill',
-    title: 'Alex te demande un remboursement',
-    lines: ['Restaurant · 19 nov.', 'Brasserie du Marché · 21 nov.'],
+    ...noticeEmail('repayment_requested', {
+      title: 'Alex te demande un remboursement',
+      body: 'Restaurant · 19 nov.',
+    }),
     openUrl: `${APP_URL}/owed/00000000-0000-4000-8000-000000000001`,
     unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=repayment_requested&t=y`,
   }),
@@ -85,9 +86,7 @@ function friendEmail(facts: Partial<NoticeFacts> & Pick<NoticeFacts, 'kind'>) {
     ...facts,
   })
   return NotificationEmail({
-    about: notificationSubject(NOTICE_NOTIFICATION_KIND[facts.kind]),
-    title: message.title,
-    lines: message.body ? message.body.split('\n') : [],
+    ...noticeEmail(NOTICE_NOTIFICATION_KIND[facts.kind], message),
     openUrl: `${APP_URL}${message.url}`,
     unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=${NOTICE_NOTIFICATION_KIND[facts.kind]}&t=y`,
   })

@@ -11,7 +11,6 @@ import type { ReactElement } from 'react'
 import { renderEmail } from './email.service'
 import { withDataUrls } from './inline-images'
 import { InvitationEmail } from './templates/invitation'
-import { NotificationEmail } from './templates/notification'
 import { ResetPasswordEmail } from './templates/reset-password'
 import { SignInCodeEmail } from './templates/sign-in-code'
 import { SignInLockedEmail } from './templates/sign-in-locked'
@@ -46,18 +45,11 @@ const EMAIL_PREVIEWS = {
   }),
   code: SignInCodeEmail({ code: '042917' }),
   test: TestEmail({ sentAt: new Date('2026-12-04T09:00:00Z') }),
-  'demande-remboursement': NotificationEmail({
-    about: 'bill',
-    title: 'Alex te demande un remboursement',
-    lines: ['Restaurant · 19 nov.', 'Brasserie du Marché · 21 nov.'],
-    openUrl: `${APP}/owed/exemple`,
-    unsubscribeUrl: `${APP}/ne-plus-recevoir?u=exemple&k=repayment_requested&t=exemple`,
-  }),
 }
 
 /**
- * Writes every email of `EMAIL_PREVIEWS` and `more` (the notices of #580,
- * given by notifications, #1151) to `email-previews/`.
+ * Writes every email of `EMAIL_PREVIEWS` and `more` (the notifications',
+ * given by their domain, #1151) to `email-previews/`.
  */
 export async function writeEmailPreviews(
   more: Readonly<Record<string, ReactElement>> = {},

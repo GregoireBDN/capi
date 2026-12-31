@@ -452,7 +452,7 @@ describe('noticeMessage', () => {
     })
     expect(message).toEqual({
       title: 'Nouvelles dépenses partagées',
-      body: 'Pizza · 3 nov.',
+      body: '1 nov.\nPizza · 3 nov.',
       url: '/owed',
     })
   })

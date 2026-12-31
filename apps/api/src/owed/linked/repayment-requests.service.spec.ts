@@ -359,7 +359,7 @@ describe('repaymentMessage', () => {
       ]),
     ).toEqual({
       title: 'Alex te demande un remboursement',
-      body: 'Dîner · 19 nov.\nCinéma · 21 nov.\nTaxi · 22 nov.\net 1 autre',
+      body: 'Dîner · 19 nov.\n20 nov.\nCinéma · 21 nov.\net 2 autres',
       url: '/owed/c1',
     })
     expect(repaymentMessage('Carte 1234567', 'c1', [])).toEqual({

@@ -2,7 +2,7 @@
 // Import it through this file only; its other files are internal (#971).
 export { AlertsModule } from './alerts/alerts.module'
 
-export { NOTICE_EMAIL_PREVIEWS } from './notice-email-previews'
+export { NOTIFICATION_EMAIL_PREVIEWS } from './notification-email-previews'
 export type { NotificationMessage } from './notification-kinds'
 export { NotificationsJob } from './notifications.job'
 export { NotificationsModule } from './notifications.module'

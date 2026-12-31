@@ -14,9 +14,13 @@ import {
   contactsTable,
   repaymentRequestsTable,
   sharedClaimsTable,
+  usersTable,
 } from '#/database/schema'
 import type { NotificationMessage } from '#/notifications/notification-kinds'
-import { isSafeNotificationText } from '#/notifications/notification-text'
+import {
+  claimLines,
+  isSafeNotificationText,
+} from '#/notifications/notification-text'
 import { NotificationsService } from '#/notifications/notifications.service'
 import { REPAYMENT_REQUEST_EVERY_DAYS } from './linked.schema'
 import type { RepaymentRequestStatusDto } from './repayment-requests.dto'
@@ -26,16 +30,6 @@ import { DAY_MS } from '#/common/durations'
 export const TOO_SOON_MESSAGE = 'One repayment request every 7 days'
 /** Answered (409) when the person owes nothing that can be asked. */
 export const NOTHING_TO_ASK_MESSAGE = 'Nothing to ask for'
-
-/** Lines of the notification (its body holds 160 characters). */
-const MAX_LINES = 3
-const MAX_LINE = 44
-const MAX_BODY = 160
-const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
 
 /**
  * « Demander » on a linked person's page (#580, the owner's « A · Sur la
@@ -124,6 +118,7 @@ export class RepaymentRequestsService implements OnModuleInit {
     const rows = await this.db
       .select({
         id: r.id,
+        fromUserId: r.fromUserId,
         claimIds: r.claimIds,
         contactId: sql<string>`case when ${l.fromUserId} = ${r.toUserId} then ${l.fromContactId} else ${l.toContactId} end`,
       })
@@ -132,9 +127,9 @@ export class RepaymentRequestsService implements OnModuleInit {
       .where(and(isNull(r.notifiedAt), sql`${r.toUserId} = app_user_id()`))
       .orderBy(asc(r.createdAt))
     for (const row of rows) {
-      // Outside a session the name may be under the user's key (#746):
-      // the message goes without it.
-      const name = await this.db
+      // Outside a session the contact's name may be under the user's key
+      // (#746): the asker's own account name then.
+      const contactName = await this.db
         .select({ name: contactsTable.name })
         .from(contactsTable)
         .where(eq(contactsTable.id, row.contactId))
@@ -145,6 +140,7 @@ export class RepaymentRequestsService implements OnModuleInit {
             throw error
           },
         )
+      const name = contactName ?? (await this.accountName(row.fromUserId))
       const claims = await claimsOf(this.db, row.claimIds)
       await this.notifications.notify(
         'repayment_requested',
@@ -153,6 +149,14 @@ export class RepaymentRequestsService implements OnModuleInit {
       )
       await this.db.update(r).set({ notifiedAt: now }).where(eq(r.id, row.id))
     }
+  }
+
+  private async accountName(userId: string): Promise<string | null> {
+    const [user] = await this.db
+      .select({ name: usersTable.name })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+    return user?.name ?? null
   }
 
   /** The accepted link behind one of the owner's contacts, if any. */
@@ -226,28 +230,10 @@ export function repaymentMessage(
     asker && isSafeNotificationText(asker) && asker.length <= 40
       ? `${asker} te demande un remboursement`
       : 'Demande de remboursement'
-  const lines = claims
-    .map((claim) => {
-      const day = SHORT_DATE.format(new Date(`${claim.bookedOn}T00:00:00Z`))
-      const text = claim.title.trim()
-      if (text === '') return day
-      const short =
-        text.length > MAX_LINE ? `${text.slice(0, MAX_LINE - 1)}…` : text
-      return `${short} · ${day}`
-    })
-    .filter(isSafeNotificationText)
-  // The queue holds 160 characters: room is kept for « et N autres ».
-  const shown: string[] = []
-  for (const line of lines) {
-    const next = [...shown, line].join('\n')
-    if (shown.length === MAX_LINES || next.length > MAX_BODY - 14) break
-    shown.push(line)
-  }
-  const more = lines.length - shown.length
-  if (more > 0) shown.push(more === 1 ? 'et 1 autre' : `et ${more} autres`)
+  const body = claimLines(claims)
   return {
     title,
-    ...(shown.length > 0 ? { body: shown.join('\n') } : {}),
+    ...(body ? { body } : {}),
     url: `/owed/${contactId}`,
   }
 }
