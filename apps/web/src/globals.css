@@ -879,26 +879,24 @@ img[data-broken] {
   }
 }
 
-/* A group's tabs: the header's second line, whole or folded, until a
-   computer has room for them in the title's own. */
-@media (width < 72rem) {
-  [data-page-header][data-group] {
-    --head-tabs: 54px;
-    /* The list is theirs: close under them. */
-    margin-block-end: 16px;
-  }
-  [data-page-header][data-group] > [data-page-header-bar] {
-    padding-block-end: var(--head-tabs);
-  }
-  [data-head-tabs] {
-    position: absolute;
-    inset: auto 1rem 0;
-  }
-  [data-page-header][data-folded] [data-head-tabs] {
-    bottom: 8px;
-  }
+/* A group's tabs: the header's second line on every width, whole or folded
+   (the owner, 2026-12-31: on a computer too, never beside the title). */
+[data-page-header][data-group] {
+  --head-tabs: 54px;
+  /* The list is theirs: close under them. */
+  margin-block-end: 16px;
 }
-@media (40rem <= width < 72rem) {
+[data-page-header][data-group] > [data-page-header-bar] {
+  padding-block-end: var(--head-tabs);
+}
+[data-head-tabs] {
+  position: absolute;
+  inset: auto 1rem 0;
+}
+[data-page-header][data-folded] [data-head-tabs] {
+  bottom: 8px;
+}
+@media (width >= 40rem) {
   [data-head-tabs] {
     inset-inline: 1.5rem;
   }

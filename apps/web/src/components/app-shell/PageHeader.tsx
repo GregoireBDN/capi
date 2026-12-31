@@ -212,9 +212,8 @@ function HeaderDescription({
 
 /**
  * The group's tabs, in the header on every width (the owner, 2026-12-31:
- * « qu'elle soit intégrée même au header »): on a computer in the title's
- * line, on a phone or a narrow window a line of their own under it
- * (`globals.css`), folded or not.
+ * « qu'elle soit intégrée même au header »): a line of their own right under
+ * the title (`globals.css`), folded or not.
  */
 function GroupTabs({ group }: Pick<PageHeaderProps, 'group'>) {
   if (!group) return null
@@ -223,7 +222,7 @@ function GroupTabs({ group }: Pick<PageHeaderProps, 'group'>) {
       data-head-part
       data-head-tabs
       // The narrowest phones: a step smaller, the three names whole.
-      className="max-[360px]:[&_button]:text-[0.8rem] min-[72rem]:-my-2 min-[72rem]:w-[15rem] min-[72rem]:shrink-0"
+      className="max-[360px]:[&_button]:text-[0.8rem]"
     >
       {group.tabs}
     </div>
@@ -327,8 +326,6 @@ export function PageHeader({
               className={cn(
                 'relative',
                 lead && 'min-w-0 flex-1',
-                // Its tabs right beside it, on a computer.
-                group && 'min-[72rem]:mr-3 min-[72rem]:flex-none',
                 FOLDED.column,
               )}
             >

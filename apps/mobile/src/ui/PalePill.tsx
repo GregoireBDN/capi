@@ -14,6 +14,7 @@ export function PalePill({
   label,
   disabled = false,
   busy = false,
+  full = false,
   onPress,
 }: {
   icon?: LucideIcon
@@ -22,10 +23,13 @@ export function PalePill({
   label: string
   disabled?: boolean
   busy?: boolean
+  /** In full blue: what adds (`AddPill`). */
+  full?: boolean
   onPress: () => void
 }) {
   const theme = useTheme()
   const off = disabled || busy
+  const ink = full ? theme.onPrimary : theme.primary
   return (
     <Press
       sink={0.94}
@@ -44,21 +48,16 @@ export function PalePill({
         flexDirection: 'row',
         alignItems: 'center',
         opacity: disabled ? 0.4 : 1,
-        backgroundColor: theme.band,
+        backgroundColor: full ? theme.primary : theme.band,
       }}
     >
       {busy ? (
-        <ActivityIndicator size="small" color={theme.primary} />
+        <ActivityIndicator size="small" color={ink} />
       ) : (
-        Icon && <Icon size={17} color={theme.primary} strokeWidth={2.6} />
+        Icon && <Icon size={17} color={ink} strokeWidth={2.6} />
       )}
       {word && (
-        <T
-          size={16}
-          weight={600}
-          color={theme.primary}
-          allowFontScaling={false}
-        >
+        <T size={16} weight={600} color={ink} allowFontScaling={false}>
           {word}
         </T>
       )}
