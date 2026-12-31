@@ -12,6 +12,7 @@ import {
   storeDetected,
 } from './detection'
 import { keepSeriesRows } from './series-rows'
+import { splitMergedItems } from './split-merged'
 import { type Executor, seriesTransactions } from './series-transactions'
 
 /** Rows booked on one of the owner's accounts (#359). */
@@ -38,6 +39,9 @@ export async function detectIn(
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext('recurring_items_detect'))`,
   )
+  // Before the series are read: an item made before its merchant was split
+  // by price (#1832) takes the series of its own price.
+  await splitMergedItems(tx)
   const [transactions, existing, categories] = await Promise.all([
     seriesTransactions(tx, hasAccount),
     tx.select().from(recurringItemsTable),
