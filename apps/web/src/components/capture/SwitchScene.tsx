@@ -5,7 +5,7 @@ import {
   switchSceneAt,
 } from '@capi/shared/switch-scene'
 import type { SwitchScene as Scene } from '@capi/shared/switch-scene'
-import { ChevronRightIcon, SmartphoneNfcIcon } from 'lucide-react'
+import { ChevronRightIcon, WalletCardsIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
@@ -18,6 +18,8 @@ function draw(root: HTMLElement, scene: Scene) {
     if (node) Object.assign(node.style, values)
   }
   style('block', { height: `${SWITCH_LINE * (1 + scene.open)}px` })
+  style('shortcut', { opacity: String(1 - scene.edit) })
+  style('payment', { opacity: String(scene.edit) })
   style('settings', { opacity: String(scene.open) })
   style('arrow', { transform: `rotate(${90 * scene.open}deg)` })
   style('on', { opacity: String(scene.on) })
@@ -61,17 +63,32 @@ export function SwitchScene() {
     >
       <div
         data-part="block"
-        className="bg-primary/12 overflow-hidden rounded-[22px] text-[17px] leading-none font-semibold"
+        className="bg-primary/12 relative overflow-hidden rounded-[22px] text-[17px] leading-none font-semibold"
         style={{ height: SWITCH_LINE }}
       >
         <div
-          className="flex items-center gap-3 px-4"
+          data-part="shortcut"
+          className="absolute inset-x-0 top-0 flex items-center px-4"
           style={{ height: SWITCH_LINE }}
         >
-          <span className="key-primary flex size-[38px] shrink-0 items-center justify-center rounded-[11px]">
-            <SmartphoneNfcIcon className="size-[20px]" />
+          Capi
+          <span className="bg-card ml-auto flex h-[40px] w-[100px] items-center justify-center rounded-full">
+            Modifier
           </span>
-          Paiement
+        </div>
+        <div
+          data-part="payment"
+          className="flex items-center gap-[10px] px-4"
+          style={{ height: SWITCH_LINE, opacity: 0 }}
+        >
+          <span className="key-primary flex size-[38px] shrink-0 items-center justify-center rounded-[11px]">
+            <WalletCardsIcon className="size-[20px]" />
+          </span>
+          <span className="text-left text-[14px] leading-[18px] whitespace-nowrap">
+            N’importe quelle carte
+            <br />
+            est présentée
+          </span>
           <span
             data-part="arrow"
             className="bg-card text-primary ml-auto flex size-[36px] items-center justify-center rounded-full"

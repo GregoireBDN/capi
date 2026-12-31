@@ -5,7 +5,7 @@ import {
   switchSceneAt,
 } from '@capi/shared/switch-scene'
 import type { SwitchScene as Scene } from '@capi/shared/switch-scene'
-import { ChevronRight, SmartphoneNfc } from 'lucide-react-native'
+import { ChevronRight, WalletCards } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
@@ -55,6 +55,8 @@ export function SwitchScene() {
   const arrow = useAnimatedStyle(() => ({
     transform: [{ rotate: `${90 * scene.value.open}deg` }],
   }))
+  const shortcut = useAnimatedStyle(() => ({ opacity: 1 - scene.value.edit }))
+  const payment = useAnimatedStyle(() => ({ opacity: scene.value.edit }))
   const settings = useAnimatedStyle(() => ({ opacity: scene.value.open }))
   return (
     <View
@@ -73,17 +75,32 @@ export function SwitchScene() {
           block,
         ]}
       >
-        <View style={LINE}>
-          <View style={[styles.tile, { backgroundColor: theme.primary }]}>
-            <SmartphoneNfc size={20} color={theme.onPrimary} />
+        <Animated.View style={[LINE, styles.over, shortcut]}>
+          <Name>Capi</Name>
+          <View style={[styles.edit, { backgroundColor: theme.card }]}>
+            <T size={17} weight={600} maxFontSizeMultiplier={1}>
+              Modifier
+            </T>
           </View>
-          <Name>Paiement</Name>
+        </Animated.View>
+        <Animated.View style={[LINE, { gap: 10 }, payment]}>
+          <View style={[styles.tile, { backgroundColor: theme.primary }]}>
+            <WalletCards size={20} color={theme.onPrimary} />
+          </View>
+          <T
+            size={14}
+            weight={600}
+            maxFontSizeMultiplier={1}
+            style={{ flex: 1, lineHeight: 18 }}
+          >
+            {'N’importe quelle carte\nest présentée'}
+          </T>
           <Animated.View
             style={[styles.arrow, { backgroundColor: theme.card }, arrow]}
           >
             <ChevronRight size={20} strokeWidth={2.8} color={theme.primary} />
           </Animated.View>
-        </View>
+        </Animated.View>
         <Animated.View style={[LINE, settings]}>
           <Name>Automatisation</Name>
           <Toggle scene={scene} />
@@ -144,6 +161,14 @@ function Finger({ scene }: { scene: SharedValue<Scene> }) {
 }
 
 const styles = StyleSheet.create({
+  over: { position: 'absolute', top: 0, left: 0, right: 0 },
+  edit: {
+    width: 100,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tile: {
     width: 38,
     height: 38,
