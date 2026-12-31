@@ -251,6 +251,79 @@ describe('detectRecurring', () => {
     expect(series.confidence).toBeGreaterThanOrEqual(0.3)
   })
 
+  describe('a price that changes several times (#1839)', () => {
+    const energy = (amounts: number[]) =>
+      only(
+        detectRecurring(
+          monthly(
+            '2026-10-25',
+            amounts.length,
+            (i) => -amounts[i],
+            'PRLV SEPA ENERGIE EXEMPLE',
+          ),
+          TODAY,
+        ),
+        'ENERGIE EXEMPLE',
+      )
+    const times = (count: number, cents: number) =>
+      Array.from({ length: count }, () => cents)
+
+    it('follows the latest price after three changes', () => {
+      expect(
+        energy([
+          ...times(6, 5_000),
+          ...times(4, 6_500),
+          ...times(5, 7_800),
+          ...times(3, 8_500),
+        ]),
+      ).toMatchObject({
+        amountType: 'fixed',
+        typicalAmountCents: 8_500,
+        previousAmountCents: 7_800,
+        priceChangeCents: 700,
+        priceChangedOn: '2026-08-25',
+      })
+    })
+
+    it('takes a new price from its first charge', () => {
+      expect(
+        energy([
+          ...times(6, 5_000),
+          ...times(4, 6_500),
+          ...times(5, 7_800),
+          8_500,
+        ]),
+      ).toMatchObject({
+        amountType: 'fixed',
+        typicalAmountCents: 8_500,
+        priceChangeCents: 700,
+        priceChangedOn: '2026-10-25',
+      })
+    })
+
+    it('leaves an odd bill between two prices out of the change', () => {
+      expect(
+        energy([...times(8, 5_000), 20_000, ...times(3, 6_500)]),
+      ).toMatchObject({
+        amountType: 'fixed',
+        typicalAmountCents: 6_500,
+        previousAmountCents: 5_000,
+        priceChangedOn: '2026-08-25',
+      })
+    })
+
+    it('sees no change once back at the same price after an odd bill', () => {
+      expect(
+        energy([...times(8, 6_500), 20_000, ...times(3, 6_500)]),
+      ).toMatchObject({
+        amountType: 'fixed',
+        typicalAmountCents: 6_500,
+        priceChangeCents: null,
+        priceChangedOn: null,
+      })
+    })
+  })
+
   it('detects recurring income (credits) separately from debits', () => {
     const rows = [
       ...monthly(

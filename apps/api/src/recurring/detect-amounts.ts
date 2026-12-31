@@ -39,10 +39,53 @@ function priceSegments(run: readonly Occurrence[]): Occurrence[][] {
   return segments
 }
 
+/** Charges in a row at one price that make it a settled price. */
+const SETTLED_CHARGES = 3
+/** Lowest stability of a series whose price is settled. */
+const SETTLED_STABILITY = 0.7
+
 /**
- * Fixed when every amount is the same price, or when the price changed at
- * most twice and each intermediate price was charged at least twice (a price
- * increase); variable otherwise.
+ * Whether the price changed at most twice, each intermediate price charged
+ * at least twice (a price increase). The first segment may be cut short by
+ * the start of the history.
+ */
+function changesByStep(segments: readonly Occurrence[][]): boolean {
+  return (
+    segments.length <= 3 && segments.slice(1, -1).every((s) => s.length >= 2)
+  )
+}
+
+/**
+ * Whether the latest charge is at a settled price, or the first ones after
+ * one (a new price), whatever came before (#1839): an energy plan revised
+ * every year, or one odd bill between two prices.
+ */
+function settled(segments: readonly Occurrence[][]): boolean {
+  return segments.slice(-2).some((s) => s.length >= SETTLED_CHARGES)
+}
+
+/**
+ * The charges at the price before the current one: an odd bill in between
+ * is no price, and back at the same price after it, nothing changed.
+ */
+function priceBefore(
+  segments: readonly Occurrence[][],
+): Occurrence[] | undefined {
+  if (segments.length <= 2) return segments.at(-2)
+  const before = segments
+    .slice(0, -1)
+    .filter((s) => s.length >= 2)
+    .at(-1)
+  const [current] = segments.at(-1)!
+  return before && samePrice(before[0].amountCents, current.amountCents)
+    ? undefined
+    : before
+}
+
+/**
+ * Fixed when every amount is the same price, when the price changed by
+ * step or when it is settled now; variable otherwise. A fixed series is at
+ * its latest price, a variable one at the median of its recent amounts.
  */
 export function analyzeAmounts(run: readonly Occurrence[]): AmountAnalysis {
   const amounts = run.map((o) => o.amountCents)
@@ -50,12 +93,9 @@ export function analyzeAmounts(run: readonly Occurrence[]): AmountAnalysis {
   const spread =
     all === 0 ? 0 : median(amounts.map((a) => Math.abs(a - all))) / all
   const segments = priceSegments(run)
-  // The first segment may be cut short by the start of the history.
-  const steps =
-    segments.length <= 3 && segments.slice(1, -1).every((s) => s.length >= 2)
-  if (segments.length === 1 || steps) {
+  if (changesByStep(segments) || settled(segments)) {
     const current = segments.at(-1)!
-    const previous = segments.at(-2)
+    const previous = priceBefore(segments)
     return {
       amountType: 'fixed',
       typicalAmountCents: median(current.map((o) => o.amountCents)),
@@ -64,7 +104,7 @@ export function analyzeAmounts(run: readonly Occurrence[]): AmountAnalysis {
         : null,
       priceChangedOn: previous ? current[0].date : null,
       spread,
-      stability: 1 - 0.05 * (segments.length - 1),
+      stability: Math.max(SETTLED_STABILITY, 1 - 0.05 * (segments.length - 1)),
     }
   }
   const recent = amounts.slice(-12)
