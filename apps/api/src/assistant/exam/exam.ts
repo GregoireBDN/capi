@@ -15,7 +15,7 @@ export interface ExamScore {
   readonly mistakes: readonly { phrase: ExamPhrase; got: Recognised }[]
 }
 
-/** Runs the exam on a way of understanding: by words, or by the engine. */
+/** Runs the exam on a way of understanding. */
 export function runExam(
   recognise: (question: string) => Recognised,
   phrases: readonly ExamPhrase[] = EXAM_PHRASES,

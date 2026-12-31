@@ -2,7 +2,7 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). Left: the engine (#1669), entries (#1675), files (#1676), the voice (#1677, #1678).
+Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). Left: entries (#1675), files (#1676), the voice (#1677, #1678).
 
 ## In short
 
@@ -25,7 +25,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
    - **several things at once** (`several.ts`): « courses et restos » are added up, one row each, « tout sauf le loyer » takes the rent out;
    - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
    - **whether, or the next time** (#1714): « mon loyer est passé ? », « j'ai déjà payé… ? » (`done`), « je tiens mon budget ? » (`within`, `over`), « quand est-ce que je touche mon salaire ? » (`coming`, against « quand j'ai touché », `when`); « quel jour je dépense le plus » is a habit (`weekday`), « quel jour j'ai le plus dépensé » one day (`day`).
-3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 929 example phrases of `phrases/` (`recognise.ts`, by words; by a small sentence model once #1669 is built).
+3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 929 example phrases of `phrases/` (`recognise.ts`, by the words they share; [no engine](#no-engine-1669)).
 4. **A broad question** (#1809; `broad.ts`): « des infos sur… », « parle-moi de… », « dis-moi tout sur… » are taken out first, and only say that all there is on a thing is asked. They never go on from the question before, unless they point back (« dis-moi tout là-dessus »).
 5. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
 
@@ -171,6 +171,19 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 - **The use cases** (`exam/cases/`, 590): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
-- **The example phrases alone** (225, `exam/phrases`): 74 % the first time, 89 % among the choices, 4 % sure and wrong; 87 %, 94 % and 3 % with the engine, measured apart (#1669).
+- **The example phrases alone** (230, `exam/phrases`): 72 % the first time, 89 % among the choices, 3 % sure and wrong.
+- **209 newer questions**, only the request marked (2026-12-31): 76 % right, 93 % right or among the choices. The 51 missed are #1887.
 
 A right reading is not yet a right answer: before a release, put the questions to a running API with the demo data and read what it says.
+
+### No engine (#1669)
+
+A small sentence model beside the API was to do the comparing in place of the words. Measured again once the whole sentence was read (EmbeddingGemma 300M, 2026-12-31), the owner chose to go without:
+
+| The request is right        | Words | Engine | Engine over the rules |
+| --------------------------- | ----- | ------ | --------------------- |
+| 209 new questions           | 76 %  | 79 %   | 83 %                  |
+| The exam's phrases          | 80 %  | 83 %   | 86 %                  |
+| The use cases, one question | 100 % | 100 %  | 99 %                  |
+
+The rules decide 8 questions in 10 before anything is compared, so it had little left to say, for 0.9 GB of memory at all times on a server of 8. Most misses are a rule that speaks too soon: repaired in `reading/`, for nothing.
