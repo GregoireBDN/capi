@@ -1,5 +1,5 @@
 {
-  "id": "442dc1af-d9c8-4abe-9664-29835e23ef5b",
+  "id": "755084ea-b33f-4422-b7ba-38c57639a87a",
   "prevId": "ead6abf1-98ba-4984-87dd-a5005c31ccbd",
   "version": "7",
   "dialect": "postgresql",
@@ -143,12 +143,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "app_opened_at": {
-          "name": "app_opened_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -185,10 +179,6 @@
         "users_second_factor_failures_positive": {
           "name": "users_second_factor_failures_positive",
           "value": "\"users\".\"second_factor_failures\" >= 0"
-        },
-        "users_app_opened_by_user": {
-          "name": "users_app_opened_by_user",
-          "value": "\"users\".\"role\" = 'user' or \"users\".\"app_opened_at\" is null"
         },
         "users_admin_not_tester": {
           "name": "users_admin_not_tester",
@@ -13495,6 +13485,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "claim_ids": {
+          "name": "claim_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": false
+        },
         "deliver_after": {
           "name": "deliver_after",
           "type": "timestamp with time zone",
@@ -13555,6 +13551,10 @@
         "notification_queue_text_has_no_amount": {
           "name": "notification_queue_text_has_no_amount",
           "value": "\"notification_queue\".\"title\" !~ '€|[0-9][.,][0-9]{2}|[0-9]{5}' and (\"notification_queue\".\"body\" is null or \"notification_queue\".\"body\" !~ '€|[0-9][.,][0-9]{2}|[0-9]{5}')"
+        },
+        "notification_queue_claims_count": {
+          "name": "notification_queue_claims_count",
+          "value": "\"notification_queue\".\"claim_ids\" is null or cardinality(\"notification_queue\".\"claim_ids\") between 1 and 100"
         },
         "notification_queue_url_is_app_path": {
           "name": "notification_queue_url_is_app_path",
@@ -16375,281 +16375,6 @@
         "tester_feedback_settled_when_done": {
           "name": "tester_feedback_settled_when_done",
           "value": "(\"tester_feedback\".\"state\" = 'done') = (\"tester_feedback\".\"settled_at\" is not null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.announcement_people": {
-      "name": "announcement_people",
-      "schema": "",
-      "columns": {
-        "announcement_id": {
-          "name": "announcement_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "audience": {
-          "name": "audience",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "announcement_people_user_id_users_id_fk": {
-          "name": "announcement_people_user_id_users_id_fk",
-          "tableFrom": "announcement_people",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "announcement_people_announcement_fk": {
-          "name": "announcement_people_announcement_fk",
-          "tableFrom": "announcement_people",
-          "tableTo": "announcements",
-          "columnsFrom": [
-            "announcement_id",
-            "audience"
-          ],
-          "columnsTo": [
-            "id",
-            "audience"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "announcement_people_announcement_id_user_id_pk": {
-          "name": "announcement_people_announcement_id_user_id_pk",
-          "columns": [
-            "announcement_id",
-            "user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "announcement_people_named": {
-          "name": "announcement_people_named",
-          "value": "\"announcement_people\".\"audience\" in ('away', 'picked')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.announcement_views": {
-      "name": "announcement_views",
-      "schema": "",
-      "columns": {
-        "announcement_id": {
-          "name": "announcement_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_shown_on": {
-          "name": "last_shown_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "done_at": {
-          "name": "done_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "announcement_views_announcement_id_announcements_id_fk": {
-          "name": "announcement_views_announcement_id_announcements_id_fk",
-          "tableFrom": "announcement_views",
-          "tableTo": "announcements",
-          "columnsFrom": [
-            "announcement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "announcement_views_user_id_users_id_fk": {
-          "name": "announcement_views_user_id_users_id_fk",
-          "tableFrom": "announcement_views",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "announcement_views_announcement_id_user_id_pk": {
-          "name": "announcement_views_announcement_id_user_id_pk",
-          "columns": [
-            "announcement_id",
-            "user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.announcements": {
-      "name": "announcements",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "page": {
-          "name": "page",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "audience": {
-          "name": "audience",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "repeat": {
-          "name": "repeat",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ends_on": {
-          "name": "ends_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stopped_at": {
-          "name": "stopped_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "announcements_id_audience_unique": {
-          "name": "announcements_id_audience_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "audience"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "announcements_kind_known": {
-          "name": "announcements_kind_known",
-          "value": "\"announcements\".\"kind\" in ('app', 'code', 'text')"
-        },
-        "announcements_audience_known": {
-          "name": "announcements_audience_known",
-          "value": "\"announcements\".\"audience\" in ('everyone', 'testers', 'without_app', 'without_code', 'away', 'picked')"
-        },
-        "announcements_repeat_known": {
-          "name": "announcements_repeat_known",
-          "value": "\"announcements\".\"repeat\" in ('once', 'daily')"
-        },
-        "announcements_page_known": {
-          "name": "announcements_page_known",
-          "value": "\"announcements\".\"page\" in ('statements', 'budget', 'accounts', 'notifications', 'modules')"
-        },
-        "announcements_words_when_written": {
-          "name": "announcements_words_when_written",
-          "value": "(\"announcements\".\"kind\" = 'text') = (\"announcements\".\"title\" is not null) and (\"announcements\".\"kind\" = 'text' or (\"announcements\".\"body\" is null and \"announcements\".\"page\" is null))"
-        },
-        "announcements_title_short": {
-          "name": "announcements_title_short",
-          "value": "char_length(btrim(\"announcements\".\"title\")) between 1 and 40"
-        },
-        "announcements_body_short": {
-          "name": "announcements_body_short",
-          "value": "char_length(btrim(\"announcements\".\"body\")) between 1 and 120"
-        },
-        "announcements_ends_after_start": {
-          "name": "announcements_ends_after_start",
-          "value": "\"announcements\".\"ends_on\" - \"announcements\".\"starts_on\" between 0 and 89"
         }
       },
       "isRLSEnabled": false

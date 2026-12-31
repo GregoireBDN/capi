@@ -1,6 +1,6 @@
 # Register of processing activities (Art. 30)
 
-Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-10 (#571, vault #789, Google sign-in #896, Google Drive #898); entry 7 on 2026-12-29 (#1523), entry 9 on 2026-12-31 (#1850).
+Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-10 (#571, vault #789, Google sign-in #896, Google Drive #898); entry 7 on 2026-12-29 (#1523); entry 3 (#1844) and entry 9 (#1850) on 2026-12-31.
 
 People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Remboursements », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
 
@@ -27,7 +27,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: invitations, welcome, address verification, password reset, account locked after too many wrong passwords (#565), reminders the user switched on (#721–#724).
 - **Legal basis**: contract for service emails; **consent** for push notifications (the browser's or the installed app's permission plus the user's switch in Réglages › Notifications), withdrawn at any time there, in the browser or in the phone's settings.
-- **Data**: email address, display name; push subscription endpoint and keys per device; the installed app's device token, model and name per phone (#1501); notification preferences and options (thresholds, delays, the categories or accounts a notice watches, #725), quiet hours, what an alert already told (ids and dates only, #725), queued notifications (title and page only, never an amount or a label, checked by the database).
+- **Data**: email address, display name; push subscription endpoint and keys per device; the installed app's device token, model and name per phone (#1501); notification preferences and options (thresholds, delays, the categories or accounts a notice watches, #725), quiet hours, what an alert already told (ids and dates only, #725), queued notifications (title and page only, never an amount or a label, checked by the database; the ids of the shared expenses they are about). The email about a shared expense also carries its title, day and amount, and the word of who contests it (2026-12-31).
 - **Recipients**: email processor; the device's Web Push service (Apple, Google, Mozilla), which receives an encrypted payload it cannot read; Apple for the installed app (#1501), which can read the notification's title and line (never an amount or a label).
 - **Retention**: preferences while the account exists; an alert's record while its condition holds (#725); a device until it is removed or the push service answers 404/410 (410 from Apple for the installed app); queued notifications until sent.
 

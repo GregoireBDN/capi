@@ -12,7 +12,7 @@ A free, invitation-only web app run by a private person. Users import their own 
 
 ## Principles
 
-- **Purpose and minimisation**: only what the features need; no IBAN, no bank credentials (a connection's user signs in on the bank's page), no identity document, no phone number. Import files are parsed, not stored. Notifications carry no amount or label (checked by the database, #721), which matters most for the installed app's, whose text Apple can read (#1501).
+- **Purpose and minimisation**: only what the features need; no IBAN, no bank credentials (a connection's user signs in on the bank's page), no identity document, no phone number. Import files are parsed, not stored. Notifications carry no amount or label (checked by the database, #721; only the email between two linked friends shows their shared expenses' amounts), which matters most for the installed app's, whose text Apple can read (#1501).
 - **Legal bases**: contract for the service, consent for push, legitimate interest for security and invitations ([`register.md`](register.md)).
 - **Retention**: per entry in the register; backups 12 months after deletion (#551 may shorten it).
 - **Information and rights**: `/confidentialite` before sign-up; access, portability, rectification and erasure are self-service ([`rights.md`](rights.md)).
@@ -36,6 +36,7 @@ A free, invitation-only web app run by a private person. Users import their own 
 - **Logs**: never a label, an amount or a query string (#181), failed queries without their values.
 - **Testers' counters** (#1523, register entry 7): the admin sees a tester's first name with their step, days, time and blockages. It is a small, known group, so the measure is limited to them, to closed lists the database checks (no amount, label or text can be written), to a day (no time of day), to 3 months; the pages and gestures carry no name at all. Told before sign-up, refused with one switch that deletes it. No scoring, no decision about anyone.
 - **Testers' feedback** (#1685, register entry 8): a picture of a page could show finances to the admin. Amounts and names of expenses are hidden, the tester sees the picture and covers more before sending, and can send words alone. Encrypted at rest, read through the admin routes (session, no access token) and, only while the admin leaves it on, by the controller's Claude without a first name nor the picture (#1701); gone 90 days after being settled.
+- **Emails between linked friends** (#1844): a shared expense's title, day and amount go through the email processor in the United States, as the one asked may not be signed in. Limited to what the two already share, never a balance or a bank label; not in the subject; stopped by « Ne plus recevoir » or in Réglages › Notifications; the processor keeps it 30 days.
 - **Exposure**: no outside analytics, no third-party script, no tracking pixel in emails.
 - **Detection and response**: monitoring and alerts (#570), the breach procedure ([`breach.md`](breach.md)), pentest before go-live (#572–#578).
 

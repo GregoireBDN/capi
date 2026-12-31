@@ -22,7 +22,7 @@ import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { AnnouncementRetentionJob } from './announcement-retention.job'
 
 /**
- * The database rules of the admin's messages (#1850, migration 0147): each
+ * The database rules of the admin's messages (#1850, migration 0148): each
  * one gets a write that breaks it. Synthetic rows, rolled back.
  */
 
