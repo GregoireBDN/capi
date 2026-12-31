@@ -32,6 +32,7 @@ const SMALL_PICTURE = 28 / 66
 export function PageHeader({
   title,
   subtitle,
+  group,
   icon,
   color,
   picture,
@@ -41,6 +42,12 @@ export function PageHeader({
 }: {
   title: string
   subtitle?: string
+  /**
+   * The group the page shows, one at a time under tabs (Catégories, the
+   * owner's « Onglets », 2026-12-31): what ends the title's line, always
+   * there, and once the page has moved its name in small under the title.
+   */
+  group?: HeadGroup
   icon?: IconType
   /** The tile's colour: an envelope's own. The primary without one. */
   color?: string
@@ -96,6 +103,7 @@ export function PageHeader({
         </T>
         <UnderTitle subtitle={subtitle} />
       </View>
+      {group?.end}
       {/* In a page the keys go beside « Capi », on the line above. */}
       {!held && !bare && keys}
     </View>
@@ -123,25 +131,65 @@ export function PageHeader({
       ) : (
         smallTile
       )}
-      <T
-        size={17}
-        weight={600}
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={{ flexShrink: 1 }}
-      >
-        {title}
-      </T>
+      <SmallTitle title={title} group={group} />
       <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
         {/* A page with its own picture says it there (the home's calendar
             leaf: the owner, 2026-12-27, « pas besoin du dimanche »). */}
-        <UnderTitle subtitle={picture ? undefined : subtitle} />
+        <SmallEnd group={group} subtitle={picture ? undefined : subtitle} />
       </View>
     </View>
   )
   usePinned('small', small)
   usePinned('keys', keys)
   return usePinned('head', bar) ? null : bar
+}
+
+type HeadGroup = { name: string; end: ReactNode }
+
+/** The folded title, the group shown in small under it. */
+function SmallTitle({ title, group }: { title: string; group?: HeadGroup }) {
+  const theme = useTheme()
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <T
+        size={17}
+        weight={600}
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={group ? { lineHeight: 19 } : undefined}
+      >
+        {title}
+      </T>
+      {group && (
+        <T
+          size={12.5}
+          weight={600}
+          color={theme.primary}
+          numberOfLines={1}
+          style={{ lineHeight: 14 }}
+        >
+          {group.name}
+        </T>
+      )}
+    </View>
+  )
+}
+
+/** The end of the folded line: what the group offers, else a few words. */
+function SmallEnd({
+  group,
+  subtitle,
+}: {
+  group?: HeadGroup
+  subtitle?: string
+}) {
+  if (!group) return <UnderTitle subtitle={subtitle} />
+  return (
+    // A step smaller, as the title: clear of the round keys above.
+    <View style={{ transform: [{ scale: 0.88 }], transformOrigin: 'right' }}>
+      {group.end}
+    </View>
+  )
 }
 
 /**
