@@ -180,22 +180,15 @@ describe('what a row says', () => {
     expect(formatSignedRate(-0.0004)).toMatch(/^0\s%$/)
   })
 
-  it('shows the day of a value to update, else the rate, else the gain', () => {
-    expect(rowAside(wallet({ stale: true }), TODAY)).toEqual({
-      tone: 'stale',
-      text: '31 oct.',
-    })
-    expect(rowAside(wallet({ stale: true, valueDate: null }), TODAY)).toEqual({
-      tone: 'stale',
-      text: 'à mettre à jour',
-    })
-    expect(rowAside(wallet({}), TODAY)).toEqual({
+  it('shows the rate, else the gain, nothing beside a value to update', () => {
+    expect(rowAside(wallet({ stale: true }))).toBeNull()
+    expect(rowAside(wallet({}))).toEqual({
       tone: 'good',
       text: formatSignedRate(0.1),
     })
     expect(
-      rowAside(wallet({ returnRate: null, gainCents: -1000 }), TODAY),
+      rowAside(wallet({ returnRate: null, gainCents: -1000 })),
     ).toMatchObject({ tone: 'bad' })
-    expect(rowAside(wallet({ gainCents: null }), TODAY)).toBeNull()
+    expect(rowAside(wallet({ gainCents: null }))).toBeNull()
   })
 })

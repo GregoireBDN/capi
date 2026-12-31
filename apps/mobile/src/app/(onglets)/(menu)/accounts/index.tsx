@@ -26,6 +26,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { radii } from '#/lib/tokens'
 
 const sum = (accounts: AccountDto[]) =>
   accounts.reduce((total, account) => total + (account.balanceCents ?? 0), 0)
@@ -218,7 +219,7 @@ function Loading() {
           key={key}
           style={{
             height: 150,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

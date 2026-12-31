@@ -20,6 +20,7 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
+import { radii } from '#/lib/tokens'
 
 /** What the page shows under its header, by the account's kind. */
 function Body({ account, today }: { account: AccountDto; today: string }) {
@@ -105,7 +106,11 @@ function Loading() {
       {[110, 200, 230].map((height) => (
         <View
           key={height}
-          style={{ height, borderRadius: 30, backgroundColor: theme.skeleton }}
+          style={{
+            height,
+            borderRadius: radii.card,
+            backgroundColor: theme.skeleton,
+          }}
         />
       ))}
     </View>

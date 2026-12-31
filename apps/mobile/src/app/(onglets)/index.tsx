@@ -28,6 +28,7 @@ import { AskCapiKey } from '#/search/AskField'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
+import { radii } from '#/lib/tokens'
 
 function openAdd(categoryId: string) {
   haptic.open()
@@ -150,7 +151,7 @@ function Skeleton() {
           key={row}
           style={{
             height: 66,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

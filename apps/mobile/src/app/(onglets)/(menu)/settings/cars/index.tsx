@@ -10,6 +10,7 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
 import { LoadError } from '#/ui/LoadError'
+import { radii } from '#/lib/tokens'
 
 /** Réglages › Voitures (#963): fuel shared with someone. */
 export default function Cars() {
@@ -41,7 +42,7 @@ function Page() {
           accessibilityLabel="Chargement"
           style={{
             height: 190,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

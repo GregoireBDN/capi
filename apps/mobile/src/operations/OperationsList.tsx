@@ -143,7 +143,7 @@ export function ListSkeleton() {
           key={at}
           style={{
             height: rows * 64 + 8,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />

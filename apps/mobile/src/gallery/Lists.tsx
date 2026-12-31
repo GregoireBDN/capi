@@ -167,7 +167,7 @@ export function Bars() {
           <Meter value={120} max={100} color={theme.over} />
           <Meter value={0} max={100} />
         </Card>
-        <Card style={{ minHeight: 65, borderRadius: 30 }}>
+        <Card style={{ minHeight: 65 }}>
           <MeterBackdrop
             radius={30}
             value={62}

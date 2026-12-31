@@ -3,6 +3,7 @@ import { Slot } from 'radix-ui'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
+import { CardRows, cardRowSurface } from './card-rows'
 
 /* ============================================================================
  * ITEM LIST
@@ -31,12 +32,15 @@ type ItemListGroupProps = Omit<React.ComponentProps<'section'>, 'title'> & {
   title?: React.ReactNode
   /** Shown at the end of the heading, aligned with the rows' values. */
   total?: React.ReactNode
+  /** Each row a white card of its own (`CardRows`): give the rows `card`. */
+  cards?: boolean
 }
 
 /** A heading with its total on the same line (no rule), then its rows. */
 function ItemListGroup({
   title,
   total,
+  cards = false,
   className,
   children,
   ...props
@@ -69,7 +73,11 @@ function ItemListGroup({
           <span aria-hidden className="w-4 shrink-0" />
         </div>
       )}
-      <ul className="space-y-0.5">{children}</ul>
+      {cards ? (
+        <CardRows>{children}</CardRows>
+      ) : (
+        <ul className="space-y-0.5">{children}</ul>
+      )}
     </section>
   )
 }
@@ -99,6 +107,48 @@ type ItemListRowProps = Omit<React.ComponentProps<'a'>, 'title'> & {
   compactWhenNarrow?: boolean
   /** With `compactWhenNarrow`: under the value on a narrow row. */
   compactDetail?: React.ReactNode
+  /**
+   * With `compactWhenNarrow`: what to do, in a few words (« À mettre à
+   * jour »), under the title; after the subtitle on a wider row.
+   */
+  note?: React.ReactNode
+  /** A white card of its own, in a group with `cards`. */
+  card?: boolean
+}
+
+/** A row's box: narrow or not, a card of its own or a row in a card. */
+function rowClasses(compact: boolean, card: boolean) {
+  return cn(
+    'flex min-h-11 items-center text-sm',
+    compact
+      ? 'gap-2 px-1.5 @min-[464px]/item-row:gap-3 @min-[464px]/item-row:px-2'
+      : 'gap-3 px-2',
+    card
+      ? [cardRowSurface, 'py-2.5 @min-[464px]/item-row:px-3']
+      : 'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring rounded-lg py-2 outline-none focus-visible:ring-2',
+  )
+}
+
+/**
+ * Under a compact row's title: its note alone when narrow; the subtitle, cut
+ * with … when it doesn't fit, then the note when wide.
+ */
+function CompactSecondLine({
+  subtitle,
+  note,
+}: Pick<ItemListRowProps, 'subtitle' | 'note'>) {
+  return (
+    <span className="flex items-center gap-2 text-xs">
+      {subtitle && (
+        <span className="text-muted-foreground hidden min-w-0 truncate @min-[464px]/item-row:block">
+          {subtitle}
+        </span>
+      )}
+      {note && (
+        <span className="min-w-0 @min-[464px]/item-row:shrink-0">{note}</span>
+      )}
+    </span>
+  )
 }
 
 /**
@@ -116,6 +166,8 @@ function ItemListRow({
   detail,
   compactWhenNarrow = false,
   compactDetail,
+  note,
+  card = false,
   className,
   children,
   ...props
@@ -131,11 +183,7 @@ function ItemListRow({
     >
       <Comp
         className={cn(
-          'flex min-h-11 items-center rounded-lg py-2 text-sm',
-          compact
-            ? 'gap-2 px-1.5 @min-[464px]/item-row:gap-3 @min-[464px]/item-row:px-2'
-            : 'gap-3 px-2',
-          'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring outline-none focus-visible:ring-2',
+          rowClasses(compact, card),
           'transition-colors',
           className,
         )}
@@ -163,11 +211,7 @@ function ItemListRow({
               <span className="line-clamp-2 font-medium @min-[464px]/item-row:block @min-[464px]/item-row:truncate @min-[464px]/item-row:[-webkit-line-clamp:unset]">
                 {title}
               </span>
-              {subtitle && (
-                <span className="text-muted-foreground hidden truncate text-xs @min-[464px]/item-row:block">
-                  {subtitle}
-                </span>
-              )}
+              <CompactSecondLine subtitle={subtitle} note={note} />
             </span>
             {figures && (
               <span className="block max-w-[62%] shrink-0 text-right">

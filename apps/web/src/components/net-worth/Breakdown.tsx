@@ -1,4 +1,10 @@
-import { formatPercent, formatWholeEuros, Meter } from '@capi/ui'
+import {
+  CardRow,
+  CardRows,
+  formatPercent,
+  formatWholeEuros,
+  Meter,
+} from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { DashboardAccountDto, HistoryMonthDto } from '#/api/types.gen'
@@ -8,9 +14,6 @@ import { AccountTypeBadge } from '#/components/transactions'
 import { ROUTES } from '#/lib/routes'
 import { breakdownByType, breakdownSections } from '@capi/shared/net-worth'
 import type { BreakdownSection } from '@capi/shared/net-worth'
-
-const CARD =
-  'card-surface focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]'
 
 /**
  * One account as a white card that opens it: its transactions (cash) or
@@ -25,26 +28,28 @@ function AccountCardLink({
   children: ReactNode
 }) {
   const { account, accountId } = row
-  if (!account) return <div className={CARD}>{children}</div>
-  return account.group === 'cash' ? (
-    <Link
-      to={ROUTES.transactions}
-      search={{ account: accountId }}
-      title="Voir les opérations"
-      className={CARD}
-    >
-      {children}
-    </Link>
-  ) : (
-    <Link
-      to={ROUTES.account}
-      params={{ accountId }}
-      search={accountLinkSearch('net-worth')}
-      title="Voir la valeur et le résultat"
-      className={CARD}
-    >
-      {children}
-    </Link>
+  if (!account) return <CardRow>{children}</CardRow>
+  return (
+    <CardRow asChild>
+      {account.group === 'cash' ? (
+        <Link
+          to={ROUTES.transactions}
+          search={{ account: accountId }}
+          title="Voir les opérations"
+        >
+          {children}
+        </Link>
+      ) : (
+        <Link
+          to={ROUTES.account}
+          params={{ accountId }}
+          search={accountLinkSearch('net-worth')}
+          title="Voir la valeur et le résultat"
+        >
+          {children}
+        </Link>
+      )}
+    </CardRow>
   )
 }
 
@@ -62,28 +67,26 @@ function AccountShare({
 }) {
   const name = row.account?.name ?? 'Compte'
   return (
-    <li>
-      <AccountCardLink row={row}>
-        <AccountTypeBadge type={row.type} />
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 leading-tight font-medium break-normal">
-            {name}
-          </span>
-          <Meter
-            label={`${name} : part du patrimoine`}
-            valueText={formatPercent(share)}
-            value={share}
-            max={1}
-            track="glass"
-            color={ACCOUNT_TYPE_ICONS[row.type].color}
-            className="mt-1.5"
-          />
+    <AccountCardLink row={row}>
+      <AccountTypeBadge type={row.type} />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 leading-tight font-medium break-normal">
+          {name}
         </span>
-        <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
-          {formatWholeEuros(row.balanceCents)}
-        </span>
-      </AccountCardLink>
-    </li>
+        <Meter
+          label={`${name} : part du patrimoine`}
+          valueText={formatPercent(share)}
+          value={share}
+          max={1}
+          track="glass"
+          color={ACCOUNT_TYPE_ICONS[row.type].color}
+          className="mt-1.5"
+        />
+      </span>
+      <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
+        {formatWholeEuros(row.balanceCents)}
+      </span>
+    </AccountCardLink>
   )
 }
 
@@ -135,7 +138,7 @@ export function Breakdown({
                 {formatWholeEuros(section.totalCents)}
               </span>
             </h3>
-            <ul className="space-y-2">
+            <CardRows>
               {section.accounts.map((row) => (
                 <AccountShare
                   key={row.accountId}
@@ -145,7 +148,7 @@ export function Breakdown({
                   }
                 />
               ))}
-            </ul>
+            </CardRows>
           </section>
         ))}
       </div>

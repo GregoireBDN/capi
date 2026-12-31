@@ -131,7 +131,7 @@ function EnvelopeList({
 }) {
   if (data.items.length === 0) {
     return (
-      <div className="card-surface rounded-2xl py-2">
+      <div className="card-surface rounded-card py-2">
         <EmptyState
           variant="inline"
           icon={<WalletCardsIcon />}

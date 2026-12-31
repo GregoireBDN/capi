@@ -31,7 +31,7 @@ export function NavRow({
   const theme = useTheme()
   const color = theme[tone]
   return (
-    <Card style={{ borderRadius: 30 }}>
+    <Card>
       <Press
         sink={0.98}
         onPress={onPress}

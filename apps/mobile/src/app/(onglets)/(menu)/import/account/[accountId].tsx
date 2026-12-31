@@ -22,6 +22,7 @@ import { importsQuery, takesImports } from '#/statements/queries'
 import { StepCard } from '#/statements/StepCard'
 import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { radii } from '#/lib/tokens'
 
 /**
  * One account's statements, a page of its own under Relevés (the owner's
@@ -62,7 +63,7 @@ export default function AccountStatements() {
           accessibilityLabel="Chargement"
           style={{
             height: 320,
-            borderRadius: 30,
+            borderRadius: radii.card,
             backgroundColor: theme.skeleton,
           }}
         />
