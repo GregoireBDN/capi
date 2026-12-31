@@ -78,6 +78,7 @@ describe('a link to share (#1693)', () => {
       await screen.findByRole('heading', { name: 'Camille' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Dominique')).toBeInTheDocument()
+    expect(screen.queryByText(/arrive bientôt/)).not.toBeInTheDocument()
     expect(
       screen.getAllByRole('link', { name: /1\. Installer l’app/ })[0],
     ).toHaveAttribute('href', INSTALL)
@@ -124,6 +125,9 @@ describe('a link to share (#1693)', () => {
     answers(SHARED)
     const first = open()
     await screen.findByRole('heading', { name: 'Camille' })
+    // Nobody can install the app yet: said, with nothing to tap.
+    expect(screen.getByText('L’app iPhone arrive bientôt')).toBeVisible()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(window.location.hash).toBe('')
     first.unmount()
     open('')

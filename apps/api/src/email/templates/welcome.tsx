@@ -1,32 +1,31 @@
-import { EmailButton, EmailLayout, EmailSteps, EmailText } from '#/email/layout'
+import { AppSoon, EmailButton, EmailHuge, EmailLayout } from '#/email/layout'
 
 interface WelcomeEmailProps {
   name: string
   appUrl: string
+  /** TestFlight's public link (`TESTFLIGHT_URL`), once there is one. */
+  installUrl?: string
 }
 
 /**
- * Sent once an invited friend's account is created (#678): three first
- * steps and a button to open Capi.
+ * Sent once an invited friend's account is created (#678).
  */
-export function WelcomeEmail({ name, appUrl }: WelcomeEmailProps) {
+export function WelcomeEmail({ name, appUrl, installUrl }: WelcomeEmailProps) {
   return (
     <EmailLayout
-      preview="Votre compte Capi est prêt"
-      title={`Bienvenue, ${name}`}
-      subtitle="Votre compte Capi est prêt."
+      preview="Ton compte Capi est prêt."
+      eyebrow="Bienvenue"
+      title={name}
+      hero={<EmailHuge lines={['Prêt']} size={146} />}
     >
-      <EmailText>Trois choses pour bien démarrer :</EmailText>
-      <EmailSteps
-        steps={[
-          'Ajoutez Capi à l’écran d’accueil',
-          'Créez vos comptes',
-          'Importez un relevé de votre banque',
-        ]}
-      />
-      <EmailButton href={appUrl} showLink={false}>
-        Ouvrir Capi
-      </EmailButton>
+      <EmailButton href={appUrl}>Ouvrir Capi</EmailButton>
+      {installUrl ? (
+        <EmailButton href={installUrl} pale>
+          Installer l’app
+        </EmailButton>
+      ) : (
+        <AppSoon />
+      )}
     </EmailLayout>
   )
 }

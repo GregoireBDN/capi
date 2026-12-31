@@ -1,4 +1,4 @@
-import { EmailButton, EmailLayout } from '#/email/layout'
+import { EmailHugeButton, EmailLayout, EmailNote } from '#/email/layout'
 
 interface VerifyEmailProps {
   verifyUrl: string
@@ -7,14 +7,16 @@ interface VerifyEmailProps {
 export function VerifyEmail({ verifyUrl }: VerifyEmailProps) {
   return (
     <EmailLayout
-      preview="Confirmez votre adresse pour activer votre compte Capi"
-      title="Confirmez votre adresse"
-      subtitle="Un clic, et votre compte Capi est activé."
-      footnote="Pas vous ? Ignorez ce message."
+      preview="Un clic, et ton compte Capi est prêt."
+      eyebrow="Ton compte"
+      title="C’est bien ton adresse&nbsp;?"
+      hero={<EmailHugeButton href={verifyUrl}>Oui</EmailHugeButton>}
     >
-      <EmailButton href={verifyUrl} note="Valable 24 heures.">
-        Confirmer mon adresse
-      </EmailButton>
+      <EmailNote>
+        Ton lien marche 24&nbsp;heures.
+        <br />
+        Pas toi ? Ignore ce message.
+      </EmailNote>
     </EmailLayout>
   )
 }

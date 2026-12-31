@@ -1,4 +1,4 @@
-import { EmailButton, EmailLayout } from '#/email/layout'
+import { EmailButton, EmailHuge, EmailLayout, EmailNote } from '#/email/layout'
 
 interface ResetPasswordEmailProps {
   resetUrl: string
@@ -7,14 +7,17 @@ interface ResetPasswordEmailProps {
 export function ResetPasswordEmail({ resetUrl }: ResetPasswordEmailProps) {
   return (
     <EmailLayout
-      preview="Choisissez un nouveau mot de passe Capi"
-      title="Nouveau mot de passe"
-      subtitle="Choisissez-en un nouveau pour votre compte Capi."
-      footnote="Pas demandé ? Ignorez ce message, votre mot de passe ne change pas."
+      preview="Choisis un nouveau mot de passe pour Capi."
+      eyebrow="Ton compte"
+      title="Mot de passe oublié&nbsp;?"
+      hero={<EmailHuge lines={['Pas', 'grave']} />}
     >
-      <EmailButton href={resetUrl} note="Valable 1 heure.">
-        Choisir un mot de passe
-      </EmailButton>
+      <EmailButton href={resetUrl}>En choisir un nouveau</EmailButton>
+      <EmailNote>
+        Ton lien marche 1&nbsp;heure.
+        <br />
+        Pas toi ? Ignore ce message, rien ne change.
+      </EmailNote>
     </EmailLayout>
   )
 }

@@ -1,9 +1,25 @@
 import { Link } from '@react-email/components'
-import { EmailButton, EmailLayout, EmailText } from '#/email/layout'
+import { EmailButton, EmailNote, EmailSentence } from '#/email/layout'
 
-const footLink = { color: 'inherit', textDecoration: 'underline' }
+const stopLink = { color: 'inherit', textDecoration: 'underline' }
+
+/** What a notification may be about: its blue word. */
+const SUBJECTS = {
+  bill: 'Dépenses partagées',
+  friends: 'Tes amis',
+  shared: 'Budget partagé',
+  budget: 'Budget',
+  subscription: 'Abonnements',
+  reminder: 'Rappel',
+  growth: 'Placements',
+  security: 'Sécurité',
+  digest: 'Aujourd’hui',
+} as const
+
+export type NotificationSubject = keyof typeof SUBJECTS
 
 interface NotificationEmailProps {
+  about: NotificationSubject
   title: string
   /** The digest's titles, or the notification's one line. */
   lines: string[]
@@ -19,34 +35,31 @@ interface NotificationEmailProps {
  * security ones carries its « Ne plus recevoir » link (#580).
  */
 export function NotificationEmail({
+  about,
   title,
   lines,
   openUrl,
   unsubscribeUrl,
 }: NotificationEmailProps) {
   return (
-    <EmailLayout
+    <EmailSentence
       preview={lines[0] ?? title}
-      title={title}
-      footnote={
-        unsubscribeUrl ? (
+      eyebrow={SUBJECTS[about]}
+      sentence={title}
+      lines={lines}
+    >
+      <EmailButton href={openUrl}>Ouvrir Capi</EmailButton>
+      <EmailNote start>
+        Tes notifications se règlent dans Capi, Réglages.
+        {unsubscribeUrl ? (
           <>
-            Tes notifications se règlent dans Capi, Réglages.{' '}
-            <Link href={unsubscribeUrl} style={footLink}>
+            <br />
+            <Link href={unsubscribeUrl} style={stopLink}>
               Ne plus recevoir ces emails
             </Link>
           </>
-        ) : (
-          'Tes notifications se règlent dans Capi, Réglages.'
-        )
-      }
-    >
-      {lines.map((line) => (
-        <EmailText key={line}>{line}</EmailText>
-      ))}
-      <EmailButton href={openUrl} showLink={false}>
-        Ouvrir Capi
-      </EmailButton>
-    </EmailLayout>
+        ) : null}
+      </EmailNote>
+    </EmailSentence>
   )
 }

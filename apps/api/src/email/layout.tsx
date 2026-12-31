@@ -1,261 +1,488 @@
 import {
   Body,
   Button,
-  Column,
   Container,
   Head,
   Html,
   Img,
   Preview,
-  Row,
   Section,
   Text,
 } from '@react-email/components'
 import type { ReactNode } from 'react'
-import { LOGO_CID } from '#/email/logo'
+import { PHONE_CID } from '#/email/invitation-image'
 import { emailTokens as t } from '#/email/tokens'
 
 /**
- * The one Capi email layout (#678, direction chosen by the owner): a pale
- * blue page, the Capi mark above a rounded white card, a short title, one
- * big button. Every template is built from these pieces.
+ * The one Capi email layout, the invitation's look for every email (the
+ * owner, 2026-12-31): a white page, one blue word, a big title, one sentence,
+ * one striking thing, then the button. The striking thing is type, never a
+ * drawing (he refused both drawn and 3D objects): a giant word, digits or
+ * button, another one in each email. Only the invitation has its iPhone.
  *
  * Mail apps keep inline styles only, so every colour is inline. Dark mode:
  * Apple Mail reads `prefers-color-scheme` and gets the dark colours below
  * through the `c-*` classes; Gmail ignores media queries and darkens the
- * light colours by itself. The only image is the inline logo (#677). The
- * invitation alone has a page of its own (`templates/invitation.tsx`).
+ * light colours by itself. The invitation stays white (`light`).
  */
 
-export const EMAIL_FONT =
+const FONT =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+
+const COLUMN = 430
+
+/** A first name fits in 50px; a title of a few words does not. */
+const SHORT_TITLE = 12
 
 const DARK_CSS = `
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
 @media (prefers-color-scheme: dark) {
   .c-page, .c-page > table > tbody > tr > td { background: ${t.dark.page} !important; }
-  .c-card { background: ${t.dark.card} !important; }
   .c-fg { color: ${t.dark.foreground} !important; }
   .c-muted { color: ${t.dark.mutedFg} !important; }
-  .c-num { background: ${t.dark.chip} !important; color: ${t.dark.chipFg} !important; }
-  .c-link { color: ${t.dark.chipFg} !important; }
+  .c-accent { color: ${t.dark.accent} !important; }
+  .c-quiet, .c-plate { background: ${t.dark.quiet} !important; }
+}`
+
+/** The giant words fit a 360px mail; the smallest phones get smaller ones. */
+const NARROW_CSS = `
+@media (max-width: 350px) {
+  .mail-huge { font-size: 96px !important; }
+  .mail-code { font-size: 70px !important; }
+  .mail-sentence { font-size: 36px !important; }
+}`
+
+/**
+ * On a computer: the words and the buttons on the left, the striking thing on
+ * the right, so that the buttons show without scrolling. One column everywhere
+ * else, which is also what a mail app that reads no `@media` keeps. A webmail
+ * answers `@media` with its window's width, not its reading pane's: the `calc`
+ * gives each part the whole width again in a pane under 600px.
+ */
+const WIDE_CSS = `
+@media (min-width: 760px) {
+  .mail { max-width: 868px !important; padding: 0 24px !important; }
+  .mail-words, .mail-hero, .mail-actions {
+    float: left !important; max-width: 100% !important;
+    min-width: 46% !important; width: calc((600px - 100%) * 999) !important;
+  }
+  .mail-hero { float: right !important; }
+  .mail-actions { clear: left !important; padding: 20px 0 0 !important; }
+  .mail-words p, .mail-actions .mail-note { text-align: left !important; }
+  .mail-words p { margin-left: 0 !important; margin-right: 0 !important; }
+  .mail-tall { padding-top: 128px !important; }
+  .mail-name { font-size: 60px !important; }
+  .mail-title { font-size: 40px !important; }
+  .mail-lead { font-size: 20px !important; }
+  .mail-whole { min-width: 100% !important; }
+  .mail-sentence { font-size: 76px !important; letter-spacing: -4px !important; }
 }`
 
 interface EmailLayoutProps {
   /** The line mail apps show after the subject. */
   preview: string
+  /** The blue word over the title: what the email is about. */
+  eyebrow: string
   title: string
-  subtitle?: ReactNode
-  children: ReactNode
-  /** Small line under the card (« Pas pour vous ? Ignorez ce message. »). */
-  footnote?: ReactNode
+  /** One sentence under the title. */
+  lead?: ReactNode
+  /** The striking thing, on the right on a computer. */
+  hero: ReactNode
+  /** The buttons, then the small print. */
+  children?: ReactNode
+  /** The iPhone is tall: the words beside it start lower on a computer. */
+  tall?: boolean
+  /** White in dark mode too: the invitation. */
+  light?: boolean
 }
 
 export function EmailLayout({
   preview,
+  eyebrow,
   title,
-  subtitle,
+  lead,
+  hero,
   children,
-  footnote,
+  tall = false,
+  light = false,
 }: EmailLayoutProps) {
+  const short = title.length <= SHORT_TITLE
+  return (
+    <EmailPage preview={preview} light={light}>
+      <Section className={tall ? 'mail-words mail-tall' : 'mail-words'}>
+        <Text style={eyebrowText} className="c-accent">
+          {eyebrow}
+        </Text>
+        <Text
+          style={short ? nameText : titleText}
+          className={short ? 'c-fg mail-name' : 'c-fg mail-title'}
+        >
+          {title}
+        </Text>
+        {lead ? (
+          <Text style={leadText} className="c-muted mail-lead">
+            {lead}
+          </Text>
+        ) : null}
+      </Section>
+      {hero}
+      <Section style={actions} className="mail-actions">
+        {children}
+      </Section>
+    </EmailPage>
+  )
+}
+
+interface EmailSentenceProps {
+  preview: string
+  eyebrow: string
+  /** Said in giant letters, over the whole width. */
+  sentence: string
+  lines: string[]
+  children: ReactNode
+}
+
+/** A notification: its sentence is the striking thing, so nothing else is. */
+export function EmailSentence({
+  preview,
+  eyebrow,
+  sentence,
+  lines,
+  children,
+}: EmailSentenceProps) {
+  return (
+    <EmailPage preview={preview}>
+      <Section className="mail-words mail-whole">
+        <Text style={{ ...eyebrowText, ...left }} className="c-accent">
+          {eyebrow}
+        </Text>
+        <Text style={sentenceText} className="c-fg mail-sentence">
+          <Dotted>{sentence}</Dotted>
+        </Text>
+        {lines.map((line) => (
+          <Text key={line} style={lineText} className="c-muted mail-lead">
+            {line}
+          </Text>
+        ))}
+      </Section>
+      <Section style={actions} className="mail-actions">
+        {children}
+      </Section>
+    </EmailPage>
+  )
+}
+
+function EmailPage({
+  preview,
+  light = false,
+  children,
+}: {
+  preview: string
+  light?: boolean
+  children: ReactNode
+}) {
+  const scheme = light ? 'light' : 'light dark'
   return (
     <Html lang="fr">
       <Head>
-        <meta name="color-scheme" content="light dark" />
-        <meta name="supported-color-schemes" content="light dark" />
-        <style>{DARK_CSS}</style>
+        <meta name="color-scheme" content={scheme} />
+        <meta name="supported-color-schemes" content={scheme} />
+        <style>{(light ? '' : DARK_CSS) + NARROW_CSS + WIDE_CSS}</style>
       </Head>
       <Preview>{preview}</Preview>
       <Body className="c-page" style={page}>
-        <Container style={container}>
-          <Section style={logoRow}>
-            <Img
-              src={`cid:${LOGO_CID}`}
-              alt="Capi"
-              width={52}
-              height={52}
-              style={logo}
-            />
-          </Section>
-          <Section className="c-card" style={card}>
-            <Text className="c-fg" style={h1}>
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text className="c-muted" style={sub}>
-                {subtitle}
-              </Text>
-            ) : null}
-            {children}
-          </Section>
-          {footnote ? (
-            <Text className="c-muted" style={foot}>
-              {footnote}
-            </Text>
-          ) : null}
+        <Container style={container} className="mail">
+          {children}
         </Container>
       </Body>
     </Html>
   )
 }
 
-/** A short paragraph in the card. */
-export function EmailText({ children }: { children: ReactNode }) {
+/** Ends on the blue dot of Capi's « i », unless it asks or exclaims. */
+function Dotted({ children }: { children: string }) {
+  const words = children.replace(/\.$/, '')
   return (
-    <Text className="c-fg" style={paragraph}>
-      {children}
-    </Text>
+    <>
+      {words}
+      {/[?!…]$/.test(words) ? null : (
+        <span style={blue} className="c-accent">
+          .
+        </span>
+      )}
+    </>
   )
 }
 
-/** Numbered steps: what to do, in order, a few words each. */
-export function EmailSteps({ steps }: { steps: ReactNode[] }) {
+/** One or two giant words, a line each: « Prêt. »; `size` in px, to fill it. */
+export function EmailHuge({
+  lines,
+  size = 112,
+}: {
+  lines: [string, ...string[]]
+  size?: number
+}) {
+  const last = lines.length - 1
   return (
-    <Section style={stepsBlock}>
-      {steps.map((step, index) => (
-        <Row key={index} style={stepRow}>
-          <Column style={numCell}>
-            <div className="c-num" style={num}>
-              {index + 1}
-            </div>
-          </Column>
-          <Column>
-            <Text className="c-fg" style={stepText}>
-              {step}
-            </Text>
-          </Column>
-        </Row>
-      ))}
+    <Section className="mail-hero">
+      <Text
+        style={{ ...hugeText, fontSize: `${size}px` }}
+        className="c-fg mail-huge"
+      >
+        {lines.map((line, i) =>
+          i === last ? (
+            <Dotted key={line}>{line}</Dotted>
+          ) : (
+            <span key={line}>
+              {line}
+              <br />
+            </span>
+          ),
+        )}
+      </Text>
+    </Section>
+  )
+}
+
+/** The button itself in giant: the answer to the title's question. */
+export function EmailHugeButton({
+  href,
+  children,
+}: {
+  href: string
+  children: string
+}) {
+  return (
+    <Section style={plateBlock} className="mail-hero">
+      <Button href={href} style={hugeButton} className="mail-huge">
+        {children}
+      </Button>
+    </Section>
+  )
+}
+
+/** A time left, white on black like a timer. */
+export function EmailTimer({ children }: { children: string }) {
+  return (
+    <Section style={plateBlock} className="mail-hero">
+      <div style={plate} className="c-plate">
+        <Text style={timerText} className="mail-huge">
+          {children}
+        </Text>
+      </div>
     </Section>
   )
 }
 
 /**
- * The one big button, the line under it (how long the link lasts), and the
- * raw link for mail apps where the button does nothing.
+ * The sign-in code, giant: text in one piece, so that one tap copies it and a
+ * phone offers it by itself.
  */
+export function EmailCode({ code }: { code: string }) {
+  return (
+    <Section className="mail-hero">
+      <Text style={codeText} className="c-accent mail-code">
+        {code}
+      </Text>
+    </Section>
+  )
+}
+
+/** The invitation's iPhone, the only picture: a PNG attached to the email. */
+export function EmailPhone() {
+  return (
+    <Img
+      src={`cid:${PHONE_CID}`}
+      alt="Capi sur iPhone : ce qu’il te reste, tes courses, tes vacances et tes abonnements"
+      width={COLUMN}
+      style={phone}
+      className="mail-hero"
+    />
+  )
+}
+
+/** The one thing to do; `pale` for the second of two. */
 export function EmailButton({
   href,
   children,
-  note,
-  showLink = true,
+  pale = false,
 }: {
   href: string
   children: ReactNode
-  note?: ReactNode
-  showLink?: boolean
+  pale?: boolean
 }) {
   return (
-    <Section>
-      <Button href={href} style={button}>
+    <Section style={apart}>
+      <Button href={href} style={pale ? paleButton : button}>
         {children}
       </Button>
-      {note ? (
-        <Text className="c-muted" style={buttonNote}>
-          {note}
-        </Text>
-      ) : null}
-      {showLink ? (
-        <Text className="c-muted" style={rawLink}>
-          Le bouton ne marche pas ? Copiez ce lien :{' '}
-          <a href={href} className="c-link" style={link}>
-            {href}
-          </a>
-        </Text>
-      ) : null}
     </Section>
+  )
+}
+
+/**
+ * In the place of « Installer l'app » while nobody can install it: no link,
+ * so nothing to tap for nothing. `TESTFLIGHT_URL` brings the button.
+ */
+export function AppSoon() {
+  return (
+    <Section style={apart}>
+      <Text style={soon} className="c-quiet c-muted">
+        L’app iPhone arrive bientôt
+      </Text>
+    </Section>
+  )
+}
+
+/** The small print under the buttons. */
+export function EmailNote({
+  children,
+  start = false,
+}: {
+  children: ReactNode
+  /** From the left on a phone too, under a sentence that is. */
+  start?: boolean
+}) {
+  return (
+    <Text
+      style={start ? { ...note, ...left } : note}
+      className="c-muted mail-note"
+    >
+      {children}
+    </Text>
   )
 }
 
 const page: React.CSSProperties = {
   backgroundColor: t.page,
-  fontFamily: EMAIL_FONT,
+  fontFamily: FONT,
   margin: 0,
-  padding: '28px 12px',
+  padding: '32px 0',
 }
 
 const container: React.CSSProperties = {
-  maxWidth: '460px',
   margin: '0 auto',
+  maxWidth: `${COLUMN}px`,
 }
 
-const logoRow: React.CSSProperties = {
-  paddingBottom: '18px',
-  textAlign: 'center',
-}
-
-const logo: React.CSSProperties = {
-  display: 'block',
-  margin: '0 auto',
-}
-
-const card: React.CSSProperties = {
-  backgroundColor: t.card,
-  borderRadius: '24px',
-  padding: '30px 26px',
-}
-
-const h1: React.CSSProperties = {
-  color: t.foreground,
-  fontSize: '24px',
-  fontWeight: 700,
-  letterSpacing: '-0.3px',
-  lineHeight: 1.25,
-  margin: '0 0 6px',
-  textAlign: 'center',
-}
-
-const sub: React.CSSProperties = {
-  color: t.mutedFg,
-  fontSize: '15px',
-  lineHeight: 1.5,
-  margin: '0 0 24px',
-  textAlign: 'center',
-}
-
-const paragraph: React.CSSProperties = {
-  color: t.foreground,
-  fontSize: '15px',
-  lineHeight: 1.6,
-  margin: '0 0 20px',
-  textAlign: 'center',
-}
-
-const stepsBlock: React.CSSProperties = {
-  margin: '0 0 14px',
-}
-
-const stepRow: React.CSSProperties = {
-  marginBottom: '12px',
-}
-
-const numCell: React.CSSProperties = {
-  verticalAlign: 'top',
-  width: '40px',
-}
-
-const num: React.CSSProperties = {
-  backgroundColor: t.chip,
-  borderRadius: '999px',
+const eyebrowText: React.CSSProperties = {
   color: t.primary,
-  fontSize: '14px',
-  fontWeight: 700,
-  height: '28px',
-  lineHeight: '28px',
+  fontSize: '19px',
+  fontWeight: 600,
+  lineHeight: 1.3,
+  margin: '0 18px 2px',
   textAlign: 'center',
-  width: '28px',
 }
 
-const stepText: React.CSSProperties = {
+const nameText: React.CSSProperties = {
   color: t.foreground,
-  fontSize: '15px',
-  lineHeight: '28px',
-  margin: 0,
+  fontSize: '50px',
+  fontWeight: 700,
+  letterSpacing: '-2px',
+  lineHeight: 1.1,
+  margin: '0 18px 8px',
+  textAlign: 'center',
+  wordBreak: 'break-word',
 }
+
+const titleText: React.CSSProperties = {
+  ...nameText,
+  fontSize: '34px',
+  letterSpacing: '-1.2px',
+  lineHeight: 1.12,
+}
+
+const leadText: React.CSSProperties = {
+  color: t.mutedFg,
+  fontSize: '17px',
+  lineHeight: 1.4,
+  margin: '0 18px 20px',
+  textAlign: 'center',
+}
+
+const left: React.CSSProperties = { textAlign: 'left' }
+
+const blue: React.CSSProperties = { color: t.primary }
+
+const sentenceText: React.CSSProperties = {
+  color: t.foreground,
+  fontSize: '42px',
+  fontWeight: 800,
+  letterSpacing: '-2px',
+  lineHeight: 1.04,
+  margin: '6px 18px 14px',
+  textWrap: 'balance',
+  wordBreak: 'break-word',
+}
+
+const lineText: React.CSSProperties = {
+  color: t.mutedFg,
+  fontSize: '17px',
+  lineHeight: 1.5,
+  margin: '0 18px',
+}
+
+const hugeText: React.CSSProperties = {
+  color: t.foreground,
+  fontSize: '112px',
+  fontWeight: 800,
+  letterSpacing: '-6px',
+  lineHeight: 0.95,
+  margin: 0,
+  padding: '10px 0 14px',
+  textAlign: 'center',
+  whiteSpace: 'nowrap',
+}
+
+const plateBlock: React.CSSProperties = { padding: '6px 18px 0' }
+
+const hugeButton: React.CSSProperties = {
+  ...hugeText,
+  backgroundColor: t.primary,
+  borderRadius: '34px',
+  boxSizing: 'border-box',
+  color: t.primaryFg,
+  display: 'block',
+  fontSize: '136px',
+  padding: '30px 0 38px',
+  textDecoration: 'none',
+  width: '100%',
+}
+
+const plate: React.CSSProperties = {
+  backgroundColor: t.foreground,
+  borderRadius: '34px',
+}
+
+const timerText: React.CSSProperties = {
+  ...hugeText,
+  color: t.primaryFg,
+  fontSize: '106px',
+  letterSpacing: '-5px',
+  padding: '36px 0 42px',
+}
+
+const codeText: React.CSSProperties = {
+  ...hugeText,
+  color: t.primary,
+  fontSize: '84px',
+  letterSpacing: '-3px',
+}
+
+const phone: React.CSSProperties = {
+  display: 'block',
+  height: 'auto',
+  maxWidth: '100%',
+  width: '100%',
+}
+
+const actions: React.CSSProperties = { padding: '22px 18px 0' }
+
+const apart: React.CSSProperties = { paddingBottom: '10px' }
 
 const button: React.CSSProperties = {
   backgroundColor: t.primary,
-  borderRadius: '14px',
+  borderRadius: '17px',
   boxSizing: 'border-box',
   color: t.primaryFg,
   display: 'block',
@@ -267,30 +494,29 @@ const button: React.CSSProperties = {
   width: '100%',
 }
 
-const buttonNote: React.CSSProperties = {
+const paleButton: React.CSSProperties = {
+  ...button,
+  backgroundColor: t.pale,
+  color: t.paleFg,
+}
+
+const soon: React.CSSProperties = {
+  backgroundColor: t.quiet,
+  borderRadius: '17px',
   color: t.mutedFg,
-  fontSize: '13px',
-  margin: '12px 0 0',
+  fontSize: '16px',
+  fontWeight: 500,
+  lineHeight: 1.3,
+  margin: 0,
+  padding: '16px 0',
   textAlign: 'center',
 }
 
-const rawLink: React.CSSProperties = {
+const note: React.CSSProperties = {
   color: t.mutedFg,
-  fontSize: '12px',
+  fontSize: '13.5px',
   lineHeight: 1.5,
-  margin: '20px 0 0',
+  margin: '8px 0 0',
   textAlign: 'center',
-  wordBreak: 'break-all',
-}
-
-const link: React.CSSProperties = {
-  color: t.primary,
-}
-
-const foot: React.CSSProperties = {
-  color: t.footFg,
-  fontSize: '12px',
-  lineHeight: 1.5,
-  margin: '18px 0 0',
-  textAlign: 'center',
+  wordBreak: 'break-word',
 }

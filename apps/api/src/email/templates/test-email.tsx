@@ -1,4 +1,4 @@
-import { EmailLayout, EmailText } from '#/email/layout'
+import { EmailHuge, EmailLayout, EmailNote } from '#/email/layout'
 
 interface TestEmailProps {
   sentAt: Date
@@ -18,14 +18,12 @@ export function TestEmail({ sentAt }: TestEmailProps) {
   return (
     <EmailLayout
       preview="Les emails de Capi arrivent bien."
-      title="Les emails arrivent bien"
-      subtitle={`Envoyé depuis Capi le ${sentAtFormat.format(sentAt)}.`}
-      footnote="Pense à regarder s’il est arrivé dans les indésirables."
+      eyebrow="Test"
+      title="Les emails arrivent"
+      lead={`Envoyé le ${sentAtFormat.format(sentAt)}.`}
+      hero={<EmailHuge lines={['Reçu']} size={128} />}
     >
-      <EmailText>
-        Si tu le lis, les invitations et les liens de mot de passe arriveront
-        aussi.
-      </EmailText>
+      <EmailNote>Regarde s’il est arrivé dans les indésirables.</EmailNote>
     </EmailLayout>
   )
 }

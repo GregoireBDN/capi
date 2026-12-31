@@ -25,6 +25,7 @@ import {
   type ReminderMessage,
 } from './notification-hooks'
 import { isReminderTime, ownerIsAdmin, remind } from './reminder-run'
+import { notificationSubject } from './notification-subject'
 import { assertSafeMessage } from './notification-text'
 import { unsubscribeUrl } from './unsubscribe'
 import {
@@ -252,6 +253,7 @@ export class NotificationsService {
       await this.email.sendMail('notification', user.email, {
         subject: message.title,
         element: NotificationEmail({
+          about: notificationSubject(kind),
           title: message.title,
           lines: message.body ? message.body.split('\n') : [],
           openUrl: new URL(message.url, env.APP_URL).toString(),
