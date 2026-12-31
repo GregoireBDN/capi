@@ -37,7 +37,7 @@ import { LineWords, Title, WholeWords } from './HeadTitle'
 
 const FIGURE = { size: 27, narrow: 23, line: 38 }
 export type HeadBack = { label: string; href: Href }
-export type HeadGroup = { name: string; end: ReactNode }
+export type HeadGroup = { tabs: ReactNode; end: ReactNode }
 
 export interface HeadBarProps {
   title: string
@@ -86,7 +86,7 @@ function Bar({
   const said = headWords({
     figure,
     month: Boolean(under),
-    words: group?.name ?? words,
+    words,
   })
   const value = figure?.value
   const taken = group ? end * SMALL_KEYS : value ? drawn : 0

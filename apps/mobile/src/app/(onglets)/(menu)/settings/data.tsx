@@ -3,6 +3,7 @@ import {
   EXPORT_KINDS,
   exportCount,
   exportCountLabel,
+  exportName,
   exportSince,
 } from '@capi/shared/data-export'
 import type { ExportKind } from '@capi/shared/data-export'
@@ -19,12 +20,13 @@ import {
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
-import { Platform, View } from 'react-native'
+import { Platform, View, useWindowDimensions } from 'react-native'
 import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
 import { VaultFolder } from '#/documents/VaultFolder'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { Docked } from '#/nav/head-slot'
 import { openWeb } from '#/nav/open-web'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
@@ -50,13 +52,15 @@ const ON_PHONE = Platform.OS !== 'web'
 /**
  * Réglages › Mes données (#548; the owner's « Le petit dossier »,
  * 2026-12-30, #1784), the web's page: the folder of Documents with an
- * arrow on its flap, since when under it, six tiles (an icon and a figure,
- * the word read aloud only), then « Tout télécharger » at the bottom. The
+ * arrow on its flap, since when under it, six white tiles (an icon, its
+ * name, a figure, two a line), then « Tout télécharger » at the bottom. The
  * API wants a sign-in of the last five minutes: when it is older, the
  * password is asked on the page, then the archive is shared.
  */
 export default function DataPage() {
   const theme = useTheme()
+  // A name is never cut: one tile a line on the narrowest phones.
+  const narrow = useWindowDimensions().width < 350
   const summary = useQuery(exportSummaryQuery).data
   const [busy, setBusy] = useState(false)
   const [stale, setStale] = useState(false)
@@ -106,32 +110,46 @@ export default function DataPage() {
           </T>
           <View
             accessibilityLabel="Contenu"
-            style={{ flexDirection: 'row', alignSelf: 'stretch', marginTop: 26 }}
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignSelf: 'stretch',
+              gap: 9,
+              marginTop: 26,
+            }}
           >
             {EXPORT_KINDS.map((kind) => {
               const value = summary?.[kind.key]
               const Icon = ICONS[kind.key]
               return (
-                <View
+                <Card
                   key={kind.key}
                   accessible
                   accessibilityLabel={exportCountLabel(kind, value)}
-                  style={{ flex: 1, alignItems: 'center', gap: 7 }}
+                  style={{
+                    // Two a line.
+                    flexBasis: narrow ? '100%' : '40%',
+                    flexGrow: 1,
+                    minHeight: 54,
+                    borderRadius: 22,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingHorizontal: 12,
+                  }}
                 >
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 14,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: theme[kind.tone],
-                    }}
-                  >
-                    <Icon size={21} color="#ffffff" />
-                  </View>
+                  <Icon size={20} color={theme[kind.tone]} />
                   <T
-                    size={16.5}
+                    size={14.5}
+                    weight={500}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={TIGHT_TEXT}
+                    style={{ flex: 1 }}
+                  >
+                    {exportName(kind, value)}
+                  </T>
+                  <T
+                    size={15}
                     weight={600}
                     tabular
                     numberOfLines={1}
@@ -139,7 +157,7 @@ export default function DataPage() {
                   >
                     {exportCount(value)}
                   </T>
-                </View>
+                </Card>
               )
             })}
           </View>
@@ -155,12 +173,16 @@ export default function DataPage() {
           ) : (
             <>
               <Failure>{failure}</Failure>
-              <Button
-                icon={ON_PHONE ? Download : ExternalLink}
-                label="Tout télécharger"
-                busy={busy}
-                onPress={() => void download()}
-              />
+              {/* Held above the tab bar (the owner, 2026-12-31). */}
+              <Docked>
+                <Button
+                  icon={ON_PHONE ? Download : ExternalLink}
+                  label="Tout télécharger"
+                  night
+                  busy={busy}
+                  onPress={() => void download()}
+                />
+              </Docked>
             </>
           )}
         </View>

@@ -5,10 +5,10 @@ import type { HeadFigure } from '@capi/shared/head-figure'
 
 /**
  * What a page hands to its frame, which keeps it in sight while the page
- * scrolls: its header (`head`), the month's key (`under`), and at its
- * bottom the page's main key (`foot`).
+ * scrolls: its header (`head`), the month's key (`under`), its groups' tabs
+ * (`tabs`), and at its bottom the page's main key (`foot`).
  */
-export type HeadPart = 'head' | 'under' | 'foot'
+export type HeadPart = 'head' | 'under' | 'tabs' | 'foot'
 
 /** What the header knows of the page under it. */
 export interface HeadState {

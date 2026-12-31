@@ -2,8 +2,8 @@ import { HIDDEN_AMOUNT } from '@capi/ui/lib/discreet'
 
 /**
  * The small line under the folded title, on a phone, when it is not the
- * page's own description: the figure's name (« Liquidités »), the day being
- * read, or the group shown. Drawn by `globals.css`; out of the readers' way,
+ * page's own description: the figure's name (« Liquidités ») or the day
+ * being read. Drawn by `globals.css`; out of the readers' way,
  * the page says it itself.
  */
 export function HeadWords({ words }: { words: string | null }) {
