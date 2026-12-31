@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   beforeTitle,
   monthWord,
   currentDay,
   currentMonth,
   formatDay,
+  formatHeadDay,
   formatMonth,
   formatShortMonth,
   isMonth,
@@ -76,5 +77,21 @@ describe('the words of a refund’s periods', () => {
   it('says « Avant décembre » for a first day, else the day', () => {
     expect(beforeTitle('2026-12-01')).toBe('Avant décembre')
     expect(beforeTitle('2026-12-08')).toBe('Avant le 8 déc.')
+  })
+})
+
+describe('the day read in a folded header', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('says its weekday, or its year once it is another one', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z') })
+    expect(formatHeadDay('2026-12-28')).toBe('Lundi 28 déc.')
+    expect(formatHeadDay('2025-12-28')).toBe('28 déc. 2025')
+  })
+
+  it('changes year at midnight in Paris', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T23:30:00Z') })
+    expect(formatHeadDay('2026-12-31')).toBe('31 déc. 2026')
+    expect(formatHeadDay('2027-01-01')).toBe('Vendredi 1 janv.')
   })
 })

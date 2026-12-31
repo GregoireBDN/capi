@@ -73,9 +73,17 @@ function themeOf(c: Tokens, dark: boolean) {
     posterPink: c.posterPink,
     posterForeground: c.posterForeground,
     posterInk: c.posterInk,
+    /** A page's header once folded: its ground, its round keys on it. */
+    head: c.pageHead,
+    headKey: c.pageHeadKey,
+    headShade: c.pageHeadShade,
     shadow: dark
       ? '0 10px 24px -14px #000000cc'
       : '0 1px 2px #0f172a0d, 0 8px 20px -14px #0f172a40',
+    /** Of those keys: closer than a card's, to stand out on that ground. */
+    keyShadow: dark
+      ? 'inset 0 1px 0 #ffffff0d, 0 3px 8px -4px #000000aa'
+      : '0 1px 3px #0f172a24, 0 3px 8px -4px #0f172a40',
     floating: dark
       ? '0 0 0 1px #ffffff14, 0 16px 40px -12px #000000b3'
       : '0 16px 40px -12px #0f172a4d',
@@ -84,7 +92,10 @@ function themeOf(c: Tokens, dark: boolean) {
 
 export type Theme = ReturnType<typeof themeOf>
 /** The names of a theme's colours. */
-export type Tone = Exclude<keyof Theme, 'dark' | 'shadow' | 'floating'>
+export type Tone = Exclude<
+  keyof Theme,
+  'dark' | 'shadow' | 'keyShadow' | 'floating'
+>
 
 /** The same names on a panel: its own white cards and greys (#1251). */
 function onPanel(theme: Theme, c: Tokens): Theme {

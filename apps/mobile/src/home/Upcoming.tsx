@@ -57,6 +57,7 @@ export function UpcomingSection({ widget }: { widget: DashboardWidgetDto }) {
       {title}
       <BigFigure
         size="card"
+        name="Prélèvements"
         value={formatWholeEuros(
           debits.reduce(
             (sum, item) => sum + Math.abs(item.typicalAmountCents),

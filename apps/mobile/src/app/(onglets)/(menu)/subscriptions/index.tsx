@@ -20,6 +20,7 @@ import { yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead } from '@capi/shared/year-ahead'
 import type { RecurringItemDto, UnfollowedExpenseDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
+import { useHeadLine } from '#/lib/head-figure'
 import { accountsQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
@@ -277,6 +278,7 @@ function Found({
   /** Where each debit section starts on the page. */
   const tops = useRef<Partial<Record<RecurringPart['key'], number>>>({})
   const out = useRef(0)
+  const line = useHeadLine()
   const open = onOpen
   const parts = recurringParts(groups)
   const renewals = dueRenewals(items)
@@ -291,7 +293,7 @@ function Found({
           onSection={(key) => {
             haptic.key()
             scroll.current?.scrollTo({
-              y: out.current + (tops.current[key] ?? 0) - 12,
+              y: out.current + (tops.current[key] ?? 0) - line - 18,
               animated: true,
             })
           }}

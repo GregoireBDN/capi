@@ -26,7 +26,10 @@ function GiftCardFigure({
   className?: string
 }) {
   return (
-    <p className={cn('font-figure whitespace-nowrap', className)}>
+    <p
+      data-head-figure
+      className={cn('font-figure whitespace-nowrap', className)}
+    >
       {wholeEuros(formatCents(cents))}
     </p>
   )

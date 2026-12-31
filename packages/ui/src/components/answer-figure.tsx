@@ -17,6 +17,11 @@ type AnswerFigureProps = Omit<React.ComponentProps<'section'>, 'children'> & {
    */
   label?: React.ReactNode
   /**
+   * What a phone's page header calls the figure once it has gone under it
+   * (`data-head-figure`, #1838), on a page of several: « Patrimoine ».
+   */
+  headName?: string
+  /**
    * The figure itself, already formatted (and masked by the money
    * formatters in « Mode discret »). A string is shown in whole euros
    * (« 1 248,60 € » reads « 1 249 € »); the rows under it keep the cents.
@@ -114,6 +119,7 @@ function FigureText({
  */
 function AnswerFigure({
   label,
+  headName,
   value,
   exact,
   tone = 'neutral',
@@ -135,6 +141,8 @@ function AnswerFigure({
       )}
       <span
         data-slot="answer-figure-value"
+        data-head-figure
+        data-head-name={headName}
         className={cn(
           'font-figure block whitespace-nowrap',
           // Sized on its column, so a long figure never leaves it at 320px.
