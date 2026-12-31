@@ -33,7 +33,6 @@ export function PageHeader({
   picture,
   back,
   bare = false,
-  search = true,
 }: {
   title: string
   subtitle?: string
@@ -52,8 +51,6 @@ export function PageHeader({
   back?: HeadBack
   /** Its picture and its name alone: a page over the whole app. */
   bare?: boolean
-  /** The magnifier: not on the home screen, which has the field itself. */
-  search?: boolean
 }) {
   const settings = useHasSettingsKey()
   const held = useContext(HeadSlot) !== null
@@ -69,7 +66,6 @@ export function PageHeader({
       words={picture ? undefined : subtitle}
       group={group}
       back={back}
-      search={search}
     />,
   )
   usePinned('tabs', group?.tabs ?? null)
@@ -93,7 +89,7 @@ export function PageHeader({
       {group?.end}
       {!bare && (
         <>
-          {search && <SearchKey />}
+          <SearchKey />
           <DiscreetKey />
           {settings && <SettingsKey />}
         </>

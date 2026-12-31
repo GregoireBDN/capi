@@ -16,7 +16,6 @@ export function HomeHeader() {
     <PageHeader
       title="Tableau de bord"
       subtitle={weekday(day)}
-      search={false}
       picture={
         <View
           accessible

@@ -12,11 +12,14 @@ import Animated, {
 import type { SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { headWords } from '@capi/shared/head-figure'
+import type { HeadFigure } from '@capi/shared/head-figure'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { Name } from '#/ui/Wordmark'
+import { FlyingField, Landing } from './FlyingField'
+import type { Flight } from './FlyingField'
 import { HeadStateContext } from './head-slot'
 import type { HeadState } from './head-slot'
 import {
@@ -60,7 +63,6 @@ export interface HeadBarProps {
   words?: string
   group?: HeadGroup
   back?: HeadBack
-  search: boolean
 }
 
 /**
@@ -82,37 +84,44 @@ function Bar({
   words,
   group,
   back,
-  search,
   fold,
   folded,
   figure: passed,
+  flight,
   under,
 }: HeadBarProps & HeadState) {
   const { width } = useWindowDimensions()
-  const { settings, kept, searchStays } = useLineKeys(search)
+  const { settings, kept, searchStays, tileLeaves } = useLineKeys(flight)
   const [side, setSide] = useState(TILE)
   const [end, setEnd] = useState(0)
   const [drawn, setDrawn] = useState(0)
-  // What the group offers keeps the figure's place.
-  const figure = group ? null : passed
-  const said = headWords({
-    figure,
-    month: Boolean(under),
+  const { said, value } = sayings({
+    passed,
+    group,
+    flight,
+    under,
+    subtitle,
     words,
   })
-  const value = figure?.value
   const taken = group ? end * SMALL_KEYS : value ? drawn : 0
-  const from = EDGE + (tile ? SMALL_TILE + GAP : 0)
+  const bare = !tile || tileLeaves
+  const from = EDGE + (bare ? 0 : SMALL_TILE + GAP)
   return (
     <>
       <Brand fold={fold} />
       <Keys
         fold={fold}
-        search={search}
+        flight={flight}
         settings={settings}
         searchLeaves={folded && (taken > 0 || !searchStays)}
       />
-      <Tile fold={fold} side={side} back={back} onSide={setSide}>
+      <Tile
+        fold={fold}
+        side={side}
+        back={back}
+        leaves={tileLeaves}
+        onSide={setSide}
+      >
         {tile}
       </Tile>
       <Title
@@ -140,20 +149,46 @@ function Bar({
         kept={kept}
         onWidth={setDrawn}
       />
+      {flight && (
+        <FlyingField flight={flight} end={EDGE + kept + GAP * SMALL_KEYS} />
+      )}
     </>
   )
 }
 
+/** What the folded line says: its few words, and the page's figure. */
+function sayings({
+  passed,
+  group,
+  flight,
+  under,
+  subtitle,
+  words,
+}: Pick<HeadBarProps, 'group' | 'subtitle' | 'words'> &
+  Pick<HeadState, 'flight' | 'under'> & { passed: HeadFigure | null }) {
+  // What the group offers keeps the figure's place, so does the magnifier
+  // the page's own field becomes: that page always says its few words.
+  const figure = group || flight ? null : passed
+  const said = headWords({
+    figure,
+    month: Boolean(under),
+    words: flight ? subtitle : words,
+  })
+  return { said, value: figure?.value }
+}
+
 /** The folded line's keys: the eye and the wheel never leave. */
-function useLineKeys(search: boolean) {
+function useLineKeys(flight: Flight | null) {
   const { width } = useWindowDimensions()
   const settings = useHasSettingsKey()
   return {
     settings,
     /** What the eye and the wheel take. */
     kept: (settings ? 2 * KEY + GAP : KEY) * SMALL_KEYS,
-    // The narrowest phones: the title has no room beside three keys.
-    searchStays: search && !(settings && width < NARROW),
+    // The narrowest phones: the title has no room beside three keys. The
+    // home keeps its magnifier: its calendar leaf leaves instead.
+    searchStays: flight !== null || !(settings && width < NARROW),
+    tileLeaves: flight !== null && width < NARROW,
   }
 }
 
@@ -201,12 +236,12 @@ function Leaving({ gone, children }: { gone: boolean; children: ReactNode }) {
 
 function Keys({
   fold,
-  search,
+  flight,
   settings,
   searchLeaves,
 }: {
   fold: SharedValue<number>
-  search: boolean
+  flight: Flight | null
   settings: boolean
   /** Folded, beside the figure or on the narrowest phones: no room for it. */
   searchLeaves: boolean
@@ -230,7 +265,11 @@ function Keys({
         style,
       ]}
     >
-      {search && (
+      {flight ? (
+        <Landing flight={flight}>
+          <SearchKey />
+        </Landing>
+      ) : (
         <Leaving gone={searchLeaves}>
           <SearchKey />
         </Leaving>
@@ -246,17 +285,21 @@ function Tile({
   fold,
   side,
   back,
+  leaves,
   onSide,
   children,
 }: {
   fold: SharedValue<number>
   side: number
   back?: HeadBack
+  /** The folded line has no room for it. */
+  leaves: boolean
   onSide: (width: number) => void
   children: ReactNode
 }) {
   const top = useSafeAreaInsets().top
   const style = useAnimatedStyle(() => ({
+    opacity: leaves ? during(fold.value, [0, 0.4], [1, 0]) : 1,
     transform: [
       { translateY: (MIDDLE.line - MIDDLE.whole) * fold.value },
       { scale: during(fold.value, [0, 1], [1, SMALL_TILE / side]) },

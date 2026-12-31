@@ -2,6 +2,7 @@ import { createContext, useContext, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { SharedValue } from 'react-native-reanimated'
 import type { HeadFigure } from '@capi/shared/head-figure'
+import type { Flight } from './FlyingField'
 
 /**
  * What a page hands to its frame, which keeps it in sight while the page
@@ -18,6 +19,8 @@ export interface HeadState {
   folded: boolean
   /** The page's figure, once it has slid under the header. */
   figure: HeadFigure | null
+  /** The page's own field, which becomes the magnifier, if it has one. */
+  flight: Flight | null
   /** What the page pinned with `Pinned`, drawn under the title. */
   under: ReactNode
 }
