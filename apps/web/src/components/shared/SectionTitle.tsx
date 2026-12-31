@@ -84,6 +84,7 @@ export function AddPill({
       disabled={disabled}
       onClick={onClick}
       aria-label={label}
+      title={label}
       className="key-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-2.5 pl-2 text-xs font-semibold outline-none focus-visible:ring-[3px] disabled:opacity-40 max-[360px]:size-[1.6rem] max-[360px]:justify-center max-[360px]:p-0 [&_svg]:size-3.5"
     >
       <PlusIcon aria-hidden />

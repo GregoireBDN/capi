@@ -926,25 +926,29 @@ img[data-broken] {
     inset-inline: 1.5rem;
   }
 }
-/* On a computer « + Ajouter » is as tall as the page's tile, 3rem then half,
-   all the way (the owner, 2026-12-31: nothing on the line had one height).
-   Its box keeps one height, for `FoldScrub` to move it and not scale it. */
+/* On a computer « + Ajouter » is a round « + » (the owner, 2026-12-31), as
+   tall as the page's tile once folded. Its box keeps one size, for
+   `FoldScrub` to move it and not scale it. */
 @media (width >= 48rem) {
   [data-page-header][data-group] [data-head-add] {
-    --whole: calc(1 - var(--fold, 0));
+    --size: calc(2.25rem - 0.75rem * var(--fold, 0));
     display: flex;
     align-items: center;
+    justify-content: flex-end;
+    width: 2.25rem;
     height: 1.5rem;
     margin-block: 0;
     & button {
-      height: calc(1.5rem + 1.5rem * var(--whole));
-      padding-block: 0;
-      padding-inline: calc(0.6rem + 0.45rem * var(--whole))
-        calc(0.75rem + 0.6rem * var(--whole));
-      font-size: calc(0.75rem + 0.25rem * var(--whole));
+      justify-content: center;
+      width: var(--size);
+      height: var(--size);
+      padding: 0;
       & svg {
-        width: calc(0.8rem + 0.45rem * var(--whole));
-        height: calc(0.8rem + 0.45rem * var(--whole));
+        width: calc(var(--size) * 0.55);
+        height: calc(var(--size) * 0.55);
+      }
+      & > span {
+        display: none;
       }
     }
   }
