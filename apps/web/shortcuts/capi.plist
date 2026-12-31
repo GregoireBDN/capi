@@ -8,6 +8,15 @@
 	<array>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.comment</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFCommentActionText</key>
+				<string>Ce raccourci note tes dépenses dans Capi : quand tu paies avec ton iPhone, ou quand tu les dis à Siri.</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.gettext</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
@@ -236,7 +245,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>CustomOutputName</key>
-				<string>Adresse</string>
+				<string>Capi</string>
 				<key>UUID</key>
 				<string>2CA4FBD6-7067-4F4C-B27D-C6528BF55793</string>
 				<key>WFInput</key>
@@ -263,7 +272,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>CustomOutputName</key>
-				<string>Clé</string>
+				<string>Compte</string>
 				<key>UUID</key>
 				<string>AC636125-FB0B-4CDF-B0A5-0900017E76A7</string>
 				<key>WFInput</key>
@@ -677,7 +686,7 @@
 											<key>{7, 1}</key>
 											<dict>
 												<key>OutputName</key>
-												<string>Clé</string>
+												<string>Compte</string>
 												<key>OutputUUID</key>
 												<string>AC636125-FB0B-4CDF-B0A5-0900017E76A7</string>
 												<key>Type</key>
@@ -790,7 +799,7 @@
 							<key>{0, 1}</key>
 							<dict>
 								<key>OutputName</key>
-								<string>Adresse</string>
+								<string>Capi</string>
 								<key>OutputUUID</key>
 								<string>2CA4FBD6-7067-4F4C-B27D-C6528BF55793</string>
 								<key>Type</key>
