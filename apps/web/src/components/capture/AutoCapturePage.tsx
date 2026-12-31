@@ -4,11 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, CreditCardIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CaptureCardDto } from '#/api/types.gen'
-import { ConnectSheet } from '#/components/access'
-import { accessTokensQuery } from '#/components/access-tokens'
 import { PageHeader } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
-import { useAuth } from '#/lib/auth-context'
 import { accountsQuery } from '#/lib/queries'
 import {
   CAPTURE_GUIDES,
@@ -27,12 +24,6 @@ import { captureCardsQuery, captureWaysQuery } from './queries'
 import { SETUP_COLORS, SetupGlyph } from './setup-icons'
 import { GuideSheet } from './ShortcutSheets'
 
-/** The way whose steps show, and the step. */
-interface Shown {
-  key: SetupGuideKey
-  at: number
-}
-
 /**
  * Réglages › Saisie automatique (#1018, redone in #1781 on the owner's
  * « Le compteur » and « Dans la page »): how many of the three ways to note
@@ -45,24 +36,10 @@ interface Shown {
 export function AutoCapturePage() {
   const isMobile = useIsMobile()
   const used = useQuery(captureWaysQuery).data ?? []
-  const [picked, setPicked] = useState<Shown | null>(null)
-  // The code's panel replaces the steps while it is open, then gives the
-  // next step back: never a panel over a panel.
-  const [resume, setResume] = useState<Shown | null>(null)
+  const [picked, setPicked] = useState<SetupGuideKey | null>(null)
 
-  const shown =
-    picked ?? (isMobile ? null : { key: firstWayToDo(used).key, at: 0 })
-  const guide = captureGuide(shown?.key) ?? null
-  const setAt = (at: number) => shown && setPicked({ key: shown.key, at })
-  const install = () => {
-    if (!shown) return
-    setResume({ key: shown.key, at: shown.at + 1 })
-    if (isMobile) setPicked(null)
-  }
-  const installed = () => {
-    setPicked(resume)
-    setResume(null)
-  }
+  const shown = picked ?? (isMobile ? undefined : firstWayToDo(used).key)
+  const guide = captureGuide(shown) ?? null
 
   return (
     <div className="@container space-y-6">
@@ -78,13 +55,13 @@ export function AutoCapturePage() {
                 key={way.key}
                 way={way}
                 works={wayWorks(way, used)}
-                current={!isMobile && way.key === shown?.key}
-                onOpen={() => setPicked({ key: way.key, at: 0 })}
+                current={!isMobile && way.key === shown}
+                onOpen={() => setPicked(way.key)}
               />
             ))}
           </ul>
         </div>
-        {!isMobile && guide && shown && (
+        {!isMobile && guide && (
           <section
             aria-label={guide.title}
             className="flex min-h-[520px] min-w-0 flex-col gap-3 @min-[640px]:row-span-2"
@@ -94,12 +71,7 @@ export function AutoCapturePage() {
               <SmartphoneIcon aria-hidden className="size-[15px]" />
               {ON_IPHONE}
             </p>
-            <GuideSteps
-              guide={guide}
-              at={shown.at}
-              onAt={setAt}
-              onInstall={install}
-            />
+            <GuideSteps key={guide.key} guide={guide} />
           </section>
         )}
         <MyCards />
@@ -107,12 +79,8 @@ export function AutoCapturePage() {
 
       <GuideSheet
         guide={isMobile ? guide : null}
-        at={shown?.at ?? 0}
-        onAt={setAt}
-        onInstall={install}
         onClose={() => setPicked(null)}
       />
-      <CodeSheet open={resume !== null} onClose={installed} />
     </div>
   )
 }
@@ -231,19 +199,5 @@ function MyCards() {
         onClose={() => setCard(null)}
       />
     </section>
-  )
-}
-
-/** The code the shortcut asks when it is installed, shown once. */
-function CodeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { user } = useAuth()
-  const tokens = useQuery(accessTokensQuery)
-  return (
-    <ConnectSheet
-      target={open ? 'phone' : null}
-      onClose={onClose}
-      email={user?.email ?? ''}
-      takenNames={(tokens.data ?? []).map((token) => token.name)}
-    />
   )
 }

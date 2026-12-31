@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 import { APP_SCROLL_ID } from './app-scroll'
 import { FoldScrub } from './fold-scrub'
 import { useHeadFigure } from './head-figure'
@@ -22,8 +23,10 @@ const COMPUTER = '(width >= 48rem)'
  *
  * `figure`: what a phone's folded header shows of the page
  * (`useHeadFigure`).
+ *
+ * `group`: the one shown of a page's groups, each at its top.
  */
-export function usePinnedHeader() {
+export function usePinnedHeader(group?: string) {
   const header = useRef<HTMLElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -76,5 +79,30 @@ export function usePinnedHeader() {
       scroller.style.removeProperty(PAGE_HEADER_HEIGHT)
     }
   }, [])
+  useGroupStart(group, header, bar)
   return { header, bar, figure: useHeadFigure(header, bar) }
+}
+
+/**
+ * Another group, chosen from the folded header, is read from its first row,
+ * right under the header, which stays folded: its tabs do not move from
+ * under the finger (`globals.css` keeps a short group tall enough).
+ */
+function useGroupStart(
+  group: string | undefined,
+  header: RefObject<HTMLElement | null>,
+  bar: RefObject<HTMLElement | null>,
+) {
+  const last = useRef(group)
+  useLayoutEffect(() => {
+    if (last.current === group) return
+    last.current = group
+    const own = header.current
+    const inner = bar.current
+    if (!own || !inner || own.dataset.folded !== 'done') return
+    const folded = inner.offsetTop + inner.offsetHeight
+    own
+      .closest(`#${APP_SCROLL_ID}`)
+      ?.scrollTo({ top: Math.ceil(own.offsetHeight - folded) })
+  }, [group, header, bar])
 }

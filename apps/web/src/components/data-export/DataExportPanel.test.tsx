@@ -72,6 +72,8 @@ describe('DataExportPanel (#548)', () => {
     expect(screen.getByLabelText('1 compte')).toBeInTheDocument()
     expect(screen.getByLabelText('1 248 opérations')).toBeInTheDocument()
     expect(screen.getByText('Depuis mars 2024')).toBeInTheDocument()
+    expect(screen.getByText('Opérations')).toBeInTheDocument()
+    expect(screen.getByText('Compte')).toBeInTheDocument()
   })
 
   it('downloads the zip under the name the API gives', async () => {

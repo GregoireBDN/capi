@@ -17,9 +17,7 @@ import { assertServerTrace, serverTraceDeps } from './plugins/server-trace'
 const ADMIN = 'admin'
 const NOT_FOR_ADMIN = [
   'public/*.*',
-  ...['banks', 'brands', 'coins', 'icons', 'shortcuts'].map(
-    (d) => `public/${d}/**`,
-  ),
+  ...['banks', 'brands', 'coins', 'icons'].map((d) => `public/${d}/**`),
 ]
 
 /** A day, then the copy is shown while a newer one is looked for (a week). */

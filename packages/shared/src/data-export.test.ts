@@ -3,6 +3,7 @@ import {
   EXPORT_KINDS,
   exportCount,
   exportCountLabel,
+  exportName,
   exportSince,
   fileNameOf,
 } from './data-export'
@@ -38,4 +39,10 @@ describe('exportSince', () => {
     expect(exportSince(undefined)).toBeNull()
     expect(exportSince('2024-13-01')).toBeNull()
   })
+})
+
+it('names a tile, in the singular for one', () => {
+  expect(exportName(EXPORT_KINDS[0], 1248)).toBe('Opérations')
+  expect(exportName(EXPORT_KINDS[1], 1)).toBe('Compte')
+  expect(exportName(EXPORT_KINDS[1], undefined)).toBe('Comptes')
 })

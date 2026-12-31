@@ -3,9 +3,6 @@ import { headFold } from '@capi/shared/head-figure'
 /** On what the page's header moves between its two shapes. */
 export const HEAD_PART = 'data-head-part'
 
-/** A part that a computer leaves in its folded place. */
-const ON_PHONE = 'phone'
-
 /** How far the header is folded, 0 whole to 1 folded, and how tall. */
 const FOLD = '--fold'
 const BAND = '--fold-band'
@@ -149,9 +146,7 @@ export class FoldScrub {
 
   /** Both shapes, laid out one after the other within the same frame. */
   private measure(): Shapes {
-    const els = partsOf(this.bar).filter(
-      (el) => this.phone || el.getAttribute(HEAD_PART) !== ON_PHONE,
-    )
+    const els = partsOf(this.bar)
     for (const el of els) el.style.transform = ''
     this.header.removeAttribute('data-folded')
     const whole = this.bar.offsetHeight

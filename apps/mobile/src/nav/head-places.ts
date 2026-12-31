@@ -4,6 +4,8 @@ import { Easing, Extrapolation, interpolate } from 'react-native-reanimated'
 
 /** The header's height under the status bar: whole, then its one line. */
 export const HEAD = { whole: 126, line: 58 }
+/** A group's tabs under it, and the room they take: whole, then folded. */
+export const TABS = { high: 44, room: 54, folded: 60, under: 8 }
 
 export const EDGE = 20
 export const TILE = 54

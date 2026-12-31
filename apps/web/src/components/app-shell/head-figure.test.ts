@@ -152,12 +152,12 @@ describe('headLine', () => {
     expect(line).toEqual({ value: null, words: null, on: [] })
   })
 
-  it('says the group shown, whose key keeps the figure’s place', () => {
-    const line = said({ figure, description: undefined, group: 'Dépenses' })
+  it('leaves the figure’s place to a group’s key', () => {
+    const line = said({ figure, description: undefined, group: true })
     expect(line).toEqual({
       value: null,
-      words: 'Dépenses',
-      on: ['two-lines', 'says', 'group'],
+      words: null,
+      on: ['group'],
     })
   })
 })

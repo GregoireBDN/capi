@@ -1,16 +1,8 @@
-import { captureUrl, KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
-import { captureGuide, SHORTCUT_FILES } from '@capi/shared/capture-setup'
+import { KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
 import type { AccessScope } from '@capi/shared/accesses'
 import { useQuery } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
-import {
-  Check,
-  Clock,
-  Download,
-  KeyRound,
-  Share2,
-  Shield,
-} from 'lucide-react-native'
+import { router } from 'expo-router'
+import { Check, Clock, KeyRound, Share2, Shield } from 'lucide-react-native'
 import { useState } from 'react'
 import { Shown } from '#/assistants/Bits'
 import { accessKeysQuery, createAccessKey } from '#/assistants/queries'
@@ -19,11 +11,9 @@ import { Failure } from '#/auth/AuthFrame'
 import { Identity } from '#/auth/Identity'
 import { useFresh } from '#/auth/use-fresh'
 import { PanelPage } from '#/ui/PanelPage'
-import { ORIGIN } from '#/lib/api-client'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { openWeb } from '#/nav/open-web'
 import { shareText } from '#/lib/share-text'
 import { Progress } from '#/settings/Steps'
 import type { StepMark } from '#/settings/Steps'
@@ -40,78 +30,30 @@ const STEPS: readonly StepMark<Step>[] = [
   { key: 'duration', label: 'Durée', icon: Clock },
   { key: 'key', label: 'Clé', icon: KeyRound },
 ]
-/**
- * Opened from a way's steps (#1781): back to them, on the step after
- * « Installer ». From anywhere else, back to where one was.
- */
-const leave = (way: string | undefined) => {
-  if (captureGuide(way)) router.replace(`/raccourci?pour=${way}&etape=2`)
-  else router.back()
-}
-
-/** A page's title: the shortcut's code is never « clé » (#1781). */
-const titleOf = (step: Step, phone: boolean) =>
-  phone && step === 'key' ? 'Ton code' : TITLES[step]
-
-/** The shortcut's code (#1781): never « clé » on screen. */
-const PHONE_STEPS: readonly StepMark<Step>[] = [
-  STEPS[1],
-  { key: 'key', label: 'Code', icon: KeyRound },
-]
 const TITLES: Record<Step, string> = {
   scope: 'Que peut faire ce script ?',
   duration: 'Pour combien de temps ?',
   key: 'Ta clé',
 }
 
-/** The key, shown once, and for the capture key where the shortcut sends. */
-function Made({
-  token,
-  phone,
-  onDone,
-}: {
-  token: string
-  phone: boolean
-  onDone: () => void
-}) {
+/** The key, shown once. */
+function Made({ token, onDone }: { token: string; onDone: () => void }) {
   const theme = useTheme()
-  const address = captureUrl(ORIGIN)
   return (
     <>
       <T size={16.5} color={theme.muted} style={{ textAlign: 'center' }}>
-        {phone
-          ? 'Il ne sera plus jamais affiché.'
-          : 'Elle ne sera plus jamais affichée.'}
+        Elle ne sera plus jamais affichée.
       </T>
-      <Shown label={phone ? 'Code' : 'Clé d’accès'}>{token}</Shown>
-      {phone && <Shown label="Lien">{address}</Shown>}
+      <Shown label="Clé d’accès">{token}</Shown>
       <Button
         kind="quiet"
         icon={Share2}
         label="Garder ailleurs"
         onPress={() => {
           haptic.open()
-          void shareText(phone ? `${token}\n${address}\n` : token)
+          void shareText(token)
         }}
       />
-      {phone && (
-        <>
-          {/* Signed for any iPhone (#1018); both ask the code and the link. */}
-          <Button
-            kind="quiet"
-            icon={Download}
-            label={'Installer le raccourci «\u00a0Capi\u00a0»'}
-            onPress={() => openWeb(SHORTCUT_FILES.capi)}
-          />
-          {/* The share sheet's, for a screenshot or a receipt (#1020). */}
-          <Button
-            kind="quiet"
-            icon={Download}
-            label={'Installer «\u00a0Capi · capture\u00a0»'}
-            onPress={() => openWeb(SHORTCUT_FILES.image)}
-          />
-        </>
-      )}
       <Button icon={Check} label="Terminé" onPress={onDone} />
     </>
   )
@@ -142,21 +84,16 @@ function Durations({
 }
 
 /**
- * « Nouvelle clé » (`?pour=script`) or « Clé de capture » (`?pour=phone`,
- * #1017: it only notes payments « à confirmer », so no first step), a half
- * panel, one decision a page (#329): what it may do, for how long, then the
- * key, shown once and held only in this panel's state. The API wants a
- * sign-in of the last five minutes, asked when older.
+ * « Nouvelle clé » (`?pour=script`), a half panel, one decision a page
+ * (#329): what it may do, for how long, then the key, shown once and held
+ * only in this panel's state. The API wants a sign-in of the last five
+ * minutes, asked when older. The phone's own is made in Saisie automatique
+ * (`capture/InstallStep`, #1821).
  */
 export default function NewKeyPanel() {
-  const { pour, puis } = useLocalSearchParams<{
-    pour?: string
-    puis?: string
-  }>()
-  const phone = pour === 'phone'
   const taken = useQuery(accessKeysQuery).data ?? []
-  const [step, setStep] = useState<Step>(phone ? 'duration' : 'scope')
-  const [scope, setScope] = useState<AccessScope>(phone ? 'capture' : 'read')
+  const [step, setStep] = useState<Step>('scope')
+  const [scope, setScope] = useState<AccessScope>('read')
   const [token, setToken] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   // Shown once: leaving loses it.
@@ -167,7 +104,7 @@ export default function NewKeyPanel() {
     void fresh.run(async () => {
       const created = await createAccessKey({
         name: uniqueName(
-          phone ? 'Téléphone' : 'Script',
+          'Script',
           taken.map(({ name }) => name),
         ),
         scope,
@@ -181,20 +118,17 @@ export default function NewKeyPanel() {
   return (
     <Sheet>
       <PanelPage
-        title={titleOf(step, phone)}
+        title={TITLES[step]}
         back={
-          step === 'duration' && !phone && !fresh.stale
+          step === 'duration' && !fresh.stale
             ? { label: 'Retour à l’accès', onPress: () => setStep('scope') }
             : undefined
         }
         foot={40}
       >
-        <Progress steps={phone ? PHONE_STEPS : STEPS} step={step} />
+        <Progress steps={STEPS} step={step} />
         {fresh.stale ? (
-          <Identity
-            label={phone ? 'Créer le code' : 'Créer la clé'}
-            onDone={fresh.again}
-          />
+          <Identity label="Créer la clé" onDone={fresh.again} />
         ) : (
           <>
             {step === 'scope' && (
@@ -212,10 +146,9 @@ export default function NewKeyPanel() {
             {step === 'key' && token && (
               <Made
                 token={token}
-                phone={phone}
                 onDone={() => {
                   letGo()
-                  leave(puis)
+                  router.back()
                 }}
               />
             )}

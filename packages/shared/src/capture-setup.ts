@@ -1,25 +1,13 @@
 /*
- * Réglages › Saisie automatique (#1018, #1020, redone in #1781): the words
- * of the page, of the steps the owner follows on his iPhone, one a screen,
- * and of a card's panel, the same in the web app and in the phone app
+ * Réglages › Saisie automatique (#1018, #1020, redone in #1781 and #1821):
+ * the words of the page, of what the owner does on his iPhone to set a way
+ * up, and of a card's panel, the same in the web app and in the phone app
  * (#1503). Each app draws the icons and gives the colours their values. No
  * « clé » nor « adresse » on screen: the owner's everyday words only.
  */
 
-/** A step's or a row's icon, by what it shows. */
-export type SetupIcon =
-  | 'zap'
-  | 'card'
-  | 'text'
-  | 'play'
-  | 'mic'
-  | 'phone'
-  | 'pay'
-  | 'download'
-  | 'image'
-  | 'camera'
-  | 'share'
-  | 'inbox'
+/** A way's icon, by what it shows. */
+export type SetupIcon = 'pay' | 'mic' | 'camera' | 'share'
 
 /** A colour of the design system, by its name in both apps. */
 export type SetupTone = 'primary' | 'chart1' | 'chart2' | 'chart3' | 'chart4'
@@ -30,82 +18,36 @@ export interface SetupGesture {
   tap: string
 }
 
-/** A signed shortcut the web app serves. */
+/** A shortcut Capi shares by its iCloud link. */
 export type ShortcutFile = 'capi' | 'image'
 
-/** Where a step happens on the iPhone: the app whose screen is drawn. */
-export type ScreenApp = 'shortcuts' | 'settings' | 'share'
-
-/** The apps' names, as the iPhone writes them. */
-export const SCREEN_APPS: Record<ScreenApp, string> = {
-  shortcuts: 'Raccourcis',
-  settings: 'Réglages',
-  share: 'Partager',
-}
-
-export interface ScreenRow {
-  text: string
-  /** Drawn with its tick, as once chosen. */
-  ticked?: boolean
-  /** To tap: ringed and numbered. */
-  hit?: boolean
-}
-
-export interface ScreenGroup {
-  label?: string
-  rows: readonly ScreenRow[]
-}
-
-/**
- * The iPhone's screen at a step (#1806, the owner's « Écran et pastilles »,
- * 2026-12-30): a drawing in few lines, never a copy of iOS, with what to tap
- * ringed. Words only: no card name, no amount, none of his shortcuts.
- */
-export interface SetupScreen {
-  app: ScreenApp
-  title: string
-  /** The round key at the top right, and whether it is to tap. */
-  action?: string
-  actionHit?: boolean
-  groups: readonly ScreenGroup[]
-}
-
-export interface SetupStep {
+/** What is left once the shortcut is linked: how to use it, few words. */
+export interface SetupReady {
   icon: SetupIcon
   say: string
   does: readonly SetupGesture[]
-  /** The lines to type in a Texte action, each one a variable. */
-  lines?: readonly string[]
-  /** The step installs this shortcut: its key makes the code it asks. */
-  installs?: ShortcutFile
-  /** The iPhone's screen at this step, when it has one to draw. */
-  screen?: SetupScreen
+  /**
+   * The shortcut waits to be switched on: iOS turns off the automation of a
+   * shared shortcut, and no app may turn it on.
+   */
+  switchOn?: true
 }
 
 export type SetupGuideKey = 'apple_pay' | 'siri' | 'image'
 
-/** One way to note a payment without typing: its card, then its steps. */
+/** One way to note a payment without typing. */
 export interface SetupGuide {
   key: SetupGuideKey
   icon: SetupIcon
   tone: SetupTone
-  /** Its card's name, and its steps' title. */
+  /** Its card's name, and its panel's title. */
   title: string
   /** What the phone sends by this way (`PhoneCaptureSource`). */
   sources: readonly string[]
-  steps: readonly SetupStep[]
+  /** The shortcut it needs, installed then linked. */
+  shortcut: ShortcutFile
+  ready: SetupReady
 }
-
-/** The first step of a way: the shortcut that sends to Capi. */
-const shortcutStep = (installs: ShortcutFile): SetupStep => ({
-  icon: 'download',
-  say:
-    installs === 'capi'
-      ? 'Le raccourci Capi'
-      : 'Le raccourci Capi\u00a0·\u00a0capture',
-  does: [],
-  installs,
-})
 
 export const CAPTURE_GUIDES: readonly SetupGuide[] = [
   {
@@ -114,90 +56,19 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
     tone: 'primary',
     title: 'Quand je paie',
     sources: ['apple_pay'],
-    steps: [
-      shortcutStep('capi'),
-      {
-        icon: 'zap',
-        say: 'Nouvelle automatisation',
-        does: [
-          { verb: 'Dans Raccourcis\u00a0:', tap: 'Automatisation' },
-          { verb: 'Touchez', tap: '+' },
-        ],
-        screen: {
-          app: 'shortcuts',
-          title: 'Automatisation',
-          action: '+',
-          actionHit: true,
-          groups: [],
-        },
-      },
-      {
-        icon: 'card',
-        say: 'À chaque paiement',
-        does: [
-          { verb: 'Choisissez', tap: 'Transaction' },
-          { verb: 'Cochez', tap: 'Vos cartes' },
-          { verb: 'Puis', tap: 'Exécuter immédiatement' },
-        ],
-        screen: {
-          app: 'shortcuts',
-          title: 'Transaction',
-          action: 'Suivant',
-          groups: [
-            {
-              label: 'Lorsque je touche',
-              rows: [{ text: 'Vos cartes', ticked: true, hit: true }],
-            },
-            {
-              rows: [
-                { text: 'Exécuter après confirmation' },
-                { text: 'Exécuter immédiatement', ticked: true, hit: true },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        icon: 'text',
-        say: 'Le paiement en texte',
-        does: [{ verb: 'Ajoutez', tap: 'Texte' }],
-        lines: ['Montant', 'Marchand', 'Carte ou pass'],
-        screen: {
-          app: 'shortcuts',
-          title: 'Actions',
-          groups: [
-            { rows: [{ text: 'Texte', hit: true }] },
-            {
-              label: 'Texte',
-              rows: [
-                { text: 'Montant' },
-                { text: 'Marchand' },
-                { text: 'Carte ou pass' },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        icon: 'play',
-        say: 'L’envoyer à Capi',
-        does: [
-          { verb: 'Ajoutez', tap: 'Exécuter le raccourci' },
-          { verb: 'Choisissez', tap: 'Capi' },
-        ],
-        screen: {
-          app: 'shortcuts',
-          title: 'Actions',
-          groups: [
-            { rows: [{ text: 'Exécuter le raccourci', hit: true }] },
-            {
-              label: 'Raccourci',
-              rows: [{ text: 'Capi', ticked: true, hit: true }],
-            },
-          ],
-        },
-      },
-    ],
+    shortcut: 'capi',
+    // Since iOS 27 the automation lives in the shortcut and comes with its
+    // link: nothing to build, only its switch (the owner, 2026-12-31).
+    ready: {
+      icon: 'pay',
+      say: 'Allume-le pour tes paiements',
+      does: [
+        { verb: 'Touche', tap: 'Modifier' },
+        { verb: 'Sur la carte du paiement, touche', tap: 'la flèche' },
+        { verb: 'Allume', tap: 'Automatisation' },
+      ],
+      switchOn: true,
+    },
   },
   {
     key: 'siri',
@@ -205,36 +76,16 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
     tone: 'chart4',
     title: 'En le disant',
     sources: ['dictation'],
-    steps: [
-      shortcutStep('capi'),
-      {
-        icon: 'mic',
-        say: 'Siri',
-        does: [
-          { verb: 'Dites', tap: '«\u00a0Dis Siri, Capi\u00a0»' },
-          { verb: 'Puis', tap: '8 € café' },
-        ],
-      },
-      {
-        icon: 'phone',
-        say: 'Bouton Action',
-        does: [
-          { verb: 'Dans Réglages\u00a0:', tap: 'Raccourci' },
-          { verb: 'Choisissez', tap: 'Capi' },
-        ],
-        screen: {
-          app: 'settings',
-          title: 'Bouton Action',
-          groups: [
-            { rows: [{ text: 'Raccourci', hit: true }] },
-            {
-              label: 'Raccourci',
-              rows: [{ text: 'Capi', ticked: true, hit: true }],
-            },
-          ],
-        },
-      },
-    ],
+    shortcut: 'capi',
+    ready: {
+      icon: 'mic',
+      say: 'C’est prêt',
+      does: [
+        { verb: 'D’abord', tap: '«\u00a0Dis Siri, Capi\u00a0»' },
+        { verb: 'Puis', tap: '8 € café' },
+        { verb: 'Ou le bouton Action\u00a0:', tap: 'Raccourci Capi' },
+      ],
+    },
   },
   {
     key: 'image',
@@ -242,42 +93,15 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
     tone: 'chart2',
     title: 'Avec une photo',
     sources: ['screenshot', 'photo'],
-    steps: [
-      shortcutStep('image'),
-      {
-        icon: 'image',
-        say: 'Une image',
-        does: [
-          { verb: 'L’app de la banque\u00a0:', tap: 'Capture d’écran' },
-          { verb: 'Ou le ticket\u00a0:', tap: 'Photo' },
-        ],
-      },
-      {
-        icon: 'share',
-        say: 'La partager',
-        does: [
-          { verb: 'Touchez', tap: 'Partager' },
-          { verb: 'Choisissez', tap: 'Capi\u00a0·\u00a0capture' },
-        ],
-        screen: {
-          app: 'share',
-          title: 'Partager',
-          groups: [
-            {
-              rows: [
-                { text: 'Copier' },
-                { text: 'Capi\u00a0·\u00a0capture', hit: true },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        icon: 'inbox',
-        say: 'Vérifier',
-        does: [{ verb: 'Ils attendent dans', tap: 'À confirmer' }],
-      },
-    ],
+    shortcut: 'image',
+    ready: {
+      icon: 'share',
+      say: 'C’est prêt',
+      does: [
+        { verb: 'Sur une image, touche', tap: 'Partager' },
+        { verb: 'Choisis', tap: 'Capi-capture' },
+      ],
+    },
   },
 ]
 
@@ -288,12 +112,14 @@ export const captureGuide = (key: string | undefined) =>
 export const CAPTURE_WORDS = {
   title: 'Saisie automatique',
   cards: 'Mes cartes',
-  /** Before the words of a Texte action. */
-  inside: 'Dedans',
   install: 'Installer',
+  link: 'Relier',
+  /** To pass a tap done before: never « Suivant » (the owner, 2026-12-31). */
+  installed: 'Déjà installé',
+  linked: 'Déjà relié',
   back: 'Retour',
-  next: 'Suivant',
-  openShortcuts: 'Ouvrir Raccourcis',
+  openShortcut: 'Ouvrir le raccourci',
+  done: 'Terminé',
   works: 'Activé',
   toDo: 'À faire',
   cardAccount: 'Le compte de cette carte',
@@ -301,6 +127,25 @@ export const CAPTURE_WORDS = {
   moved: 'Carte déplacée',
   forgotten: 'Carte oubliée',
 } as const
+
+/**
+ * Where one is in setting a way up (#1821): the shortcut to install, to
+ * link, its code made at that tap, then ready. Who is asking only when the
+ * sign-in is old. Nothing else is asked and no step is numbered (the owner,
+ * 2026-12-31): the code has no end, it only adds payments and is revoked in
+ * Assistants.
+ */
+export type InstallPhase = 'install' | 'link' | 'identity' | 'ready'
+
+export const INSTALL_TITLES: Record<Exclude<InstallPhase, 'ready'>, string> = {
+  install: 'Installe le raccourci',
+  link: 'Relie-le à Capi',
+  identity: 'C’est bien toi\u00a0?',
+}
+
+/** « Retour ». */
+export const installBack = (phase: InstallPhase): InstallPhase =>
+  phase === 'link' ? 'install' : 'link'
 
 /**
  * Whether a way works (#1781): Capi received at least one payment by it
@@ -321,40 +166,39 @@ export function waysCount(used: readonly string[]) {
 export const firstWayToDo = (used: readonly string[]): SetupGuide =>
   CAPTURE_GUIDES.find((guide) => !wayWorks(guide, used)) ?? CAPTURE_GUIDES[0]
 
-/** What a screen reader hears for a step: everything it holds, in order. */
-export const stepHeard = (step: SetupStep, at: number, of: number) =>
-  [
-    `Étape ${at + 1} sur ${of}\u00a0: ${step.say}`,
-    ...step.does.map(({ verb, tap }) => `${verb} ${tap}`),
-    ...(step.lines ? [`${CAPTURE_WORDS.inside} ${step.lines.join(', ')}`] : []),
-  ].join(', ')
-
-/**
- * A screen's rows with the number of each thing to tap, in the order the
- * eye meets them: the groups from the top, the key at the top right last,
- * since the lists it sits above are read first.
- */
-export function numberedScreen(screen: SetupScreen) {
-  let count = 0
-  const groups = screen.groups.map((group) => ({
-    label: group.label,
-    rows: group.rows.map((row) => ({
-      text: row.text,
-      ticked: row.ticked === true,
-      hit: row.hit ? ++count : 0,
-    })),
-  }))
-  return { groups, actionHit: screen.actionHit ? ++count : 0 }
-}
+/** What a screen reader hears once ready: its words, in order. */
+export const readyHeard = ({ say, does }: SetupReady) =>
+  [say, ...does.map(({ verb, tap }) => `${verb} ${tap}`)].join(', ')
 
 /** What a computer says above the steps: all of it happens on the iPhone. */
 export const ON_IPHONE = 'À faire sur ton iPhone'
 
 /** The app that holds the shortcuts and the automations, on an iPhone. */
-export const SHORTCUTS_APP = 'shortcuts://'
+const SHORTCUTS_APP = 'shortcuts://'
 
-/** The signed shortcuts the web app serves (#1018, #1020). */
-export const SHORTCUT_FILES = {
-  capi: '/shortcuts/Capi.shortcut',
-  image: '/shortcuts/Capi-capture.shortcut',
+/**
+ * Where each shortcut is installed from (#1018, #1020). An iCloud link opens
+ * Raccourcis on « Ajouter le raccourci » at once, where a file goes through
+ * the browser's downloads (the owner, 2026-12-31). The owner shares it from
+ * his iPhone (iOS 27, or the trigger is lost), again after each change of the
+ * shortcut; it holds no code.
+ */
+export const SHORTCUT_LINKS = {
+  capi: 'https://www.icloud.com/shortcuts/3a4b7058738d4d14a37ed1cd718f3c9b',
+  image: 'https://www.icloud.com/shortcuts/aff62b98cd9a4aa39bba21dcf4a58ff2',
 } as const
+
+/** The name iOS gives an installed shortcut: the shared one's. */
+const SHORTCUT_NAMES = { capi: 'Capi', image: 'Capi-capture' } as const
+
+/**
+ * Opens the installed shortcut with its code (#1821), which it keeps: no
+ * question at its import, which leaves iOS 27's « Ajouter le raccourci »
+ * doing nothing, and nothing to copy.
+ */
+export const linkShortcut = (file: ShortcutFile, code: string) =>
+  `${SHORTCUTS_APP}run-shortcut?name=${SHORTCUT_NAMES[file]}&input=text&text=${encodeURIComponent(code)}`
+
+/** Opens the installed shortcut itself, where its automation is. */
+export const openShortcut = (file: ShortcutFile) =>
+  `${SHORTCUTS_APP}open-shortcut?name=${SHORTCUT_NAMES[file]}`

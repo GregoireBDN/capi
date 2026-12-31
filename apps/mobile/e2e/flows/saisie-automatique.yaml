@@ -1,5 +1,5 @@
 # Réglages › Saisie automatique (#1503, redone in #1781): the page, the
-# steps of « Quand je paie » one a screen, then a card's panel and its
+# three moments of « Quand je paie » (#1821), then a card's panel and its
 # accounts.
 appId: ${APP_ID}
 ---
@@ -22,19 +22,23 @@ appId: ${APP_ID}
 - takeScreenshot: saisie-automatique-1-page
 - tapOn: 'Quand je paie.*'
 - extendedWaitUntil:
-    visible: 'Étape 1 sur 5.*'
+    visible: 'Installe le raccourci'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: saisie-automatique-2-etape-1
-- tapOn: 'Suivant'
+- tapOn: 'Déjà installé'
 - extendedWaitUntil:
-    visible: 'Étape 2 sur 5.*'
+    visible: 'Relie-le à Capi'
+    timeout: 30000
+- tapOn: 'Déjà relié'
+- extendedWaitUntil:
+    visible: 'Allume-le pour tes paiements.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: saisie-automatique-2-etape-2
 - repeat:
     while:
-      visible: 'Étape 2 sur 5.*'
+      visible: 'Allume-le pour tes paiements.*'
     commands:
       - swipe:
           start: 50%, 12%

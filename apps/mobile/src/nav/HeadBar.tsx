@@ -48,7 +48,7 @@ export type HeadBack = {
   /** Instead of the address: Réglages goes back to the page left for it. */
   go?: () => void
 }
-export type HeadGroup = { name: string; end: ReactNode }
+export type HeadGroup = { tabs: ReactNode; end: ReactNode }
 
 export interface HeadBarProps {
   title: string
@@ -98,7 +98,7 @@ function Bar({
   const said = headWords({
     figure,
     month: Boolean(under),
-    words: group?.name ?? words,
+    words,
   })
   const value = figure?.value
   const taken = group ? end * SMALL_KEYS : value ? drawn : 0

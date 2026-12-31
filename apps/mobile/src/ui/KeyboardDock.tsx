@@ -9,6 +9,14 @@ import { useKeyboardLift } from './use-keyboard-lift'
 
 const GAP = 8
 const FOOT = 14
+/** A key's height. */
+const KEY_ROW = 52
+
+/** How far above the panel's edge the dock rests. */
+const useRest = () => Math.max(useSafeAreaInsets().bottom, FOOT)
+
+/** The room one row of docked keys takes, and its air. */
+export const useDockRoom = () => useRest() + KEY_ROW + FOOT
 
 /** Keys at the foot of a panel, riding on the keyboard when it opens. */
 export function KeyboardDock({
@@ -19,9 +27,8 @@ export function KeyboardDock({
   sunk?: number
   children: ReactNode
 }) {
-  const { bottom } = useSafeAreaInsets()
   const lift = useKeyboardLift()
-  const rest = Math.max(bottom, FOOT)
+  const rest = useRest()
   const ride = useAnimatedStyle(() => ({
     transform: [{ translateY: -Math.max(lift.value + GAP - rest - sunk, 0) }],
   }))

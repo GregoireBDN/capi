@@ -3,7 +3,7 @@ import { IsIn, IsString, IsUUID, MaxLength, MinLength } from 'class-validator'
 
 /**
  * What the shortcuts may send: the « Capi » shortcut (#1018), and the text
- * the share sheet's « Capi · capture » read from an image (#1020).
+ * the share sheet's « Capi-capture » read from an image (#1020).
  */
 export const PHONE_SOURCES = [
   'apple_pay',

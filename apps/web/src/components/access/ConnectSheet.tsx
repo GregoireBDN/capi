@@ -23,7 +23,6 @@ const NAMES: Record<TokenTarget, string> = {
   mac: 'Claude sur Mac',
   gemini: 'Gemini CLI',
   script: 'Script',
-  phone: 'Téléphone',
 }
 
 /** The assistant a target is, for the titles; a script is none. */
@@ -31,14 +30,12 @@ const ASSISTANT_NAMES: Record<TokenTarget, string | null> = {
   mac: 'Claude',
   gemini: 'Gemini',
   script: null,
-  phone: null,
 }
 
 const LABELS: Record<TokenTarget, string> = {
   mac: 'Connecter Claude sur ce Mac',
   gemini: 'Connecter Gemini CLI sur ce Mac',
   script: 'Connecter un script',
-  phone: 'Code du raccourci',
 }
 
 type Step = 'scope' | 'duration' | 'setup'
@@ -56,19 +53,10 @@ const PURPOSES: Record<TokenTarget, string> = {
   mac: 'connecter Claude',
   gemini: 'connecter Gemini',
   script: 'créer l’accès',
-  phone: 'créer le code',
 }
-
-/**
- * The capture key (#1017) can only note payments: no « Accès » step, it
- * starts at the duration.
- */
-const fixedScope = (target: TokenTarget): AccessTokenScope | null =>
-  target === 'phone' ? 'capture' : null
 
 /** The title of each step: a script is never « Claude » (#1053). */
 function stepTitle(step: Step, shown: TokenTarget): string {
-  if (shown === 'phone' && step === 'setup') return 'Votre code'
   const assistant = ASSISTANT_NAMES[shown]
   if (step === 'scope')
     return `Que peut faire ${assistant ?? 'ce script'}\u00a0?`
@@ -106,9 +94,8 @@ export function ConnectSheet({
       return
     }
     setShown(target)
-    const fixed = fixedScope(target)
-    setStep(fixed ? 'duration' : 'scope')
-    setScope(fixed ?? 'read')
+    setStep('scope')
+    setScope('read')
     setCreated(null)
     setReauthOpen(false)
   }, [target])
@@ -134,7 +121,6 @@ export function ConnectSheet({
   })
 
   const title = stepTitle(step, shown)
-  const fixed = fixedScope(shown) !== null
 
   return (
     <>
@@ -144,32 +130,21 @@ export function ConnectSheet({
           if (!next) onClose()
         }}
         label={LABELS[shown]}
-        description={
-          fixed
-            ? 'Sa durée, puis le code à copier.'
-            : 'Ce que l’accès permet, sa durée, puis la configuration à coller.'
-        }
+        description="Ce que l’accès permet, sa durée, puis la configuration à coller."
         title={title}
-        step={fixed ? [STEP_NUMBER[step] - 1, 2] : [STEP_NUMBER[step], 3]}
-        onBack={
-          step === 'duration' && !fixed ? () => setStep('scope') : undefined
-        }
+        step={[STEP_NUMBER[step], 3]}
+        onBack={step === 'duration' ? () => setStep('scope') : undefined}
         steps={{
           current: step,
           // Back to « Accès » from the duration; the token, once shown,
           // is not left.
-          onSelect:
-            step === 'duration' && !fixed ? () => setStep('scope') : undefined,
+          onSelect: step === 'duration' ? () => setStep('scope') : undefined,
           steps: [
-            ...(fixed
-              ? []
-              : [
-                  {
-                    key: 'scope' as const,
-                    label: 'Accès',
-                    icon: <ShieldIcon aria-hidden />,
-                  },
-                ]),
+            {
+              key: 'scope',
+              label: 'Accès',
+              icon: <ShieldIcon aria-hidden />,
+            },
             {
               key: 'duration',
               label: 'Durée',
@@ -208,7 +183,7 @@ export function ConnectSheet({
           <>
             <ChoiceTiles
               aria-label="Durée"
-              layout="rows"
+              layout="cards"
               advance
               disabled={create.isPending}
               options={KEY_DURATIONS.map((duration) => ({

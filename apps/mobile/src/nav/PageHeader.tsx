@@ -38,9 +38,9 @@ export function PageHeader({
   title: string
   subtitle?: string
   /**
-   * The group the page shows, one at a time under tabs (Catégories, the
-   * owner's « Onglets », 2026-12-31): what ends the title's line, always
-   * there, and once the page has moved its name in small under the title.
+   * One group at a time under tabs (Catégories, the owner's « Onglets »,
+   * 2026-12-31): the tabs and what ends the title's line stay in the
+   * header, folded or not. The page tells its `Screen` which is `shown`.
    */
   group?: HeadGroup
   icon?: IconType
@@ -72,6 +72,7 @@ export function PageHeader({
       search={search}
     />,
   )
+  usePinned('tabs', group?.tabs ?? null)
   if (held) return null
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
