@@ -17,7 +17,7 @@ import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import {
   budgetFixedChargesQuery,
   budgetHistoryQuery,
@@ -160,12 +160,11 @@ export function BudgetPage({
     <div className="@container space-y-6">
       {/* The title and its month together (the owner's « C · Titre et
           mois ensemble », 2026-12-15): a primary tile with the tab bar's
-          icon, the month under the title, ‹ › at the end; no month bar. */}
+          icon, the month under the title; no month bar. */}
       <PageHeader
         title="Budget"
         leading={<PageTile icon={<ChartPieIcon />} />}
         description={<MonthTitleLabel month={month} onMonthChange={go} />}
-        trailing={<MonthTitleKeys month={month} onMonthChange={go} />}
       />
       {addExpense.sheet}
 

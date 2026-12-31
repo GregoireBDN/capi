@@ -847,8 +847,8 @@ html[data-feedback-shot]::view-transition-new(root) {
     opacity: calc(var(--fold) * 2.5 - 1.5);
   }
 
-  /* What the line has no room for: the ‹ › (the month's name opens them
-     all), what ends the title's row, a line of the whole header only. */
+  /* What the line has no room for: a year's ‹ ›, what ends the title's
+     row, a line of the whole header only. */
   [data-page-header][data-folded]
     :is(
       [data-head-keys],

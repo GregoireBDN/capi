@@ -4,9 +4,9 @@ export { CLOSED_MONTHS_KEY } from './closed-months'
 export { coverageQuery } from './coverage'
 
 export { MonthPickerPanel } from './MonthPicker'
-export { MonthTitleKeys, MonthTitleLabel } from './MonthTitle'
+export { MonthTitleLabel } from './MonthTitle'
 export { useMonthKeys } from './MonthNavigator'
 export { FiltersSheet } from './MonthToolbar'
 
 export { PeriodLabelNote, PeriodPill } from './PeriodPill'
-export { YearTitleKeys } from './YearTitle'
+export { useYearKeys, YearTitleKeys } from './YearTitle'

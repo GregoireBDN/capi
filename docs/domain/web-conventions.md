@@ -18,9 +18,11 @@ Moved to [`web-shell.md`](web-shell.md#authenticated-layout-and-app-shell).
 
 Moved to [`web-mobile-layout.md`](web-mobile-layout.md#mobile-layout-conventions).
 
-## Month keys beside or under the title (#1206)
+## The month under the title (#1871)
 
-A page whose month (or year) sits under its title has its ‹ › as `PageHeader`'s `trailing` (`MonthTitleKeys`, `YearTitleKeys`), the month as its `description` (`MonthTitleLabel`). The rule is the width's, not the page's (the owner, 2026-12-18): the keys stay big at the end of the title's row while the title keeps one line beside them, and go under the title, small (26px, touch area 44px) beside the month, as soon as both don't fit. `PageHeader` decides it (`app-shell/trailing-fit.tsx`: the title measured on one line against the room beside the keys); a page never picks the version itself, and there is no second component for it.
+A month is changed by touching its name, and only so (the owner, 2026-12-31: the ‹ › « ça servira quasiment jamais, tout le monde aura envie de cliquer sur le [mois] »): no arrows beside a month, in the three versions. Its name is a pale blue key (`month-band`) with a ⌄, `PageHeader`'s `description`: `MonthTitleLabel`, `MonthKey` in the app. It opens the month picker, which must reach every month the page has: `first` when the page's own data is older than the operations, `only` for a list where some months hold nothing (a person's « Les comptes »; a single month is plain text). « Bilan de l'année » does the same with « Année 2026 ». In the folded header of a phone the key loses its ground and stays a key; on a computer ← and → still move the month (`useMonthKeys`, `useYearKeys`).
+
+« Documents » alone keeps ‹ ›, for its years, which have no picker (`YearTitleKeys`, `PageHeader`'s `trailing`): big at the end of the title's row while the title keeps one line beside them, else small under it (#1206, `app-shell/trailing-fit.tsx`).
 
 ## Surfaces (formerly « Verre »)
 

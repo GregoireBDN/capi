@@ -8,7 +8,7 @@ import { currentMonth } from '@capi/shared/calendar'
 import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { LoadError } from '#/components/errors'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
 import { SharedBudgetView } from './SharedBudgetView'
 import { useSharedLinePanels } from './SharedLinePanels'
@@ -67,14 +67,6 @@ export function SharedBudgetPage({
       leading={<PageTile icon={<UsersIcon />} back />}
       description={
         <MonthTitleLabel
-          month={month}
-          onMonthChange={(next) =>
-            onMonthChange(next === today ? undefined : next)
-          }
-        />
-      }
-      trailing={
-        <MonthTitleKeys
           month={month}
           onMonthChange={(next) =>
             onMonthChange(next === today ? undefined : next)

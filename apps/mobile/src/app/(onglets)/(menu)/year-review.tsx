@@ -14,15 +14,14 @@ import { yearReviewQuery } from '#/review/queries'
 import {
   Increase,
   SavedByMonth,
-  YearBar,
   YearCategories,
   YearTiles,
   YearTop,
 } from '#/review/YearParts'
-import { askMonth } from '#/ui/ask-month'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
+import { MonthKey } from '#/ui/MonthKey'
 import { Pinned } from '#/nav/head-slot'
 
 /** `?year=YYYY`, the web's own; anything else is the year the API picks. */
@@ -58,22 +57,16 @@ function YearReview() {
           back={{ label: 'Menu', href: '/menu' }}
         />
         <Pinned>
-          <YearBar
+          <MonthKey
+            name={`Année ${shown}`}
+            month={null}
             year={shown}
-            min={Math.min(data?.years[0] ?? shown, shown)}
-            max={Math.max(yearOf(today), shown)}
-            onChange={show}
-            onOpen={() =>
-              askMonth({
-                month: null,
-                current: today,
-                max: today,
-                firstYear: Math.min(data?.years[0] ?? shown, shown),
-                withData: new Set(months),
-                onPick: (month) => switchReview(`/month-review?month=${month}`),
-                onYear: show,
-              })
-            }
+            current={today}
+            max={today}
+            firstYear={Math.min(data?.years[0] ?? shown, shown)}
+            withData={new Set(months)}
+            onPick={(month) => switchReview(`/month-review?month=${month}`)}
+            onYear={show}
           />
         </Pinned>
       </View>

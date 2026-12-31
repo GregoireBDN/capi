@@ -65,6 +65,10 @@ export interface MonthPickerPanelProps {
   /** Reopening starts again from the month shown. */
   open: boolean
   onSelect: (month: string) => void
+  /** First month of the page's own, when older than the operations. */
+  first?: string
+  /** The only months that can be picked, marked in place of the others. */
+  only?: ReadonlySet<string>
   allDates?: { selected: boolean; onSelect: () => void }
   /**
    * « Toute l’année 2026 » beside the shortcuts (Bilan, the owner's « A ·
@@ -89,6 +93,8 @@ interface PickerYearProps {
   year: number
   onYearChange: (year: number) => void
   onSelect: (month: string) => void
+  /** Months without anything can't be picked. */
+  strict: boolean
   large: boolean
 }
 
@@ -142,6 +148,7 @@ function PickerYear({
   year,
   onYearChange: setYear,
   onSelect,
+  strict,
   large,
 }: PickerYearProps) {
   const maxYear = Number(max.slice(0, 4))
@@ -189,7 +196,7 @@ function PickerYear({
             empty: value > max || (value <= now && !hasData),
             current: value === now,
             selected: value === selectedMonth,
-            disabled: value > max,
+            disabled: value > max || (strict && !hasData),
             onSelect: () => onSelect(value),
           }
         })}
@@ -216,29 +223,47 @@ export function MonthPickerPanel(props: MonthPickerPanelProps) {
   return <PickerBody key={String(props.open)} {...props} />
 }
 
+function oldest(months: readonly (string | undefined)[]): string | undefined {
+  return months.filter((month) => month !== undefined).sort()[0]
+}
+
+/** The shortcuts of a page that offers its own months only (`only`). */
+function lastOnly(max: string, current: string): MonthShortcut[] {
+  const label = max === current ? 'Mois en cours' : 'Dernier mois'
+  return [{ label, month: max }]
+}
+
+/** The first year the picker goes back to. */
+function firstYearOf(firstData: string | undefined, maxYear: number): number {
+  return firstData ? Number(firstData.slice(0, 4)) : maxYear - YEARS_BACK
+}
+
 function PickerBody({
   month,
   max,
   onSelect,
+  first,
+  only,
   allDates,
   wholeYear,
   large = false,
 }: MonthPickerPanelProps) {
   const coverage = useQuery(coverageQuery)
-  const monthsWithData = new Set(coverage.data?.months ?? [])
-  const firstData = coverage.data?.months[0]
+  const monthsWithData = only ?? new Set(coverage.data?.months ?? [])
+  const firstData = oldest(only ? [...only] : [first, coverage.data?.months[0]])
   const maxYear = Number(max.slice(0, 4))
   const [year, setYear] = useState(() =>
     Math.min(Number(month.slice(0, 4)), maxYear),
   )
-  const firstYear = firstData
-    ? Number(firstData.slice(0, 4))
-    : maxYear - YEARS_BACK
-  const shortcuts = monthShortcuts({
-    max,
-    current: currentMonth(),
-    defaultMonth: coverage.data?.defaultMonth,
-  })
+  const firstYear = firstYearOf(firstData, maxYear)
+  const current = currentMonth()
+  const shortcuts = only
+    ? lastOnly(max, current)
+    : monthShortcuts({
+        max,
+        current,
+        defaultMonth: coverage.data?.defaultMonth,
+      })
   const yearChosen =
     wholeYear?.selected === true && year === Number(month.slice(0, 4))
   const keyClass = large ? LARGE_KEY : undefined
@@ -252,6 +277,7 @@ function PickerBody({
         year={year}
         onYearChange={setYear}
         onSelect={onSelect}
+        strict={only !== undefined}
         large={large}
       />
       <div

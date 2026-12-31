@@ -3,27 +3,30 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTrailingUnder } from '#/components/app-shell'
 import { isMonthKey } from './month-keys'
-import { SMALL_KEY, TITLE_KEY } from './MonthTitle'
 
-/**
- * ‹ › at the end of « Bilan de l'année »'s title row, like the month's
- * (`MonthTitleKeys`, owner 2026-12-18: the same head as « Bilan »): the
- * year before, the year after (off past `max`), and ← / → on a keyboard.
- */
-export function YearTitleKeys({
-  year,
-  min,
-  max,
-  onYearChange,
-}: {
+/** 26px keys, the touch area stays 44px: under a title that needs the row. */
+const SMALL_KEY =
+  'size-[1.2rem] max-[360px]:size-[1.2rem] [&_svg]:size-[0.85rem] max-[360px]:[&_svg]:size-[0.85rem]'
+
+/** A round primary key, 44px, faded when off (it keeps its shape). */
+const TITLE_KEY = cn(
+  'bg-primary text-primary-foreground hover:bg-primary/90 size-[2rem] min-h-0 min-w-0 shrink-0 rounded-full [&_svg]:size-[1.2rem]',
+  // 38px on the narrowest phones, the touch area stays 44px (DESIGN.md).
+  'max-[360px]:size-[1.75rem] max-[360px]:[&_svg]:size-[1.05rem]',
+  'disabled:bg-primary/40 disabled:opacity-100',
+)
+
+interface YearKeysProps {
   year: number
   /** Earliest year reachable: the first with data. */
   min: number
   /** Latest year reachable: the current year. */
   max: number
   onYearChange: (year: number) => void
-}) {
-  const key = useTrailingUnder() ? cn(TITLE_KEY, SMALL_KEY) : TITLE_KEY
+}
+
+/** ← / → on a keyboard: the year before, the year after. */
+export function useYearKeys({ year, min, max, onYearChange }: YearKeysProps) {
   const latest = useRef({ year, min, max, onYearChange })
   latest.current = { year, min, max, onYearChange }
   useEffect(() => {
@@ -39,6 +42,16 @@ export function YearTitleKeys({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
+}
+
+/**
+ * ‹ › at the end of « Documents »' title row, whose years have no picker:
+ * the year before, the year after (off past `max`). Months have none: their
+ * name opens the picker (`MonthTitleLabel`).
+ */
+export function YearTitleKeys({ year, min, max, onYearChange }: YearKeysProps) {
+  const key = useTrailingUnder() ? cn(TITLE_KEY, SMALL_KEY) : TITLE_KEY
+  useYearKeys({ year, min, max, onYearChange })
   return (
     <div
       role="group"
