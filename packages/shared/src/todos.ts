@@ -1,9 +1,9 @@
 /**
- * « À faire » (#949) as both apps write it: one line a task, a few words,
- * a date or an amount under them, a count. Each app adds the icon and the
- * page the line opens.
+ * « À faire » (#949, #1868) as both apps write it: what each task is called.
+ * Each app adds the icon and what is done on the spot; the order in which
+ * they come and « Plus tard » are in `todo-run.ts`.
  */
-import { formatWholeEuros } from './money'
+import { monthWord, ofMonth } from './calendar'
 import { formatShortDay } from './period'
 
 /**
@@ -39,6 +39,7 @@ export type Todo =
 /** What blocks the figures in `warning`, the rest calm. */
 export type TodoTone = 'warning' | 'primary' | 'info'
 
+/** Documents left halfway (`document-filing.ts`, `next-steps.ts`). */
 export interface TodoLine {
   key: string
   tone: TodoTone
@@ -49,90 +50,75 @@ export interface TodoLine {
   count?: number
 }
 
-const monthName = new Intl.DateTimeFormat('fr-FR', {
-  month: 'long',
-  timeZone: 'UTC',
-})
-
-/** `2026-10` → « octobre ». */
-function formatMonthName(month: string): string {
-  const [year, monthNumber] = month.split('-').map(Number)
-  return monthName.format(new Date(Date.UTC(year, monthNumber - 1, 1)))
+/** One step of « À faire » (#1868): its place in the run, its name. */
+export interface TodoStep {
+  key: string
+  title: string
 }
 
-/** The tasks that are a count of items. */
+/** The tasks that are the same words whatever they hold. */
+const TITLES = {
+  balances: 'Mes soldes',
+  import: 'Relevé de la banque',
+  values: 'Mes placements',
+} as const satisfies Partial<Record<Todo['kind'], string>>
+
+/** The tasks said in the singular or the plural. */
 const COUNTED = {
-  review: { tone: 'primary', title: 'Opérations à revoir' },
+  review: ['Opération à classer', 'Opérations à classer'],
   // Payments captured on the phone (#1017), waiting to be confirmed.
-  capture: { tone: 'primary', title: 'À confirmer' },
-  subscriptions: { tone: 'info', title: 'Abonnements détectés' },
-  // « Solde seul » accounts (#775): « Mes soldes », all at once.
-  balances: { tone: 'warning', title: 'Mes soldes' },
-  values: { tone: 'info', title: 'Valeur des placements' },
-} as const satisfies Record<string, Pick<TodoLine, 'tone' | 'title'>>
+  capture: ['Paiement à confirmer', 'Paiements à confirmer'],
+  repayment: ['Remboursement trouvé', 'Remboursements trouvés'],
+  subscriptions: ['Abonnement trouvé', 'Abonnements trouvés'],
+} as const satisfies Partial<Record<Todo['kind'], readonly [string, string]>>
 
-type CountedTodo = Extract<Todo, { kind: keyof typeof COUNTED }>
-const isCounted = (todo: Todo): todo is CountedTodo => todo.kind in COUNTED
-
-export function todoLine(todo: Todo, today: string): TodoLine {
-  if (isCounted(todo))
-    return { key: todo.kind, count: todo.count, ...COUNTED[todo.kind] }
-  return datedLine(todo, today.slice(0, 4))
-}
-
-function datedLine(todo: Exclude<Todo, CountedTodo>, year: string): TodoLine {
+/** What a task is called, and what tells it from the others. */
+export function todoStep(todo: Todo): TodoStep {
   switch (todo.kind) {
+    case 'balances':
     case 'import':
-      return {
-        key: 'import',
-        tone: 'warning',
-        title: 'Importer un relevé',
-        // How far the bank data goes.
-        aside:
-          todo.dataUntil === null
-            ? undefined
-            : formatShortDay(todo.dataUntil, year),
-      }
+    case 'values':
+      return { key: todo.kind, title: TITLES[todo.kind] }
     // A bank connection to renew (#1315): the bank asks for it again.
     case 'bank_consent':
       return {
         key: `bank-consent-${todo.id}`,
-        tone: 'warning',
-        title: todo.name,
-        aside: todo.ended
-          ? 'À renouveler'
-          : `Jusqu’au ${formatShortDay(todo.endsOn, year)}`,
-      }
-    case 'close':
-      return {
-        key: 'close',
-        tone: 'warning',
-        title: `Clôturer ${formatMonthName(todo.month)}`,
-      }
-    case 'budget':
-      return {
-        key: 'budget',
-        tone: 'primary',
-        title: `Budget de ${formatMonthName(todo.month)}`,
-      }
-    case 'repayment':
-      return {
-        key: 'repayment',
-        tone: 'info',
-        title:
-          todo.count > 1
-            ? 'Remboursements à lier'
-            : `Remboursement de ${todo.contactName}`,
-        count: todo.count > 1 ? todo.count : undefined,
-        aside: todo.count > 1 ? undefined : formatWholeEuros(todo.amountCents),
+        title: `Renouveler ${todo.name}`,
       }
     case 'renewal':
+      return { key: `renewal-${todo.id}`, title: `Renouveler ${todo.name} ?` }
+    case 'close':
+      return { key: 'close', title: `Clôturer ${monthWord(todo.month)}` }
+    case 'budget':
+      return { key: 'budget', title: `Budget ${ofMonth(todo.month)}` }
+    default:
       return {
-        key: `renewal-${todo.id}`,
-        tone: 'info',
-        title: todo.name,
-        // The day it renews.
-        aside: formatShortDay(todo.renewalDate, year),
+        key: todo.kind,
+        title: COUNTED[todo.kind][todo.count > 1 ? 1 : 0],
       }
+  }
+}
+
+/** How much is left of documents waiting in Capi: under their name. */
+export const leftWords = ({ aside, count = 0 }: TodoLine) =>
+  aside ?? (count > 1 ? `${count} restants` : undefined)
+
+/** What the bank asks for, how old the statement is: under the task's name. */
+export function todoSub(
+  todo: Extract<Todo, { kind: 'import' | 'bank_consent' | 'budget' }>,
+  today: string,
+): string | undefined {
+  const year = today.slice(0, 4)
+  switch (todo.kind) {
+    case 'import':
+      return todo.dataUntil
+        ? `Depuis le ${formatShortDay(todo.dataUntil, year)}`
+        : undefined
+    case 'bank_consent':
+      return todo.ended
+        ? 'Connexion finie'
+        : `Connectée jusqu’au ${formatShortDay(todo.endsOn, year)}`
+    case 'budget':
+      return `Combien pour chaque dépense en ${monthWord(todo.month)}`
   }
 }

@@ -1,9 +1,8 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { CircleCheckIcon, ZapIcon, SmartphoneNfcIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from '#/lib/toast'
 import type { CaptureInboxLineDto } from '#/api/types.gen'
 import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
 import { accessTokensQuery } from '#/components/access-tokens'
@@ -14,14 +13,8 @@ import { LoadError } from '#/components/errors'
 import { cardAccounts } from '@capi/shared/captures'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
-import type { CaptureFiling } from './CaptureSheet'
-import {
-  captureInboxQuery,
-  confirmCapture,
-  deleteCapture,
-  fileAlways,
-  refreshAfterCapture,
-} from './queries'
+import { captureInboxQuery } from './queries'
+import { useCaptureFiling } from './use-capture-filing'
 
 /**
  * « À confirmer » (#1017): the payments captured on the phone (Apple Pay,
@@ -32,7 +25,6 @@ import {
  * « À faire », whose count the Menu tab carries.
  */
 export function CapturePage() {
-  const queryClient = useQueryClient()
   const inbox = useQuery(captureInboxQuery)
   const categories = useQuery(categoriesQuery).data ?? []
   const accounts = cardAccounts(useQuery(accountsQuery).data ?? [])
@@ -44,33 +36,7 @@ export function CapturePage() {
   const lines = inbox.data ?? []
   const year = currentDay().slice(0, 4)
 
-  const file = useMutation({
-    mutationFn: async ({
-      line,
-      category,
-      always,
-      accountId,
-    }: CaptureFiling) => {
-      await confirmCapture(line.id, category.id, accountId)
-      // The payment is filed even when the rule cannot be made.
-      if (always) await fileAlways(line.merchant, category.id).catch(() => {})
-    },
-    onSuccess: async (_, { category }) => {
-      setOpened(null)
-      await refreshAfterCapture(queryClient)
-      toast.success(`Classé dans ${category.name}`)
-    },
-    onError: () => toast.error('Paiement pas classé, réessayez'),
-  })
-  const remove = useMutation({
-    mutationFn: (line: CaptureInboxLineDto) => deleteCapture(line.id),
-    onSuccess: async () => {
-      setOpened(null)
-      await refreshAfterCapture(queryClient)
-      toast.success('Paiement supprimé')
-    },
-    onError: () => toast.error('Paiement pas supprimé, réessayez'),
-  })
+  const { file, remove } = useCaptureFiling(() => setOpened(null))
   const hasKey = (tokens.data ?? []).some((token) => token.scope === 'capture')
 
   return (

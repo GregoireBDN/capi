@@ -14623,7 +14623,7 @@
     },
     "/api/dashboard/todos": {
       "get": {
-        "description": "What is waiting, most pressing first: bank data older than 7 days (or none yet), last month to close (else the current month’s budget to prepare), transactions to review, transfers that look like a repayment, prepaid renewals to decide, detected recurring items to confirm, investment values to update. Empty when all is done. Read only.",
+        "description": "What is waiting, in the order things are done: balances to type, a bank consent to renew, bank data older than 7 days (or none yet), transactions to review, payments captured on the phone, transfers that look like a repayment, prepaid renewals to decide, detected recurring items to confirm, investment values to update, then last month to close (else the current month’s budget to prepare). Empty when all is done. Read only.",
         "operationId": "TodosController_todos",
         "parameters": [],
         "responses": {
@@ -36384,7 +36384,7 @@
             "description": "Today in Europe/Paris, the day the list is computed for."
           },
           "todos": {
-            "description": "Most pressing first; empty when all is done.",
+            "description": "In the order things are done, closing the month last; empty when all is done.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TodoDto"

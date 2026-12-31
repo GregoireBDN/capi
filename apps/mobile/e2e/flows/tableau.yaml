@@ -99,7 +99,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: '.*À faire.*'
 - extendedWaitUntil:
-    visible: '.*Opérations à revoir.*'
+    visible: '.*Opérations à classer.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: tableau-9-a-faire

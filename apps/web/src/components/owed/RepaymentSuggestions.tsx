@@ -1,22 +1,15 @@
 import { Button, Card, CardContent } from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { CheckIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from '#/lib/toast'
 import type { RepaymentSuggestionDto } from '#/api/types.gen'
 import { withModule } from '#/lib/modules'
 import { formatCalendarDate } from '@capi/shared/money'
 import { AdvanceSuggestionCard } from './AdvanceSuggestion'
 import { ContactAvatar } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
-import {
-  afterOwedChanged,
-  linkRepayment,
-  owedErrorMessage,
-  repaymentSuggestionsQuery,
-  UNDO_TOAST_MS,
-  unlinkPayment,
-} from './queries'
+import { repaymentSuggestionsQuery } from './queries'
+import { useRepaymentLink } from './use-repayment-link'
 
 /**
  * In « À revoir » (#359): transfers whose label is a contact's and whose
@@ -67,37 +60,8 @@ function SuggestionCard({
   suggestion: RepaymentSuggestionDto
   onEdit?: (transactionId: string) => void
 }) {
-  const queryClient = useQueryClient()
   const owedToMe = suggestion.direction === 'owed_to_me'
-  const linked = suggestion.links.reduce((sum, l) => sum + l.amountCents, 0)
-  const link = useMutation({
-    mutationFn: () =>
-      linkRepayment({
-        transactionId: suggestion.transactionId,
-        items: suggestion.links,
-      }),
-    onSuccess: async (result) => {
-      await afterOwedChanged(queryClient)
-      let undone = false
-      toast.success(
-        `${shortCents(result.linkedCents)} remboursés · ${suggestion.contactName}`,
-        {
-          duration: UNDO_TOAST_MS,
-          action: {
-            label: 'Annuler',
-            onClick: () => {
-              if (undone) return
-              undone = true
-              void Promise.all(result.payments.map((p) => unlinkPayment(p.id)))
-                .then(() => afterOwedChanged(queryClient))
-                .catch((error: unknown) => toast.error(owedErrorMessage(error)))
-            },
-          },
-        },
-      )
-    },
-    onError: (error) => toast.error(owedErrorMessage(error)),
-  })
+  const { link, cents } = useRepaymentLink(suggestion)
   return (
     <Card size="sm">
       <CardContent className="space-y-2 text-sm">
@@ -123,7 +87,7 @@ function SuggestionCard({
             loading={link.isPending}
             onClick={() => link.mutate()}
           >
-            Marquer {shortCents(linked)} remboursés
+            Marquer {shortCents(cents)} remboursés
           </Button>
           {onEdit && (
             <Button

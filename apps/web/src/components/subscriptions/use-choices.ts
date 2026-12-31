@@ -35,9 +35,7 @@ export function useChoices({
       accounts.find((account) => account.id === draft.accountId) ??
       accounts.at(0),
     // None until chosen: a subscription is filed by its subject (#1772).
-    category: categories.find(
-      (category) => category.id === draft.categoryId,
-    ),
+    category: categories.find((category) => category.id === draft.categoryId),
     contacts: sharing
       ? (contacts.data ?? []).filter((contact) => !contact.archivedAt)
       : null,
