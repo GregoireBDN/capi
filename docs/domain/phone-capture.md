@@ -37,4 +37,4 @@ A receipt the phone cannot read (crumpled, faded, handwritten) is sent by the us
 
 - Apple Pay only: not the physical card, not direct debits. The automation can time out, and it also fires on a declined payment (Apple FB14035016): the statement import shows the line that found no bank row (#1019).
 - A bank app's layout is read from its text only: a label whose sub-line sits above it, or an app that writes neither its debits' sign nor a day header, may read wrong; the lines wait in « À confirmer » to be checked.
-- It works only when the phone reaches Capi: Tailscale today, the public address after ADR 0010. Unreachable, the shortcut stops with iOS's own error.
+- It works only when the phone reaches Capi: its public address (ADR 0010); a preview or staging still needs Tailscale. Unreachable, the shortcut stops with iOS's own error.
