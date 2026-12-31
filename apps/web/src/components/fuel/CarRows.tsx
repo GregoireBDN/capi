@@ -1,7 +1,7 @@
 import { cn, IconDisc } from '@capi/ui'
 import { CarIcon, ChevronRightIcon, PlusIcon, UserIcon } from 'lucide-react'
 import type { CarDto, FuelShareDto } from '#/api/types.gen'
-import { ContactAvatar, contactColor } from '#/components/owed'
+import { CONTACT_PART, ContactAvatar } from '#/components/owed'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 
 function Driver({ car, name }: { car: CarDto; name: string }) {
@@ -43,9 +43,7 @@ export function CarRows({
             <IconDisc
               shape="tile"
               size="md"
-              color={
-                car.driver === 'me' ? 'var(--primary)' : contactColor(name)
-              }
+              color={car.driver === 'me' ? 'var(--primary)' : CONTACT_PART}
             >
               <CarIcon strokeWidth={2.4} />
             </IconDisc>

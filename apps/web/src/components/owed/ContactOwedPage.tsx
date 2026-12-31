@@ -9,7 +9,6 @@ import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
 import { AutomaticCard } from './AutomaticCard'
 import { initialsOf } from '@capi/shared/people'
-import { contactColor } from './ContactAvatar'
 import { contactPhotoQuery } from './contact-photo'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
@@ -124,7 +123,7 @@ export function ContactOwedPage({
                 </span>
               )
             }
-            color={contactColor(contact.name)}
+            color="var(--primary)"
             back
           />
         }

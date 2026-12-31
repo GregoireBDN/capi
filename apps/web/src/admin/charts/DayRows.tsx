@@ -1,6 +1,5 @@
 import { cn } from '@capi/ui'
 import type { SharedDay, TesterDay } from '@capi/shared/usage-reading'
-import { colorOf } from './bead'
 import { useBubble } from './bubble'
 import type { Said } from './bubble'
 import { dayName, length } from './days'
@@ -10,7 +9,6 @@ const peopleOf = (day: SharedDay): Said['rows'] =>
   day.who.map(({ tester, minutes }) => ({
     name: tester.name,
     value: length(minutes),
-    color: colorOf(tester),
   }))
 
 /** The longest day, the bar the others are compared with. */

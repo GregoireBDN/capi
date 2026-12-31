@@ -25,7 +25,7 @@ import {
 import { currentDay, formatMonth } from '@capi/shared/calendar'
 import { KM_MAX, tripDay } from '@capi/shared/fuel'
 import { formatCents } from '@capi/shared/money'
-import { ContactAvatar, colorOfContact } from './ContactAvatar'
+import { CONTACT_PART, ContactAvatar } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
 import {
   AwayForm,
@@ -39,7 +39,7 @@ import { owedErrorMessage } from './queries'
 
 /**
  * The pot of a month cut in two (#963, the owner's « B · Cagnotte »): his
- * part in blue, the contact's in their colour, each amount on its side.
+ * part in blue, the contact's in the deep blue, each amount on its side.
  */
 export function PotBar({
   potCents,
@@ -74,11 +74,8 @@ export function PotBar({
       )}
       {theirs > 0 && (
         <span
-          className={cn(
-            'flex min-w-fit items-center justify-end gap-1.5 px-3 text-white transition-[flex-grow] duration-500',
-            colorOfContact(contactName),
-          )}
-          style={{ flexGrow: theirs }}
+          className="flex min-w-fit items-center justify-end gap-1.5 px-3 text-white transition-[flex-grow] duration-500"
+          style={{ flexGrow: theirs, backgroundColor: CONTACT_PART }}
         >
           {shortCents(theirs)}
         </span>
@@ -197,7 +194,7 @@ function FuelMonthContent({
                   key={fill.transactionId}
                   className="flex min-h-11 items-center gap-3"
                 >
-                  <CarBadge car={car} contactName={name} />
+                  <CarBadge car={car} />
                   <span className="min-w-0 flex-1 truncate">
                     {car?.name ?? 'Plein'}{' '}
                     <span className="text-muted-foreground text-sm">
@@ -247,13 +244,7 @@ function shortDay(date: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)))
 }
 
-export function CarBadge({
-  car,
-  contactName,
-}: {
-  car: CarDto | undefined
-  contactName: string
-}) {
+export function CarBadge({ car }: { car: CarDto | undefined }) {
   return (
     <span
       aria-hidden
@@ -264,10 +255,8 @@ export function CarBadge({
     >
       {car?.driver === 'contact' ? (
         <span
-          className={cn(
-            'flex size-full items-center justify-center rounded-xl text-white',
-            colorOfContact(contactName),
-          )}
+          className="flex size-full items-center justify-center rounded-xl text-white"
+          style={{ backgroundColor: CONTACT_PART }}
         >
           <CarIcon />
         </span>

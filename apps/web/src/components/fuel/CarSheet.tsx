@@ -29,7 +29,6 @@ import {
   addCar,
   afterFuelChanged,
   ContactAvatar,
-  contactColor,
   owedErrorMessage,
   removeCar,
   updateCar,
@@ -52,7 +51,7 @@ import {
 
 /**
  * A car of the fuel share (#963; the owner's « Carte à sa couleur »,
- * 2026-12-30, #1818): the car as a card filled with its driver's colour,
+ * 2026-12-30, #1818): the car as a card filled with blue,
  * its name typed there; then, as lines behind solid tiles, who drives it (a
  * tap turns to the page that chooses), what a km costs in fuel and, « Au
  * km », in wear; last what was read of it. New when `car` is `'new'`.
@@ -134,9 +133,6 @@ function CarForm({
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
   const [choosing, setChoosing] = useState(false)
-  // A person keeps their colour under a photo: the card is always filled.
-  const color =
-    driver === 'me' ? 'var(--primary)' : contactColor(share.contactName)
   return (
     <>
       <SheetBar
@@ -162,7 +158,7 @@ function CarForm({
             if (valid) save.mutate()
           }}
         >
-          <NameCard color={color} name={name} onName={setName} />
+          <NameCard name={name} onName={setName} />
           <CarLines
             share={share}
             driver={driver}
@@ -270,20 +266,18 @@ function PerKmLine({
   )
 }
 
-/** The car itself, filled with its driver's colour; its name is typed there. */
+/** The car itself, filled with the primary blue gone deep; its name is typed there. */
 function NameCard({
-  color,
   name,
   onName,
 }: {
-  color: string
   name: string
   onName: (name: string) => void
 }) {
   return (
     <label
       className="rounded-card focus-within:ring-ring/50 flex min-h-[84px] items-center gap-3 px-3.5 text-white focus-within:ring-[3px]"
-      style={{ backgroundColor: deep(color) }}
+      style={{ backgroundColor: deep('var(--primary)') }}
     >
       <span
         aria-hidden

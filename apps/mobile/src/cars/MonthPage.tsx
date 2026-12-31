@@ -122,7 +122,7 @@ function Lines({ share, month }: { share: FuelShareDto; month: FuelMonthDto }) {
         return (
           <Line
             key={fill.transactionId}
-            picture={<CarBadge car={car} contactName={name} />}
+            picture={<CarBadge car={car} />}
             figure={shortCents(fill.amountCents)}
           >
             <T size={18} numberOfLines={1}>

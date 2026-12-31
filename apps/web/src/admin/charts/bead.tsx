@@ -2,13 +2,9 @@ import { IconDisc, cn } from '@capi/ui'
 import type { Tester } from '@capi/shared/usage-reading'
 import type { CSSProperties } from 'react'
 
-const COLORS = 8
-
-/** One person, one colour, everywhere on the site. */
+/** Every person in the one blue, grey before their account is made. */
 export const colorOf = (tester: Tester) =>
-  tester.step === 0
-    ? 'var(--muted-foreground)'
-    : `var(--chart-${(tester.order % COLORS) + 1})`
+  tester.step === 0 ? 'var(--muted-foreground)' : 'var(--primary)'
 
 /** When a mark enters, after the chart opens. */
 export const delay = (ms: number) =>
@@ -29,7 +25,9 @@ export function Avatar({
       size={size}
       monogram={tester.name}
       label={tester.name}
-      className={cn(off && 'bg-glass-fill')}
+      className={cn(
+        off ? 'bg-glass-fill' : tester.step > 0 && 'text-primary-foreground',
+      )}
     />
   )
 }
@@ -65,7 +63,9 @@ export function Bead({
         !still && 'bead-in',
         off
           ? 'text-muted-foreground bg-[color-mix(in_oklab,var(--foreground)_10%,var(--card))]'
-          : 'text-white',
+          : tester.step > 0
+            ? 'text-primary-foreground'
+            : 'text-white',
         className,
       )}
       style={{
