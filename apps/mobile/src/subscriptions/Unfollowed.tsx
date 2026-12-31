@@ -1,9 +1,8 @@
 import { formatCents } from '@capi/shared/money'
 import { formatDayMonth } from '@capi/shared/recurring'
 import type { UnfollowedExpenseDto } from '#/api/types.gen'
-import { useTheme } from '#/lib/theme'
-import { BandCard } from './BandCard'
 import { UnfollowedRow } from './ItemRows'
+import { FoldGroup } from './SectionCards'
 import { SECTIONS } from './sections'
 
 /**
@@ -20,27 +19,19 @@ export function Unfollowed({
   today: string
   onOpen: (expense: UnfollowedExpenseDto) => void
 }) {
-  const theme = useTheme()
   if (expenses.length === 0) return null
-  const section = SECTIONS.unfollowed
   return (
-    <BandCard
-      section={section}
-      hint="Reviennent chaque mois"
-      end={String(expenses.length)}
-      spoken={`${section.title} : ${expenses.length}`}
-    >
+    <FoldGroup title={SECTIONS.unfollowed.title}>
       {expenses.map((expense) => (
         <UnfollowedRow
           key={expense.transactionId}
           name={expense.name}
-          color={theme[section.tone]}
           looksLike={expense.looksLike?.name ?? null}
           amount={formatCents(expense.amountCents)}
           day={formatDayMonth(expense.bookingDate, today)}
           onPress={() => onOpen(expense)}
         />
       ))}
-    </BandCard>
+    </FoldGroup>
   )
 }

@@ -1,99 +1,88 @@
-import { cn } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
+import { formatWholeEuros } from '@capi/shared/money'
+import {
+  byCategory,
+  byMonthlyShare,
+  sectionMonthlyCents,
+} from '@capi/shared/recurring-page'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { formatCents } from '@capi/shared/money'
-import { byMonthlyShare, monthlyShare } from '@capi/shared/recurring-page'
-import { ROW_BUTTON } from '#/lib/row-list'
-import { BandCard, BandTotal } from './BandCard'
-import type { BandSection } from './BandCard'
-import { RecurringAvatar } from './RecurringAvatar'
-import { RowBody } from './RecurringRow'
+import { ListSection, RowsCard } from './SectionCards'
+import type { PageSection } from './SectionCards'
+import { RecurringRow } from './RecurringRow'
 
 interface RecurringListProps {
-  section: BandSection
+  section: PageSection
   items: RecurringItemDto[]
-  /** The page's biggest monthly cost, so every section's bars compare. */
-  maxMonthlyCents?: number
   today: string
   onEdit: (item: RecurringItemDto) => void
 }
 
-/** A section card's heading id, the anchor the total's blocks link to. */
+/** A section's heading id, the anchor the names under the total link to. */
 export function sectionHeadingId(title: string) {
   return `recurring-${title.replace(/\W+/g, '-').toLowerCase()}`
 }
 
 /**
- * One group of confirmed items (#545), in its section's card (« A · Une
- * carte par section », #1218): the band says what the group costs a
- * month, then the biggest first. Each row: the item's monogram in the
- * section's colour (a ring for a prepaid plan), its name and amount per
- * period, a bar of its monthly cost against the page's biggest
- * (`maxMonthlyCents`), and under it the next date and what changed.
- * Tapping a row opens the editor.
+ * One group of confirmed items (#545, #1878): its name and what it costs a
+ * month on the page, then its rows, a card for each category when there
+ * are several, the biggest first. Tapping a row opens the editor.
  */
 export function RecurringList({
   section,
   items,
   today,
   onEdit,
-  maxMonthlyCents,
 }: RecurringListProps) {
   if (items.length === 0) return null
-  const headingId = sectionHeadingId(section.title)
   const credit = items[0].direction === 'credit'
-  const activeYearly = items
-    .filter((item) => item.active && !item.ended)
-    // The owner's part of an item shared with a contact (#359).
-    .reduce((sum, item) => sum + item.ownYearlyCostCents, 0)
-  const sorted = byMonthlyShare(items)
-  const max = Math.max(maxMonthlyCents ?? 0, ...sorted.map(monthlyShare), 1)
+  const headingId = sectionHeadingId(section.title)
+  // The incomes stay one list: their category says what the title does.
+  const groups = credit ? [] : byCategory(items)
+  const rowsOf = (rows: readonly RecurringItemDto[]) => (
+    <ul>
+      {rows.map((item) => (
+        <li key={item.id}>
+          <RecurringRow
+            item={item}
+            today={today}
+            color={section.color}
+            onEdit={onEdit}
+          />
+        </li>
+      ))}
+    </ul>
+  )
   return (
-    <BandCard
+    <ListSection
       id={headingId}
-      section={section}
-      end={
-        <BandTotal>
+      title={section.title}
+      total={
+        <>
           {items.every((item) => item.amountType === 'variable') ? '~ ' : ''}
           {credit ? '+' : ''}
-          {formatCents(Math.round(activeYearly / 12))}
+          {formatWholeEuros(sectionMonthlyCents(items))}
           <span className="sr-only"> par mois</span>
-        </BandTotal>
+        </>
       }
     >
-      <ul className="space-y-0.5">
-        {sorted.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              onClick={() => onEdit(item)}
-              aria-label={`Modifier ${item.name}`}
-              data-active={item.active}
-              className={cn(
-                ROW_BUTTON,
-                'flex min-w-0 items-center gap-3 px-2.5 py-2 data-[active=false]:opacity-55',
-              )}
-            >
-              <RecurringAvatar
-                item={item}
-                today={today}
-                color={section.color}
-              />
-              <RowBody
-                item={item}
-                today={today}
-                credit={credit}
-                max={max}
-                color={section.color}
-              />
-              <ChevronRightIcon
-                aria-hidden="true"
-                className="text-muted-foreground -ms-1 size-4 shrink-0"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </BandCard>
+      {groups.length > 1 ? (
+        groups.map((group) => (
+          <RowsCard
+            key={group.key}
+            category={{
+              id: `${headingId}-${group.key}`,
+              title: group.title,
+              total:
+                group.monthlyCents === null
+                  ? null
+                  : formatWholeEuros(group.monthlyCents),
+            }}
+          >
+            {rowsOf(group.items)}
+          </RowsCard>
+        ))
+      ) : (
+        <RowsCard>{rowsOf(byMonthlyShare(items))}</RowsCard>
+      )}
+    </ListSection>
   )
 }

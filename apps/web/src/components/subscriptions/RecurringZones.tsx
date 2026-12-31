@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { Zone } from './BandCard'
+import { FoldCard } from './SectionCards'
 import { ofAccount } from './AccountFilter'
 import { EndedSection } from './EndedSection'
 import type { RecurringGroups } from '@capi/shared/recurring'
@@ -11,6 +11,7 @@ import { RenewalReminders } from './RenewalReminders'
 import { SECTIONS } from './sections'
 import { SuggestionsSection } from './SuggestionsSection'
 import { UnfollowedSection } from './UnfollowedSection'
+import { YearAheadCard } from './YearAheadCard'
 
 /** Which list of `groupItems` each debit section shows. */
 const GROUP_OF = {
@@ -20,17 +21,16 @@ const GROUP_OF = {
 } as const
 
 /**
- * The page under its total (« A · Une carte par section », 2026-12-19):
- * every section a white card under a band of its colour, in four zones:
- * what asks for a decision, what goes out, what is put away. Incomes
- * live on the Salaire page (`RecurringIncomes`). A zone with nothing in it is left out.
+ * The page under its total (#1878): what asks for a decision behind one row,
+ * « À vérifier », then a list per section, « L'année qui vient » and what is
+ * put away. Incomes live on the Salaire page (`RecurringIncomes`). A block
+ * with nothing in it is left out.
  */
 export function RecurringZones({
   groups,
   items,
   accountId,
   today,
-  maxMonthlyCents,
   onEdit,
   onEnd,
 }: {
@@ -39,7 +39,6 @@ export function RecurringZones({
   /** Set when the page is filtered on an account (#1277). */
   accountId?: string
   today: string
-  maxMonthlyCents: number
   onEdit: (item: RecurringItemDto) => void
   onEnd: (item: RecurringItemDto) => void
 }) {
@@ -49,13 +48,16 @@ export function RecurringZones({
   ).length
   const todo =
     dueRenewals(items).length + groups.suggestions.length + unfollowedCount
-  const debits =
-    groups.subscriptions.length + groups.fixed.length + groups.variable.length
-  const putAway = groups.ended.length + groups.dismissed.length
   return (
     <>
       {todo > 0 && (
-        <Zone id="zone-todo" title="À traiter">
+        <FoldCard
+          id="todo-title"
+          section={SECTIONS.todo}
+          count={todo}
+          label="à vérifier"
+          waiting
+        >
           <RenewalReminders
             items={items}
             today={today}
@@ -70,34 +72,28 @@ export function RecurringZones({
             />
           )}
           <UnfollowedSection today={today} accountId={accountId} />
-        </Zone>
+        </FoldCard>
       )}
 
-      {debits > 0 && (
-        <Zone id="zone-out" title="Ce qui part">
-          {(['subscription', 'fixed', 'variable'] as const).map((key) => (
-            <RecurringList
-              key={key}
-              section={SECTIONS[key]}
-              items={groups[GROUP_OF[key]]}
-              today={today}
-              onEdit={onEdit}
-              maxMonthlyCents={maxMonthlyCents}
-            />
-          ))}
-        </Zone>
-      )}
+      {(['subscription', 'fixed', 'variable'] as const).map((key) => (
+        <RecurringList
+          key={key}
+          section={SECTIONS[key]}
+          items={groups[GROUP_OF[key]]}
+          today={today}
+          onEdit={onEdit}
+        />
+      ))}
 
-      {putAway > 0 && (
-        <Zone id="zone-away" title="Rangés">
-          <EndedSection
-            items={groups.ended}
-            dismissed={groups.dismissed}
-            today={today}
-            onEdit={onEdit}
-          />
-        </Zone>
-      )}
+      {/* Its page counts every account: not under a filter. */}
+      {!accountId && <YearAheadCard items={items} today={today} />}
+
+      <EndedSection
+        items={groups.ended}
+        dismissed={groups.dismissed}
+        today={today}
+        onEdit={onEdit}
+      />
     </>
   )
 }

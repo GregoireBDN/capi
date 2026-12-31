@@ -59,7 +59,7 @@ import {
   unshareItem,
   updateItem,
 } from '#/subscriptions/queries'
-import { SECTIONS } from '#/subscriptions/sections'
+import { SECTIONS, toneOf } from '#/subscriptions/sections'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { KeyboardDock } from '#/ui/KeyboardDock'
@@ -72,7 +72,7 @@ import { PanelTop } from '#/ui/PanelTop'
 
 /**
  * One recurring item, a half panel: opened by its row on its editor
- * (#1253), or by a row of « À traiter » on its decision (`on=decision`),
+ * (#1253), or by a row of « À vérifier » on its decision (`on=decision`),
  * whose « Tout voir » turns to the editor.
  */
 export default function Subscription() {
@@ -381,7 +381,7 @@ function Decision({
       <DecisionPage
         item={item}
         today={today}
-        color={theme[SECTIONS.renew.tone]}
+        color={theme[toneOf(item)]}
         amount={formatCents(item.typicalAmountCents)}
         facts={[
           `Payé ${everyWords(item.termMonths ?? DEFAULT_TERM)}`,
@@ -399,7 +399,7 @@ function Decision({
     <DecisionPage
       item={item}
       today={today}
-      color={theme[SECTIONS.news.tone]}
+      color={theme[toneOf(item)]}
       amount={amountText(item)}
       facts={[
         describeSchedule(item),

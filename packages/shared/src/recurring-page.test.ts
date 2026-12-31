@@ -3,6 +3,7 @@ import { groupItems } from './recurring'
 import { recurringItem } from './recurring.fixture'
 import {
   afterNextCharge,
+  byCategory,
   byMonthlyShare,
   countedItems,
   dueRenewals,
@@ -22,6 +23,37 @@ import {
 } from './recurring-page'
 
 const TODAY = '2026-06-10'
+
+describe('byCategory', () => {
+  const filed = (
+    id: string,
+    categoryName: string | null,
+    ownYearlyCostCents: number,
+  ) => ({
+    ...recurringItem({ id, categoryId: categoryName, ownYearlyCostCents }),
+    categoryName,
+  })
+
+  it('files the items under their category, the dearest first', () => {
+    const groups = byCategory([
+      filed('video', 'Loisirs', 12_000),
+      filed('unfiled', null, 90_000),
+      filed('cloud', 'Numérique', 36_000),
+      filed('music', 'Loisirs', 18_000),
+    ])
+    expect(
+      groups.map(({ title, items, monthlyCents }) => [
+        title,
+        items.map(({ id }) => id),
+        monthlyCents,
+      ]),
+    ).toEqual([
+      ['Numérique', ['cloud'], null],
+      ['Loisirs', ['music', 'video'], 2_500],
+      ['Sans catégorie', ['unfiled'], null],
+    ])
+  })
+})
 
 describe('recurringParts', () => {
   it('splits the counted debits without counting one twice', () => {
@@ -79,6 +111,20 @@ describe('a row', () => {
     expect(rowAmount(recurringItem({ direction: 'credit' })).amount).toMatch(
       /^\+/,
     )
+  })
+
+  it('writes the owner’s part of a shared item, as its section counts it', () => {
+    const shared = recurringItem({
+      ownYearlyCostCents: 6_000,
+      share: {
+        contactId: 'c-1',
+        contactName: 'Camille',
+        bps: 5_000,
+        amountCents: null,
+        from: '2026-01-01',
+      },
+    })
+    expect(rowAmount(shared).amount).toContain('5,00')
   })
 
   it('says when the next charge comes, soon under ten days', () => {

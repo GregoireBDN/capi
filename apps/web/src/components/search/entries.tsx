@@ -30,7 +30,7 @@ import {
 import { ContactAvatar, contactsQuery } from '#/components/owed'
 import { ACCOUNT_TYPE_ICONS, TONE_COLORS } from '#/components/shared'
 import {
-  SECTIONS,
+  markColor,
   SubscriptionMark,
   recurringListQuery,
 } from '#/components/subscriptions'
@@ -110,7 +110,7 @@ function subscriptionEntries(
   return items
     .filter((item) => item.status === 'confirmed' && item.direction === 'debit')
     .map((item) => {
-      const { color } = SECTIONS[item.isSubscription ? 'subscription' : 'fixed']
+      const color = markColor(item)
       return {
         kind: 'subscription',
         id: item.id,

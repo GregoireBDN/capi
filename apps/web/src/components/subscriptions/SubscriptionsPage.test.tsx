@@ -87,7 +87,7 @@ const items: RecurringItemDto[] = [
     searchText: 'Streamflix',
     isSubscription: true,
     categoryId: subscriptions.id,
-    categoryName: 'Abonnements',
+    categoryName: 'Loisirs',
     categoryColor: '#7c3aed',
     categoryIcon: 'repeat',
     typicalAmountCents: 1_299,
@@ -226,29 +226,22 @@ describe('SubscriptionsPage', () => {
     // item, the suggestions and the incomes are left out. The big figure
     // shows whole euros (#1162): 16,99 € reads 17 €.
     expect(text(answer.textContent)).toContain('17 €')
-    // Each section's band says what it costs a month (#1218).
-    expect(
+    expect(text(answer.textContent)).toContain('204 € par an')
+    // Each list's title says what it costs a month (#1878).
+    const titleOf = (name: string) =>
       text(
-        screen
-          .getByRole('heading', { name: 'Abonnements', level: 3 })
-          .closest('div')!.textContent,
-      ),
-    ).toContain('12,99 € par mois')
-    expect(
-      text(
-        screen
-          .getByRole('heading', { name: 'Charges fixes', level: 3 })
-          .closest('div')!.textContent,
-      ),
-    ).toContain('4,00 € par mois')
-    // In a gauge of the sections' colours, a tile per section under it, a
-    // link to its card.
-    expect(answer.querySelector('[data-slot="section-gauge"]')).not.toBeNull()
-    expect(
-      screen.getByRole('link', {
-        name: /^Abonnements : 13\s€ par mois, \d+\s%$/,
-      }),
-    ).toHaveAttribute('href', '#recurring-abonnements')
+        screen.getByRole('heading', { name, level: 2 }).parentElement!
+          .textContent,
+      )
+    expect(titleOf('Abonnements')).toBe('Abonnements13 € par mois')
+    expect(titleOf('Charges fixes')).toBe('Charges fixes4 € par mois')
+    // One bar, the biggest part first, each a link to its list.
+    const links = within(answer).getAllByRole('link')
+    expect(links.map((link) => text(link.getAttribute('aria-label')!))).toEqual(
+      ['Abonnements : 13 € par mois', 'Charges fixes : 4 € par mois'],
+    )
+    expect(text(links[1].textContent)).toContain('4 €')
+    expect(links[0]).toHaveAttribute('href', '#recurring-abonnements')
     // A global view: no next debit under the total (2026-12-19).
     expect(text(answer.textContent)).not.toContain('Prochain')
     // No button to start the detection: it runs after every import.
@@ -293,40 +286,23 @@ describe('SubscriptionsPage', () => {
     expect(api.recurringControllerDetect).not.toHaveBeenCalled()
   })
 
-  it('draws each row bar against the biggest monthly cost', async () => {
-    renderPage()
-    const row = await screen.findByRole('button', {
-      name: 'Modifier Streamflix',
-    })
-    const fill = (button: HTMLElement) =>
-      button.querySelector<HTMLElement>(
-        '[data-slot="recurring-bar"] [data-slot="meter-fill"]',
-      )!
-    expect(fill(row).style.width).toBe('100%')
-    const yearly = screen.getByRole('button', {
-      name: 'Modifier Cotisation carte',
-    })
-    // 4,00 € of 12,99 € a month.
-    expect(Number.parseFloat(fill(yearly).style.width)).toBeCloseTo(30.8, 0)
-  })
-
   it('lists confirmed items with price change, cadence and inactive badges', async () => {
     renderPage()
     const row = await screen.findByRole('button', {
       name: 'Modifier Streamflix',
     })
-    expect(text(row.textContent)).toContain('Streamflix12,99 €')
+    expect(text(row.textContent)).toMatch(/^S?Streamflix.*12,99 €$/)
     expect(text(row.textContent)).toContain('+2,00 € depuis mars')
     // One short line; the price change is an arrow, named for screen
     // readers, and in words in the editor (#545).
     expect(text(row.textContent)).toContain('dans 5 jours')
-    // In its section's card (« A · Une carte par section »), a band of
-    // the section's colour above the rows.
-    const band = row.closest<HTMLElement>('[data-band]')!
-    expect(band).toHaveAttribute('data-band', 'Abonnements')
-    expect(band.querySelector<HTMLElement>('div')!.style.background).toContain(
-      'var(--chart-5)',
-    )
+    // In its section's white card, its mark in the one blue (#1878).
+    expect(
+      within(screen.getByRole('region', { name: 'Abonnements' })).getByRole(
+        'button',
+        { name: 'Modifier Streamflix' },
+      ),
+    ).toBe(row)
 
     const yearly = screen.getByRole('button', {
       name: 'Modifier Cotisation carte',
@@ -345,7 +321,7 @@ describe('SubscriptionsPage', () => {
       id: 'p1',
       name: 'Hébergeur Exemple',
       isSubscription: true,
-      categoryName: 'Abonnements',
+      categoryName: 'Loisirs',
       cadence: 'yearly',
       termMonths: 24,
       typicalAmountCents: 18_000,
@@ -368,17 +344,11 @@ describe('SubscriptionsPage', () => {
     const row = within(subscriptionsCard).getByRole('button', {
       name: 'Modifier Hébergeur Exemple',
     })
-    expect(text(row.textContent)).toContain('Hébergeur Exemple7,50 €')
+    expect(text(row.textContent)).toMatch(/Hébergeur Exemple.*7,50 €$/)
     expect(text(row.textContent)).toContain('Renouvellement dans 14 jours')
-    // A ring fills up over the term: 716 of 731 days gone.
-    expect(row.querySelector('[data-slot="prepaid-ring"]')).toHaveAttribute(
-      'data-progress',
-      '0.98',
-    )
-
-    // « À traiter »: its card, the row and its two keys under it.
+    // « À vérifier » holds it, in its own group.
     const reminders = screen.getByRole('region', { name: 'À renouveler' })
-    expect(text(reminders.textContent)).toContain('Hébergeur Exemple180,00 €')
+    expect(text(reminders.textContent)).toMatch(/Hébergeur Exemple.*180,00 €/)
     expect(text(reminders.textContent)).toContain('fin dans 14 jours')
     // A tap opens the decision: what it is, then « Garder » / « Résilier ».
     await user.click(
@@ -479,7 +449,7 @@ describe('SubscriptionsPage', () => {
     const user = userEvent.setup()
     renderPage()
     const card = (await screen.findByText('Pas suivis')).closest('section')!
-    expect(text(card.textContent)).toContain('7,99 € · 12 oct.')
+    expect(text(card.textContent)).toMatch(/12 oct\..*Musicly \?.*7,99 €/)
     expect(card.textContent).toContain('Musicly ?')
     // No ✓ / ✕ on the row any more: it opens its sheet.
     const open = () =>

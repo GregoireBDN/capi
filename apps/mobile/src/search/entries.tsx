@@ -11,7 +11,7 @@ import { searchPages } from '@capi/shared/search-pages'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { ALL_MONTHS } from '@capi/shared/transaction-search'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
-import { ANSWER_TONE, SECTION_TONES } from '@capi/shared/tones'
+import { ANSWER_TONE, markSection, SECTION_TONES } from '@capi/shared/tones'
 import { contactsQuery } from '#/add/queries'
 import type {
   AccountDto,
@@ -114,7 +114,7 @@ function subscriptionEntries(
   return items
     .filter((item) => item.status === 'confirmed' && item.direction === 'debit')
     .map((item) => {
-      const tone = SECTION_TONES[item.isSubscription ? 'subscription' : 'fixed']
+      const tone = SECTION_TONES[markSection(item)]
       return {
         kind: 'subscription',
         id: item.id,

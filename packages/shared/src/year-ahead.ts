@@ -1,6 +1,7 @@
-import { shiftMonth } from './calendar'
+import { formatMonth, shiftMonth } from './calendar'
 import { addMonths } from './days'
-import type { RecurringItem } from './recurring'
+import { RECURRING_SECTIONS, sectionOf } from './recurring'
+import type { RecurringItem, RecurringSection } from './recurring'
 
 /** The window of « L'année qui vient »: the months after the current one. */
 export const YEAR_AHEAD_MONTHS = 12
@@ -27,12 +28,13 @@ export interface YearAhead<T extends RecurringItem = RecurringItem> {
   restOfMonthCents: number
 }
 
-/** What one charge costs the owner: its price less a contact's share. */
-function ownChargeCents(item: RecurringItem): number {
-  if (!item.share || item.yearlyCostCents === 0) return item.typicalAmountCents
-  return Math.round(
-    (item.typicalAmountCents * item.ownYearlyCostCents) / item.yearlyCostCents,
-  )
+/** The owner's part of `cents` of an item: less a contact's share (#359). */
+export function ownPart(
+  item: Pick<RecurringItem, 'share' | 'yearlyCostCents' | 'ownYearlyCostCents'>,
+  cents: number,
+): number {
+  if (!item.share || item.yearlyCostCents === 0) return cents
+  return Math.round((cents * item.ownYearlyCostCents) / item.yearlyCostCents)
 }
 
 /**
@@ -76,7 +78,7 @@ export function yearAhead<T extends RecurringItem>(
       renewals(item, today, last).map((date) => ({
         item,
         date,
-        amountCents: ownChargeCents(item),
+        amountCents: ownPart(item, item.typicalAmountCents),
       })),
     )
     .filter((charge) => charge.amountCents > 0)
@@ -95,4 +97,50 @@ export function yearAhead<T extends RecurringItem>(
     totalCents: months.reduce((total, month) => total + month.totalCents, 0),
     restOfMonthCents: sum(inMonth(current)),
   }
+}
+
+/** A charged month of the year ahead, as a line of Abonnements (#1878). */
+export interface YearLine {
+  /** `YYYY-MM`. */
+  month: string
+  /** « Mars »: twelve months never hold one twice. */
+  name: string
+  /** Who takes it: « Eau de Paris, Securix Antivirus ». */
+  who: string
+  totalCents: number
+  /** Its bar against the heaviest month's, 0 to 1. */
+  share: number
+  /** Its bar cut by section, each in its colour. */
+  parts: YearPart[]
+}
+
+/** What a section takes in a month. */
+export interface YearPart {
+  key: RecurringSection
+  value: number
+}
+
+/** A month cut into the sections of its charges, none left empty. */
+export const monthParts = ({
+  charges,
+}: Pick<YearAheadMonth, 'charges'>): YearPart[] =>
+  RECURRING_SECTIONS.map((key) => ({
+    key,
+    value: charges
+      .filter(({ item }) => sectionOf(item) === key)
+      .reduce((sum, { amountCents }) => sum + amountCents, 0),
+  })).filter(({ value }) => value > 0)
+
+/** The months with something to pay, oldest first. */
+export function yearLines(year: YearAhead): YearLine[] {
+  const charged = year.months.filter((month) => month.totalCents > 0)
+  const max = Math.max(1, ...charged.map((month) => month.totalCents))
+  return charged.map(({ month, charges, totalCents }) => ({
+    month,
+    name: formatMonth(month).split(' ')[0],
+    who: [...new Set(charges.map(({ item }) => item.name))].join(', '),
+    totalCents,
+    share: totalCents / max,
+    parts: monthParts({ charges }),
+  }))
 }
