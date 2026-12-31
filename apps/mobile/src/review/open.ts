@@ -35,7 +35,6 @@ export function openPage(
   href:
     | '/subscriptions'
     | '/import'
-    | '/forecast'
     | `/accounts/${string}`
     | '/net-worth'
     | '/reserves'

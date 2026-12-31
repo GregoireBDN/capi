@@ -40124,15 +40124,16 @@
           "trip",
           "dividend",
           "car",
+          "forecast",
           "fact"
         ],
-        "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car` and a `dividend` have a mark only, a `fact` not even one: they open what the title opens."
+        "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens."
       },
       "AssistantThingDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car` and a `dividend` have a mark only, a `fact` not even one: they open what the title opens.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -40223,7 +40224,7 @@
         "type": "object",
         "properties": {
           "kind": {
-            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car` and a `dividend` have a mark only, a `fact` not even one: they open what the title opens.",
+            "description": "With `id`, the mark and the page the search gives the same thing. A `trip`, a `car`, a `dividend` and the `forecast` have a mark only, a `fact` not even one: they open what the title opens.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantThingKind"
@@ -40241,6 +40242,10 @@
             "type": "integer",
             "nullable": true,
             "description": "Signed cents; null when the row has none."
+          },
+          "wholeEuros": {
+            "type": "boolean",
+            "description": "Said without its cents: part of an estimate."
           },
           "words": {
             "type": "string",
@@ -40399,6 +40404,10 @@
             "type": "integer",
             "nullable": true,
             "description": "The figure of the answer."
+          },
+          "wholeEuros": {
+            "type": "boolean",
+            "description": "Said without its cents: an estimate, already rounded."
           },
           "words": {
             "type": "string",

@@ -12,7 +12,6 @@ export const ROUTES = {
   yearReview: '/year-review',
   subscriptions: '/subscriptions',
   yearAhead: '/subscriptions/year',
-  forecast: '/forecast',
   savings: '/savings',
   reserves: '/reserves',
   envelope: '/envelopes/$envelopeId',

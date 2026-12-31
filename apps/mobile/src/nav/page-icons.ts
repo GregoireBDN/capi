@@ -17,7 +17,6 @@ import {
   Settings,
   Smartphone,
   Tags,
-  TrendingUp,
   UsersRound,
   Waypoints,
 } from 'lucide-react-native'
@@ -41,7 +40,6 @@ export const PAGE_ICONS: Record<PagePath, LucideIcon> = {
   '/import': FileUp,
   '/documents': FolderLock,
   '/assistants': Bot,
-  '/forecast': TrendingUp,
   '/money-flow': Waypoints,
   '/todo': ListChecks,
   '/to-confirm': Smartphone,

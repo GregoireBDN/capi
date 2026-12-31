@@ -25,6 +25,15 @@ describe('answerRow', () => {
     })
   })
 
+  it('says an estimate without its cents', () => {
+    expect(
+      answerRow(
+        { ...row, kind: 'forecast', amountCents: -45_000, wholeEuros: true },
+        about,
+      ).value,
+    ).toMatch(/^-450\s€$/)
+  })
+
   it('writes any other day under the name', () => {
     expect(
       answerRow(

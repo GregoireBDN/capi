@@ -1,21 +1,13 @@
 /**
- * « Importer » (#1478), for the web and the phone: one key that reads every
- * connected bank and wallet, the day of the last import, the hour it stays
- * away after a read that went well, and the steps shown afterwards.
+ * Reading everything connected at the first opening of the day (#1831), for
+ * the web and the phone: what is due, what waits to be confirmed, what the
+ * dashboard's key says of it, and the steps shown once it is pressed.
  */
 
+import { feedsOf, readableBanks } from './bank-connection'
+import type { BankConnection } from './bank-connection'
 import { currentDay } from './calendar'
-import { MINUTE_MS } from './durations'
-
-/** How long the key stays away after a read that went well. */
-const QUIET_MS = 60 * MINUTE_MS
-
-/**
- * Whether everything was read less than an hour ago on this device; `at` is
- * when it last was, 0 when never.
- */
-export const readLately = (at: number, now: number): boolean =>
-  at > 0 && now - at < QUIET_MS
+import { addDays } from './days'
 
 /** What the rules read of an account. */
 export interface SyncedAccount {
@@ -24,30 +16,127 @@ export interface SyncedAccount {
   archivedAt?: string | null
 }
 
+/** What the rules read of an import. */
+export interface SyncedImport {
+  id: string
+  accountId: string
+  source: string
+  status: string
+  createdAt: string
+  counts: { new: number }
+}
+
 /** A crypto account read from its public keys (a Ledger), still open. */
 export const isWallet = (account: SyncedAccount): boolean =>
   account.cryptoSource === 'wallet' && !account.archivedAt
 
+const dayOf = (at: string) => currentDay(new Date(at))
+
+/** The banks' statements read and not confirmed yet, the oldest first. */
+export const waitingReads = <T extends SyncedImport>(
+  imports: readonly T[],
+): T[] =>
+  imports
+    .filter(
+      ({ source, status }) =>
+        source === 'bank_connection' && status === 'pending',
+    )
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+
 /**
- * The day of the last import, `YYYY-MM-DD` in Europe/Paris: the latest of a
- * bank's read, a wallet's and this device's last « Importer » (`at`, 0 when
- * never); null when nothing was ever read.
+ * The banks with something left to read today, each with those accounts
+ * only. A read stops at the day before: an account read up to there, or
+ * whose statement read today waits, has nothing more to give, whichever
+ * device read it.
  */
-export function lastImportDay(
-  at: number,
-  imports: readonly { source: string; createdAt: string }[],
+export function banksDue<T extends BankConnection>(
+  connections: readonly T[],
+  imports: readonly SyncedImport[],
+  today: string,
+): T[] {
+  const yesterday = addDays(today, -1)
+  const waiting = new Set(
+    waitingReads(imports)
+      .filter(({ createdAt }) => dayOf(createdAt) === today)
+      .map(({ accountId }) => accountId),
+  )
+  return readableBanks(connections, today)
+    .map((bank) => ({
+      ...bank,
+      accounts: feedsOf(bank).filter(
+        ({ accountId, lastReadOn }) =>
+          !waiting.has(accountId!) &&
+          (lastReadOn === null || lastReadOn < yesterday),
+      ),
+    }))
+    .filter(({ accounts }) => accounts.length > 0)
+}
+
+/** Whether a wallet was not read on its chains today. */
+export const walletsDue = (
   accounts: readonly SyncedAccount[],
-): string | null {
-  const times = [
-    at,
-    ...imports
-      .filter(({ source }) => source === 'bank_connection')
-      .map(({ createdAt }) => Date.parse(createdAt)),
-    ...accounts
-      .filter(isWallet)
-      .map(({ cryptoSyncedAt }) => Date.parse(cryptoSyncedAt ?? '')),
-  ].filter((time) => time > 0)
-  return times.length > 0 ? currentDay(new Date(Math.max(...times))) : null
+  today: string,
+): boolean =>
+  accounts.some(
+    (account) =>
+      isWallet(account) &&
+      (!account.cryptoSyncedAt || dayOf(account.cryptoSyncedAt) < today),
+  )
+
+/**
+ * Whether this device already read by itself today; `at` is when it last
+ * did, 0 when never. Once a day: a bank that does not answer is not asked
+ * at every opening, nor a statement thrown away read again at once.
+ */
+export const readToday = (at: number, today: string): boolean =>
+  at > 0 && currentDay(new Date(at)) === today
+
+/** What the dashboard's key shows; null: no key. */
+export type SyncFace =
+  | { kind: 'reading' }
+  /** Statements to confirm, and their new operations. */
+  | { kind: 'news'; operations: number }
+  /** Read by itself today, and a bank still has days to give. */
+  | { kind: 'again' }
+  /** Just read, nothing to confirm. */
+  | { kind: 'upToDate' }
+  | null
+
+export function syncFace({
+  reading,
+  waiting,
+  due,
+  justRead,
+}: {
+  reading: boolean
+  waiting: readonly SyncedImport[]
+  /** Banks that still have something to read. */
+  due: boolean
+  /** A read ended on this page. */
+  justRead: boolean
+}): SyncFace {
+  if (reading) return { kind: 'reading' }
+  if (waiting.length > 0) {
+    const operations = waiting.reduce((sum, { counts }) => sum + counts.new, 0)
+    return { kind: 'news', operations }
+  }
+  if (due) return { kind: 'again' }
+  return justRead ? { kind: 'upToDate' } : null
+}
+
+/** The key's words; the count of new operations stands beside them. */
+export function syncWords(face: NonNullable<SyncFace>): string {
+  switch (face.kind) {
+    case 'reading':
+      return 'Lecture…'
+    case 'news':
+      if (face.operations === 0) return 'Relevé à valider'
+      return face.operations > 1 ? 'Nouvelles opérations' : 'Nouvelle opération'
+    case 'again':
+      return 'Relire la banque'
+    case 'upToDate':
+      return 'À jour'
+  }
 }
 
 /** A placement read on its chain: what it is worth, and since the last read. */

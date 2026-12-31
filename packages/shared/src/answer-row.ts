@@ -6,12 +6,14 @@
 
 import { answerDay } from './answer-day'
 import type { AnswerDay, Dated } from './answer-day'
-import { formatCents } from './money'
+import { formatCents, formatWholeEuros } from './money'
 
 interface Row {
   readonly kind: string
   readonly name: string
   readonly amountCents: number | null
+  /** Said without its cents: part of an estimate. */
+  readonly wholeEuros?: boolean
   readonly date: string | null
   readonly words?: string
   readonly detail?: string
@@ -31,14 +33,14 @@ export interface AnswerRowSays {
 }
 
 export function answerRow(
-  { kind, name, amountCents, date, words, detail }: Row,
+  { kind, name, amountCents, wholeEuros, date, words, detail }: Row,
   reply: Dated,
   thisYear?: string,
 ): AnswerRowSays {
   const said = date ? answerDay(date, reply, thisYear) : null
   const day = kind === 'operation' ? said : null
-  const value =
-    words ?? (amountCents === null ? null : formatCents(amountCents))
+  const format = wholeEuros ? formatWholeEuros : formatCents
+  const value = words ?? (amountCents === null ? null : format(amountCents))
   return {
     day,
     isFact: kind === 'fact',

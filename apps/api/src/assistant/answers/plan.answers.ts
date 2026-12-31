@@ -15,6 +15,7 @@ import {
   ROWS_SHOWN,
   yesOrNo,
 } from './answer'
+import { forecastLines, roughly } from './forecast-lines'
 import { countWords } from './number-words'
 import { dayWords, monthWords } from './period-words'
 import { SubscriptionsAnswers } from './subscriptions.answers'
@@ -104,17 +105,18 @@ export class PlanAnswers {
       })
     if (details.measure === 'coming') return this.coming(asked, forecast)
     const end = dayWords(forecast.monthEnd, today)
+    // No page behind it (#1551): the answer is the whole forecast.
     const rest: Partial<Reply> = {
-      thing: { kind: 'page', id: '/forecast' },
+      thing: { kind: 'forecast', id: 'month' },
+      wholeEuros: true,
       knownUntil: forecast.stale ? forecast.knownUntil : null,
-      link: linkTo('/forecast'),
       followUps: ['Qu’est-ce qui va encore tomber ?'],
     }
     if (details.measure === 'afford' && details.amount !== null)
       return reply('figure', fits(forecast, details.amount), {
         ...rest,
-        amountCents: forecast.endBalanceCents - details.amount,
-        caption: `prévus le ${end}, une fois payé`,
+        amountCents: roughly(forecast.endBalanceCents - details.amount),
+        caption: `environ, le ${end}, une fois payé`,
       })
     if (details.measure === 'over') {
       const { balanceCents, date } = forecast.lowest
@@ -122,14 +124,15 @@ export class PlanAnswers {
       return reply('figure', 'Fin du mois', {
         ...rest,
         words: yesOrNo(red),
-        amountCents: Math.abs(balanceCents),
+        amountCents: roughly(Math.abs(balanceCents)),
         caption: `${red ? 'à découvert' : 'au plus bas'}, le ${dayWords(date, today)}`,
       })
     }
     return reply('figure', 'Fin du mois', {
       ...rest,
-      amountCents: forecast.endBalanceCents,
-      caption: `prévus le ${end}`,
+      amountCents: roughly(forecast.endBalanceCents),
+      caption: `environ, le ${end}`,
+      rows: forecastLines(forecast),
     })
   }
 
@@ -140,7 +143,7 @@ export class PlanAnswers {
     )
     if (debits.length === 0) return this.subscriptions.coming(asked)
     return reply('figure', 'À venir', {
-      thing: { kind: 'page', id: '/forecast' },
+      thing: { kind: 'page', id: '/subscriptions' },
       amountCents: Math.abs(forecast.expectedDebitsCents),
       caption: `d’ici le ${dayWords(forecast.monthEnd, asked.today)}`,
       rows: debits
@@ -152,7 +155,7 @@ export class PlanAnswers {
           amountCents: Math.abs(amountCents),
           date,
         })),
-      link: linkTo('/forecast'),
+      link: linkTo('/subscriptions'),
     })
   }
 

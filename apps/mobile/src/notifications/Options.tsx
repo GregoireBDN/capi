@@ -17,13 +17,13 @@ import type {
 } from '#/api/types.gen'
 import { budgetMonthQuery } from '#/budget/queries'
 import { Stepper } from '#/cars/Stepper'
-import { Threshold } from '#/forecast/SettingsPage'
 import { haptic } from '#/lib/haptics'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PillChoice } from '#/ui/PillChoice'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
+import { Threshold } from './Threshold'
 
 type Change = (next: Partial<UpdateNotificationKindDto>) => void
 
