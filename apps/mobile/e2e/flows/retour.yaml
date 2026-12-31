@@ -15,12 +15,11 @@ appId: ${APP_ID}
     visible: 'Cacher une partie de l’image'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: retour-1-panneau
+- takeScreenshot: retour-1-page
 - tapOn: 'Cacher une partie de l’image'
 - extendedWaitUntil:
     visible: 'C’est bon'
     timeout: 30000
-# Down, as a panel is closed: the drawing must win.
 - swipe:
     start: 35%, 45%
     end: 60%, 65%
@@ -57,9 +56,7 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: retour-6-le-panneau-en-image
-- swipe:
-    start: 50%, 22%
-    end: 50%, 95%
+- tapOn: 'Retour'
 - extendedWaitUntil:
     visible: 'Toutes les catégories'
     timeout: 30000

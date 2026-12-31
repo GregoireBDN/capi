@@ -10,6 +10,7 @@ import { usePageLock } from './page-lock'
 import { PanelBarContext, SheetGrabbedContext } from './panel-close'
 import { SheetCornerClose, SheetGrabber } from './sheet-grabber'
 import { EDITOR_PANEL } from './sheet-editor'
+import { CENTER_PANEL, keyboardRoom, WHOLE_PAGE } from './sheet-sides'
 import { UnsavedPanelContext, useUnsavedGuard } from './unsaved-guard'
 import {
   SheetBar,
@@ -34,9 +35,16 @@ import {
  * `center`: the same editor on a wider screen (#394), a modal in the middle
  * of the page rather than a panel beside it: its height follows its content
  * up to the window's, what is inside scrolls (a body marked
- * `data-sheet-scroll`, or the modal itself).
+ * `data-sheet-scroll`, or the modal itself). `page`: see `WHOLE_PAGE`.
  */
-type SheetSide = 'top' | 'right' | 'bottom' | 'left' | 'editor' | 'center'
+type SheetSide =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'editor'
+  | 'center'
+  | 'page'
 
 type SheetProps = React.ComponentProps<typeof SheetPrimitive.Root> & {
   /** Whether closing would lose something; by default, what was typed. */
@@ -158,10 +166,7 @@ function SheetContent({
   // A panel from the bottom closes by its grabber, never a ✕ (#1165, #1308).
   const fromBottom = side === 'bottom' || side === 'editor'
   const grabbed = fromBottom && showCloseButton
-  useKeyboardInset(
-    node,
-    side === 'bottom' ? 'sheet' : side === 'editor' ? 'editor' : null,
-  )
+  useKeyboardInset(node, keyboardRoom(side))
   // `node` is null while the sheet is closed (its content unmounted).
   usePageLock(side === 'editor' && node !== null)
   const guardPanel = React.useContext(UnsavedPanelContext)
@@ -177,7 +182,7 @@ function SheetContent({
 
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay className={cn(side === 'page' && 'animate-none!')} />
       <SheetPrimitive.Content
         ref={setRefs}
         data-slot="sheet-content"
@@ -224,20 +229,9 @@ function SheetContent({
 
             // Side: Editor (#1308)
             EDITOR_PANEL,
+            WHOLE_PAGE,
 
-            // Side: Center (#394): a modal in the middle of the page, built
-            // like a dialog (`DialogContent`), as tall as its content up to
-            // the window's; its own content scrolls.
-            'data-[side=center]:top-1/2',
-            'data-[side=center]:left-1/2',
-            'data-[side=center]:-translate-x-1/2',
-            'data-[side=center]:-translate-y-1/2',
-            'data-[side=center]:w-[calc(100%-2rem)]',
-            'data-[side=center]:sm:max-w-md',
-            'data-[side=center]:max-h-[min(44rem,calc(100svh-2rem))]',
-            'data-[side=center]:overflow-y-auto',
-            'data-[side=center]:gap-0',
-            'data-[side=center]:rounded-sheet',
+            CENTER_PANEL,
 
             // Side: Left
             'data-[side=left]:inset-y-0',

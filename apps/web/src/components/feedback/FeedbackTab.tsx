@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { FEEDBACK_TAB } from '@capi/shared/feedback-tab'
@@ -6,11 +6,15 @@ import { cn } from '@capi/ui'
 import type { UserDto } from '#/api'
 import { prefersReducedMotion } from '#/lib/reduced-motion'
 import { useHydrated } from '#/lib/use-hydrated'
-import { FeedbackSheet } from './FeedbackSheet'
 import { useFeedbackDrop } from './FeedbackDrop'
+import { FeedbackPage } from './FeedbackPage'
+import { moveScreen } from './screen-to-picture'
 import { usePagePicture } from './use-page-picture'
 import { useShownOnce } from './use-shown-once'
 import { useTabSpring } from './use-tab-spring'
+
+const pause = (ms: number) =>
+  new Promise<void>((done) => window.setTimeout(done, ms))
 
 /**
  * The testers' tab (#1845, the owner's « Goutte bleue », 2026-12-31): a drop
@@ -26,27 +30,30 @@ export function FeedbackTab({ user }: { user: Pick<UserDto, 'testerSince'> }) {
 
 function TesterTab() {
   const [open, setOpen] = useState(false)
-  // One panel for each time it is opened, never the last one's strokes.
+  // One page for each time it is opened, never the last one's strokes.
   const [turn, setTurn] = useState(0)
   const { picture, take } = usePagePicture()
   const { drawn, draw } = useFeedbackDrop()
   const { go, isOpen } = useTabSpring(draw)
-  const opening = useRef(0)
+  const busy = useRef(false)
   useShownOnce(go)
-  useEffect(() => () => window.clearTimeout(opening.current), [])
 
-  function tell() {
-    window.clearTimeout(opening.current)
-    // Seen stretched first, unless the mouse already did it.
+  async function tell() {
+    if (busy.current) return
+    busy.current = true
+    // Seen stretching first, unless the mouse already did it: the drawing
+    // takes the browser's time.
     const wait =
       isOpen() || prefersReducedMotion() ? 0 : FEEDBACK_TAB.opensAfter
     go(1)
-    opening.current = window.setTimeout(() => {
-      void take()
+    await pause(wait)
+    await take()
+    busy.current = false
+    moveScreen('screen', () => {
       setTurn((last) => last + 1)
       setOpen(true)
-      go(0)
-    }, wait)
+    })
+    go(0)
   }
 
   return (
@@ -57,8 +64,8 @@ function TesterTab() {
           // Never hidden from a screen reader by the panel under it.
           aria-live="off"
           className={cn(
-            'fixed right-[env(safe-area-inset-right)] z-[60] size-0 transition-[translate,visibility] duration-200 motion-reduce:transition-none print:hidden',
-            open && 'invisible translate-x-10',
+            'fixed right-[env(safe-area-inset-right)] z-[60] size-0 print:hidden',
+            open && 'invisible',
           )}
           // An open panel takes the pointer from the rest of the body.
           style={{ top: `${FEEDBACK_TAB.top * 100}%`, pointerEvents: 'auto' }}
@@ -79,7 +86,7 @@ function TesterTab() {
               if (event.currentTarget.matches(':focus-visible')) go(1)
             }}
             onBlur={() => go(0)}
-            onClick={tell}
+            onClick={() => void tell()}
             className="focus-visible:outline-ring absolute right-0 w-(--asleep) -translate-y-1/2 cursor-pointer rounded-l-2xl outline-offset-2 focus-visible:outline-3 hover:w-(--stretched)"
             style={
               {
@@ -92,10 +99,10 @@ function TesterTab() {
         </div>,
         document.body,
       )}
-      <FeedbackSheet
+      <FeedbackPage
         key={turn}
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => moveScreen('picture', () => setOpen(false))}
         picture={picture}
       />
     </>

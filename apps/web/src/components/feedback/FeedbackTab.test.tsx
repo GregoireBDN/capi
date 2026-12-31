@@ -19,7 +19,7 @@ const strokes = vi.hoisted(() => ({
 }))
 vi.mock('./picture-strokes', () => strokes)
 
-/** The picture comes once the panel has slid in. */
+/** The picture is drawn once the drop has stretched. */
 const DRAWN = { timeout: 5000 }
 const TESTER = { testerSince: '2026-12-29T09:00:00.000Z' }
 
@@ -29,7 +29,7 @@ const withQueryClient = (children: ReactNode) => (
   </QueryClientProvider>
 )
 
-async function openPanel() {
+async function openPage() {
   render(
     withQueryClient(
       <div data-app-shell>
@@ -38,7 +38,7 @@ async function openPanel() {
     ),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Faire un retour' }))
-  await screen.findByRole('dialog', { name: 'Un retour' })
+  await screen.findByRole('dialog', { name: 'Un retour' }, DRAWN)
 }
 const words = (text: string) =>
   fireEvent.change(screen.getByRole('textbox', { name: 'Racontez-moi' }), {
@@ -97,7 +97,7 @@ describe('FeedbackTab (#1686, #1845)', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Faire un retour' }),
     )
-    await screen.findByRole('dialog', { name: 'Un retour' })
+    await screen.findByRole('dialog', { name: 'Un retour' }, DRAWN)
     expect(closed).not.toHaveBeenCalled()
     await userEvent.keyboard('{Escape}')
     expect(
@@ -107,8 +107,28 @@ describe('FeedbackTab (#1686, #1845)', () => {
     expect(closed).not.toHaveBeenCalled()
   })
 
+  it('asks before leaving a few words behind', async () => {
+    await openPage()
+    words('Un mot')
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
+    expect(screen.getByRole('textbox')).toHaveValue('Un mot')
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Abandonner' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('opens without its picture when that takes too long', async () => {
+    page.pagePicture.mockReturnValue(new Promise(() => undefined))
+    await openPage()
+    words('Un mot')
+    expect(sendKey()).toBeDisabled()
+  })
+
   it('sends the kind, the words and the covered picture', async () => {
-    await openPanel()
+    await openPage()
     await screen.findByRole(
       'button',
       { name: 'Cacher une partie de l’image' },
@@ -134,7 +154,7 @@ describe('FeedbackTab (#1686, #1845)', () => {
 
   it('sends the words alone when the page can’t be drawn', async () => {
     page.pagePicture.mockRejectedValue(new Error('no canvas'))
-    await openPanel()
+    await openPage()
     await screen.findByText('Sans image', undefined, DRAWN)
     words('La page reste blanche')
     fireEvent.click(sendKey())
@@ -144,7 +164,7 @@ describe('FeedbackTab (#1686, #1845)', () => {
   })
 
   it('covers more of the picture, then comes back to the words', async () => {
-    await openPanel()
+    await openPage()
     words('Un mot')
     fireEvent.click(
       await screen.findByRole(

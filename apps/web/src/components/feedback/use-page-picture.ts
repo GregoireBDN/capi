@@ -3,15 +3,15 @@ import { useCallback, useRef, useState } from 'react'
 import { useAuth } from '#/lib/auth-context'
 import { pagePicture, whatIsShown } from '#/lib/page-picture'
 
-/** The panel slides in first: drawing the page takes the browser's time. */
-const AFTER_PANEL_MS = 450
+/** A slow phone opens « Un retour » before its picture is drawn. */
+const LONGEST_WAIT_MS = 900
 
 /** `undefined` while it is drawn, `null` when the browser could not. */
 export type PagePicture = HTMLCanvasElement | null | undefined
 
 /**
- * The picture of what is shown, drawn again at each `take`, called before the
- * panel that shows it opens.
+ * The picture of what is shown, drawn again at each `take`: over once it is
+ * drawn, or once one has waited enough for it.
  */
 export function usePagePicture() {
   const client = useQueryClient()
@@ -24,13 +24,19 @@ export function usePagePicture() {
     const mine = turn.current
     setPicture(undefined)
     const shown = whatIsShown()
-    await new Promise((done) => window.setTimeout(done, AFTER_PANEL_MS))
     const answers = client
       .getQueryCache()
       .getAll()
       .map((query): unknown => query.state.data)
-    const drawn = await pagePicture(shown, [...answers, user]).catch(() => null)
-    if (mine === turn.current) setPicture(drawn)
+    const drawing = pagePicture(shown, [...answers, user])
+      .catch(() => null)
+      .then((drawn) => {
+        if (mine === turn.current) setPicture(drawn)
+      })
+    await Promise.race([
+      drawing,
+      new Promise((done) => window.setTimeout(done, LONGEST_WAIT_MS)),
+    ])
   }, [client, user])
 
   return { picture, take }

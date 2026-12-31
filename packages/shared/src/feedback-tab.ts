@@ -13,12 +13,15 @@ export const FEEDBACK_TAB = {
   label: 'Un retour',
   /** Its middle, as a share of the screen's height. */
   top: 0.46,
-  /** What takes the finger, asleep then stretched. */
-  touch: { width: 44, height: 72, open: 150 },
+  /**
+   * What takes the finger, asleep then stretched: hardly wider than the drop,
+   * or it would take the keys beside it. The screen's edge stops the finger.
+   */
+  touch: { width: 24, height: 72, open: 150 },
   icon: 22,
   text: 16,
-  /** It is seen stretched this long before the panel rises. */
-  opensAfter: 330,
+  /** It is seen stretching this long before « Un retour » opens. */
+  opensAfter: 220,
   /** The first time on a device, it stretches by itself to be seen. */
   shows: { after: 1200, during: 2200 },
 } as const

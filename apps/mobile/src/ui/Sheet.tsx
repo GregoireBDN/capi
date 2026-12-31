@@ -47,17 +47,26 @@ export function Sheet({ children }: { children: ReactNode }) {
   )
 }
 
+/** What a page plays before it goes: it calls `leave` at its end. */
+export type Leaving = (leave: () => void) => void
+
+const atOnce: Leaving = (leave) => leave()
+
 /**
  * Asks « Abandonner la saisie ? » when a panel closes on something typed.
  * What it returns lets the panel go: call it once saved, before going back.
  */
-export function useUnsaved(unsaved: boolean): () => void {
+export function useUnsaved(
+  unsaved: boolean,
+  leaving: Leaving = atOnce,
+): () => void {
   const navigation = useNavigation()
   const letGo = usePreventRemove(unsaved, ({ data }) => {
-    const leave = () => {
-      letGo()
-      navigation.dispatch(data.action)
-    }
+    const leave = () =>
+      leaving(() => {
+        letGo()
+        navigation.dispatch(data.action)
+      })
     // A browser has no such question: that build is for screenshots only.
     if (Platform.OS === 'web') return leave()
     haptic.key()

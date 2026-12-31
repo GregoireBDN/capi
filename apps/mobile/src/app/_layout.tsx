@@ -190,6 +190,17 @@ function Screens({ me, inGallery }: Session) {
             name="importes"
             options={{ animation: 'fade', gestureEnabled: false }}
           />
+          {/* The one whole page over a panel (#1845): the screen under it is
+              seen until its picture covers it, and again as it goes. */}
+          <Stack.Screen
+            name="retour"
+            options={{
+              presentation: 'transparentModal',
+              animation: 'none',
+              gestureEnabled: false,
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
           {PANELS.map((panel) => (
             <Stack.Screen
               key={panel.name}
