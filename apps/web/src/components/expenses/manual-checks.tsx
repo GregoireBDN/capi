@@ -182,14 +182,14 @@ function giftCardLeft({
  */
 export function useManualDefaults({
   active,
-  kind,
+  fields,
   defaultCategoryId,
   cashAccounts,
   set,
 }: {
   /** Open, and adding. */
   active: boolean
-  kind: string
+  fields: Pick<ManualFields, 'kind' | 'direction'>
   defaultCategoryId: string | null
   cashAccounts: readonly AccountDto[]
   set: {
@@ -197,11 +197,13 @@ export function useManualDefaults({
     accountId: (update: (current: string) => string) => void
   }
 }) {
-  // Other kinds may stay without a category (the review queue).
+  // Other kinds may stay without a category (the review queue), and a refund
+  // asks for the one it pays back, never the usual one (#1834).
+  const spending = fields.kind === 'expense' && fields.direction === 'out'
   useEffect(() => {
-    if (!active || kind !== 'expense' || defaultCategoryId === null) return
+    if (!active || !spending || defaultCategoryId === null) return
     set.categoryId((current) => current || defaultCategoryId)
-  }, [active, kind, defaultCategoryId])
+  }, [active, spending, defaultCategoryId])
   useEffect(() => {
     if (!active || cashAccounts.length === 0) return
     const preferred =

@@ -15,6 +15,7 @@ import {
   CircleHelpIcon,
   LandmarkIcon,
   TagIcon,
+  Undo2Icon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -22,7 +23,6 @@ import type {
   AccountDto,
   AccountType,
   CategoryDto,
-  TransactionKind,
   TransactionSort,
 } from '#/api/types.gen'
 import {
@@ -30,12 +30,15 @@ import {
   TRANSACTION_KINDS,
 } from '@capi/shared/transaction-labels'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { KIND_TILES } from '#/components/categories'
+import { KIND_TILES, REFUND_COLOR } from '#/components/categories'
 import {
+  KIND_FILTER_LABELS,
+  KIND_FILTERS,
   SORT_LABELS,
   SORTS,
   UNCATEGORIZED,
 } from '@capi/shared/transaction-search'
+import type { KindFilter } from '@capi/shared/transaction-search'
 
 /*
  * The lists of Opérations' filters (#406): the same rows in a computer's
@@ -71,9 +74,10 @@ export const LIST_FILTERS: Record<
   },
 }
 
-const KIND_ICONS: Record<TransactionKind, LucideIcon> = {
+const KIND_ICONS: Record<KindFilter, LucideIcon> = {
   expense: ArrowUpRightIcon,
   income: ArrowDownLeftIcon,
+  refund: Undo2Icon,
   transfer: ArrowLeftRightIcon,
 }
 
@@ -106,16 +110,19 @@ export function AccountTypeBadge({
   )
 }
 
+const kindColor = (kind: KindFilter) =>
+  kind === 'refund' ? REFUND_COLOR : KIND_TILES[kind].color
+
 /** A kind's arrow on a tile of its #396 colour. */
 function KindBadge({
   kind,
   size = 'md',
 }: {
-  kind: TransactionKind
+  kind: KindFilter
   size?: 'sm' | 'md'
 }) {
   const Icon = KIND_ICONS[kind]
-  const color = KIND_TILES[kind].color ?? 'var(--primary)'
+  const color = kindColor(kind) ?? 'var(--primary)'
   return (
     <span
       aria-hidden
@@ -183,12 +190,12 @@ export function filterValue(
     }
   }
   if (key === 'kind') {
-    if (!TRANSACTION_KINDS.includes(value as TransactionKind)) return undefined
-    const kind = value as TransactionKind
+    const kind = KIND_FILTERS.find((known) => known === value)
+    if (!kind) return undefined
     return {
-      label: KIND_GROUP_LABELS[kind],
+      label: KIND_FILTER_LABELS[kind],
       icon: <KindBadge kind={kind} size={size} />,
-      color: KIND_TILES[kind].color,
+      color: kindColor(kind),
     }
   }
   if (value === UNCATEGORIZED)
@@ -361,12 +368,12 @@ export function FilterOptionsList({
               onClick={() => onPick(account.id)}
             />
           ))
-        : TRANSACTION_KINDS.map((kind) => (
+        : KIND_FILTERS.map((kind) => (
             <OptionRow
               key={kind}
               selected={value === kind}
               leading={<KindBadge kind={kind} />}
-              label={KIND_GROUP_LABELS[kind]}
+              label={KIND_FILTER_LABELS[kind]}
               onClick={() => onPick(kind)}
             />
           ))}

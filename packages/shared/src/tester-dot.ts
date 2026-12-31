@@ -4,9 +4,10 @@ import { DOT_ON_I, DOT_RADIUS } from './brand'
  * What the dot of Capi's « i » plays while a tester reads what is counted
  * (#1693, the owner's « Le point de Capi », 2026-12-29), one act a screen:
  * it lands on the name; it is stopped by a step, which then goes down; it
- * covers an amount and becomes a lock. The web and the phone app draw the
- * same moment from here. Every function is a worklet: the app reads them on
- * its drawing thread.
+ * covers an amount and becomes a lock; it touches the testers' tab on a small
+ * phone, and thanks for what was sent (#1845). The web and the phone app draw
+ * the same moment from here. Every function is a worklet: the app reads them
+ * on its drawing thread.
  */
 
 /** The room the scene is thought in; the apps scale it to theirs. */
@@ -24,6 +25,44 @@ export const PADLOCK = {
   shackle: 'M171 185v-20a24 24 0 0 1 48 0v20',
   stroke: 11,
 }
+
+/**
+ * The small phone of the fourth act: its outline, the pale lines of its page,
+ * and where the testers' tab (`feedback-tab.ts`) hangs on its right edge.
+ */
+export const PHONE = {
+  x: 95,
+  y: 18,
+  width: 200,
+  height: 364,
+  radius: 40,
+  stroke: 9,
+  lines: [
+    { y: 62, width: 58, height: 11 },
+    { y: 86, width: 104, height: 26 },
+    { y: 150, width: 116, height: 13 },
+    { y: 186, width: 88, height: 13 },
+    { y: 222, width: 108, height: 13 },
+    { y: 258, width: 72, height: 13 },
+    { y: 294, width: 96, height: 13 },
+  ],
+  linesAt: 121,
+  tab: { x: 293, y: 168, scale: 1.15 },
+} as const
+
+/** What rises in that phone once the tab is touched: made-up words. */
+export const PHONE_SHEET = {
+  height: 158,
+  radius: 24,
+  pad: 16,
+  picture: { width: 46, height: 66, radius: 9 },
+  text: ['La barre ne', 'bouge pas'],
+  textSize: 16,
+  key: { label: 'Envoyer', height: 36, size: 15 },
+} as const
+
+/** « C'est envoyé », in the dot once it has grown. */
+export const THANKS = { path: 'M168 201l18 18 37-40', stroke: 12 }
 
 /** The way the dot rolls on: its line, a step up every so often. */
 export const WAY = { stroke: 9, from: -20, to: 410, fade: 110 }
@@ -51,9 +90,16 @@ export interface DotScene {
   lock: number
   /** The padlock's shackle: 0 open, 1 closed. */
   shut: number
+  /** The small phone, and « envoyé » in the dot. */
+  phone: number
+  sent: number
+  /** The testers' tab: 0 asleep, 1 stretched, a little more in between. */
+  tab: number
+  /** The panel in the small phone: 0 below it, 1 up. */
+  sheet: number
 }
 
-type Ease = 'line' | 'in' | 'out' | 'both'
+type Ease = 'line' | 'in' | 'out' | 'both' | 'spring'
 
 interface Move extends Partial<DotScene> {
   ms: number
@@ -64,10 +110,20 @@ interface Move extends Partial<DotScene> {
 
 /** A part that comes or goes beside the dot's own moves. */
 interface Fade {
-  part: 'name' | 'way' | 'amount' | 'lock' | 'shut'
+  part:
+    | 'name'
+    | 'way'
+    | 'amount'
+    | 'lock'
+    | 'shut'
+    | 'phone'
+    | 'sent'
+    | 'tab'
+    | 'sheet'
   at: number
   ms: number
   to: 0 | 1
+  ease?: Ease
 }
 
 interface Act {
@@ -105,6 +161,10 @@ export const FIRST_SCENE: DotScene = {
   amount: 0,
   lock: 0,
   shut: 0,
+  phone: 0,
+  sent: 0,
+  tab: 0,
+  sheet: 0,
 }
 
 const NAME_ACT: Act = {
@@ -194,13 +254,52 @@ const LOCK_ACT: Act = {
   still: 4000,
 }
 
-const ACTS: readonly Act[] = [NAME_ACT, STEP_ACT, LOCK_ACT]
+const FINGER = 16
+/** Where the dot waits, in the small phone's page. */
+const WAITING = { x: 150, y: 252, r: FINGER }
+
+const TAB_ACT: Act = {
+  moves: [
+    { ms: 620, ...WAITING, sx: 1, sy: 1, ease: 'both' },
+    // It touches the tab, which stretches and sends it off.
+    { ms: 500 },
+    { ms: 340, x: 252, y: PHONE.tab.y, ease: 'in', arc: 26 },
+    { ms: 80, sx: 0.72, sy: 1.2, x: 256 },
+    { ms: 440, sx: 1, sy: 1, x: 152, y: 106, arc: 26 },
+    { ms: 3100 },
+    // What was written is gone: it says thank you.
+    { ms: 340, x: 195, y: 200, ease: 'in' },
+    { ms: 260, r: 66, sx: 1.06, sy: 0.95 },
+    { ms: 200, r: 60, sx: 1, sy: 1 },
+    { ms: 1500 },
+    { ms: 460, ...WAITING, ease: 'both' },
+  ],
+  again: 1,
+  fades: [
+    { part: 'lock', at: 0, ms: 160, to: 0 },
+    { part: 'amount', at: 0, ms: 160, to: 0 },
+    { part: 'way', at: 0, ms: 200, to: 0 },
+    { part: 'name', at: 0, ms: 200, to: 0 },
+    { part: 'phone', at: 220, ms: 450, to: 1 },
+    { part: 'tab', at: 1490, ms: 420, to: 1, ease: 'spring' },
+    { part: 'tab', at: 2780, ms: 260, to: 0 },
+    { part: 'sheet', at: 2860, ms: 480, to: 1 },
+    { part: 'sheet', at: 4700, ms: 320, to: 0, ease: 'both' },
+    { part: 'sent', at: 5560, ms: 220, to: 1 },
+    { part: 'sent', at: 7180, ms: 160, to: 0 },
+  ],
+  still: 2400,
+}
+
+const ACTS: readonly Act[] = [NAME_ACT, STEP_ACT, LOCK_ACT, TAB_ACT]
 
 const eased = (ease: Ease, u: number) => {
   'worklet'
   if (ease === 'line') return u
   if (ease === 'in') return u * u
   if (ease === 'out') return 1 - (1 - u) ** 3
+  // A little past the end, then back.
+  if (ease === 'spring') return 1 - 2.4 * (1 - u) ** 3 + 1.4 * (1 - u) ** 2
   return u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2
 }
 
@@ -244,15 +343,16 @@ export function sceneAt(
   'worklet'
   const played = ACTS[act]
   const scene = { ...from }
-  let left = folded(played, ms)
+  const now = folded(played, ms)
+  let left = now
   for (const move of played.moves) {
     if (left < 0) break
     moved(scene, move, left)
     left -= move.ms
   }
-  for (const { part, at, ms: long, to } of played.fades) {
-    if (ms <= at) continue
-    const share = eased('out', Math.min(1, (ms - at) / long))
+  for (const { part, at, ms: long, to, ease } of played.fades) {
+    if (now <= at) continue
+    const share = eased(ease ?? 'out', Math.min(1, (now - at) / long))
     scene[part] += (to - scene[part]) * share
   }
   return scene

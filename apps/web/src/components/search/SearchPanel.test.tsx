@@ -84,6 +84,7 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
       categoryId: COURSES,
       accountId: null,
       q: null,
+      refund: false,
     },
   },
   choices: [],

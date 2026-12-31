@@ -231,13 +231,8 @@ export const DEFAULT_CATEGORIES = [
     color: FAMILY_COLORS.income,
     icon: 'hand-coins',
   },
-  {
-    slug: 'refunds',
-    name: 'Remboursements',
-    kind: 'income',
-    color: FAMILY_COLORS.income,
-    icon: 'undo-2',
-  },
+  // No « Remboursements » (#1834): a refund is money in filed in the category
+  // it pays back, deducted from its spending, never an income.
   {
     slug: 'other_income',
     name: 'Autres revenus',

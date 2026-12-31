@@ -38,7 +38,7 @@ describe('transactions search params', () => {
         month: '2026-13',
         account: 'nope',
         category: 'groceries',
-        kind: 'refund',
+        kind: 'gift',
         q: '   ',
         review: false,
         oneOff: 'yes',

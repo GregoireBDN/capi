@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
 import { accountsOf, newDraft, newKey, shortcutsOf } from './draft'
+import type { Draft } from './draft'
 
 const category = (id: string, more: Partial<CategoryDto> = {}) =>
   ({
@@ -24,19 +25,28 @@ describe('shortcutsOf', () => {
       category('salaire', { kind: 'income' }),
       category('vieux', { archivedAt: '2026-01-01T00:00:00Z' }),
     ]
-    const { shortcuts, all } = shortcutsOf(categories, {
-      items: [
-        { label: 'Boulangerie', categoryId: 'b' },
-        { label: 'Prime', categoryId: 'salaire' },
-      ],
-      categoryIds: ['c', 'b'],
-    })
-    expect(all.map(({ id }) => id)).toEqual(['c', 'b', 'a'])
-    expect(shortcuts.map((s) => s.label ?? s.category.id)).toEqual([
+    const said = (draft: Pick<Draft, 'kind' | 'direction'>) =>
+      shortcutsOf(
+        categories,
+        {
+          items: [
+            { label: 'Boulangerie', categoryId: 'b' },
+            { label: 'Prime', categoryId: 'salaire' },
+          ],
+          categoryIds: ['c', 'b'],
+        },
+        draft,
+      ).map(({ label, category: { id } }) => label ?? id)
+    expect(said({ kind: 'expense', direction: 'out' })).toEqual([
       'Boulangerie',
       'c',
       'b',
       'a',
+    ])
+    // Money in shows every category under them (#1834).
+    expect(said({ kind: 'income', direction: 'in' })).toEqual([
+      'Boulangerie',
+      'Prime',
     ])
   })
 })

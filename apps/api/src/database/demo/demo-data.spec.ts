@@ -101,6 +101,25 @@ describe.skipIf(!process.env.DATABASE_URL)(
         // dinner's two shares and the concert Sam paid.
         expect(counts.contacts).toBe(3)
         expect(counts.receivables).toBeGreaterThanOrEqual(6)
+        // The rent is shared, never what Camille pays back, which is filed
+        // with it (#1834) and is no income to expect.
+        const inRent = await tx
+          .select({
+            direction: recurringItemsTable.direction,
+            status: recurringItemsTable.status,
+            shared: sql<boolean>`${recurringItemsTable.shareContactId} is not null`,
+          })
+          .from(recurringItemsTable)
+          .innerJoin(
+            categoriesTable,
+            eq(categoriesTable.id, recurringItemsTable.categoryId),
+          )
+          .where(eq(categoriesTable.slug, 'rent'))
+          .orderBy(asc(recurringItemsTable.direction))
+        expect(inRent).toEqual([
+          { direction: 'debit', status: 'confirmed', shared: true },
+          { direction: 'credit', status: 'suggested', shared: false },
+        ])
 
         const accounts = await tx.select().from(accountsTable)
         // « Compte joint » is a checking account too, by its balance alone.

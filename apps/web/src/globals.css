@@ -343,6 +343,34 @@ img[data-broken] {
     transform: translateY(18px);
   }
 }
+/* The testers' tab (#1845): blue, white on a blue screen. */
+[data-over-panels] {
+  --drop: var(--primary);
+  --drop-ink: var(--primary-foreground);
+}
+body:has(.welcome-backdrop[data-blue]) > [data-over-panels] {
+  --drop: var(--primary-foreground);
+  --drop-ink: var(--primary);
+}
+/* « Un retour » (#1845): the screen shrinks into the picture it will send and
+   grows back out of it (`feedback/screen-to-picture.ts`). */
+html[data-feedback-shot='screen'],
+html[data-feedback-shot='picture'] body [data-feedback-shot] {
+  view-transition-name: feedback-shot;
+}
+::view-transition-group(feedback-shot) {
+  z-index: 1;
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-image-pair(feedback-shot) {
+  overflow: clip;
+  border-radius: 1.5rem;
+}
+html[data-feedback-shot]::view-transition-old(root),
+html[data-feedback-shot]::view-transition-new(root) {
+  animation: none;
+}
 /* « Ton mois »: the bar of the month grows from its start. */
 .welcome-grow [data-slot='split-bar'] {
   transform-origin: left;
@@ -675,12 +703,10 @@ img[data-broken] {
       calc(var(--fold) * (var(--head-line) - var(--app-header)) / 2)
     );
   }
-  [data-page-folded] [data-head-key='message'],
   [data-page-folded] [data-head-key='offline'] {
     opacity: calc(1 - var(--fold) * 2);
   }
-  [data-page-folded='done']
-    :is([data-app-name], [data-head-key='message'], [data-head-key='offline']) {
+  [data-page-folded='done'] :is([data-app-name], [data-head-key='offline']) {
     visibility: hidden;
   }
   /* The discs stand out on the ground as they do on the page. */

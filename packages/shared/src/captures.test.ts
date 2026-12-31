@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { captureKind, cardAccounts, foreignAmount } from './captures'
+import {
+  captureKinds,
+  cardAccounts,
+  foreignAmount,
+  isMoneyIn,
+} from './captures'
 
 /** Synthetic data only. */
 interface Line {
@@ -14,20 +19,21 @@ const line = (over: Partial<Line> = {}): Line => ({
   ...over,
 })
 
-describe('captureKind', () => {
-  it('reads money out as an expense and money back as income', () => {
-    expect(captureKind(line())).toBe('expense')
-    expect(captureKind(line({ amountCents: 800 }))).toBe('income')
+describe('captureKinds', () => {
+  it('files money out as an expense, money back as an income or a refund', () => {
+    expect(captureKinds(line())).toEqual(['expense'])
+    expect(captureKinds(line({ amountCents: 800 }))).toEqual([
+      'income',
+      'expense',
+    ])
   })
 
   it('reads a foreign capture by its typed sign', () => {
     const foreign = { amountCents: 0, capturedCurrency: 'USD' }
-    expect(captureKind(line({ ...foreign, capturedAmount: '-18.990' }))).toBe(
-      'expense',
+    expect(isMoneyIn(line({ ...foreign, capturedAmount: '-18.990' }))).toBe(
+      false,
     )
-    expect(captureKind(line({ ...foreign, capturedAmount: '5.00' }))).toBe(
-      'income',
-    )
+    expect(isMoneyIn(line({ ...foreign, capturedAmount: '5.00' }))).toBe(true)
   })
 })
 

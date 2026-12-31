@@ -110,19 +110,21 @@ function useTicked(search: TransactionsSearch, page: Page) {
       })
     }
   const name = plural(ticked.length, 'opération')
+  const moneyIn = ticked.every(({ amountCents }) => amountCents > 0)
   const onKey = (key: BulkKey) => {
     if (key === 'category')
       return askCategory({
         name,
-        // The kind they share opens first; « Dépense » when they differ.
-        kind: ticked.every(({ kind }) => kind === ticked[0].kind)
-          ? ticked[0].kind
-          : 'expense',
+        moneyIn,
         categoryId: null,
         onPick: (categoryId) => apply({ categoryId })(key),
       })
     if (key === 'kind')
-      return askKind({ name, onPick: (kind) => apply({ kind })(key) })
+      return askKind({
+        name,
+        moneyIn,
+        onPick: (kind) => apply({ kind })(key),
+      })
     apply()(key)
   }
   return { rows, ticked, shown, onKey }

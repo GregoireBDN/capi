@@ -5,6 +5,7 @@ import { Keyboard, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { createAdditionKey } from '@capi/shared/addition-key'
 import { currentDay } from '@capi/shared/calendar'
+import { entryKinds } from '@capi/shared/category-sections'
 import { defaultDirection } from '@capi/shared/manual-entry'
 import type { EntryKind } from '@capi/shared/manual-entry'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
@@ -13,7 +14,13 @@ import { AmountPage } from '#/add/AmountPage'
 import { AmountTop } from '#/add/AmountTop'
 import { DayPage } from '#/add/DayPage'
 import { Detour } from '#/add/Detour'
-import { isStarted, newKey, shortcutsOf } from '#/add/draft'
+import {
+  isMoneyIn,
+  isRefundDraft,
+  isStarted,
+  newKey,
+  shortcutsOf,
+} from '#/add/draft'
 import type { Shortcut } from '#/add/draft'
 import { addingOf, cardFor } from '#/add/entry'
 import { MyPart } from '#/add/MyPart'
@@ -74,10 +81,13 @@ export default function Add() {
   const [key] = useState(() => createAdditionKey(newKey))
 
   const { categories, accounts, entry, receipts } = useEntry(draft)
-  const suggestions = useQuery(suggestionsQuery(draft.kind)).data
+  const suggestions = useQuery(
+    // Money in keeps the labels of an income, refund or not (#1834).
+    suggestionsQuery(entryKinds(draft.kind, isMoneyIn(draft))[0]),
+  ).data
   const contacts =
     useQuery({ ...contactsQuery, enabled: entry.canShare }).data ?? []
-  const { shortcuts, all } = shortcutsOf(categories, suggestions, draft.kind)
+  const shortcuts = shortcutsOf(categories, suggestions, draft)
   const letGo = useUnsaved(isStarted(draft) || receipt !== null)
 
   /** The page a finger slid to, or the one a key asked for. */
@@ -114,6 +124,8 @@ export default function Add() {
       )
       const card = cardFor(category, accounts)
       change({
+        // Money in: its category says an income or a refund (#1834).
+        kind: category.kind,
         categoryId: category.id,
         picked: true,
         label: label ?? (typedByHand ? draft.label : ''),
@@ -181,6 +193,7 @@ export default function Add() {
             top={
               <AmountTop
                 kind={params.categoryId ? null : draft.kind}
+                refund={isRefundDraft(draft)}
                 payer={entry.payer?.name ?? null}
                 resumed={resumed}
                 onKind={pickKind}
@@ -188,7 +201,7 @@ export default function Add() {
               />
             }
             shortcuts={shortcuts}
-            all={all}
+            categories={categories}
             showAll={showAll}
             tried={tried}
             onChange={change}
@@ -220,6 +233,7 @@ export default function Add() {
           ready={entry.ready.slice(0, step + 1).every(Boolean)}
           busy={busy}
           showAll={showAll}
+          moneyIn={isMoneyIn(draft)}
           onStep={arrive}
           onNext={advance}
           onToggleAll={() => {

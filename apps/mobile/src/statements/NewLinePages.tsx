@@ -2,7 +2,6 @@ import { formatListDay } from '@capi/shared/calendar'
 import {
   lineChoices,
   lineRepaymentOptions,
-  NOTHING_SAID,
   repaymentDraftOf,
   transferCategoryId,
   withKind,
@@ -16,7 +15,6 @@ import {
   CircleDashed,
   HandCoins,
   Handshake,
-  ShoppingBag,
   Zap,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
@@ -26,6 +24,7 @@ import { categoryIcon } from '#/lib/icons'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { DetailPage } from '#/operations/DetailPage'
 import { FollowChoicePage } from '#/operations/MorePages'
 import { CounterpartPage } from '#/operations/OptionPages'
@@ -38,7 +37,6 @@ import { Card } from '#/ui/Card'
 import { PanelPage } from '#/ui/PanelPage'
 import { SwitchRow, ValueRow } from '#/ui/SettingRow'
 import type { LineSaid, NewLineAsked } from './ask-new-line'
-import { CategoryChoice } from './CategoryChoice'
 
 /** The pages a row opens beside the panel's first. */
 export type LinePage = 'category' | Exclude<LineChoice['key'], 'one-off'>
@@ -48,7 +46,6 @@ const LOOKS: Record<
   { icon: LucideIcon; tone: keyof Theme }
 > = {
   repayment: { icon: Handshake, tone: 'good' },
-  refund: { icon: ShoppingBag, tone: 'chart7' },
   share: { icon: HandCoins, tone: 'chart2' },
   subscription: { icon: CalendarClock, tone: 'chart5' },
   transfer: { icon: ArrowLeftRight, tone: 'chart1' },
@@ -81,10 +78,7 @@ export function LineMainPage({
   const choices = lineChoices({
     amountCents: row.amountCents,
     edit: said.edit,
-    category: {
-      name: category?.name ?? null,
-      kind: category?.kind ?? row.kind,
-    },
+    kind: category?.kind ?? row.kind,
     accounts: accounts.filter(
       ({ id, archivedAt }) => id !== asked.accountId && !archivedAt,
     ),
@@ -154,8 +148,6 @@ export function LineDetailPage({
   switch (page) {
     case 'category':
       return <CategoryPage {...props} />
-    case 'refund':
-      return <CategoryPage {...props} refund />
     case 'share':
       return <LineSharePage {...props} />
     case 'subscription':
@@ -204,34 +196,21 @@ export function LineDetailPage({
 
 type DetailProps = PagesProps & { onBack: () => void }
 
-/** Every category, or for a purchase paid back the expenses' only. */
 function CategoryPage({
   asked,
   said,
   categories,
   onChange,
   onBack,
-  refund = false,
-}: DetailProps & { refund?: boolean }) {
-  const category = categories.find(({ id }) => id === said.categoryId)
+}: DetailProps) {
   return (
-    <DetailPage
-      title={refund ? 'Achat remboursé' : 'Classer dans'}
-      onBack={onBack}
-    >
-      <CategoryChoice
+    <DetailPage title="Classer dans" onBack={onBack}>
+      <CategoryPicker
         categories={categories}
-        kind={refund ? 'expense' : (category?.kind ?? asked.row.kind)}
-        only={refund}
+        moneyIn={asked.row.amountCents > 0}
         value={said.categoryId}
         onPick={({ id, kind }) => {
-          onChange({
-            categoryId: id,
-            // A purchase paid back is nothing else.
-            edit: refund
-              ? { ...NOTHING_SAID, isOneOff: said.edit.isOneOff }
-              : withKind(said.edit, kind),
-          })
+          onChange({ categoryId: id, edit: withKind(said.edit, kind) })
           onBack()
         }}
       />

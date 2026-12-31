@@ -1,16 +1,14 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
-import { X } from 'lucide-react-native'
 import { Platform } from 'react-native'
-import { pickableCategories } from '@capi/shared/categories'
 import type {
   NewSubscription,
   PlanCadence,
 } from '@capi/shared/new-subscription'
 import { formatDayMonth } from '@capi/shared/recurring'
 import { fromLocalDate, toLocalDate } from '#/lib/days'
-import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
+import { CategoryPicker } from '#/ui/CategoryPicker'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import { T } from '#/ui/T'
@@ -30,7 +28,6 @@ interface PageProps {
 }
 
 const BACK = 'Retour à l’abonnement'
-const NONE = 'none'
 
 /** Charged every month or every week. */
 function RhythmPage({ draft, changing, onPick, onBack }: PageProps) {
@@ -106,34 +103,18 @@ function AccountPage({ choices, onPick, onBack }: PageProps) {
 }
 /** Its category; none unless chosen (#1772). */
 function CategoryPage({ choices, onPick, onBack }: PageProps) {
-  const theme = useTheme()
   return (
     <DetailPage title="Catégorie" back={BACK} onBack={onBack}>
-      <Card style={{ padding: 7 }}>
-        <ChoiceRows
-          value={choices.category?.id ?? NONE}
-          onChange={(id) => onPick({ categoryId: id === NONE ? '' : id })}
-          options={[
-            ...pickableCategories(
-              choices.categories,
-              choices.category?.id ?? '',
-            )
-              .filter(({ kind }) => kind === 'expense')
-              .map(({ id, name, icon, color }) => ({
-                value: id,
-                label: name,
-                icon: categoryIcon(icon),
-                color: color ?? theme.muted,
-              })),
-            {
-              value: NONE,
-              label: 'Sans catégorie',
-              icon: X,
-              color: theme.muted,
-            },
-          ]}
-        />
-      </Card>
+      <CategoryPicker
+        categories={choices.categories}
+        kinds={['expense']}
+        value={choices.category?.id ?? null}
+        none={{
+          chosen: !choices.category,
+          onPick: () => onPick({ categoryId: '' }),
+        }}
+        onPick={({ id }) => onPick({ categoryId: id })}
+      />
     </DetailPage>
   )
 }

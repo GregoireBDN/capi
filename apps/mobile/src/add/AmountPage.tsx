@@ -2,14 +2,13 @@ import type { ReactNode, RefObject } from 'react'
 import { ScrollView, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { signHintOf } from '@capi/shared/manual-entry'
-import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import type { CategoryDto } from '#/api/types.gen'
-import { Press } from '#/ui/Press'
+import { AmountSign } from '#/ui/AmountSign'
 import { T } from '#/ui/T'
+import { AmountCategories } from './AmountCategories'
 import { AmountField } from './AmountField'
-import { CategoryTiles } from './CategoryTiles'
 import type { Draft, Shortcut } from './draft'
 import type { Entry } from './entry'
 
@@ -66,54 +65,6 @@ function Hint({
   )
 }
 
-/** The sign before the amount: the kind's own, a tap for the other one. */
-function Sign({
-  draft,
-  fixed,
-  size,
-  color,
-  onToggle,
-}: {
-  draft: Draft
-  /** What someone else paid is always an expense. */
-  fixed: boolean
-  size: number
-  color: string
-  onToggle: () => void
-}) {
-  const theme = useTheme()
-  const coming = draft.direction === 'in'
-  const sign = (
-    <T size={size} weight={700} color={coming ? theme.good : color}>
-      {coming ? '+' : '−'}
-    </T>
-  )
-  if (fixed) return sign
-  return (
-    <Press
-      sink={0.85}
-      hitSlop={6}
-      accessibilityLabel={
-        coming
-          ? 'Entrée d’argent, changer de signe'
-          : 'Sortie d’argent, changer de signe'
-      }
-      onPress={() => {
-        haptic.choice()
-        onToggle()
-      }}
-      style={{
-        minWidth: 44,
-        minHeight: 44,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {sign}
-    </Press>
-  )
-}
-
 /** The amount on the phone's own keyboard, a category a tap away. */
 export function AmountPage({
   draft,
@@ -121,7 +72,7 @@ export function AmountPage({
   input,
   top,
   shortcuts,
-  all,
+  categories,
   showAll,
   tried,
   onChange,
@@ -134,7 +85,7 @@ export function AmountPage({
   /** Over the amount: the kind, or who paid. */
   top: ReactNode
   shortcuts: Shortcut[]
-  all: CategoryDto[]
+  categories: readonly CategoryDto[]
   showAll: boolean
   /** « › » was pressed: what lacks turns red. */
   tried: boolean
@@ -168,8 +119,8 @@ export function AmountPage({
         }}
       >
         {!entry.transfer && (
-          <Sign
-            draft={draft}
+          <AmountSign
+            direction={draft.direction}
             fixed={entry.payer !== null}
             size={size}
             color={color}
@@ -197,26 +148,12 @@ export function AmountPage({
         waiting={waiting}
         missing={missing}
       />
-      <CategoryTiles
-        shortcuts={
-          showAll
-            ? all.map((category) => ({ label: null, category }))
-            : shortcuts
-        }
-        isChosen={({ label, category }) =>
-          category.id === draft.categoryId &&
-          (showAll || (label ?? '') === draft.label)
-        }
-        waiting={waiting}
+      <AmountCategories
+        draft={draft}
+        shortcuts={shortcuts}
+        categories={categories}
+        showAll={showAll}
         missing={missing}
-        none={
-          draft.kind !== 'expense' && (showAll || entry.transfer)
-            ? {
-                chosen: draft.picked && draft.categoryId === null,
-                onPick: () => onPick(null),
-              }
-            : undefined
-        }
         onPick={onPick}
       />
     </ScrollView>

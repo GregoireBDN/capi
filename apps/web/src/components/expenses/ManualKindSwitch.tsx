@@ -1,9 +1,14 @@
 import { cn } from '@capi/ui/lib/utils'
-import { ArrowDownLeftIcon, ArrowUpRightIcon, RotateCwIcon } from 'lucide-react'
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  RotateCwIcon,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { TransactionKind } from '#/api/types.gen'
+import type { EditFields } from '@capi/shared/transaction-edit'
 import type { Step } from './manual-steps'
 
 /**
@@ -23,12 +28,19 @@ export const ChooseKindProvider = ChooseKindContext.Provider
 export function useKindSwitch(at: {
   adding: boolean
   step: Step
-  kind: TransactionKind
+  fields: Pick<EditFields, 'kind' | 'direction'>
   onChange: (kind: TransactionKind) => void
 }): ReactNode | undefined {
   const chooseKind = useContext(ChooseKindContext)
   if (!chooseKind || !at.adding || at.step !== 'amount') return undefined
-  return <ManualKindSwitch kind={at.kind} onChange={at.onChange} />
+  const { kind, direction } = at.fields
+  return (
+    <ManualKindSwitch
+      kind={kind}
+      refund={kind === 'expense' && direction === 'in'}
+      onChange={at.onChange}
+    />
+  )
 }
 
 /**
@@ -41,22 +53,26 @@ const KINDS: readonly {
   icon: LucideIcon
 }[] = [
   { kind: 'expense', label: 'Dépense', icon: ArrowUpRightIcon },
-  { kind: 'income', label: 'Revenu', icon: ArrowDownLeftIcon },
+  { kind: 'income', label: 'Argent reçu', icon: ArrowDownLeftIcon },
   { kind: 'transfer', label: 'Virement', icon: RotateCwIcon },
 ]
 
 /**
- * « Dépense · Revenu · Virement » in the title's place: the chosen kind is
+ * « Dépense · Argent reçu · Virement » in the title's place: the chosen kind is
  * a blue pill with its word, the two others round grey icons (the owner,
  * 2026-12-20: calm colours, the chosen one blue with white text).
  */
 function ManualKindSwitch({
   kind,
+  refund,
   onChange,
 }: {
   kind: TransactionKind
+  /** Money in filed in an expense category (#1834): money coming in too. */
+  refund: boolean
   onChange: (kind: TransactionKind) => void
 }) {
+  const shown = refund ? 'income' : kind
   return (
     <div
       role="radiogroup"
@@ -64,7 +80,7 @@ function ManualKindSwitch({
       className="flex items-center gap-[6px] max-[359px]:gap-[4px]"
     >
       {KINDS.map(({ kind: each, label, icon: Icon }) => {
-        const chosen = each === kind
+        const chosen = each === shown
         return (
           <button
             key={each}

@@ -3,14 +3,14 @@ import { isMonth } from '@capi/shared/calendar'
 import {
   ALL_MONTHS,
   compactSearch,
+  KIND_FILTERS,
   SORTS,
 } from '@capi/shared/transaction-search'
 import type {
+  KindFilter,
   TransactionSort,
   TransactionsSearch,
 } from '@capi/shared/transaction-search'
-import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
-import type { TransactionKind } from '@capi/shared/transaction-labels'
 
 /**
  * What Opérations lists now: read by the page and by its « Filtres » panel,
@@ -56,7 +56,7 @@ export function searchOfParams(params: Params): TransactionsSearch | null {
       month && (month === ALL_MONTHS || isMonth(month)) ? month : undefined,
     account: one(params.account),
     category: one(params.category),
-    kind: among<TransactionKind>(one(params.kind), TRANSACTION_KINDS),
+    kind: among<KindFilter>(one(params.kind), KIND_FILTERS),
     q: one(params.q)?.trim().slice(0, SEARCH_MAX) || undefined,
     review: one(params.review) === 'true' ? true : undefined,
     oneOff: one(params.oneOff) === 'true' ? true : undefined,

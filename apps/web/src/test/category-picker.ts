@@ -2,9 +2,8 @@ import { screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 
 /**
- * Picks a category in the open picker (#396): its row in the last list
- * (« Toutes les catégories », or the results of a search), since « Les plus
- * utilisées » may show it too.
+ * Picks a category in the open picker (#396): its last tile, since the
+ * shortcuts under an amount may show it too.
  */
 export async function pickCategory(user: UserEvent, name: string | RegExp) {
   const lists = await screen.findAllByRole('radiogroup', { name: 'Catégorie' })

@@ -27,6 +27,7 @@ const OPERATIONS: readonly Narrowing[] = [
 export const NARROWED_BY: Partial<Record<IntentId, readonly Narrowing[]>> = {
   spending: OPERATIONS,
   income: OPERATIONS,
+  refunds: OPERATIONS,
   search: OPERATIONS,
   balances: ['account', 'period'],
   net_worth: ['period'],
@@ -70,6 +71,7 @@ export const NARROWED_BY: Partial<Record<IntentId, readonly Narrowing[]>> = {
 export const NAMES_THINGS: ReadonlySet<IntentId> = new Set<IntentId>([
   'spending',
   'income',
+  'refunds',
   'search',
   'balances',
   'budget',

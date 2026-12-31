@@ -5,6 +5,8 @@ import { haptic } from '#/lib/haptics'
 export interface KindAsked {
   /** What gets the type, said under the title: « 3 opérations ». */
   name: string
+  /** They all came in: « Remboursement » in place of « Dépense » (#1834). */
+  moneyIn: boolean
   onPick: (kind: TransactionKind) => void
 }
 

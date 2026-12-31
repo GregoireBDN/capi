@@ -7,18 +7,45 @@ import {
   MEAL_VOUCHER_CATEGORY_SLUG,
 } from '@capi/shared/manual-entry'
 
+type ManualFieldsState = ReturnType<typeof useManualFields>
+type ManualListsState = ReturnType<typeof useManualLists>
+
 /**
  * The meal-voucher card (#298) a category takes at once: its credit goes on
  * it (none for any other category, or without a card).
  */
 function voucherFor(
   category: { slug: string } | undefined,
-  lists: Pick<ReturnType<typeof useManualLists>, 'cashAccounts'>,
+  lists: Pick<ManualListsState, 'cashAccounts'>,
 ) {
   if (category?.slug !== MEAL_VOUCHER_CATEGORY_SLUG) return undefined
   return lists.cashAccounts.find(
     (account) => account.type === 'meal_voucher' && !account.archivedAt,
   )
+}
+
+/** The two ways a kind is chosen: over the categories, or over the amount. */
+function manualKinds(manual: ManualFieldsState, lists: ManualListsState) {
+  // The sign stays: a bank row's is the bank's, and money in filed in an
+  // expense category is a refund (#1834).
+  function refileKind(next: TransactionKind) {
+    manual.setKind(next)
+    // A category of another kind no longer fits.
+    manual.setCategoryId((current) =>
+      lists.categories.data?.find((category) => category.id === current)
+        ?.kind === next
+        ? current
+        : '',
+    )
+  }
+
+  /** The switch over the amount, while adding: the kind says the sign. */
+  function changeKind(next: TransactionKind) {
+    refileKind(next)
+    manual.setDirection(defaultDirection(next))
+  }
+
+  return { refileKind, changeKind }
 }
 
 /**
@@ -31,9 +58,9 @@ export function manualChoices<TDetour extends string>({
   lists,
   context,
 }: {
-  manual: ReturnType<typeof useManualFields>
+  manual: ManualFieldsState
   flow: ReturnType<typeof useManualFlow<TDetour>>
-  lists: ReturnType<typeof useManualLists>
+  lists: ManualListsState
   context: {
     editing: boolean
     /** « Classer » (#322): the category is the whole edit, saved at once. */
@@ -46,24 +73,12 @@ export function manualChoices<TDetour extends string>({
   // A new expense needs a category; other kinds may go to the review
   // queue, and an edit may leave its category (« Sans catégorie, à revoir »).
   const allowNoCategory = kind !== 'expense' || editing
+  // In every kind: tapping a category may change the kind (#1834).
   const categoryOf = (categoryKey: string) =>
-    kindCategories.find((category) => category.id === categoryKey)
+    lists.categories.data?.find((category) => category.id === categoryKey)
   function chooseAccountFor(categoryKey: string) {
     const card = editing ? null : voucherFor(categoryOf(categoryKey), lists)
     if (card) manual.setAccountId(card.id)
-  }
-
-  function changeKind(next: TransactionKind) {
-    manual.setKind(next)
-    // An edit keeps its sign (a bank row's is the bank's).
-    if (!editing) manual.setDirection(defaultDirection(next))
-    // A category of another kind no longer fits.
-    manual.setCategoryId((current) =>
-      lists.categories.data?.find((category) => category.id === current)
-        ?.kind === next
-        ? current
-        : '',
-    )
   }
 
   // A usual label fills its category too, and moves on to the details when
@@ -98,7 +113,7 @@ export function manualChoices<TDetour extends string>({
     allowNoCategory,
     chosenCategory: categoryOf(categoryId),
     chooseAccountFor,
-    changeKind,
+    ...manualKinds(manual, lists),
     pickSuggestion,
     chooseCategory,
   }

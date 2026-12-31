@@ -124,6 +124,14 @@ export class TransactionFiltersQueryDto {
   kind?: TransactionKind
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Only refunds (true), or everything else (false): money in filed in an expense category, whole or a split part of it, or paid back by a contact.',
+  })
+  @QueryBoolean()
+  refund?: boolean
+
+  @ApiPropertyOptional({
     type: String,
     format: 'date',
     description: 'Inclusive lower bound on the booking date (YYYY-MM-DD).',

@@ -118,20 +118,18 @@ function rowText(radio: HTMLElement) {
     .join(' · ')
 }
 
-/** The rows of a group of the picker (« Les plus utilisées »…). */
+/** The tiles of a group of the picker (« Dépenses », « Raccourcis »…). */
 function groupNames(dialog: HTMLElement, group: string) {
   return within(within(dialog).getByRole('group', { name: group }))
     .getAllByRole('radio')
     .map(rowText)
 }
 
-/** Name of the category chosen in the list of all, if any. */
+/** Name of the category chosen in the picker, if any. */
 function chosenCategory(dialog: HTMLElement) {
-  const chosen = within(
-    within(dialog).getByRole('group', { name: 'Toutes les catégories' }),
-  )
-    .getAllByRole('radio')
-    .find((radio) => radio.getAttribute('aria-checked') === 'true')
+  const chosen = within(dialog)
+    .getAllByRole('radio', { checked: true })
+    .find((radio) => radio.dataset.slot === 'option-tile')
   return chosen?.querySelector('[data-slot=option-label]')?.textContent
 }
 
@@ -353,8 +351,8 @@ describe('MonthEnvelopes', () => {
     expect(currentStep(dialog)).toMatch(/^2\./)
 
     // Its category a tap away, under the amount (#1231): the envelopes
-    // first, the envelope's chosen; « Toutes les catégories », every expense category A–Z,
-    // never income.
+    // first, the envelope's chosen; « Toutes les catégories », every expense
+    // category, never income.
     await user.click(within(dialog).getByRole('button', { name: /^1\. / }))
     expect(groupNames(dialog, 'Raccourcis')).toEqual([
       'Shopping',
@@ -368,7 +366,7 @@ describe('MonthEnvelopes', () => {
       within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
     )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Sorties'))
-    expect(groupNames(dialog, 'Toutes les catégories')).toEqual([
+    expect(groupNames(dialog, 'Dépenses')).toEqual([
       'Courses',
       'Shopping',
       'Sorties',
@@ -734,7 +732,7 @@ describe('MonthEnvelopes', () => {
       'Un remboursement : déduit de ses dépenses',
     )
     await user.click(
-      within(dialog).getByRole('button', { name: 'Toutes les catégories' }),
+      within(dialog).getByRole('button', { name: 'Rechercher une catégorie' }),
     )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
@@ -1053,7 +1051,7 @@ describe('ManualTransactionSheet (editing)', () => {
       within(dialog).getByRole('button', { name: /^Catégorie.*Sorties/ }),
     )
     await waitFor(() =>
-      expect(groupNames(dialog, 'Toutes les catégories')).toContain('Sorties'),
+      expect(groupNames(dialog, 'Dépenses')).toContain('Sorties'),
     )
     expect(chosenCategory(dialog)).toBe('Sorties')
     // Nothing saved while editing (#435), the change said under the bar.

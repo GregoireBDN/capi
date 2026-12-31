@@ -36,9 +36,10 @@ export const operationCases: readonly UseCase[] = [
   ],
   [
     'combien de remboursements j’ai reçus cette année',
-    'income',
+    'refunds',
     { cat: 'refunds', measure: 'count', on: '2026' },
   ],
+  ['combien on m’a remboursé en novembre', 'refunds', { on: '2026-11' }],
   ['d’où viennent mes revenus', 'income', { by: 'category' }],
   ['mon meilleur mois de revenus', 'income', { by: 'month' }],
   ['j’ai reçu combien hier', 'income', { on: '2026-12-28' }],

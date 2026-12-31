@@ -7,7 +7,7 @@ import type { CategoryDto, CategoryIcon } from '#/api/types.gen'
 import { Identity } from '#/envelopes/Identity'
 import { ROOM } from '#/operations/DetailPage'
 import { ChoiceTiles } from '#/ui/Choices'
-import { KIND_ICONS, KIND_WORDS } from './kinds'
+import { KIND_ICONS, KIND_WORDS } from '#/ui/kinds'
 import { usageQuery } from './queries'
 
 const NAME_MAX = 100

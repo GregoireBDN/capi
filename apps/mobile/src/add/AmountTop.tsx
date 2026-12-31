@@ -12,6 +12,7 @@ import { KindSwitch } from './KindSwitch'
  */
 export function AmountTop({
   kind,
+  refund,
   payer,
   resumed,
   onKind,
@@ -19,6 +20,8 @@ export function AmountTop({
 }: {
   /** Null when the panel was opened on a category: its kind is known. */
   kind: EntryKind | null
+  /** Money in filed in an expense category. */
+  refund: boolean
   payer: string | null
   resumed: boolean
   onKind: (kind: EntryKind) => void
@@ -42,7 +45,7 @@ export function AmountTop({
           </T>
         </View>
       ) : (
-        kind && <KindSwitch kind={kind} onChange={onKind} />
+        kind && <KindSwitch kind={kind} refund={refund} onChange={onKind} />
       )}
       {resumed && (
         <Press
