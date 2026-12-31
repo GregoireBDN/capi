@@ -1,13 +1,11 @@
-import { RECOVERY_KEY_PANEL, RECOVERY_KEY_PREVIEW } from '@capi/shared/security'
-import { cn } from '@capi/ui/lib/utils'
-import { ShieldCheckIcon } from 'lucide-react'
+import { RECOVERY_KEY_PREVIEW } from '@capi/shared/security'
 
 /**
  * The recovery code before it is made (#1568, the owner's choice « Le code
  * flouté »): a card with the code not made yet and what it is for in one
  * sentence; since 2026-12-30 the code is eight cases of stars, no longer
- * blurred letters (« bizarre »). The welcome's last screen and the « Code anti-oubli »
- * sheet show the same drawing; the sheet shows it on its blue card (`CodeCard`).
+ * blurred letters (« bizarre »). On the code's blue screen, at the end of
+ * the welcome and from Réglages › Sécurité.
  */
 export function CodePreview() {
   const { label, about } = RECOVERY_KEY_PREVIEW
@@ -55,41 +53,23 @@ function Star() {
 const STARS = [0, 1, 2, 3]
 
 /**
- * The code in white on a card filled with the primary colour, on the « Code
- * anti-oubli » sheet (the owner's choice 2026-12-30, « Huit cases », « avec
- * des étoiles »: blurred letters were « bizarre »): eight cases of four
- * stars until the code is made, then `code`, the real one, in the same cases.
+ * The code once made, in the same eight cases (the owner, 2026-12-30: the
+ * real code takes the place of the stars).
  */
-export function CodeCard({ code }: { code?: string }) {
-  const groups = code ? code.split('-') : RECOVERY_KEY_PREVIEW.groups
+export function CodeShown({ code }: { code: string }) {
   return (
-    <div
-      aria-hidden={!code}
-      className="key-primary rounded-card shadow-glass-primary space-y-3 p-4"
+    <p
+      data-testid="recovery-key"
+      className="grid grid-cols-4 gap-2 py-1 text-center font-mono text-sm font-semibold tracking-wider whitespace-nowrap select-all max-[359px]:gap-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal"
     >
-      <p
-        aria-hidden
-        className="flex items-center gap-2 text-sm font-semibold [&_svg]:size-4"
-      >
-        <ShieldCheckIcon />
-        {RECOVERY_KEY_PANEL.card}
-      </p>
-      <p
-        data-testid={code ? 'recovery-key' : undefined}
-        className={cn(
-          'grid grid-cols-4 gap-2 text-center font-mono text-sm font-semibold tracking-wider whitespace-nowrap max-[359px]:gap-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal',
-          code ? 'select-all' : 'select-none',
-        )}
-      >
-        {groups.map((group, index) => (
-          <span
-            key={index}
-            className="flex h-8 items-center justify-center gap-0.5 rounded-lg bg-white/20 max-[359px]:gap-px"
-          >
-            {code ? group : STARS.map((star) => <Star key={star} />)}
-          </span>
-        ))}
-      </p>
-    </div>
+      {code.split('-').map((group, index) => (
+        <span
+          key={index}
+          className="bg-primary/12 flex h-8 items-center justify-center rounded-lg"
+        >
+          {group}
+        </span>
+      ))}
+    </p>
   )
 }

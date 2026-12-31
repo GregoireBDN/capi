@@ -3,7 +3,6 @@ import {
   deviceKind,
   googleLinkWords,
   groupSecret,
-  offersRecoveryKey,
   sameRecoveryKey,
   securityState,
   welcomeOffersRecoveryKey,
@@ -28,46 +27,12 @@ describe('sameRecoveryKey', () => {
   })
 })
 
-describe('offersRecoveryKey', () => {
-  const open = { unlocked: true, recoveryKey: 'none' }
-  it('offers a key never typed back, once the data is open', () => {
-    expect(
-      offersRecoveryKey({ dataKey: open, offered: false, welcome: false }),
-    ).toBe(true)
-    expect(
-      offersRecoveryKey({
-        dataKey: { unlocked: true, recoveryKey: 'unconfirmed' },
-        offered: false,
-        welcome: false,
-      }),
-    ).toBe(true)
-  })
-  it('never offers it over the welcome, nor while it waits', () => {
-    expect(
-      offersRecoveryKey({ dataKey: open, offered: false, welcome: true }),
-    ).toBe(false)
-  })
-  it('offers it once a visit', () => {
-    expect(
-      offersRecoveryKey({ dataKey: open, offered: true, welcome: false }),
-    ).toBe(false)
-  })
-  it('offers nothing while the data is closed, unread or the key kept', () => {
-    for (const dataKey of [
-      undefined,
-      { unlocked: false, recoveryKey: 'none' },
-      { unlocked: true, recoveryKey: 'confirmed' },
-    ]) {
-      expect(
-        offersRecoveryKey({ dataKey, offered: false, welcome: false }),
-      ).toBe(false)
-    }
-  })
-})
-
 it('ends the welcome on the recovery key while none is kept (#1568)', () => {
   expect(
     welcomeOffersRecoveryKey({ unlocked: true, recoveryKey: 'none' }),
+  ).toBe(true)
+  expect(
+    welcomeOffersRecoveryKey({ unlocked: true, recoveryKey: 'unconfirmed' }),
   ).toBe(true)
   expect(
     welcomeOffersRecoveryKey({ unlocked: true, recoveryKey: 'confirmed' }),
