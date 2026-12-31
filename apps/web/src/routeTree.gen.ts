@@ -25,6 +25,7 @@ import { Route as AppSettingsRouteImport } from './routes/_app/_settings'
 import { Route as AppAssistantsRouteImport } from './routes/_app/assistants'
 import { Route as AppBienvenueRouteImport } from './routes/_app/bienvenue'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
+import { Route as AppCodeAntiOubliRouteImport } from './routes/_app/code-anti-oubli'
 import { Route as AppCryptoRouteImport } from './routes/_app/crypto'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDocumentsRouteImport } from './routes/_app/documents'
@@ -161,6 +162,11 @@ const AppBienvenueRoute = AppBienvenueRouteImport.update({
 const AppBudgetRoute = AppBudgetRouteImport.update({
   id: '/budget',
   path: '/budget',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCodeAntiOubliRoute = AppCodeAntiOubliRouteImport.update({
+  id: '/code-anti-oubli',
+  path: '/code-anti-oubli',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCryptoRoute = AppCryptoRouteImport.update({
@@ -488,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/assistants': typeof AppAssistantsRoute
   '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
+  '/code-anti-oubli': typeof AppCodeAntiOubliRoute
   '/crypto': typeof AppCryptoRoute
   '/dashboard': typeof AppDashboardRoute
   '/documents': typeof AppDocumentsRoute
@@ -562,6 +569,7 @@ export interface FileRoutesByTo {
   '/assistants': typeof AppAssistantsRoute
   '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
+  '/code-anti-oubli': typeof AppCodeAntiOubliRoute
   '/crypto': typeof AppCryptoRoute
   '/dashboard': typeof AppDashboardRoute
   '/documents': typeof AppDocumentsRoute
@@ -639,6 +647,7 @@ export interface FileRoutesById {
   '/_app/assistants': typeof AppAssistantsRoute
   '/_app/bienvenue': typeof AppBienvenueRoute
   '/_app/budget': typeof AppBudgetRoute
+  '/_app/code-anti-oubli': typeof AppCodeAntiOubliRoute
   '/_app/crypto': typeof AppCryptoRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/documents': typeof AppDocumentsRoute
@@ -715,6 +724,7 @@ export interface FileRouteTypes {
     | '/assistants'
     | '/bienvenue'
     | '/budget'
+    | '/code-anti-oubli'
     | '/crypto'
     | '/dashboard'
     | '/documents'
@@ -789,6 +799,7 @@ export interface FileRouteTypes {
     | '/assistants'
     | '/bienvenue'
     | '/budget'
+    | '/code-anti-oubli'
     | '/crypto'
     | '/dashboard'
     | '/documents'
@@ -865,6 +876,7 @@ export interface FileRouteTypes {
     | '/_app/assistants'
     | '/_app/bienvenue'
     | '/_app/budget'
+    | '/_app/code-anti-oubli'
     | '/_app/crypto'
     | '/_app/dashboard'
     | '/_app/documents'
@@ -1055,6 +1067,13 @@ declare module '@tanstack/react-router' {
       path: '/budget'
       fullPath: '/budget'
       preLoaderRoute: typeof AppBudgetRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/code-anti-oubli': {
+      id: '/_app/code-anti-oubli'
+      path: '/code-anti-oubli'
+      fullPath: '/code-anti-oubli'
+      preLoaderRoute: typeof AppCodeAntiOubliRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/crypto': {
@@ -1526,6 +1545,7 @@ interface AppRouteChildren {
   AppAssistantsRoute: typeof AppAssistantsRoute
   AppBienvenueRoute: typeof AppBienvenueRoute
   AppBudgetRoute: typeof AppBudgetRoute
+  AppCodeAntiOubliRoute: typeof AppCodeAntiOubliRoute
   AppCryptoRoute: typeof AppCryptoRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDocumentsRoute: typeof AppDocumentsRoute
@@ -1566,6 +1586,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAssistantsRoute: AppAssistantsRoute,
   AppBienvenueRoute: AppBienvenueRoute,
   AppBudgetRoute: AppBudgetRoute,
+  AppCodeAntiOubliRoute: AppCodeAntiOubliRoute,
   AppCryptoRoute: AppCryptoRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDocumentsRoute: AppDocumentsRoute,

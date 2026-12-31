@@ -182,6 +182,11 @@ function Screens({ me, inGallery }: Session) {
             name="importes"
             options={{ animation: 'fade', gestureEnabled: false }}
           />
+          {/* The code shown once is lost by leaving: no swipe closes it. */}
+          <Stack.Screen
+            name="cle-de-secours"
+            options={{ animation: 'fade', gestureEnabled: false }}
+          />
           {PANELS.map((panel) => (
             <Stack.Screen
               key={panel.name}

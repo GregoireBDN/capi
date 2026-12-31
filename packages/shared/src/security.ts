@@ -10,33 +10,16 @@ export function securityState(dataKey: {
 }
 
 /**
- * Whether the recovery key is offered by itself now (#745, #1568): the data
- * is open here, the key was never typed back, it was not offered or put off
- * in this visit already, and the welcome is neither on screen nor waiting
- * to come back. So a new account sees it on the first screen after the
- * welcome, never over it.
- */
-export function offersRecoveryKey(now: {
-  dataKey: { unlocked: boolean; recoveryKey: string } | undefined
-  /** Offered or put off since the app or the tab was opened. */
-  offered: boolean
-  /** The welcome is shown, or was left for a statement and comes back. */
-  welcome: boolean
-}): boolean {
-  if (!now.dataKey?.unlocked || now.dataKey.recoveryKey === 'confirmed') {
-    return false
-  }
-  return !now.offered && !now.welcome
-}
-
-/**
  * Whether the welcome ends on its recovery key screen (#1568, the owner,
  * 2026-12-28: the key is part of the welcome, in its design, explained,
  * never in the way): the data is open here and no key was typed back.
+ * It is the only time Capi asks for it by itself (the owner, 2026-12-31:
+ * « uniquement pour l'inscription », the panel that rose at each opening
+ * was « pas ouf »); after that it waits in Réglages › Sécurité.
  */
 export const welcomeOffersRecoveryKey = (
   dataKey: { unlocked: boolean; recoveryKey: string } | undefined,
-): boolean => offersRecoveryKey({ dataKey, offered: false, welcome: false })
+): boolean => !!dataKey?.unlocked && dataKey.recoveryKey !== 'confirmed'
 
 /**
  * Why a recovery key, for someone who never heard of one (the owner,
@@ -58,21 +41,15 @@ export const RECOVERY_KEY_PREVIEW = {
   about: 'Avec ce code, tu retrouves tout.',
 } as const
 
-/**
- * The words of the « Code anti-oubli » panel (the owner's choice
- * 2026-12-30, « Code sur une carte bleue », after the bare code was « pas
- * ultra stylé »): the code in white on a card of the primary colour, eight
- * cases of stars until it is made, and one line, the same in the app and on the web.
- */
-export const RECOVERY_KEY_PANEL = {
-  title: 'Code anti-oubli',
-  card: 'Ton code',
-  create: 'Mot de passe oublié\u00a0? Ce code te rend tout.',
-  keep: 'Garde-le hors de Capi\u00a0: gestionnaire de mots de passe ou papier.',
-  check: 'Retape-le ou colle-le.',
-} as const
+/** In Réglages, when a code is already kept: said before a new one. */
+export const RECOVERY_KEY_REPLACES =
+  'Il remplace l’ancien, qui ne marchera plus.'
+export const RECOVERY_KEY_NEW = 'Nouveau code'
 
-/** The words of each screen of the welcome's key: title, note, its keys. */
+/**
+ * The words of each screen of the code, on the welcome's last screen and
+ * from Réglages › Sécurité: title, note, its keys.
+ */
 export const RECOVERY_KEY_WORDS = {
   create: {
     title: 'Et si tu oublies ton mot de passe\u00a0?',
