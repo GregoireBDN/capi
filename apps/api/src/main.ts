@@ -18,6 +18,7 @@ import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close
 import { ExpiredInvitationsJob } from '#/admin'
 import { UsageRetentionJob } from '#/usage'
 import { FeedbackRetentionJob } from '#/feedback'
+import { AnnouncementRetentionJob } from '#/announcements'
 import { ExpectedChargesJob } from '#/recurring'
 import { ContactChargesJob } from '#/owed'
 import { FuelMonthsJob } from '#/fuel'
@@ -46,6 +47,7 @@ const DAILY_JOBS = [
   InvestmentEstimatesJob,
   UsageRetentionJob,
   FeedbackRetentionJob,
+  AnnouncementRetentionJob,
 ]
 
 async function bootstrap() {

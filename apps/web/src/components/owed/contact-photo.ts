@@ -65,20 +65,6 @@ export interface PhotoCrop {
   size: number
 }
 
-/** A picked file, decoded (the phone's orientation applied). */
-export async function loadPicture(file: Blob): Promise<HTMLImageElement> {
-  const url = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error ?? new Error('read'))
-    reader.readAsDataURL(file)
-  })
-  const image = new Image()
-  image.src = url
-  await image.decode()
-  return image
-}
-
 /**
  * The square cut, drawn at {@link PHOTO_SIDE} and encoded as a JPEG data URL
  * under the API's limit (quality lowered until it fits).

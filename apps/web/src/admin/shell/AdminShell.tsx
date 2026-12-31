@@ -4,17 +4,19 @@ import {
   APP_SCROLL_ID,
   EnvironmentStrip,
   PageActionsSlotProvider,
+  PageEdge,
 } from '#/components/app-shell'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useNewFeedbackCount } from '../feedback/queries'
-import { ADMIN_PATHS, ADMIN_TABS, ADMIN_PAGES } from '../paths'
+import { ADMIN_HEADER, ADMIN_PATHS, ADMIN_TABS } from '../paths'
 import { AdminBrand } from './AdminMark'
 import { AdminLink } from './AdminLink'
 import { Column } from './Column'
 import { useIsOn } from './use-path'
 
-/** A phone's header: the mark, the wheel. */
+/** A phone's header: the mark, the messages, the wheel. */
 function PhoneHeader() {
+  const isOn = useIsOn()
   return (
     <header
       data-app-header
@@ -22,18 +24,27 @@ function PhoneHeader() {
     >
       <AdminLink
         to={ADMIN_PATHS.home}
+        // It leaves for the page's folded title, as Capi's (`globals.css`).
+        data-app-name
         className="flex h-11 items-center rounded-lg px-1"
       >
         <AdminBrand size="header" />
       </AdminLink>
-      <AdminLink
-        to={ADMIN_PATHS.settings}
-        aria-label={ADMIN_PAGES.settings.label}
-        aria-current={useIsOn()(ADMIN_PATHS.settings) ? 'page' : undefined}
-        className="text-muted-foreground aria-[current=page]:text-primary focus-visible:ring-ring/50 ml-auto grid size-11 place-items-center rounded-full outline-none focus-visible:ring-[3px]"
-      >
-        <ADMIN_PAGES.settings.icon aria-hidden className="size-[1.2rem]" />
-      </AdminLink>
+      <nav aria-label="Autres pages" data-app-keys className="ml-auto flex">
+        {ADMIN_HEADER.map(({ to, label, icon: Icon }) => (
+          <AdminLink
+            key={to}
+            to={to}
+            aria-label={label}
+            aria-current={isOn(to) ? 'page' : undefined}
+            // The room of a second key is kept beside a folded title.
+            data-head-key={to === ADMIN_PATHS.settings ? 'eye' : 'search'}
+            className="text-muted-foreground aria-[current=page]:text-primary focus-visible:ring-ring/50 grid size-11 place-items-center rounded-full outline-none focus-visible:ring-[3px]"
+          >
+            <Icon aria-hidden className="size-[1.2rem]" />
+          </AdminLink>
+        ))}
+      </nav>
     </header>
   )
 }
@@ -97,6 +108,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 {children}
               </main>
             </div>
+            <PageEdge />
             <Tabs />
           </div>
         </div>

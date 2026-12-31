@@ -31,6 +31,11 @@
       "import": "./src/year-ahead.ts",
       "require": "./dist/year-ahead.js"
     },
+    "./announcements": {
+      "types": "./src/announcements.ts",
+      "import": "./src/announcements.ts",
+      "require": "./dist/announcements.js"
+    },
     "./feedback": {
       "types": "./src/feedback.ts",
       "import": "./src/feedback.ts",

@@ -21,6 +21,7 @@ Only what is written down:
 
 - **Web only**: the admin page, the legal pages and the public sign-up links ([ADR 0015](../adr/0015-expo-app.md), decision 4).
 - **Web only until Sign in with Apple (#897)**: signing in with Google and linking it (#1666): Apple's guideline 4.8 wants an equivalent login beside it in an app ([session](mobile/session.md#signing-in-1332)).
+- **Web only, the message that offers the iPhone app** (#1850): a link on an iPhone, a QR code on a computer; whoever is in the app has it ([announcements](announcements.md)).
 - **App only**: what needs the phone itself, such as the Face ID lock and haptics ([`mobile/session.md`](mobile/session.md)), a tester's bubble after a screenshot ([`feedback.md`](feedback.md)), and a document shared to Capi from another app ([`mobile/filing.md`](mobile/filing.md), #1640): Safari gives a web app no way to receive one.
 - **Not built yet in the app**: a page that says « Bientôt dans l’app » opens the web's; it is a gap to close, not a choice.
 

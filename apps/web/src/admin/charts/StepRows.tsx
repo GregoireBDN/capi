@@ -81,7 +81,10 @@ function Line({ line, close }: { line: StepLine; close: boolean }) {
     'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-2.5 text-left',
     line.faces
       ? '@min-[600px]:grid-cols-[auto_11rem_minmax(0,1fr)_7rem_4.4rem]'
-      : '@min-[600px]:grid-cols-[auto_11rem_minmax(0,1fr)_4.4rem]',
+      : line.steps || line.part !== undefined
+        ? '@min-[600px]:grid-cols-[auto_11rem_minmax(0,1fr)_4.4rem]'
+        : // Nothing counted: the name has the line.
+          '@min-[600px]:grid-cols-[auto_minmax(0,1fr)_auto]',
     '@min-[600px]:gap-x-4',
     close ? 'py-1.5' : 'py-3',
   )

@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { useMessage } from '#/announcements/use-message'
 import { useOfflineLeftovers } from '#/launch/offline-leftovers'
 import { AppTabBar } from '#/nav/AppTabBar'
 import { useDataLocked, useMe } from '#/lib/queries'
@@ -33,9 +34,10 @@ function useFirstStep() {
 /** The four places of the tab bar; every other page opens inside « Menu ». */
 export default function TabsLayout() {
   const theme = useTheme()
-  const userId = useMe().data?.id ?? ''
+  const user = useMe().data
   useFirstStep()
-  useOfflineLeftovers(userId)
+  useMessage(user)
+  useOfflineLeftovers(user?.id ?? '')
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Tabs

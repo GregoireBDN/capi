@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { SESSION_MAX_LIFETIME_MS } from '#/auth'
-import { type ExtraFile, identityFiles, ME, testerFiles } from './account-files'
+import { accountFiles, type ExtraFile, ME } from './account-files'
 
 /** `'from'` or `'to'`: which side of a shared row the user is on. */
 const side = (from: string) =>
@@ -10,8 +10,7 @@ const side = (from: string) =>
 export function extraFiles(now: Date): ExtraFile[] {
   const sessionStart = new Date(now.getTime() - SESSION_MAX_LIFETIME_MS)
   return [
-    ...identityFiles(),
-    ...testerFiles(),
+    ...accountFiles(),
     {
       // Sessions still open, one per refresh-token family (#217).
       path: 'compte/sessions.csv',
@@ -229,6 +228,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   // The instance's, the same for every user.
   usage_counts:
     'how many testers opened a page in a week, with nothing that says who (#1523)',
+  announcements:
+    'the admin’s messages; those the user saw are in compte/messages-de-capi.csv (#1850)',
   admin_audit: 'the admin’s journal of the instance, ids only',
   database_accesses: 'the instance’s database access log, no user data',
   instance_claim: 'whether the instance ever had an account',

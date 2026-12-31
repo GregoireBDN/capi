@@ -209,6 +209,11 @@ function Screens({ me, inGallery }: Session) {
             name="cle-de-secours"
             options={{ animation: 'fade', gestureEnabled: false }}
           />
+          {/* The admin's message (#1850): one key or the other leaves it. */}
+          <Stack.Screen
+            name="message"
+            options={{ animation: 'fade', gestureEnabled: false }}
+          />
           {PANELS.map((panel) => (
             <Stack.Screen
               key={panel.name}

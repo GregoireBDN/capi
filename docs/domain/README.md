@@ -7,7 +7,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`several-users.md`](several-users.md)               | Owner in place, request scope, the two locks, database specs, « Mes données », « Confidentialité » (#552)              |
 | [`modules.md`](modules.md)                           | The core and the modules each user switches (ADR 0013): registry, switches, `@RequiresModule`, the web guard           |
 | [`transactions.md`](transactions.md)                 | Kind follows category, transfer links, manual transactions, hand edits, splits, the transaction editor                 |
-| [`money-owed.md`](money-owed.md)                     | Contacts, receivables, repayments, the counting rule, shared recurring items, « Remboursements »                   |
+| [`money-owed.md`](money-owed.md)                     | Contacts, receivables, repayments, the counting rule, shared recurring items, « Remboursements »                       |
 | [`recurring.md`](recurring.md)                       | Detection, prepaid subscriptions, cancellation                                                                         |
 | [`months-and-dashboard.md`](months-and-dashboard.md) | Partial months, the month bar and navigator, Opérations filters, the end-of-month forecast, the dashboard              |
 | [`budgets.md`](budgets.md)                           | Planned income, tracked budget lines, shared expenses in budgets                                                       |
@@ -33,6 +33,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`usage.md`](usage.md)                               | The testers' counters (#1523): who is counted, what is kept and never kept, how the apps count, refusing               |
 | [`admin-site.md`](admin-site.md)                     | The admin's own site (#1682): its address, its build, the testers' figures and how they are read, choosing the testers |
 | [`feedback.md`](feedback.md)                         | What testers send (#1685): a picture of a page and a few words, encrypted, read and settled by the admin               |
+| [`announcements.md`](announcements.md)               | Messages the admin shows some users at their next opening (#1850): to whom, when, for how long, the blue screen        |
 | [`auth-and-sessions.md`](auth-and-sessions.md)       | Sessions and cookies, passkeys, personal access tokens, remote MCP OAuth, SSR session renewal                          |
 | [`emails.md`](emails.md)                             | Sending emails: one path, plain text, inline logo, retries, health, the test email, privacy                            |
 | [`notifications.md`](notifications.md)               | Web Push and email notifications: one way out, quiet hours, digest, reminders, devices                                 |

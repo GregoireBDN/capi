@@ -144,6 +144,23 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     await tx.execute(sql`
       insert into capture_ways (user_id, source) values (${friend}, 'dictation')
     `)
+    // A message of the admin's that names them, seen once (#1850).
+    const [{ announcementId }] = await tx
+      .insert(schema.announcementsTable)
+      .values({
+        kind: 'code',
+        audience: 'picked',
+        repeat: 'once',
+        startsOn: '2026-10-01',
+        endsOn: '2026-10-07',
+      })
+      .returning({ announcementId: schema.announcementsTable.id })
+    await tx
+      .insert(schema.announcementPeopleTable)
+      .values({ announcementId, userId: friend, audience: 'picked' })
+    await tx
+      .insert(schema.announcementViewsTable)
+      .values({ announcementId, userId: friend, lastShownOn: '2026-10-01' })
     // A bank connection and the account it opens (#1312).
     const [connection] = await tx
       .insert(schema.bankConnectionsTable)
