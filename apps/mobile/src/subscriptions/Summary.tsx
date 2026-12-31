@@ -1,136 +1,109 @@
 import { View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
 import type { RecurringPart } from '@capi/shared/recurring-page'
-import { useTheme } from '#/lib/theme'
-import { ArchFigure } from '#/ui/ArchGauge'
+import { deep, PALE, useTheme } from '#/lib/theme'
+import type { Theme } from '#/lib/theme'
+import { BigFigure } from '#/ui/BigFigure'
 import { Press } from '#/ui/Press'
+import { SplitBar } from '#/ui/SplitBar'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { bandFill } from './BandCard'
 import { SECTIONS } from './sections'
 
-/** Each part's section on the page, for its colour and its place. */
+/** Each part's list on the page. */
 const PART_SECTIONS = {
   subscriptions: SECTIONS.subscription,
   fixed: SECTIONS.fixed,
   variable: SECTIONS.variable,
 } as const
 
-/** A tile's name: short, so it stays whole on a small phone. */
-const TILE_LABELS = {
-  subscriptions: 'Abonnements',
-  fixed: 'Charges fixes',
-  variable: 'Variables',
-} as const
+/** Each part's shade of the one blue: full, pale, deep. */
+const shadeOf = (key: RecurringPart['key'], theme: Theme) => ({
+  color: key === 'variable' ? deep(theme.primary) : theme.primary,
+  fill: key === 'subscriptions' ? ('pale' as const) : ('solid' as const),
+})
+
+const DOT = 12
 
 /**
- * The page's answer (#545): what the recurring debits cost each month, under
- * the arch of a half ring of their sections' colours, what that makes in a
- * year, and a tile per section.
+ * The page's answer (#545, redrawn by #1878): what the recurring debits
+ * cost each month, what that makes in a year, and one bar cut into the
+ * sections, each name leading to its list.
  */
 export function Summary({
   parts,
   onSection,
 }: {
   parts: readonly RecurringPart[]
-  /** A tile tapped: the page goes to that section's card. */
+  /** A name tapped: the page goes to that section's list. */
   onSection: (key: RecurringPart['key']) => void
 }) {
   const theme = useTheme()
   const monthly = parts.reduce((sum, part) => sum + part.monthlyCents, 0)
   const yearly = parts.reduce((sum, part) => sum + part.yearlyCents, 0)
-  const total = Math.max(1, monthly)
+  // The biggest first: the bar reads from what weighs the most.
+  const sorted = [...parts].sort((a, b) => b.monthlyCents - a.monthlyCents)
   return (
-    <View style={{ gap: 18 }}>
-      <ArchFigure
-        label={`Chaque mois : ${formatWholeEuros(monthly)}, ${formatWholeEuros(yearly)} par an`}
-        value={formatWholeEuros(monthly)}
-        parts={parts.map((part) => ({
-          key: part.key,
-          value: part.monthlyCents,
-          color: theme[PART_SECTIONS[part.key].tone],
-        }))}
-      >
-        <T
-          size={14.5}
-          color={theme.muted}
-          numberOfLines={1}
-          maxFontSizeMultiplier={TIGHT_TEXT}
-        >
-          {`par mois · ${formatWholeEuros(yearly)} par an`}
-        </T>
-      </ArchFigure>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {parts.map((part) => {
-          const section = PART_SECTIONS[part.key]
-          const Icon = section.icon
-          const share = Math.round((part.monthlyCents / total) * 100)
-          return (
-            <Press
-              key={part.key}
-              sink={0.97}
-              accessibilityLabel={`${section.title} : ${formatWholeEuros(part.monthlyCents)} par mois, ${share} %`}
-              onPress={() => onSection(part.key)}
-              style={{
-                flex: 1,
-                borderRadius: 20,
-                padding: 11,
-                gap: 9,
-                backgroundColor: bandFill(theme[section.tone]),
-              }}
-            >
-              <View
+    <BigFigure
+      label="Chaque mois"
+      value={formatWholeEuros(monthly)}
+      beside={`${formatWholeEuros(yearly)} par an`}
+    >
+      <View style={{ paddingHorizontal: 5, gap: 4 }}>
+        <SplitBar
+          height={16}
+          parts={sorted.map(({ key, monthlyCents }) => ({
+            key,
+            value: monthlyCents,
+            ...shadeOf(key, theme),
+          }))}
+        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14 }}>
+          {sorted.map(({ key, monthlyCents }) => {
+            const { color, fill } = shadeOf(key, theme)
+            const { title } = PART_SECTIONS[key]
+            const amount = formatWholeEuros(monthlyCents)
+            return (
+              <Press
+                key={key}
+                accessibilityLabel={`${title} : ${amount} par mois`}
+                hitSlop={{ top: 5, bottom: 5 }}
+                onPress={() => onSection(key)}
                 style={{
+                  minHeight: 34,
+                  gap: 7,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
                 }}
               >
                 <View
                   style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 9,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: '#ffffff33',
+                    width: DOT,
+                    height: DOT,
+                    borderRadius: DOT / 2,
+                    backgroundColor: color,
+                    opacity: fill === 'pale' ? PALE : 1,
                   }}
-                >
-                  <Icon size={17} color="#ffffff" />
-                </View>
+                />
                 <T
-                  size={12.5}
-                  weight={700}
-                  color="#ffffff"
+                  size={16}
+                  color={theme.muted}
+                  maxFontSizeMultiplier={TIGHT_TEXT}
+                >
+                  {title}
+                </T>
+                <T
+                  size={16}
+                  weight={600}
                   tabular
-                  allowFontScaling={false}
-                >
-                  {`${share} %`}
-                </T>
-              </View>
-              <View>
-                <T
-                  size={13.5}
-                  color="#ffffffe6"
-                  numberOfLines={1}
                   maxFontSizeMultiplier={TIGHT_TEXT}
                 >
-                  {TILE_LABELS[part.key]}
+                  {amount}
                 </T>
-                <T
-                  size={25}
-                  color="#ffffff"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  maxFontSizeMultiplier={TIGHT_TEXT}
-                  weight="figure"
-                >
-                  {formatWholeEuros(part.monthlyCents)}
-                </T>
-              </View>
-            </Press>
-          )
-        })}
+              </Press>
+            )
+          })}
+        </View>
       </View>
-    </View>
+    </BigFigure>
   )
 }

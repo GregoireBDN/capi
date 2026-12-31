@@ -12,13 +12,13 @@ import {
   UNDO_TOAST_MS,
   updateRecurringItem,
 } from './queries'
-import { BandCard, BandCount } from './BandCard'
+import { FoldGroup } from './SectionCards'
 import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { SECTIONS } from './sections'
 
 /**
  * Prepaid subscriptions renewing within 30 days (#314, `renewalReminder`):
- * the moment to decide, one short row each in the « À renouveler » card, a
+ * the moment to decide, one short row each in the « À renouveler » group, a
  * tap opening the decision (`DecisionSheet`). « Garder »
  * silences the reminder for this renewal (the toast offers « Annuler »);
  * « Résilier » opens the cancellation, set to the renewal date.
@@ -66,12 +66,7 @@ export function RenewalReminders({
   if (due.length === 0 && open === null) return null
   const section = SECTIONS.renew
   return (
-    <BandCard
-      id="renewals-title"
-      section={section}
-      hint="Bientôt finis"
-      end={<BandCount value={due.length} label="à renouveler" />}
-    >
+    <FoldGroup id="renewals-title" title={section.title}>
       {/* One short row each, a tap opens the decision (the owner,
           2026-12-19: the row says little, the panel says more). */}
       <ul className="space-y-0.5">
@@ -79,7 +74,6 @@ export function RenewalReminders({
           <li key={item.id}>
             <DecisionRow
               item={item}
-              today={today}
               color={section.color}
               amount={formatCents(item.typicalAmountCents)}
               line={`fin ${formatRelativeDay(item.renewalDate!, today)}`}
@@ -123,6 +117,6 @@ export function RenewalReminders({
           if (!next) setOpen(null)
         }}
       />
-    </BandCard>
+    </FoldGroup>
   )
 }

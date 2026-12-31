@@ -20,10 +20,8 @@ import {
 import { NoSubscription } from './NoSubscription'
 import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { RecurringZones } from './RecurringZones'
-import { countedItems, monthlyShare } from '@capi/shared/recurring-page'
 import { RecurringSummary } from './RecurringSummary'
 import { useItemPanels } from './useItemPanels'
-import { YearAheadCard } from './YearAheadCard'
 
 function PageSkeleton() {
   return (
@@ -107,19 +105,6 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
   }, [empty, mutateDetect])
   const searching = empty && detect.isPending
 
-  // The debit sections' bars measure against the biggest monthly cost;
-  // recurring incomes against their own.
-  const maxMonthlyCents = groups
-    ? Math.max(
-        0,
-        ...countedItems([
-          ...groups.subscriptions,
-          ...groups.fixed,
-          ...groups.variable,
-        ]).map(monthlyShare),
-      )
-    : 0
-
   // Detection runs after every import (#545): a second look is rare, so it
   // waits in the menu (the empty page offers it as a button).
   const relaunch = {
@@ -164,15 +149,11 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
       {groups && !nothing && (
         <>
           <RecurringSummary groups={groups} />
-          {/* Its page counts every account: not under a filter. */}
-          {!accountId && <YearAheadCard items={items} today={today} />}
-
           <RecurringZones
             groups={groups}
             items={items}
             accountId={accountId}
             today={today}
-            maxMonthlyCents={maxMonthlyCents}
             onEdit={onEdit}
             onEnd={onEnd}
           />

@@ -5,7 +5,7 @@ import { formatWholeEuros } from '@capi/shared/money'
 
 /**
  * What each month to come asks for (#1250, drawn by the common calendar
- * since #1272): the heavier the month, the fuller its orange ring; a tap
+ * since #1272): the heavier the month, the fuller its ring; a tap
  * shows its charges under the calendar. A month without a charge cannot be
  * chosen.
  */
@@ -28,7 +28,7 @@ export function DueByMonth({
           month,
           label: `${formatMonth(month)} : ${empty ? 'rien' : formatWholeEuros(totalCents)}`,
           amount: empty ? undefined : formatWholeEuros(totalCents),
-          ring: [{ value: totalCents, color: 'var(--chart-expense)' }],
+          ring: [{ value: totalCents, color: 'var(--primary)' }],
           empty,
           disabled: empty,
           selected: selected === month,

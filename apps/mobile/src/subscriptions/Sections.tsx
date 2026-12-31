@@ -1,7 +1,6 @@
 import { CheckCheck, ChevronDown } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
-import { formatCents } from '@capi/shared/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import {
   describeSchedule,
@@ -19,7 +18,6 @@ import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
-import { BandCard } from './BandCard'
 import {
   amountText,
   DecisionRow,
@@ -28,8 +26,9 @@ import {
   ItemRow,
 } from './ItemRows'
 import { confirmItems } from './queries'
+import { FoldCard, FoldGroup, ListCard } from './SectionCards'
 import { SECTIONS } from './sections'
-import type { BandSection } from './sections'
+import type { PageSection } from './sections'
 
 type Open = (item: RecurringItemDto, on?: 'decision') => void
 
@@ -46,28 +45,19 @@ export function Renewals({
   today: string
   onOpen: Open
 }) {
-  const theme = useTheme()
   if (items.length === 0) return null
-  const section = SECTIONS.renew
   return (
-    <BandCard
-      section={section}
-      hint="Bientôt finis"
-      end={String(items.length)}
-      spoken={`${section.title} : ${items.length}`}
-    >
+    <FoldGroup title={SECTIONS.renew.title}>
       {items.map((item) => (
         <DecisionRow
           key={item.id}
           item={item}
-          today={today}
-          color={theme[section.tone]}
           amount={formatCents(item.typicalAmountCents)}
           line={`fin ${formatRelativeDay(item.renewalDate ?? today, today)}`}
           onPress={() => onOpen(item, 'decision')}
         />
       ))}
-    </BandCard>
+    </FoldGroup>
   )
 }
 
@@ -81,18 +71,15 @@ const FIRST_SHOWN = 4
  */
 export function Suggestions({
   items,
-  today,
   onOpen,
 }: {
   items: readonly RecurringItemDto[]
-  today: string
   onOpen: Open
 }) {
   const theme = useTheme()
   const [all, setAll] = useState(false)
   const [busy, setBusy] = useState(false)
   if (items.length === 0) return null
-  const section = SECTIONS.news
   const confident = items.filter((item) => item.confidence >= HIGH_CONFIDENCE)
   const shown = all ? items : items.slice(0, FIRST_SHOWN)
   const hidden = items.length - shown.length
@@ -114,31 +101,29 @@ export function Suggestions({
     }
   }
   return (
-    <BandCard
-      section={section}
-      hint="Vus plusieurs fois, à confirmer"
-      end={String(items.length)}
-      spoken={`${section.title} : ${items.length}`}
+    <FoldGroup
+      title={SECTIONS.news.title}
       action={
         confident.length > 0 && (
           <Press
             disabled={busy}
             accessibilityLabel={`Tout confirmer (${confident.length})`}
             accessibilityState={{ busy }}
+            hitSlop={4}
             onPress={() => void confirmAll()}
             style={{
-              minHeight: 44,
-              borderRadius: 22,
-              paddingHorizontal: 16,
+              minHeight: 40,
+              borderRadius: 20,
+              paddingHorizontal: 15,
               gap: 7,
               flexDirection: 'row',
               alignItems: 'center',
               opacity: busy ? 0.6 : 1,
-              backgroundColor: '#ffffff38',
+              backgroundColor: theme.primary,
             }}
           >
-            <CheckCheck size={17} color="#ffffff" />
-            <T size={16} weight={700} color="#ffffff">
+            <CheckCheck size={17} color={theme.onPrimary} />
+            <T size={16} weight={600} color={theme.onPrimary}>
               Tout confirmer
             </T>
           </Press>
@@ -149,8 +134,6 @@ export function Suggestions({
         <DecisionRow
           key={item.id}
           item={item}
-          today={today}
-          color={theme[section.tone]}
           amount={amountText(item)}
           line={describeSchedule(item)}
           onPress={() => onOpen(item, 'decision')}
@@ -180,37 +163,34 @@ export function Suggestions({
           </T>
         </Press>
       )}
-    </BandCard>
+    </FoldGroup>
   )
 }
 
 /**
- * One group of confirmed items (#545), in its section's card (#1218): the
- * band says what the group costs a month, then the biggest first.
+ * One group of confirmed items (#545, #1878): its name and what it costs a
+ * month on the page, then the biggest first in one card.
  */
 export function Debits({
   section,
   items,
   today,
-  max,
   onOpen,
 }: {
-  section: BandSection
+  section: PageSection
   items: readonly RecurringItemDto[]
   today: string
-  /** The page's biggest monthly cost, so every section's bars compare. */
-  max: number
   onOpen: Open
 }) {
   const theme = useTheme()
   if (items.length === 0) return null
   const approx = items.every((item) => item.amountType === 'variable')
-  const total = `${approx ? '~ ' : ''}${formatCents(sectionMonthlyCents(items))}`
+  const sign = items[0].direction === 'credit' ? '+' : ''
+  const total = formatWholeEuros(sectionMonthlyCents(items))
   return (
-    <BandCard
-      section={section}
-      end={total}
-      spoken={`${section.title} : ${total} par mois`}
+    <ListCard
+      title={section.title}
+      total={`${approx ? '~ ' : ''}${sign}${total}`}
     >
       {byMonthlyShare(items).map((item) => (
         <ItemRow
@@ -218,17 +198,17 @@ export function Debits({
           item={item}
           today={today}
           color={theme[section.tone]}
-          max={max}
           onPress={() => onOpen(item)}
         />
       ))}
-    </BandCard>
+    </ListCard>
   )
 }
 
 /**
- * « Résiliés » (#270) then « Ignorés »: two grey cards, folded. « Résiliés »
- * is open when one was charged after its end date.
+ * « Résiliés » (#270) then « Ignorés »: two white rows that unfold (#1878:
+ * grey on the grey page, they did not read). « Résiliés » is open when one
+ * was charged after its end date.
  */
 export function PutAway({
   ended,
@@ -242,14 +222,12 @@ export function PutAway({
   onOpen: Open
 }) {
   return (
-    <View style={{ gap: 12 }}>
+    <>
       {ended.length > 0 && (
-        <BandCard
+        <FoldCard
           section={SECTIONS.ended}
-          folded
           open={ended.some((item) => item.chargedAfterEnd !== null)}
-          end={String(ended.length)}
-          spoken={plural(ended.length, 'résilié', 'résiliés')}
+          count={ended.length}
         >
           {ended.map((item) => (
             <EndedRow
@@ -259,25 +237,19 @@ export function PutAway({
               onPress={() => onOpen(item)}
             />
           ))}
-        </BandCard>
+        </FoldCard>
       )}
       {dismissed.length > 0 && (
-        <BandCard
-          section={SECTIONS.dismissed}
-          folded
-          end={String(dismissed.length)}
-          spoken={plural(dismissed.length, 'ignoré', 'ignorés')}
-        >
+        <FoldCard section={SECTIONS.dismissed} count={dismissed.length}>
           {dismissed.map((item) => (
             <DismissedRow
               key={item.id}
               item={item}
-              today={today}
               onPress={() => onOpen(item)}
             />
           ))}
-        </BandCard>
+        </FoldCard>
       )}
-    </View>
+    </>
   )
 }

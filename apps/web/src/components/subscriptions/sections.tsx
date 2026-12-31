@@ -7,24 +7,26 @@ import {
   InboxIcon,
   RefreshCwIcon,
   SearchIcon,
+  SparklesIcon,
   WavesIcon,
 } from 'lucide-react'
-import type { BandSection } from './BandCard'
+import type { PageSection } from './SectionCards'
 import { SECTION_COLORS } from './SectionChoice'
 
-const ARCHIVE = 'var(--muted-foreground)'
+const ARCHIVE = 'var(--primary)'
 
 /**
- * Every section of Abonnements, its colour and its icon (« A · Une carte
- * par section », 2026-12-19): one colour per section, never per item.
+ * Every section of Abonnements, its icon and the colour of its marks: one
+ * blue for the whole page (#1878), green for the incomes of Salaire.
  */
 export const SECTIONS = {
+  todo: { title: 'À vérifier', color: 'var(--primary)', icon: <InboxIcon /> },
   renew: {
     title: 'À renouveler',
-    color: 'var(--chart-4)',
+    color: 'var(--primary)',
     icon: <RefreshCwIcon />,
   },
-  news: { title: 'Nouveaux', color: 'var(--primary)', icon: <InboxIcon /> },
+  news: { title: 'Nouveaux', color: 'var(--primary)', icon: <SparklesIcon /> },
   unfollowed: {
     title: 'Pas suivis',
     color: SECTION_COLORS.subscription,
@@ -52,4 +54,4 @@ export const SECTIONS = {
   },
   ended: { title: 'Résiliés', color: ARCHIVE, icon: <BanIcon /> },
   dismissed: { title: 'Ignorés', color: ARCHIVE, icon: <EyeOffIcon /> },
-} satisfies Record<string, BandSection>
+} satisfies Record<string, PageSection>

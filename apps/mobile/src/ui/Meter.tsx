@@ -48,11 +48,14 @@ const accessible = ({ label, valueText }: MeterProps) =>
 export function Meter({
   coming = 0,
   height = 9,
+  track,
   ...props
 }: MeterProps & {
   /** Still to come, on the scale of `max`, right after the fill. */
   coming?: number
   height?: number
+  /** Under the fill: grey without one. */
+  track?: string
 }) {
   const theme = useTheme()
   const { value, max } = props
@@ -69,7 +72,7 @@ export function Meter({
           flexDirection: 'row',
           overflow: 'hidden',
           borderRadius: height / 2,
-          backgroundColor: theme.track,
+          backgroundColor: track ?? theme.track,
         }}
       >
         <Animated.View

@@ -12,7 +12,6 @@ import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { ROOM } from '#/operations/DetailPage'
-import { bandFill } from '#/subscriptions/BandCard'
 import { Mark } from '#/subscriptions/Mark'
 import {
   attachCharges,
@@ -22,7 +21,7 @@ import {
   unfollowedQuery,
   updateItem,
 } from '#/subscriptions/queries'
-import { SECTIONS } from '#/subscriptions/sections'
+import { cardFill, SECTIONS } from '#/subscriptions/sections'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
@@ -146,7 +145,7 @@ function Answer({ expense }: { expense: UnfollowedExpenseDto }) {
             borderRadius: 30,
             padding: 18,
             gap: 14,
-            backgroundColor: bandFill(tone),
+            backgroundColor: cardFill(tone),
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>

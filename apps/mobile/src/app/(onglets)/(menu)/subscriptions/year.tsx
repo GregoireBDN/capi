@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { CalendarRange } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -74,7 +74,7 @@ function YearAheadPage() {
         (year.totalCents === 0 ? (
           <EmptyState
             icon={CalendarRange}
-            color={theme.expense}
+            color={theme.primary}
             title="Pas de grosse échéance"
           />
         ) : (
@@ -86,7 +86,9 @@ function YearAheadPage() {
 
 function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
   const theme = useTheme()
-  const [chosen, setChosen] = useState<string | null>(null)
+  // The month a line of Abonnements led to (#1878).
+  const { month: asked } = useLocalSearchParams<{ month?: string }>()
+  const [chosen, setChosen] = useState(asked)
   const charged = year.months.filter((month) => month.totalCents > 0)
   // The next month with a charge, until another one is tapped.
   const shown = charged.find(({ month }) => month === chosen) ?? charged[0]
@@ -104,7 +106,7 @@ function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
             month,
             label: `${formatMonth(month)} : ${empty ? 'rien' : formatWholeEuros(totalCents)}`,
             amount: empty ? undefined : formatWholeEuros(totalCents),
-            ring: [{ value: totalCents, color: theme.expense }],
+            ring: [{ value: totalCents, color: theme.primary }],
             empty,
             disabled: empty,
             chosen: shown.month === month,

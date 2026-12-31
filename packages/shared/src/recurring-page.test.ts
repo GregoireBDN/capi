@@ -81,6 +81,20 @@ describe('a row', () => {
     )
   })
 
+  it('writes the owner’s part of a shared item, as its section counts it', () => {
+    const shared = recurringItem({
+      ownYearlyCostCents: 6_000,
+      share: {
+        contactId: 'c-1',
+        contactName: 'Camille',
+        bps: 5_000,
+        amountCents: null,
+        from: '2026-01-01',
+      },
+    })
+    expect(rowAmount(shared).amount).toContain('5,00')
+  })
+
   it('says when the next charge comes, soon under ten days', () => {
     expect(
       nextDate(recurringItem({ nextExpectedDate: '2026-06-15' }), TODAY)?.kind,

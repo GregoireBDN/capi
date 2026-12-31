@@ -39,8 +39,15 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Abonnements'
 - extendedWaitUntil:
-    visible: 'L’année qui vient.*'
+    visible: 'Chaque mois.*'
     timeout: 30000
+# Under the lists (#1878).
+- scrollUntilVisible:
+    element: 'L’année qui vient.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- waitForAnimationToEnd
 - tapOn: 'L’année qui vient.*'
 - extendedWaitUntil:
     visible: 'Mettre de côté'

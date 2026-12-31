@@ -72,7 +72,7 @@ import { PanelTop } from '#/ui/PanelTop'
 
 /**
  * One recurring item, a half panel: opened by its row on its editor
- * (#1253), or by a row of « À traiter » on its decision (`on=decision`),
+ * (#1253), or by a row of « À vérifier » on its decision (`on=decision`),
  * whose « Tout voir » turns to the editor.
  */
 export default function Subscription() {

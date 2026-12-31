@@ -16,16 +16,16 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { bandFill } from '../BandCard'
 import { Mark } from '../Mark'
+import { cardFill } from '../sections'
 
 const WHITE = '#ffffff'
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /**
- * The editor's card (#1253), filled with the section's colour like that
- * section's band on the page: the mark in a white disc, the name, the
+ * The editor's card (#1253), filled with its section's colour (the one
+ * blue, green for an income): the mark in a white disc, the name, the
  * account, the amount (a tap types it unless its payment sets it), a price
  * change, a prepaid payment, a share, the next date and the yearly cost. It
  * follows the draft before it is saved.
@@ -81,7 +81,7 @@ export function Hero({
         borderRadius: 30,
         padding: 18,
         gap: 14,
-        backgroundColor: bandFill(color),
+        backgroundColor: cardFill(color),
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
@@ -113,7 +113,7 @@ export function Hero({
               boxShadow: '0 1px 3px #00000040',
             }}
           >
-            <Pencil size={12} color={bandFill(color)} />
+            <Pencil size={12} color={cardFill(color)} />
           </View>
         </Press>
         <View style={{ flex: 1 }}>

@@ -42,6 +42,11 @@ type AnswerFigureProps = Omit<React.ComponentProps<'section'>, 'children'> & {
   size?: 'page' | 'card'
   /** How far the month goes, under the figure: a `FigurePill`. */
   pill?: React.ReactNode
+  /**
+   * A few muted words right after the figure, on its line (« 8 735 € par
+   * an »); under it when they don't fit. Never in the folded header.
+   */
+  beside?: React.ReactNode
   /** Something beside the figure, at its end: a ring, an avatar. */
   aside?: React.ReactNode
   /**
@@ -125,6 +130,7 @@ function AnswerFigure({
   tone = 'neutral',
   size = 'page',
   pill,
+  beside,
   aside,
   onOpen,
   openLabel,
@@ -132,6 +138,21 @@ function AnswerFigure({
   children,
   ...props
 }: AnswerFigureProps) {
+  const figure = (
+    <span
+      data-slot="answer-figure-value"
+      data-head-figure
+      data-head-name={headName}
+      className={cn(
+        'font-figure block whitespace-nowrap',
+        // Sized on its column, so a long figure never leaves it at 320px.
+        size === 'page' ? 'text-[min(56px,18cqi)]' : 'text-[min(50px,16cqi)]',
+        TONE[tone],
+      )}
+    >
+      <FigureText value={value} exact={exact} />
+    </span>
+  )
   const head = (
     <>
       {label && (
@@ -139,19 +160,16 @@ function AnswerFigure({
           {label}
         </span>
       )}
-      <span
-        data-slot="answer-figure-value"
-        data-head-figure
-        data-head-name={headName}
-        className={cn(
-          'font-figure block whitespace-nowrap',
-          // Sized on its column, so a long figure never leaves it at 320px.
-          size === 'page' ? 'text-[min(56px,18cqi)]' : 'text-[min(50px,16cqi)]',
-          TONE[tone],
-        )}
-      >
-        <FigureText value={value} exact={exact} />
-      </span>
+      {beside ? (
+        <span className="flex flex-wrap items-baseline gap-x-3">
+          {figure}
+          <span className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
+            {beside}
+          </span>
+        </span>
+      ) : (
+        figure
+      )}
     </>
   )
   return (

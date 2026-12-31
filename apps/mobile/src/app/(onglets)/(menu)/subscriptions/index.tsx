@@ -9,12 +9,7 @@ import { currentDay } from '@capi/shared/calendar'
 import { plural } from '@capi/shared/plural'
 import { groupItems } from '@capi/shared/recurring'
 import type { RecurringGroups } from '@capi/shared/recurring'
-import {
-  countedItems,
-  dueRenewals,
-  monthlyShare,
-  recurringParts,
-} from '@capi/shared/recurring-page'
+import { dueRenewals, recurringParts } from '@capi/shared/recurring-page'
 import type { RecurringPart } from '@capi/shared/recurring-page'
 import { yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead } from '@capi/shared/year-ahead'
@@ -27,7 +22,6 @@ import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { Zone } from '#/subscriptions/BandCard'
 import {
   detectItems,
   itemsQuery,
@@ -39,10 +33,11 @@ import {
   Renewals,
   Suggestions,
 } from '#/subscriptions/Sections'
+import { FoldCard } from '#/subscriptions/SectionCards'
 import { SECTIONS } from '#/subscriptions/sections'
 import { Summary } from '#/subscriptions/Summary'
 import { Unfollowed } from '#/subscriptions/Unfollowed'
-import { YearCard } from '#/subscriptions/YearCard'
+import { YearLines } from '#/subscriptions/YearLines'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
@@ -89,8 +84,9 @@ function useSearch() {
 
 /**
  * Abonnements (#545, #1218): the recurring series found in the operations,
- * reviewed by the owner: what they cost a month, what waits for a decision,
- * what goes out, what is put away. `?account=` keeps one account's (#1277).
+ * reviewed by the owner: what they cost a month, what waits for a decision
+ * behind one row, a list per section, the year ahead, what is put away
+ * (#1878). `?account=` keeps one account's (#1277).
  */
 function Subscriptions() {
   const theme = useTheme()
@@ -215,7 +211,11 @@ function Nothing({
   const theme = useTheme()
   if (account)
     return (
-      <EmptyState icon={Repeat} color={theme.chart5} title="Rien sur ce compte">
+      <EmptyState
+        icon={Repeat}
+        color={theme.primary}
+        title="Rien sur ce compte"
+      >
         <Button
           label="Tous les abonnements"
           onPress={() => router.setParams({ account: undefined })}
@@ -226,7 +226,7 @@ function Nothing({
     return (
       <EmptyState
         icon={Repeat}
-        color={theme.chart5}
+        color={theme.primary}
         title="Recherche en cours…"
       >
         <ActivityIndicator color={theme.primary} />
@@ -235,7 +235,7 @@ function Nothing({
   return (
     <EmptyState
       icon={Repeat}
-      color={theme.chart5}
+      color={theme.primary}
       title="Pas encore d’abonnement"
     >
       <Button
@@ -283,8 +283,7 @@ function Found({
   const parts = recurringParts(groups)
   const renewals = dueRenewals(items)
   const debits = [...groups.subscriptions, ...groups.fixed, ...groups.variable]
-  // Every section's bars measure against the page's biggest monthly cost.
-  const max = Math.max(1, ...countedItems(debits).map(monthlyShare))
+  const todo = renewals.length + groups.suggestions.length + unfollowed.length
   return (
     <>
       {parts.length > 0 && (
@@ -299,19 +298,10 @@ function Found({
           }}
         />
       )}
-      {year !== null && year.totalCents > 0 && (
-        <YearCard
-          year={year}
-          onPress={() => {
-            haptic.open()
-            router.push('/subscriptions/year')
-          }}
-        />
-      )}
-      {renewals.length + groups.suggestions.length + unfollowed.length > 0 && (
-        <Zone title="À traiter">
+      {todo > 0 && (
+        <FoldCard section={SECTIONS.todo} count={todo} waiting>
           <Renewals items={renewals} today={today} onOpen={open} />
-          <Suggestions items={groups.suggestions} today={today} onOpen={open} />
+          <Suggestions items={groups.suggestions} onOpen={open} />
           <Unfollowed
             expenses={unfollowed}
             today={today}
@@ -323,16 +313,17 @@ function Found({
               })
             }}
           />
-        </Zone>
+        </FoldCard>
       )}
       {debits.length > 0 && (
         <View
+          style={{ gap: 28 }}
           onLayout={(event) => {
             out.current = event.nativeEvent.layout.y
           }}
         >
-          <Zone title="Ce qui part">
-            {DEBITS.map(({ key, section }) => (
+          {DEBITS.filter(({ key }) => groups[key].length > 0).map(
+            ({ key, section }) => (
               <View
                 key={key}
                 onLayout={(event) => {
@@ -343,24 +334,31 @@ function Found({
                   section={section}
                   items={groups[key]}
                   today={today}
-                  max={max}
                   onOpen={open}
                 />
               </View>
-            ))}
-          </Zone>
+            ),
+          )}
         </View>
       )}
-      {groups.ended.length + groups.dismissed.length > 0 && (
-        <Zone title="Rangés">
-          <PutAway
-            ended={groups.ended}
-            dismissed={groups.dismissed}
-            today={today}
-            onOpen={open}
-          />
-        </Zone>
+      {year !== null && year.totalCents > 0 && (
+        <YearLines
+          year={year}
+          onOpen={(month) => {
+            haptic.open()
+            router.push({
+              pathname: '/subscriptions/year',
+              params: month ? { month } : {},
+            })
+          }}
+        />
       )}
+      <PutAway
+        ended={groups.ended}
+        dismissed={groups.dismissed}
+        today={today}
+        onOpen={open}
+      />
     </>
   )
 }

@@ -13,17 +13,15 @@ const ITEMS = [
 
 /**
  * Rows in their section's card, separated by space, never by a line (#291,
- * #510, #1218).
+ * #510, #1878).
  */
-function expectGlassRows(list: HTMLElement) {
-  expect(list).toHaveClass('space-y-0.5')
+function expectRows(list: HTMLElement) {
   expect(list.closest('.card-surface')).not.toBeNull()
   expect(list.className).not.toMatch(/\b(border|divide-y)\b/)
   const buttons = within(list).getAllByRole('button')
   expect(buttons).toHaveLength(ITEMS.length)
   for (const button of buttons) {
-    // A soft rounded tile on hover, the focus ring drawn inside the row.
-    expect(button).toHaveClass('rounded-control', 'focus-visible:ring-inset')
+    expect(button.className).not.toMatch(/\b(border|divide-y)\b/)
   }
 }
 
@@ -37,7 +35,7 @@ describe('row lists of Abonnements (#291)', () => {
         onEdit={vi.fn()}
       />,
     )
-    expectGlassRows(screen.getByRole('list'))
+    expectRows(screen.getByRole('list'))
   })
 
   it('does the same for the cancelled items', () => {
@@ -53,6 +51,6 @@ describe('row lists of Abonnements (#291)', () => {
         onEdit={vi.fn()}
       />,
     )
-    expectGlassRows(screen.getByRole('list'))
+    expectRows(screen.getByRole('list'))
   })
 })

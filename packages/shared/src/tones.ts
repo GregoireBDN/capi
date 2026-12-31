@@ -37,11 +37,18 @@ export const ACCOUNT_TONES: Record<AccountKind, FamilyTone> = {
   crypto: 'chart7',
 }
 
-/** A section of Abonnements (#767), its marks and its bars. */
-export const SECTION_TONES: Record<RecurringSection | 'incomes', FamilyTone> = {
-  subscription: 'chart5',
-  fixed: 'chart1',
-  variable: 'chart2',
+/**
+ * An item's mark on Abonnements, its panels and the search: one blue
+ * whatever its section (#1878, the owner: « il y a trop de couleurs »); an
+ * income stays green.
+ */
+export const SECTION_TONES: Record<
+  RecurringSection | 'incomes',
+  'primary' | 'chart6'
+> = {
+  subscription: 'primary',
+  fixed: 'primary',
+  variable: 'primary',
   incomes: 'chart6',
 }
 
@@ -54,10 +61,10 @@ export const FLOW_SOURCE_TONES: Record<FlowSourceKey, FamilyTone> = {
 
 /** Where it goes. */
 export const FLOW_BLOCK_TONES: Record<FlowBlockKey, FamilyTone> = {
-  fixed: SECTION_TONES.fixed,
-  subscriptions: SECTION_TONES.subscription,
+  fixed: 'chart1',
+  subscriptions: 'chart5',
   saved: 'chart7',
-  everyday: SECTION_TONES.variable,
+  everyday: 'chart2',
   left: 'chart6',
 }
 

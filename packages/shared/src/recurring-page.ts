@@ -3,6 +3,7 @@ import { addDays, daysBetween } from './days'
 import { formatCents } from './money'
 import { CADENCE_UNITS, formatDayMonth, formatRelativeDay } from './recurring'
 import type { RecurringGroups, RecurringItem } from './recurring'
+import { ownPart } from './year-ahead'
 
 /**
  * What the Abonnements page shows of its items (#545, #1218), for the web
@@ -83,7 +84,7 @@ export function dueRenewals<
   return items.filter((item) => item.renewalReminder && item.renewalDate)
 }
 
-/** A next charge this close is drawn in its section's colour. */
+/** A next charge this close is « soon ». */
 const SOON_DAYS = 10
 
 export interface NextDate {
@@ -136,6 +137,8 @@ export function nextDate(
  * A row's amount: a month's when the item is monthly or prepaid (its
  * monthly equivalent), otherwise its period's with the period after it
  * (« 48,00 € », « an »); « ~ » for a variable amount, « + » for an income.
+ * A shared item's is the owner's part, so the rows add up to the total
+ * (#1878).
  */
 export function rowAmount(
   item: Pick<
@@ -146,6 +149,9 @@ export function rowAmount(
     | 'typicalAmountCents'
     | 'amountType'
     | 'direction'
+    | 'share'
+    | 'yearlyCostCents'
+    | 'ownYearlyCostCents'
   >,
   credit: boolean = item.direction === 'credit',
 ): { amount: string; unit: string | null } {
@@ -155,7 +161,7 @@ export function rowAmount(
     : item.typicalAmountCents
   const approx = item.amountType === 'variable' && !item.termMonths ? '~ ' : ''
   return {
-    amount: `${approx}${credit ? '+' : ''}${formatCents(cents)}`,
+    amount: `${approx}${credit ? '+' : ''}${formatCents(ownPart(item, cents))}`,
     unit: monthly ? null : CADENCE_UNITS[item.cadence],
   }
 }
