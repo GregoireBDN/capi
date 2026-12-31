@@ -4,6 +4,7 @@ import {
   subscribeDiscreet,
 } from '@capi/shared/discreet'
 import { useSyncExternalStore } from 'react'
+import { addHiddenAmountFace } from './hidden-amount-face'
 
 export { HIDDEN_AMOUNT, isDiscreet, maskAmount } from '@capi/shared/discreet'
 
@@ -23,6 +24,8 @@ export { HIDDEN_AMOUNT, isDiscreet, maskAmount } from '@capi/shared/discreet'
  * `globals.css`): the server's HTML, which cannot know the device's choice,
  * is never seen in clear.
  */
+
+addHiddenAmountFace()
 
 /** The `localStorage` key, also read by the web's inline script. */
 export const DISCREET_STORAGE_KEY = 'capi.discreet'
