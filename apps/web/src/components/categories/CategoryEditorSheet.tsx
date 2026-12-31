@@ -20,7 +20,7 @@ import {
   HalfSheetContent,
 } from '#/components/sheets'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
-import { KIND_TILES } from './CategoryPicker'
+import { KIND_TILES } from './kind-tiles'
 import { IdentityCard } from './IdentityCard'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { categoryUsageQuery } from './queries'

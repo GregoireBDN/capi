@@ -438,12 +438,12 @@ describe('App shell sidebar (< md)', () => {
         ]),
     ).toEqual([
       ['Dépense', 'true'],
-      ['Revenu', 'false'],
+      ['Argent reçu', 'false'],
       ['Virement', 'false'],
     ])
-    await ue.click(within(kinds).getByRole('radio', { name: 'Revenu' }))
+    await ue.click(within(kinds).getByRole('radio', { name: 'Argent reçu' }))
     expect(
-      within(kinds).getByRole('radio', { name: 'Revenu' }),
+      within(kinds).getByRole('radio', { name: 'Argent reçu' }),
     ).toHaveAttribute('aria-checked', 'true')
     expect(
       screen.getByRole('dialog', { name: 'Ajouter un revenu' }),

@@ -9,10 +9,12 @@ import {
   PencilLine,
   ReceiptText,
   StickyNote,
+  Undo2,
   Zap,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ModuleId } from '@capi/shared/modules'
+import { isRefund, REFUND_LABEL } from '@capi/shared/refunds'
 import type { TransactionDto } from '#/api/types.gen'
 import type { IsOn } from '#/lib/pages'
 import type { Tone } from '#/lib/theme'
@@ -74,6 +76,15 @@ const RULES: readonly Rule[] = [
       label: 'Remboursement',
       module: 'shared-expenses',
     },
+  // Money in that gives back a spending, no one's repayment (#1834).
+  (item) =>
+    item.repayments.length === 0 &&
+    isRefund(item) && {
+      key: 'refund',
+      icon: Undo2,
+      tone: 'good',
+      label: REFUND_LABEL,
+    },
   prepaid,
   (item) =>
     item.isOneOff && {
@@ -117,7 +128,7 @@ const RULES: readonly Rule[] = [
 
 /**
  * What else a row says (#512): the envelope that paid it, money owed, a
- * repayment, a prepaid subscription, a one-off, a receipt, a note, a
+ * repayment or a refund, a prepaid subscription, a one-off, a receipt, a note, a
  * correction by hand, a charge Capi expects. A switched-off module's flags
  * leave the row (#982). An entry by hand is the pencil on its icon.
  */

@@ -131,11 +131,10 @@ describe('SplitEditor (#357)', () => {
     const amount1 = screen.getByLabelText('Montant de la part 1')
     await user.clear(amount1)
     await user.type(amount1, '40')
-    await chooseCategory(
-      user,
-      categoryField('Catégorie de la part 2'),
-      restaurants.name,
-    )
+    await user.click(categoryField('Catégorie de la part 2'))
+    // Money in: the expense categories are under « Remboursement de… ».
+    expect(await screen.findByText('Remboursement de…')).toBeVisible()
+    await pickCategory(user, restaurants.name)
     await user.type(screen.getByLabelText('Montant de la part 2'), '20')
     expect(screen.getByText('Remboursement')).toBeInTheDocument()
     expect(
@@ -197,9 +196,7 @@ describe('SplitEditor (#357)', () => {
         ]}
       />,
     )
-    // The picker opens on the part's kind: the transfers are a tile away.
     await user.click(categoryField('Catégorie de la part 2'))
-    await user.click(screen.getByRole('radio', { name: 'Virement' }))
     await pickCategory(user, moves.name)
     expect(screen.getByText(/mouvement interne/)).toBeInTheDocument()
   })

@@ -16,7 +16,8 @@ import type { QuestionPeriod } from '../reading/period'
 import type { OneThing } from '../reading/several'
 import { type Asked, capital, type Reply, ROWS_SHOWN } from './answer'
 
-export type Kind = 'expense' | 'income'
+/** A refund is money in that gives back something paid (#1834). */
+export type Kind = 'expense' | 'income' | 'refund'
 
 interface Days {
   readonly from?: string
@@ -88,6 +89,11 @@ export class Scope {
       : null
   }
 
+  /** What it lists came in: its biggest is the highest. */
+  get isMoneyIn(): boolean {
+    return this.kind === 'income' || this.kind === 'refund'
+  }
+
   /** Narrowed by nothing: all that went out, or came in. */
   get isEverything(): boolean {
     const { categoryId, minCents, maxCents, others } = this.asked.details
@@ -117,7 +123,8 @@ export class Scope {
   ) {
     const { minCents, maxCents } = this.asked.details
     return {
-      kind: this.kind ?? undefined,
+      kind: this.kind === 'refund' ? undefined : (this.kind ?? undefined),
+      refund: this.kind === 'refund' || undefined,
       from,
       to,
       categoryId: categoryId ?? undefined,
@@ -173,10 +180,7 @@ export class Scope {
     const all = (of: (summary: Summary) => number) =>
       summaries.reduce((total, summary) => total + of(summary), 0)
     return {
-      cents:
-        this.kind === 'income'
-          ? all(({ incomeCents }) => incomeCents)
-          : 0 - all(({ expenseCents }) => expenseCents),
+      cents: SUMS[this.kind ?? 'expense'](all),
       count: all(({ count }) => count),
     }
   }
@@ -373,11 +377,21 @@ export class Scope {
         categoryId: alone ? categoryId : null,
         accountId,
         q: alone ? this.q : null,
+        refund: this.kind === 'refund',
       },
       period: null,
     }
   }
 }
+
+/** What a summary comes to, never signed. */
+const SUMS: Record<Kind, (all: SumOf) => number> = {
+  expense: (all) => 0 - all(({ expenseCents }) => expenseCents),
+  income: (all) => all(({ incomeCents }) => incomeCents),
+  // Filed with what it pays back; a category of its own was an income.
+  refund: (all) => all(({ netCents }) => netCents),
+}
+type SumOf = (of: (summary: Summary) => number) => number
 
 const EVERYTHING = { kind: 'page', id: '/transactions' } as const
 
@@ -431,6 +445,7 @@ function added<T extends { readonly amountCents: number; count?: number }>(
 const NAMES = {
   expense: 'Dépenses',
   income: 'Revenus',
+  refund: 'Remboursements',
   any: 'Opérations',
 } as const
 

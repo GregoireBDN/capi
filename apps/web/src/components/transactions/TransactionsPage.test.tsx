@@ -1134,7 +1134,7 @@ describe('TransactionsPage', () => {
     )
   })
 
-  it('edits in the four steps of adding, the kind with its tiles (#398)', async () => {
+  it('edits in the four steps of adding, the category saying the kind (#398, #1834)', async () => {
     const { user } = setup()
     await waitForRows()
     savesOnto(shopRow)
@@ -1157,15 +1157,12 @@ describe('TransactionsPage', () => {
       within(editor).getByRole('button', { name: 'Enregistrer' }),
     ).toBeDisabled()
 
-    // The category step: the row's kind only, another one at its end; its
-    // search ignores accents.
+    // The category step: every category under its kind, none to choose
+    // first; its search ignores accents.
     await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
     expect(
-      within(editor).queryByRole('radio', { name: /^Épargne/ }),
+      within(editor).queryByRole('radio', { name: 'Virement' }),
     ).not.toBeInTheDocument()
-    await user.click(
-      within(editor).getByRole('button', { name: /^Classer en virement/ }),
-    )
     await user.type(
       within(editor).getByRole('searchbox', {
         name: 'Rechercher une catégorie',
@@ -1184,18 +1181,15 @@ describe('TransactionsPage', () => {
       }),
     )
 
-    // An uncategorized row takes a kind alone.
-    await user.click(
-      within(editor).getByRole('button', { name: /^Classer en revenu/ }),
-    )
-    await user.click(
-      within(editor).getByRole('radio', { name: 'Sans catégorie, à revoir' }),
-    )
+    // Épargne makes it a move.
+    await pickCategory(user, /^Épargne/)
     await user.click(
       within(editor).getByRole('button', { name: 'Enregistrer' }),
     )
     expect(api.transactionEditControllerSave).toHaveBeenLastCalledWith(
-      expect.objectContaining({ body: { changes: { kind: 'income' } } }),
+      expect.objectContaining({
+        body: { changes: { categoryId: savings.id } },
+      }),
     )
   })
 
@@ -1209,14 +1203,37 @@ describe('TransactionsPage', () => {
     )
     const editor = await screen.findByRole('dialog')
     await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
-    await user.click(
-      within(editor).getByRole('button', { name: /^Classer en dépense/ }),
-    )
-    // No request yet: the categories of that kind, and only them.
+    await pickCategory(user, 'Courses')
+    // No request yet.
     expect(api.transactionEditControllerSave).not.toHaveBeenCalled()
+    await user.click(
+      within(editor).getByRole('button', { name: 'Enregistrer' }),
+    )
+    expect(api.transactionEditControllerSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: { changes: { categoryId: groceries.id } },
+      }),
+    )
+  })
+
+  it('files money in as a refund of the expense it pays back (#1834)', async () => {
+    const { user } = setup()
+    await waitForRows()
+    savesOnto(salaryRow)
+
+    await user.click(
+      screen.getByRole('button', { name: `Modifier ${salaryRow.rawLabel}` }),
+    )
+    const editor = await screen.findByRole('dialog')
+    // Without a category, it opens on its categories.
     expect(
-      within(editor).queryByRole('radio', { name: /^Épargne/ }),
+      within(editor).queryByRole('radiogroup', { name: 'Type' }),
     ).not.toBeInTheDocument()
+    expect(
+      ['Revenus', 'Remboursement de…', 'Virements'].map(
+        (title) => within(editor).getAllByText(title).length,
+      ),
+    ).toEqual([1, 1, 1])
     await pickCategory(user, 'Courses')
     await user.click(
       within(editor).getByRole('button', { name: 'Enregistrer' }),
@@ -1228,7 +1245,7 @@ describe('TransactionsPage', () => {
     )
   })
 
-  it('or leaves a categorized row without a category, with the new kind (#368)', async () => {
+  it('or leaves a categorized row without a category, its kind kept (#368)', async () => {
     const { user } = setup()
     await waitForRows()
     savesOnto(transferRow)
@@ -1239,17 +1256,14 @@ describe('TransactionsPage', () => {
     const editor = await screen.findByRole('dialog')
     await user.click(within(editor).getByRole('button', { name: /^Catégorie/ }))
     await user.click(
-      within(editor).getByRole('button', { name: /^Classer en revenu/ }),
-    )
-    await user.click(
-      within(editor).getByRole('radio', { name: 'Sans catégorie, à revoir' }),
+      within(editor).getByRole('radio', { name: 'Sans catégorie' }),
     )
     await user.click(
       within(editor).getByRole('button', { name: 'Enregistrer' }),
     )
     expect(api.transactionEditControllerSave).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        body: { changes: { categoryId: null, kind: 'income' } },
+        body: { changes: { categoryId: null, kind: 'transfer' } },
       }),
     )
   })

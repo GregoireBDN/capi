@@ -153,6 +153,12 @@ export function SheetStepNav({
           'group-data-keyboard-open/sheet:pb-[calc(var(--keyboard-accessory,50px)-42px)]',
         )}
       >
+        {/* Under a step's tools the list fades into the panel: no scrap of
+            it shows around them (the owner, 2026-12-31, #1834). */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 -top-[36px] bottom-0 -z-10 hidden bg-[linear-gradient(to_bottom,transparent,var(--panel)_60px)] group-data-docked/sheet:block"
+        />
         {/* A step's own tools (`SheetDock`), above the pill: both stay
             above the keyboard while one types. */}
         <div

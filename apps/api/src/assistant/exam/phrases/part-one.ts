@@ -254,6 +254,11 @@ export const PART_ONE: readonly ExamPhrase[] = [
   },
   { text: 'Quel est mon revenu net mensuel ?', expected: ['income'] },
   {
+    text: "Pourriez-vous me dire combien on m'a remboursé ?",
+    expected: ['refunds'],
+  },
+  { text: 'Quels remboursements ai-je reçus ?', expected: ['refunds'] },
+  {
     text: 'Combien puis-je me permettre de dépenser ?',
     expected: ['budget', 'ask_claude'],
   },

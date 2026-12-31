@@ -114,8 +114,11 @@ export async function seedRecurring(
         CONFIRM_SLUGS.map((slug) => category(slug).id),
       ),
     )
-  // The gym stays a suggestion, for « Nouveaux ».
-  const toConfirm = found.filter((item) => !item.merchantKey.includes('BASIC'))
+  // The gym stays a suggestion, for « Nouveaux ». Camille's transfers, filed
+  // with the rent they pay back (#1834), are followed as money owed.
+  const toConfirm = found.filter(
+    ({ merchantKey }) => !/BASIC|CAMILLE/.test(merchantKey),
+  )
   await recurring().confirm(
     toConfirm.map((item) => item.id),
     today,

@@ -61,7 +61,7 @@ type Fields = EditFields
 
 /**
  * Adds a transaction, or edits one, in the same four steps (#398, the
- * owner's direction): « Catégorie » (the kind tiles and the categories,
+ * owner's direction): « Catégorie » (the categories by kind,
  * #396), « Montant », « Détails » (the day on a strip, the account), then
  * « Options » (the label, « Partage », one-off, the note). Adding moves on
  * with « Suivant » and adds on the last step; an envelope starts at the
@@ -120,7 +120,7 @@ export function ManualTransactionSheet({
   const today = currentDay()
   // Adding an expense: the people it can be shared with, or who paid it.
   const contacts = useShareContacts(open && !editing)
-  const lists = useManualLists({ open, kind, item, suggestedCategoryIds })
+  const lists = useManualLists({ open, manual, item, suggestedCategoryIds })
   const { categories, accounts, defaultCategoryId, cashAccounts } = lists
   // Fresh form on every opening.
   useEffect(() => {
@@ -145,7 +145,7 @@ export function ManualTransactionSheet({
 
   useManualDefaults({
     active: open && !editing,
-    kind,
+    fields: manual.fields,
     defaultCategoryId,
     cashAccounts,
     set: { categoryId: setCategoryId, accountId: setAccountId },
@@ -168,8 +168,7 @@ export function ManualTransactionSheet({
     lists,
     context: { editing, fileAtOnce },
   })
-  const { allowNoCategory, chosenCategory, changeKind } = choices
-  const { pickSuggestion, chooseCategory } = choices
+  const { allowNoCategory, chosenCategory } = choices
 
   // Adding (#1231): the category a tap away, under the amount.
   const at = { editing, envelope: Boolean(initialCategoryId) }
@@ -409,7 +408,6 @@ export function ManualTransactionSheet({
     categoryKnown,
     allowNoCategory,
     chosenCategory,
-    suggestedCategoryIds,
     shortcuts: shortcutFlow.view,
     save: { disabled: saveDisabled, loading: create.isPending || saving },
     contacts: contacts.data ?? [],
@@ -450,9 +448,7 @@ export function ManualTransactionSheet({
       </div>
     ),
     on: {
-      chooseCategory,
-      changeKind,
-      pickSuggestion,
+      ...choices,
       amountBlur: onAmountBlur,
       openSplit: () => setDetour('split'),
     },

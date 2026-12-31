@@ -69,8 +69,9 @@ export const DEFAULT_SHEET_CATEGORIES: Readonly<
   caf: to('benefits'),
   famille: to('family_support'),
   salaire: to('salary'),
-  remboursement: to('refunds'),
-  remboursements: to('refunds'),
+  // Not a category (#1834): it belongs to the spending it pays back.
+  remboursement: { default: guess(null) },
+  remboursements: { default: guess(null) },
   autres_revenus: to('other_income'),
   // Transfers
   epargne: to('savings_transfer'),

@@ -14,16 +14,12 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import type {
-  CategoryDto,
-  TransactionDto,
-  TransactionKind,
-} from '#/api/types.gen'
+import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
 import { bulkKeys } from '@capi/shared/transaction-selection'
 import { CategoryPickerSheet } from '#/components/categories'
 import type { BulkChanges } from './changes'
-import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
+import { kindChoices } from '@capi/shared/refunds'
 
 interface BulkActionsBarProps {
   selected: readonly TransactionDto[]
@@ -88,6 +84,8 @@ export function BulkActionsBar({
   const allOneOff = keys.allOneOff
   const anyInReview = keys.review
   const anyCategorized = !keys.kind
+  // Money in only: « Revenu » or « Remboursement » (#1834).
+  const moneyIn = selected.every(({ amountCents }) => amountCents > 0)
   const [picking, setPicking] = useState(false)
   const count = plural(
     selected.length,
@@ -136,6 +134,7 @@ export function BulkActionsBar({
           title="Classer dans"
           description={count}
           categories={categories}
+          moneyIn={moneyIn}
           value={null}
           onPick={(categoryId) => onApply({ categoryId })}
         />
@@ -154,9 +153,9 @@ export function BulkActionsBar({
             </BarKey>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top">
-            {TRANSACTION_KINDS.map((kind: TransactionKind) => (
+            {kindChoices(moneyIn).map(({ kind, label }) => (
               <DropdownMenuItem key={kind} onSelect={() => onApply({ kind })}>
-                {KIND_LABELS[kind]}
+                {label}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

@@ -5,7 +5,7 @@ import * as React from 'react'
 
 import { cn } from '../lib/utils'
 
-/** Room the dock's tools take above the pill: a 44px field + its frame. */
+/** Room the dock's tools take above the pill: a 56px field or key. */
 const DOCK_ROOM = '156px'
 /**
  * While typing, the tools and the pill, above the keyboard: added to the
@@ -59,7 +59,9 @@ function SheetDock({ className, children }: React.ComponentProps<'div'>) {
           <div
             data-slot="sheet-dock-tools"
             className={cn(
-              'glass-panel rounded-full p-1.5 [&_input]:rounded-full',
+              // As tall as the pill and full, a key or a white field: no
+              // frame around it (the owner, 2026-12-31, #1834).
+              '[&_input]:h-[56px] [&_input]:rounded-full [&_input]:[--control-fill:var(--card)] [&_input]:[--field-shadow:var(--glass-shadow-lg)]',
               className,
             )}
           >

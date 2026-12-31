@@ -42,6 +42,13 @@ describe('transactions search', () => {
     })
   })
 
+  it('asks for the refunds as such, never as a kind (#1834)', () => {
+    expect(toFilters({ kind: 'refund', month: 'all' })).toEqual({
+      refund: true,
+    })
+    expect(chipFilterCount({ kind: 'refund' })).toBe(1)
+  })
+
   it('counts active filters', () => {
     expect(activeFilterCount({ month: '2026-01', sort: 'date_asc' })).toBe(0)
     expect(activeFilterCount({ q: 'x', review: true })).toBe(2)

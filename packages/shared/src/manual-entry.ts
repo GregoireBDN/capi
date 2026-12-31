@@ -22,6 +22,19 @@ export function defaultDirection(kind: EntryKind): MoneyDirection {
   return kind === 'income' ? 'in' : 'out'
 }
 
+/**
+ * The side of an entry by hand called another kind: a revenue came in, an
+ * expense takes back its own side (money in is then a refund, #1834), a
+ * transfer keeps the one it has.
+ */
+export function directionAfterKind(
+  kind: EntryKind,
+  { own, current }: { own: MoneyDirection; current: MoneyDirection },
+): MoneyDirection {
+  if (kind === 'income') return 'in'
+  return kind === 'expense' ? own : current
+}
+
 /** Income category of the meal-voucher card's credits (#298). */
 export const MEAL_VOUCHER_CATEGORY_SLUG = 'meal_vouchers'
 
@@ -54,11 +67,13 @@ export function voucherWhenOf(day: string, today: string): string {
 
 /** « Payé avec », « Crédité sur » or « Compte ». */
 export function accountTitleOf(
-  kind: EntryKind,
+  { kind, direction }: { kind: EntryKind; direction: MoneyDirection },
   { canShare, transferAdd }: { canShare: boolean; transferAdd: boolean },
 ): string {
+  // A refund is money in too (#1834).
+  if (kind === 'income' || (kind === 'expense' && direction === 'in'))
+    return 'Crédité sur'
   if (kind === 'expense') return canShare ? 'Payé par' : 'Payé avec'
-  if (kind === 'income') return 'Crédité sur'
   return transferAdd ? 'Depuis' : 'Compte'
 }
 

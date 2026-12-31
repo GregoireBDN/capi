@@ -124,7 +124,7 @@ export function DayPage({
         onChange={(date) => onChange({ date })}
       />
       <T size={16} weight={600} style={TITLE}>
-        {accountTitleOf(draft.kind, { canShare, transferAdd: transfer })}
+        {accountTitleOf(draft, { canShare, transferAdd: transfer })}
       </T>
       <Card style={{ padding: 7, gap: 3 }}>
         {/* Chosen, first: seen without scrolling (#1270). */}

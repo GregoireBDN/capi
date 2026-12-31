@@ -188,6 +188,7 @@ const OPERATIONS = [
 const ASKED_OF: Partial<Record<IntentId, Read<Measure>>> = {
   spending: OPERATIONS,
   income: OPERATIONS,
+  refunds: OPERATIONS,
   search: OPERATIONS,
   balances: [COUNT, COMPARE, LARGEST, IN_THE_RED],
   net_worth: [COMPARE],
@@ -238,6 +239,7 @@ export interface SaidMeasure {
 const SORTED: ReadonlySet<IntentId> = new Set<IntentId>([
   'spending',
   'income',
+  'refunds',
   'savings',
 ])
 
@@ -260,6 +262,7 @@ const WHETHER_FIRST: ReadonlySet<Measure | null> = new Set([
 const LOOKED_FOR: ReadonlySet<IntentId> = new Set<IntentId>([
   'spending',
   'income',
+  'refunds',
   'search',
 ])
 
