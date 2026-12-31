@@ -39,7 +39,7 @@ import type {
   UserDto,
   UserKeyStatusDto,
 } from '#/api/types.gen'
-import { applyTheme, forgetDevice } from './device'
+import { forgetDevice } from './device'
 import { lookingAtExample } from './example'
 import type { ThemeChoice } from './device'
 import type { IsOn } from './pages'
@@ -235,10 +235,18 @@ export const owedQuery = queryOptions({
   queryFn: () => dataOf(owedControllerSummary<true>()),
 })
 
-/** Drawn at once, then kept on the account, as on the web. */
-export async function chooseTheme(theme: ThemeChoice) {
-  applyTheme(theme)
-  const user = await dataOf(profileControllerUpdate<true>({ body: { theme } }))
+let themesChosen = 0
+
+/**
+ * Kept on the account, as on the web, while `drawn` draws the app in it
+ * (`drawTheme`): the server's answer waits for it, and only the last choice
+ * is taken from it, since the app follows `me.theme`.
+ */
+export async function chooseTheme(theme: ThemeChoice, drawn: Promise<void>) {
+  const own = ++themesChosen
+  const saving = dataOf(profileControllerUpdate<true>({ body: { theme } }))
+  const [user] = await Promise.all([saving, drawn])
+  if (own !== themesChosen) return
   queryClient.setQueryData<UserDto | null>(
     ME,
     (me) => me && { ...me, theme: user.theme },

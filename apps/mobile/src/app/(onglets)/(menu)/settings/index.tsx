@@ -29,7 +29,7 @@ const askSignOut = () =>
 /**
  * Réglages (#1347, #1643), the web page's own list: the user on top, then
  * blocks of rows, one colour each. The admin account holds no money (#704):
- * its account, its security and its theme alone.
+ * its account (the theme in it, #1858) and its security alone.
  */
 export default function SettingsPage() {
   const theme = useTheme()

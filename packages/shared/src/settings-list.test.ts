@@ -28,7 +28,6 @@ describe('settingBlocks', () => {
   it('gives the admin account nothing that reads data (#704)', () => {
     expect(settingBlocks({ admin: true }).flatMap((b) => b.items)).toEqual([
       'security',
-      'appearance',
       'users',
     ])
   })

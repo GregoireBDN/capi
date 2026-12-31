@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -24,6 +24,10 @@ const toast = vi.hoisted(() =>
 
 vi.mock('#/api', () => api)
 vi.mock('#/lib/auth-context', () => ({ useAuth: () => auth }))
+const theme = vi.hoisted(() => ({ mode: 'auto', setPreference: vi.fn() }))
+vi.mock('#/lib/use-theme-preference', () => ({
+  useThemePreference: () => theme,
+}))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
@@ -32,6 +36,14 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
+
+/** jsdom measures nothing: the sky keeps a phone's width. */
+document.elementFromPoint = () => null
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 
 /** Synthetic owner only. */
 const USER = {
@@ -232,6 +244,14 @@ describe('AccountSettings', () => {
       expect(toast.error).toHaveBeenCalledWith('Nom pas enregistré, réessayez'),
     )
     expect(name).toHaveValue('Owner Test')
+  })
+
+  it('holds the theme, applied at once (#1858)', async () => {
+    renderAccount()
+    const group = screen.getByRole('radiogroup', { name: 'Apparence' })
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Sombre' }))
+    expect(theme.setPreference.mock.calls[0]?.[0]).toBe('dark')
   })
 
   it('ends with « Supprimer le compte », to the deletion steps (#786)', () => {

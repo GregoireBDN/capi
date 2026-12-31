@@ -4,7 +4,6 @@ import {
   pushValue,
   securityValue,
   settingBlocks,
-  THEME_WORDS,
 } from '@capi/shared/settings-list'
 import type {
   SettingBlock,
@@ -18,7 +17,6 @@ import { dataKeyQuery } from '#/components/data-key'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useModuleOn, useModuleStates } from '#/lib/modules'
 import { readPushState } from '#/lib/pwa/push'
-import { useTheme } from '#/lib/use-theme'
 
 /** The blocks of Réglages this user has, in this browser. */
 export function useSettingBlocks(user: Pick<UserDto, 'role'>): SettingBlock[] {
@@ -39,7 +37,6 @@ export function useSecurityValue(): SettingValue | undefined {
 
 /** What is set now, on the right of the rows that have something to say. */
 export function useSettingValues(): Partial<Record<SettingId, SettingValue>> {
-  const { mode } = useTheme()
   const states = useModuleStates()
   const security = useSecurityValue()
   const [push, setPush] = useState<string>()
@@ -49,7 +46,6 @@ export function useSettingValues(): Partial<Record<SettingId, SettingValue>> {
   return {
     security,
     notifications: pushValue(push),
-    appearance: { words: THEME_WORDS[mode] },
     modules: modulesValue(states),
   }
 }

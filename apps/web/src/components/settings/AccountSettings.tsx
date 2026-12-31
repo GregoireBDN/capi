@@ -1,4 +1,5 @@
 import { MAX_NAME_LENGTH, memberSince } from '@capi/shared/profile'
+import { THEME_TITLE } from '@capi/shared/settings-list'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@capi/ui'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from '#/lib/toast'
@@ -7,11 +8,13 @@ import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { AccountPhoto } from '#/components/profile'
 import type { GooglePhotoOutcome } from '#/components/profile'
+import { SectionTitle } from '#/components/shared'
 import { AtSignIcon, UserIcon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
+import { SkyPicker } from './sky/SkyPicker'
 
 /**
  * One line of the account: 44px at least, its icon 20px, and the flat fill
@@ -28,7 +31,8 @@ const LINE = [
  * picture (#1580, `AccountPhoto`), « Photo Google » under it where the
  * server knows Google; the name edited in place and saved when
  * the field is left (or on Enter), with a toast offering « Annuler »; the
- * email, locked (it cannot be changed); the sign-up date as one line; then
+ * email, locked (it cannot be changed); the sign-up date as one line; the
+ * theme, a sky where the sun is pushed (#1858, no page of its own); then
  * « Supprimer le compte », last and alone, where the owner looks for it
  * (#786). The admin account has none: it goes only once nobody else is left
  * (#547). The two lines are fields of their own on the page, icon first,
@@ -37,12 +41,15 @@ const LINE = [
 export function AccountSettings({
   user,
   google = false,
+  theme = true,
   photoOutcome,
   onPhotoOutcomeRead,
 }: {
   user: UserDto
   /** This server knows Google: « Photo Google » shows under the disc. */
   google?: boolean
+  /** The theme is chosen here; the admin site has it on its own Réglages. */
+  theme?: boolean
   /** Back from Google with its picture, or without (#1580). */
   photoOutcome?: GooglePhotoOutcome
   onPhotoOutcomeRead?: () => void
@@ -50,6 +57,7 @@ export function AccountSettings({
   const { refresh } = useAuth()
   const nameId = useId()
   const errorId = useId()
+  const themeId = useId()
   const [name, setName] = useState(user.name)
   const [error, setError] = useState<string | null>(null)
   const saving = useRef(false)
@@ -163,6 +171,13 @@ export function AccountSettings({
           Membre depuis le {memberSince(user.createdAt)}.
         </p>
       </div>
+
+      {theme && (
+        <section aria-labelledby={themeId}>
+          <SectionTitle id={themeId} title={THEME_TITLE} />
+          <SkyPicker labelledBy={themeId} />
+        </section>
+      )}
 
       {!isAdminAccount(user) && (
         <SettingsGroup label="Supprimer le compte">

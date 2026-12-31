@@ -25,6 +25,7 @@ import { PANELS } from '#/nav/panels'
 import { ScreenshotOffer } from '#/nav/ScreenshotOffer'
 import { SERVER, ServerStrip, STRIP } from '#/nav/ServerStrip'
 import { SharedFiles } from '#/nav/SharedFiles'
+import { ThemeFlood } from '#/nav/ThemeFlood'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
 import { LoadError } from '#/ui/LoadError'
 import { panelOptions, TALL } from '#/ui/Sheet'
@@ -47,7 +48,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }} onTouchStart={usageTouched}>
       <QueryClientProvider client={queryClient}>
-        <Opened />
+        <ThemeFlood>
+          <Opened />
+        </ThemeFlood>
       </QueryClientProvider>
     </GestureHandlerRootView>
   )

@@ -13,9 +13,15 @@ function getStoredMode(): ThemeMode {
   return 'auto'
 }
 
-function applyThemeMode(mode: ThemeMode) {
+/** What a theme looks like on this device. */
+export function lookOf(mode: ThemeMode): 'light' | 'dark' {
+  if (mode !== 'auto') return mode
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-  const resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode
+  return prefersDark ? 'dark' : 'light'
+}
+
+function applyThemeMode(mode: ThemeMode) {
+  const resolved = lookOf(mode)
   document.documentElement.classList.remove('light', 'dark')
   document.documentElement.classList.add(resolved)
   if (mode === 'auto') {
