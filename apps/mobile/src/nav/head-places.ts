@@ -7,6 +7,9 @@ export const HEAD = { whole: 126, line: 58 }
 /** A group's tabs under it, and the room they take: whole, then folded. */
 export const TABS = { high: 44, room: 54, folded: 60, under: 8 }
 
+/** How far under the header a page's rows start. */
+export const FADE = 18
+
 export const EDGE = 20
 export const TILE = 54
 /** Where the tile's middle is, whole then folded: all sits around it. */

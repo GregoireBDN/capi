@@ -1,13 +1,12 @@
 import type { ComponentProps, RefObject } from 'react'
 import { ArrowUpIcon, MessageCirclePlusIcon, SearchIcon } from 'lucide-react'
 import { cn } from '@capi/ui'
-import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
+import { ASK_CAPI, ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
 import { NEW_CONVERSATION } from '@capi/shared/conversation'
 import { MicKey } from './MicKey'
 import type { Dictation } from './use-dictation'
 
 /** What the field says before a word, here and on the dashboard. */
-export const ASK_CAPI = 'Demander à Capi'
 
 const SAYS: Record<Dictation['state'], string> = {
   ready: ASK_CAPI,

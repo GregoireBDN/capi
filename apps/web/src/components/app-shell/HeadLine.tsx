@@ -17,16 +17,6 @@ export function HeadWords({ words }: { words: string | null }) {
 }
 
 /**
- * The page's own field, small, in place of the folded title on a phone once
- * the page's is under the header (the dashboard's « Demander à Capi », the
- * owner, 2026-12-31). Until then neither seen nor reached (`globals.css`).
- */
-export function HeadField({ children }: { children: ReactNode }) {
-  if (!children) return null
-  return <div data-head-field>{children}</div>
-}
-
-/**
  * The page's figure in its folded header, on a phone (« Le chiffre te
  * suit », #1838), beside the eye.
  */
@@ -41,5 +31,18 @@ export function HeadAmount({ value }: { value: string | null }) {
         value
       )}
     </span>
+  )
+}
+
+/**
+ * The page's own field on its way to the header's magnifier, on a phone
+ * (`field-flight.ts`): a picture of it, out of the readers' way.
+ */
+export function HeadField({ children }: { children: ReactNode }) {
+  if (!children) return null
+  return (
+    <div aria-hidden data-head-field>
+      {children}
+    </div>
   )
 }

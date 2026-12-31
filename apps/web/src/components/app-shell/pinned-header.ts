@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { APP_SCROLL_ID } from './app-scroll'
+import { FieldFlight } from './field-flight'
 import { FoldScrub } from './fold-scrub'
-import { useHeadPassed } from './head-figure'
+import { useHeadFigure } from './head-figure'
 
 /** How tall the page's header is, for what sticks under it. */
 export const PAGE_HEADER_HEIGHT = '--page-header'
@@ -21,8 +22,8 @@ const COMPUTER = '(width >= 48rem)'
  * alone gets smaller), so folding moves nothing in the page. On a phone a
  * page let go half way goes on to one end or the other.
  *
- * `figure`, `field`: what a phone's folded header takes from the page
- * (`useHeadPassed`).
+ * `figure`: what a phone's folded header shows of the page
+ * (`useHeadFigure`).
  *
  * `group`: the one shown of a page's groups, each at its top.
  */
@@ -44,20 +45,28 @@ export function usePinnedHeader(group?: string) {
       scroller.style.setProperty(PAGE_HEADER_HEIGHT, `${foot}px`)
     }
     const scrub = shell && new FoldScrub(own, inner, shell)
-    if (scrub) scrub.phone = !computer.matches
-    const onScroll = () =>
+    const flight = shell && new FieldFlight(own, inner, shell)
+    const onWidth = () => {
+      if (scrub) scrub.phone = !computer.matches
+      if (flight) flight.phone = !computer.matches
+    }
+    onWidth()
+    const onScroll = () => {
       scrub?.to(
         scroller.scrollTop,
         scroller.scrollHeight - scroller.clientHeight,
       )
+      flight?.look()
+    }
     const onScrollEnd = () => {
       const top = computer.matches ? null : scrub?.rest()
       if (top !== null && top !== undefined)
         scroller.scrollTo({ top, behavior: 'smooth' })
     }
     const onResize = () => {
-      if (scrub) scrub.phone = !computer.matches
+      onWidth()
       scrub?.reset(scroller.scrollTop)
+      flight?.look()
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
     scroller.addEventListener('scrollend', onScrollEnd)
@@ -75,12 +84,13 @@ export function usePinnedHeader(group?: string) {
       scroller.removeEventListener('scrollend', onScrollEnd)
       window.removeEventListener('resize', onResize)
       scrub?.open()
+      flight?.stop()
       observer?.disconnect()
       scroller.style.removeProperty(PAGE_HEADER_HEIGHT)
     }
   }, [])
   useGroupStart(group, header, bar)
-  return { header, bar, ...useHeadPassed(header, bar) }
+  return { header, bar, figure: useHeadFigure(header, bar) }
 }
 
 /**

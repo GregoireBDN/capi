@@ -13,7 +13,7 @@ import { TrailingUnderProvider, useTrailingFit } from './trailing-fit'
 interface PageHeaderProps {
   title: string
   description?: ReactNode
-  /** The description goes as the header folds (the dashboard's weekday). */
+  /** On a computer, it goes as the header folds (the dashboard's weekday). */
   descriptionAtRest?: boolean
   /** Shown right after the title (e.g. an « Archivé » badge). */
   titleAddon?: ReactNode
@@ -54,9 +54,10 @@ interface PageHeaderProps {
    */
   group?: { shown: string; tabs: ReactNode; end: ReactNode }
   /**
-   * On a phone, the page's own field in small (the dashboard's « Demander à
-   * Capi »): it takes the title's place in the folded line once the page's,
-   * marked `data-head-joins`, has gone under it. No figure goes there then.
+   * A picture of the page's own search field (the dashboard's « Demander à
+   * Capi »), which a phone's folded header turns into its magnifier once the
+   * field, marked `data-head-joins`, touches it (`field-flight.ts`). No
+   * figure goes beside the title then.
    */
   field?: ReactNode
 }
@@ -186,7 +187,6 @@ function HeaderDescription({
   return (
     <div
       data-head-part="hops"
-      data-at-rest={atRest || undefined}
       className={cn(
         'text-sm leading-snug',
         under && 'flex items-center gap-2.5',
@@ -274,9 +274,8 @@ export function PageHeader({
   const pinned = usePinnedHeader(group?.shown)
   const line = headLine({
     figure: pinned.figure,
-    field: pinned.field,
     description,
-    atRest: descriptionAtRest,
+    field: Boolean(field),
     group: Boolean(group),
   })
   const amount = useLeaving(line.value)
@@ -397,7 +396,6 @@ export function PageHeader({
                 atRest={descriptionAtRest}
               />
               <HeadWords words={line.words} />
-              <HeadField>{field}</HeadField>
             </div>
             <GroupTabs group={group} />
             <GroupEnd group={group} />
@@ -416,6 +414,7 @@ export function PageHeader({
           <HeaderActions actions={actions} />
         </div>
       </div>
+      <HeadField>{field}</HeadField>
     </header>
   )
 }

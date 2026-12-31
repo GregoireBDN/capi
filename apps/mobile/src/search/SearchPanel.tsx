@@ -21,7 +21,8 @@ import { setSearch } from '#/operations/search'
 import { T } from '#/ui/T'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskDock } from './AskDock'
-import { AskField, FIELD } from './AskField'
+import { PILL } from '#/ui/FieldPill'
+import { AskField } from './AskField'
 import { AskPill, PillLine } from './AskPills'
 import { Conversation } from './Conversation'
 import { shopThing, useSearchEntries } from './entries'
@@ -57,7 +58,7 @@ export function SearchPanel() {
   const groups = useGroups(typed, entries, useOperations(typed))
   const { turns, ask, restart, asking } = useConversation()
   const keys = useBubbleKeys(entries, send)
-  const [dock, setDock] = useState(FIELD + 40)
+  const [dock, setDock] = useState(PILL.height + 40)
   const { list, onFrame, onContent, onNewest, forget } = useNewestInSight()
   /** The word being changed: its other values are over the field. */
   const [picked, setPicked] = useState<Changeable | null>(null)

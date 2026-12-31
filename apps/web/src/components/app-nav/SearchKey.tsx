@@ -9,20 +9,21 @@ import { setSearchOpen } from '#/lib/search-open'
  * The header's magnifier on a phone (#1570, the owner's choice,
  * 2026-12-27: « dans le nouveau header »): the search that finds anything,
  * from every page, before the eye and with its disc. A computer opens the
- * same search from the sidebar's row and by ⌘K. Not on the dashboard, whose
- * own field opens it (#1670).
+ * same search from the sidebar's row and by ⌘K. On the dashboard, whose own
+ * field opens it (#1670), only once that field has become it (`data-waits`,
+ * `field-flight.ts`).
  */
 export function SearchKey({ className }: { className?: string }) {
   const onDashboard = useRouterState({
     select: (state) => state.location.pathname === ROUTES.dashboard,
   })
-  if (onDashboard) return null
   return (
     <Button
       type="button"
       variant="secondary"
       iconOnly
       data-head-key="search"
+      data-waits={onDashboard || undefined}
       aria-label="Rechercher"
       title="Rechercher"
       onClick={() => setSearchOpen(true)}

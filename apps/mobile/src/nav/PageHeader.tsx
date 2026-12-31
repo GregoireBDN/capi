@@ -33,8 +33,6 @@ export function PageHeader({
   picture,
   back,
   bare = false,
-  search = true,
-  field,
 }: {
   title: string
   subtitle?: string
@@ -53,14 +51,6 @@ export function PageHeader({
   back?: HeadBack
   /** Its picture and its name alone: a page over the whole app. */
   bare?: boolean
-  /** The magnifier: not on the home screen, which has the field itself. */
-  search?: boolean
-  /**
-   * The page's own field in small, which takes the title's place on the
-   * folded line once the page's (`useHeadField`) has slid under it. No
-   * figure goes there then.
-   */
-  field?: ReactNode
 }) {
   const settings = useHasSettingsKey()
   const held = useContext(HeadSlot) !== null
@@ -76,8 +66,6 @@ export function PageHeader({
       words={picture ? undefined : subtitle}
       group={group}
       back={back}
-      search={search}
-      field={field}
     />,
   )
   usePinned('tabs', group?.tabs ?? null)
@@ -101,7 +89,7 @@ export function PageHeader({
       {group?.end}
       {!bare && (
         <>
-          {search && <SearchKey />}
+          <SearchKey />
           <DiscreetKey />
           {settings && <SettingsKey />}
         </>

@@ -12,7 +12,6 @@ export interface Place {
   rows: number
   /** What its header showed. */
   figure: HeadFigure | null
-  field: boolean
 }
 
 /** Given by `Redraw`, which stays while the page under it is drawn anew. */

@@ -36,15 +36,15 @@ import type { Place } from '#/lib/kept-place'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { barRoom } from '#/ui/TabBar'
-import { HEAD, TABS } from './head-places'
+import { FieldPlace, useFieldFlight } from './FlyingField'
+import type { Flight } from './FlyingField'
+import { FADE, HEAD, TABS } from './head-places'
 import { HeadGround } from './HeadGround'
 import { HeadTabs } from './HeadTabs'
 import { HeadSlot, HeadStateContext } from './head-slot'
 import type { HeadPart } from './head-slot'
 
 const EDGE = 20
-/** How far under the page's top its rows fade away. */
-const FADE = 18
 
 /** The page's rows fade as they pass under its top: no line is drawn. */
 function Fade({ color }: { color: string }) {
@@ -122,6 +122,8 @@ interface Frame {
   left: Place | null
   /** The rows of its list a finger has reached. */
   rows: RefObject<number>
+  /** Of its own search field, if it has one. */
+  flight: Flight | null
 }
 
 /** Drawn anew, the page is measured again once it is back at its place. */
@@ -130,7 +132,7 @@ const LOOK_IN = 40
 const SURE_IN = 240
 
 /** Where the page is, what its header shows of it. */
-function useHead(line: number) {
+function useHead(line: number, field: boolean) {
   const left = useLeftPlace()
   const page = useAnimatedRef<ComponentRef<typeof View>>()
   const moved = useSharedValue(left?.moved ?? 0)
@@ -155,7 +157,6 @@ function useHead(line: number) {
   )
   const [passed] = useState(() => new Map<string, PassedFigure>())
   const [figure, setFigure] = useState<HeadFigure | null>(left?.figure ?? null)
-  const [joined, join] = useState(left?.field ?? false)
   const tell = useCallback(
     (id: string, one: PassedFigure | null) => {
       if (one) passed.set(id, one)
@@ -187,16 +188,16 @@ function useHead(line: number) {
         leads: figure.leads,
         value: figure.value && HIDDEN_AMOUNT,
       },
-      field: joined,
     }),
-    [moved, farthest, figure, joined],
+    [moved, farthest, figure],
   )
   useKeepPlace(stands)
   const watch = useMemo(
-    () => ({ page, moved, looks, line, tell, join }),
-    [page, moved, looks, line, tell, join],
+    () => ({ page, moved, looks, line, tell }),
+    [page, moved, looks, line, tell],
   )
-  const state = { fold, folded, figure, joined }
+  const flight = useFieldFlight(field, moved)
+  const state = { fold, folded, figure, flight }
   return { page, watch, state, scrolled, left, rows }
 }
 
@@ -206,7 +207,14 @@ function useHead(line: number) {
  * page passes under (#1838). The header and what goes with it (`Pinned`)
  * hand themselves over from wherever the page draws them.
  */
-function Held({ children }: { children: (frame: Frame) => ReactNode }) {
+function Held({
+  field = false,
+  children,
+}: {
+  /** The page has its own search field, right under its header. */
+  field?: boolean
+  children: (frame: Frame) => ReactNode
+}) {
   const theme = useTheme()
   const { top } = useSafeAreaInsets()
   const [parts, setParts] = useState<Partial<Record<HeadPart, ReactNode>>>({})
@@ -215,7 +223,7 @@ function Held({ children }: { children: (frame: Frame) => ReactNode }) {
       setParts((now) => (now[part] === node ? now : { ...now, [part]: node })),
     [],
   )
-  const { page, watch, state, ...held } = useHead(top + HEAD.line)
+  const { page, watch, state, ...held } = useHead(top + HEAD.line, field)
   const under = parts.under ?? null
   return (
     <HeadSlot.Provider value={put}>
@@ -243,6 +251,7 @@ function Held({ children }: { children: (frame: Frame) => ReactNode }) {
           {children({
             ...held,
             folded: state.folded,
+            flight: state.flight,
             // The rows of a group start close under its tabs.
             top: parts.head
               ? top + HEAD.whole + (parts.tabs ? TABS.high + 6 : 0)
@@ -321,12 +330,21 @@ type ScreenProps = {
   fill?: boolean
   /** The group shown under the header's tabs: another starts at its top. */
   shown?: string
+  /**
+   * The page's own search field, first on it, which becomes the folded
+   * header's magnifier (the home's « Demander à Capi », #1869).
+   */
+  field?: ReactNode
   /** The page's own hold on its scroll, to go to one of its parts. */
   scroll?: RefObject<ComponentRef<typeof ScrollView> | null>
 }
 
 export function Screen(props: ScreenProps) {
-  return <Held>{(frame) => <Scrolling {...props} frame={frame} />}</Held>
+  return (
+    <Held field={props.field !== undefined}>
+      {(frame) => <Scrolling {...props} frame={frame} />}
+    </Held>
+  )
 }
 
 function Scrolling({
@@ -336,7 +354,8 @@ function Scrolling({
   fill = false,
   onPull,
   shown,
-  frame: { scrolled, top, foot, left, folded },
+  field,
+  frame: { scrolled, top, foot, left, folded, flight },
 }: ScreenProps & { frame: Frame }) {
   const { style, room, pull } = usePage(top, onPull)
   const own = useRef<ComponentRef<typeof ScrollView>>(null)
@@ -373,6 +392,7 @@ function Scrolling({
       scrollEnabled={!still}
       refreshControl={pull}
     >
+      {flight && <FieldPlace flight={flight}>{field}</FieldPlace>}
       {children}
     </Animated.ScrollView>
   )

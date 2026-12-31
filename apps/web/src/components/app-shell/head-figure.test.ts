@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { passedField, passedFigure, useHeadPassed } from './head-figure'
+import { passedFigure, useHeadFigure } from './head-figure'
 import { headLine, useLeaving } from './head-line'
 
 /** jsdom lays nothing out: `bottoms` are where the marks end, in px. */
@@ -9,7 +9,7 @@ function page(marks: string, bottoms: number[]): HTMLElement {
   scroller.id = 'app-scroll'
   scroller.innerHTML = marks
   scroller
-    .querySelectorAll<HTMLElement>('[data-head-figure], [data-head-joins]')
+    .querySelectorAll<HTMLElement>('[data-head-figure]')
     .forEach((el, index) => {
       el.getBoundingClientRect = () =>
         new DOMRect(0, bottoms[index] - 20, 100, 20)
@@ -62,21 +62,7 @@ describe('passedFigure', () => {
   })
 })
 
-describe('passedField', () => {
-  const ASK = '<button data-head-joins>Demander à Capi</button>'
-
-  it('is so once the page’s own has gone under the line', () => {
-    expect(passedField(page(ASK, [100]), LINE)).toBe(false)
-    document.body.innerHTML = ''
-    expect(passedField(page(ASK, [40]), LINE)).toBe(true)
-  })
-
-  it('is never so on a page without a field', () => {
-    expect(passedField(page(TWO, [-300, 10]), LINE)).toBe(false)
-  })
-})
-
-describe('useHeadPassed', () => {
+describe('useHeadFigure', () => {
   async function shown(folded: string | null, computer = false) {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       () => ({ matches: computer }) as MediaQueryList,
@@ -87,7 +73,7 @@ describe('useHeadPassed', () => {
     bar.getBoundingClientRect = () => new DOMRect(0, 0, 390, LINE)
     if (folded !== null) header.setAttribute('data-folded', folded)
     const hook = renderHook(() =>
-      useHeadPassed({ current: header }, { current: bar }),
+      useHeadFigure({ current: header }, { current: bar }),
     )
     const settled = () =>
       act(
@@ -98,20 +84,20 @@ describe('useHeadPassed', () => {
   }
 
   it('says nothing before the header is one line, nor on a computer', async () => {
-    expect((await shown(null)).hook.result.current.figure).toBeNull()
+    expect((await shown(null)).hook.result.current).toBeNull()
     document.body.innerHTML = ''
-    expect((await shown('')).hook.result.current.figure).toBeNull()
+    expect((await shown('')).hook.result.current).toBeNull()
     document.body.innerHTML = ''
-    expect((await shown('done', true)).hook.result.current.figure).toBeNull()
+    expect((await shown('done', true)).hook.result.current).toBeNull()
   })
 
   it('follows the figure when it changes under the reader', async () => {
     const { hook, scroller, settled } = await shown('done')
-    expect(hook.result.current.figure?.value).toBe('120 €')
+    expect(hook.result.current?.value).toBe('120 €')
     scroller.querySelector('[data-head-figure]')!.textContent = '••• €'
     await settled()
     await settled()
-    expect(hook.result.current.figure?.value).toBe('••• €')
+    expect(hook.result.current?.value).toBe('••• €')
   })
 })
 
@@ -143,14 +129,6 @@ describe('headLine', () => {
     )
   })
 
-  it('gives the line to the page’s field, never to a figure too', () => {
-    expect(said({ figure, field: true, description: 'Jeudi' })).toEqual({
-      value: null,
-      words: null,
-      on: ['two-lines', 'shows', 'field'],
-    })
-  })
-
   it('names the figure on a page without a month', () => {
     expect(said({ figure, description: undefined })).toEqual({
       value: '120 €',
@@ -169,9 +147,13 @@ describe('headLine', () => {
     expect(line).toEqual({ value: null, words: null, on: ['two-lines'] })
   })
 
-  it('lets go of words that are the whole header’s only', () => {
-    const line = said({ figure: null, description: 'Jeudi', atRest: true })
-    expect(line).toEqual({ value: null, words: null, on: [] })
+  it('keeps the page’s own words beside the magnifier its field becomes', () => {
+    const line = said({ figure, description: 'Jeudi', field: true })
+    expect(line).toEqual({
+      value: null,
+      words: null,
+      on: ['two-lines', 'field'],
+    })
   })
 
   it('leaves the figure’s place to a group’s key', () => {

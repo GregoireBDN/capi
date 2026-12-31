@@ -20,7 +20,6 @@ import { openEditor, openPage } from '#/home/open'
 import { OwedSection } from '#/home/Owed'
 import { UpcomingSection } from '#/home/Upcoming'
 import { haptic } from '#/lib/haptics'
-import { useHeadField } from '#/lib/head-figure'
 import { layoutQuery, overviewQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
@@ -60,9 +59,8 @@ export default function Home() {
   // A layout that fails to load leaves today's dashboard.
   const shown = shownElements(layout.data?.widgets ?? defaultElements(), isOn)
   return (
-    <Screen>
+    <Screen field={<AskCapiKey />}>
       <HomeHeader />
-      <AskCapi />
       {!ready && <Skeleton />}
       {ready && overview.data.accounts.length === 0 && <NoAccount />}
       {ready && overview.data.accounts.length > 0 && (
@@ -87,16 +85,6 @@ export default function Home() {
         </>
       )}
     </Screen>
-  )
-}
-
-/** The way to the assistant and the search, which joins the header. */
-function AskCapi() {
-  const ref = useHeadField()
-  return (
-    <View ref={ref} collapsable={false}>
-      <AskCapiKey />
-    </View>
   )
 }
 

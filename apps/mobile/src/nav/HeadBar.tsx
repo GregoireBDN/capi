@@ -18,6 +18,8 @@ import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { Name } from '#/ui/Wordmark'
+import { FlyingField, Landing } from './FlyingField'
+import type { Flight } from './FlyingField'
 import { HeadStateContext } from './head-slot'
 import type { HeadState } from './head-slot'
 import {
@@ -61,9 +63,6 @@ export interface HeadBarProps {
   words?: string
   group?: HeadGroup
   back?: HeadBack
-  search: boolean
-  /** The page's own field, which takes the title's place on the line. */
-  field?: ReactNode
 }
 
 /**
@@ -78,27 +77,6 @@ export function HeadBar(props: HeadBarProps) {
   return state && <Bar {...props} {...state} />
 }
 
-/** What the folded line says: its few words, and the page's figure. */
-function sayings({
-  group,
-  field,
-  words,
-  under,
-  passed,
-}: Pick<HeadBarProps, 'group' | 'field' | 'words'> & {
-  under: ReactNode
-  passed: HeadFigure | null
-}) {
-  // What the group offers keeps the figure's place, the field the line's.
-  const figure = group || field ? null : passed
-  const said = headWords({
-    figure,
-    month: Boolean(under),
-    words,
-  })
-  return { said, value: figure?.value }
-}
-
 function Bar({
   title,
   tile,
@@ -106,32 +84,44 @@ function Bar({
   words,
   group,
   back,
-  search,
-  field,
   fold,
   folded,
   figure: passed,
-  joined,
+  flight,
   under,
 }: HeadBarProps & HeadState) {
   const { width } = useWindowDimensions()
-  const { settings, kept, searchStays } = useLineKeys(search)
+  const { settings, kept, searchStays, tileLeaves } = useLineKeys(flight)
   const [side, setSide] = useState(TILE)
   const [end, setEnd] = useState(0)
   const [drawn, setDrawn] = useState(0)
-  const { said, value } = sayings({ group, field, words, under, passed })
+  const { said, value } = sayings({
+    passed,
+    group,
+    flight,
+    under,
+    subtitle,
+    words,
+  })
   const taken = group ? end * SMALL_KEYS : value ? drawn : 0
-  const from = EDGE + (tile ? SMALL_TILE + GAP : 0)
+  const bare = !tile || tileLeaves
+  const from = EDGE + (bare ? 0 : SMALL_TILE + GAP)
   return (
     <>
       <Brand fold={fold} />
       <Keys
         fold={fold}
-        search={search}
+        flight={flight}
         settings={settings}
         searchLeaves={folded && (taken > 0 || !searchStays)}
       />
-      <Tile fold={fold} side={side} back={back} onSide={setSide}>
+      <Tile
+        fold={fold}
+        side={side}
+        back={back}
+        leaves={tileLeaves}
+        onSide={setSide}
+      >
         {tile}
       </Tile>
       <Title
@@ -144,7 +134,6 @@ function Bar({
         tall={Boolean(under || subtitle)}
         two={said !== null || Boolean(under)}
         title={title}
-        gone={joined}
         whole={<WholeWords under={under} subtitle={subtitle} />}
         line={<LineWords said={said} under={under} narrow={width < NARROW} />}
       />
@@ -153,14 +142,6 @@ function Bar({
           {group.end}
         </End>
       )}
-      <Field
-        fold={fold}
-        here={folded && joined}
-        from={from}
-        to={endOfLine(0, kept, false) + GAP}
-      >
-        {field}
-      </Field>
       <Figure
         fold={fold}
         value={folded && value ? value : null}
@@ -168,20 +149,46 @@ function Bar({
         kept={kept}
         onWidth={setDrawn}
       />
+      {flight && (
+        <FlyingField flight={flight} end={EDGE + kept + GAP * SMALL_KEYS} />
+      )}
     </>
   )
 }
 
+/** What the folded line says: its few words, and the page's figure. */
+function sayings({
+  passed,
+  group,
+  flight,
+  under,
+  subtitle,
+  words,
+}: Pick<HeadBarProps, 'group' | 'subtitle' | 'words'> &
+  Pick<HeadState, 'flight' | 'under'> & { passed: HeadFigure | null }) {
+  // What the group offers keeps the figure's place, so does the magnifier
+  // the page's own field becomes: that page always says its few words.
+  const figure = group || flight ? null : passed
+  const said = headWords({
+    figure,
+    month: Boolean(under),
+    words: flight ? subtitle : words,
+  })
+  return { said, value: figure?.value }
+}
+
 /** The folded line's keys: the eye and the wheel never leave. */
-function useLineKeys(search: boolean) {
+function useLineKeys(flight: Flight | null) {
   const { width } = useWindowDimensions()
   const settings = useHasSettingsKey()
   return {
     settings,
     /** What the eye and the wheel take. */
     kept: (settings ? 2 * KEY + GAP : KEY) * SMALL_KEYS,
-    // The narrowest phones: the title has no room beside three keys.
-    searchStays: search && !(settings && width < NARROW),
+    // The narrowest phones: the title has no room beside three keys. The
+    // home keeps its magnifier: its calendar leaf leaves instead.
+    searchStays: flight !== null || !(settings && width < NARROW),
+    tileLeaves: flight !== null && width < NARROW,
   }
 }
 
@@ -229,12 +236,12 @@ function Leaving({ gone, children }: { gone: boolean; children: ReactNode }) {
 
 function Keys({
   fold,
-  search,
+  flight,
   settings,
   searchLeaves,
 }: {
   fold: SharedValue<number>
-  search: boolean
+  flight: Flight | null
   settings: boolean
   /** Folded, beside the figure or on the narrowest phones: no room for it. */
   searchLeaves: boolean
@@ -258,7 +265,11 @@ function Keys({
         style,
       ]}
     >
-      {search && (
+      {flight ? (
+        <Landing flight={flight}>
+          <SearchKey />
+        </Landing>
+      ) : (
         <Leaving gone={searchLeaves}>
           <SearchKey />
         </Leaving>
@@ -274,17 +285,21 @@ function Tile({
   fold,
   side,
   back,
+  leaves,
   onSide,
   children,
 }: {
   fold: SharedValue<number>
   side: number
   back?: HeadBack
+  /** The folded line has no room for it. */
+  leaves: boolean
   onSide: (width: number) => void
   children: ReactNode
 }) {
   const top = useSafeAreaInsets().top
   const style = useAnimatedStyle(() => ({
+    opacity: leaves ? during(fold.value, [0, 0.4], [1, 0]) : 1,
     transform: [
       { translateY: (MIDDLE.line - MIDDLE.whole) * fold.value },
       { scale: during(fold.value, [0, 1], [1, SMALL_TILE / side]) },
@@ -405,57 +420,6 @@ function End({
   )
 }
 
-/** The page's field, which slides in the same way as the title leaves. */
-function Field({
-  fold,
-  here,
-  from,
-  to,
-  children,
-}: {
-  fold: SharedValue<number>
-  here: boolean
-  /** Its room on the line, from the left and from the right. */
-  from: number
-  to: number
-  children: ReactNode
-}) {
-  const top = useSafeAreaInsets().top
-  const style = useAnimatedStyle(() => ({ opacity: fold.value }))
-  if (!children) return null
-  return (
-    <Animated.View
-      {...unread(!here)}
-      style={[
-        {
-          position: 'absolute',
-          left: from,
-          right: to,
-          top: top + MIDDLE.line - KEY / 2,
-          height: KEY,
-          justifyContent: 'center',
-        },
-        style,
-      ]}
-    >
-      <Sliding here={here}>{children}</Sliding>
-    </Animated.View>
-  )
-}
-
-/** Comes up in its place while it is `here`, goes back down after. */
-function Sliding({ here, children }: { here: boolean; children: ReactNode }) {
-  const seen = useSharedValue(here ? 1 : 0)
-  useEffect(() => {
-    seen.value = withTiming(here ? 1 : 0, SLIDE)
-  }, [seen, here])
-  const style = useAnimatedStyle(() => ({
-    opacity: seen.value,
-    transform: [{ translateY: (1 - seen.value) * FIGURE.line * 0.7 }],
-  }))
-  return <Animated.View style={style}>{children}</Animated.View>
-}
-
 /** The page's figure, which slides in once the page's own is under it. */
 function Figure({
   fold,
@@ -476,7 +440,14 @@ function Figure({
   const [last, setLast] = useState(value)
   if (value && value !== last) setLast(value)
   const here = value !== null
-  const style = useAnimatedStyle(() => ({ opacity: fold.value }))
+  const seen = useSharedValue(here ? 1 : 0)
+  useEffect(() => {
+    seen.value = withTiming(here ? 1 : 0, SLIDE)
+  }, [seen, here])
+  const style = useAnimatedStyle(() => ({
+    opacity: seen.value * fold.value,
+    transform: [{ translateY: (1 - seen.value) * FIGURE.line * 0.7 }],
+  }))
   return (
     <View
       {...unread(!here)}
@@ -491,19 +462,17 @@ function Figure({
       }}
     >
       <Animated.View style={style}>
-        <Sliding here={here}>
-          <T
-            size={width < NARROW ? FIGURE.narrow : FIGURE.size}
-            weight="figure"
-            tabular
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            maxFontSizeMultiplier={1}
-            style={{ lineHeight: FIGURE.line, textAlign: 'right' }}
-          >
-            {last}
-          </T>
-        </Sliding>
+        <T
+          size={width < NARROW ? FIGURE.narrow : FIGURE.size}
+          weight="figure"
+          tabular
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1}
+          style={{ lineHeight: FIGURE.line, textAlign: 'right' }}
+        >
+          {last}
+        </T>
       </Animated.View>
     </View>
   )
