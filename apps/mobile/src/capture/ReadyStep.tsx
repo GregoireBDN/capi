@@ -5,6 +5,7 @@ import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { T } from '#/ui/T'
 import { SETUP_ICONS } from './setup-icons'
+import { SwitchScene } from './SwitchScene'
 import { WayCard } from './WayCard'
 
 /** A word to find and tap in Raccourcis. */
@@ -56,20 +57,27 @@ export function ReadyStep({ ready }: { ready: SetupReady }) {
       <View
         accessible
         accessibilityLabel={readyHeard(ready)}
-        style={{ alignItems: 'center', gap: 13 }}
+        style={{ alignItems: 'center', gap: ready.switchOn ? 22 : 13 }}
       >
-        <Disc
-          icon={SETUP_ICONS[ready.icon]}
-          color={theme.primary}
-          size={72}
-          solid
-        />
+        {!ready.switchOn && (
+          <Disc
+            icon={SETUP_ICONS[ready.icon]}
+            color={theme.primary}
+            size={72}
+            solid
+          />
+        )}
         <T size={24} weight={600} style={{ textAlign: 'center' }}>
           {ready.say}
         </T>
-        {ready.does.map(({ verb, tap }) => (
-          <Line key={tap} verb={verb} tap={tap} />
-        ))}
+        {/* A switch to find is shown, not told (the owner, 2026-12-31). */}
+        {ready.switchOn ? (
+          <SwitchScene />
+        ) : (
+          ready.does.map(({ verb, tap }) => (
+            <Line key={tap} verb={verb} tap={tap} />
+          ))
+        )}
       </View>
     </WayCard>
   )

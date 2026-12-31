@@ -63,7 +63,7 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
       icon: 'pay',
       say: 'Allume-le pour tes paiements',
       does: [
-        { verb: 'En haut, touche', tap: '›' },
+        { verb: 'En haut, touche', tap: 'la flèche' },
         { verb: 'Allume', tap: 'Automatisation' },
       ],
       switchOn: true,

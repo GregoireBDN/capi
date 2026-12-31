@@ -9,6 +9,7 @@ import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { InstallStep, useInstall } from './InstallStep'
 import { SetupGlyph } from './setup-icons'
+import { SwitchScene } from './SwitchScene'
 
 /*
  * Setting a way up (#1821): the shortcut to install, to link, then ready,
@@ -24,30 +25,38 @@ const Chip = ({ children }: { children: ReactNode }) => (
   </span>
 )
 
+/** What to say or tap, a line each. */
+const Gestures = ({ does }: Pick<SetupReady, 'does'>) => (
+  <div className="flex flex-col items-center gap-2.5">
+    {does.map(({ verb, tap }) => (
+      <p
+        key={tap}
+        className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm font-medium"
+      >
+        <span>{verb}</span>
+        <Chip>{tap}</Chip>
+      </p>
+    ))}
+  </div>
+)
+
 /** Linked: how to use it, or the switch left to turn on. */
 function ReadyCard({ ready }: { ready: SetupReady }) {
   return (
     <section
       aria-label={readyHeard(ready)}
-      className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-3 rounded-3xl px-4 py-5 text-center"
+      className="card-surface flex flex-[1_0_auto] flex-col items-center justify-center gap-4 rounded-3xl px-4 py-5 text-center"
     >
-      <IconDisc color="var(--primary)" size="xl">
-        <SetupGlyph icon={ready.icon} />
-      </IconDisc>
+      {!ready.switchOn && (
+        <IconDisc color="var(--primary)" size="xl">
+          <SetupGlyph icon={ready.icon} />
+        </IconDisc>
+      )}
       <h3 className="w-full text-lg leading-tight font-semibold text-balance">
         {ready.say}
       </h3>
-      <div className="flex flex-col items-center gap-2.5">
-        {ready.does.map(({ verb, tap }) => (
-          <p
-            key={tap}
-            className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm font-medium"
-          >
-            <span>{verb}</span>
-            <Chip>{tap}</Chip>
-          </p>
-        ))}
-      </div>
+      {/* A switch to find is shown, not told (the owner, 2026-12-31). */}
+      {ready.switchOn ? <SwitchScene /> : <Gestures does={ready.does} />}
     </section>
   )
 }
