@@ -4,9 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import {
-  contactsTable,
   receivablePaymentsTable,
   receivablesTable,
   transactionSplitsTable,
@@ -25,17 +24,15 @@ import { giveWayToRepayment } from './linked/linked-settled'
 import {
   type Executor,
   type Line,
-  type ReceivableRow,
   lockLine,
   paidSubquery,
   receivableRows,
   syncLinked,
-  toReceivables,
   OwedStore,
 } from './owed-store'
 import { linkedFromLine, usedOnLine } from './line-usage'
 import { leftCents } from '#/common/receivable-state.rules'
-import { labelMatches, suggestRepayment } from './suggest'
+import { labelsOf, transferOptions } from './transfer-options'
 import { repaymentSuggestions } from './repayment-suggestions'
 
 export { SUGGESTION_DAYS } from './repayment-suggestions'
@@ -210,67 +207,21 @@ export class RepaymentsService extends OwedStore {
         'An expense paid by a contact cannot be a repayment',
       )
     }
-    const direction: ReceivableDirection =
-      line.amountCents > 0 ? 'owed_to_me' : 'i_owe'
     const used = await usedOnLine(this.db, line)
-    const linkedCents = await linkedFromLine(this.db, line)
-    const available = Math.max(0, Math.abs(line.amountCents) - used)
-
-    const open = (
-      await receivableRows(
-        this.db,
-        and(
-          eq(receivablesTable.direction, direction),
-          ne(receivablesTable.transactionId, transactionId),
-        ),
-      )
-    ).filter((row) => leftCents(row) > 0)
-    const contacts = await this.db
-      .select()
-      .from(contactsTable)
-      .where(
-        inArray(contactsTable.id, [
-          ...new Set(open.map((row) => row.contactId)),
-          ...(contactId ? [contactId] : []),
-          ...(direction === 'owed_to_me' ? aheadContactIds : []),
-          '00000000-0000-0000-0000-000000000000',
-        ]),
-      )
-    const options = rankContacts(contacts, open, line)
-    const selected = contactId ?? options[0]?.id ?? null
-    const items = selected
-      ? await toReceivables(
-          this.linked,
-          this.db,
-          open
-            .filter((row) => row.contactId === selected)
-            .sort(
-              (a, b) =>
-                a.bookingDate.localeCompare(b.bookingDate) ||
-                a.id.localeCompare(b.id),
-            ),
-        )
-      : []
-    const suggestion = suggestRepayment(
-      available,
-      items.map((item) => ({
-        id: item.id,
-        date: item.bookingDate,
-        leftCents: item.leftCents,
-      })),
-    )
     return {
       transactionId,
       splitId: line.splitId,
-      direction,
-      amountCents: Math.abs(line.amountCents),
-      linkedCents,
-      availableCents: available,
-      contacts: options,
-      contactId: selected,
-      items,
-      suggestion: suggestion.links,
-      exact: suggestion.exact,
+      linkedCents: await linkedFromLine(this.db, line),
+      ...(await transferOptions(
+        { db: this.db, linked: this.linked },
+        {
+          amountCents: line.amountCents,
+          availableCents: Math.max(0, Math.abs(line.amountCents) - used),
+          labels: labelsOf(line),
+          transactionId,
+        },
+        { contactId, aheadContactIds },
+      )),
     }
   }
 
@@ -359,31 +310,4 @@ export class RepaymentsService extends OwedStore {
       .groupBy(t.id, s.id)
       .having(sql`${linkedCents} > ${lineCents}`)
   }
-}
-
-/** People with money open in a transfer's direction, the matched ones first. */
-function rankContacts(
-  contacts: (typeof contactsTable.$inferSelect)[],
-  open: readonly ReceivableRow[],
-  line: Line,
-) {
-  const owedBy = new Map<string, number>()
-  for (const row of open) {
-    owedBy.set(row.contactId, (owedBy.get(row.contactId) ?? 0) + leftCents(row))
-  }
-  return contacts
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      owedCents: owedBy.get(c.id) ?? 0,
-      matched:
-        labelMatches(line.rawLabel, c.matchLabels) ||
-        labelMatches(line.label, c.matchLabels),
-    }))
-    .sort(
-      (a, b) =>
-        Number(b.matched) - Number(a.matched) ||
-        b.owedCents - a.owedCents ||
-        a.name.localeCompare(b.name, 'fr'),
-    )
 }

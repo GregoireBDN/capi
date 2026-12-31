@@ -11,6 +11,15 @@ import type {
 
 /** Synthetic data only: fake labels, amounts and ids. */
 
+// Radix Switch measures itself; jsdom has no ResizeObserver.
+if (!('ResizeObserver' in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}
+
 export function ok<T>(data: T) {
   return { data, response: { ok: true, status: 200 } }
 }
@@ -116,6 +125,7 @@ function row(overrides: Partial<ImportPreviewRowDto>): ImportPreviewRowDto {
     needsReview: false,
     manualMatch: null,
     fixedFrom: null,
+    guess: null,
     ...overrides,
   }
 }

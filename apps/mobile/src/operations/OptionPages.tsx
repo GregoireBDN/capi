@@ -112,13 +112,16 @@ export function OptionRows({
 
 /** The owner's other account a transfer goes to or comes from (#296). */
 export function CounterpartPage({
+  title,
   item,
   value,
   accounts,
   onBack,
   onPick,
 }: {
-  item: TransactionDto
+  /** The page's name, « Vers » or « Depuis » by default. */
+  title?: string
+  item: Pick<TransactionDto, 'accountId' | 'amountCents'>
   value: string | null
   accounts: readonly AccountDto[]
   onBack: () => void
@@ -130,7 +133,7 @@ export function CounterpartPage({
       id !== item.accountId && (!archivedAt || id === value),
   )
   return (
-    <DetailPage title={counterpartLabel(item)} onBack={onBack}>
+    <DetailPage title={title ?? counterpartLabel(item)} onBack={onBack}>
       <T size={16.5} color={theme.muted}>
         {item.amountCents < 0
           ? 'Le compte où cet argent est allé.'

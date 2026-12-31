@@ -53,6 +53,7 @@ function row(
     needsReview: true,
     manualMatch: null,
     fixedFrom: null,
+    guess: null,
     ...overrides,
   }
 }

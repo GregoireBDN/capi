@@ -1,8 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
-  ArrayMaxSize,
-  IsArray,
   IsIn,
   IsInt,
   IsOptional,
@@ -11,17 +9,10 @@ import {
   Max,
   MaxLength,
   Min,
-  ValidateNested,
 } from 'class-validator'
 import { CalendarDate } from '#/common/calendar-date'
 
-import {
-  UPLOAD_SOURCES,
-  CONFLICT_ACTIONS,
-  MAX_ROW_ENTRIES,
-  type ConflictAction,
-  type UploadSource,
-} from './import-docs'
+import { UPLOAD_SOURCES, type UploadSource } from './import-docs'
 
 /** Documents the multipart body of `POST /imports/preview` (OpenAPI only). */
 export class PreviewImportBodyDto {
@@ -190,112 +181,6 @@ export class IdentifiedDocumentDto {
     description: 'A bank statement: one per account it holds, in order.',
   })
   statements!: IdentifiedStatementDto[]
-}
-
-// --- Commit -----------------------------------------------------------------
-
-export class ConflictResolutionDto {
-  @ApiProperty({ type: 'integer', minimum: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(MAX_ROW_ENTRIES)
-  rowIndex!: number
-
-  @ApiProperty({
-    enum: CONFLICT_ACTIONS,
-    enumName: 'ConflictAction',
-    description:
-      '`import` keeps the row as a separate transaction, `skip` leaves it out.',
-  })
-  @IsIn(CONFLICT_ACTIONS)
-  action!: ConflictAction
-}
-
-const EXPECTED_DECISIONS = ['end', 'keep', 'delete'] as const
-export type ExpectedDecision = (typeof EXPECTED_DECISIONS)[number]
-
-export class ExpectedDecisionDto {
-  @ApiProperty({
-    type: String,
-    format: 'uuid',
-    description:
-      'A missing expected charge of the preview (`missingExpected`).',
-  })
-  @IsUUID()
-  transactionId!: string
-
-  @ApiProperty({
-    enum: EXPECTED_DECISIONS,
-    enumName: 'ExpectedDecision',
-    description:
-      '`end` cancels the subscription from the occurrence’s day and deletes the charge, `keep` keeps it (flagged for review), `delete` deletes it.',
-  })
-  @IsIn(EXPECTED_DECISIONS)
-  action!: ExpectedDecision
-}
-
-export class CategoryOverrideDto {
-  @ApiProperty({ type: 'integer', minimum: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(MAX_ROW_ENTRIES)
-  rowIndex!: number
-
-  @ApiProperty({ type: String, format: 'uuid' })
-  @IsUUID()
-  categoryId!: string
-}
-
-export class CommitImportDto {
-  @ApiPropertyOptional({
-    type: [ConflictResolutionDto],
-    description:
-      'Decision for `conflict` rows. Conflicts without a decision are skipped.',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_ROW_ENTRIES)
-  @ValidateNested({ each: true })
-  @Type(() => ConflictResolutionDto)
-  conflictResolutions?: ConflictResolutionDto[]
-
-  @ApiPropertyOptional({
-    type: [CategoryOverrideDto],
-    description:
-      'Category chosen in the preview, replacing the proposed one (the row then leaves the review queue). Ignored for rows that are not imported.',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_ROW_ENTRIES)
-  @ValidateNested({ each: true })
-  @Type(() => CategoryOverrideDto)
-  categoryOverrides?: CategoryOverrideDto[]
-
-  @ApiPropertyOptional({
-    type: [ExpectedDecisionDto],
-    description:
-      'Decision for the missing expected charges (#661). Without one, a charge is kept and flagged for review.',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_ROW_ENTRIES)
-  @ValidateNested({ each: true })
-  @Type(() => ExpectedDecisionDto)
-  expectedDecisions?: ExpectedDecisionDto[]
-
-  @ApiPropertyOptional({
-    type: 'integer',
-    isArray: true,
-    description:
-      'Rows whose match with a manual transaction (`manualMatch`) the owner undid in the preview (#1019): the row is imported on its own, and that manual transaction is matched with no other row (it stays, flagged for review when the file covers its day).',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_ROW_ENTRIES)
-  @IsInt({ each: true })
-  @Min(0, { each: true })
-  @Max(MAX_ROW_ENTRIES, { each: true })
-  unlinkedRows?: number[]
 }
 
 // --- Fixing an unreadable line (#433) ----------------------------------------

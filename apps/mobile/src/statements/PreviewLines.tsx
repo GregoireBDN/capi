@@ -6,6 +6,7 @@ import {
   willImport,
 } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
+import { lineTags } from '@capi/shared/statement-line'
 import { chargeAmount } from '@capi/shared/statement-preview'
 import { formatShortDay } from '@capi/shared/statements'
 import {
@@ -33,14 +34,15 @@ import { PillChoice } from '#/ui/PillChoice'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
-import { askCategory } from './ask-category'
+import { LineTags } from './LineTags'
 
 /** What every line of the preview is given. */
 export interface LineProps {
   categories: readonly CategoryDto[]
   choices: PreviewChoices
   year: string
-  onCategory: (lineNumber: number, categoryId: string) => void
+  /** Opens the panel of a new line. */
+  onLine: (row: ImportPreviewRowDto) => void
   onUnlink: (lineNumber: number, unlinked: boolean) => void
 }
 
@@ -120,32 +122,33 @@ export function MergeCard({
 /**
  * A new operation, a line of its day's card as in Opérations: its
  * category's disc (amber and dashed while it has none), the merchant on one
- * line, the amount, the category under it; a tap opens the category picker.
+ * line, the amount, then what was said of it, else its category; a tap opens
+ * its panel (`/nouvelle-ligne`).
  */
 export function NewRow({
   row,
   categories,
   choices,
-  onCategory,
+  onLine,
 }: LineProps & { row: ImportPreviewRowDto }) {
   const theme = useTheme()
   const categoryId = effectiveCategoryId(row, choices)
   const category = categories.find(({ id }) => id === categoryId)
   const name = row.merchant ?? row.rawLabel
+  const tags = lineTags(choices.edits?.[row.lineNumber], {
+    amountCents: row.amountCents,
+    categoryKind: category?.kind,
+  })
   return (
     <Press
       sink={0.98}
-      accessibilityHint="Choisit sa catégorie"
-      accessibilityLabel={`${name}, ${category?.name ?? 'à classer'}`}
-      onPress={() =>
-        willImport(row, choices) &&
-        askCategory({
-          name,
-          kind: category?.kind ?? row.kind,
-          categoryId,
-          onPick: (id) => onCategory(row.lineNumber, id),
-        })
-      }
+      accessibilityHint="Dit ce que c’est"
+      accessibilityLabel={[
+        name,
+        category?.name ?? 'à classer',
+        ...tags.map(({ label }) => label),
+      ].join(', ')}
+      onPress={() => willImport(row, choices) && onLine(row)}
       style={{
         minHeight: 64,
         gap: 13,
@@ -166,10 +169,14 @@ export function NewRow({
           </T>
           <Amount cents={row.amountCents} />
         </View>
-        {category && (
-          <T size={16.5} color={theme.muted} numberOfLines={1}>
-            {category.name}
-          </T>
+        {tags.length > 0 ? (
+          <LineTags tags={tags} />
+        ) : (
+          category && (
+            <T size={16.5} color={theme.muted} numberOfLines={1}>
+              {category.name}
+            </T>
+          )
         )}
       </View>
     </Press>

@@ -40,7 +40,10 @@ import {
   prepaidSuggestions,
   seriesMerchantKey,
 } from '#/recurring'
-import type { CommitImportDto, ExpectedDecisionDto } from './dto/import.dto'
+import type {
+  CommitImportDto,
+  ExpectedDecisionDto,
+} from './dto/commit-import.dto'
 import type { Tx } from './import-detail'
 
 /** Rows per `INSERT` on commit (well below the bind-parameter limit). */
@@ -72,7 +75,7 @@ export async function lockPending(tx: Tx, id: string) {
 }
 
 /** Entries by row index; rejects out-of-range and repeated indexes. */
-function indexByRow<T extends { rowIndex: number }>(
+export function indexByRow<T extends { rowIndex: number }>(
   entries: T[],
   rowCount: number,
   field: string,

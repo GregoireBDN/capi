@@ -6,6 +6,8 @@
 
 import { formatCents } from './money'
 import { plural } from './plural'
+import { rowEditsOf, saidSomething } from './statement-line'
+import type { LineEdit, RowEditBody } from './statement-line'
 import { formatShortDay, formatShortPeriod } from './statements'
 
 export type ConflictAction = 'import' | 'skip'
@@ -28,6 +30,7 @@ export interface CommitImportDto {
   categoryOverrides?: { rowIndex: number; categoryId: string }[]
   expectedDecisions?: { transactionId: string; action: ExpectedDecision }[]
   unlinkedRows?: number[]
+  rowEdits?: RowEditBody[]
 }
 
 /**
@@ -49,6 +52,8 @@ export interface PreviewChoices {
    * row is imported on its own, the manual one stays.
    */
   unlinked?: Record<number, boolean | undefined>
+  /** What the owner says of a line: a repayment, a subscription… (#1833). */
+  edits?: Record<number, LineEdit | undefined>
 }
 
 export const EMPTY_CHOICES: PreviewChoices = {
@@ -56,6 +61,7 @@ export const EMPTY_CHOICES: PreviewChoices = {
   categories: {},
   expected: {},
   unlinked: {},
+  edits: {},
 }
 
 export function conflictAction(
@@ -89,6 +95,26 @@ export function effectiveCategoryId(
   return isUnlinked(row, choices) ? null : row.categoryId
 }
 
+/** The choices with what a line's panel said (#1833), its category too. */
+export function withLineSaid(
+  choices: PreviewChoices,
+  row: PreviewRow,
+  { edit, categoryId }: { edit: LineEdit; categoryId: string | null },
+): PreviewChoices {
+  return {
+    ...choices,
+    categories: {
+      ...choices.categories,
+      [row.lineNumber]:
+        categoryId && categoryId !== row.categoryId ? categoryId : undefined,
+    },
+    edits: {
+      ...choices.edits,
+      [row.lineNumber]: saidSomething(edit) ? edit : undefined,
+    },
+  }
+}
+
 /**
  * Commit body: an explicit decision for every conflict, and a category
  * override only for rows that will be imported and whose category changed.
@@ -117,11 +143,16 @@ export function buildCommitPayload(
   const unlinkedRows = rows
     .filter((row) => willImport(row, choices) && isUnlinked(row, choices))
     .map((row) => row.index)
+  const rowEdits = rowEditsOf(
+    rows.filter((row) => willImport(row, choices)),
+    choices.edits ?? {},
+  )
   return {
     conflictResolutions,
     categoryOverrides,
     ...(expectedDecisions.length > 0 && { expectedDecisions }),
     ...(unlinkedRows.length > 0 && { unlinkedRows }),
+    ...(rowEdits.length > 0 && { rowEdits }),
   }
 }
 

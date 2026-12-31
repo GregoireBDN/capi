@@ -1,7 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { SourceComparisonDto } from '#/imports/comparison/comparison.dto'
 import { ImportUndoImpactDto } from '#/imports/undo/undo-impact.dto'
+import { ContinuityReportDto } from './continuity.dto'
 import { ManualExpenseMatchDto } from './manual-match.dto'
+import { RowGuessDto } from './row-guess.dto'
 import {
   IMPORT_SOURCES,
   type ImportSource,
@@ -19,6 +21,7 @@ import {
 } from './import-docs'
 
 export { type UploadSource, type ImportStatus } from './import-docs'
+export * from './continuity.dto'
 export * from './import-requests.dto'
 
 export class ImportCountsDto {
@@ -178,60 +181,6 @@ export class ParseIssueDto {
   draft!: IssueDraftDto | null
 }
 
-export class ContinuityGapDto {
-  @ApiProperty({ type: 'integer' })
-  lineNumber!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Balance the row should have had.',
-  })
-  expectedCents!: number
-
-  @ApiProperty({ type: 'integer', description: 'Balance the file gives.' })
-  actualCents!: number
-
-  @ApiProperty({
-    type: String,
-    format: 'date',
-    nullable: true,
-    description:
-      'Missing rows are between fromDate and toDate (inclusive); null for an opening mismatch.',
-  })
-  fromDate!: string | null
-
-  @ApiProperty({ type: String, format: 'date' })
-  toDate!: string
-}
-
-export class ContinuityReportDto {
-  @ApiProperty({
-    type: Boolean,
-    description: 'False when no balance could be compared.',
-  })
-  checked!: boolean
-
-  @ApiProperty({
-    type: Boolean,
-    description: 'No gap and no opening mismatch (meaningful when checked).',
-  })
-  ok!: boolean
-
-  @ApiProperty({ enum: ['ascending', 'descending', 'unknown'] })
-  order!: 'ascending' | 'descending' | 'unknown'
-
-  @ApiProperty({ type: [ContinuityGapDto] })
-  gaps!: ContinuityGapDto[]
-
-  @ApiProperty({
-    type: ContinuityGapDto,
-    nullable: true,
-    description:
-      'The first balance of the file does not follow the balance already stored for the previous day.',
-  })
-  openingMismatch!: ContinuityGapDto | null
-}
-
 export class ExistingTransactionDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
@@ -324,6 +273,14 @@ export class ImportPreviewRowDto {
       'The unreadable line this row was typed in place of in the preview (#433), with its reason and cells; null for rows read from the file.',
   })
   fixedFrom!: ParseIssueDto | null
+
+  @ApiProperty({
+    type: RowGuessDto,
+    nullable: true,
+    description:
+      'What Capi thinks a new row is (#1833), asked before the commit and never applied without the owner’s answer; null when nothing is to ask.',
+  })
+  guess!: RowGuessDto | null
 }
 
 export class ImportPreviewDto {

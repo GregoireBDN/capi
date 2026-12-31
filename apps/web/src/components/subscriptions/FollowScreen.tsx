@@ -34,7 +34,16 @@ export function FollowScreen({
   onChange,
 }: {
   /** The transaction as the draft has it (its amount and day). */
-  item: TransactionDto
+  item: Pick<
+    TransactionDto,
+    | 'amountCents'
+    | 'bookingDate'
+    | 'rawLabel'
+    | 'merchant'
+    | 'accountName'
+    | 'prepaidSuggestion'
+    | 'recurringItem'
+  >
   value: FollowChoice
   /** The choice made: the screen is left. */
   onChange: (value: FollowChoice) => void

@@ -16,5 +16,6 @@ export {
   keepRepaymentsToLink,
   repaymentsToLinkCount,
 } from './repayments-to-link'
+export { type RowRepayment, rowRepayments } from './repayment-suggestions'
 export { writeOwed } from './owed-store'
 export { deletePaymentsOfShares, withSettledShares } from './settled'

@@ -2,6 +2,7 @@
 // Import it through this file only; its other files are internal (#971).
 export { Amount } from './Amount'
 export { CategoryBadge } from './CategoryBadge'
+export { CounterpartScreen } from './CounterpartScreen'
 export { DayHeading } from './DayHeading'
 export {
   TransactionEditor,
