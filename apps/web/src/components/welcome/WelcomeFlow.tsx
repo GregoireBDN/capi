@@ -10,7 +10,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { ImportDetailDto } from '#/api'
-import { dataKeyQuery, putOffRecoveryKey } from '#/components/data-key'
+import { dataKeyQuery } from '#/components/data-key'
 import {
   cancelFirstStatement,
   commitErrorMessage,
@@ -209,14 +209,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
         data-blue={blue ? '' : undefined}
       />
       <div className={cn('flex flex-1 flex-col', blue && 'welcome-blue')}>
-        {/* Left before its last screen: the key is not asked on the page
-            after, it waits for the next visit (#1568). */}
-        <WelcomeBar
-          onSkip={() => {
-            left()
-            putOffRecoveryKey()
-          }}
-        />
+        <WelcomeBar onSkip={left} />
         <div
           key={step}
           className="welcome-rise mx-auto flex w-full max-w-md flex-1 flex-col gap-4 pt-[6vh] max-[359px]:gap-2.5 max-[359px]:pt-2 sm:justify-center sm:gap-5 sm:pt-0"

@@ -1,13 +1,13 @@
-import { RECOVERY_KEY_WORDS } from '@capi/shared/security'
+import {
+  RECOVERY_KEY_NEW,
+  RECOVERY_KEY_REPLACES,
+  RECOVERY_KEY_WORDS,
+} from '@capi/shared/security'
 import { Button, FieldError, Input } from '@capi/ui'
 import { CopyIcon, DownloadIcon } from 'lucide-react'
 import { useId } from 'react'
 import { ReauthSheet } from '#/components/auth'
-import {
-  CodePreview,
-  putOffRecoveryKey,
-  useRecoveryKey,
-} from '#/components/data-key'
+import { CodePreview, CodeShown, useRecoveryKey } from '#/components/data-key'
 import { StepTitle } from './parts'
 
 /**
@@ -16,14 +16,19 @@ import { StepTitle } from './parts'
  * the app; a new user must see why; never in the way). Why in everyday
  * words (« code », never « chiffré ») over the code itself, blurred while
  * it is not made (his choice, « Le code flouté »), then the key's usual
- * steps on the blue: make it, keep it, type it back. « Plus tard » leaves at once and it is not asked
- * again in this visit; the key then waits in Réglages › Sécurité.
+ * steps on the blue: make it, keep it, type it back. « Plus tard » leaves
+ * at once; the key then waits in Réglages › Sécurité, which opens this
+ * same screen (`KeyScreen`, the owner, 2026-12-31: asked at sign-up only,
+ * never again by itself), where a kept code is replaced.
  */
 export function KeyStep({
   email,
+  replaces = false,
   onDone,
 }: {
   email: string
+  /** A code is already kept: the new one replaces it, said before. */
+  replaces?: boolean
   onDone: () => void
 }) {
   const id = useId()
@@ -43,6 +48,9 @@ export function KeyStep({
       {step === 'create' && (
         <>
           <CodePreview />
+          {replaces && (
+            <p className="text-center font-medium">{RECOVERY_KEY_REPLACES}</p>
+          )}
           {key.error && (
             <FieldError className="text-center">{key.error}</FieldError>
           )}
@@ -53,33 +61,20 @@ export function KeyStep({
               loading={key.pending}
               onClick={() => void key.create()}
             >
-              {words.action}
+              {replaces ? RECOVERY_KEY_NEW : words.action}
             </Button>
-            <Button
-              variant="secondary"
-              ghost
-              fullWidth
-              onClick={() => {
-                putOffRecoveryKey()
-                onDone()
-              }}
-            >
-              {words.other}
-            </Button>
+            {!replaces && (
+              <Button variant="secondary" ghost fullWidth onClick={onDone}>
+                {words.other}
+              </Button>
+            )}
           </div>
         </>
       )}
       {step === 'keep' && recoveryKey && (
         <>
           <div className="card-surface rounded-card space-y-3 p-3">
-            <p
-              data-testid="recovery-key"
-              className="grid grid-cols-4 gap-x-3 gap-y-2 py-2 text-center font-mono text-base font-semibold tracking-wider select-all max-[359px]:gap-x-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal"
-            >
-              {recoveryKey.split('-').map((group, index) => (
-                <span key={index}>{group}</span>
-              ))}
-            </p>
+            <CodeShown code={recoveryKey} />
             <div className="grid grid-cols-2 gap-2 max-[359px]:[&_button]:px-2 max-[359px]:[&_button]:text-[0.7rem]">
               <Button variant="secondary" onClick={() => void key.copy()}>
                 <CopyIcon />

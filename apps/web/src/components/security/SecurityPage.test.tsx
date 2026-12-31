@@ -48,8 +48,14 @@ async function renderPage() {
     path: '/settings/security',
     component: () => <SecurityPage email="owner@example.test" />,
   })
+  // The code's own screen, drawn elsewhere (`KeyScreen`).
+  const code = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/code-anti-oubli',
+    component: () => <h1>Écran du code</h1>,
+  })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([page]),
+    routeTree: rootRoute.addChildren([page, code]),
     history: createMemoryHistory({ initialEntries: ['/settings/security'] }),
   })
   render(
@@ -135,6 +141,16 @@ describe('SecurityPage', () => {
     expect(
       screen.queryByRole('button', { name: /^Code anti-oubli/ }),
     ).toBeNull()
+    // No sheet: the code has its own blue screen.
+    await userEvent.click(
+      within(question).getByRole('button', {
+        name: 'Créer mon code anti-oubli',
+      }),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Écran du code' }),
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('opens data closed on this device with the password, from the top card', async () => {

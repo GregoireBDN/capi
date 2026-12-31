@@ -21,8 +21,7 @@ export default async function globalSetup(config: FullConfig) {
   const login = await api.post('/api/auth/login', { data: { email, password } })
   if (!login.ok()) throw new Error(`Login failed: ${login.status()}`)
   // The password sign-in made the user's data key (#745): keep its
-  // recovery key, as a user would, so the « Code anti-oubli » sheet does not
-  // cover the pages under audit.
+  // recovery key, as a user would, so Réglages › Sécurité asks nothing.
   const made = await api.post('/api/auth/keys/recovery-key')
   if (made.ok()) {
     const { recoveryKey } = (await made.json()) as { recoveryKey: string }
