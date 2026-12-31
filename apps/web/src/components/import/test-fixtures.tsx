@@ -12,10 +12,12 @@ import type {
 /** Synthetic data only: fake labels, amounts and ids. */
 
 // Radix Switch measures itself; jsdom has no ResizeObserver.
-globalThis.ResizeObserver ??= class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+if (!('ResizeObserver' in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
 }
 
 export function ok<T>(data: T) {

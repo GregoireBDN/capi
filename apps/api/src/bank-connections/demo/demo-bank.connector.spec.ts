@@ -58,5 +58,9 @@ describe('DemoBankConnector', () => {
       ({ bookingDate }) => bookingDate > '2026-11-30',
     )
     expect(after.length).toBeGreaterThan(10)
+    // A repayment and a subscription for Capi to ask about (#1833).
+    const labels = after.map(({ label }) => label)
+    expect(labels).toContain('VIR SEPA CAMILLE MARTIN LOYER')
+    expect(labels).toContain('PRLV SEPA BASIC FIT')
   })
 })

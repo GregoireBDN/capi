@@ -520,7 +520,7 @@ const moneyOutChoices = ({ edit, category, on }: LineChoiceInput) => [
     },
   on.repayments && {
     key: 'repayment' as const,
-    label: 'Je rembourse quelqu’un',
+    label: 'Je rembourse',
     value: repaid(edit),
   },
 ]

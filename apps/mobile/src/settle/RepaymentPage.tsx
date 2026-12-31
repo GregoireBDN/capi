@@ -9,11 +9,16 @@ import {
 } from '@capi/shared/repayment-form'
 import type { RepaymentDraft } from '@capi/shared/transaction-draft'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { CalendarClock, Check, Handshake } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
+import type {
+  ReceivableDto,
+  RepaymentOptionsDto,
+  TransactionDto,
+} from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
@@ -33,9 +38,27 @@ import { RepaymentPerson } from './RepaymentPerson'
 export const repaymentTitle = (item: { amountCents: number }) =>
   item.amountCents > 0 ? 'On me rembourse' : 'Je rembourse'
 
+/** What the cards read of a transfer's options, saved or not added yet. */
+type Options = Pick<
+  RepaymentOptionsDto,
+  | 'direction'
+  | 'splitId'
+  | 'availableCents'
+  | 'contacts'
+  | 'contactId'
+  | 'suggestion'
+  | 'expected'
+  | 'advances'
+> & {
+  items: Pick<
+    ReceivableDto,
+    'id' | 'label' | 'bookingDate' | 'leftCents' | 'category'
+  >[]
+}
+
 interface PageProps {
   /** The operation as saved: its repayments, its category. */
-  item: TransactionDto
+  item: Pick<TransactionDto, 'amountCents' | 'repayments' | 'category'>
   draft: RepaymentDraft
   onChange: (draft: RepaymentDraft) => void
   onBack: () => void
@@ -49,13 +72,33 @@ interface PageProps {
  * tick. The key and « Retirer » change the editor's draft only: nothing is
  * saved before « Enregistrer » (#435).
  */
-export function RepaymentPage(props: PageProps) {
+export function RepaymentPage(
+  props: PageProps & { item: Pick<TransactionDto, 'id'> },
+) {
   const [contactId, setContactId] = useState<string | null>(null)
   const options = useQuery({
     ...repaymentOptionsQuery(props.item.id, contactId),
     // The cards stay in place while another person's lines load.
     placeholderData: keepPreviousData,
   })
+  return <RepaymentChoice {...props} options={options} onPick={setContactId} />
+}
+
+/**
+ * The same cards for any transfer: one saved, or a statement's line not
+ * added yet (#1833), which lists what it can repay its own way.
+ */
+export function RepaymentChoice({
+  options,
+  onPick,
+  ...props
+}: PageProps & {
+  options: Pick<
+    UseQueryResult<Options>,
+    'data' | 'isError' | 'error' | 'isFetching' | 'refetch'
+  >
+  onPick: (contactId: string) => void
+}) {
   return (
     <DetailPage title={repaymentTitle(props.item)} onBack={props.onBack}>
       {options.data ? (
@@ -64,7 +107,7 @@ export function RepaymentPage(props: PageProps) {
           key={options.data.contactId ?? 'nobody'}
           {...props}
           options={options.data}
-          onPick={setContactId}
+          onPick={onPick}
         />
       ) : (
         options.isError && (
@@ -87,7 +130,7 @@ function Fields({
   onPick,
   onBack,
 }: PageProps & {
-  options: RepaymentOptionsDto
+  options: Options
   onPick: (contactId: string) => void
 }) {
   const repayment = { item, options, draft }
@@ -182,7 +225,7 @@ function LinkedNow({
   draft,
   onChange,
 }: Pick<PageProps, 'item' | 'draft' | 'onChange'> & {
-  options: RepaymentOptionsDto
+  options: Options
 }) {
   const theme = useTheme()
   const { unlink, unlinkAdvances } = draft

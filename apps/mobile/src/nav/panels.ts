@@ -65,6 +65,7 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'nouvelle-cle' },
   { name: 'nouvelle-enveloppe' },
   { name: 'nouvelle-fiche' },
+  { name: 'nouvelle-ligne' },
   { name: 'offre' },
   { name: 'operation' },
   { name: 'ouvrir' },

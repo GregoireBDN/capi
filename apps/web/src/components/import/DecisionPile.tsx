@@ -191,7 +191,7 @@ function Question({
       )}
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate font-semibold">{card.name}</span>
-        <span className="text-muted-foreground block truncate text-xs max-[350px]:text-[14px]">
+        <span className="text-muted-foreground line-clamp-2 text-xs max-[350px]:text-[14px]">
           {card.words}
         </span>
       </span>

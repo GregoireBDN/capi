@@ -1,14 +1,23 @@
 import { effectiveCategoryId } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
+import { guessWords } from '@capi/shared/statement-line'
 import {
   CHARGE_ANSWERS,
   DUPLICATE_ANSWERS,
+  GUESS_ANSWERS,
   chargeAmount,
   duplicateWords,
   missingChargeWords,
 } from '@capi/shared/statement-preview'
 import type { Answer, Decision } from '@capi/shared/statement-preview'
-import { CalendarCheck, Check, CopyCheck, Undo2 } from 'lucide-react-native'
+import {
+  CalendarCheck,
+  CalendarClock,
+  Check,
+  CopyCheck,
+  Handshake,
+  Undo2,
+} from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useWindowDimensions, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
@@ -63,6 +72,18 @@ function cardOf(
       categoryId: charge.categoryId,
       icon: CalendarCheck,
       answers: CHARGE_ANSWERS,
+    }
+  }
+  if (decision.kind === 'guess') {
+    const { row, guess } = decision
+    return {
+      name: guess.repayment?.contactName ?? row.merchant ?? row.rawLabel,
+      words: guessWords(guess, row.amountCents),
+      cents: row.amountCents,
+      // What it is matters more than where it is filed.
+      categoryId: guess.repayment ? null : effectiveCategoryId(row, choices),
+      icon: guess.repayment ? Handshake : CalendarClock,
+      answers: GUESS_ANSWERS,
     }
   }
   const { row } = decision
@@ -194,7 +215,7 @@ function Question({
         <T weight={600} numberOfLines={1}>
           {card.name}
         </T>
-        <T size={15.5} color={theme.muted} numberOfLines={1}>
+        <T size={15.5} color={theme.muted} numberOfLines={2}>
           {card.words}
         </T>
       </View>
@@ -238,8 +259,9 @@ function Question({
  * « À décider » (the owner's « Carte bleue et piles », #1649), the web's own:
  * the questions of a statement as a pile, answered card by card; ↶ takes the
  * last answer back. A maybe-same operation is compared in full by a tap on
- * its card (`/doublon`). Unanswered, nothing is added twice and an expected
- * charge stays.
+ * its card (`/doublon`); what Capi thinks a new one is (#1833) is said
+ * otherwise by « Autre », its panel. Unanswered, nothing is added twice, an
+ * expected charge stays and a guess is dropped.
  */
 export function DecisionPile({
   waiting,
