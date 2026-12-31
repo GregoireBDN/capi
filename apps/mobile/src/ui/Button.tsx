@@ -6,6 +6,8 @@ import { Press } from './Press'
 import { T } from './T'
 
 const HEIGHT = 54
+/** On a page, under a 36px bar: the web's key (the owner, 2026-12-31). */
+const COMPACT = 44
 
 /**
  * `solid` for the one action, `quiet` beside it, `danger` to delete: a full
@@ -31,6 +33,7 @@ export function Button({
   busy = false,
   disabled = false,
   grow = false,
+  compact = false,
 }: {
   label: string
   icon?: LucideIcon
@@ -40,9 +43,12 @@ export function Button({
   disabled?: boolean
   /** Beside others: they share the row. */
   grow?: boolean
+  /** The web's lower key, in the flow of a page. */
+  compact?: boolean
 }) {
   const theme = useTheme()
   const { ink, fill } = looks(kind, disabled, theme)
+  const height = compact ? COMPACT : HEIGHT
   return (
     <Press
       disabled={busy || disabled}
@@ -51,8 +57,8 @@ export function Button({
       onPress={onPress}
       style={{
         flexGrow: grow ? 1 : undefined,
-        minHeight: HEIGHT,
-        borderRadius: HEIGHT / 2,
+        minHeight: height,
+        borderRadius: height / 2,
         paddingHorizontal: 14,
         paddingVertical: 6,
         flexDirection: 'row',

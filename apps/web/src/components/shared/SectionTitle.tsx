@@ -18,6 +18,7 @@ export function SectionTitle({
   note,
   level = 2,
   wrap = false,
+  tight = false,
 }: {
   id?: string
   title: ReactNode
@@ -27,6 +28,8 @@ export function SectionTitle({
   level?: 2 | 3
   /** Wraps on a narrow phone instead of being cut with … (a long title). */
   wrap?: boolean
+  /** Only its text's height, as the app's: close to what it names. */
+  tight?: boolean
 }) {
   const Heading = level === 3 ? 'h3' : 'h2'
   const heading = (
@@ -41,7 +44,12 @@ export function SectionTitle({
     </Heading>
   )
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3 px-1">
+    <div
+      className={cn(
+        'flex items-center justify-between gap-3 px-1',
+        tight ? 'min-h-[31px]' : 'min-h-11',
+      )}
+    >
       {note ? (
         <div className="min-w-0">
           {heading}

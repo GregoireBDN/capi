@@ -33,7 +33,7 @@ const CHARGES: [string, number][] = [
   ['2026-10-21', -299],
   ['2026-11-21', -299],
   ['2026-12-21', -299],
-  ['2026-12-28', -9_900],
+  ['2026-12-16', -9_900],
 ]
 
 interface Fixture {
@@ -109,8 +109,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
                   amountType: 'fixed',
                   typicalAmountCents: 9_900,
                   confidence: 0.5,
-                  lastSeenDate: '2026-12-28',
-                  nextExpectedDate: '2027-01-04',
+                  lastSeenDate: '2026-12-16',
+                  nextExpectedDate: '2026-12-23',
                   ...values,
                 })
                 .returning({ id: recurringItemsTable.id })
@@ -150,7 +150,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(items.find((item) => item.id === itemId)).toMatchObject({
           name: 'Apple 99,00 €',
           typicalAmountCents: 9_900,
-          renewalDate: '2027-12-28',
+          renewalDate: '2027-12-16',
           monthlyEquivalentCents: 825,
         })
       })
@@ -192,8 +192,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .set({ prepaidItemId: id, isOneOff: true })
           .where(eq(transactionsTable.id, f.charges[4]))
         await f.bank([
-          ['2026-10-02', -349],
-          ['2026-12-15', -399],
+          ['2026-10-14', -199],
+          ['2026-11-05', -599],
         ])
         await f.recurring.splitMerged(TODAY)
         expect(await f.recurring.list(undefined, TODAY)).toMatchObject([
@@ -203,7 +203,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             cadence: 'monthly',
             nextExpectedDate: '2027-01-21',
           },
-          { id, status: 'confirmed', renewalDate: '2027-12-28' },
+          { id, status: 'confirmed', renewalDate: '2027-12-16' },
         ])
       })
     })

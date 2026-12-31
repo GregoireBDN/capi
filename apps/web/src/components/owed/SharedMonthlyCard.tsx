@@ -38,11 +38,9 @@ import { afterOwedChanged, owedErrorMessage } from './queries'
  * the title and the net on the page, each charge a white pill.
  */
 export function SharedMonthlyCard({
-  name,
   items,
   expected = [],
 }: {
-  name: string
   items: ContactSharedItemDto[]
   expected?: readonly ExpectedRepaymentDto[]
 }) {
@@ -57,11 +55,12 @@ export function SharedMonthlyCard({
     <section
       data-slot="shared-monthly"
       aria-labelledby="shared-monthly-title"
-      className="space-y-3"
+      className="space-y-[12px]"
     >
       <SectionTitle
         id="shared-monthly-title"
         title="Chaque mois"
+        tight
         end={
           <span
             className={cn(
@@ -78,11 +77,11 @@ export function SharedMonthlyCard({
           </span>
         }
       />
-      <div className="space-y-4">
+      <div className="space-y-[12px]">
         {both ? (
           <>
             <Side
-              title={`${name} vous doit`}
+              title="Vous doit"
               items={owed}
               cents={total(owed)}
               due={due}
@@ -147,8 +146,8 @@ function Side({
   due: Due
 }) {
   return (
-    <section className="space-y-2">
-      <h3 className="text-muted-foreground flex gap-3 px-1 text-sm font-medium">
+    <section className="space-y-[8px]">
+      <h3 className="text-muted-foreground flex gap-3 px-2 text-xs font-semibold">
         <span className="min-w-0 flex-1 truncate">{title}</span>
         <span
           className={cn(
@@ -167,7 +166,7 @@ function Side({
 
 function Pills({ items, due }: { items: ContactSharedItemDto[]; due: Due }) {
   return (
-    <ul className="@container space-y-2">
+    <ul className="@container space-y-[10px]">
       {items.map((item) => (
         <li key={item.recurringItemId ?? item.contactChargeId}>
           {item.contactChargeId ? (
@@ -193,7 +192,7 @@ function Pills({ items, due }: { items: ContactSharedItemDto[]; due: Due }) {
 
 // White and raised: on the page (E, #1179) only what opens is a card.
 const PILL =
-  'card-surface flex min-h-11 w-full items-center gap-3 rounded-full py-1.5 pr-4 pl-2 text-left'
+  'card-surface flex min-h-[56px] w-full items-center gap-3 rounded-full py-[8px] pr-4 pl-2 text-left'
 
 function PillContent({
   item,
