@@ -1,5 +1,5 @@
 /**
- * « Dépenses partagées » (#359): the people of the list, one line each, and
+ * « Remboursements » (#359): the people of the list, one line each, and
  * what a person's shared charges of the month still hold.
  */
 
@@ -28,7 +28,7 @@ interface OwedList {
 }
 
 /**
- * One person of « Dépenses partagées » (#1070, the owner's « A · Balance »):
+ * One person of « Remboursements » (#1070, the owner's « A · Balance »):
  * where they stand both ways in one signed figure, and beside it, never in
  * it, what is still to come from the recurring items shared with them and
  * not booked yet (a booked charge is already a receivable, so in the net).

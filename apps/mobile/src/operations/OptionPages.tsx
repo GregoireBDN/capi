@@ -62,7 +62,7 @@ export function OptionRows({
   draft: EditDraft
   categories: readonly CategoryDto[]
   accounts: readonly AccountDto[]
-  /** « Dépenses partagées » is on. */
+  /** « Remboursements » is on. */
   sharing: boolean
   /** « Abonnement » and « Enveloppe », when they apply. */
   more: ReactNode

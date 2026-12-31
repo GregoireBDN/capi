@@ -129,7 +129,7 @@ const subscriptions = defineModule({
 
 const sharedExpenses = defineModule({
   id: 'shared-expenses',
-  label: 'Dépenses partagées',
+  label: 'Remboursements',
   explainer: 'Qui te doit quoi',
   need: 'Partager des dépenses',
   dependsOn: [],
@@ -170,7 +170,7 @@ const sharedBudget = defineModule({
 
 /**
  * Fuel shared with someone (#963, epic #962): the fills of one or two cars
- * split at each month end into « Dépenses partagées ». Discreet: no card,
+ * split at each month end into « Remboursements ». Discreet: no card,
  * no notification, no tool (the owner, 2026-12-11).
  */
 const fuel = defineModule({

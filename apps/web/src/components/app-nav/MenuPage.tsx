@@ -38,7 +38,7 @@ import type { NavItem } from './nav-items'
  * its place (`ComputerPages`).
  */
 export function MenuPage({ user }: { user: UserDto }) {
-  // What people owe the owner (#359), under « Dépenses partagées ».
+  // What people owe the owner (#359), under « Remboursements ».
   const owed =
     useQuery({
       ...owedSummaryQuery,

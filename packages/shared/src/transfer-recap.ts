@@ -328,3 +328,39 @@ export function refundParts(
         .at(-1) ?? null,
   }
 }
+
+/**
+ * What a person's big figure is made of, for the line under it (the
+ * owner's « Sans carte », 2026-12-30): what is open today and what is still
+ * to come, each counted the way of the transfer (negative: it goes the
+ * other way and takes from it). `sameWay` when both add up, so a bar can
+ * show them. Null when nothing is to come or nothing is open today: the
+ * figure is one thing.
+ */
+export interface RefundSplit {
+  todayCents: number
+  comingCents: number
+  sameWay: boolean
+}
+
+export function refundSplit(
+  netCents: number,
+  comingCents: number,
+): RefundSplit | null {
+  const todayCents = netCents - comingCents
+  if (comingCents === 0 || todayCents === 0) return null
+  const way = netCents < 0 ? -1 : 1
+  return {
+    todayCents: todayCents * way,
+    comingCents: comingCents * way,
+    sameWay: Math.sign(todayCents) === Math.sign(comingCents),
+  }
+}
+
+/** « 73,88 € », « −17 € »: a part of the figure, written by `text`. */
+export function refundPart(
+  cents: number,
+  text: (cents: number) => string,
+): string {
+  return `${cents < 0 ? '−' : ''}${text(Math.abs(cents))}`
+}

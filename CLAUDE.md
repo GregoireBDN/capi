@@ -49,7 +49,7 @@ A user switches modules on and off; **a switch hides, it never recomputes**: no 
 
 Details: [`docs/domain/transactions.md`](docs/domain/transactions.md).
 
-### Money owed (Dépenses partagées, #359)
+### Money owed (Remboursements, #359)
 
 A receivable's state is computed, never stored. **The counting rule lives in the `transaction_lines` view only** (ADR 0005 R8). Net worth is cash only; what is owed is shown beside it, never in it. **A share repaid (even partly) or let go is never removed implicitly** (#438). Details: [`docs/domain/money-owed.md`](docs/domain/money-owed.md#in-short).
 

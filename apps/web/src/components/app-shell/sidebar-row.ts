@@ -13,6 +13,22 @@ export const SIDEBAR_ROW_LOOK = cn(
 )
 
 /**
+ * The row in the app's column, its icons the same size open and folded
+ * (#386: the owner found the folded ones far too big). Folded, 44px square
+ * buttons centred in the column (`routes/_app.tsx` sets `--rail-button`).
+ */
+export const RAIL_ROW = cn(
+  SIDEBAR_ROW_LOOK,
+  'group-data-[collapsible=icon]:size-(--rail-button)!',
+  // Centred in the column, under the header's logo and the groups' rules.
+  'group-data-[collapsible=icon]:mx-auto',
+  'group-data-[collapsible=icon]:p-0!',
+  'group-data-[collapsible=icon]:justify-center',
+  // The name stays for screen readers but takes no room: the icon centres.
+  'group-data-[collapsible=icon]:[&>span]:sr-only',
+)
+
+/**
  * The same row whole, for a column without `SidebarProvider`: the admin
  * site's (#1682), which never folds.
  */

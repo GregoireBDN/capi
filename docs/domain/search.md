@@ -31,7 +31,7 @@ One field that finds anything in Capi by a few letters and opens it, and answers
 | A page, a settings screen    | The page                                             |
 | An account                   | Its page                                             |
 | A subscription, a fixed cost | Abonnements                                          |
-| A person                     | Their page of Dépenses partagées                     |
+| A person                     | Their page of Remboursements                     |
 | An envelope                  | Its page                                             |
 | A category                   | Opérations on that category, every month             |
 | An operation                 | Opérations on its month, with the words that find it |

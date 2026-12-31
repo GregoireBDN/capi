@@ -1,6 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
-import { useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useTodos } from '#/components/todos'
 import { owedSummaryQuery } from '#/components/owed'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
@@ -30,7 +30,10 @@ import {
 } from '@capi/ui'
 import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
 import { plural } from '@capi/shared/plural'
-import { SIDEBAR_ROW_LOOK } from '#/components/app-shell'
+import { RAIL_ROW } from '#/components/app-shell'
+import type { UserDto } from '#/api/types.gen'
+import { SettingsNav } from '#/components/settings'
+import type { PageBefore } from '#/components/settings'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
@@ -51,22 +54,6 @@ import {
 } from './nav-items'
 import type { NavItem } from './nav-items'
 
-/**
- * The row's look, its icons the same size open and folded (#386: the owner
- * found the folded ones far too big). Folded, 44px square buttons centred in
- * the column (`routes/_app.tsx` sets `--rail-button`).
- */
-const RAIL_BUTTON = cn(
-  SIDEBAR_ROW_LOOK,
-  'group-data-[collapsible=icon]:size-(--rail-button)!',
-  // Centred in the column, under the header's logo and the groups' rules.
-  'group-data-[collapsible=icon]:mx-auto',
-  'group-data-[collapsible=icon]:p-0!',
-  'group-data-[collapsible=icon]:justify-center',
-  // The name stays for screen readers but takes no room: the icon centres.
-  'group-data-[collapsible=icon]:[&>span]:sr-only',
-)
-
 /** Search of a nav link: the month carried, else none. */
 function monthSearch(month: string | undefined): { month?: string } {
   return month === undefined ? {} : { month }
@@ -81,12 +68,53 @@ function monthSearch(month: string | undefined): { month?: string } {
  * column under the header (`AppHeader`), folded down to its icons and back
  * by that button (or Cmd/Ctrl+B); folded, the page names show as tooltips. Below `md` it is not
  * rendered: the tab bar at the bottom navigates (#709, `AppTabBar`). Who is signed in, the theme
- * and the sign-out are in the header's account menu (`AccountMenu`).
+ * and the sign-out are in the header's account menu (`AccountMenu`). On a
+ * settings page the list of Réglages takes the pages' place (`SettingsNav`).
  */
-export function AppSidebar() {
+export function AppSidebar({ user: guardUser }: { user?: UserDto }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const { isMobile } = useSidebar()
+  // The guard's until the browser knows it: the right list at once.
+  const user = useAuth().user ?? guardUser
+  const back = usePageBeforeSettings()
+
+  // Phones navigate with the tab bar (#709, `AppTabBar`): no sheet.
+  if (isMobile) return null
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      {/* Inset (#932, after the owner's GitLab capture): under the header,
+          the column, the header and the frame around the page are one
+          chrome surface (`routes/_app.tsx`), the page a rounded panel set
+          into it. From md up the column starts under the header, which
+          already keeps clear of the notch. */}
+      <Sidebar
+        collapsible="icon"
+        variant="inset"
+        // Under the environment's strip, if any, and the header.
+        className="md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--example-band,0px)+var(--app-header))] md:pt-0"
+      >
+        {user && inSettings(pathname, isAdminAccount(user)) ? (
+          <SettingsNav user={user} pathname={pathname} back={back} />
+        ) : (
+          <PagesNav pathname={pathname} />
+        )}
+        {/* The row that folds the column, a row of its own (#932, after the
+            owner's photos of a GitLab-style app): icon and « Réduire le
+            menu », folded the icon alone. */}
+        <SidebarFooter className="pt-0">
+          <SidebarMenu>
+            <FoldRow />
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
+    </TooltipProvider>
+  )
+}
+
+/** The pages, « Menu », then at the foot « À faire » and « Réglages ». */
+function PagesNav({ pathname }: { pathname: string }) {
   const search = useRouterState({ select: (s) => s.location.search })
-  const { isMobile, open, toggleSidebar } = useSidebar()
   const reviewCount = useReviewCount()
   // The badge reads the query cache when the app provides one.
   const queryClient = useContext(QueryClientContext)
@@ -104,9 +132,6 @@ export function AppSidebar() {
   const onMore =
     pathname === ROUTES.menu ||
     more.some((item) => isNavEntryActive(pathname, item))
-  const onSettings =
-    isSettingsPage(pathname) &&
-    !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))
 
   function renderItem(item: NavItem) {
     const { label, to, icon: Icon, badge } = item
@@ -122,7 +147,7 @@ export function AppSidebar() {
           asChild
           isActive={active}
           tooltip={label}
-          className={RAIL_BUTTON}
+          className={RAIL_ROW}
         >
           <Link
             to={to}
@@ -175,81 +200,87 @@ export function AppSidebar() {
     )
   }
 
-  // Phones navigate with the tab bar (#709, `AppTabBar`): no sheet.
-  if (isMobile) return null
-
   return (
-    <TooltipProvider delayDuration={300}>
-      {/* Inset (#932, after the owner's GitLab capture): under the header,
-          the column, the header and the frame around the page are one
-          chrome surface (`routes/_app.tsx`), the page a rounded panel set
-          into it. From md up the column starts under the header, which
-          already keeps clear of the notch. */}
-      <Sidebar
-        collapsible="icon"
-        variant="inset"
-        // Under the environment's strip, if any, and the header.
-        className="md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--example-band,0px)+var(--app-header))] md:pt-0"
-      >
-        <SidebarContent>
-          <nav aria-label="Navigation principale" className="contents">
-            <SidebarGroup className="py-1 group-data-[collapsible=icon]:py-1.5">
-              <SidebarGroupContent>
-                {/* A little room between rows, so a hovered one beside the
+    <>
+      <SidebarContent>
+        <nav aria-label="Navigation principale" className="contents">
+          <SidebarGroup className="py-1 group-data-[collapsible=icon]:py-1.5">
+            <SidebarGroupContent>
+              {/* A little room between rows, so a hovered one beside the
                     current one reads apart (#386). */}
-                <SidebarMenu className="gap-0.5">
-                  {!admin && <SearchEntry />}
-                  {main.map(renderItem)}
-                  {!admin && (
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={onMore}
-                        tooltip="Menu"
-                        className={RAIL_BUTTON}
+              <SidebarMenu className="gap-0.5">
+                {!admin && <SearchEntry />}
+                {main.map(renderItem)}
+                {!admin && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={onMore}
+                      tooltip="Menu"
+                      className={RAIL_ROW}
+                    >
+                      <Link
+                        to={ROUTES.menu}
+                        aria-current={onMore ? 'page' : undefined}
                       >
-                        <Link
-                          to={ROUTES.menu}
-                          aria-current={onMore ? 'page' : undefined}
-                        >
-                          <LayoutGridIcon />
-                          <span>Menu</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </nav>
-        </SidebarContent>
+                        <LayoutGridIcon />
+                        <span>Menu</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </nav>
+      </SidebarContent>
 
-        {/* At the foot: « Réglages », the one way to the settings pages,
-            then the row that folds the column, a row of its own (#932, after
-            the owner's photos of a GitLab-style app): icon and « Réduire le
-            menu », folded the icon alone. */}
-        <SidebarFooter>
-          <SidebarMenu className="gap-0.5">
-            {!admin && queryClient && (
-              <TodoEntry active={pathname === ROUTES.todo} />
-            )}
-            <SettingsEntry active={onSettings} />
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip="Agrandir le menu"
-                aria-expanded={open}
-                onClick={toggleSidebar}
-                className={cn(RAIL_BUTTON, 'text-muted-foreground')}
-              >
-                {open ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
-                <span>{open ? 'Réduire le menu' : 'Agrandir le menu'}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
-      </Sidebar>
-    </TooltipProvider>
+      <SidebarFooter className="pb-0">
+        <SidebarMenu className="gap-0.5">
+          {!admin && queryClient && (
+            <TodoEntry active={pathname === ROUTES.todo} />
+          )}
+          <SettingsEntry active={inSettings(pathname, admin)} />
+        </SidebarMenu>
+      </SidebarFooter>
+    </>
   )
+}
+
+/** On a settings page; the admin's Utilisateurs is one of its pages (#704). */
+const inSettings = (pathname: string, admin: boolean) =>
+  isSettingsPage(pathname) &&
+  !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))
+
+function FoldRow() {
+  const { open, toggleSidebar } = useSidebar()
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip="Agrandir le menu"
+        aria-expanded={open}
+        onClick={toggleSidebar}
+        className={cn(RAIL_ROW, 'text-muted-foreground')}
+      >
+        {open ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
+        <span>{open ? 'Réduire le menu' : 'Agrandir le menu'}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
+/**
+ * Where « Retour » of the settings' column leads: the page left for
+ * Réglages, else the dashboard (a settings page opened by its address).
+ */
+function usePageBeforeSettings(): PageBefore {
+  const location = useRouterState({ select: (s) => s.location })
+  const [page, setPage] = useState<PageBefore>({ to: ROUTES.dashboard })
+  const { pathname: to, search } = location
+  useEffect(() => {
+    if (!isSettingsPage(to)) setPage({ to, search })
+  }, [to, search])
+  return page
 }
 
 /**
@@ -265,7 +296,7 @@ function SearchEntry() {
         tooltip="Rechercher"
         aria-keyshortcuts="Meta+K Control+K"
         onClick={() => setSearchOpen(true)}
-        className={cn(RAIL_BUTTON, 'text-muted-foreground')}
+        className={cn(RAIL_ROW, 'text-muted-foreground')}
       >
         <SearchIcon />
         <span>Rechercher</span>
@@ -295,7 +326,7 @@ function TodoEntry({ active }: { active: boolean }) {
         asChild
         isActive={active}
         tooltip="À faire"
-        className={RAIL_BUTTON}
+        className={RAIL_ROW}
       >
         <Link to={ROUTES.todo} aria-current={active ? 'page' : undefined}>
           <ListChecksIcon />
@@ -324,7 +355,7 @@ function TodoEntry({ active }: { active: boolean }) {
 
 /**
  * What people owe the owner (#359), whole euros, hidden at 0, and wherever
- * the row is too narrow for it beside « Dépenses partagées » (#409: the
+ * the row is too narrow for it beside « Remboursements » (#409: the
  * phone's menu, the column of small tablets), so the name is never covered.
  */
 function OwedBadge({ to }: { to: string }) {
@@ -355,7 +386,7 @@ function SettingsEntry({ active }: { active: boolean }) {
         asChild
         isActive={active}
         tooltip="Réglages"
-        className={RAIL_BUTTON}
+        className={RAIL_ROW}
       >
         <Link
           to={ROUTES.settings}

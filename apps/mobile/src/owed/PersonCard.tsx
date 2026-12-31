@@ -28,7 +28,7 @@ function spoken(person: PersonLine): string {
 }
 
 /**
- * One person of « Dépenses partagées » in a card of their own (the owner,
+ * One person of « Remboursements » in a card of their own (the owner,
  * 2026-12-18: « chacun sa carte », no bar): their disc, their name, under it
  * what is still to come this month, and where they stand both ways as one
  * signed figure: green they owe, orange he owes, « ✓ 0 € » even. A tap opens

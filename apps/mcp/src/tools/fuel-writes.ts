@@ -183,7 +183,7 @@ function planFor(share: FuelShareDto, args: Args, day: string): Plan {
 
 function sharedOut(month: string): ToolInputError {
   return new ToolInputError(
-    `${frenchMonth(month)} est déjà partagé (dans Dépenses partagées) : il ne bouge plus. Rien n’a été modifié.`,
+    `${frenchMonth(month)} est déjà partagé (dans Remboursements) : il ne bouge plus. Rien n’a été modifié.`,
   )
 }
 
@@ -225,7 +225,7 @@ async function save(
     `${frenchMonth(plan.month)} : avant ${partsLine(before ?? { potCents: 0, contactCents: 0 }, name)}`,
     `Maintenant : ${now ? partsLine(now, name) : 'rien à partager'}`,
     '',
-    'Pour l’enlever : la ligne « Essence » du mois sur la page de la personne, dans Dépenses partagées.',
+    'Pour l’enlever : la ligne « Essence » du mois sur la page de la personne, dans Remboursements.',
   ].join('\n')
 }
 

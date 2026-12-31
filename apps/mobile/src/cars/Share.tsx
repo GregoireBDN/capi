@@ -25,7 +25,7 @@ import { Who } from './Who'
  * settings, so no month, no pot, no amount. « Comment partager ? » on top,
  * answered on the page; then the cars; then with whom and which categories
  * are fills; « Arrêter le partage » last. A month's fuel is read on the
- * person's page of Dépenses partagées.
+ * person's page of Remboursements.
  */
 export function Share({ share }: { share: FuelShareDto }) {
   return (
@@ -56,7 +56,7 @@ function Links({ share }: { share: FuelShareDto }) {
     <Card style={{ padding: 4, gap: 2 }}>
       <Press
         sink={0.98}
-        accessibilityLabel={`${share.contactName}, dépenses partagées`}
+        accessibilityLabel={`${share.contactName}, remboursements`}
         onPress={() => openPage(`/owed/${share.contactId}`)}
         style={LINE}
       >

@@ -74,7 +74,8 @@ function NavRows({ className, children, ...props }: NavRowsProps) {
 /**
  * Nav Row
  * One page: an opaque card, its icon in a tinted square, its name, a chevron,
- * and at most a dot on the icon. The whole card is the link.
+ * and at most a dot on the icon. The whole card is the link. Under 360px the
+ * name is a little smaller, so one long word (« Remboursements ») fits.
  */
 function NavRow({
   icon,
@@ -105,7 +106,7 @@ function NavRow({
       </span>
       <span
         data-slot="nav-row-label"
-        className="text-foreground min-w-0 flex-1 leading-tight font-medium [overflow-wrap:normal]"
+        className="text-foreground min-w-0 flex-1 leading-tight font-medium [overflow-wrap:normal] max-[359px]:text-[0.86rem]"
       >
         {label}
         {dot && dotLabel && <span className="sr-only"> · {dotLabel}</span>}
