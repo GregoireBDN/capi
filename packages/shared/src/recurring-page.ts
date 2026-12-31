@@ -3,6 +3,7 @@ import { addDays, daysBetween } from './days'
 import { formatCents } from './money'
 import { CADENCE_UNITS, formatDayMonth, formatRelativeDay } from './recurring'
 import type { RecurringGroups, RecurringItem } from './recurring'
+import { ownPart } from './year-ahead'
 
 /**
  * What the Abonnements page shows of its items (#545, #1218), for the web
@@ -76,6 +77,49 @@ export function sectionMonthlyCents(items: readonly RecurringItem[]): number {
   )
 }
 
+const NO_CATEGORY = 'none'
+
+/** An item with its category's name, as the API sends it. */
+type Filed = RecurringItem & { categoryName: string | null }
+
+/** The items of a list filed under one category. */
+export interface CategoryGroup<T> {
+  /** The category's id, « none » without one. */
+  key: string
+  title: string
+  items: T[]
+  /** What they cost a month together; null when the one row says it. */
+  monthlyCents: number | null
+}
+
+/**
+ * A list of debits by category (#1878, the owner: « ranger les abonnements
+ * et les charges par catégorie »): the dearest category first, what has none
+ * last, the biggest item first in each.
+ */
+export function byCategory<T extends Filed>(
+  items: readonly T[],
+): CategoryGroup<T>[] {
+  const filed = new Map<string, T[]>()
+  for (const item of byMonthlyShare(items)) {
+    const key = item.categoryId ?? NO_CATEGORY
+    filed.set(key, [...(filed.get(key) ?? []), item])
+  }
+  return [...filed]
+    .map(([key, own]) => ({ key, own, cents: sectionMonthlyCents(own) }))
+    .sort(
+      (a, b) =>
+        Number(a.key === NO_CATEGORY) - Number(b.key === NO_CATEGORY) ||
+        b.cents - a.cents,
+    )
+    .map(({ key, own, cents }) => ({
+      key,
+      title: own[0].categoryName ?? 'Sans catégorie',
+      items: own,
+      monthlyCents: own.length > 1 ? cents : null,
+    }))
+}
+
 /** Prepaid plans whose renewal asks to keep or cancel them. */
 export function dueRenewals<
   T extends Pick<RecurringItem, 'renewalReminder' | 'renewalDate'>,
@@ -83,7 +127,7 @@ export function dueRenewals<
   return items.filter((item) => item.renewalReminder && item.renewalDate)
 }
 
-/** A next charge this close is drawn in its section's colour. */
+/** A next charge this close is « soon ». */
 const SOON_DAYS = 10
 
 export interface NextDate {
@@ -136,6 +180,8 @@ export function nextDate(
  * A row's amount: a month's when the item is monthly or prepaid (its
  * monthly equivalent), otherwise its period's with the period after it
  * (« 48,00 € », « an »); « ~ » for a variable amount, « + » for an income.
+ * A shared item's is the owner's part, so the rows add up to the total
+ * (#1878).
  */
 export function rowAmount(
   item: Pick<
@@ -146,6 +192,8 @@ export function rowAmount(
     | 'typicalAmountCents'
     | 'amountType'
     | 'direction'
+    | 'yearlyCostCents'
+    | 'ownYearlyCostCents'
   >,
   credit: boolean = item.direction === 'credit',
 ): { amount: string; unit: string | null } {
@@ -155,7 +203,7 @@ export function rowAmount(
     : item.typicalAmountCents
   const approx = item.amountType === 'variable' && !item.termMonths ? '~ ' : ''
   return {
-    amount: `${approx}${credit ? '+' : ''}${formatCents(cents)}`,
+    amount: `${approx}${credit ? '+' : ''}${formatCents(ownPart(item, cents))}`,
     unit: monthly ? null : CADENCE_UNITS[item.cadence],
   }
 }

@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { CalendarRange } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { currentDay, formatMonth } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { formatDayMonth } from '@capi/shared/recurring'
-import { yearAhead } from '@capi/shared/year-ahead'
+import { SECTION_TONES } from '@capi/shared/tones'
+import { monthParts, yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead, YearAheadMonth } from '@capi/shared/year-ahead'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -74,7 +75,7 @@ function YearAheadPage() {
         (year.totalCents === 0 ? (
           <EmptyState
             icon={CalendarRange}
-            color={theme.expense}
+            color={theme.primary}
             title="Pas de grosse échéance"
           />
         ) : (
@@ -86,7 +87,9 @@ function YearAheadPage() {
 
 function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
   const theme = useTheme()
-  const [chosen, setChosen] = useState<string | null>(null)
+  // The month a line of Abonnements led to (#1878).
+  const { month: asked } = useLocalSearchParams<{ month?: string }>()
+  const [chosen, setChosen] = useState(asked)
   const charged = year.months.filter((month) => month.totalCents > 0)
   // The next month with a charge, until another one is tapped.
   const shown = charged.find(({ month }) => month === chosen) ?? charged[0]
@@ -98,13 +101,16 @@ function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
       />
       <YearCalendar
         ringTotal={Math.max(1, ...year.months.map((m) => m.totalCents))}
-        months={year.months.map(({ month, totalCents }) => {
+        months={year.months.map(({ month, totalCents, charges }) => {
           const empty = totalCents === 0
           return {
             month,
             label: `${formatMonth(month)} : ${empty ? 'rien' : formatWholeEuros(totalCents)}`,
             amount: empty ? undefined : formatWholeEuros(totalCents),
-            ring: [{ value: totalCents, color: theme.expense }],
+            ring: monthParts({ charges }).map(({ key, value }) => ({
+              value,
+              color: theme[SECTION_TONES[key]],
+            })),
             empty,
             disabled: empty,
             chosen: shown.month === month,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RecurringItem } from './recurring'
 import { recurringItem } from './recurring.fixture'
-import { yearAhead } from './year-ahead'
+import { yearAhead, yearLines } from './year-ahead'
 
 const TODAY = '2026-12-22'
 
@@ -115,5 +115,65 @@ describe('yearAhead', () => {
       '2027-07-31',
       '2027-10-31',
     ])
+  })
+})
+
+describe('yearLines', () => {
+  it('cuts a month into the sections of its charges', () => {
+    const [march] = yearLines(
+      yearAhead(
+        [
+          prepaid({ id: 'a' }),
+          prepaid({ id: 'b', isSubscription: true, typicalAmountCents: 500 }),
+          prepaid({ id: 'c', isFixedCost: false, typicalAmountCents: 300 }),
+        ],
+        TODAY,
+      ),
+    )
+    expect(march.parts).toEqual([
+      { key: 'subscription', value: 500 },
+      { key: 'fixed', value: 12_000 },
+      { key: 'variable', value: 300 },
+    ])
+  })
+
+  it('keeps the charged months, each against the heaviest', () => {
+    const lines = yearLines(
+      yearAhead(
+        [
+          prepaid({ id: 'a', name: 'Assurance' }),
+          prepaid({ id: 'b', name: 'Carte', typicalAmountCents: 4_000 }),
+          prepaid({
+            id: 'c',
+            name: 'Eau',
+            typicalAmountCents: 4_000,
+            renewalDate: '2027-06-20',
+          }),
+        ],
+        TODAY,
+      ),
+    )
+    expect(lines).toEqual([
+      {
+        month: '2027-03',
+        name: 'Mars',
+        who: 'Assurance, Carte',
+        totalCents: 16_000,
+        share: 1,
+        parts: [{ key: 'fixed', value: 16_000 }],
+      },
+      {
+        month: '2027-06',
+        name: 'Juin',
+        who: 'Eau',
+        totalCents: 4_000,
+        share: 0.25,
+        parts: [{ key: 'fixed', value: 4_000 }],
+      },
+    ])
+  })
+
+  it('has no line for a year with nothing to pay', () => {
+    expect(yearLines(yearAhead([], TODAY))).toEqual([])
   })
 })

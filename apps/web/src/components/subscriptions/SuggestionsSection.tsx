@@ -1,3 +1,4 @@
+import { Button } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -14,7 +15,7 @@ import {
   confirmRecurringItems,
   recurringErrorMessage,
 } from './queries'
-import { BandCard, BandCount } from './BandCard'
+import { FoldGroup } from './SectionCards'
 import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { RowAmount } from './RecurringRow'
 import { SECTIONS } from './sections'
@@ -31,7 +32,7 @@ interface SuggestionsSectionProps {
 
 /**
  * Series the detector found since the last look (#545), in the « Nouveaux »
- * card (#1218): one short row each, a tap opening a summary to confirm or
+ * group of « À vérifier »: one short row each, a tap opening a summary to confirm or
  * ignore (never suggested again), « Tout voir » the editor (the owner,
  * 2026-12-19: a summary before deciding). « Tout confirmer » keeps the
  * high-confidence ones in one request. Detection runs after every import,
@@ -66,27 +67,21 @@ export function SuggestionsSection({
     if (open)
       review.mutate({ item: open, status }, { onSuccess: () => setOpen(null) })
   }
-  const section = SECTIONS.news
   return (
-    <BandCard
+    <FoldGroup
       id="suggestions-title"
-      section={section}
-      hint="Vus plusieurs fois, à confirmer"
-      end={<BandCount value={suggestions.length} label="nouveaux" />}
-      // « Tout confirmer » in the band (the owner, 2026-12-19): the whole
-      // card's action at its head, on its own line so the title stays.
+      title={SECTIONS.news.title}
       action={
         confident.length > 0 && (
-          <button
-            type="button"
-            disabled={confirmAll.isPending}
+          <Button
+            size="sm"
+            loading={confirmAll.isPending}
             onClick={() => confirmAll.mutate()}
             aria-label={`Tout confirmer (${confident.length})`}
-            className="flex min-h-9 items-center gap-1.5 rounded-full bg-white/22 px-3.5 text-[0.6875rem] font-bold whitespace-nowrap text-white outline-none hover:bg-white/30 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-60 [&_svg]:size-3.5"
           >
             <CheckCheckIcon aria-hidden="true" />
-            <span aria-hidden="true">Tout confirmer</span>
-          </button>
+            Tout confirmer
+          </Button>
         )
       }
     >
@@ -96,8 +91,6 @@ export function SuggestionsSection({
             <li key={item.id}>
               <DecisionRow
                 item={item}
-                today={today}
-                color={section.color}
                 amount={
                   <RowAmount item={item} credit={item.direction === 'credit'} />
                 }
@@ -122,7 +115,6 @@ export function SuggestionsSection({
       <DecisionSheet
         item={open}
         today={today}
-        color={section.color}
         amount={(item) => (
           <RowAmount item={item} credit={item.direction === 'credit'} />
         )}
@@ -150,6 +142,6 @@ export function SuggestionsSection({
           if (!next) setOpen(null)
         }}
       />
-    </BandCard>
+    </FoldGroup>
   )
 }

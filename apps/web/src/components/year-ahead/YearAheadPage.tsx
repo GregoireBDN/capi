@@ -7,7 +7,7 @@ import { PageHeader, PageTile } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import {
   recurringListQuery,
-  SECTIONS,
+  markColor,
   SubscriptionMark,
   useItemPanels,
 } from '#/components/subscriptions'
@@ -28,7 +28,12 @@ import { DueByMonth } from './DueByMonth'
  * then the charges of the month tapped. Opened from its card on
  * Abonnements.
  */
-export function YearAheadPage() {
+export function YearAheadPage({
+  month,
+}: {
+  /** The month shown at first, from a line of Abonnements (#1878). */
+  month?: string
+} = {}) {
   const today = currentDay()
   const list = useQuery(recurringListQuery)
   const { onEdit, panels } = useItemPanels(today)
@@ -53,11 +58,11 @@ export function YearAheadPage() {
         (year.totalCents === 0 ? (
           <EmptyState
             icon={<CalendarRangeIcon />}
-            tone="var(--chart-expense)"
+            tone="var(--primary)"
             title="Pas de grosse échéance"
           />
         ) : (
-          <YearCalendar year={year} onEdit={onEdit} />
+          <YearCalendar year={year} month={month} onEdit={onEdit} />
         ))}
       {panels}
     </div>
@@ -82,15 +87,17 @@ function periodLabel(months: readonly YearAheadMonth[]): string {
 
 function YearCalendar({
   year,
+  month,
   onEdit,
 }: {
   year: YearAhead<RecurringItemDto>
+  month?: string
   onEdit: (item: RecurringItemDto) => void
 }) {
-  const [chosen, setChosen] = useState<string | null>(null)
-  const charged = year.months.filter((month) => month.totalCents > 0)
+  const [chosen, setChosen] = useState(month)
+  const charged = year.months.filter((one) => one.totalCents > 0)
   // The next month with a charge, until another one is tapped.
-  const selected = charged.find((month) => month.month === chosen) ?? charged[0]
+  const selected = charged.find((one) => one.month === chosen) ?? charged[0]
   return (
     <>
       <AnswerFigure
@@ -120,10 +127,7 @@ function YearCalendar({
                   <SubscriptionMark
                     name={item.name}
                     icon={item.icon}
-                    color={
-                      SECTIONS[item.isSubscription ? 'subscription' : 'fixed']
-                        .color
-                    }
+                    color={markColor(item)}
                   />
                 }
                 title={item.name}

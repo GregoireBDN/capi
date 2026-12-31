@@ -34,7 +34,7 @@ export function Mark({
   item: Pick<Marked, 'name' | 'icon'>
   color: string
   size?: number
-  /** Put away: grey. */
+  /** Put away: its colour pale. */
   faded?: boolean
   /** A choice to show instead of the stored one (« Icône »). */
   choice?: MarkChoice
@@ -44,25 +44,24 @@ export function Mark({
   const theme = useTheme()
   const covering = useCovering() !== null
   const mark = choice ?? markOf(item.name, item.icon, isCategoryIcon)
-  const tone = faded ? theme.muted : color
   const white = onFill && !faded
   if (mark.kind !== 'brand')
     return (
       <Disc
         icon={mark.kind === 'icon' ? categoryIcon(mark.name) : undefined}
         monogram={item.name}
-        color={tone}
+        color={color}
         solid={!faded && !onFill}
         base={white ? '#ffffff' : undefined}
         size={size}
         style={white ? { backgroundColor: '#ffffff' } : undefined}
       />
     )
-  let fill = tone
+  let fill = color
   let glyph = '#ffffff'
   if (faded) {
-    fill = pale(tone, theme.card, theme)
-    glyph = ink(tone, theme)
+    fill = pale(color, theme.card, theme)
+    glyph = ink(color, theme)
   } else if (onFill) {
     fill = '#ffffff'
     glyph = mix(color, '#000000', 0.8)
@@ -97,24 +96,21 @@ const RADIUS = (SIZE - STROKE) / 2
 const TURN = 2 * Math.PI * RADIUS
 
 /**
- * A row's mark; for a plan paid upfront, a smaller one in a ring that fills
+ * A panel's mark; for a plan paid upfront, a smaller one in a ring that fills
  * up until its renewal (#545).
  */
 export function RowMark({
   item,
   color,
   today,
-  faded,
 }: {
   item: Marked
   color: string
   today: string
-  faded?: boolean
 }) {
   const theme = useTheme()
   const progress = prepaidProgress(item, today)
-  if (progress === null || faded)
-    return <Mark item={item} color={color} faded={faded} />
+  if (progress === null) return <Mark item={item} color={color} />
   return (
     <View
       style={{

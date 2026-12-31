@@ -8,7 +8,6 @@ import {
   TriangleAlert,
   Users,
 } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { shareText } from '@capi/shared/charge-part'
@@ -18,13 +17,13 @@ import {
   formatEnd,
   formatPriceChange,
 } from '@capi/shared/recurring'
-import { monthlyShare, nextDate, rowAmount } from '@capi/shared/recurring-page'
+import { nextDate, rowAmount } from '@capi/shared/recurring-page'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { ink, useTheme } from '#/lib/theme'
-import { Meter } from '#/ui/Meter'
+import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { Mark, RowMark } from './Mark'
+import { Mark } from './Mark'
+import { SECTIONS, toneOf } from './sections'
 
 const SMALL = 15.5
 
@@ -34,21 +33,34 @@ export function amountText(item: RecurringItemDto): string {
   return unit ? `${amount} / ${unit}` : amount
 }
 
-/** The frame of every row of the page: its mark, two lines, a ›. */
+/**
+ * The frame of every row of the page (#1878): its mark, its name on two
+ * lines at most over a short line, its amount on the right.
+ */
 function Line({
   label,
   mark,
+  name,
+  short,
+  amount,
+  struck = false,
   faded = false,
+  opens = false,
   onPress,
-  children,
 }: {
   /** The row in full, for VoiceOver. */
   label: string
   mark: ReactNode
+  name: string
+  /** Under the name: words, or words and icons. */
+  short?: ReactNode
+  amount?: string
+  struck?: boolean
   /** An inactive series. */
   faded?: boolean
+  /** It opens a decision: a ›. */
+  opens?: boolean
   onPress: () => void
-  children: ReactNode
 }) {
   const theme = useTheme()
   return (
@@ -57,92 +69,61 @@ function Line({
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        minHeight: 64,
+        minHeight: 62,
         gap: 12,
         paddingVertical: 9,
         paddingLeft: 13,
-        paddingRight: 10,
+        paddingRight: opens ? 10 : 14,
         flexDirection: 'row',
         alignItems: 'center',
         opacity: faded ? 0.55 : 1,
       }}
     >
       {mark}
-      <View style={{ flex: 1, gap: 4 }}>{children}</View>
-      <ChevronRight size={20} color={theme.muted} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <T weight={500} numberOfLines={2}>
+          {name}
+        </T>
+        {typeof short === 'string' ? <Short>{short}</Short> : short}
+      </View>
+      {amount && (
+        <T
+          size={18}
+          weight={600}
+          tabular
+          numberOfLines={1}
+          maxFontSizeMultiplier={TIGHT_TEXT}
+          color={struck ? theme.muted : undefined}
+          style={{ textDecorationLine: struck ? 'line-through' : 'none' }}
+        >
+          {amount}
+        </T>
+      )}
+      {opens && <ChevronRight size={20} color={theme.muted} />}
     </Press>
   )
 }
 
-const Name = ({ children, muted }: { children: string; muted?: boolean }) => {
+const Short = ({ children }: { children: string }) => {
   const theme = useTheme()
   return (
-    <T weight={500} numberOfLines={1} color={muted ? theme.muted : undefined}>
+    <T
+      size={SMALL}
+      color={theme.muted}
+      numberOfLines={1}
+      style={{ flexShrink: 1 }}
+    >
       {children}
     </T>
   )
 }
 
-/** The amount, whole, then what follows it, which gives way first. */
-function AmountLine({
-  amount,
-  struck = false,
-  tint,
-  after,
-  afterIcon: AfterIcon,
-  afterColor,
-  strong = false,
-  signals,
-}: {
-  amount: string
-  struck?: boolean
-  tint?: string
-  after?: string | null
-  afterIcon?: LucideIcon
-  afterColor?: string
-  strong?: boolean
-  signals?: ReactNode
-}) {
-  const theme = useTheme()
-  const quiet = afterColor ?? theme.muted
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <T
-        size={SMALL}
-        weight={600}
-        tabular
-        numberOfLines={1}
-        maxFontSizeMultiplier={TIGHT_TEXT}
-        color={struck ? theme.muted : tint}
-        style={{
-          flexShrink: 0,
-          textDecorationLine: struck ? 'line-through' : 'none',
-        }}
-      >
-        {amount}
-      </T>
-      {after && (
-        <>
-          <T size={SMALL} color={theme.muted}>
-            ·
-          </T>
-          {AfterIcon && <AfterIcon size={14} color={quiet} />}
-          <T
-            size={SMALL}
-            weight={strong ? 700 : 400}
-            color={quiet}
-            numberOfLines={1}
-            style={{ flexShrink: 1 }}
-          >
-            {after}
-          </T>
-        </>
-      )}
-      <View style={{ flex: 1 }} />
-      {signals}
-    </View>
-  )
-}
+/** A short line of icons and words, muted. */
+const Shorts = ({ children }: { children: ReactNode }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    {children}
+  </View>
+)
 
 /**
  * What changed, as icons at the end of a row's line (#545); VoiceOver reads
@@ -165,27 +146,24 @@ function signalsOf(item: RecurringItemDto, today: string) {
 }
 
 /**
- * A confirmed item (#545): its name, a bar of its monthly cost against the
- * page's biggest in its section's colour, its amount and its next date (in
- * that colour when it is soon), and what changed as icons.
+ * A confirmed item (#545, #1878): its next date, then what changed as
+ * icons. Only a charge after the end is in colour: it asks for something.
  */
 export function ItemRow({
   item,
   today,
   color,
-  max,
   onPress,
 }: {
   item: RecurringItemDto
   today: string
   color: string
-  max: number
   onPress: () => void
 }) {
   const theme = useTheme()
   const next = nextDate(item, today)
   const signals = signalsOf(item, today)
-  const up = (item.priceChangeCents ?? 0) > 0
+  const Trend = (item.priceChangeCents ?? 0) > 0 ? TrendingUp : TrendingDown
   const amount = amountText(item)
   const spoken = [
     item.name,
@@ -197,105 +175,96 @@ export function ItemRow({
     signals.end,
     signals.charged,
   ]
-  const icon = { end: Ban, renewal: RefreshCw }
   return (
     <Line
       label={spoken.filter(Boolean).join(', ')}
-      mark={<RowMark item={item} color={color} today={today} />}
+      mark={<Mark item={item} color={color} />}
+      name={item.name}
+      amount={amount}
       faded={!item.active}
       onPress={onPress}
-    >
-      <Name>{item.name}</Name>
-      <Meter value={monthlyShare(item)} max={max} color={color} height={7} />
-      <AmountLine
-        amount={amount}
-        after={next?.text}
-        afterIcon={
-          next && next.kind in icon
-            ? icon[next.kind as keyof typeof icon]
-            : undefined
-        }
-        afterColor={next?.kind === 'soon' ? ink(color, theme) : undefined}
-        strong={next?.kind === 'soon'}
-        signals={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-            {signals.price &&
-              (up ? (
-                <TrendingUp size={15} color={theme.amber} />
-              ) : (
-                <TrendingDown size={15} color={theme.good} />
-              ))}
-            {signals.share && <Users size={15} color={theme.muted} />}
-            {signals.end && <Ban size={15} color={theme.foreground} />}
-            {signals.charged && <TriangleAlert size={15} color={theme.amber} />}
-          </View>
-        }
-      />
-    </Line>
+      short={
+        <Shorts>
+          {next?.kind === 'end' && <Ban size={15} color={theme.muted} />}
+          {next?.kind === 'renewal' && (
+            <RefreshCw size={14} color={theme.muted} />
+          )}
+          {next && <Short>{next.text}</Short>}
+          {signals.price && <Trend size={15} color={theme.muted} />}
+          {signals.share && <Users size={15} color={theme.muted} />}
+          {signals.end && <Ban size={15} color={theme.muted} />}
+          {signals.charged && <TriangleAlert size={15} color={theme.amber} />}
+        </Shorts>
+      }
+    />
   )
 }
 
 /**
- * A row of « À traiter »: the mark, the name, the amount and one short
+ * A row of « À vérifier »: the mark, the name, the amount and one short
  * line; a tap opens its decision.
  */
 export function DecisionRow({
   item,
-  today,
-  color,
   amount,
   line,
   onPress,
 }: {
   item: RecurringItemDto
-  today: string
-  color: string
   amount: string
   line: string
   onPress: () => void
 }) {
+  const theme = useTheme()
   return (
     <Line
       label={`${item.name}, ${amount}, ${line}`}
-      mark={<RowMark item={item} color={color} today={today} />}
+      mark={<Mark item={item} color={theme[toneOf(item)]} />}
+      name={item.name}
+      short={line}
+      amount={amount}
+      opens
       onPress={onPress}
-    >
-      <Name>{item.name}</Name>
-      <AmountLine amount={amount} after={line} />
-    </Line>
+    />
   )
 }
 
 /**
  * An expense filed under Abonnements that no series follows (#784): its
- * name, the followed item it looks like (« Musicly ? »), its amount and day.
+ * name, its day, the followed item it looks like (« Musicly ? »), its
+ * amount.
  */
 export function UnfollowedRow({
   name,
-  color,
   looksLike,
   amount,
   day,
   onPress,
 }: {
   name: string
-  color: string
   looksLike: string | null
   amount: string
   day: string
   onPress: () => void
 }) {
+  const theme = useTheme()
   return (
     <Line
       label={[name, looksLike && `peut-être ${looksLike}`, amount, day]
         .filter(Boolean)
         .join(', ')}
-      mark={<Mark item={{ name, icon: null }} color={color} size={44} />}
+      mark={
+        <Mark
+          item={{ name, icon: null }}
+          color={theme[SECTIONS.unfollowed.tone]}
+        />
+      }
+      name={name}
+      short={looksLike ? `${day} · ${looksLike} ?` : day}
+      amount={amount}
+      opens
       onPress={onPress}
-    >
-      <Name>{looksLike ? `${name} · ${looksLike} ?` : name}</Name>
-      <AmountLine amount={amount} after={day} />
-    </Line>
+    />
   )
 }
 
@@ -324,46 +293,40 @@ export function EndedRow({
   return (
     <Line
       label={spoken.filter(Boolean).join(', ')}
-      mark={<RowMark item={item} color={theme.muted} today={today} faded />}
+      mark={<Mark item={item} color={theme[toneOf(item)]} faded />}
+      name={item.name}
+      amount={amountText(item)}
+      struck
       onPress={onPress}
-    >
-      <Name>{item.name}</Name>
-      <AmountLine
-        amount={amountText(item)}
-        struck
-        after={item.endedOn ? formatDayMonth(item.endedOn, today) : null}
-        afterIcon={Ban}
-        signals={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-            {item.cancellationProofId && (
-              <Paperclip size={15} color={theme.muted} />
-            )}
-            {charged && <TriangleAlert size={15} color={theme.amber} />}
-          </View>
-        }
-      />
-    </Line>
+      short={
+        <Shorts>
+          <Ban size={15} color={theme.muted} />
+          {item.endedOn && <Short>{formatDayMonth(item.endedOn, today)}</Short>}
+          {item.cancellationProofId && (
+            <Paperclip size={15} color={theme.muted} />
+          )}
+          {charged && <TriangleAlert size={15} color={theme.amber} />}
+        </Shorts>
+      }
+    />
   )
 }
 
 /** A series the owner said is not recurring: its name alone. */
 export function DismissedRow({
   item,
-  today,
   onPress,
 }: {
   item: RecurringItemDto
-  today: string
   onPress: () => void
 }) {
   const theme = useTheme()
   return (
     <Line
       label={item.name}
-      mark={<RowMark item={item} color={theme.muted} today={today} faded />}
+      mark={<Mark item={item} color={theme[toneOf(item)]} faded />}
+      name={item.name}
       onPress={onPress}
-    >
-      <Name muted>{item.name}</Name>
-    </Line>
+    />
   )
 }

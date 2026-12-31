@@ -43,6 +43,16 @@ type Story = StoryObj<typeof meta>
 /** Budget's « Reste à dépenser », the month still running. */
 export const PartialMonth: Story = {}
 
+/** A second figure said quietly after the first (Abonnements). */
+export const Beside: Story = {
+  args: {
+    label: 'Chaque mois',
+    value: '728 €',
+    beside: '8 735 € par an',
+    pill: undefined,
+  },
+}
+
 /** Cents at 60 %: the euros read first. */
 export const WithCents: Story = {
   args: { label: 'Chaque mois', value: '1 248,60 €', pill: undefined },

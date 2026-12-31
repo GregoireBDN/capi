@@ -4,14 +4,14 @@ import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '@capi/shared/money'
 import { dueRenewals } from '@capi/shared/recurring-page'
 import { formatDayMonth, formatRelativeDay } from '@capi/shared/recurring'
-import { BandCard, BandCount } from './BandCard'
+import { FoldGroup } from './SectionCards'
 import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { SECTIONS } from './sections'
 import { useKeepRenewal } from './use-decisions'
 
 /**
  * Prepaid subscriptions renewing within 30 days (#314, `renewalReminder`):
- * the moment to decide, one short row each in the « À renouveler » card, a
+ * the moment to decide, one short row each in the « À renouveler » group, a
  * tap opening the decision (`DecisionSheet`). « Garder »
  * silences the reminder for this renewal (the toast offers « Annuler »);
  * « Résilier » opens the cancellation, set to the renewal date.
@@ -31,14 +31,8 @@ export function RenewalReminders({
   const [open, setOpen] = useState<RecurringItemDto | null>(null)
   const due = dueRenewals(items)
   if (due.length === 0 && open === null) return null
-  const section = SECTIONS.renew
   return (
-    <BandCard
-      id="renewals-title"
-      section={section}
-      hint="Bientôt finis"
-      end={<BandCount value={due.length} label="à renouveler" />}
-    >
+    <FoldGroup id="renewals-title" title={SECTIONS.renew.title}>
       {/* One short row each, a tap opens the decision (the owner,
           2026-12-19: the row says little, the panel says more). */}
       <ul className="space-y-0.5">
@@ -46,8 +40,6 @@ export function RenewalReminders({
           <li key={item.id}>
             <DecisionRow
               item={item}
-              today={today}
-              color={section.color}
               amount={formatCents(item.typicalAmountCents)}
               line={`fin ${formatRelativeDay(item.renewalDate!, today)}`}
               onOpen={() => setOpen(item)}
@@ -58,7 +50,6 @@ export function RenewalReminders({
       <DecisionSheet
         item={open}
         today={today}
-        color={section.color}
         amount={(item) => formatCents(item.typicalAmountCents)}
         facts={(item) => [
           `Payé ${everyWords(item.termMonths ?? DEFAULT_TERM)}`,
@@ -90,6 +81,6 @@ export function RenewalReminders({
           if (!next) setOpen(null)
         }}
       />
-    </BandCard>
+    </FoldGroup>
   )
 }

@@ -1,17 +1,17 @@
 import {
   Button,
-  cn,
+  ItemRow,
   Sheet,
   SheetBar,
   SheetDescription,
   useIsMobile,
 } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { ROW_BUTTON } from '#/lib/row-list'
 import { HalfSheetContent, useWhileOpen } from '#/components/sheets'
 import { RecurringAvatar } from './RecurringAvatar'
+import { markColor } from './SectionChoice'
+import { SubscriptionMark } from './SubscriptionMark'
 
 interface SheetAction {
   label: string
@@ -126,14 +126,13 @@ export function DecisionFrame({
 }
 
 /**
- * A decision on one item, opened from its row in « À traiter »
+ * A decision on one item, opened from its row in « À vérifier »
  * (2026-12-19, the owner: the row stays short, a tap opens a panel with
  * more to read before deciding); « Tout voir » opens the full editor.
  */
 export function DecisionSheet({
   item: opened,
   today,
-  color,
   amount,
   facts,
   explain,
@@ -144,8 +143,6 @@ export function DecisionSheet({
 }: {
   item: RecurringItemDto | null
   today: string
-  /** Its section's colour, for the monogram. */
-  color: string
   amount: (item: RecurringItemDto) => ReactNode
   facts: (item: RecurringItemDto) => readonly (string | null)[]
   explain: string
@@ -159,7 +156,9 @@ export function DecisionSheet({
   return (
     <DecisionFrame
       open={opened !== null}
-      mark={<RecurringAvatar item={item} today={today} color={color} />}
+      mark={
+        <RecurringAvatar item={item} today={today} color={markColor(item)} />
+      }
       name={item.name}
       amount={amount(item)}
       facts={facts(item)}
@@ -173,48 +172,36 @@ export function DecisionSheet({
 }
 
 /**
- * A row of « À traiter »: the monogram, the name, the amount and one short
- * line, a chevron (the owner: it shows the row opens); a tap opens its `DecisionSheet`.
+ * A row of « À vérifier »: the mark, the name, one short line, the amount
+ * and a chevron (the owner: it shows the row opens its `DecisionSheet`).
  */
 export function DecisionRow({
   item,
-  today,
-  color,
   amount,
   line,
   onOpen,
 }: {
   item: RecurringItemDto
-  today: string
-  color: string
   amount: ReactNode
   line: ReactNode
   onOpen: () => void
 }) {
   return (
-    <button
-      type="button"
+    <ItemRow
       onClick={onOpen}
       aria-label={`Ouvrir ${item.name}`}
-      className={cn(ROW_BUTTON, 'flex min-w-0 items-center gap-3 px-2.5 py-2')}
-    >
-      <RecurringAvatar item={item} today={today} color={color} />
-      {/* The name alone on its line, so it stays whole; the amount
-          leads the line under it. */}
-      <span className="min-w-0 flex-1 space-y-0.5">
-        <span className="block truncate font-medium">{item.name}</span>
-        <span className="text-muted-foreground block truncate text-xs">
-          <span className="text-foreground font-semibold tabular-nums">
-            {amount}
-          </span>
-          {' · '}
-          {line}
-        </span>
-      </span>
-      <ChevronRightIcon
-        aria-hidden="true"
-        className="text-muted-foreground -ms-1 size-4 shrink-0"
-      />
-    </button>
+      className="px-2.5"
+      leading={
+        <SubscriptionMark
+          name={item.name}
+          icon={item.icon}
+          color={markColor(item)}
+        />
+      }
+      title={item.name}
+      wrapTitle
+      subtitle={<span>{line}</span>}
+      amount={amount}
+    />
   )
 }

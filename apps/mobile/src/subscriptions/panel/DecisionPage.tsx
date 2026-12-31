@@ -15,7 +15,7 @@ interface Answer {
 }
 
 /**
- * A decision on one item, opened from its row in « À traiter » (the owner,
+ * A decision on one item, opened from its row in « À vérifier » (the owner,
  * 2026-12-19: the row stays short, a tap gives more to read before
  * deciding): the amount, a few short facts, one sentence saying what each
  * key does, then the two keys; « Tout voir » turns to the editor.

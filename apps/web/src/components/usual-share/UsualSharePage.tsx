@@ -4,7 +4,6 @@ import { UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ContactDto, SharedCategoryDto } from '#/api/types.gen'
 import { currentDay } from '@capi/shared/calendar'
-import { sectionOf } from '@capi/shared/recurring'
 import {
   itemsSharedWith,
   roomForUsual,
@@ -26,7 +25,7 @@ import {
 } from '#/components/owed'
 import { AddPill, SectionTitle } from '#/components/shared'
 import {
-  SECTION_COLORS,
+  markColor,
   SubscriptionMark,
   useItemPanels,
   useRecurringList,
@@ -198,7 +197,7 @@ function Subscriptions({ contact }: { contact: ContactDto }) {
             <SubscriptionMark
               name={item.name}
               icon={item.icon}
-              color={SECTION_COLORS[sectionOf(item)]}
+              color={markColor(item)}
             />
           ),
           name: item.name,

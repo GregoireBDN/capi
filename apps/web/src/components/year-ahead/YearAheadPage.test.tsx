@@ -60,14 +60,14 @@ const water = recurringItem({
   renewalDate: '2027-03-27',
 })
 
-function renderPage(modules: ModuleStateDto[] = []) {
+function renderPage(modules: ModuleStateDto[] = [], month?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   render(
     <QueryClientProvider client={client}>
       <ModulesProvider value={modules}>
-        <YearAheadPage />
+        <YearAheadPage month={month} />
       </ModulesProvider>
     </QueryClientProvider>,
   )
@@ -108,6 +108,12 @@ describe('YearAheadPage', () => {
       screen.getByRole('button', { name: /^Novembre 2027 : 420/ }),
     )
     expect(screen.getByText('Assurance exemple')).toBeInTheDocument()
+    expect(screen.queryByText('Eau exemple')).toBeNull()
+  })
+
+  it('opens on the month a line of Abonnements led to (#1878)', async () => {
+    renderPage([], '2027-11')
+    expect(await screen.findByText('Assurance exemple')).toBeInTheDocument()
     expect(screen.queryByText('Eau exemple')).toBeNull()
   })
 

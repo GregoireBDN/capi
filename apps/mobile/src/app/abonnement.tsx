@@ -55,7 +55,7 @@ import { EditorDock, ShareDock } from '#/subscriptions/panel/Docks'
 import { SharePage } from '#/subscriptions/panel/SharePage'
 import { useItemShare } from '#/subscriptions/panel/use-share'
 import { itemsQuery, fileProof, updateItem } from '#/subscriptions/queries'
-import { SECTIONS } from '#/subscriptions/sections'
+import { SECTIONS, toneOf } from '#/subscriptions/sections'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
@@ -66,7 +66,7 @@ import { PanelTop } from '#/ui/PanelTop'
 
 /**
  * One recurring item, a half panel: opened by its row on its editor
- * (#1253), or by a row of « À traiter » on its decision (`on=decision`),
+ * (#1253), or by a row of « À vérifier » on its decision (`on=decision`),
  * whose « Tout voir » turns to the editor; from someone's usual share, on
  * « Partager » (`on=share`, #1879).
  */
@@ -375,7 +375,7 @@ function Decision({
       <DecisionPage
         item={item}
         today={today}
-        color={theme[SECTIONS.renew.tone]}
+        color={theme[toneOf(item)]}
         amount={formatCents(item.typicalAmountCents)}
         facts={[
           `Payé ${everyWords(item.termMonths ?? DEFAULT_TERM)}`,
@@ -393,7 +393,7 @@ function Decision({
     <DecisionPage
       item={item}
       today={today}
-      color={theme[SECTIONS.news.tone]}
+      color={theme[toneOf(item)]}
       amount={amountText(item)}
       facts={[
         describeSchedule(item),

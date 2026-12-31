@@ -21,6 +21,7 @@ export function BigFigure({
   tone = 'plain',
   size = 'page',
   pill,
+  beside,
   aside,
   onOpen,
   children,
@@ -34,6 +35,8 @@ export function BigFigure({
   size?: keyof typeof SIZES
   /** A `FigurePill`. */
   pill?: ReactNode
+  /** A few muted words right after the figure: « 8 735 € par an ». */
+  beside?: string
   /** Beside the figure, at its end. */
   aside?: ReactNode
   /** Opens what the figure is made of. */
@@ -52,7 +55,11 @@ export function BigFigure({
       <View
         ref={passed}
         collapsable={false}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+        style={{
+          flexDirection: 'row',
+          alignItems: beside ? 'baseline' : 'center',
+          gap: beside ? 11 : 6,
+        }}
       >
         <T
           size={SIZES[size]}
@@ -66,6 +73,11 @@ export function BigFigure({
         >
           {value}
         </T>
+        {beside && (
+          <T size={16.5} color={theme.muted} tabular numberOfLines={1}>
+            {beside}
+          </T>
+        )}
         {onOpen && <ChevronRight size={24} color={theme.muted} />}
       </View>
     </>

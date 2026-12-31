@@ -1044,7 +1044,7 @@
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
-          18
+          16
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
           38

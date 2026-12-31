@@ -8,7 +8,8 @@ import { T } from './T'
 
 /**
  * A section's name on the page. With `onOpen` the whole line leads to the
- * section's page and ends with « Voir › », after `lead` (two initials);
+ * section's page and ends with « Voir › » (or `pill`), after `lead` (two
+ * initials);
  * `note` is a few muted words
  * under the name (« 3 comptes »); `count` is how many wait, right after
  * the name; `end` is the section's sum or a small key, at its end.
@@ -19,6 +20,7 @@ export function SectionTitle({
   count,
   end,
   lead,
+  pill = 'Voir',
   onOpen,
 }: {
   children: string
@@ -28,6 +30,8 @@ export function SectionTitle({
   end?: ReactNode
   /** In the « Voir › » pill, before the word. */
   lead?: ReactNode
+  /** The pill's words: « Voir », or the sum the page explains. */
+  pill?: string
   onOpen?: () => void
 }) {
   const theme = useTheme()
@@ -70,7 +74,7 @@ export function SectionTitle({
   return (
     <Press
       sink={0.98}
-      accessibilityLabel={`${children}, voir`}
+      accessibilityLabel={`${children}, ${pill.toLocaleLowerCase('fr')}`}
       onPress={onOpen}
       style={{
         minHeight: 44,
@@ -100,7 +104,7 @@ export function SectionTitle({
           allowFontScaling={false}
           style={lead ? { marginLeft: 6 } : undefined}
         >
-          Voir
+          {pill}
         </T>
         <ChevronRight size={16} color={theme.foreground} />
       </View>
