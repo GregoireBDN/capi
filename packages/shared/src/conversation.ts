@@ -277,15 +277,17 @@ export function operationsOf({
   categoryId,
   accountId,
   q,
-}: Record<
-  'month' | 'categoryId' | 'accountId' | 'q',
-  string | null
->): TransactionsSearch {
+  refund,
+}: Record<'month' | 'categoryId' | 'accountId' | 'q', string | null> & {
+  /** Left out by an API older than the app. */
+  refund?: boolean
+}): TransactionsSearch {
   return {
     month: month ?? ALL_MONTHS,
     ...(categoryId && { category: categoryId }),
     ...(accountId && { account: accountId }),
     ...(q && { q }),
+    ...(refund && { kind: 'refund' }),
   }
 }
 

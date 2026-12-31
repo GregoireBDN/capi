@@ -53,7 +53,7 @@ appId: ${APP_ID}
 - takeScreenshot: operations-5-operation
 - tapOn: 'Catégorie, Courses'
 - extendedWaitUntil:
-    visible: 'Dépense'
+    visible: 'Dépenses'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: operations-6-categorie

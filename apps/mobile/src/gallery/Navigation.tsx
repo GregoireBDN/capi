@@ -8,7 +8,9 @@ import {
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { useSharedValue } from 'react-native-reanimated'
 import { CountBadge } from '#/ui/CountBadge'
+import { FeedbackDrop } from '#/ui/FeedbackDrop'
 import { NavRow } from '#/ui/NavRow'
 import { TabBar } from '#/ui/TabBar'
 import { Shown } from './Frame'
@@ -49,6 +51,9 @@ export function Navigation() {
           />
         </View>
       </Shown>
+      <Shown title="Languette des testeurs">
+        <Drops />
+      </Shown>
       <Shown title="Lignes du menu">
         <View style={{ gap: 10 }}>
           <NavRow
@@ -74,5 +79,23 @@ export function Navigation() {
         </View>
       </Shown>
     </>
+  )
+}
+
+/** Asleep, then stretched, on the screen's own edge. */
+function Drops() {
+  const asleep = useSharedValue(0)
+  const open = useSharedValue(1)
+  return (
+    <View style={{ height: 130, marginHorizontal: -20 }}>
+      {[asleep, open].map((state, at) => (
+        <View
+          key={at}
+          style={{ position: 'absolute', right: 0, top: 32 + at * 66 }}
+        >
+          <FeedbackDrop open={state} />
+        </View>
+      ))}
+    </View>
   )
 }

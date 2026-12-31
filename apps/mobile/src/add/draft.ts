@@ -4,6 +4,7 @@ import {
   isTransactional,
 } from '@capi/shared/manual-entry'
 import type { EntryKind, MoneyDirection } from '@capi/shared/manual-entry'
+import { entryKinds } from '@capi/shared/category-sections'
 import type { Person, ShareDraft } from '@capi/shared/shares'
 import { EMPTY_SHARE } from '@capi/shared/shares'
 import type {
@@ -67,6 +68,17 @@ export function newDraft(
   }
 }
 
+/** Money received, not moved between the owner's accounts. */
+export const isMoneyIn = ({
+  kind,
+  direction,
+}: Pick<Draft, 'kind' | 'direction'>) =>
+  direction === 'in' && kind !== 'transfer'
+
+/** Money in filed in an expense category: a refund (#1834). */
+export const isRefundDraft = ({ kind, direction }: Draft) =>
+  kind === 'expense' && direction === 'in'
+
 /** Something was typed: closing asks first, and the phone keeps it. */
 export const isStarted = (draft: Draft) =>
   draft.amount !== '' || draft.label.trim() !== '' || draft.note.trim() !== ''
@@ -77,22 +89,28 @@ export interface Shortcut {
   category: CategoryDto
 }
 
+/** Four lines of two. */
 const SHORTCUTS = 8
 const HABITS = 4
 
-/** The web app's order: the usual labels, then the most used categories. */
+/**
+ * The web app's order: the usual labels, then the most used categories,
+ * which money in leaves out: all of them are under its labels.
+ */
 export function shortcutsOf(
-  categories: CategoryDto[],
+  categories: readonly CategoryDto[],
   suggestions: ManualSuggestionsDto | undefined,
-  kind: EntryKind = 'expense',
-): { shortcuts: Shortcut[]; all: CategoryDto[] } {
+  draft: Pick<Draft, 'kind' | 'direction'>,
+): Shortcut[] {
+  const moneyIn = isMoneyIn(draft)
+  const kinds = entryKinds(draft.kind, moneyIn)
   const order = suggestions?.categoryIds ?? []
   const rank = (id: string) => {
     const at = order.indexOf(id)
     return at === -1 ? order.length : at
   }
   const all = categories
-    .filter((category) => category.kind === kind && !category.archivedAt)
+    .filter((own) => kinds.includes(own.kind) && !own.archivedAt)
     .sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name))
   const habits = (suggestions?.items ?? [])
     .flatMap(({ label, categoryId }) => {
@@ -100,10 +118,11 @@ export function shortcutsOf(
       return category ? [{ label, category }] : []
     })
     .slice(0, HABITS)
+  if (moneyIn) return habits
   const rest = all
     .slice(0, SHORTCUTS - habits.length)
     .map((category) => ({ label: null, category }))
-  return { shortcuts: [...habits, ...rest], all }
+  return [...habits, ...rest]
 }
 
 /**

@@ -60,6 +60,7 @@ export function CodeShown({ code }: { code: string }) {
   return (
     <p
       data-testid="recovery-key"
+      data-secret
       className="grid grid-cols-4 gap-2 py-1 text-center font-mono text-sm font-semibold tracking-wider whitespace-nowrap select-all max-[359px]:gap-1 max-[359px]:text-[0.65rem] max-[359px]:tracking-normal"
     >
       {code.split('-').map((group, index) => (

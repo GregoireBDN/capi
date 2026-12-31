@@ -1,6 +1,7 @@
 import { usePathname } from 'expo-router'
 import { useScreenshotListener } from 'expo-screen-capture'
 import { Platform } from 'react-native'
+import { haptic } from '#/lib/haptics'
 import { useMe } from '#/lib/queries'
 import { toast } from '#/ui/Toast'
 import { tellAbout } from './page-picture'
@@ -8,8 +9,7 @@ import { tellAbout } from './page-picture'
 /**
  * A tester takes a screenshot the iPhone's way (#1687): a bubble offers to
  * tell what is wrong. The screenshot itself shows the amounts and stays in
- * their photos; Capi takes its own, covered. The one way in from a panel and
- * from the first minutes, which have no header.
+ * their photos; Capi takes its own, covered.
  */
 export function ScreenshotOffer() {
   const me = useMe()
@@ -23,7 +23,13 @@ function Offer() {
     toast({
       text: 'Un souci ici ?',
       tone: 'info',
-      action: { label: 'Le dire', run: () => void tellAbout(path) },
+      action: {
+        label: 'Le dire',
+        run: () => {
+          haptic.open()
+          void tellAbout(path)
+        },
+      },
     })
   })
   return null

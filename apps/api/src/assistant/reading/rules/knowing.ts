@@ -33,12 +33,16 @@ const SPENT = leaves(
   /\b(?:depens\w+|claqu\w+|cout\w+|lach\w+|flamb\w+|cram\w+|craqu\w+|achet\w+|achats?|pay\w+|paie|paies|laiss\w+|sorti\w*|sort|retir\w+|utilise\w*|prix|frais|courses|pleins?|command\w+|passages?|restos?|restaurants?)\b/,
 )
 const EARNED = leaves(
-  /\b(?:gagn\w+|salaires?|(?:ma|la|une|mes) paie|paye (?:de|du)|touche\w*|revenus?|rentrees?|rentre|encaiss\w+|recus?|recue|recois|recoit|verse|vire|aides?|allocations?|primes?|remboursements?)\b/,
+  /\b(?:gagn\w+|salaires?|(?:ma|la|une|mes) paie|paye (?:de|du)|touche\w*|revenus?|rentrees?|rentre|encaiss\w+|recus?|recue|recois|recoit|verse|vire|aides?|allocations?|primes?)\b/,
 )
 /** « La sécu m’a remboursé »: it came in, whoever paid it back. */
 const PAID_BACK = says(
   /\b(?:(?<!\bon )a|ont|ete|est ce que (?:j ai|on a)) (?:bien |deja |ete )*rembourse\w*\b/,
 )
+/** « Combien de remboursements »: a criterion, never a category (#1834). */
+const REFUNDS = says(/\bremboursements?\b/)
+/** « Combien m’a coûté le match »: money out, whatever else it says. */
+const NO_INCOME = says(/\b(?:depens\w+|coute\w*|match)\b/)
 const HAVE = says(
   /\b(?:soldes?|reste\w*|restant\w*|encore|avais|avait|j ai|il y a|y a|sur|dans|dispo\w*|contient)\b/,
 )
@@ -160,7 +164,7 @@ const OWNED: readonly Rule[] = [
     when: both(
       either(hasShop, hasCategory),
       asksWhether,
-      never(either(EARNED, PAID_BACK)),
+      never(either(EARNED, REFUNDS, PAID_BACK)),
     ),
   },
   {
@@ -262,12 +266,10 @@ const LOOKED_BACK: readonly Rule[] = [
     ),
   },
   {
-    intent: 'income',
-    when: both(
-      either(EARNED, PAID_BACK),
-      never(says(/\b(?:depens\w+|coute\w*|match)\b/)),
-    ),
+    intent: 'refunds',
+    when: both(either(REFUNDS, PAID_BACK), never(NO_INCOME)),
   },
+  { intent: 'income', when: both(EARNED, never(NO_INCOME)) },
   {
     intent: 'balances',
     when: both(hasAccount, HAVE, never(SPENT), never(LOOK)),

@@ -51,15 +51,15 @@ export const yesNoCases: readonly UseCase[] = [
   ['la CAF est arrivée ?', 'income', { cat: 'benefits', measure: 'done' }],
   [
     "j'ai été remboursé par la sécu ?",
-    'income',
+    'refunds',
     { shop: 'CPAM', measure: 'done' },
   ],
   [
     "est-ce que la sécu m'a remboursé",
-    'income',
+    'refunds',
     { shop: 'CPAM', measure: 'done' },
   ],
-  ["Amazon m'a remboursé ?", 'income', { shop: 'Amazon', measure: 'done' }],
+  ["Amazon m'a remboursé ?", 'refunds', { shop: 'Amazon', measure: 'done' }],
   [
     "j'ai pris l'avion cette année ?",
     'spending',

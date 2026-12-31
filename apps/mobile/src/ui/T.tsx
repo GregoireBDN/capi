@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import { Text } from 'react-native'
 import type { TextProps, TextStyle } from 'react-native'
+import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { useCovering } from '#/lib/covering'
 import { useTheme } from '#/lib/theme'
 import { coveredIn, hiddenIn } from './HiddenAmount'
@@ -48,7 +49,12 @@ export function T({
   const hidden = hiddenIn(props.children, color)
   const covering = useCovering()
   const shown = covering
-    ? coveredIn(props.children, color, covering)
+    ? // What one can copy is a code or a key: none of it on the picture.
+      coveredIn(
+        props.selectable ? HIDDEN_AMOUNT : props.children,
+        color,
+        covering,
+      )
     : (hidden?.drawn ?? props.children)
   return (
     <Text

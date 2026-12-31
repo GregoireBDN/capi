@@ -29,7 +29,7 @@ describe('the search an address asks for', () => {
     expect(
       searchOfParams({
         month: '2026-13',
-        kind: 'refund',
+        kind: 'gift',
         review: 'false',
         sort: 'random',
         q: '  ',

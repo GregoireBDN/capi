@@ -32,7 +32,7 @@ import {
   during,
   unread,
 } from './head-places'
-import { DiscreetKey, FeedbackKey, HeadDisc, SearchKey } from './HeadKeys'
+import { DiscreetKey, HeadDisc, SearchKey } from './HeadKeys'
 import { LineWords, Title, WholeWords } from './HeadTitle'
 
 const FIGURE = { size: 27, narrow: 23, line: 38 }
@@ -184,7 +184,6 @@ function Keys({
   alone: boolean
 }) {
   const top = useSafeAreaInsets().top
-  const { folded } = useContext(HeadStateContext) ?? { folded: false }
   const style = useAnimatedStyle(() => ({
     transform: [{ scale: during(fold.value, [0, 1], [1, SMALL_KEYS]) }],
   }))
@@ -203,9 +202,6 @@ function Keys({
         style,
       ]}
     >
-      <Leaving gone={folded}>
-        <FeedbackKey />
-      </Leaving>
       {search && (
         <Leaving gone={alone}>
           <SearchKey />

@@ -31,6 +31,7 @@ export const INTENTS = {
   owed: { kind: 'answer', module: 'shared-expenses' },
   search: { kind: 'answer' },
   income: { kind: 'answer' },
+  refunds: { kind: 'answer' },
   savings: { kind: 'answer' },
   envelopes: { kind: 'answer', module: 'envelopes' },
   investments: { kind: 'answer', module: 'investments' },

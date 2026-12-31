@@ -1,10 +1,11 @@
-import { KIND_LABELS, TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
+import { kindChoices, kindLabelOf } from '@capi/shared/refunds'
 import type { TransactionKind } from '@capi/shared/transaction-labels'
 import { Redirect, router } from 'expo-router'
 import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  Undo2,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
@@ -26,7 +27,8 @@ const LOOKS: Record<TransactionKind, { icon: LucideIcon; tone: Tone }> = {
 }
 
 /**
- * « Type »: Dépense, Revenu or Virement interne for the operations ticked in
+ * « Type »: Dépense (Remboursement for money in), Revenu or Virement
+ * interne for the operations ticked in
  * Opérations (`askKind`, #1510), which have no category: a category gives
  * its own kind (#368). One row each; a tap applies it and closes.
  */
@@ -40,11 +42,11 @@ export default function Kind() {
       <View style={{ ...PANEL_ROOM, flex: 1 }}>
         <PanelTop title="Type" about={asked.name} />
         <Card style={{ paddingVertical: 4 }}>
-          {TRANSACTION_KINDS.map((kind) => (
+          {kindChoices(asked.moneyIn).map(({ kind, refund }) => (
             <Press
               key={kind}
               sink={0.98}
-              accessibilityLabel={KIND_LABELS[kind]}
+              accessibilityLabel={kindLabelOf(kind, refund)}
               onPress={() => {
                 router.back()
                 asked.onPick(kind)
@@ -58,9 +60,12 @@ export default function Kind() {
                 alignItems: 'center',
               }}
             >
-              <Disc icon={LOOKS[kind].icon} color={theme[LOOKS[kind].tone]} />
+              <Disc
+                icon={refund ? Undo2 : LOOKS[kind].icon}
+                color={refund ? theme.chart3 : theme[LOOKS[kind].tone]}
+              />
               <T weight={500} style={{ flex: 1 }}>
-                {KIND_LABELS[kind]}
+                {kindLabelOf(kind, refund)}
               </T>
             </Press>
           ))}

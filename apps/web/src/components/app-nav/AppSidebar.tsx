@@ -92,7 +92,7 @@ export function AppSidebar({ user: guardUser }: { user?: UserDto }) {
         collapsible="icon"
         variant="inset"
         // Under the environment's strip, if any, and the header.
-        className="md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--example-band,0px)+var(--app-header))] md:pt-0"
+        className="[--sidebar-fade:var(--chrome-surface)] md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--example-band,0px)+var(--app-header))] md:pt-0"
       >
         {user && inSettings(pathname, isAdminAccount(user)) ? (
           <SettingsNav user={user} pathname={pathname} back={back} />

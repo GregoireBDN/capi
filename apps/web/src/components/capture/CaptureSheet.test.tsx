@@ -53,7 +53,6 @@ function setup(line = LINE) {
         line={line}
         categories={CATEGORIES}
         accounts={ACCOUNTS}
-        mostUsed={['food']}
         year="2026"
         busy={false}
         {...handlers}
