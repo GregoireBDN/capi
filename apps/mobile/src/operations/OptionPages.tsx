@@ -43,6 +43,30 @@ function splitValue(
   ].join(', ')
 }
 
+/** Its card above says who, when its category shares it (#1879). */
+function ShareRow({
+  item,
+  sharing: { usual, share, by },
+  onOpen,
+}: {
+  item: TransactionDto
+  sharing: Sharing
+  onOpen: () => void
+}) {
+  const theme = useTheme()
+  if (usual && by === 'mine') return null
+  const names = usual ? [] : share.people.map(({ name }) => name)
+  return (
+    <ValueRow
+      icon={HandCoins}
+      color={theme.chart2}
+      label={shareLabel(item, usual !== null)}
+      value={names.join(', ')}
+      onPress={onOpen}
+    />
+  )
+}
+
 /**
  * What only an operation that exists has (#398): its other account, who
  * shares it, its split. Each line opens its page; nothing is saved before
@@ -93,16 +117,11 @@ export function OptionRows({
           onPress={() => onOpen('counterpart')}
         />
       )}
-      {shareable && !(usual && sharing.by === 'mine') && (
-        <ValueRow
-          icon={HandCoins}
-          color={theme.chart2}
-          label={shareLabel(item, usual !== null)}
-          // Its card above says who, when its category shares it.
-          value={
-            usual ? '' : sharing.share.people.map(({ name }) => name).join(', ')
-          }
-          onPress={() => onOpen('share')}
+      {shareable && (
+        <ShareRow
+          item={item}
+          sharing={sharing}
+          onOpen={() => onOpen('share')}
         />
       )}
       <ValueRow

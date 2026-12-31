@@ -24085,6 +24085,66 @@
         ],
         "description": "Only items with this status. Default: every item."
       },
+      "RecurringShareInfoDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "bps": {
+            "type": "integer",
+            "nullable": true
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-13"
+          }
+        },
+        "required": [
+          "contactId",
+          "contactName",
+          "bps",
+          "amountCents",
+          "from"
+        ]
+      },
+      "RecurringCategoryPartDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "bps": {
+            "type": "integer",
+            "description": "Their part in basis points (4000 = 40 %)."
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "The first month shared."
+          }
+        },
+        "required": [
+          "contactId",
+          "contactName",
+          "bps",
+          "from"
+        ]
+      },
       "RecurringDirection": {
         "type": "string",
         "enum": [
@@ -24164,69 +24224,30 @@
           "count"
         ]
       },
-      "RecurringShareInfoDto": {
-        "type": "object",
-        "properties": {
-          "contactId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "contactName": {
-            "type": "string"
-          },
-          "bps": {
-            "type": "integer",
-            "nullable": true
-          },
-          "amountCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "from": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-13"
-          }
-        },
-        "required": [
-          "contactId",
-          "contactName",
-          "bps",
-          "amountCents",
-          "from"
-        ]
-      },
-      "RecurringCategoryPartDto": {
-        "type": "object",
-        "properties": {
-          "contactId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "contactName": {
-            "type": "string"
-          },
-          "bps": {
-            "type": "integer",
-            "description": "Their part in basis points (4000 = 40 %)."
-          },
-          "from": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "The first month shared."
-          }
-        },
-        "required": [
-          "contactId",
-          "contactName",
-          "bps",
-          "from"
-        ]
-      },
       "RecurringItemDto": {
         "type": "object",
         "properties": {
+          "share": {
+            "nullable": true,
+            "description": "Shared with a contact (#359): each charge from `from` on gets their share, a rate (`bps`, 5000 = half) or an amount.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringShareInfoDto"
+              }
+            ]
+          },
+          "categoryParts": {
+            "description": "The people its category is shared with (#1879), whose parts its charges take. Empty when it is shared on its own (`share`) or `justForMe`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringCategoryPartDto"
+            }
+          },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): its charges are left out of the sharing of their category."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -24484,27 +24505,6 @@
             "nullable": true,
             "description": "Prepaid items: the latest payment + the term (also `nextExpectedDate`). Null otherwise."
           },
-          "share": {
-            "nullable": true,
-            "description": "Shared with a contact (#359): each charge from `from` on gets their share, a rate (`bps`, 5000 = half) or an amount.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RecurringShareInfoDto"
-              }
-            ]
-          },
-          "categoryParts": {
-            "description": "The people its category is shared with (#1879), whose parts its charges take. Empty when it is shared on its own (`share`) or `justForMe`.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecurringCategoryPartDto"
-            }
-          },
-          "justForMe": {
-            "type": "boolean",
-            "description": "« Juste pour moi » (#1879): its charges are left out of the sharing of their category."
-          },
           "ownMonthlyEquivalentCents": {
             "type": "integer",
             "description": "The owner’s part of `monthlyEquivalentCents` (« ta part 50 % · 4,50 € / mois »); equal to it when not shared."
@@ -24519,6 +24519,9 @@
           }
         },
         "required": [
+          "share",
+          "categoryParts",
+          "justForMe",
           "id",
           "accountId",
           "accountName",
@@ -24569,9 +24572,6 @@
           "awaitingBankRow",
           "termMonths",
           "renewalDate",
-          "share",
-          "categoryParts",
-          "justForMe",
           "ownMonthlyEquivalentCents",
           "ownYearlyCostCents",
           "renewalReminder"

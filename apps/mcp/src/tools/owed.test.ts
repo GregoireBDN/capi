@@ -112,7 +112,6 @@ const item: ReceivableDto = {
   expenseCents: 9500,
   amountCents: 3167,
   billCents: null,
-  origin: 'manual',
   repaidCents: 0,
   leftCents: 3167,
   state: 'open',

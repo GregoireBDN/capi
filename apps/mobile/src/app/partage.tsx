@@ -13,7 +13,7 @@ import type {
   OwedCategoryDto,
   SharedCategoryDto,
 } from '#/api/types.gen'
-import { PanelNote } from '#/envelopes/PanelNote'
+import { PanelNote } from '#/ui/PanelNote'
 import { usePanelSave } from '#/envelopes/use-panel-save'
 import { categoryIcon } from '#/lib/icons'
 import { categoriesQuery } from '#/lib/queries'

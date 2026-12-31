@@ -1,7 +1,7 @@
 import { DEFAULT_TERM, everyWords } from '@capi/shared/subscription-follow'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { BadgeCheck, Check, SearchX } from 'lucide-react-native'
+import { SearchX } from 'lucide-react-native'
 import { useState } from 'react'
 import { Keyboard, ScrollView, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
@@ -28,7 +28,6 @@ import type {
   RecurringItemDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
-import { PanelNote } from '#/envelopes/PanelNote'
 import { haptic } from '#/lib/haptics'
 import { categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
@@ -52,13 +51,12 @@ import {
   SectionPage,
 } from '#/subscriptions/panel/Pages'
 import { IconPage } from '#/subscriptions/panel/IconPage'
+import { EditorDock, ShareDock } from '#/subscriptions/panel/Docks'
 import { SharePage } from '#/subscriptions/panel/SharePage'
 import { useItemShare } from '#/subscriptions/panel/use-share'
 import { itemsQuery, fileProof, updateItem } from '#/subscriptions/queries'
 import { SECTIONS } from '#/subscriptions/sections'
-import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
-import { KeyboardDock, SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
@@ -107,6 +105,14 @@ type Sending =
   | 'unshare'
   | null
 
+/** The page the panel opens on: the editor, or « Partager » (#1879). */
+const startOf = (
+  opened: string | undefined,
+): { detail: Detail; step: number } =>
+  opened === 'share'
+    ? { detail: 'share', step: 1 }
+    : { detail: 'category', step: 0 }
+
 function Editor({
   item,
   opened,
@@ -115,15 +121,15 @@ function Editor({
   /** On its `decision`, or on who shares it (`share`). */
   opened: string | undefined
 }) {
-  const sharing = opened === 'share'
+  const start = startOf(opened)
   const theme = useTheme()
   const today = currentDay()
   const categories = useQuery(categoriesQuery).data ?? []
   const [draft, setDraft] = useState(() => draftOf(item))
   // Once « Tout voir » is tapped the decision is left behind for good.
   const [decision, setDecision] = useState(opened === 'decision')
-  const [detail, setDetail] = useState<Detail>(sharing ? 'share' : 'category')
-  const [step, setStep] = useState(sharing ? 1 : 0)
+  const [detail, setDetail] = useState<Detail>(start.detail)
+  const [step, setStep] = useState(start.step)
   const [sending, setSending] = useState<Sending>(null)
   const [error, setError] = useState<string | null>(null)
   const busy = sending !== null
@@ -311,38 +317,26 @@ function Editor({
         {pages[detail]}
       </PanelPages>
       {step === 0 && (
-        <KeyboardDock>
-          <Button
-            icon={Check}
-            label="Enregistrer"
-            busy={sending === 'save'}
-            disabled={invalid || busy || !changed}
-            onPress={() =>
-              void send('save', body, (saved) => ({
-                text: savedMessage(saved),
-              }))
-            }
-          />
-          {item.status === 'suggested' && (
-            <Button
-              kind="quiet"
-              icon={BadgeCheck}
-              label="Confirmer"
-              busy={sending === 'confirm'}
-              disabled={invalid || busy}
-              onPress={() => status('confirm', 'confirmed', body)}
-            />
-          )}
-        </KeyboardDock>
+        <EditorDock
+          sending={sending}
+          changed={changed}
+          invalid={invalid}
+          onSave={() =>
+            void send('save', body, (saved) => ({ text: savedMessage(saved) }))
+          }
+          onConfirm={
+            item.status === 'suggested'
+              ? () => status('confirm', 'confirmed', body)
+              : undefined
+          }
+        />
       )}
       {step === 1 && detail === 'share' && (
-        <SaveDock
-          busy={sending === 'share'}
-          disabled={!share.ready || busy}
-          onSave={() => void act('share', share.save)}
-          deleteLabel="Ne plus partager"
-          onDelete={share.stop && (() => void act('unshare', share.stop!))}
-          above={<PanelNote>{error}</PanelNote>}
+        <ShareDock
+          share={share}
+          sending={sending}
+          error={error}
+          onSend={(kind, run) => void act(kind, run)}
         />
       )}
     </Sheet>

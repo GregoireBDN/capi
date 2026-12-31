@@ -6,7 +6,6 @@ import type { TextInputInstance } from 'react-native'
 import { createAdditionKey } from '@capi/shared/addition-key'
 import { currentDay } from '@capi/shared/calendar'
 import { entryKinds } from '@capi/shared/category-sections'
-import { byAfter } from '@capi/shared/category-sharing'
 import { defaultDirection } from '@capi/shared/manual-entry'
 import type { EntryKind } from '@capi/shared/manual-entry'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
@@ -26,13 +25,13 @@ import type { Shortcut } from '#/add/draft'
 import { addingOf, cardFor } from '#/add/entry'
 import { MyPart } from '#/add/MyPart'
 import { OptionsPage } from '#/add/OptionsPage'
+import { OtherShare } from '#/add/OtherShare'
 import { PeoplePicker } from '#/add/PeoplePicker'
 import { contactsQuery, fileReceipt, suggestionsQuery } from '#/add/queries'
 import type { Receipt } from '#/add/receipt'
 import { add, announce } from '#/add/save'
 import { useDraft, useEntry } from '#/add/use-add'
 import { haptic } from '#/lib/haptics'
-import { ShareFields } from '#/operations/SharePage'
 import { saveFailure } from '#/lib/session-fetch'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { PanelPages } from '#/ui/PanelPages'
@@ -273,23 +272,13 @@ export default function Add() {
         />
       )}
       {detour === 'share' && (
-        <Detour
-          title={entry.split.usual ? 'Partager autrement' : 'Partager'}
-          onBack={back}
+        <OtherShare
+          entry={entry}
+          contacts={contacts}
           dock={validate}
-        >
-          <ShareFields
-            totalCents={entry.cents}
-            draft={entry.split.share}
-            contacts={contacts}
-            onChange={(share) =>
-              change({
-                share,
-                justForMe: byAfter(share, entry.split.usual) === 'mine',
-              })
-            }
-          />
-        </Detour>
+          onChange={change}
+          onBack={back}
+        />
       )}
     </Sheet>
   )
