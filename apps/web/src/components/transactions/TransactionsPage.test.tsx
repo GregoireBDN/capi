@@ -343,11 +343,15 @@ function monthBar() {
   return within(bar)
 }
 
-/** An open popover (portaled out of the bar), found by its label. */
+/** An open popover or dialog (portaled out of the bar), by its name. */
 async function picker(label: string) {
   const dialog = await waitFor(() => {
-    const found = document.querySelector<HTMLElement>(
-      `[role="dialog"][aria-label="${label}"]`,
+    const found = [
+      ...document.querySelectorAll<HTMLElement>('[role="dialog"]'),
+    ].find(
+      (one) =>
+        one.getAttribute('aria-label') === label ||
+        one.querySelector('[data-slot=dialog-title]')?.textContent === label,
     )
     if (!found) throw new Error(`No « ${label} » picker`)
     return found

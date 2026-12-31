@@ -17,7 +17,7 @@ const TrailingUnderContext = createContext(false)
 
 export const TrailingUnderProvider = TrailingUnderContext.Provider
 
-/** True when the keys sit under the title: they draw small (`YearTitleKeys`). */
+/** True when the keys sit under the title: they may draw smaller. */
 export function useTrailingUnder(): boolean {
   return useContext(TrailingUnderContext)
 }

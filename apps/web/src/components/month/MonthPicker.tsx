@@ -4,7 +4,7 @@ import { CalendarIcon, CalendarRangeIcon } from 'lucide-react'
 import { useState } from 'react'
 import { currentMonth, formatMonth, shiftMonth } from '@capi/shared/calendar'
 import { coverageQuery } from './coverage'
-import { YearLine } from './YearLine'
+import { YearTurn } from './YearTurn'
 
 /** Oldest year the picker offers when there is no data before it. */
 const YEARS_BACK = 5
@@ -72,7 +72,7 @@ export interface MonthPickerPanelProps {
   wholeYear?: WholeYearEntry
   /**
    * The phone's bottom sheet (the owner's « A · Cartes », 2026-12-18): the
-   * years in one line (`YearLine`), the shortcuts
+   * year big, its thin ‹ › (`YearTurn`), the shortcuts
    * side by side at the bottom, under the thumb.
    */
   large?: boolean
@@ -84,7 +84,7 @@ interface PickerYearProps {
   max: string
   monthsWithData: ReadonlySet<string>
   firstYear: number
-  /** The year shown, chosen in its line (`PickerBody` keeps it). */
+  /** The year shown, turned by its ‹ › (`PickerBody` keeps it). */
   year: number
   onYearChange: (year: number) => void
   onSelect: (month: string) => void
@@ -109,7 +109,7 @@ function PickerYear({
 
   return (
     <div className={large ? 'space-y-3' : 'space-y-2'}>
-      <YearLine
+      <YearTurn
         year={year}
         first={Math.min(firstYear, year)}
         last={Number(max.slice(0, 4))}
@@ -224,6 +224,7 @@ function PickerBody({
             outline={!large}
             variant="secondary"
             iconStart={<CalendarRangeIcon />}
+            aria-label={`Toute l’année ${year}`}
             aria-pressed={yearChosen}
             data-slot="whole-year"
             className={cn(
@@ -235,7 +236,6 @@ function PickerBody({
             onClick={() => wholeYear.onSelect(year)}
           >
             {large ? 'Toute l’année' : `Toute l’année ${year}`}
-            {large && <span className="sr-only"> {year}</span>}
           </Button>
         )}
         {shortcuts.map((shortcut) => (

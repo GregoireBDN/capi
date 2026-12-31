@@ -5,7 +5,7 @@ import { formatMonth } from '@capi/shared/calendar'
 import { monthsOf, yearOf } from '#/lib/months'
 import { Button } from './Button'
 import { YearCalendar } from './YearCalendar'
-import { YearLine } from './YearLine'
+import { YearTurn } from './YearTurn'
 
 export interface MonthPickerProps {
   /** The month shown; null when a whole year is. */
@@ -28,7 +28,7 @@ export interface MonthPickerProps {
   onAll?: () => void
 }
 
-/** The years in a line, the months of one, the shortcuts under the thumb. */
+/** A year and its ‹ ›, its months, the shortcuts under the thumb. */
 export function MonthPicker({
   month,
   year: shown,
@@ -47,7 +47,7 @@ export function MonthPicker({
   const now = strict || max < current ? max : current
   return (
     <View style={{ gap: 18 }}>
-      <YearLine
+      <YearTurn
         year={year}
         first={Math.min(firstYear, year)}
         last={yearOf(max)}

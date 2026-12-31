@@ -1,7 +1,8 @@
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -99,7 +100,7 @@ export function MonthTitleLabel({
       first={first}
       only={only}
       open={open}
-      large={isMobile}
+      large
       onSelect={select}
       allDates={
         allDates && {
@@ -123,8 +124,10 @@ export function MonthTitleLabel({
   )
 
   // On a phone, a bottom sheet with its grabber, like the date fields
-  // (owner's « A · Grille et deux touches », 2026-12-18); a popover on a
-  // computer.
+  // (owner's « A · Grille et deux touches », 2026-12-18); on a
+  // computer a dialog in the middle of the screen (the owner, 2026-12-31:
+  // « un fond comme une modale », « au centre de l’écran »).
+  const title = wholeYear ? 'Choisir un mois ou l’année' : 'Choisir un mois'
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={setOpen}>
@@ -133,9 +136,7 @@ export function MonthTitleLabel({
           side="bottom"
           className="gap-0 data-[side=bottom]:pt-[1.5rem] data-[side=bottom]:px-[max(1rem,env(safe-area-inset-left))] data-[side=bottom]:pb-[calc(1rem+env(safe-area-inset-bottom))]"
         >
-          <SheetTitle className="sr-only">
-            {wholeYear ? 'Choisir un mois ou l’année' : 'Choisir un mois'}
-          </SheetTitle>
+          <SheetTitle className="sr-only">{title}</SheetTitle>
           <SheetDescription className="sr-only">
             Les mois avec des opérations portent un point.
           </SheetDescription>
@@ -146,18 +147,14 @@ export function MonthTitleLabel({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        align="start"
-        // Off the window's edge when the month is at the line's end.
-        collisionPadding={12}
-        className="w-[min(15rem,calc(100vw-2rem))] p-0"
-        aria-label="Choisir un mois"
-      >
-        {/* The phone sheet's pale blue: the months' white discs show on it. */}
-        <div className="panel-surface rounded-card p-4">{panel}</div>
-      </PopoverContent>
-    </Popover>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent aria-describedby={undefined} className="gap-3">
+        <DialogTitle className="justify-center pl-[48px] font-semibold">
+          {title}
+        </DialogTitle>
+        <div>{panel}</div>
+      </DialogContent>
+    </Dialog>
   )
 }

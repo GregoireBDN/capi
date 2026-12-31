@@ -39,7 +39,7 @@ appId: ${APP_ID}
 # The month under the title opens the picker, the one way to another month.
 - tapOn: '.*choisir un mois'
 - extendedWaitUntil:
-    visible: 'Ce mois|Dernier mois'
+    visible: 'Année précédente'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-4-mois
