@@ -286,7 +286,13 @@ describe('App shell sidebar (≥ md)', () => {
         .getByRole('link', { name: 'Menu' })
         .compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1)
+    // The other one is a phone's: the header's wheel, beside the eye.
+    const [wheel, ...others] = [
+      ...document.querySelectorAll('a[href="/settings"]'),
+    ].filter((link) => link !== settings)
+    expect(others).toEqual([])
+    expect(wheel).toHaveAttribute('data-head-key', 'settings')
+    expect(wheel).toHaveClass('md:hidden')
     const fold = screen.getByRole('button', { name: 'Réduire le menu' })
     expect(
       settings.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING,
