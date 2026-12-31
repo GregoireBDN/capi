@@ -29,6 +29,7 @@ export function PageHeader({
   back,
   bare = false,
   search = true,
+  field,
 }: {
   title: string
   subtitle?: string
@@ -49,6 +50,12 @@ export function PageHeader({
   bare?: boolean
   /** The magnifier: not on the home screen, which has the field itself. */
   search?: boolean
+  /**
+   * The page's own field in small, which takes the title's place on the
+   * folded line once the page's (`useHeadField`) has slid under it. No
+   * figure goes there then.
+   */
+  field?: ReactNode
 }) {
   const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
@@ -64,6 +71,7 @@ export function PageHeader({
       group={group}
       back={back}
       search={search}
+      field={field}
     />,
   )
   usePinned('tabs', group?.tabs ?? null)

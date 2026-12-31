@@ -12,6 +12,7 @@ import Animated, {
 import type { SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { headWords } from '@capi/shared/head-figure'
+import type { HeadFigure } from '@capi/shared/head-figure'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
@@ -50,6 +51,8 @@ export interface HeadBarProps {
   group?: HeadGroup
   back?: HeadBack
   search: boolean
+  /** The page's own field, which takes the title's place on the line. */
+  field?: ReactNode
 }
 
 /**
@@ -64,6 +67,27 @@ export function HeadBar(props: HeadBarProps) {
   return state && <Bar {...props} {...state} />
 }
 
+/** What the folded line says: its few words, and the page's figure. */
+function sayings({
+  group,
+  field,
+  words,
+  under,
+  passed,
+}: Pick<HeadBarProps, 'group' | 'field' | 'words'> & {
+  under: ReactNode
+  passed: HeadFigure | null
+}) {
+  // What the group offers keeps the figure's place, the field the line's.
+  const figure = group || field ? null : passed
+  const said = headWords({
+    figure,
+    month: Boolean(under),
+    words,
+  })
+  return { said, value: figure?.value }
+}
+
 function Bar({
   title,
   tile,
@@ -72,23 +96,18 @@ function Bar({
   group,
   back,
   search,
+  field,
   fold,
   folded,
   figure: passed,
+  joined,
   under,
 }: HeadBarProps & HeadState) {
   const { width } = useWindowDimensions()
   const [side, setSide] = useState(TILE)
   const [end, setEnd] = useState(0)
   const [drawn, setDrawn] = useState(0)
-  // What the group offers keeps the figure's place.
-  const figure = group ? null : passed
-  const said = headWords({
-    figure,
-    month: Boolean(under),
-    words,
-  })
-  const value = figure?.value
+  const { said, value } = sayings({ group, field, words, under, passed })
   const taken = group ? end * SMALL_KEYS : value ? drawn : 0
   const from = EDGE + (tile ? SMALL_TILE + GAP : 0)
   return (
@@ -112,6 +131,7 @@ function Bar({
         tall={Boolean(under || subtitle)}
         two={said !== null || Boolean(under)}
         title={title}
+        gone={joined}
         whole={<WholeWords under={under} subtitle={subtitle} />}
         line={<LineWords said={said} under={under} narrow={width < NARROW} />}
       />
@@ -120,6 +140,14 @@ function Bar({
           {group.end}
         </End>
       )}
+      <Field
+        fold={fold}
+        here={folded && joined}
+        from={from}
+        to={endOfLine(0, false) + GAP}
+      >
+        {field}
+      </Field>
       <Figure
         fold={fold}
         value={folded && value ? value : null}
@@ -344,6 +372,57 @@ function End({
   )
 }
 
+/** The page's field, which slides in the same way as the title leaves. */
+function Field({
+  fold,
+  here,
+  from,
+  to,
+  children,
+}: {
+  fold: SharedValue<number>
+  here: boolean
+  /** Its room on the line, from the left and from the right. */
+  from: number
+  to: number
+  children: ReactNode
+}) {
+  const top = useSafeAreaInsets().top
+  const style = useAnimatedStyle(() => ({ opacity: fold.value }))
+  if (!children) return null
+  return (
+    <Animated.View
+      {...unread(!here)}
+      style={[
+        {
+          position: 'absolute',
+          left: from,
+          right: to,
+          top: top + MIDDLE.line - KEY / 2,
+          height: KEY,
+          justifyContent: 'center',
+        },
+        style,
+      ]}
+    >
+      <Sliding here={here}>{children}</Sliding>
+    </Animated.View>
+  )
+}
+
+/** Comes up in its place while it is `here`, goes back down after. */
+function Sliding({ here, children }: { here: boolean; children: ReactNode }) {
+  const seen = useSharedValue(here ? 1 : 0)
+  useEffect(() => {
+    seen.value = withTiming(here ? 1 : 0, SLIDE)
+  }, [seen, here])
+  const style = useAnimatedStyle(() => ({
+    opacity: seen.value,
+    transform: [{ translateY: (1 - seen.value) * FIGURE.line * 0.7 }],
+  }))
+  return <Animated.View style={style}>{children}</Animated.View>
+}
+
 /** The page's figure, which slides in once the page's own is under it. */
 function Figure({
   fold,
@@ -362,14 +441,7 @@ function Figure({
   const [last, setLast] = useState(value)
   if (value && value !== last) setLast(value)
   const here = value !== null
-  const seen = useSharedValue(here ? 1 : 0)
-  useEffect(() => {
-    seen.value = withTiming(here ? 1 : 0, SLIDE)
-  }, [seen, here])
-  const style = useAnimatedStyle(() => ({
-    opacity: seen.value * fold.value,
-    transform: [{ translateY: (1 - seen.value) * FIGURE.line * 0.7 }],
-  }))
+  const style = useAnimatedStyle(() => ({ opacity: fold.value }))
   return (
     <View
       {...unread(!here)}
@@ -384,17 +456,19 @@ function Figure({
       }}
     >
       <Animated.View style={style}>
-        <T
-          size={width < NARROW ? FIGURE.narrow : FIGURE.size}
-          weight="figure"
-          tabular
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          maxFontSizeMultiplier={1}
-          style={{ lineHeight: FIGURE.line, textAlign: 'right' }}
-        >
-          {last}
-        </T>
+        <Sliding here={here}>
+          <T
+            size={width < NARROW ? FIGURE.narrow : FIGURE.size}
+            weight="figure"
+            tabular
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1}
+            style={{ lineHeight: FIGURE.line, textAlign: 'right' }}
+          >
+            {last}
+          </T>
+        </Sliding>
       </Animated.View>
     </View>
   )

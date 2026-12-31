@@ -18,6 +18,8 @@ export interface HeadState {
   folded: boolean
   /** The page's figure, once it has slid under the header. */
   figure: HeadFigure | null
+  /** The page's own field has slid under it. */
+  joined: boolean
   /** What the page pinned with `Pinned`, drawn under the title. */
   under: ReactNode
 }

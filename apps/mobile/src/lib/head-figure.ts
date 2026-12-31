@@ -23,25 +23,20 @@ export interface HeadWatch {
   line: number
   /** A figure slid under the header, or came back in sight (null). */
   tell: (id: string, figure: PassedFigure | null) => void
+  /** The page's own field did: its header draws it (`field`), or not. */
+  join: (gone: boolean) => void
 }
 
 /** Null where there is no such header: a panel, the gallery. */
 export const HeadWatchContext = createContext<HeadWatch | null>(null)
 
 /**
- * The page's header shows `figure` once the view that takes the ref has
- * slid under it (« Le chiffre te suit », #1838; the rule is
- * `@capi/shared/head-figure`). Read as the page moves, on the phone's own
+ * Where the view that takes the ref stands on the page once it has slid
+ * under the header, else null. Read as the page moves, on the phone's own
  * thread: only the passage is told.
  */
-export function useHeadFigure(
-  { value, name, leads }: HeadFigure,
-  /** Off: this one is never shown in the header. */
-  on = true,
-) {
-  const watch = useContext(HeadWatchContext)
+function useSlidUnder(watch: HeadWatch | null) {
   const ref = useAnimatedRef<Box>()
-  const id = useId()
   const [at, setAt] = useState<number | null>(null)
   const page = watch?.page
   const moved = watch?.moved
@@ -63,12 +58,46 @@ export function useHeadFigure(
     },
     [line, looks, moved, page],
   )
+  return { ref, at }
+}
+
+/**
+ * The page's header shows `figure` once the view that takes the ref has
+ * slid under it (« Le chiffre te suit », #1838; the rule is
+ * `@capi/shared/head-figure`).
+ */
+export function useHeadFigure(
+  { value, name, leads }: HeadFigure,
+  /** Off: this one is never shown in the header. */
+  on = true,
+) {
+  const watch = useContext(HeadWatchContext)
+  const { ref, at } = useSlidUnder(watch)
+  const id = useId()
   const tell = watch?.tell
   useEffect(() => {
     if (!tell || !on || at === null) return
     tell(id, { at, value, name, leads })
     return () => tell(id, null)
   }, [tell, id, on, at, value, name, leads])
+  return ref
+}
+
+/**
+ * The page's own field (the home's « Demander à Capi », #1869): once the
+ * view that takes the ref has slid under the header, the header draws its
+ * small copy (`PageHeader`'s `field`) in place of its title.
+ */
+export function useHeadField() {
+  const watch = useContext(HeadWatchContext)
+  const { ref, at } = useSlidUnder(watch)
+  const join = watch?.join
+  const gone = at !== null
+  useEffect(() => {
+    if (!join || !gone) return
+    join(true)
+    return () => join(false)
+  }, [join, gone])
   return ref
 }
 

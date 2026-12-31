@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { dayNumber, longDay, shortMonth, weekday } from '#/lib/days'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
+import { AskCapiKey } from '#/search/AskField'
 import { T } from '#/ui/T'
 
 /**
@@ -17,6 +18,7 @@ export function HomeHeader() {
       title="Tableau de bord"
       subtitle={weekday(day)}
       search={false}
+      field={<AskCapiKey small />}
       picture={
         <View
           accessible

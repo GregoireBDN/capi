@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { APP_SCROLL_ID } from './app-scroll'
 import { FoldScrub } from './fold-scrub'
-import { useHeadFigure } from './head-figure'
+import { useHeadPassed } from './head-figure'
 
 /** How tall the page's header is, for what sticks under it. */
 export const PAGE_HEADER_HEIGHT = '--page-header'
@@ -21,8 +21,8 @@ const COMPUTER = '(width >= 48rem)'
  * alone gets smaller), so folding moves nothing in the page. On a phone a
  * page let go half way goes on to one end or the other.
  *
- * `figure`: what a phone's folded header shows of the page
- * (`useHeadFigure`).
+ * `figure`, `field`: what a phone's folded header takes from the page
+ * (`useHeadPassed`).
  *
  * `group`: the one shown of a page's groups, each at its top.
  */
@@ -80,7 +80,7 @@ export function usePinnedHeader(group?: string) {
     }
   }, [])
   useGroupStart(group, header, bar)
-  return { header, bar, figure: useHeadFigure(header, bar) }
+  return { header, bar, ...useHeadPassed(header, bar) }
 }
 
 /**

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { passedFigure, useHeadFigure } from './head-figure'
+import { passedField, passedFigure, useHeadPassed } from './head-figure'
 import { headLine, useLeaving } from './head-line'
 
 /** jsdom lays nothing out: `bottoms` are where the marks end, in px. */
@@ -9,7 +9,7 @@ function page(marks: string, bottoms: number[]): HTMLElement {
   scroller.id = 'app-scroll'
   scroller.innerHTML = marks
   scroller
-    .querySelectorAll<HTMLElement>('[data-head-figure]')
+    .querySelectorAll<HTMLElement>('[data-head-figure], [data-head-joins]')
     .forEach((el, index) => {
       el.getBoundingClientRect = () =>
         new DOMRect(0, bottoms[index] - 20, 100, 20)
@@ -62,7 +62,21 @@ describe('passedFigure', () => {
   })
 })
 
-describe('useHeadFigure', () => {
+describe('passedField', () => {
+  const ASK = '<button data-head-joins>Demander à Capi</button>'
+
+  it('is so once the page’s own has gone under the line', () => {
+    expect(passedField(page(ASK, [100]), LINE)).toBe(false)
+    document.body.innerHTML = ''
+    expect(passedField(page(ASK, [40]), LINE)).toBe(true)
+  })
+
+  it('is never so on a page without a field', () => {
+    expect(passedField(page(TWO, [-300, 10]), LINE)).toBe(false)
+  })
+})
+
+describe('useHeadPassed', () => {
   async function shown(folded: string | null, computer = false) {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       () => ({ matches: computer }) as MediaQueryList,
@@ -73,7 +87,7 @@ describe('useHeadFigure', () => {
     bar.getBoundingClientRect = () => new DOMRect(0, 0, 390, LINE)
     if (folded !== null) header.setAttribute('data-folded', folded)
     const hook = renderHook(() =>
-      useHeadFigure({ current: header }, { current: bar }),
+      useHeadPassed({ current: header }, { current: bar }),
     )
     const settled = () =>
       act(
@@ -84,20 +98,20 @@ describe('useHeadFigure', () => {
   }
 
   it('says nothing before the header is one line, nor on a computer', async () => {
-    expect((await shown(null)).hook.result.current).toBeNull()
+    expect((await shown(null)).hook.result.current.figure).toBeNull()
     document.body.innerHTML = ''
-    expect((await shown('')).hook.result.current).toBeNull()
+    expect((await shown('')).hook.result.current.figure).toBeNull()
     document.body.innerHTML = ''
-    expect((await shown('done', true)).hook.result.current).toBeNull()
+    expect((await shown('done', true)).hook.result.current.figure).toBeNull()
   })
 
   it('follows the figure when it changes under the reader', async () => {
     const { hook, scroller, settled } = await shown('done')
-    expect(hook.result.current?.value).toBe('120 €')
+    expect(hook.result.current.figure?.value).toBe('120 €')
     scroller.querySelector('[data-head-figure]')!.textContent = '••• €'
     await settled()
     await settled()
-    expect(hook.result.current?.value).toBe('••• €')
+    expect(hook.result.current.figure?.value).toBe('••• €')
   })
 })
 
@@ -127,6 +141,14 @@ describe('headLine', () => {
     expect(headLine({ figure: day, description: month }).words).toBe(
       'Lundi 28 déc.',
     )
+  })
+
+  it('gives the line to the page’s field, never to a figure too', () => {
+    expect(said({ figure, field: true, description: 'Jeudi' })).toEqual({
+      value: null,
+      words: null,
+      on: ['two-lines', 'shows', 'field'],
+    })
   })
 
   it('names the figure on a page without a month', () => {

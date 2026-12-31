@@ -155,6 +155,7 @@ function useHead(line: number) {
   )
   const [passed] = useState(() => new Map<string, PassedFigure>())
   const [figure, setFigure] = useState<HeadFigure | null>(left?.figure ?? null)
+  const [joined, join] = useState(left?.field ?? false)
   const tell = useCallback(
     (id: string, one: PassedFigure | null) => {
       if (one) passed.set(id, one)
@@ -186,15 +187,17 @@ function useHead(line: number) {
         leads: figure.leads,
         value: figure.value && HIDDEN_AMOUNT,
       },
+      field: joined,
     }),
-    [moved, farthest, figure],
+    [moved, farthest, figure, joined],
   )
   useKeepPlace(stands)
   const watch = useMemo(
-    () => ({ page, moved, looks, line, tell }),
-    [page, moved, looks, line, tell],
+    () => ({ page, moved, looks, line, tell, join }),
+    [page, moved, looks, line, tell, join],
   )
-  return { page, watch, state: { fold, folded, figure }, scrolled, left, rows }
+  const state = { fold, folded, figure, joined }
+  return { page, watch, state, scrolled, left, rows }
 }
 
 /**

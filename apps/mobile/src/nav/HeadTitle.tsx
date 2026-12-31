@@ -27,6 +27,7 @@ export function Title({
   endRoom,
   tall,
   two,
+  gone,
   title,
   whole,
   line,
@@ -43,6 +44,8 @@ export function Title({
   /** Something is under it: whole, then folded. */
   tall: boolean
   two: boolean
+  /** On the folded line, the page's field has taken its place. */
+  gone: boolean
   title: string
   whole: ReactNode
   line: ReactNode
@@ -65,14 +68,21 @@ export function Title({
       ],
     }
   })
+  const left = useSharedValue(gone ? 1 : 0)
+  useEffect(() => {
+    left.value = withTiming(gone ? 1 : 0, SLIDE)
+  }, [left, gone])
   const small = TITLE.small / TITLE.size
   const bigText = useAnimatedStyle(() => ({
     opacity: during(fold.value, [0.6, 0.75], [1, 0]),
     transform: [{ scale: during(fold.value, [0, 1], [1, small]) }],
   }))
   const smallText = useAnimatedStyle(() => ({
-    opacity: during(fold.value, [0.45, 0.6], [0, 1]),
-    transform: [{ scale: during(fold.value, [0, 1], [1 / small, 1]) }],
+    opacity: during(fold.value, [0.45, 0.6], [0, 1]) * (1 - left.value),
+    transform: [
+      { translateY: -10 * left.value },
+      { scale: during(fold.value, [0, 1], [1 / small, 1]) },
+    ],
   }))
   const above = useAnimatedStyle(() => ({
     opacity: during(fold.value, [0.3, 0.7], [1, 0]),
@@ -82,7 +92,8 @@ export function Title({
     ],
   }))
   const below = useAnimatedStyle(() => ({
-    opacity: during(fold.value, [0.6, 1], [0, 1]) * both.value,
+    opacity:
+      during(fold.value, [0.6, 1], [0, 1]) * both.value * (1 - left.value),
   }))
   const start = { position: 'absolute', transformOrigin: 'left top' } as const
   return (

@@ -1,6 +1,6 @@
 import { ArrowUp, MessageCirclePlus, Search } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import type { TextInputProps } from 'react-native'
 import Animated, { ZoomIn } from 'react-native-reanimated'
 import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
@@ -10,30 +10,39 @@ import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
-import { face, LARGEST_TEXT, T } from '#/ui/T'
+import { face, LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
 
 const ASK_CAPI = 'Demander à Capi'
 export const FIELD = 56
 const KEY = 40
+/** In the folded header: as high as its keys. */
+const SMALL_FIELD = 40
 
 /** The white pill: the panel's fields and the home screen's way to them. */
-export function FieldPill({ children }: { children: ReactNode }) {
+export function FieldPill({
+  small = false,
+  children,
+}: {
+  small?: boolean
+  children: ReactNode
+}) {
   const theme = useTheme()
+  const height = small ? SMALL_FIELD : FIELD
   return (
     <View
       style={{
-        height: FIELD,
-        borderRadius: FIELD / 2,
-        paddingLeft: 18,
+        height,
+        borderRadius: height / 2,
+        paddingLeft: small ? 13 : 18,
         paddingRight: 8,
-        gap: 12,
+        gap: small ? 8 : 12,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: theme.card,
-        boxShadow: theme.shadow,
+        backgroundColor: small ? theme.headKey : theme.card,
+        boxShadow: small ? theme.keyShadow : theme.shadow,
       }}
     >
-      <Search size={21} color={theme.primary} />
+      <Search size={small ? 18 : 21} color={theme.primary} />
       {children}
     </View>
   )
@@ -123,21 +132,31 @@ export function AskField({
 /**
  * The home screen's way to the assistant and the search (#1670, the
  * owner's « Un champ en haut », 2026-12-29), drawn as the panel's field.
+ * `small`: its copy in the folded header (#1869).
  */
-export function AskCapiKey() {
+export function AskCapiKey({ small = false }: { small?: boolean }) {
   const theme = useTheme()
+  // On the narrowest phones, one word beside the header's keys.
+  const short = useWindowDimensions().width < 360 && small
   return (
     <Press
       sink={0.98}
+      hitSlop={small ? 4 : undefined}
       accessibilityLabel={ASK_CAPI}
       onPress={() => {
         haptic.open()
         router.push('/rechercher')
       }}
     >
-      <FieldPill>
-        <T size={18} color={theme.muted}>
-          {ASK_CAPI}
+      <FieldPill small={small}>
+        <T
+          size={small ? 16 : 18}
+          color={theme.muted}
+          numberOfLines={1}
+          maxFontSizeMultiplier={small ? TIGHT_TEXT : undefined}
+          style={{ flexShrink: 1 }}
+        >
+          {short ? 'Demander' : ASK_CAPI}
         </T>
       </FieldPill>
     </Press>

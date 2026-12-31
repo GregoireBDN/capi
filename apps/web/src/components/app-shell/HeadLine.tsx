@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { HIDDEN_AMOUNT } from '@capi/ui/lib/discreet'
 
 /**
@@ -13,6 +14,16 @@ export function HeadWords({ words }: { words: string | null }) {
       {words}
     </p>
   )
+}
+
+/**
+ * The page's own field, small, in place of the folded title on a phone once
+ * the page's is under the header (the dashboard's « Demander à Capi », the
+ * owner, 2026-12-31). Until then neither seen nor reached (`globals.css`).
+ */
+export function HeadField({ children }: { children: ReactNode }) {
+  if (!children) return null
+  return <div data-head-field>{children}</div>
 }
 
 /**

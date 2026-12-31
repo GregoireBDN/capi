@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 import { cn } from '@capi/ui'
-import { HeadAmount, HeadWords } from './HeadLine'
+import { HeadAmount, HeadField, HeadWords } from './HeadLine'
 import { headLine, useLeaving } from './head-line'
 import { HeaderActions } from './HeaderActions'
 import { PageBack, usePageLead } from './PageBack'
@@ -53,6 +53,12 @@ interface PageHeaderProps {
    * header, folded or not. Another group `shown` starts at its top.
    */
   group?: { shown: string; tabs: ReactNode; end: ReactNode }
+  /**
+   * On a phone, the page's own field in small (the dashboard's « Demander à
+   * Capi »): it takes the title's place in the folded line once the page's,
+   * marked `data-head-joins`, has gone under it. No figure goes there then.
+   */
+  field?: ReactNode
 }
 
 /**
@@ -259,6 +265,7 @@ export function PageHeader({
   leading: ownLeading,
   trailing,
   group,
+  field,
 }: PageHeaderProps) {
   const { back, leading } = usePageLead(ownBack, ownLeading)
   const setTitleEndSlot = useSetPageTitleEndSlot()
@@ -267,6 +274,7 @@ export function PageHeader({
   const pinned = usePinnedHeader(group?.shown)
   const line = headLine({
     figure: pinned.figure,
+    field: pinned.field,
     description,
     atRest: descriptionAtRest,
     group: Boolean(group),
@@ -389,6 +397,7 @@ export function PageHeader({
                 atRest={descriptionAtRest}
               />
               <HeadWords words={line.words} />
+              <HeadField>{field}</HeadField>
             </div>
             <GroupTabs group={group} />
             <GroupEnd group={group} />

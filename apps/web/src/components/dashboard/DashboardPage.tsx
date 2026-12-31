@@ -120,6 +120,7 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
         // The owner, 2026-12-27: « pas besoin du dimanche », the calendar
         // leaf says the day.
         descriptionAtRest
+        field={<AskCapiKey small />}
       />
 
       {/* The way to the assistant and the search (#1670). */}
