@@ -64,8 +64,8 @@ function traitsOf(text: string): Weights {
 /**
  * How close a text is to each of `texts`, from 0 to 1, by the words they
  * share: the rarer a word among them, the more it counts (TF-IDF, cosine).
- * No model and no memory to speak of: what the assistant uses when its
- * engine is missing (#1669).
+ * No model and no memory to speak of (#1669: one was measured, for too
+ * little gain).
  */
 export function compareByWords(
   texts: readonly string[],
