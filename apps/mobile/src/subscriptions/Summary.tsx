@@ -48,7 +48,7 @@ export function Summary({
       value={formatWholeEuros(monthly)}
       beside={`${formatWholeEuros(yearly)} par an`}
     >
-      <View style={{ paddingHorizontal: 5, gap: 4 }}>
+      <View style={{ paddingHorizontal: 5, gap: 10 }}>
         <SplitBar
           height={16}
           parts={sorted.map(({ key, monthlyCents }) => ({
@@ -57,7 +57,7 @@ export function Summary({
             ...shadeOf(key, theme),
           }))}
         />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22 }}>
           {sorted.map(({ key, monthlyCents }) => {
             const { color, fill } = shadeOf(key, theme)
             const { title } = PART_SECTIONS[key]
@@ -66,13 +66,11 @@ export function Summary({
               <Press
                 key={key}
                 accessibilityLabel={`${title} : ${amount} par mois`}
-                hitSlop={{ top: 5, bottom: 5 }}
                 onPress={() => onSection(key)}
                 style={{
-                  minHeight: 34,
+                  minHeight: 44,
                   gap: 7,
                   flexDirection: 'row',
-                  alignItems: 'center',
                 }}
               >
                 <View
@@ -80,25 +78,28 @@ export function Summary({
                     width: DOT,
                     height: DOT,
                     borderRadius: DOT / 2,
+                    marginTop: 5,
                     backgroundColor: color,
                     opacity: fill === 'pale' ? PALE : 1,
                   }}
                 />
-                <T
-                  size={16}
-                  color={theme.muted}
-                  maxFontSizeMultiplier={TIGHT_TEXT}
-                >
-                  {title}
-                </T>
-                <T
-                  size={16}
-                  weight={600}
-                  tabular
-                  maxFontSizeMultiplier={TIGHT_TEXT}
-                >
-                  {amount}
-                </T>
+                <View>
+                  <T
+                    size={15.5}
+                    color={theme.muted}
+                    maxFontSizeMultiplier={TIGHT_TEXT}
+                  >
+                    {title}
+                  </T>
+                  <T
+                    size={18}
+                    weight={600}
+                    tabular
+                    maxFontSizeMultiplier={TIGHT_TEXT}
+                  >
+                    {amount}
+                  </T>
+                </View>
               </Press>
             )
           })}

@@ -71,7 +71,7 @@ export function FoldCard({
       className="group card-surface rounded-card overflow-hidden"
       open={open}
     >
-      <summary className="focus-visible:ring-ring/50 flex min-h-14 cursor-pointer list-none items-center gap-3 px-3 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+      <summary className="focus-visible:ring-ring/50 flex min-h-14 cursor-pointer list-none items-center gap-3 px-3 py-2.5 outline-none max-[360px]:gap-2 focus-visible:ring-[3px] focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden="true"
           className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5"

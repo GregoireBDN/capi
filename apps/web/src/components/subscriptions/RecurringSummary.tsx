@@ -17,7 +17,8 @@ const PARTS = {
 /**
  * The page's answer (#545, redrawn by #1878): what the recurring debits
  * cost each month (the sum of its sections), what that makes in a year, and
- * one bar cut into the sections, each name leading to its list. No next
+ * one bar cut into the sections, each name (its amount under it, so two fit
+ * side by side on a phone) leading to its list. No next
  * debit (the dashboard tells it). Hidden while no debit is counted.
  */
 export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
@@ -43,23 +44,27 @@ export function RecurringSummary({ groups }: { groups: RecurringGroups }) {
           color: PARTS[part.key].color,
         }))}
       />
-      <ul className="flex flex-wrap gap-x-4">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
         {sorted.map((part) => {
           const { section, color } = PARTS[part.key]
           return (
             <li key={part.key}>
               <a
                 href={`#${sectionHeadingId(section.title)}`}
-                className="focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative flex items-center gap-1.5 rounded-md py-0.5 text-xs whitespace-nowrap no-underline outline-none focus-visible:ring-[3px]"
+                className="focus-visible:ring-ring/50 flex min-h-[44px] items-baseline gap-1.5 rounded-md text-xs leading-tight whitespace-nowrap no-underline outline-none focus-visible:ring-[3px]"
               >
                 <span
                   aria-hidden="true"
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: color }}
                 />
-                <span className="text-muted-foreground">{section.title}</span>
-                <span className="font-semibold tabular-nums">
-                  {formatWholeEuros(part.monthlyCents)}
+                <span>
+                  <span className="text-muted-foreground block">
+                    {section.title}
+                  </span>
+                  <span className="block text-sm font-semibold tabular-nums">
+                    {formatWholeEuros(part.monthlyCents)}
+                  </span>
                 </span>
               </a>
             </li>
