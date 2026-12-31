@@ -17,6 +17,7 @@ export function DiscreetToggle({ className }: { className?: string }) {
       type="button"
       variant="secondary"
       iconOnly
+      data-head-key="eye"
       aria-pressed={discreet}
       aria-label={label}
       title={label}

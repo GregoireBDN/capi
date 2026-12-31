@@ -26,6 +26,7 @@ function TesterKey() {
         type="button"
         variant="secondary"
         iconOnly
+        data-head-key="message"
         aria-label="Faire un retour"
         title="Faire un retour"
         onClick={() => {

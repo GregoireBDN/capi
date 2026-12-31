@@ -22,6 +22,7 @@ export function SearchKey({ className }: { className?: string }) {
       type="button"
       variant="secondary"
       iconOnly
+      data-head-key="search"
       aria-label="Rechercher"
       title="Rechercher"
       onClick={() => setSearchOpen(true)}

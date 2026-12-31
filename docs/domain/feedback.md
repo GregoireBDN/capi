@@ -36,7 +36,7 @@ A round key beside the magnifier and the eye (the owner's choice, 2026-12-29), `
 
 ## Sending from the phone app (#1687)
 
-The same key in every page's header (`nav/FeedbackKey.tsx`), the same panel (`/retour`), the same rules of what is covered.
+The same key in every page's header (`FeedbackKey` in `nav/HeadKeys.tsx`), the same panel (`/retour`), the same rules of what is covered.
 
 - **The app covers itself for a blink** (`lib/covering.ts`), then the phone takes the picture (`nav/page-picture.ts`, `react-native-view-shot`). While it lasts every `T`, and the `TextInput` and `Image` of `ui/covered.tsx`, draw themselves covered; a coin's logo, a brand's and a PDF do it themselves, and a conversation with the assistant names what no query holds (`useHeldNames`). So nothing else may draw a text, a field or a photo: `ui/covered.test.ts` refuses React Native's own.
 - **An iPhone screenshot offers it too** (`nav/ScreenshotOffer.tsx`): « Un souci ici ? · Le dire ». It is the way in from a panel and from the first minutes, which have no header. That screenshot stays in the tester's photos and is never read: Capi takes its own, covered.

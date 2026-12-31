@@ -1,9 +1,11 @@
 import { ActivityIndicator, View } from 'react-native'
-import { formatListDay } from '@capi/shared/calendar'
+import { amountText } from '@capi/shared/amount-text'
+import { formatHeadDay, formatListDay } from '@capi/shared/calendar'
 import { formatCalendarDate } from '@capi/shared/money'
 import type { DayGroup } from '@capi/shared/transaction-changes'
 import type { AccountType, TransactionDto } from '#/api/types.gen'
 import type { IsOn } from '#/lib/pages'
+import { useHeadFigure } from '#/lib/head-figure'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { Amount } from '#/ui/Amount'
@@ -41,13 +43,30 @@ export interface RowsLook {
 export function DayHeading({
   group,
   manyMonths,
+  followed = false,
 }: {
   group: DayGroup
   manyMonths: boolean
+  /** The page's header says the day being read and its net (#1838). */
+  followed?: boolean
 }) {
   const theme = useTheme()
+  const passed = useHeadFigure(
+    {
+      name: formatHeadDay(group.date),
+      value: group.hasTotal
+        ? amountText(group.totalCents, {
+            sign: group.totalCents > 0 ? 'always' : 'negative',
+          })
+        : undefined,
+      leads: true,
+    },
+    followed,
+  )
   return (
     <View
+      ref={passed}
+      collapsable={false}
       style={{
         flexDirection: 'row',
         alignItems: 'baseline',
@@ -87,16 +106,25 @@ export function DayCard({
   look,
   actions,
   selection,
+  followed,
 }: {
   group: DayGroup<TransactionDto>
   look: RowsLook
   actions: RowActions
   /** Without it, a long press does nothing: an account's latest rows. */
   selection?: RowsSelection
+  /** Opérations: the header follows the days. */
+  followed?: boolean
 }) {
   return (
     <View style={{ marginBottom: 22 }}>
-      {!look.dated && <DayHeading group={group} manyMonths={look.manyMonths} />}
+      {!look.dated && (
+        <DayHeading
+          group={group}
+          manyMonths={look.manyMonths}
+          followed={followed}
+        />
+      )}
       <Card>
         {/* Rows are slid: the card's corners cut them, its shadow stays. */}
         <View

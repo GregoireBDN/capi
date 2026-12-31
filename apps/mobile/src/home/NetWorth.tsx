@@ -72,6 +72,7 @@ export function NetWorthSection({
     <View style={{ gap: 8 }}>
       {title}
       <BigFigure
+        name="Patrimoine"
         value={formatWholeEuros(shown.cents)}
         aside={<WorthAside gain={gain} label={worthPointLabel(shown)} />}
       />

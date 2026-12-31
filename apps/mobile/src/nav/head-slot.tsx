@@ -1,29 +1,36 @@
 import { createContext, useContext, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
+import type { SharedValue } from 'react-native-reanimated'
+import type { HeadFigure } from '@capi/shared/head-figure'
 
 /**
- * What stays at the top of a page while it scrolls: its header as drawn at
- * the page's top (`head`), the small line it folds into once the page has
- * moved (`small`), the round keys that go beside « Capi » (`keys`), the
- * month's ‹ › (`under`), and at its bottom the page's main key (`foot`).
+ * What a page hands to its frame, which keeps it in sight while the page
+ * scrolls: its header (`head`), the month's ‹ › (`under`), and at its
+ * bottom the page's main key (`foot`).
  */
-export type HeadPart = 'head' | 'small' | 'keys' | 'under' | 'foot'
+export type HeadPart = 'head' | 'under' | 'foot'
 
-/**
- * What a page pinned with `Pinned`, for its header to draw under its title:
- * null without one.
- */
-export const HeadUnder = createContext<ReactNode>(null)
+/** What the header knows of the page under it. */
+export interface HeadState {
+  /** 0, whole, to 1, one line: it follows the page. */
+  fold: SharedValue<number>
+  /** Past half way: which of the two shapes a finger touches. */
+  folded: boolean
+  /** The page's figure, once it has slid under the header. */
+  figure: HeadFigure | null
+  /** What the page pinned with `Pinned`, drawn under the title. */
+  under: ReactNode
+}
+export const HeadStateContext = createContext<HeadState | null>(null)
 
-/** Given by a `Screen` to what it holds: puts a part at its top. */
+/** Given by a `Screen` to what it holds: puts a part in its frame. */
 export const HeadSlot = createContext<
   ((part: HeadPart, node: ReactNode) => void) | null
 >(null)
 
 /**
- * Hands `node` to the page's top, which stays in sight while the page
- * scrolls, and answers whether a page took it: without one, whoever calls
- * draws it in place.
+ * Hands `node` to the page's frame, and answers whether a page took it:
+ * without one, whoever calls draws it in place.
  */
 export function usePinned(part: HeadPart, node: ReactNode): boolean {
   const put = useContext(HeadSlot)

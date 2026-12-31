@@ -172,6 +172,7 @@ export function NetWorthElement({
         <AnswerFigure
           size="page"
           data-testid="net-worth"
+          headName="Patrimoine"
           value={formatWholeEuros(shown.cents)}
           aside={<WorthAside gain={gain} label={worthPointLabel(shown)} />}
         />
