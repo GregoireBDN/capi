@@ -183,8 +183,6 @@ function HeaderDescription({
       data-at-rest={atRest || undefined}
       className={cn(
         'text-sm leading-snug',
-        // The month's pale key keeps clear of the title above it.
-        'has-data-[slot=month-title]:mt-1 group-data-[folded]/head:mt-0',
         under && 'flex items-center gap-2.5',
         atRest && 'md:group-data-[folded]/head:hidden',
       )}

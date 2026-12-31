@@ -1,13 +1,11 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { formatMonth } from '@capi/shared/calendar'
 import { monthsOf, yearOf } from '#/lib/months'
 import { Button } from './Button'
-import { RoundKey } from './RoundKey'
-import { T } from './T'
 import { YearCalendar } from './YearCalendar'
+import { YearLine } from './YearLine'
 
 export interface MonthPickerProps {
   /** The month shown; null when a whole year is. */
@@ -30,7 +28,7 @@ export interface MonthPickerProps {
   onAll?: () => void
 }
 
-/** A year of months between ‹ ›, the shortcuts under the thumb. */
+/** The years in a line, the months of one, the shortcuts under the thumb. */
 export function MonthPicker({
   month,
   year: shown,
@@ -46,38 +44,15 @@ export function MonthPicker({
   const [year, setYear] = useState(
     month ? yearOf(month) : (shown ?? yearOf(max)),
   )
-  const turn = (by: number) => {
-    haptic.key()
-    setYear(year + by)
-  }
   const now = strict || max < current ? max : current
   return (
     <View style={{ gap: 18 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <RoundKey
-          kind="band"
-          label="Année précédente"
-          icon={ChevronLeft}
-          disabled={year <= firstYear}
-          onPress={() => turn(-1)}
-        />
-        <T size={40} weight="figure" tabular accessibilityLiveRegion="polite">
-          {String(year)}
-        </T>
-        <RoundKey
-          kind="band"
-          label="Année suivante"
-          icon={ChevronRight}
-          disabled={year >= yearOf(max)}
-          onPress={() => turn(1)}
-        />
-      </View>
+      <YearLine
+        year={year}
+        first={Math.min(firstYear, year)}
+        last={yearOf(max)}
+        onChange={setYear}
+      />
       <YearCalendar
         months={monthsOf(year).map((own) => ({
           month: own,

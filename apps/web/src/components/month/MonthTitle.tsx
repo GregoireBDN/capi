@@ -1,5 +1,4 @@
 import {
-  cn,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -48,21 +47,11 @@ function shortName(month: string): string {
 }
 
 /**
- * The month's name on a pale blue key. On a phone the key fades as the
- * page's header folds (`--fold`): in its one line the name stands alone.
- */
-const KEY = cn(
-  'text-primary pointer-coarse:touch-hitbox relative isolate px-2.5 text-sm font-semibold whitespace-nowrap capitalize outline-none',
-  'before:bg-month-band before:absolute before:inset-x-0 before:-inset-y-[0.12rem] before:-z-10 before:rounded-full before:transition-colors',
-  'hover:before:bg-primary/15 aria-expanded:before:bg-primary/15 focus-visible:before:ring-ring/50 focus-visible:before:ring-[3px]',
-  'max-md:in-data-page-header:px-[calc(0.45rem*(1-var(--fold,0)))] max-md:in-data-page-header:before:opacity-[calc(1-var(--fold,0)*2.5)]',
-)
-
-/**
- * The month under a page's title: a key that opens the month picker, the
- * one way to another month (the owner, 2026-12-31: the ‹ › beside the title
- * « ça servira quasiment jamais, tout le monde aura envie de cliquer sur le
- * [mois] »). ← and → still move it on a keyboard.
+ * The month under a page's title, in plain blue words, no ground behind them:
+ * they open the month picker, the one way to another month (the owner,
+ * 2026-12-31: the ‹ › beside the title « ça servira quasiment jamais, tout le
+ * monde aura envie de cliquer sur le [mois] »). ← and → still move it on a
+ * keyboard.
  */
 export function MonthTitleLabel({
   month,
@@ -90,7 +79,7 @@ export function MonthTitleLabel({
       type="button"
       data-slot="month-title"
       aria-label={`${name}, ${wholeYear ? 'choisir un mois ou l’année' : 'choisir un mois'}`}
-      className={KEY}
+      className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap capitalize outline-none focus-visible:ring-[3px]"
     >
       <span className="@max-[330px]:hidden">{name}</span>
       <span aria-hidden className="hidden @max-[330px]:inline">
@@ -163,10 +152,11 @@ export function MonthTitleLabel({
         align="start"
         // Off the window's edge when the month is at the line's end.
         collisionPadding={12}
-        className="w-[min(15rem,calc(100vw-2rem))]"
+        className="w-[min(15rem,calc(100vw-2rem))] p-0"
         aria-label="Choisir un mois"
       >
-        {panel}
+        {/* The phone sheet's pale blue: the months' white discs show on it. */}
+        <div className="panel-surface rounded-card p-4">{panel}</div>
       </PopoverContent>
     </Popover>
   )

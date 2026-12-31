@@ -13,7 +13,6 @@ const NOT_A_PANEL = [
   'gallery/Frame.tsx',
   'nav/HeadBar.tsx',
   'salary/PayslipForm.tsx',
-  'ui/Months.tsx',
   'ui/StepDock.tsx',
   'ui/WeekCard.tsx',
   // The « Code anti-oubli » alone, a blue screen of the welcome.

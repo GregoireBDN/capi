@@ -24,7 +24,7 @@ function themeOf(c: Tokens, dark: boolean) {
     foreground: c.foreground,
     primary: c.primary,
     onPrimary: c.primaryForeground,
-    /** The primary at 9 %: the month's key, a pill. */
+    /** The primary at 9 %: a pill. */
     band: c.monthBand,
     card: c.card,
     panel: c.panel,

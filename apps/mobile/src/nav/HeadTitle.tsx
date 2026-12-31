@@ -50,7 +50,7 @@ export function Title({
   const top = useSafeAreaInsets().top
   const { width, fontScale } = useWindowDimensions()
   const big = Math.min(fontScale, LARGEST_TEXT)
-  const high = top + MIDDLE.whole - (TITLE.line * big + (tall ? 31 : 0)) / 2
+  const high = top + MIDDLE.whole - (TITLE.line * big + (tall ? 26 : 0)) / 2
   const both = useSharedValue(two ? 1 : 0)
   useEffect(() => {
     both.value = withTiming(two ? 1 : 0, SLIDE)

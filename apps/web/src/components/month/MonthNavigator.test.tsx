@@ -119,18 +119,20 @@ describe('MonthNavigator', () => {
     expect(
       within(picker).getByRole('button', { name: 'Décembre 2026' }),
     ).toBeDisabled()
-    expect(
-      within(picker).getByRole('button', { name: 'Année suivante' }),
-    ).toBeDisabled()
 
-    // Back a year: December 2025 has data, the year before has none.
-    await user.click(
-      within(picker).getByRole('button', { name: 'Année précédente' }),
-    )
-    expect(within(picker).getByText('2025')).toBeInTheDocument()
+    // Every year with data in one line, one touch away (the owner,
+    // 2026-12-31): December 2025 has data, the year before has none.
+    const years = within(picker).getByRole('group', { name: 'Année' })
     expect(
-      within(picker).getByRole('button', { name: 'Année précédente' }),
-    ).toBeDisabled()
+      within(years)
+        .getAllByRole('button')
+        .map((year) => year.textContent),
+    ).toEqual(['2025', '2026'])
+    await user.click(within(years).getByRole('button', { name: '2025' }))
+    expect(within(years).getByRole('button', { name: '2025' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await user.click(
       within(picker).getByRole('button', {
         name: 'Décembre 2025, avec des opérations',

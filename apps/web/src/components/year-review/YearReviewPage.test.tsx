@@ -222,9 +222,7 @@ describe('YearReviewPage', () => {
       }),
     )
     const picker = screen.getByRole('dialog')
-    await user.click(
-      within(picker).getByRole('button', { name: 'Année précédente' }),
-    )
+    await user.click(within(picker).getByRole('button', { name: '2025' }))
     await user.click(
       within(picker).getByRole('button', { name: 'Toute l’année 2025' }),
     )

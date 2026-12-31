@@ -8,18 +8,14 @@ import { Press } from './Press'
 import { T, TIGHT_TEXT } from './T'
 
 /**
- * How a page's header draws the month or the year under its title: `whole`,
- * a pale blue key; once the page has moved its `name` alone, `short` on a
- * narrow phone. All open the picker.
+ * How a page's header draws the month or the year under its title: `whole`;
+ * once the page has moved its `name` smaller, `short` on a narrow phone.
+ * All open the picker.
  */
 export const InHeader = createContext<false | 'whole' | 'name' | 'short'>(false)
 
-const HEIGHT = 28
-/** The room a finger gets around the key: 44 points in all. */
-const REACH = (44 - HEIGHT) / 2
-
 /**
- * « Décembre 2026 ⌄ » on a pale blue key, which opens the picker: the one
+ * « Décembre 2026 ⌄ » in plain blue words, which open the picker: the one
  * way to another month (the owner, 2026-12-31: the ‹ › beside it « ça
  * servira quasiment jamais », everyone touches the month itself). `name` is
  * said instead of the month: a year, « Décembre » in a section's title.
@@ -38,25 +34,19 @@ export function MonthKey({
     <Press
       sink={0.97}
       hitSlop={
-        // Small, up over the title, which it is the month of: 44 in all.
+        // Up over the title, which it is the month of: 44 in all.
         small
           ? { top: 20, bottom: 8, left: 4, right: 12 }
-          : { top: REACH, bottom: REACH }
+          : { top: 11, bottom: 11, left: 8, right: 8 }
       }
       accessibilityLabel={`${name}, choisir un mois${onYear ? ' ou l’année' : ''}`}
       onPress={() => askMonth(picker)}
-      style={[
-        { flexDirection: 'row', alignItems: 'center', gap: 3 },
-        !small && {
-          gap: 4,
-          height: HEIGHT,
-          paddingLeft: 12,
-          paddingRight: 9,
-          borderRadius: HEIGHT / 2,
-          alignSelf: 'flex-start',
-          backgroundColor: theme.band,
-        },
-      ]}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: small ? 3 : 4,
+      }}
     >
       <T
         size={small ? 13.5 : undefined}
