@@ -128,11 +128,20 @@ export const usersTable = pgTable(
     adminSiteOpenedAt: timestamp('admin_site_opened_at', {
       withTimezone: true,
     }),
+    /**
+     * When Capi was first opened in the phone app (#1850): a message offers
+     * the app only to who never had it. Null for an admin, who has no app.
+     */
+    appOpenedAt: timestamp('app_opened_at', { withTimezone: true }),
   },
   (t) => [
     check(
       'users_second_factor_failures_positive',
       sql`${t.secondFactorFailures} >= 0`,
+    ),
+    check(
+      'users_app_opened_by_user',
+      sql`${t.role} = 'user' or ${t.appOpenedAt} is null`,
     ),
     check(
       'users_admin_not_tester',
@@ -186,6 +195,7 @@ export type PublicUser = Omit<
   | 'secondFactorBlockedUntil'
   | 'readsTestersSince'
   | 'adminSiteOpenedAt'
+  | 'appOpenedAt'
   | 'termsAcceptedAt'
   | 'termsVersion'
 > & { termsToAccept: boolean }

@@ -318,16 +318,16 @@ img[data-broken] {
     animation: welcome-drift 11s ease-in-out infinite alternate;
   }
   &::before {
-    width: 70vmin;
-    height: 70vmin;
-    top: 6vmin;
-    right: -22vmin;
+    width: calc(70 * var(--circle-unit, 1vmin));
+    height: calc(70 * var(--circle-unit, 1vmin));
+    top: calc(6 * var(--circle-unit, 1vmin));
+    right: calc(-22 * var(--circle-unit, 1vmin));
   }
   &::after {
-    width: 54vmin;
-    height: 54vmin;
-    bottom: 8vmin;
-    left: -20vmin;
+    width: calc(54 * var(--circle-unit, 1vmin));
+    height: calc(54 * var(--circle-unit, 1vmin));
+    bottom: calc(8 * var(--circle-unit, 1vmin));
+    left: calc(-20 * var(--circle-unit, 1vmin));
     animation-delay: -5s;
   }
 }

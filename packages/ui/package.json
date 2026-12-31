@@ -7,6 +7,7 @@
     "./globals.css": "./src/globals.css",
     "./lib/utils": "./src/lib/utils.ts",
     "./lib/discreet": "./src/lib/discreet.ts",
+    "./lib/calendar-day": "./src/lib/calendar-day.ts",
     "./components/*": "./src/components/*.tsx"
   },
   "dependencies": {

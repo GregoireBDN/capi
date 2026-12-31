@@ -51,6 +51,7 @@ import { readSidebarOpen } from '#/lib/sidebar-state'
 import { OfflineLeftovers } from '#/components/pwa'
 import { useLaunchQueue } from '#/lib/pwa/launch-queue'
 import { TermsUpdateNotice } from '#/components/legal'
+import { AnnouncementPrompt, passThisOpening } from '#/components/announcements'
 
 /**
  * Authenticated layout (pathless): every route under `routes/_app/` requires a
@@ -247,6 +248,9 @@ function ShellPrompts({ user, example }: { user: UserDto; example: boolean }) {
       {!example && <OfflineLeftovers userId={user.id} />}
       {/* Once, when the terms changed since they were accepted (#761). */}
       {user.termsToAccept && <TermsUpdateNotice />}
+      {/* The admin's message for this opening (#1850), one at most; not
+          over the terms. */}
+      {own && !user.termsToAccept && <AnnouncementPrompt userId={user.id} />}
     </>
   )
 }
@@ -276,6 +280,7 @@ function ClosedLayout({
 }: {
   environment: ReturnType<typeof useAppEnvironment>
 }) {
+  useEffect(passThisOpening, [])
   return (
     <div
       className="flex flex-1 flex-col"

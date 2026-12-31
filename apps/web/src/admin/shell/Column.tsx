@@ -9,7 +9,7 @@ import { STUCK_INK } from '../charts/paint'
 import { useNewFeedbackCount } from '../feedback/queries'
 import { useFigures } from '../figures'
 import { wordOf } from '../pages/tester-line'
-import { ADMIN_PAGES, ADMIN_PATHS, ADMIN_TABS } from '../paths'
+import { ADMIN_COLUMN, ADMIN_PAGES, ADMIN_PATHS } from '../paths'
 import type { AdminPage } from '../paths'
 import { AdminBrand } from './AdminMark'
 import { AdminLink } from './AdminLink'
@@ -71,7 +71,7 @@ export function Column() {
       </AdminLink>
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         <nav aria-label="Navigation" className="flex flex-col gap-0.5">
-          {ADMIN_TABS.map((page) => (
+          {ADMIN_COLUMN.map((page) => (
             <PageRow key={page.to} page={page} end={ends[page.to]} />
           ))}
         </nav>

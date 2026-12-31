@@ -71,6 +71,11 @@ const WITHOUT_OWNER = new Set([
   'usage_days',
   'usage_blocks',
   'usage_counts',
+  // The admin's messages to some users (#1850): the instance's words, whom
+  // they are for and who saw them, read across users by the admin.
+  'announcements',
+  'announcement_people',
+  'announcement_views',
   // The database access log (#743): the instance's, the same for every user.
   'database_accesses',
   // Shared between two users, with a members policy (ADR 0009 § 5, #561).

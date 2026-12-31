@@ -23,6 +23,12 @@ const waits = (): boolean => {
 }
 
 /**
+ * Whether the welcome was left and still waits to come back: nothing is
+ * shown over the pages in between (the admin's messages, #1850).
+ */
+export const welcomeStillAway = (): boolean => waits()
+
+/**
  * Asked once the bank has answered: true when the welcome waits, which then
  * opens again on « Tes comptes », the accounts found at that bank (the
  * owner, 2026-12-27: no « which account? » panel, no account made unseen).

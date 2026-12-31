@@ -2,8 +2,11 @@ import { IconDisc, cn } from '@capi/ui'
 import type { Tester } from '@capi/shared/usage-reading'
 import type { CSSProperties } from 'react'
 
+/** What a face needs of someone: a tester, or anyone with an account. */
+export type Face = Pick<Tester, 'id' | 'name' | 'step'>
+
 /** Every person in the one blue, grey before their account is made. */
-export const colorOf = (tester: Tester) =>
+export const colorOf = (tester: Face) =>
   tester.step === 0 ? 'var(--muted-foreground)' : 'var(--primary)'
 
 /** When a mark enters, after the chart opens. */
@@ -15,7 +18,7 @@ export function Avatar({
   off = false,
   size = 'md',
 }: {
-  tester: Tester
+  tester: Face
   off?: boolean
   size?: 'md' | 'lg'
 }) {
@@ -43,7 +46,7 @@ export function Bead({
   className,
   style,
 }: {
-  tester: Tester
+  tester: Face
   size: number
   off?: boolean
   /** A rim, where beads touch or cross a line. */
@@ -87,7 +90,7 @@ export function Pile({
   people,
   size = 30,
 }: {
-  people: readonly Tester[]
+  people: readonly Face[]
   size?: number
 }) {
   const shown = people.slice(0, people.length > 5 ? 4 : 5)

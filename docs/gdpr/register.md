@@ -1,6 +1,6 @@
 # Register of processing activities (Art. 30)
 
-Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-10 (#571, vault #789, Google sign-in #896, Google Drive #898); entry 7 on 2026-12-29 (#1523); entry 3 on 2026-12-31 (#1844).
+Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-10 (#571, vault #789, Google sign-in #896, Google Drive #898); entry 7 on 2026-12-29 (#1523); entry 3 (#1844) and entry 9 (#1850) on 2026-12-31.
 
 People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Remboursements », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
 
@@ -72,6 +72,15 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Data**: their first name, the kind of remark, their words, a picture of the page they were on (amounts and names of expenses hidden; what they cover by finger is painted over on the device before sending), the page's name, the version, the kind and model of device. From an answer of the assistant (#1715): the question they asked and what they expected, read and changed before sending; never the answer, never a picture (checked by the database). The picture's metadata is dropped. Words and picture are encrypted at rest (`DATA_ENCRYPTION_KEYS`), never logged.
 - **Recipients**: the admin of the instance. While they leave « Claude lit les retours » on (#1701), Anthropic too, when the controller asks their Claude about it: the words, the kind, the page and the device, and the counts of entry 7, **without a first name, an identifier or the picture** ([processors](processors.md)).
 - **Retention**: until 90 days after the admin settles it, deleted every night (`FeedbackRetentionJob`), or at once by the admin; deleted with the account; then backups up to 12 months.
+
+## 9. Messages at the next opening
+
+- **Purpose**: tell the users something about Capi at their next opening, only to those it concerns (#1850).
+- **Legal basis**: performance of the terms (Art. 6(1)(b)): news of the service itself, never advertising.
+- **People concerned**: every user.
+- **Data**: what tells whom a message is for: whether they are a tester, whether they have a « Code anti-oubli », the first time they opened the phone app (`users.app_opened_at`), whether they came in the last 14 days; then the messages they were shown, the last day and whether it is done. Nothing of their money. The message itself, with its picture, is the admin's and about Capi, never about a person.
+- **Recipients**: the admin of the instance, who sees these facts beside a first name when choosing people, and only the number of those who saw a message. No processor.
+- **Retention**: a message and who saw it, 90 days after its end, deleted every night (`AnnouncementRetentionJob`); deleted with the account; then backups up to 12 months.
 
 ## Not processed
 

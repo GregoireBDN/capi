@@ -60,12 +60,14 @@ function AdminDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning data-environment={environment}>
       <head>
-        {[THEME_INIT_SCRIPT, ZOD_JITLESS_SCRIPT, BROKEN_PICTURE_SCRIPT].map((script) => (
-          <script
-            key={script}
-            dangerouslySetInnerHTML={{ __html: trustedInlineScript(script) }}
-          />
-        ))}
+        {[THEME_INIT_SCRIPT, ZOD_JITLESS_SCRIPT, BROKEN_PICTURE_SCRIPT].map(
+          (script) => (
+            <script
+              key={script}
+              dangerouslySetInnerHTML={{ __html: trustedInlineScript(script) }}
+            />
+          ),
+        )}
         <HeadContent />
         {(['light', 'dark'] as const).map((scheme) => (
           <meta

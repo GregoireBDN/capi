@@ -1037,6 +1037,13 @@
       "when": 1798703187062,
       "tag": "0147_notification_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1798707054216,
+      "tag": "0148_announcements",
+      "breakpoints": true
     }
   ]
 }

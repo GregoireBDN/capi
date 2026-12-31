@@ -2,6 +2,7 @@ import {
   ChartNoAxesColumnIcon,
   ClockIcon,
   HouseIcon,
+  MegaphoneIcon,
   MessageSquareTextIcon,
   OctagonAlertIcon,
   SettingsIcon,
@@ -18,6 +19,8 @@ export const ADMIN_PATHS = {
   home: '/dashboard',
   time: '/dashboard/time',
   testers: '/testers',
+  messages: '/messages',
+  newMessage: '/messages/new',
   feedback: '/feedback',
   usage: '/usage',
   blocks: '/blocks',
@@ -31,6 +34,15 @@ export interface TestersSearch {
   tester?: string
 }
 
+/** What « Nouveau message » asks, one question at a time (#1850). */
+export const MESSAGE_STEPS = ['what', 'words', 'who', 'when'] as const
+export type MessageStep = (typeof MESSAGE_STEPS)[number]
+
+/** `/messages/new?step=who`: the browser's back goes one question back. */
+export interface MessageSearch {
+  step?: MessageStep
+}
+
 export interface AdminPage {
   to: AdminPath
   label: string
@@ -41,6 +53,16 @@ export const ADMIN_PAGES = {
   home: { to: ADMIN_PATHS.home, label: 'Accueil', icon: HouseIcon },
   time: { to: ADMIN_PATHS.time, label: 'Temps passé', icon: ClockIcon },
   testers: { to: ADMIN_PATHS.testers, label: 'Testeurs', icon: UsersRoundIcon },
+  messages: {
+    to: ADMIN_PATHS.messages,
+    label: 'Messages',
+    icon: MegaphoneIcon,
+  },
+  newMessage: {
+    to: ADMIN_PATHS.newMessage,
+    label: 'Nouveau message',
+    icon: MegaphoneIcon,
+  },
   feedback: {
     to: ADMIN_PATHS.feedback,
     label: 'Retours',
@@ -51,11 +73,24 @@ export const ADMIN_PAGES = {
   settings: { to: ADMIN_PATHS.settings, label: 'Réglages', icon: SettingsIcon },
 } as const satisfies Record<string, AdminPage>
 
-/** The tabs, in order; « Réglages » is the phone header's wheel, the column's end. */
+/** The phone's tabs, in order; five fit. */
 export const ADMIN_TABS: readonly AdminPage[] = [
   ADMIN_PAGES.home,
   ADMIN_PAGES.testers,
   ADMIN_PAGES.feedback,
   ADMIN_PAGES.usage,
   ADMIN_PAGES.blocks,
+]
+
+/** What a phone's header opens, « Réglages » the last thing of the column. */
+export const ADMIN_HEADER: readonly AdminPage[] = [
+  ADMIN_PAGES.messages,
+  ADMIN_PAGES.settings,
+]
+
+/** The computer's column: the tabs, « Messages » beside the testers. */
+export const ADMIN_COLUMN: readonly AdminPage[] = [
+  ...ADMIN_TABS.slice(0, 2),
+  ADMIN_PAGES.messages,
+  ...ADMIN_TABS.slice(2),
 ]

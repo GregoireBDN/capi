@@ -5,10 +5,14 @@ const words = (options: Intl.DateTimeFormatOptions) =>
 const full = words({ weekday: 'long', day: 'numeric', month: 'long' })
 const short = words({ weekday: 'short', day: 'numeric' })
 const dated = words({ day: 'numeric', month: 'short' })
+const plain = words({ day: 'numeric', month: 'long' })
 const at = (day: string) => new Date(`${day}T00:00:00Z`)
 
 /** « mardi 29 décembre » */
 export const longDay = (day: string) => full.format(at(day))
+
+/** « 15 janvier » */
+export const dayAndMonth = (day: string) => plain.format(at(day))
 
 /** « aujourd’hui », « hier », « mer. 16 ». */
 export function dayName(today: string, day: string) {
