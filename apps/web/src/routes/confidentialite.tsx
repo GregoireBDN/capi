@@ -17,7 +17,7 @@ function PrivacyPolicyPage() {
   return (
     <LegalPage
       title="Confidentialité"
-      summary={<PrivacyFactRows brief />}
+      summary={<PrivacyFactRows />}
       sections={PRIVACY_POLICY}
       other="terms"
     />

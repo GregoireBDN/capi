@@ -1,21 +1,15 @@
 import { TESTER_NOTICE } from '@capi/shared/privacy'
-import { ChartNoAxesColumn } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { usageControllerRefuse } from '#/api'
 import { haptic } from '#/lib/haptics'
 import { signedIn, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { forgetUsage } from '#/lib/usage'
-import { Card } from '#/ui/Card'
-import { Disc } from '#/ui/Disc'
-import { T } from '#/ui/T'
+import { TileSwitchRow } from '#/ui/TileSwitchRow'
 import { toastFailed } from '#/ui/Toast'
-import { Toggle } from '#/ui/Toggle'
-import { SettingsSection } from './SettingsRows'
 
 /**
- * What the counters say of a tester, and saying no (#1681), the web page's
+ * The row that says no to the counters (#1681), the web page's
  * own: for testers only. Off deletes at once what was counted.
  */
 export function TesterNotice() {
@@ -38,23 +32,13 @@ export function TesterNotice() {
     }
   }
   return (
-    <SettingsSection title={TESTER_NOTICE.title}>
-      <Card style={{ padding: 16, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Disc icon={ChartNoAxesColumn} color={theme.primary} />
-          <T weight={500} style={{ flex: 1 }}>
-            {TESTER_NOTICE.switch}
-          </T>
-          <Toggle
-            label={TESTER_NOTICE.switch}
-            value={asked ?? !me.usageRefusedAt}
-            onChange={(counted) => void change(counted)}
-          />
-        </View>
-        <T size={16} color={theme.muted}>
-          {TESTER_NOTICE.detail}
-        </T>
-      </Card>
-    </SettingsSection>
+    <TileSwitchRow
+      glyph="chart-bar"
+      color={theme.chart7}
+      title={TESTER_NOTICE.switch}
+      line={TESTER_NOTICE.detail}
+      value={asked ?? !me.usageRefusedAt}
+      onChange={(counted) => void change(counted)}
+    />
   )
 }
