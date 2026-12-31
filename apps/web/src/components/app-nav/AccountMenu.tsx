@@ -21,7 +21,7 @@ const ROW = cn(
  * déconnecter ». Réglages is at the sidebar's foot (`AppSidebar`), its one
  * place (the owner, #386). From `md` up only (#714): a phone has no
  * avatar: « Moi », on top of its Menu, opens Réglages, which has the
- * sign-out (`PhoneSignOut`) and Compte with the theme (`ThemeTiles`). One click signs out.
+ * sign-out (`PhoneSignOut`) and Compte with the theme (`SkyPicker`). One click signs out.
  */
 export function AccountMenu({ user }: { user: UserDto }) {
   const signOut = useSignOut()

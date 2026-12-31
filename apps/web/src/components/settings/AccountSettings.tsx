@@ -14,7 +14,7 @@ import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
-import { ThemeTiles } from './ThemeTiles'
+import { SkyPicker } from './sky/SkyPicker'
 
 /**
  * One line of the account: 44px at least, its icon 20px, and the flat fill
@@ -32,7 +32,7 @@ const LINE = [
  * server knows Google; the name edited in place and saved when
  * the field is left (or on Enter), with a toast offering « Annuler »; the
  * email, locked (it cannot be changed); the sign-up date as one line; the
- * theme, three pictures to tap (#1858, no page of its own); then
+ * theme, a sky where the sun is pushed (#1858, no page of its own); then
  * « Supprimer le compte », last and alone, where the owner looks for it
  * (#786). The admin account has none: it goes only once nobody else is left
  * (#547). The two lines are fields of their own on the page, icon first,
@@ -175,7 +175,7 @@ export function AccountSettings({
       {theme && (
         <section aria-labelledby={themeId}>
           <SectionTitle id={themeId} title={THEME_TITLE} />
-          <ThemeTiles labelledBy={themeId} />
+          <SkyPicker labelledBy={themeId} />
         </section>
       )}
 

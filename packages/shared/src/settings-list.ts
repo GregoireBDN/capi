@@ -101,7 +101,7 @@ export interface SettingValue {
   warn?: boolean
 }
 
-/** The themes, three pictures to tap in Compte (#1858). */
+/** The theme's section in Compte (#1858). */
 export const THEME_TITLE = 'Apparence'
 
 export const THEME_WORDS = {

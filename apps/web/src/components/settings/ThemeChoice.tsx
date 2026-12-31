@@ -1,5 +1,6 @@
 import { THEME_WORDS } from '@capi/shared/settings-list'
 import { SegmentedControl, SegmentedControlItem } from '@capi/ui'
+import { irisFrom } from '#/lib/iris'
 import type { ThemeMode } from '#/lib/use-theme'
 import { useThemePreference } from '#/lib/use-theme-preference'
 
@@ -11,7 +12,8 @@ const THEMES: readonly { value: ThemeMode; label: string }[] = [
 
 /**
  * The theme as three segments filling their row (#300, the shared
- * `SegmentedControl` of #289): applied at once and saved on the account.
+ * `SegmentedControl` of #289): applied at once, its colours
+ * opening from the segment touched, and saved on the account.
  */
 export function ThemeChoice({ labelledBy }: { labelledBy: string }) {
   const { mode, setPreference } = useThemePreference()
@@ -20,6 +22,7 @@ export function ThemeChoice({ labelledBy }: { labelledBy: string }) {
     <SegmentedControl
       fullWidth
       aria-labelledby={labelledBy}
+      onPointerDownCapture={irisFrom}
       value={mode}
       onValueChange={(value) => void setPreference(value)}
     >

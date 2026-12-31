@@ -353,15 +353,34 @@ img[data-broken] {
     transform: scaleX(0);
   }
 }
-/* From a step to the next (welcome/iris.ts): the next screen opens as a
-   circle from where the finger was, over the frozen one, which dims. */
-:root[data-welcome-iris]::view-transition-old(root) {
+/* From a screen to the next (lib/iris.ts): the next one opens as a circle
+   from where the finger was, over the frozen one. In the welcome, that one
+   dims. */
+:root[data-iris]::view-transition-old(root) {
+  animation: none;
+}
+:root[data-iris='welcome']::view-transition-old(root) {
   animation: welcome-dim 700ms both;
 }
-:root[data-welcome-iris]::view-transition-new(root) {
-  animation: welcome-iris 700ms cubic-bezier(0.6, 0, 0.2, 1) both;
+:root[data-iris]::view-transition-new(root) {
+  animation: iris 700ms cubic-bezier(0.6, 0, 0.2, 1) both;
 }
-@keyframes welcome-iris {
+/* The theme (#1858): what is under stays to the touch, and the sky it is
+   chosen in keeps moving over the two screens. */
+:root[data-iris='theme']::view-transition {
+  pointer-events: none;
+}
+:root[data-iris='theme'] [data-sky-over] {
+  view-transition-name: theme-sky;
+}
+:root[data-iris='theme']::view-transition-group(theme-sky),
+:root[data-iris='theme']::view-transition-new(theme-sky) {
+  animation: none;
+}
+:root[data-iris='theme']::view-transition-old(theme-sky) {
+  display: none;
+}
+@keyframes iris {
   from {
     clip-path: circle(0 at var(--iris-x, 50%) var(--iris-y, 60%));
   }

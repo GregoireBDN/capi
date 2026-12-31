@@ -18,6 +18,12 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: reglages-2-compte
+# The sky it is chosen in: the moon, then the phone's own look again.
+- tapOn: 'Sombre'
+- waitForAnimationToEnd
+- takeScreenshot: reglages-2-sombre
+- tapOn: 'Système'
+- waitForAnimationToEnd
 - tapOn: 'Retour à Réglages'
 - tapOn: 'Modules.*'
 - extendedWaitUntil:

@@ -37,6 +37,14 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
+/** jsdom measures nothing: the sky keeps a phone's width. */
+document.elementFromPoint = () => null
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 /** Synthetic owner only. */
 const USER = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -243,7 +251,7 @@ describe('AccountSettings', () => {
     const group = screen.getByRole('radiogroup', { name: 'Apparence' })
 
     await userEvent.click(within(group).getByRole('radio', { name: 'Sombre' }))
-    expect(theme.setPreference).toHaveBeenCalledWith('dark')
+    expect(theme.setPreference.mock.calls[0]?.[0]).toBe('dark')
   })
 
   it('ends with « Supprimer le compte », to the deletion steps (#786)', () => {
