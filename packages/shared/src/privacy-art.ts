@@ -43,8 +43,10 @@ const RUBBER = 'translate(262 168) rotate(32)'
 const disc = (x: number, y: number, r: number): string =>
   `M${x - r} ${y}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`
 
-/** A box with round corners, from its top left one. */
-const box = (x: number, y: number, w: number, h: number, r: number): string =>
+type Pair = readonly [number, number]
+
+/** A box with round corners: its top left one, its size, their radius. */
+const box = ([x, y]: Pair, [w, h]: Pair, r: number): string =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`
 
 function star(x: number, y: number, r: number): string {
@@ -175,7 +177,7 @@ export const PRIVACY_ART: Record<PrivacyCardId, PrivacyArt> = {
         shapes: [
           { d: 'M-60 140H70', paint: 'main', line: 20, at: PLUGS },
           {
-            d: `${box(62, 78, 86, 124, 30)}${box(140, 100, 46, 17, 8)}${box(140, 163, 46, 17, 8)}`,
+            d: `${box([62, 78], [86, 124], 30)}${box([140, 100], [46, 17], 8)}${box([140, 163], [46, 17], 8)}`,
             paint: 'main',
             at: PLUGS,
           },
@@ -184,9 +186,9 @@ export const PRIVACY_ART: Record<PrivacyCardId, PrivacyArt> = {
       {
         shapes: [
           { d: 'M300 140H440', paint: 'accent', line: 20, at: PLUGS },
-          { d: box(226, 78, 80, 124, 30), paint: 'accent', at: PLUGS },
+          { d: box([226, 78], [80, 124], 30), paint: 'accent', at: PLUGS },
           {
-            d: `${box(222, 100, 36, 17, 8)}${box(222, 163, 36, 17, 8)}`,
+            d: `${box([222, 100], [36, 17], 8)}${box([222, 163], [36, 17], 8)}`,
             paint: 'ground',
             at: PLUGS,
           },
@@ -203,9 +205,9 @@ export const PRIVACY_ART: Record<PrivacyCardId, PrivacyArt> = {
       {
         shapes: [
           { d: 'M147 140v-18a26 26 0 0 1 52 0v18', paint: 'main', line: 14 },
-          { d: box(127, 136, 92, 70, 18), paint: 'main' },
+          { d: box([127, 136], [92, 70], 18), paint: 'main' },
           {
-            d: `${disc(173, 166, 9)}${box(169, 166, 8, 20, 4)}`,
+            d: `${disc(173, 166, 9)}${box([169, 166], [8, 20], 4)}`,
             paint: 'ground',
           },
         ],
@@ -221,7 +223,7 @@ export const PRIVACY_ART: Record<PrivacyCardId, PrivacyArt> = {
         shapes: [
           ...LINES.map(
             ([y, width, opacity]): ArtShape => ({
-              d: box(30, y, width, 28, 14),
+              d: box([30, y], [width, 28], 14),
               paint: 'main',
               opacity,
             }),
@@ -236,7 +238,7 @@ export const PRIVACY_ART: Record<PrivacyCardId, PrivacyArt> = {
       {
         from: { x: -70, y: -44 },
         shapes: [
-          { d: box(-48, -82, 96, 164, 24), paint: 'main', at: RUBBER },
+          { d: box([-48, -82], [96, 164], 24), paint: 'main', at: RUBBER },
           {
             d: 'M-48 26H48V58a24 24 0 0 1-24 24H-24a24 24 0 0 1-24-24Z',
             paint: 'accent',

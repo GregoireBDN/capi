@@ -1,0 +1,27 @@
+[2026-12-31T09:06:51.467Z] Error: Post-processor "Prettier" exited with code 2:
+(node:6353) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/capi/prettier.config.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/user/capi/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[error] Unable to write file "src/api/generated/index.ts":
+[error] ENOENT: no such file or directory, open '/home/user/capi/apps/mcp/src/api/generated/index.ts'
+[error] Unable to read file "src/api/generated/types.gen.ts":
+[error] ENOENT: no such file or directory, open '/home/user/capi/apps/mcp/src/api/generated/types.gen.ts'
+Stack:
+ConfigError: Post-processor "Prettier" exited with code 2:
+(node:6353) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/capi/prettier.config.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/user/capi/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[error] Unable to write file "src/api/generated/index.ts":
+[error] ENOENT: no such file or directory, open '/home/user/capi/apps/mcp/src/api/generated/index.ts'
+[error] Unable to read file "src/api/generated/types.gen.ts":
+[error] ENOENT: no such file or directory, open '/home/user/capi/apps/mcp/src/api/generated/types.gen.ts'
+    at postprocessOutput (file:///home/user/capi/node_modules/.pnpm/@hey-api+shared@0.4.5/node_modules/@hey-api/shared/dist/index.mjs:644:10)
+    at createClient$1 (file:///home/user/capi/node_modules/.pnpm/@hey-api+openapi-ts@0.97.3_typescript@6.0.3/node_modules/@hey-api/openapi-ts/dist/src-BeNy9O9X.mjs:158:4)
+    at async file:///home/user/capi/node_modules/.pnpm/@hey-api+openapi-ts@0.97.3_typescript@6.0.3/node_modules/@hey-api/openapi-ts/dist/src-BeNy9O9X.mjs:212:12
+    at async Promise.all (index 0)
+    at async createClient (file:///home/user/capi/node_modules/.pnpm/@hey-api+openapi-ts@0.97.3_typescript@6.0.3/node_modules/@hey-api/openapi-ts/dist/src-BeNy9O9X.mjs:210:21)
+    at async Command.<anonymous> (file:///home/user/capi/node_modules/.pnpm/@hey-api+openapi-ts@0.97.3_typescript@6.0.3/node_modules/@hey-api/openapi-ts/dist/run.mjs:35:8)
+    at async Command.parseAsync (/home/user/capi/node_modules/.pnpm/commander@14.0.3/node_modules/commander/lib/command.js:1122:5)
+    at async runCli (file:///home/user/capi/node_modules/.pnpm/@hey-api+openapi-ts@0.97.3_typescript@6.0.3/node_modules/@hey-api/openapi-ts/dist/run.mjs:39:3)

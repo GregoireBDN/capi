@@ -119,7 +119,7 @@ export const PRIVACY_DETAIL = 'Tout le détail'
  */
 export const TESTER_NOTICE = {
   switch: 'Aider à améliorer Capi',
-  detail: 'Jamais tes montants. Si tu dis non, tout s’efface.',
+  detail: 'Jamais tes montants. Un refus efface tout.',
 } as const
 
 /**

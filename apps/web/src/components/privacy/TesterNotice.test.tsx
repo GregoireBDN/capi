@@ -36,7 +36,7 @@ describe('TesterNotice (#1523)', () => {
   it('says what is never seen, and takes a no', async () => {
     render(<TesterNotice />)
     expect(screen.getByText(/Jamais tes montants/)).toHaveTextContent(
-      /tout s’efface/,
+      /Un refus efface tout/,
     )
     expect(theSwitch()).toBeChecked()
     fireEvent.click(theSwitch())
