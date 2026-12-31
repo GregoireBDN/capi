@@ -16,14 +16,13 @@ import { openNewPayslip, openPayslip, openSalary } from '#/salary/open'
 import { payslipsQuery } from '#/salary/queries'
 import { SalaryCalendar } from '#/salary/SalaryCalendar'
 import { YearBar } from '#/salary/YearBar'
-import { askMonth } from '#/ui/ask-month'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
-import { MonthBar } from '#/ui/Months'
+import { MonthKey } from '#/ui/MonthKey'
 import { PillChoice } from '#/ui/PillChoice'
 import { Pinned } from '#/nav/head-slot'
 
-/** The years offered as pills; the others are a month away, by ‹ ›. */
+/** The years offered as pills; the others are in the month's picker. */
 const YEARS_SHOWN = 4
 
 /**
@@ -90,20 +89,13 @@ function Found({ data, asked }: { data: PayslipYearDto; asked?: string }) {
     <>
       {month && (
         <Pinned>
-          <MonthBar
+          <MonthKey
             month={month}
+            current={today}
             max={today}
-            onChange={pick}
-            onOpen={() =>
-              askMonth({
-                month,
-                current: today,
-                max: today,
-                firstYear: Math.min(yearOf(today), ...data.years),
-                withData: new Set(data.payslips.map((one) => one.payMonth)),
-                onPick: pick,
-              })
-            }
+            firstYear={Math.min(yearOf(today), ...data.years)}
+            withData={new Set(data.payslips.map((one) => one.payMonth))}
+            onPick={pick}
           />
         </Pinned>
       )}

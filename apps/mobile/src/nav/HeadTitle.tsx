@@ -10,7 +10,7 @@ import type { SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '#/lib/theme'
 import { LARGEST_TEXT, T, TIGHT_TEXT } from '#/ui/T'
-import { InHeader } from '#/ui/TurnLine'
+import { InHeader } from '#/ui/MonthKey'
 import { EDGE, KEY, MIDDLE, SLIDE, TITLE, during, unread } from './head-places'
 
 /**
@@ -50,7 +50,7 @@ export function Title({
   const top = useSafeAreaInsets().top
   const { width, fontScale } = useWindowDimensions()
   const big = Math.min(fontScale, LARGEST_TEXT)
-  const high = top + MIDDLE.whole - (TITLE.line * big + (tall ? 29 : 0)) / 2
+  const high = top + MIDDLE.whole - (TITLE.line * big + (tall ? 26 : 0)) / 2
   const both = useSharedValue(two ? 1 : 0)
   useEffect(() => {
     both.value = withTiming(two ? 1 : 0, SLIDE)
@@ -150,7 +150,7 @@ export function Title({
   )
 }
 
-/** Under the big title: the month's ‹ ›, else a few words. */
+/** Under the big title: the month's key, else a few words. */
 export function WholeWords({
   under,
   subtitle,
@@ -159,7 +159,7 @@ export function WholeWords({
   subtitle?: string
 }) {
   const theme = useTheme()
-  if (under) return <InHeader.Provider value="keys">{under}</InHeader.Provider>
+  if (under) return <InHeader.Provider value="whole">{under}</InHeader.Provider>
   if (!subtitle) return null
   return (
     <T weight={600} color={theme.primary} numberOfLines={1}>

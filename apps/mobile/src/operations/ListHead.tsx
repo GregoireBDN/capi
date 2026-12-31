@@ -6,8 +6,7 @@ import type { TransactionDto } from '#/api/types.gen'
 import { yearOf } from '#/lib/months'
 import { mix, useTheme } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
-import { askMonth } from '#/ui/ask-month'
-import { MonthBar } from '#/ui/Months'
+import { MonthKey } from '#/ui/MonthKey'
 import { T } from '#/ui/T'
 import { TextLink } from '#/ui/TextLink'
 import { SearchBar } from './SearchBar'
@@ -16,7 +15,7 @@ import { Pinned } from '#/nav/head-slot'
 
 type Change = (next: Partial<TransactionsSearch>) => void
 
-/** ‹ the month ›: its picker also offers « Toutes les dates ». */
+/** The month: its picker also offers « Toutes les dates ». */
 export function OperationsMonth({
   page: { month, today, months },
   onMonth,
@@ -28,21 +27,14 @@ export function OperationsMonth({
 }) {
   return (
     <Pinned>
-      <MonthBar
+      <MonthKey
         month={month}
+        current={today}
         max={today}
-        onChange={onMonth}
-        onOpen={() =>
-          askMonth({
-            month,
-            current: today,
-            max: today,
-            firstYear: yearOf(months.at(0) ?? today),
-            withData: new Set(months),
-            onPick: onMonth,
-            onAll: () => onChange({ month: ALL_MONTHS }),
-          })
-        }
+        firstYear={yearOf(months.at(0) ?? today)}
+        withData={new Set(months)}
+        onPick={onMonth}
+        onAll={() => onChange({ month: ALL_MONTHS })}
       />
     </Pinned>
   )

@@ -19,11 +19,10 @@ import { historyQuery, overviewQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
-import { askMonth } from '#/ui/ask-month'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
-import { MonthBar } from '#/ui/Months'
+import { MonthKey } from '#/ui/MonthKey'
 import { Pinned } from '#/nav/head-slot'
 import { radii } from '#/lib/tokens'
 
@@ -33,7 +32,7 @@ const isPeriod = (value: unknown): value is NetWorthPeriod =>
 /**
  * « Patrimoine net »: the net worth at each month end (6 months, 12 months
  * or all, up to five years), any of them picked on the curve or by the
- * month's ‹ ›, its change and what it is made of, account by account. The
+ * month, its change and what it is made of, account by account. The
  * curve stops at the month the data stops in, so a month not imported yet
  * never shows as a flat point. `?period=6m|all` is the web's own.
  */
@@ -106,20 +105,13 @@ export default function NetWorth() {
     <Screen>
       {header}
       <Pinned>
-        <MonthBar
+        <MonthKey
           month={selected.month}
+          current={currentMonth()}
           max={last}
-          onChange={select}
-          onOpen={() =>
-            askMonth({
-              month: selected.month,
-              current: currentMonth(),
-              max: last,
-              firstYear: yearOf(first),
-              withData: new Set(series.map((point) => point.month)),
-              onPick: select,
-            })
-          }
+          firstYear={yearOf(first)}
+          withData={new Set(series.map((point) => point.month))}
+          onPick={select}
         />
       </Pinned>
       <WorthTop

@@ -1,43 +1,45 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '#/lib/auth-context'
-import { pagePicture, whatIsShown } from '#/lib/page-picture'
-
-/** A slow phone opens « Un retour » before its picture is drawn. */
-const LONGEST_WAIT_MS = 900
+import { pagePicture } from '#/lib/page-picture'
+import type { Shown } from '#/lib/page-picture'
 
 /** `undefined` while it is drawn, `null` when the browser could not. */
 export type PagePicture = HTMLCanvasElement | null | undefined
 
 /**
- * The picture of what is shown, drawn again at each `take`: over once it is
- * drawn, or once one has waited enough for it.
+ * The picture of what was shown, drawn at each `take` while « Un retour » is
+ * already over it; `forget` gives up the last one.
  */
 export function usePagePicture() {
   const client = useQueryClient()
   const { user } = useAuth()
   const [picture, setPicture] = useState<PagePicture>()
-  const turn = useRef(0)
+  const drawing = useRef<AbortController>(null)
 
-  const take = useCallback(async () => {
-    turn.current += 1
-    const mine = turn.current
+  const forget = useCallback(() => {
+    drawing.current?.abort()
     setPicture(undefined)
-    const shown = whatIsShown()
-    const answers = client
-      .getQueryCache()
-      .getAll()
-      .map((query): unknown => query.state.data)
-    const drawing = pagePicture(shown, [...answers, user])
-      .catch(() => null)
-      .then((drawn) => {
-        if (mine === turn.current) setPicture(drawn)
-      })
-    await Promise.race([
-      drawing,
-      new Promise((done) => window.setTimeout(done, LONGEST_WAIT_MS)),
-    ])
-  }, [client, user])
+  }, [])
+  useEffect(() => () => drawing.current?.abort(), [])
 
-  return { picture, take }
+  const take = useCallback(
+    async (shown: Shown) => {
+      const mine = new AbortController()
+      drawing.current = mine
+      const answers = client
+        .getQueryCache()
+        .getAll()
+        .map((query): unknown => query.state.data)
+      const drawn = await pagePicture(
+        shown,
+        [...answers, user],
+        mine.signal,
+      ).catch(() => null)
+      if (!mine.signal.aborted) setPicture(drawn)
+    },
+    [client, user],
+  )
+
+  return { picture, take, forget }
 }

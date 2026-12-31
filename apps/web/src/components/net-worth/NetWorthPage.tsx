@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { LandmarkIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader, PageTile } from '#/components/app-shell'
-import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
+import { MonthTitleLabel } from '#/components/month'
 import {
   dashboardHistoryQuery,
   dashboardOverviewQuery,
@@ -74,25 +74,17 @@ export function NetWorthPage({ period, onPeriodChange }: NetWorthPageProps) {
     <div className="@container space-y-6">
       <PageHeader
         title="Patrimoine net"
-        // The month end shown and its ‹ ›, in the title like Bilan (the
-        // owner, 2026-12-18); the keys drop under it when there is no room.
+        // The month end shown, under the title like Bilan (the owner,
+        // 2026-12-18).
         description={
           selected ? (
             <MonthTitleLabel
               month={selected.month}
               onMonthChange={select}
+              first={firstMonth}
               max={lastMonth}
             />
           ) : undefined
-        }
-        trailing={
-          selected && (
-            <MonthTitleKeys
-              month={selected.month}
-              onMonthChange={select}
-              max={lastMonth}
-            />
-          )
         }
         back={{ label: 'Tableau de bord', to: ROUTES.dashboard }}
         // A tile that goes back (the owner, #1095), no « ← » link above.

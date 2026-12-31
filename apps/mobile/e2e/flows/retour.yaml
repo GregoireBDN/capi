@@ -50,13 +50,19 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: retour-5-sur-un-panneau
-- tapOn: 'Faire un retour'
+# Pulled this time: it follows the finger and opens when let go.
+- swipe:
+    start: 98%, 46%
+    end: 45%, 46%
 - extendedWaitUntil:
     visible: 'Cacher une partie de l’image'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: retour-6-le-panneau-en-image
-- tapOn: 'Retour'
+# And left the same way: pulled to the right, the panel is there again.
+- swipe:
+    start: 60%, 70%
+    end: 95%, 70%
 - extendedWaitUntil:
     visible: 'Toutes les catégories'
     timeout: 30000

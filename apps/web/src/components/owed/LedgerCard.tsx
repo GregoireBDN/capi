@@ -1,11 +1,5 @@
 import { amountText } from '@capi/shared/amount-text'
-import {
-  Amount as AmountText,
-  CategoryIcon,
-  ItemListRow,
-  PeriodBar,
-  cn,
-} from '@capi/ui'
+import { Amount as AmountText, CategoryIcon, ItemListRow, cn } from '@capi/ui'
 import {
   BanknoteIcon,
   CalendarClockIcon,
@@ -23,7 +17,11 @@ import type {
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
-import { currentMonth, formatMonth } from '@capi/shared/calendar'
+import {
+  currentMonth,
+  formatMonth,
+  formatShortMonth,
+} from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import {
@@ -35,6 +33,7 @@ import {
 import type { LedgerEntry as Entry, LedgerStep } from '@capi/shared/owed-ledger'
 import { shortDay } from './format'
 import { isNewForMe } from '@capi/shared/owed-item'
+import { MonthTitleLabel } from '#/components/month'
 import { SectionTitle } from '#/components/shared'
 import { LIST_BLOCK } from './PageSection'
 
@@ -43,11 +42,6 @@ type LedgerEntry = Entry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'min-h-[60px] rounded-2xl py-[5px] [&>svg:last-child]:hidden'
-
-/** Small discs, as the app's `TurnLine`, so the title fits beside them on a
- * phone; the finger still gets 44px (`touch-hitbox`). */
-const MONTH_KEYS =
-  'w-auto shrink-0 max-md:[&>button]:size-[1.4rem] max-md:[&_svg]:size-[0.9rem]'
 
 /** « +12,50 € », « −56 € »: the sign always written. */
 function signedCents(cents: number): string {
@@ -100,10 +94,10 @@ export function LedgerCard({
 
 /**
  * One month at a time (the owner's « Un mois à la fois », 2026-12-30): the
- * arrows beside the title go from month to month, among those that hold a
- * flow; above the month's block what was left at its start, under it what
- * is left at its end (green they owe, orange he owes). It opens on the
- * newest month, whose end is what is left to settle today.
+ * month beside the title opens the picker, where only those that hold a
+ * flow can be chosen; above the month's block what was left at its start,
+ * under it what is left at its end (green they owe, orange he owes). It
+ * opens on the newest month, whose end is what is left to settle today.
  */
 function LedgerMonths({
   steps,
@@ -117,7 +111,9 @@ function LedgerMonths({
   const at = Math.max(found, 0)
   const step = steps[at]
   const name = stepName(step.month, currentMonth())
-  const go = (to: number) => () => setMonth(steps[to].month)
+  // « Déc. » on the narrowest phones, for the title to keep one line.
+  const short = formatShortMonth(step.month)
+  const ofThisYear = step.month.slice(0, 4) === currentMonth().slice(0, 4)
   return (
     <section
       data-slot="ledger"
@@ -130,27 +126,20 @@ function LedgerMonths({
         wrap
         tight
         end={
-          <PeriodBar
-            className={MONTH_KEYS}
-            previous={{
-              label: 'Mois précédent',
-              disabled: at === steps.length - 1,
-              onClick: go(at + 1),
-            }}
-            next={{
-              label: 'Mois suivant',
-              disabled: at === 0,
-              onClick: go(at - 1),
-            }}
-          >
-            <span
-              data-slot="ledger-month"
-              aria-live="polite"
-              className="min-w-[4.2rem] text-center text-[0.8rem] max-[359px]:min-w-0 max-[359px]:text-[0.7rem] font-semibold whitespace-nowrap"
-            >
+          steps.length > 1 ? (
+            <MonthTitleLabel
+              month={step.month}
+              label={name}
+              shortLabel={ofThisYear ? short.split(' ')[0] : short}
+              max={steps[0].month}
+              only={new Set(steps.map((one) => one.month))}
+              onMonthChange={setMonth}
+            />
+          ) : (
+            <span className="text-sm font-semibold whitespace-nowrap">
               {name}
             </span>
-          </PeriodBar>
+          )
         }
       />
       <div className="space-y-[10px]">

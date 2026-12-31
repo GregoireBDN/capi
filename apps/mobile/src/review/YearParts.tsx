@@ -1,7 +1,4 @@
-import { useContext } from 'react'
 import {
-  ChevronLeft,
-  ChevronRight,
   CircleHelp,
   Landmark,
   Repeat,
@@ -22,99 +19,18 @@ import {
 } from '@capi/shared/year-review'
 import type { YearTile } from '@capi/shared/year-review'
 import type { YearCategoryDto, YearReviewDto } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Meter } from '#/ui/Meter'
-import { Press } from '#/ui/Press'
-import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { T, TIGHT_TEXT } from '#/ui/T'
-import { InHeader, TurnLine } from '#/ui/TurnLine'
+import { T } from '#/ui/T'
 import { YearCalendar } from '#/ui/YearCalendar'
 import { GapBars } from './GapBars'
 import { openPage, switchReview } from './open'
-
-/** ‹ Année 2026 ›: its name opens the months' picker. */
-export function YearBar({
-  year,
-  min,
-  max,
-  onChange,
-  onOpen,
-}: {
-  year: number
-  min: number
-  max: number
-  onChange: (year: number) => void
-  onOpen: () => void
-}) {
-  const turn = (by: number) => {
-    haptic.key()
-    onChange(year + by)
-  }
-  // In a page's header: one small line under its title.
-  if (useContext(InHeader))
-    return (
-      <TurnLine
-        name={`Année ${year}`}
-        label={`Année ${year}, choisir un mois`}
-        onOpen={onOpen}
-        before={{
-          label: 'Année précédente',
-          disabled: year <= min,
-          onPress: () => turn(-1),
-        }}
-        after={{
-          label: 'Année suivante',
-          disabled: year >= max,
-          onPress: () => turn(1),
-        }}
-      />
-    )
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <RoundKey
-        kind="band"
-        label="Année précédente"
-        icon={ChevronLeft}
-        disabled={year <= min}
-        onPress={() => turn(-1)}
-      />
-      <Press
-        sink={0.97}
-        accessibilityLabel={`Année ${year}, choisir un mois`}
-        onPress={onOpen}
-        style={{
-          flex: 1,
-          minHeight: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <T
-          size={22}
-          weight={600}
-          numberOfLines={1}
-          maxFontSizeMultiplier={TIGHT_TEXT}
-        >
-          {`Année ${year}`}
-        </T>
-      </Press>
-      <RoundKey
-        kind="band"
-        label="Année suivante"
-        icon={ChevronRight}
-        disabled={year >= max}
-        onPress={() => turn(1)}
-      />
-    </View>
-  )
-}
 
 /**
  * The year's answer like the month's: money in and out as two bars, what
