@@ -1,4 +1,5 @@
 import type { FigureSlice } from '@capi/shared/figure-bar'
+import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { PALE, textOn, useTheme } from '#/lib/theme'
 import { T, TIGHT_TEXT } from '#/ui/T'
@@ -17,8 +18,11 @@ const THIN = 8
 /** Past it the slices come closer. */
 const MANY = 8
 
-const roomOf = (text: string) =>
-  text ? text.length * TEXT * CHARACTER + 2 * PADDING : THIN
+/** The room of a slice's `mark`, at full size. */
+const MARK = 46
+
+const roomOf = (text: string, mark: number) =>
+  text ? text.length * TEXT * CHARACTER + 2 * PADDING + mark : THIN
 
 /**
  * A whole cut in slices under a panel's big figure (#1691): a bill between
@@ -32,6 +36,7 @@ export function SliceBar({
   oweColor = color,
   label,
   row = false,
+  mark,
 }: {
   slices: readonly FigureSlice[]
   color: string
@@ -39,13 +44,16 @@ export function SliceBar({
   /** Read out in the slices' place. */
   label: string
   row?: boolean
+  /** Small icons before a slice's words, for words of `size` in `color`. */
+  mark?: (slice: FigureSlice, size: number, color: string) => ReactNode
 }) {
   const theme = useTheme()
   const { height, end } = row ? ROW : PANEL
   const { width } = useWindowDimensions()
   const gap = slices.length > MANY ? 2 : 4
   const room = width - BAR_AROUND - gap * (slices.length - 1)
-  const asked = slices.reduce((sum, { text }) => sum + roomOf(text), 0)
+  const more = mark ? MARK : 0
+  const asked = slices.reduce((sum, { text }) => sum + roomOf(text, more), 0)
   // Smaller only when the words do not all hold, on a narrow phone.
   const shrink = Math.min(1, room / asked)
   const ink = ({ mine, pale, owe }: FigureSlice) => {
@@ -69,7 +77,9 @@ export function SliceBar({
             style={{
               flexGrow: size,
               flexBasis: 0,
-              minWidth: roomOf(text) * shrink,
+              minWidth: roomOf(text, more) * shrink,
+              gap: 5 * shrink,
+              flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
               borderTopLeftRadius: first,
@@ -89,6 +99,17 @@ export function SliceBar({
                   backgroundColor: owe ? oweColor : color,
                 }}
               />
+            )}
+            {mark && (
+              <View
+                style={{
+                  gap: 5 * shrink,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                {mark(slice, TEXT * shrink, ink(slice))}
+              </View>
             )}
             <T
               size={TEXT * shrink}

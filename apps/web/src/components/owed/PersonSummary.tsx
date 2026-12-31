@@ -1,5 +1,12 @@
 import { AnswerFigure, Button, deep } from '@capi/ui'
-import { CheckIcon, HandCoinsIcon } from 'lucide-react'
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  CheckIcon,
+  HandCoinsIcon,
+  WalletIcon,
+} from 'lucide-react'
+import { ContactAvatar } from './ContactAvatar'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { ContactOwedDto } from '#/api/types.gen'
@@ -104,6 +111,7 @@ function Made({ refund, name }: { refund: Refund; name: string }) {
         slices={slices}
         color="var(--primary)"
         oweColor={deep('var(--primary)')}
+        mark={({ owe }) => <Way owe={owe} name={name} />}
         label={slices.map(({ text }) => text).join(', ')}
       />
       {until && (
@@ -114,6 +122,29 @@ function Made({ refund, name }: { refund: Refund; name: string }) {
     </div>
   )
 }
+
+/**
+ * Where a part of the figure goes (the owner, 2026-12-31: « qu'on comprenne
+ * bien que c'est pour elle et que c'est une rentrée d'argent »): ↗ and their
+ * disc, or ↙ and a wallet, the owner's.
+ */
+function Way({ owe, name }: { owe?: boolean; name: string }) {
+  if (owe)
+    return (
+      <>
+        <ArrowUpRightIcon aria-hidden className={GLYPH} strokeWidth={2.6} />
+        <ContactAvatar name={name} className="size-[2.2em] text-[0.6em]" />
+      </>
+    )
+  return (
+    <>
+      <ArrowDownLeftIcon aria-hidden className={GLYPH} strokeWidth={2.6} />
+      <WalletIcon aria-hidden className={GLYPH} strokeWidth={2.4} />
+    </>
+  )
+}
+
+const GLYPH = 'size-[1.05em] shrink-0'
 
 interface Refund {
   net: number
