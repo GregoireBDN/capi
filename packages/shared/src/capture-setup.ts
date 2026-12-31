@@ -180,10 +180,11 @@ const SHORTCUTS_APP = 'shortcuts://'
  * Where each shortcut is installed from (#1018, #1020). An iCloud link opens
  * Raccourcis on « Ajouter le raccourci » at once, where a file goes through
  * the browser's downloads (the owner, 2026-12-31). The owner shares it from
- * his Raccourcis, again after each change of the shortcut; it holds no code.
+ * his iPhone (iOS 27, or the trigger is lost), again after each change of the
+ * shortcut; it holds no code.
  */
 export const SHORTCUT_LINKS = {
-  capi: 'https://www.icloud.com/shortcuts/d18df2b414ea4947832778c3dfee6b80',
+  capi: 'https://www.icloud.com/shortcuts/3a4b7058738d4d14a37ed1cd718f3c9b',
   image: 'https://www.icloud.com/shortcuts/aff62b98cd9a4aa39bba21dcf4a58ff2',
 } as const
 
