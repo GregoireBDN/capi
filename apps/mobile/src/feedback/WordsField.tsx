@@ -26,6 +26,8 @@ export function WordsField({
       placeholder={placeholder}
       placeholderTextColor={theme.muted}
       multiline
+      // As tall as its words: the page scrolls, or is pulled, never the field.
+      scrollEnabled={false}
       value={value}
       maxLength={maxLength}
       maxFontSizeMultiplier={LARGEST_TEXT}

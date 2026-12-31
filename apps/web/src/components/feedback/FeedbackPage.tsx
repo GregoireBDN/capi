@@ -22,13 +22,16 @@ import { CoverPage } from './CoverPage'
 import { KindChoice } from './KindChoice'
 import { PictureKey } from './PictureKey'
 import type { Stroke } from './picture-strokes'
+import type { ThrownBy } from './screen-to-picture'
 import { useSendFeedback } from './send-feedback'
+import { useLeavePull } from './use-leave-pull'
 import type { PagePicture } from './use-page-picture'
 
 /**
  * « Un retour » (#1686): what was shown as a picture, what it is about, a few
  * words, « Envoyer ». The words go alone when the picture can't be drawn. A
- * whole page, the only one: it opens over panels (#1845).
+ * whole page, the only one: it opens over panels (#1845), and a finger pulls
+ * it away.
  */
 export function FeedbackPage({
   open,
@@ -36,20 +39,25 @@ export function FeedbackPage({
   picture,
 }: {
   open: boolean
-  onClose: () => void
+  /** `by`: a finger has begun it. */
+  onClose: (by?: ThrownBy) => void
   picture: PagePicture
 }) {
   const [covering, setCovering] = useState(false)
   const [strokes, setStrokes] = useState<readonly Stroke[]>([])
   const [text, setText] = useState('')
+  const unsaved = text.trim() !== '' || strokes.length > 0
+  // A finger over « Cacher une partie » covers, it never leaves.
+  const pull = useLeavePull({ off: covering, asks: unsaved, onLeave: onClose })
   return (
     <Sheet
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      unsaved={text.trim() !== '' || strokes.length > 0}
+      unsaved={unsaved}
     >
       <SheetContent
         side="page"
+        ref={pull}
         showCloseButton={false}
         // No keyboard before the picture is seen, and nothing ringed.
         onOpenAutoFocus={(event) => {
@@ -75,7 +83,7 @@ export function FeedbackPage({
         ) : (
           <>
             <Top title="Un retour">
-              <SheetClose asChild>
+              <SheetClose asChild data-leaves="">
                 <PanelBackKey />
               </SheetClose>
             </Top>
@@ -83,7 +91,7 @@ export function FeedbackPage({
               {...{ picture, strokes, text }}
               onText={setText}
               onCover={() => setCovering(true)}
-              onSent={onClose}
+              onSent={() => onClose()}
             />
           </>
         )}

@@ -13,7 +13,7 @@ import { T } from './T'
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 
 /** Room for the drop at its longest and its two hollows. */
-const ROOM = { width: 170, height: 110 }
+const ROOM = { width: 214, height: 110 }
 const HALF = FEEDBACK_TAB.icon / 2
 const LINE = 22
 

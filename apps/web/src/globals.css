@@ -374,10 +374,27 @@ html[data-feedback-shot='screen'],
 html[data-feedback-shot='picture'] body [data-feedback-shot] {
   view-transition-name: feedback-shot;
 }
+/* Pulled by a finger, a copy grows over the page and stands for it
+   (`feedback/lifted-picture.ts`). */
+html body [data-picture-lifted] > * [data-feedback-shot] {
+  visibility: hidden;
+  view-transition-name: none;
+}
 ::view-transition-group(feedback-shot) {
   z-index: 1;
-  animation-duration: 480ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-duration: var(--feedback-shot-ms, 480ms);
+  animation-timing-function: var(
+    --feedback-shot-curve,
+    cubic-bezier(0.32, 0.72, 0, 1)
+  );
+}
+/* The page answers while its picture is still being drawn. */
+html[data-feedback-shot]::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(feedback-shot),
+::view-transition-new(feedback-shot) {
+  animation-duration: 260ms;
 }
 ::view-transition-image-pair(feedback-shot) {
   overflow: clip;
