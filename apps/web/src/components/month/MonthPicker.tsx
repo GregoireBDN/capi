@@ -1,15 +1,10 @@
 import { Button, cn, YearCalendar } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import {
-  CalendarIcon,
-  CalendarRangeIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from 'lucide-react'
+import { CalendarIcon, CalendarRangeIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { currentMonth, formatMonth, shiftMonth } from '@capi/shared/calendar'
 import { coverageQuery } from './coverage'
+import { YearTurn } from './YearTurn'
 
 /** Oldest year the picker offers when there is no data before it. */
 const YEARS_BACK = 5
@@ -65,6 +60,10 @@ export interface MonthPickerPanelProps {
   /** Reopening starts again from the month shown. */
   open: boolean
   onSelect: (month: string) => void
+  /** First month of the page's own, when older than the operations. */
+  first?: string
+  /** The only months that can be picked, marked in place of the others. */
+  only?: ReadonlySet<string>
   allDates?: { selected: boolean; onSelect: () => void }
   /**
    * « Toute l’année 2026 » beside the shortcuts (Bilan, the owner's « A ·
@@ -73,7 +72,7 @@ export interface MonthPickerPanelProps {
   wholeYear?: WholeYearEntry
   /**
    * The phone's bottom sheet (the owner's « A · Cartes », 2026-12-18): the
-   * year big in the figures' font between round blue ‹ ›, the shortcuts
+   * year big, its ‹ › (`YearTurn`), the shortcuts
    * side by side at the bottom, under the thumb.
    */
   large?: boolean
@@ -85,52 +84,13 @@ interface PickerYearProps {
   max: string
   monthsWithData: ReadonlySet<string>
   firstYear: number
-  /** The year shown, browsed with its ‹ › (`PickerBody` keeps it). */
+  /** The year shown, turned by its ‹ › (`PickerBody` keeps it). */
   year: number
   onYearChange: (year: number) => void
   onSelect: (month: string) => void
+  /** Months without anything can't be picked. */
+  strict: boolean
   large: boolean
-}
-
-/** ‹ or › of the year: a ghost key in the popover, a blue disc in the sheet. */
-function YearKey({
-  label,
-  disabled,
-  large,
-  onClick,
-  children,
-}: {
-  label: string
-  disabled: boolean
-  large: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  if (!large) {
-    return (
-      <Button
-        variant="secondary"
-        ghost
-        iconOnly
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-      >
-        {children}
-      </Button>
-    )
-  }
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="bg-month-band text-primary focus-visible:ring-ring/50 grid size-[1.8rem] place-items-center rounded-full outline-none focus-visible:ring-[3px] active:scale-95 disabled:opacity-35 [&_svg]:size-[0.9rem]"
-    >
-      {children}
-    </button>
-  )
 }
 
 /** One year of months: the selected one filled, those without data faint. */
@@ -142,41 +102,20 @@ function PickerYear({
   year,
   onYearChange: setYear,
   onSelect,
+  strict,
   large,
 }: PickerYearProps) {
-  const maxYear = Number(max.slice(0, 4))
-  const minYear = Math.min(firstYear, year)
   const now = currentMonth()
 
   return (
     <div className={large ? 'space-y-3' : 'space-y-2'}>
-      <div className="flex items-center justify-between gap-1">
-        <YearKey
-          label="Année précédente"
-          large={large}
-          disabled={year <= minYear}
-          onClick={() => setYear(year - 1)}
-        >
-          <ChevronLeftIcon />
-        </YearKey>
-        <p
-          className={cn(
-            'font-semibold tabular-nums',
-            large ? 'font-figure text-[1.8rem] leading-none' : 'text-base',
-          )}
-          aria-live="polite"
-        >
-          {year}
-        </p>
-        <YearKey
-          label="Année suivante"
-          large={large}
-          disabled={year >= maxYear}
-          onClick={() => setYear(year + 1)}
-        >
-          <ChevronRightIcon />
-        </YearKey>
-      </div>
+      <YearTurn
+        year={year}
+        first={Math.min(firstYear, year)}
+        last={Number(max.slice(0, 4))}
+        onYearChange={setYear}
+        large={large}
+      />
       <YearCalendar
         label={`Mois de ${year}`}
         months={Array.from({ length: 12 }, (_, index) => {
@@ -189,7 +128,7 @@ function PickerYear({
             empty: value > max || (value <= now && !hasData),
             current: value === now,
             selected: value === selectedMonth,
-            disabled: value > max,
+            disabled: value > max || (strict && !hasData),
             onSelect: () => onSelect(value),
           }
         })}
@@ -216,29 +155,47 @@ export function MonthPickerPanel(props: MonthPickerPanelProps) {
   return <PickerBody key={String(props.open)} {...props} />
 }
 
+function oldest(months: readonly (string | undefined)[]): string | undefined {
+  return months.filter((month) => month !== undefined).sort()[0]
+}
+
+/** The shortcuts of a page that offers its own months only (`only`). */
+function lastOnly(max: string, current: string): MonthShortcut[] {
+  const label = max === current ? 'Mois en cours' : 'Dernier mois'
+  return [{ label, month: max }]
+}
+
+/** The first year the picker goes back to. */
+function firstYearOf(firstData: string | undefined, maxYear: number): number {
+  return firstData ? Number(firstData.slice(0, 4)) : maxYear - YEARS_BACK
+}
+
 function PickerBody({
   month,
   max,
   onSelect,
+  first,
+  only,
   allDates,
   wholeYear,
   large = false,
 }: MonthPickerPanelProps) {
   const coverage = useQuery(coverageQuery)
-  const monthsWithData = new Set(coverage.data?.months ?? [])
-  const firstData = coverage.data?.months[0]
+  const monthsWithData = only ?? new Set(coverage.data?.months ?? [])
+  const firstData = oldest(only ? [...only] : [first, coverage.data?.months[0]])
   const maxYear = Number(max.slice(0, 4))
   const [year, setYear] = useState(() =>
     Math.min(Number(month.slice(0, 4)), maxYear),
   )
-  const firstYear = firstData
-    ? Number(firstData.slice(0, 4))
-    : maxYear - YEARS_BACK
-  const shortcuts = monthShortcuts({
-    max,
-    current: currentMonth(),
-    defaultMonth: coverage.data?.defaultMonth,
-  })
+  const firstYear = firstYearOf(firstData, maxYear)
+  const current = currentMonth()
+  const shortcuts = only
+    ? lastOnly(max, current)
+    : monthShortcuts({
+        max,
+        current,
+        defaultMonth: coverage.data?.defaultMonth,
+      })
   const yearChosen =
     wholeYear?.selected === true && year === Number(month.slice(0, 4))
   const keyClass = large ? LARGE_KEY : undefined
@@ -252,6 +209,7 @@ function PickerBody({
         year={year}
         onYearChange={setYear}
         onSelect={onSelect}
+        strict={only !== undefined}
         large={large}
       />
       <div
@@ -266,6 +224,7 @@ function PickerBody({
             outline={!large}
             variant="secondary"
             iconStart={<CalendarRangeIcon />}
+            aria-label={`Toute l’année ${year}`}
             aria-pressed={yearChosen}
             data-slot="whole-year"
             className={cn(
@@ -277,7 +236,6 @@ function PickerBody({
             onClick={() => wholeYear.onSelect(year)}
           >
             {large ? 'Toute l’année' : `Toute l’année ${year}`}
-            {large && <span className="sr-only"> {year}</span>}
           </Button>
         )}
         {shortcuts.map((shortcut) => (

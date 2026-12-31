@@ -36,9 +36,17 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-3-net
-- tapOn: 'Mois précédent'
+# The month under the title opens the picker, the one way to another month.
+- tapOn: '.*choisir un mois'
+- extendedWaitUntil:
+    visible: 'Année précédente'
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: patrimoine-4-mois
+- tapOn: 'Ce mois|Dernier mois'
+- extendedWaitUntil:
+    visible: '12 mois'
+    timeout: 30000
 - scrollUntilVisible:
     element: 'Répartition'
     direction: DOWN

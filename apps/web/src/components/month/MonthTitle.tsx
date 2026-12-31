@@ -1,9 +1,8 @@
 import {
-  Button,
-  cn,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -11,34 +10,31 @@ import {
   SheetTrigger,
   useIsMobile,
 } from '@capi/ui'
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
-import { useTrailingUnder } from '#/components/app-shell'
 import {
   currentMonth,
   formatMonth,
   formatShortMonth,
-  shiftMonth,
 } from '@capi/shared/calendar'
 import { useMonthKeys } from './MonthNavigator'
 import { MonthPickerPanel } from './MonthPicker'
 import type { WholeYearEntry } from './MonthPicker'
 
-interface MonthTitleProps {
+interface MonthTitleLabelProps {
   /** Month shown (`YYYY-MM`). */
   month: string
   onMonthChange: (month: string) => void
   /** Latest month reachable; the current month (Europe/Paris) by default. */
   max?: string
-}
-
-interface MonthTitleLabelProps extends MonthTitleProps {
+  /** First month of the page's own, when older than the operations. */
+  first?: string
+  /** The only months that can be picked (a person's « Les comptes »). */
+  only?: ReadonlySet<string>
   /** Shown instead of the month (Opérations' « Toutes les dates »). */
   label?: string
+  /** The label on the narrowest phones. */
+  shortLabel?: string
   /** « Toutes les dates » in the picker, `onSelect` when it is picked. */
   allDates?: { selected: boolean; onSelect: () => void }
   /** « Toute l’année » in the picker (Bilan): `onSelect` with the year. */
@@ -52,20 +48,25 @@ function shortName(month: string): string {
 }
 
 /**
- * The month as the page title's subtitle (Budget in E, the owner's « C ·
- * Titre et mois ensemble », 2026-12-15): primary text under the title,
- * opening the month picker. Its arrows are `MonthTitleKeys`, at the end of
- * the title's row; the page then has no month bar.
+ * The month under a page's title, in plain blue words, no ground behind them:
+ * they open the month picker, the one way to another month (the owner,
+ * 2026-12-31: the ‹ › beside the title « ça servira quasiment jamais, tout le
+ * monde aura envie de cliquer sur le [mois] »). ← and → still move it on a
+ * keyboard.
  */
 export function MonthTitleLabel({
   month,
   onMonthChange,
   max: maxProp,
+  first,
+  only,
   label,
+  shortLabel = label,
   allDates,
   wholeYear,
 }: MonthTitleLabelProps) {
   const max = maxProp ?? currentMonth()
+  useMonthKeys({ month, max, onMonthChange, enabled: label === undefined })
   const [open, setOpen] = useState(false)
   const select = (target: string) => {
     setOpen(false)
@@ -83,7 +84,7 @@ export function MonthTitleLabel({
     >
       <span className="@max-[330px]:hidden">{name}</span>
       <span aria-hidden className="hidden @max-[330px]:inline">
-        {label ?? shortName(month)}
+        {shortLabel ?? shortName(month)}
       </span>
       {/* It opens: a ⌄ on every month under a title (owner, 2026-12-18). */}
       <ChevronDownIcon
@@ -96,8 +97,10 @@ export function MonthTitleLabel({
     <MonthPickerPanel
       month={month}
       max={max}
+      first={first}
+      only={only}
       open={open}
-      large={isMobile}
+      large
       onSelect={select}
       allDates={
         allDates && {
@@ -121,8 +124,10 @@ export function MonthTitleLabel({
   )
 
   // On a phone, a bottom sheet with its grabber, like the date fields
-  // (owner's « A · Grille et deux touches », 2026-12-18); a popover on a
-  // computer.
+  // (owner's « A · Grille et deux touches », 2026-12-18); on a
+  // computer a dialog in the middle of the screen (the owner, 2026-12-31:
+  // « un fond comme une modale », « au centre de l’écran »).
+  const title = wholeYear ? 'Choisir un mois ou l’année' : 'Choisir un mois'
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={setOpen}>
@@ -131,9 +136,7 @@ export function MonthTitleLabel({
           side="bottom"
           className="gap-0 data-[side=bottom]:pt-[1.5rem] data-[side=bottom]:px-[max(1rem,env(safe-area-inset-left))] data-[side=bottom]:pb-[calc(1rem+env(safe-area-inset-bottom))]"
         >
-          <SheetTitle className="sr-only">
-            {wholeYear ? 'Choisir un mois ou l’année' : 'Choisir un mois'}
-          </SheetTitle>
+          <SheetTitle className="sr-only">{title}</SheetTitle>
           <SheetDescription className="sr-only">
             Les mois avec des opérations portent un point.
           </SheetDescription>
@@ -144,88 +147,14 @@ export function MonthTitleLabel({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        align="start"
-        // Off the window's edge when the month is at the line's end.
-        collisionPadding={12}
-        className="w-[min(15rem,calc(100vw-2rem))]"
-        aria-label="Choisir un mois"
-      >
-        {panel}
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-/**
- * 26px keys, the touch area stays 44px (the owner's « B », 2026-12-18):
- * under the title, beside the month, when the title needs the row (#1206).
- */
-export const SMALL_KEY =
-  'size-[1.2rem] max-[360px]:size-[1.2rem] [&_svg]:size-[0.85rem] max-[360px]:[&_svg]:size-[0.85rem]'
-
-/** A round primary key, 44px, faded when off (it keeps its shape). */
-export const TITLE_KEY = cn(
-  'bg-primary text-primary-foreground hover:bg-primary/90 size-[2rem] min-h-0 min-w-0 shrink-0 rounded-full [&_svg]:size-[1.2rem]',
-  // 38px on the narrowest phones, the touch area stays 44px (DESIGN.md).
-  'max-[360px]:size-[1.75rem] max-[360px]:[&_svg]:size-[1.05rem]',
-  'disabled:bg-primary/40 disabled:opacity-100',
-)
-
-/**
- * ‹ › at the end of the title's row (`MonthTitleLabel`): the month before,
- * the month after (off past `max`), and ← / → on a keyboard. Small, beside
- * the month, when `PageHeader` puts them under a title that needs the row.
- */
-export function MonthTitleKeys({
-  month,
-  onMonthChange,
-  max: maxProp,
-  off = false,
-}: MonthTitleProps & {
-  /** Both keys off (Opérations over « Toutes les dates »). */
-  off?: boolean
-}) {
-  const small = useTrailingUnder()
-  const key = small ? cn(TITLE_KEY, SMALL_KEY) : TITLE_KEY
-  const max = maxProp ?? currentMonth()
-  useMonthKeys({
-    month,
-    max: off ? '0000-00' : max,
-    onMonthChange: off ? () => {} : onMonthChange,
-  })
-  return (
-    <div
-      role="group"
-      aria-label="Mois"
-      data-slot="month-title-keys"
-      className={cn(
-        'flex shrink-0 items-center gap-2 max-[360px]:gap-1',
-        small && 'gap-1.5 max-[360px]:gap-1.5',
-      )}
-    >
-      <Button
-        iconOnly
-        aria-label="Mois précédent"
-        aria-keyshortcuts="ArrowLeft"
-        disabled={off}
-        className={key}
-        onClick={() => onMonthChange(shiftMonth(month, -1))}
-      >
-        <ChevronLeftIcon />
-      </Button>
-      <Button
-        iconOnly
-        aria-label="Mois suivant"
-        aria-keyshortcuts="ArrowRight"
-        disabled={off || month >= max}
-        className={key}
-        onClick={() => onMonthChange(shiftMonth(month, 1))}
-      >
-        <ChevronRightIcon />
-      </Button>
-    </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent aria-describedby={undefined} className="gap-3">
+        <DialogTitle className="pr-[48px] pl-2 font-semibold">
+          {title}
+        </DialogTitle>
+        <div>{panel}</div>
+      </DialogContent>
+    </Dialog>
   )
 }

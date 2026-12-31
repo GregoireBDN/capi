@@ -5,7 +5,7 @@ import { Press } from './Press'
 
 const SIZE = 44
 
-/** `band`: pale blue, the month's ‹ ›. `card`: white, on the page. */
+/** `band`: pale blue, a year's ‹ ›. `card`: white, on the page. */
 export type KeyKind = 'plain' | 'band' | 'card' | 'solid'
 
 function looks(kind: KeyKind, theme: Theme) {

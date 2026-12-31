@@ -9,15 +9,12 @@ const NOT_A_PANEL = [
   'app/(onglets)/(menu)/filing/page.tsx',
   // « Précédent », beside « Suivant ».
   'app/guide-banque.tsx',
-  'documents/Vault.tsx',
   'gallery/Frame.tsx',
   'nav/HeadBar.tsx',
-  'review/YearParts.tsx',
   'salary/PayslipForm.tsx',
-  'ui/Months.tsx',
   'ui/StepDock.tsx',
-  'ui/TurnLine.tsx',
   'ui/WeekCard.tsx',
+  'ui/YearTurn.tsx',
   // The « Code anti-oubli » alone, a blue screen of the welcome.
   'welcome/Stage.tsx',
 ]
