@@ -43,7 +43,7 @@ export function MessagePanel({
       title={announcementName(message)}
       description={aboutOf(message, today)}
     >
-      <PhonePreview message={{ ...message, image }} small />
+      <PhonePreview message={{ ...message, image }} size="panel" />
       <div className="space-y-2">
         {announcementState(message, today) !== 'over' && (
           <Button

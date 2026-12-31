@@ -1,22 +1,33 @@
 import { cn } from '@capi/ui'
 import { announcementName } from '@capi/shared/announcements'
 import type { AnnouncementText } from '@capi/shared/announcements'
+import type { ReactNode } from 'react'
 import { AnnouncementScreen } from '#/components/announcements'
 
 /** An iPhone's width at the app's own type size (390 px of 22 px). */
 const SCREEN = 'h-[34rem] w-[17.73rem]'
 
+const SIZES = {
+  page: '[--preview:0.6] @min-[34rem]:[--preview:0.64]',
+  panel: '[--preview:0.52]',
+  thumb:
+    '[--preview:0.18] @min-[15.5rem]:[--preview:0.235] @min-[34rem]:[--preview:0.45]',
+} as const
+
 /**
- * The message on a phone, the very screen people get (#1850, the owner's
- * « Téléphone et réglages »): it follows each thing set beside it.
+ * The message on a phone, the very screen people get (#1850): it follows
+ * each thing set beside it.
  */
 export function PhonePreview({
   message,
-  small = false,
+  size = 'page',
+  art,
 }: {
   message: AnnouncementText
-  /** In a panel, and beside nothing on a phone. */
-  small?: boolean
+  /** `panel`: in one, alone. `thumb`: one among others. */
+  size?: keyof typeof SIZES
+  /** In place of its picture, for a message still to write. */
+  art?: ReactNode
 }) {
   return (
     <div
@@ -24,9 +35,7 @@ export function PhonePreview({
       aria-label={`Aperçu : ${announcementName(message) || 'ton message'}`}
       className={cn(
         'shadow-glass-md mx-auto w-fit shrink-0 self-center rounded-[1.9rem] bg-[#14161c] p-[0.35rem] ring-white/15 dark:ring-1',
-        small
-          ? '[--preview:0.52]'
-          : '[--preview:0.52] @min-[34rem]:self-start @min-[34rem]:[--preview:0.73]',
+        SIZES[size],
       )}
     >
       <div className="h-[calc(34rem*var(--preview))] w-[calc(17.73rem*var(--preview))] overflow-hidden rounded-[1.55rem]">
@@ -40,6 +49,7 @@ export function PhonePreview({
             surface="iphone"
             installUrl={null}
             heading="p"
+            art={art}
           />
         </div>
       </div>

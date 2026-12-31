@@ -13,9 +13,9 @@ import { RECOVERY_KEY_WORDS } from './security'
 
 /** What the message is; the first two are ready-made. */
 export const ANNOUNCEMENT_KINDS = {
-  app: 'L’app',
+  app: 'L’app est là',
   code: 'Le code',
-  text: 'À écrire',
+  text: 'Mon message',
 } as const
 export type AnnouncementKind = keyof typeof ANNOUNCEMENT_KINDS
 
@@ -23,10 +23,10 @@ export type AnnouncementKind = keyof typeof ANNOUNCEMENT_KINDS
 export const ANNOUNCEMENT_AUDIENCES = {
   everyone: 'Tout le monde',
   testers: 'Testeurs',
-  without_app: 'Sans l’app',
-  without_code: 'Sans le code',
-  away: 'Ne viennent plus',
-  picked: 'Choisir',
+  without_app: 'Ceux qui n’ont pas l’app',
+  without_code: 'Ceux qui n’ont pas le code',
+  away: 'Ceux qui ne viennent plus',
+  picked: 'Je choisis',
 } as const
 export type AnnouncementAudience = keyof typeof ANNOUNCEMENT_AUDIENCES
 
@@ -40,8 +40,8 @@ export const isNamedAudience = (audience: AnnouncementAudience): boolean =>
 
 /** Once, or once a day until it is done. */
 export const ANNOUNCEMENT_REPEATS = {
-  once: 'Une seule fois',
-  daily: 'Une fois par jour',
+  once: 'Une fois',
+  daily: 'Chaque jour',
 } as const
 export type AnnouncementRepeat = keyof typeof ANNOUNCEMENT_REPEATS
 
@@ -217,5 +217,5 @@ export const announcementName = ({
 export const USUAL_AUDIENCE = {
   app: 'without_app',
   code: 'without_code',
-  text: 'testers',
+  text: 'everyone',
 } as const satisfies Record<AnnouncementKind, AnnouncementAudience>

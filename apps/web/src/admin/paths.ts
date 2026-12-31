@@ -34,6 +34,15 @@ export interface TestersSearch {
   tester?: string
 }
 
+/** What « Nouveau message » asks, one question at a time (#1850). */
+export const MESSAGE_STEPS = ['what', 'words', 'who', 'when'] as const
+export type MessageStep = (typeof MESSAGE_STEPS)[number]
+
+/** `/messages/new?step=who`: the browser's back goes one question back. */
+export interface MessageSearch {
+  step?: MessageStep
+}
+
 export interface AdminPage {
   to: AdminPath
   label: string

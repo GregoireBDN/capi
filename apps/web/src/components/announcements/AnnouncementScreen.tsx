@@ -40,6 +40,7 @@ export function AnnouncementScreen({
   surface,
   installUrl,
   heading: Heading = 'h1',
+  art,
   onAct,
   onClose,
 }: {
@@ -48,6 +49,8 @@ export function AnnouncementScreen({
   installUrl: string | null
   /** The dialog's own title, where it is one. */
   heading?: ElementType
+  /** In place of its picture: the admin's, for a message still to write. */
+  art?: ReactNode
   onAct?: () => void
   onClose?: () => void
 }) {
@@ -73,7 +76,13 @@ export function AnnouncementScreen({
             )}
           </div>
           <div className="flex flex-1 flex-col justify-center @min-[16rem]/blue:py-2">
-            <Art message={message} surface={surface} installUrl={installUrl} />
+            {art || (
+              <Art
+                message={message}
+                surface={surface}
+                installUrl={installUrl}
+              />
+            )}
           </div>
           <div className="space-y-2">
             {words.action && (

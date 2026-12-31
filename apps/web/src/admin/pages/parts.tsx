@@ -21,7 +21,7 @@ export function Page({
   page: AdminPage
   description?: ReactNode
   /** The page it was opened from. */
-  back?: AdminPage
+  back?: Pick<AdminPage, 'label' | 'to'> & Pick<PageBackLink, 'search'>
   children: ReactNode
 }) {
   return (
@@ -29,7 +29,14 @@ export function Page({
       <PageHeader
         title={page.label}
         description={description}
-        back={back && ({ label: back.label, to: back.to } as PageBackLink)}
+        back={
+          back &&
+          ({
+            label: back.label,
+            to: back.to,
+            search: back.search,
+          } as PageBackLink)
+        }
         leading={<PageTile icon={<page.icon />} back={back !== undefined} />}
       />
       {children}

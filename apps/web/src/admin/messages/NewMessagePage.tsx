@@ -1,284 +1,138 @@
-import { Button, Input, Label, Textarea, cn } from '@capi/ui'
-import {
-  ANNOUNCEMENT_BODY_MAX,
-  ANNOUNCEMENT_KINDS,
-  ANNOUNCEMENT_PAGES,
-  ANNOUNCEMENT_REPEATS,
-  ANNOUNCEMENT_TITLE_MAX,
-} from '@capi/shared/announcements'
-import { keysOf } from '@capi/shared/usage'
-import { useNavigate } from '@tanstack/react-router'
-import { SendIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Button, cn } from '@capi/ui'
+import { ArrowRightIcon } from 'lucide-react'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { AdminAnnouncementsDto } from '#/api/types.gen'
 import { LoadError } from '#/components/errors'
-import { toast } from '#/lib/toast'
-import { Pile } from '../charts/bead'
 import { Page } from '../pages/parts'
-import { persons } from '../pages/persons'
-import { ADMIN_PAGES, ADMIN_PATHS } from '../paths'
-import {
-  audienceName,
-  audienceOf,
-  draftOf,
-  lengthName,
-  startName,
-  toSend,
-  withKind,
-} from './draft'
+import { ADMIN_PAGES } from '../paths'
+import type { MessageStep } from '../paths'
+import { audienceOf, draftOf, withKind } from './draft'
 import type { Draft } from './draft'
-import { asPerson } from './faces'
-import { KIND_ICONS } from './kind-icons'
 import { PhonePreview } from './PhonePreview'
-import { useMessages, useSendMessage } from './queries'
-import { SetPanel } from './SetPanel'
-import type { Setting } from './SetPanel'
-import { SetRow } from './SetRow'
+import { useMessages } from './queries'
+import { SendKey } from './SendKey'
+import { StepBar } from './StepBar'
+import { stepBefore } from './steps'
+import { WhatStep } from './WhatStep'
+import { WhenStep } from './WhenStep'
+import { WhoStep } from './WhoStep'
+import { WordsStep } from './WordsStep'
+
+interface Steps {
+  step: MessageStep
+  onStep: (step: MessageStep) => void
+}
 
 /**
- * « Nouveau message » (#1850, the owner's choice of 2026-12-31, « Téléphone
- * et réglages »): the phone as people will see it, beside the few things to
- * set, who it is for at the end.
+ * « Nouveau message » (#1850, « Trois questions »): what to show, to whom,
+ * when, one at a time, the message on its phone all along.
  */
-export function NewMessagePage() {
+export function NewMessagePage({ step: asked, onStep }: Steps) {
   const { data, error, refetch } = useMessages()
+  /** None until a message is chosen, or once the page is read again. */
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const step = draft ? asked : 'what'
+  const before = draft && stepBefore(step, draft.kind)
+  const back = before
+    ? { ...ADMIN_PAGES.newMessage, search: { step: before } as never }
+    : ADMIN_PAGES.messages
   return (
-    <Page page={ADMIN_PAGES.newMessage} back={ADMIN_PAGES.messages}>
-      {data && <Making {...data} />}
+    <Page page={ADMIN_PAGES.newMessage} back={back}>
+      <StepBar step={step} onStep={onStep} />
+      {data && (!draft || step === 'what') && (
+        <div className="space-y-4">
+          <Question>Que veux-tu montrer&nbsp;?</Question>
+          <WhatStep
+            installable={data.installable}
+            onPick={(kind) => {
+              setDraft((now) => (now ? withKind(now, kind) : draftOf(kind)))
+              onStep(kind === 'text' ? 'words' : 'who')
+            }}
+          />
+        </div>
+      )}
+      {data && draft && step !== 'what' && (
+        <Making
+          {...data}
+          step={step}
+          onStep={onStep}
+          draft={draft}
+          onSet={(change) => setDraft((now) => now && { ...now, ...change })}
+        />
+      )}
       {!data && error && <LoadError error={error} onRetry={refetch} />}
     </Page>
   )
 }
 
-function Making({ people, today, installable }: AdminAnnouncementsDto) {
-  const [draft, setDraft] = useState(() => draftOf('app'))
-  const set = (change: Partial<Draft>) =>
-    setDraft((now) => ({ ...now, ...change }))
-  const { kind, page, image } = draft
+function Question({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="font-heading px-1 text-xl font-semibold tracking-tight">
+      {children}
+    </h2>
+  )
+}
+
+const QUESTIONS = {
+  who: 'À qui\u00a0?',
+  when: 'Quand\u00a0?',
+} as const
+
+/** A question on the left, the message on its phone on the right. */
+function Making({
+  step,
+  onStep,
+  draft,
+  onSet,
+  people,
+  today,
+}: Pick<AdminAnnouncementsDto, 'people' | 'today'> & {
+  step: Exclude<MessageStep, 'what'>
+  onStep: Steps['onStep']
+  draft: Draft
+  onSet: (change: Partial<Draft>) => void
+}) {
   const reached = audienceOf(draft, people)
+  const blank = draft.kind === 'text' && draft.title.trim() === ''
   // The words as they are typed, their place kept before the first one.
   const message = {
-    kind,
+    kind: draft.kind,
     title: draft.title.trim() || 'Ton titre',
     body: draft.body.trim() || null,
-    page,
-    image,
+    page: draft.page,
+    image: draft.image,
   }
   return (
-    <div className="grid gap-5 @min-[34rem]:grid-cols-[auto_minmax(0,1fr)] @min-[34rem]:items-start @min-[34rem]:gap-9">
-      <PhonePreview message={message} />
+    <div className="grid gap-5 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]:items-start @min-[34rem]:gap-9">
       <div className="min-w-0 space-y-4">
-        <Kinds
-          kind={kind}
-          onKind={(next) => setDraft((now) => withKind(now, next))}
-        />
-        {kind === 'text' && <Words draft={draft} onSet={set} />}
-        <Settings
-          draft={draft}
-          reached={reached.length}
-          today={today}
-          people={people}
-          onSet={set}
-        />
-        <Send
-          draft={draft}
-          today={today}
-          reached={reached}
-          missingLink={kind === 'app' && !installable}
-        />
-      </div>
-    </div>
-  )
-}
-
-/** The three kinds, side by side: white, the chosen one in the blue. */
-function Kinds({
-  kind,
-  onKind,
-}: {
-  kind: Draft['kind']
-  onKind: (kind: Draft['kind']) => void
-}) {
-  return (
-    <div role="radiogroup" aria-label="Message" className="flex gap-2.5">
-      {keysOf(ANNOUNCEMENT_KINDS).map((one) => {
-        const Icon = KIND_ICONS[one]
-        const on = one === kind
-        return (
-          <button
-            key={one}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onKind(one)}
-            className={cn(
-              'rounded-card focus-visible:ring-ring/50 flex min-h-[4.1rem] min-w-0 flex-1 flex-col items-center justify-center gap-1.5 px-1 text-sm font-semibold outline-none focus-visible:ring-[3px]',
-              on
-                ? 'bg-primary text-primary-foreground shadow-glass-sm'
-                : 'card-surface [&_svg]:text-primary',
-            )}
-          >
-            <Icon aria-hidden className="size-6" strokeWidth={1.8} />
-            {ANNOUNCEMENT_KINDS[one]}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function Words({
-  draft,
-  onSet,
-}: {
-  draft: Draft
-  onSet: (change: Partial<Draft>) => void
-}) {
-  const id = useId()
-  return (
-    <div className="card-surface rounded-card space-y-3 p-3.5">
-      <div className="space-y-1.5">
-        <Label htmlFor={`${id}-title`}>Titre</Label>
-        <Input
-          id={`${id}-title`}
-          value={draft.title}
-          maxLength={ANNOUNCEMENT_TITLE_MAX}
-          onChange={(event) => onSet({ title: event.target.value })}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${id}-body`}>Une phrase</Label>
-        <Textarea
-          id={`${id}-body`}
-          rows={2}
-          value={draft.body}
-          maxLength={ANNOUNCEMENT_BODY_MAX}
-          onChange={(event) => onSet({ body: event.target.value })}
-        />
-      </div>
-    </div>
-  )
-}
-
-/** The rows, and the one panel they open. */
-function Settings({
-  draft,
-  reached,
-  today,
-  people,
-  onSet,
-}: {
-  draft: Draft
-  reached: number
-  today: string
-  people: AdminAnnouncementsDto['people']
-  onSet: (change: Partial<Draft>) => void
-}) {
-  const [setting, setSetting] = useState<Setting | null>(null)
-  const [open, setOpen] = useState(false)
-  const opens = (next: Setting) => () => {
-    setSetting(next)
-    setOpen(true)
-  }
-  return (
-    <>
-      <ul className="card-surface rounded-card p-1">
-        {draft.kind === 'text' && (
-          <SetRow
-            glyph="link"
-            name="Bouton"
-            value={draft.page ? ANNOUNCEMENT_PAGES[draft.page].action : 'Aucun'}
-            onOpen={opens('page')}
-          />
+        {/* « Message » is lit above, its fields say the rest. */}
+        {step !== 'words' && <Question>{QUESTIONS[step]}</Question>}
+        {step === 'words' && <WordsStep draft={draft} onSet={onSet} />}
+        {step === 'who' && (
+          <WhoStep draft={draft} people={people} onSet={onSet} />
         )}
-        <SetRow
-          glyph="users"
-          name="Pour qui"
-          value={audienceName(draft.audience, reached)}
-          onOpen={opens('audience')}
-        />
-        <SetRow
-          glyph="calendar-dot"
-          name="Dès"
-          value={startName(draft, today)}
-          onOpen={opens('start')}
-        />
-        <SetRow
-          glyph="hourglass-medium"
-          name="Pendant"
-          value={lengthName(draft, today)}
-          onOpen={opens('length')}
-        />
-        <SetRow
-          glyph="eye"
-          name="Montrer"
-          value={ANNOUNCEMENT_REPEATS[draft.repeat]}
-          onOpen={opens('repeat')}
-        />
-      </ul>
-      <SetPanel
-        setting={setting}
-        open={open}
-        draft={draft}
-        people={people}
-        today={today}
-        onSet={onSet}
-        onClose={() => setOpen(false)}
-      />
-    </>
-  )
-}
-
-/** Who will see it, then the key that says how many. */
-function Send({
-  draft,
-  today,
-  reached,
-  missingLink,
-}: {
-  draft: Draft
-  today: string
-  reached: AdminAnnouncementsDto['people']
-  missingLink: boolean
-}) {
-  const navigate = useNavigate()
-  const send = useSendMessage()
-  const later = draft.startsOn !== null
-  const count = persons(reached.length)
-  const blank = draft.kind === 'text' && draft.title.trim() === ''
-  return (
-    <div className="space-y-3.5">
-      <p className="text-muted-foreground flex min-h-8 items-center gap-3 px-1 text-sm">
-        {reached.length > 0 && <Pile people={reached.map(asPerson)} />}
-        {missingLink
-          ? 'Le lien de l’app manque sur le serveur.'
-          : whoSees(reached.length)}
-      </p>
-      <Button
-        size="xl"
-        fullWidth
-        disabled={reached.length === 0 || blank || missingLink}
-        loading={send.isPending}
-        onClick={() =>
-          send.mutate(toSend(draft, today), {
-            onSuccess: () => {
-              toast.success(later ? 'Message prévu' : `Envoyé à ${count}`)
-              void navigate({ href: ADMIN_PATHS.messages })
-            },
-            onError: () => toast.error('Pas envoyé, réessaie'),
-          })
-        }
-      >
-        <SendIcon />
-        {reached.length === 0
-          ? 'Envoyer'
-          : `${later ? 'Prévoir pour' : 'Envoyer à'} ${count}`}
-      </Button>
+        {step === 'when' && (
+          <WhenStep draft={draft} today={today} onSet={onSet} />
+        )}
+        {step === 'when' ? (
+          <SendKey draft={draft} today={today} reached={reached} />
+        ) : (
+          <Button
+            size="xl"
+            fullWidth
+            disabled={step === 'words' ? blank : reached.length === 0}
+            onClick={() => onStep(step === 'words' ? 'who' : 'when')}
+          >
+            Suivant
+            <ArrowRightIcon className="size-5" />
+          </Button>
+        )}
+      </div>
+      {/* On a phone, under the words only: the people's list is long. */}
+      <div className={cn(step === 'who' && 'hidden @min-[34rem]:block')}>
+        <PhonePreview message={message} />
+      </div>
     </div>
   )
-}
-
-const whoSees = (count: number) => {
-  if (count === 0) return 'Personne ne le verra'
-  return count === 1 ? 'Une personne le verra' : `${count} personnes le verront`
 }

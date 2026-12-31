@@ -19,6 +19,6 @@ function whenOf(message: AdminAnnouncementDto, today: string): string {
   return `encore ${left}\u00a0jour${left > 1 ? 's' : ''}`
 }
 
-/** « Sans l’app · encore 5 jours »: who and until when, under its name. */
+/** « Tout le monde · encore 5 jours »: who and until when, under its name. */
 export const aboutOf = (message: AdminAnnouncementDto, today: string) =>
   `${audienceName(message.audience, message.people)} · ${whenOf(message, today)}`

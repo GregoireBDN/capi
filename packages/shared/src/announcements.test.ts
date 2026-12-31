@@ -36,7 +36,7 @@ describe('concerns', () => {
     expect(is('without_code', { hasCode: true })).toBe(false)
   })
 
-  it('names people for « Ne viennent plus » and « Choisir » only', () => {
+  it('names people for people gone and people picked only', () => {
     expect(audiences.filter(isNamedAudience)).toEqual(['away', 'picked'])
     // Away today is not enough: they were written down when it was sent.
     const away = { kind: 'text', audience: 'away' } as const
