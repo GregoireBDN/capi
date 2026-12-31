@@ -331,31 +331,49 @@ export function refundParts(
   }
 }
 
+/** A name longer than this leaves its place to « On ». */
+const LONG_NAME = 12
+
 /**
  * What a person's figure is made of, as the slices of its thick bar (the
- * owner's « Sans carte », then « une barre un peu épaisse », 2026-12-31):
- * what is open today, then what is still to come, pale. A part that goes
- * the other way takes from the transfer: « −17 € », `against`. A part at
- * zero is left out.
+ * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
+ * then what is still to come, pale; `owe` for what the owner owes. A part
+ * that goes the other way than the figure says who owes it, « Vous devez
+ * 17 € », never « −17 € » (he did not understand it). A part at zero is
+ * left out.
  */
 export function refundSlices(
   netCents: number,
   comingCents: number,
-  text: (cents: number) => string,
+  { name, text }: { name: string; text: (cents: number) => string },
 ): FigureSlice[] {
-  const way = netCents < 0 ? -1 : 1
+  const who = name.length > LONG_NAME ? 'On vous' : name
   const parts = [
-    { cents: (netCents - comingCents) * way, when: 'aujourd’hui' },
-    { cents: comingCents * way, when: 'à venir', pale: true },
+    {
+      cents: netCents - comingCents,
+      when: 'aujourd’hui',
+      verbs: ['Vous devez', `${who} doit`],
+    },
+    {
+      cents: comingCents,
+      when: 'à venir',
+      verbs: ['Vous devrez', `${who} devra`],
+    },
   ]
   return parts
-    .filter(({ cents }) => cents !== 0)
-    .map(({ cents, when, pale }) => ({
-      size: Math.abs(cents),
-      text: `${cents < 0 ? '−' : ''}${text(Math.abs(cents))} ${when}`,
-      mine: true,
-      ...(cents < 0
-        ? { tone: 'against' as const }
-        : pale && { tone: 'pale' as const }),
-    }))
+    .map(({ cents, when, verbs }, index) => {
+      const owe = cents < 0
+      const amount = text(Math.abs(cents))
+      return {
+        size: Math.abs(cents),
+        text:
+          owe === netCents < 0
+            ? `${amount} ${when}`
+            : `${verbs[owe ? 0 : 1]} ${amount}`,
+        mine: true,
+        pale: index === 1,
+        owe,
+      }
+    })
+    .filter(({ size }) => size > 0)
 }

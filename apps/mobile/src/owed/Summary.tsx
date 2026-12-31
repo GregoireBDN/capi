@@ -12,7 +12,7 @@ import { View } from 'react-native'
 import { SliceBar } from '#/amount/SliceBar'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
-import { useTheme } from '#/lib/theme'
+import { deep, useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
@@ -104,7 +104,7 @@ export function Summary({ data }: { data: ContactOwedDto }) {
         : `${name} vous doit`
   return (
     <BigFigure label={label} value={shortCents(Math.abs(net))}>
-      <Made refund={refund} />
+      <Made refund={refund} name={name} />
       {ahead && (
         <View
           style={{
@@ -148,9 +148,12 @@ export function Summary({ data }: { data: ContactOwedDto }) {
  * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
  * then the charges to come, pale, and under its end the day they go up to.
  */
-function Made({ refund }: { refund: Refund }) {
+function Made({ refund, name }: { refund: Refund; name: string }) {
   const theme = useTheme()
-  const slices = refundSlices(refund.net, refund.coming, shortCents)
+  const slices = refundSlices(refund.net, refund.coming, {
+    name,
+    text: shortCents,
+  })
   if (slices.length === 0) return null
   return (
     <View style={{ gap: 6 }}>
@@ -158,6 +161,7 @@ function Made({ refund }: { refund: Refund }) {
         row
         slices={slices}
         color={theme.primary}
+        oweColor={deep(theme.primary)}
         label={slices.map(({ text }) => text).join(', ')}
       />
       {refund.until && (

@@ -165,31 +165,51 @@ describe('transfer recap (#1178)', () => {
 })
 
 describe('refundSlices', () => {
-  const text = (cents: number) => `${cents / 100} €`
+  const words = { name: 'Camille', text: (cents: number) => `${cents / 100} €` }
+  const said = (net: number, coming: number, name = 'Camille') =>
+    refundSlices(net, coming, { ...words, name }).map(({ text }) => text)
 
   it('cuts the figure in today and to come, pale', () => {
-    expect(refundSlices(54888, 47500, text)).toEqual([
-      { size: 7388, text: '73.88 € aujourd’hui', mine: true },
-      { size: 47500, text: '475 € à venir', mine: true, tone: 'pale' },
+    expect(refundSlices(54888, 47500, words)).toEqual([
+      {
+        size: 7388,
+        text: '73.88 € aujourd’hui',
+        mine: true,
+        pale: false,
+        owe: false,
+      },
+      {
+        size: 47500,
+        text: '475 € à venir',
+        mine: true,
+        pale: true,
+        owe: false,
+      },
     ])
   })
 
-  it('reads the same when the owner owes', () => {
-    expect(refundSlices(-3000, -1000, text).map((slice) => slice.text)).toEqual(
-      ['20 € aujourd’hui', '10 € à venir'],
-    )
+  it('reads the same when the owner owes, marked as his', () => {
+    expect(said(-6000, -4000)).toEqual(['20 € aujourd’hui', '40 € à venir'])
+    expect(refundSlices(-6000, -4000, words).every(({ owe }) => owe)).toBe(true)
   })
 
-  it('says a part that goes the other way with its minus', () => {
-    expect(refundSlices(45800, 47500, text)).toEqual([
-      { size: 1700, text: '−17 € aujourd’hui', mine: true, tone: 'against' },
-      { size: 47500, text: '475 € à venir', mine: true, tone: 'pale' },
+  it('says who owes a part that goes the other way', () => {
+    expect(said(45800, 47500)).toEqual(['Vous devez 17 €', '475 € à venir'])
+    expect(said(-9000, -12000)).toEqual(['Camille doit 30 €', '120 € à venir'])
+    expect(said(5000, -1000)).toEqual(['60 € aujourd’hui', 'Vous devrez 10 €'])
+    expect(said(-5000, 1000)).toEqual([
+      '60 € aujourd’hui',
+      'Camille devra 10 €',
     ])
+  })
+
+  it('leaves a long name out, so the words hold in the bar', () => {
+    expect(said(-9000, -12000, 'Marie-Antoinette')[0]).toBe('On vous doit 30 €')
   })
 
   it('is one slice when all is today or all to come, none with nothing', () => {
-    expect(refundSlices(7388, 0, text)).toHaveLength(1)
-    expect(refundSlices(47500, 47500, text)).toHaveLength(1)
-    expect(refundSlices(0, 0, text)).toEqual([])
+    expect(said(7388, 0)).toEqual(['73.88 € aujourd’hui'])
+    expect(said(47500, 47500)).toEqual(['475 € à venir'])
+    expect(said(0, 0)).toEqual([])
   })
 })

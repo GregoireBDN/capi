@@ -1,4 +1,4 @@
-import { AnswerFigure, Button } from '@capi/ui'
+import { AnswerFigure, Button, deep } from '@capi/ui'
 import { CheckIcon, HandCoinsIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -62,7 +62,7 @@ export function PersonSummary({
           value={shortCents(Math.abs(net))}
           exact
         >
-          <Made refund={refund} />
+          <Made refund={refund} name={name} />
           {ahead && (
             <p className="bg-muted flex w-fit max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium [&_svg]:size-4 [&_svg]:shrink-0">
               <CheckIcon aria-hidden />
@@ -90,8 +90,11 @@ export function PersonSummary({
  * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
  * then the charges to come, pale, and under its end the day they go up to.
  */
-function Made({ refund }: { refund: Refund }) {
-  const slices = refundSlices(refund.net, refund.coming, shortCents)
+function Made({ refund, name }: { refund: Refund; name: string }) {
+  const slices = refundSlices(refund.net, refund.coming, {
+    name,
+    text: shortCents,
+  })
   if (slices.length === 0) return null
   const until = refund.until ? `jusqu’au ${shortDay(refund.until)}` : null
   return (
@@ -100,6 +103,7 @@ function Made({ refund }: { refund: Refund }) {
         row
         slices={slices}
         color="var(--primary)"
+        oweColor={deep('var(--primary)')}
         label={slices.map(({ text }) => text).join(', ')}
       />
       {until && (

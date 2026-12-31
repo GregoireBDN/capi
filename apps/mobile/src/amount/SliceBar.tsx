@@ -8,8 +8,6 @@ const INNER = 12
 /** In a panel, or on a page as Budget's rows (`row`). */
 const PANEL = { height: BAR_HEIGHT, end: 18 } as const
 const ROW = { height: 36, end: 13 } as const
-/** How strong the colour is under a part that takes from the whole. */
-const AGAINST = 0.18
 const TEXT = 16
 const PADDING = 7
 /** A character's width at most, in em. */
@@ -25,18 +23,19 @@ const roomOf = (text: string) =>
 /**
  * A whole cut in slices under a panel's big figure (#1691): a bill between
  * those who share it, a target between what is planned and its margin. Mine
- * is in colour, pale while still to come, orange when it takes from the
- * whole. `row`: the thinner bar of a page (a person's refund, #1829). The
+ * is in colour, pale while still to come, `oweColor` for what I owe. `row`: the thinner bar of a page (a person's refund, #1829). The
  * web's `SliceBar`.
  */
 export function SliceBar({
   slices,
   color,
+  oweColor = color,
   label,
   row = false,
 }: {
   slices: readonly FigureSlice[]
   color: string
+  oweColor?: string
   /** Read out in the slices' place. */
   label: string
   row?: boolean
@@ -49,9 +48,9 @@ export function SliceBar({
   const asked = slices.reduce((sum, { text }) => sum + roomOf(text), 0)
   // Smaller only when the words do not all hold, on a narrow phone.
   const shrink = Math.min(1, room / asked)
-  const ink = (mine: boolean, tone: FigureSlice['tone']) => {
-    if (tone) return tone === 'pale' ? theme.foreground : theme.amber
-    return mine ? textOn(color, theme) : theme.muted
+  const ink = ({ mine, pale, owe }: FigureSlice) => {
+    if (!mine) return theme.muted
+    return pale ? theme.foreground : textOn(owe ? oweColor : color, theme)
   }
   return (
     <View
@@ -60,7 +59,8 @@ export function SliceBar({
       accessibilityLabel={label}
       style={{ height, flexDirection: 'row', gap }}
     >
-      {slices.map(({ size, text, mine, tone }, index) => {
+      {slices.map((slice, index) => {
+        const { size, text, mine, pale, owe } = slice
         const first = index === 0 ? end : INNER
         const last = index === slices.length - 1 ? end : INNER
         return (
@@ -77,16 +77,16 @@ export function SliceBar({
               borderTopRightRadius: last,
               borderBottomRightRadius: last,
               overflow: 'hidden',
-              backgroundColor: tone ? undefined : mine ? color : theme.track,
+              backgroundColor: mine ? undefined : theme.track,
             }}
           >
-            {tone && (
+            {mine && (
               <View
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  opacity: tone === 'pale' ? PALE : AGAINST,
-                  backgroundColor: tone === 'pale' ? color : theme.amber,
+                  opacity: pale ? PALE : 1,
+                  backgroundColor: owe ? oweColor : color,
                 }}
               />
             )}
@@ -94,7 +94,7 @@ export function SliceBar({
               size={TEXT * shrink}
               weight={600}
               tabular
-              color={ink(mine, tone)}
+              color={ink(slice)}
               numberOfLines={1}
               maxFontSizeMultiplier={TIGHT_TEXT}
             >

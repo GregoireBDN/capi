@@ -3,24 +3,30 @@ import { cn } from '@capi/ui/lib/utils'
 import type { FigureSlice } from '@capi/shared/figure-bar'
 import { barTextSize } from './figure-text'
 
+const paint = (color: string, light?: boolean) =>
+  light
+    ? { backgroundColor: pale(color) }
+    : { backgroundColor: color, color: textOn(color) }
+
 /** Past it the slices come closer. */
 const MANY = 8
 
 /**
  * A whole cut in slices under a panel's big figure (#1691): a bill between
  * those who share it, a target between what is planned and its margin. Mine
- * is in colour, pale while still to come, orange when it takes from the
- * whole. `row`: the thinner bar of a page (a person's refund, #1829), as
+ * is in colour, pale while still to come, `oweColor` for what I owe. `row`: the thinner bar of a page (a person's refund, #1829), as
  * Budget's rows. The app's `SliceBar`.
  */
 export function SliceBar({
   slices,
   color,
+  oweColor = color,
   label,
   row = false,
 }: {
   slices: readonly FigureSlice[]
   color: string
+  oweColor?: string
   /** Read out in the slices' place. */
   label: string
   row?: boolean
@@ -44,7 +50,7 @@ export function SliceBar({
           ),
         }}
       >
-        {slices.map(({ size, text, mine, tone }, index) => (
+        {slices.map(({ size, text, mine, pale: light, owe }, index) => (
           <span
             key={index}
             className={cn(
@@ -52,16 +58,12 @@ export function SliceBar({
               row
                 ? 'first:rounded-l-[13px] last:rounded-r-[13px]'
                 : 'first:rounded-l-[18px] last:rounded-r-[18px]',
-              tone === 'pale' && 'text-foreground',
-              tone === 'against' &&
-                'bg-orange-700/15 text-orange-700 dark:bg-orange-400/20 dark:text-orange-400',
+              light && 'text-foreground',
               'transition-[flex-grow] duration-300 ease-out motion-reduce:transition-none',
             )}
             style={{
               flex: `${size} 1 0%`,
-              ...(mine &&
-                !tone && { backgroundColor: color, color: textOn(color) }),
-              ...(tone === 'pale' && { backgroundColor: pale(color) }),
+              ...(mine && paint(owe ? oweColor : color, light)),
             }}
           >
             {text}
