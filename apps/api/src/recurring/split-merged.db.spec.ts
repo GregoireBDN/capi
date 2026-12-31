@@ -41,6 +41,8 @@ interface Fixture {
   recurring: RecurringService
   /** The rows' ids, oldest first. */
   charges: string[]
+  /** More Apple rows on the account. */
+  bank: (rows: [string, number][]) => Promise<{ id: string }[]>
   /** The item as it was before the split: key « APPLE », 99 € a week. */
   merged: (values?: Partial<InsertRecurringItem>) => Promise<string>
 }
@@ -68,26 +70,30 @@ describe.skipIf(!process.env.DATABASE_URL)(
             .insert(accountsTable)
             .values({ name: 'Compte test', type: 'checking' })
             .returning({ id: accountsTable.id })
-          const rows = await tx
-            .insert(transactionsTable)
-            .values(
-              await bankRows(
-                tx,
-                CHARGES.map(([bookingDate, amountCents], i) => ({
-                  accountId: account.id,
-                  bookingDate,
-                  amountCents,
-                  rawLabel: APPLE,
-                  kind: 'expense' as const,
-                  dedupeHash: `split-merged-${i}`,
-                })),
-              ),
-            )
-            .returning({ id: transactionsTable.id })
+          let hashes = 0
+          const bank = async (rows: [string, number][]) =>
+            tx
+              .insert(transactionsTable)
+              .values(
+                await bankRows(
+                  tx,
+                  rows.map(([bookingDate, amountCents]) => ({
+                    accountId: account.id,
+                    bookingDate,
+                    amountCents,
+                    rawLabel: APPLE,
+                    kind: 'expense' as const,
+                    dedupeHash: `split-merged-${++hashes}`,
+                  })),
+                ),
+              )
+              .returning({ id: transactionsTable.id })
+          const rows = await bank(CHARGES)
           await fn({
             tx,
             recurring: new RecurringService({ db: tx } as never),
             charges: rows.map((row) => row.id),
+            bank,
             merged: async (values) => {
               const [item] = await tx
                 .insert(recurringItemsTable)
@@ -173,6 +179,31 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(await f.recurring.list(undefined, TODAY)).toMatchObject([
           { merchantKey: 'APPLE 2,99', status: 'suggested' },
           { id, merchantKey: 'APPLE 99,00', status: 'confirmed' },
+        ])
+      })
+    })
+
+    it('offers the monthly price once the yearly one has left, not the single payments', async () => {
+      await withFixture(async (f) => {
+        // The yearly payment followed by hand first, and flagged one-off.
+        const id = await f.merged({ termMonths: 12, cadence: 'yearly' })
+        await f.tx
+          .update(transactionsTable)
+          .set({ prepaidItemId: id, isOneOff: true })
+          .where(eq(transactionsTable.id, f.charges[4]))
+        await f.bank([
+          ['2026-10-02', -349],
+          ['2026-12-15', -399],
+        ])
+        await f.recurring.splitMerged(TODAY)
+        expect(await f.recurring.list(undefined, TODAY)).toMatchObject([
+          {
+            name: 'Apple 2,99 €',
+            status: 'suggested',
+            cadence: 'monthly',
+            nextExpectedDate: '2027-01-21',
+          },
+          { id, status: 'confirmed', renewalDate: '2027-12-28' },
         ])
       })
     })
