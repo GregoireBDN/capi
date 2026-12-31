@@ -5,12 +5,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@capi/ui'
+import { isValuedByHand } from '@capi/shared/account-values'
 import { Link } from '@tanstack/react-router'
-import {
-  valueAgeText,
-  isValuedByHand,
-  UpdateValueButton,
-} from '#/components/accounts'
+import { valueAgeText, UpdateValueButton } from '#/components/accounts'
 import {
   investmentsSummaryQuery,
   accountLinkSearch,

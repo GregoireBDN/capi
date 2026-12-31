@@ -24,6 +24,7 @@ Only what is written down:
 - **Web only, the message that offers the iPhone app** (#1850): a link on an iPhone, a QR code on a computer; whoever is in the app has it ([announcements](announcements.md)).
 - **App only**: what needs the phone itself, such as the Face ID lock and haptics ([`mobile/session.md`](mobile/session.md)), a tester's bubble after a screenshot ([`feedback.md`](feedback.md)), and a document shared to Capi from another app ([`mobile/filing.md`](mobile/filing.md), #1640): Safari gives a web app no way to receive one.
 - **Not built yet in the app**: a page that says « Bientôt dans l’app » opens the web's; it is a gap to close, not a choice.
+- **« À faire »** (#1868): one task at a time on a phone (web and app), all of them on a numbered path on a computer, the one in front open. In the app a card seen for the first time has its account chosen in the payment's panel ([À faire](todo.md)).
 
 A new difference is the owner's choice, asked by decision card, then written here and in the screen's file.
 

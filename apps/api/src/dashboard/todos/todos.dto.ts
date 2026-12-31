@@ -107,7 +107,8 @@ export class TodosDto {
 
   @ApiProperty({
     type: [TodoDto],
-    description: 'Most pressing first; empty when all is done.',
+    description:
+      'In the order things are done, closing the month last; empty when all is done.',
   })
   todos!: TodoDto[]
 }

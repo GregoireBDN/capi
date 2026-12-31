@@ -10,6 +10,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`money-owed.md`](money-owed.md)                     | Contacts, receivables, repayments, the counting rule, shared recurring items, « Remboursements »                       |
 | [`recurring.md`](recurring.md)                       | Detection, prepaid subscriptions, cancellation                                                                         |
 | [`months-and-dashboard.md`](months-and-dashboard.md) | Partial months, the month bar and navigator, Opérations filters, the end-of-month forecast, the dashboard              |
+| [`todo.md`](todo.md)                                 | « À faire »: the list, its order, each task done on its card; phone and computer (#1868)                               |
 | [`budgets.md`](budgets.md)                           | Planned income, tracked budget lines, shared expenses in budgets                                                       |
 | [`envelopes.md`](envelopes.md)                       | Envelopes: allocations per account, « libre », split keys, offers, spending and the budget                             |
 | [`salary.md`](salary.md)                             | Salary set by hand, payslips, the link to the salary bank row (#791)                                                   |

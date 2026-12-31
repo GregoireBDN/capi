@@ -40,9 +40,7 @@ describe('SnapshotRows', () => {
 
   it('opens the value that was tapped', async () => {
     const onEdit = vi.fn()
-    render(
-      <SnapshotRows snapshots={snapshots} onEdit={onEdit} />,
-    )
+    render(<SnapshotRows snapshots={snapshots} onEdit={onEdit} />)
     await userEvent.click(
       screen.getByRole('button', {
         name: 'Modifier la valeur du 31 août 2026',

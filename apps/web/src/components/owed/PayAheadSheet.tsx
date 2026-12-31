@@ -22,7 +22,7 @@ import {
 import { currentMonth } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
 import { unwrap } from '#/lib/queries'
-import { linkAdvance, unlinkAdvance } from './AdvanceSuggestion'
+import { linkAdvance, unlinkAdvance } from './advances'
 import { OWED_TONE } from './DebtArrows'
 import { shortDay } from './format'
 import {

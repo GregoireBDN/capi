@@ -277,6 +277,13 @@ function Held({
   )
 }
 
+/** A page with a field: how it lives with the keyboard. */
+const TYPED = {
+  automaticallyAdjustKeyboardInsets: true,
+  keyboardShouldPersistTaps: 'handled',
+  keyboardDismissMode: 'interactive',
+} as const
+
 /** Left half way, the header ends its move by itself. */
 const settles = (top: number) =>
   top > 0 ? { snapToOffsets: [0, ROOM], snapToEnd: false } : {}
@@ -330,6 +337,9 @@ type ScreenProps = {
   fill?: boolean
   /** The group shown under the header's tabs: another starts at its top. */
   shown?: string
+  /** Something is typed on the page itself: its keys answer at the first
+   *  tap over the keyboard, which leaves it room. */
+  typed?: boolean
   /**
    * The page's own search field, first on it, which becomes the folded
    * header's magnifier (the home's « Demander à Capi », #1869).
@@ -352,6 +362,7 @@ function Scrolling({
   scroll: given,
   still = false,
   fill = false,
+  typed = false,
   onPull,
   shown,
   field,
@@ -391,6 +402,7 @@ function Scrolling({
       }}
       scrollEnabled={!still}
       refreshControl={pull}
+      {...(typed ? TYPED : {})}
     >
       {flight && <FieldPlace flight={flight}>{field}</FieldPlace>}
       {children}

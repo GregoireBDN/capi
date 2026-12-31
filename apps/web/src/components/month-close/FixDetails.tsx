@@ -1,4 +1,5 @@
 import { Button, cn, IconDisc, ItemRow } from '@capi/ui'
+import { isValuedByHand } from '@capi/shared/account-values'
 import { Link } from '@tanstack/react-router'
 import {
   EqualApproximatelyIcon,
@@ -9,7 +10,7 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AcknowledgeableStep, MonthCloseDto } from '#/api/types.gen'
-import { isValuedByHand, UpdateValueButton } from '#/components/accounts'
+import { UpdateValueButton } from '#/components/accounts'
 import { accountLinkSearch } from '#/components/account-core'
 import { ReceiptViewer } from '#/components/documents'
 import { formatCents } from '@capi/shared/money'

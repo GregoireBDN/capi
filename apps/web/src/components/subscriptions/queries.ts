@@ -27,6 +27,7 @@ import type {
   PrepaidDeclarationDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
+import { dashboardKeys } from '#/components/shared'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 const recurringKeys = {
@@ -113,9 +114,12 @@ export function confirmRecurringItems(ids: string[]) {
   )
 }
 
-/** The list and the totals depend on every change: refetch both. */
+/** The list, the totals and « À faire » depend on every change. */
 export function afterRecurringChanged(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: recurringKeys.all })
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.todos }),
+  ])
 }
 
 /** Declares an expense as the upfront payment of a prepaid subscription. */

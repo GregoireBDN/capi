@@ -3,16 +3,7 @@ import { PencilLineIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountType } from '#/api/types.gen'
 import { currentDay } from '@capi/shared/calendar'
-import { isInvestmentType } from '@capi/shared/accounts'
 import { SnapshotEditor } from './SnapshotEditor'
-
-/**
- * PEA, life insurance and employee savings values are typed by hand; crypto
- * values come from holdings × price, cash balances from imports.
- */
-export function isValuedByHand(type: AccountType): boolean {
-  return isInvestmentType(type) && type !== 'crypto'
-}
 
 interface UpdateValueButtonProps {
   account: {

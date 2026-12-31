@@ -39,3 +39,4 @@ export {
   setInvestedBase,
   updateAccount,
 } from './queries'
+export { useBalancesSave } from './use-balances-save'

@@ -2,4 +2,4 @@
 // Import it through this file only; its other files are internal (#971).
 
 export { valueAgeText } from './labels'
-export { isValuedByHand, UpdateValueButton } from './UpdateValueButton'
+export { UpdateValueButton } from './UpdateValueButton'

@@ -1,53 +1,60 @@
-import { useQuery } from '@tanstack/react-query'
-import { CircleCheckIcon, ListChecksIcon } from 'lucide-react'
-import { EmptyState, Skeleton } from '@capi/ui'
-import { PageHeader, PageTile } from '#/components/app-shell'
-import { dashboardTodosQuery } from '#/components/dashboard'
-import { currentDay } from '@capi/shared/calendar'
 import { stepsLeft } from '@capi/shared/next-steps'
 import type { Todo } from '@capi/shared/todos'
+import { Skeleton } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
+import { ListChecksIcon } from 'lucide-react'
+import { menuPageLead, PageHeader } from '#/components/app-shell'
+import { dashboardTodosQuery } from '#/components/dashboard'
+import { LoadError } from '#/components/errors'
 import { useWaitingDocuments } from '#/components/filing'
 import { useImportRun } from '#/components/import'
 import { ROUTES } from '#/lib/routes'
-import { TodoList } from './TodoList'
-import type { WaitingLine } from './TodoList'
+import { AllDone } from './AllDone'
+import { DeskTasks } from './DeskTasks'
+import { PhoneTasks } from './PhoneTasks'
+import { tasksOf } from './tasks-of'
+import type { WaitingLine } from './tasks-of'
+import { useWide } from './use-wide'
 
-/**
- * « À faire » (#949, the owner's ask 2026-12-11: a screen of its own, not a
- * panel): every task waiting, one card each, the most pressing first. Reached
- * from Menu (a phone, whose Menu tab carries the count) and the sidebar (a
- * computer), never from the dashboard, which stays calm.
- */
-export function TodoPage() {
-  const query = useQuery(dashboardTodosQuery)
-  const todos: Todo[] = query.data ?? []
+/** What the API lists, after the documents left halfway in this tab. */
+function useTasks(todos: readonly Todo[]) {
   const next = stepsLeft(useImportRun().list)
   const filing = useWaitingDocuments()
   const documents: WaitingLine[] = [
     ...(filing ? [filing] : []),
     ...(next ? [{ line: next, to: ROUTES.importNext }] : []),
   ]
+  return tasksOf(todos, documents)
+}
+
+/**
+ * « À faire » (#949), step by step since #1868: each task is done on the
+ * spot, on its white card. A phone shows one at a time under the row of
+ * their icons, a computer the numbered path of them all. Reached from Menu (a phone,
+ * whose Menu tab carries the count) and the sidebar (a computer), never from
+ * the dashboard, which stays calm.
+ */
+export function TodoPage() {
+  const query = useQuery(dashboardTodosQuery)
+  const tasks = useTasks(query.data ?? [])
+  const wide = useWide()
   return (
-    <div className="@container space-y-4">
-      {/* E (#1096): Menu's « À faire » icon on a primary tile, like Budget. */}
-      <PageHeader
-        title="À faire"
-        leading={<PageTile icon={<ListChecksIcon />} />}
-      />
-      {query.isPending ? (
+    <div className="@container space-y-4 md:space-y-6">
+      <PageHeader title="À faire" {...menuPageLead(<ListChecksIcon />)} />
+      {query.isError && !query.data ? (
+        <LoadError error={query.error} onRetry={() => query.refetch()} />
+      ) : query.isPending || wide === null ? (
         <Skeleton
-          className="h-48 rounded-xl"
+          className="rounded-card h-[320px]"
           aria-busy="true"
           aria-label="Chargement"
         />
-      ) : todos.length === 0 && documents.length === 0 ? (
-        <EmptyState
-          icon={<CircleCheckIcon />}
-          title="Tout est à jour"
-          tone="var(--success)"
-        />
+      ) : !wide ? (
+        <PhoneTasks tasks={tasks} />
+      ) : tasks.length === 0 ? (
+        <AllDone />
       ) : (
-        <TodoList todos={todos} documents={documents} today={currentDay()} />
+        <DeskTasks tasks={tasks} />
       )}
     </div>
   )

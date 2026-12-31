@@ -1,39 +1,10 @@
 import { Button, Card, CardContent, CategoryIcon } from '@capi/ui'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon } from 'lucide-react'
-import { toast } from '#/lib/toast'
-import {
-  receivablesControllerLinkAdvance,
-  receivablesControllerUnlinkAdvance,
-} from '#/api'
-import type {
-  ExpectedRepaymentDto,
-  LinkAdvanceDto,
-  RepaymentSuggestionDto,
-} from '#/api/types.gen'
-import { unwrap } from '#/lib/queries'
+import type { RepaymentSuggestionDto } from '#/api/types.gen'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { ContactAvatar } from './ContactAvatar'
 import { OWED_TONE } from './DebtArrows'
-import { afterOwedChanged, owedErrorMessage, UNDO_TOAST_MS } from './queries'
-
-/** Pays shared charges ahead (#1038). */
-export const linkAdvance = (body: LinkAdvanceDto) =>
-  unwrap(receivablesControllerLinkAdvance({ body, throwOnError: false }))
-/** Unlinks an advance not used by its charge yet. */
-export const unlinkAdvance = (id: string) =>
-  unwrap(
-    receivablesControllerUnlinkAdvance({ path: { id }, throwOnError: false }),
-  )
-
-/** What is left to pay ahead on each charge. */
-function advanceItems(charges: readonly ExpectedRepaymentDto[]) {
-  return charges.map((charge) => ({
-    recurringItemId: charge.recurringItemId,
-    month: charge.month,
-    amountCents: charge.expectedCents - charge.receivedCents,
-  }))
-}
+import { useRepaymentLink } from './use-repayment-link'
 
 /** « 31 déc. » */
 function shortDay(date: string): string {
@@ -55,37 +26,9 @@ export function AdvanceSuggestionCard({
   suggestion: RepaymentSuggestionDto
   onIgnore: () => void
 }) {
-  const queryClient = useQueryClient()
   const { charges } = suggestion
   const first = charges.map((c) => c.date).sort()[0]
-  const link = useMutation({
-    mutationFn: () =>
-      linkAdvance({
-        transactionId: suggestion.transactionId,
-        items: advanceItems(charges),
-      }),
-    onSuccess: async (result) => {
-      await afterOwedChanged(queryClient)
-      let undone = false
-      toast.success(
-        `Réglé d’avance · ${formatCents(result.linkedCents)}, ${suggestion.contactName}`,
-        {
-          duration: UNDO_TOAST_MS,
-          action: {
-            label: 'Annuler',
-            onClick: () => {
-              if (undone) return
-              undone = true
-              void Promise.all(result.advances.map((a) => unlinkAdvance(a.id)))
-                .then(() => afterOwedChanged(queryClient))
-                .catch((error: unknown) => toast.error(owedErrorMessage(error)))
-            },
-          },
-        },
-      )
-    },
-    onError: (error) => toast.error(owedErrorMessage(error)),
-  })
+  const { link } = useRepaymentLink(suggestion)
   return (
     <Card size="sm">
       <CardContent className="space-y-3 text-sm">

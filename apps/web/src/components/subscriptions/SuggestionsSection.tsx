@@ -13,13 +13,12 @@ import {
   afterRecurringChanged,
   confirmRecurringItems,
   recurringErrorMessage,
-  updateRecurringItem,
 } from './queries'
-import { confirmedMessage } from '@capi/shared/recurring-page'
 import { BandCard, BandCount } from './BandCard'
 import { DecisionRow, DecisionSheet } from './DecisionSheet'
 import { RowAmount } from './RecurringRow'
 import { SECTIONS } from './sections'
+import { useSuggestionReview } from './use-decisions'
 
 /** Suggestions shown before « + N autres ». */
 const FIRST_SHOWN = 4
@@ -50,24 +49,7 @@ export function SuggestionsSection({
   const shown = showAll ? suggestions : suggestions.slice(0, FIRST_SHOWN)
   const hidden = suggestions.length - shown.length
 
-  const review = useMutation({
-    mutationFn: ({
-      item,
-      status,
-    }: {
-      item: RecurringItemDto
-      status: 'confirmed' | 'dismissed'
-    }) => updateRecurringItem(item.id, { status }),
-    onSuccess: async (item) => {
-      toast.success(
-        item.status === 'confirmed'
-          ? confirmedMessage(item)
-          : `Ignoré · ${item.name}`,
-      )
-      await afterRecurringChanged(queryClient)
-    },
-    onError: (error) => toast.error(recurringErrorMessage(error)),
-  })
+  const review = useSuggestionReview()
 
   const confirmAll = useMutation({
     mutationFn: () => confirmRecurringItems(confident.map((s) => s.id)),
