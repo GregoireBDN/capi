@@ -60,6 +60,29 @@ export function chargeBps(
   return Math.min(percent, 100) * 100
 }
 
+/** The followed subscriptions `contactId` pays a part of, on their own. */
+export const itemsSharedWith = <
+  TItem extends {
+    status: string
+    ended: boolean
+    typicalAmountCents: number
+    share: {
+      contactId: string
+      bps: number | null
+      amountCents: number | null
+    } | null
+  },
+>(
+  items: readonly TItem[],
+  contactId: string,
+): { item: TItem; bps: number }[] =>
+  items.flatMap((item) => {
+    const { share, status, ended } = item
+    if (status !== 'confirmed' || ended || share?.contactId !== contactId)
+      return []
+    return [{ item, bps: chargeBps(share, item.typicalAmountCents) }]
+  })
+
 /** One step more or less, on a round step, never over `max`. */
 export function stepShare(bps: number, by: 1 | -1, max = WHOLE_BPS): number {
   const next =
@@ -158,6 +181,39 @@ export function roomInCategory(
     (part) => part.contactId !== contactId,
   )
   return WHOLE_BPS - others.reduce((sum, { bps }) => sum + bps, 0)
+}
+
+/** The categories not to offer: already theirs, or wholly the others'. */
+export const takenCategories = <TShared extends SharedCategory<{ id: string }>>(
+  shared: readonly TShared[],
+  contactId: string,
+): string[] =>
+  shared
+    .filter(
+      (one) =>
+        partOfPerson(one, contactId) || roomInCategory(one, contactId) <= 0,
+    )
+    .map(({ category }) => category.id)
+
+/** Someone's part of a category being set: where it starts, and its room. */
+export function categoryPartDraft(
+  shared: SharedCategory | undefined,
+  { id, usualShareBps }: { id: string; usualShareBps: number },
+) {
+  const mine = shared && partOfPerson(shared, id)
+  const max = roomInCategory(shared, id)
+  return {
+    /** They have a part already. */
+    set: mine !== undefined,
+    max,
+    /** Their part as stored, else their usual one where it fits. */
+    start: mine?.bps ?? Math.min(usualShareBps, max),
+    others: (shared?.parts ?? [])
+      .filter((part) => part.contactId !== id)
+      .map((part) => ({ name: part.contactName, bps: part.bps })),
+    // A part changed counts from the next expense on, never before.
+    since: mine ? 'la prochaine dépense' : 'ce mois-ci',
+  }
 }
 
 /** The most their usual part can be: the categories that follow it hold it. */

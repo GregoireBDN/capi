@@ -28,6 +28,7 @@ import type {
   RecurringItemDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
+import { PanelNote } from '#/envelopes/PanelNote'
 import { haptic } from '#/lib/haptics'
 import { categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
@@ -52,17 +53,12 @@ import {
 } from '#/subscriptions/panel/Pages'
 import { IconPage } from '#/subscriptions/panel/IconPage'
 import { SharePage } from '#/subscriptions/panel/SharePage'
-import {
-  itemsQuery,
-  fileProof,
-  shareItem,
-  unshareItem,
-  updateItem,
-} from '#/subscriptions/queries'
+import { useItemShare } from '#/subscriptions/panel/use-share'
+import { itemsQuery, fileProof, updateItem } from '#/subscriptions/queries'
 import { SECTIONS } from '#/subscriptions/sections'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
-import { KeyboardDock } from '#/ui/KeyboardDock'
+import { KeyboardDock, SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
@@ -73,14 +69,14 @@ import { PanelTop } from '#/ui/PanelTop'
 /**
  * One recurring item, a half panel: opened by its row on its editor
  * (#1253), or by a row of « À traiter » on its decision (`on=decision`),
- * whose « Tout voir » turns to the editor.
+ * whose « Tout voir » turns to the editor; from someone's usual share, on
+ * « Partager » (`on=share`, #1879).
  */
 export default function Subscription() {
   const { id, on } = useLocalSearchParams<{ id: string; on?: string }>()
   const list = useQuery(itemsQuery)
   const item = list.data?.find((own) => own.id === id)
-  if (item)
-    return <Editor key={item.id} item={item} deciding={on === 'decision'} />
+  if (item) return <Editor key={item.id} item={item} opened={on} />
   return (
     <Sheet>
       {list.isError ? (
@@ -113,19 +109,21 @@ type Sending =
 
 function Editor({
   item,
-  deciding,
+  opened,
 }: {
   item: RecurringItemDto
-  deciding: boolean
+  /** On its `decision`, or on who shares it (`share`). */
+  opened: string | undefined
 }) {
+  const sharing = opened === 'share'
   const theme = useTheme()
   const today = currentDay()
   const categories = useQuery(categoriesQuery).data ?? []
   const [draft, setDraft] = useState(() => draftOf(item))
   // Once « Tout voir » is tapped the decision is left behind for good.
-  const [decision, setDecision] = useState(deciding)
-  const [detail, setDetail] = useState<Detail>('category')
-  const [step, setStep] = useState(0)
+  const [decision, setDecision] = useState(opened === 'decision')
+  const [detail, setDetail] = useState<Detail>(sharing ? 'share' : 'category')
+  const [step, setStep] = useState(sharing ? 1 : 0)
   const [sending, setSending] = useState<Sending>(null)
   const [error, setError] = useState<string | null>(null)
   const busy = sending !== null
@@ -133,7 +131,8 @@ function Editor({
   const invalid = errors.name !== null || errors.amount !== null
   const changed =
     JSON.stringify(draft) !== JSON.stringify(draftOf(item)) && !decision
-  const letGo = useUnsaved(changed && !busy)
+  const share = useItemShare(item)
+  const letGo = useUnsaved((changed || share.ready) && !busy)
   const debit = item.direction === 'debit'
   const color =
     theme[debit ? SECTION_TONES[draft.section] : SECTIONS.incomes.tone]
@@ -249,20 +248,11 @@ function Editor({
     share: (
       <SharePage
         item={item}
-        today={today}
-        busy={sending === 'share' || sending === 'unshare' ? sending : null}
-        onBack={back}
-        onSave={(body) =>
-          void act('share', async () => ({
-            text: `Partage enregistré · ${item.name}, avec ${(await shareItem(item.id, body)).contactName}`,
-          }))
-        }
-        onClear={() =>
-          void act('unshare', async () => {
-            await unshareItem(item.id)
-            return { text: `Partage arrêté · ${item.name}` }
-          })
-        }
+        share={share}
+        onBack={() => {
+          share.reset()
+          back()
+        }}
       />
     ),
   }
@@ -344,6 +334,16 @@ function Editor({
             />
           )}
         </KeyboardDock>
+      )}
+      {step === 1 && detail === 'share' && (
+        <SaveDock
+          busy={sending === 'share'}
+          disabled={!share.ready || busy}
+          onSave={() => void act('share', share.save)}
+          deleteLabel="Ne plus partager"
+          onDelete={share.stop && (() => void act('unshare', share.stop!))}
+          above={<PanelNote>{error}</PanelNote>}
+        />
       )}
     </Sheet>
   )

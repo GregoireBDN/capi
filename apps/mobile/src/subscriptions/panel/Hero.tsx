@@ -5,6 +5,7 @@ import {
   TrendingUp,
 } from 'lucide-react-native'
 import { View } from 'react-native'
+import { withWhom } from '@capi/shared/charge-part'
 import { formatCents } from '@capi/shared/money'
 import {
   formatAmountPerPeriod,
@@ -51,6 +52,7 @@ export function Hero({
   const [amount, unit] = formatAmountPerPeriod(item).split(' / ')
   const price = formatPriceChange(item, today)
   const prepaid = formatPrepaid(item)
+  const shared = withWhom(item)
   const Trend = (item.priceChangeCents ?? 0) > 0 ? TrendingUp : TrendingDown
   const figure = (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7 }}>
@@ -165,9 +167,9 @@ export function Hero({
             {capital(prepaid)}
           </T>
         )}
-        {item.share && (
+        {shared && (
           <T size={16} color={WHITE}>
-            {`Avec ${item.share.contactName} · votre part ${formatCents(item.ownMonthlyEquivalentCents)} / mois`}
+            {shared}
           </T>
         )}
         {price && (

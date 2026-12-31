@@ -1138,6 +1138,8 @@ describe('subscriptions', () => {
     creditCents: null,
     awaitingBankRow: false,
     share: null,
+    justForMe: false,
+    categoryParts: [],
     ownMonthlyEquivalentCents: 1399,
     ownYearlyCostCents: 16788,
   }
@@ -1216,6 +1218,28 @@ describe('subscriptions', () => {
       '- « Vidéo résiliée » : résilié, fin le 01/11/2026 · dernier prélèvement 05/11/2026 · 167,88 € / an avant la fin · prélevé après la résiliation le 05/11/2026, à vérifier',
     )
   })
+
+  it('says who a subscription’s category shares it with (#1879)', async () => {
+    const { call } = await connect({
+      '/api/recurring/unfollowed': [],
+      '/api/recurring/year-ahead': NO_YEAR_AHEAD,
+      '/api/recurring/summary': summaryDto,
+      '/api/recurring': [
+        {
+          ...item,
+          ownMonthlyEquivalentCents: 839,
+          categoryParts: [
+            { contactId: 'c1', contactName: 'Camille', bps: 4000 },
+          ],
+        },
+      ],
+    })
+    const { text } = await call('subscriptions', { upcoming_days: 30 })
+    expect(text).toContain(
+      'partagé par sa catégorie avec « Camille » (40 %), ma part 8,39 € / mois',
+    )
+  })
+
   it('shows a prepaid plan’s term, monthly equivalent and renewal (#314)', async () => {
     const { call } = await connect({
       '/api/recurring/unfollowed': [],

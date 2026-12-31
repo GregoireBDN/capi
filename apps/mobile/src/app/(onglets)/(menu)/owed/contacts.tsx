@@ -1,11 +1,13 @@
 import { SETTING_ICONS } from '#/settings/setting-pages'
 import { useQuery } from '@tanstack/react-query'
 import { wordsCount } from '@capi/shared/people'
+import { splitText, WHOLE_BPS } from '@capi/shared/usual-share'
 import {
   ArrowDownLeft,
   ChevronRight,
   Link2,
   Pencil,
+  PieChart,
   UserPlus,
   Users,
   Zap,
@@ -22,7 +24,7 @@ import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
-import { openContact, openLink } from '#/owed/open'
+import { openContact, openLink, openUsualShare } from '#/owed/open'
 import { PersonDisc } from '#/owed/PersonDisc'
 import { everyContactQuery, setPayAhead } from '#/owed/queries'
 import { Button } from '#/ui/Button'
@@ -185,6 +187,7 @@ function ContactCard({ contact }: { contact: ContactDto }) {
       {!archived && (
         <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
           <LinkRow contact={contact} />
+          <UsualShareRow contact={contact} />
           <Press
             sink={0.98}
             accessibilityLabel={`Ses virements, ${wordsCount(contact.matchLabels)}`}
@@ -231,6 +234,30 @@ function LinkRow({ contact }: { contact: ContactDto }) {
         />
       )}
     </View>
+  )
+}
+
+/** « Partage habituel » (#1879): « 60-40 », its page a tap away. */
+function UsualShareRow({ contact }: { contact: ContactDto }) {
+  const theme = useTheme()
+  const bps = contact.usualShareBps
+  const split = splitText(WHOLE_BPS - bps, [{ bps }])
+  return (
+    <Press
+      sink={0.98}
+      accessibilityLabel={`Partage habituel avec ${contact.name}, ${split}`}
+      onPress={() => openUsualShare(contact.id)}
+      style={ROW}
+    >
+      <Tile icon={PieChart} color={theme.chart7} />
+      <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+        Partage
+      </T>
+      <T size={16.5} color={theme.muted} numberOfLines={1}>
+        {split}
+      </T>
+      <ChevronRight size={19} color={theme.muted} />
+    </Press>
   )
 }
 

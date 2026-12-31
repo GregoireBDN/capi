@@ -7,8 +7,10 @@ import {
 } from 'lucide-react-native'
 import { ScrollView } from 'react-native'
 import { formatCents } from '@capi/shared/money'
+import { EMPTY_SHARE } from '@capi/shared/shares'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { CategorySharingCard } from '#/owed/CategorySharingCard'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
 import { NoteRow, SettingRow, SwitchRow, TextRow } from '#/ui/SettingRow'
@@ -30,13 +32,15 @@ function ShareRow({
   onOpen: () => void
 }) {
   const theme = useTheme()
-  const { payer } = entry
+  const { payer, split } = entry
+  const usual = split.usual !== null
+  if (usual && split.by === 'mine') return null
   // Who paid is on the recap above: the row keeps room for the figure.
-  const label = payer ? 'Ma part' : 'Partager'
+  const label = payer ? 'Ma part' : usual ? 'Partager autrement' : 'Partager'
   const spoken = payer ? `Je dois à ${payer.name}` : label
   const value = payer
     ? `${formatCents(entry.myPart)}${draft.monthly ? ' / mois' : ''}`
-    : entry.sharing
+    : entry.sharing && !usual
       ? draft.share.people.map(({ name }) => name).join(', ')
       : null
   return (
@@ -116,6 +120,13 @@ export function OptionsPage({
       }}
     >
       <Recap draft={draft} entry={entry} />
+      {entry.split.usual && (
+        <CategorySharingCard
+          totalCents={entry.cents}
+          sharing={entry.split}
+          onMine={(justForMe) => onChange({ justForMe, share: EMPTY_SHARE })}
+        />
+      )}
       <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
         <TextRow
           icon={PencilLine}

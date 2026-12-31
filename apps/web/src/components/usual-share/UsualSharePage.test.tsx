@@ -97,7 +97,9 @@ describe('« Partage habituel » of someone (#1879)', () => {
 
   it('saves the usual part as it is tapped', async () => {
     const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Plus 5.% pour Camille/ }))
+    await user.click(
+      screen.getByRole('button', { name: /^Plus 5.% pour Camille/ }),
+    )
     await waitFor(() =>
       expect(api.contactsControllerUpdate.mock.calls[0][0]).toMatchObject({
         path: { id: CAMILLE },

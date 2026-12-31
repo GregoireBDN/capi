@@ -28,6 +28,7 @@ const contact = (id: string, name: string, owed = 0): ContactDto => ({
   id,
   name,
   matchLabels: [],
+  usualShareBps: 5000,
   repaymentDay: null,
   archivedAt: null,
   owedToMeCents: owed,
@@ -68,6 +69,7 @@ const sharedDinner: TransactionDto = {
     repaidCents: 0,
     forgivenCents: 0,
     billCents: null,
+    origin: 'manual',
     state: 'open' as const,
   })),
 }
@@ -110,6 +112,7 @@ const item: ReceivableDto = {
   expenseCents: 9500,
   amountCents: 3167,
   billCents: null,
+  origin: 'manual',
   repaidCents: 0,
   leftCents: 3167,
   state: 'open',

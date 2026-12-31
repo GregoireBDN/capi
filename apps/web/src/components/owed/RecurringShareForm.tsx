@@ -5,16 +5,19 @@ import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { currentDay } from '@capi/shared/calendar'
-import { usualShareOf } from '@capi/shared/category-sharing'
+import { partFor } from '@capi/shared/charge-part'
 import {
-  partBody,
-  partFor,
-  partMissing,
-  savedPart,
-} from '@capi/shared/charge-part'
-import type { ChargePart } from '@capi/shared/charge-part'
-import { EMPTY_SHARE, personRef } from '@capi/shared/shares'
-import type { Person, ShareDraft } from '@capi/shared/shares'
+  recurringShareSave,
+  savedShareDraft,
+  shareDraftReady,
+  stoppedShare,
+  usualRecurringShare,
+} from '@capi/shared/recurring-share'
+import type {
+  RecurringShareDraft,
+  RecurringShareSave,
+} from '@capi/shared/recurring-share'
+import { EMPTY_SHARE } from '@capi/shared/shares'
 import {
   FORM_SHEET_FORM,
   FormSheetBody,
@@ -34,56 +37,12 @@ import {
   setRecurringShare,
 } from './queries'
 
-/** What the screen holds: someone and their part, or nobody on its own. */
-interface Draft {
-  person: Person | null
-  part: ChargePart
-  /** « Juste pour moi »: not even by its category. */
-  mine: boolean
-}
-
-function savedDraft(item: RecurringItemDto): Draft {
-  const { share, justForMe } = item
-  return {
-    person: share
-      ? { contactId: share.contactId, name: share.contactName }
-      : null,
-    part: savedPart(share),
-    mine: justForMe,
-  }
-}
-
-/**
- * Saves the draft: their share, « Juste pour moi », or none of its own (its
- * category's, when it is a shared one). Answers what the toast says.
- */
-async function saveDraft(
-  item: RecurringItemDto,
-  draft: Draft,
-  byCategory: boolean,
-): Promise<string> {
-  const { person, part, mine } = draft
-  if (person) {
-    await setRecurringShare(item.id, {
-      ...personRef(person),
-      ...partBody(part),
-      // A share changed keeps its start; a new one starts this month.
-      from: item.share?.from ?? `${currentDay().slice(0, 7)}-01`,
-    })
-    return `Partage enregistré · ${item.name}, avec ${person.name}`
-  }
-  if (item.share && !mine) await clearRecurringShare(item.id)
-  else await keepRecurringForMe(item.id, mine)
-  if (mine) return `Juste pour toi · ${item.name}`
-  return `Partage ${byCategory ? 'enregistré' : 'arrêté'} · ${item.name}`
-}
-
-/** What its category makes of a charge (#1879); null when it is not shared. */
-function useUsualShare(item: RecurringItemDto): ShareDraft | null {
-  const shared = useCategoryShares()
-  if (item.direction === 'credit') return null
-  const { categoryId, typicalAmountCents: amountCents } = item
-  return usualShareOf(shared, [{ categoryId, amountCents }], currentDay())
+/** Saves a draft in one request; answers what the toast says. */
+async function send(id: string, save: RecurringShareSave): Promise<string> {
+  if (save.by === 'share') await setRecurringShare(id, save.body)
+  else if (save.by === 'clear') await clearRecurringShare(id)
+  else await keepRecurringForMe(id, save.justForMe)
+  return save.done
 }
 
 /** Saves a draft, then back to the item. */
@@ -94,7 +53,11 @@ function useSaveShare(
 ) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (next: Draft) => saveDraft(item, next, byCategory),
+    mutationFn: (next: RecurringShareDraft) =>
+      send(
+        item.id,
+        recurringShareSave(item, next, { byCategory, today: currentDay() }),
+      ),
     onSuccess: async (message) => {
       onDone()
       await afterOwedChanged(queryClient)
@@ -102,13 +65,6 @@ function useSaveShare(
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
-}
-
-/** What can be sent of the draft: something changed, nothing missing. */
-function isReady(item: RecurringItemDto, draft: Draft, byCategory: boolean) {
-  // Nobody chosen is only an answer when its category shares it.
-  const missing = draft.person ? partMissing(draft.part) : !byCategory
-  return !missing && JSON.stringify(draft) !== JSON.stringify(savedDraft(item))
 }
 
 /**
@@ -132,15 +88,15 @@ function RecurringShareForm({
   onDone: () => void
 }) {
   const contacts = useQuery(contactsQuery()).data ?? []
-  const usual = useUsualShare(item)
-  const [draft, setDraft] = useState(() => savedDraft(item))
+  const usual = usualRecurringShare(item, useCategoryShares(), currentDay())
+  const [draft, setDraft] = useState(() => savedShareDraft(item))
   const { person, part, mine } = draft
   const each = item.direction === 'credit' ? 'versement' : 'prélèvement'
 
   const save = useSaveShare(item, usual !== null, onDone)
   const pending = save.isPending
   const stopping = pending && save.variables !== draft
-  const ready = !pending && isReady(item, draft, usual !== null)
+  const ready = !pending && shareDraftReady(item, draft, usual !== null)
 
   return (
     <form
@@ -204,8 +160,7 @@ function RecurringShareForm({
                 variant: 'danger',
                 disabled: pending,
                 // In a shared category, not shared is « Juste pour moi ».
-                onClick: () =>
-                  save.mutate({ ...draft, person: null, mine: usual !== null }),
+                onClick: () => save.mutate(stoppedShare(draft, usual !== null)),
               }
             : undefined
         }

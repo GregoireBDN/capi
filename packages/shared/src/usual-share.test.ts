@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   amountSlices,
   amountsOf,
+  categoryPartDraft,
   categoryPartsBody,
   chargeBps,
+  itemsSharedWith,
   percentSlices,
   percentText,
   roomForUsual,
@@ -13,6 +15,7 @@ import {
   slicesLabel,
   splitText,
   stepShare,
+  takenCategories,
 } from './usual-share'
 import type { SharedCategory } from './usual-share'
 
@@ -87,6 +90,56 @@ describe('the shared categories', () => {
     expect(roomInCategory(undefined, 'a')).toBe(10_000)
     expect(roomForUsual([food, home], 'a')).toBe(8_000)
     expect(roomForUsual([food, home], 'b')).toBe(10_000)
+  })
+
+  it('offers the others only, while there is room', () => {
+    const full = shared('full', part('b', 10_000))
+    expect(takenCategories([food, home, full], 'a')).toEqual([
+      food.category.id,
+      'full',
+    ])
+  })
+
+  it('starts at what is stored, else at their usual part where it fits', () => {
+    const a = { id: 'a', usualShareBps: 4_000 }
+    const wide = { id: 'c', usualShareBps: 9_000 }
+    expect(categoryPartDraft(food, a)).toMatchObject({
+      set: true,
+      max: 8_000,
+      others: [{ name: 'b', bps: 2_000 }],
+      since: 'la prochaine dépense',
+    })
+    expect(categoryPartDraft(food, wide)).toMatchObject({
+      set: false,
+      start: roomInCategory(food, 'c'),
+      since: 'ce mois-ci',
+    })
+    expect(categoryPartDraft(undefined, a)).toMatchObject({
+      set: false,
+      start: 4_000,
+      others: [],
+    })
+  })
+
+  it('finds the subscriptions a person shares, never an ended one', () => {
+    const item = (over = {}) => ({
+      status: 'confirmed',
+      ended: false,
+      typicalAmountCents: 1_000,
+      share: { contactId: 'a', bps: null, amountCents: 350 },
+      ...over,
+    })
+    const found = itemsSharedWith(
+      [
+        item(),
+        item({ ended: true }),
+        item({ status: 'dismissed' }),
+        item({ share: null }),
+      ],
+      'a',
+    )
+    expect(found.map(({ bps }) => bps)).toEqual([3_500])
+    expect(itemsSharedWith([item()], 'b')).toEqual([])
   })
 
   it('sends everyone, a usual part as such', () => {

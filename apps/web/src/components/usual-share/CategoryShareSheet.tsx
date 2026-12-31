@@ -6,11 +6,7 @@ import type {
   OwedCategoryDto,
   SharedCategoryDto,
 } from '#/api/types.gen'
-import {
-  categoryPartsBody,
-  partOfPerson,
-  roomInCategory,
-} from '@capi/shared/usual-share'
+import { categoryPartDraft, categoryPartsBody } from '@capi/shared/usual-share'
 import { categoryIconComponent } from '#/components/categories'
 import {
   afterOwedChanged,
@@ -67,10 +63,8 @@ export function CategoryShareSheet({
   onClose: () => void
 }) {
   const { category, shared } = target
-  const mine = shared && partOfPerson(shared, contact.id)
-  const max = roomInCategory(shared, contact.id)
-  const stored = mine?.bps ?? Math.min(contact.usualShareBps, max)
-  const [bps, setBps] = useState(stored)
+  const part = categoryPartDraft(shared, contact)
+  const [bps, setBps] = useState(part.start)
   const save = useCategoryPart(target, contact, onClose)
   const Icon = categoryIconComponent(category.icon)
   return (
@@ -81,17 +75,19 @@ export function CategoryShareSheet({
       title={category.name}
       description={`Part de ${contact.name} dans chaque dépense`}
       loading={save.isPending && save.variables !== null}
-      disabled={save.isPending || (mine !== undefined && bps === stored)}
-      unsaved={bps !== stored}
+      disabled={save.isPending || (part.set && bps === part.start)}
+      unsaved={bps !== part.start}
       onSubmit={() => save.mutate(bps)}
       second={
-        mine && {
-          icon: BanIcon,
-          label: 'Ne plus partager',
-          variant: 'danger',
-          disabled: save.isPending,
-          onClick: () => save.mutate(null),
-        }
+        part.set
+          ? {
+              icon: BanIcon,
+              label: 'Ne plus partager',
+              variant: 'danger',
+              disabled: save.isPending,
+              onClick: () => save.mutate(null),
+            }
+          : undefined
       }
     >
       <MoneyCard
@@ -101,18 +97,13 @@ export function CategoryShareSheet({
         }}
         name={category.name}
         gesture={`Part de ${contact.name}`}
-        facts={[
-          // A part changed counts from the next expense on, never before.
-          { label: 'Dès', value: mine ? 'la prochaine dépense' : 'ce mois-ci' },
-        ]}
+        facts={[{ label: 'Dès', value: part.since }]}
       >
         <PartFigure
           name={contact.name}
           bps={bps}
-          others={(shared?.parts ?? [])
-            .filter((part) => part.contactId !== contact.id)
-            .map((part) => ({ name: part.contactName, bps: part.bps }))}
-          max={max}
+          others={part.others}
+          max={part.max}
           onChange={setBps}
         />
       </MoneyCard>

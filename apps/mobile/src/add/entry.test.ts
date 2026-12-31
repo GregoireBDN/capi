@@ -25,6 +25,7 @@ const lists: Lists = {
   ],
   sharedOn: true,
   voucherPaidCents: 0,
+  sharedCategories: [],
 }
 const draft = (change: Partial<Draft>): Draft => ({
   ...newDraft('2026-03-10'),
@@ -129,5 +130,66 @@ describe('cardFor', () => {
       'meal_voucher',
     )
     expect(cardFor(lists.categories[1], lists.accounts)).toBeUndefined()
+  })
+})
+
+describe('an expense in a shared category (#1879)', () => {
+  const part = (over = {}) => ({
+    contactId: 'camille',
+    contactName: 'Camille',
+    bps: 4_000,
+    usual: true,
+    from: '2026-03-01',
+    ...over,
+  })
+  const sharing: Lists = {
+    ...lists,
+    sharedCategories: [
+      { category: { id: 'groceries' }, parts: [part()], ownBps: 6_000 },
+    ],
+  }
+  const groceries = { amount: '64', categoryId: 'groceries' } as const
+  const read = (change: Partial<Draft>) => {
+    const own = draft({ ...groceries, ...change })
+    const entry = readEntry(own, sharing)
+    return { entry, sent: addingOf(own, entry, 'key') }
+  }
+
+  it('is shared as its category, and sends nothing for it', () => {
+    const { entry, sent } = read({})
+    expect(entry.split.by).toBe('category')
+    expect(entry.split.share).toMatchObject({
+      people: [{ contactId: 'camille', name: 'Camille' }],
+      texts: ['25,60'],
+    })
+    expect(entry.ready).toEqual([true, true, true])
+    expect(sent).toMatchObject({ share: null, justForMe: false })
+  })
+
+  it('is kept out by « Juste pour moi »', () => {
+    const { entry, sent } = read({ justForMe: true })
+    expect(entry.split.by).toBe('mine')
+    expect(sent).toMatchObject({ share: null, justForMe: true })
+  })
+
+  it('goes to the people chosen by hand first', () => {
+    const { entry, sent } = read({
+      share: { people: [lea], mode: 'equal', texts: [] },
+    })
+    expect(entry.split.by).toBe('hand')
+    expect(sent.share?.people).toEqual([lea])
+    expect(sent.justForMe).toBe(false)
+  })
+
+  it('is nobody’s before the category was shared, nor in another one', () => {
+    expect(read({ date: '2026-02-20' }).entry.split.usual).toBeNull()
+    // « Juste pour moi » left on by another category says nothing here.
+    const { entry, sent } = read({
+      categoryId: 'other',
+      justForMe: true,
+      picked: true,
+    })
+    expect(entry.split.usual).toBeNull()
+    expect(sent.justForMe).toBe(false)
   })
 })

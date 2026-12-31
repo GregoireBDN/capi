@@ -6,6 +6,7 @@ import type { TextInputInstance } from 'react-native'
 import { createAdditionKey } from '@capi/shared/addition-key'
 import { currentDay } from '@capi/shared/calendar'
 import { entryKinds } from '@capi/shared/category-sections'
+import { byAfter } from '@capi/shared/category-sharing'
 import { defaultDirection } from '@capi/shared/manual-entry'
 import type { EntryKind } from '@capi/shared/manual-entry'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
@@ -272,12 +273,21 @@ export default function Add() {
         />
       )}
       {detour === 'share' && (
-        <Detour title="Partager" onBack={back} dock={validate}>
+        <Detour
+          title={entry.split.usual ? 'Partager autrement' : 'Partager'}
+          onBack={back}
+          dock={validate}
+        >
           <ShareFields
             totalCents={entry.cents}
-            draft={draft.share}
+            draft={entry.split.share}
             contacts={contacts}
-            onChange={(share) => change({ share })}
+            onChange={(share) =>
+              change({
+                share,
+                justForMe: byAfter(share, entry.split.usual) === 'mine',
+              })
+            }
           />
         </Detour>
       )}

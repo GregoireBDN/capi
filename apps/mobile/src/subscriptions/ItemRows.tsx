@@ -11,12 +11,12 @@ import {
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import { shareText } from '@capi/shared/charge-part'
 import {
   formatChargedAfterEnd,
   formatDayMonth,
   formatEnd,
   formatPriceChange,
-  shareText,
 } from '@capi/shared/recurring'
 import { monthlyShare, nextDate, rowAmount } from '@capi/shared/recurring-page'
 import type { RecurringItemDto } from '#/api/types.gen'

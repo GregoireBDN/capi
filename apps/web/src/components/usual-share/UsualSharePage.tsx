@@ -6,10 +6,10 @@ import type { ContactDto, SharedCategoryDto } from '#/api/types.gen'
 import { currentDay } from '@capi/shared/calendar'
 import { sectionOf } from '@capi/shared/recurring'
 import {
-  chargeBps,
+  itemsSharedWith,
   roomForUsual,
-  roomInCategory,
   sharedWith,
+  takenCategories,
   WHOLE_BPS,
 } from '@capi/shared/usual-share'
 import { useTapSaved } from '#/components/amount'
@@ -118,12 +118,6 @@ function Categories({ contact, shares }: SectionProps) {
   const [picking, setPicking] = useState(false)
   const [target, setTarget] = useState<CategoryShareTarget | null>(null)
   const theirs = sharedWith(shares, contact.id)
-  // Already theirs, or wholly shared with others.
-  const taken = shares
-    .filter(
-      (one) => theirs.includes(one) || roomInCategory(one, contact.id) <= 0,
-    )
-    .map(({ category }) => category.id)
   return (
     <section aria-labelledby="always-shared" className="space-y-2">
       <SectionTitle
@@ -166,7 +160,7 @@ function Categories({ contact, shares }: SectionProps) {
         title="Toujours partager"
         categories={categories.data ?? []}
         kinds={['expense']}
-        exclude={taken}
+        exclude={takenCategories(shares, contact.id)}
         value={null}
         onPick={(id, category) =>
           setTarget({
@@ -191,33 +185,27 @@ function Categories({ contact, shares }: SectionProps) {
 function Subscriptions({ contact }: { contact: ContactDto }) {
   const list = useRecurringList()
   const panels = useItemPanels(currentDay())
-  const items = (list.data ?? []).filter(
-    (item) =>
-      item.status === 'confirmed' && item.share?.contactId === contact.id,
-  )
+  const items = itemsSharedWith(list.data ?? [], contact.id)
   if (items.length === 0) return null
   return (
     <section aria-labelledby="shared-subscriptions" className="space-y-2">
       <SectionTitle id="shared-subscriptions" title="Abonnements" />
       <ShareRows
         label="Abonnements partagés"
-        rows={items.map((item) => {
-          const bps = chargeBps(item.share!, item.typicalAmountCents)
-          return {
-            id: item.id,
-            icon: (
-              <SubscriptionMark
-                name={item.name}
-                icon={item.icon}
-                color={SECTION_COLORS[sectionOf(item)]}
-              />
-            ),
-            name: item.name,
-            ownBps: WHOLE_BPS - bps,
-            parts: [{ bps }],
-            onOpen: () => panels.onShare(item),
-          }
-        })}
+        rows={items.map(({ item, bps }) => ({
+          id: item.id,
+          icon: (
+            <SubscriptionMark
+              name={item.name}
+              icon={item.icon}
+              color={SECTION_COLORS[sectionOf(item)]}
+            />
+          ),
+          name: item.name,
+          ownBps: WHOLE_BPS - bps,
+          parts: [{ bps }],
+          onOpen: () => panels.onShare(item),
+        }))}
       />
       {panels.panels}
     </section>
