@@ -9,6 +9,7 @@ import { PANEL_ROOM, PanelTop } from './PanelTop'
 export function PanelPage({
   foot = 60,
   still = false,
+  fill = false,
   children,
   ...top
 }: ComponentProps<typeof PanelTop> & {
@@ -16,6 +17,8 @@ export function PanelPage({
   foot?: number
   /** A row is held: the page must not scroll under it. */
   still?: boolean
+  /** What grows in it takes the room down to `foot`. */
+  fill?: boolean
   children: ReactNode
 }) {
   return (
@@ -24,7 +27,11 @@ export function PanelPage({
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
-      contentContainerStyle={{ ...PANEL_ROOM, paddingBottom: foot }}
+      contentContainerStyle={{
+        ...PANEL_ROOM,
+        paddingBottom: foot,
+        flexGrow: fill ? 1 : undefined,
+      }}
     >
       <PanelTop {...top} />
       {children}

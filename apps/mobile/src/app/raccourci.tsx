@@ -10,7 +10,7 @@ import { View } from 'react-native'
 import { InstallStep, openLink, useInstall } from '#/capture/InstallStep'
 import { ReadyStep } from '#/capture/ReadyStep'
 import { Button } from '#/ui/Button'
-import { KeyboardDock } from '#/ui/KeyboardDock'
+import { KeyboardDock, useDockRoom } from '#/ui/KeyboardDock'
 import { PanelPage } from '#/ui/PanelPage'
 import { Sheet } from '#/ui/Sheet'
 
@@ -26,11 +26,12 @@ export default function ShortcutPanel() {
   const { pour } = useLocalSearchParams<{ pour?: string }>()
   const guide = captureGuide(pour)
   const install = useInstall()
+  const room = useDockRoom()
   if (!guide) return <Sheet>{null}</Sheet>
   const { phase } = install
   return (
     <Sheet>
-      <PanelPage title={guide.title} foot={110}>
+      <PanelPage title={guide.title} foot={room} fill>
         {phase === 'ready' ? (
           <ReadyStep ready={guide.ready} />
         ) : (
