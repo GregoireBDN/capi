@@ -57,6 +57,7 @@ export function CopyBlock({
         </Button>
       </div>
       <pre
+        data-secret
         tabIndex={0}
         className="bg-muted focus-visible:ring-ring max-w-full overflow-x-auto rounded-lg p-3 font-mono text-xs leading-relaxed outline-none select-all focus-visible:ring-2"
       >

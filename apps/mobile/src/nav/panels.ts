@@ -22,7 +22,6 @@ export const PANELS: readonly { name: string; height?: number }[] = [
   { name: 'chaque-mois' },
   { name: 'classer' },
   { name: 'cle' },
-  { name: 'cle-de-secours' },
   { name: 'cles' },
   { name: 'coffre', height: 0.7 },
   { name: 'comparaison', height: 0.6 },

@@ -584,8 +584,6 @@ describe('the browser’s back in the welcome (#1589)', () => {
         expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
       )
       expect(api.userKeysControllerCreateRecoveryKey).not.toHaveBeenCalled()
-      // Not asked again in this visit.
-      expect(sessionStorage.getItem('capi.recovery-key-later')).toBe('1')
     })
 
     it('makes the key, shows it, and leaves once it is typed back', async () => {

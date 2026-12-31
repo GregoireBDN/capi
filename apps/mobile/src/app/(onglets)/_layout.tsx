@@ -1,47 +1,28 @@
-import { offersRecoveryKey } from '@capi/shared/security'
-import { useQuery } from '@tanstack/react-query'
-import { router, usePathname } from 'expo-router'
+import { router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useOfflineLeftovers } from '#/launch/offline-leftovers'
 import { AppTabBar } from '#/nav/AppTabBar'
-import { dataKeyQuery, useDataLocked, useMe } from '#/lib/queries'
-import { lookingAtExample } from '#/lib/example'
-import { recoveryKeyOffered, recoveryKeyWasOffered } from '#/lib/recovery-key'
+import { useDataLocked, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import { takeWelcome, useWelcomeInTheWay, welcomeOpens } from '#/lib/welcome'
+import { takeWelcome, welcomeOpens } from '#/lib/welcome'
 import { Redraw } from '#/ui/Redraw'
-
-/** The home screen, where the recovery key is offered. */
-const HOME = '/'
 
 /**
  * What comes before the tabs: « Bienvenue » after a sign-up, or the password
  * when the session came back without its data key. Each is shown once: closed,
- * the key waits in Réglages. Then the recovery key (#745), until it is typed
- * back: offered once each time the app is opened, on the home screen, and
- * never over the welcome, whose last screen offers it itself (#1568).
+ * the key waits in Réglages. The « Code anti-oubli » is the welcome's last
+ * screen and never opens by itself after it (the owner, 2026-12-31).
  */
-function useFirstStep(userId: string) {
+function useFirstStep() {
   const locked = useDataLocked()
   const [asked, setAsked] = useState(false)
-  const dataKey = useQuery(dataKeyQuery).data
-  const welcome = useWelcomeInTheWay()
-  const home = usePathname() === HOME
   useEffect(() => {
     if (!takeWelcome()) return
     welcomeOpens()
     router.push('/bienvenue')
   }, [])
-  useEffect(() => {
-    // Nothing of the kind in « Voir un exemple » (#1538).
-    if (!home || userId === '' || lookingAtExample()) return
-    const offered = recoveryKeyOffered(userId)
-    if (!offersRecoveryKey({ dataKey, offered, welcome })) return
-    recoveryKeyWasOffered(userId)
-    router.push('/cle-de-secours')
-  }, [home, userId, dataKey, welcome])
   useEffect(() => {
     if (!locked || asked) return
     setAsked(true)
@@ -53,7 +34,7 @@ function useFirstStep(userId: string) {
 export default function TabsLayout() {
   const theme = useTheme()
   const userId = useMe().data?.id ?? ''
-  useFirstStep(userId)
+  useFirstStep()
   useOfflineLeftovers(userId)
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>

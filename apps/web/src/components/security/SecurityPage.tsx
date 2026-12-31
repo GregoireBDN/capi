@@ -8,15 +8,12 @@ import {
 } from '@capi/shared/security-list'
 import { Button } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { GoogleIcon } from '#/components/auth'
 import { GoogleCard, identitiesQuery } from '#/components/oidc'
-import {
-  dataKeyQuery,
-  RecoveryKeySheet,
-  UnlockForm,
-} from '#/components/data-key'
+import { dataKeyQuery, UnlockForm } from '#/components/data-key'
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
 import { PasskeysCard } from './PasskeysCard'
 import { SecurityRow } from './SecurityRow'
@@ -24,6 +21,7 @@ import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
 import { SessionsCard, sessionsQuery } from '#/components/sessions'
 import { SettingsButtonRow, SettingsGroup } from '#/components/settings'
+import { ROUTES } from '#/lib/routes'
 
 type Sheet = 'unlock' | 'password' | 'faceid' | 'google' | 'second' | 'devices'
 
@@ -73,7 +71,7 @@ export function SecurityPage({
   const [open, setOpen] = useState<Sheet | null>(null)
   // Kept while the sheet animates out, so its title doesn't change.
   const [shown, setShown] = useState<Sheet>('password')
-  const [keySheet, setKeySheet] = useState(false)
+  const navigate = useNavigate()
   const dataKey = useQuery(dataKeyQuery).data
   const sessions = useQuery(sessionsQuery).data
 
@@ -84,7 +82,9 @@ export function SecurityPage({
   const close = () => setOpen(null)
 
   const locked = !!dataKey?.hasKey && !dataKey.unlocked
-  const onCode = () => (locked ? show('unlock') : setKeySheet(true))
+  // The code has its own blue screen, the welcome's last (2026-12-31).
+  const onCode = () =>
+    locked ? show('unlock') : void navigate({ to: ROUTES.recoveryKey })
   const question = dataKey && SECURITY_QUESTIONS[securityState(dataKey)]
 
   return (
@@ -125,12 +125,6 @@ export function SecurityPage({
         {shown === 'second' && <SecondStepCard email={email} />}
         {shown === 'devices' && <SessionsCard email={email} />}
       </PasskeySheet>
-      <RecoveryKeySheet
-        open={keySheet}
-        onOpenChange={setKeySheet}
-        email={email}
-        replaces={dataKey?.recoveryKey === 'confirmed'}
-      />
     </div>
   )
 }

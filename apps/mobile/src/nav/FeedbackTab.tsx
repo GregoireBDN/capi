@@ -27,6 +27,12 @@ import { tellAbout } from './page-picture'
 /** A half panel has taken its place in the window by then. */
 const PANEL_IN_MS = 90
 
+/** The welcome's blue, and the code's screen that wears it. */
+const BLUE_SCREENS: ReadonlySet<string> = new Set([
+  '/bienvenue',
+  '/cle-de-secours',
+])
+
 /**
  * The testers' tab (#1845, the owner's « Goutte bleue », 2026-12-31), as on
  * the web: a drop of blue on the right edge, over every page and every open
@@ -45,7 +51,7 @@ function TesterTab() {
   const { open, tell } = useTelling(path)
   const over = useOverPanels(path)
   if (covering || path === '/retour') return null
-  const tab = <Tab open={open} onPress={tell} onBlue={path === '/bienvenue'} />
+  const tab = <Tab open={open} onPress={tell} onBlue={BLUE_SCREENS.has(path)} />
   if (Platform.OS !== 'ios') return tab
   return (
     <FullWindowOverlay

@@ -32,6 +32,20 @@ describe('what a tester’s picture covers (#1687)', () => {
     expect(direct).toEqual([])
   })
 
+  // `T` covers whole what one can copy: a code's letters open the account.
+  it.each([
+    'settings/CodePreview.tsx',
+    'app/deuxieme-etape.tsx',
+    'assistants/Bits.tsx',
+  ])('the codes and keys of %s can be copied, so are covered', (file) => {
+    expect(readFileSync(path.join(SRC, file), 'utf8')).toMatch(
+      /^\s+selectable$|<T [^>]*selectable/m,
+    )
+    expect(readFileSync(path.join(SRC, 'ui/T.tsx'), 'utf8')).toContain(
+      'props.selectable ? HIDDEN_AMOUNT',
+    )
+  })
+
   it.each([...COVERED, ...BRANDS])('%s covers itself', (file) => {
     expect(readFileSync(path.join(SRC, file), 'utf8')).toContain('useCovering')
   })

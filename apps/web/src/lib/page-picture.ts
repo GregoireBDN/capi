@@ -1,5 +1,6 @@
 import { coveredText, namesIn } from '@capi/shared/covered-text'
 import type { CoveredNames } from '@capi/shared/covered-text'
+import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 
 /**
  * A tester's picture of the page (#1686, docs/domain/feedback.md): the shell,
@@ -130,12 +131,20 @@ function coverColour(text: Text): void {
   telling.style.color = 'inherit'
 }
 
+/** A code or a key shown once opens the account: none of it, letters included. */
+const SECRET = '[data-secret]'
+
+const pictured = (text: Text, names: CoveredNames) =>
+  text.data.trim() && text.parentElement?.closest(SECRET)
+    ? HIDDEN_AMOUNT
+    : coveredText(text.data, names)
+
 /** Covers, in the copy, all that is not Capi's own. */
 export function coverCopy(copy: Node, names: CoveredNames): void {
   const texts = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
   while (texts.nextNode()) {
     const text = texts.currentNode as Text
-    const covered = coveredText(text.data, names)
+    const covered = pictured(text, names)
     if (covered === text.data) continue
     text.data = covered
     coverColour(text)

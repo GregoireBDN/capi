@@ -19,6 +19,11 @@ describe('coverCopy (#1686)', () => {
     expect(copy.textContent).toBe(`Budget${HIDDEN_AMOUNT.repeat(3)}`)
   })
 
+  it('covers a code or a key whole, its letters too', () => {
+    const copy = copyOf('<p data-secret><i>KFWP</i><i>A7QX</i></p>')
+    expect(copy.textContent).toBe(HIDDEN_AMOUNT.repeat(2))
+  })
+
   it('does not tell money in by its colour', () => {
     const copy = copyOf(
       '<p class="text-chart-delta-good" style="color: green"><b style="color: green">+42,50 €</b></p><i class="text-chart-delta-good" style="color: green">Reçu</i>',
