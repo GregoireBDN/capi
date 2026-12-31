@@ -8,7 +8,7 @@ import { FILING } from './leave'
 import { openProgress, useProgress } from './progress'
 import { cameAt, findGathered, useGathered } from './shared-files'
 
-interface Waiting {
+export interface Waiting {
   line: TodoLine
   to: typeof FILING | typeof NEXT
 }

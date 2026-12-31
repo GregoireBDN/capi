@@ -27,6 +27,7 @@ import {
   receivablesControllerLink,
   receivablesControllerLinkAdvance,
   receivablesControllerOptions,
+  receivablesControllerSuggestions,
   transferOptionsControllerOptions,
   receivablesControllerUnforgive,
   receivablesControllerUnlink,
@@ -172,6 +173,13 @@ export const linkAdvance = (body: LinkAdvanceDto) =>
 
 export const unlinkAdvance = (id: string) =>
   receivablesControllerUnlinkAdvance<true>({ path: { id } })
+
+/** The transfers that look like a repayment (#359), or paid ahead (#1038). */
+export const repaymentsFoundQuery = queryOptions({
+  queryKey: ['owed', 'found'],
+  queryFn: () => dataOf(receivablesControllerSuggestions<true>()),
+  staleTime: 0,
+})
 
 /** What a transfer can repay (#359): the people, one person's lines, the ticks. */
 export const repaymentOptionsQuery = (

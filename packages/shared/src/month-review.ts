@@ -60,6 +60,15 @@ export function monthGap(report: {
   }
 }
 
+/** What a month left (« À faire », #1868): the words of its two bars. */
+export function monthLeft(report: { flow: { netCents: number } }) {
+  const { netCents } = report.flow
+  return {
+    label: netCents < 0 ? 'Pris sur l’épargne' : 'Mis de côté',
+    cents: Math.abs(netCents),
+  }
+}
+
 /** The budgeted categories' spending against their targets; null without one. */
 export function monthBudget(report: {
   categories: readonly ReportCategory[]

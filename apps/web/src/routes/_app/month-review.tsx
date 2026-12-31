@@ -1,7 +1,7 @@
 import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { MonthClosePage } from '#/components/month-close/MonthClosePage'
+import { MonthClosePage } from '#/components/month-close'
 import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
 
 /** `?month=YYYY-MM` (absent = the previous month); invalid values are dropped. */

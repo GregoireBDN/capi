@@ -101,6 +101,8 @@ export function useAddFiles({
   onDocuments: OnDocuments
 }): {
   add: (accountId?: string) => void
+  /** A file is dragged over the page. */
+  over: boolean
   drop: ReturnType<typeof useDrop>['drop']
   place: ReactNode
   link: ReactNode
@@ -127,6 +129,7 @@ export function useAddFiles({
     (accounts.length === 1 ? accounts[0] : undefined)
   return {
     add,
+    over,
     drop,
     place: (
       <>

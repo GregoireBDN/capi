@@ -1,7 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
 import {
   savesBalancesAt,
@@ -11,52 +9,10 @@ import {
 import { accountBadge } from '#/components/shared'
 import { MoneySheet } from '#/components/sheets'
 import { lastBalanceFacts } from '@capi/shared/panel-facts'
-import { plural } from '@capi/shared/plural'
 import { currentDay } from '@capi/shared/calendar'
-import {
-  snapshotErrorMessage,
-  afterAccountsChanged,
-  afterSnapshotsChanged,
-  saveSnapshot,
-} from '#/components/account-core'
+import { useBalancesSave } from '#/components/account-core'
 
 type Typed = Readonly<Record<string, string | undefined>>
-
-/** Each balance typed is its account's at the end of today. */
-function useBalancesSave(today: string, onSaved: () => void) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (entries: ReturnType<typeof typedBalances>) => {
-      // Each balance is its own: one that fails leaves the others saved.
-      const results = await Promise.allSettled(
-        entries.map(({ account, cents }) =>
-          saveSnapshot(account.id, today, {
-            valueCents: cents!,
-            contributionsCents: null,
-            note: null,
-          }),
-        ),
-      )
-      const failed = results.find(
-        (r): r is PromiseRejectedResult => r.status === 'rejected',
-      )
-      const saved = results.filter((r) => r.status === 'fulfilled').length
-      return { saved, failed }
-    },
-    onSuccess: async ({ saved, failed }) => {
-      await Promise.all([
-        afterAccountsChanged(queryClient),
-        afterSnapshotsChanged(queryClient),
-      ])
-      if (failed) {
-        toast.error(snapshotErrorMessage(failed.reason))
-        return
-      }
-      toast.success(`${plural(saved, 'solde')} à jour`)
-      onSaved()
-    },
-  })
-}
 
 /**
  * « Mes soldes » (#775): today's balance of every « Solde seul » account, one
@@ -87,7 +43,7 @@ export function BalancesSheet({
       setAt(0)
     }
   }
-  const save = useBalancesSave(today, () => onOpenChange(false))
+  const save = useBalancesSave(() => onOpenChange(false))
   const account = accounts.at(Math.min(at, accounts.length - 1))
   if (!account) return null
 

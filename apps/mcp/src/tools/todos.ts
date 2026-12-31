@@ -67,7 +67,7 @@ export const todoListTool = defineTool({
   name: 'todo_list',
   title: 'À faire',
   description:
-    'The dashboard’s « À faire », most pressing first (bank, import, month close or budget, review, payments captured on the phone, repayments, renewals, subscriptions, investments, balances), each with its tool.',
+    'The dashboard’s « À faire », in the order things are done (balances, bank, import, review, payments captured on the phone, repayments, renewals, subscriptions, investments, month close or budget), each with its tool.',
   inputSchema: {},
   async run({ api }) {
     const data = await api.get<TodosDto>('/api/dashboard/todos')

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  accountsDue,
   balanceOnlyAccounts,
   savesBalancesAt,
   typedBalances,
@@ -76,5 +77,28 @@ describe('« Mes soldes »', () => {
   it('saves at once where every other account is typed', () => {
     const list = [account('a'), account('b'), account('c')]
     expect(savesBalancesAt(list, { b: '10', c: '20' }, 0)).toBe(true)
+  })
+})
+
+describe('accountsDue (#1868)', () => {
+  const account = (
+    type: AccountKind,
+    group: string,
+    balanceOnly: boolean,
+    stale = true,
+  ) => ({ type, group, balanceOnly, stale })
+  const typed = account('savings', 'cash', true)
+  const pea = account('brokerage', 'investments', false)
+  const all = [
+    typed,
+    pea,
+    account('savings', 'cash', true, false),
+    account('checking', 'cash', false),
+    account('crypto', 'investments', false),
+  ]
+
+  it('asks for old balances typed by hand, and old values', () => {
+    expect(accountsDue('solde', all)).toEqual([typed])
+    expect(accountsDue('valeur', all)).toEqual([pea])
   })
 })

@@ -10,18 +10,15 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: '.*À faire.*'
 - extendedWaitUntil:
-    visible: '.*Opérations à revoir.*'
+    visible: '.*Opérations à classer.*'
     timeout: 30000
-- tapOn: '.*À confirmer.*'
-- extendedWaitUntil:
-    visible: '.*Notés sur le téléphone.*'
-    timeout: 30000
+- tapOn: 'Paiements à confirmer'
 - extendedWaitUntil:
     visible: '.*Monoprix.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: a-confirmer-1-liste
-# A row is read as one element: its name, its day, its amount.
+- takeScreenshot: a-confirmer-1-carte
+# The payment's name opens its panel.
 - tapOn: '.*Monoprix.*'
 - extendedWaitUntil:
     visible: 'Valider'

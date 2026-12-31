@@ -106,13 +106,14 @@ function consentTodo({ id, bankName, endsOn, ended }: ConsentToRenew): Todo {
 }
 
 /**
- * The things to do, most pressing first: typed balances due (« Mes
+ * The things to do, in the order they are done: typed balances due (« Mes
  * soldes », #775), a bank consent to renew (#1315) and a stale import
- * (every figure below depends on them), last month to close, then the current month's
- * budget once it is, the review queue, the payments captured on the phone
- * (« À confirmer »), repayments to link, prepaid renewals,
- * detected subscriptions to check and investment values to update. Empty
- * when all is done.
+ * (every figure below depends on them), the review queue, the payments
+ * captured on the phone (« À confirmer »), repayments to link, prepaid
+ * renewals, detected subscriptions to check, investment values to update,
+ * then last month to close, or the current month's budget once it is
+ * (#1868: the apps walk through this list step by step). Empty when all is
+ * done.
  */
 export function buildTodos(input: TodoInput): Todo[] {
   const todos: Todo[] = []
@@ -132,16 +133,6 @@ export function buildTodos(input: TodoInput): Todo[] {
         ageDays: daysBetween(input.dataUntil, input.today),
       })
     }
-  }
-  const previous = input.previous
-  if (previous && !previous.closed) {
-    todos.push({
-      kind: 'close',
-      month: previous.month,
-      missing: previous.missing,
-    })
-  } else if (previous && !previous.nextMonthBudgeted) {
-    todos.push({ kind: 'budget', month: input.today.slice(0, 7) })
   }
   if (input.reviewCount > 0) {
     todos.push({ kind: 'review', count: input.reviewCount })
@@ -168,6 +159,18 @@ export function buildTodos(input: TodoInput): Todo[] {
   }
   if (input.staleValues > 0) {
     todos.push({ kind: 'values', count: input.staleValues })
+  }
+  // Last (#1868): a month is closed, and the next one planned, once the rest
+  // is in it.
+  const previous = input.previous
+  if (previous && !previous.closed) {
+    todos.push({
+      kind: 'close',
+      month: previous.month,
+      missing: previous.missing,
+    })
+  } else if (previous && !previous.nextMonthBudgeted) {
+    todos.push({ kind: 'budget', month: input.today.slice(0, 7) })
   }
   return todos
 }

@@ -81,7 +81,7 @@ On Relevés (`components/bank-connections/`), at the top of the pale blue card (
 
 `consentsToRenew` lists the consents that end within 7 days (Europe/Paris) or are over, only those that feed an account not archived: nothing stops when another one ends. Two things read it, so they never disagree:
 
-- **« À faire »** (`bank_consent`), one line per connection with its bank and last day, until renewed or ended by the user. It opens Relevés.
+- **« À faire »** (`bank_consent`), one line per connection with its bank and last day, until renewed or ended by the user. « Renouveler » goes to the bank's page ([À faire](todo.md)).
 - **The notification** « Connexion à la banque » (`notifications/alerts/bank-consent-alerts.ts`, on by default, on the phone): once a week before, once when over. A consent that runs out during the day is told the next morning; one the provider says is over, at the next check. The text says when, never which bank or account. Renewed while it waits for the quiet hours or the digest, it is dropped.
 
 Capi never renews by itself: the bank requires the user.
