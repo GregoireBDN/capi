@@ -25,7 +25,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
    - **several things at once** (`several.ts`): « courses et restos » are added up, one row each, « tout sauf le loyer » takes the rent out;
    - **what is asked of the figure** (`measure.ts`): how many times, on average, the biggest, the last, compared with, the share; and « par mois », « par magasin ».
    - **whether, or the next time** (#1714): « mon loyer est passé ? », « j'ai déjà payé… ? » (`done`), « je tiens mon budget ? » (`within`, `over`), « quand est-ce que je touche mon salaire ? » (`coming`, against « quand j'ai touché », `when`); « quel jour je dépense le plus » is a habit (`weekday`), « quel jour j'ai le plus dépensé » one day (`day`).
-3. **Which request** (`rules/`): `knowing.ts` for what is asked, `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 929 example phrases of `phrases/` (`recognise.ts`, by the words they share; [no engine](#no-engine-1669)).
+3. **Which request** (`rules/`): `knowing.ts` for what is asked (`planned.ts`: budgets, what is owed or to come), `doing.ts` for what is to be done; the first rule that fits wins. When none does, the question is compared with the 966 example phrases of `phrases/` (`recognise.ts`, by the words they share; [no engine](#no-engine-1669)).
 4. **A broad question** (#1809; `broad.ts`): « des infos sur… », « parle-moi de… », « dis-moi tout sur… » are taken out first, and only say that all there is on a thing is asked. They never go on from the question before, unless they point back (« dis-moi tout là-dessus »).
 5. **A question that goes on** (« et sur 6 mois ? », « et par mois ? ») keeps what the one before was about and changes what it says.
 
@@ -39,7 +39,7 @@ Code: `apps/api/src/assistant/reading/`, one entry, `readQuestion` (`read.ts`). 
 
 A name said as well as another is left out, never guessed. Labels and names are encrypted, so shops are added up in the API, never in SQL (`transactions/merchant-totals.ts`).
 
-« Fin du mois » and « par mois » are not days: the first is the forecast, the second a rhythm. A month's name is the last one of that name. **Days that follow each other are added up** (« en septembre et octobre », `joined`); « mars et octobre » is March, and « octobre » is said to be left out.
+« Fin du mois » and « par mois » are not days: the first is the forecast, the second a rhythm. « Depuis le début du mois » is this month, « depuis le début » alone is since ever. A month's name is the last one of that name. **Days that follow each other are added up** (« en septembre et octobre », `joined`); « mars et octobre » is March, and « octobre » is said to be left out.
 
 ## How it answers
 
@@ -53,7 +53,7 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | End of the month                | The forecast (`ForecastService`): it has no page, the answer is it             |
 | Subscriptions, one of them      | Abonnements (the user's own part of a shared one)                              |
 | Accounts, one of them, worth    | The dashboard                                                                  |
-| Envelopes, one of them          | Réserves, under either name (« mes réserves », « mes enveloppes »)             |
+| Envelopes, one of them          | Réserves, by any name (« mes enveloppes », « ma cagnotte », « mes tirelires ») |
 | Savings of a month              | Bilan (`answers/review.answers.ts`)                                            |
 | A month, a year                 | Its bilan: saved or overspent, spent out of received                           |
 | Investments, one account        | Patrimoine (`answers/holdings.answers.ts`): value, gain or invested            |
@@ -169,10 +169,17 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 590): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
+- **The use cases** (`exam/cases/`, 721): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
-- **The example phrases alone** (230, `exam/phrases`): 72 % the first time, 89 % among the choices, 3 % sure and wrong.
-- **209 newer questions**, only the request marked (2026-12-31): 76 % right, 93 % right or among the choices. The 51 missed are #1887.
+- **The example phrases alone** (230, `exam/phrases`): 72 % the first time, 89 % among the choices, 2 % sure and wrong. Read whole, 97 % (80 % before #1887).
+- **Nobody's questions yet** (#1887, 2026-12-31), only the request marked, each set before anything was changed for it:
+
+  | New questions                                      | Before | After |
+  | -------------------------------------------------- | ------ | ----- |
+  | 138 written before the repairs (`cases/unseen.ts`) | 78 %   | 89 %  |
+  | 109 written once they were over (`cases/later.ts`) | 87 %   | 89 %  |
+
+  So **about 9 new questions in 10 are read right**, and the last ones are won one turn of phrase at a time: 11 points on the first set, 2 on the second. All were written by Claude: what testers send says more. The 209 questions of #1669 went from 76 % to all but one, which is no measure: they were the lesson (`cases/turns.ts`).
 
 A right reading is not yet a right answer: before a release, put the questions to a running API with the demo data and read what it says.
 

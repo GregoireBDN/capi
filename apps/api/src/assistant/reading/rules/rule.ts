@@ -44,9 +44,12 @@ export const leaves =
   ({ left }) =>
     pattern.test(left)
 
-/** Asked, not told: « combien », « quand », « est-ce que ». */
+/**
+ * Asked, not told: « combien », « quand », « est-ce que »; but « range tout
+ * ce qui vient de Decathlon » is told.
+ */
 const ASKS =
-  /\b(?:combien|quels?|quelles?|quand|est ce|qu est ce|pourquoi|qui|quoi|ou est|depuis quand)\b/
+  /\b(?:combien|quels?|quelles?|quand|est ce|qu est ce|pourquoi|(?<!\btout ce )qui|quoi|ou est|depuis quand)\b/
 
 /** « Tu peux ajouter un café ? » is an order all the same. */
 const POLITE = /\b(?:peux tu|tu peux|pou(?:vez|rriez|rrais)|possible de)\b/
@@ -79,11 +82,21 @@ export const hasRange: When = ({ minCents, maxCents }) =>
   minCents !== null || maxCents !== null
 export const hasPerson: When = ({ personId }) => personId !== null
 export const hasEnvelope: When = ({ envelopeId }) => envelopeId !== null
-/** Under either of its two names, never « j’ai réservé un hôtel ». */
+/**
+ * Under either of its two names, never « j’ai réservé un hôtel », or as
+ * people call one: « ma cagnotte », « mes projets d’épargne ».
+ */
 export const saysEnvelope = says(
-  /\b(?:enveloppes?|reserves|(?:ma|la|les|une|cette|quelle|en) reserve)\b/,
+  /\b(?:enveloppes?|reserves|(?:ma|la|les|une|cette|quelle|en) reserve|cagnottes?|tirelires?|(?:projets?|objectifs?) d epargne)\b/,
 )
 export const hasCategory: When = ({ categoryId }) => categoryId !== null
 export const hasShop: When = ({ sought }) => sought !== null
 export const hasAccount: When = ({ typeSaid }) => typeSaid !== null
 export const hasPeriod: When = ({ periods }) => periods.length > 0
+/** « C’est quoi ce prélèvement », « débité deux fois »: a row to look at. */
+const STRANGE = says(
+  /\b(?:c est quoi (?:ce|cet|cette|ces) (?:prelevements?|debits?|paiements?|virements?|depenses?|operations?|achats?|retraits?|transactions?|montants?|trucs?)|(?:reconna\w+|connais) pas|comprends pas (?:ce|cet|cette|ces)|(?:debite|preleve|paye|facture|compte)\w* (?:deux|2) fois|en double|doublons?)\b/,
+)
+export const isStrange: When = (said) =>
+  STRANGE(said) ||
+  (hasAmount(said) && /\bc est quoi (?:les?|la)\b/.test(said.text))

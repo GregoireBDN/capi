@@ -35,6 +35,8 @@ export const asides: IntentPhrases = {
     'voir mes appareils connectés',
     'ouvrir le menu',
     'me déconnecter',
+    "inviter quelqu'un sur Capi",
+    'où changer les notifications',
   ],
   import_file: [
     'importe mon relevé',
@@ -57,6 +59,8 @@ export const asides: IntentPhrases = {
     'glisser un relevé',
     'va chercher les nouvelles opérations',
     'je veux mettre mes comptes à jour',
+    'voici le csv de mes opérations',
+    "le fichier que ma banque m'a donné",
   ],
   file_document: [
     'range cette facture',
@@ -169,6 +173,9 @@ export const asides: IntentPhrases = {
     "trouve une façon de payer moins d'impôts",
     'rédige un mail pour résilier mon assurance',
     'est-ce que je peux partir à la retraite à 60 ans',
+    'aide-moi à dépenser moins',
+    'écris une lettre à ma banque',
+    "est-ce que je peux m'offrir un appartement",
   ],
   out_of_scope: [
     'quel temps fait-il demain',

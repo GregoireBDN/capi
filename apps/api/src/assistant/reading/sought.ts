@@ -47,7 +47,9 @@ export const ASIDE_WORDS = (
   'pile tellement panier ticket prix plutot normalement souvent parfois ' +
   'jamais toujours ici la bas cote contact etf etfs poids pognon flouze ' +
   'tendance totalite maximum minimum plupart majorite moitie tiers ' +
-  'periode suite moment chose choses niveau record'
+  'periode suite moment chose choses niveau record capital engagement obligatoire ' +
+  'engagements obligatoires deborde deborder recredite recreditee recrediter droit ' +
+  'fraiche fraiches frais enleve marre retard nombre'
 ).split(' ')
 
 const ASIDE = new Set(ASIDE_WORDS)
@@ -65,7 +67,8 @@ const THINGS = new Set(
   (
     'ami anniversaire billets boulangerie caisse canape cantine chat coiffeur diner ' +
     'electricien enfant enfants fils frigo garage garagiste jardin maison ' +
-    'mariage mere moto musique ordinateur photo pizza plombier travaux velo'
+    'frere mariage mere moto musique ordinateur parents pere photo pizza ' +
+    'plombier soeur travaux velo'
   ).split(' '),
 )
 export const isThing = (folded: string) => THINGS.has(folded)

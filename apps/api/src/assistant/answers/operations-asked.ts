@@ -2,6 +2,7 @@ import type { Executor } from '#/coverage'
 import type { QuestionPeriod } from '../reading/period'
 import { type Asked, reply, type Reply } from './answer'
 import type { Expected } from './coming-back'
+import { eurosWords } from './number-words'
 import { periodWords } from './period-words'
 import type { Scope } from './scope'
 
@@ -18,10 +19,18 @@ export interface OperationsAsked {
 
 /** « Rien en novembre pour « Lidl ». ». */
 export const nothing = (
-  { scope, asked: { today } }: Pick<OperationsAsked, 'scope' | 'asked'>,
+  {
+    scope,
+    asked: {
+      today,
+      details: { amount },
+    },
+  }: Pick<OperationsAsked, 'scope' | 'asked'>,
   period: QuestionPeriod | null,
 ): Reply => {
   const when = period ? ` ${periodWords(period, today)}` : ''
+  // « Un débit de 60 euros »: a bare « Rien. » says nothing of it.
+  const sum = amount === null ? '' : ` à ${eurosWords(amount)}`
   const what = scope.title ? ` pour « ${scope.title} »` : ''
-  return reply('text', `Rien${when}${what}.`, { link: scope.link(null) })
+  return reply('text', `Rien${sum}${when}${what}.`, { link: scope.link(null) })
 }

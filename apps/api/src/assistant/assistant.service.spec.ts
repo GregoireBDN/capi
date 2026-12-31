@@ -158,6 +158,21 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
     })
   })
 
+  it('says the amount it did not find, and the page none named', async () => {
+    await withData(async ({ assistant }) => {
+      const title = async (question: string) =>
+        (await assistant.ask({ question }, NOW)).title
+      expect(await title('je comprends pas ce débit de 60 euros')).toBe(
+        'Rien à 60\u00a0€.',
+      )
+      expect(await title('comment j’ajoute un compte')).toBe('Patrimoine')
+      expect(await title('où je change la langue')).toBe('Réglages')
+      expect(await title('comment j’invite un ami')).toBe(
+        'Les invitations se font depuis l’administration.',
+      )
+    })
+  })
+
   it('answers what is left with the figures of Budget', async () => {
     await withData(async ({ assistant, budgets }) => {
       const { items, totals } = await budgets.month('2026-11', undefined, NOW)

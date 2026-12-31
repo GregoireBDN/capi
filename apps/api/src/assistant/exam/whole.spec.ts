@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { freshCases } from './cases/fresh'
+import { laterCases } from './cases/later'
+import { unseenCases } from './cases/unseen'
 import { runWholeExam } from './whole'
 
 /**
@@ -21,5 +23,14 @@ describe('the use cases', () => {
   it('are read as well in words it was not written with', () => {
     const score = runWholeExam(freshCases, [])
     expect(mistakesOf(score).length).toBeLessThanOrEqual(1)
+  })
+
+  // Two more sets, each marked before anything was changed for it: 123 of
+  // 138 requests right the first time, then 97 of 109 (#1887).
+  it.each([
+    ['kept aside', unseenCases, 2],
+    ['written later', laterCases, 2],
+  ])('are read as well in those %s', (_, cases, most) => {
+    expect(mistakesOf(runWholeExam(cases, [])).length).toBeLessThanOrEqual(most)
   })
 })

@@ -8,6 +8,7 @@ import { ownWordCases, unknownThingCases } from './own-words'
 import { planCases } from './plan'
 import { spendingCases } from './spending'
 import { severalCases } from './several'
+import { turnCases } from './turns'
 import type { UseCase } from './types'
 import { wealthCases } from './wealth'
 import { yesNoCases } from './yes-no'
@@ -31,4 +32,5 @@ export const USE_CASES: readonly UseCase[] = [
   ...unknownThingCases,
   ...carCases,
   ...broadCases,
+  ...turnCases,
 ]
