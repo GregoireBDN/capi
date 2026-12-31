@@ -7,7 +7,11 @@ import {
 import { documentsTable } from '#/database/schema'
 import { eq } from 'drizzle-orm'
 import { EnvelopesService } from '#/envelopes'
-import { recurringShareHooks, type ShareInputDto } from '#/owed'
+import {
+  applyCategoryShares,
+  recurringShareHooks,
+  type ShareInputDto,
+} from '#/owed'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring'
 import {
@@ -62,6 +66,8 @@ export class TransactionEditService {
         applied = true
       }
       if (!applied) throw new BadRequestException('Nothing to update')
+      // Filed in a shared category, or no longer « Juste pour moi » (#1879).
+      await applyCategoryShares(tx)
       return new TransactionsService(DatabaseService.within(tx)).findOne(id)
     })
   }

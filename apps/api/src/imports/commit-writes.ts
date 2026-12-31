@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common'
 import { and, eq, gt, inArray, isNull, lte, ne, or } from 'drizzle-orm'
 import { reattach } from '#/database/reattach'
+import { releaseCategoryShares } from '#/database/category-share-release'
 import { withSettledShares } from '#/owed'
 import { currentDedupeKey } from '#/common/encryption/user-text'
 import {
@@ -266,6 +267,8 @@ async function moveAbsorbed(
       .set({ transactionId: rowId })
       .where(eq(transactionSplitsTable.transactionId, manualId))
   }
+  // Its category's shares are made again when the row is not alike (#1879).
+  await releaseCategoryShares(tx, [manualId], { unlessLike: rowId })
   // What hangs on it follows (owed, envelopes, estimate lines).
   await reattach(tx, manualId, rowId)
   const expected = absorbed.expected

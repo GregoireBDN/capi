@@ -143,6 +143,15 @@ export class CreateManualTransactionDto {
   isOneOff?: boolean
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      '« Juste pour moi » (#1879): left out of the sharing of its category. Default: false.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  justForMe?: boolean
+
+  @ApiPropertyOptional({
     type: String,
     nullable: true,
     maxLength: MANUAL_NOTE_MAX,

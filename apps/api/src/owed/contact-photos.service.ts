@@ -7,7 +7,10 @@ import { eq } from 'drizzle-orm'
 import { LOCKED_TEXT, UNREADABLE_TEXT } from '#/common/encryption/user-text'
 import { DatabaseService } from '#/database/database.service'
 import { contactPhotosTable } from '#/database/schema'
-import { checkSquarePhoto, photoDataUrl } from '#/common/photo/square-photo.rules'
+import {
+  checkSquarePhoto,
+  photoDataUrl,
+} from '#/common/photo/square-photo.rules'
 import { type Executor, requireContact } from './owed-store'
 
 /** When each contact's photo last changed, by contact id. */

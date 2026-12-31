@@ -140,6 +140,19 @@ export class UpdateContactDto {
   alwaysPayAhead?: boolean
 
   @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 10000,
+    description:
+      'Their usual part of what the owner shares with them, in basis points (#1879). The shared categories that follow it change with it, for the expenses to come; refused (400) when the parts of one would exceed the whole.',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  usualShareBps?: number
+
+  @ApiPropertyOptional({
     type: Boolean,
     description: 'Archive (left out of the pickers) or bring back.',
   })

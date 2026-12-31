@@ -319,7 +319,8 @@ export class ReceivablesController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: 'Unknown payment.' })
   @ApiConflictResponse({
-    description: 'A repayment the other person made: they unlink it on their side.',
+    description:
+      'A repayment the other person made: they unlink it on their side.',
   })
   async unlink(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.owed.deletePayment(id)

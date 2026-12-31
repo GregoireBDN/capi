@@ -146,6 +146,13 @@ export const transactionsTable = pgTable(
     needsReview: boolean('needs_review').notNull().default(false),
     /** Exceptional expense or income, excluded from monthly averages. */
     isOneOff: boolean('is_one_off').notNull().default(false),
+    /**
+     * The owner said himself who pays it (#1879): its category's sharing
+     * leaves it out, for good. Without a share it is « Juste pour moi ». Set
+     * by hand, with every share written or removed by hand, and on the
+     * charges of a subscription « Juste pour moi ».
+     */
+    sharingByHand: boolean('sharing_by_hand').notNull().default(false),
     note: userText('transactions', 'note', { serverKey: true }),
     /**
      * The owner's other account a `transfer` goes to (money out) or comes

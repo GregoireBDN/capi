@@ -10,6 +10,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
+import { notMadeByCategory } from '#/database/category-share-release'
 import type { MoneyDirection } from './dto/manual-transaction.dto'
 import { assertNoSettledShare } from './settled-shares'
 
@@ -24,13 +25,13 @@ export const MEAL_VOUCHER_DAILY_CAP_CENTS = 2_500
 
 /**
  * A shared expense stays an expense (#359), a shared income an income
- * (#950).
+ * (#950). A share its category made goes with the category (#1879).
  */
 export async function assertNotShared(tx: Tx, id: string) {
   const [shared] = await tx
     .select({ id: receivablesTable.id })
     .from(receivablesTable)
-    .where(eq(receivablesTable.transactionId, id))
+    .where(and(eq(receivablesTable.transactionId, id), notMadeByCategory()))
     .limit(1)
   if (shared) {
     throw new BadRequestException(

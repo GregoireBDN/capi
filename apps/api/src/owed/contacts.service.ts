@@ -6,6 +6,7 @@ import {
 import { and, eq, isNull, ne } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
+  categorySharesTable,
   contactsTable,
   receivablesTable,
   recurringItemsTable,
@@ -102,6 +103,10 @@ export class ContactsService extends OwedStore {
         if (dto.alwaysPayAhead !== undefined) {
           set.alwaysPayAhead = dto.alwaysPayAhead
         }
+        if (dto.usualShareBps !== undefined) {
+          await assertUsualFits(tx, id, dto.usualShareBps)
+          set.usualShareBps = dto.usualShareBps
+        }
         if (dto.archived !== undefined) {
           set.archivedAt = dto.archived
             ? (current.archivedAt ?? new Date())
@@ -138,7 +143,12 @@ export class ContactsService extends OwedStore {
         .from(recurringItemsTable)
         .where(eq(recurringItemsTable.shareContactId, id))
         .limit(1)
-      if (used || shared) {
+      const [category] = await tx
+        .select({ id: categorySharesTable.id })
+        .from(categorySharesTable)
+        .where(eq(categorySharesTable.contactId, id))
+        .limit(1)
+      if (used || shared || category) {
         throw new ConflictException(
           'This contact has a history: archive it instead',
         )
@@ -185,6 +195,7 @@ export class ContactsService extends OwedStore {
       owedToMeCents: balance?.owedToMe ?? 0,
       iOweCents: balance?.iOwe ?? 0,
       alwaysPayAhead: row.alwaysPayAhead,
+      usualShareBps: row.usualShareBps,
       link: links?.get(row.id) ?? null,
       photoAt: photos?.get(row.id) ?? null,
     }
@@ -236,6 +247,38 @@ export class ContactsService extends OwedStore {
       )
       .limit(1)
     if (taken) throw new ConflictException(NAME_TAKEN)
+  }
+}
+
+/**
+ * A new usual part (#1879) still fits every shared category that follows
+ * it, with the parts of the others.
+ */
+async function assertUsualFits(
+  executor: Executor,
+  contactId: string,
+  usualBps: number,
+): Promise<void> {
+  const s = categorySharesTable
+  const rows = await executor
+    .select({
+      categoryId: s.categoryId,
+      contactId: s.contactId,
+      bps: s.bps,
+      usualBps: contactsTable.usualShareBps,
+    })
+    .from(s)
+    .innerJoin(contactsTable, eq(contactsTable.id, s.contactId))
+  const total = new Map<string, number>()
+  for (const row of rows) {
+    const usual = row.contactId === contactId ? usualBps : row.usualBps
+    total.set(
+      row.categoryId,
+      (total.get(row.categoryId) ?? 0) + (row.bps ?? usual),
+    )
+  }
+  if ([...total.values()].some((bps) => bps > 10_000)) {
+    throw new BadRequestException('The parts of a shared category exceed it')
   }
 }
 

@@ -46,7 +46,7 @@ export interface ItemRow {
 /** An item before its share (#359) is added (`withShare`). */
 export type BaseItemDto = Omit<
   RecurringItemDto,
-  'share' | 'ownMonthlyEquivalentCents' | 'ownYearlyCostCents'
+  'share' | 'categoryParts' | 'ownMonthlyEquivalentCents' | 'ownYearlyCostCents'
 >
 
 /** A payment linked to a prepaid item (#314). */
@@ -110,6 +110,7 @@ function itemFields(row: ItemRow, today: string) {
     ended: endedOn !== null && endedOn <= today,
     cancellationProofId: row.cancellationProofId,
     createsExpected: item.createsExpected,
+    justForMe: item.justForMe,
   }
 }
 

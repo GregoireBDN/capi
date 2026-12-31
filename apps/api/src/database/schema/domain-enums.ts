@@ -327,10 +327,15 @@ export const RECEIVABLE_DIRECTIONS = ['owed_to_me', 'i_owe'] as const
 export type ReceivableDirection = (typeof RECEIVABLE_DIRECTIONS)[number]
 
 /**
- * How a receivable was made: by hand, from a shared recurring item, or by
- * a fuel share's month end (#963).
+ * How a receivable was made: by hand, from a shared recurring item, by a
+ * fuel share's month end (#963), or by a shared category (#1879).
  */
-export const RECEIVABLE_ORIGINS = ['manual', 'recurring', 'fuel'] as const
+export const RECEIVABLE_ORIGINS = [
+  'manual',
+  'recurring',
+  'fuel',
+  'category',
+] as const
 export type ReceivableOrigin = (typeof RECEIVABLE_ORIGINS)[number]
 
 /**

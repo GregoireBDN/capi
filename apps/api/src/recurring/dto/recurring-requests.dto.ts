@@ -185,6 +185,15 @@ export class UpdateRecurringItemDto {
   createsExpected?: boolean
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      '« Juste pour moi » (#1879): its charges to come are left out of the sharing of their category; true also stops its own share.',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  justForMe?: boolean
+
+  @ApiPropertyOptional({
     type: 'integer',
     nullable: true,
     minimum: 1,

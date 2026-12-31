@@ -28,6 +28,13 @@ export class ContactDto {
   alwaysPayAhead!: boolean
 
   @ApiProperty({
+    type: 'integer',
+    description:
+      'Their usual part of what the owner shares with them, in basis points (#1879, 4000 = « 60-40 »).',
+  })
+  usualShareBps!: number
+
+  @ApiProperty({
     type: ContactLinkInfoDto,
     nullable: true,
     description: 'Their link to a Capi user (#561), null when none.',

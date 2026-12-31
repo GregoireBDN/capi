@@ -3,10 +3,11 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import type { CategoryIcon } from '#/categories/category-icons'
+import { AfterFilingHooks } from '#/common/hooks/after-filing'
 import { DatabaseService } from '#/database/database.service'
 import {
   accountsTable,
@@ -21,25 +22,20 @@ import {
   TRANSACTIONS_PAGE_LIMIT_DEFAULT,
   type TransactionDto,
   type TransactionFiltersQueryDto,
-  type TransactionRepaymentDto,
-  type TransactionShareDto,
   type TransactionListDto,
   type TransactionSort,
   type SplitPartDto,
-  type TransactionSplitDto,
   type TransactionSummaryDto,
   type UpdateTransactionDto,
-  type TransactionRecurringItemDto,
 } from './dto/transaction.dto'
-import {
-  assertCarries,
-  assertNotOwed,
-  assertOwedAllows,
-  owedOf,
-} from './owed-guards'
+import { assertCarries, assertNotOwed, assertOwedAllows } from './owed-guards'
 import { resolveChanges, type TransactionSet } from './transaction-changes'
+import {
+  keepForMe,
+  releaseCategoryShares,
+} from '#/database/category-share-release'
 import { TransactionExtensions } from './transaction-extensions'
-import { followedItems } from './followed-items'
+import { toTransactions } from './transaction-rows'
 import { filters } from './transaction-filters'
 import { selectTransactions } from './transaction-select'
 
@@ -49,54 +45,6 @@ type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /** The database or an open transaction. */
 type Executor = Db | Tx
-
-type TransactionRow = Omit<
-  TransactionDto,
-  'category' | 'splits' | 'shares' | 'repayments' | 'recurringItem'
-> & {
-  categoryKey: string | null
-  categorySlug: string | null
-  categoryName: string | null
-  categoryColor: string | null
-  categoryIcon: CategoryIcon | null
-  categoryKind: TransactionDto['kind'] | null
-}
-
-function toDto(
-  row: TransactionRow,
-  splits: TransactionSplitDto[] = [],
-  shares: TransactionShareDto[] = [],
-  repayments: TransactionRepaymentDto[] = [],
-  recurringItem: TransactionRecurringItemDto | null = null,
-): TransactionDto {
-  const {
-    categoryKey,
-    categorySlug,
-    categoryName,
-    categoryColor,
-    categoryIcon,
-    categoryKind,
-    ...transaction
-  } = row
-  return {
-    ...transaction,
-    category:
-      categoryKey === null
-        ? null
-        : {
-            id: categoryKey,
-            slug: categorySlug!,
-            name: categoryName!,
-            color: categoryColor,
-            icon: categoryIcon,
-            kind: categoryKind!,
-          },
-    splits,
-    shares,
-    repayments,
-    recurringItem,
-  }
-}
 
 /** ORDER BY of each sort; ties end on id so pages never overlap. */
 function orderBy(sort: TransactionSort): SQL[] {
@@ -112,6 +60,11 @@ function orderBy(sort: TransactionSort): SQL[] {
       return [desc(t.bookingDate), desc(t.id)]
   }
 }
+
+/** Whether these changes may give or take the shares of a shared category. */
+const sharesMayChange = (
+  changes: Pick<UpdateTransactionDto, 'categoryId' | 'justForMe'>,
+) => changes.categoryId !== undefined || changes.justForMe !== undefined
 
 /** `coalesce(sum(amount) filter (where ...), 0)` as a JS number of cents. */
 function sumWhere(condition: SQL) {
@@ -134,11 +87,13 @@ export class TransactionsService {
   /**
    * `extensions` adds what the domains built on transactions read on a
    * listed page (the recurring domain's prepaid suggestions, #1150);
-   * without it a page has none.
+   * without it a page has none. `filed` runs what follows a filing: the
+   * shares of a shared category (#1879).
    */
   constructor(
     private readonly database: DatabaseService,
     private readonly extensions: TransactionExtensions = new TransactionExtensions(),
+    @Optional() private readonly filed?: AfterFilingHooks,
   ) {}
 
   private get db(): Db {
@@ -165,7 +120,7 @@ export class TransactionsService {
         .offset((page - 1) * limit),
       executor.select({ total: count() }).from(transactionsTable).where(where),
     ])
-    const items = await this.withSplits(rows, executor)
+    const items = await toTransactions(rows, executor)
     // « Payé chaque année ? » on the large debits to review (#439).
     const toReview = items.filter(
       (item) => item.needsReview && !item.splits.length,
@@ -236,7 +191,7 @@ export class TransactionsService {
       .where(eq(transactionsTable.id, id))
       .limit(1)
     if (!row) throw new NotFoundException('Transaction not found')
-    const [item] = await this.withSplits([row], executor)
+    const [item] = await toTransactions([row], executor)
     return item
   }
 
@@ -268,6 +223,7 @@ export class TransactionsService {
         .where(eq(transactionsTable.id, id))
         .for('update')
       if (!current) throw new NotFoundException('Transaction not found')
+      await releaseCategoryShares(tx, [id])
       await assertNotOwed(tx, [id])
       const sign = Math.sign(current.amountCents)
       if (parts.some((part) => Math.sign(part.amountCents) !== sign)) {
@@ -317,6 +273,7 @@ export class TransactionsService {
           needsReview: false,
         })
         .where(eq(transactionsTable.id, id))
+      await this.filed?.run(tx)
       return this.findOne(id, tx)
     })
   }
@@ -325,10 +282,12 @@ export class TransactionsService {
   unsplit(id: string): Promise<TransactionDto> {
     return this.db.transaction(async (tx) => {
       await this.findOne(id, tx)
+      await releaseCategoryShares(tx, [id])
       await assertNotOwed(tx, [id])
       await tx
         .delete(transactionSplitsTable)
         .where(eq(transactionSplitsTable.transactionId, id))
+      await this.filed?.run(tx)
       return this.findOne(id, tx)
     })
   }
@@ -364,6 +323,7 @@ export class TransactionsService {
         current.originalAmountCents !== null &&
         current.originalAmountCents !== current.amountCents
       ) {
+        await releaseCategoryShares(tx, [id])
         await assertCarries(tx, id, current.originalAmountCents)
       }
       await tx
@@ -375,75 +335,10 @@ export class TransactionsService {
           originalBookingDate: null,
         })
         .where(eq(transactionsTable.id, id))
+      await this.filed?.run(tx)
       return this.findOne(id, tx)
     })
   }
-
-  /** Rows as the API returns them, with the parts of the split ones. */
-  private async withSplits(
-    rows: TransactionRow[],
-    executor: Executor,
-  ): Promise<TransactionDto[]> {
-    if (rows.length === 0) return []
-    const s = transactionSplitsTable
-    const parts = await executor
-      .select({
-        id: s.id,
-        transactionId: s.transactionId,
-        categoryId: s.categoryId,
-        amountCents: s.amountCents,
-        slug: categoriesTable.slug,
-        name: categoriesTable.name,
-        color: categoriesTable.color,
-        icon: categoriesTable.icon,
-        kind: categoriesTable.kind,
-      })
-      .from(s)
-      .innerJoin(categoriesTable, eq(categoriesTable.id, s.categoryId))
-      .where(
-        inArray(
-          s.transactionId,
-          rows.map((row) => row.id),
-        ),
-      )
-      .orderBy(asc(s.transactionId), asc(s.position))
-    const byTransaction = new Map<string, TransactionSplitDto[]>()
-    for (const part of parts) {
-      const list = byTransaction.get(part.transactionId) ?? []
-      list.push({
-        id: part.id,
-        categoryId: part.categoryId,
-        amountCents: part.amountCents,
-        kind: part.kind,
-        category: {
-          id: part.categoryId,
-          slug: part.slug,
-          name: part.name,
-          color: part.color,
-          icon: part.icon,
-          kind: part.kind,
-        },
-      })
-      byTransaction.set(part.transactionId, list)
-    }
-    const owed = await owedOf(
-      executor,
-      rows.map((row) => row.id),
-    )
-    const followed = await followedItems(executor, rows)
-    return rows.map((row) =>
-      toDto(
-        row,
-        byTransaction.get(row.id),
-        owed.shares.get(row.id),
-        owed.repayments.get(row.id),
-        followed.get(row.id) ?? null,
-      ),
-    )
-  }
-
-  /** A new amount must still carry what hangs on the transaction (#359). */
-  readonly assertCarries = assertCarries
 
   /** Partial update of one transaction; returns it as listed. */
   update(id: string, dto: UpdateTransactionDto): Promise<TransactionDto> {
@@ -452,6 +347,7 @@ export class TransactionsService {
       const { counterpartAccountId, ...changes } = dto
       const set = await resolveChanges(tx, changes, [id])
       await assertOwedAllows(tx, [id], set)
+      if (dto.justForMe) await keepForMe(tx, [id])
       if (counterpartAccountId !== undefined) {
         await this.assertCounterpart(tx, current, set, counterpartAccountId)
         set.counterpartAccountId = counterpartAccountId
@@ -463,6 +359,7 @@ export class TransactionsService {
           .where(eq(transactionsTable.id, id))
       }
       if (dto.categoryId !== undefined) await this.dropSplits(tx, [id])
+      if (sharesMayChange(dto)) await this.filed?.run(tx)
       return this.findOne(id, tx)
     })
   }
@@ -481,6 +378,7 @@ export class TransactionsService {
         throw new BadRequestException('Nothing to update')
       }
       await assertOwedAllows(tx, ids, set)
+      if (changes.justForMe) await keepForMe(tx, ids)
       const updated = await tx
         .update(transactionsTable)
         .set(set)
@@ -492,6 +390,7 @@ export class TransactionsService {
           updated.map((row) => row.id),
         )
       }
+      if (sharesMayChange(changes)) await this.filed?.run(tx)
       return { updated: updated.length }
     })
   }

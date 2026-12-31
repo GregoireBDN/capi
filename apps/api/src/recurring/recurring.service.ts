@@ -415,11 +415,10 @@ export class RecurringService {
     ) {
       await this.createExpectedCharges(today, tx)
     }
+    // Kept for oneself: its charges not shared yet are marked (#1879).
+    if (changes.justForMe) await this.hooks.applyShares(tx, id)
     if (byCadence) {
-      const cadenceOverride =
-        changes.cadenceOverride !== undefined
-          ? changes.cadenceOverride
-          : item.cadenceOverride
+      const { cadenceOverride = item.cadenceOverride } = changes
       await prepaidFromCadence(tx, { ...item, cadenceOverride }, today)
     }
   }

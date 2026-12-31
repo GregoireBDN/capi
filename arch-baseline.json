@@ -198,8 +198,7 @@
       "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/transactions/dto/transaction.dto.ts → apps/api/src/categories/category-icons.ts",
       "apps/api/src/transaction-edit/transaction-edit.service.ts → apps/api/src/owed/owed.service.ts",
-      "apps/api/src/transactions/manual-transactions.service.ts → apps/api/src/accounts/accounts.service.ts",
-      "apps/api/src/transactions/transactions.service.ts → apps/api/src/categories/category-icons.ts"
+      "apps/api/src/transactions/manual-transactions.service.ts → apps/api/src/accounts/accounts.service.ts"
     ]
   },
   "web": {
@@ -308,7 +307,7 @@
     "over800": 0,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 562,
-      "apps/api/src/recurring/recurring.service.ts": 426,
+      "apps/api/src/recurring/recurring.service.ts": 425,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 543,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 497,
@@ -316,7 +315,7 @@
       "apps/api/src/envelopes/envelopes.service.ts": 538,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
       "apps/web/src/components/crypto/WalletAccount.tsx": 484,
-      "apps/api/src/transactions/transactions.service.ts": 540,
+      "apps/api/src/transactions/transactions.service.ts": 439,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
       "apps/api/src/auth/auth.service.ts": 559,
       "apps/api/src/owed/dto/owed.dto.ts": 417,
@@ -327,14 +326,13 @@
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
-      "apps/api/src/recurring/dto/recurring.dto.ts": 449,
-      "apps/api/src/categories/categorization-rules.service.ts": 546,
+      "apps/api/src/recurring/dto/recurring.dto.ts": 441,
+      "apps/api/src/categories/categorization-rules.service.ts": 471,
       "apps/mcp/src/tools/investment-writes.ts": 566,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
       "apps/api/src/investments/investments.service.ts": 568,
       "apps/api/src/crypto/cost-basis.ts": 565,
-      "apps/api/src/transactions/dto/transaction.dto.ts": 408,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 501,
@@ -348,7 +346,7 @@
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
-      "apps/api/src/transactions/manual-transactions.service.ts": 477,
+      "apps/api/src/transactions/manual-transactions.service.ts": 466,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 558,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
@@ -389,7 +387,7 @@
   },
   "functions": {
     "long": {
-      "count": 92,
+      "count": 91,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -480,7 +478,6 @@
           81
         ],
         "apps/api/src/owed/owed-store.ts toReceivables": [106],
-        "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [102],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment": [
           111
         ],
@@ -513,10 +510,10 @@
           93
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update": [
-          108
+          95
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
-          101
+          88
         ],
         "apps/api/src/year-review/year-review.service.ts YearReviewService.review": [
           130
@@ -583,7 +580,7 @@
       }
     },
     "manyParams": {
-      "count": 164,
+      "count": 163,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -847,7 +844,6 @@
         "apps/api/src/transactions/transactions.service.ts TransactionsService.assertCounterpart": [
           4
         ],
-        "apps/api/src/transactions/transactions.service.ts toDto": [5],
         "apps/mcp/src/api/client.ts ApiClient.request": [4],
         "apps/mcp/src/api/client.ts ApiClient.send": [4],
         "apps/mcp/src/http/server.ts route": [4],
@@ -888,7 +884,7 @@
       }
     },
     "complex": {
-      "count": 95,
+      "count": 94,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -899,9 +895,6 @@
         "apps/api/src/auth/oidc/id-token.ts IdTokenVerifier.verify": [23],
         "apps/api/src/categories/categorization-rules.service.ts CategorizationRulesService.preview › transaction callback": [
           23
-        ],
-        "apps/api/src/categories/categorization-rules.service.ts CategorizationRulesService.recategorize": [
-          18
         ],
         "apps/api/src/crypto/cost-basis.service.ts CryptoCostBasisService.observe": [
           20
@@ -983,7 +976,7 @@
           37
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
-          47
+          40
         ],
         "apps/api/src/transactions/transfer-links/match-transfers.ts matchTransfers": [
           16

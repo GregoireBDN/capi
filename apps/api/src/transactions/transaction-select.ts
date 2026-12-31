@@ -49,6 +49,7 @@ const transactionColumns = {
   ruleId: transactionsTable.ruleId,
   needsReview: transactionsTable.needsReview,
   isOneOff: transactionsTable.isOneOff,
+  sharingByHand: transactionsTable.sharingByHand,
   note: transactionsTable.note,
   manual: transactionsTable.manual,
   expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
