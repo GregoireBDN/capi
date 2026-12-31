@@ -59,9 +59,8 @@ export default function Home() {
   // A layout that fails to load leaves today's dashboard.
   const shown = shownElements(layout.data?.widgets ?? defaultElements(), isOn)
   return (
-    <Screen>
+    <Screen field={<AskCapiKey />}>
       <HomeHeader />
-      <AskCapiKey />
       {!ready && <Skeleton />}
       {ready && overview.data.accounts.length === 0 && <NoAccount />}
       {ready && overview.data.accounts.length > 0 && (

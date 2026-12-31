@@ -669,6 +669,10 @@ html[data-feedback-shot]::view-transition-new(root) {
     --head-search: 0px;
     --head-more: 0px;
   }
+  /* So does the magnifier the page's own field becomes. */
+  [data-app-shell]:has([data-page-header][data-field]) {
+    --head-more: 0px;
+  }
 
   /* The ground: the page's colour, its own over it. Its foot is the page's
      sheet, two round corners and one shade. */
@@ -779,8 +783,31 @@ html[data-feedback-shot]::view-transition-new(root) {
     transition: none;
   }
 
+  /* The dashboard's field becomes the magnifier (#1869, `field-flight.ts`):
+     « ⋮ » leaves it its room, the keys close up. */
+  [data-head-key='search'][data-waits] {
+    visibility: hidden;
+    transition: none;
+  }
+  [data-page-joined='done'] [data-head-key='search'][data-waits] {
+    visibility: visible;
+  }
+  [data-page-joined] [data-page-actions] {
+    opacity: calc(1 - var(--field-narrows) * 2);
+    transition: none;
+  }
+  [data-page-joined='done'] [data-page-actions],
+  [data-page-joined] [data-head-joins] {
+    visibility: hidden;
+  }
+  [data-page-joined]:has([data-page-actions]:not(:empty)) [data-head-key] {
+    translate: calc(var(--field-narrows) * var(--head-key));
+    transition: none;
+  }
+
   /* The page's line, over `AppHeader`: its texts let its keys be pressed. */
-  [data-page-header][data-folded] {
+  [data-page-header][data-folded],
+  [data-page-joined] [data-page-header] {
     z-index: 21;
   }
   [data-page-header][data-folded] > [data-page-header-bar] {
@@ -875,12 +902,7 @@ html[data-feedback-shot]::view-transition-new(root) {
   /* What the line has no room for: a year's ‹ ›, what ends the title's
      row, a line of the whole header only. */
   [data-page-header][data-folded]
-    :is(
-      [data-head-keys],
-      h1 ~ *,
-      [data-head-part='hops'] > p ~ *,
-      [data-at-rest]
-    ) {
+    :is([data-head-keys], h1 ~ *, [data-head-part='hops'] > p ~ *) {
     position: absolute;
     opacity: calc(1 - var(--fold) * 2.5);
   }
@@ -888,12 +910,7 @@ html[data-feedback-shot]::view-transition-new(root) {
     inset-inline-end: 1rem;
   }
   [data-page-header][data-folded='done']
-    :is(
-      [data-head-keys],
-      h1 ~ *,
-      [data-head-part='hops'] > p ~ *,
-      [data-at-rest]
-    ),
+    :is([data-head-keys], h1 ~ *, [data-head-part='hops'] > p ~ *),
   [data-page-header][data-folded][data-says] [data-head-part='hops'] {
     visibility: hidden;
   }
@@ -920,6 +937,51 @@ html[data-feedback-shot]::view-transition-new(root) {
       translate: 0 26px;
     }
   }
+  /* The field on its way: from its place on the page to the magnifier's, a
+     36px disc before the keys, in their colours. */
+  [data-head-field] {
+    --page: calc(1 - var(--field-narrows));
+    position: absolute;
+    top: calc(
+      var(--field-from) * (1 - var(--field-climbs)) +
+        (var(--head-line) / 2 - var(--app-header) - 18px) * var(--field-climbs)
+    );
+    inset-inline: calc(
+        1rem * var(--page) + (100% - var(--head-end) + 10px) *
+          var(--field-narrows)
+      )
+      calc(1rem * var(--page) + (var(--head-end) - 46px) * var(--field-narrows));
+    pointer-events: none;
+  }
+  [data-app-shell]:not([data-page-joined='']) [data-head-field] {
+    display: none;
+  }
+  [data-head-field] > * {
+    height: calc(56px * var(--page) + 36px * var(--field-narrows));
+    gap: calc(12px * var(--page));
+    padding-inline: calc(8px + 10px * var(--page));
+    background-color: color-mix(
+      in srgb,
+      var(--page-head-key) calc(var(--field-narrows) * 100%),
+      var(--card)
+    );
+  }
+  [data-head-field] svg {
+    width: calc(1.25rem * var(--page) + 20px * var(--field-narrows));
+    height: calc(1.25rem * var(--page) + 20px * var(--field-narrows));
+    color: color-mix(
+      in oklab,
+      var(--foreground) calc(var(--field-narrows) * 100%),
+      var(--primary)
+    );
+  }
+  [data-head-field] span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: calc(1 - var(--field-narrows) * 1.7);
+  }
+
   [data-page-header][data-folded='done'] [data-head-column],
   [data-head-amount] {
     transition:
@@ -934,32 +996,50 @@ html[data-feedback-shot]::view-transition-new(root) {
 /* The narrowest phones: the title has no room beside three keys, the search
    leaves too. */
 @media (width < 360px) {
-  [data-app-shell]:has(
-    [data-head-key='settings'],
-    [data-page-actions]:not(:empty)
-  ) {
+  [data-app-shell]:not(:has([data-waits])):has(
+      [data-head-key='settings'],
+      [data-page-actions]:not(:empty)
+    ) {
     --head-search: 0px;
   }
   [data-page-folded]:has(
       [data-head-key='settings'],
       [data-page-actions]:not(:empty)
     )
-    [data-head-key='search'] {
+    [data-head-key='search']:not([data-waits]) {
     opacity: calc(1 - var(--fold) * 2.5);
   }
   [data-page-folded='done']:has(
       [data-head-key='settings'],
       [data-page-actions]:not(:empty)
     )
-    [data-head-key='search'] {
+    [data-head-key='search']:not([data-waits]) {
     visibility: hidden;
   }
   [data-head-amount] {
     font-size: 23px;
   }
+  /* The dashboard keeps its magnifier and its whole title: its calendar
+     leaf, which says the day too, leaves. */
+  [data-page-header][data-field][data-folded]
+    [data-head-line]
+    > [data-head-part] {
+    position: absolute;
+    opacity: calc(1 - var(--fold) * 2.5);
+  }
+  [data-page-header][data-field][data-folded='done']
+    [data-head-line]
+    > [data-head-part] {
+    visibility: hidden;
+  }
 }
 @media (width >= 48rem) {
-  :is([data-head-ground], [data-head-words], [data-head-amount]) {
+  :is(
+    [data-head-ground],
+    [data-head-words],
+    [data-head-amount],
+    [data-head-field]
+  ) {
     display: none;
   }
 }

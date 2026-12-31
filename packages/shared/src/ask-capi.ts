@@ -5,6 +5,9 @@
  * Plain TypeScript with no dependency: the API requires the compiled copy
  * (`dist/ask-capi.js`, built on install), the apps import this file.
  */
+/** What its field says, in the panel and on the dashboard. */
+export const ASK_CAPI = 'Demander à Capi'
+
 /** When it is lost. */
 export const ASSISTANT_STARTERS: readonly string[] = [
   'Combien j’ai dépensé ce mois-ci ?',
