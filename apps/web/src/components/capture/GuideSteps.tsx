@@ -52,7 +52,8 @@ function ReadyCard({ ready }: { ready: SetupReady }) {
   )
 }
 
-const KEY = 'min-w-0 flex-[1.8] px-2 whitespace-nowrap'
+const KEY =
+  'min-w-0 flex-[1.8] px-2 whitespace-nowrap max-[360px]:whitespace-normal'
 
 /** The blue key once ready: the shortcut's switch, else it is over. */
 function ReadyKey({
