@@ -3,11 +3,13 @@
 exports[`friend-expenses > renders as before 1`] = `
 "Remboursements
 
-Alex a ajouté 2 dépenses à partager.
+Alex a ajouté 2 dépenses à partager.
 
-Restaurant, 19 novembre
+Restaurant
+19 novembre
 
-Courses, 21 novembre
+Courses
+21 novembre
 
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
 
@@ -31,7 +33,10 @@ Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=lin
 exports[`friend-repaid > renders as before 1`] = `
 "Remboursements
 
-Alex t’a remboursé le cinéma du 2 novembre.
+Alex t’a remboursé.
+
+Cinéma
+2 novembre
 
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
 
@@ -100,7 +105,10 @@ Tes notifications se règlent dans Capi, Réglages."
 exports[`repayment-request > renders as before 1`] = `
 "Remboursements
 
-Alex te demande un remboursement pour le restaurant du 19 novembre.
+Alex te demande un remboursement.
+
+Restaurant
+19 novembre
 
 Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
 

@@ -15,85 +15,52 @@ const say = (
   })
 
 describe('noticeEmail, between friends', () => {
-  it('names the expense and its day', () => {
+  it('says the short title, then the expense and its day', () => {
     expect(
       say('repayment_requested', ASKED, ['Restaurant', '2026-11-19']),
     ).toEqual({
       about: 'owed',
-      sentence: `${ASKED} pour le restaurant du\u00a019 novembre`,
+      sentence: ASKED,
+      expenses: [{ name: 'Restaurant', day: '19 novembre' }],
       lines: [],
     })
   })
 
-  it('quotes a title it has no article for', () => {
-    expect(
-      say('repayment_requested', ASKED, ['Chez Léon', '2026-12-01']).sentence,
-    ).toBe(`${ASKED} pour «\u00a0Chez Léon\u00a0», le\u00a01er décembre`)
-  })
-
   it('stays right when a job cannot read the title', () => {
-    expect(say('repayment_requested', ASKED, ['', '2026-11-19']).sentence).toBe(
-      `${ASKED} pour une dépense du\u00a019 novembre`,
-    )
     expect(
-      say('shared_expense_added', 'Alex a contesté une dépense', [
-        '',
-        '2026-11-19',
-      ]).sentence,
-    ).toBe('Alex a contesté une dépense, celle du\u00a019 novembre')
+      say('friend_repaid', 'Alex t’a remboursé', ['', '2026-12-01']).expenses,
+    ).toEqual([{ name: 'Une dépense', day: '1er décembre' }])
   })
 
-  it('counts several expenses, then lists them, beyond three too', () => {
-    const email = say(
-      'repayment_requested',
-      ASKED,
+  it('lists several expenses, three at most', () => {
+    const { expenses, lines } = say(
+      'shared_expense_added',
+      'Alex a ajouté 5 dépenses à partager',
       ['Restaurant', '2026-11-19'],
       ['Taxi', '2026-11-20'],
       ['', '2026-11-21'],
       ['Courses', '2026-11-22'],
       ['Cinéma', '2026-11-23'],
     )
-    expect(email.sentence).toBe(`${ASKED} pour 5 dépenses`)
-    expect(email.lines).toEqual([
-      'Restaurant, 19 novembre',
-      'Taxi, 20 novembre',
-      'Dépense du 21 novembre',
-      'et 2 autres',
+    expect(expenses).toEqual([
+      { name: 'Restaurant', day: '19 novembre' },
+      { name: 'Taxi', day: '20 novembre' },
+      { name: 'Une dépense', day: '21 novembre' },
     ])
-  })
-
-  it('says what was repaid, added or contested', () => {
-    expect(
-      say('friend_repaid', 'Alex t’a remboursé', ['Cinéma', '2026-11-02'])
-        .sentence,
-    ).toBe('Alex t’a remboursé le cinéma du\u00a02 novembre')
-    expect(
-      say('friend_repaid', 'Alex t’a remboursé une partie', [
-        'Hôtel',
-        '2026-11-02',
-      ]).sentence,
-    ).toBe('Alex t’a remboursé une partie pour l’hôtel du\u00a02 novembre')
-    expect(
-      say('shared_expense_added', 'Alex a ajouté une dépense à partager', [
-        'Courses',
-        '2026-11-02',
-      ]).sentence,
-    ).toBe(
-      'Alex a ajouté une dépense à partager\u00a0: les courses du\u00a02 novembre',
-    )
+    expect(lines).toEqual(['et 2 autres'])
   })
 
   it('reads back every month `claimLines` writes', () => {
     for (let month = 1; month <= 12; month++) {
       const bookedOn = `2026-${String(month).padStart(2, '0')}-09`
-      const long = new Intl.DateTimeFormat('fr-FR', {
+      const day = new Intl.DateTimeFormat('fr-FR', {
         day: 'numeric',
         month: 'long',
         timeZone: 'UTC',
       }).format(new Date(`${bookedOn}T00:00:00Z`))
       expect(
-        say('repayment_requested', ASKED, ['Taxi · retour', bookedOn]).sentence,
-      ).toBe(`${ASKED} pour «\u00a0Taxi · retour\u00a0», le\u00a0${long}`)
+        say('repayment_requested', ASKED, ['Taxi · retour', bookedOn]).expenses,
+      ).toEqual([{ name: 'Taxi · retour', day }])
     }
   })
 

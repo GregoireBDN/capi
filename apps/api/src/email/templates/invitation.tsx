@@ -44,7 +44,7 @@ export function InvitationEmail({
       : 'Capi, ton argent en clair.'
   return (
     <EmailLayout
-      invitation
+      light
       preview={lead}
       eyebrow="Invitation"
       title={name}

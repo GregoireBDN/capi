@@ -34,6 +34,9 @@ const COLUMN = 430
 /** A first name fits in 50px; a title of a few words does not. */
 const SHORT_TITLE = 12
 
+/** « 2 remboursements à lier »: the number has its own line, as the word nearly fills one. */
+const COUNT_THEN_LONG_WORD = /^(\d+) (\S{12,}.*)$/
+
 const DARK_CSS = `
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
 @media (prefers-color-scheme: dark) {
@@ -53,7 +56,9 @@ const NARROW_CSS = `
 }`
 
 /**
- * On a computer: the same column, centred and larger. The widest word stays
+ * On a computer: the same column, centred and larger. The iPhone is too tall
+ * for its buttons to show under it, so they come before it (`order`; a mail
+ * app that does not read it keeps the phone's order). The widest word stays
  * under 480px, as a webmail answers `@media` with its window's width, not its
  * reading pane's.
  */
@@ -70,28 +75,9 @@ const CENTRED_CSS = `
   .mail-code { font-size: 136px !important; letter-spacing: -5px !important; }
   .mail-hero { max-width: 560px !important; margin: 0 auto !important; }
   .mail-actions { max-width: 416px !important; margin: 0 auto !important; }
-}`
-
-/**
- * The invitation on a computer: the words and the buttons on the left, its
- * iPhone on the right, so that the buttons show without scrolling. The `calc`
- * gives each part the whole width again in a reading pane under 600px.
- */
-const TWO_COLUMNS_CSS = `
-@media (min-width: 760px) {
-  .mail { max-width: 868px !important; padding: 0 24px !important; }
-  .mail-words, .mail-hero, .mail-actions {
-    float: left !important; max-width: 100% !important;
-    min-width: 46% !important; width: calc((600px - 100%) * 999) !important;
-  }
-  .mail-hero { float: right !important; }
-  .mail-words { padding-top: 128px !important; }
-  .mail-actions { clear: left !important; padding: 20px 0 0 !important; }
-  .mail-words p, .mail-actions .mail-note { text-align: left !important; }
-  .mail-words p { margin-left: 0 !important; margin-right: 0 !important; }
-  .mail-name { font-size: 60px !important; }
-  .mail-title { font-size: 40px !important; }
-  .mail-lead { font-size: 20px !important; }
+  .mail-expense { font-size: 30px !important; }
+  .mail-picture { display: flex !important; flex-direction: column !important; }
+  .mail-picture .mail-hero { order: 3 !important; margin-top: 32px !important; }
 }`
 
 interface EmailLayoutProps {
@@ -106,8 +92,8 @@ interface EmailLayoutProps {
   hero: ReactNode
   /** The buttons, then the small print. */
   children?: ReactNode
-  /** The invitation: white in dark mode too, in two columns on a computer. */
-  invitation?: boolean
+  /** White in dark mode too, with its picture: the invitation. */
+  light?: boolean
 }
 
 export function EmailLayout({
@@ -117,11 +103,11 @@ export function EmailLayout({
   lead,
   hero,
   children,
-  invitation = false,
+  light = false,
 }: EmailLayoutProps) {
   const short = title.length <= SHORT_TITLE
   return (
-    <EmailPage preview={preview} invitation={invitation}>
+    <EmailPage preview={preview} light={light}>
       <Section className="mail-words">
         <Text style={eyebrowText} className="c-accent mail-eyebrow">
           {eyebrow}
@@ -146,11 +132,18 @@ export function EmailLayout({
   )
 }
 
+/** A shared expense: its title over its day, « 19 novembre ». */
+export interface EmailExpense {
+  name: string
+  day: string
+}
+
 interface EmailSentenceProps {
   preview: string
   eyebrow: string
   /** Said in giant letters. */
   sentence: string
+  expenses?: EmailExpense[]
   lines: string[]
   children: ReactNode
 }
@@ -160,9 +153,11 @@ export function EmailSentence({
   preview,
   eyebrow,
   sentence,
+  expenses = [],
   lines,
   children,
 }: EmailSentenceProps) {
+  const [, count, words = sentence] = COUNT_THEN_LONG_WORD.exec(sentence) ?? []
   return (
     <EmailPage preview={preview}>
       <Section className="mail-words">
@@ -173,8 +168,27 @@ export function EmailSentence({
           {eyebrow}
         </Text>
         <Text style={sentenceText} className="c-fg mail-sentence">
-          <Dotted>{sentence}</Dotted>
+          {count ? (
+            <>
+              {count}
+              <br />
+            </>
+          ) : null}
+          <Dotted>{words.replace(/ à (\S+)$/, ' à\u00a0$1')}</Dotted>
         </Text>
+        {expenses.map(({ name, day }) => (
+          <Text
+            key={`${name} ${day}`}
+            style={expenseText}
+            className="c-fg mail-expense"
+          >
+            {name}
+            <br />
+            <span style={expenseDay} className="c-muted">
+              {day}
+            </span>
+          </Text>
+        ))}
         {lines.map((line) => (
           <Text key={line} style={lineText} className="c-muted mail-lead">
             {line}
@@ -190,27 +204,25 @@ export function EmailSentence({
 
 function EmailPage({
   preview,
-  invitation = false,
+  light = false,
   children,
 }: {
   preview: string
-  invitation?: boolean
+  light?: boolean
   children: ReactNode
 }) {
-  const scheme = invitation ? 'light' : 'light dark'
+  const scheme = light ? 'light' : 'light dark'
   return (
     <Html lang="fr">
       <Head>
         <meta name="color-scheme" content={scheme} />
         <meta name="supported-color-schemes" content={scheme} />
-        <style>
-          {NARROW_CSS + (invitation ? TWO_COLUMNS_CSS : DARK_CSS + CENTRED_CSS)}
-        </style>
+        <style>{(light ? '' : DARK_CSS) + NARROW_CSS + CENTRED_CSS}</style>
       </Head>
       <Preview>{preview}</Preview>
       <Body className="c-page" style={page}>
         <Container style={container} className="mail">
-          {children}
+          <div className={light ? 'mail-picture' : undefined}>{children}</div>
         </Container>
       </Body>
     </Html>
@@ -432,6 +444,23 @@ const sentenceText: React.CSSProperties = {
   margin: '6px 18px 14px',
   textWrap: 'balance',
   wordBreak: 'break-word',
+}
+
+const expenseText: React.CSSProperties = {
+  color: t.foreground,
+  fontSize: '25px',
+  fontWeight: 500,
+  letterSpacing: '-0.4px',
+  lineHeight: 1.3,
+  margin: '0 18px 12px',
+  wordBreak: 'break-word',
+}
+
+const expenseDay: React.CSSProperties = {
+  color: t.mutedFg,
+  fontSize: '18px',
+  fontWeight: 400,
+  letterSpacing: 0,
 }
 
 const lineText: React.CSSProperties = {

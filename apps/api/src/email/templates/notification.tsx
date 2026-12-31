@@ -1,5 +1,10 @@
 import { Link } from '@react-email/components'
-import { EmailButton, EmailNote, EmailSentence } from '#/email/layout'
+import {
+  EmailButton,
+  EmailNote,
+  EmailSentence,
+  type EmailExpense,
+} from '#/email/layout'
 
 const stopLink = { color: 'inherit', textDecoration: 'underline' }
 
@@ -22,7 +27,9 @@ interface NotificationEmailProps {
   about: NotificationSubject
   /** Said in giant letters. */
   sentence: string
-  /** Under it: the digest's titles, the expenses, or nothing. */
+  /** The expenses it is about, between friends. */
+  expenses?: EmailExpense[]
+  /** Under it: the digest's titles, or a line that helps. */
   lines: string[]
   /** The page to open, a full URL. */
   openUrl: string
@@ -31,13 +38,14 @@ interface NotificationEmailProps {
 }
 
 /**
- * A notification sent by email (#721): one whole sentence, never an amount;
+ * A notification sent by email (#721): one short sentence, never an amount;
  * the detail opens in Capi, after sign-in. Each kind but security ones
  * carries its « Ne plus recevoir » link (#580).
  */
 export function NotificationEmail({
   about,
   sentence,
+  expenses,
   lines,
   openUrl,
   unsubscribeUrl,
@@ -47,6 +55,7 @@ export function NotificationEmail({
       preview={sentence}
       eyebrow={SUBJECTS[about]}
       sentence={sentence}
+      expenses={expenses}
       lines={lines}
     >
       <EmailButton href={openUrl}>Ouvrir Capi</EmailButton>
