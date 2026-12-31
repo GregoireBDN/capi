@@ -115,7 +115,12 @@ export function AnswerBubble({
               reply={reply}
               color={color}
               mark={keys.entryOf(row, color)?.mark}
-              onOpen={() => keys.onOpenRow(row, link)}
+              // They open what the title opens: nothing without a page.
+              onOpen={
+                !link && (row.kind === 'fact' || row.kind === 'forecast')
+                  ? undefined
+                  : () => keys.onOpenRow(row, link)
+              }
             />
           ))}
         </View>

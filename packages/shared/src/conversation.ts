@@ -6,7 +6,7 @@
  */
 
 import { currentMonth, formatMonth, monthOf, monthWord } from './calendar'
-import { formatCents } from './money'
+import { formatCents, formatWholeEuros } from './money'
 import type { LearntWord } from './own-words'
 import { ALL_MONTHS } from './transaction-search'
 import type { TransactionsSearch } from './transaction-search'
@@ -354,10 +354,13 @@ export function saidFigure(
   {
     words,
     amountCents,
+    wholeEuros,
     caption,
   }: {
     readonly words: string | null
     readonly amountCents: number | null
+    /** An estimate: said without its cents. */
+    readonly wholeEuros?: boolean
     readonly caption: string | null
   },
   marked?: ChartMonth,
@@ -368,7 +371,8 @@ export function saidFigure(
       inWords: false,
       under: marked.label,
     }
-  const amount = amountCents === null ? null : formatCents(amountCents)
+  const format = wholeEuros ? formatWholeEuros : formatCents
+  const amount = amountCents === null ? null : format(amountCents)
   if (words === null) return { big: amount, inWords: false, under: caption }
   return {
     big: words,

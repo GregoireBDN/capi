@@ -22,7 +22,8 @@ export function AnswerRow({
   color: string
   /** The thing's own; an operation has its day instead, a fact none. */
   mark?: ReactNode
-  onOpen: () => void
+  /** Without it, the line is only read. */
+  onOpen?: () => void
 }) {
   const theme = useTheme()
   const { day, isFact, under, value, spoken } = answerRow(row, reply)
@@ -31,6 +32,8 @@ export function AnswerRow({
       sink={0.98}
       accessibilityLabel={spoken.replaceAll(HIDDEN_AMOUNT, 'montant masqué')}
       onPress={onOpen}
+      disabled={!onOpen}
+      accessibilityRole={onOpen ? 'button' : 'text'}
       style={{
         minHeight: 48,
         gap: 8,

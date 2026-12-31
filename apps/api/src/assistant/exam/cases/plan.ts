@@ -31,6 +31,9 @@ export const planCases: readonly UseCase[] = [
   ],
 
   // Forecast.
+  ['fais-moi une prévision', 'forecast'],
+  ['tu peux me faire une prévision du mois ?', 'forecast', { on: NOW }],
+  ['prévois ma fin de mois', 'forecast'],
   ['combien il me restera à la fin du mois', 'forecast'],
   ['je finis le mois à combien', 'forecast'],
   ['je vais finir dans le rouge ?', 'forecast', { measure: 'over' }],

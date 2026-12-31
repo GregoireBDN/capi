@@ -21,15 +21,20 @@ export function AnswerRow({
   color: string
   /** The thing's own; an operation has its day instead, a fact none. */
   mark?: ReactNode
-  onOpen: () => void
+  /** Without it, the line is only read. */
+  onOpen?: () => void
 }) {
   const { day, isFact, under, value } = answerRow(row, reply)
+  const Line = onOpen ? 'button' : 'div'
   return (
     <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="active:bg-accent md:hover:bg-month-band focus-visible:ring-ring/85 flex min-h-[48px] w-full items-center gap-[10px] rounded-[14px] px-[8px] text-left text-[16px] outline-none focus-visible:ring-3"
+      <Line
+        {...(onOpen && { type: 'button', onClick: onOpen })}
+        className={cn(
+          'flex min-h-[48px] w-full items-center gap-[10px] rounded-[14px] px-[8px] text-left text-[16px]',
+          onOpen &&
+            'active:bg-accent md:hover:bg-month-band focus-visible:ring-ring/85 outline-none focus-visible:ring-3',
+        )}
       >
         {!isFact && (
           <span aria-hidden className={MARK}>
@@ -57,7 +62,7 @@ export function AnswerRow({
           )}
         </span>
         {value && <span className="shrink-0 tabular-nums">{value}</span>}
-      </button>
+      </Line>
     </li>
   )
 }

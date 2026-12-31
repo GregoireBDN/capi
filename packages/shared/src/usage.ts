@@ -163,7 +163,6 @@ const SCREEN_OF_PATH: readonly (readonly [string, UsageScreen])[] = [
   ['/owed', 'owed'],
   ['/month-review', 'reviews'],
   ['/year-review', 'reviews'],
-  ['/forecast', 'forecast'],
   ['/money-flow', 'flow'],
   ['/salary', 'salary'],
   ['/documents', 'documents'],
