@@ -21,7 +21,6 @@ import type { ReactNode } from 'react'
 import type { CarDto, FuelDriver, FuelShareDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { deep, useTheme } from '#/lib/theme'
-import { usePersonColor } from '#/owed/PersonDisc'
 import { PanelPage } from '#/ui/PanelPage'
 import { PanelPages } from '#/ui/PanelPages'
 import { backTo } from '#/ui/PanelTop'
@@ -75,18 +74,17 @@ function Line({
 }
 
 /**
- * The car itself, a card filled with its driver's colour gone deep (a
- * person keeps their colour under a photo); its name is typed there.
+ * The car itself, a card filled with the primary blue gone deep; its name is
+ * typed there.
  */
 function NameCard({
-  color,
   name,
   onName,
 }: {
-  color: string
   name: string
   onName: (name: string) => void
 }) {
+  const theme = useTheme()
   const veil = 'rgba(255,255,255,0.2)'
   const round = (size: number) =>
     ({
@@ -107,7 +105,7 @@ function NameCard({
         borderCurve: 'continuous',
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: deep(color),
+        backgroundColor: deep(theme.primary),
       }}
     >
       <View style={round(52)}>
@@ -145,7 +143,7 @@ function NameCard({
 
 /**
  * A car of the fuel share (#963; the owner's « Carte à sa couleur »,
- * 2026-12-30, #1818): the car as a card of its driver's colour, then, as
+ * 2026-12-30, #1818): the car as a blue card, then, as
  * lines behind solid tiles, who drives it (a tap turns to the page that
  * chooses), what a km costs in fuel and, « Au km », in wear (#1125); last
  * what was read of it. A new one without `car`.
@@ -165,7 +163,6 @@ export function CarPage({
   const [choosing, setChoosing] = useState(false)
   const cost = usePerKm(car?.costPerKm ?? null, parseCostPerKm)
   const wear = usePerKm(car?.wearPerKm ?? null, parseWearPerKm)
-  const theirs = usePersonColor(share.contactName)
   const narrow = useWindowDimensions().width < 360
   const valid = name.trim() !== '' && cost.valid && wear.valid
   const save = () => {
@@ -184,11 +181,7 @@ export function CarPage({
     <PanelPages step={choosing ? 1 : 0} onStep={() => undefined} locked>
       {[
         <PanelPage key="car" title={car ? 'Voiture' : 'Nouvelle voiture'}>
-          <NameCard
-            color={driver === 'me' ? theme.primary : theirs}
-            name={name}
-            onName={setName}
-          />
+          <NameCard name={name} onName={setName} />
           <Card style={CARD}>
             <Press
               accessibilityLabel={`Au volant, ${who} : changer`}

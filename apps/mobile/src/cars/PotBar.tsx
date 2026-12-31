@@ -4,14 +4,14 @@ import { View } from 'react-native'
 import type { CarDto } from '#/api/types.gen'
 import { pale, useTheme } from '#/lib/theme'
 import { shortCents } from '#/owed/format'
-import { usePersonColor } from '#/owed/PersonDisc'
+import { contactPart } from '#/owed/PersonDisc'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
 const HEIGHT = 48
 
 /**
  * The pot of a month cut in two (#963, the owner's « B · Cagnotte »): his
- * part in blue, the contact's in their colour, each amount on its side.
+ * part in blue, the contact's in the deep blue, each amount on its side.
  */
 export function PotBar({
   potCents,
@@ -23,7 +23,7 @@ export function PotBar({
   contactName: string
 }) {
   const theme = useTheme()
-  const tone = usePersonColor(contactName)
+  const tone = contactPart(theme)
   const theirs = Math.max(0, Math.min(potCents, contactCents))
   const mine = potCents - theirs
   const part = {
@@ -89,16 +89,10 @@ export function PotBar({
   )
 }
 
-/** A car's square: pale blue for the owner's, the contact's colour for theirs. */
-export function CarBadge({
-  car,
-  contactName,
-}: {
-  car: Pick<CarDto, 'driver'> | undefined
-  contactName: string
-}) {
+/** A car's square: pale blue for the owner's, the deep blue for the contact's. */
+export function CarBadge({ car }: { car: Pick<CarDto, 'driver'> | undefined }) {
   const theme = useTheme()
-  const tone = usePersonColor(contactName)
+  const tone = contactPart(theme)
   const theirs = car?.driver === 'contact'
   const mine = car?.driver === 'me'
   return (

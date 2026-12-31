@@ -135,20 +135,16 @@ export function SharedSection({
   )
 }
 
-/** The two members' initials on their colours, overlapping (#562). */
+/** The two members' initials on the one blue of every badge, overlapping (#562). */
 function MemberPair({ me, partner }: { me: string; partner: string }) {
   const theme = useTheme()
-  const members = [
-    { name: me, color: theme.chart1 },
-    { name: partner, color: theme.chart7 },
-  ]
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{ flexDirection: 'row' }}
     >
-      {members.map(({ name, color }, at) => (
+      {[me, partner].map((name, at) => (
         <View
           key={at}
           style={{
@@ -160,7 +156,7 @@ function MemberPair({ me, partner }: { me: string; partner: string }) {
             borderColor: theme.card,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: color,
+            backgroundColor: theme.primary,
           }}
         >
           <T

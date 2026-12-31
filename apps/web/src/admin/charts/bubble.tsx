@@ -2,7 +2,6 @@ import { cn } from '@capi/ui'
 import type { Tester } from '@capi/shared/usage-reading'
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { colorOf } from './bead'
 
 /** What the bubble says of the mark under the pointer. */
 export interface Said {
@@ -16,9 +15,9 @@ export const labelOf = ({ title, rows = [] }: Said) =>
     ', ',
   )
 
-/** People as rows of a bubble, each in their colour. */
+/** People as rows of a bubble. */
 export const peopleRows = (people: readonly Tester[]) =>
-  people.map((t) => ({ name: t.name, color: colorOf(t) }))
+  people.map((t) => ({ name: t.name }))
 
 interface Place {
   /** The mark it speaks of. */

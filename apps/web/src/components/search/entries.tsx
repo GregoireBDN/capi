@@ -27,7 +27,7 @@ import {
   envelopeColor,
   envelopesQuery,
 } from '#/components/envelopes'
-import { ContactAvatar, contactColor, contactsQuery } from '#/components/owed'
+import { ContactAvatar, contactsQuery } from '#/components/owed'
 import { ACCOUNT_TYPE_ICONS, TONE_COLORS } from '#/components/shared'
 import {
   SECTIONS,
@@ -131,7 +131,7 @@ function personEntries(contacts: readonly ContactDto[]): SearchEntry[] {
     id: contact.id,
     name: contact.name,
     mark: <ContactAvatar name={contact.name} />,
-    color: contactColor(contact.name),
+    color: 'var(--primary)',
     detail: owedWords(contact.owedToMeCents, contact.iOweCents, formatCents),
     target: linkOptions({
       to: ROUTES.owedContact,
