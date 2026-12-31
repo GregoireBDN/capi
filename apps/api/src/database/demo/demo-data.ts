@@ -234,8 +234,6 @@ async function seedMoneyOwed(
     .where(
       and(
         eq(recurringItemsTable.categoryId, ids.rentCategoryId),
-        // Not what Camille pays back, filed with it (#1834).
-        eq(recurringItemsTable.direction, 'debit'),
         eq(recurringItemsTable.status, 'confirmed'),
       ),
     )
