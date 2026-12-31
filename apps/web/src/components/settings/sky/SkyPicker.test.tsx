@@ -9,7 +9,7 @@ vi.mock('#/lib/use-theme-preference', () => ({
 }))
 
 /** jsdom has none; the sky keeps a phone's width. */
-globalThis.ResizeObserver ??= class {
+globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}

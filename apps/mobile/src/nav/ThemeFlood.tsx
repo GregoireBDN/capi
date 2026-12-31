@@ -20,6 +20,7 @@ import type { SharedValue } from 'react-native-reanimated'
 import { captureRef, releaseCapture } from 'react-native-view-shot'
 import { applyTheme } from '#/lib/device'
 import type { ThemeChoice } from '#/lib/device'
+import { useCovering } from '#/lib/covering'
 
 /** A place on the screen. */
 export interface Place {
@@ -64,6 +65,8 @@ export function ThemeFlood({ children }: { children: ReactNode }) {
   const app = useRef<ViewInstance>(null)
   const still = useReducedMotion()
   const { shown, loaded, grown, run } = usePictures(app)
+  // A tester's picture (#1687) shows the covered app, never these.
+  const covering = useCovering()
   useEffect(() => {
     // The browser build does not change colours by itself.
     if (still || Platform.OS === 'web') return
@@ -77,7 +80,7 @@ export function ThemeFlood({ children }: { children: ReactNode }) {
       <View ref={app} collapsable={false} style={{ flex: 1 }}>
         {children}
       </View>
-      {shown && (
+      {shown && !covering && (
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"

@@ -39,7 +39,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 /** jsdom measures nothing: the sky keeps a phone's width. */
 document.elementFromPoint = () => null
-globalThis.ResizeObserver ??= class {
+globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
