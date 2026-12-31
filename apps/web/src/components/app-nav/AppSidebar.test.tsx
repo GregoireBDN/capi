@@ -6,6 +6,8 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,6 +19,10 @@ import { AppSidebar } from './AppSidebar'
 import { SIDEBAR_PAGES_STORAGE_KEY } from '#/lib/sidebar-pages'
 import { NAV_ITEMS, isNavItemActive, isSettingsPage } from './nav-items'
 
+// What Sécurité waits for, in the list of Réglages, has its own tests.
+vi.mock('#/components/data-key', async () => ({
+  dataKeyQuery: { queryKey: ['data-key'], queryFn: () => null },
+}))
 vi.mock('#/api', () => ({
   profileControllerUpdate: vi.fn(),
   transactionsControllerReviewCount: vi.fn(),
@@ -46,12 +52,19 @@ vi.mock('#/lib/auth-context', () => ({
   useAuth: () => ({ user: auth.user, refresh: vi.fn(), logout: vi.fn() }),
 }))
 
+const withCache = (page: ReactNode) => (
+  <QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>
+)
+
 /** Renders the sidebar inside a real in-memory router at `path`. */
 async function renderAt(path: string) {
   return (await renderAtWithRouter(path)).nav
 }
 
-async function renderAtWithRouter(path: string) {
+async function renderAtWithRouter(
+  path: string,
+  list = 'Navigation principale',
+) {
   const rootRoute = createRootRoute({
     component: () => (
       <SidebarProvider>
@@ -92,10 +105,10 @@ async function renderAtWithRouter(path: string) {
     routeTree: rootRoute.addChildren(pages),
     history: createMemoryHistory({ initialEntries: [path] }),
   })
-  render(<RouterProvider router={router} />)
-  const nav = within(
-    await screen.findByRole('navigation', { name: 'Navigation principale' }),
-  )
+  // The list of Réglages reads the cache; the pages' badges do without.
+  const page = <RouterProvider router={router} />
+  render(auth.user?.role === 'user' ? withCache(page) : page)
+  const nav = within(await screen.findByRole('navigation', { name: list }))
   return { nav, router }
 }
 
@@ -186,16 +199,32 @@ describe('AppSidebar', () => {
     expect(screen.queryByText('Owner Test')).not.toBeInTheDocument()
   })
 
-  it.each(['/categories', '/rules', '/settings', '/settings/security'])(
-    'highlights Réglages alone on %s',
-    async (path) => {
-      await renderAt(path)
-      const current = screen
-        .getAllByRole('link')
-        .filter((link) => link.getAttribute('aria-current') === 'page')
-      expect(current).toEqual([screen.getByRole('link', { name: 'Réglages' })])
-    },
-  )
+  it.each([
+    ['/categories', 'Catégories'],
+    ['/rules', 'Règles'],
+    ['/settings', 'Compte'],
+    ['/settings/security', 'Sécurité'],
+  ])('gives its place to the list of Réglages on %s', async (path, name) => {
+    auth.user = { role: 'user' }
+    const { nav } = await renderAtWithRouter(path, 'Réglages')
+    const current = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current).toEqual([nav.getByRole('link', { name })])
+    expect(
+      screen.queryByRole('navigation', { name: 'Navigation principale' }),
+    ).toBeNull()
+  })
+
+  it('goes back from Réglages to the page left for it', async () => {
+    auth.user = { role: 'user' }
+    const { router } = await renderAtWithRouter('/budget?month=2026-11')
+    await act(() => router.navigate({ to: '/categories' }))
+    await userEvent.click(
+      screen.getByRole('link', { name: 'Quitter les Réglages' }),
+    )
+    expect(router.state.location.href).toBe('/budget?month=2026-11')
+  })
 
   it('highlights only the item of the current page', async () => {
     const nav = await renderAt('/budget')

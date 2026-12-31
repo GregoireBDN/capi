@@ -13,7 +13,7 @@ export {
   SettingsTile,
   type SettingsTone,
 } from './SettingsList'
-export { SettingsNav } from './SettingsNav'
+export { type PageBefore, SettingsNav } from './SettingsNav'
 export { settingsIcon } from './settings-icons'
 export { SettingsPage } from './SettingsPage'
 export { ThemeChoice } from './ThemeChoice'

@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SidebarProvider, TooltipProvider } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { SettingsNav } from './SettingsNav'
 
@@ -22,7 +23,17 @@ const keyIs = (recoveryKey: 'none' | 'confirmed') =>
 async function renderNav(pathname: string, role: UserDto['role'] = 'user') {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <SettingsNav user={{ role }} pathname={pathname} />,
+      component: () => (
+        <TooltipProvider>
+          <SidebarProvider>
+            <SettingsNav
+              user={{ role }}
+              pathname={pathname}
+              back={{ to: '/budget', search: { month: '2026-11' } }}
+            />
+          </SidebarProvider>
+        </TooltipProvider>
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
@@ -59,6 +70,13 @@ describe('SettingsNav', () => {
       expect(current(await renderNav(pathname))).toEqual(['Compte'])
     },
   )
+
+  it('goes back to the page left for it, as it was', async () => {
+    await renderNav('/categories')
+    expect(
+      screen.getByRole('link', { name: 'Quitter les Réglages' }),
+    ).toHaveAttribute('href', '/budget?month=2026-11')
+  })
 
   it('marks Sécurité while a code is still to keep', async () => {
     keyIs('none')
