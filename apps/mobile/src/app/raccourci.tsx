@@ -3,7 +3,7 @@ import {
   captureGuide,
   SHORTCUTS_APP,
 } from '@capi/shared/capture-setup'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { ArrowLeft, ArrowRight } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
@@ -37,14 +37,12 @@ export default function ShortcutPanel() {
   }>()
   const guide = captureGuide(pour)
   const [at, setAt] = useState(() => firstStep(etape, guide?.steps.length ?? 0))
-  const install = useInstall()
+  const install = useInstall(() => setAt((now) => now + 1))
   if (!guide) return <Sheet>{null}</Sheet>
   const last = at === guide.steps.length - 1
   const installs = guide.steps[at].installs !== undefined
-  const installing = installs && install.phase !== 'start'
-  // How long and who: a choice moves on, not « Suivant ».
-  const asking =
-    installing && install.phase !== 'ready' && install.phase !== 'link'
+  const { phase } = install
+  const inside = installs && phase !== 'install'
   const go = (to: number) => {
     haptic.key()
     setAt(to)
@@ -56,39 +54,31 @@ export default function ShortcutPanel() {
       </PanelPage>
       <KeyboardDock>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {(at > 0 || installing) && (
+          {(at > 0 || inside) && (
             <View style={{ flex: 1 }}>
               <Button
                 kind="quiet"
                 icon={ArrowLeft}
                 label={CAPTURE_WORDS.back}
-                onPress={() => (installing ? install.back() : go(at - 1))}
+                onPress={() => (inside ? install.back() : go(at - 1))}
               />
             </View>
           )}
-          {!asking && (
+          {!(installs && phase === 'identity') && (
             <View style={{ flex: 1.8 }}>
               {last ? (
-                <Button
-                  label={CAPTURE_WORDS.openShortcuts}
-                  onPress={() => {
-                    haptic.open()
-                    void Linking.openURL(SHORTCUTS_APP).catch(() => undefined)
-                  }}
-                />
+                <LastKey automation={guide.steps[at].describe !== undefined} />
               ) : (
                 <Button
                   kind={installs ? 'quiet' : 'solid'}
                   icon={ArrowRight}
                   label={
-                    installs && !installing
+                    installs && !inside
                       ? CAPTURE_WORDS.installed
                       : CAPTURE_WORDS.next
                   }
                   onPress={() =>
-                    installing && install.phase === 'ready'
-                      ? install.next()
-                      : go(at + 1)
+                    installs && !inside ? install.installed() : go(at + 1)
                   }
                 />
               )}
@@ -97,5 +87,20 @@ export default function ShortcutPanel() {
         </View>
       </KeyboardDock>
     </Sheet>
+  )
+}
+
+/** The last step's key: to Raccourcis for an automation, else it is over. */
+function LastKey({ automation }: { automation: boolean }) {
+  if (!automation)
+    return <Button label={CAPTURE_WORDS.done} onPress={() => router.back()} />
+  return (
+    <Button
+      label={CAPTURE_WORDS.openShortcuts}
+      onPress={() => {
+        haptic.open()
+        void Linking.openURL(SHORTCUTS_APP).catch(() => undefined)
+      }}
+    />
   )
 }

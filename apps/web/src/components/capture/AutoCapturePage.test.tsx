@@ -18,7 +18,10 @@ const api = vi.hoisted(() => ({
   forget: vi.fn(() => Promise.resolve()),
   create: vi.fn((_body: object) => Promise.resolve({ token: 'jeton-test' })),
   copy: vi.fn((_text: string) => Promise.resolve()),
+  assign: vi.fn((_address: string) => undefined),
 }))
+
+vi.mock('./open-app', () => ({ openApp: api.assign }))
 
 vi.mock('#/lib/clipboard', () => ({ writeClipboard: api.copy }))
 
@@ -119,17 +122,18 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     expect(
       within(dialog).getAllByRole('button', { name: /^Étape/ }),
     ).toHaveLength(4)
-    expect(dialog).toHaveTextContent('Le raccourci Capi')
+    expect(dialog).toHaveTextContent('Installe le raccourci')
     expect(within(dialog).queryByRole('button', { name: 'Retour' })).toBeNull()
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Déjà installé' }),
     )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     expect(dialog).toHaveTextContent('Exécuter immédiatement')
     // The iPhone's screen is drawn above the chips (#1806), under its app.
     expect(dialog).toHaveTextContent('Raccourcis')
     expect(dialog).toHaveTextContent('Exécuter après confirmation')
-    expect(dialog).not.toHaveTextContent('Le raccourci Capi')
+    expect(dialog).not.toHaveTextContent('Installe le raccourci')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retour' }))
     expect(dialog).toHaveTextContent('Dans Automatisation, touche')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Étape 4' }))
@@ -156,48 +160,36 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Avec une photo' })
     const tap = (name: string) =>
       fireEvent.click(within(dialog).getByRole('button', { name }))
-    tap('Commencer')
-    expect(dialog).toHaveTextContent('Pour combien de temps')
-    expect(within(dialog).queryByRole('button', { name: 'Suivant' })).toBeNull()
-    tap('Retour')
     expect(
-      within(dialog).getByRole('button', { name: 'Commencer' }),
-    ).toBeVisible()
-    tap('Commencer')
-    fireEvent.click(within(dialog).getByRole('radio', { name: '90 jours' }))
+      within(dialog).getByRole('link', { name: 'Installer' }),
+    ).toHaveAttribute('href', SHORTCUT_LINKS.image)
+    // Two steps only: no rounds.
+    expect(within(dialog).queryByRole('button', { name: /^Étape/ })).toBeNull()
+    tap('Déjà installé')
+    tap('Retour')
+    tap('Déjà installé')
+    tap('Relier')
     // An old sign-in is asked again here, never in a second panel.
     fireEvent.click(
       await within(dialog).findByRole('button', { name: 'Confirmer' }),
     )
-    const install = await within(dialog).findByRole('link', {
-      name: 'Installer',
-    })
-    expect(install).toHaveAttribute('href', SHORTCUT_LINKS.image)
-    expect(api.create).toHaveBeenLastCalledWith({
-      name: 'Téléphone',
-      scope: 'capture',
-      expiresInDays: 90,
-    })
-    // Installed, then linked with its code: nothing to copy, shown nowhere.
-    fireEvent.click(install)
-    expect(
-      within(dialog).getByRole('link', { name: 'Relier' }),
-    ).toHaveAttribute(
-      'href',
+    // Nothing to copy, no length to choose, the code shown nowhere.
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: 'Relier' }),
+    )
+    expect(await within(dialog).findByText('C’est prêt')).toBeVisible()
+    expect(api.assign).toHaveBeenCalledWith(
       `shortcuts://run-shortcut?name=Capi-capture&input=text&text=${encodeURIComponent(
         `${window.location.origin}/api/capture/phone jeton-test`,
       )}`,
     )
-    expect(dialog).not.toHaveTextContent('jeton-test')
-    tap('Suivant')
-    expect(dialog).toHaveTextContent('Une image')
-    // Back on the first step: the code made is kept.
-    tap('Retour')
-    tap('Retour')
-    expect(
-      within(dialog).getByRole('link', { name: 'Installer' }),
-    ).toBeVisible()
     expect(api.create).toHaveBeenCalledTimes(2)
+    expect(api.create).toHaveBeenLastCalledWith({
+      name: 'Téléphone',
+      scope: 'capture',
+      expiresInDays: null,
+    })
+    expect(dialog).not.toHaveTextContent('jeton-test')
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
@@ -207,11 +199,14 @@ describe('AutoCapturePage (#1018, #1781)', () => {
     setup()
     // The first way left to do, without a tap.
     const steps = await screen.findByRole('region', { name: 'En le disant' })
-    expect(steps).toHaveTextContent('Le raccourci Capi')
+    expect(steps).toHaveTextContent('Installe le raccourci')
     fireEvent.click(screen.getByRole('button', { name: /Avec une photo/ }))
     const photo = screen.getByRole('region', { name: 'Avec une photo' })
-    fireEvent.click(within(photo).getByRole('button', { name: 'Étape 4' }))
-    expect(photo).toHaveTextContent('À confirmer')
+    fireEvent.click(
+      within(photo).getByRole('button', { name: 'Déjà installé' }),
+    )
+    fireEvent.click(within(photo).getByRole('button', { name: 'Suivant' }))
+    expect(photo).toHaveTextContent('C’est prêt')
     // No « Ouvrir Raccourcis » on a computer: there is no such app.
     expect(screen.queryByRole('link', { name: 'Ouvrir Raccourcis' })).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()

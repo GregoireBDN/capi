@@ -114,7 +114,7 @@ export function ShortcutsMark({ size = 30 }: { size?: number }) {
 export function ScreenApp({ screen }: { screen: SetupScreen }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-      {screen.app === 'shortcuts' && <ShortcutsMark />}
+      <ShortcutsMark />
       <T size={16} weight={600}>
         {SCREEN_APPS[screen.app]}
       </T>

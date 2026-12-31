@@ -34,13 +34,11 @@ export interface SetupGesture {
 export type ShortcutFile = 'capi' | 'image'
 
 /** Where a step happens on the iPhone: the app whose screen is drawn. */
-export type ScreenApp = 'shortcuts' | 'settings' | 'share'
+export type ScreenApp = 'shortcuts'
 
 /** The apps' names, as the iPhone writes them. */
 export const SCREEN_APPS: Record<ScreenApp, string> = {
   shortcuts: 'Raccourcis',
-  settings: 'Réglages',
-  share: 'Partager',
 }
 
 export interface ScreenRow {
@@ -121,10 +119,7 @@ const PAY_SENTENCE =
 /** The first step of a way: the shortcut that sends to Capi. */
 const shortcutStep = (installs: ShortcutFile): SetupStep => ({
   icon: 'download',
-  say:
-    installs === 'capi'
-      ? 'Le raccourci Capi'
-      : 'Le raccourci Capi\u00a0·\u00a0capture',
+  say: installs === 'capi' ? 'Le raccourci Capi' : 'Le raccourci Capi-capture',
   does: [],
   installs,
 })
@@ -209,30 +204,12 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
       shortcutStep('capi'),
       {
         icon: 'mic',
-        say: 'Siri',
+        say: 'C’est prêt',
         does: [
           { verb: 'Dites', tap: '«\u00a0Dis Siri, Capi\u00a0»' },
           { verb: 'Puis', tap: '8 € café' },
+          { verb: 'Ou le bouton Action\u00a0:', tap: 'Raccourci Capi' },
         ],
-      },
-      {
-        icon: 'phone',
-        say: 'Bouton Action',
-        does: [
-          { verb: 'Dans Réglages\u00a0:', tap: 'Raccourci' },
-          { verb: 'Choisissez', tap: 'Capi' },
-        ],
-        screen: {
-          app: 'settings',
-          title: 'Bouton Action',
-          groups: [
-            { rows: [{ text: 'Raccourci', hit: true }] },
-            {
-              label: 'Raccourci',
-              rows: [{ text: 'Capi', ticked: true, hit: true }],
-            },
-          ],
-        },
       },
     ],
   },
@@ -245,37 +222,12 @@ export const CAPTURE_GUIDES: readonly SetupGuide[] = [
     steps: [
       shortcutStep('image'),
       {
-        icon: 'image',
-        say: 'Une image',
-        does: [
-          { verb: 'L’app de la banque\u00a0:', tap: 'Capture d’écran' },
-          { verb: 'Ou le ticket\u00a0:', tap: 'Photo' },
-        ],
-      },
-      {
         icon: 'share',
-        say: 'La partager',
+        say: 'C’est prêt',
         does: [
-          { verb: 'Touchez', tap: 'Partager' },
-          { verb: 'Choisissez', tap: 'Capi\u00a0·\u00a0capture' },
+          { verb: 'Sur une image, touchez', tap: 'Partager' },
+          { verb: 'Choisissez', tap: 'Capi-capture' },
         ],
-        screen: {
-          app: 'share',
-          title: 'Partager',
-          groups: [
-            {
-              rows: [
-                { text: 'Copier' },
-                { text: 'Capi\u00a0·\u00a0capture', hit: true },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        icon: 'inbox',
-        say: 'Vérifier',
-        does: [{ verb: 'Ils attendent dans', tap: 'À confirmer' }],
       },
     ],
   },
@@ -288,7 +240,6 @@ export const captureGuide = (key: string | undefined) =>
 export const CAPTURE_WORDS = {
   title: 'Saisie automatique',
   cards: 'Mes cartes',
-  start: 'Commencer',
   install: 'Installer',
   link: 'Relier',
   /** Instead of « Suivant » before the install: only one key says what to do. */
@@ -298,6 +249,7 @@ export const CAPTURE_WORDS = {
   back: 'Retour',
   next: 'Suivant',
   openShortcuts: 'Ouvrir Raccourcis',
+  done: 'Terminé',
   works: 'Activé',
   toDo: 'À faire',
   cardAccount: 'Le compte de cette carte',
@@ -307,25 +259,22 @@ export const CAPTURE_WORDS = {
 } as const
 
 /**
- * Where the first step of a way is (#1821, the owner's remarks of
- * 2026-12-31): the shortcut's name, how long its code lasts, who is asking
- * when the sign-in is old, the shortcut to install, then the key that opens
- * it with its code. All in the steps' own panel, « Retour » going one back.
+ * Where the first step of a way is (#1821): the shortcut to install, then to
+ * link, its code made at that tap. Who is asking only when the sign-in is
+ * old. Nothing else is asked (the owner, 2026-12-31): the code has no end,
+ * it only adds payments and is revoked in Assistants.
  */
-export type InstallPhase = 'start' | 'duration' | 'identity' | 'ready' | 'link'
+export type InstallPhase = 'install' | 'link' | 'identity'
 
-export const INSTALL_TITLES: Record<Exclude<InstallPhase, 'start'>, string> = {
-  duration: 'Pour combien de temps\u00a0?',
-  identity: 'C’est bien toi\u00a0?',
-  ready: 'Installe le raccourci',
+export const INSTALL_TITLES: Record<InstallPhase, string> = {
+  install: 'Installe le raccourci',
   link: 'Relie-le à Capi',
+  identity: 'C’est bien toi\u00a0?',
 }
 
-/** « Retour » in the first step. The code made is kept, not made again. */
-export const installBack = (phase: InstallPhase): InstallPhase => {
-  if (phase === 'link') return 'ready'
-  return phase === 'identity' ? 'duration' : 'start'
-}
+/** « Retour » in the first step. */
+export const installBack = (phase: InstallPhase): InstallPhase =>
+  phase === 'identity' ? 'link' : 'install'
 
 /**
  * Whether a way works (#1781): Capi received at least one payment by it

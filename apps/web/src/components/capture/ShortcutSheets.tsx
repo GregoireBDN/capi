@@ -42,13 +42,24 @@ export function GuideSheet({
               at={at}
               onAt={onAt}
               end={
-                <Button
-                  asChild
-                  size="xl"
-                  className="min-w-0 flex-[1.8] px-2 whitespace-nowrap max-[360px]:flex-[2.2]"
-                >
-                  <a href={SHORTCUTS_APP}>{CAPTURE_WORDS.openShortcuts}</a>
-                </Button>
+                guide.steps.at(-1)?.describe ? (
+                  <Button
+                    asChild
+                    size="xl"
+                    className="min-w-0 flex-[1.8] px-2 whitespace-nowrap max-[360px]:flex-[2.2]"
+                  >
+                    <a href={SHORTCUTS_APP}>{CAPTURE_WORDS.openShortcuts}</a>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="xl"
+                    className="min-w-0 flex-[1.8] px-2 whitespace-nowrap"
+                    onClick={onClose}
+                  >
+                    {CAPTURE_WORDS.done}
+                  </Button>
+                )
               }
             />
           </StepFrameBody>

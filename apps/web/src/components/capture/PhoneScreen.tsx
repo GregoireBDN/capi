@@ -81,7 +81,7 @@ export function ShortcutsMark({ className }: { className?: string }) {
 export function ScreenApp({ screen }: { screen: SetupScreen }) {
   return (
     <p className="flex items-center justify-center gap-2 text-[16px] leading-none font-semibold">
-      {screen.app === 'shortcuts' && <ShortcutsMark />}
+      <ShortcutsMark />
       {SCREEN_APPS[screen.app]}
     </p>
   )

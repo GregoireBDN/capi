@@ -107,15 +107,7 @@ function CopyKey({ text }: { text: string }) {
 }
 
 /** One step: its icon, its few words, what to tap. */
-function StepCard({
-  step,
-  heard,
-  onInstall,
-}: {
-  step: SetupStep
-  heard: string
-  onInstall: () => void
-}) {
+function StepCard({ step, heard }: { step: SetupStep; heard: string }) {
   // A drawn telephone is cut by the card: it stands on its foot, or hangs
   // from its top when what to tap is at the bottom of the screen.
   const low = step.screen?.foot !== undefined
@@ -156,11 +148,6 @@ function StepCard({
             <Chip>{tap}</Chip>
           </p>
         ))}
-        {step.installs && (
-          <Button type="button" size="xl" onClick={onInstall}>
-            {CAPTURE_WORDS.start}
-          </Button>
-        )}
       </div>
       {!low && phone}
     </section>
@@ -187,26 +174,22 @@ export function GuideSteps({
   const count = guide.steps.length
   const last = at === count - 1
   const step = guide.steps[at]
-  const install = useInstall()
-  const installing = step.installs !== undefined && install.phase !== 'start'
-  // How long and who: a choice moves on, not « Suivant ».
-  const asking =
-    installing && install.phase !== 'ready' && install.phase !== 'link'
+  const install = useInstall(() => onAt(at + 1))
+  const { phase } = install
+  const installs = step.installs !== undefined
+  const inside = installs && phase !== 'install'
   return (
     <div className="flex min-h-full flex-1 flex-col gap-4">
-      <Stepper count={count} at={at} onAt={onAt} />
-      {installing && step.installs ? (
+      {/* Install, then ready: two steps need no rounds. */}
+      {count > 2 && <Stepper count={count} at={at} onAt={onAt} />}
+      {step.installs ? (
         <InstallStep install={install} file={step.installs} />
       ) : (
-        <StepCard
-          step={step}
-          heard={stepHeard(step, at, count)}
-          onInstall={install.begin}
-        />
+        <StepCard step={step} heard={stepHeard(step, at, count)} />
       )}
       {/* Side by side, back on the left, as in the app (his ask, 2026-12-30). */}
       <div className="flex shrink-0 gap-2">
-        {(at > 0 || installing) && (
+        {(at > 0 || inside) && (
           <Button
             type="button"
             variant="secondary"
@@ -215,29 +198,25 @@ export function GuideSteps({
             iconStart={
               <ArrowLeftIcon aria-hidden className="max-[360px]:hidden" />
             }
-            onClick={() => (installing ? install.back() : onAt(at - 1))}
+            onClick={() => (inside ? install.back() : onAt(at - 1))}
           >
             {CAPTURE_WORDS.back}
           </Button>
         )}
-        {asking ? null : last ? (
+        {installs && phase === 'identity' ? null : last ? (
           end
         ) : (
           <Button
             type="button"
-            variant={step.installs ? 'secondary' : 'primary'}
+            variant={installs ? 'secondary' : 'primary'}
             size="xl"
             className="min-w-0 flex-[1.8] px-2 whitespace-nowrap"
             iconEnd={<ArrowRightIcon aria-hidden />}
             onClick={() =>
-              installing && install.phase === 'ready'
-                ? install.next()
-                : onAt(at + 1)
+              installs && !inside ? install.installed() : onAt(at + 1)
             }
           >
-            {step.installs && !installing
-              ? CAPTURE_WORDS.installed
-              : CAPTURE_WORDS.next}
+            {installs && !inside ? CAPTURE_WORDS.installed : CAPTURE_WORDS.next}
           </Button>
         )}
       </div>

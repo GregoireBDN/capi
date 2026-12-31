@@ -16,7 +16,7 @@ describe('CAPTURE_GUIDES', () => {
       'siri',
       'image',
     ])
-    expect(CAPTURE_GUIDES.map((guide) => guide.steps.length)).toEqual([4, 3, 4])
+    expect(CAPTURE_GUIDES.map((guide) => guide.steps.length)).toEqual([4, 2, 2])
     expect(CAPTURE_GUIDES.map((guide) => guide.steps[0].installs)).toEqual([
       'capi',
       'capi',

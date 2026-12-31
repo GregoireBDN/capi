@@ -6,7 +6,6 @@ import { useWindowDimensions, View } from 'react-native'
 import { copyText } from '#/lib/copy-text'
 import { haptic } from '#/lib/haptics'
 import { pale, useTheme } from '#/lib/theme'
-import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -186,15 +185,7 @@ function CopyKey({ text }: { text: string }) {
 }
 
 /** One step: its icon, its few words, what to tap. */
-function StepCard({
-  step,
-  heard,
-  onInstall,
-}: {
-  step: SetupStep
-  heard: string
-  onInstall: () => void
-}) {
+function StepCard({ step, heard }: { step: SetupStep; heard: string }) {
   const theme = useTheme()
   const height = useCardHeight()
   // A drawn telephone is cut by the card: it stands on its foot, or hangs
@@ -255,18 +246,15 @@ function StepCard({
           ))}
         </View>
       )}
-      {step.installs && (
-        <Button label={CAPTURE_WORDS.start} onPress={onInstall} />
-      )}
       {!low && phone}
     </Card>
   )
 }
 
 /**
- * A way's steps: `at` is the step shown; `install` the first one,
- * done right here (`InstallStep`), never in a second panel. « Retour » and « Suivant » are the
- * panel's own keys, docked at its foot.
+ * A way's steps: `at` is the step shown; `install` the first one, done
+ * right here (`InstallStep`), never in a second panel. « Retour » and
+ * « Suivant » are the panel's own keys, docked at its foot.
  */
 export function GuideSteps({
   guide,
@@ -284,15 +272,12 @@ export function GuideSteps({
   const height = useCardHeight()
   return (
     <View style={{ gap: 18 }}>
-      <Stepper count={count} at={at} onAt={onAt} />
-      {step.installs && install.phase !== 'start' ? (
+      {/* Install, then ready: two steps need no rounds. */}
+      {count > 2 && <Stepper count={count} at={at} onAt={onAt} />}
+      {step.installs ? (
         <InstallStep install={install} file={step.installs} height={height} />
       ) : (
-        <StepCard
-          step={step}
-          heard={stepHeard(step, at, count)}
-          onInstall={install.begin}
-        />
+        <StepCard step={step} heard={stepHeard(step, at, count)} />
       )}
     </View>
   )

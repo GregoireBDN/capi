@@ -1,4 +1,4 @@
-import { captureCode, KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
+import { captureCode, uniqueName } from '@capi/shared/accesses'
 import {
   CAPTURE_WORDS,
   INSTALL_TITLES,
@@ -8,7 +8,7 @@ import {
 } from '@capi/shared/capture-setup'
 import type { InstallPhase, ShortcutFile } from '@capi/shared/capture-setup'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, Download, Link } from 'lucide-react-native'
+import { Download, Link } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Linking, View } from 'react-native'
@@ -19,45 +19,47 @@ import { useFresh } from '#/auth/use-fresh'
 import { ORIGIN } from '#/lib/api-client'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
-import { useTheme } from '#/lib/theme'
-import { radii } from '#/lib/tokens'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
-import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { ShortcutsMark } from './PhoneScreen'
 
+/** Hands an address to iOS: Raccourcis opens on it. */
+const openLink = (address: string) => {
+  haptic.open()
+  void Linking.openURL(address).catch(() => undefined)
+}
+
 /**
- * The code the shortcut needs (#1017: it only notes payments), made in the
- * first step (#1821, the web's `useInstall`). Shown nowhere, kept in the
- * panel's state only: gone once the panel closes.
+ * The first step's two keys (#1821, the web's `useInstall`). « Relier »
+ * makes the code the shortcut needs (#1017: it only notes payments), shown
+ * nowhere and kept in the panel's state only, then opens the shortcut with
+ * it and goes to the next step.
  */
-export function useInstall() {
+export function useInstall(onLinked: () => void) {
   const taken = useQuery(accessKeysQuery).data ?? []
-  const [asked, setAsked] = useState<InstallPhase>('start')
+  const [asked, setAsked] = useState<InstallPhase>('install')
   const [token, setToken] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const fresh = useFresh((error) => setFailure(saveFailure(error)))
-  const phase =
-    asked === 'duration' && fresh.stale ? ('identity' as const) : asked
+  const phase = fresh.stale ? ('identity' as const) : asked
+  const open = (file: ShortcutFile, code: string) => {
+    openLink(linkShortcut(file, captureCode(ORIGIN, code)))
+    onLinked()
+  }
   return {
     phase,
-    token,
     failure,
     busy: fresh.busy,
     again: fresh.again,
-    /** Raccourcis opens on it: next, its code. */
-    next: () => setAsked('link'),
-    begin: () => {
-      haptic.open()
-      setAsked(token ? 'ready' : 'duration')
-    },
+    installed: () => setAsked('link'),
     back: () => {
       setFailure(null)
       if (phase === 'identity') fresh.forget()
       setAsked(installBack(phase))
     },
-    choose: (expiresInDays: number | null) => {
+    link: (file: ShortcutFile) => {
+      if (token) return open(file, token)
       setFailure(null)
       void fresh.run(async () => {
         const created = await createAccessKey({
@@ -66,11 +68,10 @@ export function useInstall() {
             taken.map(({ name }) => name),
           ),
           scope: 'capture',
-          expiresInDays,
+          expiresInDays: null,
         })
-        haptic.done()
         setToken(created.token)
-        setAsked('ready')
+        open(file, created.token)
       })
     },
   }
@@ -78,7 +79,7 @@ export function useInstall() {
 
 export type Install = ReturnType<typeof useInstall>
 
-/** The first step once begun, in place of its card. */
+/** The first step: one key at a time, in the steps' own panel. */
 export function InstallStep({
   install,
   file,
@@ -88,29 +89,12 @@ export function InstallStep({
   file: ShortcutFile
   height: number
 }) {
-  const { phase, token, busy, failure } = install
-  if (phase === 'start') return null
+  const { phase, busy, failure } = install
   const title = (
     <T size={24} weight={600} style={{ textAlign: 'center' }}>
       {INSTALL_TITLES[phase]}
     </T>
   )
-  if (phase === 'duration')
-    return (
-      <View style={{ gap: 14, opacity: busy ? 0.5 : 1 }}>
-        <View style={{ paddingVertical: 6 }}>{title}</View>
-        {KEY_DURATIONS.map(({ label, days }) => (
-          <DurationCard
-            key={label}
-            label={label}
-            onPress={() => {
-              if (!busy) install.choose(days)
-            }}
-          />
-        ))}
-        <Failure>{failure}</Failure>
-      </View>
-    )
   if (phase === 'identity')
     return (
       <View style={{ gap: 16 }}>
@@ -127,24 +111,20 @@ export function InstallStep({
         <Button
           icon={Link}
           label={CAPTURE_WORDS.link}
-          onPress={() => {
-            haptic.open()
-            void Linking.openURL(
-              linkShortcut(file, captureCode(ORIGIN, token ?? '')),
-            ).catch(() => undefined)
-          }}
+          disabled={busy}
+          onPress={() => install.link(file)}
         />
       ) : (
         <Button
           icon={Download}
           label={CAPTURE_WORDS.install}
           onPress={() => {
-            haptic.open()
-            void Linking.openURL(SHORTCUT_LINKS[file]).catch(() => undefined)
-            install.next()
+            openLink(SHORTCUT_LINKS[file])
+            install.installed()
           }}
         />
       )}
+      <Failure>{failure}</Failure>
     </ReadyCard>
   )
 }
@@ -168,35 +148,5 @@ function ReadyCard({
     >
       {children}
     </Card>
-  )
-}
-
-/** A length, on a white card of its own (his ask, 2026-12-31). */
-function DurationCard({
-  label,
-  onPress,
-}: {
-  label: string
-  onPress: () => void
-}) {
-  const theme = useTheme()
-  return (
-    <Press onPress={onPress}>
-      <Card
-        style={{
-          minHeight: 72,
-          borderRadius: radii.card,
-          paddingHorizontal: 20,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <T size={19} weight={600}>
-          {label}
-        </T>
-        <ChevronRight size={20} color={theme.muted} />
-      </Card>
-    </Press>
   )
 }

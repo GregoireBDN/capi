@@ -1,5 +1,5 @@
-import { Button, ChoiceTiles } from '@capi/ui'
-import { captureCode, KEY_DURATIONS, uniqueName } from '@capi/shared/accesses'
+import { Button } from '@capi/ui'
+import { captureCode, uniqueName } from '@capi/shared/accesses'
 import {
   CAPTURE_WORDS,
   INSTALL_TITLES,
@@ -21,33 +21,38 @@ import { ReauthForm } from '#/components/auth'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
 import { toast } from '#/lib/toast'
+import { openApp } from './open-app'
 import { ShortcutsMark } from './PhoneScreen'
 
 /**
- * The code the shortcut needs (#1017: it only notes payments), made in the
- * first step. Shown nowhere, kept in this state only: gone once the steps
- * close.
+ * The first step's two keys (#1821). « Relier » makes the code the shortcut
+ * needs (#1017: it only notes payments), shown nowhere and kept in this
+ * state only, then opens the shortcut with it and goes to the next step.
  */
-export function useInstall() {
+export function useInstall(onLinked: () => void) {
   const queryClient = useQueryClient()
   const tokens = useQuery(accessTokensQuery)
-  const [phase, setPhase] = useState<InstallPhase>('start')
-  const [days, setDays] = useState<number | null>(null)
+  const [phase, setPhase] = useState<InstallPhase>('install')
   const [token, setToken] = useState<string | null>(null)
+  const open = (file: ShortcutFile, code: string) => {
+    openApp(linkShortcut(file, captureCode(window.location.origin, code)))
+    onLinked()
+  }
   const create = useMutation({
-    mutationFn: (expiresInDays: number | null) =>
+    mutationFn: () =>
       createAccessToken({
         name: uniqueName(
           'Téléphone',
           (tokens.data ?? []).map(({ name }) => name),
         ),
         scope: 'capture',
-        expiresInDays,
+        expiresInDays: null,
       }),
-    onSuccess: async (created) => {
+    onSuccess: (created) => {
       setToken(created.token)
-      setPhase('ready')
-      await queryClient.invalidateQueries({ queryKey: accessTokenKeys.all })
+      setPhase('link')
+      // Not waited for: iOS opens an app only soon after the tap.
+      void queryClient.invalidateQueries({ queryKey: accessTokenKeys.all })
     },
     onError: (error) => {
       if (needsReauth(error)) setPhase('identity')
@@ -56,23 +61,21 @@ export function useInstall() {
   })
   return {
     phase,
-    token,
     busy: create.isPending,
-    begin: () => setPhase(token ? 'ready' : 'duration'),
+    installed: () => setPhase('link'),
     back: () => setPhase(installBack(phase)),
-    choose: (chosen: number | null) => {
-      setDays(chosen)
-      create.mutate(chosen)
+    link: (file: ShortcutFile) => {
+      if (token) open(file, token)
+      else create.mutate(undefined, { onSuccess: (c) => open(file, c.token) })
     },
-    again: () => create.mutate(days),
-    /** Raccourcis opens on it: next, its code. */
-    next: () => setPhase('link'),
+    /** Who one is, known again: the code is made, « Relier » opens with it. */
+    again: () => create.mutate(),
   }
 }
 
 export type Install = ReturnType<typeof useInstall>
 
-/** The first step once begun, in place of its card. */
+/** The first step: one key at a time, in the steps' own panel. */
 export function InstallStep({
   install,
   file,
@@ -81,36 +84,12 @@ export function InstallStep({
   file: ShortcutFile
 }) {
   const { user } = useAuth()
-  const { phase, token, busy } = install
-  if (phase === 'start') return null
+  const { phase } = install
   const title = (
     <h3 className="w-full text-center text-lg leading-tight font-semibold text-balance">
       {INSTALL_TITLES[phase]}
     </h3>
   )
-  if (phase === 'duration')
-    return (
-      <section
-        aria-label={INSTALL_TITLES.duration}
-        aria-busy={busy}
-        className="flex flex-[1_0_auto] flex-col gap-4 pt-2"
-      >
-        {title}
-        <ChoiceTiles
-          aria-label="Durée"
-          layout="cards"
-          advance
-          disabled={busy}
-          options={KEY_DURATIONS.map(({ label }) => ({ value: label, label }))}
-          value={null}
-          onValueChange={(label) =>
-            install.choose(
-              KEY_DURATIONS.find((one) => one.label === label)?.days ?? null,
-            )
-          }
-        />
-      </section>
-    )
   // From the top, never centred: the panel's height changes when the field
   // loses the focus, and a key that slides under the finger loses its tap.
   if (phase === 'identity')
@@ -125,7 +104,6 @@ export function InstallStep({
         </div>
       </section>
     )
-  const linking = phase === 'link'
   return (
     <section
       aria-label={INSTALL_TITLES[phase]}
@@ -133,24 +111,24 @@ export function InstallStep({
     >
       <ShortcutsMark className="size-[72px]" />
       {title}
-      <Button key={phase} asChild size="xl" className="max-w-full">
-        {linking ? (
-          <a
-            href={linkShortcut(
-              file,
-              captureCode(window.location.origin, token ?? ''),
-            )}
-          >
-            <LinkIcon aria-hidden />
-            {CAPTURE_WORDS.link}
-          </a>
-        ) : (
-          <a href={SHORTCUT_LINKS[file]} onClick={install.next}>
+      {phase === 'link' ? (
+        <Button
+          type="button"
+          size="xl"
+          loading={install.busy}
+          onClick={() => install.link(file)}
+        >
+          <LinkIcon aria-hidden />
+          {CAPTURE_WORDS.link}
+        </Button>
+      ) : (
+        <Button asChild size="xl">
+          <a href={SHORTCUT_LINKS[file]} onClick={install.installed}>
             <DownloadIcon aria-hidden />
             {CAPTURE_WORDS.install}
           </a>
-        )}
-      </Button>
+        </Button>
+      )}
     </section>
   )
 }
