@@ -154,11 +154,7 @@ export function ContactOwedPage({
         onOpenFuel={fuel.share ? setFuelOpen : undefined}
       />
       {data.sharedItems.length > 0 && (
-        <SharedMonthlyCard
-          name={contact.name}
-          items={data.sharedItems}
-          expected={data.expected}
-        />
+        <SharedMonthlyCard items={data.sharedItems} expected={data.expected} />
       )}
       <AutomaticCard data={data} />
 

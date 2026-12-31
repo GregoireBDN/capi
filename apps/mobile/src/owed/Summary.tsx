@@ -2,6 +2,7 @@ import { currentMonth } from '@capi/shared/calendar'
 import { paidAhead } from '@capi/shared/owed'
 import {
   comingLines,
+  comingWhen,
   defaultTicks,
   refundSlices,
   transferRecap,
@@ -29,7 +30,8 @@ interface Refund {
   net: number
   /** The charges to come counted in `net`, signed like it. */
   coming: number
-  until: string | null
+  /** When it falls: « le 5 janv. ». */
+  when: string | null
 }
 
 /**
@@ -43,26 +45,25 @@ function useRefund(data: ContactOwedDto): Refund {
     return {
       net: data.contact.owedToMeCents - data.contact.iOweCents,
       coming: 0,
-      until: null,
+      when: null,
     }
   const recap = transferRecap(data, charges, {
     ticks: defaultTicks(comingLines(charges)),
     from: `${currentMonth()}-01`,
   })
-  const until =
-    recap.ticked
-      .map((line) => line.date)
-      .sort()
-      .at(-1) ?? null
-  return { net: recap.netCents, coming: recap.tickedCents, until }
+  return {
+    net: recap.netCents,
+    coming: recap.tickedCents,
+    when: comingWhen(recap.ticked, shortDay),
+  }
 }
 
 /**
  * The top of a person's page (the owner's « Sans carte », 2026-12-30, after
  * he found the blue card of #1213 « trop extravagante »): the screen's big
- * figure on the page, « Camille vous doit », the refund's own total (the
+ * figure on the page, « Vous doit », the refund's own total (the
  * charges to come included), a thick bar saying what is open today
- * and what is to come up to which day, then « Voir le remboursement ».
+ * and what is to come and when, then « Voir le remboursement ».
  * Nothing open and nothing to come: « Tout est déjà payé »; what they sent
  * ahead reads « 30 € déjà avancé ».
  */
@@ -70,9 +71,9 @@ export function Summary({ data }: { data: ContactOwedDto }) {
   const theme = useTheme()
   const { name } = data.contact
   const refund = useRefund(data)
-  const { net, until } = refund
+  const { net, when } = refund
   const ahead = paidAhead(data.expected)
-  if (net === 0 && until === null)
+  if (net === 0 && when === null)
     return (
       <View
         accessible
@@ -101,15 +102,11 @@ export function Summary({ data }: { data: ContactOwedDto }) {
         </T>
       </View>
     )
-  const label =
-    net === 0
-      ? 'Quittes'
-      : net < 0
-        ? `Vous devez à ${name}`
-        : `${name} vous doit`
+  // The page's title already says who.
+  const label = net === 0 ? 'Quittes' : net < 0 ? 'Vous lui devez' : 'Vous doit'
   return (
     <BigFigure label={label} value={shortCents(Math.abs(net))}>
-      <Made refund={refund} name={name} />
+      <Made refund={refund} />
       {ahead && (
         <View
           style={{
@@ -139,6 +136,7 @@ export function Summary({ data }: { data: ContactOwedDto }) {
       )}
       <View style={{ marginTop: 6 }}>
         <Button
+          compact
           label="Voir le remboursement"
           icon={HandCoins}
           onPress={() => openRefund(data.contact.id)}
@@ -151,37 +149,26 @@ export function Summary({ data }: { data: ContactOwedDto }) {
 /**
  * What the figure is made of, in one thick bar with its amounts inside (the
  * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
- * then the charges to come, pale, and under its end the day they go up to.
+ * then the charges to come, pale, with their day.
  */
-function Made({ refund, name }: { refund: Refund; name: string }) {
+function Made({ refund }: { refund: Refund }) {
   const theme = useTheme()
   const slices = refundSlices(refund.net, refund.coming, {
-    name,
     text: shortCents,
+    when: refund.when,
   })
   if (slices.length === 0) return null
   return (
-    <View style={{ gap: 6 }}>
-      <SliceBar
-        row
-        slices={slices}
-        color={theme.primary}
-        oweColor={deep(theme.primary)}
-        mark={({ owe }, size, color) => (
-          <Way owe={owe} size={size} color={color} />
-        )}
-        label={slices.map(({ text }) => text).join(', ')}
-      />
-      {refund.until && (
-        <T
-          size={14.5}
-          color={theme.muted}
-          style={{ marginHorizontal: 5, textAlign: 'right' }}
-        >
-          {`jusqu’au ${shortDay(refund.until)}`}
-        </T>
+    <SliceBar
+      row
+      slices={slices}
+      color={theme.primary}
+      oweColor={deep(theme.primary)}
+      mark={({ owe }, size, color) => (
+        <Way owe={owe} size={size} color={color} />
       )}
-    </View>
+      label={slices.map(({ text }) => text).join(', ')}
+    />
   )
 }
 

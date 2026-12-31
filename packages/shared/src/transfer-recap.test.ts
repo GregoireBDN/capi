@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   refundSlices,
   chargeKey,
+  comingWhen,
   comingLines,
   defaultTicks,
   transferRecap,
@@ -165,9 +166,12 @@ describe('transfer recap (#1178)', () => {
 })
 
 describe('refundSlices', () => {
-  const words = { name: 'Camille', text: (cents: number) => `${cents / 100} €` }
-  const said = (net: number, coming: number, name = 'Camille') =>
-    refundSlices(net, coming, { ...words, name }).map(({ text }) => text)
+  const words = {
+    text: (cents: number) => `${cents / 100} €`,
+    when: 'le 5 janv.',
+  }
+  const said = (net: number, coming: number) =>
+    refundSlices(net, coming, words).map(({ text }) => text)
 
   it('cuts the figure in today and to come, pale', () => {
     expect(refundSlices(54888, 47500, words)).toEqual([
@@ -180,7 +184,7 @@ describe('refundSlices', () => {
       },
       {
         size: 47500,
-        text: '475 € à venir',
+        text: '475 € le 5 janv.',
         mine: true,
         pale: true,
         owe: false,
@@ -189,27 +193,51 @@ describe('refundSlices', () => {
   })
 
   it('reads the same when the owner owes, marked as his', () => {
-    expect(said(-6000, -4000)).toEqual(['20 € aujourd’hui', '40 € à venir'])
+    expect(said(-6000, -4000)).toEqual(['20 € aujourd’hui', '40 € le 5 janv.'])
     expect(refundSlices(-6000, -4000, words).every(({ owe }) => owe)).toBe(true)
   })
 
   it('says who owes a part that goes the other way', () => {
-    expect(said(45800, 47500)).toEqual(['Vous devez 17 €', '475 € à venir'])
-    expect(said(-9000, -12000)).toEqual(['Camille doit 30 €', '120 € à venir'])
+    expect(said(45800, 47500)).toEqual(['Vous devez 17 €', '475 € le 5 janv.'])
+    expect(said(-9000, -12000)).toEqual([
+      'On vous doit 30 €',
+      '120 € le 5 janv.',
+    ])
     expect(said(5000, -1000)).toEqual(['60 € aujourd’hui', 'Vous devrez 10 €'])
     expect(said(-5000, 1000)).toEqual([
       '60 € aujourd’hui',
-      'Camille devra 10 €',
+      'On vous devra 10 €',
     ])
   })
 
-  it('leaves a long name out, so the words hold in the bar', () => {
-    expect(said(-9000, -12000, 'Marie-Antoinette')[0]).toBe('On vous doit 30 €')
+  it('says « à venir » without a day', () => {
+    expect(refundSlices(100, 100, { ...words, when: null })[0].text).toBe(
+      '1 € à venir',
+    )
   })
 
   it('is one slice when all is today or all to come, none with nothing', () => {
     expect(said(7388, 0)).toEqual(['73.88 € aujourd’hui'])
-    expect(said(47500, 47500)).toEqual(['475 € à venir'])
+    expect(said(47500, 47500)).toEqual(['475 € le 5 janv.'])
     expect(said(0, 0)).toEqual([])
+  })
+})
+
+describe('comingWhen', () => {
+  const day = (date: string) => date.slice(8)
+
+  it('says the day, or the last of several', () => {
+    expect(comingWhen([{ date: '2027-01-05' }], day)).toBe('le 05')
+    expect(
+      comingWhen(
+        [
+          { date: '2027-01-05' },
+          { date: '2026-12-31' },
+          { date: '2027-01-05' },
+        ],
+        day,
+      ),
+    ).toBe('d’ici le 05')
+    expect(comingWhen([], day)).toBeNull()
   })
 })

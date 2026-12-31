@@ -138,7 +138,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(
       screen.getByRole('region', { name: 'Vous devez à Maelis' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Vous devez à Maelis')).toBeInTheDocument()
+    expect(screen.getByText('Vous lui devez')).toBeInTheDocument()
   })
 
   it('says the refund’s own total, the charges to come included', async () => {
@@ -155,10 +155,9 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(await screen.findByText('475 €')).toBeInTheDocument()
     // Nothing open today: the whole bar is to come.
     expect(
-      screen.getByRole('img', { name: /475.€ à venir/ }),
+      screen.getByRole('img', { name: /475.€ le 5 janv/ }),
     ).toBeInTheDocument()
-    expect(screen.getByText('jusqu’au 5 janv.')).toBeInTheDocument()
-    expect(screen.getByText('Maelis vous doit')).toBeInTheDocument()
+    expect(screen.getByText('Vous doit')).toBeInTheDocument()
     vi.useRealTimers()
   })
 
@@ -184,7 +183,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(await screen.findByText('548,88 €')).toBeInTheDocument()
     expect(
       text(document.querySelector('[data-slot="person-summary-made"]')!),
-    ).toBe('73,88 € aujourd’hui475 € à venirjusqu’au 5 janv.')
+    ).toBe('73,88 € aujourd’hui475 € le 5 janv.')
     vi.useRealTimers()
   })
 

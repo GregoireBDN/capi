@@ -38,11 +38,9 @@ import { afterOwedChanged, owedErrorMessage } from './queries'
  * the title and the net on the page, each charge a white pill.
  */
 export function SharedMonthlyCard({
-  name,
   items,
   expected = [],
 }: {
-  name: string
   items: ContactSharedItemDto[]
   expected?: readonly ExpectedRepaymentDto[]
 }) {
@@ -83,7 +81,7 @@ export function SharedMonthlyCard({
         {both ? (
           <>
             <Side
-              title={`${name} vous doit`}
+              title="Vous doit"
               items={owed}
               cents={total(owed)}
               due={due}

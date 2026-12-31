@@ -45,11 +45,9 @@ type Due = Map<string, ExpectedRepaymentDto>
  * shows its day, or « ✓ » once paid ahead.
  */
 export function Monthly({
-  name,
   items,
   expected,
 }: {
-  name: string
   items: ContactSharedItemDto[]
   expected: readonly ExpectedRepaymentDto[]
 }) {
@@ -94,7 +92,7 @@ export function Monthly({
       </SectionTitle>
       {owed.length > 0 && owe.length > 0 ? (
         <>
-          <Side title={`${name} vous doit`} cents={total(owed)}>
+          <Side title="Vous doit" cents={total(owed)}>
             {pills(owed)}
           </Side>
           <Side title="Vous lui devez" cents={-total(owe)}>

@@ -83,11 +83,7 @@ function PersonPage({ contactId }: { contactId: string }) {
       <AskKey contact={contact} />
       <Ledger data={data} fuelMonths={fuel.share ? fuel.months : undefined} />
       {data.sharedItems.length > 0 && (
-        <Monthly
-          name={contact.name}
-          items={data.sharedItems}
-          expected={data.expected}
-        />
+        <Monthly items={data.sharedItems} expected={data.expected} />
       )}
       <Automatic data={data} />
       <LinkLine contact={contact} />

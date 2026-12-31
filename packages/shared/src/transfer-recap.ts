@@ -331,44 +331,57 @@ export function refundParts(
   }
 }
 
-/** A name longer than this leaves its place to « On ». */
-const LONG_NAME = 12
+/**
+ * When the charges to come fall, in the bar's own words (the owner,
+ * 2026-12-31: « jusqu'au 5 janv. » under the bar was « trop mal placé »):
+ * « le 5 janv. », « d'ici le 5 janv. » when they have several days. Null
+ * with nothing to come.
+ */
+export function comingWhen(
+  lines: readonly { date: string }[],
+  day: (date: string) => string,
+): string | null {
+  const days = [...new Set(lines.map(({ date }) => date))].sort()
+  const last = days.at(-1)
+  if (!last) return null
+  return `${days.length > 1 ? 'd’ici le' : 'le'} ${day(last)}`
+}
 
 /**
  * What a person's figure is made of, as the slices of its thick bar (the
  * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
- * then what is still to come, pale; `owe` for what the owner owes. A part
- * that goes the other way than the figure says who owes it, « Vous devez
- * 17 € », never « −17 € » (he did not understand it). A part at zero is
- * left out.
+ * then what is still to come, pale, with its day (`comingWhen`); `owe` for
+ * what the owner owes. A part that goes the other way than the figure says
+ * who owes it, « Vous devez 17 € », never « −17 € » (he did not understand
+ * it). The person's name is the page's title, never repeated. A part at
+ * zero is left out.
  */
 export function refundSlices(
   netCents: number,
   comingCents: number,
-  { name, text }: { name: string; text: (cents: number) => string },
+  { text, when }: { text: (cents: number) => string; when: string | null },
 ): FigureSlice[] {
-  const who = name.length > LONG_NAME ? 'On vous' : name
   const parts = [
     {
       cents: netCents - comingCents,
-      when: 'aujourd’hui',
-      verbs: ['Vous devez', `${who} doit`],
+      said: 'aujourd’hui',
+      verbs: ['Vous devez', 'On vous doit'],
     },
     {
       cents: comingCents,
-      when: 'à venir',
-      verbs: ['Vous devrez', `${who} devra`],
+      said: when ?? 'à venir',
+      verbs: ['Vous devrez', 'On vous devra'],
     },
   ]
   return parts
-    .map(({ cents, when, verbs }, index) => {
+    .map(({ cents, said, verbs }, index) => {
       const owe = cents < 0
       const amount = text(Math.abs(cents))
       return {
         size: Math.abs(cents),
         text:
           owe === netCents < 0
-            ? `${amount} ${when}`
+            ? `${amount} ${said}`
             : `${verbs[owe ? 0 : 1]} ${amount}`,
         mine: true,
         pale: index === 1,

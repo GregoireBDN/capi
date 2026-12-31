@@ -17,6 +17,7 @@ import { currentMonth } from '@capi/shared/calendar'
 import { paidAhead } from '@capi/shared/owed'
 import {
   comingLines,
+  comingWhen,
   defaultTicks,
   refundSlices,
   transferRecap,
@@ -25,9 +26,9 @@ import {
 /**
  * The top of a person's page (the owner's « Sans carte », 2026-12-30, after
  * he found the blue card of #1213 « trop extravagante »): the screen's
- * `AnswerFigure` on the page, « Camille vous doit », the refund's own total
+ * `AnswerFigure` on the page, « Vous doit », the refund's own total
  * (the charges to come included), a thick bar saying what is open
- * today and what is to come up to which day, then « Voir le
+ * today and what is to come and when, then « Voir le
  * remboursement ». No « Compenser »: the refund nets everything (#1230).
  * Nothing open and nothing to come: « Tout est déjà payé »; what she sent
  * ahead reads « 30 € déjà avancé ».
@@ -43,7 +44,7 @@ export function PersonSummary({
   const { name } = contact
   const refund = useRefund(data)
   const ahead = paidAhead(expected)
-  const settled = refund.net === 0 && refund.until === null
+  const settled = refund.net === 0 && refund.when === null
   const net = refund.net
   return (
     <div className="space-y-3">
@@ -63,11 +64,14 @@ export function PersonSummary({
           data-slot="person-summary"
           aria-label={coverLabel(name, net)}
           className="space-y-[10px] [&>:first-child]:px-1"
-          label={net === 0 ? 'Quittes' : coverLabel(name, net)}
+          // The page's title already says who.
+          label={
+            net === 0 ? 'Quittes' : net < 0 ? 'Vous lui devez' : 'Vous doit'
+          }
           value={shortCents(Math.abs(net))}
           exact
         >
-          <Made refund={refund} name={name} />
+          <Made refund={refund} />
           {ahead && (
             <p className="bg-muted flex w-fit max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium [&_svg]:size-4 [&_svg]:shrink-0">
               <CheckIcon aria-hidden />
@@ -93,17 +97,16 @@ export function PersonSummary({
 /**
  * What the figure is made of, in one thick bar with its amounts inside (the
  * owner's « une barre un peu épaisse », 2026-12-31): what is open today,
- * then the charges to come, pale, and under its end the day they go up to.
+ * then the charges to come, pale, with their day.
  */
-function Made({ refund, name }: { refund: Refund; name: string }) {
+function Made({ refund }: { refund: Refund }) {
   const slices = refundSlices(refund.net, refund.coming, {
-    name,
     text: shortCents,
+    when: refund.when,
   })
   if (slices.length === 0) return null
-  const until = refund.until ? `jusqu’au ${shortDay(refund.until)}` : null
   return (
-    <div data-slot="person-summary-made" className="space-y-[6px]">
+    <div data-slot="person-summary-made">
       <SliceBar
         row
         slices={slices}
@@ -112,11 +115,6 @@ function Made({ refund, name }: { refund: Refund; name: string }) {
         mark={({ owe }) => <Way owe={owe} />}
         label={slices.map(({ text }) => text).join(', ')}
       />
-      {until && (
-        <p className="text-muted-foreground px-1 text-right text-[0.65rem]">
-          {until}
-        </p>
-      )}
     </div>
   )
 }
@@ -136,7 +134,8 @@ interface Refund {
   net: number
   /** The charges to come counted in `net`, signed like it. */
   coming: number
-  until: string | null
+  /** When it falls: « le 5 janv. ». */
+  when: string | null
 }
 
 /**
@@ -151,17 +150,16 @@ function useRefund(data: ContactOwedDto): Refund {
   const charges = options.data?.charges
   return useMemo(() => {
     const today = data.contact.owedToMeCents - data.contact.iOweCents
-    if (!charges) return { net: today, coming: 0, until: null }
+    if (!charges) return { net: today, coming: 0, when: null }
     const recap = transferRecap(data, charges, {
       ticks: defaultTicks(comingLines(charges)),
       from: `${currentMonth()}-01`,
     })
-    const until =
-      recap.ticked
-        .map((line) => line.date)
-        .sort()
-        .at(-1) ?? null
-    return { net: recap.netCents, coming: recap.tickedCents, until }
+    return {
+      net: recap.netCents,
+      coming: recap.tickedCents,
+      when: comingWhen(recap.ticked, shortDay),
+    }
   }, [data, charges])
 }
 
