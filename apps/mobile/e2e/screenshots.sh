@@ -199,6 +199,11 @@ for mode in light dark; do
         cp "$shot" "$shots/$mode/echec-$(basename "$shot" | tr -cd '[:alnum:].-')"
       done
     xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
+    # A text drawn on `echec` but not in this list is one the iPhone does not
+    # read, for a flow and for VoiceOver alike (#1885).
+    echo "::group::What the iPhone reads on the screen, at the end"
+    limit 180 maestro --device "$phone" hierarchy 2>/dev/null | node read-screen.mjs || true
+    echo "::endgroup::"
     xcrun simctl spawn "$phone" log show --last 5m --style compact \
       --predicate 'process BEGINSWITH "Capi" AND messageType >= error AND subsystem != "com.apple.coregraphics"' \
       >"$work/simulator-$mode.log" 2>&1 || true
