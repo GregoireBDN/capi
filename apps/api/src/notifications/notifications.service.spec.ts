@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import '#/load-env'
 import { eq, sql } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -106,6 +107,8 @@ interface Context {
   service: NotificationsService
   pushes: { endpoint: string; payload: Record<string, unknown> }[]
   mails: { kind: string; subject: string }[]
+  /** Each email's plain text. */
+  texts: string[]
   /** Each email's « Ne plus recevoir » link (#580), or null. */
   unsubscribes: (string | null)[]
   /** The status the fake push service answers, by endpoint. */
@@ -134,6 +137,7 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
           tx,
           pushes: [],
           mails: [],
+          texts: [],
           unsubscribes: [],
           status: new Map(),
         } as unknown as Context
@@ -155,7 +159,8 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
               t: { subject: string; element: ReactElement },
             ) => {
               context.mails.push({ kind, subject: t.subject })
-              const { html } = await renderEmail(t.element)
+              const { html, text } = await renderEmail(t.element)
+              context.texts.push(text)
               const link = /href="([^"]*\/ne-plus-recevoir[^"]*)"/.exec(html)
               context.unsubscribes.push(
                 link ? link[1].replaceAll('&amp;', '&') : null,
@@ -450,6 +455,41 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
     })
   })
 
+  it('shows a shared expense’s amount in the email alone, read when it goes', async () => {
+    await inRollback(async ({ tx, service, pushes, mails, texts }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      let remainingCents = 2460
+      service.notices.registerClaims(async (_db, ids) =>
+        ids.map(() => ({
+          title: 'Restaurant',
+          bookedOn: '2026-11-19',
+          fullyRepaid: false,
+          amountCents: 2460,
+          repaidCents: 0,
+          remainingCents,
+          disputeNote: null,
+        })),
+      )
+      const claimIds = ['00000000-0000-4000-8000-000000000001']
+      const message = {
+        title: 'Alex a ajouté une dépense à partager',
+        body: 'Restaurant · 19 nov.',
+        url: '/owed',
+        claimIds,
+      }
+      // Waiting for the quiet hours to end: ids only.
+      await service.notify('new_sign_in', message, at('23:30'))
+      const [queued] = await service.pending()
+      expect(queued.claimIds).toEqual(claimIds)
+      expect(JSON.stringify(queued)).not.toMatch(/24,60|2460/)
+      remainingCents = 1000
+      await service.dispatchDue(new Date('2026-12-05T12:00:00+01:00'))
+      expect(JSON.stringify(pushes)).not.toMatch(/€|\d,\d/)
+      expect(mails[0].subject).toBe(message.title)
+      expect(texts[0]).toMatch(/24,60\s€/)
+    })
+  })
+
   it('gives each email its « Ne plus recevoir » link, never security’s', async () => {
     await inRollback(async ({ tx, service, unsubscribes }) => {
       await tx
@@ -588,6 +628,24 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         await refused(tx, (sp) =>
           sp.insert(pushSubscriptionsTable).values(device('d')),
         )
+      })
+    })
+
+    it('refuses a queued notification about no expense, or about too many', async () => {
+      await inRollback(async ({ tx }) => {
+        for (const count of [0, 101]) {
+          await refused(tx, (sp) =>
+            sp.insert(notificationQueueTable).values({
+              kind: 'repayment_requested',
+              title: 'Demande de remboursement',
+              url: '/owed',
+              channel: 'email',
+              digest: false,
+              deliverAfter: at('10:00'),
+              claimIds: Array.from({ length: count }, () => randomUUID()),
+            }),
+          )
+        }
       })
     })
 
