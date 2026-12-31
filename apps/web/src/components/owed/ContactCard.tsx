@@ -1,4 +1,4 @@
-import { cn, deep, IconDisc, Switch } from '@capi/ui'
+import { cn, IconDisc, Switch } from '@capi/ui'
 import { wordsCount } from '@capi/shared/people'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 import type { ContactDto } from '#/api/types.gen'
 import { ROW_BUTTON } from '#/lib/row-list'
 import { toast } from '#/lib/toast'
-import { ContactAvatar, contactColor } from './ContactAvatar'
+import { CONTACT_PART, ContactAvatar } from './ContactAvatar'
 import { AskLinkSheet } from './LinkSheets'
 import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
 
@@ -129,7 +129,7 @@ function PayAheadLine({ contact }: { contact: ContactDto }) {
 
 /**
  * One contact of Réglages › Contacts in a card of their own (#1783, the
- * owner's « Bandeau à sa couleur », 2026-12-30): a band in their colour
+ * owner's « Bandeau à sa couleur », 2026-12-30): a band in the blue
  * gone deep, with their disc and name in white, which opens their editor,
  * then what is set for them, changed where it is read: « Sur Capi »,
  * « Ses virements », « Régler d’avance ». A page of settings: never an
@@ -154,12 +154,12 @@ export function ContactCard({
         type="button"
         aria-label={`Modifier ${contact.name}`}
         className="focus-visible:ring-ring/50 flex min-h-[84px] w-full items-center gap-3 px-3.5 py-2 text-left text-white outline-none hover:brightness-110 focus-visible:ring-[3px] focus-visible:ring-inset"
-        style={{ backgroundColor: deep(contactColor(contact.name)) }}
+        style={{ backgroundColor: CONTACT_PART }}
         onClick={() => onOpen(contact)}
       >
         <ContactAvatar
           name={contact.name}
-          className="size-[56px] bg-white/20 text-[20px] ring-[3px] ring-white/35"
+          className="size-[56px] bg-white/20 text-[20px] text-white ring-[3px] ring-white/35"
         />
         <span className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
           {contact.name}

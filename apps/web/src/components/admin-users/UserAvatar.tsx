@@ -4,7 +4,7 @@ import type { AdminUserDto } from '#/api/types.gen'
 import { initials } from '#/components/app-shell'
 import { avatarColor } from './user-labels'
 
-/** The avatar: initials on the user's colour, the state as a dot. */
+/** The avatar: initials on the one blue of every badge, the state as a dot. */
 export function UserAvatar({
   user,
   size = 'md',
@@ -24,6 +24,7 @@ export function UserAvatar({
       size="xl"
       className={cn(
         'relative',
+        user.state !== 'invited' && 'text-primary-foreground',
         size === 'lg' ? 'size-13 text-base' : 'text-sm',
       )}
     >

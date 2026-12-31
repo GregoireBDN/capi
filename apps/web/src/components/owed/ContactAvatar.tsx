@@ -1,33 +1,17 @@
-import { cn } from '@capi/ui'
+import { cn, deep } from '@capi/ui'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { Link2Icon } from 'lucide-react'
-import { contactTone, initialsOf } from '@capi/shared/people'
+import { initialsOf } from '@capi/shared/people'
 import { useContext } from 'react'
 import { useModuleQuery } from '#/lib/modules'
 import { contactPhotoQuery } from './contact-photo'
 import { contactsQuery } from './queries'
 
-/** Discs for contacts: one per name, never a meaning (#359). */
-const COLORS = [
-  'bg-chart-1',
-  'bg-chart-2',
-  'bg-chart-3',
-  'bg-chart-4',
-  'bg-chart-5',
-  'bg-chart-6',
-  'bg-chart-7',
-  'bg-chart-8',
-]
-
-/** A contact's disc colour (a `bg-chart-*` class), the same everywhere. */
-export function colorOfContact(name: string): string {
-  return COLORS[contactTone(name)]
-}
-
-/** A contact's colour as a CSS value (`var(--chart-3)`), for a tile. */
-export function contactColor(name: string): string {
-  return `var(--${colorOfContact(name).slice('bg-'.length)})`
-}
+/**
+ * Beside the user's own blue, in a bar two people share or on the square of
+ * a car: the same blue gone deep, so the two stay apart.
+ */
+export const CONTACT_PART = deep('var(--primary)')
 
 interface AvatarProps {
   name: string
@@ -40,7 +24,7 @@ interface AvatarProps {
 
 /**
  * A contact's disc: their photo when they have one (#1227), else their
- * initials on their own colour; `linked`: a small link badge, the contact
+ * initials on the one blue of every badge; `linked`: a small link badge, the contact
  * is linked to a Capi user (#561). Found by name, so every place that
  * shows a contact shows their photo.
  */
@@ -112,8 +96,7 @@ function Avatar({
       aria-hidden
       className={cn(
         box,
-        'font-semibold text-white',
-        colorOfContact(name),
+        'bg-primary text-primary-foreground font-semibold',
         className,
       )}
     >

@@ -98,7 +98,7 @@ export function DuoRowBar({ bar: { parts, rest, restSize } }: { bar: Duo }) {
   )
 }
 
-/** The two members' initials on their colours, overlapping (#562). */
+/** The two members' initials on the one blue of every badge, overlapping (#562). */
 export function MemberPair({
   me,
   partner,
@@ -118,8 +118,7 @@ export function MemberPair({
       ).map(([member, name]) => (
         <span
           key={member}
-          className="ring-card grid size-5 place-items-center rounded-full text-[0.5rem] font-semibold text-white ring-2"
-          style={{ background: MEMBER_COLOR[member] }}
+          className="ring-card grid size-5 place-items-center bg-primary text-primary-foreground rounded-full text-[0.5rem] font-semibold ring-2"
         >
           {name.slice(0, 1).toUpperCase()}
         </span>

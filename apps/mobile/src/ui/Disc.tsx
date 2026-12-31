@@ -34,7 +34,10 @@ export function Disc({
 }) {
   const theme = useTheme()
   const tone = color ?? theme.muted
-  const glyph = solid ? '#ffffff' : ink(tone, theme)
+  // Someone's initials on the primary blue read as every badge's do (#1846).
+  const onSolid =
+    letters && tone === theme.primary ? theme.onPrimary : '#ffffff'
+  const glyph = solid ? onSolid : ink(tone, theme)
   return (
     <View
       accessibilityElementsHidden

@@ -18,12 +18,12 @@ import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
-import { deep, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
 import { openContact, openLink } from '#/owed/open'
-import { PersonDisc, usePersonColor } from '#/owed/PersonDisc'
+import { PersonDisc, contactPart } from '#/owed/PersonDisc'
 import { everyContactQuery, setPayAhead } from '#/owed/queries'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
@@ -140,14 +140,13 @@ function Tile({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
 
 /**
  * One contact in a card of their own (#1783, the owner's « Bandeau à sa
- * couleur »): a band in their colour gone deep, their disc and name in
+ * couleur »): a band in the blue gone deep, their disc and name in
  * white, which opens their editor, then what is set for them, changed where
  * it is read. A page of settings: never an amount. An archived contact
  * keeps its band alone.
  */
 function ContactCard({ contact }: { contact: ContactDto }) {
   const theme = useTheme()
-  const color = usePersonColor(contact.name)
   const archived = contact.archivedAt !== null
   return (
     <Card style={{ opacity: archived ? 0.6 : 1 }}>
@@ -164,7 +163,7 @@ function ContactCard({ contact }: { contact: ContactDto }) {
           borderTopRightRadius: 30,
           borderBottomLeftRadius: archived ? 30 : 0,
           borderBottomRightRadius: archived ? 30 : 0,
-          backgroundColor: deep(color),
+          backgroundColor: contactPart(theme),
         }}
       >
         <PersonDisc

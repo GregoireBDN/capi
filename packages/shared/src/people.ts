@@ -25,19 +25,6 @@ export function peopleOffered(
   return { typed, people, known }
 }
 
-/** How many colours the discs of contacts take turns in. */
-export const CONTACT_TONES = 8
-
-/**
- * Which of the {@link CONTACT_TONES} colours a contact's disc wears (0 to
- * 7): one per name, the same everywhere, never a meaning (#359).
- */
-export function contactTone(name: string): number {
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return hash % CONTACT_TONES
-}
-
 /** Up to two initials. */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)

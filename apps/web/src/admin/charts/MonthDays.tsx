@@ -1,7 +1,6 @@
 import { cn } from '@capi/ui'
 import { monthCells } from '@capi/shared/calendar'
 import type { SharedDay, TesterDay } from '@capi/shared/usage-reading'
-import { colorOf } from './bead'
 import { useBubble } from './bubble'
 import { DayCell } from './DayCell'
 import { length, longDay } from './days'
@@ -89,7 +88,6 @@ export function MonthDays({
                   rows: who.map(({ tester, minutes }) => ({
                     name: tester.name,
                     value: length(minutes),
-                    color: colorOf(tester),
                   })),
                 }))}
             >
