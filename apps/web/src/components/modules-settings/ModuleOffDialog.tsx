@@ -1,16 +1,8 @@
-import {
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@capi/ui'
+import { ConfirmDialog } from '@capi/ui'
 import { MODULE_GLYPHS, moduleTone } from '@capi/shared/module-settings'
 import { MODULES } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
+import { QUESTIONS } from '@capi/shared/questions'
 import { PowerOffIcon } from 'lucide-react'
 import { SettingsTile } from '#/components/settings'
 
@@ -33,14 +25,12 @@ export function ModuleOffDialog({
   onCancel: () => void
 }) {
   return (
-    <Dialog open={module !== null} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle className="text-balance">
-            {module && <>Éteindre {MODULES[module].label}&nbsp;?</>}
-          </DialogTitle>
-          <DialogDescription>Rien n’est effacé.</DialogDescription>
-        </DialogHeader>
+    <ConfirmDialog
+      open={module !== null}
+      onOpenChange={(open) => !open && onCancel()}
+      question={QUESTIONS.moduleOff(module ? MODULES[module].label : '')}
+      onConfirm={onConfirm}
+      art={
         <ul
           aria-label="S’éteint aussi"
           className="flex flex-wrap justify-center gap-x-2 gap-y-3 py-1"
@@ -70,17 +60,7 @@ export function ModuleOffDialog({
             </li>
           ))}
         </ul>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="secondary" outline>
-              Annuler
-            </Button>
-          </DialogClose>
-          <Button variant="primary" onClick={onConfirm}>
-            Éteindre
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      }
+    />
   )
 }

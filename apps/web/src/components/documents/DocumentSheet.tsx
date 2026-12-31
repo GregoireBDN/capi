@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   ConfirmDialog,
   SETTING_GROUP_CLASS,
@@ -262,10 +263,7 @@ export function DocumentSheet({
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Supprimer ce document ?"
-        description="Il quitte le coffre pour de bon."
-        confirmLabel="Supprimer"
-        variant="danger"
+        question={QUESTIONS.document()}
         loading={remove.isPending}
         onConfirm={() => remove.mutate()}
       />

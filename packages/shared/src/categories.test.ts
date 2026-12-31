@@ -3,7 +3,6 @@ import {
   categoryChanges,
   categoryInUse,
   categoryRefusal,
-  describeUsage,
   kindLocked,
   moveTargets,
   pickableCategories,
@@ -30,27 +29,6 @@ describe('pickableCategories', () => {
       active,
       archived,
     ])
-  })
-})
-
-describe('describeUsage', () => {
-  it('joins the counts in French', () => {
-    expect(
-      describeUsage({
-        transactions: 1,
-        rules: 2,
-        budgets: 1,
-        recurringItems: 3,
-      }),
-    ).toBe('1 opération, 2 règles, 1 objectif de budget et 3 abonnements')
-    expect(
-      describeUsage({
-        transactions: 0,
-        rules: 0,
-        budgets: 2,
-        recurringItems: 0,
-      }),
-    ).toBe('2 objectifs de budget')
   })
 })
 

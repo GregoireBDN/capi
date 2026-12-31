@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from '#/lib/toast'
 import { parseEurosToCents, targetError } from '@capi/shared/amounts'
-import { planDraftOf, planFrom, planSince } from '@capi/shared/budget-plan'
+import { planDraftOf, planFrom } from '@capi/shared/budget-plan'
 import type { Plan, PlanDraft } from '@capi/shared/budget-plan'
 import { currentMonth } from '@capi/shared/calendar'
 import { formatCents } from '@capi/shared/money'
@@ -59,7 +59,6 @@ export function usePlanMutations(
   const queryClient = useQueryClient()
   const income = kind === 'income'
   const name = draft.category?.name ?? ''
-  const since = planSince(draft.from)
   const from = `${name}, ${planFrom(draft.from)}`
   const done = async () => {
     await Promise.all([onDone(), afterBudgetsChanged(queryClient)])
@@ -93,5 +92,5 @@ export function usePlanMutations(
     },
     onError: (error) => toast.error(budgetErrorMessage(error)),
   })
-  return { save, remove, since }
+  return { save, remove }
 }

@@ -1,8 +1,9 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useNavigation, usePreventRemove } from 'expo-router'
 import type { NativeStackNavigationOptions } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Alert, Platform, View } from 'react-native'
-import { haptic } from '#/lib/haptics'
+import { View } from 'react-native'
 import { SurfaceContext, useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
@@ -67,13 +68,7 @@ export function useUnsaved(
         letGo()
         navigation.dispatch(data.action)
       })
-    // A browser has no such question: that build is for screenshots only.
-    if (Platform.OS === 'web') return leave()
-    haptic.key()
-    Alert.alert('Abandonner la saisie ?', undefined, [
-      { text: 'Continuer', style: 'cancel' },
-      { text: 'Abandonner', style: 'destructive', onPress: leave },
-    ])
+    ask({ question: QUESTIONS.leaveTyping(), run: leave })
   })
   return letGo
 }

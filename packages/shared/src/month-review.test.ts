@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   categoryLine,
   cleanNote,
-  closeAnywayWords,
   closeKey,
   monthCloseFailure,
 } from './month-review'
@@ -55,7 +54,6 @@ describe('closing a month', () => {
       ready: false,
       asks: true,
     })
-    expect(closeAnywayWords(2).title).not.toBe('')
   })
 
   it('names the month once everything is in order', () => {

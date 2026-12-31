@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog, SETTING_GROUP_CLASS } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
@@ -215,10 +216,7 @@ export function SharedLineEditor({
         <ConfirmDialog
           open={confirming}
           onOpenChange={setConfirming}
-          title={`Arrêter ${line.name} ?`}
-          description={`Plus de ligne à partir de ${monthText}, pour vous deux. Les mois précédents la gardent.`}
-          confirmLabel="Arrêter"
-          variant="danger"
+          question={QUESTIONS.sharedLine(line.name, monthText)}
           loading={end.isPending}
           onConfirm={() => end.mutate()}
         />

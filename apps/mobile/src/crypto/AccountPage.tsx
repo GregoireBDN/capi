@@ -1,3 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { staleShown, walletStatus } from '@capi/shared/crypto-account'
 import { pricesSettling } from '@capi/shared/crypto-portfolio'
 import { syncFailed, syncFailedToast } from '@capi/shared/crypto-wallet-sync'
@@ -10,7 +12,7 @@ import {
   TriangleAlert,
 } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Alert, Platform, View } from 'react-native'
+import { View } from 'react-native'
 import { performanceQuery } from '#/accounts/queries'
 import type {
   AccountDto,
@@ -101,7 +103,6 @@ function useRefresh(accountId: string, data: AccountHoldingsDto | undefined) {
  * chain, so the line can only be deleted, after a question.
  */
 function askDelete(accountId: string, line: ValuedHoldingDto) {
-  haptic.key()
   const remove = async () => {
     try {
       await removeHolding(accountId, line.id)
@@ -113,16 +114,10 @@ function askDelete(accountId: string, line: ValuedHoldingDto) {
       toastFailed(saveFailure(failure))
     }
   }
-  // A browser has no such question: that build is for screenshots only.
-  if (Platform.OS === 'web') return void remove()
-  Alert.alert(
-    `Supprimer ${line.symbol} ?`,
-    'Cette ligne a été saisie à la main : les avoirs d’un wallet sont lus sur la blockchain. Elle ne pourra pas être saisie à nouveau.',
-    [
-      { text: 'Garder', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: () => void remove() },
-    ],
-  )
+  ask({
+    question: QUESTIONS.typedHolding(line.symbol),
+    run: () => void remove(),
+  })
 }
 
 /** What went wrong with the prices of typed or imported lines. */

@@ -669,7 +669,7 @@ describe('MonthClosePage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Clôturer' }))
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Il reste 2 choses à régler.')
+    expect(dialog).toHaveTextContent('Il reste 2 choses à régler')
     await user.click(within(dialog).getByRole('button', { name: 'Clôturer' }))
 
     expect(api.monthCloseControllerClose).toHaveBeenCalledWith(

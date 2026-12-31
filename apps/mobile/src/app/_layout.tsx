@@ -29,6 +29,7 @@ import { ThemeFlood } from '#/nav/ThemeFlood'
 import { MONTHS_HEIGHT } from '#/ui/ask-month'
 import { LoadError } from '#/ui/LoadError'
 import { panelOptions, TALL } from '#/ui/Sheet'
+import { AskWindow } from '#/ui/AskWindow'
 import { Toaster } from '#/ui/Toast'
 
 restoreDevice()
@@ -99,6 +100,7 @@ function Opened() {
         !covered && (
           <>
             <FeedbackTab />
+            <AskWindow />
             <Toaster top={STRIP || top} />
           </>
         )

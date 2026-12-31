@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { Button, ConfirmDialog, EmptyState, Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -148,10 +149,7 @@ function LeaveKey({
       <ConfirmDialog
         open={leaving}
         onOpenChange={setLeaving}
-        title="Quitter le budget commun ?"
-        description={`Tes données restent à toi. L’historique reste à ${partnerName}.`}
-        confirmLabel="Quitter"
-        variant="danger"
+        question={QUESTIONS.leaveSharedBudget(partnerName)}
         loading={leave.isPending}
         onConfirm={() => leave.mutate()}
       />

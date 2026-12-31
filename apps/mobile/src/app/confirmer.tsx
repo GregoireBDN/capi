@@ -1,8 +1,10 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { CreditCard, Repeat } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { amountText } from '@capi/shared/amount-text'
 import { currentDay } from '@capi/shared/calendar'
 import {
@@ -101,15 +103,8 @@ function CardQuestion({
   )
 }
 
-/** Asks before a payment is deleted; a browser has no such question. */
-function askDelete(run: () => void) {
-  haptic.key()
-  if (Platform.OS === 'web') return run()
-  Alert.alert('Supprimer ce paiement ?', undefined, [
-    { text: 'Annuler', style: 'cancel' },
-    { text: 'Supprimer', style: 'destructive', onPress: run },
-  ])
-}
+const askDelete = (run: () => void) =>
+  ask({ question: QUESTIONS.capture(), run })
 
 /**
  * One captured payment, opened from « À confirmer » (#1017): the payment on

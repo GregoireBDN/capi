@@ -1,12 +1,16 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useState } from 'react'
 import {
   centsToInput,
   parseEurosToCents,
   targetError,
 } from '@capi/shared/amounts'
-import { planFrom, planSince } from '@capi/shared/budget-plan'
+import { planFrom } from '@capi/shared/budget-plan'
+import { formatMonth } from '@capi/shared/calendar'
 import type { CategoryIcon, SharedLineDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
+import { categoryIcon } from '#/lib/icons'
 import { saveFailure } from '#/lib/session-fetch'
 import { toastFailed } from '#/ui/Toast'
 import {
@@ -16,7 +20,7 @@ import {
   updateSharedLine,
 } from './shared-queries'
 import type { LineDraft } from './SharedLineForm'
-import { confirmRemove, useClosing } from './use-plan'
+import { useClosing } from './use-plan'
 
 const draftOf = (line: SharedLineDto | undefined): LineDraft => ({
   name: line?.name ?? '',
@@ -48,7 +52,6 @@ export function useSharedLine({
     name: draft.name.trim() === '' ? 'Un nom' : null,
     amount: targetError(draft.amount),
   }
-  const since = planSince(month)
   function save() {
     setPressed(true)
     const cents = parseEurosToCents(draft.amount)
@@ -71,11 +74,10 @@ export function useSharedLine({
   }
   const askEnd = () =>
     line &&
-    confirmRemove({
-      title: `Arrêter ${line.name} ?`,
-      message: `Plus de ligne ${since}, pour vous deux. Les mois précédents la gardent.`,
-      confirm: 'Arrêter',
-      remove: () =>
+    ask({
+      question: QUESTIONS.sharedLine(line.name, formatMonth(month)),
+      look: { icon: categoryIcon(line.icon), color: null },
+      run: () =>
         closing.run(
           endSharedLine(line.id, month).then(
             () => `Ligne arrêtée · ${line.name}, ${planFrom(month)}`,

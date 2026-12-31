@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { SharedBudgetsCardIfOn } from '#/components/shared-budget'
 import {
   Button,
@@ -28,7 +29,7 @@ import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
-import { closeAnywayWords, closeKey } from '@capi/shared/month-review'
+import { closeKey } from '@capi/shared/month-review'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
 import { MonthBudget, TopCategories } from './MonthAnswer'
@@ -250,9 +251,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             onOpenChange={setConfirmOpen}
             onConfirm={() => close.mutate()}
             loading={close.isPending}
-            variant="warning"
-            {...closeAnywayWords(left)}
-            confirmLabel="Clôturer"
+            question={QUESTIONS.closeMonth(left)}
           />
         </>
       )}

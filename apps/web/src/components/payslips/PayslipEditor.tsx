@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { Button, ConfirmDialog, Label, Switch } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, FileTextIcon, PencilIcon, WalletIcon } from 'lucide-react'
@@ -393,10 +394,7 @@ export function PayslipEditor({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Supprimer cette fiche ?"
-        description="Le virement et les revenus ne changent pas."
-        confirmLabel="Supprimer"
-        variant="danger"
+        question={QUESTIONS.payslip()}
         loading={remove.isPending}
         onConfirm={() => remove.mutate()}
       />

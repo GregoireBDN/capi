@@ -1229,7 +1229,7 @@ describe('ManualTransactionSheet (editing)', () => {
       within(dialog).getByRole('button', { name: 'Supprimer l’opération' }),
     )
     const confirm = await screen.findByRole('dialog', {
-      name: 'Supprimer cette opération ?',
+      name: 'Supprimer cette opération\u00a0?',
     })
     await user.click(within(confirm).getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>

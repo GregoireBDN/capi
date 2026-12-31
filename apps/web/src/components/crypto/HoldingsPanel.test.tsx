@@ -429,7 +429,7 @@ describe('HoldingsPanel', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Supprimer la ligne' }))
     const dialog = await screen.findByRole('dialog', {
-      name: 'Supprimer BTC (Portefeuille test) ?',
+      name: 'Supprimer BTC (Portefeuille test)\u00a0?',
     })
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>

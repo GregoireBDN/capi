@@ -1,3 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { currentMonth, formatMonth } from '@capi/shared/calendar'
 import {
   documentErrorMessage,
@@ -12,7 +14,6 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { CalendarDays, FileText, Landmark, PenLine } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform } from 'react-native'
 import { fileInVault } from '#/add/queries'
 import type { AccountDto, DocumentDto } from '#/api/types.gen'
 import { PanelPage } from '#/ui/PanelPage'
@@ -196,13 +197,7 @@ function Form({
         await removeDocument(id)
         return 'Document supprimé'
       })
-    // A browser has no such question: that build is for screenshots only.
-    if (Platform.OS === 'web') return go()
-    haptic.key()
-    Alert.alert('Supprimer ce document ?', 'Il quitte le coffre pour de bon.', [
-      { text: 'Garder', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: go },
-    ])
+    ask({ question: QUESTIONS.document(), run: go })
   }
   const view = (id: string) => {
     haptic.open()

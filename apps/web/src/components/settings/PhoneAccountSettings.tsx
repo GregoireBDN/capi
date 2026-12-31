@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { ConfirmDialog, Spinner } from '@capi/ui'
 import { useState } from 'react'
 import { useSignOut } from '#/lib/use-sign-out'
@@ -50,9 +51,7 @@ export function SignOutRow() {
         onOpenChange={setConfirming}
         onConfirm={runSignOut}
         loading={pending}
-        title="Se déconnecter ?"
-        description="Vous devrez vous reconnecter pour revoir vos comptes."
-        confirmLabel="Se déconnecter"
+        question={QUESTIONS.signOut()}
       />
     </>
   )

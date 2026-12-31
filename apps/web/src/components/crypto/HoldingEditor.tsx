@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   ConfirmDialog,
@@ -477,10 +478,9 @@ export function HoldingEditor({
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={`Supprimer ${holding.symbol}${holding.location ? ` (${holding.location})` : ''} ?`}
-          description="La valeur du compte sera recalculée sans cet avoir. Les valeurs passées sont conservées."
-          confirmLabel="Supprimer"
-          variant="danger"
+          question={QUESTIONS.holding(
+            `${holding.symbol}${holding.location ? ` (${holding.location})` : ''}`,
+          )}
           loading={remove.isPending}
           onConfirm={() => remove.mutate()}
         />

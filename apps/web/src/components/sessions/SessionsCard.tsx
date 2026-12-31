@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { deviceKind, deviceName, reuseWords } from '@capi/shared/security'
 import { ConfirmDialog } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -156,10 +157,7 @@ export function SessionsCard({ email }: { email: string }) {
         onOpenChange={(open) => {
           if (!open) setToEnd(null)
         }}
-        title={`Déconnecter ${toEnd ? deviceName(toEnd) : ''} ?`}
-        description="Il devra se reconnecter, au plus tard dans 15 minutes."
-        confirmLabel="Déconnecter"
-        variant="danger"
+        question={QUESTIONS.session(toEnd ? deviceName(toEnd) : '')}
         loading={end.isPending}
         onConfirm={() => {
           if (toEnd) end.mutate(toEnd)

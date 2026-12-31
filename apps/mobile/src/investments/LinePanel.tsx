@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { decimalToInput } from '@capi/shared/crypto-format'
 import {
   lineBody,
@@ -276,10 +277,7 @@ export function LineForm({
     line &&
     (() =>
       ask({
-        title: `Retirer ${shortName(line.name)} ?`,
-        about:
-          'La ligne ne compte plus à partir d’aujourd’hui (vendue) ; les relevés passés la gardent.',
-        action: 'Retirer',
+        question: QUESTIONS.line(shortName(line.name)),
         run: () =>
           void run(
             () => removeLine(accountId, line.isin),

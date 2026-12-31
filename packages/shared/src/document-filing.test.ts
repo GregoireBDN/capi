@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cancelWords,
   filingAct,
   filingPlaces,
   filingReady,
@@ -181,9 +180,4 @@ it('says in « À faire » how many wait, and since when', () => {
   expect(waitingLine(1, '2026-12-27', '2026-12-29').aside).toBe(
     'Importés le 27 déc.',
   )
-})
-
-it('says what cancelling removes', () => {
-  expect(cancelWords(1)).toBe('Le document sera retiré de Capi.')
-  expect(cancelWords(4)).toBe('Les 4 documents seront retirés de Capi.')
 })

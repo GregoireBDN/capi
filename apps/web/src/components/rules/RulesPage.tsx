@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import {
   Button,
   ConfirmDialog,
@@ -197,10 +198,7 @@ export function RulesPage() {
         onOpenChange={(open) => {
           if (!open) setDeleting(null)
         }}
-        title="Supprimer la règle ?"
-        description="Les opérations qu’elle a classées repassent par les autres règles ; celles qu’aucune ne reconnaît retournent dans À revoir. Vous pourrez annuler juste après."
-        confirmLabel="Supprimer"
-        variant="danger"
+        question={QUESTIONS.rule()}
         loading={actions.remove.isPending}
         onConfirm={() => {
           if (!deleting) return
@@ -213,9 +211,7 @@ export function RulesPage() {
       <ConfirmDialog
         open={confirmApply}
         onOpenChange={setConfirmApply}
-        title="Réappliquer toutes les règles ?"
-        description="Les opérations non classées et celles classées par une règle sont recalculées. Celles que vous avez classées à la main ne changent pas."
-        confirmLabel="Réappliquer"
+        question={QUESTIONS.applyRules()}
         loading={apply.isPending}
         onConfirm={() => apply.mutate()}
       />

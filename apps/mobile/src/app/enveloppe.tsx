@@ -1,3 +1,5 @@
+import { QUESTIONS } from '@capi/shared/questions'
+import { ask } from '#/lib/ask'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
@@ -8,7 +10,7 @@ import {
   Target,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Alert, Platform, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import {
   draftBody,
@@ -30,6 +32,7 @@ import {
   updateEnvelope,
 } from '#/envelopes/queries'
 import { haptic } from '#/lib/haptics'
+import { categoryIcon } from '#/lib/icons'
 import { categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
@@ -145,17 +148,11 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
         await removeEnvelope(envelope.id)
         return { text: 'Enveloppe supprimée', gone: true }
       })
-    // A browser has no such question: that build is for screenshots only.
-    if (Platform.OS === 'web') return run()
-    haptic.key()
-    Alert.alert(
-      `Supprimer ${envelope.name} ?`,
-      'Son argent redevient « libre ». Les dépenses qu’elle a payées restent dans leur mois.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer', style: 'destructive', onPress: run },
-      ],
-    )
+    ask({
+      question: QUESTIONS.envelope(envelope.name),
+      look: { icon: categoryIcon(envelope.icon), color: envelope.color },
+      run,
+    })
   }
 
   const pages = {

@@ -88,7 +88,7 @@ export const SNAPSHOT_WORDS = {
     /** On a new one's card (#1631), under the account's name. */
     gesture: 'Nouvelle valeur',
     remove: 'Supprimer cette valeur',
-    removeTitle: 'Supprimer la valeur',
+    named: 'la valeur',
     removed: 'supprimée',
     description:
       'Valeur du compte en fin de journée, d’après un relevé ou votre espace client.',
@@ -99,7 +99,7 @@ export const SNAPSHOT_WORDS = {
     add: 'Mettre à jour le solde',
     gesture: 'Nouveau solde',
     remove: 'Supprimer ce solde',
-    removeTitle: 'Supprimer le solde',
+    named: 'le solde',
     removed: 'supprimé',
     description: 'Le solde du compte, tel que votre banque l’affiche.',
     kind: 'signed',

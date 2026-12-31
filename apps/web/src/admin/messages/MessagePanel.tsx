@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { Button, ConfirmDialog } from '@capi/ui'
 import { announcementName, announcementState } from '@capi/shared/announcements'
 import { CircleStopIcon } from 'lucide-react'
@@ -60,10 +61,7 @@ export function MessagePanel({
           open={asking}
           onOpenChange={setAsking}
           onConfirm={() => remove.mutate(message.id, said('Message supprimé'))}
-          title="Supprimer ce message ?"
-          description="Plus personne ne le verra. Sans retour."
-          confirmLabel="Supprimer"
-          variant="danger"
+          question={QUESTIONS.message()}
           loading={remove.isPending}
           trigger={<DeleteKey disabled={busy} />}
         />

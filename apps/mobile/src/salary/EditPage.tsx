@@ -1,3 +1,4 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { payslipDraftOf, payslipFields } from '@capi/shared/payslip-form'
 import { Trash2, Unlink } from 'lucide-react-native'
 import { useState } from 'react'
@@ -69,9 +70,7 @@ export function EditPage({
         disabled={act.busy}
         onPress={() =>
           ask({
-            title: 'Supprimer cette fiche ?',
-            about: 'Le virement et les revenus ne changent pas.',
-            action: 'Supprimer',
+            question: QUESTIONS.payslip(),
             run: () =>
               void act.run(() => removePayslip(payslip.id), 'Fiche supprimée'),
           })
