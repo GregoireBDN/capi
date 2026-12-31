@@ -5,7 +5,7 @@ import {
   INSTALL_TITLES,
   installBack,
   linkShortcut,
-  SHORTCUT_FILES,
+  SHORTCUT_LINKS,
 } from '@capi/shared/capture-setup'
 import type { InstallPhase, ShortcutFile } from '@capi/shared/capture-setup'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -65,7 +65,7 @@ export function useInstall() {
       create.mutate(chosen)
     },
     again: () => create.mutate(days),
-    /** The file is on its way: next, its code. */
+    /** Raccourcis opens on it: next, its code. */
     next: () => setPhase('link'),
   }
 }
@@ -145,7 +145,7 @@ export function InstallStep({
             {CAPTURE_WORDS.link}
           </a>
         ) : (
-          <a href={SHORTCUT_FILES[file]} onClick={install.next}>
+          <a href={SHORTCUT_LINKS[file]} onClick={install.next}>
             <DownloadIcon aria-hidden />
             {CAPTURE_WORDS.install}
           </a>

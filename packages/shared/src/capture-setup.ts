@@ -380,13 +380,18 @@ export const ON_IPHONE = 'À faire sur ton iPhone'
 /** The app that holds the shortcuts and the automations, on an iPhone. */
 export const SHORTCUTS_APP = 'shortcuts://'
 
-/** The signed shortcuts the web app serves, as `.shortcut` files (#1018, #1020). */
-export const SHORTCUT_FILES = {
-  capi: '/shortcuts/Capi.bin',
+/**
+ * Where each shortcut is installed from (#1018, #1020). An iCloud link opens
+ * Raccourcis on « Ajouter le raccourci » at once, where a file goes through
+ * the browser's downloads (the owner, 2026-12-31). The owner shares it from
+ * his Raccourcis, again after each change of the shortcut; it holds no code.
+ */
+export const SHORTCUT_LINKS = {
+  capi: 'https://www.icloud.com/shortcuts/d18df2b414ea4947832778c3dfee6b80',
   image: '/shortcuts/Capi-capture.bin',
 } as const
 
-/** The name iOS gives an installed shortcut: its file's. */
+/** The name iOS gives an installed shortcut: the shared one's. */
 const SHORTCUT_NAMES = { capi: 'Capi', image: 'Capi-capture' } as const
 
 /**
@@ -394,5 +399,5 @@ const SHORTCUT_NAMES = { capi: 'Capi', image: 'Capi-capture' } as const
  * question at its import, which leaves iOS 27's « Ajouter le raccourci »
  * doing nothing, and nothing to copy.
  */
-export const linkShortcut = (file: keyof typeof SHORTCUT_FILES, code: string) =>
+export const linkShortcut = (file: ShortcutFile, code: string) =>
   `${SHORTCUTS_APP}run-shortcut?name=${SHORTCUT_NAMES[file]}&input=text&text=${encodeURIComponent(code)}`

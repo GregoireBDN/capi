@@ -72,7 +72,7 @@ const config = defineConfig(({ mode }) => ({
         // iOS shortcuts (#1821): a file to open, or Safari shows it as text.
         // Kept as `.bin`, since Nitro calls an unknown extension plain text.
         ...Object.fromEntries(
-          ['Capi', 'Capi-capture'].map((name) => [
+          ['Capi-capture'].map((name) => [
             `/shortcuts/${name}.bin`,
             {
               headers: {

@@ -4,7 +4,7 @@ import {
   INSTALL_TITLES,
   installBack,
   linkShortcut,
-  SHORTCUT_FILES,
+  SHORTCUT_LINKS,
 } from '@capi/shared/capture-setup'
 import type { InstallPhase, ShortcutFile } from '@capi/shared/capture-setup'
 import { useQuery } from '@tanstack/react-query'
@@ -21,7 +21,6 @@ import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
-import { openWeb } from '#/nav/open-web'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
@@ -47,7 +46,7 @@ export function useInstall() {
     failure,
     busy: fresh.busy,
     again: fresh.again,
-    /** The file is on its way: next, its code. */
+    /** Raccourcis opens on it: next, its code. */
     next: () => setAsked('link'),
     begin: () => {
       haptic.open()
@@ -140,7 +139,11 @@ export function InstallStep({
           icon={Download}
           label={CAPTURE_WORDS.install}
           onPress={() => {
-            openWeb(SHORTCUT_FILES[file])
+            haptic.open()
+            const link = SHORTCUT_LINKS[file]
+            void Linking.openURL(
+              link.startsWith('/') ? `${ORIGIN}${link}` : link,
+            ).catch(() => undefined)
             install.next()
           }}
         />
