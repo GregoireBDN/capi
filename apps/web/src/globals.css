@@ -643,9 +643,11 @@ html[data-feedback-shot]::view-transition-new(root) {
     --head-key: calc(36px + 0.5rem);
     --head-search: 0px;
     --head-more: 0px;
+    --head-settings: 0px;
     /* The room of the eye, and of the keys that stay before it. */
     --head-end: calc(
-      0.5rem + 36px + 10px + var(--head-search) + var(--head-more)
+      0.5rem + 36px + 10px + var(--head-search) + var(--head-settings) +
+        var(--head-more)
     );
     /* Slow at both ends: a page barely moved shows nothing yet. */
     --fold-own: calc(
@@ -655,10 +657,14 @@ html[data-feedback-shot]::view-transition-new(root) {
   [data-app-shell]:has([data-head-key='search']) {
     --head-search: var(--head-key);
   }
+  [data-app-shell]:has([data-head-key='settings']) {
+    --head-settings: var(--head-key);
+  }
   [data-app-shell]:has([data-page-actions]:not(:empty)) {
     --head-more: var(--head-key);
   }
-  /* The page's figure, or its group's own key, leaves room for the eye. */
+  /* The page's figure, or its group's own key, leaves room for the eye and
+     the wheel. */
   [data-app-shell]:has([data-page-header]:is([data-shows], [data-group])) {
     --head-search: 0px;
     --head-more: 0px;
@@ -728,21 +734,21 @@ html[data-feedback-shot]::view-transition-new(root) {
   /* The discs stand out on the ground as they do on the page. */
   [data-page-folded]
     [data-app-keys]
-    button:not(:active, [aria-expanded='true']) {
+    :is(button, a):not(:active, [aria-expanded='true']) {
     background-color: color-mix(
       in srgb,
       var(--page-head-key) calc(var(--fold-own) * 100%),
       var(--card)
     );
   }
-  [data-app-keys] button,
+  [data-app-keys] :is(button, a),
   [data-page-actions] {
     transition:
       opacity 200ms ease-out,
       visibility 200ms,
       translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  /* Beside the page's figure, the eye alone. */
+  /* Beside the page's figure, the eye and the wheel alone. */
   [data-app-shell]:has([data-page-header][data-shows])
     :is([data-head-key='search'], [data-page-actions]) {
     opacity: 0;
@@ -751,7 +757,7 @@ html[data-feedback-shot]::view-transition-new(root) {
   [data-app-shell]:has([data-page-header][data-shows]):has(
       [data-page-actions]:not(:empty)
     )
-    [data-head-key='eye'] {
+    :is([data-head-key='eye'], [data-head-key='settings']) {
     translate: var(--head-key);
   }
 
@@ -768,7 +774,7 @@ html[data-feedback-shot]::view-transition-new(root) {
   [data-page-folded]:has([data-page-header][data-group]):has(
       [data-page-actions]:not(:empty)
     )
-    [data-head-key='eye'] {
+    :is([data-head-key='eye'], [data-head-key='settings']) {
     translate: calc(var(--fold) * var(--head-key));
     transition: none;
   }
@@ -955,16 +961,26 @@ html[data-feedback-shot]::view-transition-new(root) {
     transition: none !important;
   }
 }
-/* The narrowest phones: no figure beside three keys, the search leaves too. */
+/* The narrowest phones: the title has no room beside three keys, the search
+   leaves too. */
 @media (width < 360px) {
-  [data-app-shell]:has([data-page-actions]:not(:empty)) {
+  [data-app-shell]:has(
+    [data-head-key='settings'],
+    [data-page-actions]:not(:empty)
+  ) {
     --head-search: 0px;
   }
-  [data-page-folded]:has([data-page-actions]:not(:empty))
+  [data-page-folded]:has(
+      [data-head-key='settings'],
+      [data-page-actions]:not(:empty)
+    )
     [data-head-key='search'] {
     opacity: calc(1 - var(--fold) * 2.5);
   }
-  [data-page-folded='done']:has([data-page-actions]:not(:empty))
+  [data-page-folded='done']:has(
+      [data-head-key='settings'],
+      [data-page-actions]:not(:empty)
+    )
     [data-head-key='search'] {
     visibility: hidden;
   }
@@ -983,7 +999,7 @@ html[data-feedback-shot]::view-transition-new(root) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-app-keys] button,
+  [data-app-keys] :is(button, a),
   [data-page-actions],
   [data-page-header][data-folded] :is([data-head-column], [data-head-row]),
   [data-page-header][data-folded] [data-head-field],

@@ -123,6 +123,8 @@ export function Title({
           weight={600}
           accessibilityRole="header"
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
           maxFontSizeMultiplier={TIGHT_TEXT}
           style={{ lineHeight: TITLE.smallLine, letterSpacing: -0.4 }}
         >

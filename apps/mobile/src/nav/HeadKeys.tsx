@@ -1,5 +1,5 @@
-import { router } from 'expo-router'
-import { Eye, EyeOff, Search } from 'lucide-react-native'
+import { router, usePathname } from 'expo-router'
+import { Eye, EyeOff, Search, Settings } from 'lucide-react-native'
 import { useContext } from 'react'
 import type { ComponentProps } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -8,10 +8,14 @@ import type { SharedValue } from 'react-native-reanimated'
 import { toggleDiscreet } from '#/lib/device'
 import { useDiscreet } from '#/lib/discreet'
 import { haptic } from '#/lib/haptics'
+import { isExample } from '#/lib/example'
+import { isSettingsPage } from '#/lib/pages'
+import { useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { RoundKey } from '#/ui/RoundKey'
 import { toast } from '#/ui/Toast'
 import { HeadStateContext } from './head-slot'
+import { openSettings } from './settings-way'
 
 /**
  * A disc of the header, white and raised: on the page, then on the folded
@@ -52,6 +56,29 @@ export function SearchKey() {
       onPress={() => {
         haptic.open()
         router.push('/rechercher')
+      }}
+    />
+  )
+}
+
+/** None in « Voir un exemple » (#1538): the settings are the user's own. */
+export const useHasSettingsKey = () => !isExample(useMe().data)
+
+/**
+ * Réglages, beside the eye on every page (the owner, 2026-12-31: « en haut à
+ * droite, tout le temps »), in blue on the settings pages.
+ */
+export function SettingsKey() {
+  const theme = useTheme()
+  const pathname = usePathname()
+  return (
+    <HeadKey
+      label="Réglages"
+      icon={Settings}
+      ink={isSettingsPage(pathname) ? theme.primary : undefined}
+      onPress={() => {
+        haptic.open()
+        openSettings(pathname)
       }}
     />
   )

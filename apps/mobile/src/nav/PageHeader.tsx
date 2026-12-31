@@ -8,7 +8,12 @@ import { HeadSlot, usePinned } from './head-slot'
 import { BackTile, HeadBar } from './HeadBar'
 import { WholeWords } from './HeadTitle'
 import type { HeadBack, HeadGroup } from './HeadBar'
-import { DiscreetKey, SearchKey } from './HeadKeys'
+import {
+  DiscreetKey,
+  SearchKey,
+  SettingsKey,
+  useHasSettingsKey,
+} from './HeadKeys'
 
 const TILE = 54
 
@@ -57,6 +62,7 @@ export function PageHeader({
    */
   field?: ReactNode
 }) {
+  const settings = useHasSettingsKey()
   const held = useContext(HeadSlot) !== null
   const tile = picture ?? (icon && <PageTile icon={icon} color={color} />)
   usePinned(
@@ -97,6 +103,7 @@ export function PageHeader({
         <>
           {search && <SearchKey />}
           <DiscreetKey />
+          {settings && <SettingsKey />}
         </>
       )}
     </View>

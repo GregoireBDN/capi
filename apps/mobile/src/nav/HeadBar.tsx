@@ -33,11 +33,22 @@ import {
   during,
   unread,
 } from './head-places'
-import { DiscreetKey, HeadDisc, SearchKey } from './HeadKeys'
+import {
+  DiscreetKey,
+  HeadDisc,
+  SearchKey,
+  SettingsKey,
+  useHasSettingsKey,
+} from './HeadKeys'
 import { LineWords, Title, WholeWords } from './HeadTitle'
 
 const FIGURE = { size: 27, narrow: 23, line: 38 }
-export type HeadBack = { label: string; href: Href }
+export type HeadBack = {
+  label: string
+  href: Href
+  /** Instead of the address: Réglages goes back to the page left for it. */
+  go?: () => void
+}
 export type HeadGroup = { tabs: ReactNode; end: ReactNode }
 
 export interface HeadBarProps {
@@ -60,7 +71,7 @@ export interface HeadBarProps {
  * choice, 2026-12-31, #1838): « Capi » and the round keys, then the tile,
  * the title and its month. As the page moves every piece goes to its place
  * on one line, and what the page answers joins it: its big figure, or the
- * day being read and its total. The eye alone stays beside the figure.
+ * day being read and its total. The eye and the wheel alone stay beside it.
  */
 export function HeadBar(props: HeadBarProps) {
   const state = useContext(HeadStateContext)
@@ -104,6 +115,7 @@ function Bar({
   under,
 }: HeadBarProps & HeadState) {
   const { width } = useWindowDimensions()
+  const { settings, kept, searchStays } = useLineKeys(search)
   const [side, setSide] = useState(TILE)
   const [end, setEnd] = useState(0)
   const [drawn, setDrawn] = useState(0)
@@ -116,7 +128,8 @@ function Bar({
       <Keys
         fold={fold}
         search={search}
-        alone={folded && Boolean(group || value)}
+        settings={settings}
+        searchLeaves={folded && (taken > 0 || !searchStays)}
       />
       <Tile fold={fold} side={side} back={back} onSide={setSide}>
         {tile}
@@ -126,7 +139,7 @@ function Bar({
         folded={folded}
         from={EDGE + (tile ? side + 16 : 0)}
         to={from}
-        room={width - from - GAP - endOfLine(taken, search)}
+        room={width - from - GAP - endOfLine(taken, kept, searchStays)}
         endRoom={group ? end + GAP : 0}
         tall={Boolean(under || subtitle)}
         two={said !== null || Boolean(under)}
@@ -136,7 +149,7 @@ function Bar({
         line={<LineWords said={said} under={under} narrow={width < NARROW} />}
       />
       {group && (
-        <End fold={fold} onWidth={setEnd}>
+        <End fold={fold} kept={kept} onWidth={setEnd}>
           {group.end}
         </End>
       )}
@@ -152,17 +165,30 @@ function Bar({
         fold={fold}
         value={folded && value ? value : null}
         most={width * 0.42}
+        kept={kept}
         onWidth={setDrawn}
       />
     </>
   )
 }
 
-/** What the folded line ends with: the eye, what is beside it, the edge. */
-function endOfLine(taken: number, search: boolean): number {
-  const eye = EDGE + KEY * SMALL_KEYS
-  if (taken > 0) return eye + GAP + taken
-  return search ? eye + (KEY + GAP) * SMALL_KEYS : eye
+/** The folded line's keys: the eye and the wheel never leave. */
+function useLineKeys(search: boolean) {
+  const { width } = useWindowDimensions()
+  const settings = useHasSettingsKey()
+  return {
+    settings,
+    /** What the eye and the wheel take. */
+    kept: (settings ? 2 * KEY + GAP : KEY) * SMALL_KEYS,
+    // The narrowest phones: the title has no room beside three keys.
+    searchStays: search && !(settings && width < NARROW),
+  }
+}
+
+/** What the folded line ends with: the edge, the keys, what is before them. */
+function endOfLine(taken: number, keys: number, search: boolean): number {
+  if (taken > 0) return EDGE + keys + GAP + taken
+  return EDGE + keys + (search ? (KEY + GAP) * SMALL_KEYS : 0)
 }
 
 /** « Capi » leaves by the top as the title takes its line. */
@@ -204,12 +230,14 @@ function Leaving({ gone, children }: { gone: boolean; children: ReactNode }) {
 function Keys({
   fold,
   search,
-  alone,
+  settings,
+  searchLeaves,
 }: {
   fold: SharedValue<number>
   search: boolean
-  /** The eye alone, beside the figure. */
-  alone: boolean
+  settings: boolean
+  /** Folded, beside the figure or on the narrowest phones: no room for it. */
+  searchLeaves: boolean
 }) {
   const top = useSafeAreaInsets().top
   const style = useAnimatedStyle(() => ({
@@ -231,11 +259,12 @@ function Keys({
       ]}
     >
       {search && (
-        <Leaving gone={alone}>
+        <Leaving gone={searchLeaves}>
           <SearchKey />
         </Leaving>
       )}
       <DiscreetKey />
+      {settings && <SettingsKey />}
     </Animated.View>
   )
 }
@@ -297,7 +326,8 @@ export function BackTile({
       accessibilityLabel={`Retour à ${back.label}`}
       onPress={() => {
         haptic.key()
-        router.dismissTo(back.href)
+        if (back.go) back.go()
+        else router.dismissTo(back.href)
       }}
     >
       {children}
@@ -337,17 +367,20 @@ function BackBadge() {
 /** What the group offers, at the title's end, then beside the eye. */
 function End({
   fold,
+  kept,
   onWidth,
   children,
 }: {
   fold: SharedValue<number>
+  /** What the keys take at the end of the line. */
+  kept: number
   onWidth: (width: number) => void
   children: ReactNode
 }) {
   const top = useSafeAreaInsets().top
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateX: -(KEY * SMALL_KEYS + GAP) * fold.value },
+      { translateX: -(kept + GAP) * fold.value },
       { translateY: (MIDDLE.line - MIDDLE.whole) * fold.value },
       { scale: during(fold.value, [0, 1], [1, SMALL_KEYS]) },
     ],
@@ -428,11 +461,13 @@ function Figure({
   fold,
   value,
   most,
+  kept,
   onWidth,
 }: {
   fold: SharedValue<number>
   value: string | null
   most: number
+  kept: number
   onWidth: (width: number) => void
 }) {
   const top = useSafeAreaInsets().top
@@ -448,7 +483,7 @@ function Figure({
       onLayout={(event) => onWidth(event.nativeEvent.layout.width)}
       style={{
         position: 'absolute',
-        right: EDGE + KEY * SMALL_KEYS + GAP,
+        right: EDGE + kept + GAP,
         top: top + MIDDLE.line - FIGURE.line / 2,
         height: FIGURE.line,
         maxWidth: most,

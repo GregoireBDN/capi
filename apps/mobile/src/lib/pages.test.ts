@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { menuRows, moduleOff, pageOf } from './pages'
+import { isSettingsPage, menuRows, moduleOff, pageOf } from './pages'
 import type { IsOn } from './pages'
 
 const all: IsOn = () => true
@@ -16,6 +16,16 @@ describe('pageOf', () => {
   })
   it('does not take a longer name for a sub-page', () => {
     expect(pageOf('/budgets')).toBeUndefined()
+  })
+})
+
+describe('isSettingsPage', () => {
+  it('holds Réglages and the pages it opens', () => {
+    expect(isSettingsPage('/settings')).toBe(true)
+    expect(isSettingsPage('/settings/security')).toBe(true)
+    expect(isSettingsPage('/rules/overlaps')).toBe(true)
+    expect(isSettingsPage('/menu')).toBe(false)
+    expect(isSettingsPage('/budget')).toBe(false)
   })
 })
 
