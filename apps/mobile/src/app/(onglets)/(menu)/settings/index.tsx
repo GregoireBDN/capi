@@ -10,6 +10,7 @@ import { queryClient, signOut, useMe } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
+import { leaveSettings } from '#/nav/settings-way'
 import { AccountDisc } from '#/settings/AccountDisc'
 import { pushHereQuery } from '#/notifications/queries'
 import { SettingsBlocks } from '#/settings/SettingsBlocks'
@@ -46,7 +47,7 @@ export default function SettingsPage() {
       <PageHeader
         title="Réglages"
         icon={Settings}
-        back={{ label: 'Menu', href: '/menu' }}
+        back={{ label: 'la page d’avant', href: '/', go: leaveSettings }}
       />
       <View style={{ gap: 18 }}>
         {me && (

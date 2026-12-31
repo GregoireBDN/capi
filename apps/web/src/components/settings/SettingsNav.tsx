@@ -18,15 +18,10 @@ import { ChevronLeftIcon } from 'lucide-react'
 import type { UserDto } from '#/api/types.gen'
 import { RAIL_ROW } from '#/components/app-shell'
 import { Glyph } from '#/components/shared'
+import type { PageBefore } from '#/lib/page-before-settings'
 import { ROUTES } from '#/lib/routes'
 import { SETTING_ROUTES } from './settings-icons'
 import { useSecurityValue, useSettingBlocks } from './use-settings'
-
-/** The page left for Réglages, as it was (its month, its filters). */
-export interface PageBefore {
-  to: string
-  search?: Record<string, unknown>
-}
 
 /** Folded, the icons scroll too in a very low window. */
 const LIST =
