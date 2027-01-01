@@ -12,17 +12,16 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 export function backDepth(
   step: WelcomeStep,
   another: WelcomeAccountKind | undefined,
-  month = true,
 ): number {
   let depth = 0
   let at = step
   for (;;) {
-    const before = welcomeStepBefore(at, another, month)
+    const before = welcomeStepBefore(at, another)
     if (!before) break
     depth += 1
     at = before
   }
-  return at === 'ways' ? depth : depth + 1
+  return at === 'demo' ? depth : depth + 1
 }
 
 const depthOf = (state: unknown): number =>
@@ -76,20 +75,17 @@ export function useBackKey(depth: number, onBack: () => boolean) {
 export function useWelcomeBack({
   step,
   another,
-  month,
   busy,
   show,
 }: {
   step: WelcomeStep
   /** The kind of the account being added after the first. */
   another: WelcomeAccountKind | undefined
-  /** « Ton mois » was shown (not after a typed balance). */
-  month: boolean
   busy: boolean
   show: (before: WelcomeStep) => void
 }) {
-  useBackKey(backDepth(step, another, month), () => {
-    const before = busy ? null : welcomeStepBefore(step, another, month)
+  useBackKey(backDepth(step, another), () => {
+    const before = busy ? null : welcomeStepBefore(step, another)
     if (before) show(before)
     return before !== null
   })

@@ -111,6 +111,20 @@ export function deckKept(
   return kept
 }
 
+/**
+ * The answers of someone who chose before and comes back (from « Tu as », or
+ * from the bank's pages, which the welcome does not outlive): what is on,
+ * then what was answered here.
+ */
+export const deckChosen = (
+  cards: readonly DeckCard[],
+  answers: DeckAnswers,
+  on: (id: ModuleId) => boolean,
+): DeckAnswers => ({
+  ...Object.fromEntries(cards.map(({ id }) => [id, on(id)])),
+  ...answers,
+})
+
 /** The first card without an answer; past the last one, the list of all. */
 export function deckStart(
   cards: readonly DeckCard[],
@@ -130,14 +144,3 @@ export const deckLine = (card: DeckCard): string =>
 
 /** How far a card is pulled, in points, for the swipe to be an answer. */
 export const DECK_SWIPE = 90
-
-/** The month shown on the tilted phone of « Voir un exemple », made up. */
-export const EXAMPLE_PEEK = {
-  label: 'Dépensé en décembre',
-  cents: 148_200,
-  rows: [
-    { icon: 'home', tone: 'chart1', label: 'Logement', cents: 64_000 },
-    { icon: 'cart', tone: 'chart2', label: 'Courses', cents: 31_200 },
-    { icon: 'fun', tone: 'chart5', label: 'Sorties', cents: 14_800 },
-  ],
-} as const

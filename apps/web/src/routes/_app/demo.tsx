@@ -1,8 +1,21 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { GuidedDemo } from '#/components/guided-demo'
+import { iris } from '#/lib/iris'
+import { ROUTES } from '#/lib/routes'
 
-/** « Voir un exemple » (#1913): Capi shown gesture by gesture. */
+/** The welcome's demo (#1913) at an address of its own, to see it again. */
 export const Route = createFileRoute('/_app/demo')({
   head: () => ({ meta: [{ title: 'Exemple · Capi' }] }),
-  component: GuidedDemo,
+  component: DemoPage,
 })
+
+function DemoPage() {
+  const navigate = useNavigate()
+  return (
+    <GuidedDemo
+      onLeave={() =>
+        iris(() => navigate({ to: ROUTES.welcome, replace: true }))
+      }
+    />
+  )
+}

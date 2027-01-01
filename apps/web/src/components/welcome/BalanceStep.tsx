@@ -4,24 +4,20 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import { BigAmountField } from '#/components/amount'
-import {
-  WELCOME_KIND_NAMES,
-  firstAccountOf,
-  kindTakesStatement,
-} from '@capi/shared/welcome'
+import { WELCOME_KIND_NAMES, kindTakesStatement } from '@capi/shared/welcome'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import { accountErrorMessage } from '#/components/account-core'
 import { BankGuideList, BankGuideMark } from '#/components/bank-guide'
 import type { GuideChoice } from '#/components/bank-guide'
 import { forgetModules } from '#/lib/module-guard'
-import { anotherAccount, makeAccount } from './first-account'
+import { anotherAccount, bankAccount } from './first-account'
 import { StepTitle } from './parts'
 
 /**
  * « Taper mon solde »: the bank first (« Ta banque ? », the owner,
  * 2026-12-30), then one figure, and the account is made for the user at
  * that bank, followed by its balance alone (« Solde seul », #775): no
- * form, no file. `another`: an account added after the first, of the kind
+ * form, no file. `another`: an account of the kind
  * chosen, no bank asked; an investment's figure is its value today.
  * « Retour » goes one screen back.
  */
@@ -51,8 +47,9 @@ export function BalanceStep({
     mutationFn: (balanceCents: number) =>
       another
         ? anotherAccount(queryClient, another, balanceCents)
-        : makeAccount(queryClient, {
-            ...firstAccountOf(known?.name),
+        : bankAccount(queryClient, {
+            kind: 'checking',
+            bank: known?.name,
             balanceCents,
           }),
     onSuccess: async () => {

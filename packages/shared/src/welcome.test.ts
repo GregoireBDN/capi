@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   foundAccountsNamed,
+  welcomeAddStep,
   welcomeBankFeeds,
   welcomeFoundAccounts,
   WELCOME_WAIT_MS,
   welcomeStillWaits,
   anotherAccountName,
-  firstAccountOf,
   kindTakesStatement,
   foundLines,
   monthParts,
@@ -69,23 +69,6 @@ const summary: WelcomeSummary = {
   savedCents: 23_000,
   suggested: ['subscriptions', 'envelopes'],
 }
-
-describe('firstAccountOf', () => {
-  it('makes the checking account at the bank chosen', () => {
-    expect(firstAccountOf('CIC')).toEqual({
-      name: 'Compte courant',
-      type: 'checking',
-      institution: 'CIC',
-    })
-  })
-
-  it('names no bank for « Autre banque »', () => {
-    expect(firstAccountOf(undefined)).toEqual({
-      name: 'Compte courant',
-      type: 'checking',
-    })
-  })
-})
 
 describe('the preview of a first statement', () => {
   it('is confirmed from the welcome when nothing is to decide', () => {
@@ -259,54 +242,48 @@ describe('welcomeBankFeeds', () => {
 })
 
 describe('welcomeStepBefore', () => {
-  it('goes back to the first screen from its ways', () => {
-    expect(welcomeStepBefore('bank', undefined)).toBe('ways')
-    expect(welcomeStepBefore('guide', undefined)).toBe('ways')
-    expect(welcomeStepBefore('accounts', undefined)).toBe('ways')
-    expect(welcomeStepBefore('balance', undefined)).toBe('ways')
+  it('goes back to the ways of a checking account from each', () => {
+    for (const step of ['bank', 'guide', 'accounts', 'balance'] as const)
+      expect(welcomeStepBefore(step, undefined)).toBe('ways')
   })
 
-  it('goes back to « Tu as » from another account, to the needs from there', () => {
-    expect(welcomeStepBefore('another', 'savings')).toBe('worth')
+  it('goes back to the accounts, to the needs, then to the demo', () => {
     expect(welcomeStepBefore('balance', 'savings')).toBe('another')
     // Only a bank account has two ways to go back to.
     expect(welcomeStepBefore('balance', 'brokerage')).toBe('worth')
     expect(welcomeStepBefore('balance', 'meal_voucher')).toBe('worth')
+    for (const step of ['ways', 'another', 'name', 'assistant'] as const)
+      expect(welcomeStepBefore(step, undefined)).toBe('worth')
     expect(welcomeStepBefore('worth', 'savings')).toBe('needs')
-    expect(welcomeStepBefore('needs', undefined)).toBe('month')
-    // Begun with a typed balance: no month to go back to.
-    expect(welcomeStepBefore('needs', undefined, false)).toBeNull()
+    expect(welcomeStepBefore('needs', undefined)).toBe('demo')
   })
 
   it('goes back through the assistants from the recovery key (#1568)', () => {
     expect(welcomeStepBefore('key', undefined)).toBe('assistant')
     expect(welcomeStepBefore('connect', undefined)).toBe('assistant')
-    expect(welcomeStepBefore('assistant', undefined)).toBe('worth')
   })
 
   it('leaves the others to their keys', () => {
-    expect(welcomeStepBefore('ways', undefined)).toBeNull()
-    expect(welcomeStepBefore('reading', undefined)).toBeNull()
-    expect(welcomeStepBefore('month', undefined)).toBeNull()
+    for (const step of ['demo', 'reading', 'month'] as const)
+      expect(welcomeStepBefore(step, undefined)).toBeNull()
+  })
+})
+
+describe('welcomeAddStep', () => {
+  it('asks where the operations come from for a bank account only', () => {
+    expect(welcomeAddStep('checking')).toBe('ways')
+    expect(welcomeAddStep('savings')).toBe('another')
+    expect(welcomeAddStep('brokerage')).toBe('balance')
   })
 })
 
 describe('welcomeDot', () => {
   it('lights the dot of each screen', () => {
-    expect(welcomeDot('ways', false)).toBe(1)
-    expect(welcomeDot('reading', false)).toBe(2)
-    expect(welcomeDot('month', false)).toBe(2)
-    expect(welcomeDot('needs', false)).toBe(3)
-    expect(welcomeDot('worth', false)).toBe(4)
-    expect(welcomeDot('key', false)).toBe(4)
-  })
-
-  it('keeps another account on « Tu as », whatever its screen', () => {
-    expect(welcomeDot('balance', true)).toBe(4)
-    expect(welcomeDot('reading', true)).toBe(4)
-    // Back to the needs after one was added.
-    expect(welcomeDot('needs', true)).toBe(3)
-    expect(welcomeDot('assistant', true)).toBe(4)
-    expect(welcomeDot('key', true)).toBe(4)
+    expect(welcomeDot('demo')).toBe(1)
+    expect(welcomeDot('needs')).toBe(2)
+    for (const step of ['worth', 'ways', 'reading', 'month', 'name'] as const)
+      expect(welcomeDot(step)).toBe(3)
+    expect(welcomeDot('assistant')).toBe(4)
+    expect(welcomeDot('key')).toBe(4)
   })
 })

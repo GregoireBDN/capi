@@ -197,6 +197,8 @@ describe('blockages', () => {
 describe('welcomeLeftAt', () => {
   it('names each screen of the welcome', () => {
     const steps = [
+      'demo',
+      'name',
       'ways',
       'guide',
       'bank',

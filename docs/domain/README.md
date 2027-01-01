@@ -39,7 +39,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`auth-and-sessions.md`](auth-and-sessions.md)       | Sessions and cookies, passkeys, personal access tokens, remote MCP OAuth, SSR session renewal                          |
 | [`emails.md`](emails.md)                             | Sending emails: one path, plain text, inline logo, retries, health, the test email, privacy                            |
 | [`notifications.md`](notifications.md)               | Web Push and email notifications: one way out, quiet hours, digest, reminders, devices                                 |
-| [`guided-demo.md`](guided-demo.md)                   | « Voir un exemple »: the seven gestures played by themselves, their script, the made-up assistant                      |
+| [`guided-demo.md`](guided-demo.md)                   | The demo the welcome opens on: the seven gestures played by themselves, their script, the made-up assistant            |
 | [`example.md`](example.md)                           | « Voir un exemple »: the example account apart, its pass, the blue frame                                               |
 | [`invitations.md`](invitations.md)                   | Invitations from the admin, the `/inscription` sign-up page, the first-run screen                                      |
 | [`web-conventions.md`](web-conventions.md)           | Index of the three web files below                                                                                     |

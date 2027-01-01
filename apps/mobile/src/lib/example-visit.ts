@@ -1,7 +1,7 @@
 import { exampleControllerEnter, exampleControllerLeave } from '#/api'
 import { setLookingAtExample } from './example'
 import { queryClient } from './queries'
-import { welcomeNext } from './welcome'
+import { welcomeNext, welcomeReached, welcomeReachedAt } from './welcome'
 
 /**
  * Opens the example (#1538): the API hands the pass, then everything is
@@ -18,6 +18,7 @@ export async function seeExample(): Promise<void> {
 export async function leaveExample(): Promise<void> {
   await exampleControllerLeave<true>().catch(() => undefined)
   setLookingAtExample(false)
+  if (!welcomeReachedAt()) welcomeReached('needs')
   welcomeNext()
   await queryClient.resetQueries()
 }

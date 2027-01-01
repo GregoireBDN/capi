@@ -58,46 +58,50 @@ export function worthParts(
   })).filter(({ value }) => value > 0)
 }
 
-/** One line under the total: a kind, and what is already there. */
+/** What « Tu as » reads of an account to list it. */
+export interface HeldAccount extends WorthAccount {
+  /** The day its balance is known at; null without any data. */
+  balanceDate: string | null
+}
+
+/**
+ * Made for a statement then dropped: a bank account with nothing in it. It
+ * is not listed, and the next statement of its kind goes to it.
+ */
+export const isEmptyBankAccount = ({ type, balanceDate }: HeldAccount) =>
+  (type === 'checking' || type === 'savings') && balanceDate === null
+
+/** The accounts already there, in the order of the kinds, each one a line. */
+export function worthHeld<TAccount extends HeldAccount>(
+  accounts: readonly TAccount[],
+): TAccount[] {
+  const place = (type: AccountKind) =>
+    (WELCOME_ACCOUNT_KINDS as readonly string[]).indexOf(type)
+  return accounts
+    .filter((account) => !isEmptyBankAccount(account))
+    .sort((a, b) => place(a.type) - place(b.type))
+}
+
+/** The family an account is in, its colour in the bar. */
+export const worthFamily = (type: AccountKind): WorthFamily => FAMILY[type]
+
+/** One line to add an account: a kind, as many times as one has some. */
 export interface WorthLine {
   kind: WelcomeAccountKind
   label: string
-  /** An account of that kind is there. */
-  added: boolean
-  /** What it holds; null without one, or while its value is unknown. */
-  cents: number | null
 }
 
 /**
- * The kinds one a line. The first checking account is the one the welcome
- * started with: it is in the total, and its line is for another.
- */
-export function worthLines(accounts: readonly WorthAccount[]): WorthLine[] {
-  return WELCOME_ACCOUNT_KINDS.map((kind) => {
-    const all = accounts.filter(({ type }) => type === kind)
-    const own = kind === 'checking' ? all.slice(1) : all
-    return {
-      kind,
-      label:
-        kind === 'checking' ? 'Autre compte courant' : WELCOME_KIND_NAMES[kind],
-      added: own.length > 0,
-      cents: own.some(({ balanceCents }) => balanceCents !== null)
-        ? sum(own)
-        : null,
-    }
-  })
-}
-
-/**
- * The lines under their family's name, in the bar's order. The needs are
- * chosen before (the owner, 2027-01-01): a kind of a module left aside
- * (`isHidden`) is not offered, and a family without a line has no name.
+ * The kinds one a line, under their family's name, in the bar's order. The
+ * needs are chosen before (the owner, 2027-01-01): a kind of a module left
+ * aside (`isHidden`) is not offered, and a family without a line has no name.
  */
 export function worthGroups(
-  accounts: readonly WorthAccount[],
   isHidden: (kind: WelcomeAccountKind) => boolean = () => false,
 ): { key: WorthFamily; label: string; lines: WorthLine[] }[] {
-  const lines = worthLines(accounts).filter(({ kind }) => !isHidden(kind))
+  const lines = WELCOME_ACCOUNT_KINDS.filter((kind) => !isHidden(kind)).map(
+    (kind) => ({ kind, label: WELCOME_KIND_NAMES[kind] }),
+  )
   return FAMILY_NAMES.map(([key, label]) => ({
     key,
     label,

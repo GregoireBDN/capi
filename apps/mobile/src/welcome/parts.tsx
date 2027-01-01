@@ -1,5 +1,11 @@
 import type { GlyphName } from '@capi/shared/phosphor.gen'
-import { ArrowRight, Check, ChevronRight, RefreshCw } from 'lucide-react-native'
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Pencil,
+  RefreshCw,
+} from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
@@ -328,6 +334,48 @@ export function Ring({ share }: { share: number }) {
   )
 }
 
+/** What ends a row: what it holds, then what touching it does. */
+function RowEnd({
+  on,
+  amount,
+  renames,
+}: {
+  on: boolean | undefined
+  amount: string | undefined
+  renames: boolean
+}) {
+  const theme = useTheme()
+  return (
+    <>
+      {amount !== undefined && (
+        <T weight={600} tabular>
+          {amount}
+        </T>
+      )}
+      {renames && <Pencil size={17} color={theme.muted} />}
+      {on === undefined && !renames && amount === undefined && (
+        <ChevronRight size={18} color={theme.muted} />
+      )}
+      {on !== undefined && (
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: on ? theme.primary : 'transparent',
+            borderWidth: on ? 0 : 2,
+            borderColor: theme.track,
+          }}
+        >
+          {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
+        </View>
+      )}
+    </>
+  )
+}
+
 /**
  * A choice on one line of a white card (the owner's « Lignes blanches »,
  * 2026-12-28: one blue only): what it is in a disc, its name, then an
@@ -342,6 +390,7 @@ export function PickRow({
   on,
   color,
   added = false,
+  renames = false,
   amount,
   onPress,
 }: {
@@ -357,6 +406,8 @@ export function PickRow({
   color?: string
   /** An account of this kind is there: its disc is filled. */
   added?: boolean
+  /** Touching it changes its name: a pencil, in the arrow's place. */
+  renames?: boolean
   /** What it holds, in the arrow's place. */
   amount?: string
   onPress: () => void
@@ -368,6 +419,7 @@ export function PickRow({
       sink={0.98}
       accessibilityRole={on === undefined ? 'button' : 'checkbox'}
       accessibilityLabel={amount ? `${label}, ${amount}` : label}
+      accessibilityHint={renames ? 'Renommer' : undefined}
       accessibilityState={on === undefined ? undefined : { checked: on }}
       onPress={() => {
         haptic.choice()
@@ -404,28 +456,7 @@ export function PickRow({
       >
         {label}
       </T>
-      {amount !== undefined ? (
-        <T weight={600} tabular>
-          {amount}
-        </T>
-      ) : on === undefined ? (
-        <ChevronRight size={18} color={theme.muted} />
-      ) : (
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: 13,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: on ? theme.primary : 'transparent',
-            borderWidth: on ? 0 : 2,
-            borderColor: theme.track,
-          }}
-        >
-          {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
-        </View>
-      )}
+      <RowEnd on={on} amount={amount} renames={renames} />
     </Press>
   )
 }

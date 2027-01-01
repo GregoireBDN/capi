@@ -1,8 +1,6 @@
-import { uploadErrorMessage } from '@capi/shared/import-errors'
 import { welcomeOffersRecoveryKey } from '@capi/shared/security'
 import {
-  kindTakesStatement,
-  previewNeedsReview,
+  welcomeAddStep,
   welcomeDot,
   welcomeStepBefore,
 } from '@capi/shared/welcome'
@@ -16,12 +14,9 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
-import type { ImportDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { pickFiles } from '#/lib/pick-files'
-import { dataKeyQuery, queryClient, useMe } from '#/lib/queries'
-import { refusal } from '#/lib/refusal'
-import { importQuery } from '#/statements/queries'
+import { GuidedDemo } from '#/demo'
+import { dataKeyQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import {
   takeWelcomeAtMonth,
@@ -29,17 +24,10 @@ import {
   welcomeBack,
   welcomeCloses,
   welcomeOpens,
-  welcomeWaits,
+  welcomeReached,
+  welcomeReachedAt,
 } from '#/lib/welcome'
-import { toastFailed } from '#/ui/Toast'
-import {
-  anotherAccount,
-  cancelStatement,
-  confirmStatement,
-  firstAccountId,
-  readStatement,
-  welcomeSummaryQuery,
-} from '#/welcome/flow'
+import { AccountSteps } from '#/welcome/AccountSteps'
 import { AccountsStep } from '#/welcome/AccountsStep'
 import { AssistantSteps } from '#/welcome/AssistantSteps'
 import { AddStep } from '#/welcome/AddStep'
@@ -48,14 +36,16 @@ import { KeyStep } from '#/welcome/KeyStep'
 import { BlueContext } from '#/welcome/ink'
 import { Layer, OPENING, Screen } from '#/welcome/Stage'
 import type { Origin } from '#/welcome/Stage'
-import { MonthStep, ReadingStep, WaysStep } from '#/welcome/Steps'
+import { MonthStep, ReadingStep } from '#/welcome/Steps'
 import { AsideStep } from '#/welcome/GuideStep'
+import type { NamedAccount } from '#/welcome/NameStep'
 import { NeedsStep } from '#/welcome/NeedsStep'
-import { WorthStep } from '#/welcome/WorthStep'
+import { WorthKeys } from '#/welcome/WorthStep'
+import { useStatements } from '#/welcome/use-statements'
 import { useWelcomeLeft } from '#/welcome/use-welcome-left'
 
 /** The screens with the most on them: as high as they can, no scroll. */
-const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs', 'assistant'])
+const FULL: ReadonlySet<Step> = new Set(['worth', 'needs', 'assistant'])
 
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
@@ -64,34 +54,41 @@ interface Kept {
 }
 
 /**
+ * Where the welcome opens: « Tes comptes » back from the bank, « Ton mois »
+ * back from a statement confirmed elsewhere, else where it was left.
+ */
+const opensAt = (bankId: string | null): Step =>
+  bankId
+    ? 'accounts'
+    : takeWelcomeAtMonth()
+      ? 'month'
+      : (welcomeReachedAt() ?? 'demo')
+
+/**
  * A new account's first screen (#1537), the web's four steps in the
- * owner's « Plein bleu » (2026-12-27): where the operations come from,
- * « Capi lit » (the import's preview), « Ton mois », « On garde quoi ? », « Tu as » (the other accounts of what
- * was kept, added one at a time), « Demande à ton IA » (#1910), and to end,
- * while none is kept, the recovery key (#1568, `KeyStep`). Every screen
- * opens as a circle from the key just touched; « Passer » leaves at once.
+ * owner's « Plein bleu » (2026-12-27) and his order (2027-01-01): the demo,
+ * which plays at once and can be passed (`GuidedDemo`), « On garde quoi ? »,
+ * then every account from one screen, « Tu as » (`WorthStep`): a statement
+ * goes through « Capi lit » (the import's preview), and the first one tells
+ * « Ton mois ». To end, « Demande à ton IA » (#1910) and, while none is
+ * kept, the recovery key (#1568, `KeyStep`). Every screen opens as a circle
+ * from the key just touched; « Passer » leaves at once.
  */
 export default function Welcome() {
   const theme = useTheme()
-  const me = useMe().data
-  const name = me?.name.trim().split(' ')[0]
   // The welcome ends on the recovery key while none was typed back (#1568).
   const withKey = welcomeOffersRecoveryKey(useQuery(dataKeyQuery).data)
-  // Back from a statement confirmed elsewhere: « Ton mois » at once.
-  // Back from the bank: « Tes comptes », the accounts found there.
+  /** Back from the bank: the one whose accounts are shown. */
   const [bankId, setBankId] = useState(takeWelcomeBank)
   const [shown, setShown] = useState<{ turn: number; step: Step }>(() => ({
     turn: 0,
-    step: bankId ? 'accounts' : takeWelcomeAtMonth() ? 'month' : 'ways',
+    step: opensAt(bankId),
   }))
-  /** The bank's other statements, confirmed one after the other. */
-  const [queue, setQueue] = useState<ImportDetailDto[]>([])
   const [under, setUnder] = useState<Kept | null>(null)
-  const [detail, setDetail] = useState<ImportDetailDto>()
+  /** The kind of the account being added; none for a checking account. */
   const [another, setAnother] = useState<WelcomeAccountKind>()
-  const [busy, setBusy] = useState<'read' | 'confirm' | 'cancel' | null>(null)
-  /** Accounts made for a statement then dropped: used by the next one. */
-  const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
+  /** The account whose name is being changed. */
+  const [naming, setNaming] = useState<NamedAccount>()
   const window = useWindowDimensions()
   const [room, setRoom] = useState({
     width: window.width,
@@ -101,10 +98,11 @@ export default function Welcome() {
   const origin = useRef<Origin | null>(null)
   const drawn = useRef<ReactNode>(null)
   const { step, turn } = shown
-  /** Began with a typed balance: no « Ton mois » to go back to. */
-  const [typed, setTyped] = useState(false)
+  /** « Ton mois » was told: it follows the first statement only. */
+  const [told, setTold] = useState(false)
+  /** What is kept was chosen and saved, here or before it was left. */
+  const [chosen, setChosen] = useState(step !== 'demo' && step !== 'needs')
   const [answers, setAnswers] = useState<DeckAnswers>({})
-  const back: Step = another ? 'worth' : 'ways'
   const tellLeft = useWelcomeLeft(step)
 
   // While it is on screen nothing is offered over it (the recovery key
@@ -126,111 +124,20 @@ export default function Welcome() {
     setShown({ turn: turn + 1, step: next })
   }
   const leave = () => router.back()
-  /**
-   * « Ton mois » after the first statement, « Tu as » after another
-   * account: what Capi found is read afresh once anything was written.
-   */
-  const arrive = (next: Step) => {
-    queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
-    go(next)
-  }
-
-  /** The bank's statements, « Capi lit » for each; none left: `fallback`. */
-  const readNext = (reads: ImportDetailDto[], fallback: Step) => {
-    const next = reads.at(0)
-    const rest = reads.slice(1)
-    if (!next) return arrive(fallback)
-    if (previewNeedsReview(next)) {
-      // Something to decide: the statement's own page, which comes back.
-      queryClient.setQueryData(importQuery(next.id).queryKey, next)
-      welcomeWaits()
-      leave()
-      return router.push(`/import/${next.id}`)
-    }
-    setQueue(rest)
-    setDetail(next)
-    go('reading')
-  }
-
-  const take = async (kind?: WelcomeAccountKind, bank?: string) => {
-    setBusy('read')
-    try {
-      const file = (await pickFiles('statements')).at(0)
-      if (!file) return
-      setAnother(kind)
-      setDetail(undefined)
-      go('reading')
-      let accountId: string
-      if (kind) {
-        spare.current[kind] ??= (await anotherAccount(kind)).id
-        accountId = spare.current[kind]
-      } else accountId = await firstAccountId(bank)
-      const result = await readStatement(file, accountId)
-      if ('unknown' in result) {
-        // Its columns are named in Relevés, where the format is kept.
-        toastFailed('Format inconnu : ajoute-le dans Relevés')
-        welcomeWaits()
-        leave()
-        return router.push('/import')
-      }
-      if (previewNeedsReview(result.read)) {
-        // Something to decide: the statement's own page, never from here.
-        queryClient.setQueryData(
-          importQuery(result.read.id).queryKey,
-          result.read,
-        )
-        welcomeWaits()
-        leave()
-        return router.push(`/import/${result.read.id}`)
-      }
-      setDetail(result.read)
-    } catch (error) {
-      haptic.refused()
-      toastFailed(uploadErrorMessage(refusal(error)))
+  const statements = useStatements({
+    another,
+    told,
+    go,
+    failed: (next) =>
       setShown((now) =>
-        now.step === 'reading' ? { turn: now.turn + 1, step: back } : now,
-      )
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const confirm = async () => {
-    if (!detail) return
-    setBusy('confirm')
-    try {
-      await confirmStatement(detail)
-      haptic.done()
-      // The account now holds its statement: the next one gets its own.
-      if (another) spare.current[another] = undefined
-      readNext(queue, another ? 'worth' : 'month')
-    } catch {
-      haptic.refused()
-      toastFailed('Pas enregistré, réessaie')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const cancel = async () => {
-    if (!detail) return
-    setBusy('cancel')
-    try {
-      await cancelStatement(detail)
-    } catch {
-      // Left pending: Relevés offers to take it up again or drop it.
-    } finally {
-      setBusy(null)
-      if (queue.length > 0) readNext(queue, back)
-      else {
-        setDetail(undefined)
-        go(back)
-      }
-    }
-  }
+        now.step === 'reading' ? { turn: now.turn + 1, step: next } : now,
+      ),
+    leave,
+  })
+  const { detail, busy, take, confirm, cancel } = statements
 
   const swipeBack = () => {
-    const before = busy ? null : welcomeStepBefore(step, another, !typed)
+    const before = busy ? null : welcomeStepBefore(step, another)
     if (!before) return
     haptic.key()
     go(before)
@@ -239,93 +146,102 @@ export default function Welcome() {
   const blue = step !== 'month' && step !== 'worth'
   const node = (
     <BlueContext value={blue}>
-      <Screen
-        step={welcomeDot(step, another !== undefined)}
-        full={FULL.has(step)}
-        onSkip={() => {
-          tellLeft()
-          leave()
-        }}
-      >
-        {step === 'ways' && (
-          <WaysStep
-            name={name}
-            onStatement={() => go('guide')}
-            onBalance={() => {
-              setAnother(undefined)
-              go('balance')
-            }}
-            onBank={() => go('bank')}
-            onExample={() => router.push('/demo')}
-          />
-        )}
-        <AsideStep
-          step={step}
-          reading={busy === 'read'}
-          onFile={(bank) => void take(undefined, bank)}
-          onLinked={(id) => {
-            // The app stayed open behind the bank's sheet: no wait left.
-            welcomeBack(false)
-            setBankId(id)
-            go('accounts')
+      {step === 'demo' ? (
+        <GuidedDemo
+          onLeave={() => {
+            welcomeReached('needs')
+            go('needs')
           }}
-          onBack={() => go('ways')}
         />
-        {step === 'accounts' && bankId && (
-          <AccountsStep
-            bankId={bankId}
-            onReads={(reads) => readNext(reads, 'month')}
+      ) : (
+        <Screen
+          step={welcomeDot(step)}
+          full={FULL.has(step)}
+          foot={step === 'worth' && <WorthKeys onGo={go} />}
+          onSkip={() => {
+            tellLeft()
+            leave()
+          }}
+        >
+          {step === 'needs' && (
+            <NeedsStep
+              answers={answers}
+              onAnswers={setAnswers}
+              chosen={chosen}
+              onBack={() => go('demo')}
+              onDone={() => {
+                setChosen(true)
+                welcomeReached('worth')
+                go('worth')
+              }}
+            />
+          )}
+          <AccountSteps
+            step={step}
+            naming={naming}
+            onAdd={(kind) => {
+              setAnother(kind === 'checking' ? undefined : kind)
+              go(welcomeAddStep(kind))
+            }}
+            onName={(account) => {
+              setNaming(account)
+              go('name')
+            }}
+            onGo={go}
+          />
+          <AsideStep
+            step={step}
+            reading={busy === 'read'}
+            onFile={(bank) => void take(bank)}
+            onLinked={(id) => {
+              // The app stayed open behind the bank's sheet: no wait left.
+              welcomeBack(false)
+              setBankId(id)
+              go('accounts')
+            }}
             onBack={() => go('ways')}
           />
-        )}
-        <AddStep
-          step={step}
-          kind={another}
-          reading={busy === 'read'}
-          onFile={() => void take(another)}
-          onDone={() => {
-            if (!another) setTyped(true)
-            arrive(another ? 'worth' : 'needs')
-          }}
-          onGo={go}
-        />
-        {step === 'reading' && (
-          <ReadingStep
-            detail={detail}
-            confirming={busy === 'confirm'}
-            cancelling={busy === 'cancel'}
-            onConfirm={() => void confirm()}
-            onCancel={() => void cancel()}
+          {step === 'accounts' && bankId && (
+            <AccountsStep
+              bankId={bankId}
+              onReads={statements.readAll}
+              onBack={() => go('ways')}
+            />
+          )}
+          <AddStep
+            step={step}
+            kind={another}
+            reading={busy === 'read'}
+            onFile={() => void take()}
+            onDone={() => statements.arrive('worth')}
+            onGo={go}
           />
-        )}
-        {step === 'month' && <MonthStep onDone={() => go('needs')} />}
-        {step === 'needs' && (
-          <NeedsStep
-            answers={answers}
-            onAnswers={setAnswers}
-            month={!typed}
-            onBack={() => go('month')}
-            onDone={() => go('worth')}
+          {step === 'reading' && (
+            <ReadingStep
+              detail={detail}
+              confirming={busy === 'confirm'}
+              cancelling={busy === 'cancel'}
+              onConfirm={() => void confirm()}
+              onCancel={() => void cancel()}
+            />
+          )}
+          {step === 'month' && (
+            <MonthStep
+              onDone={() => {
+                setTold(true)
+                go('worth')
+              }}
+            />
+          )}
+          <AssistantSteps
+            step={step}
+            last={!withKey}
+            onGo={go}
+            onDone={withKey ? () => go('key') : leave}
           />
-        )}
-        {step === 'worth' && (
-          <WorthStep
-            onKind={(kind) => {
-              setAnother(kind)
-              go(kindTakesStatement(kind) ? 'another' : 'balance')
-            }}
-            onBack={() => go('needs')}
-            onDone={() => go('assistant')}
-          />
-        )}
-        <AssistantSteps
-          step={step}
-          last={!withKey}
-          onGo={go}
-          onDone={withKey ? () => go('key') : leave}
-        />
-        {step === 'key' && <KeyStep onDone={leave} />}
-      </Screen>
+          {step === 'key' && <KeyStep onDone={leave} />}
+        </Screen>
+      )}
     </BlueContext>
   )
   drawn.current = node
@@ -353,7 +269,8 @@ export default function Welcome() {
       <Layer key={turn} origin={turn === 0 ? null : origin.current} {...room}>
         {node}
       </Layer>
-      <EdgeSwipe onBack={swipeBack} />
+      {/* The demo has a swipe of its own, from a gesture to the one before. */}
+      {step !== 'demo' && <EdgeSwipe onBack={swipeBack} />}
     </View>
   )
 }

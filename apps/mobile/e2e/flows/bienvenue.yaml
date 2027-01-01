@@ -1,10 +1,11 @@
 # The welcome (#1537), as an invited friend lives it: the account made with
-# the demo data's invitation, then the four steps. A statement is dropped
-# (`premier-releve.csv`, the web's made-up one, put in the phone's files by
-# `screenshots.sh`), « Capi lit » shows what it read and « Continuer »
-# confirms it, « Ton mois », « On garde quoi ? », an investment added by
-# its value, « Demande à ton IA », the recovery key's screen put off (#1568), and the dashboard. The invitation is spent by it: a second pass
-# needs the demo data made again (`screenshots.sh` does it before dark mode).
+# the demo data's invitation, then the four steps: the demo which opens by
+# itself, « On garde quoi ? », the accounts from one screen (a statement,
+# `premier-releve.csv`, the web's made-up one, put in the phone's files by
+# `screenshots.sh`: « Capi lit », « Ton mois »; an investment by its value),
+# « Demande à ton IA », then the recovery key's screen put off (#1568) and
+# the dashboard. The invitation is spent by it: a second pass needs the demo
+# data made again (`screenshots.sh` does it before dark mode).
 appId: ${APP_ID}
 ---
 - launchApp:
@@ -79,50 +80,67 @@ appId: ${APP_ID}
           timeout: 20000
           optional: true
 
-# 1. Where the operations come from: the three ways on one screen, and
-# nothing over it.
-- extendedWaitUntil:
-    visible: 'Déposer un relevé'
-    timeout: 60000
-- extendedWaitUntil:
-    visible: 'Relier ma banque.*'
-    timeout: 30000
-- waitForAnimationToEnd
-- takeScreenshot: bienvenue-1-chemins
-
-# « Voir un exemple » (#1913): a gesture under way, the next one which comes
-# by itself, « Suivant » to the last screen, then « Quitter » in the middle
-# of a gesture, which leads back to the three ways.
-- tapOn: 'Voir un exemple'
+# 1. The demo opens by itself (#1913): a gesture under way, the next one
+# which comes by itself, « Suivant » to the last screen, then « Passer » in
+# the middle of a gesture.
 - extendedWaitUntil:
     visible: 'Donne ton relevé.*'
-    timeout: 30000
-- takeScreenshot: bienvenue-1-exemple-geste
+    timeout: 60000
+- takeScreenshot: bienvenue-1-demo-geste
 - extendedWaitUntil:
     visible: 'Pose ta question.*'
     timeout: 60000
-- takeScreenshot: bienvenue-1-exemple-question
+- takeScreenshot: bienvenue-1-demo-question
 # The steps go on meanwhile: pressed until the end is there.
 - repeat:
     times: 12
     while:
-      notVisible: 'Mettre mes chiffres'
+      notVisible: 'Commencer'
     commands:
       - tapOn:
           text: 'Suivant'
           optional: true
 - extendedWaitUntil:
-    visible: 'Mettre mes chiffres'
+    visible: 'Commencer'
     timeout: 30000
-- takeScreenshot: bienvenue-1-exemple-fin
+- takeScreenshot: bienvenue-1-demo-fin
 - tapOn: 'Revoir la démo'
 - extendedWaitUntil:
     visible: 'Donne ton relevé.*'
     timeout: 30000
-- tapOn: 'Quitter'
+- tapOn: 'Passer'
+
+# 2. « On garde quoi ? », before any account: one card at a time, then what is kept.
 - extendedWaitUntil:
-    visible: 'Déposer un relevé'
+    visible: 'On garde quoi.*'
     timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-2-besoins
+- repeat:
+    times: 12
+    while:
+      visible: 'On garde quoi.*'
+    commands:
+      - tapOn: 'Oui'
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Tu gardes.*'
+    timeout: 30000
+- takeScreenshot: bienvenue-2-gardees
+- tapOn: 'Continuer'
+
+# 3. Every account from one screen. A checking account: its three ways.
+- extendedWaitUntil:
+    visible: 'Ajoute tes comptes'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-3-comptes
+- tapOn: 'Compte courant'
+- extendedWaitUntil:
+    visible: 'Relier ma banque.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-3-chemins
 
 # The bank is asked first, then where its file is; who has it goes on.
 - tapOn: 'Déposer un relevé'
@@ -130,15 +148,15 @@ appId: ${APP_ID}
     visible: 'Ta banque.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-1-ta-banque
+- takeScreenshot: bienvenue-3-ta-banque
 - tapOn: 'CIC.*'
 - extendedWaitUntil:
     visible: 'J.ai déjà mon fichier'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-1-ou-est-le-fichier
+- takeScreenshot: bienvenue-3-ou-est-le-fichier
 
-# 2. « Capi lit »: the preview, nothing written yet.
+# « Capi lit »: the preview, nothing written yet.
 - tapOn: 'J.ai déjà mon fichier'
 - runFlow:
     file: choisir-fichier.yaml
@@ -148,7 +166,7 @@ appId: ${APP_ID}
     visible: 'Annuler'
     timeout: 90000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-2-capi-lit
+- takeScreenshot: bienvenue-3-capi-lit
 # « Pas enregistré, réessaie » on a busy Mac (#1795): again, as a user would.
 - repeat:
     times: 6
@@ -163,7 +181,7 @@ appId: ${APP_ID}
           timeout: 30000
           optional: true
 
-# 3. « Ton mois », on the pale page.
+# « Ton mois », after the first statement, on the pale page.
 - extendedWaitUntil:
     visible: 'Dépensé.*'
     timeout: 90000
@@ -172,57 +190,49 @@ appId: ${APP_ID}
 
 - tapOn: 'Continuer'
 
-# 4. « On garde quoi ? », before the accounts: one card at a time, then what is kept.
-- extendedWaitUntil:
-    visible: 'On garde quoi.*'
-    timeout: 30000
-- waitForAnimationToEnd
-- takeScreenshot: bienvenue-4-besoins
-- repeat:
-    times: 12
-    while:
-      visible: 'On garde quoi.*'
-    commands:
-      - tapOn: 'Oui'
-      - waitForAnimationToEnd
-- extendedWaitUntil:
-    visible: 'Tu gardes.*'
-    timeout: 30000
-- takeScreenshot: bienvenue-4-gardees
-- tapOn: 'Continuer'
-
-# « Tu as »: another account, one at a time, an investment by its value.
+# « Tu as »: what is there, and the rest to add, an investment by its value.
 - extendedWaitUntil:
     visible: 'Tu as aussi.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-5-tu-as
+- takeScreenshot: bienvenue-4-tu-as
 - tapOn: 'PEA'
 - extendedWaitUntil:
     visible: 'Valeur, PEA'
     timeout: 30000
 - inputText: '8000'
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-5-valeur
+- takeScreenshot: bienvenue-4-valeur
 - tapOn: 'Continuer'
 - extendedWaitUntil:
     visible: 'PEA, 8.000.*'
     timeout: 90000
 - waitForAnimationToEnd
+# An account already there, touched: its name.
+- tapOn: 'PEA, 8.000.*'
+- extendedWaitUntil:
+    visible: 'Son nom'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-4-son-nom
+- tapOn: 'Retour'
+- extendedWaitUntil:
+    visible: 'Tu as aussi.*'
+    timeout: 30000
 - tapOn: 'Continuer'
 
-# « Demande à ton IA »: Claude's steps, then on.
+# 4. « Demande à ton IA »: Claude's steps, then on.
 - extendedWaitUntil:
     visible: 'Demande à ton IA'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-6-ton-ia
+- takeScreenshot: bienvenue-5-ton-ia
 - tapOn: 'Claude'
 - extendedWaitUntil:
     visible: 'Relie Claude'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-6-relie-claude
+- takeScreenshot: bienvenue-5-relie-claude
 - tapOn: 'Continuer'
 
 # The recovery key, the welcome's last screen (#1568): why, then « Plus
@@ -231,11 +241,11 @@ appId: ${APP_ID}
     visible: 'Et si tu oublies ton mot de passe.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-7-cle-de-secours
+- takeScreenshot: bienvenue-6-cle-de-secours
 - tapOn: 'Plus tard'
 - extendedWaitUntil:
     visible: 'Tableau de bord'
     timeout: 60000
 - waitForAnimationToEnd
 - assertNotVisible: 'Créer mon code'
-- takeScreenshot: bienvenue-8-tableau
+- takeScreenshot: bienvenue-7-tableau

@@ -24,7 +24,7 @@ import { Stage } from './Stage'
 import { DEVICE, useDemo } from './use-demo'
 
 /**
- * « Voir un exemple », guided (#1913, the owner's « Petit téléphone sur
+ * The demo the welcome opens on, guided (#1913, the owner's « Petit téléphone sur
  * fond bleu », 2027-01-01), as on the web on a phone: gestures of Capi that
  * play one after the other, made by a finger. Words on top, Capi in small
  * under them, the two keys at the foot, all of it on the screen.
@@ -36,7 +36,6 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
   const back = () => {
     if (ended) open(play.step)
     else if (play.step > 0) open(play.step - 1)
-    else onLeave()
   }
   return (
     <View style={{ flex: 1, backgroundColor: ink.page, overflow: 'hidden' }}>
@@ -60,10 +59,15 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
             <TopKeys onAgain={() => open(play.step)} onLeave={onLeave} />
             <Words key={`said-${play.step}`} step={play.step} />
             <Room play={play} turn={turn} />
-            <KeyPair
-              back={<PaleKey label={DEMO_KEYS.back} onPress={back} />}
-              on={<NextKey onPress={next} />}
-            />
+            {/* Nothing before the first gesture: « Passer » is what leaves. */}
+            {play.step > 0 ? (
+              <KeyPair
+                back={<PaleKey label={DEMO_KEYS.back} onPress={back} />}
+                on={<NextKey onPress={next} />}
+              />
+            ) : (
+              <NextKey onPress={next} />
+            )}
           </>
         )}
       </View>
@@ -114,7 +118,7 @@ function Filled({ ms }: { ms: number }) {
   )
 }
 
-/** « Revoir », the gesture from its start, and « Quitter ». */
+/** « Revoir », the gesture from its start, and « Passer ». */
 function TopKeys({
   onAgain,
   onLeave,

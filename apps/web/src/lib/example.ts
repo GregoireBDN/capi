@@ -1,6 +1,7 @@
 import { exampleControllerEnter, exampleControllerLeave } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
+import { welcomeReached, welcomeReachedAt } from '#/lib/welcome-resume'
 
 /**
  * « Voir un exemple » (#1538): Capi full of example figures, apart from
@@ -53,8 +54,9 @@ export async function seeExample(): Promise<void> {
   window.location.assign(ROUTES.dashboard)
 }
 
-/** « Mettre mes chiffres »: back to the welcome's three ways. */
+/** « Mettre mes chiffres »: back to the welcome, the demo seen. */
 export async function leaveExample(): Promise<void> {
   await exampleControllerLeave({ throwOnError: false })
+  if (!welcomeReachedAt()) welcomeReached('needs')
   window.location.assign(ROUTES.welcome)
 }

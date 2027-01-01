@@ -31,7 +31,12 @@ function Kept(props: { onBack: () => void; onDone: () => void }) {
     <>
       <button onClick={() => setShown(!shown)}>Aller et venir</button>
       {shown && (
-        <NeedsStep month answers={answers} onAnswers={setAnswers} {...props} />
+        <NeedsStep
+          chosen={false}
+          answers={answers}
+          onAnswers={setAnswers}
+          {...props}
+        />
       )}
     </>
   )

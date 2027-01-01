@@ -260,8 +260,8 @@ export function NeedCards({
   /** What was answered: a card taken back says its own. */
   answers: DeckAnswers
   onAnswer: (yes: boolean) => void
-  /** The card before, or the screen before the first one, if any. */
-  onBack?: () => void
+  /** The card before, or the screen before the first one. */
+  onBack: () => void
 }) {
   const still = useReducedMotion()
   const window = useWindowDimensions()
@@ -304,19 +304,17 @@ export function NeedCards({
       <Foot>
         {/* The way back on the left; an answer given before keeps its tick. */}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {onBack && (
-            <View style={{ flex: 1 }}>
-              <Key
-                quiet
-                label="Retour"
-                onPress={() => {
-                  setLeaving(null)
-                  setBack(true)
-                  onBack()
-                }}
-              />
-            </View>
-          )}
+          <View style={{ flex: 1 }}>
+            <Key
+              quiet
+              label="Retour"
+              onPress={() => {
+                setLeaving(null)
+                setBack(true)
+                onBack()
+              }}
+            />
+          </View>
           <View style={{ flex: 1 }}>
             <Key
               second

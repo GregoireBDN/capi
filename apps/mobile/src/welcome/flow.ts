@@ -3,16 +3,13 @@ import { previousDay } from '@capi/shared/days'
 import { EMPTY_CHOICES, buildCommitPayload } from '@capi/shared/import-preview'
 import { isUnrecognisedFormat } from '@capi/shared/import-errors'
 import { moduleOfAccountType } from '@capi/shared/modules'
-import {
-  anotherAccountName,
-  firstAccountOf,
-  kindTakesStatement,
-} from '@capi/shared/welcome'
+import { anotherAccountName, kindTakesStatement } from '@capi/shared/welcome'
+import { isEmptyBankAccount } from '@capi/shared/welcome-worth'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import { queryOptions } from '@tanstack/react-query'
 import { welcomeControllerSummary } from '#/api'
 import type { ImportDetailDto } from '#/api/types.gen'
-import { createAccount, saveSnapshot } from '#/accounts/queries'
+import { createAccount, saveSnapshot, updateAccount } from '#/accounts/queries'
 import type { Asset } from '#/crypto/AssetSearch'
 import { saveHolding } from '#/crypto/queries'
 import type { PickedFile } from '#/lib/pick-files'
@@ -54,25 +51,51 @@ async function makeAccount({ balanceCents, ...account }: NewAccount) {
   return created
 }
 
-/**
- * « Taper mon solde »: the checking account at the bank chosen, followed
- * by its balance.
- */
-export const firstBalance = (balanceCents: number, bank?: string) =>
-  makeAccount({ ...firstAccountOf(bank), balanceCents })
+/** A bank account of its own, named by its kind (« Compte courant 2 »). */
+export async function bankAccount({
+  kind,
+  bank,
+  balanceCents,
+}: {
+  kind: WelcomeAccountKind
+  bank?: string
+  balanceCents?: number
+}) {
+  return makeAccount({
+    name: await nextNameOf(kind),
+    type: kind,
+    ...(bank ? { institution: bank } : {}),
+    balanceCents,
+  })
+}
 
 /**
- * The account a first statement goes to: the user's checking account, made
- * now when there is none yet, at the bank chosen in « Ta banque ? ». A
- * savings account is never guessed.
+ * The account a statement goes to: one of its kind made for a statement
+ * then dropped, still empty, else a new one. `bank`: the one chosen in « Ta
+ * banque ? », a checking account only.
  */
-export async function firstAccountId(bank?: string): Promise<string> {
+export async function statementAccountId(
+  kind: WelcomeAccountKind,
+  bank?: string,
+): Promise<string> {
   const accounts = await queryClient.fetchQuery(accountsQuery)
-  const checking = accounts.find(
-    (account) => takesImports(account) && account.type === 'checking',
+  const empty = accounts.find(
+    (account) =>
+      account.type === kind &&
+      takesImports(account) &&
+      isEmptyBankAccount(account),
   )
-  if (checking) return checking.id
-  return (await makeAccount(firstAccountOf(bank))).id
+  if (!empty) return (await bankAccount({ kind, bank })).id
+  if ((empty.institution ?? undefined) !== bank) {
+    await updateAccount(empty.id, { institution: bank ?? null })
+  }
+  return empty.id
+}
+
+/** « Son nom »: an account of « Tu as » under another name. */
+export async function renameAccount(id: string, name: string) {
+  await updateAccount(id, { name })
+  await refreshAll()
 }
 
 /** The module an account of that kind belongs to, on: its routes need it. */
@@ -98,12 +121,10 @@ async function nextNameOf(kind: WelcomeAccountKind) {
  */
 export async function anotherAccount(
   kind: WelcomeAccountKind,
-  balanceCents?: number,
+  balanceCents: number,
 ) {
+  if (kindTakesStatement(kind)) return bankAccount({ kind, balanceCents })
   const name = await nextNameOf(kind)
-  if (kindTakesStatement(kind) || balanceCents === undefined) {
-    return makeAccount({ name, type: kind, balanceCents })
-  }
   await moduleOnFor(kind)
   const created = await createAccount({ name, type: kind })
   const today = currentDay()

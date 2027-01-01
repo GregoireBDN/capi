@@ -13,7 +13,7 @@ import { invitationCode } from '#/lib/invitation'
 import { signedIn } from '#/lib/queries'
 import { ApiError } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { welcomeNext } from '#/lib/welcome'
+import { welcomeStartsAfresh } from '#/lib/welcome'
 import { useNoAnswer } from '#/lib/use-no-answer'
 import { openWeb } from '#/nav/open-web'
 import { Button } from '#/ui/Button'
@@ -121,7 +121,7 @@ export default function SignUp() {
           onStopped={(now) => setStopped(now ? 0 : null)}
           onSignedUp={async () => {
             haptic.done()
-            welcomeNext()
+            welcomeStartsAfresh()
             await signedIn()
           }}
         />

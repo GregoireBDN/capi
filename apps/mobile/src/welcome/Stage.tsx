@@ -199,6 +199,7 @@ export function Screen({
   onSkip,
   onBack,
   full = false,
+  foot,
   children,
 }: {
   step?: 1 | 2 | 3 | 4
@@ -206,9 +207,10 @@ export function Screen({
   onBack?: () => void
   /** A lot on it: as high as it can, its parts closer. */
   full?: boolean
+  /** The keys of a screen that scrolls: they stay under it. */
+  foot?: ReactNode
   children: ReactNode
 }) {
-  const theme = useTheme()
   const ink = useInk()
   const insets = useSafeAreaInsets()
   return (
@@ -224,7 +226,7 @@ export function Screen({
             maxWidth: WIDEST,
             paddingHorizontal: 20,
             paddingTop: insets.top + 6,
-            paddingBottom: insets.bottom + 10,
+            paddingBottom: foot ? 12 : insets.bottom + 10,
           }}
         >
           <View
@@ -287,38 +289,56 @@ export function Screen({
             <View style={{ flexGrow: 0.7, marginBottom: full ? -12 : -16 }} />
             {children}
           </View>
-          {step && (
-            <View
-              accessible
-              accessibilityLabel={`Étape ${step} sur 4`}
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                gap: 6,
-                paddingTop: 16,
-                paddingBottom: 4,
-              }}
-            >
-              {[1, 2, 3, 4].map((dot) => (
-                <View
-                  key={dot}
-                  style={{
-                    height: 6,
-                    width: dot === step ? 22 : 6,
-                    borderRadius: 3,
-                    backgroundColor:
-                      dot === step
-                        ? ink.blue
-                          ? ink.text
-                          : theme.primary
-                        : ink.track,
-                  }}
-                />
-              ))}
-            </View>
-          )}
+          {!foot && step && <Dots step={step} />}
         </ScrollView>
+        {foot && (
+          <View
+            style={{
+              alignSelf: 'center',
+              width: '100%',
+              maxWidth: WIDEST,
+              paddingTop: 10,
+              paddingHorizontal: 20,
+              paddingBottom: insets.bottom + 10,
+            }}
+          >
+            {foot}
+            {step && <Dots step={step} />}
+          </View>
+        )}
       </KeyboardAvoidingView>
+    </View>
+  )
+}
+
+/** Which of the four steps the screen is in. */
+function Dots({ step }: { step: 1 | 2 | 3 | 4 }) {
+  const theme = useTheme()
+  const ink = useInk()
+  const lit = ink.blue ? ink.text : theme.primary
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Étape ${step} sur 4`}
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'center',
+        gap: 6,
+        paddingTop: 16,
+        paddingBottom: 4,
+      }}
+    >
+      {[1, 2, 3, 4].map((dot) => (
+        <View
+          key={dot}
+          style={{
+            height: 6,
+            width: dot === step ? 22 : 6,
+            borderRadius: 3,
+            backgroundColor: dot === step ? lit : ink.track,
+          }}
+        />
+      ))}
     </View>
   )
 }

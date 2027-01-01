@@ -38,63 +38,49 @@ import { Legend } from '#/ui/Legend'
 import { Row } from '#/ui/Row'
 import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
-import { anotherAccount, firstBalance, welcomeSummaryQuery } from './flow'
-import { useInk } from './ink'
-import { ExampleCard } from './ExampleCard'
+import { anotherAccount, bankAccount, welcomeSummaryQuery } from './flow'
 import { FoundLine, Key, Ring, Title, Way } from './parts'
 import { Foot, KeyPair, Rise } from './Stage'
 
 /**
- * 1. The hello, what Capi looks like once filled (`ExampleCard`, #1910: an
- * import takes time, the example comes first), and under it where the
- * operations come from, three ways at the foot. Each asks the bank next (the
- * owner, 2026-12-30): the statement goes on to where its file is found,
- * step by step. « Relier ma banque » is always shown, paled with
- * « Bientôt » until a bank can be connected.
+ * A checking account, from its line in « Tu as »: where its operations come
+ * from, three ways. Each asks the bank next (the owner, 2026-12-30):
+ * the statement goes on to where its file is found, step by step. « Relier
+ * ma banque » is always shown, paled with « Bientôt » until a bank can be
+ * connected.
  */
 export function WaysStep({
-  name,
   onStatement,
   onBalance,
   onBank,
-  onExample,
+  onBack,
 }: {
-  name: string | undefined
   /** « Déposer un relevé »: the bank, its export, then the file. */
   onStatement: () => void
   onBalance: () => void
   onBank: () => void
-  /** « Voir un exemple »: the demo that shows Capi gesture by gesture. */
-  onExample: () => void
+  onBack: () => void
 }) {
-  const ink = useInk()
   const withBank = useQuery(bankConnectionsQuery).data?.available === true
   return (
     <>
       <Rise at={0}>
-        <Title title={name ? `Bienvenue,\n${name}.` : 'Bienvenue.'} />
+        <Title title={WELCOME_KIND_NAMES.checking} />
       </Rise>
       <Rise at={1}>
-        <ExampleCard onPress={onExample} />
-      </Rise>
-      <Foot>
-        <T size={19} color={ink.soft} style={{ marginBottom: 2 }}>
-          Ou commence avec tes chiffres
-        </T>
-        <Rise at={2}>
+        <View style={{ gap: 8 }}>
           <Way icon={FileUp} label="Déposer un relevé" onPress={onStatement} />
-        </Rise>
-        <Rise at={2}>
           <Way icon={Wallet} label="Taper mon solde" onPress={onBalance} />
-        </Rise>
-        <Rise at={3}>
           <Way
             icon={Landmark}
             label="Relier ma banque"
             soon={!withBank}
             onPress={onBank}
           />
-        </Rise>
+        </View>
+      </Rise>
+      <Foot>
+        <Key quiet label="Retour" onPress={onBack} />
       </Foot>
     </>
   )
@@ -144,8 +130,8 @@ export function AnotherStep({
 /**
  * « Taper mon solde »: the bank first (« Ta banque ? », the owner,
  * 2026-12-30), then one figure, and the account is made for the user at
- * that bank, followed by its balance alone (#775). `another`: an account
- * added after the first, no bank asked; an investment's figure is its
+ * that bank, followed by its balance alone (#775). `another`: an account of
+ * the kind chosen, no bank asked; an investment's figure is its
  * value today.
  */
 export function BalanceStep({
@@ -173,7 +159,11 @@ export function BalanceStep({
       if (cents === null) return
       await (another
         ? anotherAccount(another, cents)
-        : firstBalance(cents, known?.name))
+        : bankAccount({
+            kind: 'checking',
+            bank: known?.name,
+            balanceCents: cents,
+          }))
       haptic.done()
       onDone()
     }, 'Pas enregistré, réessaie')

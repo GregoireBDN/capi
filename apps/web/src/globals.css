@@ -438,20 +438,6 @@ html[data-feedback-shot]::view-transition-new(root) {
     transform: scaleX(0);
   }
 }
-/* « Voir un exemple » (#1910): the phone leaning in its card. */
-.welcome-peek-phone {
-  rotate: 9deg;
-  box-shadow: 0 18px 40px -12px rgb(15 23 42 / 0.5);
-  transition:
-    rotate 300ms ease,
-    translate 300ms ease;
-}
-@media (hover: hover) {
-  .welcome-peek:hover .welcome-peek-phone {
-    rotate: 5deg;
-    translate: 0 -6px;
-  }
-}
 /* « On garde quoi ? » (#1910): the card follows the finger, comes back when
    let go too early, and leaves from where it is once answered. */
 .need-card {
@@ -524,7 +510,6 @@ html[data-feedback-shot]::view-transition-new(root) {
   .welcome-grow [data-slot='split-bar'] {
     animation: none;
   }
-  .welcome-peek-phone,
   .need-card {
     transition: none;
   }

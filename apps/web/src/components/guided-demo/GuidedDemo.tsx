@@ -3,24 +3,22 @@ import type { DemoDevice } from '@capi/shared/guided-demo'
 import type { DemoPlay } from '@capi/shared/guided-demo-play'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { useNavigate } from '@tanstack/react-router'
 import { ArrowRightIcon, RotateCcwIcon, XIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { iris, irisFrom } from '#/lib/iris'
-import { ROUTES } from '#/lib/routes'
 import { DemoEnd } from './DemoEnd'
 import { Stage } from './Stage'
 import { useDemo } from './use-demo'
 import { useDevice } from './use-device'
 
 /**
- * « Voir un exemple », guided (#1913, the owner's « Petit téléphone sur
+ * The demo the welcome opens on, guided (#1913, the owner's « Petit téléphone sur
  * fond bleu », 2027-01-01): gestures of Capi that play one after the other,
  * made by a finger on a phone, by the mouse on a computer. Words on top,
  * Capi in small under them, the two keys at the foot, all of it in the
  * window.
  */
-export function GuidedDemo() {
+export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
   const device = useDevice()
   return (
     <div
@@ -29,7 +27,7 @@ export function GuidedDemo() {
     >
       <div aria-hidden className="welcome-backdrop" data-blue="" />
       {/* Another device (a window made wider) starts the step again. */}
-      {device && <Demo key={device} device={device} />}
+      {device && <Demo key={device} device={device} onLeave={onLeave} />}
     </div>
   )
 }
@@ -48,15 +46,17 @@ function useKeys(onBack: () => void, onNext: () => void, onLeave: () => void) {
   }, [onBack, onNext, onLeave])
 }
 
-function Demo({ device }: { device: DemoDevice }) {
-  const navigate = useNavigate()
+function Demo({
+  device,
+  onLeave: leave,
+}: {
+  device: DemoDevice
+  onLeave: () => void
+}) {
   const { turn, play, ended, open, next } = useDemo(device)
-  const leave = () =>
-    iris(() => navigate({ to: ROUTES.welcome, replace: true }))
   const back = () => {
     if (ended) iris(() => open(play.step))
     else if (play.step > 0) open(play.step - 1)
-    else leave()
   }
   useKeys(back, next, leave)
   if (ended) {
@@ -94,10 +94,13 @@ function Demo({ device }: { device: DemoDevice }) {
       <div className="grid min-h-0 [container-type:size] place-items-center [grid-area:stage]">
         <Stage device={device} play={play} turn={turn} />
       </div>
-      <div className="welcome-blue mx-auto grid w-full max-w-[400px] grid-cols-2 gap-2.5 [grid-area:keys]">
-        <Button variant="secondary" size="lg" onClick={back}>
-          {DEMO_KEYS.back}
-        </Button>
+      <div className="welcome-blue mx-auto grid w-full max-w-[400px] auto-cols-fr grid-flow-col gap-2.5 [grid-area:keys]">
+        {/* Nothing before the first gesture: « Passer » is what leaves. */}
+        {play.step > 0 && (
+          <Button variant="secondary" size="lg" onClick={back}>
+            {DEMO_KEYS.back}
+          </Button>
+        )}
         <Button
           size="lg"
           iconEnd={<ArrowRightIcon aria-hidden />}

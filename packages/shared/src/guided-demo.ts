@@ -335,14 +335,14 @@ export const DEMO_KEYS = {
   back: 'Retour',
   next: 'Suivant',
   again: 'Revoir',
-  leave: 'Quitter',
+  leave: 'Passer',
 } as const
 
 /** The last screen: what to do now that one knows. */
 export const DEMO_END = {
   title: 'À toi',
   line: 'Tu sais t’en servir.\nIl manque juste tes chiffres.',
-  mine: 'Mettre mes chiffres',
+  mine: 'Commencer',
   again: 'Revoir la démo',
   /** Capi whole, full of example figures (#1538). */
   free: 'Me promener dans l’exemple',

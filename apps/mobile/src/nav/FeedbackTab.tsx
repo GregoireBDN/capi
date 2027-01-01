@@ -23,7 +23,6 @@ const PANEL_IN_MS = 90
 /** The welcome's blue, and the screens that wear it. */
 const BLUE_SCREENS: ReadonlySet<string> = new Set([
   '/bienvenue',
-  '/demo',
   '/cle-de-secours',
 ])
 

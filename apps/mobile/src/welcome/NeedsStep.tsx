@@ -4,6 +4,7 @@ import type { ModuleId } from '@capi/shared/modules'
 import type { WelcomeSummary } from '@capi/shared/welcome'
 import {
   deckCards,
+  deckChosen,
   deckKept,
   deckLine,
   deckStart,
@@ -36,14 +37,14 @@ interface NeedsProps {
   /** What was answered, kept by the welcome: « Retour » finds it again. */
   answers: DeckAnswers
   onAnswers: (answers: DeckAnswers) => void
-  /** « Ton mois » was shown: the first card goes back to it. */
-  month: boolean
+  /** Chosen and saved before: what is on is what was answered. */
+  chosen: boolean
   onBack: () => void
   onDone: () => void
 }
 
 /**
- * « On garde quoi ? », before the accounts (the owner, 2027-01-01: asked after
+ * « On garde quoi ? », before any account (the owner, 2027-01-01: asked after
  * a PEA was entered, « Placements » made no sense), once what Capi found is
  * known.
  */
@@ -79,9 +80,9 @@ function Needs({
   summary,
   invested,
   on,
-  answers,
+  answers: here,
   onAnswers,
-  month,
+  chosen,
   onBack,
   onDone,
 }: NeedsProps & {
@@ -91,6 +92,7 @@ function Needs({
 }) {
   // The same cards to the end: saving reads the modules again.
   const [cards] = useState(() => deckCards(summary, invested))
+  const answers = chosen ? deckChosen(cards, here, on) : here
   /** The card asked; past the last one, the list of them all. */
   const [at, setAt] = useState(() => deckStart(cards, answers))
   const { busy, failure, run } = useAttempt()
@@ -121,7 +123,7 @@ function Needs({
           answer(card.id, yes)
           setAt(at + 1)
         }}
-        onBack={at > 0 ? () => setAt(at - 1) : month ? onBack : undefined}
+        onBack={at > 0 ? () => setAt(at - 1) : onBack}
       />
     )
   return (
