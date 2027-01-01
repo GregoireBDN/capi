@@ -151,6 +151,7 @@ export function useAddFiles({
           bankName={account?.institution}
           onClose={() => setGuided(false)}
           onDrop={() => add()}
+          onFiles={(files) => take(files, accountId)}
         />
         {drive.sheet}
       </>
