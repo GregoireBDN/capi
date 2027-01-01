@@ -493,6 +493,7 @@ describe('add_to_envelope with transaction (#537)', () => {
           repaidCents: 0,
           forgivenCents: 0,
           billCents: null,
+          origin: 'manual',
           state: 'open',
         },
       ],

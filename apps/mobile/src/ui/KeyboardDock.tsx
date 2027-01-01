@@ -63,6 +63,7 @@ export function SaveDock({
   onSave,
   onDelete,
   deleteLabel = 'Supprimer',
+  deleteIcon = Trash2,
   beside,
   busy = false,
   disabled = false,
@@ -74,6 +75,7 @@ export function SaveDock({
   onDelete?: () => void
   /** « Retirer » for what is taken off, not destroyed. */
   deleteLabel?: string
+  deleteIcon?: LucideIcon
   beside?: DockSecondKey
   busy?: boolean
   disabled?: boolean
@@ -85,7 +87,7 @@ export function SaveDock({
   const deleteKey = onDelete && (
     <Button
       kind="danger"
-      icon={Trash2}
+      icon={deleteIcon}
       label={deleteLabel}
       onPress={onDelete}
       disabled={busy || beside?.busy}

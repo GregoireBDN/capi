@@ -82,6 +82,7 @@ import { Route as AppSettingsSettingsUsersRouteImport } from './routes/_app/_set
 import { Route as AppSettingsSettingsWordsRouteImport } from './routes/_app/_settings/settings.words'
 import { Route as AppImportAccountAccountIdRouteImport } from './routes/_app/import.account.$accountId'
 import { Route as AppSettingsSettingsCarsTripsRouteImport } from './routes/_app/_settings/settings.cars_.trips'
+import { Route as AppSettingsSettingsContactsContactIdRouteImport } from './routes/_app/_settings/settings.contacts_.$contactId'
 import { Route as AppSettingsSettingsModulesParentRouteImport } from './routes/_app/_settings/settings.modules_.$parent'
 import { Route as AppSettingsSettingsNotificationsSubjectRouteImport } from './routes/_app/_settings/settings.notifications_.$subject'
 
@@ -466,6 +467,12 @@ const AppSettingsSettingsCarsTripsRoute =
     path: '/settings/cars/trips',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppSettingsSettingsContactsContactIdRoute =
+  AppSettingsSettingsContactsContactIdRouteImport.update({
+    id: '/settings/contacts_/$contactId',
+    path: '/settings/contacts/$contactId',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsSettingsModulesParentRoute =
   AppSettingsSettingsModulesParentRouteImport.update({
     id: '/settings/modules_/$parent',
@@ -551,6 +558,7 @@ export interface FileRoutesByFullPath {
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
   '/settings/cars/trips': typeof AppSettingsSettingsCarsTripsRoute
+  '/settings/contacts/$contactId': typeof AppSettingsSettingsContactsContactIdRoute
   '/settings/modules/$parent': typeof AppSettingsSettingsModulesParentRoute
   '/settings/notifications/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -626,6 +634,7 @@ export interface FileRoutesByTo {
   '/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
   '/settings/cars/trips': typeof AppSettingsSettingsCarsTripsRoute
+  '/settings/contacts/$contactId': typeof AppSettingsSettingsContactsContactIdRoute
   '/settings/modules/$parent': typeof AppSettingsSettingsModulesParentRoute
   '/settings/notifications/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -704,6 +713,7 @@ export interface FileRoutesById {
   '/_app/import/account/$accountId': typeof AppImportAccountAccountIdRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
   '/_app/_settings/settings/cars_/trips': typeof AppSettingsSettingsCarsTripsRoute
+  '/_app/_settings/settings/contacts_/$contactId': typeof AppSettingsSettingsContactsContactIdRoute
   '/_app/_settings/settings/modules_/$parent': typeof AppSettingsSettingsModulesParentRoute
   '/_app/_settings/settings/notifications_/$subject': typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -781,6 +791,7 @@ export interface FileRouteTypes {
     | '/import/account/$accountId'
     | '/settings/'
     | '/settings/cars/trips'
+    | '/settings/contacts/$contactId'
     | '/settings/modules/$parent'
     | '/settings/notifications/$subject'
   fileRoutesByTo: FileRoutesByTo
@@ -856,6 +867,7 @@ export interface FileRouteTypes {
     | '/import/account/$accountId'
     | '/settings'
     | '/settings/cars/trips'
+    | '/settings/contacts/$contactId'
     | '/settings/modules/$parent'
     | '/settings/notifications/$subject'
   id:
@@ -933,6 +945,7 @@ export interface FileRouteTypes {
     | '/_app/import/account/$accountId'
     | '/_app/_settings/settings/'
     | '/_app/_settings/settings/cars_/trips'
+    | '/_app/_settings/settings/contacts_/$contactId'
     | '/_app/_settings/settings/modules_/$parent'
     | '/_app/_settings/settings/notifications_/$subject'
   fileRoutesById: FileRoutesById
@@ -1468,6 +1481,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsCarsTripsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/_settings/settings/contacts_/$contactId': {
+      id: '/_app/_settings/settings/contacts_/$contactId'
+      path: '/settings/contacts/$contactId'
+      fullPath: '/settings/contacts/$contactId'
+      preLoaderRoute: typeof AppSettingsSettingsContactsContactIdRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/_settings/settings/modules_/$parent': {
       id: '/_app/_settings/settings/modules_/$parent'
       path: '/settings/modules/$parent'
@@ -1506,6 +1526,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsWordsRoute: typeof AppSettingsSettingsWordsRoute
   AppSettingsSettingsIndexRoute: typeof AppSettingsSettingsIndexRoute
   AppSettingsSettingsCarsTripsRoute: typeof AppSettingsSettingsCarsTripsRoute
+  AppSettingsSettingsContactsContactIdRoute: typeof AppSettingsSettingsContactsContactIdRoute
   AppSettingsSettingsModulesParentRoute: typeof AppSettingsSettingsModulesParentRoute
   AppSettingsSettingsNotificationsSubjectRoute: typeof AppSettingsSettingsNotificationsSubjectRoute
 }
@@ -1531,6 +1552,8 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsWordsRoute: AppSettingsSettingsWordsRoute,
   AppSettingsSettingsIndexRoute: AppSettingsSettingsIndexRoute,
   AppSettingsSettingsCarsTripsRoute: AppSettingsSettingsCarsTripsRoute,
+  AppSettingsSettingsContactsContactIdRoute:
+    AppSettingsSettingsContactsContactIdRoute,
   AppSettingsSettingsModulesParentRoute: AppSettingsSettingsModulesParentRoute,
   AppSettingsSettingsNotificationsSubjectRoute:
     AppSettingsSettingsNotificationsSubjectRoute,

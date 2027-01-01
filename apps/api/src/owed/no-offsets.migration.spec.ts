@@ -135,7 +135,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const net = (rows: { direction: string; left: string }[]) =>
             rows.reduce(
               (sum, row) =>
-                sum + (row.direction === 'owed_to_me' ? 1 : -1) * Number(row.left),
+                sum +
+                (row.direction === 'owed_to_me' ? 1 : -1) * Number(row.left),
               0,
             )
           const before = await left()

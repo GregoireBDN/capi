@@ -1,133 +1,79 @@
-import { useQuery } from '@tanstack/react-query'
-import { Check, UserMinus } from 'lucide-react-native'
-import { useState } from 'react'
-import { View } from 'react-native'
-import { centsToInput, parseEurosToCents } from '@capi/shared/amounts'
-import { personRef } from '@capi/shared/shares'
-import type { Person } from '@capi/shared/shares'
+import type { Sharing } from '@capi/shared/category-sharing'
+import { partFor } from '@capi/shared/charge-part'
+import { EMPTY_SHARE } from '@capi/shared/shares'
+import type { ShareDraft } from '@capi/shared/shares'
 import { PeoplePicker } from '#/add/PeoplePicker'
-import { contactsQuery } from '#/add/queries'
-import type { RecurringItemDto, SetRecurringShareDto } from '#/api/types.gen'
-import { useTheme } from '#/lib/theme'
-import { AmountBox } from '#/operations/AmountBox'
+import type { RecurringItemDto } from '#/api/types.gen'
 import { DetailPage } from '#/operations/DetailPage'
-import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
-import { ChoiceTiles } from '#/ui/Choices'
-import { T } from '#/ui/T'
+import { CategorySharingCard } from '#/owed/CategorySharingCard'
+import { SectionTitle } from '#/ui/SectionTitle'
+import { ChargePartFields } from './ChargePartFields'
+import type { ItemShare } from './use-share'
 
-type How = 'half' | 'amount'
+/** What its category makes of a charge, unless it is « Juste pour moi ». */
+const sharingOf = (usual: ShareDraft, mine: boolean): Sharing => ({
+  usual,
+  share: mine ? EMPTY_SHARE : usual,
+  by: mine ? 'mine' : 'category',
+})
 
 /**
- * « Partager » (#359, #950): a person, and half or a fixed amount of each
- * charge of a confirmed item. Charges booked from this month on get their
- * share; changing it changes later charges only. Saved by its own key, at
- * once: a share is not part of the editor's draft.
+ * « Partager » (#359, #950) of a confirmed item: a person, then a percentage
+ * (#1879, their usual one first) or a fixed amount of each charge. In a
+ * category shared with someone, its bar and « Juste pour moi » first.
+ * Charges booked from this month on get their share; changing it changes
+ * later charges only. Saved by the panel's « Enregistrer ».
  */
 export function SharePage({
   item,
-  today,
-  busy,
+  share: { draft, usual, contacts, onChange },
   onBack,
-  onSave,
-  onClear,
 }: {
   item: RecurringItemDto
-  today: string
-  /** Which key turns. */
-  busy: 'share' | 'unshare' | null
+  share: ItemShare
   onBack: () => void
-  onSave: (body: SetRecurringShareDto) => void
-  onClear: () => void
 }) {
-  const theme = useTheme()
-  const contacts = useQuery(contactsQuery)
-  const { share } = item
-  const [person, setPerson] = useState<Person | null>(
-    share ? { contactId: share.contactId, name: share.contactName } : null,
-  )
-  const [how, setHow] = useState<How>(
-    share?.amountCents != null ? 'amount' : 'half',
-  )
-  const [amount, setAmount] = useState(
-    share?.amountCents != null ? centsToInput(share.amountCents) : '',
-  )
-  const amountCents = parseEurosToCents(amount) ?? 0
-  const each = item.direction === 'credit' ? 'versement' : 'prélèvement'
-  const ready = person !== null && (how === 'half' || amountCents > 0)
+  const { person, part, mine } = draft
   return (
     <DetailPage
-      title={share ? 'Partage' : 'Partager'}
+      title="Partager"
       back={`Retour à ${item.name}`}
       onBack={onBack}
+      foot={170}
     >
+      {usual && !person && (
+        <CategorySharingCard
+          totalCents={item.typicalAmountCents}
+          sharing={sharingOf(usual, mine)}
+          onMine={(next) => onChange({ ...draft, mine: next })}
+        />
+      )}
+      {usual && <SectionTitle>Partager autrement</SectionTitle>}
       <PeoplePicker
         label="Avec qui ?"
-        contacts={(contacts.data ?? []).filter(({ archivedAt }) => !archivedAt)}
+        contacts={contacts.filter(({ archivedAt }) => !archivedAt)}
         chosen={person ? [person] : []}
-        onPick={setPerson}
+        onPick={(picked) =>
+          onChange({
+            person: picked,
+            part: partFor(picked, item.share, contacts),
+            mine: false,
+          })
+        }
+        // In a shared category, a second tap goes back to its parts.
+        onRemove={
+          usual ? () => onChange({ ...draft, person: null }) : undefined
+        }
       />
-      <ChoiceTiles<How>
-        value={how}
-        onChange={setHow}
-        options={[
-          { value: 'half', label: 'Moitié' },
-          { value: 'amount', label: 'Montant' },
-        ]}
-      />
-      {how === 'amount' && (
-        <Card
-          style={{
-            minHeight: 60,
-            paddingHorizontal: 14,
-            gap: 10,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <T size={17} style={{ flex: 1 }}>
-            Sa part de chaque {each}
-          </T>
-          <AmountBox
-            label={`Sa part de chaque ${each}`}
-            value={amount}
-            placeholder="0,00"
-            onChange={setAmount}
-          />
-        </Card>
-      )}
-      <T size={15.5} color={theme.muted}>
-        {share
-          ? 'Un changement vaut pour les prochains seulement.'
-          : `Chaque ${each} de ce mois et des suivants est partagé.`}
-      </T>
-      <View style={{ gap: 8 }}>
-        <Button
-          icon={Check}
-          label="Enregistrer le partage"
-          busy={busy === 'share'}
-          disabled={!ready || busy !== null}
-          onPress={() => {
-            if (!person) return
-            onSave({
-              ...personRef(person),
-              ...(how === 'half' ? { bps: 5_000 } : { amountCents }),
-              // A share changed keeps its start; a new one starts this month.
-              from: share?.from ?? `${today.slice(0, 7)}-01`,
-            })
-          }}
+      {person && (
+        <ChargePartFields
+          name={person.name}
+          chargeCents={item.typicalAmountCents}
+          each={item.direction === 'credit' ? 'versement' : 'prélèvement'}
+          part={part}
+          onChange={(next) => onChange({ ...draft, part: next })}
         />
-        {share && (
-          <Button
-            kind="quiet"
-            icon={UserMinus}
-            label="Ne plus partager"
-            busy={busy === 'unshare'}
-            disabled={busy !== null}
-            onPress={onClear}
-          />
-        )}
-      </View>
+      )}
     </DetailPage>
   )
 }

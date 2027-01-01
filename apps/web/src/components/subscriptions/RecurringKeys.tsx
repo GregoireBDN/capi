@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
+import { sharedNames } from '@capi/shared/charge-part'
 import { useModuleOn } from '#/lib/modules'
 
 /** One round key and its word under it. */
@@ -82,6 +83,7 @@ export function RecurringKeys({
   onRestore: () => void
 }) {
   const sharing = useModuleOn('shared-expenses')
+  const shared = sharedNames(item).length > 0
   const debit = item.direction === 'debit'
   const confirmed = item.status === 'confirmed'
   return (
@@ -98,8 +100,8 @@ export function RecurringKeys({
       {sharing && confirmed && (
         <RoundAction
           icon={UsersIcon}
-          text={item.share ? 'Partage' : 'Partager'}
-          label={item.share ? 'Modifier le partage' : 'Partager'}
+          text={shared ? 'Partage' : 'Partager'}
+          label={shared ? 'Modifier le partage' : 'Partager'}
           disabled={disabled}
           onClick={onShare}
         />

@@ -1,4 +1,5 @@
 import { reattach } from '#/database/reattach'
+import { releaseCategoryShares } from '#/database/category-share-release'
 import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
@@ -43,7 +44,8 @@ export interface UndoImpact {
  *   of a spreadsheet history import, whose rows come with the sheet's own
  *   category and flag (`byHand` false);
  * - a note, a split, a correction of the amount or the date, a prepaid
- *   subscription link, a share or a repayment linked to it (#359);
+ *   subscription link, a share (but for those its category makes, #1879)
+ *   or a repayment linked to it (#359);
  * - a transfer link that neither the row's rule nor matching would set
  *   again: no rule with that destination, and no other side (the opposite
  *   amount on that account, linked back, at most
@@ -54,11 +56,12 @@ function editedByHand(byHand: boolean): SQL {
     ? sql`(${t.categoryId} is not null and ${t.ruleId} is null)
         or (${t.categoryId} is null and ${t.kind} <> (case when ${t.bankAmountCents} > 0 then 'income' else 'expense' end)::transaction_kind)
         or ${t.isOneOff}
+        or ${t.sharingByHand}
         or `
     : sql``
   return sql`(${filedByHand}${t.note} is not null
     or exists (select 1 from transaction_splits s where s.transaction_id = ${t.id})
-    or exists (select 1 from receivables r where r.transaction_id = ${t.id})
+    or exists (select 1 from receivables r where r.transaction_id = ${t.id} and r.category_share_id is null)
     or exists (select 1 from receivable_payments p where p.transaction_id = ${t.id})
     or ${t.originalAmountCents} is not null
     or ${t.originalBookingDate} is not null
@@ -109,6 +112,7 @@ type AbsorbingRow = Pick<
   | 'categoryId'
   | 'needsReview'
   | 'isOneOff'
+  | 'sharingByHand'
   | 'note'
   | 'counterpartAccountId'
   | 'prepaidItemId'
@@ -145,6 +149,7 @@ export function restoredManual(
     ruleId: null,
     needsReview: row.needsReview,
     isOneOff: row.isOneOff,
+    sharingByHand: row.sharingByHand,
     note: labelAsNote ? null : row.note,
     counterpartAccountId: row.counterpartAccountId,
     prepaidItemId: row.prepaidItemId,
@@ -207,6 +212,7 @@ export async function restoreAbsorbedManual(
       categoryId: t.categoryId,
       needsReview: t.needsReview,
       isOneOff: t.isOneOff,
+      sharingByHand: t.sharingByHand,
       note: t.note,
       counterpartAccountId: t.counterpartAccountId,
       prepaidItemId: t.prepaidItemId,
@@ -252,6 +258,7 @@ export async function restoreAbsorbedManual(
         .set({ transactionId: restored.id })
         .where(eq(transactionSplitsTable.transactionId, id))
     }
+    await releaseCategoryShares(tx, [id], { unlessLike: restored.id })
     // What hangs on it follows (owed, envelopes, estimate lines).
     await reattach(tx, id, restored.id)
   }

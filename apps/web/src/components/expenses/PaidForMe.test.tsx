@@ -44,6 +44,7 @@ const SAM = {
   owedToMeCents: 0,
   iOweCents: 0,
   alwaysPayAhead: false,
+  usualShareBps: 5_000,
   photoAt: null,
   link: null,
 } satisfies ContactDto

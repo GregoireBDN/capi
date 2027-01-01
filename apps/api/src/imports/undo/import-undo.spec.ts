@@ -653,6 +653,7 @@ describe('restoredManual', () => {
     categoryId: 'c',
     needsReview: false,
     isOneOff: false,
+    sharingByHand: false,
     note: 'Ciné',
     counterpartAccountId: null,
     prepaidItemId: null,

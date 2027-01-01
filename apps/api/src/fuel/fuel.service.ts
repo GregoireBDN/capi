@@ -12,7 +12,6 @@ import { DatabaseService } from '#/database/database.service'
 import { expectedNameCopies } from '#/database/name-copies'
 import {
   carsTable,
-  categoriesTable,
   contactsTable,
   fuelFillCarsTable,
   fuelOdometerReadingsTable,
@@ -52,6 +51,8 @@ import {
   withCostNow,
 } from './per-km-views'
 import { tripCents } from './split'
+
+import { checkFuelCategories } from './fuel-categories'
 
 type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0]
 
@@ -192,22 +193,12 @@ export class FuelService {
   }
 
   /** Checks the categories are the user's expense categories. */
-  private async checkCategories(tx: Tx, ids: string[]): Promise<void> {
-    const rows = await tx
-      .select({ id: categoriesTable.id, kind: categoriesTable.kind })
-      .from(categoriesTable)
-      .where(inArray(categoriesTable.id, ids))
-    if (rows.length !== ids.length || rows.some((r) => r.kind !== 'expense')) {
-      throw new BadRequestException('categoryIds must be expense categories')
-    }
-  }
-
   private async replaceCategories(
     tx: Tx,
     shareId: string,
     ids: string[],
   ): Promise<void> {
-    await this.checkCategories(tx, ids)
+    await checkFuelCategories(tx, ids)
     const taken = await tx
       .select({ id: fuelShareCategoriesTable.id })
       .from(fuelShareCategoriesTable)

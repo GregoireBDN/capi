@@ -1,6 +1,7 @@
 import { cn } from '@capi/ui'
 import { PencilIcon, TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
+import { withWhom } from '@capi/shared/charge-part'
 import { formatCents } from '@capi/shared/money'
 import {
   formatAmountPerPeriod,
@@ -72,6 +73,7 @@ export function RecurringHero({
     </>
   )
   const prepaid = formatPrepaid(item)
+  const shared = withWhom(item)
   return (
     <HeroCard color={color}>
       <div className="flex items-center gap-3">
@@ -124,12 +126,7 @@ export function RecurringHero({
         {prepaid && (
           <p className="text-[14px] first-letter:uppercase">{prepaid}</p>
         )}
-        {item.share && (
-          <p className="text-[14px]">
-            Avec {item.share.contactName} · votre part{' '}
-            {formatCents(item.ownMonthlyEquivalentCents)} / mois
-          </p>
-        )}
+        {shared && <p className="text-[14px]">{shared}</p>}
         <PriceChange item={item} today={today} />
       </div>
       <p className="flex flex-wrap justify-between gap-x-3 text-[15px] font-medium tabular-nums">

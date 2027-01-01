@@ -3,22 +3,22 @@ import {
   CATEGORY_ICON_DOC,
   type CategoryIcon,
 } from '#/categories/category-icons'
-import type { ReceivableState } from '#/common/receivable-state.rules'
-import type {
-  ReceivableDirection,
-  TransactionKind,
-} from '#/database/schema/domain-enums'
+import type { TransactionKind } from '#/database/schema/domain-enums'
+import { KIND_DOC } from './transaction-docs'
 import {
-  KIND_DOC,
-  RECEIVABLE_DIRECTION_DOC,
-  RECEIVABLE_STATE_DOC,
-} from './transaction-docs'
+  TransactionRepaymentDto,
+  TransactionShareDto,
+} from './transaction-owed.dto'
 
 export {
   TRANSACTIONS_PAGE_LIMIT_DEFAULT,
   BULK_UPDATE_MAX_IDS,
 } from './transaction-docs'
 export * from './transaction-requests.dto'
+export {
+  TransactionRepaymentDto,
+  TransactionShareDto,
+} from './transaction-owed.dto'
 
 export class TransactionCategoryDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -66,70 +66,6 @@ export class TransactionSplitDto {
       'Kind the part counts with: its category’s (#357, #368), so an incoming part in an expense category is a refund of that category and one in an income category is income.',
   })
   kind!: TransactionKind
-}
-
-/** What a contact owes on this expense, or what the owner owes (#359). */
-export class TransactionShareDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  id!: string
-
-  @ApiProperty(RECEIVABLE_DIRECTION_DOC)
-  direction!: ReceivableDirection
-
-  @ApiProperty({ type: String, format: 'uuid' })
-  contactId!: string
-
-  @ApiProperty({ type: String })
-  contactName!: string
-
-  @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  splitId!: string | null
-
-  @ApiProperty({ type: 'integer', description: 'Owed, positive cents.' })
-  amountCents!: number
-
-  @ApiProperty({ type: 'integer', description: 'Repaid so far.' })
-  repaidCents!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Let go (#437), 0 when nothing was.',
-  })
-  forgivenCents!: number
-
-  @ApiProperty({
-    type: 'integer',
-    nullable: true,
-    description: '`i_owe`: the whole bill the contact paid.',
-  })
-  billCents!: number | null
-
-  @ApiProperty(RECEIVABLE_STATE_DOC)
-  state!: ReceivableState
-}
-
-/** Part of this transfer linked as a repayment (#359). */
-export class TransactionRepaymentDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  id!: string
-
-  @ApiProperty({ type: String, format: 'uuid' })
-  receivableId!: string
-
-  @ApiProperty(RECEIVABLE_DIRECTION_DOC)
-  direction!: ReceivableDirection
-
-  @ApiProperty({ type: String, format: 'uuid' })
-  contactId!: string
-
-  @ApiProperty({ type: String })
-  contactName!: string
-
-  @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  splitId!: string | null
-
-  @ApiProperty({ type: 'integer', description: 'Positive cents.' })
-  amountCents!: number
 }
 
 /** « Payé chaque année ? » on a large debit of the review queue (#439). */
@@ -259,6 +195,13 @@ export class TransactionDto {
     description: 'Exceptional expense or income, excluded from averages.',
   })
   isOneOff!: boolean
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      '« Juste pour moi » (#1879): left out of the sharing of its category.',
+  })
+  justForMe!: boolean
 
   @ApiProperty({ type: String, nullable: true })
   note!: string | null

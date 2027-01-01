@@ -14,6 +14,7 @@ import {
   type TransactionRepaymentDto,
   type TransactionShareDto,
 } from './dto/transaction.dto'
+import { notMadeByCategory } from '#/database/category-share-release'
 import { linkedAsRepayment } from './repayment-links'
 import type { TransactionSet } from './transaction-changes'
 
@@ -49,6 +50,7 @@ export async function owedOf(executor: Executor, ids: string[]) {
         amountCents: r.amountCents,
         billCents: r.billCents,
         forgivenCents: r.forgivenCents,
+        origin: r.origin,
         repaidCents:
           sql<number>`coalesce(${paid.paidCents}, 0)::bigint`.mapWith(Number),
       })
@@ -135,7 +137,8 @@ export async function assertOwedAllows(
           inArray(transactionsTable.id, ids),
           or(
             isNotNull(transactionsTable.paidByContactId),
-            sql`exists (select 1 from ${receivablesTable} where ${receivablesTable.transactionId} = ${transactionsTable.id} and ${receivablesTable.direction} = 'owed_to_me')`,
+            // One its category made goes with the category (#1879).
+            sql`exists (select 1 from ${receivablesTable} where ${receivablesTable.transactionId} = ${transactionsTable.id} and ${receivablesTable.direction} = 'owed_to_me' and ${notMadeByCategory()})`,
           ),
         ),
       )
@@ -154,6 +157,7 @@ export async function assertOwedAllows(
         and(
           inArray(receivablesTable.transactionId, ids),
           isNotNull(receivablesTable.splitId),
+          notMadeByCategory(),
         ),
       )
       .limit(1)

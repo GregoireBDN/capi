@@ -2,11 +2,13 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
 import { isTransactionalAccount } from '#/accounts/accounts.service'
+import { AfterFilingHooks } from '#/common/hooks/after-filing'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -23,10 +25,10 @@ import {
   MANUAL_CATEGORIES_MAX,
   MANUAL_SUGGESTIONS_MAX,
   type ManualSuggestionsDto,
-  type MoneyDirection,
   type UpdateManualTransactionDto,
 } from './dto/manual-transaction.dto'
 import { assertKindOfCategory } from './category-kind'
+import { newAmount, signed } from './manual-amount'
 import { sentEntry, type SentLater, sentLaterColumns } from './sent-later'
 import { rankSuggestions, type SuggestionGroup } from './manual-suggestions'
 import type { TransactionDto } from './dto/transaction.dto'
@@ -67,10 +69,6 @@ const MERCHANT_DAYS = 180
 /** Days back the most used categories are counted. */
 const CATEGORY_DAYS = 90
 
-function signed(amountCents: number, direction: MoneyDirection): number {
-  return direction === 'in' ? amountCents : -amountCents
-}
-
 /**
  * Transactions entered by hand (#137, #74): expense, income or transfer, with
  * amount, day, account, label, category, one-off flag and note. Stored with
@@ -83,6 +81,8 @@ export class ManualTransactionsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly transactions: TransactionsService,
+    /** The shares of a shared category (#1879) follow what is entered. */
+    @Optional() private readonly filed?: AfterFilingHooks,
   ) {}
 
   private get db(): Db {
@@ -124,7 +124,8 @@ export class ManualTransactionsService {
           kind,
           categoryId: category?.id ?? null,
           needsReview: category === null,
-          isOneOff: dto.isOneOff ?? false,
+          isOneOff: dto.isOneOff,
+          sharingByHand: dto.justForMe,
           note: dto.note ?? null,
           manual: true,
           dedupeHash: manualDedupeHash(),
@@ -132,6 +133,7 @@ export class ManualTransactionsService {
           ...(await sentLaterColumns(tx, later, placed)),
         })
         .returning({ id: transactionsTable.id })
+      await this.filed?.run(tx)
       return row.id
     })
     return this.transactions.findOne(id)
@@ -179,21 +181,7 @@ export class ManualTransactionsService {
         else set.kind = dto.kind
       }
       if (dto.amountCents !== undefined || dto.direction !== undefined) {
-        const magnitude = dto.amountCents ?? Math.abs(current.amountCents)
-        const direction =
-          dto.direction ?? (current.amountCents > 0 ? 'in' : 'out')
-        set.amountCents = signed(magnitude, direction)
-        if (set.amountCents !== current.amountCents && current.split) {
-          throw new BadRequestException(
-            'The transaction is split: remove the split before changing its amount',
-          )
-        }
-        if (
-          set.amountCents !== current.amountCents &&
-          current.paidByContactId === null
-        ) {
-          await this.transactions.assertCarries(tx, id, set.amountCents)
-        }
+        set.amountCents = await newAmount(tx, { id, ...current }, dto)
       }
       if (dto.bookingDate !== undefined) {
         set.bookingDate = checkDate(dto.bookingDate, now)
@@ -247,6 +235,7 @@ export class ManualTransactionsService {
         .update(transactionsTable)
         .set(set)
         .where(eq(transactionsTable.id, id))
+      await this.filed?.run(tx)
     })
     return this.transactions.findOne(id)
   }

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
+import { settleSharing } from './category-share-release'
 import {
   documentsTable,
   envelopeLinePaymentsTable,
@@ -18,13 +19,15 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
  * A hand-entered row's split and what hangs on it (`reattach`) move to the
  * bank row that replaces it: at import, when the row joins a subscription's
  * series (#938), or merged by hand. The split moves at the same amount only
- * (its parts sum to it); billed at another price (#661) it is lost.
+ * (its parts sum to it); billed at another price (#661) it is lost. The
+ * shares of a shared category settle first (`settleSharing`, #1879).
  */
 export async function moveToBankRow(
   tx: Db | Tx,
   manual: { id: string; amountCents: number },
   bank: { id: string; amountCents: number },
 ): Promise<void> {
+  await settleSharing(tx, manual.id, bank.id)
   if (manual.amountCents === bank.amountCents) {
     await tx
       .update(transactionSplitsTable)

@@ -3,15 +3,18 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import { asc, count, eq, inArray } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { AfterFilingHooks } from '#/common/hooks/after-filing'
 import { DatabaseService } from '#/database/database.service'
 import type * as schema from '#/database/schema'
 import {
   budgetsTable,
   categoriesTable,
   categorizationRulesTable,
+  categorySharesTable,
   deletedDefaultCategoriesTable,
   recurringItemsTable,
   type SelectCategory,
@@ -68,7 +71,11 @@ function isInUse(usage: CategoryUsageDto): boolean {
 
 @Injectable()
 export class CategoriesService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    /** The shares of a shared category (#1879) follow the filing. */
+    @Optional() private readonly filed?: AfterFilingHooks,
+  ) {}
 
   private get db(): Db {
     return this.database.db
@@ -207,6 +214,7 @@ export class CategoriesService {
           )
         }
         await this.reassign(tx, id, reassignTo)
+        await this.filed?.run(tx)
       } else if (isInUse(await this.usageOf(tx, id))) {
         throw new ConflictException(
           'The category is in use: choose a category to move it to (reassignTo)',
@@ -230,6 +238,11 @@ export class CategoriesService {
 
   /** Moves everything filed under `fromId` to `toId`. */
   private async reassign(tx: Tx, fromId: string, toId: string): Promise<void> {
+    // No longer shared first (#1879): the shares it made stay with their
+    // expenses instead of leaving with the category.
+    await tx
+      .delete(categorySharesTable)
+      .where(eq(categorySharesTable.categoryId, fromId))
     await tx
       .update(transactionsTable)
       .set({ categoryId: toId })

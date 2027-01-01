@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { usualPart } from './charge-part'
 import {
   isIncomplete,
   newSubscription,
@@ -92,10 +93,14 @@ describe('isIncomplete', () => {
 
   it('refuses a part that is missing or above the price', () => {
     const shared = { ...draft, contactId: 'c1' }
-    expect(shareWrong(shared)).toBe(true)
-    expect(shareWrong({ ...shared, shareAmount: '13' })).toBe(true)
-    expect(isIncomplete({ ...shared, shareAmount: '5' })).toBe(false)
-    expect(isIncomplete({ ...shared, shareHow: 'half' })).toBe(false)
+    const fixed = (amount: string) => ({
+      ...shared,
+      part: { ...usualPart(), how: 'amount' as const, amount },
+    })
+    expect(shareWrong(fixed(''))).toBe(true)
+    expect(shareWrong(fixed('13'))).toBe(true)
+    expect(isIncomplete(fixed('5'))).toBe(false)
+    expect(isIncomplete(shared)).toBe(false)
   })
 })
 
@@ -177,9 +182,15 @@ describe('planFigures', () => {
 
 describe('ownPartCents', () => {
   it('takes off a rate or an amount, never more than the charge', () => {
-    expect(ownPartCents(1_199, { bps: 5_000 })).toBe(599)
-    expect(ownPartCents(1_299, { amountCents: 500 })).toBe(799)
-    expect(ownPartCents(300, { amountCents: 500 })).toBe(0)
+    const half = { contactId: 'c1', part: usualPart() }
+    const five = {
+      contactId: 'c1',
+      part: { ...usualPart(), how: 'amount' as const, amount: '5' },
+    }
+    expect(ownPartCents(half, 1_199)).toBe(599)
+    expect(ownPartCents(five, 1_299)).toBe(799)
+    expect(ownPartCents(five, 300)).toBe(0)
+    expect(ownPartCents({ ...five, contactId: '' }, 300)).toBe(300)
   })
 })
 

@@ -2,8 +2,10 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
-import { and, count, eq, isNotNull, isNull, type SQL, sql } from 'drizzle-orm'
+import { and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { AfterFilingHooks } from '#/common/hooks/after-filing'
 import { DatabaseService } from '#/database/database.service'
 import {
   categoriesTable,
@@ -34,16 +36,15 @@ import {
   ruleMatches,
   sortRules,
 } from './rules/categorize'
+import { recategorize } from './recategorize'
 import {
   type SuggestedRule,
   suggestRuleFromTransaction,
 } from './rules/suggest-rule'
 import {
   APPLY_SCOPE,
-  type ApplyCounts,
   assertCategoryExists,
   assertValidRule,
-  type CategorizationChange,
   chunks,
   ConflictCounter,
   type Db,
@@ -56,7 +57,6 @@ import {
   nullIfBlank,
   PREVIEW_RULE_ID,
   type RuleSet,
-  writeChanges,
 } from './rule-store'
 
 export { APPLY_CHUNK_SIZE, type RuleSet } from './rule-store'
@@ -66,7 +66,11 @@ export type RankedRule = SelectCategorizationRule & { rank: number }
 
 @Injectable()
 export class CategorizationRulesService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    /** The shares of a shared category (#1879) follow the filing. */
+    @Optional() private readonly filed?: AfterFilingHooks,
+  ) {}
 
   private get db(): Db {
     return this.database.db
@@ -408,7 +412,8 @@ export class CategorizationRulesService {
       await this.findOne(id, tx)
       const ruleSet = await this.loadRuleSet(tx)
       ruleSet.rules = ruleSet.rules.filter((rule) => rule.id !== id)
-      await this.recategorize(tx, eq(transactionsTable.ruleId, id), ruleSet)
+      await recategorize(tx, eq(transactionsTable.ruleId, id), ruleSet)
+      await this.filed?.run(tx)
       await tx
         .delete(categorizationRulesTable)
         .where(eq(categorizationRulesTable.id, id))
@@ -437,7 +442,8 @@ export class CategorizationRulesService {
   apply(): Promise<ApplyCategorizationRulesResultDto> {
     return this.db.transaction(async (tx) => {
       const ruleSet = await this.loadRuleSet(tx)
-      const counts = await this.recategorize(tx, APPLY_SCOPE(), ruleSet)
+      const counts = await recategorize(tx, APPLY_SCOPE(), ruleSet)
+      if (counts.updated > 0) await this.filed?.run(tx)
       const [{ manual }] = await tx
         .select({ manual: count() })
         .from(transactionsTable)
@@ -461,86 +467,5 @@ export class CategorizationRulesService {
       rules,
       categoriesById: new Map(categories.map((c) => [c.id, c])),
     }
-  }
-
-  /**
-   * Re-runs `ruleSet` on the transactions matching `where`, by id-ordered
-   * chunks, and writes back the rows whose outcome changed.
-   *
-   * A match sets category, kind, rule and merchant, and clears the review
-   * flag of a transaction that was uncategorized (a flag on an already
-   * categorized one may come from elsewhere, so it is kept). No match clears
-   * the category and rule, flags the transaction for review and resets the
-   * kind of a rule-categorized row to `defaultKind`; a row that was already
-   * uncategorized keeps its kind (e.g. an internal transfer marked by hand).
-   */
-  private async recategorize(
-    executor: Executor,
-    where: SQL,
-    { rules, categoriesById }: RuleSet,
-  ): Promise<ApplyCounts> {
-    const counts: ApplyCounts = {
-      scanned: 0,
-      matched: 0,
-      unmatched: 0,
-      updated: 0,
-    }
-    for await (const rows of chunks(executor, where)) {
-      const changes: CategorizationChange[] = []
-      for (const row of rows) {
-        const result = categorize(row, rules, categoriesById)
-        const next: CategorizationChange = result
-          ? {
-              id: row.id,
-              categoryId: result.categoryId,
-              ruleId: result.ruleId,
-              kind: result.kind,
-              merchant: result.merchant,
-              needsReview: row.categoryId === null ? false : row.needsReview,
-              // A link set earlier (by hand, a match or a rule) is kept; a
-              // transaction that stops being a transfer loses it.
-              counterpartAccountId:
-                result.kind === 'transfer'
-                  ? (row.counterpartAccountId ?? result.counterpartAccountId)
-                  : null,
-            }
-          : {
-              id: row.id,
-              categoryId: null,
-              ruleId: null,
-              // An uncategorized row keeps its kind: it is `defaultKind` from
-              // the import, or one the user set by hand in the review queue.
-              kind:
-                row.categoryId === null
-                  ? row.kind
-                  : defaultKind(row.amountCents),
-              merchant: row.merchant,
-              needsReview: true,
-              counterpartAccountId:
-                row.categoryId === null && row.kind === 'transfer'
-                  ? row.counterpartAccountId
-                  : null,
-            }
-        counts.scanned++
-        if (result) counts.matched++
-        else counts.unmatched++
-        if (
-          next.categoryId !== row.categoryId ||
-          next.ruleId !== row.ruleId ||
-          next.kind !== row.kind ||
-          next.merchant !== row.merchant ||
-          next.needsReview !== row.needsReview ||
-          next.counterpartAccountId !== row.counterpartAccountId
-        ) {
-          changes.push(next)
-        }
-      }
-
-      if (changes.length > 0) {
-        await writeChanges(executor, changes)
-        counts.updated += changes.length
-      }
-    }
-    return counts
   }
 }

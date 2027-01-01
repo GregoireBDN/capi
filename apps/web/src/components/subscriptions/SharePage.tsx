@@ -1,21 +1,21 @@
-import {
-  Button,
-  OptionRow,
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@capi/ui'
+import { Button, OptionRow } from '@capi/ui'
 import { CheckIcon } from 'lucide-react'
 import type { ContactDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount'
+import { ChargePartFields } from '#/components/owed'
 import {
   FORM_SHEET_KEY,
   FormSheetFooter,
   SheetScroll,
 } from '#/components/sheets'
+import { parseEurosToCents } from '@capi/shared/amounts'
+import { usualPart } from '@capi/shared/charge-part'
 import { shareWrong } from '@capi/shared/new-subscription'
 import type { NewSubscription } from './use-new-subscription'
 
-/** « Partager » : a contact, then half or a fixed amount of each charge. */
+/**
+ * « Partager »: a contact, then a percentage (their usual one first, #1879)
+ * or a fixed amount of each charge.
+ */
 export function SharePage({
   draft,
   contacts,
@@ -27,7 +27,8 @@ export function SharePage({
   onChange: (patch: Partial<NewSubscription>) => void
   onDone: () => void
 }) {
-  const { contactId, shareHow, shareAmount } = draft
+  const { contactId, part } = draft
+  const contact = contacts.find(({ id }) => id === contactId)
   const wrong = shareWrong(draft)
   return (
     <>
@@ -43,40 +44,30 @@ export function SharePage({
             label="Personne"
             onClick={() => onChange({ contactId: '' })}
           />
-          {contacts.map((contact) => (
+          {contacts.map(({ id, name, usualShareBps }) => (
             <OptionRow
-              key={contact.id}
+              key={id}
               tone="tint"
-              selected={contactId === contact.id}
-              label={contact.name}
-              onClick={() => onChange({ contactId: contact.id })}
+              selected={contactId === id}
+              label={name}
+              onClick={() =>
+                onChange({
+                  contactId: id,
+                  part: usualPart(usualShareBps),
+                })
+              }
             />
           ))}
         </div>
-        {contactId !== '' && (
-          <div className="card-surface rounded-card space-y-3 p-3">
-            <SegmentedControl
-              aria-label="Sa part"
-              value={shareHow}
-              onValueChange={(how) => onChange({ shareHow: how })}
-              fullWidth
-            >
-              <SegmentedControlItem value="amount">
-                Montant
-              </SegmentedControlItem>
-              <SegmentedControlItem value="half">Moitié</SegmentedControlItem>
-            </SegmentedControl>
-            {shareHow === 'amount' && (
-              <AmountField
-                placeholder="0,00"
-                aria-label="Sa part de chaque prélèvement"
-                className="text-right"
-                value={shareAmount}
-                onValueChange={(amount) => onChange({ shareAmount: amount })}
-                aria-invalid={shareAmount !== '' && wrong}
-              />
-            )}
-          </div>
+        {contact && (
+          <ChargePartFields
+            name={contact.name}
+            chargeCents={parseEurosToCents(draft.amount) ?? 0}
+            each="prélèvement"
+            part={part}
+            invalid={part.amount !== '' && wrong}
+            onChange={(next) => onChange({ part: next })}
+          />
         )}
       </SheetScroll>
       <FormSheetFooter>

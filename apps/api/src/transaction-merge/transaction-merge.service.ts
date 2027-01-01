@@ -3,8 +3,10 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import { and, eq, inArray, isNotNull } from 'drizzle-orm'
+import { AfterFilingHooks } from '#/common/hooks/after-filing'
 import {
   DatabaseService,
   type DatabaseTransaction,
@@ -46,7 +48,10 @@ interface Looked {
  */
 @Injectable()
 export class TransactionMergeService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    @Optional() private readonly filed?: AfterFilingHooks,
+  ) {}
 
   candidates(id: string): Promise<MergeCandidatesDto> {
     return this.candidatesIn(this.database.db, id)
@@ -81,6 +86,8 @@ export class TransactionMergeService {
         expected: { recurringItemId: item.id, on, byAmount: item.byAmount },
       }
       await writeMerge(tx, { expected, bank, absorbed }, sides as Decided)
+      // The shares of the category it ends in (#1879).
+      await this.filed?.run(tx)
       // The series gained a row: kept for the jobs (#1376).
       await keepSeriesRows(tx)
       return this.transactionsIn(tx).findOne(bank.id)

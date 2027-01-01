@@ -13,7 +13,7 @@ import { recurringShareOf } from '#/common/shares'
 
 /**
  * The recurring items shared with a contact, and the charges she pays every
- * month (#1027), for the « Chaque mois » card of their page (#987): each
+ * month (#1027), for their page and its « Partage » (#987, #1879): each
  * with its direction, category colour and their part per month, sorted by
  * name.
  */

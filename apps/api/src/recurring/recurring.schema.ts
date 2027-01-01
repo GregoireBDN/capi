@@ -187,6 +187,11 @@ export const recurringItemsTable = pgTable(
      */
     shareAppliedAt: timestamp('share_applied_at', { withTimezone: true }),
     /**
+     * « Juste pour moi » (#1879), the owner's: its charges are not shared
+     * even when their category is.
+     */
+    justForMe: boolean('just_for_me').notNull().default(false),
+    /**
      * The first charge of the current plan (#914), the owner's: an item added
      * by hand before its first charge, or a plan change from that day. Its
      * next charge is this day as long as none is booked from it on.
@@ -259,6 +264,10 @@ export const recurringItemsTable = pgTable(
     check(
       'recurring_items_share_range',
       sql`(${t.shareBps} is null or (${t.shareBps} >= 1 and ${t.shareBps} <= 10000)) and (${t.shareAmountCents} is null or ${t.shareAmountCents} > 0)`,
+    ),
+    check(
+      'recurring_items_just_for_me_not_shared',
+      sql`not ${t.justForMe} or ${t.shareContactId} is null`,
     ),
     // A credit left lowers charges to come (#914): a positive amount, on a
     // debit charged every period (a prepaid item's price is its payment).

@@ -1217,7 +1217,7 @@ describe.skipIf(!process.env.DATABASE_URL)('database rules (#367)', () => {
           n.insert(receivablesTable).values({ ...owed, billCents: 300 }),
         )
         await tx.insert(receivablesTable).values(owed)
-        await refused(tx, 'receivables_transaction_contact_unique', (n) =>
+        await refused(tx, 'receivables_line_contact_unique', (n) =>
           n.insert(receivablesTable).values(owed),
         )
       })

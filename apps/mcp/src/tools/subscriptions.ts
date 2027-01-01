@@ -43,6 +43,25 @@ function itemKind(item: RecurringItemDto): string {
   return [cadence, ...kinds].join(', ')
 }
 
+/**
+ * Who pays a part of it, on its own (#359) or by its category (#1879), and
+ * the owner's part; null when nobody does.
+ */
+function sharedWith(item: RecurringItemDto): string | null {
+  const { share, categoryParts, direction } = item
+  const each = direction === 'credit' ? 'versement' : 'prélèvement'
+  const people = share
+    ? [
+        `${thirdParty(share.contactName)} (${share.bps !== null ? `${share.bps / 100} %` : `${euros(share.amountCents ?? 0)} par ${each}`})`,
+      ]
+    : categoryParts.map(
+        ({ contactName, bps }) => `${thirdParty(contactName)} (${bps / 100} %)`,
+      )
+  if (people.length === 0) return null
+  const by = share ? '' : ' par sa catégorie'
+  return `partagé${by} avec ${people.join(', ')}, ma part ${euros(item.ownMonthlyEquivalentCents)} / mois`
+}
+
 function itemLine(item: RecurringItemDto): string {
   const parts = [
     `${euros(item.typicalAmountCents)} (${itemKind(item)})`,
@@ -54,10 +73,7 @@ function itemLine(item: RecurringItemDto): string {
         : null,
     item.categoryName,
     item.accountName,
-    // Shared with a contact (#359): their share and the owner's part.
-    item.share
-      ? `partagé avec ${thirdParty(item.share.contactName)} (${item.share.bps !== null ? `${item.share.bps / 100} %` : `${euros(item.share.amountCents ?? 0)} par ${item.direction === 'credit' ? 'versement' : 'prélèvement'}`}), ma part ${euros(item.ownMonthlyEquivalentCents)} / mois`
-      : null,
+    sharedWith(item),
   ].filter(Boolean)
   const priceChange =
     item.priceChangeCents !== null && item.priceChangeCents !== 0

@@ -5,7 +5,7 @@ import {
 } from '@capi/shared/wrong-answer'
 import { Send } from 'lucide-react-native'
 import { useState } from 'react'
-import { PanelNote } from '#/envelopes/PanelNote'
+import { PanelNote } from '#/ui/PanelNote'
 import { haptic } from '#/lib/haptics'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
