@@ -5,7 +5,7 @@
  * `YYYY-MM-DD` strings.
  */
 
-import { formatShortMonth } from './calendar'
+import { formatShortMonth, monthWord } from './calendar'
 import { daysBetween, isOutOfDate } from './days'
 import { formatCents } from './money'
 import { formatShortDay } from './period'
@@ -92,27 +92,29 @@ export function formatAge(days: number): string {
   return `il y a ${days} jours`
 }
 
+/** The key of the gap at the curve's end: adds the statement missing. */
+export const ADD_STATEMENT = 'Ajouter le\u00a0relevé'
+
 /**
- * The warning of an account whose bank data stops before the previous
- * month's end: what to import, and when the last import was; null while it
- * is up to date.
+ * Why an account's curve stops short (#1902): its bank data ends before the
+ * previous month's end. Said with the gap's key, which is a drawing; null
+ * while the account is up to date.
  */
-export function outOfDateWords(
+export function missingStatement(
   history: BalanceHistory | undefined,
   today: string,
-): { title: string; imported: string | null } | null {
+): string | null {
   const dataUntil = history?.dataUntil ?? null
   if (!isOutOfDate(dataUntil, today)) return null
-  return {
-    title:
-      dataUntil === null
-        ? 'Aucun relevé importé'
-        : `Relevé à importer : les opérations s’arrêtent au ${formatShortDay(dataUntil, today.slice(0, 4))}`,
-    imported:
-      history?.lastImportOn != null
-        ? formatAge(daysBetween(history.lastImportOn, today))
-        : null,
-  }
+  return dataUntil === null
+    ? 'aucun relevé importé'
+    : `les opérations s’arrêtent au ${formatShortDay(dataUntil, today.slice(0, 4))}`
+}
+
+/** « Décembre au calme »: a month without any operation (#1903). */
+export function quietMonth(month: string): string {
+  const word = monthWord(month)
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)} au calme`
 }
 
 /** What the « Relevés » row says, most pressing first. */

@@ -1,6 +1,6 @@
 import { formatMonth } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
-import { monthGap, monthLeft } from '@capi/shared/month-review'
+import { monthGap, monthLeft } from '@capi/shared/month-answer'
 import { useQuery } from '@tanstack/react-query'
 import { monthCloseQuery } from '#/review/queries'
 import { TaskCard } from '../TaskCard'

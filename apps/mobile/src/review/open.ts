@@ -15,9 +15,10 @@ export function openFix(month: string, fix: FixKey) {
   router.push({ pathname: '/a-regler', params: { month, fix } })
 }
 
-/** Opérations on the month's rows to review. */
-export function openReviewQueue(month: string) {
+/** Opérations on the month's rows to review; a panel closes first. */
+export function openReviewQueue(month: string, fromPanel = false) {
   haptic.open()
+  if (fromPanel) router.back()
   router.push({ pathname: '/transactions', params: { month, review: 'true' } })
 }
 

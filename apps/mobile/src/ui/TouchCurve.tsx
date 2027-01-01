@@ -16,7 +16,9 @@ import { useTheme } from '#/lib/theme'
 import { adjustable, useFinger } from './use-finger'
 
 const HEIGHT = 120
-const PAD = 8
+/** Room kept at both ends for the dot, which ends inside the curve's box. */
+export const CURVE_PAD = 8
+const PAD = CURVE_PAD
 
 export interface CurvePoint {
   cents: number

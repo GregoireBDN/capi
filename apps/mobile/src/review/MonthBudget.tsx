@@ -1,50 +1,37 @@
 import { View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
-import { monthBudget } from '@capi/shared/month-review'
+import { monthBudget, monthBudgetBar } from '@capi/shared/month-answer'
+import { FigureBar } from '#/amount/FigureBar'
 import type { MonthReportDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
-import { Meter } from '#/ui/Meter'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 
-/** The budgeted categories' spending against their targets, as one bar. */
+/**
+ * The budgeted categories' spending against their targets, the target level
+ * with the title: Budget's own bar with its amounts in it (#1814), what was
+ * spent then what is left.
+ */
 export function MonthBudget({ report }: { report: MonthReportDto }) {
   const theme = useTheme()
   const budget = monthBudget(report)
   if (!budget) return null
-  const spent = formatWholeEuros(budget.spentCents)
-  const target = formatWholeEuros(budget.targetCents)
   return (
     <View style={{ gap: 11 }}>
       <SectionTitle
         end={
-          <View
-            accessible
-            accessibilityLabel={`${spent} sur ${target}`}
-            style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}
-          >
-            <T size={17} weight={600} tabular>
-              {spent}
-            </T>
-            <T size={17} color={theme.muted} tabular>
-              {`/ ${target}`}
-            </T>
-          </View>
+          <T size={19} color={theme.muted} tabular>
+            {formatWholeEuros(budget.targetCents)}
+          </T>
         }
       >
         Budget
       </SectionTitle>
-      <Card style={{ padding: 18 }}>
-        <Meter
-          label="Budget dépensé"
-          valueText={`${spent} sur ${target}`}
-          value={budget.spentCents}
-          max={Math.max(budget.targetCents, 1)}
-          height={12}
-          color={budget.over ? theme.bad : undefined}
-        />
-      </Card>
+      <FigureBar
+        label="Budget dépensé"
+        color={theme.primary}
+        bar={monthBudgetBar(budget)}
+      />
     </View>
   )
 }

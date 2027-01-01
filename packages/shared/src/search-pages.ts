@@ -45,7 +45,7 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   { path: '/import', name: 'Relevés', also: ['Importer', 'Banque'] },
   { path: '/documents', name: 'Documents', also: ['Coffre'] },
   { path: '/assistants', name: 'Assistants', also: ['IA', 'Claude'] },
-  { path: '/money-flow', name: 'Répartition', also: ['Où va l’argent'] },
+  { path: '/money-flow', name: 'Où va l’argent', also: ['Répartition'] },
   { path: '/net-worth', name: 'Patrimoine net' },
   { path: '/crypto', name: 'Crypto' },
   { path: '/subscriptions/year', name: 'L’année qui vient' },

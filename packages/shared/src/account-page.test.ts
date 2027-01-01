@@ -6,8 +6,9 @@ import {
   giftCardEndsSoon,
   importsNeedCare,
   importsSummary,
+  missingStatement,
   monthEndPoints,
-  outOfDateWords,
+  quietMonth,
   recurringDebitsSummary,
   upToLabel,
 } from './account-page'
@@ -65,25 +66,21 @@ describe('whether it is up to date', () => {
   })
 
   it('says nothing while the data reaches the previous month end', () => {
-    expect(outOfDateWords(history(), '2026-12-20')).toBeNull()
+    expect(missingStatement(history(), '2026-12-20')).toBeNull()
   })
 
-  it('asks for a statement once the data stops before it', () => {
+  it('says where the data stops once a statement is missing (#1902)', () => {
     expect(
-      outOfDateWords(
-        history({ dataUntil: '2026-10-12', lastImportOn: '2026-10-13' }),
-        '2026-12-20',
-      ),
-    ).toEqual({
-      title: 'Relevé à importer : les opérations s’arrêtent au 12 oct.',
-      imported: 'il y a 68 jours',
-    })
-    expect(
-      outOfDateWords(
-        history({ dataUntil: null, lastImportOn: null }),
-        '2026-12-20',
-      ),
-    ).toEqual({ title: 'Aucun relevé importé', imported: null })
+      missingStatement(history({ dataUntil: '2026-10-12' }), '2026-12-20'),
+    ).toBe('les opérations s’arrêtent au 12 oct.')
+    expect(missingStatement(history({ dataUntil: null }), '2026-12-20')).toBe(
+      'aucun relevé importé',
+    )
+  })
+
+  it('names a month without any operation (#1903)', () => {
+    expect(quietMonth('2026-12')).toBe('Décembre au calme')
+    expect(quietMonth('2026-08')).toBe('Août au calme')
   })
 })
 

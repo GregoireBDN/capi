@@ -52,7 +52,7 @@ export default function QuestionPanel() {
     <Sheet>
       <PanelPage title={askLabel(phrase)} foot={40}>
         <Card style={{ padding: 16 }}>
-          <T size={18.5}>{`« ${text} »`}</T>
+          <T size={18.5}>{`«\u00a0${text}\u00a0»`}</T>
         </Card>
         {connected.length > 0 ? (
           <Card accessibilityLabel="Assistants" style={{ paddingVertical: 4 }}>
