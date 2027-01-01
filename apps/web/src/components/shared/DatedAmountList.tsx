@@ -140,7 +140,7 @@ const PLAIN_ROW = cn(SETTING_ROW_CLASS, 'min-h-[44px] py-1.5')
 function PlainBody({ row }: { row: DatedAmount }) {
   return (
     // The amount goes under the date when both don't fit side by side (320px).
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
       <span className="flex-1 whitespace-nowrap">{row.day}</span>
       <span className="flex items-center gap-2">
         {row.mark}
