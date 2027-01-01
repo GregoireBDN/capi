@@ -24,7 +24,7 @@ type ItemRowOwnProps = {
   wrapTitle?: boolean
   /** One short line under the name: a few words or icons, never a sentence. */
   subtitle?: React.ReactNode
-  /** The short line takes a second line before it is cut (a date at its end). */
+  /** The line under the name is names, read whole: it wraps, never cut. */
   wrapSubtitle?: boolean
   /** The figure on the right, never cut. */
   amount?: React.ReactNode
@@ -235,12 +235,7 @@ function PlainBody({
           {title}
         </span>
         {shown(subtitle) && (
-          <span
-            className={cn(
-              'text-muted-foreground block text-xs',
-              wrapSubtitle && 'line-clamp-2',
-            )}
-          >
+          <span className="text-muted-foreground block text-xs">
             {wrapSubtitle ? subtitle : <Subtitle>{subtitle}</Subtitle>}
           </span>
         )}

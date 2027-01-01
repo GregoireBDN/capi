@@ -185,22 +185,20 @@ export const OwnCard: Story = {
   ),
 }
 
-/** `wrapSubtitle`: a short line that keeps the date at its end. */
+/** `wrapSubtitle`: names under the name, all of them read (#1896). */
 export const WrappedSubtitle: Story = {
   render: () => (
     <ItemRow
       variant="card"
       wrapSubtitle
-      className="w-[13rem]"
-      onClick={() => {}}
+      className="w-[17rem]"
       leading={
-        <IconDisc color="var(--primary)" tone="tint">
+        <IconDisc size="lg">
           <ShieldCheckIcon />
         </IconDisc>
       }
-      title="Compte"
-      subtitle="Écart avec le relevé · 8 nov."
-      amount="12 €"
+      title="Valeurs estimées"
+      subtitle="PEA, Compte-titres, Assurance vie, PEE Acme"
     />
   ),
 }

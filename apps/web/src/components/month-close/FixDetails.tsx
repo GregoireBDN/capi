@@ -254,10 +254,6 @@ export function RecurringStep(props: FixProps) {
 }
 
 /**
- * The placements whose month end is estimated (#939): no statement came,
- * so the step does not wait for one; named once, never as a statement.
- */
-/**
  * Investment values estimated at the month's end (#939): a card of its own
  * under the steps (owner, 2026-12-18: not a line in a card), opening the
  * account when there is one.
@@ -274,6 +270,7 @@ export function EstimatedValues({ review }: { review: MonthCloseDto }) {
     ),
     title: estimated.length === 1 ? 'Valeur estimée' : 'Valeurs estimées',
     subtitle: estimated.map((account) => account.name).join(', '),
+    wrapSubtitle: true,
   }
   if (estimated.length > 1) return <ItemRow {...row} />
   return (
