@@ -7,7 +7,6 @@ import {
 } from '@capi/shared/category-icon-labels'
 import { addMonthsTo } from '@capi/shared/envelopes'
 import { formatCalendarDate } from '@capi/shared/money'
-import { CATEGORY_PALETTE } from '@capi/shared/palette'
 import type { CategoryDto } from '#/api/types.gen'
 import { DayCard } from '#/ui/DayGrid'
 import { haptic } from '#/lib/haptics'
@@ -22,65 +21,7 @@ import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 
 const BACK = 'Retour à l’enveloppe'
-const SWATCH = 38
 const TILE = 52
-
-/** The envelope's colour: the charts' swatches, one ringed. */
-export function Swatches({
-  value,
-  onChange,
-}: {
-  value: string | null
-  onChange: (color: string) => void
-}) {
-  return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel="Couleur"
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}
-    >
-      {CATEGORY_PALETTE.map(({ value: color, label }) => {
-        const chosen = color === value
-        return (
-          <Press
-            key={color}
-            sink={0.9}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: chosen }}
-            onPress={() => {
-              if (chosen) return
-              haptic.choice()
-              onChange(color)
-            }}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderWidth: 2.5,
-              borderColor: chosen ? color : 'transparent',
-            }}
-          >
-            <View
-              style={{
-                width: SWATCH - 8,
-                height: SWATCH - 8,
-                borderRadius: SWATCH / 2,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: color,
-              }}
-            >
-              {chosen && <Check size={16} color="#ffffff" strokeWidth={3} />}
-            </View>
-          </Press>
-        )
-      })}
-    </View>
-  )
-}
 
 /** Every icon, narrowed by a search; the chosen one ringed. */
 export function IconGrid({

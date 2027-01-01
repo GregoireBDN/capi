@@ -137,27 +137,19 @@ const TRACK = 52
 
 /** An expense of the trip, kept in its envelope. */
 function TripLine({ at }: { at: number }) {
-  const theme = useTheme()
   const { tight } = useStage()
   const { label, icon, cents } = DEMO_ENVELOPE.lines[at]
   return (
     <View
       style={{
-        minHeight: tight ? 42 : 52,
-        marginTop: tight ? 6 : 8,
-        paddingHorizontal: 16,
-        borderRadius: 18,
+        minHeight: tight ? 35 : 44,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        backgroundColor: theme.card,
-        boxShadow: theme.shadow,
       }}
     >
       <TripDisc icon={icon} />
-      <S weight={500} style={{ flex: 1 }}>
-        {label}
-      </S>
+      <S style={{ flex: 1 }}>{label}</S>
       <S weight={600} tabular>
         {formatWholeEuros(cents)}
       </S>
@@ -165,57 +157,81 @@ function TripLine({ at }: { at: number }) {
   )
 }
 
-/**
- * « Réserves »: the envelope the assistant made, with each expense of the
- * trip, flies to its day.
- */
-export function Envelopes() {
+/** One of the months it takes, with what it put aside once it is there. */
+function MonthAside({ at }: { at: number }) {
   const theme = useTheme()
   const { scene } = useStage()
-  const { label, color, targetCents, monthCents, months } = DEMO_ENVELOPE
+  const there = at < scene.months
+  return (
+    <View style={{ flex: 1, alignItems: 'flex-end' }}>
+      <View style={{ width: TRACK, height: 37, alignItems: 'center' }}>
+        <S size={14} color={theme.muted} style={{ opacity: there ? 1 : 0.6 }}>
+          {DEMO_ENVELOPE.months[at]}
+        </S>
+        {there && (
+          <Pops>
+            <S size={14} weight={600} color={theme.good} numberOfLines={1}>
+              +{formatWholeEuros(DEMO_ENVELOPE.monthCents)}
+            </S>
+          </Pops>
+        )}
+      </View>
+    </View>
+  )
+}
+
+/**
+ * « Réserves »: the envelope the assistant made, with each expense of the
+ * trip. It starts empty, then each month puts its part in it and the plane
+ * goes on to its flag.
+ */
+export function Envelopes() {
+  const { scene, tight } = useStage()
+  const { label, color, targetCents, monthCents, months, lines } = DEMO_ENVELOPE
   const aside = scene.months * monthCents
-  const month = scene.months > 0 ? months[scene.months - 1] : 'Décembre'
   return (
     <>
       <PageTop icon={PiggyBank} title="Réserves" />
       {!scene.made && <Label>Rien de côté pour l’instant</Label>}
       {scene.made && (
         <Pops>
-          <Card style={{ paddingHorizontal: 18, paddingVertical: 16 }}>
-            <View
-              style={{ flexDirection: 'row', justifyContent: 'space-between' }}
-            >
-              <S size={20} weight={600}>
+          <Card
+            style={{ paddingHorizontal: 18, paddingVertical: tight ? 12 : 16 }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+              <S size={20} weight={600} style={{ flex: 1 }}>
                 {label}
               </S>
-              <S size={20} weight={600} color={theme.good}>
-                +{formatWholeEuros(monthCents)} par mois
-              </S>
+              <Count
+                size={20}
+                weight={600}
+                tabular
+                value={aside}
+                ms={360}
+                format={formatWholeEuros}
+              />
+              <Label> sur {formatWholeEuros(targetCents)}</Label>
             </View>
             <Flight share={aside / targetCents} color={color} />
-            <View
-              style={{ flexDirection: 'row', justifyContent: 'space-between' }}
-            >
-              <Count
-                size={16.5}
-                color={theme.muted}
-                value={aside}
-                ms={240}
-                format={(cents) =>
-                  `${formatWholeEuros(cents)} sur ${formatWholeEuros(targetCents)}`
-                }
-              />
-              <Label>{month}</Label>
+            <View style={{ flexDirection: 'row' }}>
+              {months.map((month, at) => (
+                <MonthAside key={month} at={at} />
+              ))}
             </View>
           </Card>
         </Pops>
       )}
-      {scene.made &&
-        DEMO_ENVELOPE.lines.map(({ label: line }, at) => (
-          <Pops key={line} after={(at + 1) * 90}>
-            <TripLine at={at} />
-          </Pops>
-        ))}
+      {scene.made && (
+        <Pops after={120}>
+          <Card
+            style={{ marginTop: 10, paddingHorizontal: 16, paddingVertical: 6 }}
+          >
+            {lines.map(({ label: line }, at) => (
+              <TripLine key={line} at={at} />
+            ))}
+          </Card>
+        </Pops>
+      )}
     </>
   )
 }
@@ -229,8 +245,8 @@ function Flight({ share, color }: { share: number; color: string }) {
       style={{
         height: TRACK,
         marginTop: 12,
-        marginBottom: 10,
-        borderRadius: 16,
+        marginBottom: 8,
+        borderRadius: TRACK / 2,
         overflow: 'hidden',
         backgroundColor: mix(color, theme.card, 0.16),
       }}
@@ -247,7 +263,7 @@ function Flight({ share, color }: { share: number; color: string }) {
           alignItems: 'flex-end',
           backgroundColor: mix(color, theme.card, 0.45),
           transitionProperty: 'width',
-          transitionDuration: lasts(300),
+          transitionDuration: lasts(400),
         }}
       >
         <Disc icon={Plane} color={color} solid size={TRACK} />
@@ -256,7 +272,10 @@ function Flight({ share, color }: { share: number; color: string }) {
   )
 }
 
-/** « Patrimoine »: all there is, and the year behind it under the finger. */
+/**
+ * « Patrimoine »: all there is and what it is made of, in the month the
+ * finger is over on the curve.
+ */
 export function Worth() {
   const theme = useTheme()
   const { scene, tight, tiny } = useStage()
@@ -277,11 +296,13 @@ export function Worth() {
             marginVertical: 12,
           }}
         >
-          {DEMO_WORTH_PARTS.map(({ label, cents, tone }, place) => (
+          {DEMO_WORTH_PARTS.map(({ label, tone }, part) => (
             <View
               key={label}
               style={{
-                flex: [1.35, 1, 0.8][place],
+                flexGrow: at.partsCents[part],
+                flexBasis: 0,
+                minWidth: 88,
                 borderRadius: 13,
                 paddingHorizontal: 12,
                 paddingVertical: 9,
@@ -291,8 +312,14 @@ export function Worth() {
               <S size={15} weight={600} color="#ffffff">
                 {label}
               </S>
-              <S size={17} weight={600} color="#ffffff" numberOfLines={1}>
-                {formatWholeEuros(cents)}
+              <S
+                size={17}
+                weight={600}
+                color="#ffffff"
+                numberOfLines={1}
+                tabular
+              >
+                {formatWholeEuros(at.partsCents[part])}
               </S>
             </View>
           ))}

@@ -10,7 +10,7 @@ import {
   Target,
 } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { ScrollView } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import {
   draftBody,
@@ -24,7 +24,9 @@ import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { AmountField } from '#/add/AmountField'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
+import { PalettePage, WheelPage } from '#/envelopes/Colors'
 import { DuePage, IconPage, PaysPage } from '#/envelopes/EditorPages'
+import { FormPages } from '#/envelopes/FormPages'
 import { Identity } from '#/envelopes/Identity'
 import {
   envelopeQuery,
@@ -40,7 +42,6 @@ import { ROOM } from '#/operations/DetailPage'
 import { Card } from '#/ui/Card'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
-import { PanelPages } from '#/ui/PanelPages'
 import { SettingRow, ValueRow } from '#/ui/SettingRow'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
@@ -73,7 +74,7 @@ export default function EnvelopeEditor() {
   )
 }
 
-type Detail = 'icon' | 'due' | 'pays'
+type Detail = 'icon' | 'color' | 'due' | 'pays'
 type Sending = 'save' | 'archive' | 'remove' | null
 
 function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
@@ -164,6 +165,14 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
         onPick={(icon) => change({ icon })}
       />
     ),
+    color: (
+      <PalettePage
+        value={color}
+        onBack={back}
+        onPick={(next) => change({ color: next })}
+        onFree={() => setStep(2)}
+      />
+    ),
     due: (
       <DuePage
         value={draft.dueDate}
@@ -184,10 +193,11 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
 
   return (
     <>
-      <PanelPages step={step} onStep={setStep} locked={step === 0}>
-        {[
+      <FormPages
+        step={step}
+        onStep={setStep}
+        form={
           <ScrollView
-            key="form"
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
@@ -202,7 +212,7 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
               maxLength={NAME_MAX}
               onName={(name) => change({ name })}
               onIcon={() => open('icon')}
-              onColor={(next) => change({ color: next })}
+              onColor={() => open('color')}
             />
             <Settings
               draft={draft}
@@ -210,11 +220,22 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
               onTarget={(target) => change({ target })}
               onOpen={open}
             />
-          </ScrollView>,
-          // Only while it shows: a field in a page out of sight pulls the pager.
-          step === 1 ? pages[detail] : <View key="none" />,
-        ]}
-      </PanelPages>
+          </ScrollView>
+        }
+        detail={detail}
+        pages={pages}
+        wheel={
+          <WheelPage
+            value={color}
+            icon={draft.icon}
+            onBack={() => setStep(1)}
+            onPick={(next) => {
+              change({ color: next })
+              back()
+            }}
+          />
+        }
+      />
       {step === 0 && (
         <SaveDock
           onSave={save}

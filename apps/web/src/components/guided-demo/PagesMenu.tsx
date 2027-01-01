@@ -121,64 +121,77 @@ export function Owed() {
 
 /**
  * « Réserves »: the envelope the assistant made, with each expense of the
- * trip, flies to its day.
+ * trip. It starts empty, then each month puts its part in it and the plane
+ * goes on to its flag.
  */
 export function Envelopes() {
   const { scene } = useStage()
   const { label, color, targetCents, monthCents, months, lines } = DEMO_ENVELOPE
   const aside = scene.months * monthCents
-  const share = aside / targetCents
-  const month = scene.months > 0 ? months[scene.months - 1] : 'Décembre'
   return (
     <>
       <PageTop icon={PiggyBankIcon} title="Réserves" />
       {!scene.made && <Label>Rien de côté pour l’instant</Label>}
       {scene.made && (
-        <Card className="demo-pops px-[18px] py-[16px]">
+        <Card className="demo-pops px-[18px] py-[16px] group-data-tight/demo:py-[12px]">
           <div style={inColor(color)}>
-            <p className="mb-[12px] flex justify-between text-[20px] font-semibold">
+            <p className="mb-[12px] flex items-baseline justify-between text-[20px] font-semibold">
               {label}
-              <span className="text-chart-delta-good">
-                +{formatWholeEuros(monthCents)} par mois
+              <span className="text-muted-foreground text-[16.5px] font-normal tabular-nums">
+                <b className="text-foreground text-[20px] font-semibold">
+                  <Count value={aside} ms={360} format={formatWholeEuros} />
+                </b>{' '}
+                sur {formatWholeEuros(targetCents)}
               </span>
             </p>
-            <div className="relative h-[52px] overflow-hidden rounded-[16px] bg-[color-mix(in_srgb,var(--c)_16%,var(--card))]">
+            <div className="relative h-[52px] overflow-hidden rounded-[26px] bg-[color-mix(in_srgb,var(--c)_16%,var(--card))]">
               <FlagIcon className="absolute top-[14px] right-[16px] size-[24px] text-(--c)" />
               <div
-                className="absolute inset-y-0 left-0 min-w-[52px] rounded-[26px] bg-[color-mix(in_srgb,var(--c)_45%,var(--card))] transition-[width] duration-300 ease-out motion-reduce:transition-none"
-                style={{ width: `${share * 100}%` }}
+                className="absolute inset-y-0 left-0 min-w-[52px] rounded-[26px] bg-[color-mix(in_srgb,var(--c)_45%,var(--card))] transition-[width] duration-400 ease-out motion-reduce:transition-none"
+                style={{ width: `${(aside / targetCents) * 100}%` }}
               >
                 <span className="absolute top-0 right-0 grid size-[52px] place-items-center rounded-full bg-(--c) text-white">
                   <PlaneIcon className="size-[24px]" />
                 </span>
               </div>
             </div>
-            <p className="text-muted-foreground mt-[10px] flex justify-between text-[16.5px]">
-              <span>
-                <Count value={aside} ms={240} format={formatWholeEuros} /> sur{' '}
-                {formatWholeEuros(targetCents)}
-              </span>
-              <span>{month}</span>
-            </p>
+            <div className="mt-[8px] grid grid-cols-6 text-center text-[14px] leading-[1.3]">
+              {months.map((month, at) => (
+                <p
+                  key={month}
+                  className={cn(
+                    'text-muted-foreground w-[52px] justify-self-end transition-opacity duration-300 motion-reduce:transition-none',
+                    at >= scene.months && 'opacity-60',
+                  )}
+                >
+                  {month}
+                  {at < scene.months && (
+                    <b className="demo-pops text-chart-delta-good block font-semibold whitespace-nowrap">
+                      +{formatWholeEuros(monthCents)}
+                    </b>
+                  )}
+                  {at >= scene.months && <span className="block">&nbsp;</span>}
+                </p>
+              ))}
+            </div>
           </div>
         </Card>
       )}
       {scene.made && (
-        <div className="mt-[10px] grid gap-[8px] group-data-tight/demo:mt-[8px] group-data-tight/demo:gap-[6px]">
-          {lines.map(({ label: line, icon, cents }, at) => (
-            <div
+        <Card className="demo-pops mt-[10px] px-[16px] py-[6px] [animation-delay:120ms]">
+          {lines.map(({ label: line, icon, cents }) => (
+            <p
               key={line}
-              className="demo-pops card-surface flex min-h-[52px] items-center gap-[12px] rounded-[18px] px-[16px] text-[18px] group-data-tight/demo:min-h-[42px]"
-              style={{ animationDelay: `${(at + 1) * 90}ms` }}
+              className="flex min-h-[44px] items-center gap-[12px] text-[18px] group-data-tight/demo:min-h-[35px]"
             >
               <TripDisc icon={icon} />
-              <span className="flex-1 font-medium">{line}</span>
-              <span className="font-semibold tabular-nums">
+              <span className="flex-1">{line}</span>
+              <b className="font-semibold tabular-nums">
                 {formatWholeEuros(cents)}
-              </span>
-            </div>
+              </b>
+            </p>
           ))}
-        </div>
+        </Card>
       )}
     </>
   )
@@ -190,7 +203,10 @@ const PART_COLORS = {
   primaryDeep: 'color-mix(in oklab, var(--primary) 60%, black)',
 } as const
 
-/** « Patrimoine »: all there is, and the year behind it under the finger. */
+/**
+ * « Patrimoine »: all there is and what it is made of, in the month the
+ * finger is over on the curve.
+ */
 export function Worth() {
   const { scene, device } = useStage()
   const at = DEMO_WORTH[scene.month]
@@ -203,16 +219,19 @@ export function Worth() {
       <PageTop icon={LandmarkIcon} title="Patrimoine" />
       <Label>{at.month}</Label>
       <Figure>{formatWholeEuros(at.cents)}</Figure>
-      <div className="my-[14px] grid h-[88px] grid-cols-[1.35fr_1fr_0.8fr] gap-[4px] group-data-tight/demo:my-[12px] group-data-tight/demo:h-[64px] [@container(height<500px)]:hidden">
-        {DEMO_WORTH_PARTS.map(({ label, cents, tone }) => (
+      <div className="my-[14px] flex h-[88px] gap-[4px] group-data-tight/demo:my-[12px] group-data-tight/demo:h-[64px] [@container(height<500px)]:hidden">
+        {DEMO_WORTH_PARTS.map(({ label, tone }, part) => (
           <div
             key={label}
-            className="rounded-[13px] bg-(--c) px-[12px] py-[9px] text-[15px] leading-[1.2] font-semibold text-white"
-            style={inColor(PART_COLORS[tone])}
+            className="min-w-[88px] basis-0 rounded-[13px] bg-(--c) px-[12px] py-[9px] text-[15px] leading-[1.2] font-semibold text-white"
+            style={{
+              ...inColor(PART_COLORS[tone]),
+              flexGrow: at.partsCents[part],
+            }}
           >
             {label}
-            <b className="block text-[17px] font-semibold">
-              {formatWholeEuros(cents)}
+            <b className="block text-[17px] font-semibold whitespace-nowrap tabular-nums">
+              {formatWholeEuros(at.partsCents[part])}
             </b>
           </div>
         ))}
