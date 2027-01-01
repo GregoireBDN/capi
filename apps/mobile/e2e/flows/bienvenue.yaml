@@ -172,7 +172,7 @@ appId: ${APP_ID}
 
 - tapOn: 'Continuer'
 
-# « Tu as »: another account, one at a time, an investment by its value.
+# « Tu as »: another account, one at a time, a PEA by its titles (#1955).
 - extendedWaitUntil:
     visible: 'Tu as aussi.*'
     timeout: 30000
@@ -180,14 +180,28 @@ appId: ${APP_ID}
 - takeScreenshot: bienvenue-4-tu-as
 - tapOn: 'PEA'
 - extendedWaitUntil:
-    visible: 'Valeur, PEA'
+    visible: 'Les plus courants'
     timeout: 30000
-- inputText: '8000'
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-5-valeur
+- takeScreenshot: bienvenue-5-chercher-un-titre
+- tapOn: 'Air Liquide'
+- extendedWaitUntil:
+    visible: 'Quantité, Air Liquide'
+    timeout: 30000
+- inputText: '12'
+- tapOn: 'Prix d’un titre'
+- inputText: '100'
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-5-combien
+- tapOn: 'Ajouter'
+- extendedWaitUntil:
+    visible: 'Ton PEA, 1.200.*'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-5-titres
 - tapOn: 'Continuer'
 - extendedWaitUntil:
-    visible: 'PEA, 8.000.*'
+    visible: 'PEA, 1.200.*'
     timeout: 90000
 - waitForAnimationToEnd
 - tapOn: 'Continuer'
