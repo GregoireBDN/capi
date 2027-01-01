@@ -24,9 +24,9 @@ Read on EODHD's pages on 2027-01-01:
 7. **A failure stops the run** and keeps the last prices: never an error on a page.
 8. **Privacy**: a request carries an ISIN and the key. Never a quantity, an amount or a user. Prices are read from the JSON text into exact decimals. The key goes in the `Authorization` header, which EODHD accepts (tried on 2027-01-01 with its public demo key), never in the address; an error carries a closed reason only. Logs carry counts.
 
-## Not verified yet
+## Tried with the owner's key (2027-01-01)
 
-Nothing was tried with a real key yet: the public demo key does not open the search API. To check with the owner's key, and to write here: are the owner's funds found by ISIN, with a price in euros, of the day before? Is the search's `previousClose` the price as traded, not adjusted for dividends?
+Four public ISINs a PEA commonly holds (three ETFs, one French share) were all found, each listed in Paris in euros, with the close of the last trading day (31 December 2026). For the share, that close is the one the end-of-day API gives as `close`, as traded. The same funds are also listed in Frankfurt, a day older: hence Paris first. No price is copied here: the plan does not allow publishing them.
 
 ## Consequences
 
