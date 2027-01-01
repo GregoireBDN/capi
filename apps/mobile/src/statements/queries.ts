@@ -19,7 +19,7 @@ import {
 } from '#/api'
 import type { AccountDto, ImportDetailDto } from '#/api/types.gen'
 import { dataOf, queryClient } from '#/lib/queries'
-import { filePart } from '#/lib/pick-files'
+import { asForm, filePart } from '#/lib/pick-files'
 import type { PickedFile } from '#/lib/pick-files'
 
 export { importsQuery } from '#/accounts/queries'
@@ -51,13 +51,6 @@ export const takesImports = (account: AccountDto): boolean =>
   (account.type === 'checking' || account.type === 'savings') &&
   !account.balanceOnly &&
   account.archivedAt === null
-
-const asForm = (body: unknown) => {
-  const form = new FormData()
-  const parts = Object.entries(body as Record<string, string | Blob>)
-  for (const [name, value] of parts) form.append(name, value)
-  return form
-}
 
 /** What a PDF is: a statement and its accounts, a payslip, or unknown. */
 export const identifyFile = (file: PickedFile) =>

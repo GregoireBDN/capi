@@ -195,6 +195,10 @@ export type CryptoAccountSource = (typeof CRYPTO_ACCOUNT_SOURCES)[number]
 export const CRYPTO_EXCHANGE_PROVIDERS = [
   'binance',
   'coinbase',
+  'kraken',
+  'bitpanda',
+  'crypto_com',
+  'bitstamp',
   'other',
 ] as const
 export type CryptoExchangeProvider = (typeof CRYPTO_EXCHANGE_PROVIDERS)[number]
@@ -316,6 +320,10 @@ export const CRYPTO_IMPORT_FORMATS = [
   'binance_csv',
   'coinbase_csv',
   'ledger_live_csv',
+  'kraken_csv',
+  'bitpanda_csv',
+  'crypto_com_csv',
+  'bitstamp_csv',
 ] as const
 export type CryptoImportFormat = (typeof CRYPTO_IMPORT_FORMATS)[number]
 

@@ -60,7 +60,7 @@ export class AccountCryptoImportsController {
     summary:
       'Upload an exchange export or a Ledger Live history and preview it',
     description:
-      'Parses a Binance or Coinbase "Transactions" CSV export into an exchange account, or a Ledger Live operations history into a wallet account (#426; its holdings stay the chain\'s, no holdings are projected), detected from its headers; marks every line new or already imported, lists unknown operation types and tickers without a price id, and computes the holdings the account will have. Stores a pending import; nothing else is written until `POST /crypto-imports/{id}/commit`.',
+      'Parses the CSV export of an exchange (Binance, Coinbase, Kraken "Ledgers", Bitpanda, Crypto.com, Bitstamp) into an exchange account, or a Ledger Live operations history into a wallet account (#426; its holdings stay the chain\'s, no holdings are projected), detected from its headers; marks every line new or already imported, lists unknown operation types and tickers without a price id, and computes the holdings the account will have. Stores a pending import; nothing else is written until `POST /crypto-imports/{id}/commit`.',
   })
   @ApiParam(ID_PARAM)
   @ApiConsumes('multipart/form-data')
@@ -68,7 +68,7 @@ export class AccountCryptoImportsController {
   @ApiCreatedResponse({ type: CryptoImportDto })
   @ApiBadRequestResponse({
     description:
-      'Missing file, more than 20 000 lines, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account.',
+      'Missing file, more than 20 000 lines, not an export Capi reads, export of another exchange or source, not an exchange or wallet crypto account, archived account.',
   })
   @ApiNotFoundResponse()
   @ApiPayloadTooLargeResponse({ description: 'The file exceeds 5 MB.' })

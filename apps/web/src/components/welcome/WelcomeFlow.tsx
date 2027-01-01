@@ -34,6 +34,7 @@ import { AccountsStep } from './AccountsStep'
 import { AddStep } from './AddStep'
 import { AssistantSteps } from './AssistantSteps'
 import { useWelcomeBack } from './back-key'
+import type { StepTrail } from './back-key'
 import { AsideStep } from './GuideStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from '#/lib/iris'
@@ -88,6 +89,8 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   const [another, setAnother] = useState<WelcomeAccountKind>()
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
+  /** The screens of the step shown, when it has its own (the cryptos). */
+  const [trail, setTrail] = useState<StepTrail | null>(null)
   const back: Step = another ? 'worth' : 'ways'
   const left = useWelcomeLeft(step)
   // Back from a statement confirmed elsewhere (the bank, its own page).
@@ -200,6 +203,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   useWelcomeBack({
     step,
     another,
+    trail,
     busy: [read, confirm, cancel].some((request) => request.isPending),
     show: setStep,
   })
@@ -254,6 +258,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
             onFile={(file) => take(file, another)}
             onDone={() => arrive('worth')}
             onGo={setStep}
+            onTrail={setTrail}
           />
           {step === 'reading' && (
             <ReadingStep

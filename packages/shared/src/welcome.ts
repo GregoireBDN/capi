@@ -5,6 +5,7 @@
  * the API's; these helpers only choose and phrase them. Integer cents.
  */
 
+import { freeAccountName } from './account-name'
 import { monthOf, monthWord } from './calendar'
 import { formatWholeEuros } from './money'
 import { OFFERED_MODULES } from './modules'
@@ -289,11 +290,7 @@ export function anotherAccountName(
   kind: WelcomeAccountKind,
   taken: readonly string[],
 ): string {
-  const base = WELCOME_KIND_NAMES[kind]
-  if (!taken.includes(base)) return base
-  let number = 2
-  while (taken.includes(`${base} ${number}`)) number += 1
-  return `${base} ${number}`
+  return freeAccountName(WELCOME_KIND_NAMES[kind], taken)
 }
 
 /**

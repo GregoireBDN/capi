@@ -15862,6 +15862,102 @@
         ]
       }
     },
+    "/api/crypto/prices/{assetId}": {
+      "get": {
+        "description": "The stored price, asked from the price API first when it is missing or older than the cache TTL (only the asset id is sent). A failing price API never fails the request: the last known price, or null.",
+        "operationId": "AssetPriceController_price",
+        "parameters": [
+          {
+            "name": "assetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "bitcoin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetPriceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The EUR price of one asset",
+        "tags": [
+          "Crypto"
+        ]
+      },
+      "put": {
+        "description": "Used when the price API is disabled or does not know the asset; a later price API refresh replaces it. The accounts holding the asset are valued again.",
+        "operationId": "CryptoController_setPrice",
+        "parameters": [
+          {
+            "name": "assetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "bitcoin",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CryptoPriceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the EUR price of an asset by hand",
+        "tags": [
+          "Crypto"
+        ]
+      }
+    },
     "/api/crypto/settings": {
       "get": {
         "description": "Whether prices come from the price API and whether wallet accounts are synced on chain. Nothing is valued or fetched.",
@@ -16074,60 +16170,6 @@
           }
         ],
         "summary": "Search assets to hold",
-        "tags": [
-          "Crypto"
-        ]
-      }
-    },
-    "/api/crypto/prices/{assetId}": {
-      "put": {
-        "description": "Used when the price API is disabled or does not know the asset; a later price API refresh replaces it. The accounts holding the asset are valued again.",
-        "operationId": "CryptoController_setPrice",
-        "parameters": [
-          {
-            "name": "assetId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "bitcoin",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ManualPriceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CryptoPriceDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Set the EUR price of an asset by hand",
         "tags": [
           "Crypto"
         ]
@@ -18221,7 +18263,7 @@
     },
     "/api/accounts/{id}/crypto-imports": {
       "post": {
-        "description": "Parses a Binance or Coinbase \"Transactions\" CSV export into an exchange account, or a Ledger Live operations history into a wallet account (#426; its holdings stay the chain's, no holdings are projected), detected from its headers; marks every line new or already imported, lists unknown operation types and tickers without a price id, and computes the holdings the account will have. Stores a pending import; nothing else is written until `POST /crypto-imports/{id}/commit`.",
+        "description": "Parses the CSV export of an exchange (Binance, Coinbase, Kraken \"Ledgers\", Bitpanda, Crypto.com, Bitstamp) into an exchange account, or a Ledger Live operations history into a wallet account (#426; its holdings stay the chain's, no holdings are projected), detected from its headers; marks every line new or already imported, lists unknown operation types and tickers without a price id, and computes the holdings the account will have. Stores a pending import; nothing else is written until `POST /crypto-imports/{id}/commit`.",
         "operationId": "AccountCryptoImportsController_preview",
         "parameters": [
           {
@@ -18256,7 +18298,7 @@
             }
           },
           "400": {
-            "description": "Missing file, more than 20 000 lines, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account."
+            "description": "Missing file, more than 20 000 lines, not an export Capi reads, export of another exchange or source, not an exchange or wallet crypto account, archived account."
           },
           "401": {
             "description": ""
@@ -25498,6 +25540,10 @@
         "enum": [
           "binance",
           "coinbase",
+          "kraken",
+          "bitpanda",
+          "crypto_com",
+          "bitstamp",
           "other",
           null
         ],
@@ -38978,6 +39024,25 @@
           "origin"
         ]
       },
+      "AssetPriceDto": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "description": "Price provider asset id (CoinGecko id).",
+            "example": "bitcoin"
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last known EUR price per unit (exact decimal); null when none is known."
+          }
+        },
+        "required": [
+          "assetId",
+          "priceEur"
+        ]
+      },
       "CryptoSettingsDto": {
         "type": "object",
         "properties": {
@@ -43453,7 +43518,11 @@
         "enum": [
           "binance_csv",
           "coinbase_csv",
-          "ledger_live_csv"
+          "ledger_live_csv",
+          "kraken_csv",
+          "bitpanda_csv",
+          "crypto_com_csv",
+          "bitstamp_csv"
         ]
       },
       "CryptoImportCountsDto": {

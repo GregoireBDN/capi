@@ -1,48 +1,33 @@
-# « Ajouter des cryptos »: where they come from, a wallet, then its keys.
-# Nothing is saved.
-appId: ${APP_ID}
----
-- runFlow: sign-in.yaml
-# Through Patrimoine and Crypto, as in crypto.yaml.
-- tapOn: 'Menu.*'
-- runFlow: menu-pret.yaml
-# A row low in Menu may sit under the fold or behind the tab bar.
-- scrollUntilVisible:
-    element: 'Patrimoine'
-    direction: DOWN
-    centerElement: true
-    timeout: 60000
-- tapOn: 'Patrimoine'
 - extendedWaitUntil:
-    visible: 'Liquidités'
-    timeout: 30000
-- scrollUntilVisible:
-    element: 'Crypto, .*'
-    direction: DOWN
-    centerElement: true
-    timeout: 60000
-- tapOn: 'Crypto, .*'
-- extendedWaitUntil:
-    visible: 'Bitcoin, .*'
-    timeout: 30000
-# The round key of the page's title (#1541).
-- scrollUntilVisible:
-    element: 'Ajouter des cryptos'
-    direction: UP
-    timeout: 60000
-- tapOn: 'Ajouter des cryptos'
-- extendedWaitUntil:
-    visible: 'Un wallet.*'
+    visible: 'Elles sont où.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: crypto-ajout-1-source
-- tapOn: 'Un wallet.*'
-- tapOn: 'Ledger'
-- waitForAnimationToEnd
-- takeScreenshot: crypto-ajout-2-wallet
-- tapOn: 'Suivant'
+- takeScreenshot: crypto-ajout-1-ou
+- tapOn: 'Un wallet'
 - extendedWaitUntil:
-    visible: 'Ses clés publiques'
+    visible: 'Ton wallet.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: crypto-ajout-3-cles
+- takeScreenshot: crypto-ajout-2-liste
+- tapOn: 'Ledger.*'
+- extendedWaitUntil:
+    visible: 'Tu y as quoi.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-ajout-3-ledger
+- tapOn: 'Ethereum'
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-ajout-4-adresse
+- repeat:
+    while:
+      visible: 'Suivant'
+    commands:
+      - tapOn: 'Suivant'
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Jamais ta phrase secrète'
+    timeout: 30000
+- takeScreenshot: crypto-ajout-5-coller

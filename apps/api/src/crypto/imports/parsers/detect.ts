@@ -3,8 +3,12 @@ import { type FileReader, FileReaders } from '#/common/files/file-reader'
 import { type CsvRecord, readCsv } from '#/common/files/read-csv'
 import type { CryptoParseResult } from '../crypto-import.types'
 import { findBinanceHeader, parseBinanceCsv } from './binance.parser'
+import { findBitpandaHeader, parseBitpandaCsv } from './bitpanda.parser'
+import { findBitstampHeader, parseBitstampCsv } from './bitstamp.parser'
 import { findCoinbaseHeader, parseCoinbaseCsv } from './coinbase.parser'
 import { HEADER_SEARCH_LINES } from './common'
+import { findCryptoComHeader, parseCryptoComCsv } from './crypto-com.parser'
+import { findKrakenHeader, parseKrakenCsv } from './kraken.parser'
 import { findLedgerLiveHeader, parseLedgerLiveCsv } from './ledger-live.parser'
 import {
   findCardHeader,
@@ -16,7 +20,7 @@ import {
 /** Thrown when a file is none of the supported crypto exports. */
 export class UnsupportedCryptoExportError extends Error {
   constructor() {
-    super('Not a Binance, Coinbase or Ledger Live export')
+    super('Not a known crypto export')
   }
 }
 
@@ -69,6 +73,34 @@ const coinbaseReader: CryptoExportReader = {
   read: (file) => parseCoinbaseCsv(file.text),
 }
 
+/** Kraken's « Ledgers » (#1954). */
+const krakenReader: CryptoExportReader = {
+  format: 'kraken_csv',
+  accepts: (file) => findKrakenHeader(file.records) !== null,
+  read: (file) => parseKrakenCsv(file.text),
+}
+
+/** Bitpanda's history, its preamble skipped unread (#1954). */
+const bitpandaReader: CryptoExportReader = {
+  format: 'bitpanda_csv',
+  accepts: (file) => findBitpandaHeader(file.records) !== null,
+  read: (file) => parseBitpandaCsv(file.text),
+}
+
+/** Crypto.com App's crypto wallet (#1954). */
+const cryptoComReader: CryptoExportReader = {
+  format: 'crypto_com_csv',
+  accepts: (file) => findCryptoComHeader(file.records) !== null,
+  read: (file) => parseCryptoComCsv(file.text),
+}
+
+/** Bitstamp's transactions (#1954). */
+const bitstampReader: CryptoExportReader = {
+  format: 'bitstamp_csv',
+  accepts: (file) => findBitstampHeader(file.records) !== null,
+  read: (file) => parseBitstampCsv(file.text),
+}
+
 /** Binance « Achats avec carte » (#904). */
 const binanceCardReader: PurchaseHistoryReader = {
   format: 'binance_card',
@@ -88,6 +120,10 @@ export const CRYPTO_EXPORT_READERS = new FileReaders([
   ledgerLiveReader,
   binanceReader,
   coinbaseReader,
+  krakenReader,
+  bitpandaReader,
+  cryptoComReader,
+  bitstampReader,
 ])
 
 /** The purchase histories that fill the costs of an export (#904). */
@@ -97,8 +133,8 @@ export const PURCHASE_HISTORY_READERS = new FileReaders([
 ])
 
 /**
- * Parses a crypto export with the reader whose header it carries: Binance,
- * Coinbase (#128) or Ledger Live (#426). Pure: no I/O, no logging.
+ * Parses a crypto export with the reader whose header it carries: an exchange's
+ * (#128, #1954) or Ledger Live's (#426). Pure: no I/O, no logging.
  */
 export function parseCryptoExport(buffer: Buffer): CryptoParseResult {
   const file = cryptoFileOf(buffer)

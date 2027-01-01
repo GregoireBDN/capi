@@ -94,7 +94,14 @@ export const CRYPTO_PROVIDERS: Record<
   Exclude<CryptoKind, 'manual'>,
   readonly string[]
 > = {
-  exchange: ['Binance', 'Coinbase', 'Kraken', 'Bitpanda'],
+  exchange: [
+    'Binance',
+    'Coinbase',
+    'Kraken',
+    'Bitpanda',
+    'Crypto.com',
+    'Bitstamp',
+  ],
   wallet: ['Ledger', 'Trezor', 'MetaMask'],
 }
 

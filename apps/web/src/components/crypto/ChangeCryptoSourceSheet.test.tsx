@@ -259,7 +259,7 @@ describe('ChangeCryptoSourceSheet', () => {
     )
     await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
     expect(sheet.getByLabelText('Nom de la plateforme')).toBeInvalid()
-    await user.type(sheet.getByLabelText('Nom de la plateforme'), 'Bitstamp')
+    await user.type(sheet.getByLabelText('Nom de la plateforme'), 'Bitvavo')
     await user.click(sheet.getByRole('button', { name: /^Suivant/ }))
     await user.click(await sheet.findByRole('button', { name: 'Relier' }))
     await waitFor(() =>
@@ -270,7 +270,7 @@ describe('ChangeCryptoSourceSheet', () => {
       ),
     )
     expect(api.accountsControllerUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ body: { institution: 'Bitstamp' } }),
+      expect.objectContaining({ body: { institution: 'Bitvavo' } }),
     )
   })
 

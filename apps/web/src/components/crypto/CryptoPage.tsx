@@ -13,7 +13,7 @@ import {
 } from '@capi/shared/crypto-portfolio'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
-import { AddCryptoSheet } from './AddCryptoSheet'
+import { AddCryptoSheet } from './add'
 import { AssetItem } from './AssetItem'
 import { holdingErrorMessage } from './errors'
 import { pricesSettling, useLiveRefresh } from './live-refresh'
@@ -228,14 +228,7 @@ export function CryptoPage() {
         </>
       )}
 
-      {data && (
-        <AddCryptoSheet
-          open={adding}
-          onOpenChange={setAdding}
-          accounts={accounts}
-          priceApiEnabled={data.priceApiEnabled}
-        />
-      )}
+      {data && <AddCryptoSheet open={adding} onOpenChange={setAdding} />}
     </div>
   )
 }

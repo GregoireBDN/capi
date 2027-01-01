@@ -9,10 +9,13 @@ import { WelcomeFlow } from './WelcomeFlow'
 
 const api = vi.hoisted(() => ({
   accountHoldingsControllerCreate: vi.fn(),
+  accountHoldingsControllerList: vi.fn(),
   accountsControllerCreate: vi.fn(),
   accountsControllerList: vi.fn(),
   accountSnapshotsControllerUpsert: vi.fn(),
+  assetPriceControllerPrice: vi.fn(),
   bankConnectionsControllerList: vi.fn(),
+  cryptoControllerPortfolio: vi.fn(),
   importsControllerCommit: vi.fn(),
   importsControllerPreview: vi.fn(),
   importsControllerRemove: vi.fn(),
@@ -518,7 +521,26 @@ describe('WelcomeFlow (#1536)', () => {
   it('adds a crypto by its quantity and a meal card by its balance (#1910)', async () => {
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
     api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
-    api.accountHoldingsControllerCreate.mockResolvedValue(ok({}))
+    const bitcoin = {
+      id: 'h-1',
+      assetId: 'bitcoin',
+      symbol: 'BTC',
+      name: 'Bitcoin',
+      quantity: '0.0012',
+      priceEur: '80000',
+      valueCents: 9_600,
+      origin: 'manual',
+    }
+    api.accountHoldingsControllerCreate.mockResolvedValue(ok(bitcoin))
+    api.accountHoldingsControllerList.mockResolvedValue(
+      ok({ holdings: [bitcoin], totals: { valueCents: 9_600 } }),
+    )
+    api.assetPriceControllerPrice.mockResolvedValue(
+      ok({ assetId: 'bitcoin', priceEur: '80000' }),
+    )
+    api.cryptoControllerPortfolio.mockResolvedValue(
+      ok({ accounts: [], assets: [bitcoin], totals: { valueCents: 9_600 } }),
+    )
     renderFlow()
     await toBalance()
     await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '10')
@@ -526,10 +548,15 @@ describe('WelcomeFlow (#1536)', () => {
     await screen.findByText('Tu as')
 
     await pick('Crypto')
-    await pick('Bitcoin')
+    await pick('Taper mes cryptos')
+    await pick(/^Bitcoin/)
     await userEvent.type(screen.getByLabelText('Quantité, Bitcoin'), '0,00')
-    expect(screen.getByRole('button', { name: 'Continuer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Quantité, Bitcoin'), '12')
+    await pick('Ajouter')
+    await screen.findByPlaceholderText('En ajouter une autre')
+    await pick('Continuer')
+    await screen.findByRole('button', { name: 'Ajouter autre chose' })
     await pick('Continuer')
     await screen.findByText('Tu as')
     expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
@@ -537,7 +564,11 @@ describe('WelcomeFlow (#1536)', () => {
     )
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        body: { name: 'Crypto', type: 'crypto', cryptoSource: 'manual' },
+        body: expect.objectContaining({
+          name: 'Crypto',
+          type: 'crypto',
+          cryptoSource: 'manual',
+        }),
       }),
     )
     expect(api.accountHoldingsControllerCreate).toHaveBeenCalledWith(
@@ -634,6 +665,37 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await goBack()
     await screen.findByText('Tu as')
     expect(browser.history.location.pathname).toBe('/bienvenue')
+  })
+
+  it('goes back through the cryptos’ own screens, and switches them off again (#1954)', async () => {
+    api.modulesControllerSwitch.mockResolvedValue(ok({}))
+    renderFlow()
+    await toBalance()
+    await user.type(screen.getByLabelText('Solde, Compte courant'), '10')
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    await screen.findByText('Tu as')
+    await user.click(screen.getByRole('button', { name: 'Crypto' }))
+    await title('Elles sont où ?')
+    await user.click(screen.getByRole('button', { name: 'Une plateforme' }))
+    await user.click(screen.getByRole('button', { name: /^Kraken/ }))
+    await user.click(screen.getByRole('button', { name: /^Sur le site/ }))
+    await user.click(screen.getByRole('button', { name: 'Suivant' }))
+
+    await goBack()
+    await goBack()
+    await screen.findByRole('button', { name: /^Sur le site/ })
+    await goBack()
+    await title(/^Ta plateforme/)
+    await goBack()
+    await title('Elles sont où ?')
+    await goBack()
+    await screen.findByText('Tu as')
+    expect(browser.history.location.pathname).toBe('/bienvenue')
+    for (const [call, enabled] of [true, false].entries())
+      expect(api.modulesControllerSwitch).toHaveBeenNthCalledWith(
+        call + 1,
+        expect.objectContaining({ body: { id: 'crypto', enabled } }),
+      )
   })
 
   it('holds on « Capi lit », where « Continuer » or « Annuler » decides', async () => {

@@ -1,13 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { lineList, periodText } from '@capi/shared/crypto-imports'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CryptoImportDto } from '#/api/types.gen'
-import {
-  exchangeImportErrorMessage,
-  lineList,
-  periodText,
-} from './exchange-import'
+import { exchangeImportErrorMessage } from './exchange-import'
 import { ExchangeImportSheet } from './ExchangeImportSheet'
 import { ApiRequestError } from '#/lib/queries'
 
@@ -189,7 +186,7 @@ describe('ExchangeImportSheet', () => {
       screen.getByLabelText('Fichier CSV'),
       csv('ledger-live.csv'),
     )
-    expect(await screen.findByText(/Export Ledger Live/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Export Ledger/)).toBeInTheDocument()
     expect(
       screen.getByText(/restent ceux lus sur la chaîne/),
     ).toBeInTheDocument()
@@ -231,7 +228,7 @@ describe('ExchangeImportSheet', () => {
     ).toBeInTheDocument()
     expect(within(holdings).getByText('Sans cours')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Associer un actif' }))
+    await user.click(screen.getByRole('button', { name: 'Choisir' }))
     await user.type(screen.getByPlaceholderText('Bitcoin, ETH…'), 'xyz')
     await user.click(await screen.findByRole('button', { name: /XYZ Token/ }))
     expect(screen.getByText('→ XYZ Token (XYZ)')).toBeInTheDocument()
@@ -280,7 +277,7 @@ describe('ExchangeImportSheet', () => {
     await user.upload(screen.getByLabelText('Fichier CSV'), csv())
     expect(
       await screen.findByText(
-        'Ce fichier est un export Coinbase : importez-le dans le compte Coinbase.',
+        'C’est un export Coinbase : à déposer dans le compte Coinbase',
       ),
     ).toBeInTheDocument()
 
@@ -288,11 +285,7 @@ describe('ExchangeImportSheet', () => {
       screen.getByLabelText('Fichier CSV'),
       new File(['x'], 'releve.pdf', { type: 'application/pdf' }),
     )
-    expect(
-      screen.getByText(
-        'Choisissez le fichier .csv exporté depuis la plateforme.',
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Il faut le fichier .csv')).toBeInTheDocument()
     expect(api.accountCryptoImportsControllerPreview).toHaveBeenCalledTimes(1)
   })
 })
@@ -319,14 +312,11 @@ describe('exchange import helpers', () => {
   it('maps API errors to French messages', () => {
     expect(
       exchangeImportErrorMessage(
-        new ApiRequestError(
-          400,
-          'Not a Binance or Coinbase transactions export',
-        ),
+        new ApiRequestError(400, 'Not an export of a known platform'),
       ),
-    ).toMatch(/n’est pas un export « Transactions »/)
+    ).toMatch(/Fichier pas reconnu/)
     expect(exchangeImportErrorMessage(new ApiRequestError(409, null))).toMatch(
-      /déjà été validé/,
+      /déjà validé/,
     )
     expect(exchangeImportErrorMessage(new Error('offline'))).toMatch(
       /Pas de connexion/,

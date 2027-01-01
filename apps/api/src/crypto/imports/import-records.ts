@@ -31,7 +31,19 @@ export const FORMATS_BY_PROVIDER: Record<
 > = {
   binance: ['binance_csv'],
   coinbase: ['coinbase_csv'],
-  other: ['binance_csv', 'coinbase_csv'],
+  kraken: ['kraken_csv'],
+  bitpanda: ['bitpanda_csv'],
+  crypto_com: ['crypto_com_csv'],
+  bitstamp: ['bitstamp_csv'],
+  // An account made before its platform was known, or under another name.
+  other: [
+    'binance_csv',
+    'coinbase_csv',
+    'kraken_csv',
+    'bitpanda_csv',
+    'crypto_com_csv',
+    'bitstamp_csv',
+  ],
 }
 /** What a wallet account accepts (#426). */
 export const WALLET_FORMATS: readonly CryptoImportFormat[] = ['ledger_live_csv']
@@ -39,6 +51,10 @@ const FORMAT_LABELS: Record<CryptoImportFormat, string> = {
   binance_csv: 'Binance',
   coinbase_csv: 'Coinbase',
   ledger_live_csv: 'Ledger Live',
+  kraken_csv: 'Kraken',
+  bitpanda_csv: 'Bitpanda',
+  crypto_com_csv: 'Crypto.com',
+  bitstamp_csv: 'Bitstamp',
 }
 
 /** Stores a pending import (and drops the stale ones). */
@@ -173,7 +189,7 @@ export function parseExport(
       throw new BadRequestException(
         wallet
           ? 'Not a Ledger Live operations export'
-          : 'Not a Binance or Coinbase transactions export',
+          : 'Not an export of a known crypto platform',
       )
     }
     throw error

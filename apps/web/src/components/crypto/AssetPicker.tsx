@@ -11,6 +11,13 @@ const SEARCH_DELAY_MS = 300
 
 export type Asset = Pick<CryptoAssetDto, 'id' | 'symbol' | 'name'>
 
+/** What a search of coins finds, asked once the typing pauses. */
+export function useAssetSearch(typed: string) {
+  const query = useDebounced(typed.trim(), SEARCH_DELAY_MS)
+  const search = useQuery(assetSearchQuery(query))
+  return { query, search }
+}
+
 function useDebounced(value: string, delay: number) {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
@@ -37,8 +44,7 @@ export function AssetPicker({
   fill?: boolean
 }) {
   const [text, setText] = useState('')
-  const query = useDebounced(text.trim(), SEARCH_DELAY_MS)
-  const search = useQuery(assetSearchQuery(query))
+  const { query, search } = useAssetSearch(text)
   const results = search.data ?? []
 
   return (

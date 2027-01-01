@@ -30,13 +30,21 @@ import {
   BINANCE_CARD_PURCHASES,
   BINANCE_LATE,
   BINANCE_RECURRING_PLANS,
+  BITPANDA_LINES,
+  BITSTAMP_LINES,
   binanceCardCsv,
   binanceCsv,
   binanceRecurringCsv,
+  bitpandaCsv,
+  bitstampCsv,
   COINBASE_2025,
   COINBASE_HOLDER,
   COINBASE_USER_ID,
   coinbaseCsv,
+  CRYPTO_COM_LINES,
+  cryptoComCsv,
+  KRAKEN_LINES,
+  krakenCsv,
 } from './testing/crypto-fixtures'
 
 /**
@@ -525,7 +533,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             { accountId: binance, ...file('Date;Libellé\n') },
             NOW,
           ),
-        ).rejects.toThrow('Not a Binance or Coinbase transactions export')
+        ).rejects.toThrow('Not an export of a known crypto platform')
 
         const other = await exchange('other')
         await expect(
@@ -554,6 +562,39 @@ describe.skipIf(!process.env.DATABASE_URL)(
         }
       })
     })
+
+    it.each([
+      ['kraken', krakenCsv(KRAKEN_LINES)],
+      ['bitpanda', bitpandaCsv(BITPANDA_LINES)],
+      ['crypto_com', cryptoComCsv(CRYPTO_COM_LINES)],
+      ['bitstamp', bitstampCsv(BITSTAMP_LINES)],
+    ] as const)(
+      'imports %s on its own account only, twice without a double (#1954)',
+      async (provider, text) => {
+        await inRollback(async ({ imports, exchange }) => {
+          const accountId = await exchange(provider)
+          const preview = await imports.preview(
+            { accountId, ...file(text) },
+            NOW,
+          )
+          expect(preview.format).toBe(`${provider}_csv`)
+          const done = await imports.commit(preview.id, {}, NOW)
+          expect(done.counts.inserted).toBe(preview.counts.rows)
+          expect(done.holdings.length).toBeGreaterThan(0)
+
+          const again = await imports.preview({ accountId, ...file(text) }, NOW)
+          expect(again.counts).toMatchObject({
+            new: 0,
+            duplicates: preview.counts.rows,
+          })
+
+          const binance = await exchange('binance')
+          await expect(
+            imports.preview({ accountId: binance, ...file(text) }, NOW),
+          ).rejects.toThrow('export; the account is not')
+        })
+      },
+    )
 
     it('gives card purchases their euro cost from the purchase histories (#904)', async () => {
       await inRollback(async ({ tx, imports, exchange }) => {
