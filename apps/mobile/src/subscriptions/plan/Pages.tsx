@@ -1,11 +1,8 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
-import { Platform } from 'react-native'
 import type {
   NewSubscription,
   PlanCadence,
 } from '@capi/shared/new-subscription'
-import { formatDayMonth } from '@capi/shared/recurring'
-import { fromLocalDate, toLocalDate } from '#/lib/days'
+import { DayCard } from '#/ui/DayGrid'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
 import { CategoryPicker } from '#/ui/CategoryPicker'
@@ -55,32 +52,18 @@ function RhythmPage({ draft, changing, onPick, onBack }: PageProps) {
 }
 /** The first charge, or the day the new plan starts. */
 function DayPage({ draft, changing, today, onChange, onBack }: PageProps) {
-  const theme = useTheme()
   return (
     <DetailPage
       title={changing ? 'À partir du' : 'Premier prélèvement'}
       back={BACK}
       onBack={onBack}
     >
-      {Platform.OS === 'web' ? (
-        <T color={theme.muted}>{formatDayMonth(draft.startsOn, today)}</T>
-      ) : (
-        <Card style={{ padding: 8 }}>
-          <DateTimePicker
-            mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            locale="fr-FR"
-            accentColor={theme.primary}
-            themeVariant={theme.dark ? 'dark' : 'light'}
-            minimumDate={toLocalDate(today)}
-            value={toLocalDate(draft.startsOn)}
-            onChange={(event, date) => {
-              if (event.type === 'set' && date)
-                onChange({ startsOn: fromLocalDate(date) })
-            }}
-          />
-        </Card>
-      )}
+      <DayCard
+        value={draft.startsOn}
+        today={today}
+        min={today}
+        onPick={(startsOn) => onChange({ startsOn })}
+      />
     </DetailPage>
   )
 }

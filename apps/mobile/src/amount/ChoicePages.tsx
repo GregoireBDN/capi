@@ -1,12 +1,8 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
 import type { LucideIcon } from 'lucide-react-native'
-import { Platform } from 'react-native'
-import { WeekCard } from '#/ui/WeekCard'
-import { fromLocalDate, toLocalDate } from '#/lib/days'
-import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import type { ChoiceLine } from '#/ui/Choices'
+import { DayCard } from '#/ui/DayGrid'
 import { PanelPage } from '#/ui/PanelPage'
 import { backTo } from '#/ui/PanelTop'
 
@@ -45,10 +41,7 @@ export function ListPage({
   )
 }
 
-/**
- * The day a `ChoiceField` opens: the iPhone's own calendar, never past today;
- * a week at a glance elsewhere.
- */
+/** The day a `ChoiceField` opens: the calendar, never past today. */
 export function DayPage({
   title,
   picked,
@@ -62,27 +55,9 @@ export function DayPage({
   onPick: (day: string) => void
   onBack: () => void
 }) {
-  const theme = useTheme()
   return (
     <PanelPage title={title} back={backTo(onBack)}>
-      {Platform.OS === 'ios' ? (
-        <Card style={{ padding: 8 }}>
-          <DateTimePicker
-            mode="date"
-            display="inline"
-            locale="fr-FR"
-            accentColor={theme.primary}
-            themeVariant={theme.dark ? 'dark' : 'light'}
-            value={toLocalDate(picked)}
-            maximumDate={toLocalDate(today)}
-            onChange={(event, date) => {
-              if (event.type === 'set' && date) onPick(fromLocalDate(date))
-            }}
-          />
-        </Card>
-      ) : (
-        <WeekCard value={picked} today={today} onChange={onPick} />
-      )}
+      <DayCard value={picked} today={today} max={today} onPick={onPick} />
     </PanelPage>
   )
 }

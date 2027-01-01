@@ -43,16 +43,24 @@ const A_LINE = 4
 export function YearCalendar({
   months,
   ringTotal = 1,
+  plain = false,
 }: {
   /** In order; they may start in any month. */
   months: readonly CalendarMonth[]
   /** The value of a full ring. */
   ringTotal?: number
+  /** Inside a card (`DayGrid`): names alone, only the chosen month a disc. */
+  plain?: boolean
 }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
       {months.map((month) => (
-        <Month key={month.month} month={month} ringTotal={ringTotal} />
+        <Month
+          key={month.month}
+          month={month}
+          ringTotal={ringTotal}
+          plain={plain}
+        />
       ))}
     </View>
   )
@@ -61,9 +69,11 @@ export function YearCalendar({
 function Month({
   month,
   ringTotal,
+  plain,
 }: {
   month: CalendarMonth
   ringTotal: number
+  plain: boolean
 }) {
   const theme = useTheme()
   const { chosen = false, onPress } = month
@@ -74,7 +84,7 @@ function Month({
   }
   const body = (
     <>
-      <MonthDisc month={month} ringTotal={ringTotal} />
+      <MonthDisc month={month} ringTotal={ringTotal} plain={plain} />
       {month.amount !== undefined && (
         <T
           size={15}
@@ -116,12 +126,15 @@ function Month({
 function MonthDisc({
   month,
   ringTotal,
+  plain,
 }: {
   month: CalendarMonth
   ringTotal: number
+  plain: boolean
 }) {
   const theme = useTheme()
   const { chosen = false, empty = false, current = false } = month
+  const bare = !chosen && (empty || plain)
   return (
     <View
       style={{
@@ -132,10 +145,10 @@ function MonthDisc({
         justifyContent: 'center',
         backgroundColor: chosen
           ? theme.primary
-          : empty
+          : bare
             ? 'transparent'
             : theme.card,
-        boxShadow: empty && !chosen ? undefined : theme.shadow,
+        boxShadow: bare ? undefined : theme.shadow,
       }}
     >
       {!chosen && !empty && month.ring && (

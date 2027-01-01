@@ -52,6 +52,8 @@ type YearCalendarProps = Omit<React.ComponentProps<'ol'>, 'children'> & {
   months: readonly YearCalendarMonth[]
   /** The value of a full ring (default 1). */
   ringTotal?: number
+  /** Inside a card (`DayGrid`): names alone, only the chosen month a disc. */
+  plain?: boolean
 }
 
 /* ============================================================================
@@ -168,12 +170,23 @@ function Mark({ mark }: { mark: YearCalendarMark }) {
   )
 }
 
+/** The disc behind a month: blue when chosen, white when it holds something. */
+function discLook(
+  { selected, empty }: YearCalendarMonth,
+  plain: boolean,
+): string | undefined {
+  if (selected) return 'bg-primary text-primary-foreground key-shadow'
+  return empty || plain ? undefined : 'bg-card shadow-glass-sm'
+}
+
 function MonthBody({
   item,
   ringTotal,
+  plain,
 }: {
   item: YearCalendarMonth
   ringTotal: number
+  plain: boolean
 }) {
   const { empty, current, selected } = item
   return (
@@ -182,9 +195,7 @@ function MonthBody({
         aria-hidden
         className={cn(
           'relative grid aspect-square w-full max-w-[2.55rem] place-items-center rounded-full @min-[120px]:max-w-[3.2rem]',
-          selected
-            ? 'bg-primary text-primary-foreground key-shadow'
-            : !empty && 'bg-card shadow-glass-sm',
+          discLook(item, plain),
         )}
       >
         {!selected && !empty && item.ring && (
@@ -235,11 +246,13 @@ const TAPPED =
 function Month({
   item,
   ringTotal,
+  plain,
 }: {
   item: YearCalendarMonth
   ringTotal: number
+  plain: boolean
 }) {
-  const body = <MonthBody item={item} ringTotal={ringTotal} />
+  const body = <MonthBody item={item} ringTotal={ringTotal} plain={plain} />
   if (item.link) {
     return React.cloneElement(item.link, {
       className: cn(MONTH, TAPPED),
@@ -300,6 +313,7 @@ function YearCalendar({
   label,
   months,
   ringTotal = 1,
+  plain = false,
   className,
   ...props
 }: YearCalendarProps) {
@@ -312,7 +326,7 @@ function YearCalendar({
     >
       {months.map((item) => (
         <li key={item.month} className="@container min-w-0">
-          <Month item={item} ringTotal={ringTotal} />
+          <Month item={item} ringTotal={ringTotal} plain={plain} />
         </li>
       ))}
     </ol>
