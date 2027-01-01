@@ -19,8 +19,8 @@ interface Leaving {
 function CardFace({ card }: { card: DeckCard }) {
   return (
     <>
-      <div className="bg-background flex min-h-0 flex-1 flex-col justify-center-safe gap-1.5 overflow-hidden rounded-[20px] px-4 py-3">
-        <NeedPicture parts={card.picture} />
+      <div className="min-h-0 flex-1 overflow-hidden rounded-[20px]">
+        <NeedPicture name={card.id} />
       </div>
       <h2 className="font-heading mx-1 mt-4 text-[25px] leading-[1.08] font-semibold tracking-tight text-balance max-[359px]:mt-3 max-[359px]:text-[21px]">
         {card.question}

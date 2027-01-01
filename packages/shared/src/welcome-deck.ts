@@ -2,133 +2,64 @@
  * « On garde quoi ? » of the welcome, one card at a time (#1910, the owner,
  * 2027-01-01: « un mini stepper où tu choisis oui, non […] un peu comme sur
  * Tinder », ten ticks said nothing of what each part brings): a picture of
- * what it gives, a question, one sentence. The figures are made up, the
- * same for everyone.
+ * what it gives (`welcome-pictures.ts`), a question, one sentence.
  */
 
 import type { ModuleId } from './modules'
 import { plural } from './plural'
 import { offeredNeeds } from './welcome'
+import type { PictureName } from './welcome-pictures'
 import type { WelcomeSummary } from './welcome'
 
-export type DeckIcon =
-  | 'music'
-  | 'sport'
-  | 'tv'
-  | 'person'
-  | 'plane'
-  | 'car'
-  | 'receipt'
-  | 'wallet'
-  | 'file'
-  | 'check'
-
-/** One part of a card's picture, drawn from top to bottom. */
-export type DeckPart =
-  | { kind: 'figure'; label: string; cents: number }
-  | { kind: 'row'; icon: DeckIcon; label: string; cents?: number }
-  /** A bar filled to `share` (0 to 1). */
-  | { kind: 'bar'; share: number }
-  /** A value going up. */
-  | { kind: 'curve' }
-  /** The months of a year, each a share of the highest. */
-  | { kind: 'months'; label: string; shares: readonly number[] }
-
 export interface DeckCard {
-  id: ModuleId
+  /** The module asked, and its picture's name (`welcomePicture`). */
+  id: PictureName
   question: string
   say: string
-  picture: readonly DeckPart[]
 }
 
 type Drawn = Omit<DeckCard, 'id'>
 
-const CARDS: Partial<Record<ModuleId, Drawn>> = {
+const CARDS: Record<PictureName, Drawn> = {
   subscriptions: {
     question: 'Voir tes abonnements ?',
     say: 'Tout ce qui part chaque mois, au même endroit.',
-    picture: [
-      { kind: 'figure', label: 'Chaque mois', cents: 5_400 },
-      { kind: 'row', icon: 'music', label: 'Musique', cents: 1_100 },
-      { kind: 'row', icon: 'sport', label: 'Sport', cents: 3_000 },
-      { kind: 'row', icon: 'tv', label: 'Séries', cents: 1_300 },
-    ],
   },
   forecast: {
     question: 'Prévoir ta fin de mois ?',
     say: 'Ce qu’il te restera une fois tout payé.',
-    picture: [
-      { kind: 'figure', label: 'Il te restera le 31', cents: 42_000 },
-      { kind: 'bar', share: 0.7 },
-    ],
   },
   'shared-expenses': {
     question: 'Partager des dépenses ?',
     say: 'Qui te doit quoi, après un resto ou des vacances.',
-    picture: [
-      { kind: 'figure', label: 'On te doit', cents: 3_800 },
-      { kind: 'row', icon: 'person', label: 'Léa, le resto', cents: 2_400 },
-      { kind: 'row', icon: 'person', label: 'Sami, le train', cents: 1_400 },
-    ],
   },
   envelopes: {
     question: 'Mettre de côté ?',
     say: 'De l’argent gardé pour un projet.',
-    picture: [
-      { kind: 'row', icon: 'plane', label: 'Vacances', cents: 60_000 },
-      { kind: 'bar', share: 0.4 },
-      { kind: 'row', icon: 'car', label: 'Voiture', cents: 90_000 },
-      { kind: 'bar', share: 0.75 },
-    ],
   },
   investments: {
     question: 'Suivre tes placements ?',
     say: 'PEA, assurance vie, crypto : ce qu’ils valent.',
-    picture: [
-      { kind: 'figure', label: 'Placé', cents: 640_000 },
-      { kind: 'curve' },
-    ],
   },
   documents: {
     question: 'Ranger tes papiers ?',
     say: 'Fiches de paie et contrats, à l’abri.',
-    picture: [
-      { kind: 'row', icon: 'file', label: 'Fiche de paie' },
-      { kind: 'row', icon: 'file', label: 'Contrat de travail' },
-      { kind: 'row', icon: 'file', label: 'Assurance' },
-    ],
   },
   salary: {
     question: 'Comprendre ta paie ?',
     say: 'Où part ton salaire, du brut au net.',
-    picture: [
-      { kind: 'row', icon: 'receipt', label: 'Brut', cents: 260_000 },
-      { kind: 'bar', share: 0.78 },
-      { kind: 'row', icon: 'wallet', label: 'Sur ton compte', cents: 203_000 },
-    ],
   },
   'month-close': {
     question: 'Faire le point chaque mois ?',
     say: 'Un petit bilan quand le mois est fini.',
-    picture: [
-      { kind: 'figure', label: 'Mis de côté en décembre', cents: 31_000 },
-      { kind: 'row', icon: 'check', label: 'Décembre est bouclé' },
-    ],
   },
   'year-review': {
     question: 'Revoir ton année ?',
     say: 'Tes douze mois en un coup d’œil.',
-    picture: [
-      {
-        kind: 'months',
-        label: 'De janvier à décembre',
-        shares: [
-          0.52, 0.65, 0.46, 0.73, 0.6, 0.69, 1, 0.92, 0.56, 0.62, 0.5, 0.77,
-        ],
-      },
-    ],
   },
 }
+
+const hasCard = (id: ModuleId): id is PictureName => id in CARDS
 
 /** Kept without a card once on: an assistant has its own screen after. */
 const UNASKED_ONCE_ON: readonly ModuleId[] = ['investments', 'assistant']
@@ -143,8 +74,8 @@ export function deckCards(
   on: (id: ModuleId) => boolean,
 ): DeckCard[] {
   return offeredNeeds(summary?.suggested ?? []).flatMap((id) => {
+    if (!hasCard(id) || (id === 'investments' && on(id))) return []
     const card = CARDS[id]
-    if (!card || (id === 'investments' && on(id))) return []
     const say = id === 'subscriptions' ? foundSay(summary) : null
     return [{ id, ...card, say: say ?? card.say }]
   })
@@ -171,7 +102,7 @@ export function deckKept(
   answers: DeckAnswers,
   on: (id: ModuleId) => boolean,
 ): Set<ModuleId> {
-  const kept = new Set(
+  const kept = new Set<ModuleId>(
     cards.filter(({ id }) => answers[id]).map((card) => card.id),
   )
   for (const id of UNASKED_ONCE_ON) {

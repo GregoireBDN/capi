@@ -1,7 +1,8 @@
 /**
  * « Tu as » of the welcome (#1910, the owner's « Le total qui grandit » and
  * « Huit lignes fines », 2027-01-01): what the accounts add up to, its bar
- * in three families, and one line for each kind that can be added. Integer
+ * in two families (the owner, 2027-01-01: « séparer liquidité et
+ * investissement »), and one line for each kind that can be added. Integer
  * cents, from the accounts' own balances; nothing here is stored.
  */
 
@@ -15,24 +16,24 @@ export interface WorthAccount {
   balanceCents: number | null
 }
 
-export type WorthFamily = 'accounts' | 'savings' | 'investments'
+/** As « Patrimoine » says it: what can be spent, and what is invested. */
+export type WorthFamily = 'liquid' | 'invested'
 
 const FAMILY: Record<AccountKind, WorthFamily> = {
-  checking: 'accounts',
-  meal_voucher: 'accounts',
-  gift_card: 'accounts',
-  savings: 'savings',
-  employee_savings: 'savings',
-  brokerage: 'investments',
-  securities: 'investments',
-  life_insurance: 'investments',
-  crypto: 'investments',
+  checking: 'liquid',
+  meal_voucher: 'liquid',
+  gift_card: 'liquid',
+  savings: 'liquid',
+  employee_savings: 'invested',
+  brokerage: 'invested',
+  securities: 'invested',
+  life_insurance: 'invested',
+  crypto: 'invested',
 }
 
 const FAMILY_NAMES: readonly (readonly [WorthFamily, string])[] = [
-  ['accounts', 'Comptes'],
-  ['savings', 'Épargne'],
-  ['investments', 'Placements'],
+  ['liquid', 'Liquidités'],
+  ['invested', 'Investissements'],
 ]
 
 const sum = (accounts: readonly WorthAccount[]) =>
@@ -80,6 +81,18 @@ export function worthLines(accounts: readonly WorthAccount[]): WorthLine[] {
         : null,
     }
   })
+}
+
+/** The lines under their family's name, in the bar's order. */
+export function worthGroups(
+  accounts: readonly WorthAccount[],
+): { key: WorthFamily; label: string; lines: WorthLine[] }[] {
+  const lines = worthLines(accounts)
+  return FAMILY_NAMES.map(([key, label]) => ({
+    key,
+    label,
+    lines: lines.filter(({ kind }) => FAMILY[kind] === key),
+  }))
 }
 
 /** The coins offered at once; any other is searched. */

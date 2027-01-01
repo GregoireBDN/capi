@@ -357,6 +357,7 @@ export function PickRow({
   glyph,
   label,
   on,
+  color,
   added = false,
   amount,
   onPress,
@@ -369,6 +370,8 @@ export function PickRow({
   label: string
   /** Kept or not; left out for a row that goes on. */
   on?: boolean
+  /** The disc's colour, the action's unless said. */
+  color?: string
   /** An account of this kind is there: its disc is filled. */
   added?: boolean
   /** What it holds, in the arrow's place. */
@@ -403,7 +406,12 @@ export function PickRow({
             color={off ? theme.muted : theme.primary}
           />
         ) : (
-          <Disc icon={icon} color={theme.primary} solid={added} size={32} />
+          <Disc
+            icon={icon}
+            color={color ?? theme.primary}
+            solid={added}
+            size={32}
+          />
         ))}
       <T
         weight={600}

@@ -1,14 +1,13 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
-import { worthLines, worthParts, worthTotal } from '@capi/shared/welcome-worth'
+import { worthGroups, worthParts, worthTotal } from '@capi/shared/welcome-worth'
 import { useQuery } from '@tanstack/react-query'
 import { View } from 'react-native'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery } from '#/lib/queries'
-import { PALE, mix, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
-import { Legend } from '#/ui/Legend'
 import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
 import { Key, PickRow, Title } from './parts'
@@ -29,11 +28,10 @@ export function WorthStep({
 }) {
   const theme = useTheme()
   const { data: accounts } = useQuery(accountsQuery)
-  /** One blue: as it is, pale, and gone deep. */
+  /** One blue: as it is, and gone deep. */
   const colors = {
-    accounts: theme.primary,
-    savings: mix(theme.primary, theme.background, PALE),
-    investments: theme.primaryDeep,
+    liquid: theme.primary,
+    invested: theme.primaryDeep,
   }
   const parts = worthParts(accounts ?? []).map((part) => ({
     ...part,
@@ -48,10 +46,7 @@ export function WorthStep({
             value={formatWholeEuros(worthTotal(accounts))}
           >
             {parts.length > 0 && (
-              <>
-                <SplitBar parts={parts} label="Ce que tu as" />
-                <Legend items={parts} />
-              </>
+              <SplitBar parts={parts} label="Ce que tu as" />
             )}
           </BigFigure>
         ) : (
@@ -63,23 +58,58 @@ export function WorthStep({
           <T weight={600} accessibilityRole="header" style={{ marginLeft: 6 }}>
             Tu as aussi ?
           </T>
-          <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>
-            {worthLines(accounts ?? []).map(({ kind, label, added, cents }) => (
-              <PickRow
-                key={kind}
-                icon={ACCOUNT_ICONS[kind].icon}
-                label={label}
-                added={added}
-                amount={cents === null ? undefined : formatWholeEuros(cents)}
-                onPress={() => onKind(kind)}
-              />
-            ))}
-          </Card>
+          {worthGroups(accounts ?? []).map(({ key, label: family, lines }) => (
+            <View key={key} accessibilityLabel={family} style={{ gap: 5 }}>
+              <FamilyName color={colors[key]}>{family}</FamilyName>
+              <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>
+                {lines.map(({ kind, label, added, cents }) => (
+                  <PickRow
+                    key={kind}
+                    icon={ACCOUNT_ICONS[kind].icon}
+                    color={colors[key]}
+                    label={label}
+                    added={added}
+                    amount={
+                      cents === null ? undefined : formatWholeEuros(cents)
+                    }
+                    onPress={() => onKind(kind)}
+                  />
+                ))}
+              </Card>
+            </View>
+          ))}
         </View>
       </Rise>
       <Foot>
         <Key label="Continuer" onPress={onDone} />
       </Foot>
     </>
+  )
+}
+
+/** A family's name, its dot the colour it has in the bar. */
+function FamilyName({ color, children }: { color: string; children: string }) {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginLeft: 6,
+      }}
+    >
+      <View
+        style={{
+          width: 10,
+          height: 10,
+          borderRadius: 5,
+          backgroundColor: color,
+        }}
+      />
+      <T size={15.5} weight={500} color={theme.muted}>
+        {children}
+      </T>
+    </View>
   )
 }

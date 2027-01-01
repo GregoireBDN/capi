@@ -105,15 +105,11 @@ function Moved({
         importantForAccessibility="no-hide-descendants"
         style={{
           flex: 1,
-          gap: 8,
-          padding: 16,
           borderRadius: 20,
           overflow: 'hidden',
-          justifyContent: 'center',
-          backgroundColor: theme.background,
         }}
       >
-        <NeedPicture parts={card.picture} />
+        <NeedPicture name={card.id} />
       </View>
       <View accessible style={{ gap: 4, paddingHorizontal: 4, paddingTop: 14 }}>
         <T

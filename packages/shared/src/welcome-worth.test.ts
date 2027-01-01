@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { worthLines, worthParts, worthTotal } from './welcome-worth'
+import {
+  worthGroups,
+  worthLines,
+  worthParts,
+  worthTotal,
+} from './welcome-worth'
 import type { WorthAccount } from './welcome-worth'
 
 const accounts: WorthAccount[] = [
@@ -21,11 +26,24 @@ describe('« Tu as »', () => {
 
   it('cuts the bar in families, none for what is empty or below zero', () => {
     expect(worthParts(accounts)).toEqual([
-      { key: 'accounts', label: 'Comptes', value: 124_000 },
-      { key: 'savings', label: 'Épargne', value: 300_000 },
-      { key: 'investments', label: 'Placements', value: 800_000 },
+      { key: 'liquid', label: 'Liquidités', value: 424_000 },
+      { key: 'invested', label: 'Investissements', value: 800_000 },
     ])
     expect(worthParts([{ type: 'checking', balanceCents: -5_000 }])).toEqual([])
+  })
+
+  it('puts every kind under its family, none left out', () => {
+    const groups = worthGroups(accounts)
+    expect(groups.map(({ label }) => label)).toEqual([
+      'Liquidités',
+      'Investissements',
+    ])
+    expect(groups[0]?.lines.map(({ kind }) => kind)).toEqual([
+      'savings',
+      'checking',
+      'meal_voucher',
+    ])
+    expect(groups.flatMap(({ lines }) => lines)).toHaveLength(8)
   })
 
   it('has one line a kind, with what it holds', () => {
