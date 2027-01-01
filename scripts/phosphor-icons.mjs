@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The icons of Réglages (#1643): Phosphor's « fill » set (MIT), the owner's
+// The icons of Réglages (#1643) and the Menu (#1934): Phosphor's « fill » set (MIT), the owner's
 // choice of 2026-12-29 over home-made pictures. Only the icons used are
 // copied, as paths on a 256 × 256 box, into `phosphor.gen.ts` of
 // `@capi/shared`, so the web and the phone app draw the same ones with no
@@ -18,6 +18,7 @@ const OUT = join(
 const ICONS = [
   'airplane-tilt',
   'arrows-clockwise',
+  'arrows-left-right',
   'bank',
   'barbell',
   'bell',
@@ -41,8 +42,10 @@ const ICONS = [
   'envelope-simple',
   'eye',
   'file-arrow-down',
+  'file-arrow-up',
   'file-text',
   'fingerprint',
+  'folder-lock',
   'funnel',
   'gas-pump',
   'gauge',
@@ -50,13 +53,16 @@ const ICONS = [
   'hand-coins',
   'hand-withdraw',
   'hourglass-medium',
+  'house',
   'key',
   'lightning',
   'link',
   'list-checks',
   'list-magnifying-glass',
+  'money',
   'moon',
   'music-notes-simple',
+  'notebook',
   'paper-plane-tilt',
   'password',
   'pencil-simple',

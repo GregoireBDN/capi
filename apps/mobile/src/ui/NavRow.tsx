@@ -1,87 +1,107 @@
+import type { menuLook, MenuTone } from '@capi/shared/menu-list'
+import type { GlyphName } from '@capi/shared/phosphor.gen'
 import { ChevronRight } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
-import { View } from 'react-native'
-import { ink, pale, useTheme } from '#/lib/theme'
+import type { ReactNode } from 'react'
+import { useWindowDimensions, View } from 'react-native'
+import { useTheme } from '#/lib/theme'
 import type { Tone } from '#/lib/theme'
 import { Card } from './Card'
 import { Press } from './Press'
+import { SettingTile } from './SettingTile'
 import { T, TIGHT_TEXT } from './T'
 
-const SQUARE = 40
-const DOT = 13
+const HEIGHT = 47
+const DOT = 9
+
+/** The app's colour for each block of the Menu, the web's own. */
+const MENU_TONES: Record<MenuTone, Tone> = {
+  pink: 'chart5',
+  blue: 'primary',
+  violet: 'chart7',
+}
+
+/** A page's white icon on its solid tile (#1934). */
+export function NavTile({ glyph, tone }: ReturnType<typeof menuLook>) {
+  const theme = useTheme()
+  return <SettingTile glyph={glyph} color={theme[MENU_TONES[tone]]} />
+}
+
+/** One block of the Menu: its pages in a card, named for VoiceOver alone. */
+export function NavBlock({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <Card accessibilityLabel={label} style={{ paddingVertical: 5 }}>
+      {children}
+    </Card>
+  )
+}
 
 /**
- * One page of the Menu: its icon in its colour, then its name, in a card of
- * its own (#1584: rows, never two columns of tiles nor one block).
+ * One page of a block (#1934, the owner's « Blocs, comme Réglages »): its
+ * solid icon, its name, at most a dot or a count, a chevron. 47 px high, so
+ * that the Menu fits a phone without scrolling.
  */
 export function NavRow({
-  icon: Icon,
-  label,
+  glyph,
   tone,
+  label,
   dot,
+  end,
   onPress,
 }: {
-  icon: LucideIcon
+  glyph: GlyphName
+  tone: MenuTone
   label: string
-  tone: Tone
   /** Something waits there: a green dot, and what it means for VoiceOver. */
   dot?: string
+  /** Before the chevron: the count of « À faire ». */
+  end?: ReactNode
   onPress: () => void
 }) {
   const theme = useTheme()
-  const color = theme[tone]
+  // One long word (« Remboursements ») still fits the narrowest phone.
+  const narrow = useWindowDimensions().width < 360
   return (
-    <Card>
-      <Press
-        sink={0.98}
-        onPress={onPress}
-        accessibilityLabel={dot ? `${label}, ${dot}` : label}
-        style={{
-          minHeight: 60,
-          gap: 13,
-          paddingVertical: 10,
-          paddingHorizontal: 14,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
+    <Press
+      sink={0.98}
+      onPress={onPress}
+      accessibilityLabel={dot ? `${label}, ${dot}` : undefined}
+      style={{
+        minHeight: HEIGHT,
+        gap: 13,
+        paddingVertical: 4,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <NavTile glyph={glyph} tone={tone} />
+      <T
+        size={narrow ? 16.5 : undefined}
+        weight={500}
+        numberOfLines={2}
+        maxFontSizeMultiplier={TIGHT_TEXT}
+        style={{ flex: 1 }}
       >
+        {label}
+      </T>
+      {dot && (
         <View
           style={{
-            width: SQUARE,
-            height: SQUARE,
-            borderRadius: 12,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: pale(color, theme.card, theme),
+            width: DOT,
+            height: DOT,
+            borderRadius: DOT / 2,
+            backgroundColor: theme.chart3,
           }}
-        >
-          <Icon size={20} color={ink(color, theme)} />
-          {dot && (
-            <View
-              style={{
-                position: 'absolute',
-                top: -4,
-                right: -4,
-                width: DOT,
-                height: DOT,
-                borderRadius: DOT / 2,
-                borderWidth: 2,
-                borderColor: theme.card,
-                backgroundColor: theme.chart3,
-              }}
-            />
-          )}
-        </View>
-        <T
-          weight={500}
-          numberOfLines={2}
-          maxFontSizeMultiplier={TIGHT_TEXT}
-          style={{ flex: 1 }}
-        >
-          {label}
-        </T>
-        <ChevronRight size={20} color={theme.muted} />
-      </Press>
-    </Card>
+        />
+      )}
+      {end}
+      <ChevronRight size={20} color={theme.muted} />
+    </Press>
   )
 }

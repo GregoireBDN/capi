@@ -13,10 +13,10 @@ import {
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { NavRowTone } from '@capi/ui'
 import { moduleOfPath } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import { isMonth } from '@capi/shared/calendar'
+import type { MenuPath } from '@capi/shared/menu-list'
 import { ROUTES } from '#/lib/routes'
 import type { SidebarPages } from '#/lib/sidebar-pages'
 
@@ -60,8 +60,6 @@ export interface NavItem {
     /** Pages opened from it that keep it current (the dashboard's cards). */
     alsoActiveOn?: readonly string[]
   }
-  /** The hue of its tile on the phone's Menu screen (#709). */
-  tone?: NavRowTone
   /**
    * Where the entry leads while the module of its own page is off (#982):
    * « Bilans » opens the year when the month close is off.
@@ -139,8 +137,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.budget,
         icon: ChartPieIcon,
         tab: { label: 'Budget' },
-        // Its hue where the computer's pages are sorted (#1475).
-        tone: 'amber',
       },
       // Mouvements' only page since its « Résumé » left (the owner,
       // 2026-12-12: Budget says it better); the « À revoir » count sits here.
@@ -150,7 +146,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: ArrowRightLeftIcon,
         badge: 'reviewCount',
         tab: { label: 'Opérations' },
-        tone: 'blue',
       },
       // Out of Budget's tabs (#711) into a Menu tile (#942, the owner): the
       // Budget screen keeps its room for the budget alone.
@@ -158,7 +153,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'Abonnements',
         to: ROUTES.subscriptions,
         icon: CalendarSyncIcon,
-        tone: 'pink',
       },
       // The month's and the year's reviews, « Mois · Année » (#712): the
       // year (#666) keeps « Bilans » current.
@@ -169,7 +163,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: NotebookPenIcon,
         alsoActiveOn: [ROUTES.yearReview],
         fallbackTo: ROUTES.yearReview,
-        tone: 'violet',
       },
     ],
   },
@@ -183,7 +176,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.accounts,
         icon: LandmarkIcon,
         alsoActiveOn: [ROUTES.crypto],
-        tone: 'blue',
       },
       // The savings plan (#996, Épargne out of Patrimoine): its envelopes'
       // pages keep it current.
@@ -193,7 +185,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.reserves,
         icon: PiggyBankIcon,
         alsoActiveOn: ['/envelopes'],
-        tone: 'blue',
       },
       // The salary set by hand, its payslips and the bank row (#791).
       {
@@ -201,7 +192,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         more: true,
         to: ROUTES.salary,
         icon: BanknoteIcon,
-        tone: 'green',
       },
       // What people owe the owner, both ways on its page (#359).
       {
@@ -209,7 +199,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.owed,
         icon: UsersRoundIcon,
         badge: 'owedTotal',
-        tone: 'orange',
       },
     ],
   },
@@ -220,7 +209,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'Relevés',
         to: ROUTES.import,
         icon: FileUpIcon,
-        tone: 'muted',
         more: true,
       },
       // The vault of PDFs (#789), opened by a fresh sign-in.
@@ -229,7 +217,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         more: true,
         to: ROUTES.documents,
         icon: FolderLockIcon,
-        tone: 'muted',
       },
       // Claude, ChatGPT, Gemini (#1054): a page of « Assistant IA » (#1053),
       // out of Réglages.
@@ -238,7 +225,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         more: true,
         to: ROUTES.assistants,
         icon: BotIcon,
-        tone: 'amber',
       },
     ],
   },
@@ -294,6 +280,11 @@ export function navKey(item: NavItem): string {
       (entry) => entry.label === item.label,
     )?.to ?? item.to
   )
+}
+
+/** A page the Menu can hold: every one but the admin account's own. */
+export function isMenuPage(item: NavItem): item is NavItem & { to: MenuPath } {
+  return item.to !== ROUTES.settingsUsers
 }
 
 /** The dashboard never leaves the sidebar, first: the way home. */

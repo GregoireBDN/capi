@@ -1,6 +1,7 @@
+import { menuBlocks, menuLook, TODO_LOOK } from '@capi/shared/menu-list'
 import { useQuery } from '@tanstack/react-query'
 import { router, useFocusEffect } from 'expo-router'
-import { LayoutGrid, ListChecks, Shapes } from 'lucide-react-native'
+import { LayoutGrid, Shapes } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { View } from 'react-native'
 import { GALLERY } from '#/lib/gallery'
@@ -14,24 +15,19 @@ import {
   todosQuery,
   useModules,
 } from '#/lib/queries'
-import { useTheme } from '#/lib/theme'
-import { PAGE_ICONS } from '#/nav/page-icons'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
 import { CountBadge } from '#/ui/CountBadge'
-import { Disc } from '#/ui/Disc'
-import { NavRow } from '#/ui/NavRow'
-import { Row } from '#/ui/Row'
+import { NavBlock, NavRow } from '#/ui/NavRow'
 
 function open(path: string) {
   haptic.open()
   router.push(path)
 }
 
-/** What has no place in the tab bar, one row a page. */
+/** What has no place in the tab bar, in blocks like Réglages (#1934). */
 export default function Menu() {
-  const theme = useTheme()
   const isOn = useModules()
   const owed = useQuery({ ...owedQuery, enabled: isOn('shared-expenses') }).data
   const documents = useWaitingDocuments().length
@@ -44,29 +40,33 @@ export default function Menu() {
   return (
     <Screen>
       <PageHeader title="Menu" icon={LayoutGrid} />
-      {waiting > 0 && (
-        <Row
-          card
-          leading={<Disc icon={ListChecks} color={theme.primary} size={40} />}
-          title="À faire"
-          trailing={<CountBadge value={waiting} />}
-          onPress={() => open('/todo')}
-        />
-      )}
-      <View style={{ gap: 10 }}>
-        {menuRows(isOn).map(({ path, label, tone }) => (
-          <NavRow
-            key={path}
-            icon={PAGE_ICONS[path]}
-            label={label}
-            tone={tone}
-            dot={
-              path === '/owed' && (owed?.owedToMe.totalCents ?? 0) > 0
-                ? 'on me doit de l’argent'
-                : undefined
-            }
-            onPress={() => open(path)}
-          />
+      <View style={{ gap: 13 }}>
+        {waiting > 0 && (
+          <NavBlock label="À faire">
+            <NavRow
+              {...TODO_LOOK}
+              label="À faire"
+              end={<CountBadge value={waiting} />}
+              onPress={() => open('/todo')}
+            />
+          </NavBlock>
+        )}
+        {menuBlocks(menuRows(isOn), ({ path }) => path).map((block) => (
+          <NavBlock key={block.label} label={block.label}>
+            {block.items.map(({ path, label }) => (
+              <NavRow
+                key={path}
+                {...menuLook(path)}
+                label={label}
+                dot={
+                  path === '/owed' && (owed?.owedToMe.totalCents ?? 0) > 0
+                    ? 'on me doit de l’argent'
+                    : undefined
+                }
+                onPress={() => open(path)}
+              />
+            ))}
+          </NavBlock>
         ))}
       </View>
       {GALLERY && (
