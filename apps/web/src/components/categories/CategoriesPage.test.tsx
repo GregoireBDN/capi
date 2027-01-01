@@ -63,7 +63,9 @@ const ok = <T,>(data: T, status = 200) =>
 
 /** A line of the panel that opens a page: « Couleur », « Bleu ». */
 const line = (label: string, value: string) =>
-  screen.getByRole('button', { name: new RegExp(`^${label} ?${value}$`) })
+  screen.getByRole('button', {
+    name: (said) => said.replace(' ', '') === label + value,
+  })
 
 function renderPage() {
   const queryClient = new QueryClient({
