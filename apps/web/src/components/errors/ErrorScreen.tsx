@@ -6,7 +6,7 @@ import { ERROR_TITLES } from './error-kind'
 import type { ErrorKind } from './error-kind'
 
 /** The illustration of `kind`, in the primary colour of the theme shown. */
-function ErrorArt({ kind }: { kind: ErrorKind }) {
+export function ErrorArt({ kind }: { kind: ErrorKind }) {
   const image = 'h-full w-full object-contain'
   return (
     <span

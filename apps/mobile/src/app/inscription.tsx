@@ -1,4 +1,4 @@
-import { signUpRefused } from '@capi/shared/sign-up-refusal'
+import { askForLink, signUpTrouble } from '@capi/shared/sign-up-refusal'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Link2 } from 'lucide-react-native'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -6,12 +6,15 @@ import { invitationSignUpControllerPreview } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
 import { AuthFrame, Failure } from '#/auth/AuthFrame'
 import { SignUpForm } from '#/auth/SignUpForm'
+import { AskForLink, SignUpTroubleCard } from '#/auth/SignUpTroubleCard'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
 import { invitationCode } from '#/lib/invitation'
 import { signedIn } from '#/lib/queries'
+import { ApiError } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { welcomeNext } from '#/lib/welcome'
+import { useNoAnswer } from '#/lib/use-no-answer'
 import { openWeb } from '#/nav/open-web'
 import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
@@ -44,6 +47,9 @@ function Consent() {
   )
 }
 
+/** Reading an invitation: no address is typed yet. */
+const OF_A_LINK = { ownEmail: false, offline: false }
+
 /**
  * Signing up with an invitation. A tap on its link in the email opens this
  * page with the code, read at once (#1666, `lib/invitation.ts`); where the
@@ -58,17 +64,31 @@ export default function SignUp() {
   }>()
   /** A tester has read what is counted (#1523). */
   const [told, setTold] = useState(false)
+  /** What the API answered when it stopped there; 0 is no answer at all. */
+  const [stopped, setStopped] = useState<number | null>(null)
+  const offline = useNoAnswer() === 'offline'
   const { busy, failure, run } = useAttempt()
   const code = invitationCode(link)
 
   const look = (code: string) =>
-    void run(async () => {
-      const { data } = await invitationSignUpControllerPreview<true>({
-        body: { code },
-      })
-      haptic.open()
-      setFound({ code, invitation: data })
-    }, signUpRefused(false))
+    void run(
+      async () => {
+        const { data } = await invitationSignUpControllerPreview<true>({
+          body: { code },
+        })
+        haptic.open()
+        setStopped(null)
+        setFound({ code, invitation: data })
+      },
+      'Ça n’a pas marché, réessaie',
+      (error) => {
+        const drawn =
+          error instanceof ApiError &&
+          signUpTrouble(error.status, OF_A_LINK) !== null
+        setStopped(drawn ? error.status : null)
+        return drawn
+      },
+    )
 
   // Also when the link is tapped while this page is already open.
   const arrive = useEffectEvent((from: string) => {
@@ -91,17 +111,41 @@ export default function SignUp() {
   if (found)
     return (
       <AuthFrame
-        line={`Bienvenue, ${found.invitation.name}`}
-        foot={<Consent />}
+        line={
+          stopped === null ? `Bienvenue, ${found.invitation.name}` : undefined
+        }
+        foot={stopped === null && <Consent />}
       >
         <SignUpForm
           {...found}
+          onStopped={(now) => setStopped(now ? 0 : null)}
           onSignedUp={async () => {
             haptic.done()
             welcomeNext()
             await signedIn()
           }}
         />
+      </AuthFrame>
+    )
+  const trouble =
+    stopped === null ? null : signUpTrouble(stopped, { ...OF_A_LINK, offline })
+  if (trouble)
+    return (
+      <AuthFrame
+        foot={
+          <TextLink
+            label="Coller un autre lien"
+            onPress={() => setStopped(null)}
+          />
+        }
+      >
+        <SignUpTroubleCard
+          trouble={trouble}
+          busy={busy}
+          onRetry={() => code && look(code)}
+        >
+          {trouble === 'link' && <AskForLink>{askForLink()}</AskForLink>}
+        </SignUpTroubleCard>
       </AuthFrame>
     )
   return (

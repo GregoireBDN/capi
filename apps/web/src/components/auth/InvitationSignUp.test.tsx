@@ -179,65 +179,86 @@ describe('an emailed invitation (#546)', () => {
   })
 })
 
-describe('an account that was not made (#1916)', () => {
-  const tryOnce = async () => {
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Créer mon compte' }),
-    )
-  }
-  beforeEach(async () => {
-    answers({ ...SHARED, email: 'ami@example.test', tester: false })
-    open()
-    await userEvent.type(await screen.findByLabelText('Mot de passe'), PASSWORD)
-  })
-
-  it('never says the link expired when no answer came, then gets in', async () => {
-    mocks.accept.mockRejectedValueOnce(new TypeError('network'))
-    await tryOnce()
-    expect(
-      await screen.findByText('Pas de connexion, réessaie'),
-    ).toBeInTheDocument()
+describe('an account that was not made (#1916, #1922)', () => {
+  const press = (name: string) =>
+    userEvent.click(screen.getByRole('button', { name }))
+  const heading = (name: string) => screen.findByRole('heading', { name })
+  const refuse = (status: number) =>
     mocks.accept.mockResolvedValueOnce({
       error: {},
-      response: new Response(null, { status: 502 }),
+      response: new Response(null, { status }),
     })
-    await tryOnce()
-    expect(
-      await screen.findByText('Capi ne répond pas, réessaie'),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/expiré/)).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: 'J’ai déjà un compte' }),
-    ).toBeNull()
-    await tryOnce()
+  async function fill(invitation: Partial<InvitationPreviewDto>) {
+    answers({ ...SHARED, tester: false, ...invitation })
+    open()
+    if (invitation.email === undefined)
+      await userEvent.click(
+        await screen.findByRole('button', { name: /Créer mon compte/ }),
+      )
+    await userEvent.type(await screen.findByLabelText('Mot de passe'), PASSWORD)
+  }
+
+  it('tells the network from Capi, then sends the same again', async () => {
+    await fill({ email: 'ami@example.test' })
+    refuse(502)
+    await press('Créer mon compte')
+    expect(await heading('Capi ne répond pas')).toBeInTheDocument()
+
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    mocks.accept.mockRejectedValueOnce(new TypeError('network'))
+    await press('Réessayer')
+    expect(await heading('Pas de réseau')).toBeInTheDocument()
+    online.mockRestore()
+
+    await press('Réessayer')
     await vi.waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({ to: '/bienvenue' }),
     )
+    expect(mocks.accept.mock.lastCall?.[0].body.password).toBe(PASSWORD)
   })
 
-  it('says a refused link expired or was used, and leads to the sign-in', async () => {
-    mocks.accept.mockResolvedValueOnce({
-      error: {},
-      response: new Response(null, { status: 400 }),
-    })
-    await tryOnce()
-    expect(
-      await screen.findByText('Ce lien a expiré ou a déjà servi'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'J’ai déjà un compte' }),
-    ).toHaveAttribute('href', '/auth')
+  it('leads a dead link to the sign-in, and names who to ask', async () => {
+    await fill({ email: 'ami@example.test' })
+    refuse(400)
+    await press('Créer mon compte')
+    expect(await heading('Ce lien ne marche plus')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
+      'href',
+      '/auth',
+    )
+    expect(screen.getByText(/demande un lien à Dominique/)).toBeInTheDocument()
+  })
+
+  it('lets a shared link’s guest give another email', async () => {
+    await fill({})
+    await userEvent.type(screen.getByLabelText('Email'), 'camille@example.test')
+    refuse(400)
+    await press('Créer mon compte')
+    expect(await heading('Tu as déjà un compte ?')).toBeInTheDocument()
+    await press('Changer d’email')
+    expect(screen.getByLabelText('Email')).toHaveValue('camille@example.test')
   })
 })
 
-it('says sign-up is by invitation once the code is refused', async () => {
+it.each([
+  [400, 'Ce lien ne marche plus', 0],
+  [503, 'Capi ne répond pas', 1],
+])('an invitation answered %s: « %s »', async (status, title, kept) => {
   mocks.preview.mockResolvedValue({
     error: {},
-    response: new Response(null, { status: 400 }),
+    response: new Response(null, { status }),
   })
   open()
   expect(
+    await screen.findByRole('heading', { name: title }),
+  ).toBeInTheDocument()
+  // The code stays when Capi only failed to answer.
+  expect(sessionStorage).toHaveLength(kept)
+})
+
+it('says sign-up is by invitation without a link', async () => {
+  open('')
+  expect(
     await screen.findByRole('heading', { name: 'Sur invitation' }),
   ).toBeInTheDocument()
-  expect(sessionStorage).toHaveLength(0)
 })
