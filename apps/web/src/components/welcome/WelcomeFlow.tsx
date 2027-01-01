@@ -3,7 +3,6 @@ import {
   kindTakesStatement,
   previewNeedsReview,
   welcomeDot,
-  welcomeStepBefore,
 } from '@capi/shared/welcome'
 import type {
   WelcomeAccountKind,
@@ -13,6 +12,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import { seeExample } from '#/lib/example'
 import { toast } from '#/lib/toast'
 import type { ImportDetailDto } from '#/api'
 import { dataKeyQuery } from '#/components/data-key'
@@ -32,9 +32,8 @@ import {
   welcomeWaits,
 } from '#/lib/welcome-resume'
 import { AccountsStep } from './AccountsStep'
+import { AddStep } from './AddStep'
 import { useWelcomeBack } from './back-key'
-import { BalanceStep } from './BalanceStep'
-import { CoinStep } from './CoinStep'
 import { AsideStep } from './GuideStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from '#/lib/iris'
@@ -45,7 +44,7 @@ import { WelcomeBar, WelcomeSteps } from './parts'
 import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
 import { useWelcomeLeft } from './use-welcome-left'
-import { AnotherStep, WaysStep } from './WaysStep'
+import { WaysStep } from './WaysStep'
 import { WorthStep } from './WorthStep'
 
 /** The screens with the most on them: as high as they can, no scroll. */
@@ -89,6 +88,8 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
   const back: Step = another ? 'worth' : 'ways'
+  /** « Voir un exemple » is being opened (#1538). */
+  const [opening, setOpening] = useState(false)
   const left = useWelcomeLeft(step)
   // Back from a statement confirmed elsewhere (the bank, its own page).
   useEffect(() => {
@@ -229,6 +230,14 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               name={name}
               onStatement={() => setStep('guide')}
               onBank={() => setStep('bank')}
+              opening={opening}
+              onExample={() => {
+                setOpening(true)
+                seeExample().catch(() => {
+                  setOpening(false)
+                  toast.error('Exemple pas ouvert, réessayez')
+                })
+              }}
               onBalance={() => {
                 setAnother(undefined)
                 setStep('balance')
@@ -247,29 +256,13 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               onBack={() => setStep('ways')}
             />
           )}
-          {step === 'another' && another && (
-            <AnotherStep
-              kind={another}
-              onFile={(file) => take(file, another)}
-              onBalance={() => setStep('balance')}
-              onBack={() => setStep('worth')}
-            />
-          )}
-          {step === 'balance' &&
-            (another === 'crypto' ? (
-              <CoinStep
-                onDone={() => arrive('worth')}
-                onBack={() => setStep('worth')}
-              />
-            ) : (
-              <BalanceStep
-                another={another}
-                onDone={() => arrive('worth')}
-                onBack={() =>
-                  setStep(welcomeStepBefore('balance', another) ?? 'ways')
-                }
-              />
-            ))}
+          <AddStep
+            step={step}
+            kind={another}
+            onFile={(file) => take(file, another)}
+            onDone={() => arrive('worth')}
+            onGo={setStep}
+          />
           {step === 'reading' && (
             <ReadingStep
               detail={detail}

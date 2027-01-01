@@ -39,7 +39,7 @@ Specs: `example/example.http.spec.ts` (reads answered from the example, writes a
 
 ## What is shown (« Cadre bleu »)
 
-- **Entry**: under the three ways of the welcome's first screen, a pale key « Voir un exemple » with an eye. It opens the dashboard of the example; everything is read again whole, so nothing read as the user stays on the screen (the web loads the page again; the app resets its queries).
+- **Entry**: over the three ways of the welcome's first screen, a white card with a phone leaning in it and the key « Voir un exemple » (`ExampleCard`, #1910). It opens the dashboard of the example; everything is read again whole, so nothing read as the user stays on the screen (the web loads the page again; the app resets its queries).
 - **Frame, on every page**: a band in the welcome's blue across the top, « Exemple » with the eye on the left, the white key « Mettre mes chiffres » on the right, and a blue edge around the app, whose panel has rounded corners. On a computer the band is above the header and the sidebar.
 - **Exit**: « Mettre mes chiffres » clears the pass and comes back to the welcome's three ways. Past its 2 hours, the next page is the user's own again.
 - **Nothing can be changed**: a save that fails says « C’est un exemple » (one bubble, `tone: info`), the tab bar has no « + », and what is the user's own is not there: Réglages (the row on top of the Menu, the sidebar's foot, the account menu on a computer; `/settings…` and `/bienvenue` lead to the dashboard), Documents and Assistant (modules off). The prompts of the real account (install, recovery key, offline leftovers, notifications, a tester's counts) wait.
@@ -48,7 +48,7 @@ Specs: `example/example.http.spec.ts` (reads answered from the example, writes a
 | Version | Where                                                                                                                                                            |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web     | `lib/example.ts`, `components/example/ExampleFrame.tsx` (`ExampleBand`, `ExampleEdge`, drawn over the shell: no page is laid out differently), `routes/_app.tsx` |
-| App     | `lib/example.ts`, `lib/example-visit.ts`, `nav/ExampleFrame.tsx` (around the screens, in `app/_layout.tsx`), `welcome/Steps.tsx`                                 |
+| App     | `lib/example.ts`, `lib/example-visit.ts`, `nav/ExampleFrame.tsx` (around the screens, in `app/_layout.tsx`), `welcome/ExampleCard.tsx`                           |
 
 ## Not proven
 

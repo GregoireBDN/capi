@@ -14,10 +14,13 @@ export function StepTitle({
   title,
   note,
   centre = false,
+  small = false,
 }: {
   title: ReactNode
   note?: string
   centre?: boolean
+  /** On one line, over a screen with a lot on it. */
+  small?: boolean
 }) {
   return (
     <div className={cn('space-y-2', centre && 'text-center')}>
@@ -26,7 +29,9 @@ export function StepTitle({
           'font-heading font-semibold tracking-tight text-balance',
           centre
             ? 'text-2xl'
-            : 'text-[1.6rem] leading-[1.05] min-[360px]:text-[2rem] sm:text-[2.5rem]',
+            : small
+              ? 'text-[24px] leading-tight min-[360px]:text-[30px]'
+              : 'text-[1.6rem] leading-[1.05] min-[360px]:text-[2rem] sm:text-[2.5rem]',
         )}
       >
         {title}

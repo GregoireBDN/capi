@@ -84,7 +84,7 @@ function Needs({
   })
   const answer = (id: ModuleId, yes: boolean) =>
     setAnswers((given) => ({ ...given, [id]: yes }))
-  const card = cards[at]
+  const card = cards.at(at)
 
   if (card) {
     return (
@@ -103,6 +103,7 @@ function Needs({
   return (
     <>
       <StepTitle
+        small
         title={deckTitle(cards.filter(({ id }) => answers[id]).length)}
         note="Touche pour changer d’avis."
       />

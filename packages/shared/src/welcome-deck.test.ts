@@ -48,6 +48,6 @@ describe('« On garde quoi ? », one card at a time', () => {
     expect(deckTitle(0)).toBe('On fait simple')
     expect(deckTitle(1)).toBe('Tu gardes 1 chose')
     expect(deckTitle(5)).toBe('Tu gardes 5 choses')
-    expect(deckLine(deckCards(summary, off)[0]!)).toBe('Voir tes abonnements')
+    expect(deckLine(deckCards(summary, off)[0])).toBe('Voir tes abonnements')
   })
 })

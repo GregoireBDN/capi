@@ -27,17 +27,21 @@ export function Title({
   title,
   note,
   centre = false,
+  small = false,
 }: {
   /** Before the title: a bank's logo. */
   mark?: ReactNode
   title: string
   note?: string
   centre?: boolean
+  /** On one line, over a screen with a lot on it. */
+  small?: boolean
 }) {
   const ink = useInk()
   const align = centre ? 'center' : 'left'
   // The web's sizes on a phone (the owner, 2026-12-29).
-  const large = useWindowDimensions().width < 360 ? 35 : 44
+  const narrow = useWindowDimensions().width < 360
+  const large = small ? (narrow ? 26 : 32) : narrow ? 35 : 44
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -61,7 +65,7 @@ export function Title({
       </View>
       {note && (
         <T
-          size={centre ? 19 : 22}
+          size={centre || small ? 19 : 22}
           color={ink.soft}
           style={{ textAlign: align }}
         >
@@ -176,6 +180,7 @@ export function Key({
   label,
   icon: Icon,
   quiet = false,
+  second = false,
   busy = false,
   disabled = false,
   onPress,
@@ -183,26 +188,32 @@ export function Key({
   label: string
   icon?: LucideIcon
   quiet?: boolean
+  /** Beside the main one, as easy to touch: veiled on the blue. */
+  second?: boolean
   busy?: boolean
   disabled?: boolean
   onPress: () => void
 }) {
   const theme = useTheme()
   const ink = useInk()
-  const fill = quiet
-    ? ink.blue
-      ? 'transparent'
-      : theme.control
-    : ink.blue
-      ? theme.onPrimary
-      : theme.primary
-  const text = quiet
-    ? ink.blue
-      ? ink.soft
-      : theme.foreground
-    : ink.blue
-      ? theme.primary
-      : theme.onPrimary
+  const fill = second
+    ? ink.veil
+    : quiet
+      ? ink.blue
+        ? 'transparent'
+        : theme.control
+      : ink.blue
+        ? theme.onPrimary
+        : theme.primary
+  const text = second
+    ? ink.text
+    : quiet
+      ? ink.blue
+        ? ink.soft
+        : theme.foreground
+      : ink.blue
+        ? theme.primary
+        : theme.onPrimary
   return (
     <Press
       disabled={busy || disabled}
@@ -337,21 +348,31 @@ export function Ring({ share }: { share: number }) {
 /**
  * A choice on one line of a white card (the owner's « Lignes blanches »,
  * 2026-12-28: one blue only): what it is in a disc, its name, then an
- * arrow when touching it goes on, or a tick when it is kept or not (`on`).
+ * arrow when touching it goes on (or the `amount` already there), or a tick
+ * when it is kept or not (`on`).
  */
 export function PickRow({
   icon,
+  mark,
   glyph,
   label,
   on,
+  added = false,
+  amount,
   onPress,
 }: {
   icon?: LucideIcon
+  /** Drawn as it is, in place of `icon`: a coin's logo. */
+  mark?: ReactNode
   /** A solid icon on its tile, in place of `icon` (a module, #1646). */
   glyph?: GlyphName
   label: string
   /** Kept or not; left out for a row that goes on. */
   on?: boolean
+  /** An account of this kind is there: its disc is filled. */
+  added?: boolean
+  /** What it holds, in the arrow's place. */
+  amount?: string
   onPress: () => void
 }) {
   const theme = useTheme()
@@ -360,26 +381,30 @@ export function PickRow({
     <Press
       sink={0.98}
       accessibilityRole={on === undefined ? 'button' : 'checkbox'}
-      accessibilityLabel={label}
+      accessibilityLabel={amount ? `${label}, ${amount}` : label}
       accessibilityState={on === undefined ? undefined : { checked: on }}
       onPress={() => {
         haptic.choice()
         onPress()
       }}
       style={{
-        minHeight: 52,
-        borderRadius: 18,
+        minHeight: 44,
+        borderRadius: 16,
         paddingHorizontal: 10,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
       }}
     >
-      {glyph ? (
-        <SettingTile glyph={glyph} color={off ? theme.muted : theme.primary} />
-      ) : (
-        <Disc icon={icon} color={off ? null : theme.primary} size={34} />
-      )}
+      {mark ??
+        (glyph ? (
+          <SettingTile
+            glyph={glyph}
+            color={off ? theme.muted : theme.primary}
+          />
+        ) : (
+          <Disc icon={icon} color={theme.primary} solid={added} size={32} />
+        ))}
       <T
         weight={600}
         color={off ? theme.muted : theme.foreground}
@@ -388,7 +413,11 @@ export function PickRow({
       >
         {label}
       </T>
-      {on === undefined ? (
+      {amount !== undefined ? (
+        <T weight={600} tabular>
+          {amount}
+        </T>
+      ) : on === undefined ? (
         <ChevronRight size={18} color={theme.muted} />
       ) : (
         <View

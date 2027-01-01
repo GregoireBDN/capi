@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { prefersReducedMotion } from '#/lib/reduced-motion'
 import { NeedPicture } from './NeedPicture'
+import { StepTitle } from './parts'
 
 /** A card just answered, on its way out from where the finger left it. */
 interface Leaving {
@@ -88,7 +89,7 @@ export function NeedCards({
   /** The card before, or the screen before the first one. */
   onBack: () => void
 }) {
-  const card = cards[at]!
+  const card = cards[at]
   const given = answers[card.id]
   const start = useRef<number | null>(null)
   const [x, setX] = useState(0)
@@ -142,9 +143,7 @@ export function NeedCards({
             />
           ))}
         </div>
-        <h1 className="font-heading text-[30px] leading-tight font-semibold tracking-tight max-[359px]:text-[24px]">
-          On garde quoi&nbsp;?
-        </h1>
+        <StepTitle small title="On garde quoi&nbsp;?" />
       </div>
       <div className="relative mb-4 min-h-[330px] max-[359px]:min-h-[290px] flex-1 touch-pan-y select-none sm:min-h-[420px] sm:flex-none max-h-[430px]">
         {/* The next ones, under it. */}

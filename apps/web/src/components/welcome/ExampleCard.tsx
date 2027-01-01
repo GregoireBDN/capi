@@ -7,10 +7,7 @@ import {
   ShoppingCartIcon,
   SmileIcon,
 } from 'lucide-react'
-import { useState } from 'react'
 import { TONE_COLORS } from '#/components/shared'
-import { seeExample } from '#/lib/example'
-import { toast } from '#/lib/toast'
 
 const ICONS = { home: HouseIcon, cart: ShoppingCartIcon, fun: SmileIcon }
 
@@ -58,21 +55,20 @@ function PeekScreen() {
  * key, and a phone leaning in it with a month in Capi. Opens the example:
  * Capi full of made-up figures, apart from the user's own.
  */
-export function ExampleCard() {
-  const [opening, setOpening] = useState(false)
+export function ExampleCard({
+  opening,
+  onSelect,
+}: {
+  opening: boolean
+  onSelect: () => void
+}) {
   return (
     <button
       type="button"
       aria-label="Voir un exemple"
       aria-busy={opening}
       disabled={opening}
-      onClick={() => {
-        setOpening(true)
-        seeExample().catch(() => {
-          setOpening(false)
-          toast.error('Exemple pas ouvert, réessayez')
-        })
-      }}
+      onClick={onSelect}
       className="welcome-peek card-surface focus-visible:ring-ring/50 relative block h-[clamp(176px,25svh,236px)] w-full shrink-0 overflow-hidden rounded-[30px] text-left outline-none transition-transform duration-150 focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none"
     >
       <span className="absolute inset-y-0 z-10 left-4 flex w-[47%] flex-col items-start justify-center gap-4 text-[20px] leading-[1.08] font-semibold tracking-tight text-balance min-[390px]:left-5 min-[390px]:text-[24px]">

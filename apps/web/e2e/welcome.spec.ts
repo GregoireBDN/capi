@@ -36,7 +36,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await page.getByRole('button', { name: /Créer mon compte$/ }).click()
 
   // 1. The ways in; no bank can be connected here: greyed, « Bientôt ».
-  await expect(page.getByText('Regardons ton mois.')).toBeVisible()
+  await expect(page.getByText('Ou commence avec tes chiffres')).toBeVisible()
   // A screen of its own: no menu, nothing over it, and a way out.
   await expect(page.getByRole('link', { name: 'Passer' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Budget' })).toHaveCount(0)
@@ -86,7 +86,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await expect(page.getByText(/^Capi en a trouvé \d+/)).toBeVisible()
   const yes = page.getByRole('button', { name: 'Oui' })
   await yes.click()
-  await page.getByRole('button', { name: 'Retour' }).click()
+  await page.getByRole('button', { name: 'Retour', exact: true }).click()
   await expect(yes).toHaveAttribute('aria-pressed', 'true')
   for (let card = 1; card <= 9; card += 1) await yes.click()
   await expect(page.getByText('Tu gardes 9 choses')).toBeVisible()

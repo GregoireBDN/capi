@@ -135,13 +135,14 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-3-ton-mois
 
-# Another account, one at a time: an investment by its value today.
-- tapOn: 'Ajouter un compte'
+- tapOn: 'Continuer'
+
+# « Tu as »: another account, one at a time, an investment by its value.
 - extendedWaitUntil:
-    visible: 'Au quotidien'
+    visible: 'Tu as aussi.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-4-autre-compte
+- takeScreenshot: bienvenue-4-tu-as
 - tapOn: 'PEA'
 - extendedWaitUntil:
     visible: 'Valeur, PEA'
@@ -151,17 +152,28 @@ appId: ${APP_ID}
 - takeScreenshot: bienvenue-5-valeur
 - tapOn: 'Continuer'
 - extendedWaitUntil:
-    visible: 'Dépensé.*'
+    visible: 'PEA, 8.000.*'
     timeout: 90000
 - waitForAnimationToEnd
 - tapOn: 'Continuer'
 
-# 4. « On garde quoi ? »: what Capi found is ticked and named.
+# 4. « On garde quoi ? »: one card at a time, then what is kept.
 - extendedWaitUntil:
     visible: 'On garde quoi.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-6-besoins
+- repeat:
+    times: 12
+    while:
+      visible: 'On garde quoi.*'
+    commands:
+      - tapOn: 'Oui'
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Tu gardes.*'
+    timeout: 30000
+- takeScreenshot: bienvenue-6-gardees
 - tapOn: 'Continuer'
 
 # The recovery key, the welcome's last screen (#1568): why, then « Plus
