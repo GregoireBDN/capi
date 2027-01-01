@@ -1,4 +1,4 @@
-import { CheckIcon, FlagIcon, GripVerticalIcon, PlusIcon } from 'lucide-react'
+import { CheckIcon, GripVerticalIcon, PlusIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, ENVELOPE_COLOR } from '#/components/envelopes'
@@ -14,13 +14,12 @@ import {
 import { useReservesOrder } from './use-reserves-order'
 
 /**
- * The reserves (#1075; « L · La course », #1095): one card per reserve in
- * the plan's order: its name and its part of the month « +102 € », « held
- * / target » on the right, then its lane: its icon stands as far as it
- * holds towards the flag of its target (a check once full), and the month
- * it arrives under it (late in `chart-over`). A tap sets its part, its
- * handle moves it (#1274). Then « Nouvelle réserve », the app's quiet key
- * (#1553).
+ * The reserves (#1075): one card per reserve in the plan's order: its icon
+ * or flag, its name and its part of the month « +102 € » (a check once
+ * full), then one thick bar: what it holds in the solid part, the month it
+ * arrives (late in `chart-over`) and its target in the pale one. A tap sets
+ * its part, its handle moves it (#1274). Then « Nouvelle réserve », the
+ * app's quiet key (#1553).
  */
 export function Tubes({
   reserves,
@@ -96,9 +95,6 @@ export function Tubes({
   )
 }
 
-/** Where the runner stands on its lane, never off either end. */
-const RUNNER = '2.25rem'
-
 function ReserveRow({
   reserve,
   currentMonth,
@@ -114,97 +110,78 @@ function ReserveRow({
   const color = ENVELOPE_COLOR
   const ratio = fillRatio(reserve)
   const full = reserve.monthsToFull === 0
-  const when = reserve.fullMonth ? fullText(reserve, currentMonth) : null
-  const gets = reserve.plannedCents > 0
+  const when =
+    reserve.fullMonth && !full && reserve.plannedCents > 0
+      ? fullText(reserve, currentMonth)
+      : null
   const held = formatWholeEuros(reserve.totalCents)
   const target =
     reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
-  const label = reserveLabel(reserve, currentMonth)
-  // The runner's centre, from the lane's start to its flag.
-  const at = `calc(${RUNNER} / 2 + (100% - ${RUNNER}) * ${ratio})`
+  // What it holds is written in the solid part, when there is one.
+  const solid = full || ratio > 0
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${label}. Régler`}
+      aria-label={`${reserveLabel(reserve, currentMonth)}. Régler`}
       className="focus-visible:ring-ring block w-full space-y-2 rounded-card px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
     >
       <span
         aria-hidden="true"
-        className={cn('flex items-baseline gap-2', handled && 'pl-[22px]')}
+        className={cn('flex items-center gap-2', handled && 'pl-[22px]')}
       >
+        <span
+          className="grid size-[30px] shrink-0 place-items-center rounded-full text-white [&_svg]:size-[16px]"
+          style={{ background: color }}
+        >
+          <EnvelopeIcon envelope={reserve} />
+        </span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {reserve.name}
         </span>
         <MonthPart reserve={reserve} color={color} />
       </span>
-      {/* « L · La course » (the owner, #1095): each reserve runs its lane
-          towards its flag, its icon where it stands, the lane behind it
-          in its colour. */}
+      {/* « Les montants dans la barre » (the owner, 2027-01-01): one thick
+          bar as on the envelope's page, what it holds in the solid part, the
+          month it arrives and its target in the pale one. A part is never
+          narrower than its words. */}
       <span
         aria-hidden="true"
-        className="relative block h-9 rounded-full"
-        style={{ background: `color-mix(in oklab, ${color} 12%, transparent)` }}
+        data-slot="reserve-bar"
+        className="flex h-[44px] overflow-hidden rounded-[0.7rem] text-xs whitespace-nowrap tabular-nums"
       >
-        <span
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{
-            width: `calc(${at} + ${RUNNER} / 2)`,
-            background: `linear-gradient(90deg, color-mix(in oklab, ${color} 10%, transparent), color-mix(in oklab, ${color} 38%, transparent))`,
-          }}
-        />
-        {/* The lane's dashed middle line, from the runner to the flag. */}
-        <span
-          className="absolute top-1/2 right-10 border-t-2 border-dashed opacity-40"
-          style={{
-            left: `calc(${at} + ${RUNNER} / 2 + 0.2rem)`,
-            borderColor: color,
-          }}
-        />
-        {target !== null && (
+        {solid && (
           <span
-            className={cn(
-              'absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-full [&_svg]:size-4',
-              full ? 'text-white' : 'bg-card',
-            )}
-            style={full ? { background: color } : { color }}
+            className="flex min-w-max items-center px-3 font-bold text-white max-[360px]:px-2"
+            style={{ flex: `${full ? 1 : ratio} 1 0%`, background: color }}
           >
-            {full ? <CheckIcon /> : <FlagIcon />}
+            {held}
           </span>
         )}
         {!full && (
           <span
-            className="ring-card absolute top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-white ring-2 [&_svg]:size-[1.05rem]"
+            className="flex min-w-max items-center gap-2 px-3 max-[360px]:px-2"
             style={{
-              left: at,
-              background: color,
-              boxShadow: `0 6px 12px -6px ${color}`,
+              flex: `${1 - ratio} 1 0%`,
+              background: `color-mix(in srgb, ${color} 16%, var(--card))`,
             }}
           >
-            <EnvelopeIcon envelope={reserve} />
-          </span>
-        )}
-      </span>
-      <span
-        aria-hidden="true"
-        className="flex items-baseline gap-2 text-xs whitespace-nowrap tabular-nums"
-      >
-        <span className="min-w-0 flex-1 truncate">
-          <span className="font-bold">{held}</span>
-          {target !== null && (
-            <span className="text-muted-foreground"> / {target}</span>
-          )}
-        </span>
-        {when && !full && gets && (
-          <span
-            className={cn(
-              'shrink-0',
-              reserve.late
-                ? 'text-chart-over font-semibold'
-                : 'text-muted-foreground',
+            {!solid && <span className="font-bold">{held}</span>}
+            {when && (
+              <span
+                className={cn(
+                  'max-[360px]:hidden',
+                  reserve.late
+                    ? 'text-chart-over font-semibold'
+                    : 'text-muted-foreground',
+                )}
+              >
+                {when}
+              </span>
             )}
-          >
-            arrivée {when}
+            {target !== null && (
+              <span className="ml-auto font-semibold">{target}</span>
+            )}
           </span>
         )}
       </span>
