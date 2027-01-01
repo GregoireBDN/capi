@@ -7,6 +7,7 @@ export { PeaFacts } from './PeaFacts'
 export { PositionSheets } from './PositionSheets'
 export { usePositions } from './queries'
 export { TitleBadge } from './TitleBadge'
+export { HandTitleFields, TitleRows } from './TitleFields'
 export {
   afterPositionsChanged,
   positionsQuery,

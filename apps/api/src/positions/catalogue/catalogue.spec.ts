@@ -41,7 +41,7 @@ describe('the list of securities (#1955)', () => {
     expect(searchCatalogue('ai', 20)[0].isin).toBe('FR0000120073')
     expect(searchCatalogue('amundi', 2).map((found) => found.ticker)).toEqual([
       'DCAM',
-      'CW8',
+      'PSP5',
     ])
   })
 

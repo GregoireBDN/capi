@@ -22,10 +22,23 @@ describe('a title being added (#1955)', () => {
       title: world,
       quantity: '',
       price: '612,40',
+      paid: '',
     })
-    expect(titleDraft(world, '2.5').quantity).toBe('2,5')
     expect(priceInput('0.1234')).toBe('0,1234')
     expect(priceInput(null)).toBe('')
+  })
+
+  it('starts from what is held of it already', () => {
+    const held = { quantity: '2.5', unitCostEur: '401.125' }
+    expect(titleDraft(world, held)).toMatchObject({
+      quantity: '2,5',
+      paid: '401,125',
+    })
+    expect(titleBody(titleDraft(world, held))).toEqual({
+      name: world.name,
+      quantity: '2.5',
+      unitCostEur: '401.125',
+    })
   })
 
   it('is worth something once it has both figures', () => {
@@ -45,14 +58,21 @@ describe('a title being added (#1955)', () => {
     expect(titleFigures(draft)).toMatchObject({ totalCents: null, ready: true })
     expect(titleFigures({ ...draft, price: '12,3,4' }).ready).toBe(false)
     expect(titleFigures({ ...draft, price: '0' }).ready).toBe(false)
+    expect(titleFigures({ ...draft, paid: '12,3,4' }).ready).toBe(false)
+    expect(titleFigures({ ...draft, paid: '0' }).ready).toBe(true)
   })
 
   it('sends a price only when it was typed', () => {
     const draft = { ...titleDraft(world), quantity: '5' }
-    expect(titleBody(draft)).toEqual({ name: world.name, quantity: '5' })
+    expect(titleBody(draft)).toEqual({
+      name: world.name,
+      quantity: '5',
+      unitCostEur: null,
+    })
     expect(titleBody({ ...draft, price: '613' })).toEqual({
       name: world.name,
       quantity: '5',
+      unitCostEur: null,
       priceEur: '613',
     })
   })

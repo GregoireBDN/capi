@@ -7,7 +7,7 @@
 
 import { formatAge } from './account-page'
 import { parseAmountToCents } from './amounts'
-import { parsePriceInput, parseQuantityInput } from './crypto-format'
+import { parsePriceInput } from './crypto-format'
 import { addMonths, daysBetween } from './days'
 import { formatCalendarDate } from './money'
 import { formatShortDay } from './period'
@@ -56,13 +56,13 @@ export function tickerOf(line: Pick<PositionLine, 'ticker' | 'name'>): string {
   return letters.slice(0, 4).toUpperCase()
 }
 
-/** « 3 lignes · au 31 oct. », « 3 lignes · 1 sans cours ». */
+/** « 3 titres · au 31 oct. », « 3 titres · 1 sans prix ». */
 export function linesStatus(data: Positions): string | undefined {
   if (data.lines.length === 0) return undefined
-  const count = `${data.lines.length} ligne${data.lines.length > 1 ? 's' : ''}`
+  const count = plural(data.lines.length, 'titre', 'titres')
   const missing = data.totals.withoutPriceCount
   if (missing > 0) {
-    return `${count} · ${missing} sans cours`
+    return `${count} · ${missing} sans prix`
   }
   return data.asOf ? `${count} · au ${formatShortDay(data.asOf)}` : count
 }
@@ -202,54 +202,6 @@ export function isValidIsin(isin: string): boolean {
   )
 }
 
-// ----- A line typed by hand -----
-
-export interface LineFormValues {
-  isin: string
-  name: string
-  quantity: string
-  unitCost: string
-}
-
-export type LineFormErrors = Partial<Record<keyof LineFormValues, string>>
-
-/**
- * Field errors of the line editor; empty when it can be saved. A security
- * the owner named before (`knownName`) needs no name again.
- */
-export function lineErrors(
-  values: LineFormValues,
-  knownName: string | null,
-): LineFormErrors {
-  const errors: LineFormErrors = {}
-  const isin = normalizeIsin(values.isin)
-  if (isin === '') errors.isin = 'Indiquez l’ISIN'
-  else if (!isValidIsin(isin))
-    errors.isin = 'ISIN invalide : 12 caractères, dont la clé à la fin'
-  if (values.name.trim() === '' && knownName === null)
-    errors.name = 'Indiquez le nom de la ligne'
-  const quantity = parseQuantityInput(values.quantity)
-  if (values.quantity.trim() === '') errors.quantity = 'Indiquez la quantité'
-  else if (quantity === null || !/[1-9]/.test(quantity))
-    errors.quantity = 'Quantité invalide (ex. 12 ou 3,5)'
-  if (
-    values.unitCost.trim() !== '' &&
-    parsePriceInput(values.unitCost) === null
-  )
-    errors.unitCost = 'PRU invalide (ex. 412,52)'
-  return errors
-}
-
-/** What the API takes of a line that has no error. */
-export function lineBody(values: LineFormValues) {
-  return {
-    name: values.name.trim() === '' ? undefined : values.name.trim(),
-    quantity: parseQuantityInput(values.quantity)!,
-    unitCostEur:
-      values.unitCost.trim() === '' ? null : parsePriceInput(values.unitCost),
-  }
-}
-
 /** The typed price as an exact decimal string, null unless above zero. */
 export function readPrice(text: string): string | null {
   const price = parsePriceInput(text)
@@ -303,10 +255,10 @@ export function statementSource(source: string, assistant: boolean): string {
   return assistant ? 'lu par Claude' : 'importé'
 }
 
-/** « 3 lignes · saisi ». */
+/** « 3 titres · saisi ». */
 export function statementWords(
   statement: { lineCount: number; source: string },
   assistant: boolean,
 ): string {
-  return `${plural(statement.lineCount, 'ligne', 'lignes')} · ${statementSource(statement.source, assistant)}`
+  return `${plural(statement.lineCount, 'titre', 'titres')} · ${statementSource(statement.source, assistant)}`
 }

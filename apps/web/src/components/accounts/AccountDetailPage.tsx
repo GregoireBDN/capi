@@ -180,7 +180,7 @@ export function AccountDetailPage({
     (positions.data?.lines.length ?? 0) > 0 ||
     (positions.data?.cashCents ?? 0) > 0
   const addLineAction = (primary: boolean): PageAction => ({
-    label: 'Ajouter une ligne',
+    label: 'Ajouter un titre',
     icon: <ListPlusIcon />,
     primary,
     onSelect: () => setLineEditor({ open: true }),
@@ -361,7 +361,6 @@ export function AccountDetailPage({
       {withPositions && (
         <LinesCard
           accountId={current.id}
-          accountType={pea ? 'brokerage' : 'securities'}
           writable={writable}
           onAddLine={() => setLineEditor({ open: true })}
           onEditLine={(line) => setLineEditor({ open: true, line })}

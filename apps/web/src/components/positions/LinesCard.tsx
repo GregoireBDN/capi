@@ -18,6 +18,7 @@ import { useId, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity } from '#/components/crypto'
 import { SectionTitle } from '#/components/shared'
+import { heldText } from '@capi/shared/holding'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { positionsQuery } from './queries'
@@ -84,13 +85,13 @@ function LineFacts({
         {gain === null ? '—' : signed(gain)}
       </Fact>
       <Fact
-        label="Cours"
+        label="Prix d’un titre"
         // Its day only; « manuel » when typed by hand.
         note={priceNote}
       >
         {line.priceEur ? formatPrice(line.priceEur) : '—'}
       </Fact>
-      <Fact label="PRU">
+      <Fact label="Payé par titre">
         {line.unitCostEur ? formatPrice(line.unitCostEur) : '—'}
       </Fact>
       <Fact label="Part">{share ?? '—'}</Fact>
@@ -130,15 +131,15 @@ function PositionLine({
   const value =
     line.valueCents === null ? (
       <Badge variant="warning" outline>
-        Sans cours
+        Sans prix
       </Badge>
     ) : (
       formatWholeEuros(line.valueCents)
     )
   const label = [
     line.name,
-    line.valueCents === null ? 'sans cours' : formatCents(line.valueCents),
-    `${formatQuantity(line.quantity)} parts`,
+    line.valueCents === null ? 'sans prix' : formatCents(line.valueCents),
+    heldText(line.quantity, null),
     rate !== null && `résultat ${formatSignedPercent(rate)}`,
   ]
     .filter(Boolean)
@@ -177,7 +178,7 @@ function PositionLine({
         <LineFacts line={line} rate={rate} share={share} year={year} />
         {line.priceOlderThanStatement && (
           <p className="text-muted-foreground">
-            Cours plus ancien que le relevé du {formatShortDay(asOf, year)}.
+            Prix plus ancien que le relevé du {formatShortDay(asOf, year)}.
           </p>
         )}
         {writable && (
@@ -189,7 +190,7 @@ function PositionLine({
               iconStart={<PencilIcon />}
               onClick={onEdit}
             >
-              Modifier la ligne
+              Modifier
             </Button>
             <Button
               size="sm"
@@ -198,7 +199,7 @@ function PositionLine({
               iconStart={<TagIcon />}
               onClick={onPrice}
             >
-              {line.priceEur ? 'Nouveau cours' : 'Saisir le cours'}
+              {line.priceEur ? 'Nouveau prix' : 'Taper son prix'}
             </Button>
           </div>
         )}
@@ -239,7 +240,6 @@ function ShareBar({
  */
 export function LinesCard({
   accountId,
-  accountType,
   writable,
   onAddLine,
   onEditLine,
@@ -247,8 +247,6 @@ export function LinesCard({
   onEditCash,
 }: {
   accountId: string
-  /** Names the account in the empty state (#414). */
-  accountType: 'brokerage' | 'securities'
   writable: boolean
   onAddLine: () => void
   onEditLine: (line: PositionLineDto) => void
@@ -266,7 +264,7 @@ export function LinesCard({
     >
       <SectionTitle
         id="account-lines-title"
-        title="Lignes"
+        title="Titres"
         note={linesStatus(data)}
       />
       {/* On a phone the rows reach the card's edges, as in the app (#1548):
@@ -277,22 +275,18 @@ export function LinesCard({
             <EmptyState
               variant="inline"
               icon={<ListPlusIcon />}
-              title={
-                accountType === 'securities'
-                  ? 'Ce que contient votre compte-titres'
-                  : 'Ce que contient votre PEA'
-              }
+              title="Pas encore de titre"
               actions={
                 writable && (
                   <Button iconStart={<ListPlusIcon />} onClick={onAddLine}>
-                    Ajouter une ligne
+                    Ajouter un titre
                   </Button>
                 )
               }
             />
           ) : (
             <>
-              <ul aria-label="Lignes" className="space-y-0.5">
+              <ul aria-label="Titres" className="space-y-0.5">
                 {data.lines.map((line, index) => (
                   <PositionLine
                     key={line.isin}

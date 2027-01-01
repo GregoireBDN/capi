@@ -4,7 +4,7 @@
  * of one when Capi does not know it. The same on the web and the phone.
  */
 
-import { decimalToInput } from './crypto-format'
+import { decimalToInput, parsePriceInput } from './crypto-format'
 import { readQuantity, worthCents } from './holding'
 import { isValidIsin, normalizeIsin, readPrice } from './positions'
 
@@ -21,7 +21,10 @@ export interface Title {
 export interface TitleDraft {
   title: Title
   quantity: string
+  /** What one is worth today. */
   price: string
+  /** What one was paid, when the user says it. */
+  paid: string
 }
 
 /** « 612,40 » as the price's field writes it, never under two decimals. */
@@ -31,15 +34,23 @@ export function priceInput(priceEur: string | null): string {
   return `${whole},${fraction.padEnd(2, '0')}`
 }
 
-/** The title just chosen; with the `quantity` held when it is one of them. */
-export const titleDraft = (title: Title, quantity?: string): TitleDraft => ({
+/** The title just chosen; with what is `held` of it when it is one of them. */
+export const titleDraft = (
+  title: Title,
+  held?: { quantity: string; unitCostEur: string | null },
+): TitleDraft => ({
   title,
-  quantity: quantity === undefined ? '' : decimalToInput(quantity),
+  quantity: held ? decimalToInput(held.quantity) : '',
   price: priceInput(title.priceEur),
+  paid: priceInput(held?.unitCostEur ?? null),
 })
 
+/** What may be left out, never half typed. */
+const fits = (text: string, read: (text: string) => string | null) =>
+  text.trim() === '' || read(text) !== null
+
 /** What the draft says so far, and whether it can be kept. */
-export function titleFigures({ quantity, price }: TitleDraft) {
+export function titleFigures({ quantity, price, paid }: TitleDraft) {
   const held = readQuantity(quantity)
   const priceEur = readPrice(price)
   return {
@@ -48,8 +59,9 @@ export function titleFigures({ quantity, price }: TitleDraft) {
     /** What they are worth together; null while one of the two is missing. */
     totalCents:
       held !== null && priceEur !== null ? worthCents(held, priceEur) : null,
-    // A price may be left out, never half typed.
-    ready: held !== null && (price.trim() === '' || priceEur !== null),
+    // A share received for free was paid 0 €; none is worth 0 €.
+    ready:
+      held !== null && fits(price, readPrice) && fits(paid, parsePriceInput),
   }
 }
 
@@ -63,9 +75,18 @@ export function titleBody(draft: TitleDraft) {
   return {
     name: draft.title.name,
     quantity: quantity!,
+    unitCostEur: parsePriceInput(draft.paid),
     ...(typed ? { priceEur } : {}),
   }
 }
+
+/** What is offered before a word is typed, and what a search shows at once. */
+const OFFERED = 5
+const SHOWN = 8
+
+/** The titles shown of those `found`; the rest comes with more letters. */
+export const titlesShown = <T>(found: readonly T[], typed: string): T[] =>
+  found.slice(0, typed.trim() === '' ? OFFERED : SHOWN)
 
 /** What was searched, put where it goes: an ISIN is its code. */
 export function handTitleStart(searched: string): {

@@ -48,15 +48,15 @@ export function PriceSheet({
       onOpenChange(false)
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Cours pas enregistré, réessayez'),
+    onError: () => toast.error('Prix pas enregistré, réessayez'),
   })
 
   return (
     <MoneySheet
       open={open}
       onClose={() => onOpenChange(false)}
-      title={shown ? `Cours de ${shortName(shown.name)}` : 'Cours'}
-      description="Le cours d’une part en euros, d’après votre espace client ou un site de bourse."
+      title={shown ? `Prix de ${shortName(shown.name)}` : 'Prix'}
+      description="Le prix d’un titre en euros, d’après votre espace client ou un site de bourse."
       badge={{
         color: shownColor,
         children: (
@@ -66,16 +66,16 @@ export function PriceSheet({
         ),
       }}
       name={shown ? shortName(shown.name) : ''}
-      gesture="Prix d’une part"
+      gesture="Prix d’un titre"
       facts={shown ? lastPriceFacts(shown, today) : []}
       amount={{
         kind: 'price',
-        label: 'Cours d’une part',
+        label: 'Prix d’un titre',
         value: text,
         onChange: setText,
         error:
           text.trim() !== '' && price === null
-            ? 'Cours invalide (ex. 498,32)'
+            ? 'Prix invalide (ex. 498,32)'
             : undefined,
       }}
       day={{ value: day, onChange: setDay, today }}

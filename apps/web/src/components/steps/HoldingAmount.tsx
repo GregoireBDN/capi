@@ -8,29 +8,7 @@ import { StepTitle } from './parts'
 const sizeOf = (shown: string) =>
   `clamp(24px, ${Math.round(330 / shown.length)}px, 74px)`
 
-/**
- * « Combien tu en as ? » (#1955, the owner's « Un par un », 2027-01-01):
- * one big figure on a white card, for a share, a fund or a coin chosen just
- * before. Its badge straddles the top of the card; `children` are the rows
- * under the figure (`HoldingRow`): what one is worth, and all of them.
- */
-export function HoldingAmount({
-  title = 'Combien tu en as ?',
-  badge,
-  name,
-  unit,
-  value,
-  onChange,
-  children,
-  addLabel = 'Ajouter',
-  onAdd,
-  onBack,
-  onRemove,
-  disabled = false,
-  busy = false,
-  failure,
-}: {
-  title?: string
+interface HoldingCardProps {
   /** What is counted, in a disc of 76px. */
   badge: ReactNode
   name: string
@@ -39,31 +17,30 @@ export function HoldingAmount({
   /** The quantity as typed. */
   value: string
   onChange: (value: string) => void
-  children?: ReactNode
-  addLabel?: string
-  onAdd: () => void
-  /** Left out in a panel, whose way back is at its top. */
-  onBack?: () => void
-  /** Takes it off the list; left out while it is not on it. */
-  onRemove?: () => void
-  /** Nothing to add yet. */
-  disabled?: boolean
-  busy?: boolean
   /** What went wrong, in a few words. */
   failure?: string | null
-}) {
+  /** The rows under the figure (`HoldingRow`): what one is worth, and all. */
+  children?: ReactNode
+}
+
+/**
+ * One big figure on a white card (#1955), for a share, a fund or a coin
+ * chosen just before: its badge straddles the top of the card. Without
+ * keys, for a panel that has its own at its foot.
+ */
+export function HoldingCard({
+  badge,
+  name,
+  unit,
+  value,
+  onChange,
+  failure,
+  children,
+}: HoldingCardProps) {
   const id = useId()
   const shown = value || '0'
   return (
-    <form
-      className="contents"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!disabled && !busy) onAdd()
-      }}
-    >
-      <StepTitle title={title} />
+    <>
       <div className="card-surface rounded-card relative mt-[38px] px-5 pt-[52px] pb-4">
         <div className="bg-card absolute -top-[43px] left-1/2 grid size-[86px] -translate-x-1/2 place-items-center rounded-full">
           {badge}
@@ -96,7 +73,9 @@ export function HoldingAmount({
             }}
             className="font-figure placeholder:text-foreground/25 caret-primary max-w-[72%] min-w-0 bg-transparent text-center leading-none outline-none"
           />
-          <span className="text-muted-foreground font-semibold">{unit}</span>
+          <span className="text-muted-foreground shrink-0 font-semibold whitespace-nowrap">
+            {unit}
+          </span>
         </label>
         {children && <dl>{children}</dl>}
       </div>
@@ -105,6 +84,46 @@ export function HoldingAmount({
           {failure}
         </FieldError>
       )}
+    </>
+  )
+}
+
+/**
+ * « Combien tu en as ? » (#1955, the owner's « Un par un », 2027-01-01): a
+ * whole screen for one `HoldingCard`, its title over it and its keys at its
+ * foot.
+ */
+export function HoldingAmount({
+  title = 'Combien tu en as ?',
+  addLabel = 'Ajouter',
+  onAdd,
+  onBack,
+  onRemove,
+  disabled = false,
+  busy = false,
+  ...card
+}: HoldingCardProps & {
+  title?: string
+  addLabel?: string
+  onAdd: () => void
+  onBack?: () => void
+  /** Takes it off the list; left out while it is not on it. */
+  onRemove?: () => void
+  /** Nothing to add yet. */
+  disabled?: boolean
+  busy?: boolean
+}) {
+  return (
+    <form
+      className="contents"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!disabled && !busy) onAdd()
+      }}
+    >
+      <StepTitle title={title} />
+      <HoldingCard {...card} />
       <div className="mt-auto space-y-2 sm:mt-0">
         {onRemove && (
           <Button
@@ -159,7 +178,7 @@ export function HoldingRow({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-[44px] items-center justify-between gap-3">
+    <div className="flex min-h-[44px] items-center justify-between gap-3 text-[17px]">
       <dt className="text-muted-foreground shrink-0">
         {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}
       </dt>

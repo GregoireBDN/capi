@@ -11,7 +11,6 @@ import {
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
   positionsControllerUpsertLine,
-  securitiesControllerList,
   securitiesControllerSetPrice,
   securitiesSearchControllerSearch,
 } from '#/api'
@@ -42,11 +41,6 @@ export function positionsQuery(accountId: string) {
     staleTime: 0,
   })
 }
-
-export const securitiesQuery = queryOptions({
-  queryKey: positionKeys.securities,
-  queryFn: () => unwrap(securitiesControllerList({ throwOnError: false })),
-})
 
 /** What a name, a ticker or an ISIN finds; the most common ones for ''. */
 export const securitySearchQuery = (typed: string) =>

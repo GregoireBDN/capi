@@ -1,17 +1,18 @@
 import { heldText, titlesWord } from '@capi/shared/holding'
-import { formatCents, formatWholeEuros } from '@capi/shared/money'
+import { formatWholeEuros } from '@capi/shared/money'
 import { shortName } from '@capi/shared/positions'
 import { titleDraft, titleFigures } from '@capi/shared/titles'
 import type { Title, TitleDraft } from '@capi/shared/titles'
 import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
-import { useId, useState } from 'react'
-import { TitleBadge, useSecuritySearch } from '#/components/positions'
-import { HoldingAmount, HoldingRow, HoldingsList } from '#/components/steps'
+import { useState } from 'react'
+import {
+  TitleBadge,
+  TitleRows,
+  useSecuritySearch,
+} from '#/components/positions'
+import { HoldingAmount, HoldingsList } from '#/components/steps'
 import { HandTitleStep } from './HandTitleStep'
 import { useTitles } from './use-titles'
-
-/** What a search shows at once; the rest comes with more letters. */
-const SHOWN = 8
 
 /**
  * A PEA or a compte-titres from « Tu as » (#1955, the owner, 2027-01-01:
@@ -38,7 +39,7 @@ export function TitlesStep({
   const open = (title: Title) => {
     const line = lines.find(({ isin }) => isin === title.isin)
     keep.reset()
-    setDraft(titleDraft(title, line?.quantity))
+    setDraft(titleDraft(title, line))
   }
   const close = () => {
     setDraft(null)
@@ -70,7 +71,7 @@ export function TitlesStep({
       />
     )
   }
-  const found = search.found.slice(0, SHOWN)
+  const { found, waiting, failed } = search
   return (
     <HoldingsList
       title="Tes titres"
@@ -101,8 +102,8 @@ export function TitlesStep({
           badge: <TitleBadge title={title} />,
           name: shortName(title.name),
         })),
-        waiting: search.waiting,
-        failed: search.failed,
+        waiting,
+        failed,
         onPick: (isin) => open(found.find((title) => title.isin === isin)!),
         otherwise: {
           label: 'Pas trouvé ? L’ajouter à la main',
@@ -136,8 +137,7 @@ function TitleAmount({
   onRemove: () => void
   onBack: () => void
 }) {
-  const id = useId()
-  const { title, quantity, price } = draft
+  const { title, quantity } = draft
   const figures = titleFigures(draft)
   return (
     <HoldingAmount
@@ -154,26 +154,7 @@ function TitleAmount({
       busy={busy}
       failure={failed ? 'Pas enregistré, réessaie' : null}
     >
-      <HoldingRow label="Prix d’un titre" htmlFor={id}>
-        <span className="field-fill inline-flex h-[44px] items-center gap-1 rounded-[14px] px-3">
-          <input
-            id={id}
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0,00"
-            value={price}
-            onChange={(event) =>
-              onChange({ ...draft, price: event.target.value })
-            }
-            style={{ width: `${Math.max(price.length, 4) + 1}ch` }}
-            className="placeholder:text-muted-foreground max-w-[9ch] min-w-0 bg-transparent text-right text-[16px] outline-none"
-          />
-          <span aria-hidden>€</span>
-        </span>
-      </HoldingRow>
-      <HoldingRow label="En tout">
-        {figures.totalCents === null ? '—' : formatCents(figures.totalCents)}
-      </HoldingRow>
+      <TitleRows draft={draft} onChange={onChange} />
     </HoldingAmount>
   )
 }
