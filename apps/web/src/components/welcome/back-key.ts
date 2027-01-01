@@ -67,24 +67,38 @@ export function useBackKey(depth: number, onBack: () => boolean) {
   }, [depth, entries, history])
 }
 
+/** A step that has screens of its own (#1954): how many, and its way back. */
+export interface StepTrail {
+  depth: number
+  back: () => void
+}
+
 /**
  * The welcome's own use of the back key: from `step`, the browser's back
  * shows the screen before (`show`), and holds where there is none or while
- * a request runs (`busy`).
+ * a request runs (`busy`). A step with screens of its own (`trail`) goes
+ * back through them first.
  */
 export function useWelcomeBack({
   step,
   another,
+  trail,
   busy,
   show,
 }: {
   step: WelcomeStep
   /** The kind of the account being added after the first. */
   another: WelcomeAccountKind | undefined
+  trail: StepTrail | null
   busy: boolean
   show: (before: WelcomeStep) => void
 }) {
-  useBackKey(backDepth(step, another), () => {
+  const inner = trail ? trail.depth - 1 : 0
+  useBackKey(backDepth(step, another) + inner, () => {
+    if (trail) {
+      trail.back()
+      return true
+    }
     const before = busy ? null : welcomeStepBefore(step, another)
     if (before) show(before)
     return before !== null

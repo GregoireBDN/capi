@@ -13,7 +13,6 @@ import {
   createAccount,
   saveSnapshot,
 } from '#/components/account-core'
-import { afterHoldingsChanged, saveHolding } from '#/components/crypto'
 import { currentDay } from '@capi/shared/calendar'
 import { previousDay } from '@capi/shared/days'
 import { accountsQuery, isImportedAccount } from '#/lib/queries'
@@ -38,10 +37,10 @@ async function moduleOnFor(kind: WelcomeAccountKind) {
   if (module) await switchOn(module)
 }
 
-/** A module of the welcome switched on at once. */
-export async function switchOn(module: ModuleId) {
+/** A module of the welcome switched at once, on unless said otherwise. */
+export async function switchOn(module: ModuleId, enabled = true) {
   await modulesControllerSwitch({
-    body: { id: module, enabled: true },
+    body: { id: module, enabled },
     throwOnError: true,
   })
 }
@@ -81,44 +80,6 @@ export async function anotherAccount(
   )
   await afterAccountsChanged(queryClient)
   return created
-}
-
-/** A coin the user holds and how much, as an exact decimal string. */
-export interface HeldCoin {
-  id: string
-  symbol: string
-  name: string
-  quantity: string
-}
-
-/**
- * A crypto account by hand and its one line; its value is computed by the
- * API from the price of the day, when there is one. `made`: the account of
- * a try whose line failed, used by the next one.
- */
-export async function cryptoAccount(
-  queryClient: QueryClient,
-  { id, symbol, name, quantity }: HeldCoin,
-  made: { current: string | null },
-) {
-  await moduleOnFor('crypto')
-  made.current ??= (
-    await createAccount({
-      name: await nextNameOf(queryClient, 'crypto'),
-      type: 'crypto',
-      cryptoSource: 'manual',
-    })
-  ).id
-  await saveHolding(made.current, undefined, {
-    assetId: id,
-    symbol,
-    name,
-    quantity,
-    location: '',
-    investedCents: null,
-    note: null,
-  })
-  await afterHoldingsChanged(queryClient)
 }
 
 interface NewAccount {

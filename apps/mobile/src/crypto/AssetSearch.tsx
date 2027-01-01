@@ -17,7 +17,7 @@ const SEARCH_DELAY_MS = 300
 export type Asset = Pick<CryptoAssetDto, 'id' | 'symbol' | 'name'>
 
 /** `value`, once it has stopped changing for a moment. */
-function useSettled(value: string) {
+export function useSettled(value: string) {
   const [settled, setSettled] = useState(value)
   useEffect(() => {
     const timer = setTimeout(() => setSettled(value), SEARCH_DELAY_MS)

@@ -1,4 +1,4 @@
 // Written by `pnpm skill:version` (#1057), checked by `pnpm lint`: never edit.
 /** The « Capi » Skill's version (`skills/capi/`): the day it last changed and a
  * short hash of its files. Claude reports the one it holds. */
-export const SKILL_VERSION = '2027-01-01.d99cc77'
+export const SKILL_VERSION = '2027-01-01.1fde24d'

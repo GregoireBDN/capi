@@ -1,6 +1,14 @@
 import { expect } from 'vitest'
 import { describeFileReaders } from '#/imports/testing/file-reader-contract'
 import {
+  BITPANDA_LINES,
+  BITSTAMP_LINES,
+  bitpandaCsv,
+  bitstampCsv,
+  CRYPTO_COM_LINES,
+  cryptoComCsv,
+  KRAKEN_LINES,
+  krakenCsv,
   BINANCE_CARD_PURCHASES,
   BINANCE_EARLY,
   BINANCE_RECURRING_PLANS,
@@ -35,6 +43,10 @@ describeFileReaders('Crypto export', {
     { format: 'binance_csv', file: file(binanceCsv(BINANCE_EARLY)) },
     { format: 'coinbase_csv', file: file(coinbaseCsv(COINBASE_2025)) },
     { format: 'ledger_live_csv', file: file(ledgerLiveCsv(LEDGER_LIVE_LINES)) },
+    { format: 'kraken_csv', file: file(krakenCsv(KRAKEN_LINES)) },
+    { format: 'bitpanda_csv', file: file(bitpandaCsv(BITPANDA_LINES)) },
+    { format: 'crypto_com_csv', file: file(cryptoComCsv(CRYPTO_COM_LINES)) },
+    { format: 'bitstamp_csv', file: file(bitstampCsv(BITSTAMP_LINES)) },
   ],
   others: () => [
     ...others(),

@@ -9,10 +9,10 @@ import {
   BankGuideStep,
   useBankGuide,
 } from '#/components/bank-guide'
+import { StepTitle, Way } from '#/components/steps'
 import { FileUpIcon } from 'lucide-react'
 import { BankStep } from './BankStep'
-import { StepTitle } from './parts'
-import { Way, useStatementPicker } from './WaysStep'
+import { useStatementPicker } from './WaysStep'
 
 /**
  * « Déposer un relevé » on the welcome's own blue screens (#1594; never a

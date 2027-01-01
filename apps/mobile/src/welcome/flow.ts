@@ -13,8 +13,6 @@ import { queryOptions } from '@tanstack/react-query'
 import { welcomeControllerSummary } from '#/api'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { createAccount, saveSnapshot } from '#/accounts/queries'
-import type { Asset } from '#/crypto/AssetSearch'
-import { saveHolding } from '#/crypto/queries'
 import type { PickedFile } from '#/lib/pick-files'
 import { accountsQuery, dataOf, queryClient, refreshAll } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
@@ -114,37 +112,6 @@ export async function anotherAccount(
   )
   await refreshAll()
   return created
-}
-
-/**
- * A crypto account by hand and its one line, the quantity as an exact
- * decimal string; its value is computed by the API from the price of the
- * day, when there is one. `made`: the account of a try whose line failed,
- * used by the next one.
- */
-export async function cryptoAccount(
-  { id, symbol, name }: Asset,
-  quantity: string,
-  made: { current: string | null },
-) {
-  await moduleOnFor('crypto')
-  made.current ??= (
-    await createAccount({
-      name: await nextNameOf('crypto'),
-      type: 'crypto',
-      cryptoSource: 'manual',
-    })
-  ).id
-  await saveHolding(made.current, undefined, {
-    assetId: id,
-    symbol,
-    name,
-    quantity,
-    location: '',
-    investedCents: null,
-    note: null,
-  })
-  await refreshAll()
 }
 
 /** What reading a statement gave; `unknown`: no format Capi knows. */

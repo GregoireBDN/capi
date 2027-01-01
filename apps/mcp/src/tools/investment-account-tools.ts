@@ -195,7 +195,7 @@ export const createInvestmentAccountTool = defineTool({
       ...(institution ? [`- Établissement : ${institution}`] : []),
       ...(args.type === 'crypto'
         ? [
-            "- Pour un export Binance ou Coinbase, préférez une source « Plateforme » et l'import du fichier dans l'application ; pour un portefeuille, « Portefeuille » avec ses clés publiques. sync_crypto_holdings ne sert qu'aux comptes en « Saisie manuelle » (autres exports, relevés).",
+            "- Pour Binance, Coinbase, Kraken, Bitpanda, Crypto.com ou Bitstamp, préférez « Crypto › Ajouter des cryptos » puis le logo de la plateforme et son relevé ; pour un portefeuille, son logo et son adresse publique, jamais sa phrase secrète. sync_crypto_holdings ne sert qu'aux comptes en « Saisie manuelle » (autres exports, relevés).",
           ]
         : []),
       '',

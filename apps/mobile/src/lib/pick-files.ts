@@ -25,15 +25,18 @@ const OFFERED = {
   statements: [...CSV, PDF],
   /** What « Ranger » takes: photos too, as receipts (#1676). */
   documents: [...new Set([...CSV, ...DOCUMENT_TYPES])],
+  /** A platform's export; a .zip is told apart, not greyed without a word. */
+  export: [...CSV, 'application/vnd.ms-excel', 'application/zip'],
 }
+const ONE_ONLY: readonly string[] = ['pdf', 'export']
 
-/** The phone's files: one PDF, or several of what Capi takes. */
+/** The phone's files: one PDF or export, or several of what Capi takes. */
 export async function pickFiles(
   kind: keyof typeof OFFERED,
 ): Promise<PickedFile[]> {
   const { assets } = await DocumentPicker.getDocumentAsync({
     type: OFFERED[kind],
-    multiple: kind !== 'pdf',
+    multiple: !ONE_ONLY.includes(kind),
     copyToCacheDirectory: true,
   })
   return (assets ?? []).map((asset) => ({
@@ -62,3 +65,11 @@ export const filePart = (file: {
     type: file.type,
     bytes: () => new PhoneFile(file.uri).bytes(),
   }) as Blob
+
+/** A body of files and texts, written as a form. */
+export const asForm = (body: unknown) => {
+  const form = new FormData()
+  const parts = Object.entries(body as Record<string, string | Blob>)
+  for (const [name, value] of parts) form.append(name, value)
+  return form
+}

@@ -9,18 +9,18 @@ import {
 } from '@capi/shared/bank-guides'
 import type { BankGuide, GuideStep } from '@capi/shared/bank-guides'
 import { bankLogo } from '@capi/shared/bank-logos'
-import { ExternalLink, Search } from 'lucide-react-native'
+import { ExternalLink } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking, Platform, View } from 'react-native'
 import { BankTile } from '#/bank/BankTile'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { SearchBox } from '#/steps/HoldingsList'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
-import { TextField } from '#/ui/TextField'
 import { BankScreen, CapiScreen } from './Drawing'
 import { choiceLength } from './use-guide'
 import type { GuideAt, GuideChoice } from './use-guide'
@@ -46,14 +46,14 @@ export function GuideList({
     onPick(choice)
   }
   return (
-    <>
+    <View style={{ gap: 12 }}>
       {BANK_GUIDES.length >= GUIDE_SEARCH_FROM && (
-        <TextField
-          icon={Search}
-          label="Rechercher une banque"
-          value={query}
-          onChange={setQuery}
-          autoCorrect={false}
+        <SearchBox
+          search={{
+            placeholder: 'Rechercher une banque',
+            typed: query,
+            onType: setQuery,
+          }}
         />
       )}
       <Card>
@@ -72,7 +72,7 @@ export function GuideList({
           onPress={() => pick('other')}
         />
       </Card>
-    </>
+    </View>
   )
 }
 
