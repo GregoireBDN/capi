@@ -71,16 +71,14 @@ export function WaysStep({
   onBalance,
   onBank,
   onExample,
-  opening,
 }: {
   name: string | undefined
   /** « Déposer un relevé »: the bank, its export, then the file. */
   onStatement: () => void
   onBalance: () => void
   onBank: () => void
-  /** « Voir un exemple », and whether it is being opened. */
+  /** « Voir un exemple »: the demo that shows Capi gesture by gesture. */
   onExample: () => void
-  opening: boolean
 }) {
   const theme = useTheme()
   const withBank = useQuery(bankConnectionsQuery).data?.available === true
@@ -124,13 +122,7 @@ export function WaysStep({
         </Rise>
         {/* Nothing at hand: Capi full of example figures (#1538). */}
         <Rise at={4}>
-          <Key
-            quiet
-            icon={Eye}
-            label="Voir un exemple"
-            busy={opening}
-            onPress={onExample}
-          />
+          <Key quiet icon={Eye} label="Voir un exemple" onPress={onExample} />
         </Rise>
       </Foot>
     </>

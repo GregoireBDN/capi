@@ -174,6 +174,7 @@ const SCREEN_OF_PATH: readonly (readonly [string, UsageScreen])[] = [
   ['/rules', 'settings'],
   ['/profile', 'settings'],
   ['/bienvenue', 'welcome'],
+  ['/demo', 'welcome'],
   ['/auth', 'sign_in'],
   ['/connexion', 'sign_in'],
 ]

@@ -20,9 +20,10 @@ const OUT = 48
 /** A half panel has taken its place in the window by then. */
 const PANEL_IN_MS = 90
 
-/** The welcome's blue, and the code's screen that wears it. */
+/** The welcome's blue, and the screens that wear it. */
 const BLUE_SCREENS: ReadonlySet<string> = new Set([
   '/bienvenue',
+  '/demo',
   '/cle-de-secours',
 ])
 

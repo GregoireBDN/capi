@@ -15,12 +15,10 @@ import {
   LandmarkIcon,
   WalletIcon,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { bankConnectionsQuery } from '#/components/bank-connections'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { seeExample } from '#/lib/example'
-import { toast } from '#/lib/toast'
 import { PickRow, PickRows, StepTitle } from './parts'
 
 const STATEMENT_TYPES =
@@ -134,24 +132,25 @@ export function useStatementPicker(onFile: (file: File) => void) {
  * large row, goes on to where its file is found, step by step; a balance
  * is typed after it; « Relier ma banque » is always shown, on one line,
  * paled with « Bientôt » until a bank can be connected (2026-12-27).
- * Under them, for who has no statement at hand, « Voir un exemple »
- * (#1538): Capi full of example figures, apart from the user's own.
+ * Under them, for who has no statement at hand, « Voir un exemple »: the
+ * demo that shows Capi gesture by gesture (#1913).
  */
 export function WaysStep({
   name,
   onStatement,
   onBalance,
   onBank,
+  onExample,
 }: {
   name: string
   /** « Déposer un relevé »: the bank, its export, then the file. */
   onStatement: () => void
   onBalance: () => void
   onBank: () => void
+  onExample: () => void
 }) {
   const banks = useQuery(bankConnectionsQuery)
   const withBank = banks.data?.available === true
-  const [opening, setOpening] = useState(false)
   return (
     <>
       <StepTitle
@@ -194,14 +193,7 @@ export function WaysStep({
           size="lg"
           fullWidth
           iconStart={<EyeIcon aria-hidden />}
-          loading={opening}
-          onClick={() => {
-            setOpening(true)
-            seeExample().catch(() => {
-              setOpening(false)
-              toast.error('Exemple pas ouvert, réessayez')
-            })
-          }}
+          onClick={onExample}
         >
           Voir un exemple
         </Button>

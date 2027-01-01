@@ -223,6 +223,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
                 setAnother(undefined)
                 setStep('balance')
               }}
+              onExample={() => iris(() => navigate({ to: ROUTES.demo }))}
             />
           )}
           <AsideStep

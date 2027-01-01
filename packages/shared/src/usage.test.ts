@@ -36,6 +36,7 @@ describe('usageScreenOf', () => {
     [`/accounts/${ID}`, 'wealth'],
     ['/settings/security', 'settings'],
     ['/bienvenue', 'welcome'],
+    ['/demo', 'welcome'],
     ['/auth/login', 'sign_in'],
   ])('%s is %s', (path, screen) => {
     expect(usageScreenOf(path)).toBe(screen)

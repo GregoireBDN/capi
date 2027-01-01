@@ -59,6 +59,7 @@ export const ROUTES = {
   privacyPolicy: '/confidentialite',
   terms: '/conditions',
   welcome: '/bienvenue',
+  demo: '/demo',
   recoveryKey: '/code-anti-oubli',
   oauthAuthorize: '/oauth/authorize',
 } as const

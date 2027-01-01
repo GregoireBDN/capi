@@ -110,8 +110,7 @@ function AppLayout() {
   const discreet = useDiscreetShell()
   const environment = useAppEnvironment()
   const closed = useLocation({
-    select: ({ pathname }) =>
-      pathname === ROUTES.welcome || pathname === ROUTES.recoveryKey,
+    select: ({ pathname }) => CLOSED_SCREENS.has(pathname),
   })
   // Documents just added: gone on with or cancelled, never left by the
   // phone's header or tab bar (#1647).
@@ -255,6 +254,13 @@ function ShellPrompts({ user, example }: { user: UserDto; example: boolean }) {
   )
 }
 
+/** The screens of their own, without the shell (`ClosedLayout`). */
+const CLOSED_SCREENS: ReadonlySet<string> = new Set([
+  ROUTES.welcome,
+  ROUTES.demo,
+  ROUTES.recoveryKey,
+])
+
 /**
  * Whether « Voir un exemple » shows `pathname` (#1538): every page of
  * figures, never the welcome (the way out leads there) nor the settings
@@ -262,8 +268,7 @@ function ShellPrompts({ user, example }: { user: UserDto; example: boolean }) {
  */
 function isExamplePage(pathname: string): boolean {
   return (
-    pathname !== ROUTES.welcome &&
-    pathname !== ROUTES.recoveryKey &&
+    !CLOSED_SCREENS.has(pathname) &&
     pathname !== ROUTES.settings &&
     !pathname.startsWith(`${ROUTES.settings}/`)
   )
@@ -271,8 +276,8 @@ function isExamplePage(pathname: string): boolean {
 
 /**
  * A screen of its own, without the shell: the welcome (#1536, the owner's
- * « plus fermé, sans le header ») and the « Code anti-oubli » from
- * Réglages. No header, no menu, no tab bar, and none of the shell's
+ * « plus fermé, sans le header »), its guided demo (#1913) and the « Code
+ * anti-oubli » from Réglages. No header, no menu, no tab bar, and none of the shell's
  * prompts: they wait for the app.
  */
 function ClosedLayout({
