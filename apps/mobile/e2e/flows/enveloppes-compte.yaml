@@ -19,13 +19,19 @@ appId: ${APP_ID}
     visible: 'Solde'
     timeout: 30000
 - scrollUntilVisible:
-    element: 'Clé de répartition'
+    element: 'Déplacer'
     direction: DOWN
     centerElement: true
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: enveloppes-compte-1-page
-- tapOn: 'Modifier la clé'
+# The split key is the first row of « Plus d’informations » (#1547).
+- scrollUntilVisible:
+    element: 'Clé de répartition.*'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Clé de répartition.*'
 - extendedWaitUntil:
     visible: 'Enregistrer'
     timeout: 30000
@@ -45,8 +51,13 @@ appId: ${APP_ID}
     start: 50%, 22%
     end: 50%, 95%
 - extendedWaitUntil:
-    visible: 'Clé de répartition'
+    visible: 'Clé de répartition.*'
     timeout: 30000
+- scrollUntilVisible:
+    element: 'Déplacer'
+    direction: UP
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Déplacer'
 - extendedWaitUntil:
     visible: 'Vers, .*'
