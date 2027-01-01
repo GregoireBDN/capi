@@ -4,6 +4,8 @@ import {
   newPasswordProblem,
   PASSWORD_MIN_LENGTH,
 } from '@capi/shared/password'
+import { HAVE_ACCOUNT, signUpRefused } from '@capi/shared/sign-up-refusal'
+import { router } from 'expo-router'
 import { KeyRound, Mail } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTheme } from '#/lib/theme'
@@ -14,6 +16,7 @@ import { face, LARGEST_TEXT } from '#/ui/T'
 import { ApiError } from '#/lib/session-fetch'
 import { Button } from '#/ui/Button'
 import { TextField } from '#/ui/TextField'
+import { TextLink } from '#/ui/TextLink'
 import { Failure } from './AuthFrame'
 import { useAttempt } from './use-attempt'
 
@@ -25,7 +28,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * (2027-01-01, #1893), as on the web: one field to fill. The email is only
  * shown when the invitation was sent to it; from a link the owner shared
  * (#1693), the friend types their own. The name is the invitation's. The API
- * signs in at once.
+ * signs in at once, also when the same sign-up is sent again after a lost
+ * answer (#1916).
  */
 export function SignUpForm({
   code,
@@ -42,6 +46,7 @@ export function SignUpForm({
   const [emailRefused, setEmailRefused] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [refused, setRefused] = useState<string | null>(null)
+  const [linkRefused, setLinkRefused] = useState(false)
   const { busy, failure, run } = useAttempt()
 
   const create = () => {
@@ -50,6 +55,7 @@ export function SignUpForm({
     setRefused(problem)
     setEmailRefused(typo ? 'Email invalide' : null)
     if (problem || typo) return
+    setLinkRefused(false)
     void run(
       async () => {
         await invitationSignUpControllerAccept<true>({
@@ -62,12 +68,13 @@ export function SignUpForm({
         })
         await onSignedUp()
       },
-      ownEmail
-        ? 'Cet email a déjà un compte, ou le lien a expiré'
-        : 'Le lien a peut-être expiré : demande-en un nouveau',
+      signUpRefused(ownEmail),
       (error) => {
-        if (!(error instanceof ApiError) || !isBreachedPassword(error.body))
+        if (!(error instanceof ApiError)) return false
+        if (!isBreachedPassword(error.body)) {
+          setLinkRefused(error.status === 400)
           return false
+        }
         setRefused(BREACHED_PASSWORD_LABEL)
         return true
       },
@@ -129,6 +136,12 @@ export function SignUpForm({
         disabled={!email.trim() || !password}
         onPress={create}
       />
+      {linkRefused && (
+        <TextLink
+          label={HAVE_ACCOUNT}
+          onPress={() => router.dismissTo('/connexion')}
+        />
+      )}
     </>
   )
 }

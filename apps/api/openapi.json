@@ -1604,7 +1604,7 @@
     },
     "/api/auth/invitation/accept": {
       "post": {
-        "description": "Name, and a password, a passkey or both. Spends the code; sets the session cookies.",
+        "description": "Name, and a password, a passkey or both. Spends the code; sets the session cookies. Sent again with the same password within 15 minutes (its answer was lost), it signs in.",
         "operationId": "InvitationSignUpController_accept",
         "parameters": [],
         "requestBody": {

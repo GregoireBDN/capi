@@ -52,6 +52,7 @@ The same routes as the web app; passkeys come with #1351, Apple with #897. Scree
 
 - **The two sides**: the app asks for the site (`linkedDomains` in `app.config.ts`, production only) and the site names the app (`/.well-known/apple-app-site-association`, `apps/web/src/lib/app-links.ts`), for `/inscription` with a code and `/verify-email` with a token (#1747: that link counts only from the session of its account, the app's when the account was made there) and nothing else: a password's link stays the website's.
 - **It works once Capi is public** (#579): Apple's servers read the site's side, never the phone, and they cannot reach the tailnet. Until then, and on a phone without the app, the link opens the website as before. An app installed earlier looks again about once a week: a tester installs after the go-live.
+- **No answer to « Créer mon compte »** (#1916): tapping again gets into the account, [even when the first try had made it](../invitations.md).
 - **A link the owner shares** (#1693, [how](../invitations.md#a-link-to-share-1693)) opens the same page, where the friend types their own email (locked when the invitation was emailed); `/verification` then waits for the address before the welcome.
 - **Someone already signed in** stays where they are: the page is for a phone without a session.
 - Neither Expo Go, the browser build nor a simulator shows the tap itself: only the installed app, once public. `lib/invitation.test.ts` holds what comes after it.

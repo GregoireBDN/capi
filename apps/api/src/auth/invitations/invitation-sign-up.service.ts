@@ -29,6 +29,7 @@ import { noticeInvitationAccepted } from './invitation-notices'
 import type { InvitationPreview } from './invitation-view'
 import { invitationsTable } from './invitations.schema'
 import { claimSharedInvitation } from './shared-invitation'
+import { signUpAgain } from './sign-up-again'
 
 type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0]
 
@@ -42,6 +43,13 @@ export interface AcceptInvitation {
   passkeyName?: string
   /** The new passkey's PRF output (base64url), when the browser gave one (#745). */
   prf?: string
+}
+
+/** The one 400 of every code that does not work. */
+class InvitationRefused extends BadRequestException {
+  constructor() {
+    super(AUTH_ERRORS.INVALID_INVITATION)
+  }
 }
 
 /**
@@ -89,12 +97,33 @@ export class InvitationSignUpService {
    * Finishes the account: name, a password and/or a passkey (at least one),
    * then signs in. The code is spent by one conditional update in the same
    * transaction as the account's activation, so two concurrent uses can't
-   * both succeed, and a failure leaves the invitation usable.
+   * both succeed, and a failure leaves the invitation usable. The same
+   * sign-up sent again, its answer lost, gets in (`signUpAgain`, #1916).
    */
   async accept(
     dto: AcceptInvitation,
     userAgent?: string,
     now = new Date(),
+  ): Promise<SessionTokens> {
+    try {
+      return await this.finish(dto, now, userAgent)
+    } catch (error) {
+      if (!(error instanceof InvitationRefused)) throw error
+      const again = await signUpAgain(
+        { db: this.db.db, auth: this.auth },
+        dto,
+        { now, userAgent },
+      )
+      if (!again) throw error
+      this.logger.log('Sign-up sent again: signed in')
+      return again
+    }
+  }
+
+  private async finish(
+    dto: AcceptInvitation,
+    now: Date,
+    userAgent?: string,
   ): Promise<SessionTokens> {
     if (!dto.password && !dto.passkey) {
       throw new BadRequestException(AUTH_ERRORS.NO_SIGN_IN_FACTOR)
@@ -249,9 +278,9 @@ export class InvitationSignUpService {
   }
 
   /** Logs the reason only (never the code) and builds the one 400. */
-  private refused(reason: string): BadRequestException {
+  private refused(reason: string): InvitationRefused {
     this.logger.warn(`Invitation refused: ${reason}`)
-    return new BadRequestException(AUTH_ERRORS.INVALID_INVITATION)
+    return new InvitationRefused()
   }
 
   /**
