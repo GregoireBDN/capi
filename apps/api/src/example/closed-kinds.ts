@@ -11,7 +11,10 @@ import type { AccountType } from '#/database/schema/domain-enums'
 
 /** What the demo calls the money sent to the accounts taken out. */
 const SENT_TO = ['%VERS PEA%', '%VERS BINANCE%']
-const SENT_INSTEAD = 'VIR SEPA VERS EPARGNE'
+const SENT_INSTEAD = {
+  rawLabel: 'VIR SEPA VERS EPARGNE',
+  merchant: 'Vers Epargne',
+}
 
 const kindsOf = (closed: readonly ModuleId[]) =>
   closed.flatMap((id) => MODULES[id].accountTypes) as AccountType[]
@@ -51,7 +54,7 @@ export async function takeOutClosedKinds(
   const { rawLabel, userId } = transactionsTable
   await tx
     .update(transactionsTable)
-    .set({ rawLabel: SENT_INSTEAD, counterpartAccountId: null })
+    .set({ ...SENT_INSTEAD, counterpartAccountId: null })
     .where(
       and(
         eq(userId, owner),

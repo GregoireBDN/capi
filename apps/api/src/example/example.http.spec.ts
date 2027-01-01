@@ -261,11 +261,14 @@ describe.skipIf(!process.env.DATABASE_URL)('The example account (HTTP)', () => {
         for (const type of ['brokerage', 'securities', 'crypto'] as const)
           expect(left).not.toContain(type)
         const labels = await w.tx
-          .select({ label: transactionsTable.rawLabel })
+          .select({
+            label: transactionsTable.rawLabel,
+            merchant: transactionsTable.merchant,
+          })
           .from(transactionsTable)
         expect(labels.length).toBeGreaterThan(100)
-        for (const { label } of labels)
-          expect(label).not.toMatch(/PEA\b|BINANCE/)
+        for (const { label, merchant } of labels)
+          expect(`${label} ${merchant}`).not.toMatch(/\bPEA\b|BINANCE/i)
         // Recent and without them: kept.
         await service.ensure()
         expect(await example()).toEqual([{ id: shut.id }])
