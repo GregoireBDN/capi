@@ -3,3 +3,4 @@
 export { MergeDuo } from './MergeDisc'
 export { MergePair } from './MergePair'
 export { MergePanel } from './MergePanel'
+export { useMergeInSheet } from './use-merge-in-sheet'

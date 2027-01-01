@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SearchX } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Keyboard, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { directionAfterKind } from '@capi/shared/manual-entry'
@@ -14,6 +15,7 @@ import { fieldsOf, signedCents } from '@capi/shared/transaction-edit'
 import type { EditFields } from '@capi/shared/transaction-edit'
 import { draftSplitError } from '@capi/shared/transaction-split'
 import type {
+  AccountDto,
   CategoryDto,
   SaveTransactionEditDto,
   TransactionDto,
@@ -43,6 +45,7 @@ import {
 import { CounterpartPage, OptionRows } from '#/operations/OptionPages'
 import { SharePage } from '#/operations/SharePage'
 import { PartCategoryPage, SplitPage } from '#/operations/SplitPage'
+import { useMergeInSheet } from '#/merge/use-merge-in-sheet'
 import { badShares, useSharing } from '#/operations/use-sharing'
 import { offerRule } from '#/operations/rule-offer'
 import {
@@ -63,6 +66,11 @@ import { toast, toastFailed } from '#/ui/Toast'
 
 /** The accounts an entry by hand can sit on: a bank's, a card typed by hand. */
 const WITH_ENTRIES = ['checking', 'savings', 'meal_voucher', 'gift_card']
+const entryAccounts = (every: readonly AccountDto[], own: string) =>
+  every.filter(
+    ({ type, archivedAt, id }) =>
+      WITH_ENTRIES.includes(type) && (!archivedAt || id === own),
+  )
 
 /** The editor's two halves: the fields, and what its option pages change. */
 interface Edit {
@@ -95,7 +103,7 @@ export default function Operation() {
   const [loaded] = useState(() => loadedOperation(id))
   const read = useQuery({ ...operationQuery(id), enabled: !loaded })
   const item = loaded ?? read.data
-  if (item) return <Editor item={item} filing={on === 'category'} />
+  if (item) return <Mergeable item={item} filing={on === 'category'} />
   return (
     <Sheet>
       {read.isError ? (
@@ -127,7 +135,23 @@ function viewReceipt(id: string | null, letGo: () => void) {
   router.push(`/documents/${id}`)
 }
 
-function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
+/** The editor, or the merge of a planned operation in its place (#1904). */
+function Mergeable(props: { item: TransactionDto; filing: boolean }) {
+  const { mergeKey, mergePages } = useMergeInSheet({
+    item: props.item,
+    onDone: () => router.back(),
+  })
+  if (mergePages) return <Sheet>{mergePages}</Sheet>
+  return <Editor {...props} mergeKey={mergeKey} />
+}
+
+interface EditorProps {
+  item: TransactionDto
+  filing: boolean
+  mergeKey: (changed: boolean) => ReactNode
+}
+
+function Editor({ item, filing, mergeKey }: EditorProps) {
   const was = useMemo(() => fieldsOf(item), [item])
   const initial = useMemo(() => editDraftOf(item), [item])
   const [fields, setFields] = useState(was)
@@ -144,10 +168,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
   const isOn = useModules()
   const categories = useQuery(categoriesQuery).data ?? []
   const every = useQuery(accountsQuery).data ?? []
-  const accounts = every.filter(
-    ({ type, archivedAt, id }) =>
-      WITH_ENTRIES.includes(type) && (!archivedAt || id === was.accountId),
-  )
+  const accounts = entryAccounts(every, was.accountId)
   const contacts = useQuery({
     ...contactsQuery,
     enabled: isOn('shared-expenses') && detail === 'share',
@@ -358,6 +379,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
           categories={categories}
           accounts={accounts}
           error={error}
+          mergeKey={mergeKey(changed)}
           options={
             <OptionRows
               item={now}

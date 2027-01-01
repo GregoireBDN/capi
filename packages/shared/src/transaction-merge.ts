@@ -46,6 +46,10 @@ export type MergeChoices = Readonly<Partial<Record<MergeField, MergeKeep>>>
 
 export const MERGE_WORDS = {
   merge: 'Fusionner',
+  /** The key on the planned operation's own sheet. */
+  withBank: 'Fusionner avec la banque',
+  /** That key, while the sheet holds changes not saved yet. */
+  saveFirst: 'Enregistre d’abord tes changements',
   which: 'Laquelle ?',
   preview: 'Deux en une',
   next: 'Continuer',
