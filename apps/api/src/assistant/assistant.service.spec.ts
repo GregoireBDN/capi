@@ -1,6 +1,6 @@
 import '#/load-env'
 import { sql } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { contactsTable, recurringItemsTable } from '#/database/schema'
 import { assistantSpec, NOW } from './testing/with-assistant'
 
@@ -325,6 +325,19 @@ describe.skipIf(!process.env.DATABASE_URL)('AssistantService', () => {
         ),
       ).toMatchObject({ title: 'Musique Test', amountCents: 1_000 })
     })
+  })
+
+  it('knows nothing of what is closed to the account', async () => {
+    vi.stubEnv('EARLY_MODULES_USER_EMAIL', 'someone-else@capi.test')
+    await withData(async ({ assistant }) => {
+      for (const question of ['mes cryptos', 'combien vaut mon PEA'])
+        expect(await assistant.ask({ question }, NOW), question).toMatchObject({
+          title: 'Capi ne suit pas encore ça.',
+          amountCents: null,
+          link: null,
+        })
+    })
+    vi.unstubAllEnvs()
   })
 
   it('says a module is switched off, and shows no figure of it', async () => {

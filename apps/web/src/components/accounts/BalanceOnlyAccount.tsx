@@ -3,7 +3,10 @@ import type { ChartConfig } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ClockAlertIcon, PencilLineIcon } from 'lucide-react'
 import type { AccountDto, SnapshotDto } from '#/api/types.gen'
-import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
+import {
+  AccountEnvelopesCardIfOn,
+  useSplitKeyDetail,
+} from '#/components/envelopes'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { AccountDetails } from '#/components/account-core'
@@ -43,6 +46,7 @@ export function BalanceOnlyAccount({
   const stale = balanceDue(account, today)
   const change = changeSincePrevious(snapshots)
   const source = useSourceDetail(account, writable)
+  const splitKey = useSplitKeyDetail(account.id, writable)
 
   return (
     <>
@@ -117,7 +121,10 @@ export function BalanceOnlyAccount({
         )}
       </section>
       <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
-      <AccountDetails items={[source.detail, ...(details ?? [])]} />
+      <AccountDetails
+        items={[splitKey.detail, source.detail, ...(details ?? [])]}
+      />
+      {splitKey.panel}
       {source.panel}
     </>
   )

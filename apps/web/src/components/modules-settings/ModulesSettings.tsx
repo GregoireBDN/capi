@@ -3,6 +3,7 @@ import {
   MODULE_GLYPHS,
   moduleChildren,
   moduleTone,
+  soonLast,
 } from '@capi/shared/module-settings'
 import { MODULES, MODULE_GROUPS } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
@@ -13,6 +14,7 @@ import {
   SettingsSwitchRow,
 } from '#/components/settings'
 import { ROUTES } from '#/lib/routes'
+import { useModuleClosed } from '#/lib/modules'
 import { useModuleSwitch } from './use-module-switch'
 
 const tileOf = (id: ModuleId) => ({
@@ -96,9 +98,10 @@ export function ModuleParts({
   highlight?: ModuleId
 }) {
   const { states, onSwitch, question } = useModuleSwitch()
+  const isClosed = useModuleClosed()
   useInSight(highlight)
   if (!states) return <Unread />
-  const row = (id: ModuleId) => (
+  const row = (id: ModuleId, soon = false) => (
     <SettingsSwitchRow
       key={id}
       id={`module-${id}`}
@@ -107,6 +110,7 @@ export function ModuleParts({
       state={MODULES[id].explainer}
       highlighted={highlight === id}
       checked={states[id]}
+      soon={soon}
       onCheckedChange={(on) => onSwitch(id, on)}
     />
   )
@@ -114,7 +118,9 @@ export function ModuleParts({
     <div className="space-y-4">
       <SettingsGroup label={MODULES[parent].label}>{row(parent)}</SettingsGroup>
       <SettingsGroup title="En détail">
-        {moduleChildren(parent).map(row)}
+        {soonLast(
+          moduleChildren(parent).map((id) => ({ id, soon: isClosed(id) })),
+        ).map(({ id, soon }) => row(id, soon))}
       </SettingsGroup>
       {question}
     </div>

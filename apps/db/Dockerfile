@@ -13,7 +13,7 @@
 ARG PGAUDIT_VERSION=17.2
 ARG PGAUDIT_COMMIT=0ba8e31123ee511850c78ab678de7f7706ba79dd
 
-FROM postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 AS build
+FROM postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 AS build
 ARG PGAUDIT_VERSION
 ARG PGAUDIT_COMMIT
 # The base image drops its build dependencies; the server headers include
@@ -27,7 +27,7 @@ WORKDIR /src
 RUN make USE_PGXS=1 with_llvm=no \
   && make USE_PGXS=1 with_llvm=no install DESTDIR=/out
 
-FROM postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+FROM postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
 # Alpine fixes published after the base image's digest are taken at build
 # time instead of waiting for a new digest (#687). The entrypoint drops from
 # root to `postgres` with gosu, a Go binary whose standard library the Trivy

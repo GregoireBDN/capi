@@ -5,6 +5,15 @@ import { useTheme } from '#/lib/theme'
 import { Press } from './Press'
 import { T } from './T'
 
+const pillColours = (
+  theme: ReturnType<typeof useTheme>,
+  { full, grey }: { full: boolean; grey: boolean },
+) => {
+  if (full) return { ink: theme.onPrimary, ground: theme.primary }
+  if (grey) return { ink: theme.foreground, ground: theme.fill }
+  return { ink: theme.primary, ground: theme.band }
+}
+
 /**
  * A small pale blue key at the end of a card or level with a section's
  * title: « + Ajouter », « Renouveler ». Without a `word`, the icon alone.
@@ -16,6 +25,7 @@ export function PalePill({
   disabled = false,
   busy = false,
   full = false,
+  grey = false,
   more = false,
   onPress,
 }: {
@@ -27,13 +37,15 @@ export function PalePill({
   busy?: boolean
   /** In full blue: what adds (`AddPill`). */
   full?: boolean
+  /** In grey: a quiet key beside one that adds (« Déplacer »). */
+  grey?: boolean
   /** It opens a list: a › after its word. */
   more?: boolean
   onPress: () => void
 }) {
   const theme = useTheme()
   const off = disabled || busy
-  const ink = full ? theme.onPrimary : theme.primary
+  const { ink, ground } = pillColours(theme, { full, grey })
   return (
     <Press
       sink={0.94}
@@ -52,7 +64,7 @@ export function PalePill({
         flexDirection: 'row',
         alignItems: 'center',
         opacity: disabled ? 0.4 : 1,
-        backgroundColor: full ? theme.primary : theme.band,
+        backgroundColor: ground,
       }}
     >
       {busy ? (

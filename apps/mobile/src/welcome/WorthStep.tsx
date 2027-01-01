@@ -4,7 +4,7 @@ import { worthGroups, worthParts, worthTotal } from '@capi/shared/welcome-worth'
 import { useQuery } from '@tanstack/react-query'
 import { View } from 'react-native'
 import { ACCOUNT_ICONS } from '#/lib/icons'
-import { accountsQuery } from '#/lib/queries'
+import { accountsQuery, useAccountTypeClosed } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
@@ -28,6 +28,7 @@ export function WorthStep({
 }) {
   const theme = useTheme()
   const { data: accounts } = useQuery(accountsQuery)
+  const isClosed = useAccountTypeClosed()
   /** One blue: as it is, and gone deep. */
   const colors = {
     liquid: theme.primary,
@@ -58,26 +59,29 @@ export function WorthStep({
           <T weight={600} accessibilityRole="header" style={{ marginLeft: 6 }}>
             Tu as aussi ?
           </T>
-          {worthGroups(accounts ?? []).map(({ key, label: family, lines }) => (
-            <View key={key} accessibilityLabel={family} style={{ gap: 5 }}>
-              <FamilyName color={colors[key]}>{family}</FamilyName>
-              <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>
-                {lines.map(({ kind, label, added, cents }) => (
-                  <PickRow
-                    key={kind}
-                    icon={ACCOUNT_ICONS[kind].icon}
-                    color={colors[key]}
-                    label={label}
-                    added={added}
-                    amount={
-                      cents === null ? undefined : formatWholeEuros(cents)
-                    }
-                    onPress={() => onKind(kind)}
-                  />
-                ))}
-              </Card>
-            </View>
-          ))}
+          {worthGroups(accounts ?? [], isClosed).map(
+            ({ key, label: family, lines }) => (
+              <View key={key} accessibilityLabel={family} style={{ gap: 5 }}>
+                <FamilyName color={colors[key]}>{family}</FamilyName>
+                <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>
+                  {lines.map(({ kind, label, added, cents, soon }) => (
+                    <PickRow
+                      key={kind}
+                      icon={ACCOUNT_ICONS[kind].icon}
+                      color={colors[key]}
+                      label={label}
+                      added={added}
+                      soon={soon}
+                      amount={
+                        cents === null ? undefined : formatWholeEuros(cents)
+                      }
+                      onPress={() => onKind(kind)}
+                    />
+                  ))}
+                </Card>
+              </View>
+            ),
+          )}
         </View>
       </Rise>
       <Foot>

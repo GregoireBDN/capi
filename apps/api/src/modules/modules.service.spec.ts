@@ -6,13 +6,23 @@ import { NotFoundException } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import {
   dependenciesOf,
   dependentsOf,
+  EARLY_MODULES,
   MODULE_IDS,
   MODULES,
   moduleOfAccountType,
+  modulesOf,
   moduleStates,
   switchModule,
 } from '@capi/shared/modules'
@@ -28,6 +38,8 @@ import { acceptedTerms, usersTable } from '#/user/user.schema'
 import {
   accountTypeIsOn,
   moduleIsOn,
+  oneIsOpen,
+  ownModuleStates,
   ownModuleIsOn,
   switchEveryModuleOn,
 } from '#/database/request-scope/module-switches'
@@ -143,6 +155,8 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
     await client.end()
   })
 
+  afterEach(() => vi.unstubAllEnvs())
+
   async function inRollback(
     fn: (modules: ModulesService, tx: Tx, owner: string) => Promise<void>,
   ) {
@@ -254,6 +268,49 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
       const none = await modules.choose(owner, [])
       expect(none.modules.every((m) => !m.enabled)).toBe(true)
       expect(none.changed).toEqual(['envelopes', 'investments', 'crypto'])
+    })
+  })
+
+  it('closes the modules being tried to everyone not named, and keeps what was saved', async () => {
+    await inRollback(async (modules, tx, owner) => {
+      await switchEveryModuleOn(tx)
+      vi.stubEnv('EARLY_MODULES_USER_EMAIL', 'someone-else@capi.test')
+      const shut = await modules.list(owner)
+      const closed = shut.modules.filter((one) => one.closed)
+      expect(closed).toEqual(
+        EARLY_MODULES.map((id) => ({ id, enabled: false, closed: true })),
+      )
+      expect(shut.modules.filter((one) => !one.enabled)).toEqual(closed)
+      expect(shut.mcpToolsOff).toContain('sync_crypto_holdings')
+      expect(shut.mcpToolsOff).toContain('sync_security_positions')
+      for (const type of ['brokerage', 'securities', 'crypto'])
+        expect(await accountTypeIsOn(tx, type), type).toBe(false)
+      for (const type of ['life_insurance', 'employee_savings', 'savings'])
+        expect(await accountTypeIsOn(tx, type), type).toBe(true)
+      expect(await moduleIsOn(tx, owner, 'crypto')).toBe(false)
+      expect((await ownModuleStates(tx)).pea).toBe(false)
+      expect(await oneIsOpen(tx, owner, ['pea', 'securities'])).toBe(false)
+      await expect(modules.switch(owner, 'crypto', true)).rejects.toThrow(
+        NotFoundException,
+      )
+      // The parent goes off and on with what it hides: the database agrees.
+      const off = await modules.switch(owner, 'investments', false)
+      expect(off.changed).toEqual(['investments', 'life-insurance'])
+      await tx.execute(sql`set constraints all immediate`)
+      // Kept at the welcome with Placements: on the day they open.
+      const kept = await modules.choose(
+        owner,
+        modulesOf(new Set(['investments'])),
+      )
+      expect(kept.modules.filter((m) => m.enabled).map((m) => m.id)).toEqual([
+        'investments',
+        'life-insurance',
+      ])
+      vi.stubEnv('EARLY_MODULES_USER_EMAIL', 'spec-owner@capi.test')
+      expect(await moduleIsOn(tx, owner, 'crypto')).toBe(true)
+      const open = await modules.list(owner)
+      expect(open.modules.some((one) => one.closed)).toBe(false)
+      expect(open.mcpToolsOff).not.toContain('sync_security_positions')
     })
   })
 

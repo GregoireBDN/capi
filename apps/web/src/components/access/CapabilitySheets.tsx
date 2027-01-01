@@ -5,11 +5,11 @@ import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { moduleTone } from '@capi/shared/module-settings'
 import { BLOCK_COLORS } from '#/components/settings'
-import { useModules } from '#/lib/modules'
+import { useModuleClosed, useModules } from '#/lib/modules'
 import { ASSISTANT_RULES } from '@capi/shared/access-labels'
 import { CAPABILITY_ICONS } from './capabilities'
 import {
-  CAPABILITY_PANELS,
+  openCapabilities,
   reachedCapabilities,
 } from '@capi/shared/assistant-capabilities'
 import type { Capability } from '@capi/shared/assistant-capabilities'
@@ -35,9 +35,6 @@ const colourOf = (capability: Capability) =>
   capability.module
     ? BLOCK_COLORS[moduleTone(capability.module)]
     : 'var(--primary)'
-
-/** Every part an assistant can reach, all modules counted. */
-const ALL_PARTS = CAPABILITY_PANELS.flatMap((panel) => panel.items)
 
 /** The two rules every assistant keeps, as two pills: no sentence. */
 function RulePills() {
@@ -106,12 +103,13 @@ function Tile({
  */
 export function AssistantCapabilities() {
   const isOn = useModules()
+  const parts = openCapabilities(useModuleClosed())
   const [open, setOpen] = useState(false)
   const [chosen, setChosen] = useState<string | null>(null)
   const off = (capability: Capability) =>
     capability.module !== undefined && !isOn(capability.module)
   const reached = reachedCapabilities(isOn)
-  const shown = ALL_PARTS.find((part) => part.key === chosen)
+  const shown = parts.find((part) => part.key === chosen)
   return (
     <>
       <ItemRow
@@ -150,7 +148,7 @@ export function AssistantCapabilities() {
             )}
           </p>
           <ul aria-label="Parties de Capi" className="grid grid-cols-3 gap-2">
-            {ALL_PARTS.map((capability) => (
+            {parts.map((capability) => (
               <Tile
                 key={capability.key}
                 capability={capability}

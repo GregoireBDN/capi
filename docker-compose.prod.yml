@@ -200,6 +200,10 @@ services:
       ENABLE_BANKING_APPLICATION_ID: ${ENABLE_BANKING_APPLICATION_ID:-}
       ENABLE_BANKING_PRIVATE_KEY: ${ENABLE_BANKING_PRIVATE_KEY:-}
       ENABLE_BANKING_USER_EMAIL: ${ENABLE_BANKING_USER_EMAIL:-}
+      # PEA, compte-titres and crypto, still being tried: the emails of the
+      # accounts they are open to (commas), `*` for everyone. Empty = the
+      # account the bank connections serve, else nobody.
+      EARLY_MODULES_USER_EMAIL: ${EARLY_MODULES_USER_EMAIL:-${ENABLE_BANKING_USER_EMAIL:-}}
       # Securities' closing prices (#1656, ADR 0016): both or none, off when
       # empty. EODHD's free plan allows one account only.
       SECURITY_PRICE_API_KEY: ${SECURITY_PRICE_API_KEY:-}

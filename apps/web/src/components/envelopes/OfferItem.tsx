@@ -203,7 +203,7 @@ export function OfferItem({
                 <EnvelopeAvatar
                   envelope={e}
                   size="md"
-                  color={shade(id)}
+                  solid={shade(id)}
                   className={cn(
                     on && 'ring-offset-card ring-2 ring-current ring-offset-2',
                   )}

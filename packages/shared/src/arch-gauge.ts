@@ -124,7 +124,7 @@ export const ARCH_RING = { radius: 15.915, width: 5.5 }
 /** The top half of the ring: 50 of its 100. */
 export const ARCH_SHAPE: ArchShape = { half: 50, gap: 1.2, min: 1.5 }
 /** The shortest arc that carries its icon. */
-export const ARCH_ICON_ROOM = 5.5
+export const ARCH_ICON_ROOM = 4
 /** The widest gauge, and its figure's size there, in phone points. */
 export const ARCH_MAX = { width: 352, figure: 57.75 }
 /** The width left to the figure between the arch's feet, out of 100. */
