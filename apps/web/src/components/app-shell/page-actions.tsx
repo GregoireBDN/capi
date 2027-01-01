@@ -10,42 +10,30 @@ import {
 import type { ReactNode } from 'react'
 
 /**
- * One action of a page (`PageHeader`'s `actions`): an item of the header's
- * « Actions de la page » menu (« ⋮ »), on every width (#386).
+ * A rare action of a page (`PageHeader`'s `actions`): a wide key at the
+ * page's very end, on every width (`PageEndActions`, #1541).
  */
 export interface PageAction {
-  /** The menu item's text. */
   label: string
-  /** A lucide icon element, shown on every screen. */
+  /** A lucide icon element. */
   icon: ReactNode
   onSelect: () => void
-  /** The page's main action: first in the menu. */
-  primary?: boolean
   loading?: boolean
   disabled?: boolean
-  /**
-   * Something waiting behind the action (#393: the transactions to review
-   * behind Mouvements' « Voir les opérations »): its number beside the item
-   * and on the « ⋮ » itself, so it shows without opening the menu; `label`
-   * says it to screen readers (« 7 opérations à revoir »). Hidden at 0.
-   */
-  count?: { value: number; label: string } | null
 }
 
 type Slot = HTMLElement | null
 
 /**
- * An action a section of the page put in the page's menu
- * (`useRegisterPageAction`): its latest icon and handler are read when the
- * menu shows them.
+ * An action a section of the page put at the page's end
+ * (`useRegisterPageAction`): its latest icon and handler are read when
+ * they are shown.
  */
 interface RegisteredAction {
   id: string
   label: string
-  primary?: boolean
   disabled?: boolean
   loading?: boolean
-  count?: PageAction['count']
   icon: () => ReactNode
   onSelect: () => void
 }
@@ -53,6 +41,8 @@ interface RegisteredAction {
 const PageActionsSlotContext = createContext<{
   slot: Slot
   setSlot: (slot: Slot) => void
+  endSlot: Slot
+  setEndSlot: (slot: Slot) => void
   monthSlot: Slot
   setMonthSlot: (slot: Slot) => void
   titleEndSlot: Slot
@@ -63,17 +53,18 @@ const PageActionsSlotContext = createContext<{
 } | null>(null)
 
 /**
- * Lets `AppHeader` host the actions of the page shown,
- * `MonthBarSlot` its month (`MonthNavigator`, #401) and `PageHeader` the
+ * Lets `AppHeader` host a key of the page shown (the vault's time),
+ * `PageEndSlot` its rare actions, `MonthBarSlot` its month (`MonthNavigator`, #401) and `PageHeader` the
  * end of the title's row: they register their slot elements, the page's
  * pieces render into them through portals.
  */
 export function PageActionsSlotProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<Slot>(null)
+  const [endSlot, setEndSlot] = useState<Slot>(null)
   const [monthSlot, setMonthSlot] = useState<Slot>(null)
   const [titleEndSlot, setTitleEndSlot] = useState<Slot>(null)
   const [registered, setRegistered] = useState<readonly RegisteredAction[]>([])
-  // In place when it is already there, so the menu keeps its order.
+  // In place when it is already there, so they keep their order.
   const register = useCallback((action: RegisteredAction) => {
     setRegistered((list) =>
       list.some((item) => item.id === action.id)
@@ -89,6 +80,8 @@ export function PageActionsSlotProvider({ children }: { children: ReactNode }) {
       value={{
         slot,
         setSlot,
+        endSlot,
+        setEndSlot,
         monthSlot,
         setMonthSlot,
         titleEndSlot,
@@ -103,8 +96,18 @@ export function PageActionsSlotProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** The header's actions slot, null outside the shell or before it mounts. */
-export function usePageActionsSlot(): Slot {
+/** The page's end, null outside the shell or before it mounts. */
+export function usePageEndSlot(): Slot {
+  return useContext(PageActionsSlotContext)?.endSlot ?? null
+}
+
+/** Ref callback for the page's end (`PageEndSlot`). */
+export function useSetPageEndSlot(): ((slot: Slot) => void) | undefined {
+  return useContext(PageActionsSlotContext)?.setEndSlot
+}
+
+/** The header's slot, null outside the shell or before it mounts. */
+export function usePageKeySlot(): Slot {
   return useContext(PageActionsSlotContext)?.slot ?? null
 }
 
@@ -113,8 +116,8 @@ export function useInShell(): boolean {
   return useContext(PageActionsSlotContext) !== null
 }
 
-/** Ref callback for the element that hosts the page actions. */
-export function useSetPageActionsSlot(): ((slot: Slot) => void) | undefined {
+/** Ref callback for the header's slot for a key of the page. */
+export function useSetPageKeySlot(): ((slot: Slot) => void) | undefined {
   return useContext(PageActionsSlotContext)?.setSlot
 }
 
@@ -145,10 +148,7 @@ export function useSetPageTitleEndSlot(): ((slot: Slot) => void) | undefined {
   return useContext(PageActionsSlotContext)?.setTitleEndSlot
 }
 
-/**
- * The actions the page's sections put in its menu, after `PageHeader`'s own
- * (#386: every « add » of a page is in the header's « ⋮ »).
- */
+/** What the page's sections put at its end, after `PageHeader`'s own. */
 export function useRegisteredPageActions(): PageAction[] {
   const registered = useContext(PageActionsSlotContext)?.registered ?? []
   return registered.map(({ id: _id, icon, ...action }) => ({
@@ -158,13 +158,10 @@ export function useRegisteredPageActions(): PageAction[] {
 }
 
 /**
- * Puts a section's « add » action in the page's « Actions de la page » menu
- * (the header's « ⋮ », #386) instead of a button in the section; `null`
- * takes it out (e.g. when the section is hidden). Returns whether it is in
- * the menu: outside the shell (a component test) it is not, and the
- * section keeps its own button.
+ * Puts a section's rare action at the page's end (`PageEndActions`, #1541);
+ * `null` takes it out (e.g. when the section is hidden).
  */
-export function useRegisterPageAction(action: PageAction | null): boolean {
+export function useRegisterPageAction(action: PageAction | null): void {
   const context = useContext(PageActionsSlotContext)
   const register = context?.register
   const unregister = context?.unregister
@@ -175,39 +172,18 @@ export function useRegisterPageAction(action: PageAction | null): boolean {
   })
   const present = action !== null
   const label = action?.label ?? ''
-  const primary = action?.primary
   const disabled = action?.disabled
   const loading = action?.loading
-  const count = action?.count ?? null
-  const countValue = count?.value
-  const countLabel = count?.label
   useEffect(() => {
     if (!register || !unregister || !present) return
     register({
       id,
       label,
-      primary,
       disabled,
       loading,
-      count:
-        countValue === undefined || countLabel === undefined
-          ? null
-          : { value: countValue, label: countLabel },
       icon: () => latest.current?.icon,
       onSelect: () => latest.current?.onSelect(),
     })
     return () => unregister(id)
-  }, [
-    register,
-    unregister,
-    id,
-    present,
-    label,
-    primary,
-    disabled,
-    loading,
-    countValue,
-    countLabel,
-  ])
-  return context !== null
+  }, [register, unregister, id, present, label, disabled, loading])
 }

@@ -38,7 +38,7 @@ export function Title({
   to: number
   /** What it has on the folded line. */
   room: number
-  /** What the group's own key takes beside the big title. */
+  /** What the round key takes beside the big title. */
   endRoom: number
   /** Something is under it: whole, then folded. */
   tall: boolean
@@ -104,7 +104,7 @@ export function Title({
           accessibilityRole="header"
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.75}
+          minimumFontScale={endRoom > 0 ? 0.65 : 0.75}
           style={{ lineHeight: TITLE.line }}
         >
           {title}

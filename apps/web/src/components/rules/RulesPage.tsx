@@ -86,15 +86,11 @@ export function RulesPage() {
     <div className="@container space-y-6">
       <PageHeader
         title="Règles"
-        actions={[
-          {
-            label: 'Nouvelle règle',
-            icon: <WandSparklesIcon />,
-            primary: true,
-            onSelect: newRule,
-            disabled: !rules.isSuccess,
-          },
-        ]}
+        main={{
+          label: 'Nouvelle règle',
+          onSelect: newRule,
+          disabled: !rules.isSuccess,
+        }}
       />
 
       {rules.isPending && (

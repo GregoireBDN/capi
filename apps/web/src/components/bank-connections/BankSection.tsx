@@ -14,7 +14,7 @@ import { BankDisc } from './parts'
 /**
  * The banks on the pale blue card of Relevés once a provider is set up
  * (#1314, #1650): « Relier », then a line per connected bank. Another bank
- * is in « ⋮ ».
+ * is at the page's end.
  */
 export function BankSection({
   banks: { available, connections },

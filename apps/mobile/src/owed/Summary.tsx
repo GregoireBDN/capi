@@ -152,10 +152,11 @@ export function Summary({ data }: { data: ContactOwedDto }) {
 export function PersonHeader({
   data,
   back,
-}: {
-  data: ContactOwedDto
-  back: ComponentProps<typeof PageHeader>['back']
-}) {
+  main,
+}: { data: ContactOwedDto } & Pick<
+  ComponentProps<typeof PageHeader>,
+  'back' | 'main'
+>) {
   const { name, link } = data.contact
   return (
     <PageHeader
@@ -166,6 +167,7 @@ export function PersonHeader({
         <PersonDisc name={name} size={54} linked={link?.state === 'linked'} />
       }
       back={back}
+      main={main}
     />
   )
 }

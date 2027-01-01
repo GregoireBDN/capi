@@ -164,36 +164,22 @@ const longPressFirstRow: Step = async (page) => {
     .first()
     .waitFor()
 }
-/**
- * Runs a page action (`PageHeader`): an item of the header's « Actions de la
- * page » menu (« ⋮ », every width since #386), or a button of the page.
- */
-const pageAction =
+/** Opens the panel of a button of the page, tapped again until hydrated. */
+const openFrom =
   (name: RegExp): Step =>
   async (page) => {
     const button = page.getByRole('button', { name }).first()
-    const more = page.getByRole('button', { name: 'Actions de la page' })
-    // The menu reaches the header once the page is hydrated.
-    await button.or(more).first().waitFor()
-    if (await button.isVisible()) return button.click()
-    await more.click()
-    await page.getByRole('menuitem', { name }).first().click()
+    await expect(async () => {
+      if (!(await page.getByRole('dialog').isVisible()))
+        await button.click({ timeout: 2_000 })
+      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 20_000 })
   }
-const openPageActions: Step = async (page) => {
-  await page.getByRole('button', { name: 'Actions de la page' }).click()
-  await page.getByRole('menu').waitFor()
-}
 
-async function openExpenseSheet(page: Page) {
-  // An item of the page's « ⋮ » since #386.
-  await pageAction(/^Ajouter une dépense$/)(page)
-  await page.getByRole('dialog').waitFor()
-}
+/** The tab bar's « + » (#1242): a phone has no other one (#1541). */
+const openExpenseSheet = openFrom(/^Ajouter$/)
 
-async function openPaidForMe(page: Page) {
-  await pageAction(/^Quelqu’un a payé pour moi$/)(page)
-  await page.getByRole('dialog').waitFor()
-}
+const openPaidForMe = openFrom(/^Quelqu’un a payé pour moi$/)
 
 /** Two PDFs added on Relevés (#1647): « Documents importés » lists them. */
 async function addDocuments(page: Page) {
@@ -324,9 +310,8 @@ const SCENARIOS: Array<Scenario> = [
     name: 'transactions-add',
     path: '/transactions?month=all',
     step: async (page) => {
-      // « Ajouter une opération » became one item per kind (#386).
-      await pageAction(/^Ajouter un revenu$/)(page)
-      await page.getByRole('dialog').waitFor()
+      await openExpenseSheet(page)
+      await page.getByRole('radio', { name: 'Argent reçu' }).click()
     },
   },
   {
@@ -344,10 +329,7 @@ const SCENARIOS: Array<Scenario> = [
   {
     name: 'budget-editor',
     path: '/budget',
-    step: async (page) => {
-      await pageAction(/^Ajouter un budget$/)(page)
-      await page.getByRole('dialog').waitFor()
-    },
+    step: openFrom(/^Ajouter un budget$/),
   },
   {
     // A budget's « Dépense » tile: tap the row, then the tile of its sheet
@@ -402,10 +384,7 @@ const SCENARIOS: Array<Scenario> = [
   {
     name: 'crypto-holding-editor',
     path: '/crypto',
-    step: async (page) => {
-      await pageAction(/^Ajouter des cryptos$/)(page)
-      await page.getByRole('dialog').waitFor()
-    },
+    step: openFrom(/^Ajouter des cryptos$/),
   },
   { name: 'owed', path: '/owed' },
   {
@@ -562,7 +541,11 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   { name: 'accounts', path: '/accounts' },
-  { name: 'accounts-actions', path: '/accounts', step: openPageActions },
+  {
+    name: 'accounts-add',
+    path: '/accounts',
+    step: openFrom(/^Ajouter un compte$/),
+  },
   { name: 'settings', path: '/settings' },
   { name: 'settings-sign-out', path: '/settings', step: openSignOut },
   { name: 'settings-account', path: '/settings/account' },
@@ -758,6 +741,15 @@ function auditPage(min: { target: number; font: number; width: number }) {
     // The testers' tab (#1845): against the edge, which stops the finger, and
     // narrow so that it takes nothing from the keys beside it.
     if (el.closest('[data-over-panels]')) continue
+    // A sheet's grabber over keys in the title's place leaves them their 44px
+    // (#1541): the bar around it takes the sheet down too.
+    if (
+      el.matches('[data-slot=sheet-grabber]') &&
+      el
+        .closest('[data-slot=sheet-content]')
+        ?.querySelector('[data-slot=sheet-title-control]')
+    )
+      continue
     // Native inputs visually replaced by a styled sibling are measured there.
     if (el instanceof HTMLInputElement && getComputedStyle(el).opacity === '0')
       continue

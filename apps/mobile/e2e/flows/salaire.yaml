@@ -40,10 +40,10 @@ appId: ${APP_ID}
     direction: DOWN
 - swipe:
     direction: DOWN
+# The round key of the page's title (#1541).
 - scrollUntilVisible:
     element: 'Ajouter une fiche de paie'
-    direction: DOWN
-    centerElement: true
+    direction: UP
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: salaire-5-annee

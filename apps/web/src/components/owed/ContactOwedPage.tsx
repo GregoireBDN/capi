@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
+import { Link2Icon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
@@ -104,13 +104,12 @@ export function ContactOwedPage({
         description={<PersonWay data={data} />}
         back={back}
         leading={<ContactTile name={contact.name} />}
-        actions={[
-          {
-            label: 'Quelqu’un a payé pour moi',
-            icon: <ReceiptTextIcon />,
-            onSelect: () => setAdding(true),
-          },
-          ...(contact.link === null && contact.archivedAt === null
+        main={{
+          label: 'Quelqu’un a payé pour moi',
+          onSelect: () => setAdding(true),
+        }}
+        actions={
+          contact.link === null && contact.archivedAt === null
             ? [
                 {
                   label: 'Relier à son compte Capi',
@@ -118,8 +117,8 @@ export function ContactOwedPage({
                   onSelect: () => setLinking(true),
                 },
               ]
-            : []),
-        ]}
+            : []
+        }
       />
       <LinkStatus contact={contact} />
       <PersonSummary data={data} onPayAhead={() => setPayingAhead(true)} />

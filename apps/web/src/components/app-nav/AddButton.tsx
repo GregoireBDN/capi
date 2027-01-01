@@ -1,10 +1,7 @@
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { TabBarAction } from '@capi/ui'
-import {
-  ChooseKindProvider,
-  ManualTransactionSheet,
-} from '#/components/expenses'
+import { AddOperationSheet } from '#/components/expenses'
 
 /**
  * The tab bar's « + » (#1242, the owner's « A · Direct »): a tap opens
@@ -23,9 +20,7 @@ export function AddButton() {
         aria-expanded={open}
         onClick={() => setOpen(true)}
       />
-      <ChooseKindProvider value>
-        <ManualTransactionSheet open={open} onOpenChange={setOpen} />
-      </ChooseKindProvider>
+      <AddOperationSheet open={open} onOpenChange={setOpen} />
     </>
   )
 }

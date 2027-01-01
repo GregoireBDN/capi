@@ -68,6 +68,7 @@ Capi (« Finances » until #464) is a self-hosted personal finance tracker, buil
 
  api ──HTTPS──▶ CoinGecko (asset ids, search text)          (B6: outbound, opt-out)
  api ──HTTPS──▶ Esplora / EVM JSON-RPC (addresses, token contracts)  (B7: outbound, opt-in)
+ api ──HTTPS──▶ EODHD (ISINs of one account, API key)       (B6: outbound, opt-in)
  api ──SMTP──▶ mail relay (reset / verification links)       (B8: optional, off in production)
  GitHub Actions ──Tailscale (tag:ci)──▶ VPS: deploy.sh (pull images from GHCR, migrate, up)  (B9)
  public repo / forks ──PRs, issues──▶ GitHub Actions (CI, no secrets for forks)  (B12)

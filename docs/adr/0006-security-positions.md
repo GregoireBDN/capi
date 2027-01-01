@@ -108,3 +108,4 @@ Logs carry counts only, never a quantity, a price × quantity, a value or a cost
   - The ISIN check is not in `packages/shared`: the API and the MCP image never import it at run time (it ships TypeScript sources). It is `positions/isin.ts` in the API (with the database's `isin_is_valid`), and the same few lines in `apps/web/src/lib/isin.ts` and `apps/mcp/src/isin.ts`.
   - A computed value on a PEA is allowed by `balance_snapshots_source_by_type` only on or after the account's first statement. Deleting a typed value of a day with lines gives the day its computed value back; a computed value is never deleted, a typed one replaces it.
   - Migration `0046_security_positions`; the decimal helpers moved to `common/decimal.ts`.
+- **2027-01-01 (#1656).** § 4 has its source: [ADR 0016](0016-security-prices.md), EODHD by ISIN, for the one account its free plan allows.

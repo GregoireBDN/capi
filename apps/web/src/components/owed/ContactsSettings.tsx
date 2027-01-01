@@ -1,6 +1,5 @@
-import { useRegisterPageAction } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
 import {
-  Button,
   EmptyState,
   Sheet,
   SheetContent,
@@ -9,7 +8,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { UserPlusIcon, UsersIcon } from 'lucide-react'
+import { UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ComponentType } from 'react'
 import type { ContactDto } from '#/api/types.gen'
@@ -38,21 +37,21 @@ export function ContactsSettings({
 }) {
   const contacts = useQuery(contactsQuery(true))
   const [editing, setEditing] = useState<ContactDto | 'new' | null>(null)
-  // In the page's « ⋮ » inside the shell (#386).
-  const inMenu = useRegisterPageAction({
-    label: 'Ajouter un contact',
-    icon: <UserPlusIcon />,
-    primary: true,
-    onSelect: () => setEditing('new'),
-  })
-
-  if (contacts.isPending) return <Skeleton className="h-40 w-full rounded-xl" />
   const list = contacts.data ?? []
   const active = list.filter((c) => !c.archivedAt)
   const archived = list.filter((c) => c.archivedAt)
   return (
-    <div className="space-y-4">
-      {list.length === 0 ? (
+    <div className="@container space-y-6">
+      <PageHeader
+        title="Contacts"
+        main={{
+          label: 'Ajouter un contact',
+          onSelect: () => setEditing('new'),
+        }}
+      />
+      {contacts.isPending ? (
+        <Skeleton className="h-40 w-full rounded-xl" />
+      ) : list.length === 0 ? (
         <EmptyState icon={<UsersIcon />} title="Pas encore de contact" />
       ) : (
         <div className="space-y-2">
@@ -82,16 +81,6 @@ export function ContactsSettings({
             </section>
           )}
         </div>
-      )}
-      {!inMenu && (
-        <Button
-          type="button"
-          variant="secondary"
-          className="w-full"
-          onClick={() => setEditing('new')}
-        >
-          Ajouter un contact
-        </Button>
       )}
       <ContactEditor editing={editing} onClose={() => setEditing(null)} />
     </div>

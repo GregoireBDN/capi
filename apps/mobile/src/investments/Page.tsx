@@ -1,11 +1,14 @@
 import { holdsTitles } from '@capi/shared/accounts'
 import { useQuery } from '@tanstack/react-query'
-import { Coins, LineChart, PencilLine, Plus } from 'lucide-react-native'
+import { Coins, LineChart, Pencil, Plus } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { openValue } from '#/accounts/open'
 import { performanceQuery } from '#/accounts/queries'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
+import { HeadMain } from '#/nav/HeadMain'
+import { PageEnd } from '#/nav/PageEnd'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
@@ -37,33 +40,6 @@ function Loading() {
   )
 }
 
-/**
- * The account's actions, under its last block (the app has no « ⋮ »): the
- * value of a life insurance or employee savings, from each statement. A PEA
- * or a compte-titres has none to type (#1955): its titles are added above.
- */
-function Keys({ account }: { account: AccountDto }) {
-  return (
-    <View style={{ gap: 8 }}>
-      {!holdsTitles(account.type) && (
-        <Button
-          icon={PencilLine}
-          label="Mettre à jour la valeur"
-          onPress={() => openValue(account.id)}
-        />
-      )}
-      {account.type === 'securities' && (
-        <Button
-          kind="quiet"
-          icon={Coins}
-          label="Ajouter un dividende"
-          onPress={() => openDividends(account.id, true)}
-        />
-      )}
-    </View>
-  )
-}
-
 /** The value and the result, or the first value to add. */
 function Summary({
   account,
@@ -90,6 +66,15 @@ function Summary({
     )
   return (
     <View style={{ gap: 14 }}>
+      {/* A PEA or a compte-titres has no value to type (#1955): its titles
+          are added where they are listed. */}
+      {writable && !holdsTitles(account.type) && (
+        <HeadMain
+          icon={Pencil}
+          label="Mettre à jour la valeur"
+          onPress={() => openValue(account.id)}
+        />
+      )}
       <InvestmentValue performance={figures} today={today} />
       <InvestmentResult account={account} performance={figures}>
         {account.type === 'brokerage' && (
@@ -111,15 +96,18 @@ function Summary({
  * A PEA, a compte-titres, a life insurance or employee savings (#1340), in
  * the web page's order: the value and its change, what was invested and
  * the result with the account's own facts, the lines of a PEA or a
- * compte-titres, its « Historique », « Plus d’informations », then its
+ * compte-titres, its « Historique », « Plus d’informations », then its rare
  * actions. An archived account only shows.
  */
 export function InvestmentPage({
   account,
   today,
+  edit,
 }: {
   account: AccountDto
   today: string
+  /** « Modifier le compte », the page's last key. */
+  edit: ReactNode
 }) {
   const withPositions = holdsTitles(account.type)
   const performance = useQuery(performanceQuery(account.id))
@@ -161,7 +149,17 @@ export function InvestmentPage({
         account={account}
         valueCount={figures.snapshots.length}
       />
-      {writable && valued && <Keys account={account} />}
+      <PageEnd>
+        {writable && valued && account.type === 'securities' && (
+          <Button
+            kind="card"
+            icon={Coins}
+            label="Ajouter un dividende"
+            onPress={() => openDividends(account.id, true)}
+          />
+        )}
+        {edit}
+      </PageEnd>
     </>
   )
 }

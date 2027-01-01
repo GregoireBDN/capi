@@ -10,7 +10,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
-import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
+import { AddOperationSheet } from '#/components/expenses'
 import { currentDay } from '@capi/shared/calendar'
 import { ROUTES } from '#/lib/routes'
 import {
@@ -21,7 +22,6 @@ import {
   OwedElement,
   UpcomingElement,
 } from './layout/elements'
-import { AddExpenseAction } from './layout/AddExpenseAction'
 import { MonthFlowsElement } from './layout/MonthFlowsElement'
 import { DashboardEditor } from './layout/DashboardEditor'
 import { useModules } from '#/lib/modules'
@@ -88,16 +88,7 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
     open: boolean
     type?: DashboardWidgetDto['type']
   }>({ open: false })
-  // « ⋮ → Personnaliser » (#495), once the layout is known.
-  useRegisterPageAction(
-    layout.data
-      ? {
-          label: 'Personnaliser',
-          icon: <SlidersHorizontalIcon />,
-          onSelect: () => setEditor({ open: true }),
-        }
-      : null,
-  )
+  const [adding, setAdding] = useState(false)
 
   const data = overview.data
   const isEmpty = data !== undefined && data.accounts.length === 0
@@ -121,7 +112,25 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
         // a phone always says it (2026-12-31).
         descriptionAtRest
         field={<AskCapiPill />}
+        main={{
+          label: 'Ajouter une opération',
+          onSelect: () => setAdding(true),
+          computerOnly: true,
+        }}
+        // Once the layout is known (#495).
+        actions={
+          layout.data
+            ? [
+                {
+                  label: 'Personnaliser',
+                  icon: <SlidersHorizontalIcon />,
+                  onSelect: () => setEditor({ open: true }),
+                },
+              ]
+            : []
+        }
       />
+      <AddOperationSheet open={adding} onOpenChange={setAdding} />
 
       {/* The way to the assistant and the search (#1670). */}
       <AskCapiKey />
@@ -207,7 +216,6 @@ function DashboardElements({
   // The elements of switched-off modules stay saved, unseen (#982).
   const isOn = useModules()
   const shown = shownElements(widgets, isOn)
-  const tracked = shown.some((widget) => widget.type === 'tracked_budgets')
 
   function render(widget: DashboardWidgetDto): ReactNode {
     const edit = onEdit ? () => onEdit(widget) : undefined
@@ -263,8 +271,6 @@ function DashboardElements({
           </div>
         ))}
       </div>
-      {/* « Ajouter une dépense » stays in « ⋮ » without « Budgets suivis ». */}
-      {!tracked && <AddExpenseAction />}
     </>
   )
 }

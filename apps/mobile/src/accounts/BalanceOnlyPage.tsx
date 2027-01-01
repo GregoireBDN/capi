@@ -5,14 +5,14 @@ import { maskAmount } from '@capi/shared/discreet'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
-import { ClockAlert, PencilLine } from 'lucide-react-native'
+import { ClockAlert, Pencil } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
+import { HeadMain } from '#/nav/HeadMain'
 import { BigFigure } from '#/ui/BigFigure'
-import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { TouchCurve } from '#/ui/TouchCurve'
@@ -106,6 +106,17 @@ export function BalanceOnlyPage({
   const writable = account.archivedAt === null
   return (
     <>
+      {writable && (
+        <HeadMain
+          icon={Pencil}
+          label={
+            account.balanceCents === null
+              ? 'Indiquer le solde'
+              : 'Mettre à jour le solde'
+          }
+          onPress={() => openValue(account.id)}
+        />
+      )}
       <View style={{ gap: 14 }}>
         <BigFigure
           label="Solde"
@@ -138,17 +149,6 @@ export function BalanceOnlyPage({
           </Card>
         )}
       </View>
-      {writable && (
-        <Button
-          icon={PencilLine}
-          label={
-            account.balanceCents === null
-              ? 'Indiquer le solde'
-              : 'Mettre à jour le solde'
-          }
-          onPress={() => openValue(account.id)}
-        />
-      )}
       <AccountEnvelopes accountId={account.id} writable={writable} />
       {source}
       <ValuesRow account={account} count={performance.data?.snapshots.length} />

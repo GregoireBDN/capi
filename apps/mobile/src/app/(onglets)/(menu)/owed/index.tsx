@@ -10,6 +10,7 @@ import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { owedQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
@@ -57,6 +58,12 @@ function People() {
         title="Remboursements"
         icon={UsersRound}
         back={{ label: 'Menu', href: '/menu' }}
+        // With nobody yet the page has its own key.
+        main={
+          nobody && query.data
+            ? undefined
+            : { label: 'Quelqu’un a payé pour moi', onPress: addPaidForMe }
+        }
       />
       {(query.data?.linkRequests ?? []).map((request) => (
         <LinkRequestCard key={request.id} request={request} />
@@ -101,21 +108,15 @@ function People() {
           </View>
         </View>
       )}
-      {query.data && !nobody && (
-        <Button
-          kind="quiet"
-          label="Quelqu’un a payé pour moi"
-          icon={ReceiptText}
-          onPress={addPaidForMe}
-        />
-      )}
       {query.data && (
-        <Button
-          kind="quiet"
-          label="Contacts"
-          icon={Users}
-          onPress={() => openPage('/owed/contacts')}
-        />
+        <PageEnd>
+          <Button
+            kind="card"
+            label="Contacts"
+            icon={Users}
+            onPress={() => openPage('/owed/contacts')}
+          />
+        </PageEnd>
       )}
     </Screen>
   )

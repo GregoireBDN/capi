@@ -11,20 +11,22 @@ export {
 export { CHROME_DISC } from './chrome-disc'
 export { EnvironmentBadge, EnvironmentStrip } from './EnvironmentBadge'
 export { initials } from '@capi/shared/initials'
+export type { PageMain } from './HeadMain'
 export { useKeptScroll } from './kept-scroll'
 export { NavigationProgress } from './NavigationProgress'
 export {
   type PageAction,
   PageActionsSlotProvider,
   useInShell,
-  usePageActionsSlot,
+  usePageKeySlot,
   usePageMonthSlot,
   useRegisterPageAction,
-  useSetPageActionsSlot,
+  useSetPageKeySlot,
   useSetPageMonthSlot,
 } from './page-actions'
 export { DefaultPageBack, PageBack, type PageBackLink } from './PageBack'
 export { PageEdge } from './PageEdge'
+export { PageEndSlot } from './PageEndActions'
 export { PageHeader } from './PageHeader'
 export { accountPageLead, menuPageLead, PageTile } from './PageTile'
 export { PageTitleEnd } from './PageTitleEnd'

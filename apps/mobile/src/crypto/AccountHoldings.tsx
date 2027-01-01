@@ -29,6 +29,7 @@ import type {
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { AddPill } from '#/ui/AddPill'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
@@ -369,7 +370,17 @@ export function AccountHoldings({
   const costs = new Map(data.costs.map((cost) => [cost.assetId, cost]))
   return (
     <View style={{ gap: 10 }}>
-      <SectionTitle note={listNote(data, assets, now)}>Avoirs</SectionTitle>
+      <SectionTitle
+        note={listNote(data, assets, now)}
+        end={
+          onAdd &&
+          data.holdings.length > 0 && (
+            <AddPill label="Ajouter un avoir" onPress={onAdd} />
+          )
+        }
+      >
+        Avoirs
+      </SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {data.holdings.length === 0 ? (
           <EmptyState

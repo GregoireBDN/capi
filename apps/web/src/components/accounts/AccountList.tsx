@@ -6,7 +6,6 @@ import {
   ItemListRow,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { LandmarkIcon, TrendingUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountType } from '#/api/types.gen'
 import { accountSubtitle, rowAside, signedCents } from '@capi/shared/accounts'
@@ -20,8 +19,6 @@ import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
 import type { AccountOrigin } from '#/components/account-core'
-import { NewAccountButton } from './AccountEditor'
-import { useModuleOn } from '#/lib/modules'
 
 export interface AccountListGroup {
   id: string
@@ -32,9 +29,6 @@ export interface AccountListGroup {
   impliedTypes?: AccountType[]
   accounts: AccountListItem[]
 }
-
-/** The add buttons under the list, and which of them is the usual action. */
-export type AccountListPrimaryAction = 'investment' | 'account'
 
 /** Right, second line: the gain, else nothing (a stale value has a note). */
 function rowDetail(account: AccountListItem): ReactNode {
@@ -144,14 +138,11 @@ function AccountListRow({
 
 /**
  * The account list of Épargne, the dashboard and Comptes: groups with their
- * total, rows without rules or per-row buttons, and optionally the two add
- * buttons, stacked at full width, `primaryAction` the solid one; inside the
- * shell they are items of the page's « ⋮ » instead (#386).
+ * total, rows without rules or per-row buttons.
  */
 export function AccountList({
   groups,
   from,
-  primaryAction,
   cards = false,
 }: {
   /** Each account a card of its own, on the page (E). */
@@ -159,33 +150,7 @@ export function AccountList({
   groups: AccountListGroup[]
   /** The page the list is on: the account pages' way back (#324). */
   from: AccountOrigin
-  /** Shows the add buttons, this one primary; omit for none. */
-  primaryAction?: AccountListPrimaryAction
 }) {
-  // « Ajouter un placement » only with Placements on (#983).
-  const investment = useModuleOn('investments') && (
-    <NewAccountButton
-      key="investment"
-      label="Ajouter un placement"
-      only="investments"
-      icon={<TrendingUpIcon />}
-      outline={primaryAction !== 'investment'}
-      className="w-full"
-      from={from}
-      inPageMenu
-    />
-  )
-  const account = (
-    <NewAccountButton
-      key="account"
-      label="Ajouter un compte"
-      icon={<LandmarkIcon />}
-      outline={primaryAction !== 'account'}
-      className="w-full"
-      from={from}
-      inPageMenu
-    />
-  )
   return (
     <ItemList>
       {groups
@@ -212,14 +177,6 @@ export function AccountList({
             ))}
           </ItemListGroup>
         ))}
-      {primaryAction && (
-        // In the page's « ⋮ » inside the shell (#386): the row is then empty.
-        <div className="grid gap-2 empty:hidden">
-          {primaryAction === 'investment'
-            ? [investment, account]
-            : [account, investment]}
-        </div>
-      )}
     </ItemList>
   )
 }

@@ -18,6 +18,7 @@ import { Unbudgeted } from '#/budget/Unbudgeted'
 import { Loading } from '#/home/Quiet'
 import { yearOf } from '#/lib/months'
 import { categoriesQuery, useModules } from '#/lib/queries'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { coverageQuery } from '#/operations/queries'
@@ -186,25 +187,26 @@ function Filled({
         unbudgeted={data.unbudgeted}
         onOpen={() => openOutside(month)}
       />
-      {/* The web page's « ⋮ »: quiet keys under the last block. */}
-      <View style={{ gap: 8 }}>
-        {!empty && (
-          <Button
-            kind="quiet"
-            icon={Sparkles}
-            label="Proposer les objectifs"
-            onPress={() => openProposals('expense', month)}
-          />
-        )}
-        {data.income.items.length > 0 && (
-          <Button
-            kind="quiet"
-            icon={Sparkles}
-            label="Proposer les revenus"
-            onPress={() => openProposals('income', month)}
-          />
-        )}
-      </View>
+      {(!empty || data.income.items.length > 0) && (
+        <PageEnd>
+          {!empty && (
+            <Button
+              kind="card"
+              icon={Sparkles}
+              label="Proposer les objectifs"
+              onPress={() => openProposals('expense', month)}
+            />
+          )}
+          {data.income.items.length > 0 && (
+            <Button
+              kind="card"
+              icon={Sparkles}
+              label="Proposer les revenus"
+              onPress={() => openProposals('income', month)}
+            />
+          )}
+        </PageEnd>
+      )}
     </>
   )
 }

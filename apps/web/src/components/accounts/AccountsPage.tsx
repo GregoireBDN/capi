@@ -1,12 +1,7 @@
 import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import {
-  FileUpIcon,
-  LandmarkIcon,
-  PencilLineIcon,
-  TrendingUpIcon,
-} from 'lucide-react'
+import { FileUpIcon, LandmarkIcon, PencilLineIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   investmentRows,
@@ -16,7 +11,7 @@ import {
 import type { AccountDto } from '#/api/types.gen'
 import { PageHeader, menuPageLead } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
-import { useAccountTypeShown, useModuleOn, useModuleQuery } from '#/lib/modules'
+import { useAccountTypeShown, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
@@ -53,9 +48,8 @@ export function AccountsPage({
   const accounts = useQuery(accountsQuery)
   const summary = useModuleQuery('investments', investmentsSummaryQuery)
   const archived = useQuery(archivedAccountsQuery)
-  const investmentsOn = useModuleOn('investments')
   const shown = useAccountTypeShown()
-  const [adding, setAdding] = useState<'investment' | 'account' | null>(null)
+  const [adding, setAdding] = useState(false)
 
   const list = shownAccounts(accounts.data, shown)
   const cash = list.filter((account) => !isInvestmentType(account.type))
@@ -77,24 +71,11 @@ export function AccountsPage({
         // Patrimoine's first tab (#713): the tabs above it say which one.
         title="Patrimoine"
         {...menuPageLead(<LandmarkIcon />)}
-        actions={[
-          {
-            label: 'Ajouter un compte',
-            icon: <LandmarkIcon />,
-            primary: true,
-            onSelect: () => setAdding('account'),
-          },
-          ...(investmentsOn
-            ? [
-                {
-                  label: 'Ajouter un placement',
-                  icon: <TrendingUpIcon />,
-                  onSelect: () => setAdding('investment'),
-                },
-              ]
-            : []),
+        // Its type says whether it is an investment.
+        main={{ label: 'Ajouter un compte', onSelect: () => setAdding(true) }}
+        actions={
           // « Solde seul » accounts' balances at once (#775).
-          ...(typedBalances.length > 0 && onBalancesOpenChange
+          typedBalances.length > 0 && onBalancesOpenChange
             ? [
                 {
                   label: 'Mes soldes',
@@ -102,8 +83,8 @@ export function AccountsPage({
                   onSelect: () => onBalancesOpenChange(true),
                 },
               ]
-            : []),
-        ]}
+            : []
+        }
       />
       {onBalancesOpenChange && (
         <BalancesSheet
@@ -112,11 +93,7 @@ export function AccountsPage({
           accounts={typedBalances}
         />
       )}
-      <AccountEditor
-        open={adding !== null}
-        onOpenChange={(open) => !open && setAdding(null)}
-        only={adding === 'investment' ? 'investments' : undefined}
-      />
+      <AccountEditor open={adding} onOpenChange={setAdding} />
 
       {accounts.isPending && (
         <div className="space-y-3" aria-busy="true" aria-label="Chargement">

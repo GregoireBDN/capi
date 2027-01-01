@@ -108,11 +108,7 @@ export function BalanceCard({
               points={points}
               active={active}
               onActive={setActive}
-              gap={
-                !loading && why !== null
-                  ? { why, onImport: writable ? onImport : undefined }
-                  : null
-              }
+              missing={loading ? null : why}
             />
           </AnswerFigure>
           {flows && flows.period.status !== 'empty' && (

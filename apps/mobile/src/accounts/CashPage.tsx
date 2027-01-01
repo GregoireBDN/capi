@@ -17,7 +17,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { ArrowRightLeft, FileUp, Plus, Repeat } from 'lucide-react-native'
+import { ArrowRightLeft, Upload, Plus, Repeat } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -26,6 +26,7 @@ import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
 import { FlowBar } from '#/home/FlowBar'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { HeadMain } from '#/nav/HeadMain'
 import { itemsQuery } from '#/subscriptions/queries'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
@@ -137,20 +138,17 @@ function MonthFlows({ flows }: { flows: AccountMonthFlowsDto }) {
 }
 
 /**
- * Where the account stands: its balance, its month ends as a curve (cut
- * short while a statement is missing), the month's money in and out.
+ * Where the account stands: its balance, its month ends as a
+ * curve, the month's money in and out.
  */
 function Standing({
   account,
   history,
   today,
-  onImport,
 }: {
   account: AccountDto
   history: UseQueryResult<BalanceHistory>
   today: string
-  /** Without it the account is archived. */
-  onImport?: () => void
 }) {
   const flows = useQuery(monthFlowsQuery(account.id))
   const [active, setActive] = useState<number | null>(null)
@@ -177,7 +175,7 @@ function Standing({
         points={points}
         active={active}
         onActive={setActive}
-        gap={why === null || history.isPending ? null : { why, onImport }}
+        missing={history.isPending ? null : why}
       />
       {flows.data && flows.data.period.status !== 'empty' && (
         <MonthFlows flows={flows.data} />
@@ -222,7 +220,7 @@ function MoreInformation({
           <Row
             leading={
               <Disc
-                icon={FileUp}
+                icon={Upload}
                 color={careful ? theme.amber : theme.primary}
               />
             }
@@ -276,35 +274,38 @@ export function CashPage({
   const history = useQuery(balanceHistoryQuery(account.id))
   const writable = account.archivedAt === null
   const onImport = writable ? () => openImports(account.id) : undefined
-  const add = writable && (
-    <Button
-      kind="quiet"
-      icon={Plus}
-      label="Ajouter une opération"
-      onPress={() => addOn(account.id)}
-    />
-  )
+  const onAdd = writable ? () => addOn(account.id) : undefined
 
   if (account.balanceCents === null && !history.isPending)
     return (
       <EmptyState icon={ArrowRightLeft} title="Pas encore d’opération">
         {onImport && (
-          <Button icon={FileUp} label="Importer un relevé" onPress={onImport} />
+          <Button icon={Upload} label="Importer un relevé" onPress={onImport} />
         )}
-        {add}
+        {onAdd && (
+          <Button
+            kind="quiet"
+            icon={Plus}
+            label="Ajouter une opération"
+            onPress={onAdd}
+          />
+        )}
       </EmptyState>
     )
   return (
     <>
-      <Standing
+      {onImport && (
+        <HeadMain icon={Upload} label="Importer un relevé" onPress={onImport} />
+      )}
+      <Standing account={account} history={history} today={today} />
+      <Latest
         account={account}
-        history={history}
-        today={today}
-        onImport={onImport}
-      />
-      <Latest account={account} count={8} empty="Pas encore d’opération">
+        count={8}
+        empty="Pas encore d’opération"
+        onAdd={onAdd}
+      >
         {onImport && (
-          <Button icon={FileUp} label="Importer un relevé" onPress={onImport} />
+          <Button icon={Upload} label="Importer un relevé" onPress={onImport} />
         )}
       </Latest>
       <AccountEnvelopes accountId={account.id} writable={writable} />
@@ -314,17 +315,6 @@ export function CashPage({
         today={today}
         source={source}
       />
-      {onImport && (
-        <View style={{ gap: 10 }}>
-          <Button
-            kind="quiet"
-            icon={FileUp}
-            label="Importer un relevé"
-            onPress={onImport}
-          />
-          {add}
-        </View>
-      )}
     </>
   )
 }

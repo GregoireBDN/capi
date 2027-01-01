@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { PageActionsSlotProvider, PageEndSlot } from '#/components/app-shell'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -316,7 +317,10 @@ function renderPage(origin?: AccountSearch) {
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <AccountDetailPage accountId={ACCOUNT_ID} origin={origin} />
+      <PageActionsSlotProvider>
+        <AccountDetailPage accountId={ACCOUNT_ID} origin={origin} />
+        <PageEndSlot />
+      </PageActionsSlotProvider>
     </QueryClientProvider>,
   )
 }
@@ -1164,7 +1168,7 @@ describe('AccountDetailPage', () => {
       )
 
       const latest = screen.getByRole('region', {
-        name: 'Dernières opérations',
+        name: 'Opérations',
       })
       expect(
         await within(latest).findByText('VIR SEPA FAKE EMPLOYER'),
@@ -1202,46 +1206,38 @@ describe('AccountDetailPage', () => {
       expect(screen.queryByText(/Versé/)).toBeNull()
     })
 
-    it('puts import, add and edit in the page actions', async () => {
+    it('imports from its title, adds on its operations, edits at the end (#1541)', async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       renderPage()
 
       await screen.findByRole('heading', { name: 'Courant test' })
       expect(
-        screen
-          .getAllByRole('button')
-          .map((button) => button.textContent)
-          .filter((label) =>
-            [
-              'Importer un relevé',
-              'Ajouter une dépense',
-              'Ajouter un revenu',
-              'Ajouter un virement',
-              'Modifier',
-            ].includes(label),
-          ),
-      ).toEqual([
-        'Importer un relevé',
-        'Ajouter une dépense',
-        'Ajouter un revenu',
-        'Ajouter un virement',
-        'Modifier',
-      ])
+        screen.getByRole('button', { name: 'Modifier le compte' }),
+      ).toBeInTheDocument()
 
-      await user.click(
-        screen.getByRole('button', { name: 'Importer un relevé' }),
+      // One key for a statement, its icon alone (the owner, 2027-01-01).
+      const importKey = screen.getByRole('button', {
+        name: 'Importer un relevé',
+      })
+      expect(importKey.closest('[data-head-line]')).toContainElement(
+        screen.getByRole('heading', { name: 'Courant test' }),
       )
+      expect(importKey).toHaveTextContent('')
+      await user.click(importKey)
       expect(navigate).toHaveBeenCalledWith({
         to: '/import',
         search: { account: ACCOUNT_ID },
       })
 
-      // The kind is chosen before adding (#398).
+      // The kind is chosen over the amount (#1242).
       await user.click(
-        screen.getByRole('button', { name: 'Ajouter un virement' }),
+        await within(
+          screen.getByRole('region', { name: 'Opérations' }),
+        ).findByRole('button', { name: 'Ajouter une opération' }),
       )
+      await user.click(await screen.findByRole('radio', { name: 'Virement' }))
       expect(
-        await screen.findByRole('dialog', { name: 'Ajouter un virement' }),
+        screen.getByRole('dialog', { name: 'Ajouter un virement' }),
       ).toBeInTheDocument()
     })
 
@@ -1264,17 +1260,18 @@ describe('AccountDetailPage', () => {
       ).toBeInTheDocument()
     })
 
-    it('cuts the curve where the bank data stops, and adds the statement there (#1902)', async () => {
+    it('says to a screen reader where the bank data stops (#1902, #1541)', async () => {
       api.accountsControllerBalanceHistory.mockImplementation(() =>
         ok(history({ dataUntil: '2026-09-30', lastImportOn: '2026-10-02' })),
       )
       renderPage()
 
       expect(
-        await screen.findByRole('button', {
-          name: /^Ajouter le.relevé, les opérations s’arrêtent au 30 sept\.$/,
-        }),
+        await screen.findByText(
+          'Relevé manquant, les opérations s’arrêtent au 30 sept.',
+        ),
       ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Ajouter le/ })).toBeNull()
     })
 
     it('has no gap while the bank data is up to date', async () => {
@@ -1619,6 +1616,41 @@ describe('AccountDetailPage', () => {
       within(status).getByText(/^Soldes lus .* · synchronisation désactivée$/),
     ).toBeInTheDocument()
 
+    // Rare: at the page's end (#1541).
+    await user.click(
+      await screen.findByRole('button', { name: 'Ajouter une clé' }),
+    )
+    const sheet = await screen.findByRole('dialog', {
+      name: 'Ajouter une clé publique',
+    })
+    await user.click(within(sheet).getByLabelText('Clé publique'))
+    await user.paste('0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359')
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Polygon' }))
+    await user.type(
+      within(sheet).getByLabelText('Libellé (facultatif)'),
+      'Compte 2',
+    )
+    await user.click(
+      within(sheet).getByRole('button', { name: 'Ajouter la clé' }),
+    )
+    await waitFor(() =>
+      expect(api.walletKeysControllerAdd).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { id: ACCOUNT_ID },
+          body: {
+            publicKey: '0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359',
+            chains: ['ethereum', 'polygon'],
+            label: 'Compte 2',
+          },
+        }),
+      ),
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Ajouter une clé publique' }),
+      ).not.toBeInTheDocument(),
+    )
+
     // Keys and tokens are settings: one row per key, what it found (#294).
     const settings = await openDetail('Clés et jetons', user)
     expect(
@@ -1683,40 +1715,6 @@ describe('AccountDetailPage', () => {
     expect(
       screen.queryByRole('button', { name: /Ajouter un avoir/ }),
     ).not.toBeInTheDocument()
-
-    await user.click(
-      within(settings).getByRole('button', { name: 'Ajouter une clé' }),
-    )
-    const sheet = await screen.findByRole('dialog', {
-      name: 'Ajouter une clé publique',
-    })
-    await user.click(within(sheet).getByLabelText('Clé publique'))
-    await user.paste('0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359')
-    await user.click(within(sheet).getByRole('checkbox', { name: 'Polygon' }))
-    await user.type(
-      within(sheet).getByLabelText('Libellé (facultatif)'),
-      'Compte 2',
-    )
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Ajouter la clé' }),
-    )
-    await waitFor(() =>
-      expect(api.walletKeysControllerAdd).toHaveBeenCalledWith(
-        expect.objectContaining({
-          path: { id: ACCOUNT_ID },
-          body: {
-            publicKey: '0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359',
-            chains: ['ethereum', 'polygon'],
-            label: 'Compte 2',
-          },
-        }),
-      ),
-    )
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('dialog', { name: 'Ajouter une clé publique' }),
-      ).not.toBeInTheDocument(),
-    )
 
     // Removing a key, from its screen, asks first.
     await user.click(

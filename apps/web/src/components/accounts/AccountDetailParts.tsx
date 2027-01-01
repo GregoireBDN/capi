@@ -19,7 +19,7 @@ import type {
   AccountType,
 } from '#/api/types.gen'
 import { AccountLogo, PageHeader } from '#/components/app-shell'
-import type { PageBackLink, PageAction } from '#/components/app-shell'
+import type { PageAction, PageBackLink, PageMain } from '#/components/app-shell'
 import { ExchangeImportSheet, useCryptoSourceDetail } from '#/components/crypto'
 import { useMovementsDetail, AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
@@ -31,12 +31,15 @@ import { useDividendsDetail } from '#/components/positions'
 export function AccountHeader({
   account,
   back,
+  main,
   actions = [],
 }: {
   account: AccountDto
   /** The page it was opened from (#324), « Comptes » by default. */
   back: PageBackLink
-  /** Page actions before « Modifier » (import, add, update the value…). */
+  /** What updates its figure, in the header by its icon alone. */
+  main?: PageMain
+  /** At the page's end, before « Modifier le compte ». */
   actions?: PageAction[]
 }) {
   const [editing, setEditing] = useState(false)
@@ -58,10 +61,11 @@ export function AccountHeader({
           )
         }
         description={account.institution ?? undefined}
+        main={main}
         actions={[
           ...actions,
           {
-            label: account.archivedAt ? 'Réactiver…' : 'Modifier',
+            label: account.archivedAt ? 'Réactiver…' : 'Modifier le compte',
             icon: <PencilIcon />,
             onSelect: () => setEditing(true),
           },

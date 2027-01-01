@@ -353,9 +353,7 @@ describe('CryptoPage', () => {
     )
     expect(text(links[1].textContent)).toContain('à mettre à jour')
     expect(
-      within(card).getByRole('button', {
-        name: 'Ajouter une plateforme ou un wallet',
-      }),
+      screen.getByRole('button', { name: 'Ajouter des cryptos' }),
     ).toBeInTheDocument()
   })
 

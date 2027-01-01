@@ -92,6 +92,7 @@ function Bar({
   figure: passed,
   flight,
   under,
+  main,
 }: HeadBarProps & HeadState) {
   const { width } = useWindowDimensions()
   const { settings, kept, searchStays, tileLeaves } = useLineKeys(flight)
@@ -107,7 +108,13 @@ function Bar({
     subtitle,
     words,
   })
-  const taken = group ? end * SMALL_KEYS : value ? drawn : 0
+  const { ending, leaves, taken } = lineEnd({
+    group,
+    main,
+    narrow: width <= NARROW,
+    figure: value ? drawn : null,
+    key: end,
+  })
   const bare = !tile || tileLeaves
   const from = EDGE + (bare ? 0 : SMALL_TILE + GAP)
   return (
@@ -134,16 +141,16 @@ function Bar({
         from={EDGE + (tile ? side + 16 : 0)}
         to={from}
         room={width - from - GAP - endOfLine(taken, kept, searchStays)}
-        endRoom={group ? end + GAP : 0}
+        endRoom={ending ? end + GAP : 0}
         tall={Boolean(under || subtitle)}
         two={said !== null || Boolean(under)}
         title={title}
         whole={<WholeWords under={under} subtitle={subtitle} />}
         line={<LineWords said={said} under={under} narrow={width < NARROW} />}
       />
-      {group && (
+      {ending && (
         <End fold={fold} kept={kept} onWidth={setEnd}>
-          {group.end}
+          <Leaving gone={folded && leaves}>{ending}</Leaving>
         </End>
       )}
       <Figure
@@ -158,6 +165,30 @@ function Bar({
       )}
     </>
   )
+}
+
+/**
+ * What ends the title's line, and the room it takes folded: its round key
+ * leaves its place to the page's figure, and to the name on the narrowest
+ * phones.
+ */
+function lineEnd({
+  group,
+  main,
+  narrow,
+  figure,
+  key,
+}: Pick<HeadBarProps, 'group'> &
+  Pick<HeadState, 'main'> & {
+    narrow: boolean
+    /** The figure's width, none without one. */
+    figure: number | null
+    key: number
+  }) {
+  const ending = group?.end ?? main
+  const leaves = figure !== null || (!group && narrow)
+  const kept = ending && !leaves ? key * SMALL_KEYS : 0
+  return { ending, leaves, taken: figure ?? kept }
 }
 
 /** What the folded line says: its few words, and the page's figure. */
@@ -384,7 +415,7 @@ function BackBadge() {
   )
 }
 
-/** What the group offers, at the title's end, then beside the eye. */
+/** The page's round key or its group's, at the title's end, then by the eye. */
 function End({
   fold,
   kept,

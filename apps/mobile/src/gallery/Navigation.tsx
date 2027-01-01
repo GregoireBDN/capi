@@ -2,12 +2,17 @@ import { menuLook, TODO_LOOK } from '@capi/shared/menu-list'
 import {
   ArrowRightLeft,
   ChartPie,
+  Upload,
   House,
   LayoutGrid,
+  Pencil,
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
+import { HeadMain } from '#/nav/HeadMain'
+import { PageEnd } from '#/nav/PageEnd'
+import { Button } from '#/ui/Button'
 import { CountBadge } from '#/ui/CountBadge'
 import { FeedbackDrop } from '#/ui/FeedbackDrop'
 import { NavBlock, NavRow } from '#/ui/NavRow'
@@ -74,6 +79,9 @@ export function Navigation() {
           />
         </NavBlock>
       </Shown>
+      <Shown title="Actions d’une page">
+        <Actions />
+      </Shown>
       <Shown title="Compteurs">
         <View style={{ flexDirection: 'row', gap: 14 }}>
           <CountBadge value={1} />
@@ -82,6 +90,27 @@ export function Navigation() {
         </View>
       </Shown>
     </>
+  )
+}
+
+/** A page's main action (#1541), then the one of its very end. */
+function Actions() {
+  return (
+    <View style={{ gap: 18 }}>
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <HeadMain label="Ajouter un compte" onPress={nothing} />
+        <HeadMain label="Importer un relevé" icon={Upload} onPress={nothing} />
+        <HeadMain label="Importer un relevé" busy onPress={nothing} />
+      </View>
+      <PageEnd>
+        <Button
+          kind="card"
+          icon={Pencil}
+          label="Modifier le compte"
+          onPress={nothing}
+        />
+      </PageEnd>
+    </View>
   )
 }
 
