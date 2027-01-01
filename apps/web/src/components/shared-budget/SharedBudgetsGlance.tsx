@@ -156,7 +156,7 @@ function SharedBudgetsCard({ month }: { month: string }) {
   if (sharedBudgetsShown(list.data).length === 0) return null
   return (
     <section aria-labelledby="shared-budgets-title" className="space-y-1.5">
-      <SectionTitle id="shared-budgets-title" title="Budgets communs" tight />
+      <SectionTitle id="shared-budgets-title" title="Budgets communs" />
       <SharedBudgetsGlance month={month} vivid />
     </section>
   )
