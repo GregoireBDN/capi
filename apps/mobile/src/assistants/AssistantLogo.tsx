@@ -90,10 +90,13 @@ export function AssistantLogo({
   id,
   size = 44,
   connected = false,
+  onBlue = false,
 }: {
   id: AssistantId
   size?: number
   connected?: boolean
+  /** On a blue card: an opaque square in dark too, as on the web. */
+  onBlue?: boolean
 }) {
   const theme = useTheme()
   return (
@@ -106,7 +109,11 @@ export function AssistantLogo({
         borderRadius: size * 0.29,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: theme.dark ? theme.control : '#ffffff',
+        backgroundColor: theme.dark
+          ? onBlue
+            ? theme.card
+            : theme.control
+          : '#ffffff',
         boxShadow: theme.shadow,
       }}
     >

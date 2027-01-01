@@ -147,3 +147,12 @@ export const CAPABILITY_PANELS: readonly CapabilityPanel[] = [
     items: rowsOf(group.modules),
   })).filter((panel) => panel.items.length > 0),
 ]
+
+/** How many parts of Capi an assistant reaches with the modules on. */
+export function reachedCapabilities(
+  isOn: (module: NonNullable<Capability['module']>) => boolean,
+): number {
+  return CAPABILITY_PANELS.flatMap((panel) => panel.items).filter(
+    (part) => part.module === undefined || isOn(part.module),
+  ).length
+}

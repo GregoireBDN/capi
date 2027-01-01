@@ -8,9 +8,12 @@ import { BLOCK_COLORS } from '#/components/settings'
 import { useModules } from '#/lib/modules'
 import { ASSISTANT_RULES } from '@capi/shared/access-labels'
 import { CAPABILITY_ICONS } from './capabilities'
-import { CAPABILITY_PANELS } from '@capi/shared/assistant-capabilities'
+import {
+  CAPABILITY_PANELS,
+  reachedCapabilities,
+} from '@capi/shared/assistant-capabilities'
 import type { Capability } from '@capi/shared/assistant-capabilities'
-import { DetailTile, DetailWord } from './DetailRow'
+import { DETAIL_ROW, DetailTile, DetailWord } from './DetailRow'
 import { StepDialog } from './StepDialog'
 
 /** An icon on its colour's tint (greyed when `colour` is absent). */
@@ -107,7 +110,7 @@ export function AssistantCapabilities() {
   const [chosen, setChosen] = useState<string | null>(null)
   const off = (capability: Capability) =>
     capability.module !== undefined && !isOn(capability.module)
-  const reached = ALL_PARTS.filter((part) => !off(part)).length
+  const reached = reachedCapabilities(isOn)
   const shown = ALL_PARTS.find((part) => part.key === chosen)
   return (
     <>
@@ -115,6 +118,7 @@ export function AssistantCapabilities() {
         leading={<DetailTile icon={ShieldCheckIcon} />}
         title="Ce qu’il peut faire"
         trailing={<DetailWord>{reached}</DetailWord>}
+        className={DETAIL_ROW}
         onClick={() => setOpen(true)}
       />
       <StepDialog
