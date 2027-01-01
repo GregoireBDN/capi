@@ -43,6 +43,35 @@ export function fillRatio(
   return Math.min(Math.max(reserve.totalCents / reserve.targetCents, 0), 1)
 }
 
+/**
+ * A reserve's thick bar (« Les montants dans la barre », the owner,
+ * 2027-01-01): what it holds is written in the solid part when there is
+ * one, else in the pale one; the pale part says the month it arrives and its
+ * target, and is gone once full.
+ */
+export function reserveBar(
+  reserve: Omit<ReserveLine, 'name'> & { late: boolean },
+  currentMonth: string,
+) {
+  const full = reserve.monthsToFull === 0
+  const ratio = fillRatio(reserve)
+  const arrives =
+    reserve.fullMonth !== null && !full && reserve.plannedCents > 0
+  return {
+    held: formatWholeEuros(reserve.totalCents),
+    target:
+      reserve.targetCents === null
+        ? null
+        : formatWholeEuros(reserve.targetCents),
+    /** Its share of the bar; null without a solid part. */
+    solid: full ? 1 : ratio > 0 ? ratio : null,
+    /** Its share of the bar; null once full. */
+    pale: full ? null : 1 - ratio,
+    when: arrives ? fullText(reserve, currentMonth) : null,
+    late: arrives && reserve.late,
+  }
+}
+
 /** Months of expenses a cushion holds, « 2,2 », or null when unknown. */
 export function cushionMonths(
   totalCents: number,

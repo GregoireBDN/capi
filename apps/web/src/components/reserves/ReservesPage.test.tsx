@@ -108,7 +108,10 @@ const names = () =>
   within(screen.getByRole('list', { name: 'Réserves' }))
     .getAllByRole('button', { name: /Régler$|^Déplacer / })
     .map((row) =>
-      row.getAttribute('aria-label')!.split(',')[0].replace(/^Déplacer /, ''),
+      row
+        .getAttribute('aria-label')!
+        .split(',')[0]
+        .replace(/^Déplacer /, ''),
     )
 
 beforeEach(() => {

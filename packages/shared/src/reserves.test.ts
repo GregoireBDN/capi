@@ -8,6 +8,7 @@ import {
   heldCents,
   monthPart,
   movableReserves,
+  reserveBar,
   reserveLabel,
 } from './reserves'
 import type { ReserveLine } from './reserves'
@@ -84,5 +85,42 @@ describe('reserves format (#996)', () => {
         '2026-12',
       ),
     ).toBe(`Test, ${euros(1_000_00)} sur ${euros(1_000_00)}, plein`)
+  })
+})
+
+describe("a reserve's thick bar", () => {
+  const bar = (over: Partial<ReserveLine>, late = false) =>
+    reserveBar({ ...reserve(over), late }, '2026-12')
+
+  it('writes what it holds in the solid part, the month and the target in the pale one', () => {
+    expect(bar({ totalCents: 250_00, plannedCents: 50_00 })).toEqual({
+      held: euros(250_00),
+      target: euros(1_000_00),
+      solid: 0.25,
+      pale: 0.75,
+      when: 'mars 27',
+      late: false,
+    })
+  })
+
+  it('has no solid part while it holds nothing, nor without a target', () => {
+    expect(bar({})).toMatchObject({ solid: null, pale: 1 })
+    expect(
+      bar({ totalCents: 80_00, targetCents: null, fullMonth: null }),
+    ).toMatchObject({ solid: null, pale: 1, target: null, when: null })
+  })
+
+  it('is all solid once full', () => {
+    expect(
+      bar({ totalCents: 1_000_00, monthsToFull: 0, plannedCents: 50_00 }),
+    ).toMatchObject({ solid: 1, pale: null, when: null })
+  })
+
+  it('says no month to a reserve that gets nothing, and is late only with a month', () => {
+    expect(bar({ totalCents: 10_00 }, true)).toMatchObject({
+      when: null,
+      late: false,
+    })
+    expect(bar({ plannedCents: 10_00 }, true).late).toBe(true)
   })
 })

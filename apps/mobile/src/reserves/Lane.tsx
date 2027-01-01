@@ -1,12 +1,6 @@
 import { Check } from 'lucide-react-native'
 import { View } from 'react-native'
-import { formatWholeEuros } from '@capi/shared/money'
-import {
-  fillRatio,
-  fullText,
-  monthPart,
-  reserveLabel,
-} from '@capi/shared/reserves'
+import { monthPart, reserveBar, reserveLabel } from '@capi/shared/reserves'
 import type { ReserveDto } from '#/api/types.gen'
 import { flagFill } from '#/lib/flag'
 import { categoryIcon } from '#/lib/icons'
@@ -110,16 +104,10 @@ function Bar({
   color: string
 }) {
   const theme = useTheme()
-  const ratio = fillRatio(reserve)
-  const full = reserve.monthsToFull === 0
-  const solid = full || ratio > 0
-  const held = formatWholeEuros(reserve.totalCents)
-  const target =
-    reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
-  const when =
-    reserve.fullMonth && !full && reserve.plannedCents > 0
-      ? fullText(reserve, currentMonth)
-      : null
+  const { held, target, solid, pale, when, late } = reserveBar(
+    reserve,
+    currentMonth,
+  )
   const words = { size: 15.5, tabular: true, numberOfLines: 1 } as const
   return (
     <View
@@ -132,10 +120,10 @@ function Bar({
         flexDirection: 'row',
       }}
     >
-      {solid && (
+      {solid !== null && (
         <View
           style={{
-            flexGrow: full ? 1 : ratio,
+            flexGrow: solid,
             flexBasis: 0,
             minWidth: leastWidth(held),
             paddingHorizontal: 12,
@@ -153,12 +141,12 @@ function Bar({
           </T>
         </View>
       )}
-      {!full && (
+      {pale !== null && (
         <View
           style={{
-            flexGrow: 1 - ratio,
+            flexGrow: pale,
             flexBasis: 0,
-            minWidth: leastWidth(solid ? null : held, when, target),
+            minWidth: leastWidth(solid === null ? held : null, when, target),
             gap: 8,
             paddingHorizontal: 12,
             flexDirection: 'row',
@@ -166,7 +154,7 @@ function Bar({
             backgroundColor: mix(color, theme.card, theme.dark ? 0.24 : 0.16),
           }}
         >
-          {!solid && (
+          {solid === null && (
             <T {...words} weight={700} maxFontSizeMultiplier={TIGHT_TEXT}>
               {held}
             </T>
@@ -174,8 +162,8 @@ function Bar({
           {when && (
             <T
               {...words}
-              weight={reserve.late ? 600 : 400}
-              color={reserve.late ? theme.over : theme.muted}
+              weight={late ? 600 : 400}
+              color={late ? theme.over : theme.muted}
               maxFontSizeMultiplier={TIGHT_TEXT}
             >
               {when}

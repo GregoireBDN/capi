@@ -2,15 +2,9 @@ import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, ENVELOPE_COLOR } from '#/components/envelopes'
-import { formatWholeEuros } from '@capi/shared/money'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import {
-  fillRatio,
-  fullText,
-  monthPart,
-  reserveLabel,
-} from '@capi/shared/reserves'
+import { monthPart, reserveBar, reserveLabel } from '@capi/shared/reserves'
 import { useHold } from '#/components/shared'
 import type { useSortable } from '#/components/shared'
 import { useReservesOrder } from './use-reserves-order'
@@ -120,17 +114,6 @@ function ReserveRow({
   const hold = useHold(() => onHold?.())
   const { dragging = false, odd = false, ...moving } = move ?? {}
   const color = ENVELOPE_COLOR
-  const ratio = fillRatio(reserve)
-  const full = reserve.monthsToFull === 0
-  const when =
-    reserve.fullMonth && !full && reserve.plannedCents > 0
-      ? fullText(reserve, currentMonth)
-      : null
-  const held = formatWholeEuros(reserve.totalCents)
-  const target =
-    reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
-  // What it holds is written in the solid part, when there is one.
-  const solid = full || ratio > 0
   return (
     <button
       type="button"
@@ -161,51 +144,67 @@ function ReserveRow({
         </span>
         <MonthPart reserve={reserve} color={color} />
       </span>
-      {/* « Les montants dans la barre » (the owner, 2027-01-01): one thick
-          bar as on the envelope's page, what it holds in the solid part, the
-          month it arrives and its target in the pale one. A part is never
-          narrower than its words. */}
-      <span
-        aria-hidden="true"
-        data-slot="reserve-bar"
-        className="flex h-[44px] overflow-hidden rounded-[0.7rem] text-xs whitespace-nowrap tabular-nums"
-      >
-        {solid && (
-          <span
-            className="flex min-w-max items-center px-3 font-bold text-white max-[360px]:px-2"
-            style={{ flex: `${full ? 1 : ratio} 1 0%`, background: color }}
-          >
-            {held}
-          </span>
-        )}
-        {!full && (
-          <span
-            className="flex min-w-max items-center gap-2 px-3 max-[360px]:px-2"
-            style={{
-              flex: `${1 - ratio} 1 0%`,
-              background: `color-mix(in srgb, ${color} 16%, var(--card))`,
-            }}
-          >
-            {!solid && <span className="font-bold">{held}</span>}
-            {when && (
-              <span
-                className={cn(
-                  'max-[360px]:hidden',
-                  reserve.late
-                    ? 'text-chart-over font-semibold'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {when}
-              </span>
-            )}
-            {target !== null && (
-              <span className="ml-auto font-semibold">{target}</span>
-            )}
-          </span>
-        )}
-      </span>
+      <ReserveBar reserve={reserve} currentMonth={currentMonth} />
     </button>
+  )
+}
+
+/**
+ * « Les montants dans la barre » (the owner, 2027-01-01): one thick bar as
+ * on the envelope's page, what it holds in the solid part, the month it
+ * arrives and its target in the pale one. A part is never narrower than its
+ * words.
+ */
+function ReserveBar({
+  reserve,
+  currentMonth,
+}: {
+  reserve: ReserveDto
+  currentMonth: string
+}) {
+  const color = ENVELOPE_COLOR
+  const bar = reserveBar(reserve, currentMonth)
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="reserve-bar"
+      className="flex h-[44px] overflow-hidden rounded-[0.7rem] text-xs whitespace-nowrap tabular-nums"
+    >
+      {bar.solid !== null && (
+        <span
+          className="flex min-w-max items-center px-3 font-bold text-white max-[360px]:px-2"
+          style={{ flex: `${bar.solid} 1 0%`, background: color }}
+        >
+          {bar.held}
+        </span>
+      )}
+      {bar.pale !== null && (
+        <span
+          className="flex min-w-max items-center gap-2 px-3 max-[360px]:px-2"
+          style={{
+            flex: `${bar.pale} 1 0%`,
+            background: `color-mix(in srgb, ${color} 16%, var(--card))`,
+          }}
+        >
+          {bar.solid === null && <span className="font-bold">{bar.held}</span>}
+          {bar.when && (
+            <span
+              className={cn(
+                'max-[360px]:hidden',
+                bar.late
+                  ? 'text-chart-over font-semibold'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {bar.when}
+            </span>
+          )}
+          {bar.target !== null && (
+            <span className="ml-auto font-semibold">{bar.target}</span>
+          )}
+        </span>
+      )}
+    </span>
   )
 }
 
