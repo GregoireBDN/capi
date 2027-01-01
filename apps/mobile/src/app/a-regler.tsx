@@ -8,6 +8,7 @@ import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { MergePages } from '#/merge/MergePages'
 import { FixBody } from '#/review/FixPage'
+import { IntegrityCrown, useIntegrityHeading } from '#/review/Integrity'
 import { FIX_ICONS } from '#/review/Fixes'
 import type { ToMerge } from '#/review/Integrity'
 import { monthCloseQuery } from '#/review/queries'
@@ -28,6 +29,7 @@ export default function FixPanel() {
   const params = useLocalSearchParams<{ month: string; fix: string }>()
   const fix = isFix(params.fix) ? params.fix : 'imports'
   const review = useQuery(monthCloseQuery(params.month))
+  const heading = useIntegrityHeading(params.month)
   // A merge takes the list's place: never a panel over a panel.
   const [merging, setMerging] = useState<ToMerge | null>(null)
   if (merging)
@@ -51,8 +53,12 @@ export default function FixPanel() {
       )}
       {review.data && (
         <PanelPage
-          title={FIX_TITLES[fix]}
-          leading={<Disc icon={FIX_ICONS[fix]} color={theme.over} />}
+          {...(fix === 'integrity'
+            ? { title: heading, crown: <IntegrityCrown month={params.month} /> }
+            : {
+                title: FIX_TITLES[fix],
+                leading: <Disc icon={FIX_ICONS[fix]} color={theme.over} />,
+              })}
           foot={30}
         >
           <FixBody

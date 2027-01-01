@@ -1,13 +1,5 @@
-import {
-  Button,
-  categoryIconComponent,
-  cn,
-  Fact,
-  FactList,
-  IconDisc,
-} from '@capi/ui'
+import { Button, cn, Fact } from '@capi/ui'
 import { formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
 import {
   firstChoices,
   MERGE_BLOCKED,
@@ -20,12 +12,14 @@ import {
 import type {
   MergeChoices,
   MergeConflict,
+  MergeField,
   MergeKeep,
+  MergeOperation,
 } from '@capi/shared/transaction-merge'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, MergeIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { MergePreviewDto } from '#/api/types.gen'
+import type { MergePreviewDto, MergeTransactionDto } from '#/api/types.gen'
 import {
   EditorHeader,
   FORM_SHEET_KEY,
@@ -33,6 +27,8 @@ import {
   SheetScroll,
 } from '#/components/sheets'
 import { toast } from '#/lib/toast'
+import { MergeLine } from './MergeLine'
+import { MergeMark } from './MergeMark'
 import {
   mergeErrorMessage,
   mergeOperations,
@@ -40,110 +36,76 @@ import {
 } from './queries'
 
 /**
- * « Aperçu »: the one operation left, what it takes from the planned one, a
- * choice where both hold something else, then « Fusionner ».
+ * « Deux en une » (the owner's choice, 2027-01-01): the two lines, then the
+ * one operation left with what it takes from the planned one and a choice
+ * where both hold something else, then « Fusionner ».
  */
 export function MergePreview({
-  id,
-  bankId,
+  expected,
+  bank,
   onBack,
   onDone,
 }: {
-  id: string
-  bankId: string
+  expected: MergeOperation
+  bank: MergeOperation
   onBack?: () => void
   onDone: () => void
 }) {
-  const preview = useQuery(mergePreviewQuery(id, bankId))
+  const query = useQuery(mergePreviewQuery(expected.id, bank.id))
+  const preview = query.data
+  const [picked, setPicked] = useState<MergeChoices>({})
+  const choices = preview && { ...firstChoices(preview.conflicts), ...picked }
+  const merge = useMerge(onDone)
+  const blocked = preview?.blockedBy
   return (
     <>
       <EditorHeader title={MERGE_WORDS.preview} onBack={onBack} />
-      {preview.data ? (
-        <Loaded
-          key={preview.dataUpdatedAt}
-          id={id}
-          preview={preview.data}
-          onDone={onDone}
-        />
-      ) : (
-        <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
-          <p className="text-muted-foreground" role="status">
-            {preview.isError ? mergeErrorMessage(preview.error) : 'Chargement…'}
-          </p>
-          {preview.isError && (
-            <Button size="sm" outline onClick={() => void preview.refetch()}>
-              Réessayer
-            </Button>
+      <SheetScroll className="px-4 pt-2 pb-4">
+        <div className="card-surface rounded-card px-3 py-1">
+          <MergeLine operation={expected} side="expected" />
+          <MergeLine operation={bank} side="bank" />
+        </div>
+        <MergeMark />
+        <div className="card-surface rounded-card pt-6 pb-1">
+          <Kept bank={bank} />
+          {preview && choices && (
+            <Facts
+              preview={preview}
+              choices={choices}
+              onKeep={(field, keep) => setPicked({ ...picked, [field]: keep })}
+            />
           )}
-        </SheetScroll>
-      )}
-    </>
-  )
-}
-
-function Loaded({
-  id,
-  preview,
-  onDone,
-}: {
-  id: string
-  preview: MergePreviewDto
-  onDone: () => void
-}) {
-  const { kept, conflicts, takes, blockedBy } = preview
-  const queryClient = useQueryClient()
-  const [choices, setChoices] = useState<MergeChoices>(() =>
-    firstChoices(conflicts),
-  )
-  const merge = useMutation({
-    mutationFn: () =>
-      mergeOperations(id, {
-        transactionId: kept.id,
-        choices: mergeAnswers(conflicts, choices),
-      }),
-    onSuccess: () => {
-      toast.success(MERGE_WORDS.done)
-      onDone()
-      // Totals, budgets, refunds, subscriptions: everything may have moved.
-      void queryClient.invalidateQueries()
-    },
-    onError: (error) => toast.error(mergeErrorMessage(error)),
-  })
-  return (
-    <>
-      <SheetScroll className="space-y-4 px-4 pt-1 pb-4">
-        <Kept preview={preview} />
-        {(conflicts.length > 0 || takes.length > 0) && (
-          <FactList>
-            {conflicts.map((conflict) => (
-              <Conflict
-                key={conflict.field}
-                conflict={conflict}
-                keep={choices[conflict.field] ?? 'expected'}
-                onKeep={(keep) =>
-                  setChoices({ ...choices, [conflict.field]: keep })
-                }
-              />
-            ))}
-            {mergeFacts(takes).map(({ label, value }, index) => (
-              <Fact key={index} label={label}>
-                {value}
-              </Fact>
-            ))}
-          </FactList>
-        )}
+          {query.isError && (
+            <div className="space-y-2 px-3 pb-3 text-center text-sm">
+              <p className="text-muted-foreground" role="alert">
+                {mergeErrorMessage(query.error)}
+              </p>
+              <Button size="sm" outline onClick={() => void query.refetch()}>
+                Réessayer
+              </Button>
+            </div>
+          )}
+        </div>
       </SheetScroll>
       <FormSheetFooter>
-        {blockedBy && (
+        {blocked && (
           <p role="alert" className="pb-1 text-center text-sm">
-            {MERGE_BLOCKED[blockedBy]}
+            {MERGE_BLOCKED[blocked]}
           </p>
         )}
         <Button
           className={FORM_SHEET_KEY}
-          disabled={blockedBy !== null}
+          disabled={!preview || Boolean(blocked)}
           loading={merge.isPending}
-          onClick={() => merge.mutate()}
+          onClick={() =>
+            preview &&
+            choices &&
+            merge.mutate({
+              id: expected.id,
+              transactionId: bank.id,
+              choices: mergeAnswers(preview.conflicts, choices),
+            })
+          }
         >
           {!merge.isPending && <MergeIcon aria-hidden />}
           {MERGE_WORDS.merge}
@@ -153,27 +115,60 @@ function Loaded({
   )
 }
 
-/** The operation left: the bank's name, day and amount, the planned look. */
-function Kept({ preview: { kept, expected } }: { preview: MergePreviewDto }) {
-  const Icon = categoryIconComponent(expected.categoryIcon)
+function useMerge(onDone: () => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: MergeTransactionDto & { id: string }) =>
+      mergeOperations(id, body),
+    onSuccess: () => {
+      toast.success(MERGE_WORDS.done)
+      onDone()
+      // Totals, budgets, refunds, subscriptions: everything may have moved.
+      void queryClient.invalidateQueries()
+    },
+    onError: (error) => toast.error(mergeErrorMessage(error)),
+  })
+}
+
+/** The operation left: the bank's name and amount. */
+function Kept({ bank }: { bank: MergeOperation }) {
   return (
-    <div className="flex flex-col items-center text-center">
-      <IconDisc
-        size="hero"
-        color={expected.categoryColor ?? 'var(--chart-other)'}
-      >
-        <Icon />
-      </IconDisc>
-      <p className="mt-3 max-w-full text-lg font-semibold break-words">
-        {kept.name}
-      </p>
-      <p className="text-muted-foreground text-sm">
-        {formatShortDay(kept.bookingDate)}
-      </p>
-      <p className="font-figure mt-2 text-[54px] leading-none font-semibold whitespace-nowrap tabular-nums">
-        {formatCents(kept.amountCents).replace(/\u202f/g, '\u00a0')}
+    <div className="px-3 pb-3 text-center">
+      <p className="text-base font-semibold break-words">{bank.name}</p>
+      <p className="font-figure mt-1.5 text-[52px] leading-none font-semibold whitespace-nowrap tabular-nums">
+        {formatCents(bank.amountCents).replace(/\u202f/g, '\u00a0')}
       </p>
     </div>
+  )
+}
+
+/** What it takes from the planned one, a choice where both hold something. */
+function Facts({
+  preview: { conflicts, takes },
+  choices,
+  onKeep,
+}: {
+  preview: MergePreviewDto
+  choices: MergeChoices
+  onKeep: (field: MergeField, keep: MergeKeep) => void
+}) {
+  if (conflicts.length === 0 && takes.length === 0) return null
+  return (
+    <dl>
+      {conflicts.map((conflict) => (
+        <Conflict
+          key={conflict.field}
+          conflict={conflict}
+          keep={choices[conflict.field] ?? 'expected'}
+          onKeep={(keep) => onKeep(conflict.field, keep)}
+        />
+      ))}
+      {mergeFacts(takes).map(({ label, value }, index) => (
+        <Fact key={index} label={label}>
+          {value}
+        </Fact>
+      ))}
+    </dl>
   )
 }
 

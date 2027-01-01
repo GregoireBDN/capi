@@ -1,4 +1,4 @@
-import { Check, Merge } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { MERGE_WORDS } from '@capi/shared/transaction-merge'
@@ -11,6 +11,7 @@ import { KeyboardDock, useDockRoom } from '#/ui/KeyboardDock'
 import { PanelPage } from '#/ui/PanelPage'
 import { backTo } from '#/ui/PanelTop'
 import { Press } from '#/ui/Press'
+import { MergeMark } from './MergeDisc'
 import { MergeLine } from './MergeLine'
 import { MergePreview } from './MergePreview'
 
@@ -48,8 +49,8 @@ export function MergePages({
     )
   return (
     <MergePreview
-      id={expected.id}
-      bankId={picked}
+      expected={expected}
+      bank={candidates.find(({ id }) => id === picked) ?? candidates[0]}
       onBack={several ? () => setChoosing(true) : onBack}
       onDone={onDone}
     />
@@ -72,7 +73,6 @@ function Which({
   onBack?: () => void
   onNext: () => void
 }) {
-  const theme = useTheme()
   const room = useDockRoom()
   return (
     <>
@@ -81,23 +81,7 @@ function Which({
           <Card style={{ paddingVertical: 4 }}>
             <MergeLine operation={expected} side="expected" />
           </Card>
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              width: 42,
-              height: 42,
-              zIndex: 1,
-              borderRadius: 21,
-              marginVertical: -9,
-              alignSelf: 'center',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.primary,
-            }}
-          >
-            <Merge size={21} color={theme.onPrimary} />
-          </View>
+          <MergeMark />
           <Card style={{ paddingVertical: 4 }}>
             <View accessibilityRole="radiogroup">
               {candidates.map((bank) => (

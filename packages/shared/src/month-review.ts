@@ -296,6 +296,12 @@ export interface Fix {
 /** The consistency checks' panel (the owner's « Les deux lignes ensemble », 2027-01-01). */
 export const INTEGRITY_TITLE = 'À vérifier'
 
+/** « 3 points à vérifier », the head of that window. */
+export const integrityHeading = (count: number): string =>
+  count === 0
+    ? INTEGRITY_TITLE
+    : `${count} point${count > 1 ? 's' : ''} à vérifier`
+
 /** Each step's name, the title of its panel. */
 export const FIX_TITLES: Record<FixKey, string> = {
   imports: 'Relevés importés',

@@ -47,7 +47,7 @@ export type MergeChoices = Readonly<Partial<Record<MergeField, MergeKeep>>>
 export const MERGE_WORDS = {
   merge: 'Fusionner',
   which: 'Laquelle ?',
-  preview: 'Aperçu',
+  preview: 'Deux en une',
   next: 'Continuer',
   done: 'Opérations fusionnées',
 }

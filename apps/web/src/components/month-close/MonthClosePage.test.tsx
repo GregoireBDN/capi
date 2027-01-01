@@ -479,7 +479,7 @@ describe('MonthClosePage', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Fusionner Forfait test' }),
     )
-    await user.click(await screen.findByRole('radio', { name: /9 oct/ }))
+    await user.click(await screen.findByRole('radio', { name: /9\soct/ }))
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
     expect(await screen.findByText('Ligne de test')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Télécom' })).toBeChecked()
@@ -500,7 +500,7 @@ describe('MonthClosePage', () => {
     )
     // Back on the list, in the same panel.
     expect(
-      await screen.findByRole('heading', { name: 'À vérifier' }),
+      await screen.findByRole('heading', { name: '1 point à vérifier' }),
     ).toBeInTheDocument()
   })
 

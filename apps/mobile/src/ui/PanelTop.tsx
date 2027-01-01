@@ -57,6 +57,7 @@ export function PanelTop({
   heading,
   about,
   leading,
+  crown,
   end,
   back,
 }: {
@@ -67,6 +68,8 @@ export function PanelTop({
   about?: string
   /** Before the title: what the page is about, a disc. */
   leading?: ReactNode
+  /** Over the title, in the middle: a drawing of what the page is about. */
+  crown?: ReactNode
   /** At the other end: one key, 44 points like ‹ for the title's sake. */
   end?: ReactNode
   back?: PanelBack
@@ -95,9 +98,10 @@ export function PanelTop({
         }}
       >
         {leading}
-        <View style={{ flexShrink: 1 }}>
+        <View style={{ flexShrink: 1, gap: crown ? 10 : 0 }}>
+          {crown}
           <T
-            size={20}
+            size={crown ? 24 : 20}
             weight={600}
             accessibilityRole="header"
             accessibilityLabel={title}

@@ -1,7 +1,7 @@
 import { Button, cn } from '@capi/ui'
 import { MERGE_WORDS } from '@capi/shared/transaction-merge'
 import type { MergeOperation } from '@capi/shared/transaction-merge'
-import { CheckIcon, MergeIcon } from 'lucide-react'
+import { CheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import {
   EditorHeader,
@@ -10,6 +10,7 @@ import {
   SheetScroll,
 } from '#/components/sheets'
 import { MergeLine } from './MergeLine'
+import { MergeMark } from './MergeMark'
 import { MergePreview } from './MergePreview'
 
 /**
@@ -46,8 +47,8 @@ export function MergePanel({
     )
   return (
     <MergePreview
-      id={expected.id}
-      bankId={picked}
+      expected={expected}
+      bank={candidates.find(({ id }) => id === picked) ?? candidates[0]}
       onBack={several ? () => setChoosing(true) : onBack}
       onDone={onDone}
     />
@@ -78,12 +79,7 @@ function Which({
         <div className="card-surface rounded-card px-3 py-1">
           <MergeLine operation={expected} side="expected" />
         </div>
-        <span
-          aria-hidden
-          className="bg-primary text-primary-foreground relative z-1 mx-auto -my-2 grid size-[42px] place-items-center rounded-full"
-        >
-          <MergeIcon className="size-[21px]" />
-        </span>
+        <MergeMark />
         <fieldset className="card-surface min-w-0 rounded-card px-3 py-1">
           <legend className="sr-only">Opérations de la banque</legend>
           {candidates.map((bank) => (

@@ -1,4 +1,13 @@
-import { Button, CardRows, IconDisc, ItemRow } from '@capi/ui'
+import {
+  Button,
+  CardRows,
+  cn,
+  IconDisc,
+  ItemRow,
+  PANEL_FIRST_ROW,
+  PanelCorners,
+  SheetHiddenBar,
+} from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import {
   CoinsIcon,
@@ -10,12 +19,13 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import type { IntegrityDto, IntegrityFindingDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
-import { MergePair } from '#/components/operation-merge'
+import { MergeDuo, MergePair } from '#/components/operation-merge'
 import { formatCents } from '@capi/shared/money'
 import {
   findingSubject,
   findingText,
   INTEGRITY_WORDS,
+  integrityHeading,
   uncheckedText,
 } from '@capi/shared/month-review'
 import { ROUTES } from '#/lib/routes'
@@ -83,6 +93,45 @@ export function IntegrityStep({
       {unchecked && (
         <p className="text-warning-foreground dark:text-warning">{unchecked}</p>
       )}
+    </>
+  )
+}
+
+/**
+ * The window's head (the owner's « Deux en une », 2027-01-01): the two lines
+ * that count twice as two discs, else the first point's, over how many
+ * points there are.
+ */
+export function IntegrityHead({
+  integrity,
+}: {
+  integrity: IntegrityDto | undefined
+}) {
+  const findings = integrity?.findings ?? []
+  const title = integrityHeading(findings.length)
+  const merge = findings.find((f) => f.merge?.candidates.length)?.merge
+  const look = CHECK_LOOKS[findings[0]?.check ?? 'totals']
+  return (
+    <>
+      <SheetHiddenBar title={title} />
+      <div className={cn(PANEL_FIRST_ROW, 'shrink-0 px-4 pb-2')}>
+        <div className="relative text-center">
+          <PanelCorners />
+          {merge ? (
+            <MergeDuo expected={merge.expected} />
+          ) : (
+            <IconDisc size="xl" color={look.color} className="mx-auto">
+              <look.icon />
+            </IconDisc>
+          )}
+          <p
+            aria-hidden
+            className="mt-2 text-[22px] leading-tight font-semibold"
+          >
+            {title}
+          </p>
+        </div>
+      </div>
     </>
   )
 }

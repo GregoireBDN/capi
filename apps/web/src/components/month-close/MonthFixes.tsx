@@ -35,7 +35,7 @@ import {
   ReviewQueueStep,
 } from './FixDetails'
 import type { FixProps } from './FixDetails'
-import { IntegrityStep } from './IntegrityStep'
+import { IntegrityHead, IntegrityStep } from './IntegrityStep'
 import type { IntegrityState, Merge } from './IntegrityStep'
 import { useModuleOn } from '#/lib/modules'
 import { fixesLeft, fixLabel } from '@capi/shared/month-review'
@@ -113,10 +113,14 @@ export function MonthFixes({
         <SheetContent side={editorSide(isMobile)} className="gap-0">
           {current && (
             // A merge takes the list's place: never a panel over a panel.
-            <PanelPages key={current.key}>
+            <PanelPages key={current.key} fits={!isMobile}>
               {(turn) => (
                 <>
-                  <EditorHeader title={current.title} />
+                  {current.key === 'integrity' ? (
+                    <IntegrityHead integrity={integrity.data} />
+                  ) : (
+                    <EditorHeader title={current.title} />
+                  )}
                   <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
                     <FixBody
                       fix={current.key}

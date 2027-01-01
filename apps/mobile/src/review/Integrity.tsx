@@ -14,11 +14,13 @@ import {
   findingSubject,
   findingText,
   INTEGRITY_WORDS,
+  integrityHeading,
   uncheckedText,
 } from '@capi/shared/month-review'
 import type { IntegrityFindingDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { MergeDuo } from '#/merge/MergeDisc'
 import { MergePair } from '#/merge/MergePair'
 import { Button } from '#/ui/Button'
 import { Disc } from '#/ui/Disc'
@@ -84,6 +86,31 @@ export function Integrity({
       )}
       {unchecked && <Words tone={theme.amber}>{unchecked}</Words>}
     </>
+  )
+}
+
+/** « 3 points à vérifier ». */
+export const useIntegrityHeading = (month: string) =>
+  integrityHeading(useQuery(integrityQuery(month)).data?.findings.length ?? 0)
+
+/**
+ * Over that title (the owner's « Deux en une », 2027-01-01): the two lines
+ * that count twice as two discs, else the first point's.
+ */
+export function IntegrityCrown({ month }: { month: string }) {
+  const theme = useTheme()
+  const findings = useQuery(integrityQuery(month)).data?.findings ?? []
+  const merge = findings.find((f) => f.merge?.candidates.length)?.merge
+  if (merge) return <MergeDuo expected={merge.expected} />
+  const { icon, color } = CHECK_LOOKS[findings[0]?.check ?? 'totals']
+  return (
+    <Disc
+      icon={icon}
+      color={theme[color]}
+      solid
+      size={56}
+      style={{ alignSelf: 'center' }}
+    />
   )
 }
 
