@@ -94,12 +94,13 @@ export function HoldingCard({
           describedBy={failure ? failureId : undefined}
         />
         {children}
+        {/* On the card: its red cannot be read on the welcome's blue. */}
+        {failure && (
+          <FieldError id={failureId} className="px-3.5 py-2">
+            {failure}
+          </FieldError>
+        )}
       </div>
-      {failure && (
-        <FieldError id={failureId} className="text-center">
-          {failure}
-        </FieldError>
-      )}
     </div>
   )
 }

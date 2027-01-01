@@ -17,6 +17,30 @@ export interface WorthAccount {
   balanceCents: number | null
 }
 
+/** What a crypto account's coins are worth now (`GET /api/crypto/portfolio`). */
+export interface CoinsWorth {
+  accountId: string
+  valueCents: number
+}
+
+/**
+ * A crypto account's own balance is its last day's close, none the day it is
+ * made: what its coins are worth now takes its place, so that coins just
+ * added count at once (#1954).
+ */
+export function withCoinsWorth<TAccount extends WorthAccount & { id: string }>(
+  accounts: readonly TAccount[],
+  coins: readonly CoinsWorth[] | undefined,
+): TAccount[] {
+  const worth = new Map(
+    coins?.map(({ accountId, valueCents }) => [accountId, valueCents]),
+  )
+  return accounts.map((account) => {
+    const now = worth.get(account.id)
+    return now ? { ...account, balanceCents: now } : account
+  })
+}
+
 /** As « Patrimoine » says it: what can be spent, and what is invested. */
 export type WorthFamily = 'liquid' | 'invested'
 
@@ -107,10 +131,3 @@ export function worthGroups(
     lines: lines.filter(({ kind }) => FAMILY[kind] === key),
   }))
 }
-
-/** The coins offered at once; any other is searched. */
-export const WELCOME_COINS = [
-  { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' },
-  { id: 'ethereum', symbol: 'ETH', name: 'Ethereum' },
-  { id: 'solana', symbol: 'SOL', name: 'Solana' },
-] as const

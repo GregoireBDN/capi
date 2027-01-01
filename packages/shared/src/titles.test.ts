@@ -25,6 +25,7 @@ describe('a title being added (#1955)', () => {
       quantity: '',
       price: '612,40',
       paid: '',
+      heldCostEur: null,
     })
     expect(priceInput('0.1234')).toBe('0,1234')
     expect(priceInput(null)).toBe('')
@@ -41,6 +42,15 @@ describe('a title being added (#1955)', () => {
       quantity: '2.5',
       unitCostEur: '401.125',
     })
+  })
+
+  it('keeps an average exact, shown short', () => {
+    const exact = '453.687519811106'
+    const draft = titleDraft(world, { quantity: '21', unitCostEur: exact })
+    expect(draft.paid).toBe('453,6875')
+    expect(titleBody(draft).unitCostEur).toBe(exact)
+    expect(titleBody({ ...draft, paid: '453,7' }).unitCostEur).toBe('453.7')
+    expect(titleBody({ ...draft, paid: '' }).unitCostEur).toBeNull()
   })
 
   it('is worth something once it has both figures', () => {

@@ -25,6 +25,7 @@ import {
 } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
 import { HoldingCard, HoldingsList } from '#/components/steps'
+import type { HoldingsSearch } from '#/components/steps'
 import { toast } from '#/lib/toast'
 import {
   afterPositionsChanged,
@@ -71,6 +72,19 @@ function useTitleWrites({
   })
   return { save, remove }
 }
+
+const ADD = 'Ajouter un titre'
+
+/** The first page of a new one: its name searched. */
+const searchPage = (search: HoldingsSearch): HalfSheetPage => ({
+  title: ADD,
+  tall: true,
+  content: (
+    <SheetScroll className="space-y-4 px-4 pt-1 pb-4">
+      <HoldingsList held={[]} search={search} />
+    </SheetScroll>
+  ),
+})
 
 /**
  * Adds a title to a PEA or a compte-titres, or corrects one, as of today
@@ -131,36 +145,26 @@ export function LineEditor({
     onDone: close,
   })
 
-  const page: HalfSheetPage | undefined = draft
-    ? undefined
-    : byHand
-      ? {
-          title: 'Son nom et son code',
-          onBack: () => setByHand(false),
-          content: <HandTitlePage start={typed} onNext={pick} />,
-        }
-      : {
-          title: 'Ajouter un titre',
-          tall: true,
-          content: (
-            <SheetScroll className="space-y-4 px-4 pt-1 pb-4">
-              <HoldingsList held={[]} search={search} />
-            </SheetScroll>
-          ),
-        }
+  const words = held
+    ? { title: 'Modifier le titre' }
+    : { title: ADD, saveLabel: addLabel }
+  const byHandPage: HalfSheetPage = {
+    title: 'Son nom et son code',
+    onBack: () => setByHand(false),
+    content: <HandTitlePage start={typed} onNext={pick} />,
+  }
 
   return (
     <>
       <HalfFormSheet
         open={open}
         onClose={close}
-        title={held ? 'Modifier le titre' : 'Ajouter un titre'}
+        {...words}
         description="Ce que le compte contient à partir d’aujourd’hui."
         onBack={line ? undefined : () => setDraft(undefined)}
         loading={save.isPending}
         disabled={!draft || !titleFigures(draft).ready}
-        saveLabel={held ? undefined : addLabel}
-        page={page}
+        page={draft ? undefined : byHand ? byHandPage : searchPage(search)}
         second={
           held
             ? {

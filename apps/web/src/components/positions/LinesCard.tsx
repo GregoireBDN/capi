@@ -164,7 +164,7 @@ function PositionLine({
         <LineFacts line={line} rate={rate} share={share} year={year} />
         {line.priceOlderThanStatement && (
           <p className="text-muted-foreground">
-            Prix plus ancien que le relevé du {formatShortDay(asOf, year)}.
+            Prix plus ancien que le relevé du {formatShortDay(asOf, year)}
           </p>
         )}
         {writable && (

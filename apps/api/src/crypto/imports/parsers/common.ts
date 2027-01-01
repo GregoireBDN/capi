@@ -1,6 +1,7 @@
 import type { CryptoMovementKind } from '#/database/schema/domain-enums'
 import { type CsvRecord, headerKey, readCsv } from '#/common/files/read-csv'
 import type { ParseIssue } from '#/common/files/parse-issue'
+import { HOUR_MS, MINUTE_MS } from '#/common/durations'
 
 /** Longest ticker kept (`crypto_movements.asset`). */
 const MAX_TICKER_LENGTH = 20
@@ -105,19 +106,29 @@ export function readRecords(text: string): {
 }
 
 const TIMESTAMP =
-  /^(\d{2}|\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?: ?UTC| ?Z)?$/i
+  /^(\d{2}|\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?: ?UTC| ?Z|([+-]\d{2}):?(\d{2}))?$/i
+
+/** Milliseconds of a written UTC offset (`+01:00`), 0 without one. */
+function offsetMs(hours: string | undefined, minutes: string): number {
+  if (hours === undefined) return 0
+  const sign = hours.startsWith('-') ? -1 : 1
+  return (
+    sign * (Math.abs(Number(hours)) * HOUR_MS + Number(minutes) * MINUTE_MS)
+  )
+}
 
 /**
- * UTC timestamp of an export (`2025-03-15 10:00:00`, `2025-03-15 10:00:00 UTC`,
- * `2025-03-15T10:00:00Z`, `25-03-15 10:00:00`) to `YYYY-MM-DDTHH:mm:ssZ`.
- * The text is read as UTC: no local time zone is involved. Null if invalid.
+ * Timestamp of an export (`2025-03-15 10:00:00`, `2025-03-15 10:00:00 UTC`,
+ * `2025-03-15T10:00:00Z`, `25-03-15 10:00:00`, `2025-03-15T11:00:00+01:00`)
+ * to `YYYY-MM-DDTHH:mm:ssZ`. Read as UTC unless it writes its own offset: no
+ * local time zone is involved. Null if invalid.
  */
 export function parseUtcTimestamp(text: string): string | null {
   const match = TIMESTAMP.exec(text.trim())
   if (!match) return null
   const year =
     match[1].length === 2 ? 2000 + Number(match[1]) : Number(match[1])
-  const [month, day, hour, minute, second] = match.slice(2).map(Number)
+  const [month, day, hour, minute, second] = match.slice(2, 7).map(Number)
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second))
   if (
     date.getUTCFullYear() !== year ||
@@ -129,7 +140,8 @@ export function parseUtcTimestamp(text: string): string | null {
   ) {
     return null
   }
-  return date.toISOString().replace('.000Z', 'Z')
+  const instant = new Date(date.getTime() - offsetMs(match[7], match[8]))
+  return instant.toISOString().replace('.000Z', 'Z')
 }
 
 /** Upper-case ticker, or null when empty, too long or not a ticker. */

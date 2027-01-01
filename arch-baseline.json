@@ -38,7 +38,7 @@
       "recurring ↔ transactions"
     ],
     "fan": {
-      "accounts": { "in": 19, "out": 5 },
+      "accounts": { "in": 20, "out": 5 },
       "admin": { "in": 3, "out": 7 },
       "announcements": { "in": 0, "out": 5 },
       "assistant": { "in": 0, "out": 21 },
@@ -59,7 +59,7 @@
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 4, "out": 1 },
       "envelopes": { "in": 9, "out": 7 },
-      "example": { "in": 0, "out": 3 },
+      "example": { "in": 0, "out": 4 },
       "feedback": { "in": 1, "out": 3 },
       "forecast": { "in": 4, "out": 8 },
       "fuel": { "in": 2, "out": 7 },
@@ -200,7 +200,7 @@
     "fan": {
       "access": { "in": 5, "out": 6 },
       "access-tokens": { "in": 3, "out": 0 },
-      "account-core": { "in": 12, "out": 4 },
+      "account-core": { "in": 13, "out": 4 },
       "account-source": { "in": 1, "out": 4 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 5 },
@@ -209,20 +209,20 @@
       "app-nav": { "in": 1, "out": 8 },
       "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 16, "out": 5 },
-      "bank-connections": { "in": 6, "out": 3 },
-      "bank-guide": { "in": 2, "out": 2 },
+      "bank-connections": { "in": 7, "out": 3 },
+      "bank-guide": { "in": 3, "out": 2 },
       "brand": { "in": 9, "out": 0 },
       "budget": { "in": 6, "out": 9 },
       "capture": { "in": 1, "out": 8 },
       "categories": { "in": 14, "out": 4 },
-      "crypto": { "in": 3, "out": 9 },
+      "crypto": { "in": 3, "out": 11 },
       "dashboard": { "in": 3, "out": 17 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 5, "out": 1 },
       "dates": { "in": 2, "out": 0 },
       "documents": { "in": 7, "out": 6 },
       "drive": { "in": 3, "out": 1 },
-      "envelopes": { "in": 8, "out": 7 },
+      "envelopes": { "in": 8, "out": 8 },
       "errors": { "in": 22, "out": 0 },
       "example": { "in": 0, "out": 0 },
       "expenses": { "in": 4, "out": 9 },
@@ -261,8 +261,8 @@
       "shared": { "in": 37, "out": 0 },
       "sheets": { "in": 35, "out": 3 },
       "spending": { "in": 1, "out": 0 },
-      "steps": { "in": 2, "out": 0 },
-      "subscriptions": { "in": 10, "out": 8 },
+      "steps": { "in": 3, "out": 0 },
+      "subscriptions": { "in": 10, "out": 9 },
       "todos": { "in": 1, "out": 15 },
       "transactions": { "in": 11, "out": 11 },
       "usual-share": { "in": 0, "out": 6 },
@@ -306,7 +306,6 @@
       "apps/api/src/imports/imports.service.ts": 493,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 538,
-      "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
       "apps/web/src/components/crypto/WalletAccount.tsx": 472,
       "apps/api/src/transactions/transactions.service.ts": 439,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
@@ -326,7 +325,7 @@
       "apps/api/src/investments/investments.service.ts": 568,
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/spending/spending.service.ts": 583,
-      "apps/api/src/positions/positions.service.ts": 552,
+      "apps/api/src/positions/positions.service.ts": 554,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 422,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
@@ -354,7 +353,6 @@
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
-      "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/api/src/data-export/data-export.service.ts": 430,
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
@@ -378,7 +376,7 @@
   },
   "functions": {
     "long": {
-      "count": 90,
+      "count": 89,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -528,9 +526,6 @@
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
-        ],
-        "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
-          504
         ],
         "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [386],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
@@ -870,7 +865,7 @@
       }
     },
     "complex": {
-      "count": 87,
+      "count": 86,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -990,17 +985,11 @@
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           50
         ],
-        "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
-          27
-        ],
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
         ],
         "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [29],
         "apps/web/src/components/crypto/HoldingsPanel.tsx HoldingsPanel": [27],
-        "apps/web/src/components/crypto/exchange-import.ts exchangeImportErrorMessage": [
-          17
-        ],
         "apps/web/src/components/documents/DocumentSheet.tsx DocumentSheet": [
           20
         ],
@@ -1021,6 +1010,7 @@
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           20
         ],
+        "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           16
         ],

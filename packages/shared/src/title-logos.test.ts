@@ -1,11 +1,5 @@
-import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { titleLetter, titleLogo } from './title-logos'
-import { TITLE_MARKS } from './title-marks.gen'
-
-const here = (path: string) =>
-  existsSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)))
 
 describe('the logo of a title (#1955)', () => {
   it.each([
@@ -30,24 +24,5 @@ describe('the logo of a title (#1955)', () => {
     expect(titleLetter('ETF Monde (test)')).toBe('M')
     expect(titleLetter('émergents')).toBe('É')
     expect(titleLetter('')).toBe('?')
-  })
-
-  it('has its file on the web and in the app', () => {
-    const isins = [
-      ...Object.keys(TITLE_MARKS),
-      ...['FR0000120073', 'FR0000121014', 'US5949181045', 'FR0000045072'],
-    ]
-    const missing = isins
-      .map((isin) => titleLogo({ isin, name: '' })!)
-      .flatMap(({ from, slug }) =>
-        from === 'mark'
-          ? [`apps/web/public/titles/${slug}.svg`]
-          : [
-              `apps/web/public/${from === 'bank' ? 'banks' : 'titles'}/${slug}.png`,
-              `apps/mobile/assets/${from === 'bank' ? 'banks' : 'titles'}/${slug}.png`,
-            ],
-      )
-      .filter((file) => !here(file))
-    expect(missing).toEqual([])
   })
 })

@@ -4,14 +4,13 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
-import { Failure } from '#/auth/AuthFrame'
 import { mix, pale, useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import { useInk } from './ink'
 import { Foot, KeyPair, Rise } from './layout'
-import { Key } from './parts'
+import { Failure, Key } from './parts'
 
 /** Under ten euros the cents are what one reads. */
 const SMALL_CENTS = 1000

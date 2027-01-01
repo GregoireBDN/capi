@@ -9,9 +9,9 @@ import {
   Input,
 } from '@capi/ui'
 import { Building2Icon } from 'lucide-react'
-import { NAME_MAX, SOURCE_COLORS } from './add-crypto-steps'
-import { SummaryCards } from './AddCryptoParts'
-import { WalletSummaryBody } from './AddCryptoWallet'
+import { NAME_MAX, SOURCE_COLORS } from './source-steps'
+import { SummaryCards } from './SummaryCards'
+import { WalletSummaryBody } from './SourceWalletBodies'
 import {
   CRYPTO_PROVIDERS,
   cryptoProviderName,

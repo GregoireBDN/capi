@@ -5,7 +5,7 @@
  */
 
 import { formatSignedRate, signedCents } from './accounts'
-import { decimalToInput, parsePriceInput } from './crypto-format'
+import { decimalToInput, parsePriceInput, rounded } from './crypto-format'
 import { readQuantity, worthCents } from './holding'
 import { isValidIsin, normalizeIsin, readPrice } from './positions'
 
@@ -38,6 +38,8 @@ export interface TitleDraft {
   price: string
   /** What one was paid, when the user says it. */
   paid: string
+  /** The same as known already, exact: kept while `paid` is not touched. */
+  heldCostEur: string | null
 }
 
 /** Under its name: « AIR · Action », « ETF », its code when it is all we know. */
@@ -55,6 +57,20 @@ export function priceInput(priceEur: string | null): string {
   return `${whole},${fraction.padEnd(2, '0')}`
 }
 
+/** An average has more decimals than one reads: « 453,6875 », then no more. */
+const COST_DECIMALS = 4
+function costInput(costEur: string | null): string {
+  if (costEur === null) return ''
+  const [whole, fraction = ''] = costEur.split('.')
+  const short = rounded(whole, fraction, COST_DECIMALS)
+  return priceInput(`${short.whole}.${short.fraction.replace(/0+$/, '')}`)
+}
+
+const paidOf = ({ paid, heldCostEur }: TitleDraft) =>
+  heldCostEur !== null && paid === costInput(heldCostEur)
+    ? heldCostEur
+    : parsePriceInput(paid)
+
 /** The title just chosen; with what is `held` of it when it is one of them. */
 export const titleDraft = (
   title: Title,
@@ -63,7 +79,8 @@ export const titleDraft = (
   title,
   quantity: held ? decimalToInput(held.quantity) : '',
   price: priceInput(title.priceEur),
-  paid: priceInput(held?.unitCostEur ?? null),
+  paid: costInput(held?.unitCostEur ?? null),
+  heldCostEur: held?.unitCostEur ?? null,
 })
 
 /** What may be left out, never half typed. */
@@ -82,10 +99,11 @@ const gainOf = (cents: number, costCents: number) => ({
 })
 
 /** What the draft says so far, and whether it can be kept. */
-export function titleFigures({ quantity, price, paid }: TitleDraft) {
+export function titleFigures(draft: TitleDraft) {
+  const { quantity, price, paid } = draft
   const held = readQuantity(quantity)
   const priceEur = readPrice(price)
-  const paidEur = parsePriceInput(paid)
+  const paidEur = paidOf(draft)
   /** What they are worth together; null while one of the two is missing. */
   const totalCents =
     held !== null && priceEur !== null ? worthCents(held, priceEur) : null
@@ -115,7 +133,7 @@ export function titleBody(draft: TitleDraft) {
   return {
     name: draft.title.name,
     quantity: quantity!,
-    unitCostEur: parsePriceInput(draft.paid),
+    unitCostEur: paidOf(draft),
     ...(typed ? { priceEur } : {}),
   }
 }

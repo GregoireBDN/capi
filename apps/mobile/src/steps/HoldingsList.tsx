@@ -132,7 +132,7 @@ export function HoldingsList({
 }
 
 /** « Ton PEA » and what it adds up to, straight on the screen. */
-function Total({ label, value }: { label: string; value: string }) {
+export function Total({ label, value }: { label: string; value: string }) {
   const ink = useInk()
   return (
     <View accessible accessibilityLabel={`${label}, ${value}`}>
@@ -155,7 +155,11 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 /** The field, white on any page, with a ✕ once something is typed. */
-function SearchBox({ search }: { search: HoldingsSearch }) {
+export function SearchBox({
+  search,
+}: {
+  search: Pick<HoldingsSearch, 'placeholder' | 'typed' | 'onType'>
+}) {
   const theme = useTheme()
   const input = useRef<TextInputInstance>(null)
   return (
@@ -170,7 +174,7 @@ function SearchBox({ search }: { search: HoldingsSearch }) {
         gap: 12,
       }}
     >
-      <Search size={20} color={theme.primary} />
+      <Search size={20} color={theme.primary} style={{ flexShrink: 0 }} />
       <TextInput
         ref={input}
         accessibilityLabel={search.placeholder}
@@ -184,6 +188,7 @@ function SearchBox({ search }: { search: HoldingsSearch }) {
         maxFontSizeMultiplier={LARGEST_TEXT}
         style={{
           flex: 1,
+          minWidth: 0,
           minHeight: 52,
           padding: 0,
           fontFamily: face(500),

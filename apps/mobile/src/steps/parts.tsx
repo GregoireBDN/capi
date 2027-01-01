@@ -67,6 +67,24 @@ export function Title({
   )
 }
 
+/** Why it did not work: in white on the blue, where red cannot be read. */
+export function Failure({ children }: { children: string | null }) {
+  const theme = useTheme()
+  const ink = useInk()
+  if (!children) return null
+  return (
+    <T
+      size={16}
+      weight={500}
+      color={ink.blue ? ink.text : theme.destructive}
+      accessibilityRole="alert"
+      style={{ textAlign: 'center' }}
+    >
+      {children}
+    </T>
+  )
+}
+
 /**
  * A way as a row: a white card on the blue, its icon, its name on one
  * line, an arrow. The rows of one screen all look the same: the same blue
@@ -118,7 +136,7 @@ export function Way({
       <T
         size={19}
         weight={600}
-        numberOfLines={1}
+        numberOfLines={2}
         color={soon ? ink.text : undefined}
         style={{ flex: 1 }}
       >

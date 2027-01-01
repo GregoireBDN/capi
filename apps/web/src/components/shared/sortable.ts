@@ -272,3 +272,54 @@ function slotTop(
     ? rows[to].top + rows[to].height - rows[from].height
     : rows[to].top
 }
+
+const HOLD_MS = 450
+const HOLD_SLACK = 8
+
+/**
+ * A pointer held still on something (a finger or the mouse): `onHold` once,
+ * with a short buzz. Spread `handlers` on it, and ask `held()` in its click:
+ * true for the click that ends the hold, which must do nothing.
+ */
+export function useHold(onHold: () => void) {
+  const onHoldRef = useRef(onHold)
+  onHoldRef.current = onHold
+  const timer = useRef<number | null>(null)
+  const from = useRef({ x: 0, y: 0 })
+  const fired = useRef(false)
+  const stop = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = null
+  }
+  useEffect(() => stop, [])
+  return {
+    handlers: {
+      onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+        if (event.button !== 0) return
+        stop()
+        fired.current = false
+        from.current = { x: event.clientX, y: event.clientY }
+        timer.current = window.setTimeout(() => {
+          timer.current = null
+          fired.current = true
+          buzz(10)
+          onHoldRef.current()
+        }, HOLD_MS)
+      },
+      onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+        const far =
+          Math.abs(event.clientX - from.current.x) > HOLD_SLACK ||
+          Math.abs(event.clientY - from.current.y) > HOLD_SLACK
+        if (far) stop()
+      },
+      onPointerUp: stop,
+      onPointerCancel: stop,
+      onPointerLeave: stop,
+    },
+    held: () => {
+      const was = fired.current
+      fired.current = false
+      return was
+    },
+  }
+}

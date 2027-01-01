@@ -10,10 +10,11 @@ const ORDER_MUTATION = ['reserves', 'order'] as const
 
 /**
  * The order the plan fills the reserves in, changed on the page (#1274): a
- * card dragged by its handle, or ↑ ↓ on it. It shows at once and is saved
- * as it lands; moves made meanwhile are sent one after the other, and only
- * the last answer is shown. The reserves without a target stay last,
- * without a handle (they are never full); nor is there one to move alone.
+ * card dragged while they are being put in order, or ↑ ↓ on it. It shows at
+ * once and is saved as it lands; moves made meanwhile are sent one after
+ * the other, and only the last answer is shown. The reserves without a
+ * target stay last and never move (they are never full); nor is there one
+ * to move alone.
  */
 export function useReservesOrder(reserves: readonly ReserveDto[]) {
   const queryClient = useQueryClient()

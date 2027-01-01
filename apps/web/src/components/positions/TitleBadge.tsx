@@ -37,7 +37,15 @@ export function TitleBadge({
       tone="tint"
       monogram={titleLetter(title.name)}
       // Large, it stands on a panel as pale as its tint: white, as a logo.
-      style={size === 'md' ? undefined : { backgroundColor: '#fff' }}
+      // Its blue is the page's, not the white it is on the welcome's blue.
+      style={
+        size === 'md'
+          ? undefined
+          : {
+              color: 'var(--w-blue, var(--primary))',
+              backgroundColor: '#fff',
+            }
+      }
       className={cn(
         SIZES[size],
         size === 'md' ? 'text-[18px]' : 'border border-black/10 text-[24px]',

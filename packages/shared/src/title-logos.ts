@@ -75,4 +75,4 @@ export function titleLogo({
 
 /** « ETF Monde » → « M »: what stands for a title without a logo. */
 export const titleLetter = (name: string): string =>
-  (shortName(name).replace(/^etf\s+/i, '')[0] ?? '?').toUpperCase()
+  (shortName(name).replace(/^etf\s+/i, '').charAt(0) || '?').toUpperCase()

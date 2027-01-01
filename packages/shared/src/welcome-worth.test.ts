@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  withCoinsWorth,
   worthGroups,
   worthLines,
   worthParts,
@@ -22,6 +23,24 @@ describe('« Tu as »', () => {
     expect(
       worthTotal([...accounts, { type: 'crypto', balanceCents: null }]),
     ).toBe(1_224_000)
+  })
+
+  it('counts coins just added, before their first close', () => {
+    const coins = [
+      { id: 'kraken', type: 'crypto' as const, balanceCents: null },
+      { id: 'ledger', type: 'crypto' as const, balanceCents: 40_000 },
+      { id: 'unpriced', type: 'crypto' as const, balanceCents: null },
+      { id: 'bank', type: 'checking' as const, balanceCents: 10_000 },
+    ]
+    const now = [
+      { accountId: 'kraken', valueCents: 70_000 },
+      { accountId: 'ledger', valueCents: 45_000 },
+      { accountId: 'unpriced', valueCents: 0 },
+    ]
+    expect(
+      withCoinsWorth(coins, now).map(({ balanceCents }) => balanceCents),
+    ).toEqual([70_000, 45_000, null, 10_000])
+    expect(withCoinsWorth(coins, undefined)).toEqual(coins)
   })
 
   it('cuts the bar in families, none for what is empty or below zero', () => {

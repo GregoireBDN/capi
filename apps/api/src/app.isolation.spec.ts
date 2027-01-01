@@ -74,6 +74,7 @@ interface Route {
 
 /** Global reference data (prices, securities): shared on purpose (ADR 0009). */
 const GLOBAL_ROUTES = [
+  'GET /api/crypto/prices/{assetId}',
   'PUT /api/crypto/prices/{assetId}',
   'PUT /api/securities/{isin}/prices/{day}',
 ]

@@ -83,7 +83,7 @@ function LineDetails({
       <Fact label="Part" value={share ?? '—'} />
       <Fact label="Quantité" value={formatQuantity(line.quantity)} />
       {line.priceOlderThanStatement && (
-        <Words>{`Prix plus ancien que le relevé du ${formatShortDay(asOf, year)}.`}</Words>
+        <Words>{`Prix plus ancien que le relevé du ${formatShortDay(asOf, year)}`}</Words>
       )}
       {writable && (
         <View style={{ gap: 8, paddingTop: 4 }}>
