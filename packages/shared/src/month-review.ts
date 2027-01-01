@@ -518,21 +518,20 @@ export const findingSubject = (finding: IntegrityFinding) =>
 /** A finding in a few words, its day after them: « Trop remboursé · 8 nov. ». */
 export function findingText(finding: IntegrityFinding): string {
   const words = findingWords(finding)
-  // A gap says since when; the month's totals are the whole month's.
-  const undated =
-    finding.code === 'flow_mismatch' ||
-    (finding.code === 'balance_gap' && finding.fromDate !== null)
-  return undated || finding.date === null
-    ? words
-    : `${words} · ${formatShortDay(finding.date)}`
+  // A gap's day is where it starts; the month's totals are the whole month's.
+  const day =
+    finding.code === 'flow_mismatch'
+      ? null
+      : finding.code === 'balance_gap'
+        ? (finding.fromDate ?? finding.date)
+        : finding.date
+  return day === null ? words : `${words} · ${formatShortDay(day)}`
 }
 
 function findingWords(finding: IntegrityFinding): string {
   switch (finding.code) {
     case 'balance_gap':
-      return finding.fromDate === null
-        ? 'Écart avec la banque'
-        : `Écart depuis le ${formatShortDay(finding.fromDate)}`
+      return 'Écart'
     case 'statement_gap':
       return 'Écart avec le relevé'
     case 'manual_not_reconciled':

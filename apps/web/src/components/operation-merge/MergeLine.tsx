@@ -20,7 +20,9 @@ export function MergeLine({
     <ItemRow
       leading={leading ?? <MergeDisc operation={operation} side={side} />}
       title={operation.name}
-      subtitle={<span>{mergeNote(side, operation.bookingDate)}</span>}
+      wrapTitle
+      subtitle={mergeNote(side, operation.bookingDate)}
+      wrapSubtitle
       amount={formatCents(operation.amountCents)}
       className="px-0"
     />

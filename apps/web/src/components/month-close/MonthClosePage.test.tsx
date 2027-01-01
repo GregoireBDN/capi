@@ -15,6 +15,8 @@ import { MonthClosePage } from './MonthClosePage'
 
 const api = vi.hoisted(() => ({
   integrityControllerCheck: vi.fn(),
+  transactionMergeControllerPreview: vi.fn(),
+  transactionMergeControllerMerge: vi.fn(),
   monthCloseControllerGet: vi.fn(),
   monthCloseControllerUpdate: vi.fn(),
   monthCloseControllerClose: vi.fn(),
@@ -379,6 +381,7 @@ describe('MonthClosePage', () => {
               asset: null,
               quantity: null,
               readQuantity: null,
+              merge: null,
             },
           ],
         }),
@@ -393,9 +396,112 @@ describe('MonthClosePage', () => {
     expect(
       within(sheet).getByRole('link', { name: /Compte test/ }),
     ).toHaveAttribute('href', `/accounts/${CHECKING_ID}`)
-    expect(sheet).toHaveTextContent('Écart depuis le 5 oct.')
+    expect(sheet).toHaveTextContent('Écart · 5 oct.')
     expect(sheet).toHaveTextContent(text('-5,00 €'))
     expect(sheet).toHaveTextContent('Non vérifié : crypto.')
+  })
+
+  it('merges a planned operation with the bank row picked (#1904)', async () => {
+    const user = userEvent.setup()
+    const operation = (id: string, bookingDate: string) => ({
+      id,
+      name: 'Forfait test',
+      rawLabel: 'PRLV FORFAIT TEST',
+      bookingDate,
+      amountCents: -1234,
+      categoryId: null,
+      categoryName: null,
+      categoryColor: null,
+      categoryIcon: null,
+      sameMerchant: true,
+    })
+    const expected = operation('planned', '2026-10-06')
+    const candidates = [
+      operation('bank-1', '2026-10-05'),
+      operation('bank-2', '2026-10-09'),
+    ]
+    const value = (words: string) => ({
+      text: words,
+      amountCents: null,
+      repaidCents: null,
+      direction: null,
+      color: null,
+      icon: null,
+    })
+    api.integrityControllerCheck.mockImplementation(() =>
+      ok(
+        integrity({
+          checks: integrity().checks.map((check) =>
+            check.key === 'balances'
+              ? { ...check, status: 'findings', count: 1 }
+              : check,
+          ),
+          findings: [
+            {
+              check: 'balances',
+              code: 'manual_not_reconciled',
+              accountId: CHECKING_ID,
+              accountName: 'Compte test',
+              date: '2026-10-06',
+              fromDate: null,
+              amountCents: -1234,
+              transactionId: 'planned',
+              asset: null,
+              quantity: null,
+              readQuantity: null,
+              merge: { expected, candidates },
+            },
+          ],
+        }),
+      ),
+    )
+    api.transactionMergeControllerPreview.mockImplementation(() =>
+      ok({
+        expected,
+        kept: candidates[1],
+        takes: [{ field: 'note', values: [value('Ligne de test')] }],
+        conflicts: [
+          {
+            field: 'category',
+            expected: [value('Télécom')],
+            bank: [value('Divers')],
+          },
+        ],
+        blockedBy: null,
+      }),
+    )
+    api.transactionMergeControllerMerge.mockImplementation(() => ok({}))
+    renderPage()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'À vérifier : 1' }),
+    )
+    await user.click(
+      await screen.findByRole('button', { name: 'Fusionner Forfait test' }),
+    )
+    await user.click(await screen.findByRole('radio', { name: /9 oct/ }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(await screen.findByText('Ligne de test')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Télécom' })).toBeChecked()
+    expect(api.transactionMergeControllerMerge).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('radio', { name: 'Divers' }))
+    await user.click(screen.getByRole('button', { name: 'Fusionner' }))
+    await waitFor(() =>
+      expect(api.transactionMergeControllerMerge).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { id: 'planned' },
+          body: {
+            transactionId: 'bank-2',
+            choices: [{ field: 'category', keep: 'bank' }],
+          },
+        }),
+      ),
+    )
+    // Back on the list, in the same panel.
+    expect(
+      await screen.findByRole('heading', { name: 'À vérifier' }),
+    ).toBeInTheDocument()
   })
 
   it('never holds the review back when the checks fail to load', async () => {

@@ -84,7 +84,7 @@ function Which({
         >
           <MergeIcon className="size-[21px]" />
         </span>
-        <fieldset className="card-surface rounded-card px-3 py-1">
+        <fieldset className="card-surface min-w-0 rounded-card px-3 py-1">
           <legend className="sr-only">Opérations de la banque</legend>
           {candidates.map((bank) => (
             <label

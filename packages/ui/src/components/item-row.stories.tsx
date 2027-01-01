@@ -185,6 +185,26 @@ export const OwnCard: Story = {
   ),
 }
 
+/** `wrapSubtitle`: a short line that keeps the date at its end. */
+export const WrappedSubtitle: Story = {
+  render: () => (
+    <ItemRow
+      variant="card"
+      wrapSubtitle
+      className="w-[13rem]"
+      onClick={() => {}}
+      leading={
+        <IconDisc color="var(--primary)" tone="tint">
+          <ShieldCheckIcon />
+        </IconDisc>
+      }
+      title="Compte"
+      subtitle="Écart avec le relevé · 8 nov."
+      amount="12 €"
+    />
+  ),
+}
+
 /** `wrapTitle`: a setting's name on two lines before it is cut (#1543). */
 export const WrappedTitle: Story = {
   render: () => (

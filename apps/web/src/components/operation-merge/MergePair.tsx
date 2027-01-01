@@ -27,7 +27,7 @@ export function MergePair({
         variant="secondary"
         aria-label={`${MERGE_WORDS.merge} ${expected.name}`}
         iconStart={<MergeIcon />}
-        className="text-primary mt-1 w-full"
+        className="text-primary bg-muted hover:bg-muted/80 mt-1 w-full rounded-full"
         onClick={onMerge}
       >
         {MERGE_WORDS.merge}

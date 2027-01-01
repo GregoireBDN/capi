@@ -187,6 +187,7 @@ const LINE = {
   flexDirection: 'row',
   flexWrap: 'wrap',
   alignItems: 'center',
+  alignContent: 'center',
   justifyContent: 'space-between',
 } as const
 
