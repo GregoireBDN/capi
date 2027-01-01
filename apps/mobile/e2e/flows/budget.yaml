@@ -59,9 +59,15 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Proposer les revenus'
     timeout: 30000
-- tapOn: 'Hors budget.*'
-- extendedWaitUntil:
-    visible: 'Dépensé sans budget'
-    timeout: 30000
-- waitForAnimationToEnd
-- takeScreenshot: budget-7-hors-budget
+# The row is there once something was spent outside a budget: not on the first
+# days of a month.
+- runFlow:
+    when:
+      visible: 'Hors budget.*'
+    commands:
+      - tapOn: 'Hors budget.*'
+      - extendedWaitUntil:
+          visible: 'Dépensé sans budget'
+          timeout: 30000
+      - waitForAnimationToEnd
+      - takeScreenshot: budget-7-hors-budget

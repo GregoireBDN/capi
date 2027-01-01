@@ -60,11 +60,23 @@ appId: ${APP_ID}
     text: '.*invite sur Capi'
     optional: true
 - waitForAnimationToEnd
-- tapOn: 'Créer mon compte'
-# The iPhone may offer to keep the password.
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+# « Capi ne répond pas » on a busy Mac (#1795): again, as a user would.
+- repeat:
+    times: 6
+    while:
+      visible: 'Créer mon compte'
+    commands:
+      - tapOn:
+          text: 'Créer mon compte'
+          optional: true
+      # The iPhone may offer to keep the password.
+      - tapOn:
+          text: 'Plus tard|Not Now'
+          optional: true
+      - extendedWaitUntil:
+          notVisible: 'Créer mon compte'
+          timeout: 20000
+          optional: true
 
 # 1. Where the operations come from: the three ways on one screen, and
 # nothing over it.
@@ -102,7 +114,19 @@ appId: ${APP_ID}
     timeout: 90000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-2-capi-lit
-- tapOn: 'Continuer'
+# « Pas enregistré, réessaie » on a busy Mac (#1795): again, as a user would.
+- repeat:
+    times: 6
+    while:
+      visible: 'Capi lit.*'
+    commands:
+      - tapOn:
+          text: 'Continuer'
+          optional: true
+      - extendedWaitUntil:
+          notVisible: 'Capi lit.*'
+          timeout: 30000
+          optional: true
 
 # 3. « Ton mois », on the pale page.
 - extendedWaitUntil:

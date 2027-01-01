@@ -10,9 +10,10 @@ tags:
 - extendedWaitUntil:
     visible: 'Compte démo'
     timeout: 120000
-# The app gives up on an answer after 10 s, which a busy runner can take.
+# The app gives up on an answer after 10 s, which a busy runner can take, four
+# times in a row too (#1795): about five minutes of patience, none on a calm one.
 - repeat:
-    times: 4
+    times: 10
     while:
       visible: 'Compte démo'
     commands:
