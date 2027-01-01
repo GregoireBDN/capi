@@ -10,7 +10,7 @@ import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '#/app.module'
-import { AUTH_ERRORS } from '#/auth/auth.constants'
+import { AUTH_ERRORS, SIGN_UP_AGAIN_MS } from '#/auth/auth.constants'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { refreshTokensTable } from '#/auth/auth.schema'
 import { webauthnCredentialsTable } from '#/auth/passkeys/passkeys.schema'
@@ -23,6 +23,8 @@ import { THROTTLE_LIMITS } from '#/throttle.config'
 import { TERMS_VERSION } from '#/legal/terms-version'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { instanceClaimTable } from '#/auth/auth.schema'
+import { LOCK_AT_ATTEMPT } from '#/auth/sign-in-lockout'
+import { InvitationSignUpService } from './invitation-sign-up.service'
 import { invitationsTable } from './invitations.schema'
 
 /**
@@ -409,9 +411,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           payload: { email: 'friend@example.test', password: PASSWORD },
         })
         expect(login.statusCode).toBe(200)
-        // Used once: the same code is refused now.
+        // Used once: the same code makes no other account.
         expect(
-          (await accept({ code, name: 'Ami', password: PASSWORD })).statusCode,
+          (await accept({ code, name: 'Ami', password: `${PASSWORD} bis` }))
+            .statusCode,
         ).toBe(400)
         // And no longer listed.
         const list = await call('GET', '/api/invitations', {
@@ -503,8 +506,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         expect(again.body).not.toContain('code=')
         const newCode = lastCodeSentTo('resent@example.test')
         expect(
-          (await accept({ code: newCode, name: 'Ami', password: PASSWORD }))
-            .statusCode,
+          (
+            await accept({
+              code: newCode,
+              name: 'Ami',
+              password: `${PASSWORD} bis`,
+            })
+          ).statusCode,
         ).toBe(201)
         await check(newCode)
 
@@ -526,6 +534,91 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           statuses.push(res.statusCode)
         }
         expect(statuses.at(-1)).toBe(429)
+      })
+    })
+  })
+
+  describe('the same sign-up sent again, its answer lost (#1916)', () => {
+    const SAME = { name: 'Ami', password: PASSWORD }
+
+    it('gets into the account just made, without making another', async () => {
+      await inWorld(async (world) => {
+        const { code } = await invite(world)
+        const { length: before } = await world.tx.select().from(usersTable)
+        expect((await accept({ code, ...SAME })).statusCode).toBe(201)
+        const again = await accept({ code, ...SAME })
+        expect(again.statusCode, again.body).toBe(201)
+        const cookie = again.cookies
+          .map((c) => `${c.name}=${c.value}`)
+          .join('; ')
+        const me = await call('GET', '/api/auth/me', { cookie })
+        expect(me.json()).toMatchObject({ email: 'friend@example.test' })
+        // Its data key too: the text it writes is not locked (#745).
+        expect(again.cookies.map((c) => c.name)).toContain('data_key')
+        expect(welcomed).toHaveLength(1)
+        expect(await world.tx.select().from(usersTable)).toHaveLength(before)
+      })
+    })
+
+    it('opens nothing to whoever holds the link without the password', async () => {
+      await inWorld(async (world) => {
+        const { code } = await invite(world)
+        await accept({ code, ...SAME })
+        const wrong = await accept({
+          code,
+          ...SAME,
+          password: `${PASSWORD} bis`,
+        })
+        const unknown = await accept({ code: 'pas-un-vrai-code', ...SAME })
+        expect(wrong.statusCode).toBe(400)
+        expect(wrong.cookies).toEqual([])
+        const message = (res: typeof wrong) =>
+          res.json<{ message: unknown }>().message
+        expect(message(wrong)).toEqual(message(unknown))
+        // Looking at the code shows nothing of the account either.
+        const preview = await call('POST', '/api/auth/invitation', {
+          payload: { code },
+        })
+        expect(preview.statusCode).toBe(400)
+      })
+    })
+
+    it('is under the lockout of the sign-in (#565)', async () => {
+      await inWorld(async (world) => {
+        const { code } = await invite(world)
+        await accept({ code, ...SAME })
+        const statuses: number[] = []
+        for (let i = 0; i < LOCK_AT_ATTEMPT; i++) {
+          const password = `mauvais mot de passe ${i}`
+          statuses.push((await accept({ code, ...SAME, password })).statusCode)
+        }
+        expect(statuses).toContain(429)
+        // Even the right password waits then.
+        expect((await accept({ code, ...SAME })).statusCode).toBe(429)
+      })
+    })
+
+    it('stops after the first minutes, and for a suspended account', async () => {
+      await inWorld(async (world) => {
+        const { code } = await invite(world)
+        await accept({ code, ...SAME })
+        const friend = eq(usersTable.email, 'friend@example.test')
+        await world.tx
+          .update(usersTable)
+          .set({ disabledAt: new Date() })
+          .where(friend)
+        expect((await accept({ code, ...SAME })).statusCode).toBe(400)
+        await world.tx
+          .update(usersTable)
+          .set({ disabledAt: null })
+          .where(friend)
+        expect((await accept({ code, ...SAME })).statusCode).toBe(201)
+        const later = new Date(Date.now() + SIGN_UP_AGAIN_MS)
+        await expect(
+          app
+            .get(InvitationSignUpService, { strict: false })
+            .accept({ code, ...SAME }, undefined, later),
+        ).rejects.toThrow(AUTH_ERRORS.INVALID_INVITATION)
       })
     })
   })
@@ -623,9 +716,12 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         expect((await verify(cookie)).statusCode).toBe(200)
         expect((await read()).emailVerifiedAt).not.toBeNull()
         expect((await accounts()).statusCode).toBe(200)
-        // Used once.
+        // Used once: only the same address gets in again (#1916).
         const again = { code, ...guest, email: 'autre@example.test' }
         expect((await accept(again)).statusCode).toBe(400)
+        expect((await accept({ code, ...guest })).statusCode).toBe(400)
+        const same = { code, ...guest, email: EMAIL.toUpperCase() }
+        expect((await accept(same)).statusCode).toBe(201)
       })
     })
 

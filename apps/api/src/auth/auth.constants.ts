@@ -32,6 +32,11 @@ export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000
 /** An invitation link works for 7 days (#546); resending makes a new one. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 /**
+ * How long after an account was made the same sign-up may be sent again and
+ * get in (#1916): its first answer was lost on the way.
+ */
+export const SIGN_UP_AGAIN_MS = 15 * 60 * 1000
+/**
  * An invitation never accepted goes by itself this many days after its code
  * expired (#759): the invited user, and the invitation with it.
  */

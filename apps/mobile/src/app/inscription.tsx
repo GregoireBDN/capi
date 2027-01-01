@@ -1,3 +1,4 @@
+import { signUpRefused } from '@capi/shared/sign-up-refusal'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Link2 } from 'lucide-react-native'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -67,7 +68,7 @@ export default function SignUp() {
       })
       haptic.open()
       setFound({ code, invitation: data })
-    }, 'Lien expiré : demande une nouvelle invitation')
+    }, signUpRefused(false))
 
   // Also when the link is tapped while this page is already open.
   const arrive = useEffectEvent((from: string) => {

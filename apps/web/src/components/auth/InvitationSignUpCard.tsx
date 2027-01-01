@@ -3,6 +3,7 @@ import {
   isBreachedPassword,
   PASSWORD_MIN_LENGTH,
 } from '@capi/shared/password'
+import { HAVE_ACCOUNT, signUpRefused } from '@capi/shared/sign-up-refusal'
 import {
   Alert,
   AlertAction,
@@ -15,7 +16,7 @@ import {
   PasswordInput,
 } from '@capi/ui'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -27,7 +28,7 @@ import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
 import { useHydrated } from '#/lib/use-hydrated'
 import { welcomeAfterEmail } from '#/lib/welcome-resume'
-import { AuthFrame, AuthPanel } from './AuthFrame'
+import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import { invitationSchema } from './auth.schemas'
 import type { InvitationValues } from './auth.schemas'
 import { forgetInvitationCode } from './invitation-link'
@@ -50,6 +51,7 @@ export function InvitationSignUpCard({
   const { refresh } = useAuth()
   const hydrated = useHydrated()
   const [error, setError] = useState<string | null>(null)
+  const [linkRefused, setLinkRefused] = useState(false)
 
   const form = useForm<InvitationValues>({
     resolver: zodResolver(invitationSchema),
@@ -59,6 +61,7 @@ export function InvitationSignUpCard({
 
   async function onSubmit(values: InvitationValues) {
     setError(null)
+    setLinkRefused(false)
     const res = await invitationSignUpControllerAccept({
       body: {
         code,
@@ -73,11 +76,8 @@ export function InvitationSignUpCard({
       return
     }
     if (!res?.response?.ok) {
-      setError(
-        res && isRateLimited(res.response)
-          ? rateLimitMessage(res.response)
-          : refusedMessage(ownEmail),
-      )
+      setError(failureMessage(res?.response, ownEmail))
+      setLinkRefused(res?.response?.status === 400)
       return
     }
     forgetInvitationCode()
@@ -145,6 +145,16 @@ export function InvitationSignUpCard({
           >
             Créer mon compte
           </Button>
+          {linkRefused && (
+            <AuthFooter>
+              <Link
+                to={ROUTES.auth}
+                className="text-primary touch-hitbox font-medium"
+              >
+                {HAVE_ACCOUNT}
+              </Link>
+            </AuthFooter>
+          )}
         </form>
       </AuthPanel>
       <LegalLinks consent />
@@ -176,10 +186,12 @@ function InvitedAddress({ email }: { email: string }) {
 }
 
 /**
- * The API gives one answer for a spent link and a used address, so nobody
- * can ask which addresses have an account: the sentence says both.
+ * Why the account was not made. No answer is not a refusal (#1916): the same
+ * try, sent again, gets in.
  */
-const refusedMessage = (ownEmail: boolean) =>
-  ownEmail
-    ? 'Le compte n’a pas pu être créé : cet email a déjà un compte, ou le lien a expiré.'
-    : 'Le compte n’a pas pu être créé. Le lien a peut-être expiré : demande-en un nouveau.'
+function failureMessage(response: Response | undefined, ownEmail: boolean) {
+  if (!response) return 'Pas de connexion, réessaie'
+  if (isRateLimited(response)) return rateLimitMessage(response)
+  if (response.status >= 500) return 'Capi ne répond pas, réessaie'
+  return signUpRefused(ownEmail)
+}
