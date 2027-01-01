@@ -1147,11 +1147,13 @@ describe('AccountDetailPage', () => {
       expect(text((await detailRow('Clé de répartition')).textContent)).toBe(
         'Clé de répartition20 % mis de côté',
       )
-      // One bar for the whole balance, none on the rows.
+      // One gauge for the whole balance, no bar on the rows.
       const section = screen.getByRole('region', { name: 'Enveloppes' })
-      expect(
-        text(within(section).getByRole('img').getAttribute('aria-label')),
-      ).toBe('Vacances 100 €, Libre 1 443 €')
+      const gauge = within(section).getByRole('group')
+      expect(text(gauge.getAttribute('aria-label'))).toBe(
+        'Vacances 100 €, Libre 1 443 €',
+      )
+      expect(text(gauge.textContent)).toBe('Libre1 443 €')
       expect(within(section).queryByRole('meter')).toBeNull()
       const names = screen
         .getAllByRole('heading', { level: 2 })

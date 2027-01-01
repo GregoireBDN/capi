@@ -21,13 +21,14 @@ describe('an account’s envelopes', () => {
     const trip = { name: 'Vacances', amountCents: 250_00 }
     const empty = { name: 'Vide', amountCents: 0 }
     const split = balanceSplit({
-      envelopes: [trip, empty],
+      envelopes: [empty, trip],
       freeCents: 750_00,
     })
     expect(split?.parts).toEqual([
-      { envelope: trip, cents: 250_00 },
-      { envelope: null, cents: 750_00 },
+      { envelope: trip, index: 1, cents: 250_00 },
+      { envelope: null, index: 2, cents: 750_00 },
     ])
+    expect(split?.freeCents).toBe(750_00)
     expect(split?.label).toBe(
       `Vacances ${formatWholeEuros(250_00)}, Libre ${formatWholeEuros(750_00)}`,
     )

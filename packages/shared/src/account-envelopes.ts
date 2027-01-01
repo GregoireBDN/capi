@@ -25,26 +25,35 @@ interface BalanceSplit<T> {
 }
 
 /**
- * The one bar over an account's envelopes (the owner, 2027-01-01, in place
- * of a bar on each row): a part per envelope holding something, then
- * « Libre » (`null`), and its words for a reader. None while there is
- * nothing to compare.
+ * The gauge over an account's envelopes (the owner's « La jauge »,
+ * 2027-01-01, in place of a bar on each row): a part per envelope holding
+ * something, then « Libre » (`null`), what is free, and its words for a
+ * reader. None while there is nothing to compare.
  */
 export function balanceSplit<T extends { name: string; amountCents: number }>({
   envelopes,
   freeCents,
 }: BalanceSplit<T>): {
-  parts: { envelope: T | null; cents: number }[]
+  parts: { envelope: T | null; index: number; cents: number }[]
+  freeCents: number
   label: string
 } | null {
   const held = envelopes
-    .filter((envelope) => envelope.amountCents > 0)
-    .map((envelope) => ({ envelope, cents: envelope.amountCents }))
+    // Its place in the list, so its arc has its row's shade.
+    .map((envelope, index) => ({
+      envelope,
+      index,
+      cents: envelope.amountCents,
+    }))
+    .filter((part) => part.cents > 0)
   if (held.length === 0 || freeCents === null) return null
   const parts =
-    freeCents > 0 ? [...held, { envelope: null, cents: freeCents }] : held
+    freeCents > 0
+      ? [...held, { envelope: null, index: envelopes.length, cents: freeCents }]
+      : held
   return {
     parts,
+    freeCents,
     label: parts
       .map((p) => `${p.envelope?.name ?? 'Libre'} ${formatWholeEuros(p.cents)}`)
       .join(', '),

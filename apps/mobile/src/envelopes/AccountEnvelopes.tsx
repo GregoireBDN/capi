@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { ArrowLeftRight, TriangleAlert, Wallet } from 'lucide-react-native'
 import { View } from 'react-native'
-import { balanceSplit } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -16,26 +15,32 @@ import { PalePill } from '#/ui/PalePill'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
+import { EnvelopesGauge, freeArc, shadeColor } from './EnvelopesGauge'
 import { accountEnvelopesQuery } from './queries'
 
-/** « Libre »: a wallet, muted. */
-export function FreeDisc() {
+/** « Libre »: a wallet, muted; `solid` as on the gauge beside it. */
+export function FreeDisc({ solid = false }: { solid?: boolean }) {
   const theme = useTheme()
-  return <Disc icon={Wallet} color={theme.muted} />
+  if (!solid) return <Disc icon={Wallet} color={theme.muted} />
+  const { color, ink } = freeArc(theme)
+  return <Disc icon={Wallet} solid color={color} glyph={ink} />
 }
 
+/** `solid` as on the gauge beside it: white on its arc's colour (the owner, 2027-01-01). */
 export function EnvelopeDisc({
   envelope,
+  solid,
 }: {
   envelope: { icon: string | null; color: string | null }
+  solid?: string
 }) {
   const theme = useTheme()
   return (
     <Disc
       icon={categoryIcon(envelope.icon ?? 'piggy-bank')}
-      color={envelope.color ?? theme.primary}
+      color={solid ?? envelope.color ?? theme.primary}
+      solid={solid !== undefined}
     />
   )
 }
@@ -44,8 +49,8 @@ type Panel = '/deplacer' | '/reduire' | '/nouvelle-enveloppe'
 
 /**
  * An account's envelopes (#428; « E », the owner 2026-12-18), on its page:
- * the warning when the balance is under its envelopes, the balance as one
- * bar, a card per envelope with its amount, « Libre » last, « Déplacer » and
+ * the warning when the balance is under its envelopes, the balance as
+ * one gauge, a card per envelope with its amount, « Libre » last, « Déplacer » and
  * « Ajouter » beside the title as on the web. Nothing while the module is
  * off; an archived account only shows. The split key is a row of « Plus
  * d’informations » (`SplitKeyRow`, #1547).
@@ -167,33 +172,22 @@ function Shortfall({
   )
 }
 
-/**
- * The balance as one thick bar cut between the envelopes (the owner,
- * 2027-01-01, in place of a bar on each row), then a card per envelope,
- * « Libre » last: name and amount.
- */
+/** The gauge, then a card per envelope, « Libre » last: name and amount. */
 function Amounts({ data }: { data: AccountEnvelopesDto }) {
   const theme = useTheme()
-  const balance = balanceSplit(data)
   return (
     <>
-      {balance && (
-        <SplitBar
-          label={balance.label}
-          height={33}
-          parts={balance.parts.map(({ envelope, cents }) => ({
-            key: envelope?.envelopeId ?? 'free',
-            value: cents,
-            color: envelope ? (envelope.color ?? theme.primary) : theme.muted,
-            fill: envelope ? 'solid' : 'pale',
-          }))}
-        />
-      )}
-      {data.envelopes.map((envelope) => (
+      <EnvelopesGauge data={data} />
+      {data.envelopes.map((envelope, index) => (
         <Row
           key={envelope.envelopeId}
           card
-          leading={<EnvelopeDisc envelope={envelope} />}
+          leading={
+            <EnvelopeDisc
+              envelope={envelope}
+              solid={shadeColor(index, theme)}
+            />
+          }
           title={envelope.name}
           amount={formatCents(envelope.amountCents)}
           // No ›, as on the web: the amounts line up with « Libre »'s.
@@ -206,7 +200,7 @@ function Amounts({ data }: { data: AccountEnvelopesDto }) {
       ))}
       <Row
         card
-        leading={<FreeDisc />}
+        leading={<FreeDisc solid />}
         title="Libre"
         amount={data.freeCents === null ? '—' : formatCents(data.freeCents)}
       />

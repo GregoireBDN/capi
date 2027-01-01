@@ -1,4 +1,4 @@
-import { Button, cn, Skeleton, SplitBar } from '@capi/ui'
+import { Button, cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftRightIcon, TriangleAlertIcon } from 'lucide-react'
@@ -9,8 +9,8 @@ import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
-import { balanceSplit } from '@capi/shared/account-envelopes'
-import { envelopeColor, FREE_COLOR } from './colors'
+import { shadeColor } from './colors'
+import { EnvelopesGauge } from './EnvelopesGauge'
 import { MoveSheet } from './MoveSheet'
 import { accountEnvelopesQuery } from './queries'
 import { ReduceSheet } from './ReduceSheet'
@@ -78,7 +78,6 @@ function AccountEnvelopesCard({
   if (split.isError) return null
   const data = split.data
   const envelopes = data.envelopes
-  const balance = balanceSplit(data)
 
   return (
     <>
@@ -89,9 +88,8 @@ function AccountEnvelopesCard({
         />
       )}
 
-      {/* One thick bar for the whole balance, none on the rows (the owner,
-          2027-01-01: « une progress bar commune », « épaisse »), then one
-          card per envelope, « Libre » the last (2026-12-18: « une carte par
+      {/* One gauge for the whole balance, no bar on the rows (the owner,
+          2027-01-01), then one card per envelope, « Libre » the last (2026-12-18: « une carte par
           élément », « Nouvelle enveloppe, c'est un bouton »). */}
       <section
         aria-labelledby={`envelopes-${accountId}`}
@@ -119,34 +117,30 @@ function AccountEnvelopesCard({
             )
           }
         />
-        {balance && (
-          <SplitBar
-            label={balance.label}
-            className="mb-2 h-6"
-            parts={balance.parts.map(({ envelope, cents }) => ({
-              key: envelope?.envelopeId ?? 'free',
-              value: cents,
-              color: envelope ? envelopeColor(envelope) : FREE_COLOR,
-              fill: envelope ? 'solid' : 'pale',
-            }))}
-          />
-        )}
+        <EnvelopesGauge data={data} />
         <ul className="space-y-2" aria-label="Répartition du solde">
-          {envelopes.map((e) => (
+          {envelopes.map((e, index) => (
             <li key={e.envelopeId}>
               <Link
                 to={ROUTES.envelope}
                 params={{ envelopeId: e.envelopeId }}
-                className="card-surface focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 rounded-card px-3 py-2.5 outline-none focus-visible:ring-[3px]"
+                className="card-surface focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 rounded-card px-3 py-2.5 max-[360px]:gap-2 max-[360px]:px-2.5 outline-none focus-visible:ring-[3px]"
               >
-                {/* No disc on the narrowest phones: the name keeps its room. */}
-                <EnvelopeAvatar envelope={e} className="max-[360px]:hidden" />
+                {/* Drawn as its arc; smaller on the narrowest phones. */}
+                <EnvelopeAvatar
+                  envelope={e}
+                  solid={shadeColor(index)}
+                  className="max-[360px]:size-7 max-[360px]:[&_svg]:size-3.5"
+                />
                 <AmountLine name={e.name} cents={e.amountCents} />
               </Link>
             </li>
           ))}
-          <li className="card-surface flex min-h-16 items-center gap-3 rounded-card px-3 py-2.5">
-            <FreeAvatar className="max-[360px]:hidden" />
+          <li className="card-surface flex min-h-16 items-center gap-3 rounded-card px-3 py-2.5 max-[360px]:gap-2 max-[360px]:px-2.5">
+            <FreeAvatar
+              solid
+              className="max-[360px]:size-7 max-[360px]:[&_svg]:size-3.5"
+            />
             <AmountLine name="Libre" cents={data.freeCents} />
           </li>
         </ul>
@@ -175,11 +169,11 @@ function AccountEnvelopesCard({
   )
 }
 
-/** A card's name and amount on a line; the one bar is over the list. */
+/** A card's name and amount on a line. */
 function AmountLine({ name, cents }: { name: string; cents: number | null }) {
   return (
-    <span className="flex min-w-0 flex-1 items-baseline justify-between gap-2 text-sm">
-      <span className="line-clamp-2 min-w-0 leading-tight font-medium break-normal">
+    <span className="flex min-w-0 flex-1 items-baseline justify-between gap-2 text-sm max-[360px]:gap-1.5 max-[360px]:text-[0.8rem]">
+      <span className="line-clamp-2 min-w-0 leading-tight font-medium break-words">
         {name}
       </span>
       <span
