@@ -443,13 +443,11 @@ export async function settleManualExpenses(
   {
     replaced,
     present,
-    decisions,
-    declined,
+    answers,
   }: {
     replaced: Replaced
     present: ReadonlySet<string>
-    decisions: readonly ExpectedDecisionDto[]
-    declined: readonly DeclinedDecisionDto[]
+    answers: Pick<CommitImportDto, 'expectedDecisions' | 'declinedDecisions'>
   },
 ): Promise<void> {
   const replacedIds = new Set([...replaced.values()].map((m) => m.id))
@@ -459,7 +457,7 @@ export async function settleManualExpenses(
     await decideMissing(
       tx,
       { start, end, manual },
-      { replacedIds, present, decisions },
+      { replacedIds, present, decisions: answers.expectedDecisions ?? [] },
     )
   }
   if (replacedIds.size > 0) {
@@ -475,7 +473,7 @@ export async function settleManualExpenses(
   if (!start || !end) return
   const unmatched = unmatchedInPeriod(manual, replacedIds, start, end)
   const doubted = unmatched.filter(maybeDeclined).map((m) => m.id)
-  await decideDeclined(tx, doubted, declined)
+  await decideDeclined(tx, doubted, answers.declinedDecisions ?? [])
   await flagForReview(
     tx,
     unmatched

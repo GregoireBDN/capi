@@ -288,11 +288,24 @@ export async function restoreAbsorbedManual(
 }
 
 /**
+ * What undoing the import puts back, before its rows are deleted: the
+ * manual transactions they absorbed (how many), and no question left by it.
+ */
+export async function putBack(
+  tx: Tx,
+  record: Pick<SelectImport, 'id' | 'accountId' | 'periodStart' | 'periodEnd'>,
+): Promise<number> {
+  const restored = await restoreAbsorbedManual(tx, record.id)
+  await forgetAbsences(tx, record)
+  return restored
+}
+
+/**
  * Without the statement, nothing says any more that a captured payment of
  * its days is absent from the bank (#1865): the question goes with it, and
  * comes back with the next statement. An answer given stays.
  */
-export async function forgetAbsences(
+async function forgetAbsences(
   tx: Tx,
   record: Pick<SelectImport, 'accountId' | 'periodStart' | 'periodEnd'>,
 ): Promise<void> {
