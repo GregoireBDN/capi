@@ -1,7 +1,7 @@
 import { CheckIcon, FlagIcon, GripVerticalIcon, PlusIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
-import { EnvelopeIcon, envelopeColor } from '#/components/envelopes'
+import { EnvelopeIcon, ENVELOPE_COLOR } from '#/components/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
@@ -111,7 +111,7 @@ function ReserveRow({
   handled: boolean
   onClick: () => void
 }) {
-  const color = envelopeColor(reserve)
+  const color = ENVELOPE_COLOR
   const ratio = fillRatio(reserve)
   const full = reserve.monthsToFull === 0
   const when = reserve.fullMonth ? fullText(reserve, currentMonth) : null

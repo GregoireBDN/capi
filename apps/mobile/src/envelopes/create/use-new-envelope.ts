@@ -11,7 +11,6 @@ import {
 import type { When } from '@capi/shared/envelope-steps'
 import { likelySource } from '@capi/shared/envelopes'
 import type { EnvelopeTemplate } from '@capi/shared/envelopes'
-import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import type { CreateEnvelopeDto } from '#/api/types.gen'
 import { categoriesQuery } from '#/lib/queries'
 import { useFree } from '../sources'
@@ -85,11 +84,9 @@ export function useNewEnvelope(accountId?: string) {
     const found = categories.find((category) => category.slug === slug)
     return found ? [found] : []
   })
-  const color = draft.template?.color ?? DEFAULT_CATEGORY_COLOR
   const body: CreateEnvelopeDto = {
     name: draft.name.trim(),
     icon: draft.icon,
-    color,
     targetCents,
     dueDate,
     categoryIds: paysFor.map((category) => category.id),
@@ -105,7 +102,6 @@ export function useNewEnvelope(accountId?: string) {
       setDraft((current) => ({ ...current, ...patch })),
     steps: stepsOf(draft.noTarget),
     errors: stepErrors(answers, today),
-    color,
     targetCents,
     dueDate,
     monthlyFor: (due: string) => monthlyNeed(answers, today, due),

@@ -12,7 +12,7 @@ import { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
 import { freeShare } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
-import { envelopeColor, FREE_COLOR } from './colors'
+import { ENVELOPE_COLOR, FREE_COLOR } from './colors'
 import { MoveSheet } from './MoveSheet'
 import { accountEnvelopesQuery, envelopesQuery } from './queries'
 import { ReduceSheet } from './ReduceSheet'
@@ -137,7 +137,7 @@ function AccountEnvelopesCard({
                   name={e.name}
                   cents={e.amountCents}
                   share={e.shareOfBalance}
-                  color={envelopeColor(e)}
+                  color={ENVELOPE_COLOR}
                 />
               </Link>
             </li>

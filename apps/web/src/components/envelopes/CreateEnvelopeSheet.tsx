@@ -38,8 +38,8 @@ import {
   parseEurosToCents,
 } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
-import { IconOrFlagPicker  } from '#/components/categories'
-import type {EnvelopeIconKey} from '#/components/categories';
+import { IconOrFlagPicker } from '#/components/categories'
+import type { EnvelopeIconKey } from '#/components/categories'
 import { currentDay } from '@capi/shared/calendar'
 import {
   formatCalendarDate,
@@ -52,7 +52,7 @@ import { AccountChoice } from './AccountChoice'
 import { ChoiceList } from '#/components/shared'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { addMonthsTo, ENVELOPE_TEMPLATES } from '@capi/shared/envelopes'
-import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
+import { ENVELOPE_COLOR } from './colors'
 import type { EnvelopeTemplate } from '@capi/shared/envelopes'
 import {
   accountEnvelopesQuery,
@@ -76,7 +76,7 @@ import { StepFrame, StepFrameBody } from '#/components/sheets'
 
 /**
  * « Nouvelle enveloppe » (#428, « B. Modèle d'abord »), six screens with
- * Suivant / Retour: a template (it fills in the icon, colour and
+ * Suivant / Retour: a template (it fills in the icon and
  * categories), the name and icon, the target (or none), the due date (or
  * none) with what it means per month, what to set aside from each bank
  * account's « libre » (the money does not move), then a recap whose lines
@@ -144,7 +144,6 @@ export function CreateEnvelopeSheet({
     banks.map((a, i) => [a.id, Math.max(0, splits[i]?.data?.freeCents ?? 0)]),
   )
 
-  const color = template?.color ?? DEFAULT_CATEGORY_COLOR
   const targetCents = noTarget ? null : parseEurosToCents(target)
   const dueDate = dueDateOf(when, date, today)
   // « Déjà de côté ? » (#430): one amount, on the account it was started from,
@@ -188,7 +187,6 @@ export function CreateEnvelopeSheet({
       createEnvelope({
         name: name.trim(),
         icon,
-        color,
         targetCents,
         dueDate,
         categoryIds,
@@ -255,7 +253,7 @@ export function CreateEnvelopeSheet({
       body = (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <EnvelopeAvatar envelope={{ icon, color }} size="lg" />
+            <EnvelopeAvatar envelope={{ icon }} size="lg" />
             <Field className="flex-1" data-invalid={tried && !!error}>
               <FieldLabel htmlFor={`${id}-name`} className="sr-only">
                 Nom
@@ -275,7 +273,7 @@ export function CreateEnvelopeSheet({
           <IconOrFlagPicker
             template={template}
             value={icon}
-            color={color}
+            color={ENVELOPE_COLOR}
             onChange={setIcon}
           />
         </div>
@@ -452,7 +450,7 @@ export function CreateEnvelopeSheet({
         <ul className="card-surface rounded-card space-y-1 py-1">
           <RecapRow label="Nom" onEdit={() => setStep('name')}>
             <span className="flex items-center gap-2">
-              <EnvelopeAvatar envelope={{ icon, color }} size="sm" />
+              <EnvelopeAvatar envelope={{ icon }} size="sm" />
               {name.trim()}
             </span>
           </RecapRow>

@@ -229,11 +229,11 @@ function Envelopes({ widget, onChange, onDragging }: Props) {
         onDragging={onDragging}
         items={(data ?? [])
           .filter((envelope) => !envelope.archived)
-          .map(({ id, name, icon, color }) => ({
+          .map(({ id, name, icon }) => ({
             id,
             name,
             icon: categoryIcon(icon ?? 'piggy-bank'),
-            color,
+            color: null,
           }))}
       />
     </Part>

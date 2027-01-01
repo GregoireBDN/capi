@@ -44,8 +44,8 @@ export function IdentityCard({
   onChange: (part: { name?: string; icon?: CategoryIcon }) => void
   /** An envelope's badge may be a country's flag. */
   onFlag?: (icon: FlagIconKey) => void
-  /** « Couleur ». */
-  onColor: () => void
+  /** « Couleur »; without it the colour is not a choice (an envelope's). */
+  onColor?: () => void
   /** More lines of the same card. */
   children?: ReactNode
 }) {
@@ -70,13 +70,15 @@ export function IdentityCard({
           error={error}
           onChange={(name) => onChange({ name })}
         />
-        <SettingRow
-          icon={PaletteIcon}
-          color={value.color}
-          label="Couleur"
-          value={colorName(value.color)}
-          onClick={onColor}
-        />
+        {onColor && (
+          <SettingRow
+            icon={PaletteIcon}
+            color={value.color}
+            label="Couleur"
+            value={colorName(value.color)}
+            onClick={onColor}
+          />
+        )}
         {children}
       </div>
     </>

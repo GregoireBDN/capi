@@ -18,8 +18,8 @@ import {
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet } from './EstimateLineSheet'
 import { dueText, heroCents, pagePlanText } from '@capi/shared/envelopes'
-import { envelopeColor } from './colors'
-import { EnvelopeProgress } from './EstimateProgress'
+import { ENVELOPE_COLOR } from './colors'
+import { EnvelopeProgress } from './EnvelopeProgress'
 import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
 import { envelopeQuery } from './queries'
@@ -28,7 +28,7 @@ const BACK = { label: 'Réserves', to: ROUTES.reserves } as const
 
 /**
  * An envelope's page (#428; « A · Barre parlante », #1095): the total over
- * its target with a talk bar in its colour and what it takes per month, « Ajouter », « Retirer » and
+ * its target with a talk bar in blue and what it takes per month, « Ajouter », « Retirer » and
  * « Modifier »; then « Où est l’argent », one card per account, in one
  * column (E, #1095).
  */
@@ -65,7 +65,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
     )
   }
   const envelope = detail.data
-  const color = envelopeColor(envelope)
+  const color = ENVELOPE_COLOR
   const plan = pagePlanText(envelope)
   const hasMonthly =
     envelope.plan.requiredMonthlyCents !== null &&
@@ -78,7 +78,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         title={envelope.name}
         compactTitle
         back={BACK}
-        // Its icon on a tile of its colour, the way back (the owner,
+        // Its icon on a tile of blue, the way back (the owner,
         // #1095: at the level of the Réserves piggy bank).
         leading={
           <PageTile
@@ -125,7 +125,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
             />
           }
         >
-          <EnvelopeProgress envelope={envelope} color={color} />
+          <EnvelopeProgress envelope={envelope} />
           <MonthlyEffort envelope={envelope} color={color} />
           {plan && !hasMonthly && (
             <p className="bg-muted w-fit rounded-full px-3 py-1 text-sm font-medium">

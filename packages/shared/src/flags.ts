@@ -25,10 +25,6 @@ export function flagOf(icon: string | null | undefined): FlagCode | null {
 
 export const flagIcon = (code: FlagCode): FlagIconKey => `${PREFIX}${code}`
 
-/** The icon under the colours to choose: a flag would cover them. */
-export const colorIcon = <TIcon extends string>(icon: TIcon) =>
-  flagOf(icon) ? 'plane' : icon
-
 /** Without accents, hyphens nor typographic apostrophes: « cote d'ivoire ». */
 const plain = (text: string) =>
   text

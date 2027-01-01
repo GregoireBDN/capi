@@ -44,7 +44,7 @@ export function Lane({
   onPress: () => void
 }) {
   const theme = useTheme()
-  const color = reserve.color ?? theme.primary
+  const color = theme.primary
   const full = reserve.monthsToFull === 0
   const part = monthPart(reserve)
   const arrives =

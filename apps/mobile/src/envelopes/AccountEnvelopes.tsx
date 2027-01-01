@@ -35,14 +35,17 @@ export function FreeDisc() {
 
 export function EnvelopeDisc({
   envelope,
+  color,
 }: {
-  envelope: { icon: string | null; color: string | null }
+  envelope: { icon: string | null }
+  /** Its shade, beside a bar that several envelopes share. */
+  color?: string
 }) {
   const theme = useTheme()
   return (
     <Disc
       icon={categoryIcon(envelope.icon ?? 'piggy-bank')}
-      color={envelope.color ?? theme.primary}
+      color={color ?? theme.primary}
     />
   )
 }
@@ -202,7 +205,7 @@ function Shares({ data }: { data: AccountEnvelopesDto }) {
                 valueText={formatBasisPoints(envelope.shareOfBalance)}
                 value={envelope.shareOfBalance}
                 max={FULL_BP}
-                color={envelope.color ?? theme.primary}
+                color={theme.primary}
               />
             )
           }

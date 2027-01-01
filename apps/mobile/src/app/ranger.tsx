@@ -21,6 +21,7 @@ import type { OfferItem } from '@capi/shared/offers'
 import type { EnvelopeOfferDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { PanelPage } from '#/ui/PanelPage'
 import { EnvelopeDisc, FreeDisc } from '#/envelopes/AccountEnvelopes'
+import { shadeColor } from '#/envelopes/badge'
 import { useAccountName } from '#/envelopes/Offers'
 import { PanelNote } from '#/ui/PanelNote'
 import {
@@ -122,21 +123,29 @@ function Range({
           height={14}
           total={amount}
           label={`${formatWholeEuros(total)} rangés sur ${formatWholeEuros(amount)}`}
-          parts={shares.map(({ envelopeId, amountCents }) => ({
+          parts={shares.map(({ envelopeId, amountCents }, place) => ({
             key: envelopeId,
             value: amountCents,
-            color: byId.get(envelopeId)?.color ?? theme.primary,
+            color: shadeColor(place, theme),
           }))}
         />
         <Card style={{ padding: 6 }}>
           {choices.map((envelope) => {
             const cents = parts.get(envelope.id)
             const limit = partLimit(item, parts, envelope.id)
+            const place = shares.findIndex(
+              (share) => share.envelopeId === envelope.id,
+            )
             return (
               <StepRow
                 key={envelope.id}
                 stacked
-                disc={<EnvelopeDisc envelope={envelope} />}
+                disc={
+                  <EnvelopeDisc
+                    envelope={envelope}
+                    color={place < 0 ? undefined : shadeColor(place, theme)}
+                  />
+                }
                 name={envelope.name}
                 note={incoming ? undefined : `${formatCents(limit)} au plus`}
                 value={cents === undefined ? '—' : formatCents(cents)}

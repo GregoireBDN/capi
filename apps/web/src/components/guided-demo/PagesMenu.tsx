@@ -126,7 +126,7 @@ export function Owed() {
  */
 export function Envelopes() {
   const { scene } = useStage()
-  const { label, color, targetCents, monthCents, months, lines } = DEMO_ENVELOPE
+  const { label, targetCents, monthCents, months, lines } = DEMO_ENVELOPE
   const aside = scene.months * monthCents
   return (
     <>
@@ -134,7 +134,7 @@ export function Envelopes() {
       {!scene.made && <Label>Rien de côté pour l’instant</Label>}
       {scene.made && (
         <Card className="demo-pops px-[18px] py-[16px] group-data-tight/demo:py-[12px]">
-          <div style={inColor(color)}>
+          <div style={inColor('var(--primary)')}>
             <p className="mb-[12px] flex items-baseline justify-between text-[20px] font-semibold">
               {label}
               <span className="text-muted-foreground text-[16.5px] font-normal tabular-nums">

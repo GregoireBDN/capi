@@ -4,7 +4,6 @@ import { centsToInput, parseEurosToCents } from './amounts'
 export interface EditedEnvelope {
   name: string
   icon: string | null
-  color: string | null
   targetCents: number | null
   dueDate: string | null
   categoryIds: string[]
@@ -14,7 +13,6 @@ export interface EditedEnvelope {
 export interface EditorBody {
   name: string
   icon: string
-  color: string | null
   targetCents?: number | null
   dueDate: string | null
   categoryIds: string[]
@@ -24,8 +22,6 @@ export interface EditorBody {
 export interface EditorDraft {
   name: string
   icon: string
-  /** `#rrggbb`, or null for the app's own. */
-  color: string | null
   /** As typed; empty for no target. */
   target: string
   dueDate: string | null
@@ -36,7 +32,6 @@ export function editorDraft(envelope: EditedEnvelope): EditorDraft {
   return {
     name: envelope.name,
     icon: envelope.icon ?? 'piggy-bank',
-    color: envelope.color,
     target:
       envelope.targetCents === null ? '' : centsToInput(envelope.targetCents),
     dueDate: envelope.dueDate,
@@ -68,7 +63,6 @@ export function draftBody(draft: EditorDraft, itemised: boolean): EditorBody {
   return {
     name: draft.name.trim(),
     icon: draft.icon,
-    color: draft.color,
     ...(itemised
       ? {}
       : {

@@ -1,16 +1,21 @@
 import { FREE } from '@capi/shared/account-envelopes'
+import { envelopeShade } from '@capi/shared/envelope-shades'
 import { ArrowLeftRight } from 'lucide-react-native'
 import { categoryIcon } from '#/lib/icons'
+import { mix } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 
-/** An envelope's icon and colour: on a money panel's card, in a list. */
-export function envelopeBadge(
-  envelope: { icon: string | null; color: string | null },
-  theme: Theme,
-) {
+/** The blue of the envelope at `index` where several share a bar or gauge. */
+export function shadeColor(index: number, theme: Theme): string {
+  const { share, base } = envelopeShade(index)
+  return mix(theme.primary, base === 'black' ? '#000000' : '#ffffff', share)
+}
+
+/** An envelope's icon and the blue: on a money panel's card, in a list. */
+export function envelopeBadge(envelope: { icon: string | null }, theme: Theme) {
   return {
     icon: categoryIcon(envelope.icon ?? 'piggy-bank'),
-    color: envelope.color ?? theme.primary,
+    color: theme.primary,
   }
 }
 

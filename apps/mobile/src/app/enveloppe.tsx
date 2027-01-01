@@ -19,13 +19,10 @@ import {
   editorDraft,
 } from '@capi/shared/envelope-editor'
 import type { EditorDraft } from '@capi/shared/envelope-editor'
-import { colorIcon } from '@capi/shared/flags'
 import { formatCalendarDate } from '@capi/shared/money'
-import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { AmountField } from '#/add/AmountField'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
-import { PalettePage, WheelPage } from '#/envelopes/Colors'
 import { DuePage, IconPage, PaysPage } from '#/envelopes/EditorPages'
 import { FormPages } from '#/envelopes/FormPages'
 import { Identity } from '#/envelopes/Identity'
@@ -51,8 +48,8 @@ import { toast } from '#/ui/Toast'
 const NAME_MAX = 60
 
 /**
- * « Modifier » on an envelope's page (#429), a half panel: its name, icon
- * and colour, what it aims at and for when, the categories it pays for,
+ * « Modifier » on an envelope's page (#429), a half panel: its name and
+ * icon, what it aims at and for when, the categories it pays for,
  * saved at once; archive or delete it (its money goes back to « libre »).
  */
 export default function EnvelopeEditor() {
@@ -75,7 +72,7 @@ export default function EnvelopeEditor() {
   )
 }
 
-type Detail = 'icon' | 'color' | 'due' | 'pays'
+type Detail = 'icon' | 'due' | 'pays'
 type Sending = 'save' | 'archive' | 'remove' | null
 
 function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
@@ -90,7 +87,6 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
   const busy = sending !== null
   const changed = draftChanged(draft, envelope)
   const letGo = useUnsaved(changed && !busy)
-  const color = draft.color ?? DEFAULT_CATEGORY_COLOR
   const change = (patch: Partial<EditorDraft>) =>
     setDraft((current) => ({ ...current, ...patch }))
   const open = (page: Detail) => {
@@ -152,7 +148,7 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
       })
     ask({
       question: QUESTIONS.envelope(envelope.name),
-      look: { icon: categoryIcon(envelope.icon), color: envelope.color },
+      look: { icon: categoryIcon(envelope.icon), color: theme.primary },
       run,
     })
   }
@@ -162,17 +158,9 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
       <IconPage
         flags
         value={draft.icon}
-        color={color}
+        color={theme.primary}
         onBack={back}
         onPick={(icon) => change({ icon })}
-      />
-    ),
-    color: (
-      <PalettePage
-        value={color}
-        onBack={back}
-        onPick={(next) => change({ color: next })}
-        onFree={() => setStep(2)}
       />
     ),
     due: (
@@ -207,14 +195,13 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
           >
             <Identity
               icon={draft.icon}
-              color={color}
+              color={theme.primary}
               name={draft.name}
               unnamed="Enveloppe"
               placeholder="Vacances"
               maxLength={NAME_MAX}
               onName={(name) => change({ name })}
               onIcon={() => open('icon')}
-              onColor={() => open('color')}
             />
             <Settings
               draft={draft}
@@ -226,17 +213,6 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
         }
         detail={detail}
         pages={pages}
-        wheel={
-          <WheelPage
-            value={color}
-            icon={colorIcon(draft.icon)}
-            onBack={() => setStep(1)}
-            onPick={(next) => {
-              change({ color: next })
-              back()
-            }}
-          />
-        }
       />
       {step === 0 && (
         <SaveDock
