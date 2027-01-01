@@ -796,9 +796,11 @@ describe('DashboardPage', () => {
       within(editor).getByRole('button', { name: 'Ajouter Le mois' }),
     )
     expect(api.dashboardLayoutControllerReplace).not.toHaveBeenCalled()
-    await user.click(
-      within(editor).getByRole('button', { name: 'Enregistrer' }),
-    )
+    // At the bottom, out of what scrolls: always in sight.
+    const save = within(editor).getByRole('button', { name: 'Enregistrer' })
+    expect(save.closest('[data-slot="sheet-bar"]')).toBeNull()
+    expect(save.closest('[data-sheet-scroll]')).toBeNull()
+    await user.click(save)
 
     expect(api.dashboardLayoutControllerReplace).toHaveBeenCalledWith(
       expect.objectContaining({

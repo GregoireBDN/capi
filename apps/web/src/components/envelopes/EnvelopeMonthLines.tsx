@@ -124,10 +124,10 @@ function EnvelopeMonthSheet({
       onOpenChange={(next) => !next && onClose()}
       title={item.name}
       description={`${formatWholeEuros(item.paidCents)} payés ce mois`}
-      actionLabel={choosing ? 'Déplacer' : 'Fermer'}
+      actionLabel={choosing ? 'Déplacer' : undefined}
       loading={move.isPending}
-      disabled={choosing && target === null}
-      onSubmit={() => (choosing ? move.mutate(target) : onClose())}
+      disabled={target === null}
+      onSubmit={() => choosing && move.mutate(target)}
     >
       <ul className="space-y-2 text-sm" aria-label="Payé par catégorie">
         {item.categories.map((paid) => {
