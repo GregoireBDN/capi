@@ -229,12 +229,15 @@ describe('an account that was not made (#1916, #1922)', () => {
     expect(screen.getByText(/demande un lien à Dominique/)).toBeInTheDocument()
   })
 
-  it('lets a shared link’s guest give another email', async () => {
+  it('never says whether the typed address has an account, and takes another', async () => {
     await fill({})
     await userEvent.type(screen.getByLabelText('Email'), 'camille@example.test')
     refuse(400)
     await press('Créer mon compte')
-    expect(await heading('Tu as déjà un compte ?')).toBeInTheDocument()
+    expect(await heading('Compte non créé')).toBeInTheDocument()
+    expect(
+      screen.getByText('Email déjà pris ou lien expiré'),
+    ).toBeInTheDocument()
     await press('Changer d’email')
     expect(screen.getByLabelText('Email')).toHaveValue('camille@example.test')
   })

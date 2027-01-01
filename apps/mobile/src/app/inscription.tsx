@@ -6,7 +6,7 @@ import { invitationSignUpControllerPreview } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
 import { AuthFrame, Failure } from '#/auth/AuthFrame'
 import { SignUpForm } from '#/auth/SignUpForm'
-import { AskForLink, SignUpTroubleCard } from '#/auth/SignUpTroubleCard'
+import { QuietLine, SignUpTroubleCard } from '#/auth/SignUpTroubleCard'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
 import { invitationCode } from '#/lib/invitation'
@@ -144,7 +144,7 @@ export default function SignUp() {
           busy={busy}
           onRetry={() => code && look(code)}
         >
-          {trouble === 'link' && <AskForLink>{askForLink()}</AskForLink>}
+          {trouble === 'link' && <QuietLine>{askForLink()}</QuietLine>}
         </SignUpTroubleCard>
       </AuthFrame>
     )

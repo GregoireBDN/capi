@@ -1,8 +1,9 @@
 /**
  * Why « Créer mon compte » did not pass (#546, #1916, #1922), the same on the
  * web and in the app: a drawing, a few words, and the way out on the button.
- * The API gives one answer for a spent link and a used address, so nobody can
- * ask which addresses have an account: a shared link's guest is asked.
+ * The API gives one answer for a spent link and a used address, so a shared
+ * link can't be used to ask who has an account: its screen (`email`) never
+ * says which of the two it is.
  */
 export type SignUpTrouble = 'link' | 'email' | 'offline' | 'server'
 
@@ -11,7 +12,7 @@ export const SIGN_UP_TROUBLES: Record<
   { title: string; action: string }
 > = {
   link: { title: 'Ce lien ne marche plus', action: 'Se connecter' },
-  email: { title: 'Tu as déjà un compte ?', action: 'Se connecter' },
+  email: { title: 'Compte non créé', action: 'Se connecter' },
   offline: { title: 'Pas de réseau', action: 'Réessayer' },
   server: { title: 'Capi ne répond pas', action: 'Réessayer' },
 }
@@ -41,5 +42,8 @@ export const mayTryAgain = (trouble: SignUpTrouble) =>
 /** Under « Se connecter », for who has no account yet. */
 export const askForLink = (invitedBy?: string | null) =>
   invitedBy ? `Ou demande un lien à ${invitedBy}` : 'Ou demande un nouveau lien'
+
+/** Under « Compte non créé »: both causes, always. */
+export const EMAIL_OR_LINK = 'Email déjà pris ou lien expiré'
 
 export const CHANGE_EMAIL = 'Changer d’email'

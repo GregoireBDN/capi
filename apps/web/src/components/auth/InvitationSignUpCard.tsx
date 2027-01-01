@@ -6,6 +6,7 @@ import {
 import {
   askForLink,
   CHANGE_EMAIL,
+  EMAIL_OR_LINK,
   signUpTrouble,
 } from '@capi/shared/sign-up-refusal'
 import type { SignUpTrouble } from '@capi/shared/sign-up-refusal'
@@ -115,9 +116,12 @@ export function InvitationSignUpCard({
               <AuthFooter>{askForLink(invitation.invitedBy)}</AuthFooter>
             )}
             {trouble === 'email' && (
-              <Button ghost onClick={() => setTrouble(null)}>
-                {CHANGE_EMAIL}
-              </Button>
+              <>
+                <AuthFooter>{EMAIL_OR_LINK}</AuthFooter>
+                <Button ghost onClick={() => setTrouble(null)}>
+                  {CHANGE_EMAIL}
+                </Button>
+              </>
             )}
           </SignUpTroubleCard>
         </AuthPanel>

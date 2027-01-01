@@ -55,8 +55,8 @@ export function SignUpTroubleCard({
   )
 }
 
-/** Who to ask for another link, in quiet type. */
-export function AskForLink({ children }: { children: string }) {
+/** One short line under the button, in quiet type. */
+export function QuietLine({ children }: { children: string }) {
   const theme = useTheme()
   return (
     <T size={16} color={theme.muted} style={{ textAlign: 'center' }}>

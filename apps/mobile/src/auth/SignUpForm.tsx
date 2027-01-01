@@ -7,6 +7,7 @@ import {
 import {
   askForLink,
   CHANGE_EMAIL,
+  EMAIL_OR_LINK,
   signUpTrouble,
 } from '@capi/shared/sign-up-refusal'
 import { KeyRound, Mail } from 'lucide-react-native'
@@ -22,7 +23,7 @@ import { Button } from '#/ui/Button'
 import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
 import { Failure } from './AuthFrame'
-import { AskForLink, SignUpTroubleCard } from './SignUpTroubleCard'
+import { QuietLine, SignUpTroubleCard } from './SignUpTroubleCard'
 import { useAttempt } from './use-attempt'
 
 /** A typo caught before the trip: the API has the last word. */
@@ -101,10 +102,13 @@ export function SignUpForm({
     return (
       <SignUpTroubleCard trouble={trouble} onRetry={create} busy={busy}>
         {trouble === 'link' && (
-          <AskForLink>{askForLink(invitation.invitedBy)}</AskForLink>
+          <QuietLine>{askForLink(invitation.invitedBy)}</QuietLine>
         )}
         {trouble === 'email' && (
-          <TextLink label={CHANGE_EMAIL} onPress={() => stop(null)} />
+          <>
+            <QuietLine>{EMAIL_OR_LINK}</QuietLine>
+            <TextLink label={CHANGE_EMAIL} onPress={() => stop(null)} />
+          </>
         )}
       </SignUpTroubleCard>
     )
