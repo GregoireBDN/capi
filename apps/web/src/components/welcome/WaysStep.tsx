@@ -1,75 +1,14 @@
 import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
-import { Badge, Button, IconDisc } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
+import { Button } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowRightIcon,
-  FileUpIcon,
-  LandmarkIcon,
-  WalletIcon,
-} from 'lucide-react'
+import { FileUpIcon, LandmarkIcon, WalletIcon } from 'lucide-react'
 import { useRef } from 'react'
-import type { ReactNode } from 'react'
 import { bankConnectionsQuery } from '#/components/bank-connections'
-import { StepTitle } from './parts'
+import { StepTitle, Way } from '#/components/steps'
 
 const STATEMENT_TYPES =
   '.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,.pdf,application/pdf'
-
-/**
- * A way as a row: a white card on the blue, its icon, its name on one
- * line, an arrow. The rows of one screen all look the same: the same blue
- * disc, no words under the name (the owner, 2027-01-01). Not there yet
- * (`soon`): on the page, a pale outline of itself, « Bientôt » in the
- * arrow's place.
- */
-export function Way({
-  icon,
-  label,
-  soon = false,
-  onSelect,
-}: {
-  icon: ReactNode
-  label: string
-  soon?: boolean
-  onSelect?: () => void
-}) {
-  return (
-    <button
-      type="button"
-      disabled={soon}
-      onClick={onSelect}
-      className={cn(
-        // Smaller under 360px, so the name and « Bientôt » stay on one line.
-        'flex w-full min-w-0 items-center gap-2 px-2 text-left text-[0.75rem] font-semibold whitespace-nowrap min-[360px]:gap-3 min-[360px]:px-3 min-[360px]:text-base',
-        'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-        'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
-        'rounded-card min-h-11 min-[360px]:min-h-[2.75rem]',
-        soon ? 'track-surface text-foreground/85' : 'card-surface',
-      )}
-    >
-      <IconDisc
-        color={soon ? null : 'var(--primary)'}
-        tone={soon ? 'muted' : 'tint'}
-        className={cn(soon && 'bg-foreground/15 text-foreground')}
-      >
-        {icon}
-      </IconDisc>
-      <span className="cap-trim min-w-0 flex-1">{label}</span>
-      {soon ? (
-        <Badge
-          variant="secondary"
-          className="bg-foreground/15 text-foreground -mr-1 px-2"
-        >
-          Bientôt
-        </Badge>
-      ) : (
-        <ArrowRightIcon aria-hidden className="text-muted-foreground size-4" />
-      )}
-    </button>
-  )
-}
 
 /** The file picker a tile opens at once: one statement, CSV or PDF. */
 export function useStatementPicker(onFile: (file: File) => void) {

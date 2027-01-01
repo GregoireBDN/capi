@@ -1,6 +1,7 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import {
+  withCoinsWorth,
   worthFamily,
   worthGroups,
   worthHeld,
@@ -19,6 +20,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon, PencilIcon } from 'lucide-react'
 import type { AccountDto } from '#/api'
+import { cryptoPortfolioQuery } from '#/components/crypto'
 import { ACCOUNT_TYPE_ICONS, SoonBadge } from '#/components/shared'
 import { useAccountTypeClosed, useModules } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
@@ -50,7 +52,11 @@ export function WorthStep({
   onDone: () => void
 }) {
   const query = useQuery(accountsQuery)
-  const held = worthHeld(query.data ?? [])
+  const coins = useQuery({
+    ...cryptoPortfolioQuery,
+    enabled: !!query.data?.some(({ type }) => type === 'crypto'),
+  })
+  const held = withCoinsWorth(worthHeld(query.data ?? []), coins.data?.accounts)
   const groups = worthGroups(useModules(), useAccountTypeClosed())
   return (
     <>

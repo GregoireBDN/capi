@@ -11,7 +11,14 @@ export { CRYPTO_CHAIN_LABELS }
 export type { CryptoChain }
 
 export type CryptoAccountSource = 'exchange' | 'wallet' | 'manual'
-export type CryptoExchangeProvider = 'binance' | 'coinbase' | 'other'
+export type CryptoExchangeProvider =
+  | 'binance'
+  | 'coinbase'
+  | 'kraken'
+  | 'bitpanda'
+  | 'crypto_com'
+  | 'bitstamp'
+  | 'other'
 export type BitcoinAddressType =
   | 'legacy'
   | 'nested_segwit'
@@ -43,13 +50,27 @@ export const CRYPTO_EXCHANGE_PROVIDER_LABELS: Record<
 > = {
   binance: 'Binance',
   coinbase: 'Coinbase',
+  kraken: 'Kraken',
+  bitpanda: 'Bitpanda',
+  crypto_com: 'Crypto.com',
+  bitstamp: 'Bitstamp',
   other: 'Autre plateforme',
 }
 
-/** Provider of an exchange from its display name (Kraken… = `other`). */
+/** Exchanges whose export Capi reads (#128, #1954): all but `other`. */
+const READ_PROVIDERS = (
+  Object.keys(CRYPTO_EXCHANGE_PROVIDER_LABELS) as CryptoExchangeProvider[]
+).filter((provider) => provider !== 'other')
+
+/** Provider of an exchange from its display name (OKX… = `other`). */
 export function exchangeProviderOf(name: string): CryptoExchangeProvider {
   const key = name.trim().toLowerCase()
-  return key === 'binance' || key === 'coinbase' ? key : 'other'
+  return (
+    READ_PROVIDERS.find(
+      (provider) =>
+        CRYPTO_EXCHANGE_PROVIDER_LABELS[provider].toLowerCase() === key,
+    ) ?? 'other'
+  )
 }
 
 /** Chains an EVM address can be read on, in the order of the form. */

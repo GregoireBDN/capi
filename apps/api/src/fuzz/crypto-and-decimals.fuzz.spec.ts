@@ -26,6 +26,15 @@ import {
   quantityToCents,
 } from '#/crypto/imports/quantity'
 import {
+  BITPANDA_HOLDER,
+  BITPANDA_LINES,
+  BITSTAMP_LINES,
+  bitpandaCsv,
+  bitstampCsv,
+  CRYPTO_COM_LINES,
+  cryptoComCsv,
+  KRAKEN_LINES,
+  krakenCsv,
   BINANCE_EARLY,
   BINANCE_EN_HEADER,
   BINANCE_FR_HEADER,
@@ -59,7 +68,7 @@ import {
 } from './fuzz'
 
 /**
- * Fuzzing of the crypto exports (Binance, Coinbase, Ledger Live) and of the
+ * Fuzzing of the crypto exports (every platform, Ledger Live) and of the
  * exact decimal and amount helpers (#577): no crash, no float anywhere (every
  * value is checked against a `bigint` reference), and nothing private from
  * the file (holder, user id, xpub, transaction hash) in what is returned.
@@ -88,6 +97,7 @@ function expectSoundMovements(result: CryptoParseResult | undefined): void {
   for (const secret of [
     COINBASE_HOLDER,
     COINBASE_USER_ID,
+    BITPANDA_HOLDER,
     LEDGER_XPUB_PLACEHOLDER,
     ...LEDGER_LIVE_LINES.map((line) => line[6].slice(0, 40)).filter(Boolean),
   ]) {
@@ -122,6 +132,10 @@ describe('fuzz: crypto exports (#577)', () => {
           BINANCE_EN_HEADER,
           `Transactions\nUser,${COINBASE_HOLDER},${COINBASE_USER_ID}\n${COINBASE_HEADER}`,
           LEDGER_LIVE_HEADER,
+          krakenCsv([]),
+          bitpandaCsv([]),
+          cryptoComCsv([]),
+          bitstampCsv([]),
         ),
         lines: fc.array(fc.oneof(csvishText(150), anyText(150)), {
           maxLength: 15,
@@ -140,12 +154,16 @@ describe('fuzz: crypto exports (#577)', () => {
   )
 
   it(
-    'parses damaged Binance, Coinbase and Ledger Live exports or refuses them',
+    'parses damaged exports of every platform or refuses them',
     () => {
       const files = [
         exportFile(binanceCsv(BINANCE_EARLY)),
         exportFile(coinbaseCsv(COINBASE_2025)),
         exportFile(ledgerLiveCsv(LEDGER_LIVE_LINES)),
+        exportFile(krakenCsv(KRAKEN_LINES)),
+        exportFile(bitpandaCsv(BITPANDA_LINES)),
+        exportFile(cryptoComCsv(CRYPTO_COM_LINES)),
+        exportFile(bitstampCsv(BITSTAMP_LINES)),
       ]
       check(fc.constantFrom(...files).chain(mutated), (bytes) => {
         expectSoundMovements(

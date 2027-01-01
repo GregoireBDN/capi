@@ -1,35 +1,36 @@
-import { CheckIcon, FlagIcon, GripVerticalIcon, PlusIcon } from 'lucide-react'
+import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, ENVELOPE_COLOR } from '#/components/envelopes'
-import { formatWholeEuros } from '@capi/shared/money'
-import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import {
-  fillRatio,
-  fullText,
-  monthPart,
-  reserveLabel,
-} from '@capi/shared/reserves'
+import { monthPart, reserveBar, reserveLabel } from '@capi/shared/reserves'
+import { useHold } from '#/components/shared'
+import type { useSortable } from '#/components/shared'
 import { useReservesOrder } from './use-reserves-order'
 
 /**
- * The reserves (#1075; « L · La course », #1095): one card per reserve in
- * the plan's order: its name and its part of the month « +102 € », « held
- * / target » on the right, then its lane: its icon stands as far as it
- * holds towards the flag of its target (a check once full), and the month
- * it arrives under it (late in `chart-over`). A tap sets its part, its
- * handle moves it (#1274). Then « Nouvelle réserve », the app's quiet key
- * (#1553).
+ * The reserves (#1075): one card per reserve in the plan's order: its icon
+ * or flag, its name and its part of the month « +102 € » (a check once
+ * full), then one thick bar: what it holds in the solid part, the month it
+ * arrives (late in `chart-over`) and its target in the pale one. A tap sets
+ * its part. No grip (the owner, 2027-01-01): while `arranging` (the key by
+ * the title, or a pointer held on a card) the cards tremble as a phone's
+ * home screen and one dragged, or ↑ ↓ on it, moves (#1274). Then « Nouvelle
+ * réserve », a white key as the app's.
  */
 export function Tubes({
   reserves,
   currentMonth,
+  arranging,
+  onArrange,
   onShare,
   onCreate,
 }: {
   reserves: readonly ReserveDto[]
   currentMonth: string
+  arranging: boolean
+  /** A pointer held on a card that moves. */
+  onArrange: () => void
   onShare: (reserve: ReserveDto) => void
   onCreate: () => void
 }) {
@@ -48,34 +49,23 @@ export function Tubes({
           const moves = canMove(index)
           const row = moves ? sortable.item(index) : undefined
           return (
-            <li
-              key={reserve.envelopeId}
-              ref={row?.ref}
-              style={row?.style}
-              className={cn(
-                'card-surface relative rounded-card transition-shadow',
-                row?.dragging && 'shadow-glass-lg ring-primary/50 ring-2',
-              )}
-            >
-              {moves && (
-                <button
-                  type="button"
-                  aria-label={`Déplacer ${reserve.name}, ${index + 1}`}
-                  aria-describedby={helpId}
-                  {...sortable.handle(index)}
-                  className={cn(
-                    'text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-[5px] left-0 z-10 grid h-[44px] w-[44px] cursor-grab touch-none place-items-center rounded-card outline-none focus-visible:ring-2 [&_svg]:size-[20px]',
-                    row?.dragging && 'text-primary cursor-grabbing',
-                  )}
-                >
-                  <GripVerticalIcon aria-hidden />
-                </button>
-              )}
+            <li key={reserve.envelopeId} ref={row?.ref} style={row?.style}>
               <ReserveRow
                 reserve={reserve}
                 currentMonth={currentMonth}
-                handled={moves}
                 onClick={() => onShare(reserve)}
+                onHold={moves ? onArrange : undefined}
+                move={
+                  moves && arranging
+                    ? {
+                        ...sortable.handle(index),
+                        'aria-label': `Déplacer ${reserve.name}, ${index + 1}`,
+                        'aria-describedby': helpId,
+                        dragging: row?.dragging ?? false,
+                        odd: index % 2 === 1,
+                      }
+                    : undefined
+                }
               />
             </li>
           )
@@ -84,135 +74,142 @@ export function Tubes({
       <p className="sr-only" aria-live="polite">
         {announced}
       </p>
-      <Button
-        variant="secondary"
-        iconStart={<PlusIcon />}
-        className="text-primary w-full"
+      {/* A white key as tall as the app's, its words in the action colour:
+          the grey one was small and pale on a phone (the owner, 2027-01-01). */}
+      <button
+        type="button"
         onClick={onCreate}
+        className="card-surface text-primary focus-visible:ring-ring flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full font-semibold outline-none focus-visible:ring-2 [&_svg]:size-5"
       >
+        <PlusIcon aria-hidden strokeWidth={2.4} />
         Nouvelle réserve
-      </Button>
+      </button>
     </div>
   )
 }
 
-/** Where the runner stands on its lane, never off either end. */
-const RUNNER = '2.25rem'
+/** What a card takes while the cards are put in order. */
+type Move = ReturnType<ReturnType<typeof useSortable>['handle']> & {
+  'aria-label': string
+  'aria-describedby': string
+  dragging: boolean
+  /** Every other card trembles the other way. */
+  odd: boolean
+}
 
 function ReserveRow({
   reserve,
   currentMonth,
-  handled,
   onClick,
+  onHold,
+  move,
 }: {
   reserve: ReserveDto
   currentMonth: string
-  /** Room beside the name for the handle that moves it. */
-  handled: boolean
   onClick: () => void
+  /** A pointer held on it: the cards are put in order. */
+  onHold?: () => void
+  /** Set while they are: it trembles and is dragged whole. */
+  move?: Move
 }) {
+  const hold = useHold(() => onHold?.())
+  const { dragging = false, odd = false, ...moving } = move ?? {}
   const color = ENVELOPE_COLOR
-  const ratio = fillRatio(reserve)
-  const full = reserve.monthsToFull === 0
-  const when = reserve.fullMonth ? fullText(reserve, currentMonth) : null
-  const gets = reserve.plannedCents > 0
-  const held = formatWholeEuros(reserve.totalCents)
-  const target =
-    reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
-  const label = reserveLabel(reserve, currentMonth)
-  // The runner's centre, from the lane's start to its flag.
-  const at = `calc(${RUNNER} / 2 + (100% - ${RUNNER}) * ${ratio})`
   return (
     <button
       type="button"
-      onClick={onClick}
-      aria-label={`${label}. Régler`}
-      className="focus-visible:ring-ring block w-full space-y-2 rounded-card px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
+      onClick={() => {
+        if (!hold.held() && !move) onClick()
+      }}
+      aria-label={`${reserveLabel(reserve, currentMonth)}. Régler`}
+      {...(move ? moving : onHold ? hold.handlers : {})}
+      data-arranging={move ? '' : undefined}
+      className={cn(
+        'card-surface focus-visible:ring-ring block w-full space-y-2 rounded-card px-3 pt-2.5 pb-3 text-left outline-none transition-shadow select-none [-webkit-touch-callout:none] focus-visible:ring-2',
+        move &&
+          'cursor-grab touch-none animate-[arrange-wiggle_0.14s_ease-in-out_infinite_alternate] motion-reduce:animate-none md:[--wiggle:0.12deg]',
+        move && odd && '[animation-direction:alternate-reverse]',
+        dragging &&
+          'shadow-glass-lg ring-primary/50 animate-none cursor-grabbing ring-2',
+      )}
     >
-      <span
-        aria-hidden="true"
-        className={cn('flex items-baseline gap-2', handled && 'pl-[22px]')}
-      >
+      <span aria-hidden="true" className="flex items-center gap-2">
+        <span
+          className="grid size-[30px] shrink-0 place-items-center rounded-full text-white [&_svg]:size-[16px]"
+          style={{ background: color }}
+        >
+          <EnvelopeIcon envelope={reserve} />
+        </span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {reserve.name}
         </span>
         <MonthPart reserve={reserve} color={color} />
       </span>
-      {/* « L · La course » (the owner, #1095): each reserve runs its lane
-          towards its flag, its icon where it stands, the lane behind it
-          in its colour. */}
-      <span
-        aria-hidden="true"
-        className="relative block h-9 rounded-full"
-        style={{ background: `color-mix(in oklab, ${color} 12%, transparent)` }}
-      >
-        <span
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{
-            width: `calc(${at} + ${RUNNER} / 2)`,
-            background: `linear-gradient(90deg, color-mix(in oklab, ${color} 10%, transparent), color-mix(in oklab, ${color} 38%, transparent))`,
-          }}
-        />
-        {/* The lane's dashed middle line, from the runner to the flag. */}
-        <span
-          className="absolute top-1/2 right-10 border-t-2 border-dashed opacity-40"
-          style={{
-            left: `calc(${at} + ${RUNNER} / 2 + 0.2rem)`,
-            borderColor: color,
-          }}
-        />
-        {target !== null && (
-          <span
-            className={cn(
-              'absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-full [&_svg]:size-4',
-              full ? 'text-white' : 'bg-card',
-            )}
-            style={full ? { background: color } : { color }}
-          >
-            {full ? <CheckIcon /> : <FlagIcon />}
-          </span>
-        )}
-        {!full && (
-          <span
-            className="ring-card absolute top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-white ring-2 [&_svg]:size-[1.05rem]"
-            style={{
-              left: at,
-              background: color,
-              boxShadow: `0 6px 12px -6px ${color}`,
-            }}
-          >
-            <EnvelopeIcon envelope={reserve} />
-          </span>
-        )}
-      </span>
-      <span
-        aria-hidden="true"
-        className="flex items-baseline gap-2 text-xs whitespace-nowrap tabular-nums"
-      >
-        <span className="min-w-0 flex-1 truncate">
-          <span className="font-bold">{held}</span>
-          {target !== null && (
-            <span className="text-muted-foreground"> / {target}</span>
-          )}
-        </span>
-        {when && !full && gets && (
-          <span
-            className={cn(
-              'shrink-0',
-              reserve.late
-                ? 'text-chart-over font-semibold'
-                : 'text-muted-foreground',
-            )}
-          >
-            arrivée {when}
-          </span>
-        )}
-      </span>
+      <ReserveBar reserve={reserve} currentMonth={currentMonth} />
     </button>
   )
 }
 
-/** « +102 € », « — » for nothing, a check when full. */
+/**
+ * « Les montants dans la barre » (the owner, 2027-01-01): one thick bar as
+ * on the envelope's page, what it holds in the solid part, the month it
+ * arrives and its target in the pale one. A part is never narrower than its
+ * words.
+ */
+function ReserveBar({
+  reserve,
+  currentMonth,
+}: {
+  reserve: ReserveDto
+  currentMonth: string
+}) {
+  const color = ENVELOPE_COLOR
+  const bar = reserveBar(reserve, currentMonth)
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="reserve-bar"
+      className="flex h-[44px] overflow-hidden rounded-[0.7rem] text-xs whitespace-nowrap tabular-nums"
+    >
+      {bar.solid !== null && (
+        <span
+          className="flex min-w-max items-center px-3 font-bold text-white max-[360px]:px-2"
+          style={{ flex: `${bar.solid} 1 0%`, background: color }}
+        >
+          {bar.held}
+        </span>
+      )}
+      {bar.pale !== null && (
+        <span
+          className="flex min-w-max items-center gap-2 px-3 max-[360px]:px-2"
+          style={{
+            flex: `${bar.pale} 1 0%`,
+            background: `color-mix(in srgb, ${color} 16%, var(--card))`,
+          }}
+        >
+          {bar.solid === null && <span className="font-bold">{bar.held}</span>}
+          {bar.when && (
+            <span
+              className={cn(
+                'max-[360px]:hidden',
+                bar.late
+                  ? 'text-chart-over font-semibold'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {bar.when}
+            </span>
+          )}
+          {bar.target !== null && (
+            <span className="ml-auto font-semibold">{bar.target}</span>
+          )}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** « +102 € », « 0 € » for nothing (never a dash: the owner), a check when full. */
 function MonthPart({ reserve, color }: { reserve: ReserveDto; color: string }) {
   const part = monthPart(reserve)
   if (part === null) {

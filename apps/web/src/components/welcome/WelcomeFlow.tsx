@@ -24,6 +24,7 @@ import { AccountsStep } from './AccountsStep'
 import { AddStep } from './AddStep'
 import { AssistantSteps } from './AssistantSteps'
 import { useWelcomeBack } from './back-key'
+import type { StepTrail } from './back-key'
 import { AsideStep } from './GuideStep'
 import { KeyStep } from './KeyStep'
 import { MonthStep } from './MonthStep'
@@ -90,6 +91,8 @@ function Flow({ email, at }: { email: string; at: Opening }) {
   const [another, setAnother] = useState<WelcomeAccountKind>()
   /** The account whose name is being changed. */
   const [naming, setNaming] = useState<NamedAccount>()
+  /** The screens of the step shown, when it has its own (the cryptos). */
+  const [trail, setTrail] = useState<StepTrail | null>(null)
   /** « Ton mois » was told: it follows the first statement only. */
   const [told, setTold] = useState(false)
   /** What is kept was chosen and saved, here or before the page was left. */
@@ -103,7 +106,13 @@ function Flow({ email, at }: { email: string; at: Opening }) {
   const { detail, take, confirm, cancel } = statements
 
   // The browser's back: the screen before, never out but from the first.
-  useWelcomeBack({ step, another, busy: statements.busy, show: setStep })
+  useWelcomeBack({
+    step,
+    another,
+    trail,
+    busy: statements.busy,
+    show: setStep,
+  })
 
   const blue = step !== 'month' && step !== 'worth'
   if (step === 'demo') {
@@ -180,6 +189,7 @@ function Flow({ email, at }: { email: string; at: Opening }) {
             onFile={(file) => take({ file })}
             onDone={() => statements.arrive('worth')}
             onGo={setStep}
+            onTrail={setTrail}
           />
           {step === 'reading' && (
             <ReadingStep

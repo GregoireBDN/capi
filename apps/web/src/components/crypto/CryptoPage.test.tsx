@@ -273,7 +273,7 @@ describe('CryptoPage', () => {
     )
     // The add flow opens on where the cryptos come from.
     const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getByText('D’où viennent ces cryptos ?')).toBeInTheDocument()
+    expect(dialog.getByText('Elles sont où ?')).toBeInTheDocument()
   })
 
   it('shows the total and one gain, then each asset with its own gain', async () => {

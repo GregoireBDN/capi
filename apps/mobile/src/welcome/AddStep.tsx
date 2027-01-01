@@ -1,12 +1,13 @@
 import { welcomeStepBefore } from '@capi/shared/welcome'
 import type { WelcomeAccountKind, WelcomeStep } from '@capi/shared/welcome'
-import { CoinStep } from '#/welcome/CoinStep'
+import type { AddTrail } from '#/crypto/add/AddCrypto'
+import { CryptoStep } from '#/welcome/CryptoStep'
 import { AnotherStep, BalanceStep } from '#/welcome/Steps'
 
 /**
  * One line of « Tu as » being filled in (#1910): the statement or the amount
- * of an account, the coin of a crypto one. « balance » is also a
- * checking account's, which has no kind here.
+ * of an account, the places one's cryptos are in (#1954). « balance » is
+ * also a checking account's, which has no kind here.
  */
 export function AddStep({
   step,
@@ -15,6 +16,7 @@ export function AddStep({
   onFile,
   onDone,
   onGo,
+  onTrail,
 }: {
   step: WelcomeStep
   kind: WelcomeAccountKind | undefined
@@ -23,6 +25,8 @@ export function AddStep({
   /** An account was made: « Tu as », read afresh. */
   onDone: () => void
   onGo: (step: WelcomeStep) => void
+  /** The screens of a step that has several, for the swipe back. */
+  onTrail: (trail: AddTrail | null) => void
 }) {
   const back = () => onGo(welcomeStepBefore(step, kind) ?? 'ways')
   if (step === 'another' && kind) {
@@ -37,6 +41,7 @@ export function AddStep({
     )
   }
   if (step !== 'balance') return null
-  if (kind === 'crypto') return <CoinStep onDone={onDone} onBack={back} />
+  if (kind === 'crypto')
+    return <CryptoStep onDone={onDone} onBack={back} onTrail={onTrail} />
   return <BalanceStep another={kind} onDone={onDone} onBack={back} />
 }

@@ -47,6 +47,15 @@ const KNOWN: Readonly<Record<string, Omit<AssetMapping, 'ticker'>>> = {
   BCH: { assetId: 'bitcoin-cash', symbol: 'BCH', name: 'Bitcoin Cash' },
   DAI: { assetId: 'dai', symbol: 'DAI', name: 'Dai' },
   AAVE: { assetId: 'aave', symbol: 'AAVE', name: 'Aave' },
+  CRO: { assetId: 'crypto-com-chain', symbol: 'CRO', name: 'Cronos' },
+  ETC: {
+    assetId: 'ethereum-classic',
+    symbol: 'ETC',
+    name: 'Ethereum Classic',
+  },
+  XMR: { assetId: 'monero', symbol: 'XMR', name: 'Monero' },
+  XTZ: { assetId: 'tezos', symbol: 'XTZ', name: 'Tezos' },
+  ALGO: { assetId: 'algorand', symbol: 'ALGO', name: 'Algorand' },
 }
 
 /** Old ticker → current one. */
@@ -69,12 +78,12 @@ export const FIAT_TICKERS: ReadonlySet<string> = new Set([
   'CHF',
 ])
 
-/** Price id of a ticker from the built-in table, renames followed. */
 /** Every coin known by its name, held or not. */
 export const KNOWN_COINS: readonly AssetMapping[] = Object.entries(KNOWN).map(
   ([ticker, asset]) => ({ ticker, ...asset }),
 )
 
+/** Price id of a ticker from the built-in table, renames followed. */
 export function knownAsset(ticker: string): AssetMapping | null {
   const known = KNOWN[RENAMED_TICKERS[ticker] ?? ticker]
   return known ? { ticker, ...known } : null

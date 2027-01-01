@@ -124,13 +124,18 @@ describe('where a crypto account comes from', () => {
 
   it('names it and builds what is sent', () => {
     expect(cryptoProviderName(wallet)).toBe('Ledger')
-    expect(
+    const from = (provider: string, otherProvider = '') =>
       cryptoSourceBody({
         ...EMPTY_CRYPTO_SOURCE,
         cryptoKind: 'exchange',
-        provider: 'Kraken',
-      }),
-    ).toEqual({ cryptoSource: 'exchange', cryptoProvider: 'other' })
+        provider,
+        otherProvider,
+      })
+    expect(from('Kraken')).toEqual({
+      cryptoSource: 'exchange',
+      cryptoProvider: 'kraken',
+    })
+    expect(from(OTHER_PROVIDER, 'Nexo').cryptoProvider).toBe('other')
     expect(
       cryptoSourceBody({
         ...wallet,

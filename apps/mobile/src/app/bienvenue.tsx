@@ -31,6 +31,7 @@ import { AccountSteps } from '#/welcome/AccountSteps'
 import { AccountsStep } from '#/welcome/AccountsStep'
 import { AssistantSteps } from '#/welcome/AssistantSteps'
 import { AddStep } from '#/welcome/AddStep'
+import type { AddTrail } from '#/crypto/add/AddCrypto'
 import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { KeyStep } from '#/welcome/KeyStep'
 import { BlueContext } from '#/welcome/ink'
@@ -89,6 +90,8 @@ export default function Welcome() {
   const [another, setAnother] = useState<WelcomeAccountKind>()
   /** The account whose name is being changed. */
   const [naming, setNaming] = useState<NamedAccount>()
+  /** The screens of « Ajouter des cryptos », inside one step (#1954). */
+  const [trail, setTrail] = useState<AddTrail | null>(null)
   const window = useWindowDimensions()
   const [room, setRoom] = useState({
     width: window.width,
@@ -141,6 +144,10 @@ export default function Welcome() {
   const { detail, busy, take, confirm, cancel } = statements
 
   const swipeBack = () => {
+    if (trail) {
+      haptic.key()
+      return trail.back()
+    }
     const before = busy ? null : welcomeStepBefore(step, another)
     if (!before) return
     haptic.key()
@@ -162,6 +169,7 @@ export default function Welcome() {
         <Screen
           step={welcomeDot(step)}
           full={FULL.has(step)}
+          turn={trail?.depth}
           foot={step === 'worth' && <WorthKeys onGo={go} />}
           onSkip={skip}
         >
@@ -217,6 +225,7 @@ export default function Welcome() {
             onFile={() => void take()}
             onDone={() => statements.arrive('worth')}
             onGo={go}
+            onTrail={setTrail}
           />
           {step === 'reading' && (
             <ReadingStep

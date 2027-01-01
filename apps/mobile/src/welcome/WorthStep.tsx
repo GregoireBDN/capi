@@ -1,6 +1,7 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import type { WelcomeAccountKind, WelcomeStep } from '@capi/shared/welcome'
 import {
+  withCoinsWorth,
   worthFamily,
   worthGroups,
   worthHeld,
@@ -11,6 +12,7 @@ import type { WorthFamily } from '@capi/shared/welcome-worth'
 import { useQuery } from '@tanstack/react-query'
 import { View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
+import { portfolioQuery } from '#/crypto/queries'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { accountsQuery, useAccountTypeClosed, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -39,7 +41,12 @@ export function WorthStep({
   onName: (account: NamedAccount) => void
 }) {
   const theme = useTheme()
-  const held = worthHeld(useQuery(accountsQuery).data ?? [])
+  const { data = [] } = useQuery(accountsQuery)
+  const coins = useQuery({
+    ...portfolioQuery,
+    enabled: data.some(({ type }) => type === 'crypto'),
+  })
+  const held = withCoinsWorth(worthHeld(data), coins.data?.accounts)
   /** One blue: as it is, and gone deep. */
   const colors: Colors = { liquid: theme.primary, invested: theme.primaryDeep }
   const groups = worthGroups(useModules(), useAccountTypeClosed())
