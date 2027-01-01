@@ -50,7 +50,7 @@ export function takeWelcomeBank(): string | null {
 /**
  * Asked by the statement's page once it is done: true when the welcome
  * waits, which then opens again, on « Ton mois » when the statement was
- * `confirmed`, on its first screen when it was dropped.
+ * `confirmed`, on the accounts when it was dropped.
  */
 export function welcomeBack(confirmed: boolean): boolean {
   const left = store()?.getItem(LEFT) ?? null
@@ -67,6 +67,29 @@ export function takeWelcomeAtMonth(): boolean {
   const at = store()?.getItem(AT_MONTH) === '1'
   store()?.removeItem(AT_MONTH)
   return at
+}
+
+const REACHED = 'capi.welcome.reached'
+
+/** What was gone past: the demo (`needs` is next), then the choices. */
+export type WelcomeReached = 'needs' | 'worth'
+
+/**
+ * Kept for the tab, so a page loaded again, a dropped statement or the
+ * example's visit never plays the demo nor asks the choices a second time.
+ */
+export function welcomeReached(step: WelcomeReached) {
+  store()?.setItem(REACHED, step)
+}
+
+export function welcomeReachedAt(): WelcomeReached | null {
+  const step = store()?.getItem(REACHED)
+  return step === 'needs' || step === 'worth' ? step : null
+}
+
+/** A new account in the same tab: the welcome from its start. */
+export function welcomeStartsAfresh() {
+  store()?.removeItem(REACHED)
 }
 
 const AFTER_EMAIL = 'capi.welcome.after-email'

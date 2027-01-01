@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { AUDIT_STORAGE } from './mobile-layout.setup'
 
 /**
- * The welcome goes on after « Tu as » (the owner, 2027-01-01: « Une erreur
+ * The welcome's cards open (the owner, 2027-01-01: « Une erreur
  * est survenue »): its cards' pictures are written through `innerHTML`,
  * which Trusted Types refuse a plain string (#846) on the built app only,
  * never in `vite dev` nor in jsdom. So it runs with the phone layout audit
@@ -20,16 +20,11 @@ test('every card of « On garde quoi ? » shows its picture', async ({ page }, {
     'X-Forwarded-For': `198.19.1.${workerIndex % 256}`,
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  // Opened on « Ton mois », as back from a statement (`welcome-resume.ts`).
+  // Opened on the cards, the demo seen (`welcome-resume.ts`).
   await page.addInitScript(() =>
-    sessionStorage.setItem('capi.welcome.month', '1'),
+    sessionStorage.setItem('capi.welcome.reached', 'needs'),
   )
   await page.goto('/bienvenue')
-  const on = page.getByRole('button', { name: 'Continuer' })
-  await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
-  await on.click()
-  await expect(page.getByText('Tu as', { exact: true })).toBeVisible()
-  await on.click()
 
   const list = page.getByText('Touche pour changer d’avis.')
   const yes = page.getByRole('button', { name: 'Oui' })

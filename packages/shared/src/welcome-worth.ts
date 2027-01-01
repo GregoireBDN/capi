@@ -7,6 +7,8 @@
  */
 
 import type { AccountKind } from './dashboard'
+import { moduleOfAccountType } from './modules'
+import type { ModuleId } from './modules'
 import { soonLast } from './module-settings'
 import { WELCOME_ACCOUNT_KINDS, WELCOME_KIND_NAMES } from './welcome'
 import type { WelcomeAccountKind } from './welcome'
@@ -64,6 +66,11 @@ const FAMILY_NAMES: readonly (readonly [WorthFamily, string])[] = [
 const sum = (accounts: readonly WorthAccount[]) =>
   accounts.reduce((total, account) => total + (account.balanceCents ?? 0), 0)
 
+/** Whether one of the accounts is invested: « Placements » is then kept. */
+export const hasInvested = (
+  accounts: readonly Pick<WorthAccount, 'type'>[],
+): boolean => accounts.some(({ type }) => FAMILY[type] === 'invested')
+
 /** What the accounts add up to. */
 export const worthTotal = sum
 
@@ -78,56 +85,66 @@ export function worthParts(
   })).filter(({ value }) => value > 0)
 }
 
-/** One line under the total: a kind, and what is already there. */
+/** What « Tu as » reads of an account to list it. */
+export interface HeldAccount extends WorthAccount {
+  /** The day its balance is known at; null without any data. */
+  balanceDate: string | null
+}
+
+/**
+ * Made for a statement then dropped: a bank account with nothing in it. It
+ * is not listed, and the next statement of its kind goes to it.
+ */
+export const isEmptyBankAccount = ({ type, balanceDate }: HeldAccount) =>
+  (type === 'checking' || type === 'savings') && balanceDate === null
+
+/** The accounts already there, in the order of the kinds, each one a line. */
+export function worthHeld<TAccount extends HeldAccount>(
+  accounts: readonly TAccount[],
+): TAccount[] {
+  const place = (type: AccountKind) =>
+    (WELCOME_ACCOUNT_KINDS as readonly string[]).indexOf(type)
+  return accounts
+    .filter((account) => !isEmptyBankAccount(account))
+    .sort((a, b) => place(a.type) - place(b.type))
+}
+
+/** The family an account is in, its colour in the bar. */
+export const worthFamily = (type: AccountKind): WorthFamily => FAMILY[type]
+
+/** One line to add an account: a kind, as many times as one has some. */
 export interface WorthLine {
   kind: WelcomeAccountKind
   label: string
-  /** An account of that kind is there. */
-  added: boolean
-  /** What it holds; null without one, or while its value is unknown. */
-  cents: number | null
-}
-
-/** A line in its family; `soon`, it cannot be added yet. */
-export type GroupedLine = WorthLine & { soon: boolean }
-
-/**
- * The kinds one a line. The first checking account is the one the welcome
- * started with: it is in the total, and its line is for another.
- */
-export function worthLines(accounts: readonly WorthAccount[]): WorthLine[] {
-  return WELCOME_ACCOUNT_KINDS.map((kind) => {
-    const all = accounts.filter(({ type }) => type === kind)
-    const own = kind === 'checking' ? all.slice(1) : all
-    return {
-      kind,
-      label:
-        kind === 'checking' ? 'Autre compte courant' : WELCOME_KIND_NAMES[kind],
-      added: own.length > 0,
-      cents: own.some(({ balanceCents }) => balanceCents !== null)
-        ? sum(own)
-        : null,
-    }
-  })
+  /** Closed to the account: it cannot be added yet. */
+  soon: boolean
 }
 
 /**
- * The lines under their family's name, in the bar's order. The kinds closed
- * to the account (`isAccountTypeClosed`) come last, « Bientôt ».
+ * The kinds one a line, under their family's name, in the bar's order. The
+ * needs are chosen before (the owner, 2027-01-01): a kind of a module left
+ * aside (`isOn`) is not offered, and a family without a line has no name.
+ * The kinds closed to the account (`isAccountTypeClosed`), whose own module
+ * is never on, follow « Placements »: last, « Bientôt ».
  */
 export function worthGroups(
-  accounts: readonly WorthAccount[],
+  isOn: (id: ModuleId) => boolean = () => true,
   isClosed: (kind: WelcomeAccountKind) => boolean = () => false,
-): { key: WorthFamily; label: string; lines: GroupedLine[] }[] {
+): { key: WorthFamily; label: string; lines: WorthLine[] }[] {
+  const isKept = (kind: WelcomeAccountKind) => {
+    const module = isClosed(kind) ? 'investments' : moduleOfAccountType(kind)
+    return module === undefined || isOn(module)
+  }
   const lines = soonLast(
-    worthLines(accounts).map((line) => ({
-      ...line,
-      soon: isClosed(line.kind),
+    WELCOME_ACCOUNT_KINDS.filter(isKept).map((kind) => ({
+      kind,
+      label: WELCOME_KIND_NAMES[kind],
+      soon: isClosed(kind),
     })),
   )
   return FAMILY_NAMES.map(([key, label]) => ({
     key,
     label,
     lines: lines.filter(({ kind }) => FAMILY[kind] === key),
-  }))
+  })).filter((group) => group.lines.length > 0)
 }

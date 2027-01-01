@@ -69,17 +69,17 @@ const UNASKED_ONCE_ON: readonly ModuleId[] = ['investments', 'assistant']
 
 /**
  * The cards, what Capi found first, then the welcome's order. Placements is
- * not asked of someone who just added one (`on`), nor the assistant of
- * anyone (« Demande à ton IA », `welcome-assistant.ts`). What is closed to
- * the account is said to come.
+ * not asked of someone who already has one (`invested`), nor the assistant of
+ * anyone (« Demande à ton IA », `welcome-assistant.ts`). What is closed to the
+ * account is said to come.
  */
 export function deckCards(
   summary: WelcomeSummary | undefined,
-  on: (id: ModuleId) => boolean,
+  invested: boolean,
   isClosed: (id: ModuleId) => boolean = () => false,
 ): DeckCard[] {
   return offeredNeeds(summary?.suggested ?? []).flatMap((id) => {
-    if (!hasCard(id) || (id === 'investments' && on(id))) return []
+    if (!hasCard(id) || (id === 'investments' && invested)) return []
     const card = CARDS[id]
     const soon = id === 'investments' && isClosed('pea')
     const say = soon
@@ -104,7 +104,7 @@ export type DeckAnswers = Readonly<Partial<Record<ModuleId, boolean>>>
 
 /**
  * What is kept once every card is answered: the cards said « Oui », and
- * what was on and not asked (Placements, added just before; an assistant
+ * what was on and not asked (Placements, once one is there; an assistant
  * linked before coming back here).
  */
 export function deckKept(
@@ -121,6 +121,29 @@ export function deckKept(
   return kept
 }
 
+/**
+ * The answers of someone who chose before and comes back (from « Tu as », or
+ * from the bank's pages, which the welcome does not outlive): what is on,
+ * then what was answered here.
+ */
+export const deckChosen = (
+  cards: readonly DeckCard[],
+  answers: DeckAnswers,
+  on: (id: ModuleId) => boolean,
+): DeckAnswers => ({
+  ...Object.fromEntries(cards.map(({ id }) => [id, on(id)])),
+  ...answers,
+})
+
+/** The first card without an answer; past the last one, the list of all. */
+export function deckStart(
+  cards: readonly DeckCard[],
+  answers: DeckAnswers,
+): number {
+  const next = cards.findIndex(({ id }) => answers[id] === undefined)
+  return next === -1 ? cards.length : next
+}
+
 /** The recap's title: « Tu gardes 5 choses ». */
 export const deckTitle = (kept: number): string =>
   kept === 0 ? 'On fait simple' : `Tu gardes ${plural(kept, 'chose')}`
@@ -131,14 +154,3 @@ export const deckLine = (card: DeckCard): string =>
 
 /** How far a card is pulled, in points, for the swipe to be an answer. */
 export const DECK_SWIPE = 90
-
-/** The month shown on the tilted phone of « Voir un exemple », made up. */
-export const EXAMPLE_PEEK = {
-  label: 'Dépensé en décembre',
-  cents: 148_200,
-  rows: [
-    { icon: 'home', tone: 'chart1', label: 'Logement', cents: 64_000 },
-    { icon: 'cart', tone: 'chart2', label: 'Courses', cents: 31_200 },
-    { icon: 'fun', tone: 'chart5', label: 'Sorties', cents: 14_800 },
-  ],
-} as const

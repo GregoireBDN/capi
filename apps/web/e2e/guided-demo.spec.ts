@@ -73,7 +73,7 @@ async function touches(page: Page): Promise<Touch[]> {
       attributeFilter: ['data-pressed'],
     })
   })
-  await page.getByRole('button', { name: 'Revoir' }).click()
+  await page.getByRole('button', { name: /^Donne ton relevé/ }).click()
   const end = page.getByRole('heading', { name: 'À toi' })
   for (let ms = 0; ms < 120_000 && !(await end.isVisible()); ms += 100) {
     await drawn(page)

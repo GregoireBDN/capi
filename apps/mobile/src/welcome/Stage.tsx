@@ -172,6 +172,7 @@ export function Screen({
   onSkip,
   onBack,
   full = false,
+  foot,
   turn = 0,
   children,
 }: {
@@ -180,11 +181,12 @@ export function Screen({
   onBack?: () => void
   /** A lot on it: as high as it can, its parts closer. */
   full?: boolean
+  /** The keys of a screen that scrolls: they stay under it. */
+  foot?: ReactNode
   /** Another screen in the same one: read from its top again. */
   turn?: number
   children: ReactNode
 }) {
-  const theme = useTheme()
   const ink = useInk()
   const insets = useSafeAreaInsets()
   const scroll = useRef<ScrollViewInstance>(null)
@@ -205,101 +207,129 @@ export function Screen({
             maxWidth: WIDEST,
             paddingHorizontal: 20,
             paddingTop: insets.top + 6,
-            paddingBottom: insets.bottom + 10,
+            paddingBottom: foot ? 12 : insets.bottom + 10,
           }}
         >
-          <View
-            style={{
-              minHeight: 48,
-              flexDirection: 'row',
-              alignItems: 'center',
-              // Alone in the bar (an admin's message), the name is centred.
-              justifyContent: onBack || onSkip ? 'space-between' : 'center',
-            }}
-          >
-            {onBack && (
-              <Press
-                accessibilityLabel="Retour"
-                onPress={() => {
-                  haptic.key()
-                  onBack()
-                }}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: ink.veil,
-                }}
-              >
-                <ChevronLeft size={24} color={ink.text} />
-              </Press>
-            )}
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel="Capi"
-            >
-              <Name height={26} color={ink.blue ? ink.text : undefined} />
-            </View>
-            {onBack && <View style={{ width: 44 }} />}
-            {onSkip && (
-              <Press
-                onPress={() => {
-                  haptic.key()
-                  onSkip()
-                }}
-                style={{
-                  minHeight: 44,
-                  paddingLeft: 12,
-                  justifyContent: 'center',
-                }}
-              >
-                <T size={17} weight={500} color={ink.soft}>
-                  Passer
-                </T>
-              </Press>
-            )}
-          </View>
+          <Bar onSkip={onSkip} onBack={onBack} />
           <View
             style={{ flex: 1, gap: full ? 12 : 16, paddingTop: full ? 8 : 28 }}
           >
             <View style={{ flexGrow: 0.7, marginBottom: full ? -12 : -16 }} />
             {children}
           </View>
-          {step && (
-            <View
-              accessible
-              accessibilityLabel={`Étape ${step} sur 4`}
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                gap: 6,
-                paddingTop: 16,
-                paddingBottom: 4,
-              }}
-            >
-              {[1, 2, 3, 4].map((dot) => (
-                <View
-                  key={dot}
-                  style={{
-                    height: 6,
-                    width: dot === step ? 22 : 6,
-                    borderRadius: 3,
-                    backgroundColor:
-                      dot === step
-                        ? ink.blue
-                          ? ink.text
-                          : theme.primary
-                        : ink.track,
-                  }}
-                />
-              ))}
-            </View>
-          )}
+          {!foot && step && <Dots step={step} />}
         </ScrollView>
+        {foot && (
+          <View
+            style={{
+              alignSelf: 'center',
+              width: '100%',
+              maxWidth: WIDEST,
+              paddingTop: 10,
+              paddingHorizontal: 20,
+              paddingBottom: insets.bottom + 10,
+            }}
+          >
+            {foot}
+            {step && <Dots step={step} />}
+          </View>
+        )}
       </KeyboardAvoidingView>
+    </View>
+  )
+}
+
+/** The welcome's own bar: Capi's name, and « Passer », which leaves it. */
+export function Bar({
+  onSkip,
+  onBack,
+}: {
+  onSkip?: () => void
+  onBack?: () => void
+}) {
+  const ink = useInk()
+  return (
+    <View
+      style={{
+        minHeight: 48,
+        flexDirection: 'row',
+        alignItems: 'center',
+        // Alone in the bar (an admin's message), the name is centred.
+        justifyContent: onBack || onSkip ? 'space-between' : 'center',
+      }}
+    >
+      {onBack && (
+        <Press
+          accessibilityLabel="Retour"
+          onPress={() => {
+            haptic.key()
+            onBack()
+          }}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: ink.veil,
+          }}
+        >
+          <ChevronLeft size={24} color={ink.text} />
+        </Press>
+      )}
+      <View accessible accessibilityRole="image" accessibilityLabel="Capi">
+        <Name height={26} color={ink.blue ? ink.text : undefined} />
+      </View>
+      {onBack && <View style={{ width: 44 }} />}
+      {onSkip && (
+        <Press
+          onPress={() => {
+            haptic.key()
+            onSkip()
+          }}
+          style={{
+            minHeight: 44,
+            paddingLeft: 12,
+            justifyContent: 'center',
+          }}
+        >
+          <T size={17} weight={500} color={ink.soft}>
+            Passer
+          </T>
+        </Press>
+      )}
+    </View>
+  )
+}
+
+/** Which of the four steps the screen is in. */
+function Dots({ step }: { step: 1 | 2 | 3 | 4 }) {
+  const theme = useTheme()
+  const ink = useInk()
+  const lit = ink.blue ? ink.text : theme.primary
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Étape ${step} sur 4`}
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'center',
+        gap: 6,
+        paddingTop: 16,
+        paddingBottom: 4,
+      }}
+    >
+      {[1, 2, 3, 4].map((dot) => (
+        <View
+          key={dot}
+          style={{
+            height: 6,
+            width: dot === step ? 22 : 6,
+            borderRadius: 3,
+            backgroundColor: dot === step ? lit : ink.track,
+          }}
+        />
+      ))}
     </View>
   )
 }

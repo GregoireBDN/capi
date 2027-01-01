@@ -3,12 +3,15 @@ import { MODULES, modulesOf } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import {
   deckCards,
+  deckChosen,
   deckKept,
   deckLine,
+  deckStart,
   deckTitle,
 } from '@capi/shared/welcome-deck'
 import type { DeckAnswers } from '@capi/shared/welcome-deck'
 import type { WelcomeSummary } from '@capi/shared/welcome'
+import { hasInvested } from '@capi/shared/welcome-worth'
 import { Button, Skeleton } from '@capi/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -17,6 +20,7 @@ import { modulesControllerChoose } from '#/api'
 import { SettingsTile } from '#/components/settings'
 import { forgetModules } from '#/lib/module-guard'
 import { useModuleClosed, useModuleStates } from '#/lib/modules'
+import { accountsQuery } from '#/lib/queries'
 import { toast } from '#/lib/toast'
 import { NeedCards } from './NeedCards'
 import { PickRow, PickRows, PickTick, StepTitle } from './parts'
@@ -25,14 +29,24 @@ import { welcomeSummaryQuery } from './queries'
 const SAVE_ERROR = 'Modules pas enregistrés, réessayez'
 
 interface NeedsProps {
+  /** What was answered, kept by the welcome: « Retour » finds it again. */
+  answers: DeckAnswers
+  onAnswers: (answers: DeckAnswers) => void
+  /** Chosen and saved before: what is on is what was answered. */
+  chosen: boolean
   onBack: () => void
   onDone: () => void
 }
 
-/** 4. « On garde quoi ? », once what Capi found is known. */
+/**
+ * « On garde quoi ? », before any account (the owner, 2027-01-01: asked after
+ * a PEA was entered, « Placements » made no sense), once what Capi found is
+ * known.
+ */
 export function NeedsStep(props: NeedsProps) {
   const summary = useQuery(welcomeSummaryQuery)
-  if (summary.isPending) {
+  const accounts = useQuery(accountsQuery)
+  if (summary.isPending || accounts.isPending) {
     return (
       <>
         <StepTitle title="On garde quoi&nbsp;?" />
@@ -40,7 +54,13 @@ export function NeedsStep(props: NeedsProps) {
       </>
     )
   }
-  return <Needs summary={summary.data} {...props} />
+  return (
+    <Needs
+      summary={summary.data}
+      invested={hasInvested(accounts.data ?? [])}
+      {...props}
+    />
+  )
 }
 
 /**
@@ -53,19 +73,23 @@ export function NeedsStep(props: NeedsProps) {
  */
 function Needs({
   summary,
+  invested,
+  answers: here,
+  onAnswers,
+  chosen,
   onBack,
   onDone,
-}: NeedsProps & { summary?: WelcomeSummary }) {
+}: NeedsProps & { summary?: WelcomeSummary; invested: boolean }) {
   const loaded = useModuleStates()
   const isClosed = useModuleClosed()
   const router = useRouter()
   const on = (id: ModuleId) =>
     loaded?.find((state) => state.id === id)?.enabled ?? MODULES[id].defaultOn
   // The same cards to the end: saving reads the modules again.
-  const [cards] = useState(() => deckCards(summary, on, isClosed))
-  const [answers, setAnswers] = useState<DeckAnswers>({})
+  const [cards] = useState(() => deckCards(summary, invested, isClosed))
+  const answers = chosen ? deckChosen(cards, here, on) : here
   /** The card asked; past the last one, the list of them all. */
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useState(() => deckStart(cards, answers))
   const save = useMutation({
     mutationFn: () =>
       modulesControllerChoose({
@@ -81,7 +105,7 @@ function Needs({
     onError: () => toast.error(SAVE_ERROR),
   })
   const answer = (id: ModuleId, yes: boolean) =>
-    setAnswers((given) => ({ ...given, [id]: yes }))
+    onAnswers({ ...answers, [id]: yes })
   const card = cards.at(at)
 
   if (card) {

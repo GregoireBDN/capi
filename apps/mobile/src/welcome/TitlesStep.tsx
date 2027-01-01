@@ -11,7 +11,7 @@ import {
 import type { Title as Security, TitleDraft } from '@capi/shared/titles'
 import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
 import { useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useAttempt } from '#/auth/use-attempt'
 import { positionsQuery, removeLine } from '#/investments/queries'
 import { TitleBadge } from '#/investments/TitleBadge'
@@ -21,22 +21,36 @@ import { haptic } from '#/lib/haptics'
 import { accountsQuery, refreshAll } from '#/lib/queries'
 import { HoldingAmount } from '#/steps/HoldingAmount'
 import { HoldingsList } from '#/steps/HoldingsList'
-import { keepTitle } from './flow'
+import { keepTitle, titlesAccount } from './flow'
 import { Key, Title } from './parts'
 import { Foot, KeyPair, Rise } from './Stage'
 
-/** What the user's own account of that kind holds, once there is one. */
+/**
+ * What it holds, once it is made. A PEA is the one the user has: the law
+ * allows no second one. A compte-titres is another one each time, as every
+ * line of « Tu as aussi ? ».
+ */
 function useHeld(kind: 'brokerage' | 'securities') {
   const accounts = useQuery(accountsQuery)
+  /** The one filled here, also after a try whose title was refused. */
+  const [made, setMade] = useState<string>()
   const own = accounts.data?.find(
-    (account) => account.type === kind && account.archivedAt === null,
+    ({ id, type, archivedAt }) =>
+      id === made ||
+      (kind === 'brokerage' && type === kind && archivedAt === null),
   )
   const positions = useQuery({
     ...positionsQuery(own?.id ?? ''),
     enabled: own !== undefined,
   })
+  const accountId = own?.id ?? made
   return {
-    accountId: own?.id,
+    accountId,
+    keep: async (draft: TitleDraft) => {
+      const id = accountId ?? (await titlesAccount(kind))
+      setMade(id)
+      await keepTitle(id, draft)
+    },
     lines: positions.data?.lines ?? [],
     totalCents: positions.data?.totals.pricedValueCents ?? 0,
   }
@@ -59,7 +73,7 @@ export function TitlesStep({
 }) {
   const [draft, setDraft] = useState<TitleDraft | null>(null)
   const [byHand, setByHand] = useState(false)
-  const { accountId, lines, totalCents } = useHeld(kind)
+  const { accountId, keep, lines, totalCents } = useHeld(kind)
   const name = WELCOME_KIND_NAMES[kind]
   /** The one chosen, with what is held of it already. */
   const open = (title: Security) =>
@@ -77,8 +91,8 @@ export function TitlesStep({
   if (draft)
     return (
       <TitleAmount
-        kind={kind}
         accountId={accountId}
+        keep={keep}
         draft={draft}
         held={lines.some(({ isin }) => isin === draft.title.isin)}
         onChange={setDraft}
@@ -118,17 +132,17 @@ export function TitlesStep({
 
 /** How many of it, the price of one, and all of them. */
 function TitleAmount({
-  kind,
   accountId,
+  keep,
   draft,
   held,
   onChange,
   onDone,
   onBack,
 }: {
-  kind: 'brokerage' | 'securities'
-  /** The account it goes to; made with its first title, never before. */
   accountId: string | undefined
+  /** Keeps it in the account, made with its first title, never before. */
+  keep: (draft: TitleDraft) => Promise<void>
   draft: TitleDraft
   /** It is on the list already: corrected, or taken off. */
   held: boolean
@@ -136,8 +150,6 @@ function TitleAmount({
   onDone: () => void
   onBack: () => void
 }) {
-  /** Made by a try whose title was refused: used by the next one. */
-  const made = useRef(accountId ?? null)
   const { busy, failure, run } = useAttempt()
   const { title, quantity } = draft
   const figures = titleFigures(draft)
@@ -156,7 +168,7 @@ function TitleAmount({
       value={quantity}
       onChange={(next) => onChange({ ...draft, quantity: next })}
       addLabel={held ? 'Enregistrer' : 'Ajouter'}
-      onAdd={() => attempt(() => keepTitle(kind, draft, made))}
+      onAdd={() => attempt(() => keep(draft))}
       onBack={onBack}
       onRemove={
         held && accountId

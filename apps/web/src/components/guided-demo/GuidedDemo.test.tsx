@@ -4,8 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GuidedDemo } from './GuidedDemo'
 
-const navigate = vi.hoisted(() => vi.fn())
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+const leave = vi.fn()
 
 const seeExample = vi.hoisted(() => vi.fn())
 vi.mock('#/lib/example', () => ({
@@ -52,26 +51,28 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  navigate.mockReset()
+  leave.mockReset()
   seeExample.mockReset()
 })
 
 describe('GuidedDemo (#1913)', () => {
   it('goes from a gesture to the next, and back', () => {
-    render(<GuidedDemo />)
+    render(<GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />)
     expect(title()).toBe(DEMO_STEPS[0].title)
     press('Suivant')
     expect(title()).toBe(DEMO_STEPS[1].title)
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(title()).toBe(DEMO_STEPS[2].title)
-    press('Retour')
-    press('Retour')
-    press('Retour')
-    expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })
+    // Back to one just seen: its part of the bar.
+    press(DEMO_STEPS[0].title)
+    expect(title()).toBe(DEMO_STEPS[0].title)
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(title()).toBe(DEMO_STEPS[0].title)
+    expect(leave).not.toHaveBeenCalled()
   })
 
   it('goes on by itself, to its end', () => {
-    render(<GuidedDemo />)
+    render(<GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />)
     for (const [at, step] of DEMO_STEPS.entries()) {
       expect(title()).toBe(step.title)
       pass(demoLasts(at, 'phone') + 50)
@@ -82,7 +83,7 @@ describe('GuidedDemo (#1913)', () => {
   })
 
   it('passes one gesture, not two, when it was about to go on', () => {
-    render(<GuidedDemo />)
+    render(<GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />)
     pass(demoLasts(0, 'phone') + 50)
     press('Suivant')
     expect(title()).toBe(DEMO_STEPS[1].title)
@@ -92,16 +93,16 @@ describe('GuidedDemo (#1913)', () => {
   })
 
   it('plays a gesture again from its start, at any moment', () => {
-    render(<GuidedDemo />)
+    render(<GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />)
     played(0, 'phone')
     expect(screen.getByText('Dépensés en décembre')).toBeInTheDocument()
-    press('Revoir')
+    press(DEMO_STEPS[0].title)
     expect(title()).toBe(DEMO_STEPS[0].title)
     expect(screen.queryByText('Dépensés en décembre')).toBeNull()
   })
 
   it('tells what each part was worth, back along the curve', () => {
-    render(<GuidedDemo />)
+    render(<GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />)
     for (const _ of DEMO_STEPS.slice(1)) press('Suivant')
     const shown = new Set<string>()
     for (let at = 0; at < 120; at++) {
@@ -116,7 +117,9 @@ describe('GuidedDemo (#1913)', () => {
     'has the assistant write the budget in Capi on a %s',
     (device) => {
       watchedOn(device)
-      render(<GuidedDemo />)
+      render(
+        <GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />,
+      )
       press('Suivant')
       press('Suivant')
       expect(screen.getByText(DEMO_AI.name)).toBeInTheDocument()
@@ -130,21 +133,22 @@ describe('GuidedDemo (#1913)', () => {
   )
 
   it('is left at any moment', () => {
-    render(<GuidedDemo />)
+    render(<GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />)
     press('Suivant')
-    press('Quitter')
-    expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })
-    navigate.mockReset()
+    expect(screen.getByRole('link', { name: 'Passer' })).toBeVisible()
+    press('Passer la démo')
+    expect(leave).toHaveBeenCalledOnce()
+    leave.mockReset()
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })
+    expect(leave).toHaveBeenCalledOnce()
   })
 
   it('ends on one’s own figures, or on Capi whole', async () => {
-    render(<GuidedDemo />)
+    render(<GuidedDemo bar={<a href="/dashboard">Passer</a>} onLeave={leave} />)
     for (const _ of DEMO_STEPS) press('Suivant')
     expect(title()).toBe(DEMO_END.title)
     press(DEMO_END.mine)
-    expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })
+    expect(leave).toHaveBeenCalledOnce()
     seeExample.mockRejectedValue(new Error('offline'))
     press(DEMO_END.free)
     expect(seeExample).toHaveBeenCalledOnce()

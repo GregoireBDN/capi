@@ -7,7 +7,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
  * How many times the browser's back stays in the welcome from a screen:
  * one for each screen before it (`welcomeStepBefore`, the app's edge
  * swipe), and one more where the way back ends on a screen that is not the
- * first (« Capi lit », « Ton mois », « Tu as »), which holds.
+ * first (« Capi lit », « Ton mois »), which holds.
  */
 export function backDepth(
   step: WelcomeStep,
@@ -21,7 +21,7 @@ export function backDepth(
     depth += 1
     at = before
   }
-  return at === 'ways' ? depth : depth + 1
+  return at === 'demo' ? depth : depth + 1
 }
 
 const depthOf = (state: unknown): number =>

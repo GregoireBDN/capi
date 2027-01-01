@@ -1,11 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MODULES, MODULE_IDS } from '@capi/shared/modules'
 import type * as Router from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModulesProvider } from '#/lib/modules'
 import { WelcomeFlow } from './WelcomeFlow'
+
+// The demo plays by itself: its gestures have their own test.
+vi.mock('#/components/guided-demo', () => ({
+  GuidedDemo: (props: { bar: ReactNode; onLeave: () => void }) => (
+    <>
+      {props.bar}
+      <button onClick={props.onLeave}>Passer la démo</button>
+    </>
+  ),
+}))
 
 const api = vi.hoisted(() => ({
   accountHoldingsControllerCreate: vi.fn(),
@@ -13,6 +25,7 @@ const api = vi.hoisted(() => ({
   accountsControllerCreate: vi.fn(),
   accountsControllerList: vi.fn(),
   accountSnapshotsControllerUpsert: vi.fn(),
+  accountsControllerUpdate: vi.fn(),
   assetPriceControllerPrice: vi.fn(),
   bankConnectionsControllerList: vi.fn(),
   cryptoControllerPortfolio: vi.fn(),
@@ -96,6 +109,28 @@ const summary = {
   suggested: ['subscriptions', 'envelopes'],
 }
 
+/** The layout: the modules read again once they are chosen. */
+function Signed({ children }: { children: ReactNode }) {
+  const [on, setOn] = useState<string[]>(
+    MODULE_IDS.filter((id) => MODULES[id].defaultOn),
+  )
+  useEffect(() => {
+    api.modulesControllerChoose.mockImplementation(
+      ({ body }: { body: { enabled: string[] } }) => {
+        setOn(body.enabled)
+        return Promise.resolve({ data: {} })
+      },
+    )
+  }, [])
+  return (
+    <ModulesProvider
+      value={MODULE_IDS.map((id) => ({ id, enabled: on.includes(id) }))}
+    >
+      {children}
+    </ModulesProvider>
+  )
+}
+
 function renderFlow() {
   render(
     <QueryClientProvider
@@ -103,14 +138,9 @@ function renderFlow() {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ModulesProvider
-        value={MODULE_IDS.map((id) => ({
-          id,
-          enabled: MODULES[id].defaultOn,
-        }))}
-      >
-        <WelcomeFlow name="Léa" email="lea@example.test" />
-      </ModulesProvider>
+      <Signed>
+        <WelcomeFlow email="lea@example.test" />
+      </Signed>
     </QueryClientProvider>,
   )
 }
@@ -118,25 +148,53 @@ function renderFlow() {
 const pick = (name: string | RegExp) =>
   userEvent.click(screen.getByRole('button', { name }))
 
-/** A statement: from the first screen, its bank, then the file. */
-const drop = async (bank: string | RegExp = 'Autre banque') => {
-  // On the first screen only: another account's statement asks no bank.
-  if (screen.queryByRole('heading', { name: /Bienvenue/ })) {
-    await pick(/Déposer un relevé/)
-    await pick(bank)
-  }
-  await userEvent.upload(
+/** « On garde quoi ? », card after card, to what is kept. */
+async function answerAll(answer: 'Oui' | 'Non' = 'Oui') {
+  await screen.findByRole('heading', { name: /On garde quoi/ })
+  while (screen.queryByRole('button', { name: answer })) await pick(answer)
+}
+
+/** The screen of the accounts: its line « Livret » adds one. */
+const atAccounts = () => screen.findByRole('button', { name: 'Livret' })
+
+/** From the start: the demo passed, every card answered, the accounts. */
+async function toAccounts(answer: 'Oui' | 'Non' = 'Oui') {
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Passer la démo' }),
+  )
+  await answerAll(answer)
+  await pick('Continuer')
+  await atAccounts()
+}
+
+/** From the start to the three ways of a checking account. */
+async function toWays() {
+  await toAccounts()
+  await pick('Compte courant')
+  await atWays()
+}
+const atWays = () => screen.findByRole('button', { name: /Taper mon solde/ })
+
+const upload = () =>
+  userEvent.upload(
     screen.getByLabelText('Relevé à déposer'),
     new File(['Date;Libellé'], 'releve.csv', { type: 'text/csv' }),
   )
+
+/** A statement: from the three ways, its bank, then the file. */
+const drop = async (bank: string | RegExp = 'Autre banque') => {
+  await pick(/Déposer un relevé/)
+  await pick(bank)
+  await upload()
 }
 
-/** « Taper mon solde », for a bank Capi has no guide for. */
-const toBalance = async () => {
-  await userEvent.click(
-    await screen.findByRole('button', { name: /Taper mon solde/ }),
-  )
+/** « Taper mon solde », for a bank Capi has no guide for, to the accounts. */
+async function typeBalance(amount: string) {
+  await pick(/Taper mon solde/)
   await pick('Autre banque')
+  await userEvent.type(screen.getByLabelText('Solde, Compte courant'), amount)
+  await pick('Continuer')
+  await atAccounts()
 }
 
 /** The browser's back key. */
@@ -151,6 +209,7 @@ beforeEach(async () => {
   browser.history = createMemoryHistory({
     initialEntries: ['/inscription', '/bienvenue'],
   })
+  sessionStorage.clear()
   Object.values(api).forEach((mock) => mock.mockReset())
   navigate.mockReset()
   api.bankConnectionsControllerList.mockResolvedValue(
@@ -158,6 +217,7 @@ beforeEach(async () => {
   )
   api.accountsControllerList.mockResolvedValue(ok([]))
   api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-1' }))
+  api.accountsControllerUpdate.mockResolvedValue(ok({}))
   api.importsControllerPreview.mockResolvedValue(ok(preview()))
   api.importsControllerCommit.mockResolvedValue(ok(preview()))
   api.importsControllerRemove.mockResolvedValue(ok({}))
@@ -172,44 +232,48 @@ beforeEach(async () => {
   )
 })
 
-/** « On garde quoi ? », card after card, to what is kept. */
-async function answerAll(answer: 'Oui' | 'Non' = 'Non') {
-  await screen.findByRole('heading', { name: /On garde quoi/ })
-  while (screen.queryByRole('button', { name: answer })) await pick(answer)
-}
-
-/** Past what is kept, to « Demande à ton IA ». */
-async function toAssistant() {
+/** From the start to « Demande à ton IA ». */
+async function toTheEnd() {
+  await toAccounts('Non')
   await pick('Continuer')
   await screen.findByRole('heading', { name: 'Demande à ton IA' })
 }
 
-/** From the first screen to « Demande à ton IA ». */
-async function toTheEnd() {
-  await toBalance()
-  await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '1200')
-  await pick('Continuer')
-  await screen.findByText('Tu as')
-  await pick('Continuer')
-  await answerAll()
-  await toAssistant()
-}
-
 describe('WelcomeFlow (#1536)', () => {
-  it('opens the guided demo from the first screen, writing nothing (#1913)', async () => {
+  it('plays the demo first, then asks what is kept, then the accounts', async () => {
     renderFlow()
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Voir un exemple' }),
+      await screen.findByRole('button', { name: 'Passer la démo' }),
     )
-    expect(navigate).toHaveBeenCalledWith({ to: '/demo' })
+    await screen.findByRole('heading', { name: /On garde quoi/ })
+    expect(screen.getByRole('list', { name: 'Étape 2 sur 4' })).toBeVisible()
     expect(api.accountsControllerCreate).not.toHaveBeenCalled()
+    await answerAll()
+    await pick('Continuer')
+    expect(
+      await screen.findByRole('heading', { name: 'Ajoute tes comptes' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Étape 3 sur 4' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Passer' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    )
+  })
+
+  it('never plays the demo nor asks the choices again once passed', async () => {
+    sessionStorage.setItem('capi.welcome.reached', 'needs')
+    renderFlow()
+    await screen.findByRole('heading', { name: /On garde quoi/ })
+    cleanup()
+    sessionStorage.setItem('capi.welcome.reached', 'worth')
+    renderFlow()
+    await atAccounts()
+    expect(screen.queryByRole('button', { name: 'Passer la démo' })).toBeNull()
   })
 
   it('greys « Relier ma banque » with « Bientôt » where no bank can be connected', async () => {
     renderFlow()
-    expect(
-      await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ }),
-    ).toBeInTheDocument()
+    await toWays()
     await waitFor(() =>
       expect(api.bankConnectionsControllerList).toHaveBeenCalled(),
     )
@@ -224,29 +288,20 @@ describe('WelcomeFlow (#1536)', () => {
     ).toBeEnabled()
   })
 
-  it('has its own way out and says where one is of the four steps', async () => {
-    renderFlow()
-    await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ })
-    expect(screen.getByRole('link', { name: 'Passer' })).toHaveAttribute(
-      'href',
-      '/dashboard',
-    )
-    expect(screen.getByRole('list', { name: 'Étape 1 sur 4' })).toBeVisible()
-  })
-
   it('shows « Relier ma banque » once a bank can be connected', async () => {
     api.bankConnectionsControllerList.mockResolvedValue(
       ok({ available: true, connections: [] }),
     )
     renderFlow()
+    await toWays()
     const bank = await screen.findByRole('button', { name: /Relier ma banque/ })
     await waitFor(() => expect(bank).toBeEnabled())
     expect(bank).not.toHaveTextContent('Bientôt')
   })
 
-  it('writes nothing before « Continuer », then tells the month and the needs', async () => {
+  it('writes nothing before « Continuer », then tells the month', async () => {
     renderFlow()
-    await screen.findByRole('button', { name: /Déposer un relevé/ })
+    await toWays()
     await drop()
     // The checking account is made for the user, the file only previewed.
     expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
@@ -266,13 +321,9 @@ describe('WelcomeFlow (#1536)', () => {
     expect(screen.getByText('Mis de côté')).toBeInTheDocument()
 
     await pick('Continuer')
-    await screen.findByText('Tu as')
+    await atAccounts()
     await pick('Continuer')
-    expect(
-      await screen.findByText('Capi en a trouvé 6 dans ton relevé.'),
-    ).toBeInTheDocument()
-    await answerAll('Oui')
-    await toAssistant()
+    await screen.findByRole('heading', { name: 'Demande à ton IA' })
     await pick('C’est parti')
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
@@ -305,14 +356,12 @@ describe('WelcomeFlow (#1536)', () => {
 
   it('drops the import on « Annuler »', async () => {
     renderFlow()
-    await screen.findByRole('button', { name: /Déposer un relevé/ })
+    await toWays()
     await drop()
     await userEvent.click(
       await screen.findByRole('button', { name: 'Annuler' }),
     )
-    expect(
-      await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ }),
-    ).toBeInTheDocument()
+    await atWays()
     expect(api.importsControllerRemove).toHaveBeenCalledWith(
       expect.objectContaining({ path: { id: 'import-1' } }),
     )
@@ -324,7 +373,7 @@ describe('WelcomeFlow (#1536)', () => {
       ok(preview([row(0), row(1, 'conflict')])),
     )
     renderFlow()
-    await screen.findByRole('button', { name: /Déposer un relevé/ })
+    await toWays()
     await drop()
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({
@@ -340,13 +389,8 @@ describe('WelcomeFlow (#1536)', () => {
       ok({ month: null, recurring: null, savedCents: null, suggested: [] }),
     )
     renderFlow()
-    await toBalance()
-    await userEvent.type(
-      screen.getByLabelText('Solde, Compte courant'),
-      '1842,50',
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(await screen.findByText('Tu as')).toBeInTheDocument()
+    await toWays()
+    await typeBalance('1842,50')
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -361,9 +405,8 @@ describe('WelcomeFlow (#1536)', () => {
 
   it('asks the bank before a statement, shows where its file is, and makes the account there', async () => {
     renderFlow()
-    await userEvent.click(
-      await screen.findByRole('button', { name: /Déposer un relevé/ }),
-    )
+    await toWays()
+    await pick(/Déposer un relevé/)
     expect(
       screen.getByRole('heading', { name: 'Ta banque ?' }),
     ).toBeInTheDocument()
@@ -379,7 +422,7 @@ describe('WelcomeFlow (#1536)', () => {
     expect(
       screen.getByRole('button', { name: 'J’ai déjà mon fichier' }),
     ).toBeInTheDocument()
-    await drop()
+    await upload()
     expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -393,9 +436,8 @@ describe('WelcomeFlow (#1536)', () => {
       ok({ month: null, recurring: null, savedCents: null, suggested: [] }),
     )
     renderFlow()
-    await userEvent.click(
-      await screen.findByRole('button', { name: /Taper mon solde/ }),
-    )
+    await toWays()
+    await pick(/Taper mon solde/)
     await pick(/^CIC/)
     expect(screen.getByRole('heading', { name: /CIC/ })).toBeInTheDocument()
     await pick('Retour')
@@ -403,17 +445,12 @@ describe('WelcomeFlow (#1536)', () => {
       screen.getByRole('heading', { name: 'Ta banque ?' }),
     ).toBeInTheDocument()
     await pick('Retour')
-    expect(
-      await screen.findByRole('heading', { name: /Bienvenue,\s*Léa\./ }),
-    ).toBeInTheDocument()
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Taper mon solde/ }),
-    )
+    await atWays()
+    await pick(/Taper mon solde/)
     await pick(/^CIC/)
     await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '950')
     await pick('Continuer')
-    expect(await screen.findByText('Tu as')).toBeInTheDocument()
+    await atAccounts()
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -427,48 +464,49 @@ describe('WelcomeFlow (#1536)', () => {
     )
   })
 
-  it('adds the other accounts one at a time, each made and named for the user', async () => {
-    renderFlow()
-    await screen.findByRole('button', { name: /Déposer un relevé/ })
-    await drop()
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Continuer' }),
-    )
-    await screen.findByText('Dépensé en novembre')
-    const accounts = [
-      {
-        id: 'account-1',
-        name: 'Compte courant',
-        type: 'checking',
-        balanceCents: 120_000,
-      },
-    ]
+  it('adds as many accounts as one has from one screen, each one a line', async () => {
+    const accounts: {
+      id: string
+      name: string
+      type: string
+      balanceCents: number | null
+      balanceDate: string | null
+      archivedAt: null
+      source: string
+    }[] = []
+    const held = (id: string, type: string, balanceCents: number | null) => ({
+      id,
+      name: type === 'savings' ? 'Livret' : 'Compte courant',
+      type,
+      balanceCents,
+      balanceDate: balanceCents === null ? null : '2026-11-27',
+      archivedAt: null,
+      source: 'bank',
+    })
     api.accountsControllerList.mockImplementation(() =>
       Promise.resolve(ok([...accounts])),
     )
-    await pick('Continuer')
-    await screen.findByText('Tu as')
     const made = (account: (typeof accounts)[number]) =>
       api.accountsControllerCreate.mockImplementation(() => {
         accounts.push(account)
         return Promise.resolve(ok(account))
       })
+    renderFlow()
+    await toWays()
+    made(held('account-1', 'checking', 120_000))
+    await typeBalance('1200')
+    await screen.findByText('Tu as')
 
     // A savings account by its balance: the total and its line follow.
-    made({
-      id: 'account-2',
-      name: 'Livret',
-      type: 'savings',
-      balanceCents: 250_000,
-    })
+    made(held('account-2', 'savings', 250_000))
     await pick('Livret')
     await pick('Taper son solde')
     await userEvent.type(screen.getByLabelText('Solde, Livret'), '2500')
     await pick('Continuer')
     expect(await screen.findByText(/^3\s700\s€$/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Livret/ })).toHaveTextContent(
-      /2\s500\s€/,
-    )
+    expect(
+      screen.getByRole('button', { name: /^Livret.*Renommer/ }),
+    ).toHaveTextContent(/2\s500\s€/)
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: {
@@ -481,8 +519,8 @@ describe('WelcomeFlow (#1536)', () => {
     )
 
     // Another checking account by its statement: its own account.
-    api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-3' }))
-    await pick('Autre compte courant')
+    made(held('account-3', 'checking', null))
+    await pick('Compte courant')
     await drop()
     expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
@@ -490,14 +528,33 @@ describe('WelcomeFlow (#1536)', () => {
         body: { name: 'Compte courant 2', type: 'checking' },
       }),
     )
+    // Dropped: nothing in it, so not listed, and used by the next one.
+    await pick('Annuler')
+    await atWays()
+    await pick('Retour')
+    await atAccounts()
+    expect(
+      screen.getAllByRole('button', { name: /Compte courant.*Renommer/ }),
+    ).toHaveLength(1)
+    await pick('Compte courant')
+    await drop(/^CIC/)
+    await screen.findByText('Capi lit 3 mois')
+    expect(api.accountsControllerCreate).toHaveBeenCalledTimes(3)
+    expect(api.accountsControllerUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: { id: 'account-3' },
+        body: { institution: 'CIC' },
+      }),
+    )
     expect(api.importsControllerPreview).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({ accountId: 'account-3' }),
       }),
     )
-    // Dropped: back to « Tu as », not to the first step.
     await pick('Annuler')
-    await screen.findByText('Tu as')
+    await atWays()
+    await pick('Retour')
+    await atAccounts()
 
     // An investment without titles: no statement, its value today.
     api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
@@ -506,7 +563,7 @@ describe('WelcomeFlow (#1536)', () => {
     await pick('Assurance vie')
     await userEvent.type(screen.getByLabelText('Valeur, Assurance vie'), '8000')
     await pick('Continuer')
-    await screen.findByText('Tu as')
+    await atAccounts()
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: { name: 'Assurance vie', type: 'life_insurance' },
@@ -558,11 +615,7 @@ describe('WelcomeFlow (#1536)', () => {
       ),
     )
     renderFlow()
-    await toBalance()
-    await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '10')
-    await pick('Continuer')
-    await screen.findByText('Tu as')
-    api.accountsControllerCreate.mockClear()
+    await toAccounts()
 
     await pick('PEA')
     expect(await screen.findByText('MND · ETF')).toBeInTheDocument()
@@ -643,6 +696,48 @@ describe('WelcomeFlow (#1536)', () => {
     )
   })
 
+  it('changes the name of an account with a touch', async () => {
+    api.accountsControllerList.mockResolvedValue(
+      ok([
+        {
+          id: 'account-1',
+          name: 'Compte courant',
+          type: 'checking',
+          balanceCents: 64_000,
+          balanceDate: '2026-11-27',
+        },
+      ]),
+    )
+    renderFlow()
+    await toAccounts()
+    await pick(/Compte courant.*Renommer/)
+    const name = await screen.findByLabelText('Nom du compte')
+    await userEvent.clear(name)
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+    await userEvent.type(name, 'Compte joint ')
+    await pick('Enregistrer')
+    await atAccounts()
+    expect(api.accountsControllerUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: { id: 'account-1' },
+        body: { name: 'Compte joint' },
+      }),
+    )
+  })
+
+  it('offers no investment once « Placements » was refused, until one changes their mind', async () => {
+    renderFlow()
+    await toAccounts('Non')
+    expect(screen.queryByRole('button', { name: 'PEA' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Crypto' })).toBeNull()
+
+    await pick('Retour')
+    await screen.findByRole('heading', { name: 'On fait simple' })
+    await pick('Suivre tes placements')
+    await pick('Continuer')
+    expect(await screen.findByRole('button', { name: 'PEA' })).toBeEnabled()
+  })
+
   it('adds a crypto by its quantity and a meal card by its balance (#1910)', async () => {
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
     api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
@@ -667,10 +762,7 @@ describe('WelcomeFlow (#1536)', () => {
       ok({ accounts: [], assets: [bitcoin], totals: { valueCents: 9_600 } }),
     )
     renderFlow()
-    await toBalance()
-    await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '10')
-    await pick('Continuer')
-    await screen.findByText('Tu as')
+    await toAccounts()
 
     await pick('Crypto')
     await pick('Taper mes cryptos')
@@ -683,10 +775,9 @@ describe('WelcomeFlow (#1536)', () => {
     await pick('Continuer')
     await screen.findByRole('button', { name: 'Ajouter autre chose' })
     await pick('Continuer')
-    await screen.findByText('Tu as')
-    expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
-      expect.objectContaining({ body: { id: 'crypto', enabled: true } }),
-    )
+    await atAccounts()
+    // Kept just before: its module is on already.
+    expect(api.modulesControllerSwitch).not.toHaveBeenCalled()
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
@@ -711,7 +802,7 @@ describe('WelcomeFlow (#1536)', () => {
       '45',
     )
     await pick('Continuer')
-    await screen.findByText('Tu as')
+    await atAccounts()
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: { name: 'Titres-restaurant', type: 'meal_voucher' },
@@ -728,77 +819,76 @@ describe('the browser’s back in the welcome (#1589)', () => {
   const title = (name: string | RegExp) =>
     screen.findByRole('heading', { name })
 
-  it('comes back to the first screen from « Taper mon solde »', async () => {
+  it('goes one screen back at a time, to the demo, then leaves', async () => {
     renderFlow()
-    await user.click(
-      await screen.findByRole('button', { name: /Taper mon solde/ }),
-    )
+    await toWays()
+    await user.click(screen.getByRole('button', { name: /Taper mon solde/ }))
     await title('Ta banque ?')
-    await user.click(screen.getByRole('button', { name: 'Autre banque' }))
-    await title('Ton solde aujourd’hui')
     await goBack()
-    await title(/Bienvenue,\s*Léa\./)
+    await atWays()
+    await goBack()
+    await atAccounts()
+    await goBack()
+    await title(/Tu gardes/)
+    await goBack()
+    await screen.findByRole('button', { name: 'Passer la démo' })
     expect(browser.history.location.pathname).toBe('/bienvenue')
-    // From the first screen, the next back leaves the welcome.
     await goBack()
     expect(browser.history.location.pathname).toBe('/inscription')
   })
 
-  it('comes back from « Ta banque », and « Retour » leaves no entry behind', async () => {
-    api.bankConnectionsControllerList.mockResolvedValue(
-      ok({ available: true, connections: [] }),
-    )
+  it('leaves no entry behind after « Retour »', async () => {
     renderFlow()
-    const bank = await screen.findByRole('button', {
-      name: /Relier ma banque/,
-    })
-    await waitFor(() => expect(bank).toBeEnabled())
-    await user.click(bank)
-    await title('Ta banque')
-    await goBack()
-    await title(/Bienvenue,\s*Léa\./)
-
-    await user.click(screen.getByRole('button', { name: /Relier ma banque/ }))
-    await title('Ta banque')
+    await toAccounts()
+    await waitFor(() => expect(entries()).toBe(2))
+    await user.click(screen.getByRole('button', { name: 'Compte courant' }))
+    await atWays()
     await user.click(screen.getByRole('button', { name: 'Retour' }))
-    await title(/Bienvenue,\s*Léa\./)
+    await atAccounts()
     await waitFor(() =>
-      expect(browser.history.location.state).not.toHaveProperty('welcomeDepth'),
+      expect(browser.history.location.state).toHaveProperty('welcomeDepth', 2),
     )
-    await goBack()
-    expect(browser.history.location.pathname).toBe('/inscription')
   })
 
-  it('goes one screen back at a time from another account’s balance', async () => {
+  it('stays where it was left when the page is loaded again', async () => {
+    sessionStorage.setItem('capi.welcome.reached', 'worth')
+    browser.history.push('/bienvenue', { welcomeDepth: 1 })
+    browser.history.push('/bienvenue', { welcomeDepth: 2 })
     renderFlow()
-    await screen.findByRole('button', { name: /Déposer un relevé/ })
-    await drop()
-    await user.click(await screen.findByRole('button', { name: 'Continuer' }))
-    await screen.findByText(/^Dépensé (en|au) /)
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
-    await screen.findByText('Tu as')
+    await atAccounts()
+    expect(browser.history.location.state).toHaveProperty('welcomeDepth', 2)
+    await goBack()
+    await title(/Tu gardes/)
+    expect(browser.history.location.pathname).toBe('/bienvenue')
+  })
+
+  it('goes back from a savings account’s balance to its ways, and holds on « Ton mois »', async () => {
+    renderFlow()
+    await toAccounts()
     await user.click(screen.getByRole('button', { name: 'Livret' }))
     await title('Livret')
     await user.click(screen.getByRole('button', { name: 'Taper son solde' }))
     await title('Ton solde aujourd’hui')
-
     await goBack()
     await title('Livret')
     await goBack()
-    await screen.findByText('Tu as')
-    // « Tu as » holds: its keys decide, the back key does not leave.
+    await atAccounts()
+
+    await pick('Compte courant')
+    await atWays()
+    await drop()
+    await user.click(await screen.findByRole('button', { name: 'Continuer' }))
+    await screen.findByText(/^Dépensé (en|au) /)
+    // Its key decides, the back key does not leave.
     await goBack()
-    await screen.findByText('Tu as')
+    await screen.findByText(/^Dépensé (en|au) /)
     expect(browser.history.location.pathname).toBe('/bienvenue')
   })
 
-  it('goes back through the cryptos’ own screens, and switches them off again (#1954)', async () => {
+  it('goes back through the cryptos’ own screens (#1954)', async () => {
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
     renderFlow()
-    await toBalance()
-    await user.type(screen.getByLabelText('Solde, Compte courant'), '10')
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
-    await screen.findByText('Tu as')
+    await toAccounts()
     await user.click(screen.getByRole('button', { name: 'Crypto' }))
     await title('Elles sont où ?')
     await user.click(screen.getByRole('button', { name: 'Une plateforme' }))
@@ -814,18 +904,14 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await goBack()
     await title('Elles sont où ?')
     await goBack()
-    await screen.findByText('Tu as')
+    await atAccounts()
     expect(browser.history.location.pathname).toBe('/bienvenue')
-    for (const [call, enabled] of [true, false].entries())
-      expect(api.modulesControllerSwitch).toHaveBeenNthCalledWith(
-        call + 1,
-        expect.objectContaining({ body: { id: 'crypto', enabled } }),
-      )
+    expect(api.modulesControllerSwitch).not.toHaveBeenCalled()
   })
 
   it('holds on « Capi lit », where « Continuer » or « Annuler » decides', async () => {
     renderFlow()
-    await screen.findByRole('button', { name: /Déposer un relevé/ })
+    await toWays()
     await drop()
     await screen.findByText('Capi lit 3 mois')
     await goBack()

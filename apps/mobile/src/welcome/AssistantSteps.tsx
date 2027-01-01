@@ -109,7 +109,7 @@ function AssistantStep({ last, onGo, onDone }: StepsProps) {
       <Failure>{failure}</Failure>
       <Keys
         on={last ? 'C’est parti' : 'Continuer'}
-        onBack={() => onGo('needs')}
+        onBack={() => onGo('worth')}
         onDone={onDone}
       />
     </>

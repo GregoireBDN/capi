@@ -4,11 +4,14 @@ import type { ModuleId } from '@capi/shared/modules'
 import type { WelcomeSummary } from '@capi/shared/welcome'
 import {
   deckCards,
+  deckChosen,
   deckKept,
   deckLine,
+  deckStart,
   deckTitle,
 } from '@capi/shared/welcome-deck'
 import type { DeckAnswers } from '@capi/shared/welcome-deck'
+import { hasInvested } from '@capi/shared/welcome-worth'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ActivityIndicator } from 'react-native'
@@ -16,7 +19,14 @@ import { modulesControllerChoose } from '#/api'
 import { Failure } from '#/auth/AuthFrame'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
-import { modulesQuery, refreshAll, useModuleClosed } from '#/lib/queries'
+import {
+  accountsQuery,
+  dataOf,
+  modulesQuery,
+  queryClient,
+  refreshAll,
+  useModuleClosed,
+} from '#/lib/queries'
 import { Card } from '#/ui/Card'
 import { welcomeSummaryQuery } from './flow'
 import { useInk } from './ink'
@@ -25,22 +35,33 @@ import { Key, PickRow, Title } from './parts'
 import { Foot, KeyPair, Rise } from './Stage'
 
 interface NeedsProps {
+  /** What was answered, kept by the welcome: « Retour » finds it again. */
+  answers: DeckAnswers
+  onAnswers: (answers: DeckAnswers) => void
+  /** Chosen and saved before: what is on is what was answered. */
+  chosen: boolean
   onBack: () => void
   onDone: () => void
 }
 
-/** 4. « On garde quoi ? », once what Capi found is known. */
+/**
+ * « On garde quoi ? », before any account (the owner, 2027-01-01: asked after
+ * a PEA was entered, « Placements » made no sense), once what Capi found is
+ * known.
+ */
 export function NeedsStep(props: NeedsProps) {
   const ink = useInk()
   const summary = useQuery(welcomeSummaryQuery)
   const modules = useQuery(modulesQuery)
-  if (summary.isPending || modules.isPending) {
+  const accounts = useQuery(accountsQuery)
+  if (summary.isPending || modules.isPending || accounts.isPending) {
     return <ActivityIndicator color={ink.text} style={{ flex: 1 }} />
   }
   const states = modules.data?.modules
   return (
     <Needs
       summary={summary.data}
+      invested={hasInvested(accounts.data ?? [])}
       on={(id) =>
         states?.find((module) => module.id === id)?.enabled ??
         MODULES[id].defaultOn
@@ -58,27 +79,36 @@ export function NeedsStep(props: NeedsProps) {
  */
 function Needs({
   summary,
+  invested,
   on,
+  answers: here,
+  onAnswers,
+  chosen,
   onBack,
   onDone,
 }: NeedsProps & {
   summary: WelcomeSummary | undefined
+  invested: boolean
   on: (id: ModuleId) => boolean
 }) {
   const isClosed = useModuleClosed()
   // The same cards to the end: saving reads the modules again.
-  const [cards] = useState(() => deckCards(summary, on, isClosed))
-  const [answers, setAnswers] = useState<DeckAnswers>({})
+  const [cards] = useState(() => deckCards(summary, invested, isClosed))
+  const answers = chosen ? deckChosen(cards, here, on) : here
   /** The card asked; past the last one, the list of them all. */
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useState(() => deckStart(cards, answers))
   const { busy, failure, run } = useAttempt()
   const answer = (id: ModuleId, yes: boolean) =>
-    setAnswers((given) => ({ ...given, [id]: yes }))
+    onAnswers({ ...answers, [id]: yes })
   const save = () =>
     void run(async () => {
-      await modulesControllerChoose<true>({
-        body: { enabled: modulesOf(deckKept(cards, answers, on)) },
-      })
+      const saved = await dataOf(
+        modulesControllerChoose<true>({
+          body: { enabled: modulesOf(deckKept(cards, answers, on)) },
+        }),
+      )
+      // « Tu as », next, offers only what was kept.
+      queryClient.setQueryData(modulesQuery.queryKey, saved)
       haptic.done()
       void refreshAll()
       onDone()

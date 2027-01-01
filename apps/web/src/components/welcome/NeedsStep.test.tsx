@@ -2,11 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MODULES, MODULE_IDS } from '@capi/shared/modules'
+import type { DeckAnswers } from '@capi/shared/welcome-deck'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModulesProvider } from '#/lib/modules'
 import { NeedsStep } from './NeedsStep'
 
 const api = vi.hoisted(() => ({
+  accountsControllerList: vi.fn(),
   modulesControllerChoose: vi.fn(),
   welcomeControllerSummary: vi.fn(),
 }))
@@ -20,7 +23,26 @@ const defaults = MODULE_IDS.map((id) => ({
   enabled: MODULES[id].defaultOn,
 }))
 
-async function renderNeeds() {
+/** The step, its answers kept by the welcome around it. */
+function Kept(props: { onBack: () => void; onDone: () => void }) {
+  const [answers, setAnswers] = useState<DeckAnswers>({})
+  const [shown, setShown] = useState(true)
+  return (
+    <>
+      <button onClick={() => setShown(!shown)}>Aller et venir</button>
+      {shown && (
+        <NeedsStep
+          chosen={false}
+          answers={answers}
+          onAnswers={setAnswers}
+          {...props}
+        />
+      )}
+    </>
+  )
+}
+
+async function renderNeeds(cards = 9) {
   const onDone = vi.fn()
   const onBack = vi.fn()
   render(
@@ -30,11 +52,11 @@ async function renderNeeds() {
       }
     >
       <ModulesProvider value={defaults}>
-        <NeedsStep onBack={onBack} onDone={onDone} />
+        <Kept onBack={onBack} onDone={onDone} />
       </ModulesProvider>
     </QueryClientProvider>,
   )
-  await screen.findByRole('img', { name: '1 sur 9' })
+  await screen.findByRole('img', { name: `1 sur ${cards}` })
   return { onDone, onBack }
 }
 
@@ -54,6 +76,9 @@ function swipe(by: number) {
 }
 
 beforeEach(() => {
+  api.accountsControllerList
+    .mockReset()
+    .mockResolvedValue({ data: [], response: { ok: true, status: 200 } })
   api.modulesControllerChoose.mockReset().mockResolvedValue({ data: {} })
   api.welcomeControllerSummary.mockReset().mockResolvedValue({
     data: {
@@ -127,6 +152,28 @@ describe('NeedsStep (#1910)', () => {
     await pick('Continuer')
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(enabled()).toEqual(['envelopes'])
+  })
+
+  it('opens on the list again when one comes back with every answer', async () => {
+    await renderNeeds()
+    for (let card = 1; card <= 9; card += 1) await pick('Oui')
+    await pick('Aller et venir')
+    await pick('Aller et venir')
+    expect(
+      screen.getByRole('heading', { name: 'Tu gardes 9 choses' }),
+    ).toBeInTheDocument()
+  })
+
+  it('does not ask for Placements with a PEA already there', async () => {
+    api.accountsControllerList.mockResolvedValue({
+      data: [{ id: 'pea', type: 'brokerage', balanceCents: 100 }],
+      response: { ok: true, status: 200 },
+    })
+    await renderNeeds(8)
+    for (let card = 1; card <= 8; card += 1) await pick('Non')
+    expect(
+      screen.queryByRole('button', { name: 'Suivre tes placements' }),
+    ).not.toBeInTheDocument()
   })
 
   it('keeps nothing when every card is refused', async () => {
