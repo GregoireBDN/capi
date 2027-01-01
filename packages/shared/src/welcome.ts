@@ -234,17 +234,17 @@ export function offeredNeeds(suggested: readonly ModuleId[]): ModuleId[] {
 
 /**
  * The kinds of account the welcome makes, in the order « Tu as » lists them,
- * one a line: savings, investments, then the everyday ones. A crypto account
+ * one a line: the bank's first, then investments and the meal card. A crypto account
  * is a coin and a quantity (its value is computed); the others, a figure.
  */
 export const WELCOME_ACCOUNT_KINDS = [
+  'checking',
   'savings',
   'employee_savings',
   'brokerage',
   'life_insurance',
   'securities',
   'crypto',
-  'checking',
   'meal_voucher',
 ] as const
 export type WelcomeAccountKind = (typeof WELCOME_ACCOUNT_KINDS)[number]
@@ -256,19 +256,6 @@ export function kindTakesStatement(kind: WelcomeAccountKind): boolean {
 
 /** The account the welcome makes first: no form before it. */
 export const FIRST_ACCOUNT_NAME = 'Compte courant'
-
-/**
- * The first account, as the welcome makes it: a checking account that
- * carries the bank chosen in « Ta banque ? » (its logo then shows beside
- * it everywhere); no bank for « Autre banque ».
- */
-export function firstAccountOf(bank: string | undefined) {
-  return {
-    name: FIRST_ACCOUNT_NAME,
-    type: 'checking' as const,
-    ...(bank ? { institution: bank } : {}),
-  }
-}
 
 /** The name each kind's account gets. */
 export const WELCOME_KIND_NAMES: Record<WelcomeAccountKind, string> = {
@@ -397,6 +384,7 @@ export async function welcomeBankFeeds(
 
 /** The welcome's screens, the same on the web and in the phone app. */
 export type WelcomeStep =
+  | 'demo'
   | 'ways'
   | 'guide'
   | 'bank'
@@ -406,6 +394,7 @@ export type WelcomeStep =
   | 'reading'
   | 'month'
   | 'worth'
+  | 'name'
   | 'needs'
   | 'assistant'
   | 'connect'
@@ -415,47 +404,44 @@ export type WelcomeStep =
  * The screen a way back goes to, the app's swipe from the left edge (the
  * owner, 2026-12-28: it closed the whole welcome) and the browser's back
  * on the web (#1589); null where there is none, or where a key decides
- * (« Capi lit », « Ton mois », « Tu as »). `another`: the kind of the
- * account being added after the first; only a bank account has two ways to
- * go back to.
+ * (« Capi lit », « Ton mois »). `another`: the kind of the account being
+ * added, none for a checking account, which asks its bank first; only a
+ * savings account has two ways of its own to go back to.
  */
 export function welcomeStepBefore(
   step: WelcomeStep,
   another: WelcomeAccountKind | undefined,
 ): WelcomeStep | null {
+  if (step === 'needs') return 'demo'
+  if (step === 'worth') return 'needs'
   if (step === 'guide' || step === 'bank' || step === 'accounts') return 'ways'
   if (step === 'balance') {
     if (!another) return 'ways'
     return kindTakesStatement(another) ? 'another' : 'worth'
   }
-  if (step === 'another' || step === 'needs') return 'worth'
-  if (step === 'assistant') return 'needs'
   if (step === 'connect' || step === 'key') return 'assistant'
-  return null
+  if (step === 'demo' || step === 'reading' || step === 'month') return null
+  return 'worth'
 }
 
-/** Where each screen is of the four steps (the dots under the screen). */
-const WELCOME_DOTS: Record<WelcomeStep, 1 | 2 | 3 | 4> = {
-  ways: 1,
-  guide: 1,
-  bank: 1,
-  accounts: 1,
-  balance: 1,
-  reading: 2,
-  month: 3,
-  worth: 3,
-  another: 3,
-  needs: 4,
+/** The screen that adds an account of a kind, from its line in « Tu as ». */
+export function welcomeAddStep(kind: WelcomeAccountKind): WelcomeStep {
+  if (kind === 'checking') return 'ways'
+  return kindTakesStatement(kind) ? 'another' : 'balance'
+}
+
+/**
+ * Where each screen is of the four steps (the dots under the screen): the
+ * demo, what is kept, the accounts, the assistant.
+ */
+const WELCOME_DOTS: Partial<Record<WelcomeStep, 1 | 2 | 4>> = {
+  demo: 1,
+  needs: 2,
   assistant: 4,
   connect: 4,
   key: 4,
 }
 
-/**
- * The dot lit under a screen. Another account (`another`) is part of « Ton
- * mois », whatever its screen.
- */
-export function welcomeDot(step: WelcomeStep, another: boolean): 1 | 2 | 3 | 4 {
-  const dot = WELCOME_DOTS[step]
-  return another && dot < 4 ? 3 : dot
-}
+/** The dot lit under a screen; any other is part of the accounts. */
+export const welcomeDot = (step: WelcomeStep): 1 | 2 | 3 | 4 =>
+  WELCOME_DOTS[step] ?? 3

@@ -6,8 +6,8 @@ import { AnotherStep, BalanceStep } from '#/welcome/Steps'
 
 /**
  * One line of « Tu as » being filled in (#1910): the statement or the amount
- * of an account, the places one's cryptos are in (#1954). « balance » is also the first
- * account's, when it has no kind yet.
+ * of an account, the places one's cryptos are in (#1954). « balance » is
+ * also a checking account's, which has no kind here.
  */
 export function AddStep({
   step,

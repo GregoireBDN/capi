@@ -1,6 +1,6 @@
 # « Voir un exemple » (#1538)
 
-The welcome's first screen offers « Voir un exemple » to someone with no statement at hand: since 2027-01-01 a [guided demo](guided-demo.md) (#1913), whose last screen opens what is described here with « Me promener dans l'exemple »: Capi full of example figures, then « Mettre mes chiffres ». The owner's choice (2026-12-27): the example lives **apart**, a demonstration that can only be read, never rows in the user's own account. Its look is his « Cadre bleu » (2026-12-30, over a pill above the tab bar and a tour of four screens).
+The welcome opens on a [guided demo](guided-demo.md) (#1913), whose last screen opens what is described here with « Me promener dans l'exemple »: Capi full of example figures, then « Mettre mes chiffres ». The owner's choice (2026-12-27): the example lives **apart**, a demonstration that can only be read, never rows in the user's own account. Its look is his « Cadre bleu » (2026-12-30, over a pill above the tab bar and a tour of four screens).
 
 ## In short
 

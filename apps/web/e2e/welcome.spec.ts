@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
  * The welcome in four steps (#1536), on the demo data (`pnpm db:demo
  * --reset`, which leaves one invitation waiting): the invited friend signs
  * up, drops a statement, confirms what Capi read, sees their month, keeps
- * what they need and lands on the dashboard.
+ * what they need, adds their other accounts and lands on the dashboard.
  *
  *   WELCOME_E2E=1: the database is a demo one, freshly reset (the
  *   invitation is spent by this run).
@@ -22,7 +22,9 @@ const STATEMENT = path.join(
 test.skip(!process.env['WELCOME_E2E'], 'no fresh demo database given')
 test.use({ viewport: { width: 390, height: 844 } })
 
-test('invitation, statement, month, needs, dashboard', async ({ page }) => {
+test('invitation, demo, needs, accounts, assistant, dashboard', async ({
+  page,
+}) => {
   // 0. The invited friend makes their account.
   await page.goto('/inscription#code=demo-invitation')
   await page.getByRole('button', { name: 'Suivant' }).click()
@@ -32,12 +34,31 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await page.getByPlaceholder('Mot de passe').fill('synthetic-e2e-password')
   await page.getByRole('button', { name: /Créer mon compte$/ }).click()
 
-  // 1. The ways in; no bank can be connected here: greyed, « Bientôt ».
-  await expect(page.getByText('Ou commence avec tes chiffres')).toBeVisible()
-  // A screen of its own: no menu, nothing over it, and a way out.
-  await expect(page.getByRole('link', { name: 'Passer' })).toBeVisible()
+  // 1. The demo opens by itself, a screen of its own, and can be passed.
+  await expect(page.getByText('Donne ton relevé.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Budget' })).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Passer' })).toBeVisible()
+  await page.getByRole('button', { name: 'Passer la démo' }).click()
+
+  // 2. « On garde quoi ? », before any account: one card at a time; a card
+  // comes back with its answer.
+  await expect(
+    page.getByRole('heading', { name: /On garde quoi/ }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Passer' })).toBeVisible()
+  const yes = page.getByRole('button', { name: 'Oui' })
+  await yes.click()
+  await page.getByRole('button', { name: 'Retour', exact: true }).click()
+  await expect(yes).toHaveAttribute('aria-pressed', 'true')
+  for (let card = 1; card <= 9; card += 1) await yes.click()
+  await expect(page.getByText('Tu gardes 9 choses')).toBeVisible()
+  await page.getByRole('button', { name: 'Continuer' }).click()
+
+  // 3. Every account from one screen. A checking account: its three ways; no
+  // bank can be connected here: greyed, « Bientôt ».
+  await expect(page.getByText('Ajoute tes comptes')).toBeVisible()
+  await page.getByRole('button', { name: 'Compte courant' }).click()
   await expect(
     page.getByRole('button', { name: /Relier ma banque/ }),
   ).toBeDisabled()
@@ -49,7 +70,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
     page.getByRole('button', { name: 'J’ai déjà mon fichier' }),
   ).toBeVisible()
 
-  // 2. « Capi lit »: nothing is written before « Continuer ».
+  // « Capi lit »: nothing is written before « Continuer ».
   await page.getByLabel('Relevé à déposer').setInputFiles(STATEMENT)
   await expect(page.getByText('Capi lit 3 mois')).toBeVisible()
   await expect(page.getByText('75 opérations')).toBeVisible()
@@ -57,39 +78,48 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   expect(JSON.stringify(await before.json())).not.toContain('STREAMFLIX')
   await page.getByRole('button', { name: 'Continuer' }).click()
 
-  // 3. « Ton mois »: the figure, and what comes back each month.
+  // « Ton mois », after the first statement: the figure, and what comes back each month.
   await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
   await expect(page.getByText(/^\d+ abonnements$/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Continuer' }).click()
 
-  // « Tu as »: the other accounts, one at a time, a savings account first.
+  // « Tu as »: what is there and the rest to add, a savings account first;
+  // the investments are there since Placements was kept.
   await expect(page.getByText('Tu as', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Livret' }).click()
+  await page.getByRole('button', { name: 'Livret', exact: true }).click()
   await page.getByRole('button', { name: 'Taper son solde' }).click()
   await page.getByLabel('Solde, Livret').fill('2500')
   await page.getByRole('button', { name: 'Continuer' }).click()
-  await expect(page.getByRole('button', { name: /^Livret/ })).toContainText('€')
+  await expect(
+    page.getByRole('button', { name: /^Livret.*Renommer/ }),
+  ).toContainText('€')
 
-  // An investment by its value today: its module is switched on for it.
-  await page.getByRole('button', { name: 'PEA' }).click()
+  // Another checking account, by its balance, under a name of its own.
+  await page
+    .getByRole('button', { name: 'Compte courant', exact: true })
+    .click()
+  await page.getByRole('button', { name: /Taper mon solde/ }).click()
+  await page.getByRole('button', { name: /Autre banque/ }).click()
+  await page.getByLabel('Solde, Compte courant').fill('640')
+  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page.getByRole('button', { name: /^Compte courant 2/ }).click()
+  await page.getByLabel('Nom du compte').fill('Compte joint')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(
+    page.getByRole('button', { name: /^Compte joint/ }),
+  ).toContainText('€')
+
+  // An investment by its value today: typed by hand.
+  await page.getByRole('button', { name: 'PEA', exact: true }).click()
   await page.getByLabel('Valeur, PEA').fill('8000')
   await page.getByRole('button', { name: 'Continuer' }).click()
-  await expect(page.getByRole('button', { name: /^PEA/ })).toContainText('€')
+  await expect(
+    page.getByRole('button', { name: /^PEA.*Renommer/ }),
+  ).toContainText('€')
   await page.getByRole('button', { name: 'Continuer' }).click()
 
-  // 4. « On garde quoi ? »: one card at a time, what was found first; a card
-  // comes back with its answer. Placements is not asked: one was added.
-  await expect(page.getByText(/^Capi en a trouvé \d+/)).toBeVisible()
-  const yes = page.getByRole('button', { name: 'Oui' })
-  await yes.click()
-  await page.getByRole('button', { name: 'Retour', exact: true }).click()
-  await expect(yes).toHaveAttribute('aria-pressed', 'true')
-  for (let card = 1; card <= 8; card += 1) await yes.click()
-  await expect(page.getByText('Tu gardes 8 choses')).toBeVisible()
-  await page.getByRole('button', { name: 'Continuer' }).click()
-
-  // « Demande à ton IA »: Claude can be linked, the others are to come.
+  // 4. « Demande à ton IA »: Claude can be linked, the others are to come.
   await expect(page.getByText('Demande à ton IA')).toBeVisible()
   await expect(page.getByRole('button', { name: /ChatGPT/ })).toBeDisabled()
   await page.getByRole('button', { name: 'Claude' }).click()

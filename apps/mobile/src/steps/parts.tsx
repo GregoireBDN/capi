@@ -1,5 +1,5 @@
 import type { GlyphName } from '@capi/shared/phosphor.gen'
-import { ArrowRight, Check, ChevronRight } from 'lucide-react-native'
+import { ArrowRight, Check, ChevronRight, Pencil } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { ActivityIndicator, View, useWindowDimensions } from 'react-native'
@@ -238,18 +238,31 @@ export function Key({
   )
 }
 
-/** The end of a `PickRow`: « Bientôt », what it holds, an arrow or a tick. */
+/** The end of a `PickRow`: « Bientôt », what it holds, a pencil, an arrow or a tick. */
 function PickEnd({
   amount,
   on,
   soon,
+  renames,
 }: {
   amount?: string
   on?: boolean
   soon: boolean
+  renames: boolean
 }) {
   const theme = useTheme()
   if (soon) return <SoonTag />
+  if (renames)
+    return (
+      <>
+        {amount !== undefined && (
+          <T weight={600} tabular>
+            {amount}
+          </T>
+        )}
+        <Pencil size={17} color={theme.muted} />
+      </>
+    )
   if (amount !== undefined)
     return (
       <T weight={600} tabular>
@@ -288,6 +301,7 @@ export function PickRow({
   label,
   on,
   color,
+  renames = false,
   solid = false,
   amount,
   soon = false,
@@ -303,6 +317,8 @@ export function PickRow({
   on?: boolean
   /** The disc's colour, the action's unless said. */
   color?: string
+  /** Touching it changes its name: a pencil, in the arrow's place. */
+  renames?: boolean
   /** The colour itself under a white icon: an account. */
   solid?: boolean
   /** What it holds, in the arrow's place. */
@@ -321,6 +337,7 @@ export function PickRow({
       accessibilityLabel={
         soon ? `${label}, bientôt` : amount ? `${label}, ${amount}` : label
       }
+      accessibilityHint={renames ? 'Renommer' : undefined}
       accessibilityState={{ checked: on, disabled: soon }}
       onPress={() => {
         haptic.choice()
@@ -357,7 +374,7 @@ export function PickRow({
       >
         {label}
       </T>
-      <PickEnd amount={amount} on={on} soon={soon} />
+      <PickEnd amount={amount} on={on} soon={soon} renames={renames} />
     </Press>
   )
 }

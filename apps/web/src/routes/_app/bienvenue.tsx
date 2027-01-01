@@ -15,5 +15,5 @@ function WelcomePage() {
   const { user: guardUser } = Route.useRouteContext()
   const { user } = useAuth()
   const shown = user ?? guardUser
-  return <WelcomeFlow name={shown.name} email={shown.email} />
+  return <WelcomeFlow email={shown.email} />
 }

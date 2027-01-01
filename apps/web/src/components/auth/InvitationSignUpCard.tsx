@@ -34,7 +34,7 @@ import { useAuth } from '#/lib/auth-context'
 import { isOffline } from '#/lib/network-error'
 import { ROUTES } from '#/lib/routes'
 import { useHydrated } from '#/lib/use-hydrated'
-import { welcomeAfterEmail } from '#/lib/welcome-resume'
+import { welcomeAfterEmail, welcomeStartsAfresh } from '#/lib/welcome-resume'
 import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import { invitationSchema } from './auth.schemas'
 import type { InvitationValues } from './auth.schemas'
@@ -95,6 +95,7 @@ export function InvitationSignUpCard({
       return
     }
     forgetInvitationCode()
+    welcomeStartsAfresh()
     // An address typed here is checked first (#567), the welcome comes after.
     if (ownEmail) welcomeAfterEmail()
     await refresh()

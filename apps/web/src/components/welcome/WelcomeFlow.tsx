@@ -1,71 +1,64 @@
 import { welcomeOffersRecoveryKey } from '@capi/shared/security'
-import {
-  kindTakesStatement,
-  previewNeedsReview,
-  welcomeDot,
-} from '@capi/shared/welcome'
+import { welcomeAddStep, welcomeDot } from '@capi/shared/welcome'
+import type { DeckAnswers } from '@capi/shared/welcome-deck'
 import type {
   WelcomeAccountKind,
   WelcomeStep as Step,
 } from '@capi/shared/welcome'
 import { cn } from '@capi/ui/lib/utils'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
-import { toast } from '#/lib/toast'
-import type { ImportDetailDto } from '#/api'
+import { useEffect, useState } from 'react'
 import { dataKeyQuery } from '#/components/data-key'
-import {
-  cancelFirstStatement,
-  commitErrorMessage,
-  confirmFirstStatement,
-  openInReview,
-  readFirstStatement,
-  statementFileRefusal,
-  uploadErrorMessage,
-} from '#/components/import'
+import { GuidedDemo } from '#/components/guided-demo'
+import { iris, irisFrom } from '#/lib/iris'
 import { ROUTES } from '#/lib/routes'
 import {
   takeWelcomeAtMonth,
   takeWelcomeBank,
-  welcomeWaits,
+  welcomeReached,
+  welcomeReachedAt,
 } from '#/lib/welcome-resume'
+import { AccountSteps } from './AccountSteps'
 import { AccountsStep } from './AccountsStep'
 import { AddStep } from './AddStep'
 import { AssistantSteps } from './AssistantSteps'
 import { useWelcomeBack } from './back-key'
 import type { StepTrail } from './back-key'
 import { AsideStep } from './GuideStep'
-import { anotherAccount, firstAccountId } from './first-account'
-import { iris, irisFrom } from '#/lib/iris'
 import { KeyStep } from './KeyStep'
 import { MonthStep } from './MonthStep'
+import type { NamedAccount } from './NameStep'
 import { NeedsStep } from './NeedsStep'
 import { WelcomeBar, WelcomeSteps } from './parts'
-import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
+import { useStatements } from './use-statements'
 import { useWelcomeLeft } from './use-welcome-left'
-import { WaysStep } from './WaysStep'
-import { WorthStep } from './WorthStep'
 
 /** The screens with the most on them: as high as they can, no scroll. */
-const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs', 'assistant'])
+const FULL: ReadonlySet<Step> = new Set(['worth', 'needs', 'assistant'])
 
-/** A statement to read: for the first account, or another of a kind. */
-interface Dropped {
-  file: File
-  another?: WelcomeAccountKind
-  /** The first account's bank, as « Ta banque ? » names it. */
+/** Where the welcome opens: its start, or where it was left. */
+interface Opening {
+  step: Step
+  /** Back from the bank: the one whose accounts are shown. */
   bank?: string
 }
 
+function opensAt(): Opening {
+  const bank = takeWelcomeBank()
+  if (bank) return { step: 'accounts', bank }
+  if (takeWelcomeAtMonth()) return { step: 'month' }
+  return { step: welcomeReachedAt() ?? 'demo' }
+}
+
 /**
- * The welcome in four steps (#1536, the owner's « Tes chiffres d'abord »):
- * where the operations come from, « Capi lit » (the import's preview),
- * « Ton mois » then « Tu as » (the other accounts, added one at a time),
- * then « On garde quoi ? », « Demande à ton IA » (#1910), and to end, while
- * none is kept, the recovery key
- * (#1568, `KeyStep`). One column, the same on a phone
+ * The welcome in four steps (the owner's order, 2027-01-01): the demo,
+ * which plays at once and can be passed (`GuidedDemo`), « On garde quoi ? »,
+ * then every account from one screen, « Tu as » (`WorthStep`): a statement
+ * goes through « Capi lit » (the import's preview), and the first one tells
+ * « Ton mois ». To end, « Demande à ton IA » and, while none is kept, the
+ * recovery key (#1568, `KeyStep`). One column, the same on a phone
  * and on a computer, the same column centred, on a screen of its own:
  * no app header, no menu, only its bar with « Passer » (`WelcomeBar`).
  * « Plein bleu » (his choice among three demos, 2026-12-27): every screen
@@ -73,142 +66,66 @@ interface Dropped {
  * and each opens as a circle from the key just touched (`iris`). The
  * browser's back shows the screen before (#1589, `useBackKey`).
  */
-export function WelcomeFlow({ name, email }: { name: string; email: string }) {
+export function WelcomeFlow({ email }: { email: string }) {
+  const [at, setAt] = useState<Opening>()
+  // Read once in the browser: the tab keeps where the welcome was left.
+  useEffect(() => {
+    const opening = opensAt()
+    setAt((now) => now ?? opening)
+  }, [])
+  if (at) return <Flow email={email} at={at} />
+  return (
+    <div className="welcome relative isolate flex flex-1 flex-col">
+      <div aria-hidden className="welcome-backdrop" data-blue="" />
+    </div>
+  )
+}
+
+function Flow({ email, at }: { email: string; at: Opening }) {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   // The welcome ends on the recovery key while none was typed back (#1568).
   const withKey = welcomeOffersRecoveryKey(useQuery(dataKeyQuery).data)
   const leave = () => iris(() => navigate({ to: ROUTES.dashboard }))
-  const [step, setShown] = useState<Step>('ways')
-  const [detail, setDetail] = useState<ImportDetailDto>()
-  /** Back from the bank: the one whose accounts are shown. */
-  const [bankId, setBankId] = useState<string>()
-  /** The bank's other statements, confirmed one after the other. */
-  const [queue, setQueue] = useState<ImportDetailDto[]>([])
-  /** The kind of the account being added after the first. */
+  const [step, setShown] = useState(at.step)
+  /** The kind of the account being added; none for a checking account. */
   const [another, setAnother] = useState<WelcomeAccountKind>()
-  /** Accounts made for a statement then dropped: used by the next one. */
-  const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
+  /** The account whose name is being changed. */
+  const [naming, setNaming] = useState<NamedAccount>()
   /** The screens of the step shown, when it has its own (the cryptos). */
   const [trail, setTrail] = useState<StepTrail | null>(null)
-  const back: Step = another ? 'worth' : 'ways'
+  /** « Ton mois » was told: it follows the first statement only. */
+  const [told, setTold] = useState(false)
+  /** What is kept was chosen and saved, here or before the page was left. */
+  const [chosen, setChosen] = useState(
+    at.step !== 'demo' && at.step !== 'needs',
+  )
+  const [answers, setAnswers] = useState<DeckAnswers>({})
   const left = useWelcomeLeft(step)
-  // Back from a statement confirmed elsewhere (the bank, its own page).
-  useEffect(() => {
-    const bank = takeWelcomeBank()
-    if (bank) {
-      setBankId(bank)
-      setShown('accounts')
-    } else if (takeWelcomeAtMonth()) setShown('month')
-  }, [])
   const setStep = (next: Step) => iris(() => setShown(next))
-
-  /** The account a statement goes to, made now when it has to be. */
-  const accountOf = async ({ another: kind, bank }: Dropped) => {
-    if (!kind) return firstAccountId(queryClient, bank)
-    spare.current[kind] ??= (await anotherAccount(queryClient, kind)).id
-    return spare.current[kind]
-  }
-  /**
-   * « Ton mois » after the first statement, « Tu as » after another
-   * account: what Capi found is read afresh once anything was written.
-   */
-  const arrive = (next: Step) => {
-    queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
-    setStep(next)
-  }
-  /** The statements, « Capi lit » for each; none left: `fallback`. */
-  const readNext = (reads: ImportDetailDto[], fallback: Step) => {
-    const next = reads.at(0)
-    const rest = reads.slice(1)
-    if (!next) return arrive(fallback)
-    if (previewNeedsReview(next)) {
-      // Something to decide: the usual page, which comes back here.
-      welcomeWaits()
-      return void navigate({
-        to: ROUTES.importReview,
-        params: { importId: next.id },
-      })
-    }
-    iris(() => {
-      setQueue(rest)
-      setDetail(next)
-      setShown('reading')
-    })
-  }
-
-  const read = useMutation({
-    mutationFn: async (dropped: Dropped) =>
-      readFirstStatement(dropped.file, await accountOf(dropped)),
-    onMutate: () =>
-      iris(() => {
-        setDetail(undefined)
-        setShown('reading')
-      }),
-    onSuccess: (result, { file }) => {
-      if ('unknown' in result) {
-        // Its columns are named in Relevés, where the format is kept.
-        toast.info('Format inconnu : déposez-le ici')
-        welcomeWaits()
-        return void navigate({ to: ROUTES.import })
-      }
-      if (previewNeedsReview(result.read)) {
-        // Something to decide: the usual page, never from here.
-        openInReview(queryClient, result.read, file)
-        welcomeWaits()
-        return void navigate({
-          to: ROUTES.importReview,
-          params: { importId: result.read.id },
-        })
-      }
-      setDetail(result.read)
-    },
-    onError: (error) => {
-      toast.error(uploadErrorMessage(error))
-      setStep(back)
-    },
-  })
-
-  const confirm = useMutation({
-    mutationFn: (pending: ImportDetailDto) =>
-      confirmFirstStatement(queryClient, pending),
-    onSuccess: () => {
-      // The account now holds its statement: the next one gets its own.
-      if (another) spare.current[another] = undefined
-      readNext(queue, another ? 'worth' : 'month')
-    },
-    onError: (error) => toast.error(commitErrorMessage(error)),
-  })
-
-  const cancel = useMutation({
-    mutationFn: (pending: ImportDetailDto) =>
-      cancelFirstStatement(queryClient, pending),
-    onSettled: () => {
-      if (queue.length > 0) return readNext(queue, back)
-      iris(() => {
-        setDetail(undefined)
-        setShown(back)
-      })
-    },
-  })
-
-  const take = (file: File, kind?: WelcomeAccountKind, bank?: string) => {
-    const refusal = statementFileRefusal(file)
-    if (refusal) return void toast.error(refusal)
-    setAnother(kind)
-    read.mutate({ file, another: kind, bank })
-  }
+  const statements = useStatements({ another, told, show: setShown })
+  const { detail, take, confirm, cancel } = statements
 
   // The browser's back: the screen before, never out but from the first.
   useWelcomeBack({
     step,
     another,
     trail,
-    busy: [read, confirm, cancel].some((request) => request.isPending),
+    busy: statements.busy,
     show: setStep,
   })
 
   const blue = step !== 'month' && step !== 'worth'
+  if (step === 'demo') {
+    return (
+      <GuidedDemo
+        bar={<WelcomeBar onSkip={left} />}
+        onLeave={() => {
+          welcomeReached('needs')
+          setStep('needs')
+        }}
+      />
+    )
+  }
   return (
     <div
       className="welcome relative isolate flex flex-1 flex-col"
@@ -228,35 +145,49 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
             FULL.has(step) ? 'gap-3 pt-2' : 'gap-4 pt-[6vh]',
           )}
         >
-          {step === 'ways' && (
-            <WaysStep
-              name={name}
-              onStatement={() => setStep('guide')}
-              onBank={() => setStep('bank')}
-              onBalance={() => {
-                setAnother(undefined)
-                setStep('balance')
+          {step === 'needs' && (
+            <NeedsStep
+              answers={answers}
+              onAnswers={setAnswers}
+              chosen={chosen}
+              onBack={() => setStep('demo')}
+              onDone={() => {
+                setChosen(true)
+                welcomeReached('worth')
+                setStep('worth')
               }}
-              onExample={() => iris(() => navigate({ to: ROUTES.demo }))}
             />
           )}
+          <AccountSteps
+            step={step}
+            naming={naming}
+            onAdd={(kind) => {
+              setAnother(kind === 'checking' ? undefined : kind)
+              setStep(welcomeAddStep(kind))
+            }}
+            onName={(account) => {
+              setNaming(account)
+              setStep('name')
+            }}
+            onGo={setStep}
+          />
           <AsideStep
             step={step}
-            onFile={(file, bank) => take(file, undefined, bank)}
+            onFile={(file, bank) => take({ file, bank })}
             onBack={() => setStep('ways')}
           />
-          {step === 'accounts' && bankId && (
+          {step === 'accounts' && at.bank && (
             <AccountsStep
-              bankId={bankId}
-              onReads={(reads) => readNext(reads, 'month')}
+              bankId={at.bank}
+              onReads={statements.readAll}
               onBack={() => setStep('ways')}
             />
           )}
           <AddStep
             step={step}
             kind={another}
-            onFile={(file) => take(file, another)}
-            onDone={() => arrive('worth')}
+            onFile={(file) => take({ file })}
+            onDone={() => statements.arrive('worth')}
             onGo={setStep}
             onTrail={setTrail}
           />
@@ -269,20 +200,12 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               onCancel={() => detail && cancel.mutate(detail)}
             />
           )}
-          {step === 'month' && <MonthStep onDone={() => setStep('worth')} />}
-          {step === 'worth' && (
-            <WorthStep
-              onKind={(kind) => {
-                setAnother(kind)
-                setStep(kindTakesStatement(kind) ? 'another' : 'balance')
+          {step === 'month' && (
+            <MonthStep
+              onDone={() => {
+                setTold(true)
+                setStep('worth')
               }}
-              onDone={() => setStep('needs')}
-            />
-          )}
-          {step === 'needs' && (
-            <NeedsStep
-              onBack={() => setStep('worth')}
-              onDone={() => setStep('assistant')}
             />
           )}
           <AssistantSteps
@@ -293,8 +216,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
           />
           {step === 'key' && <KeyStep email={email} onDone={leave} />}
         </div>
-        {/* Another account is part of « Tu as », whatever its screen. */}
-        <WelcomeSteps step={welcomeDot(step, another !== undefined)} />
+        <WelcomeSteps step={welcomeDot(step)} />
       </div>
     </div>
   )

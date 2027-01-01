@@ -61,6 +61,28 @@ const waits = () => {
   const left = read(LEFT)
   return welcomeStillWaits(left === null ? null : Number(left), Date.now())
 }
+const REACHED = 'capi.welcome.reached'
+
+/** What was gone past: the demo (`needs` is next), then the choices. */
+export type WelcomeReached = 'needs' | 'worth'
+
+/**
+ * Kept while the app is open, so a dropped statement or the example's visit
+ * never plays the demo nor asks the choices a second time.
+ */
+export const welcomeReached = (step: WelcomeReached) => keep(REACHED, step)
+
+export function welcomeReachedAt(): WelcomeReached | null {
+  const step = read(REACHED)
+  return step === 'needs' || step === 'worth' ? step : null
+}
+
+/** A new account just signed up: the welcome from its start. */
+export function welcomeStartsAfresh() {
+  keep(REACHED, null)
+  welcomeNext()
+}
+
 let atMonth = false
 
 /**
@@ -95,7 +117,7 @@ export function takeWelcomeBank(): string | null {
 /**
  * Asked by the statement's page once it is done: true when the welcome
  * waits, which then opens again, on « Ton mois » when the statement was
- * `confirmed`, on its first screen when it was dropped.
+ * `confirmed`, on the accounts when it was dropped.
  */
 export function welcomeBack(confirmed: boolean): boolean {
   const waited = waits()

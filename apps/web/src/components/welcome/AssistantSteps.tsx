@@ -86,7 +86,7 @@ function AssistantStep({ last, onGo, onDone }: StepsProps) {
       </div>
       <Keys
         on={last ? 'C’est parti' : 'Continuer'}
-        onBack={() => onGo('needs')}
+        onBack={() => onGo('worth')}
         onDone={onDone}
       />
     </>
