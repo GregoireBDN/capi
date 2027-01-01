@@ -17,6 +17,8 @@ export const doingCases: readonly UseCase[] = [
     'add_transaction',
     { amount: 1200, cat: 'transport' },
   ],
+  ['ajoute un revenu', 'add_transaction'],
+  ['note un remboursement', 'settle_up'],
   [
     'mets 50 € dans l’enveloppe italie',
     'add_to_envelope',

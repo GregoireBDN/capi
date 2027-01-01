@@ -4,12 +4,8 @@ import type { ReactNode } from 'react'
 import { Linking, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { ownAskLink } from '@capi/shared/ask-phrases'
-import {
-  choicesOf,
-  linkToPage,
-  saidBy,
-  unbroken,
-} from '@capi/shared/conversation'
+import { choicesOf, saidBy, unbroken } from '@capi/shared/conversation'
+import { savedLink } from '@capi/shared/prepared-entry'
 import { formatBudgetAmount } from '@capi/shared/money'
 import { ANSWER_TONE } from '@capi/shared/tones'
 import type {
@@ -108,16 +104,17 @@ export function AnswerBubble({
   // One colour an answer (#1724): its mark, its chart, its bar, and its rows
   // that have none of their own.
   const color = thing?.color ?? theme[ANSWER_TONE]
-  if (reply.prepared)
+  const { prepared } = reply
+  if (prepared)
     return (
       <Said wide>
         <PreparedCard
-          entry={reply.prepared}
+          entry={prepared}
           mark={thing?.mark}
           savedOn={turn.savedOn}
           replaced={replaced}
           onSaved={(page) => keys.onSaved(turn, page)}
-          onOpen={(page) => keys.onOpenLink(linkToPage(page))}
+          onOpen={(page) => keys.onOpenLink(savedLink(page, prepared))}
         />
       </Said>
     )

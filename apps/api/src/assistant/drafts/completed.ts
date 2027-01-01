@@ -1,4 +1,5 @@
 import type { Reading } from '../reading/read'
+import { completedMoney, isOfMoney } from './completed-money'
 import type { Draft } from './draft'
 import { takeDue, takeStart } from './due'
 import { cleanName } from './envelope-name'
@@ -98,6 +99,17 @@ function withFigures(said: Said, draft: Draft, today: string): Change {
  * else, which is then answered as if there had been no draft.
  */
 export function completed(
+  message: string,
+  draft: Draft,
+  context: Context,
+): Draft | 'dropped' | null {
+  const said = Said.of(message)
+  if (!isOfMoney(draft)) return completedGoal(message, draft, context)
+  return said.says(DROPS) ? 'dropped' : completedMoney(said, draft, context)
+}
+
+/** A budget, an envelope, or money put in one. */
+function completedGoal(
   message: string,
   draft: Draft,
   context: Context,

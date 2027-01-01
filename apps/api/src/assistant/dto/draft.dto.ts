@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   IsBoolean,
   IsIn,
@@ -14,11 +14,13 @@ import {
 import { CATEGORY_ICON_DOC, type CategoryIcon } from '#/categories'
 import { MONTH_PATTERN } from '#/common/calendar'
 import { CalendarDate } from '#/common/calendar-date'
+import { CONTACT_NAME_MAX } from '#/database/schema'
 import {
   DRAFT_AMOUNT_MAX_CENTS,
   DRAFT_ASKS,
   DRAFT_KINDS,
   DRAFT_NAME_MAX,
+  WHOLE_BPS,
   type Draft,
   type DraftAsks,
   type DraftKind,
@@ -57,7 +59,7 @@ export class AssistantDraftDto implements Draft {
     type: String,
     nullable: true,
     maxLength: DRAFT_NAME_MAX,
-    description: 'A new envelope’s.',
+    description: 'A new envelope’s, or what an operation is called.',
   })
   @Nullable()
   @IsString()
@@ -115,6 +117,107 @@ export class AssistantDraftDto implements Draft {
   @Nullable()
   @Matches(MONTH_PATTERN, { message: '$property must be YYYY-MM' })
   from!: string | null
+
+  // Of an operation, its sharing or a repayment (#1929): left out by an app
+  // opened before them.
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'The day it was paid.',
+  })
+  @Nullable()
+  @CalendarDate()
+  date: string | null = null
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    nullable: true,
+    description: 'Received, or repaid to the user; null: not known yet.',
+  })
+  @Nullable()
+  @IsBoolean()
+  isMoneyIn: boolean | null = null
+
+  @ApiPropertyOptional({ type: Boolean, description: 'Shared with someone.' })
+  @IsBoolean()
+  isShared: boolean = false
+
+  @ApiPropertyOptional({ ...ID_DOC, description: 'Who it is with.' })
+  @Nullable()
+  @IsUUID()
+  personId: string | null = null
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: CONTACT_NAME_MAX,
+    description: 'Someone not in the contacts yet.',
+  })
+  @Nullable()
+  @IsString()
+  @MaxLength(CONTACT_NAME_MAX)
+  personName: string | null = null
+
+  @ApiPropertyOptional({ ...CENTS_DOC, description: 'Their part.' })
+  @Nullable()
+  @IsInt()
+  @Min(1)
+  @Max(DRAFT_AMOUNT_MAX_CENTS)
+  partCents: number | null = null
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    nullable: true,
+    minimum: 1,
+    maximum: WHOLE_BPS,
+    description: 'Their part, as a fraction (5000 = half).',
+  })
+  @Nullable()
+  @IsInt()
+  @Min(1)
+  @Max(WHOLE_BPS)
+  partBps: number | null = null
+
+  @ApiPropertyOptional({ ...ID_DOC, description: 'The expense shared.' })
+  @Nullable()
+  @IsUUID()
+  transactionId: string | null = null
+
+  @ApiPropertyOptional({ type: Boolean, description: 'All that is owed.' })
+  @IsBoolean()
+  isAll: boolean = false
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    nullable: true,
+    description: 'Repaid by a transfer, or otherwise; null: not known yet.',
+  })
+  @Nullable()
+  @IsBoolean()
+  byTransfer: boolean | null = null
+}
+
+/** Someone's part of an expense. */
+export class AssistantPreparedShareDto {
+  @ApiProperty({ ...ID_DOC, description: 'Null: someone new, by name.' })
+  personId!: string | null
+
+  @ApiProperty({ type: String })
+  name!: string
+
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  amountCents!: number
+}
+
+/** What a repayment pays back, and how much of it. */
+export class AssistantPreparedItemDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  receivableId!: string
+
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  amountCents!: number
 }
 
 /**
@@ -127,7 +230,7 @@ export class AssistantPreparedDto {
 
   @ApiProperty({
     type: String,
-    description: 'The category, or the envelope.',
+    description: 'The category, the envelope, the operation, or who repays.',
   })
   name!: string
 
@@ -163,7 +266,7 @@ export class AssistantPreparedDto {
   @ApiProperty({
     ...CENTS_DOC,
     description:
-      'A month’s budget, an envelope’s target (null without one), or what is put aside.',
+      'A month’s budget, an envelope’s target (null without one), what is put aside, the whole of an operation, or what is repaid.',
   })
   amountCents!: number | null
 
@@ -190,4 +293,52 @@ export class AssistantPreparedDto {
     description: 'The month a budget starts.',
   })
   from!: string | null
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      'The day of an operation, of the expense shared, or of the repayment.',
+  })
+  date!: string | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'What an operation is called; null: like its category.',
+  })
+  label!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'An income, or a repayment received.',
+  })
+  isMoneyIn!: boolean
+
+  @ApiProperty({
+    type: [AssistantPreparedShareDto],
+    description: 'Who owes what on the expense.',
+  })
+  shares!: AssistantPreparedShareDto[]
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'The sharing of its category: said, not sent, the API applies it.',
+  })
+  isUsualShare!: boolean
+
+  @ApiProperty({
+    ...ID_DOC,
+    description:
+      'The expense shared, or the transfer that repays (null: otherwise).',
+  })
+  transactionId!: string | null
+
+  @ApiProperty({
+    type: [AssistantPreparedItemDto],
+    description: 'What a repayment pays back.',
+  })
+  items!: AssistantPreparedItemDto[]
 }

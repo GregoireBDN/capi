@@ -18,6 +18,12 @@ const namesOf = ({ question, reply, learnt }: CapiTurn) => ({
   name: reply?.about?.sought,
   title: reply?.title,
   names: reply?.rows.map(({ name }) => ({ name })),
+  prepared: reply?.prepared && {
+    name: reply.prepared.name,
+    label: reply.prepared.label,
+    account: { name: reply.prepared.accountName },
+    shares: reply.prepared.shares.map(({ name }) => ({ name })),
+  },
 })
 
 /**
