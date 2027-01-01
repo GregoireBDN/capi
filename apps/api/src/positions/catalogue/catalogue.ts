@@ -1,11 +1,12 @@
 import { foldForMatch } from '#/common/fold-for-match'
 import { CATALOGUE } from './catalogue.gen'
-import { COMMON } from './common'
+import { COMMON, KNOWN } from './common'
 
 /**
  * The shares and funds Capi knows by name (#1955): public reference data
- * kept with the code, so a name is searched without asking anyone. Written
- * by `scripts/securities-catalogue.mjs` from open lists.
+ * kept with the code, so a name is searched without asking anyone: a few
+ * lines kept by hand, then what `scripts/securities-catalogue.mjs` reads in
+ * the public register of the instruments traded in Europe.
  */
 export interface CatalogueEntry {
   isin: string
@@ -16,29 +17,23 @@ export interface CatalogueEntry {
 interface Indexed extends CatalogueEntry {
   /** Its name and ticker, folded, as words to match the start of. */
   words: readonly string[]
-  /** Its place among the most common ones; `NOT_COMMON` for the others. */
-  rank: number
 }
-
-const NOT_COMMON = Number.MAX_SAFE_INTEGER
 
 const linesOf = (list: string) => list.trim().split('\n')
 
+/** In the order they are found: offered, well known, then the most traded. */
 function indexed(): Indexed[] {
   const entries = new Map<string, Indexed>()
-  const read = (line: string, rank: number) => {
+  for (const line of [COMMON, KNOWN, CATALOGUE].flatMap(linesOf)) {
     const [isin, ticker, name] = line.split('|')
-    if (entries.has(isin)) return
+    if (entries.has(isin)) continue
     entries.set(isin, {
       isin,
       name,
       ticker: ticker || null,
       words: foldForMatch(`${name} ${ticker}`).split(' '),
-      rank,
     })
   }
-  linesOf(COMMON).forEach(read)
-  for (const line of linesOf(CATALOGUE)) read(line, NOT_COMMON)
   return [...entries.values()]
 }
 
@@ -69,14 +64,23 @@ export function withTicker<T extends { isin: string; ticker: string | null }>(
 
 /** What is offered before anything is typed, the most common first. */
 export function commonSecurities(): CatalogueEntry[] {
-  return catalogue()
-    .filter((entry) => entry.rank !== NOT_COMMON)
-    .sort((a, b) => a.rank - b.rank)
-    .map(plain)
+  return catalogue().slice(0, linesOf(COMMON).length).map(plain)
 }
 
 /** Fewer letters in a row would match about anything. */
 const RUN_MIN = 3
+
+/** Whether every word typed starts a word of `words`, or the ISIN. */
+const startsWords = (
+  typed: readonly string[],
+  words: readonly string[],
+  isin: string,
+) =>
+  typed.every(
+    (part) =>
+      words.some((word) => word.startsWith(part)) ||
+      isin.toLowerCase().startsWith(part),
+  )
 
 /**
  * Whether every word typed starts a word of `words` (or the ISIN), or is
@@ -90,34 +94,27 @@ export function matchesSecurity(
   const run = typed.join('')
   return (
     (run.length >= RUN_MIN && words.join('').includes(run)) ||
-    typed.every(
-      (part) =>
-        words.some((word) => word.startsWith(part)) ||
-        isin.toLowerCase().startsWith(part),
-    )
+    startsWords(typed, words, isin)
   )
 }
 
 /**
- * The entries whose name, ticker or ISIN holds every word typed, each from
- * its start: the one of that very ticker, then the common ones, then the
- * shortest names.
+ * The entries whose name, ticker or ISIN holds what is typed: the one of that
+ * very ticker, then those with each word from its start, then those that only
+ * hold its letters in a row; each time in the order of the list.
  */
 export function searchCatalogue(text: string, limit: number): CatalogueEntry[] {
   const typed = foldForMatch(text).split(' ').filter(Boolean)
   if (typed.length === 0) return []
   const ticker = typed.join('')
-  const exact = (entry: Indexed) =>
-    entry.ticker?.toLowerCase() === ticker ? 0 : 1
+  const distance = ({ ticker: own, words, isin }: Indexed) => {
+    if (own?.toLowerCase() === ticker) return 0
+    return startsWords(typed, words, isin) ? 1 : 2
+  }
   return catalogue()
     .filter((entry) => matchesSecurity(typed, entry.words, entry.isin))
-    .sort(
-      (a, b) =>
-        exact(a) - exact(b) ||
-        a.rank - b.rank ||
-        a.name.length - b.name.length ||
-        a.name.localeCompare(b.name, 'fr'),
-    )
+    .map((entry) => ({ entry, far: distance(entry) }))
+    .sort((a, b) => a.far - b.far)
     .slice(0, limit)
-    .map(plain)
+    .map(({ entry }) => plain(entry))
 }

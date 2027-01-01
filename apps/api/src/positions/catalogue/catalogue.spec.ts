@@ -2,22 +2,31 @@ import { describe, expect, it } from 'vitest'
 import { isValidIsin } from '../isin'
 import { CATALOGUE } from './catalogue.gen'
 import { commonSecurities, searchCatalogue, withTicker } from './catalogue'
-import { COMMON } from './common'
+import { COMMON, KNOWN } from './common'
 
 const lines = (list: string) => list.trim().split('\n')
 
 describe('the list of securities (#1955)', () => {
   it('holds well-formed lines: a valid ISIN, a ticker or none, a name', () => {
-    const wrong = [...lines(COMMON), ...lines(CATALOGUE)].filter((line) => {
+    const wrong = [COMMON, KNOWN, CATALOGUE].flatMap(lines).filter((line) => {
       const [isin, , name, ...rest] = line.split('|')
       return !isValidIsin(isin) || !name?.trim() || rest.length > 0
     })
     expect(wrong).toEqual([])
   })
 
-  it('names each security once in the generated part', () => {
-    const isins = lines(CATALOGUE).map((line) => line.split('|')[0])
+  it.each([
+    ['generated part', [CATALOGUE]],
+    ['part kept by hand', [COMMON, KNOWN]],
+  ])('names each security once in the %s', (_part, lists) => {
+    const isins = lists.flatMap(lines).map((line) => line.split('|')[0])
     expect(new Set(isins).size).toBe(isins.length)
+  })
+
+  it('knows by hand only what the register holds too', () => {
+    const traded = new Set(lines(CATALOGUE).map((line) => line.split('|')[0]))
+    const byHand = [COMMON, KNOWN].flatMap(lines)
+    expect(byHand.filter((line) => !traded.has(line.split('|')[0]))).toEqual([])
   })
 
   it('offers the common ones in their order', () => {
@@ -33,6 +42,8 @@ describe('the list of securities (#1955)', () => {
     ['a name without its spaces', 'sp500', 'FR0011871128'],
     ['a ticker', 'cw8', 'LU1681043599'],
     ['the start of an ISIN', 'IE0002XZ', 'IE0002XZSHO1'],
+    ['the name of a company far from Paris', 'nvidia', 'US67066G1040'],
+    ['the name of a small company of Paris', 'poujoulat', 'FR0000066441'],
   ])('finds one by %s', (_by, typed, isin) => {
     expect(searchCatalogue(typed, 5).map((found) => found.isin)).toContain(isin)
   })
@@ -43,6 +54,11 @@ describe('the list of securities (#1955)', () => {
       'DCAM',
       'PSP5',
     ])
+  })
+
+  it('puts a name that starts so before one that holds the letters', () => {
+    expect(searchCatalogue('sap', 5)[0].isin).toBe('DE0007164600')
+    expect(searchCatalogue('apple', 5)[0].isin).toBe('US0378331005')
   })
 
   it('finds nothing for an unknown name or no text, and keeps to the limit', () => {
