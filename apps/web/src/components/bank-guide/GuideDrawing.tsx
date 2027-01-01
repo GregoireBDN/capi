@@ -6,7 +6,12 @@ import type {
   GuideStep,
 } from '@capi/shared/bank-guides'
 import { cn } from '@capi/ui/lib/utils'
-import { ChevronDownIcon, SearchIcon, ShareIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  FileUpIcon,
+  SearchIcon,
+  ShareIcon,
+} from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Chips, Choices, Dates, RING, Tabs } from './drawing-pieces'
 
@@ -264,5 +269,26 @@ function PhoneFrame({
         </span>
       </span>
     </span>
+  )
+}
+
+/** The last screen is Capi's own: the file goes back where it is read. */
+export function CapiScreen({ pdf = false }: { pdf?: boolean }) {
+  return (
+    <Screen label="Capi : déposer le relevé">
+      <span className="bg-primary text-primary-foreground flex h-[38px] shrink-0 items-center gap-[10px] px-[12px]">
+        <span className="text-[13px] font-bold tracking-tight">Capi</span>
+        <span className="text-[12px] font-medium">Relevés</span>
+      </span>
+      <span className="flex flex-1 flex-col items-center justify-center gap-[8px]">
+        <span className="bg-primary/10 text-primary grid size-[44px] place-items-center rounded-full">
+          <FileUpIcon aria-hidden className="size-[22px]" />
+        </span>
+        <span className="text-[13px] font-semibold">Déposer un relevé</span>
+        <span className="text-muted-foreground text-[12px]">
+          {pdf ? 'extrait.pdf' : 'export.csv'}
+        </span>
+      </span>
+    </Screen>
   )
 }

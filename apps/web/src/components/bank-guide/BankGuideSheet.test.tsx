@@ -94,7 +94,8 @@ describe('BankGuideSheet', () => {
     await user.click(panel.getByRole('button', { name: 'Dans l’appli' }))
     for (let step = 0; step < 5; step++)
       await user.click(panel.getByRole('button', { name: 'Suivant' }))
-    expect(panel.getByText('PDF')).toBeVisible()
+    expect(panel.getByText('extrait.pdf')).toBeVisible()
+    expect(panel.getByText('PDF')).toBeInTheDocument()
   })
 
   it('takes the file dropped on its last screen, or picks one with a touch', async () => {

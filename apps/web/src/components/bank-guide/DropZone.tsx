@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 /** What the guide's last screen does with the bank's file. */
 export interface GuideDrop {
-  /** Touched: the file picker opens. */
+  /** Clicked: the file picker opens. */
   onOpen: () => void
   /** Dragged from the computer: the files, at least one. */
   onFiles: (files: File[]) => void
@@ -58,7 +58,8 @@ function useWindowDrop(onFiles: (files: File[]) => void) {
 /**
  * The guide's last screen is Capi's own (the owner, 2027-01-01: « ici il
  * faut une zone pour déposer en drag n drop »): the file is dropped on it
- * from a computer, or chosen with a touch. As tall as the drawings before
+ * or chosen with a click. On a computer only (« pas en mode tel »): a
+ * phone keeps the drawing and its key. As tall as the drawings before
  * it, so nothing moves.
  */
 export function DropZone({
@@ -77,7 +78,7 @@ export function DropZone({
       data-over={over || undefined}
       onClick={drop.onOpen}
       className={cn(
-        'border-primary/40 bg-primary/5 flex h-[228px] w-full cursor-pointer flex-col items-center justify-center gap-[10px] rounded-[16px] border-2 border-dashed select-none',
+        'border-primary/40 bg-primary/5 hidden h-[228px] w-full cursor-pointer flex-col items-center justify-center gap-[10px] rounded-[16px] border-2 border-dashed select-none md:flex',
         'hover:bg-primary/10 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         'transition-colors duration-150 motion-reduce:transition-none',
         'data-over:border-primary data-over:bg-primary/15',

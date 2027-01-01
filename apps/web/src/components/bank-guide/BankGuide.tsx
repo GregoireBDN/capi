@@ -16,7 +16,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { BankTile } from '#/components/bank-connections'
 import { DropZone } from './DropZone'
 import type { GuideDrop } from './DropZone'
-import { BankScreen } from './GuideDrawing'
+import { BankScreen, CapiScreen } from './GuideDrawing'
 import { choiceLength } from './useBankGuide'
 import type { GuideAt, GuideChoice } from './useBankGuide'
 
@@ -149,7 +149,13 @@ export function BankGuideStep({ at, drop }: { at: GuideAt; drop: GuideDrop }) {
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (
-        <DropZone drop={drop} pdf={path?.file === 'pdf'} />
+        <>
+          {/* Nothing is dragged on a phone: the drawing (the owner, 2027-01-01). */}
+          <div className="md:hidden">
+            <CapiScreen pdf={path?.file === 'pdf'} />
+          </div>
+          <DropZone drop={drop} pdf={path?.file === 'pdf'} />
+        </>
       )}
       <p
         aria-live="polite"

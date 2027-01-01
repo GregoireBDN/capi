@@ -21,8 +21,7 @@ import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
-import { BankScreen } from './Drawing'
-import { DropZone } from './DropZone'
+import { BankScreen, CapiScreen } from './Drawing'
 import { choiceLength } from './use-guide'
 import type { GuideAt, GuideChoice } from './use-guide'
 
@@ -140,14 +139,7 @@ export function GuideOpen({
  * One screen of the guide: where the export is, the drawing, the few words
  * and the dots. Every screen is as tall as the others.
  */
-export function GuideStepView({
-  at,
-  onFile,
-}: {
-  at: GuideAt
-  /** The last screen touched: the phone's file picker. */
-  onFile: () => void
-}) {
+export function GuideStepView({ at }: { at: GuideAt }) {
   const theme = useTheme()
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
@@ -160,7 +152,7 @@ export function GuideStepView({
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (
-        <DropZone pdf={path?.file === 'pdf'} onOpen={onFile} />
+        <CapiScreen pdf={path?.file === 'pdf'} />
       )}
       <View
         style={{

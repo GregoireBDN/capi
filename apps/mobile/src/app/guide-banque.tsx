@@ -30,18 +30,14 @@ export default function BankGuidePanel() {
   const { at, last, choice, asks } = guide
   // On a very narrow phone the name needs the room beside « Ouvrir ».
   const roomy = useWindowDimensions().width > 350
-  /** To the phone's file picker, the panel gone. */
-  const choose = () => {
-    haptic.key()
-    router.back()
-    setTimeout(() => asked?.onDrop(), PANEL_GONE_MS)
-  }
   const next = () => {
     if (!last) {
       haptic.open()
       return guide.next()
     }
-    choose()
+    haptic.key()
+    router.back()
+    setTimeout(() => asked?.onDrop(), PANEL_GONE_MS)
   }
   return (
     <Sheet>
@@ -68,7 +64,7 @@ export default function BankGuidePanel() {
                 },
           )}
         />
-        {at && <GuideStepView at={at} onFile={choose} />}
+        {at && <GuideStepView at={at} />}
         {asks && <GuidePlaces guide={asks} onPick={guide.setPlace} />}
         {choice === null && <GuideList onPick={guide.pick} />}
       </ScrollView>
