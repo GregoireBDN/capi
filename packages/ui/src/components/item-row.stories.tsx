@@ -185,6 +185,24 @@ export const OwnCard: Story = {
   ),
 }
 
+/** `wrapSubtitle`: names under the name, all of them read (#1896). */
+export const WrappedSubtitle: Story = {
+  render: () => (
+    <ItemRow
+      variant="card"
+      wrapSubtitle
+      className="w-[17rem]"
+      leading={
+        <IconDisc size="lg">
+          <ShieldCheckIcon />
+        </IconDisc>
+      }
+      title="Valeurs estimées"
+      subtitle="PEA, Compte-titres, Assurance vie, PEE Acme"
+    />
+  ),
+}
+
 /** `wrapTitle`: a setting's name on two lines before it is cut (#1543). */
 export const WrappedTitle: Story = {
   render: () => (

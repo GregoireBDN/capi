@@ -42,5 +42,6 @@ describe('the size of the figure', () => {
     expect(figureWidth('600')).toBe(1.44)
     expect(figureWidth('42,10')).toBe(2.14)
     expect(figureWidth('1\u202f093')).toBe(2.09)
+    expect(figureWidth('1\u00a0093')).toBe(2.05)
   })
 })

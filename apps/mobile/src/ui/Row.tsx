@@ -18,6 +18,8 @@ interface RowProps {
   title: string
   /** A few words, on one line. */
   subtitle?: string
+  /** The line under the name is names, read whole: it wraps, never cut. */
+  wrapSubtitle?: boolean
   /** On the right: an `Amount`, or a figure already written. */
   amount?: ReactNode
   /** Under the amount: a share, a gap. */
@@ -108,6 +110,7 @@ function Body({
   leading,
   title,
   subtitle,
+  wrapSubtitle = false,
   amount,
   note,
   meter,
@@ -125,7 +128,12 @@ function Body({
     </T>
   )
   const short = subtitle ? (
-    <T size={16.5} color={theme.muted} numberOfLines={1} style={{ flex: 1 }}>
+    <T
+      size={16.5}
+      color={theme.muted}
+      numberOfLines={wrapSubtitle ? undefined : 1}
+      style={{ flex: 1 }}
+    >
       {subtitle}
     </T>
   ) : (
