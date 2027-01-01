@@ -1,4 +1,5 @@
 import { reattach } from '#/database/reattach'
+import { reattachFuel } from '#/database/reattach-fuel'
 import { releaseCategoryShares } from '#/database/category-share-release'
 import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -240,6 +241,7 @@ export async function restoreAbsorbedManual(
             .where(inArray(recurringItemsTable.id, itemIds))
         ).map((item) => item.id),
   )
+  const restoring: { fromId: string; toId: string; sameAmount: boolean }[] = []
   for (const { id, absorbedManual, ...row } of rows) {
     const expected = absorbedManual!.expected
     const [restored] = await tx
@@ -251,16 +253,26 @@ export async function restoreAbsorbedManual(
         ),
       )
       .returning({ id: t.id })
+    restoring.push({
+      fromId: id,
+      toId: restored.id,
+      sameAmount:
+        ownAmount({ ...row, absorbedManual: absorbedManual! }) === undefined,
+    })
+  }
+  // Together, before each row's own moves: see `reattachFuel`.
+  await reattachFuel(tx, restoring)
+  for (const { fromId, toId, sameAmount } of restoring) {
     // A split moved with the same amount only (#661, #1019).
-    if (ownAmount({ ...row, absorbedManual: absorbedManual! }) === undefined) {
+    if (sameAmount) {
       await tx
         .update(transactionSplitsTable)
-        .set({ transactionId: restored.id })
-        .where(eq(transactionSplitsTable.transactionId, id))
+        .set({ transactionId: toId })
+        .where(eq(transactionSplitsTable.transactionId, fromId))
     }
-    await releaseCategoryShares(tx, [id], { unlessLike: restored.id })
+    await releaseCategoryShares(tx, [fromId], { unlessLike: toId })
     // What hangs on it follows (owed, envelopes, estimate lines).
-    await reattach(tx, id, restored.id)
+    await reattach(tx, fromId, toId)
   }
   return rows.length
 }

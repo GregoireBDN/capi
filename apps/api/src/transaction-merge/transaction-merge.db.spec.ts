@@ -6,12 +6,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountsService } from '#/accounts/accounts.service'
 import * as schema from '#/database/schema'
 import {
+  carsTable,
   categoriesTable,
   categorySharesTable,
   contactsTable,
   documentsTable,
   envelopeMovementsTable,
   envelopesTable,
+  fuelFillCarsTable,
+  fuelOdometerReadingsTable,
+  fuelSharesTable,
   monthClosesTable,
   receivablePaymentsTable,
   receivablesTable,
@@ -277,6 +281,33 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await expect(
           f.merges.merge(f.charge, { transactionId: f.bank }),
         ).rejects.toMatchObject({ status: 404 })
+      })
+    })
+
+    it('takes the car and the odometer of a fuel fill (#1915)', async () => {
+      await withDuplicate(async ({ tx, merges, charge, bank }) => {
+        const [contact] = await tx.select().from(contactsTable)
+        const [share] = await tx
+          .insert(fuelSharesTable)
+          .values({ contactId: contact.id, startsOn: '2026-12-01' })
+          .returning()
+        const [car] = await tx
+          .insert(carsTable)
+          .values({ shareId: share.id, name: 'Clio', driver: 'me' })
+          .returning()
+        const fill = { transactionId: charge, carId: car.id }
+        await tx.insert(fuelFillCarsTable).values(fill)
+        await tx
+          .insert(fuelOdometerReadingsTable)
+          .values({ ...fill, km: 10_000, readOn: DAY })
+
+        await merges.merge(charge, { transactionId: bank })
+
+        const moved = { transactionId: bank, carId: car.id }
+        expect(await tx.select().from(fuelFillCarsTable)).toMatchObject([moved])
+        expect(await tx.select().from(fuelOdometerReadingsTable)).toMatchObject(
+          [{ ...moved, km: 10_000, readOn: '2026-12-07' }],
+        )
       })
     })
 
