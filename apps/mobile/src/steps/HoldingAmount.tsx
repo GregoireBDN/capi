@@ -57,7 +57,8 @@ export function HoldingAmount({
   children?: ReactNode
   addLabel?: string
   onAdd: () => void
-  onBack: () => void
+  /** Left out in a panel, whose way back is at its top. */
+  onBack?: () => void
   /** Takes it off the list; left out while it is not on it. */
   onRemove?: () => void
   /** Nothing to add yet. */
@@ -135,7 +136,11 @@ export function HoldingAmount({
           <Key quiet label="Retirer" disabled={busy} onPress={onRemove} />
         )}
         <KeyPair
-          back={<Key quiet label="Retour" disabled={busy} onPress={onBack} />}
+          back={
+            onBack && (
+              <Key quiet label="Retour" disabled={busy} onPress={onBack} />
+            )
+          }
           on={
             <Key
               label={addLabel}

@@ -42,7 +42,8 @@ export function HoldingAmount({
   children?: ReactNode
   addLabel?: string
   onAdd: () => void
-  onBack: () => void
+  /** Left out in a panel, whose way back is at its top. */
+  onBack?: () => void
   /** Takes it off the list; left out while it is not on it. */
   onRemove?: () => void
   /** Nothing to add yet. */
@@ -118,17 +119,19 @@ export function HoldingAmount({
             Retirer
           </Button>
         )}
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            fullWidth
-            disabled={busy}
-            onClick={onBack}
-          >
-            Retour
-          </Button>
+        <div className="flex gap-2 *:flex-1">
+          {onBack && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              fullWidth
+              disabled={busy}
+              onClick={onBack}
+            >
+              Retour
+            </Button>
+          )}
           <Button
             type="submit"
             size="lg"
