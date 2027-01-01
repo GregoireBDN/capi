@@ -3,7 +3,7 @@
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
   "api": {
-    "domains": 53,
+    "domains": 54,
     "mutualPairs": [],
     "kernelPairs": [
       "accounts ↔ database",
@@ -45,18 +45,18 @@
       "announcements": { "in": 0, "out": 5 },
       "assistant": { "in": 0, "out": 20 },
       "assistant-journal": { "in": 0, "out": 3 },
-      "auth": { "in": 44, "out": 8 },
+      "auth": { "in": 45, "out": 8 },
       "bank-connections": { "in": 3, "out": 6 },
       "budgets": { "in": 6, "out": 8 },
       "capture": { "in": 0, "out": 6 },
       "categories": { "in": 18, "out": 4 },
-      "common": { "in": 45, "out": 1 },
+      "common": { "in": 46, "out": 1 },
       "config": { "in": 10, "out": 1 },
       "coverage": { "in": 16, "out": 3 },
       "crypto": { "in": 5, "out": 7 },
       "dashboard": { "in": 4, "out": 14 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 45, "out": 25 },
+      "database": { "in": 46, "out": 25 },
       "documents": { "in": 6, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 4, "out": 1 },
@@ -69,7 +69,7 @@
       "health": { "in": 0, "out": 2 },
       "imports": { "in": 8, "out": 10 },
       "incident": { "in": 0, "out": 1 },
-      "integrity": { "in": 0, "out": 8 },
+      "integrity": { "in": 0, "out": 9 },
       "investments": { "in": 3, "out": 6 },
       "legal": { "in": 1, "out": 0 },
       "modules": { "in": 0, "out": 2 },
@@ -80,14 +80,15 @@
       "owed": { "in": 13, "out": 8 },
       "payslips": { "in": 2, "out": 5 },
       "positions": { "in": 4, "out": 4 },
-      "recurring": { "in": 15, "out": 7 },
+      "recurring": { "in": 16, "out": 7 },
       "reserves": { "in": 0, "out": 6 },
       "savings": { "in": 8, "out": 8 },
       "shared-budgets": { "in": 4, "out": 7 },
       "spending": { "in": 1, "out": 9 },
       "testers-report": { "in": 0, "out": 5 },
       "transaction-edit": { "in": 0, "out": 8 },
-      "transactions": { "in": 16, "out": 8 },
+      "transaction-merge": { "in": 1, "out": 5 },
+      "transactions": { "in": 17, "out": 8 },
       "transparency": { "in": 1, "out": 2 },
       "usage": { "in": 1, "out": 3 },
       "user": { "in": 6, "out": 6 },
@@ -198,8 +199,7 @@
       "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/transactions/dto/transaction.dto.ts → apps/api/src/categories/category-icons.ts",
       "apps/api/src/transaction-edit/transaction-edit.service.ts → apps/api/src/owed/owed.service.ts",
-      "apps/api/src/transactions/manual-transactions.service.ts → apps/api/src/accounts/accounts.service.ts",
-      "apps/api/src/transactions/transactions.service.ts → apps/api/src/categories/category-icons.ts"
+      "apps/api/src/transactions/manual-transactions.service.ts → apps/api/src/accounts/accounts.service.ts"
     ]
   },
   "web": {
@@ -315,7 +315,7 @@
       "apps/api/src/envelopes/envelopes.service.ts": 538,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
       "apps/web/src/components/crypto/WalletAccount.tsx": 484,
-      "apps/api/src/transactions/transactions.service.ts": 540,
+      "apps/api/src/transactions/transactions.service.ts": 488,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 592,
       "apps/api/src/auth/auth.service.ts": 559,
       "apps/api/src/owed/dto/owed.dto.ts": 417,
@@ -328,7 +328,7 @@
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 449,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
-      "apps/mcp/src/tools/investment-writes.ts": 566,
+      "apps/mcp/src/tools/investment-writes.ts": 562,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
       "apps/api/src/investments/investments.service.ts": 568,
@@ -359,7 +359,7 @@
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 478,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 490,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
-      "apps/api/src/integrity/integrity.service.ts": 542,
+      "apps/api/src/integrity/integrity.service.ts": 503,
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
@@ -448,7 +448,7 @@
         ],
         "apps/api/src/imports/profiles/parse-with-profile.ts movement": [90],
         "apps/api/src/integrity/integrity.service.ts IntegrityService.balances": [
-          110
+          91
         ],
         "apps/api/src/integrity/integrity.service.ts IntegrityService.totals": [
           102
@@ -582,7 +582,7 @@
       }
     },
     "manyParams": {
-      "count": 164,
+      "count": 163,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -846,7 +846,6 @@
         "apps/api/src/transactions/transactions.service.ts TransactionsService.assertCounterpart": [
           4
         ],
-        "apps/api/src/transactions/transactions.service.ts toDto": [5],
         "apps/mcp/src/api/client.ts ApiClient.request": [4],
         "apps/mcp/src/api/client.ts ApiClient.send": [4],
         "apps/mcp/src/http/server.ts route": [4],

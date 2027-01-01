@@ -149,9 +149,7 @@ export const splitTransactionTool = defineTool({
           amount: z
             .string()
             .max(20)
-            .describe(
-              'Amount of the part in euros as text, without sign, e.g. "20" or "12,50".',
-            ),
+            .describe('Euros as text, unsigned, e.g. "12,50".'),
         }),
       )
       .min(MIN_PARTS)

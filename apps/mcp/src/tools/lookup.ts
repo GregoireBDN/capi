@@ -105,6 +105,7 @@ export async function resolveCategory(
 }
 
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
-export const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** An id as the tools take one; the API checks its exact shape. Short, as
+ * every tool that takes one repeats it in `tools/list`. */
+export const UUID_PATTERN = /^[0-9a-f-]{36}$/i
 export const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/

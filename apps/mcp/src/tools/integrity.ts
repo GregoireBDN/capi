@@ -10,8 +10,10 @@ import {
   ofMonth,
   parisToday,
   signedEuros,
+  thirdParty,
 } from '../format.js'
 import { MONTH_PATTERN } from './lookup.js'
+import { mergeCandidate } from './merge-writes.js'
 import { defineTool } from './tool.js'
 
 const CHECK_LABELS: Record<IntegrityCheck, string> = {
@@ -19,6 +21,19 @@ const CHECK_LABELS: Record<IntegrityCheck, string> = {
   crypto: 'Quantités crypto',
   owed: 'Remboursements',
   totals: 'Totaux du mois',
+}
+
+/** An entry left; an expected charge with the rows it may be (merge_expected). */
+function unmatchedLine({ merge }: IntegrityFindingDto, amount: string): string {
+  if (!merge) {
+    return `saisie manuelle jamais rapprochée d'une opération de la banque${amount}`
+  }
+  const { expected, candidates } = merge
+  const rows =
+    candidates.length === 0
+      ? "aucune opération de la banque ne correspond, à vérifier dans l'application"
+      : `peut-être ${candidates.map(mergeCandidate).join(' ou ')} (merge_expected)`
+  return `« Prévu » ${thirdParty(expected.name)} de ${signedEuros(expected.amountCents)} (id ${expected.id}) jamais remplacé : ${rows}`
 }
 
 /** One line per finding, in French, with its account and day. */
@@ -37,7 +52,7 @@ function findingLine(f: IntegrityFindingDto): string {
     case 'statement_gap':
       return `${where} : le solde du relevé diffère du solde recalculé${amount}.`
     case 'manual_not_reconciled':
-      return `${where} : saisie manuelle jamais rapprochée d'une opération de la banque${amount}.`
+      return `${where} : ${unmatchedLine(f, amount)}.`
     case 'holding_differs_from_read':
       return `${where} : ${f.asset} ${f.quantity} détenus, ${f.readQuantity} à la dernière lecture complète.`
     case 'owed_negative':
@@ -55,7 +70,7 @@ export const integrityChecksTool = defineTool({
   name: 'integrity_checks',
   title: 'Cohérence des chiffres',
   description:
-    '« Cohérence des chiffres » (default previous month): balances vs running balances and statements, unmatched hand entries, income − expenses vs saved, own moves counted as income/expense; now: crypto vs chain, owed below zero, repayments past their transfer.',
+    '« Cohérence des chiffres »: balances vs statements, hand entries and « Prévu » never matched, income − expenses vs saved, own moves counted; now: crypto vs chain, owed below zero, repayments past their transfer.',
   inputSchema: {
     month: z
       .string()
@@ -84,7 +99,7 @@ export const integrityChecksTool = defineTool({
     }
     if (data.findings.length > 0) {
       lines.push(
-        "Rien n'est corrigé automatiquement : chaque point se vérifie dans l'application.",
+        "Rien n'est corrigé automatiquement : chaque point se vérifie dans l'application, un « Prévu » en double se fusionne avec merge_expected.",
       )
     }
     return lines.join('\n')

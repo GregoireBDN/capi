@@ -34887,13 +34887,13 @@
             "description": "Shares only: what was already repaid of it."
           },
           "direction": {
-            "type": "string",
-            "enum": [
-              "owed_to_me",
-              "i_owe"
-            ],
             "nullable": true,
-            "description": "Shares only: who owes."
+            "description": "Shares only: who owes.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableDirection"
+              }
+            ]
           },
           "color": {
             "type": "string",

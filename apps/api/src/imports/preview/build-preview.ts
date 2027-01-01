@@ -123,10 +123,8 @@ export function buildPreview(input: BuildPreviewInput): {
   })
   const { periodStart, periodEnd } = input.period ?? periodOf(rows)
   const matchedIds = new Set(matches.flatMap((m) => (m ? [m.id] : [])))
-  const found = new Set([
-    ...matchedIds,
-    ...presentExpected(rows.map(matchable), manual),
-  ])
+  const found = presentExpected(rows.map(matchable), manual)
+  for (const id of matchedIds) found.add(id)
 
   return {
     preview: {

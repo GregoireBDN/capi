@@ -1,4 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import {
+  RECEIVABLE_DIRECTIONS,
+  type ReceivableDirection,
+} from '#/database/schema/domain-enums'
 import { Type } from 'class-transformer'
 import {
   ArrayMaxSize,
@@ -120,11 +124,12 @@ export class MergeValueDto {
   repaidCents!: number | null
 
   @ApiProperty({
-    enum: ['owed_to_me', 'i_owe'],
+    enum: RECEIVABLE_DIRECTIONS,
+    enumName: 'ReceivableDirection',
     nullable: true,
     description: 'Shares only: who owes.',
   })
-  direction!: 'owed_to_me' | 'i_owe' | null
+  direction!: ReceivableDirection | null
 
   @ApiProperty({ type: String, nullable: true })
   color!: string | null

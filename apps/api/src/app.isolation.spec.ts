@@ -676,12 +676,17 @@ describe.skipIf(!process.env.DATABASE_URL).each([
       if (lock === 'policies')
         expect(Object.keys(statuses).length).toBeGreaterThan(15)
       // A vault document is read only once the vault is open (#789): 423
-      // says the row is B's and only the lock stands.
+      // says the row is B's and only the lock stands. A merge (#1904) is for
+      // an expected charge, which this row is not: 400, read all the same.
       expect(statuses).toEqual(
         Object.fromEntries(
           Object.keys(statuses).map((key) => [
             key,
-            key.includes('/api/documents/') ? 423 : 200,
+            key.includes('/api/documents/')
+              ? 423
+              : key.includes('/merge')
+                ? 400
+                : 200,
           ]),
         ),
       )

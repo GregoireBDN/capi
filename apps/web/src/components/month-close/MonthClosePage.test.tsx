@@ -376,6 +376,7 @@ describe('MonthClosePage', () => {
               fromDate: '2026-10-05',
               amountCents: -500,
               transactionId: null,
+              merge: null,
               asset: null,
               quantity: null,
               readQuantity: null,
