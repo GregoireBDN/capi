@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   chartMonths,
   choicesOf,
   converse,
   isAsking,
+  isReplaced,
+  lastDraft,
   lastSubject,
   nextTurn,
   operationsOf,
@@ -22,6 +24,7 @@ interface Reply {
   read: ConversationReply['read']
   choices: { intent: string; label: string }[]
   followUps: string[]
+  draft?: { name: string } | null
   knownUntil: string | null
 }
 
@@ -276,5 +279,41 @@ describe('how far the statements go', () => {
     expect(statementsLine([turn], '2026')?.words).toBe(
       'Vos relevés vont jusqu’au 1er mars 2025',
     )
+  })
+})
+
+describe('what is being prepared (#1675)', () => {
+  const draft = { name: 'Japon' }
+
+  it('goes with the next message, until it is saved', async () => {
+    const turns = answered(NONE, 'une enveloppe Japon', { draft })
+    expect(lastDraft(turns)).toBe(draft)
+    const send = vi.fn(() => Promise.resolve(reply()))
+    await converse({
+      turns,
+      asking: { question: '2 000 €' },
+      tell: () => {},
+      send,
+    })
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ draft }))
+    const saved = talk(turns, { type: 'saved', id: 0, page: '/envelopes/e1' })
+    expect(saved[0].savedOn).toBe('/envelopes/e1')
+    expect(lastDraft(saved)).toBeUndefined()
+  })
+
+  it('is left by another question, which leaves its key', () => {
+    const turns = answered(NONE, 'une enveloppe Japon', { draft })
+    const other = answered(turns, 'Mes courses ?')
+    expect(lastDraft(other)).toBeUndefined()
+    expect(isReplaced(other, other[0])).toBe(false)
+  })
+
+  it('has its key on the newest only once corrected', () => {
+    const turns = answered(
+      answered(NONE, 'une enveloppe Japon', { draft }),
+      'plutôt 900',
+      { draft },
+    )
+    expect(turns.map((turn) => isReplaced(turns, turn))).toEqual([true, false])
   })
 })

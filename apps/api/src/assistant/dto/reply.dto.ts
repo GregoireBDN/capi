@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { INTENT_IDS, type IntentId } from '../intents'
+import { AssistantDraftDto, AssistantPreparedDto } from './draft.dto'
 import { AssistantReadDto } from './read.dto'
 import { AssistantSubjectDto } from './subject.dto'
 
@@ -271,6 +272,21 @@ export class AssistantReplyDto {
       'With the shape `choices`, what to pick from. With another shape, what else it may have been: the answer is likely, not sure.',
   })
   choices!: AssistantChoiceDto[]
+
+  @ApiProperty({
+    type: AssistantDraftDto,
+    nullable: true,
+    description:
+      'What is being prepared, sent back with the next message (`draft`).',
+  })
+  draft!: AssistantDraftDto | null
+
+  @ApiProperty({
+    type: AssistantPreparedDto,
+    nullable: true,
+    description: 'What the user can save with a tap: nothing is missing.',
+  })
+  prepared!: AssistantPreparedDto | null
 
   @ApiProperty({
     type: [String],

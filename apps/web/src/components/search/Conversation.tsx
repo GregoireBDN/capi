@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
 import { cn } from '@capi/ui'
-import { STATEMENTS_LINK, statementsLine } from '@capi/shared/conversation'
+import {
+  isReplaced,
+  STATEMENTS_LINK,
+  statementsLine,
+} from '@capi/shared/conversation'
 import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
@@ -61,6 +65,7 @@ export function Conversation({
           <Answer
             turn={turn}
             keys={keys}
+            replaced={isReplaced(turns, turn)}
             onMissed={onMissed}
             word={at === turns.length - 1 ? word : null}
           />
@@ -75,10 +80,12 @@ function Answer({
   keys,
   onMissed,
   word,
+  replaced,
 }: {
   turn: CapiTurn
   keys: BubbleKeys
   word: PickedWord | null
+  replaced: boolean
   onMissed: (turn: CapiTurn) => void
 }) {
   if (turn.reply)
@@ -90,7 +97,13 @@ function Answer({
           turn.state === 'asking' && 'opacity-50',
         )}
       >
-        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} word={word} />
+        <AnswerBubble
+          turn={turn}
+          reply={turn.reply}
+          keys={keys}
+          word={word}
+          replaced={replaced}
+        />
         <MissedKey onPress={() => onMissed(turn)} />
       </div>
     )

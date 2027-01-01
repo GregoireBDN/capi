@@ -47,6 +47,8 @@ import { SubscriptionsAnswers } from '../answers/subscriptions.answers'
 import { TripsAnswers } from '../answers/trips.answers'
 import { WorthAnswers } from '../answers/worth.answers'
 import { AssistantService } from '../assistant.service'
+import { BudgetDrafts } from '../drafts/budget.drafts'
+import { EnvelopeDrafts } from '../drafts/envelope.drafts'
 import { OwnWordsService } from '../own-words.service'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -96,6 +98,7 @@ function assistantOn(tx: Tx) {
     new ContactsService(database, new LinkedService(database)),
     accounts,
   )
+  const envelopeDrafts = new EnvelopeDrafts(envelopes)
   const assistant = new AssistantService(
     database,
     new AnswerBook(
@@ -116,6 +119,8 @@ function assistantOn(tx: Tx) {
       new TripsAnswers(fuel),
       new CarsAnswers(database, fuel, transactions),
       new OverviewAnswers(database, spending, plan, worth),
+      new BudgetDrafts(budgets, envelopeDrafts),
+      envelopeDrafts,
     ),
   )
   return {
@@ -125,6 +130,7 @@ function assistantOn(tx: Tx) {
     crypto,
     dashboard,
     dividends,
+    envelopes,
     fuel,
     investments,
     owed,

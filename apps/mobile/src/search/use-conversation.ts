@@ -35,5 +35,8 @@ export function useConversation() {
       send: (body) => dataOf(assistantControllerAsk<true>({ body })),
     })
   const restart = () => tell({ type: 'restart' })
-  return { turns, ask, restart, asking: isAsking(turns) }
+  /** What a turn prepared was saved: `page` has it. */
+  const saved = ({ id }: CapiTurn, page: string) =>
+    tell({ type: 'saved', id, page })
+  return { turns, ask, restart, saved, asking: isAsking(turns) }
 }

@@ -8,10 +8,15 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-import { STATEMENTS_LINK, statementsLine } from '@capi/shared/conversation'
+import {
+  isReplaced,
+  STATEMENTS_LINK,
+  statementsLine,
+} from '@capi/shared/conversation'
 import { leftOutWords } from '@capi/shared/conversation-words'
 import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
 import { formatCents } from '@capi/shared/money'
+import { entryWords } from '@capi/shared/prepared-entry'
 import type { AssistantReplyDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
@@ -32,9 +37,19 @@ function spoken({
   amountCents,
   caption,
   read,
+  prepared,
 }: AssistantReplyDto): string {
+  const entry = prepared && entryWords(prepared)
   const amount = amountCents === null ? null : formatCents(amountCents)
-  return [title, amount, caption, leftOutWords(read.unused)]
+  return [
+    title,
+    amount,
+    caption,
+    entry?.kind,
+    entry?.figure,
+    entry?.under,
+    leftOutWords(read.unused),
+  ]
     .filter(Boolean)
     .join(', ')
     .replaceAll(HIDDEN_AMOUNT, 'montant masqué')
@@ -92,6 +107,7 @@ export function Conversation({
           <Answer
             turn={turn}
             keys={keys}
+            replaced={isReplaced(turns, turn)}
             word={at === turns.length - 1 ? word : null}
             onMissed={onMissed}
           />
@@ -106,10 +122,12 @@ function Answer({
   keys,
   word,
   onMissed,
+  replaced,
 }: {
   turn: CapiTurn
   keys: BubbleKeys
   word: PickedWord | null
+  replaced: boolean
   onMissed: (turn: CapiTurn) => void
 }) {
   if (turn.reply)
@@ -123,7 +141,13 @@ function Answer({
           opacity: turn.state === 'asking' ? 0.5 : 1,
         }}
       >
-        <AnswerBubble turn={turn} reply={turn.reply} keys={keys} word={word} />
+        <AnswerBubble
+          turn={turn}
+          reply={turn.reply}
+          keys={keys}
+          word={word}
+          replaced={replaced}
+        />
         <MissedKey onPress={() => onMissed(turn)} />
       </View>
     )

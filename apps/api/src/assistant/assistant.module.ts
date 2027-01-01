@@ -29,6 +29,8 @@ import { TripsAnswers } from './answers/trips.answers'
 import { WorthAnswers } from './answers/worth.answers'
 import { AssistantController } from './assistant.controller'
 import { AssistantService } from './assistant.service'
+import { BudgetDrafts } from './drafts/budget.drafts'
+import { EnvelopeDrafts } from './drafts/envelope.drafts'
 import { OwnWordsController } from './own-words.controller'
 import { OwnWordsService } from './own-words.service'
 import { SessionDocuments } from './session-documents'
@@ -70,6 +72,8 @@ import { SessionDocuments } from './session-documents'
     TripsAnswers,
     CarsAnswers,
     OverviewAnswers,
+    BudgetDrafts,
+    EnvelopeDrafts,
     SessionDocuments,
     ContactsService,
     LinkedService,
