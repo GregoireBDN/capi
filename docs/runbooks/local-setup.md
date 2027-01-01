@@ -21,6 +21,7 @@ The web app reads two runtime variables (see `apps/web/.env.example`), never exp
 - `SECURITY_ALERT_URL`, `SECURITY_ALERT_TOKEN` (optional, #570): the ntfy topic that receives the owner's security alerts; unset in dev, alerts are log lines only ([incident runbook](incident.md))
 - Trip km from two addresses (`ROUTING_API_ENABLED`, `ROUTING_API_URL`, #1125) — default to IGN's Géoplateforme `https://data.geopf.fr`, key-less; `false` sends nothing and the km stay to type (see [money owed](../domain/money-owed.md#shared-fuel-963))
 - Crypto prices (`PRICE_API_ENABLED`, `PRICE_API_URL`, `PRICE_CACHE_TTL_SECONDS`) — default to the CoinGecko public API with a 10-minute cache (see [Crypto prices](../domain/crypto.md#holdings-and-prices))
+- Securities' closing prices (`SECURITY_PRICE_API_KEY`, `SECURITY_PRICE_USER_EMAIL`, #1656) — both or none; empty locally, nothing is called ([daily closing prices](../domain/investments.md#daily-closing-prices-1656))
 
 Never put real credentials or real financial data in `.env.example`.
 
