@@ -12,6 +12,7 @@ const ALLOWED = [
   'feedback/CoverPage.tsx',
   'feedback/TellPage.tsx',
   'app/retour.tsx',
+  'welcome/NeedPicture.tsx',
 ]
 const NATIVE = /import \{([^}]*)\} from 'react-native(?:-svg|-webview)?'/g
 const SHOWS = /\b(Text|TextInput|Image|SvgXml|WebView)\b/
