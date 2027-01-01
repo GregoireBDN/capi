@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -14,12 +16,15 @@ import {
 import { CATEGORY_ICON_DOC, type CategoryIcon } from '#/categories'
 import { MONTH_PATTERN } from '#/common/calendar'
 import { CalendarDate } from '#/common/calendar-date'
-import { CONTACT_NAME_MAX } from '#/database/schema'
+import { CONTACT_NAME_MAX, RECURRING_CADENCES } from '#/database/schema'
+import type { RecurringCadence } from '#/database/schema'
 import {
   DRAFT_AMOUNT_MAX_CENTS,
   DRAFT_ASKS,
   DRAFT_KINDS,
+  DRAFT_KM_MAX,
   DRAFT_NAME_MAX,
+  DRAFT_PEOPLE_MAX,
   WHOLE_BPS,
   type Draft,
   type DraftAsks,
@@ -33,6 +38,12 @@ const CENTS_DOC = {
   nullable: true,
   minimum: 1,
   maximum: DRAFT_AMOUNT_MAX_CENTS,
+} as const
+const KM_DOC = {
+  type: 'integer',
+  nullable: true,
+  minimum: 1,
+  maximum: DRAFT_KM_MAX,
 } as const
 
 /**
@@ -150,6 +161,17 @@ export class AssistantDraftDto implements Draft {
   personId: string | null = null
 
   @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    maxItems: DRAFT_PEOPLE_MAX,
+    description: 'The others it is shared with.',
+  })
+  @IsArray()
+  @ArrayMaxSize(DRAFT_PEOPLE_MAX)
+  @IsUUID(undefined, { each: true })
+  otherIds: string[] = []
+
+  @ApiPropertyOptional({
     type: String,
     nullable: true,
     maxLength: CONTACT_NAME_MAX,
@@ -180,6 +202,13 @@ export class AssistantDraftDto implements Draft {
   @Max(WHOLE_BPS)
   partBps: number | null = null
 
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'The part is of each of them, not of all together.',
+  })
+  @IsBoolean()
+  isEach: boolean = false
+
   @ApiPropertyOptional({ ...ID_DOC, description: 'The expense shared.' })
   @Nullable()
   @IsUUID()
@@ -197,6 +226,30 @@ export class AssistantDraftDto implements Draft {
   @Nullable()
   @IsBoolean()
   byTransfer: boolean | null = null
+
+  // Of a subscription that stops, or a trip (#1936).
+
+  @ApiPropertyOptional({ ...ID_DOC, description: 'The subscription.' })
+  @Nullable()
+  @IsUUID()
+  itemId: string | null = null
+
+  @ApiPropertyOptional({ ...ID_DOC, description: 'The car taken.' })
+  @Nullable()
+  @IsUUID()
+  carId: string | null = null
+
+  @ApiPropertyOptional(KM_DOC)
+  @Nullable()
+  @IsInt()
+  @Min(1)
+  @Max(DRAFT_KM_MAX)
+  km: number | null = null
+
+  @ApiPropertyOptional({ ...ID_DOC, description: 'The usual trip.' })
+  @Nullable()
+  @IsUUID()
+  habitId: string | null = null
 }
 
 /** Someone's part of an expense. */
@@ -230,7 +283,8 @@ export class AssistantPreparedDto {
 
   @ApiProperty({
     type: String,
-    description: 'The category, the envelope, the operation, or who repays.',
+    description:
+      'The category, the envelope, the operation, who repays, the subscription, the trip, or the account.',
   })
   name!: string
 
@@ -266,7 +320,7 @@ export class AssistantPreparedDto {
   @ApiProperty({
     ...CENTS_DOC,
     description:
-      'A month’s budget, an envelope’s target (null without one), what is put aside, the whole of an operation, or what is repaid.',
+      'A month’s budget, an envelope’s target (null without one), what is put aside, the whole of an operation, what is repaid, what a subscription costs each time, what a trip costs (null: not known), what an account is worth, or the user’s part of what someone paid.',
   })
   amountCents!: number | null
 
@@ -279,11 +333,16 @@ export class AssistantPreparedDto {
   @ApiProperty({
     type: 'integer',
     nullable: true,
-    description: 'The budget in effect.',
+    description: 'The budget in effect, or what the account was worth.',
   })
   beforeCents!: number | null
 
-  @ApiProperty({ type: String, format: 'date', nullable: true })
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'An envelope’s day, or the first without the subscription.',
+  })
   dueDate!: string | null
 
   @ApiProperty({
@@ -299,7 +358,7 @@ export class AssistantPreparedDto {
     format: 'date',
     nullable: true,
     description:
-      'The day of an operation, of the expense shared, or of the repayment.',
+      'The day of an operation, of the expense shared, of the repayment, of a trip or of a value; the last payment of a subscription (null: none to come).',
   })
   date!: string | null
 
@@ -318,7 +377,7 @@ export class AssistantPreparedDto {
 
   @ApiProperty({
     type: [AssistantPreparedShareDto],
-    description: 'Who owes what on the expense.',
+    description: 'Who owes what on the expense, or whom the user owes.',
   })
   shares!: AssistantPreparedShareDto[]
 
@@ -332,7 +391,7 @@ export class AssistantPreparedDto {
   @ApiProperty({
     ...ID_DOC,
     description:
-      'The expense shared, or the transfer that repays (null: otherwise).',
+      'The expense shared, the operation filed, or the transfer that repays (null: otherwise).',
   })
   transactionId!: string | null
 
@@ -341,4 +400,64 @@ export class AssistantPreparedDto {
     description: 'What a repayment pays back.',
   })
   items!: AssistantPreparedItemDto[]
+
+  @ApiProperty({ ...ID_DOC, description: 'The subscription that stops.' })
+  itemId!: string | null
+
+  @ApiProperty({
+    enum: RECURRING_CADENCES,
+    enumName: 'RecurringCadence',
+    nullable: true,
+    description: 'How often it was paid.',
+  })
+  cadence!: RecurringCadence | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Where an operation is filed.',
+  })
+  categoryName!: string | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Where it was filed before; null: nowhere.',
+  })
+  beforeName!: string | null
+
+  @ApiProperty({ ...ID_DOC, description: 'Who the cars are shared with.' })
+  fuelShareId!: string | null
+
+  @ApiProperty({ ...ID_DOC, description: 'The car taken.' })
+  carId!: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  carName!: string | null
+
+  @ApiProperty(KM_DOC)
+  km!: number | null
+
+  @ApiProperty({ ...ID_DOC, description: 'The usual trip, done once more.' })
+  habitId!: string | null
+
+  @ApiProperty({
+    ...CENTS_DOC,
+    description: 'The whole of what someone paid for the user.',
+  })
+  billCents!: number | null
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'What was paid into the account, kept with its new value.',
+  })
+  contributionsCents!: number | null
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The note of that day’s value, kept too.',
+  })
+  note!: string | null
 }

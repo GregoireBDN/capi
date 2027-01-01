@@ -1,6 +1,6 @@
 /**
- * What the assistant prepared (#1675, #1929), said in the card of its bubble on the
- * web and in the phone app, and saved through the routes of the pages: the
+ * What the assistant prepared (#1675, #1929, #1936), said in the card of its
+ * bubble on the web and in the phone app, and saved through the routes of the pages: the
  * same words and the same bodies on both.
  */
 
@@ -17,6 +17,8 @@ import {
   formatCalendarDate,
   formatWholeEuros,
 } from './money'
+import { kmText } from './fuel'
+import type { RecurringCadence } from './recurring'
 
 /** Someone's part of an expense; without an id, someone new. */
 interface PreparedShare {
@@ -34,18 +36,37 @@ export interface PreparedEntry {
     | 'operation'
     | 'share'
     | 'repayment'
+    | 'cancellation'
+    | 'filing'
+    | 'trip'
+    | 'value'
+    | 'debt'
   readonly accountName: string | null
   readonly amountCents: number | null
   readonly monthlyCents: number | null
   readonly beforeCents: number | null
   readonly dueDate: string | null
   readonly from: string | null
-  /** The day of an operation, or the one money was paid back. */
+  /**
+   * The day of an operation, a trip or a value, the one money was paid back,
+   * or a subscription's last payment (null: none to come).
+   */
   readonly date: string | null
   readonly isMoneyIn: boolean
   readonly shares: readonly PreparedShare[]
   /** The expense shared, or the transfer that pays back. */
   readonly transactionId: string | null
+  /** How often a subscription is paid. */
+  readonly cadence: RecurringCadence | null
+  /** Where an operation goes, and where it was. */
+  readonly categoryName: string | null
+  readonly beforeName: string | null
+  readonly carName: string | null
+  readonly km: number | null
+  /** One more of a usual trip: of its month, no day. */
+  readonly habitId: string | null
+  /** The whole of what someone paid. */
+  readonly billCents: number | null
 }
 
 export interface EntryWords {
@@ -70,9 +91,30 @@ const KINDS = {
   },
   top_up: { kind: 'Enveloppe', key: 'Mettre de côté', done: 'Mis de côté' },
   share: { kind: 'Dépense partagée', key: 'Partager', done: 'Partagée' },
+  // The provider is told by the user: Capi only stops counting on it.
+  cancellation: {
+    kind: 'Abonnement',
+    key: 'Résilier dans Capi',
+    done: 'Résilié',
+  },
+  trip: { kind: 'Trajet', key: 'Noter', done: 'Noté' },
+  value: { kind: 'Nouvelle valeur', key: 'Enregistrer', done: 'Enregistrée' },
 } as const
 
-function kindWords({ kind, isMoneyIn }: PreparedEntry): KindWords {
+function kindWords(entry: PreparedEntry): KindWords {
+  const { kind, isMoneyIn, categoryName, shares } = entry
+  if (kind === 'filing')
+    return {
+      kind: `À classer dans ${categoryName}`,
+      key: 'Classer',
+      done: 'Classée',
+    }
+  if (kind === 'debt')
+    return {
+      kind: `${shares.at(0)?.name} a payé pour vous`,
+      key: 'Noter',
+      done: 'Noté',
+    }
   if (kind === 'operation')
     return isMoneyIn
       ? { kind: 'Revenu', key: 'Ajouter', done: 'Ajouté' }
@@ -154,9 +196,10 @@ const shareWords = (
   today: string,
 ) =>
   joined([
-    ...shares.map(({ personId, name }) =>
-      personId ? `pour ${name}` : `pour ${name}, nouveau contact`,
-    ),
+    ...shares.map(({ personId, name, amountCents: part }) => {
+      const of = shares.length > 1 ? `${formatBudgetAmount(part)} ` : ''
+      return `${of}pour ${name}${personId ? '' : ', nouveau contact'}`
+    }),
     amountCents !== null &&
       [`sur ${formatBudgetAmount(amountCents)}`, date && dayWords(date, today)]
         .filter(Boolean)
@@ -175,6 +218,68 @@ function repaymentWords(
     : `par le virement d’${day}`
 }
 
+const PAID_EACH: Record<RecurringCadence, string> = {
+  weekly: 'par semaine',
+  monthly: 'par mois',
+  quarterly: 'par trimestre',
+  yearly: 'par an',
+}
+
+/** « par mois, dernier paiement le 5 décembre », or the day it stops. */
+function cancellationWords(
+  { cadence, date, dueDate }: PreparedEntry,
+  today: string,
+): string | null {
+  const ends = dueDate && `s’arrête ${dayWords(dueDate, today)}`
+  return joined([
+    cadence && PAID_EACH[cadence],
+    date ? `dernier paiement ${dayWords(date, today)}` : ends,
+  ])
+}
+
+const filingWords = ({ date, beforeName }: PreparedEntry, today: string) =>
+  joined([
+    date && dayWords(date, today),
+    beforeName ? `avant dans ${beforeName}` : 'pas encore classée',
+  ])
+
+const tripWords = (
+  { date, carName, habitId, amountCents }: PreparedEntry,
+  today: string,
+) =>
+  joined([
+    date &&
+      (habitId
+        ? `une fois de plus en ${monthWord(monthOf(date))}`
+        : dayWords(date, today)),
+    carName,
+    amountCents !== null && `soit ${formatBudgetAmount(amountCents)}`,
+  ])
+
+const valueWords = (
+  { date, beforeCents, amountCents }: PreparedEntry,
+  today: string,
+) =>
+  joined([
+    date && dayWords(date, today),
+    beforeCents !== null &&
+      beforeCents !== amountCents &&
+      `au lieu de ${formatBudgetAmount(beforeCents)}`,
+  ])
+
+/** Under the user's part: when, and of how much. */
+const debtWords = (
+  { date, billCents, amountCents, shares }: PreparedEntry,
+  today: string,
+) =>
+  joined([
+    date && dayWords(date, today),
+    billCents !== null &&
+      billCents !== amountCents &&
+      `sur ${formatBudgetAmount(billCents)}`,
+    shares.some(({ personId }) => personId === null) && 'nouveau contact',
+  ])
+
 const UNDER: Record<
   PreparedEntry['kind'],
   (entry: PreparedEntry, today: string) => string | null
@@ -185,22 +290,31 @@ const UNDER: Record<
   operation: operationWords,
   share: shareWords,
   repayment: repaymentWords,
+  cancellation: cancellationWords,
+  filing: filingWords,
+  trip: tripWords,
+  value: valueWords,
+  debt: debtWords,
 }
 
 /** What the card writes big: of a shared expense, the part of the others. */
-const figureOf = ({ kind, amountCents, shares }: PreparedEntry) =>
-  kind === 'share'
-    ? shares.reduce((sum, share) => sum + share.amountCents, 0)
-    : amountCents
+function figureOf(entry: PreparedEntry): string | null {
+  const { kind, amountCents, shares, km } = entry
+  if (kind === 'trip') return km === null ? null : kmText(km)
+  const cents =
+    kind === 'share'
+      ? shares.reduce((sum, share) => sum + share.amountCents, 0)
+      : amountCents
+  return cents === null ? null : formatBudgetAmount(cents)
+}
 
 export function entryWords(
   entry: PreparedEntry,
   today: string = currentDay(),
 ): EntryWords {
-  const cents = figureOf(entry)
   return {
     ...kindWords(entry),
-    figure: cents === null ? null : formatBudgetAmount(cents),
+    figure: figureOf(entry),
     under: UNDER[entry.kind](entry, today),
   }
 }
@@ -209,18 +323,22 @@ export function entryWords(
 export function openWords(page: string): string {
   if (page === '/budget') return 'Ouvrir Budget'
   if (page === OPERATIONS) return 'Ouvrir Opérations'
+  if (page === SUBSCRIPTIONS) return 'Ouvrir Abonnements'
+  if (page.startsWith(ACCOUNTS)) return 'Ouvrir le compte'
   return page.startsWith(OWED) ? 'Ouvrir Remboursements' : 'Ouvrir l’enveloppe'
 }
 export const OPERATIONS = '/transactions'
 export const OWED = '/owed'
+export const SUBSCRIPTIONS = '/subscriptions'
+export const ACCOUNTS = '/accounts'
 
-/** Where « Ouvrir » leads: for an operation, its month and its name. */
+/** Where « Ouvrir » leads: for an operation, added or filed, its month and its name. */
 export function savedLink(
   page: string,
   { kind, name, date }: Pick<PreparedEntry, 'kind' | 'date'> & { name: string },
 ) {
   const link = linkToPage(page)
-  if (kind !== 'operation' || !date) return link
+  if ((kind !== 'operation' && kind !== 'filing') || !date) return link
   return {
     ...link,
     operations: {

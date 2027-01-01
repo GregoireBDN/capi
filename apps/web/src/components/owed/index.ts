@@ -24,6 +24,7 @@ export {
   afterOwedChanged,
   contactsQuery,
   createContact,
+  createDebt,
   linkRepayment,
   owedErrorMessage,
   owedSummaryQuery,
@@ -43,7 +44,9 @@ export { ShareFields } from './ShareScreen'
 export { CarBadge, PotBar } from './FuelMonthSheet'
 export {
   addCar,
+  addExtraTrip,
   addHabit,
+  addTrip,
   roadKm,
   searchPlaces,
   afterFuelChanged,

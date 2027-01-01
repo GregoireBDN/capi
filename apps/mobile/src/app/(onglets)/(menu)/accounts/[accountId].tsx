@@ -1,5 +1,6 @@
 import { isInvestmentType } from '@capi/shared/accounts'
 import { currentDay } from '@capi/shared/calendar'
+import { accountTileTone } from '@capi/shared/page-tile'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Settings2 } from 'lucide-react-native'
@@ -55,6 +56,7 @@ function Body({ account, today }: { account: AccountDto; today: string }) {
  * employee savings (#1340).
  */
 export default function Account() {
+  const theme = useTheme()
   const { accountId } = useLocalSearchParams<{ accountId: string }>()
   const account = useQuery(accountQuery(accountId))
   const today = currentDay()
@@ -80,7 +82,9 @@ export default function Account() {
             : undefined
         }
         icon={current ? ACCOUNT_ICONS[current.type].icon : undefined}
+        color={current && theme[accountTileTone(current.type)]}
         back={{ label: 'Patrimoine', href: '/accounts' }}
+        noFigure
       />
       {current ? <Body account={current} today={today} /> : <Loading />}
       {current && (

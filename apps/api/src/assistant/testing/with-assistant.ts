@@ -50,10 +50,15 @@ import { TripsAnswers } from '../answers/trips.answers'
 import { WorthAnswers } from '../answers/worth.answers'
 import { AssistantService } from '../assistant.service'
 import { BudgetDrafts } from '../drafts/budget.drafts'
+import { CancellationDrafts } from '../drafts/cancellation.drafts'
+import { DebtDrafts } from '../drafts/debt.drafts'
 import { EnvelopeDrafts } from '../drafts/envelope.drafts'
+import { FilingDrafts } from '../drafts/filing.drafts'
 import { OperationDrafts } from '../drafts/operation.drafts'
 import { RepaymentDrafts } from '../drafts/repayment.drafts'
 import { ShareDrafts } from '../drafts/share.drafts'
+import { TripDrafts } from '../drafts/trip.drafts'
+import { ValueDrafts } from '../drafts/value.drafts'
 import { WithPerson } from '../drafts/with-person'
 import { OwnWordsService } from '../own-words.service'
 
@@ -110,11 +115,13 @@ function assistantOn(tx: Tx) {
   const categoryShares = new CategorySharesService(database, linked)
   const withPerson = new WithPerson(database, contacts, categoryShares)
   const manual = new ManualTransactionsService(database, transactions)
+  const debtDrafts = new DebtDrafts(transactions, manual)
   const operationDrafts = new OperationDrafts(
     database,
     transactions,
     manual,
     withPerson,
+    debtDrafts,
   )
   const assistant = new AssistantService(
     database,
@@ -139,8 +146,12 @@ function assistantOn(tx: Tx) {
       new BudgetDrafts(budgets, envelopeDrafts),
       envelopeDrafts,
       operationDrafts,
-      new ShareDrafts(transactions, operationDrafts, withPerson),
+      new ShareDrafts(transactions, operationDrafts, withPerson, debtDrafts),
       new RepaymentDrafts(database, contacts, linked, transactions),
+      new CancellationDrafts(recurring, comingBack),
+      new FilingDrafts(transactions, manual),
+      new TripDrafts(fuel),
+      new ValueDrafts(accounts, investments),
     ),
   )
   return {
@@ -157,6 +168,7 @@ function assistantOn(tx: Tx) {
     investments,
     owed,
     payslips,
+    recurring,
     savings,
     transactions,
     years,

@@ -5,6 +5,7 @@ import { MONTH_NAMES } from '../reading/period'
 import { WHOLE_BPS } from './draft'
 import { takeDue } from './due'
 import { cleanName } from './envelope-name'
+import { readAmounts } from '../reading/amount'
 import { Said, takeAmount } from './said'
 
 /** What is said of an operation, a sharing, a repayment (#1929). */
@@ -49,24 +50,27 @@ export const isReceived = (said: Said): boolean => said.says(RECEIVED)
 
 /** « Hugo a payé 40 € pour moi », « je dois 20 € à Hugo ». */
 const PAID_FOR_ME =
-  /(?<!\b(?:j|on|que j) )\b(?:a|ont) (?:paye|avance|regle)\b.*\b(?:pour (?:moi|nous)|ma part)\b|\bm (?:a|ont) (?:avance|invite|paye)\b/
+  /(?<!\b(?:j|on|que j) )\b(?:a|ont) (?:paye|avance|regle)\b.*\b(?:pour (?:\S+ et )?(?:moi|nous)|ma part|je (?:lui |leur )?dois)\b|\b(?:m|nous) (?:a|ont) (?:avance|invite|paye)\b/
+const SOMEONE_PAID = /\ba (?:paye|avance|regle|invite)\b/
+/** Someone else did: an amount is the whole, not what is owed. */
+export const saysPaid = (said: Said): boolean => said.says(SOMEONE_PAID)
 const I_OWE = /\bje (?:lui |leur |te )?dois\b/
 export const isOwedByMe = (said: Said): boolean =>
   said.says(PAID_FOR_ME) || said.says(I_OWE)
 
 const SHARES =
-  /\b(?:partag\w+|divis\w+|moitie|50 50|en deux|a deux|(?:me|nous) doit)\b/
+  /\b(?:partag\w+|divis\w+|moitie|50 50|(?:en|a) (?:deux|trois|quatre)(?! (?:euros?|balles?))|(?:me|nous) doi(?:ven)?t)\b/
 export const isSharing = (said: Said): boolean => said.says(SHARES)
 
 /** Rounded in basis points: their cents are exact all the same. */
 const THIRD = Math.round(WHOLE_BPS / 3)
 const TWO_THIRDS = Math.round((WHOLE_BPS * 2) / 3)
 const FRACTIONS: readonly [RegExp, number][] = [
-  [/\b(?:moitie|50 50|en deux|a parts? egales?)\b/, WHOLE_BPS / 2],
+  [/\b(?:moitie|50 50|(?:en|nous|les) deux|a parts? egales?)\b/, WHOLE_BPS / 2],
   [/\b(?:deux|2) tiers\b/, TWO_THIRDS],
-  [/\btiers\b/, THIRD],
+  [/\b(?:tiers|(?:en|a|nous) (?:trois|3)(?! ?(?:€|euros?)))\b/, THIRD],
   [/\b(?:trois|3) quarts\b/, (WHOLE_BPS * 3) / 4],
-  [/\bquart\b/, WHOLE_BPS / 4],
+  [/\b(?:quart|(?:en|a|nous) (?:quatre|4)(?! ?(?:€|euros?)))\b/, WHOLE_BPS / 4],
   // « J’ai avancé 40 € pour Camille »: it was all for them.
   [/\b(?:tout|en entier|la totalite|(?:j ai|on a) avance)\b/, WHOLE_BPS],
 ]
@@ -79,6 +83,10 @@ export function readFraction(said: Said): number | null {
   return FRACTIONS.find(([words]) => said.says(words))?.[1] ?? null
 }
 
+/** « 10 € chacun »: of each of them, not of all together (#1936). */
+const EACH = /\b(?:chacune?|chaque|par (?:personne|tete))\b/
+export const saysEach = (said: Said): boolean => said.says(EACH)
+
 /** That fraction of an amount, half to even. */
 export function fractionOf(cents: number, bps: number): number {
   if (bps === THIRD) return divideIntHalfEven(cents, 3)
@@ -88,5 +96,16 @@ export function fractionOf(cents: number, bps: number): number {
 
 /** « 10 € pour lui », « Léa me doit 15 € »: theirs, not the whole. */
 const THEIRS =
-  /\b(?:(?:me|nous) doit|sa part|doit (?:me |nous )?(?:rendre|rembourser)|(?:pour|a) (?:lui|elle))\b/
+  /\b(?:(?:me|nous) doi(?:ven)?t|(?:sa|leur) part|doi(?:ven)?t (?:me |nous )?(?:rendre|rembourser)|(?:pour|a) (?:lui|elle|eux))\b/
 export const saysTheirPart = (said: Said): boolean => said.says(THEIRS)
+
+/**
+ * The amounts of a sentence, in the order they are said (#1936): « 60 €, et
+ * je lui dois 20 € ». Two at most: with more, nothing says which is which.
+ */
+export function amountsSaid(question: string): readonly number[] {
+  const { amount, rest } = readAmounts(question)
+  if (amount === null) return []
+  const other = readAmounts(rest).amount
+  return other === null ? [amount] : [amount, other]
+}

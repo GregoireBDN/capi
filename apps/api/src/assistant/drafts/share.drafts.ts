@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common'
-import { foldForMatch } from '#/common/fold-for-match'
 import { type TransactionDto, TransactionsService } from '#/transactions'
 import {
   type Answers,
@@ -9,42 +8,41 @@ import {
   reply,
   type Reply,
 } from '../answers/answer'
-import { dayWords } from '../answers/period-words'
 import { operationRow } from '../answers/scope'
+import { DebtDrafts } from './debt.drafts'
 import { type Draft, newDraft } from './draft'
-import { isOwedByMe, readFraction, saysTheirPart } from './money-said'
+import {
+  amountsSaid,
+  isOwedByMe,
+  readFraction,
+  saysEach,
+  saysTheirPart,
+} from './money-said'
 import { OperationDrafts } from './operation.drafts'
+import { idsOf, peopleSaid } from './people-said'
 import { prepared } from './prepared'
 import { Said } from './said'
-import { thingSaid } from './thing-said'
+import { categorySaid, thingSaid } from './thing-said'
+import {
+  AMONG,
+  isWhole,
+  nameOf,
+  narrowed,
+  OFFERED,
+  OTHERS,
+  pillOf,
+  tappedOf,
+} from './which-one'
 import { isReply, WithPerson } from './with-person'
-
-/** Read among these, the newest first. */
-const AMONG = 50
-/** Expenses offered when none was said, and beside the one found. */
-const OFFERED = 4
-const OTHERS = 2
 
 const LAST = /\bdernier(?:e|es|s)?\b/
 /** What is set once for a category or a subscription. */
 const ALWAYS =
   /\b(?:toujours|tous les mois|chaque (?:mois|fois)|a chaque fois|d habitude)\b/
-const INSTEAD = /^(?:non )?plutot /
-
-const nameOf = ({ merchant, rawLabel }: TransactionDto) =>
-  merchant?.trim() || rawLabel
-
-/** « Carrefour du 5 novembre »: its key, and its name once tapped. */
-const pillOf = (item: TransactionDto, today: string) =>
-  `${nameOf(item)} du ${dayWords(item.bookingDate, today)}`
 
 /** An expense of an account of the user's, that nobody shares yet. */
 const isShareable = (item: TransactionDto) =>
-  item.amountCents < 0 &&
-  item.accountId !== null &&
-  item.expectedRecurringItemId === null &&
-  item.splits.length === 0 &&
-  item.shares.length === 0
+  isWhole(item) && item.amountCents < 0 && item.shares.length === 0
 
 /**
  * An expense shared with someone, prepared from a sentence (#1929):
@@ -57,12 +55,16 @@ export class ShareDrafts {
     private readonly transactions: TransactionsService,
     private readonly operations: OperationDrafts,
     private readonly people: WithPerson,
+    private readonly debts: DebtDrafts,
   ) {}
 
   readonly answers: Answers = { share: (asked) => this.prepare(asked) }
 
   private async prepare(asked: Asked): Promise<Reply> {
     const said = Said.of(asked.question)
+    // « Je dois 20 € à Hugo »: the other way round (#1936).
+    if (asked.draft ? asked.draft.kind === 'debt' : isOwedByMe(said))
+      return this.debts.prepare(asked)
     const elsewhere = asked.draft ? undefined : notHere(asked, said)
     if (elsewhere) return elsewhere
     const draft = asked.draft ?? read(asked, said)
@@ -93,7 +95,10 @@ export class ShareDrafts {
           isMoneyIn: false,
           isShared: true,
           personId: draft.personId,
+          otherIds: draft.otherIds,
+          personName: draft.personName,
           partBps: draft.partBps,
+          isEach: draft.isEach,
         }),
         asked,
       )
@@ -128,12 +133,9 @@ export class ShareDrafts {
     return items.filter(isShareable)
   }
 
-  /** One of those offered: a label may say nothing a question is read by. */
-  private async tapped({ question, today }: Asked) {
-    const said = foldForMatch(question).replace(INSTEAD, '')
-    return (await this.newest()).find(
-      (item) => foldForMatch(pillOf(item, today)) === said,
-    )
+  /** One of those offered, by its key. */
+  private async tapped(asked: Asked) {
+    return tappedOf(asked, await this.newest())
   }
 
   /** Those the sentence may speak of, the newest first. */
@@ -141,14 +143,9 @@ export class ShareDrafts {
     { amountCents, partCents }: Draft,
     asked: Asked,
   ): Promise<TransactionDto[]> {
-    const { details } = asked
     const { items } = await this.transactions.list({
+      ...narrowed(asked),
       kind: 'expense',
-      categoryId: details.categoryId ?? undefined,
-      accountId: details.accountId ?? undefined,
-      q: thingSaid(asked) ?? undefined,
-      from: details.period?.from,
-      to: details.period?.to,
       // Their part is no more than the whole.
       minAmountCents: amountCents ?? partCents ?? undefined,
       maxAmountCents: amountCents ?? undefined,
@@ -168,8 +165,12 @@ export class ShareDrafts {
       : null
     const title = nameOf(item)
     const cents = -item.amountCents
-    const part = await this.people.partOf(going, asked, { title, cents, thing })
-    if (isReply(part)) return part
+    const parts = await this.people.partsOf(going, asked, {
+      title,
+      cents,
+      thing,
+    })
+    if (isReply(parts)) return parts
     return reply('text', title, {
       thing,
       draft: { ...going, asks: null },
@@ -185,54 +186,53 @@ export class ShareDrafts {
         categoryId: item.categoryId,
         amountCents: cents,
         date: item.bookingDate,
-        shares: [part],
+        shares: parts,
       }),
     })
   }
 }
 
 /** « 10 € pour lui » is a part, « 30 € de courses » the whole. */
-function read({ details: { amount, personId } }: Asked, said: Said): Draft {
-  const isPart = saysTheirPart(said)
+function read(asked: Asked, said: Said): Draft {
+  const [amount = null, other = null] = amountsSaid(asked.question)
+  const isPart = saysTheirPart(said) || (amount !== null && saysEach(said))
+  // « 60 € de resto, Léa me doit 20 € »: the whole, then their part.
+  const isBoth = isPart && amount !== null && other !== null
   return newDraft('share', {
-    personId,
-    amountCents: isPart ? null : amount,
-    partCents: isPart ? amount : null,
-    partBps: isPart ? null : readFraction(said),
+    ...peopleSaid(asked),
+    amountCents: isBoth
+      ? Math.max(amount, other)
+      : isPart
+        ? null
+        : asked.details.amount,
+    partCents: isBoth
+      ? Math.min(amount, other)
+      : isPart
+        ? asked.details.amount
+        : null,
+    // « Léa me doit le tiers » says no amount.
+    partBps: isPart && amount !== null ? null : readFraction(said),
+    isEach: saysEach(said),
   })
 }
 
 /** It is narrowed by something: a shop, a category, a day, an amount. */
 const saysWhich = (asked: Asked, { amountCents }: Draft): boolean =>
   [
-    asked.details.categoryId,
+    categorySaid(asked) ?? null,
     thingSaid(asked),
     asked.details.period,
     amountCents,
   ].some((one) => one !== null)
 
-/** What is shared otherwise than one expense with one person. */
-function notHere(
-  { known, details: { personId } }: Asked,
-  said: Said,
-): Reply | undefined {
-  const person = known.people.find(({ id }) => id === personId)
-  const link = person
-    ? linkToThing(person.name, `/owed/${person.id}`)
-    : linkTo('/owed')
-  if (isOwedByMe(said))
-    return reply('text', 'Ça se note dans Remboursements.', { link })
-  if (said.says(ALWAYS))
-    return reply('text', 'Un partage habituel se règle chez la personne.', {
-      link,
-    })
-  const named = known.people.filter(({ name }) => {
-    const first = Said.of(name).plain.split(' ')[0]
-    return said.plain.split(/[^a-z\d]+/).includes(first)
+/** What is shared once for all: with the person, not on one expense. */
+function notHere(asked: Asked, said: Said): Reply | undefined {
+  if (!said.says(ALWAYS)) return undefined
+  const [id] = idsOf(peopleSaid(asked))
+  const person = asked.known.people.find((one) => one.id === id)
+  return reply('text', 'Un partage habituel se règle chez la personne.', {
+    link: person
+      ? linkToThing(person.name, `/owed/${person.id}`)
+      : linkTo('/owed'),
   })
-  return named.length > 1
-    ? reply('text', 'À plusieurs, ça se partage dans la dépense.', {
-        link: linkTo('/transactions'),
-      })
-    : undefined
 }

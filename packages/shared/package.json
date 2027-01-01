@@ -56,6 +56,11 @@
       "import": "./src/usage.ts",
       "require": "./dist/usage.js"
     },
+    "./page-tile": {
+      "types": "./src/page-tile.ts",
+      "import": "./src/page-tile.ts",
+      "require": "./dist/page-tile.js"
+    },
     "./palette": {
       "types": "./src/palette.ts",
       "import": "./src/palette.ts",
@@ -75,6 +80,11 @@
       "types": "./src/fuel.ts",
       "import": "./src/fuel.ts",
       "require": "./dist/fuel.js"
+    },
+    "./recurring-page": {
+      "types": "./src/recurring-page.ts",
+      "import": "./src/recurring-page.ts",
+      "require": "./dist/recurring-page.js"
     },
     "./payslip-cascade": {
       "types": "./src/payslip-cascade.ts",

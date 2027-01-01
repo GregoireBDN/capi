@@ -1,9 +1,13 @@
 import { currentDay } from '@capi/shared/calendar'
+import { PAGE_TILE_CORNER } from '@capi/shared/page-tile'
 import { View } from 'react-native'
 import { dayNumber, longDay, shortMonth, weekday } from '#/lib/days'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { T } from '#/ui/T'
+
+/** The calendar leaf's width; its corners are the page tiles'. */
+const LEAF = 66
 
 /**
  * The home screen's top: today on a calendar leaf, the page's name, the day
@@ -21,8 +25,8 @@ export function HomeHeader() {
           accessible
           accessibilityLabel={longDay(day)}
           style={{
-            width: 66,
-            borderRadius: 22,
+            width: LEAF,
+            borderRadius: LEAF * PAGE_TILE_CORNER,
             backgroundColor: theme.card,
             boxShadow: theme.shadow,
             overflow: 'hidden',

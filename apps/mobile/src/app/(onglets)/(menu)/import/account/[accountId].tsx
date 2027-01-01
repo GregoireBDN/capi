@@ -1,4 +1,5 @@
 import { currentDay } from '@capi/shared/calendar'
+import { accountTileTone } from '@capi/shared/page-tile'
 import { coverageMonths, groupByAccount } from '@capi/shared/statements'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
@@ -24,6 +25,20 @@ import { LoadError } from '#/ui/LoadError'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { radii } from '#/lib/tokens'
 
+/** The account's name and tile, « Relevés » until it is known. */
+function Head({ account }: { account?: AccountDto }) {
+  const theme = useTheme()
+  return (
+    <PageHeader
+      title={account?.name ?? 'Relevés'}
+      subtitle={account?.institution ?? undefined}
+      icon={account ? ACCOUNT_ICONS[account.type].icon : FileUp}
+      color={account && theme[accountTileTone(account.type)]}
+      back={{ label: 'Relevés', href: '/import' }}
+    />
+  )
+}
+
 /**
  * One account's statements, a page of its own under Relevés (the owner's
  * « Une ligne par compte », 2026-12-26, as on the web): its twelve months on
@@ -38,14 +53,7 @@ export default function AccountStatements() {
   const history = useQuery(importsQuery)
   const alone = useFileAlone()
   const account = accounts.data?.find(({ id }) => id === accountId)
-  const header = (
-    <PageHeader
-      title={account?.name ?? 'Relevés'}
-      subtitle={account?.institution ?? undefined}
-      icon={account ? ACCOUNT_ICONS[account.type].icon : FileUp}
-      back={{ label: 'Relevés', href: '/import' }}
-    />
-  )
+  const header = <Head account={account} />
   const failed = accounts.isError ? accounts : history.isError ? history : null
   if (failed && !(accounts.data && history.data))
     return (

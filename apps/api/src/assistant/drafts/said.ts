@@ -14,6 +14,8 @@ const tidy = (text: string) =>
     .replace(/[\s\u00a0\u202f]+/g, ' ')
     .trim()
 
+const WORDS = /[\p{L}\d]+/gu
+
 /**
  * What is typed, read without its accents and cut as it was written: « pour
  * l’Été à Étretat » keeps « Étretat » once the summer is taken out.
@@ -40,9 +42,21 @@ export class Said {
   /** What is left once the first match is taken out. */
   without(pattern: RegExp): Said {
     const found = pattern.exec(this.plain)
-    if (!found) return this
-    const end = found.index + found[0].length
-    return Said.of(`${this.text.slice(0, found.index)} ${this.text.slice(end)}`)
+    return found ? this.cut(found.index, found.index + found[0].length) : this
+  }
+
+  /** Without a name, and the « à » before it: compared, never a pattern. */
+  withoutName(name: string): Said {
+    const [first] = Said.of(name).plain.match(WORDS) ?? []
+    const words = [...this.plain.matchAll(WORDS)]
+    const at = words.findIndex(([word]) => word === first)
+    if (at < 0) return this
+    const from = words.at(at - 1)?.[0] === 'a' && at > 0 ? at - 1 : at
+    return this.cut(words[from].index, words[at].index + words[at][0].length)
+  }
+
+  private cut(from: number, to: number): Said {
+    return Said.of(`${this.text.slice(0, from)} ${this.text.slice(to)}`)
   }
 }
 

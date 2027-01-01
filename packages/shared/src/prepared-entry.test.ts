@@ -28,6 +28,18 @@ const entry = (rest: Partial<SavedEntry<string>>): SavedEntry<string> => ({
   isUsualShare: false,
   transactionId: null,
   items: [],
+  itemId: null,
+  cadence: null,
+  categoryName: null,
+  beforeName: null,
+  fuelShareId: null,
+  carId: null,
+  carName: null,
+  km: null,
+  habitId: null,
+  billCents: null,
+  contributionsCents: null,
+  note: null,
   ...rest,
 })
 const shop = (rest: Partial<SavedEntry<string>> = {}) =>
@@ -52,6 +64,63 @@ const repaid = (rest: Partial<SavedEntry<string>> = {}) =>
     items: [{ receivableId: 'r1', amountCents: 1_550 }],
     ...rest,
   })
+const ends = (rest: Partial<SavedEntry<string>> = {}) =>
+  entry({
+    kind: 'cancellation',
+    name: 'Streamflix',
+    itemId: 'i1',
+    amountCents: 1_349,
+    cadence: 'monthly',
+    dueDate: TODAY,
+    date: null,
+    ...rest,
+  })
+const filed = (rest: Partial<SavedEntry<string>> = {}) =>
+  shop({
+    kind: 'filing',
+    name: 'Fakemart',
+    transactionId: 't1',
+    categoryId: 'c2',
+    categoryName: 'Loisirs',
+    ...rest,
+  })
+const drive = (rest: Partial<SavedEntry<string>> = {}) =>
+  entry({
+    kind: 'trip',
+    name: 'Trajet de Léa',
+    amountCents: 960,
+    date: '2026-11-20',
+    shares: [LEA],
+    fuelShareId: 'f1',
+    carId: 'v1',
+    carName: 'Scénic',
+    km: 120,
+    ...rest,
+  })
+const worth = (rest: Partial<SavedEntry<string>> = {}) =>
+  entry({
+    kind: 'value',
+    name: 'PEA Démo',
+    accountId: 'a2',
+    amountCents: 1_200_000,
+    beforeCents: 1_150_000,
+    date: TODAY,
+    contributionsCents: 10_000,
+    note: 'relevé',
+    ...rest,
+  })
+const owing = (rest: Partial<SavedEntry<string>> = {}) =>
+  entry({
+    kind: 'debt',
+    name: 'Courses',
+    categoryId: 'c1',
+    amountCents: 2_000,
+    billCents: 4_000,
+    date: TODAY,
+    shares: [{ ...LEA, amountCents: 2_000 }],
+    ...rest,
+  })
+const TWO = [LEA, { personId: null, name: 'Hugo', amountCents: 1_000 }]
 /** Spaces as they are typed. */
 const plain = (text: string | null) => text?.replace(/\s/g, ' ')
 
@@ -120,9 +189,52 @@ describe('what the card says', () => {
       '15,50 €',
       'par le virement d’hier',
     ],
+    [
+      shop({ kind: 'share', shares: TWO }),
+      '25,50 €',
+      '15,50 € pour Léa, 10 € pour Hugo, nouveau contact, sur 31 € hier',
+    ],
+    [ends(), '13,49 €', 'par mois, s’arrête aujourd’hui'],
+    [
+      ends({ cadence: 'yearly', date: '2026-12-05', dueDate: '2026-12-06' }),
+      '13,49 €',
+      'par an, dernier paiement le 5 décembre',
+    ],
+    [filed(), '31 €', 'hier, pas encore classée'],
+    [filed({ beforeName: 'Achats' }), '31 €', 'hier, avant dans Achats'],
+    [drive(), '120 km', 'hier, Scénic, soit 9,60 €'],
+    [drive({ amountCents: null }), '120 km', 'hier, Scénic'],
+    [
+      drive({ habitId: 'h1', carName: null }),
+      '120 km',
+      'une fois de plus en novembre, soit 9,60 €',
+    ],
+    [worth(), '12 000 €', 'aujourd’hui, au lieu de 11 500 €'],
+    [worth({ beforeCents: null }), '12 000 €', 'aujourd’hui'],
+    [owing(), '20 €', 'aujourd’hui, sur 40 €'],
+    [
+      owing({
+        billCents: 2_000,
+        shares: [{ personId: null, name: 'Hugo', amountCents: 2_000 }],
+      }),
+      '20 €',
+      'aujourd’hui, nouveau contact',
+    ],
   ])('%#', (one, figure, under) => {
     const words = entryWords(one, TODAY)
     expect([plain(words.figure), plain(words.under)]).toEqual([figure, under])
+  })
+})
+
+describe('its key', () => {
+  it.each([
+    [ends(), 'Abonnement', 'Résilier dans Capi', 'Résilié'],
+    [filed(), 'À classer dans Loisirs', 'Classer', 'Classée'],
+    [drive(), 'Trajet', 'Noter', 'Noté'],
+    [worth(), 'Nouvelle valeur', 'Enregistrer', 'Enregistrée'],
+    [owing(), 'Léa a payé pour vous', 'Noter', 'Noté'],
+  ])('%#', (one, kind, key, done) => {
+    expect(entryWords(one, TODAY)).toMatchObject({ kind, key, done })
   })
 })
 
@@ -134,6 +246,12 @@ describe('saving it', () => {
     operation: vi.fn(() => Promise.resolve({ id: 't9' })),
     share: vi.fn(() => Promise.resolve()),
     repayment: vi.fn(() => Promise.resolve()),
+    cancellation: vi.fn(() => Promise.resolve()),
+    filing: vi.fn(() => Promise.resolve()),
+    trip: vi.fn(() => Promise.resolve()),
+    usualTrip: vi.fn(() => Promise.resolve()),
+    value: vi.fn(() => Promise.resolve()),
+    debt: vi.fn(() => Promise.resolve()),
   })
 
   it('creates the envelope, and gives its page', async () => {
@@ -223,6 +341,75 @@ describe('saving it', () => {
       [{ paidOn: TODAY, items }],
       [{ transactionId: 't1', items }],
     ])
+  })
+
+  it('shares with several, and opens the list', async () => {
+    const to = writes()
+    const one = shop({ kind: 'share', transactionId: 't1', shares: TWO })
+    expect(await saveEntry(one, to)).toBe('/owed')
+    expect(to.share).toHaveBeenCalledWith('t1', {
+      shares: [
+        { contactId: 'lea', amountCents: 1_550 },
+        { contactName: 'Hugo', amountCents: 1_000 },
+      ],
+    })
+  })
+
+  it('ends a subscription on its first day without it', async () => {
+    const to = writes()
+    const one = ends({ date: '2026-12-05', dueDate: '2026-12-06' })
+    expect(await saveEntry(one, to)).toBe('/subscriptions')
+    expect(to.cancellation).toHaveBeenCalledWith('i1', {
+      endedOn: '2026-12-06',
+    })
+  })
+
+  it('files an operation, and opens it in its month', async () => {
+    const to = writes()
+    const page = await saveEntry(filed(), to)
+    expect(to.filing).toHaveBeenCalledWith('t1', { categoryId: 'c2' })
+    expect(savedLink(page, filed()).operations).toMatchObject({
+      month: '2026-11',
+    })
+  })
+
+  it('notes a trip, or one more of a usual one', async () => {
+    const to = writes()
+    expect(await saveEntry(drive(), to)).toBe('/owed/lea')
+    expect(to.trip).toHaveBeenCalledWith('f1', {
+      carId: 'v1',
+      tripOn: '2026-11-20',
+      km: 120,
+    })
+    await saveEntry(drive({ habitId: 'h1', carId: null }), to)
+    expect(to.usualTrip).toHaveBeenCalledWith('f1', {
+      habitId: 'h1',
+      month: '2026-11',
+    })
+    expect(to.trip).toHaveBeenCalledOnce()
+  })
+
+  it('writes a value with what its day already held', async () => {
+    const to = writes()
+    expect(await saveEntry(worth(), to)).toBe('/accounts/a2')
+    expect(to.value).toHaveBeenCalledWith('a2', TODAY, {
+      valueCents: 1_200_000,
+      contributionsCents: 10_000,
+      note: 'relevé',
+    })
+  })
+
+  it('notes what someone paid, whole and part', async () => {
+    const to = writes()
+    expect(await saveEntry(owing({ label: 'Halles' }), to)).toBe('/owed/lea')
+    expect(to.debt).toHaveBeenCalledWith({
+      contactId: 'lea',
+      billCents: 4_000,
+      partCents: 2_000,
+      categoryId: 'c1',
+      bookingDate: TODAY,
+      label: 'Halles',
+    })
   })
 
   it('opens an operation in its month', () => {
