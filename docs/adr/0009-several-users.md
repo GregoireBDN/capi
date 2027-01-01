@@ -60,7 +60,7 @@ Every domain table gets `user_id uuid NOT NULL REFERENCES users ON DELETE CASCAD
 No policy ever lets a user read another user's `transactions`, `accounts`, balances or any other private table. Everything two users share lives in **shared tables** of its own:
 
 - `user_connections`: two users who agreed to know each other (asked, accepted, removed). Nothing is shared without one.
-- Shared objects, each with its members: a **shared claim** for #561 (amount, title, dates, state: what A noted as owed by B, seen by B in « Je dois »); a **shared budget** for #562 (its lines, its members, per-member monthly totals, and only the operations a member chose to share).
+- Shared objects, each with its members: a **shared claim** for #561 (amount, title, dates, state: what A noted as owed by B, seen by B in « Je dois »); a **shared budget** for #562 (its lines, its members, per-member monthly totals, and only the operations a member chose to share). The shared budget was removed on 2027-01-01 (#1911).
 - **Policy**: a shared row is readable by its members only (`exists (select 1 from <object>_members where user_id = app_user_id())`), and **each member writes only the rows that come from their own data**. B's total spent on « Courses » this month is a row B's session writes (recomputed when B's transactions change), not a query over B's transactions run by A. An operation B shares is a copy (date, amount, a title B chooses), never a link to B's row; B's bank label is never copied.
 - Leaving a connection or a shared object deletes its shared rows; the private rows on either side stay.
 

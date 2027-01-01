@@ -64,7 +64,6 @@ function examples(theme: Theme): Record<string, Asked> {
       },
       run: nothing,
     },
-    Arrêter: { question: QUESTIONS.leaveSharedBudget('Alex'), run: nothing },
     'Rien de perdu': { question: QUESTIONS.signOut(), run: nothing },
   }
 }

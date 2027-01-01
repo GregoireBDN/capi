@@ -1,5 +1,4 @@
 import { QUESTIONS } from '@capi/shared/questions'
-import { SharedBudgetsCardIfOn } from '#/components/shared-budget'
 import {
   Button,
   ConfirmDialog,
@@ -191,7 +190,6 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             onShowAll={() => setSheet('report')}
           />
           <MoneyFlowLink month={month} />
-          <SharedBudgetsCardIfOn month={month} />
           <MonthNote review={data} onSaved={store} />
 
           {/* The key alone, last on the page, as in the app (#1550). */}

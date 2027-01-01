@@ -48,7 +48,6 @@ const MENU_TAB = '(menu)'
 
 /** The place a page belongs to, wherever the stack holds it. */
 function placeOf(pathname: string, route: string): string | null {
-  if (pathname.startsWith('/shared-budgets')) return 'budget'
   // Réglages is the header's wheel, in no place of the bar.
   return isSettingsPage(pathname) ? null : route
 }

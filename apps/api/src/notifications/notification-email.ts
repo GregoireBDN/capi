@@ -31,7 +31,6 @@ const OF_FAMILY: Record<NotificationFamily, NotificationSubject> = {
 const OF_KIND: Readonly<Record<string, NotificationSubject>> = {
   link_requested: 'friends',
   invitation_accepted: 'friends',
-  shared_budget_changed: 'shared',
 }
 
 /**

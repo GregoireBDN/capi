@@ -24,7 +24,6 @@ const logger = new Logger('SharedKeys')
 /** A member's copy of an object's key, as the request reads it. */
 interface Copy {
   objectId: string
-  kind: 'link' | 'budget'
   memberUserId: string
   publicKey: string
   wrappedKey: string
@@ -43,7 +42,6 @@ export async function loadSharedKeys(db: Db, keys: TextKeys): Promise<Copy[]> {
   const rows = await db
     .select({
       linkId: k.linkId,
-      budgetId: k.budgetId,
       memberUserId: k.memberUserId,
       publicKey: k.publicKey,
       wrappedKey: k.wrappedKey,
@@ -52,8 +50,7 @@ export async function loadSharedKeys(db: Db, keys: TextKeys): Promise<Copy[]> {
     .from(k)
   const copies = rows.map(
     (row): Copy => ({
-      objectId: (row.linkId ?? row.budgetId)!,
-      kind: row.linkId ? 'link' : 'budget',
+      objectId: row.linkId,
       memberUserId: row.memberUserId,
       publicKey: row.publicKey,
       wrappedKey: row.wrappedKey,
@@ -84,7 +81,6 @@ function openCopy(keys: TextKeys, copy: Copy): Buffer | null {
 
 /** A shared object of the user's, with the other member and their key. */
 interface SharedObject {
-  kind: 'link' | 'budget'
   id: string
   other: string | null
   otherPublicKey: string | null
@@ -126,30 +122,22 @@ export async function ensureSharedKeys(
 ): Promise<void> {
   if (!sharedKeysDue(keys)) return
   const objects = await db.execute<{
-    kind: 'link' | 'budget'
     id: string
     other: string | null
     other_public_key: string | null
   }>(sql`
-    select o.kind, o.id, o.other, k.public_key as other_public_key
+    select o.id, o.other, k.public_key as other_public_key
       from (
-        select 'link' as kind, l.id,
+        select l.id,
                case when l.from_user_id = app_user_id() then l.to_user_id
                     else l.from_user_id end as other
           from contact_links l
          where l.accepted_at is not null
            and (l.from_user_id = app_user_id() or l.to_user_id = app_user_id())
-        union all
-        select 'budget', b.id,
-               case when b.first_user_id = app_user_id() then b.second_user_id
-                    else b.first_user_id end
-          from shared_budgets b
-         where b.first_user_id = app_user_id() or b.second_user_id = app_user_id()
       ) o
       left join user_keys k on k.user_id = o.other`)
   for (const row of objects) {
     const object: SharedObject = {
-      kind: row.kind,
       id: row.id,
       other: row.other,
       otherPublicKey: row.other_public_key,
@@ -201,11 +189,9 @@ async function settleObject(
   object: SharedObject,
 ): Promise<Buffer | null> {
   const k = sharedObjectKeysTable
-  const objectColumn = object.kind === 'link' ? k.linkId : k.budgetId
-  const rows = await tx.select().from(k).where(eq(objectColumn, object.id))
+  const rows = await tx.select().from(k).where(eq(k.linkId, object.id))
   const copies: Copy[] = rows.map((row) => ({
     objectId: object.id,
-    kind: object.kind,
     memberUserId: row.memberUserId,
     publicKey: row.publicKey,
     wrappedKey: row.wrappedKey,
@@ -226,7 +212,7 @@ async function settleObject(
     // No key before every member has a key pair.
     if (object.other && !object.otherPublicKey) return null
     if (copies.length > 0) {
-      await tx.delete(k).where(eq(objectColumn, object.id))
+      await tx.delete(k).where(eq(k.linkId, object.id))
     }
     key = newObjectKey()
     await addCopy(tx, object, keys.userId, keys.publicKey!, key)
@@ -242,20 +228,20 @@ async function settleObject(
   ) {
     await tx
       .delete(k)
-      .where(and(eq(objectColumn, object.id), eq(k.memberUserId, object.other)))
+      .where(and(eq(k.linkId, object.id), eq(k.memberUserId, object.other)))
     await addCopy(tx, object, object.other, object.otherPublicKey, key)
   }
   const textKey = objectTextKey(key)
   const ownNow = await tx
     .select({ sweptAt: k.sweptAt })
     .from(k)
-    .where(and(eq(objectColumn, object.id), eq(k.memberUserId, keys.userId)))
+    .where(and(eq(k.linkId, object.id), eq(k.memberUserId, keys.userId)))
   if (ownNow[0] && !ownNow[0].sweptAt) {
     const moved = await sweepObject(tx, object, textKey)
     await tx
       .update(k)
       .set({ sweptAt: new Date() })
-      .where(and(eq(objectColumn, object.id), eq(k.memberUserId, keys.userId)))
+      .where(and(eq(k.linkId, object.id), eq(k.memberUserId, keys.userId)))
     if (moved > 0) {
       logger.log(`Shared text moved under its object's key: ${moved} values`)
     }
@@ -271,9 +257,7 @@ async function addCopy(
   key: Buffer,
 ) {
   await tx.insert(sharedObjectKeysTable).values({
-    ...(object.kind === 'link'
-      ? { linkId: object.id }
-      : { budgetId: object.id }),
+    linkId: object.id,
     memberUserId,
     publicKey,
     wrappedKey: wrapObjectKey(key, publicKey, object.id, memberUserId),
@@ -282,20 +266,13 @@ async function addCopy(
 
 /**
  * Which values of an object the user may write, hence move: a claim's title
- * for the one who noted it, a dispute's word for the one who answers, a
- * budget's line names for either member, the spending labels of their own
- * months. The other member moves theirs at their own next request.
+ * for the one who noted it, a dispute's word for the one who answers. The
+ * other member moves theirs at their own next request.
  */
-const SWEEPS = {
-  link: [
-    { table: 'shared_claims', column: 'title' },
-    { table: 'shared_claims', column: 'dispute_note' },
-  ],
-  budget: [
-    { table: 'shared_budget_lines', column: 'name' },
-    { table: 'shared_budget_spending', column: 'label' },
-  ],
-} as const
+const SWEEPS = [
+  { table: 'shared_claims', column: 'title' },
+  { table: 'shared_claims', column: 'dispute_note' },
+] as const
 
 async function sweepObject(
   tx: Db,
@@ -303,23 +280,16 @@ async function sweepObject(
   textKey: Buffer,
 ): Promise<number> {
   let moved = 0
-  for (const entry of SWEEPS[object.kind]) {
+  for (const entry of SWEEPS) {
     const column = sql.identifier(entry.column)
     const table = sql.identifier(entry.table)
-    const objectColumn = sql.identifier(
-      object.kind === 'link' ? 'link_id' : 'budget_id',
-    )
     const owner =
-      entry.table === 'shared_claims'
-        ? entry.column === 'title'
-          ? sql`(case when noted_by = 'creditor' then from_user_id else to_user_id end) = app_user_id()`
-          : sql`(case when noted_by = 'creditor' then to_user_id else from_user_id end) = app_user_id()`
-        : entry.table === 'shared_budget_spending'
-          ? sql`exists (select 1 from shared_budget_months m where m.id = month_id and m.member_user_id = app_user_id())`
-          : sql`true`
+      entry.column === 'title'
+        ? sql`(case when noted_by = 'creditor' then from_user_id else to_user_id end) = app_user_id()`
+        : sql`(case when noted_by = 'creditor' then to_user_id else from_user_id end) = app_user_id()`
     const rows = await tx.execute<{ id: string; value: string }>(sql`
       select id, ${column} as value from ${table}
-       where ${objectColumn} = ${object.id} and ${owner}
+       where link_id = ${object.id} and ${owner}
          and ${column} is not null
          and left(${column}, ${SHARED_TEXT_PREFIX.length}) <> ${SHARED_TEXT_PREFIX}`)
     const aad = encryptedColumnName(entry.table, entry.column)

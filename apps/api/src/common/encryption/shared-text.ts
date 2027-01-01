@@ -17,9 +17,9 @@ import {
 
 /**
  * Text in shared objects (ADR 0011 B6, #750): a linked contact's claims
- * (#561, #705) and a shared budget's lines and spending (#562) are written by
- * one member and read by the other, so neither member's own key fits. Each
- * shared object (a contact link, a shared budget) gets **its own key**: 32
+ * (#561, #705) are written by one member and read by the other, so neither
+ * member's own key fits. Each shared object (a contact link) gets **its own
+ * key**: 32
  * random bytes, sealed to each member's X25519 public key (`user_keys`,
  * #745) in `shared_object_keys`, never stored in clear. A request whose
  * session opens the member's private key opens the object's key

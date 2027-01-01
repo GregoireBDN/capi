@@ -129,57 +129,18 @@ interface Totals {
 }
 
 interface BudgetMonth {
-  items: readonly Pick<
-    BudgetLine,
-    | 'categoryId'
-    | 'targetCents'
-    | 'spentCents'
-    | 'envelopePaidCents'
-    | 'remainingCents'
-  >[]
   totals: Totals & { envelopePaidCents: number }
-}
-
-export interface SharedMonth {
-  lines: readonly { categoryIds: readonly string[] }[]
-  totals: Totals
-}
-
-/** The user's categories that fill a shared line: counted there (#562). */
-export function sharedCategoryIds(
-  shared: readonly Pick<SharedMonth, 'lines'>[],
-): Set<string> {
-  return new Set(shared.flatMap((s) => s.lines.flatMap((l) => l.categoryIds)))
 }
 
 /**
  * What the big figure counts: the budget's own share against its targets
- * (what envelopes paid is theirs, #430), the shared budgets' lines with it
- * (#562, « A · Section »), a category that fills a shared line counted
- * there and never twice (« A · Par catégorie »).
+ * (what envelopes paid is theirs, #430).
  */
-export function budgetTotals(
-  data: BudgetMonth,
-  shared: readonly SharedMonth[] = [],
-): Totals {
-  const mapped = sharedCategoryIds(shared)
-  const moved = data.items.filter((item) => mapped.has(item.categoryId))
-  const less = (pick: (item: BudgetMonth['items'][number]) => number) =>
-    moved.reduce((total, item) => total + pick(item), 0)
-  const own = {
-    targetCents: data.totals.targetCents - less((i) => i.targetCents),
-    spentCents: data.totals.spentCents - less((i) => i.spentCents),
-    envelopePaidCents:
-      data.totals.envelopePaidCents - less((i) => i.envelopePaidCents),
-    remainingCents: data.totals.remainingCents - less((i) => i.remainingCents),
-  }
-  const sum = (pick: (s: SharedMonth) => number) =>
-    shared.reduce((total, s) => total + pick(s), 0)
+export function budgetTotals({ totals }: BudgetMonth): Totals {
   return {
-    remainingCents: own.remainingCents + sum((s) => s.totals.remainingCents),
-    spentCents:
-      own.spentCents - own.envelopePaidCents + sum((s) => s.totals.spentCents),
-    targetCents: own.targetCents + sum((s) => s.totals.targetCents),
+    remainingCents: totals.remainingCents,
+    spentCents: totals.spentCents - totals.envelopePaidCents,
+    targetCents: totals.targetCents,
   }
 }
 

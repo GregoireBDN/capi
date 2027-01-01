@@ -11,8 +11,6 @@ import {
   budgetsControllerSuggest,
   budgetsControllerUpsert,
   envelopesControllerMonth,
-  sharedBudgetsControllerJoin,
-  sharedBudgetsControllerLeave,
 } from '#/api'
 import { dataOf, refreshAll } from '#/lib/queries'
 
@@ -152,12 +150,5 @@ export async function removeBudget(categoryId: string, month: string) {
     path: { categoryId },
     query: { from: month },
   })
-  await refreshAll()
-}
-
-/** An invitation to a shared budget (#562): joined, or declined. */
-export async function answerInvitation(budgetId: string, join: boolean) {
-  const send = join ? sharedBudgetsControllerJoin : sharedBudgetsControllerLeave
-  await send<true>({ body: { budgetId } })
   await refreshAll()
 }

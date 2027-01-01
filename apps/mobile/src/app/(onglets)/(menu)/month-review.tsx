@@ -4,13 +4,11 @@ import { NotebookPen, TriangleAlert, Waypoints } from 'lucide-react-native'
 import { View } from 'react-native'
 import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
 import { fixesLeft } from '@capi/shared/month-review'
-import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 import { AskRow } from '#/assistants/AskRow'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { Loading } from '#/home/Quiet'
-import { SharedBudgets } from '#/home/SharedBudgets'
 import { yearOf } from '#/lib/months'
-import { sharedBudgetsQuery, useModules } from '#/lib/queries'
+import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
 import { PageHeader } from '#/nav/PageHeader'
@@ -29,7 +27,6 @@ import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
 import { MonthKey } from '#/ui/MonthKey'
 import { Row } from '#/ui/Row'
-import { SectionTitle } from '#/ui/SectionTitle'
 import { Pinned } from '#/nav/head-slot'
 
 /** The month; « Toute l’année » in its picker while the year's page is on. */
@@ -127,22 +124,9 @@ function Found({ review }: { review: MonthCloseDto }) {
         title="Répartition"
         onPress={() => openPage(`/money-flow?month=${month}`)}
       />
-      {isOn('shared-budget') && <SharedMonth month={month} />}
       <Note review={review} />
       <CloseKey review={review} left={fixes.length} />
     </>
-  )
-}
-
-/** The month's shared budgets (#562), a row each; nothing without one. */
-function SharedMonth({ month }: { month: string }) {
-  const shared = useQuery(sharedBudgetsQuery)
-  if (sharedBudgetsShown(shared.data).length === 0) return null
-  return (
-    <View style={{ gap: 11 }}>
-      <SectionTitle>Budgets communs</SectionTitle>
-      <SharedBudgets month={month} />
-    </View>
   )
 }
 

@@ -17,7 +17,6 @@ export const MODULE_IDS = [
   'assistant',
   'subscriptions',
   'shared-expenses',
-  'shared-budget',
   'fuel',
   'envelopes',
   'investments',
@@ -151,21 +150,6 @@ const sharedExpenses = defineModule({
   ],
   accountTypes: [],
   todoKinds: ['repayment'],
-})
-
-const sharedBudget = defineModule({
-  id: 'shared-budget',
-  label: 'Budget partagé',
-  explainer: 'Un budget à deux',
-  need: 'Un budget à deux',
-  dependsOn: ['shared-expenses'],
-  defaultOn: false,
-  pages: ['/shared-budgets'],
-  dashboardCards: [],
-  notificationKinds: [],
-  mcpTools: [],
-  accountTypes: [],
-  todoKinds: [],
 })
 
 /**
@@ -371,7 +355,6 @@ export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
   assistant,
   subscriptions,
   'shared-expenses': sharedExpenses,
-  'shared-budget': sharedBudget,
   fuel,
   envelopes,
   investments,

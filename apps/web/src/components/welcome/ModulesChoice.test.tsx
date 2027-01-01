@@ -105,7 +105,6 @@ describe('ModulesChoice (#985)', () => {
   it('brings a module’s children with it', () => {
     expect(modulesOf(new Set(['shared-expenses']))).toEqual([
       'shared-expenses',
-      'shared-budget',
       'fuel',
     ])
   })

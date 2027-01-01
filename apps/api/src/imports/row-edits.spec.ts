@@ -64,7 +64,6 @@ function importsOn(tx: Tx): ImportsService {
     new ImportProfilesService(database),
     undefined,
     undefined,
-    undefined,
     hooks,
   )
 }

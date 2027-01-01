@@ -11,7 +11,6 @@ import { ROUTES } from '#/lib/routes'
 import { EnvelopeRow } from './EnvelopeRow'
 import { pickLines } from '@capi/shared/dashboard'
 import { ElementTitle } from './layout/element-card'
-import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 
 /**
  * « Budgets suivis » (#262, #321, compact since #405; « Enveloppes » until #430): the current month's
@@ -99,11 +98,6 @@ export function MonthEnvelopes({
             <Skeleton className="h-11 w-full" />
           </div>
         )}
-        {/* A budget shared with a linked user (#562), as far from the rows
-            above as they are from each other. */}
-        <div className="mt-1 empty:hidden">
-          <SharedBudgetsGlanceIfOn vivid />
-        </div>
         {!inMenu && (
           <div className="pt-1">
             <Button className="w-full" onClick={() => setSheet({ open: true })}>

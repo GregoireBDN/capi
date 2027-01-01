@@ -166,7 +166,6 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
           new CategorizationRulesService(database),
           new ImportProfilesService(database),
           { detectNow } as never,
-          undefined,
           documents,
         )
         await fn({
