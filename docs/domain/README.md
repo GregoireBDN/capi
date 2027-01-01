@@ -19,9 +19,10 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`money-flow.md`](money-flow.md)                     | « Où va l'argent »: sources, blocks, how an expense finds its block (#998)                                             |
 | [`accounts.md`](accounts.md)                         | Meal vouchers, archive or delete, a cash account's page, account lists                                                 |
 | [`investments.md`](investments.md)                   | Value snapshots, a PEA's lines, one invested amount per account, the investment summary, Épargne                       |
-| [`crypto.md`](crypto.md)                             | Index of the four crypto files below                                                                                   |
+| [`crypto.md`](crypto.md)                             | Index of the five crypto files below                                                                                   |
 | [`crypto-holdings.md`](crypto-holdings.md)           | Holdings and prices, the cost basis                                                                                    |
 | [`crypto-wallets.md`](crypto-wallets.md)             | Sources, wallet sync, the wallet page, observed movements and matching                                                 |
+| [`crypto-add.md`](crypto-add.md)                     | « Ajouter des cryptos »: by logo, statement, address or quantity                                                       |
 | [`crypto-imports.md`](crypto-imports.md)             | Exchange and Ledger Live imports                                                                                       |
 | [`crypto-pages.md`](crypto-pages.md)                 | Stored first and live second, daily values, the Crypto page                                                            |
 | [`imports.md`](imports.md)                           | Undoing an import, reconciliation, the spreadsheet history import                                                      |

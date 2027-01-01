@@ -1,15 +1,12 @@
 import { QUESTIONS } from '@capi/shared/questions'
 import { ask } from '#/lib/ask'
 import { staleShown, walletStatus } from '@capi/shared/crypto-account'
+import { statementPlace } from '@capi/shared/crypto-add'
+import { cryptoAddAccounts } from '@capi/shared/crypto-add-account'
 import { pricesSettling } from '@capi/shared/crypto-portfolio'
 import { syncFailed, syncFailedToast } from '@capi/shared/crypto-wallet-sync'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ExternalLink,
-  Link2,
-  RefreshCw,
-  TriangleAlert,
-} from 'lucide-react-native'
+import { FileUp, Link2, RefreshCw, TriangleAlert } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -24,7 +21,6 @@ import { haptic } from '#/lib/haptics'
 import { queryClient } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
-import { openWeb } from '#/nav/open-web'
 import { HeadMain } from '#/nav/HeadMain'
 import { PageEnd } from '#/nav/PageEnd'
 import { Button } from '#/ui/Button'
@@ -220,6 +216,7 @@ function Keys({
   refresh: ReturnType<typeof useRefresh>
 }) {
   const source = account.cryptoSource ?? 'manual'
+  const takesStatements = cryptoAddAccounts([account]).some(statementPlace)
   return (
     <>
       {source !== 'wallet' && refresh.possible && (
@@ -239,13 +236,12 @@ function Keys({
           onPress={() => openAddCrypto(account.id)}
         />
       )}
-      {(account.cryptoProvider === 'binance' ||
-        account.cryptoProvider === 'coinbase') && (
+      {takesStatements && (
         <Button
           kind="card"
-          icon={ExternalLink}
-          label="Importer un export sur le web"
-          onPress={() => openWeb(`/accounts/${account.id}`)}
+          icon={FileUp}
+          label="Ajouter un relevé"
+          onPress={() => openAddCrypto(account.id)}
         />
       )}
     </>
@@ -257,8 +253,8 @@ function Keys({
  * is, what was invested and the result, « À préciser », what it holds, its
  * value day after day, then its movements. The stored values show at once,
  * the live step follows in place (#381). A line typed by hand opens its
- * editor, a wallet's keys and tokens their panels. Only an exchange's
- * export is imported on the web.
+ * editor, a wallet's keys and tokens their panels, a platform's next
+ * statement « Ajouter des cryptos » (#1954).
  */
 export function CryptoAccountPage({
   account,

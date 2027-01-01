@@ -1,5 +1,5 @@
 import { accountsOfPlace, placesAdded } from '@capi/shared/crypto-add'
-import type { CryptoCoin } from '@capi/shared/crypto-add'
+import type { CryptoAddAccount, CryptoCoin } from '@capi/shared/crypto-add'
 import { exportRefusal } from '@capi/shared/crypto-imports'
 import { useEffect, useRef, useState } from 'react'
 import { refusal } from '#/lib/refusal'
@@ -13,6 +13,8 @@ import type { AddCryptoFlow } from './use-add-crypto'
 import { WhichStep } from './WaysStep'
 
 interface AddCryptoProps {
+  /** The account it is opened from, to add a statement to. */
+  into?: CryptoAddAccount
   /** « Terminé », or « Continuer » in the first steps. */
   doneLabel?: string
   /** The way out of the tiles, when sliding a panel down is not it. */
@@ -40,8 +42,8 @@ interface Naming {
  * many places as one has. The same in the first steps and in the panel of
  * the Crypto page (`/crypto-ajout`), and the web's own journey.
  */
-export function AddCrypto({ onTrail, ...props }: AddCryptoProps) {
-  const flow = useAddCrypto()
+export function AddCrypto({ into, onTrail, ...props }: AddCryptoProps) {
+  const flow = useAddCrypto(into)
   const [ticker, setTicker] = useState<string | null>(null)
   const naming = { ticker, setTicker }
   const leave = useRef(flow.leave)

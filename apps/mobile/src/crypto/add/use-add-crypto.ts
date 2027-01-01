@@ -1,9 +1,9 @@
 import {
-  CRYPTO_ADD_START,
   cryptoAdd,
+  cryptoAddInto,
   cryptoAddStep,
 } from '@capi/shared/crypto-add'
-import type { CryptoCoin } from '@capi/shared/crypto-add'
+import type { CryptoAddAccount, CryptoCoin } from '@capi/shared/crypto-add'
 import {
   cryptoAddAccounts,
   fileAccountSource,
@@ -100,12 +100,12 @@ function useFile({
  * « Ajouter des cryptos » as it goes (#1954): the screens
  * (`@capi/shared/crypto-add`) and what each writes. An account is made with
  * the first thing that goes in it, a file or an address sent, a coin kept:
- * never by a tile touched.
+ * never by a tile touched. Opened from an account's page, it starts there.
  */
-export function useAddCrypto() {
+export function useAddCrypto(into?: CryptoAddAccount) {
   const { data = [] } = useQuery(accountsQuery)
   const accounts = cryptoAddAccounts(data)
-  const [state, go] = useReducer(cryptoAdd, CRYPTO_ADD_START)
+  const [state, go] = useReducer(cryptoAdd, into, cryptoAddInto)
   const shown = cryptoAddStep(state)
 
   /** The account of the place shown, made now when there is none. */

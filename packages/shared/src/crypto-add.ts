@@ -148,6 +148,25 @@ export function placesAdded(
   )
 }
 
+/** The platform whose statements that account takes; null when it takes none. */
+export const statementPlace = (
+  account: CryptoAddAccount,
+): CryptoPlace | null =>
+  account.source === 'exchange'
+    ? (CRYPTO_PLACES.find(
+        (place) => place.provider !== undefined && isAt(account, place),
+      ) ?? null)
+    : null
+
+/** Opened from an account's own page: its platform's ways, at once. */
+export function cryptoAddInto(
+  account: CryptoAddAccount | undefined,
+): CryptoAdd {
+  const place = account && statementPlace(account)
+  if (!place) return CRYPTO_ADD_START
+  return [...CRYPTO_ADD_START, enter(place, [account])]
+}
+
 /** The first screen of a place, once its account is known. */
 function firstOf(place: CryptoPlace | null): CryptoAddScreen {
   if (place?.provider) return { at: 'ways' }

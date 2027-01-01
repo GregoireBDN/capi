@@ -4,8 +4,10 @@ import {
   atGuideEnd,
   CRYPTO_ADD_START,
   cryptoAdd,
+  cryptoAddInto,
   cryptoAddStep,
   placesAdded,
+  statementPlace,
 } from './crypto-add'
 import type { CryptoAdd, CryptoAddAccount, CryptoAddAction } from './crypto-add'
 import { cryptoPlaceNamed, typedPlace } from './crypto-places'
@@ -136,5 +138,26 @@ describe('an account made on the way', () => {
     expect(back).toEqual(CRYPTO_ADD_START)
     expect(cryptoAdd(back, { do: 'back' })).toBe(back)
     expect(cryptoAdd(state, { do: 'elsewhere' })).toBe(CRYPTO_ADD_START)
+  })
+})
+
+describe('opened from an account’s page', () => {
+  it('starts on its platform’s ways, the tiles behind', () => {
+    const binance = account('a1', 'Mes cryptos', 'exchange', 'binance')
+    expect(cryptoAddInto(binance)).toEqual([
+      CRYPTO_ADD_START[0],
+      { screen: { at: 'ways' }, place: BINANCE, accountId: 'a1' },
+    ])
+    // Made under that name before its export was read.
+    const kraken = account('a2', 'Kraken', 'exchange', 'other')
+    expect(statementPlace(kraken)?.provider).toBe('kraken')
+  })
+
+  it('starts on the tiles for an account that takes no statement', () => {
+    expect(cryptoAddInto(undefined)).toBe(CRYPTO_ADD_START)
+    expect(cryptoAddInto(account('a3', 'Binance'))).toBe(CRYPTO_ADD_START)
+    expect(
+      statementPlace(account('a4', 'Nexo', 'exchange', 'other')),
+    ).toBeNull()
   })
 })

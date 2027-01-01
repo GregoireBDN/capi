@@ -11,12 +11,13 @@ Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or
 
 - **Ledger Live imports** (#426): a wallet takes its Ledger Live operations history like an exchange its export (preview, dedupe hash with occurrence index, nothing written before the commit, session only); its holdings stay the chain's, its observed movements are rewritten around the imported ones so **observed and imported movements never both count**; transfers are matched **by transaction hash** first, then by the rules. Only a SHA-256 of the transaction hash is stored (`tx_hash_digest`), never the hash, an address or the xpub column.
 
-Details (prices, cost basis, observed movements, wallet sync, exchange and Ledger Live imports, daily values, the crypto pages): [`docs/domain/crypto.md`](crypto.md).
+Details (prices, cost basis, observed movements, wallet sync, exchange and Ledger Live imports, daily values, adding one's cryptos, the crypto pages): [`docs/domain/crypto.md`](crypto.md).
 
 | File                                       | What it holds                                                                    |
 | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | [`crypto-holdings.md`](crypto-holdings.md) | Holdings and prices, the cost basis and its replay, the cost on the crypto pages |
 | [`crypto-wallets.md`](crypto-wallets.md)   | Sources, wallet sync, the wallet page, observed movements and matching           |
+| [`crypto-add.md`](crypto-add.md)           | « Ajouter des cryptos »: by logo, statement, address or quantity                 |
 | [`crypto-imports.md`](crypto-imports.md)   | Exchange imports, Ledger Live imports                                            |
 | [`crypto-pages.md`](crypto-pages.md)       | Stored first and live second, one value per day, the Crypto page                 |
 
