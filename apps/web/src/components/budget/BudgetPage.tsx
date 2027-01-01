@@ -1,6 +1,7 @@
 import { freeCategories } from '@capi/shared/budget-plan'
 import type { Plan } from '@capi/shared/budget-plan'
 import { PageHeader, PageTile } from '#/components/app-shell'
+import type { PageAction } from '#/components/app-shell'
 import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChartPieIcon, PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
@@ -10,7 +11,6 @@ import { useModuleQuery } from '#/lib/modules'
 import { currentMonth } from '@capi/shared/calendar'
 import { categoriesQuery } from '#/lib/queries'
 import { PlanSheet } from './PlanSheet'
-import { useBudgetPageActions } from './page-actions'
 import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
@@ -57,6 +57,18 @@ function PageSkeleton() {
       ))}
     </div>
   )
+}
+
+/** The page's last key, once its month is read. */
+function proposals(ready: boolean, onSelect: () => void): PageAction[] {
+  if (!ready) return []
+  return [
+    {
+      label: 'Proposer objectifs et revenus',
+      icon: <SparklesIcon />,
+      onSelect,
+    },
+  ]
 }
 
 /**
@@ -115,17 +127,6 @@ export function BudgetPage({
   )
 
   const empty = budget.isSuccess && budget.data.items.length === 0
-  useBudgetPageActions({
-    ready: budget.isSuccess,
-    empty,
-    canAddExpense: available.expense.length > 0,
-    canAddIncome: available.income.length > 0,
-    open: {
-      expense: () => setPlan({ kind: 'expense', month }),
-      income: () => setPlan({ kind: 'income', month }),
-      proposals: () => setSuggestOpen(true),
-    },
-  })
   // The current month stays out of the URL.
   const go = (target: string) =>
     onMonthChange(target === today ? undefined : target)
@@ -139,6 +140,7 @@ export function BudgetPage({
         title="Budget"
         leading={<PageTile icon={<ChartPieIcon />} />}
         description={<MonthTitleLabel month={month} onMonthChange={go} />}
+        actions={proposals(budget.isSuccess, () => setSuggestOpen(true))}
       />
       {addExpense.sheet}
 

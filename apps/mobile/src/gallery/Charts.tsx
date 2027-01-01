@@ -5,7 +5,6 @@ import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { formatMonth, shiftMonth } from '@capi/shared/calendar'
 import { monthShort, monthsOf } from '#/lib/months'
 import { useTheme } from '#/lib/theme'
-import { BalanceCurve } from '#/accounts/BalanceCurve'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
 import { DayCard } from '#/ui/DayGrid'
@@ -64,17 +63,6 @@ export function Curves() {
             }}
           />
         </Card>
-      </Shown>
-      <Shown title="Relevé manquant">
-        <BalanceCurve
-          points={points}
-          active={point}
-          onActive={setPoint}
-          gap={{
-            why: 'les opérations s’arrêtent au 12 oct.',
-            onImport: () => undefined,
-          }}
-        />
       </Shown>
       <Shown title="Barres">
         <Card style={{ padding: 16, gap: 14 }}>

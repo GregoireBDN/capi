@@ -2,7 +2,7 @@ import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowLeftRightIcon, FileUpIcon } from 'lucide-react'
 import type { AccountDto } from '#/api/types.gen'
-import { SectionTitle, SeePill } from '#/components/shared'
+import { AddPill, SectionTitle, SeePill } from '#/components/shared'
 import {
   transactionListQuery,
   RuleOfferBanner,
@@ -20,10 +20,12 @@ export function LatestTransactions({
   account,
   writable,
   onImport,
+  onAdd,
 }: {
   account: AccountDto
   writable: boolean
   onImport: () => void
+  onAdd: () => void
 }) {
   const categories = useQuery(categoriesQuery)
   const list = useInfiniteQuery(
@@ -42,15 +44,23 @@ export function LatestTransactions({
     >
       <SectionTitle
         id="account-latest-title"
-        title="Dernières opérations"
-        wrap
+        title="Opérations"
         end={
           total > 0 && (
-            <SeePill
-              label="Tout voir"
-              to={ROUTES.transactions}
-              search={{ account: account.id }}
-            />
+            <div className="flex shrink-0 items-center gap-2">
+              <SeePill
+                label="Tout voir"
+                to={ROUTES.transactions}
+                search={{ account: account.id }}
+              />
+              {writable && (
+                <AddPill
+                  iconOnly
+                  label="Ajouter une opération"
+                  onClick={onAdd}
+                />
+              )}
+            </div>
           )
         }
       />

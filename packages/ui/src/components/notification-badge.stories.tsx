@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { EllipsisVerticalIcon, ChartPieIcon } from 'lucide-react'
+import { BellIcon, ChartPieIcon } from 'lucide-react'
 
 import { Button } from './button'
 import {
@@ -55,10 +55,10 @@ export const DotOnAnIconButton: Story = {
       <Button
         variant="secondary"
         iconOnly
-        aria-label="Actions de la page"
+        aria-label="Notifications"
         className="relative [&_svg]:size-[1.1rem]"
       >
-        <EllipsisVerticalIcon />
+        <BellIcon />
         <NotificationDot label="7 opérations à revoir" />
       </Button>
       <div className="bg-primary/12 text-primary relative flex size-8 items-center justify-center rounded-md [&_svg]:size-[1.1rem]">

@@ -234,6 +234,10 @@ function SheetGrabber({ label = 'Fermer' }: { label?: string }) {
           // under it keeps its room (`pt-[33px]`). 44px of its own, all
           // inside: the sheet clips what a `touch-hitbox` adds above it.
           'absolute inset-x-0 top-0 z-20 mx-auto flex h-[44px] w-[96px] justify-center pt-[10px]',
+          // Keys in the title's place (« Dépense · Argent reçu ») win over
+          // it: a tap on their top edge closed the sheet (#1541). The rest of
+          // the bar still takes the sheet down.
+          '[[data-slot=sheet-content]:has([data-slot=sheet-title-control])_&]:h-[25px]',
           'cursor-grab touch-none outline-none select-none active:cursor-grabbing',
           'focus-visible:[&>span]:ring-ring/50 focus-visible:[&>span]:ring-[3px]',
         )}

@@ -57,10 +57,10 @@ appId: ${APP_ID}
           start: 50%, 22%
           end: 50%, 95%
       - waitForAnimationToEnd
+# The round key of the page's title (#1541).
 - scrollUntilVisible:
     element: 'Mettre à jour la valeur'
-    direction: DOWN
-    centerElement: true
+    direction: UP
     timeout: 60000
 - tapOn: 'Mettre à jour la valeur'
 - extendedWaitUntil:

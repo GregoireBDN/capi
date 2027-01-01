@@ -30,14 +30,10 @@ export function OwedPage() {
         title="Remboursements"
         // E (#1096): the Menu tile's icon on a primary tile, like Budget.
         leading={<PageTile icon={<UsersRoundIcon />} />}
-        actions={[
-          {
-            label: 'Quelqu’un a payé pour moi',
-            icon: <ReceiptTextIcon />,
-            onSelect: () => setAdding(true),
-            primary: true,
-          },
-        ]}
+        main={{
+          label: 'Quelqu’un a payé pour moi',
+          onSelect: () => setAdding(true),
+        }}
       />
       {(summary.data?.linkRequests ?? []).map((request) => (
         <LinkRequestCard key={request.id} request={request} />

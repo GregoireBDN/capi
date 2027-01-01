@@ -12,7 +12,8 @@ import { T } from './T'
  * initials);
  * `note` is a few muted words
  * under the name (« 3 comptes »); `count` is how many wait, right after
- * the name; `end` is the section's sum or a small key, at its end.
+ * the name; `end` is the section's sum or a small key, at its end (after
+ * « Voir › » with `onOpen`).
  */
 export function SectionTitle({
   children,
@@ -71,7 +72,7 @@ export function SectionTitle({
         {end}
       </View>
     )
-  return (
+  const line = (
     <Press
       sink={0.98}
       accessibilityLabel={`${children}, ${pill.toLocaleLowerCase('fr')}`}
@@ -79,9 +80,12 @@ export function SectionTitle({
       style={{
         minHeight: 44,
         gap: 12,
-        paddingHorizontal: 5,
+        paddingLeft: 5,
+        paddingRight: end ? 0 : 5,
         flexDirection: 'row',
         alignItems: 'center',
+        flexGrow: end ? 1 : undefined,
+        flexShrink: end ? 1 : undefined,
       }}
     >
       {name}
@@ -109,5 +113,19 @@ export function SectionTitle({
         <ChevronRight size={16} color={theme.foreground} />
       </View>
     </Press>
+  )
+  if (!end) return line
+  return (
+    <View
+      style={{
+        gap: 8,
+        paddingRight: 5,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      {line}
+      {end}
+    </View>
   )
 }

@@ -24,7 +24,7 @@ export function AccountLine({ account }: { account: AccountDto }) {
   )
 }
 
-/** « Tous les comptes » in the page's « ⋮ » while filtered on one. */
+/** « Tous les comptes » at the page's end while filtered on one. */
 export function useAllAccountsAction(
   accountId: string | undefined,
 ): PageAction[] {

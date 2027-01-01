@@ -1,5 +1,4 @@
 import { QUESTIONS } from '@capi/shared/questions'
-import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -33,6 +32,7 @@ import type {
   ValuedHoldingDto,
 } from '#/api/types.gen'
 import { accountKeys } from '#/components/account-core'
+import { AddPill } from '#/components/shared'
 import { formatCents } from '@capi/shared/money'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import { holdingErrorMessage } from './errors'
@@ -296,12 +296,6 @@ export function HoldingsPanel({
   // A wallet's holdings come from the chain: nothing is typed there (#269).
   const wallet = source === 'wallet'
   const openAdd = () => setEditor({ open: true })
-  // In the page's « ⋮ » inside the shell (#386).
-  const inMenu = useRegisterPageAction(
-    writable && !wallet
-      ? { label: 'Ajouter un avoir', icon: <CoinsIcon />, onSelect: openAdd }
-      : null,
-  )
 
   // Fresh prices or lines: the summary and the curve's live point follow.
   useEffect(() => {
@@ -359,6 +353,7 @@ export function HoldingsPanel({
   const priceAge = oldestPriceAge(data.holdings, now)
   const refreshing = live || refresh.isPending
   const settling = pricesSettling(data, refreshing)
+  const typed = writable && !wallet && data.holdings.length > 0
 
   return (
     <section aria-label="Avoirs crypto" className="space-y-3">
@@ -371,7 +366,10 @@ export function HoldingsPanel({
 
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle>Avoirs</CardTitle>
+          <div className="flex items-center justify-between gap-3">
+            <CardTitle>Avoirs</CardTitle>
+            {typed && <AddPill label="Ajouter un avoir" onClick={openAdd} />}
+          </div>
           <CardDescription aria-live="polite">
             {[
               wallet ? 'Lus sur la blockchain' : null,
@@ -390,25 +388,18 @@ export function HoldingsPanel({
               />
             )}
           </CardDescription>
-          {writable && !wallet && data.holdings.length > 0 && (
-            <div className="grid gap-2 pt-2 @md:grid-cols-2 @2xl:flex">
-              {data.priceApiEnabled && (
-                <Button
-                  size="sm"
-                  outline
-                  variant="secondary"
-                  iconStart={<RefreshCwIcon />}
-                  loading={refresh.isPending}
-                  onClick={() => refresh.mutate()}
-                >
-                  Actualiser les cours
-                </Button>
-              )}
-              {!inMenu && (
-                <Button size="sm" iconStart={<PlusIcon />} onClick={openAdd}>
-                  Ajouter un avoir
-                </Button>
-              )}
+          {typed && data.priceApiEnabled && (
+            <div className="grid pt-2 @2xl:flex">
+              <Button
+                size="sm"
+                outline
+                variant="secondary"
+                iconStart={<RefreshCwIcon />}
+                loading={refresh.isPending}
+                onClick={() => refresh.mutate()}
+              >
+                Actualiser les cours
+              </Button>
             </div>
           )}
         </CardHeader>

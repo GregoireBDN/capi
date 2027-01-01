@@ -222,7 +222,10 @@ function BarRow({
         {title}
       </BarTitle>
       {titleControl !== undefined && (
-        <div className="flex min-h-[40px] min-w-0 items-center justify-center">
+        <div
+          data-slot="sheet-title-control"
+          className="flex min-h-[40px] min-w-0 items-center justify-center"
+        >
           {titleControl}
         </div>
       )}

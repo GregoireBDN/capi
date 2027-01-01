@@ -1,25 +1,11 @@
 import { cn } from '@capi/ui/lib/utils'
-import {
-  ArrowDownLeftIcon,
-  ArrowUpRightIcon,
-  RotateCwIcon,
-} from 'lucide-react'
+import { ArrowDownLeftIcon, ArrowUpRightIcon, RotateCwIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { TransactionKind } from '#/api/types.gen'
+import { useChooseKind } from '#/components/transactions'
 import type { EditFields } from '@capi/shared/transaction-edit'
 import type { Step } from './manual-steps'
-
-/**
- * Adding from the tab bar's « + » (#1242): the kind is chosen at the top of
- * the amount, never from a menu first. Other places that add keep their
- * kind (an envelope, a card, the budget).
- */
-const ChooseKindContext = createContext(false)
-
-/** Gives the editors below it the kind switch while adding. */
-export const ChooseKindProvider = ChooseKindContext.Provider
 
 /**
  * The switch for the editor's bar: adding from the « + », on the amount
@@ -31,7 +17,7 @@ export function useKindSwitch(at: {
   fields: Pick<EditFields, 'kind' | 'direction'>
   onChange: (kind: TransactionKind) => void
 }): ReactNode | undefined {
-  const chooseKind = useContext(ChooseKindContext)
+  const chooseKind = useChooseKind()
   if (!chooseKind || !at.adding || at.step !== 'amount') return undefined
   const { kind, direction } = at.fields
   return (

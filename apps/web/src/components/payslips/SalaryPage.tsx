@@ -1,11 +1,6 @@
 import { AnswerFigure, Button, Skeleton } from '@capi/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  BanknoteIcon,
-  PencilIcon,
-  PlusIcon,
-  ReceiptTextIcon,
-} from 'lucide-react'
+import { BanknoteIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
@@ -78,7 +73,22 @@ export function SalaryPage({
             'Mes fiches de paie, du brut au virement.'
           )
         }
-        actions={headerActions(setEditing, openSalary)}
+        main={{
+          label: 'Ajouter une fiche de paie',
+          onSelect: () => setEditing({ kind: 'payslip' }),
+        }}
+        actions={
+          // Once it has a category.
+          openSalary
+            ? [
+                {
+                  label: 'Salaire prévu',
+                  icon: <PencilIcon />,
+                  onSelect: openSalary,
+                },
+              ]
+            : []
+        }
       />
       {query.isError && !data ? (
         <LoadError error={query.error} onRetry={() => query.refetch()} />
@@ -208,30 +218,6 @@ function useChequeMonth(
       }
     : null
   return { month, picker }
-}
-
-/** « Ajouter une fiche de paie », and « Salaire prévu » once it has a category. */
-function headerActions(
-  setEditing: (editing: Editing) => void,
-  openSalary: (() => void) | undefined,
-) {
-  return [
-    {
-      label: 'Ajouter une fiche de paie',
-      icon: <ReceiptTextIcon />,
-      onSelect: () => setEditing({ kind: 'payslip' }),
-      primary: true,
-    },
-    ...(openSalary
-      ? [
-          {
-            label: 'Salaire prévu',
-            icon: <PencilIcon />,
-            onSelect: openSalary,
-          },
-        ]
-      : []),
-  ]
 }
 
 /**

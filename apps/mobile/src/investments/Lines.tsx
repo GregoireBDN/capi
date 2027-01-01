@@ -17,6 +17,7 @@ import { Fact, gainColor, Words } from '#/crypto/AssetCard'
 import { haptic } from '#/lib/haptics'
 import { pale, useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { AddPill } from '#/ui/AddPill'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
@@ -233,7 +234,20 @@ export function Lines({
   const total = data.totals.pricedValueCents
   return (
     <View style={{ gap: 10 }}>
-      <SectionTitle note={linesStatus(data)}>Lignes</SectionTitle>
+      <SectionTitle
+        note={linesStatus(data)}
+        end={
+          writable &&
+          !empty && (
+            <AddPill
+              label="Ajouter une ligne"
+              onPress={() => openLine(accountId)}
+            />
+          )
+        }
+      >
+        Lignes
+      </SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {empty ? (
           <EmptyState

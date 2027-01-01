@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Pencil, ReceiptText, UsersRound } from 'lucide-react-native'
+import { Pencil, UsersRound } from 'lucide-react-native'
 import { View } from 'react-native'
 import { useContactFuel } from '#/cars/queries'
 import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
@@ -66,7 +67,24 @@ function PersonPage({ contactId }: { contactId: string }) {
   const { contact } = data
   return (
     <Screen>
-      <PersonHeader data={data} back={BACK} />
+      <PersonHeader
+        data={data}
+        back={BACK}
+        main={
+          contact.archivedAt === null
+            ? {
+                label: 'Quelqu’un a payé pour moi',
+                onPress: () => {
+                  haptic.open()
+                  router.push({
+                    pathname: '/ajouter',
+                    params: { payerId: contact.id, payerName: contact.name },
+                  })
+                },
+              }
+            : undefined
+        }
+      />
       <Summary data={data} />
       <AskKey contact={contact} />
       <Ledger data={data} fuelMonths={fuel.share ? fuel.months : undefined} />
@@ -74,27 +92,15 @@ function PersonPage({ contactId }: { contactId: string }) {
         data={data}
         sharedMarks={<SharedMarks contactId={contact.id} />}
       />
-      <LinkLine contact={contact} />
-      {contact.archivedAt === null && (
+      <PageEnd>
+        <LinkLine contact={contact} />
         <Button
-          kind="quiet"
-          label="Quelqu’un a payé pour moi"
-          icon={ReceiptText}
-          onPress={() => {
-            haptic.open()
-            router.push({
-              pathname: '/ajouter',
-              params: { payerId: contact.id, payerName: contact.name },
-            })
-          }}
+          kind="card"
+          label="Modifier le contact"
+          icon={Pencil}
+          onPress={() => openContact(contact.id)}
         />
-      )}
-      <Button
-        kind="quiet"
-        label="Modifier le contact"
-        icon={Pencil}
-        onPress={() => openContact(contact.id)}
-      />
+      </PageEnd>
     </Screen>
   )
 }
