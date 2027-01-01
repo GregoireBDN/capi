@@ -16,6 +16,7 @@ const LINE: CaptureInboxLineDto = {
   categoryId: 'groceries',
   accountId: 'a1',
   newCard: false,
+  doubt: null,
 }
 
 function setup(line = LINE) {

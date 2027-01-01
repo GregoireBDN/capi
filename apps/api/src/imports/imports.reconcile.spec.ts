@@ -536,5 +536,146 @@ describe.skipIf(!process.env.DATABASE_URL)(
         })
       })
     })
+
+    describe('a captured payment maybe declined (#1865)', () => {
+      const SHOP = 'Librairie Test'
+      /** Covers the 1st to the 12th: a payment until the 7th is due. */
+      const ROWS = [
+        { date: '2026-10-01', amountCents: 200_000, label: SALARY },
+        { date: '2026-10-12', amountCents: -350, label: BAKERY },
+      ]
+
+      async function captureOn(tx: Tx, day: string, amount = '24,90') {
+        const database = { db: tx } as never
+        const capture = new CaptureService(
+          database,
+          new CategorizationRulesService(database),
+        )
+        const key = `shortcut-${day}`
+        const { lines } = await capture.capture(
+          {
+            lines: [{ amount, merchant: SHOP, source: 'apple_pay', day, key }],
+          },
+          NOW,
+        )
+        return { capture, id: lines[0].id }
+      }
+
+      const previewOf = (f: Fixture) =>
+        f.imports.preview({
+          accountId: f.accountId,
+          fileName: 'export.csv',
+          buffer: cicCsv(withBalances(10_000, ROWS)),
+        })
+
+      const rowOf = async (f: Fixture, id: string) =>
+        (await f.stored()).find((row) => row.id === id)
+
+      it('asks about one the statement covers, not about a later one', async () => {
+        await withFixture(async (f) => {
+          const covered = await captureOn(f.tx, '2026-10-04')
+          const later = await captureOn(f.tx, '2026-10-11', '8,00')
+          const previewed = await previewOf(f)
+          expect(previewed.preview!.unmatchedManual).toMatchObject([
+            { id: covered.id, captured: true, maybeDeclined: true },
+          ])
+          await f.imports.commit(previewed.id, {})
+          expect(await rowOf(f, covered.id)).toMatchObject({
+            declinedDoubt: 'not_at_bank',
+          })
+          expect(await rowOf(f, later.id)).toMatchObject({
+            declinedDoubt: null,
+          })
+        })
+      })
+
+      it('leaves money back and a typed expense to the review', async () => {
+        await withFixture(async (f) => {
+          const { id } = await captureOn(f.tx, '2026-10-04', '-24,90')
+          const typed = await f.manual.create(
+            {
+              amountCents: 1_250,
+              categoryId: f.outings,
+              bookingDate: '2026-10-03',
+            },
+            NOW,
+          )
+          // A leading « - » is money back: nothing was declined.
+          await f.importRows(ROWS)
+          for (const one of [id, typed.id]) {
+            expect(await rowOf(f, one)).toMatchObject({
+              declinedDoubt: null,
+              needsReview: true,
+            })
+          }
+        })
+      })
+
+      it('keeps or deletes it as answered in the preview', async () => {
+        await withFixture(async (f) => {
+          const kept = await captureOn(f.tx, '2026-10-04')
+          const gone = await captureOn(f.tx, '2026-10-05', '8,00')
+          const previewed = await previewOf(f)
+          await f.imports.commit(previewed.id, {
+            declinedDecisions: [
+              { transactionId: kept.id, action: 'keep' },
+              { transactionId: gone.id, action: 'delete' },
+            ],
+          })
+          expect(await rowOf(f, kept.id)).toMatchObject({
+            declinedDoubt: 'kept',
+          })
+          expect(await rowOf(f, gone.id)).toBeUndefined()
+        })
+      })
+
+      it('never asks again about one kept', async () => {
+        await withFixture(async (f) => {
+          const { capture, id } = await captureOn(f.tx, '2026-10-04')
+          await f.importRows(ROWS)
+          await capture.keep(id)
+          const previewed = await previewOf(f)
+          expect(previewed.preview!.unmatchedManual).toMatchObject([
+            { id, maybeDeclined: false },
+          ])
+          await f.imports.commit(previewed.id, {})
+          expect(await rowOf(f, id)).toMatchObject({ declinedDoubt: 'kept' })
+        })
+      })
+
+      it('takes the question back with the statement', async () => {
+        await withFixture(async (f) => {
+          const { id } = await captureOn(f.tx, '2026-10-04')
+          const previewed = await previewOf(f)
+          await f.imports.commit(previewed.id, {})
+          await f.imports.remove(previewed.id)
+          expect(await rowOf(f, id)).toMatchObject({ declinedDoubt: null })
+        })
+      })
+
+      it('gives the bank row to the payment made again', async () => {
+        await withFixture(async (f) => {
+          const first = await captureOn(f.tx, '2026-10-04')
+          await f.tx
+            .update(transactionsTable)
+            .set({ declinedDoubt: 'paid_again', captureKey: 'shortcut-first' })
+            .where(eq(transactionsTable.id, first.id))
+          const second = await captureOn(f.tx, '2026-10-04')
+          await f.importRows([
+            ROWS[0],
+            {
+              date: '2026-10-05',
+              amountCents: -2_490,
+              label: 'PAIEMENT CB 0410 VILLE-EXEMPLE LIBRAIRIE TEST',
+            },
+            ROWS[1],
+          ])
+          expect(await rowOf(f, first.id)).toMatchObject({
+            declinedDoubt: 'paid_again',
+          })
+          expect(await rowOf(f, second.id)).toBeUndefined()
+        })
+      })
+    })
   },
 )

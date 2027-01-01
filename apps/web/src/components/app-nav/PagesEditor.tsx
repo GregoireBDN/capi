@@ -5,10 +5,12 @@ import {
   PinIcon,
 } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { NAV_ROW_TONES, cn } from '@capi/ui'
+import { menuLook } from '@capi/shared/menu-list'
+import { NavTile, cn } from '@capi/ui'
+import { Glyph } from '#/components/shared'
 import { saveSidebarPages } from '#/lib/sidebar-pages'
 import type { SidebarPages } from '#/lib/sidebar-pages'
-import { isSidebarFixed, navKey } from './nav-items'
+import { isMenuPage, isSidebarFixed, navKey } from './nav-items'
 import type { NavItem } from './nav-items'
 import { keySlot, movePage, usePageDrag } from './page-lists'
 import type { ListId, PageDrag, PageLists, Slot } from './page-lists'
@@ -160,7 +162,7 @@ function dragStyle(drag: PageDrag | null, key: string): CSSProperties {
 }
 
 /**
- * A page's row: its icon on its hue, its name, then the grip that says it
+ * A page's row: its solid icon, its name, then the grip that says it
  * can be dragged, or a pin when it stays where it is (the dashboard).
  */
 function PageRow({
@@ -174,19 +176,15 @@ function PageRow({
   onPointerDown?: React.PointerEventHandler<HTMLElement>
   onKeyDown?: React.KeyboardEventHandler<HTMLElement>
 }) {
-  const Icon = item.icon
+  const look = isMenuPage(item) ? menuLook(item.to) : undefined
   const movable = onPointerDown !== undefined
   const content = (
     <>
-      <span
-        aria-hidden
-        className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[color-mix(in_srgb,var(--tile)_14%,transparent)] text-[color-mix(in_oklab,var(--tile)_78%,var(--foreground))] [&_svg]:size-5"
-        style={
-          { '--tile': NAV_ROW_TONES[item.tone ?? 'muted'] } as CSSProperties
-        }
-      >
-        <Icon />
-      </span>
+      {look && (
+        <NavTile tone={look.tone}>
+          <Glyph name={look.glyph} />
+        </NavTile>
+      )}
       <span className="min-w-0 flex-1 truncate text-left font-semibold">
         {item.label}
       </span>
@@ -199,7 +197,7 @@ function PageRow({
     </>
   )
   const surface =
-    'card-surface rounded-card flex min-h-14 w-full items-center gap-3 py-2 pr-3 pl-2 select-none'
+    'card-surface rounded-card flex min-h-14 w-full items-center gap-3 py-2 pr-3 pl-3 select-none'
   if (!movable) {
     return (
       <div className={surface} title="Toujours en premier">

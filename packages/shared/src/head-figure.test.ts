@@ -40,9 +40,7 @@ describe('headWords', () => {
 describe('headFold', () => {
   it('follows the page, and stops at one line', () => {
     const at = (moved: number) => headFold({ moved, room: 68, farthest: 900 })
-    expect([at(-40), at(0), at(34), at(68), at(500)]).toEqual([
-      0, 0, 0.5, 1, 1,
-    ])
+    expect([at(-40), at(0), at(34), at(68), at(500)]).toEqual([0, 0, 0.5, 1, 1])
   })
 
   it('stays whole on a page too short to fold it', () => {

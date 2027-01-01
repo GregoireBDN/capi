@@ -12,6 +12,7 @@ import { formatShortDay, formatShortPeriod } from './statements'
 
 export type ConflictAction = 'import' | 'skip'
 export type ExpectedDecision = 'end' | 'keep' | 'delete'
+export type DeclinedDecision = 'keep' | 'delete'
 
 /** What the rules read of a row of the preview. */
 export interface PreviewRow {
@@ -29,6 +30,7 @@ export interface CommitImportDto {
   conflictResolutions?: { rowIndex: number; action: ConflictAction }[]
   categoryOverrides?: { rowIndex: number; categoryId: string }[]
   expectedDecisions?: { transactionId: string; action: ExpectedDecision }[]
+  declinedDecisions?: { transactionId: string; action: DeclinedDecision }[]
   unlinkedRows?: number[]
   rowEdits?: RowEditBody[]
 }
@@ -48,6 +50,12 @@ export interface PreviewChoices {
    */
   expected?: Record<string, ExpectedDecision | undefined>
   /**
+   * What becomes of a captured payment the file lacks, maybe declined
+   * (#1865), by its transaction id; asked again in « À confirmer » without
+   * a choice.
+   */
+  declined?: Record<string, DeclinedDecision | undefined>
+  /**
    * Rows whose match with a manual transaction the owner undid (#1019): the
    * row is imported on its own, the manual one stays.
    */
@@ -60,6 +68,7 @@ export const EMPTY_CHOICES: PreviewChoices = {
   conflicts: {},
   categories: {},
   expected: {},
+  declined: {},
   unlinked: {},
   edits: {},
 }
@@ -140,6 +149,9 @@ export function buildCommitPayload(
     ([transactionId, action]) =>
       action && action !== 'keep' ? [{ transactionId, action }] : [],
   )
+  const declinedDecisions = Object.entries(choices.declined ?? {}).flatMap(
+    ([transactionId, action]) => (action ? [{ transactionId, action }] : []),
+  )
   const unlinkedRows = rows
     .filter((row) => willImport(row, choices) && isUnlinked(row, choices))
     .map((row) => row.index)
@@ -151,6 +163,7 @@ export function buildCommitPayload(
     conflictResolutions,
     categoryOverrides,
     ...(expectedDecisions.length > 0 && { expectedDecisions }),
+    ...(declinedDecisions.length > 0 && { declinedDecisions }),
     ...(unlinkedRows.length > 0 && { unlinkedRows }),
     ...(rowEdits.length > 0 && { rowEdits }),
   }
@@ -290,8 +303,7 @@ export function committedDetails(counts: ImportCounts): string {
   return [
     counts.duplicates > 0 &&
       plural(counts.duplicates, 'y était déjà', 'y étaient déjà'),
-    counts.skipped > 0 &&
-      plural(counts.skipped, 'écartée', 'écartées'),
+    counts.skipped > 0 && plural(counts.skipped, 'écartée', 'écartées'),
     counts.issues > 0 &&
       plural(counts.issues, 'ligne illisible', 'lignes illisibles'),
   ]

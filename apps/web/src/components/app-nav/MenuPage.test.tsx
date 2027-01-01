@@ -41,6 +41,27 @@ const rows = (name: string) =>
     .getAllByRole('listitem')
     .map((row) => row.textContent)
 
+describe('MenuPage on a phone (#1934)', () => {
+  it('groups the pages in three named blocks', () => {
+    renderMenu()
+    const nav = within(
+      screen.getByRole('navigation', { name: 'Toutes les pages' }),
+    )
+    const block = (name: string) =>
+      within(nav.getByRole('list', { name }))
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    expect(block('Au quotidien')).toEqual(['Abonnements', 'Bilans'])
+    expect(block('Avoirs')).toEqual([
+      'Patrimoine',
+      'Réserves',
+      'Salaire',
+      'Remboursements',
+    ])
+    expect(block('Outils')).toEqual(['Relevés', 'Documents', 'Assistants'])
+  })
+})
+
 describe('MenuPage on a computer (#1475)', () => {
   beforeEach(() => localStorage.clear())
 

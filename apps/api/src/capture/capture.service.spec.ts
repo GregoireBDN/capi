@@ -272,6 +272,91 @@ describe.skipIf(!process.env.DATABASE_URL)('CaptureService (database)', () => {
     })
   })
 
+  describe('a payment maybe declined (#1865)', () => {
+    const pay = (key: string, overrides: Partial<CaptureLineDto> = {}) => ({
+      lines: [line({ key, ...overrides })],
+    })
+    const doubts = async ({ service }: Fixture) =>
+      (await service.inbox()).lines.map(({ id, doubt }) => ({ id, doubt }))
+
+    it('marks the first of two same Apple Pay payments, whatever the card, and keeps both', async () => {
+      await withFixture(async (f) => {
+        const first = await f.service.capture(pay('shortcut-0001'), NOW)
+        const second = await f.service.capture(
+          pay('shortcut-0002', {
+            card: 'Visa Test',
+            merchant: 'BOULANGERIE  test',
+          }),
+          NOW,
+        )
+        expect(await doubts(f)).toEqual(
+          expect.arrayContaining([
+            { id: first.lines[0].id, doubt: 'paid_again' },
+            { id: second.lines[0].id, doubt: null },
+          ]),
+        )
+      })
+    })
+
+    it('marks nothing for another amount, merchant or way, nor the same key again', async () => {
+      await withFixture(async (f) => {
+        await f.service.capture(pay('shortcut-0001'), NOW)
+        await f.service.capture(pay('shortcut-0001'), NOW)
+        await f.service.capture(pay('shortcut-0002', { amount: '12,50' }), NOW)
+        await f.service.capture(pay('shortcut-0003', { merchant: 'Café' }), NOW)
+        await f.service.capture(
+          pay('shortcut-0004', { source: 'dictation' }),
+          NOW,
+        )
+        expect((await doubts(f)).filter(({ doubt }) => doubt)).toEqual([])
+      })
+    })
+
+    it('marks nothing once five minutes have passed', async () => {
+      await withFixture(async (f) => {
+        await f.service.capture(pay('shortcut-0001'), NOW)
+        await f.tx
+          .update(transactionsTable)
+          .set({ createdAt: new Date(Date.now() - 10 * 60_000) })
+          .where(eq(transactionsTable.captureKey, 'shortcut-0001'))
+        await f.service.capture(pay('shortcut-0002'), NOW)
+        expect((await doubts(f)).filter(({ doubt }) => doubt)).toEqual([])
+      })
+    })
+
+    it('keeps it for good: the line stays to file, and no later payment marks it again', async () => {
+      await withFixture(async (f) => {
+        const { lines } = await f.service.capture(pay('shortcut-0001'), NOW)
+        await f.service.capture(pay('shortcut-0002'), NOW)
+        await f.service.keep(lines[0].id)
+        await expect(f.service.keep(lines[0].id)).rejects.toThrow(
+          NotFoundException,
+        )
+        await f.service.capture(pay('shortcut-0003'), NOW)
+        expect(await doubts(f)).toContainEqual({
+          id: lines[0].id,
+          doubt: null,
+        })
+      })
+    })
+
+    it('asks about a line already filed, and filing it answers too', async () => {
+      await withFixture(async (f) => {
+        const { lines } = await f.service.capture(pay('shortcut-0001'), NOW)
+        const { id } = lines[0]
+        await f.service.confirm(id, {})
+        await f.service.capture(pay('shortcut-0002'), NOW)
+        expect(await doubts(f)).toContainEqual({ id, doubt: 'paid_again' })
+        await f.service.confirm(id, {})
+        const [row] = await f.tx
+          .select()
+          .from(transactionsTable)
+          .where(eq(transactionsTable.id, id))
+        expect(row).toMatchObject({ toConfirm: false, declinedDoubt: 'kept' })
+      })
+    })
+  })
+
   describe('database rules', () => {
     async function breaks(
       tx: Tx,
@@ -300,6 +385,12 @@ describe.skipIf(!process.env.DATABASE_URL)('CaptureService (database)', () => {
           tx,
           { accountId: checking, toConfirm: true },
           'transactions_to_confirm_only_captured',
+        )
+        // Only a captured payment may have been declined (#1865).
+        await breaks(
+          tx,
+          { accountId: checking, declinedDoubt: 'not_at_bank' },
+          'transactions_declined_doubt_only_captured',
         )
         await breaks(
           tx,

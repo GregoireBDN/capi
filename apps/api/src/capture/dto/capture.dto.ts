@@ -15,7 +15,12 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { DAY_PATTERN } from '#/common/calendar'
-import { CAPTURE_SOURCES, type CaptureSource } from '#/database/schema'
+import {
+  CAPTURE_SOURCES,
+  type CaptureSource,
+  PENDING_DOUBTS,
+  type PendingDoubt,
+} from '#/database/schema'
 import { ENTRY_KEY_PATTERN } from '#/transactions'
 
 /** Lines one call may send (a Shortcut sends one, a photo of a bill a few). */
@@ -201,6 +206,15 @@ export class CaptureInboxLineDto {
       'A card never placed on an account (#1018): the owner is asked which account it pays from.',
   })
   newCard!: boolean
+
+  @ApiProperty({
+    enum: PENDING_DOUBTS,
+    enumName: 'DeclinedDoubt',
+    nullable: true,
+    description:
+      'Maybe declined (#1865): `paid_again` (the same Apple Pay payment came again within 5 minutes) or `not_at_bank` (a statement covers its day without it). It counts until the owner keeps (`POST /api/capture/:id/keep`) or deletes it.',
+  })
+  doubt!: PendingDoubt | null
 }
 
 export class CaptureInboxDto {

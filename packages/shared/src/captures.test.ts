@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   captureKinds,
   cardAccounts,
+  doubtWords,
   foreignAmount,
   isMoneyIn,
+  splitCaptures,
 } from './captures'
 
 /** Synthetic data only. */
@@ -82,5 +84,23 @@ describe('cardAccounts', () => {
         account('crypto'),
       ]).map(({ type }) => type),
     ).toEqual(['checking', 'meal_voucher'])
+  })
+})
+
+describe('a payment maybe declined (#1865)', () => {
+  const again = { id: 'a', day: '2026-10-04', doubt: 'paid_again' } as const
+  const absent = { id: 'b', day: '2025-10-04', doubt: 'not_at_bank' } as const
+
+  it('asks about those first, the rest is to file', () => {
+    const plain = { id: 'c', day: '2026-10-05', doubt: null }
+    expect(splitCaptures([plain, again, absent])).toEqual({
+      doubted: [again, absent],
+      toFile: [plain],
+    })
+  })
+
+  it('says why in a few words', () => {
+    expect(doubtWords(again, '2026')).toBe('4 oct. · Repayé juste après')
+    expect(doubtWords(absent, '2026')).toBe('4 oct. 2025 · Absent du relevé')
   })
 })

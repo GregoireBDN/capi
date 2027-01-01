@@ -21,6 +21,7 @@ const LINE: CaptureInboxLineDto = {
   categoryId: null,
   accountId: 'a1',
   newCard: false,
+  doubt: null,
 }
 
 const category = (id: string, name: string): CategoryDto => ({

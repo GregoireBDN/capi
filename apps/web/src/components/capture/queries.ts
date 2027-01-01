@@ -4,6 +4,7 @@ import {
   captureControllerCards,
   captureControllerConfirm,
   captureControllerForgetCard,
+  captureControllerKeep,
   captureControllerMoveCard,
   captureControllerWays,
   categorizationRulesControllerApply,
@@ -47,6 +48,11 @@ export function confirmCapture(
       throwOnError: false,
     }),
   )
+}
+
+/** « Garder » a payment maybe declined (#1865): never asked again. */
+export function keepCapture(id: string) {
+  return unwrap(captureControllerKeep({ path: { id }, throwOnError: false }))
 }
 
 /** The cards the Apple Pay shortcut named, with their account (#1018). */

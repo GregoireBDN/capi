@@ -4,6 +4,7 @@ import {
   captureControllerConfirm,
   captureControllerForgetCard,
   captureControllerInbox,
+  captureControllerKeep,
   captureControllerMoveCard,
   captureControllerWays,
   categorizationRulesControllerApply,
@@ -83,6 +84,12 @@ export async function fileCapture(filing: Filing) {
     })
       .then(() => categorizationRulesControllerApply<true>())
       .catch(() => {})
+  await refresh()
+}
+
+/** « Garder » a payment maybe declined (#1865): never asked again. */
+export async function keepCapture(id: string) {
+  await captureControllerKeep<true>({ path: { id } })
   await refresh()
 }
 

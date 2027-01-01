@@ -70,8 +70,6 @@ describe('the phone’s tab bar and Menu (#709)', () => {
       'Budget',
       'Opérations',
     ])
-    // Every tile has its hue.
-    expect(MENU_ITEMS.every((item) => item.tone !== undefined)).toBe(true)
   })
 
   it('makes the right place current', () => {
