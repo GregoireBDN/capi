@@ -17,7 +17,11 @@ import { ModuleGate, useModuleOn } from '#/lib/modules'
 import { toast } from '#/lib/toast'
 import { importQuery, unwrap } from './api'
 import { ClaudeSteps } from './ClaudeSteps'
-import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
+import {
+  isUnrecognisedFormat,
+  mayReadAgain,
+  uploadErrorMessage,
+} from './errors'
 import { removeStep, stepAccount, stepDone, stepRead } from './import-run'
 import type { Step } from './import-run'
 import { useOpenPreview } from './open-reads'
@@ -108,10 +112,16 @@ function Keys({
           Garder le PDF
         </Button>
       )}
-      <Button variant="secondary" onClick={() => removeStep(step.key)}>
-        Retirer
-      </Button>
+      <Remove step={step} />
     </div>
+  )
+}
+
+function Remove({ step }: { step: Step }) {
+  return (
+    <Button variant="secondary" onClick={() => removeStep(step.key)}>
+      Retirer
+    </Button>
   )
 }
 
@@ -188,7 +198,7 @@ function Statement({
   const openPreview = useOpenPreview()
   const queryClient = useQueryClient()
   // Once only, even if the page is left and drawn again meanwhile.
-  const { data, error } = useQuery({
+  const { data, error, fetchStatus, refetch } = useQuery({
     queryKey: ['import-steps', fileKey(file), statement ?? null, accountId],
     queryFn: () => readStatement(item, accountId!),
     enabled: accountId !== null && importId === null,
@@ -217,7 +227,18 @@ function Statement({
         <p role="alert" className="text-destructive text-sm">
           {uploadErrorMessage(error, assistant)}
         </p>
-        <Keys step={step} />
+        <div className="flex flex-wrap gap-2 *:flex-auto">
+          {/* The network's doing, not the file's: read again (#1888). */}
+          {mayReadAgain(error) && (
+            <Button
+              loading={fetchStatus !== 'idle'}
+              onClick={() => void refetch()}
+            >
+              Réessayer
+            </Button>
+          )}
+          <Remove step={step} />
+        </div>
       </>
     )
   }

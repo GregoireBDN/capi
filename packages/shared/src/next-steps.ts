@@ -41,6 +41,21 @@ export interface NextSteps<TFile extends QueuedFile = QueuedFile> {
   chosen: number | null
 }
 
+const lastKey = (list: NextSteps | null): number =>
+  Math.max(0, ...(list?.steps ?? []).map(({ key }) => key))
+
+const newSteps = <TFile extends QueuedFile>(
+  items: readonly NextItem<TFile>[],
+  last: number,
+): NextStep<TFile>[] =>
+  items.map((item, at) => ({
+    key: last + at + 1,
+    item,
+    importId: null,
+    said: null,
+    done: item.kind === 'kept',
+  }))
+
 /**
  * The documents just filed or added, before those that waited; the steps
  * already done stay on top, unless nothing was left of them.
@@ -51,14 +66,8 @@ export function addSteps<TFile extends QueuedFile>(
 ): NextSteps<TFile> | null {
   if (items.length === 0) return before
   const old = before && currentStep(before) ? before.steps : []
-  const last = Math.max(0, ...(before?.steps ?? []).map(({ key }) => key))
-  const added = items.map((item, at) => ({
-    key: last + at + 1,
-    item,
-    importId: null,
-    said: null,
-    done: item.kind === 'kept',
-  }))
+  const last = lastKey(before)
+  const added = newSteps(items, last)
   const byDone = (done: boolean) => (step: NextStep<TFile>) =>
     step.done === done
   return {
@@ -111,6 +120,19 @@ export function changeStep<TFile extends QueuedFile>(
       step.key === key ? { ...step, ...change } : step,
     ),
     chosen: leaves ? (stepAfter(list, key)?.key ?? null) : list.chosen,
+  }
+}
+
+/** A file looked at again (#1888): what it holds takes its step's place. */
+export function replaceStep<TFile extends QueuedFile>(
+  list: NextSteps<TFile>,
+  key: number,
+  items: readonly NextItem<TFile>[],
+): NextSteps<TFile> {
+  const steps = newSteps(items, lastKey(list))
+  return {
+    steps: list.steps.flatMap((step) => (step.key === key ? steps : [step])),
+    chosen: list.chosen === key ? (steps[0]?.key ?? null) : list.chosen,
   }
 }
 

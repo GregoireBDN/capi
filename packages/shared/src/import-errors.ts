@@ -151,6 +151,13 @@ export function uploadErrorMessage(
   }
 }
 
+/** The file itself refused, or the session over: sent again, the same answer. */
+const SAME_AGAIN = [400, 401, 413]
+
+/** Whether a file that could not be read may be read by asking again (#1888). */
+export const mayReadAgain = (refusal: ApiRefusal | null): boolean =>
+  !SAME_AGAIN.includes(refusal?.status ?? 0)
+
 /** French message for a failed `POST /import-profiles`. */
 export function profileErrorMessage(refusal: ApiRefusal | null): string {
   if (!refusal || refusal.status === null) {

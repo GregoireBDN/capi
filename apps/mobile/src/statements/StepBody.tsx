@@ -1,5 +1,7 @@
 import { pdfTitle } from '@capi/shared/import-preview'
-import { router } from 'expo-router'
+import { useQuery } from '@tanstack/react-query'
+import { router, useNavigation } from 'expo-router'
+import { useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { AskRow } from '#/assistants/AskRow'
@@ -13,7 +15,8 @@ import { T } from '#/ui/T'
 import { AccountPills } from './AccountPills'
 import { askFormat } from './ask-format'
 import { KeepPdf } from './KeepPdf'
-import { removeStep, stepAccount, stepDone, stepRead } from './queue'
+import { lookAgain, removeStep, stepAccount, stepDone, stepRead } from './queue'
+import { importsQuery } from './queries'
 import type { Step } from './queue'
 import { useReadStep } from './read-step'
 import type { StatementItem } from './read-step'
@@ -41,7 +44,12 @@ export function StepBody({
     return (
       <Statement step={step} item={item} accounts={accounts} alone={alone} />
     )
-  if (item.kind === 'error') return <Remove step={step} />
+  if (item.kind === 'error')
+    return item.again ? (
+      <LookAgain step={step} accounts={accounts} />
+    ) : (
+      <Remove step={step} />
+    )
   return (
     <>
       {item.kind === 'payslip' && salary && (
@@ -90,6 +98,45 @@ function Remove({ step }: { step: Step }) {
   )
 }
 
+/** « Réessayer » beside « Retirer »: what failed may pass now (#1888). */
+function Again({
+  step,
+  busy,
+  onAgain,
+}: {
+  step: Step
+  busy: boolean
+  onAgain: () => void
+}) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <Button
+        grow
+        label="Réessayer"
+        busy={busy}
+        onPress={() => {
+          haptic.key()
+          onAgain()
+        }}
+      />
+      <Remove step={step} />
+    </View>
+  )
+}
+
+/** The API could not be asked what the file is: asked again. */
+function LookAgain({ step, accounts }: { step: Step; accounts: AccountDto[] }) {
+  const assistant = useModules()('assistant')
+  const imports = useQuery(importsQuery).data ?? []
+  const [busy, setBusy] = useState(false)
+  const again = async () => {
+    setBusy(true)
+    await lookAgain(step, { accounts, imports, picked: null, assistant })
+    setBusy(false)
+  }
+  return <Again step={step} busy={busy} onAgain={() => void again()} />
+}
+
 /**
  * A statement: read as soon as its account is known, else « Quel compte ? »
  * with the accounts of its kind; then « Vérifier » opens its preview.
@@ -107,20 +154,24 @@ function Statement({
 }) {
   const theme = useTheme()
   const { importId } = step
-  const { failure, unknown } = useReadStep(
-    step,
-    item,
-    alone ? openPreview : undefined,
-  )
+  const navigation = useNavigation()
+  const { failure, unknown } = useReadStep(step, item, (read) => {
+    // Relevés stays drawn under « La suite »: out of sight, it opens nothing.
+    if (alone && navigation.isFocused()) openPreview(read)
+  })
   if (importId)
     return <Button label="Vérifier" onPress={() => openPreview(importId)} />
   if (failure)
     return (
       <>
         <T size={16.5} color={theme.destructive}>
-          {failure}
+          {failure.message}
         </T>
-        <Remove step={step} />
+        {failure.again ? (
+          <Again step={step} busy={failure.busy} onAgain={failure.again} />
+        ) : (
+          <Remove step={step} />
+        )}
       </>
     )
   const { accountId } = item
