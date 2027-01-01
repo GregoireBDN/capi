@@ -111,7 +111,7 @@ function Wheel({
         if (event.currentTarget.hasPointerCapture(event.pointerId))
           follow(event)
       }}
-      className="focus-visible:outline-ring/50 relative mx-auto grid aspect-square w-full max-w-[clamp(200px,calc(100cqh-8rem),300px)] cursor-pointer touch-none place-items-center rounded-full outline-none select-none focus-visible:outline-[3px] focus-visible:outline-offset-2"
+      className="focus-visible:outline-ring/50 relative mx-auto grid aspect-square w-full max-w-[clamp(150px,calc(100cqh-3rem-40px),300px)] cursor-pointer touch-none place-items-center rounded-full outline-none select-none focus-visible:outline-[3px] focus-visible:outline-offset-2"
     >
       <RainbowRing size={SIZE} width={RING} className="absolute inset-0" />
       <span
@@ -178,7 +178,7 @@ function Tones({
 /**
  * Any colour (#1519, the owner's « La roue »): turned round the wheel, the
  * icon in its middle takes the colour, six tones under it make it lighter or
- * deeper; « Choisir » takes it. The app's `ColorPage`.
+ * deeper; « Choisir » takes it. The app's `WheelPage`.
  */
 function ColorWheelPage({
   value,
@@ -201,7 +201,7 @@ function ColorWheelPage({
     <>
       {/* As tall as the form was: the wheel takes what is left of it. */}
       <FormSheetBody className="@container-size basis-0! pt-1 pb-2">
-        <div className="card-surface rounded-card space-y-5 px-4 py-5">
+        <div className="card-surface rounded-card space-y-4 px-4 py-4">
           <Wheel
             color={color}
             hue={spot.hue}
@@ -228,7 +228,6 @@ function ColorWheelPage({
 /** The wheel in the form's place, in the same panel (`HalfFormSheet`). */
 export const colorWheelPage = ({
   onBack,
-  onPick,
   ...shown
 }: {
   value: string
@@ -236,15 +235,7 @@ export const colorWheelPage = ({
   onBack: () => void
   onPick: (color: string) => void
 }): HalfSheetPage => ({
-  title: 'Couleur',
+  title: 'Autre couleur',
   onBack,
-  content: (
-    <ColorWheelPage
-      {...shown}
-      onPick={(color) => {
-        onPick(color)
-        onBack()
-      }}
-    />
-  ),
+  content: <ColorWheelPage {...shown} />,
 })

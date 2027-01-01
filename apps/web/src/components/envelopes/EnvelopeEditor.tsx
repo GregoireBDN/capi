@@ -31,7 +31,8 @@ import { NAME_MAX } from '@capi/shared/envelope-steps'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { QUESTIONS } from '@capi/shared/questions'
-import { colorWheelPage, IdentityCard } from '#/components/categories'
+import { colorPages, IdentityCard } from '#/components/categories'
+import type { ColorStep } from '#/components/categories'
 import {
   BARE_DATE,
   BareAmountField,
@@ -142,9 +143,9 @@ function DeleteQuestion({
 
 /**
  * « Modifier » an envelope (#1271), a half panel like a category's: its badge
- * (a tap changes the icon) and its name, the name and the colours to change
- * under it (#1707), then a row each for what it aims at, for when, and the categories
- * it pays for, ticked on a page of the same panel. « Enregistrer » keeps it
+ * (a tap changes the icon) and its name, a row each for the name and the colour
+ * under it (#1707), then for what it aims at, for when, and the categories it
+ * pays for, ticked on a page of the same panel. « Enregistrer » keeps it
  * all at once; archive or delete it under (its money goes back to « libre »).
  */
 export function EnvelopeEditor({
@@ -158,9 +159,8 @@ export function EnvelopeEditor({
 }) {
   const categories = useQuery({ ...categoriesQuery, enabled: open })
   const [draft, setDraft] = useState(() => editorDraft(envelope))
-  /** What takes the form's place in the panel: « Paie pour », the wheel. */
-  const [shown, setShown] = useState<'pays' | 'color' | null>(null)
-  const back = () => setShown(null)
+  /** What takes the form's place in the panel: « Paie pour », the colours. */
+  const [shown, setShown] = useState<'pays' | ColorStep | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [tried, setTried] = useState(false)
   // Before the panel is drawn, or it would open on the last one's values.
@@ -188,10 +188,10 @@ export function EnvelopeEditor({
     icon: draft.icon as CategoryIcon,
     color: draft.color ?? DEFAULT_CATEGORY_COLOR,
   }
-  const pages: Record<'pays' | 'color', HalfSheetPage> = {
+  const pages: Record<'pays' | ColorStep, HalfSheetPage> = {
     pays: {
       title: 'Paie pour',
-      onBack: back,
+      onBack: () => setShown(null),
       content: (
         <PaysPage
           categories={categories.data ?? []}
@@ -200,10 +200,10 @@ export function EnvelopeEditor({
         />
       ),
     },
-    color: colorWheelPage({
+    ...colorPages({
       value: look.color,
       icon: look.icon,
-      onBack: back,
+      onShow: setShown,
       onPick: (color) => change({ color }),
     }),
   }
@@ -236,7 +236,7 @@ export function EnvelopeEditor({
         maxLength={NAME_MAX}
         error={error && noName ? error : undefined}
         onChange={change}
-        onFreeColor={() => setShown('color')}
+        onColor={() => setShown('color')}
       />
       <EnvelopeRows
         draft={draft}

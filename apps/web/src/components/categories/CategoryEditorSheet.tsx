@@ -1,4 +1,3 @@
-import { ChoiceTiles } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArchiveIcon,
@@ -10,11 +9,11 @@ import { useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import { kindLocked } from '@capi/shared/categories'
-import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import { HalfFormSheet } from '#/components/sheets'
+import { colorPages } from './ColorPalette'
+import type { ColorStep } from './ColorPalette'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
-import { colorWheelPage } from './ColorWheel'
-import { KIND_TILES } from './kind-tiles'
+import { KindRow, kindPage } from './KindRow'
 import { IdentityCard } from './IdentityCard'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { categoryUsageQuery } from './queries'
@@ -42,22 +41,22 @@ const draftOf = ({
   icon: category ? category.icon : DEFAULT_CATEGORY_ICON,
 })
 
-/** What is being typed, fresh on every opening, and the wheel over it. */
+/** What is being typed, fresh on every opening, and the page shown over it. */
 function useDraft(open: boolean, props: CategoryEditorProps) {
   const [draft, setDraft] = useState(() => draftOf(props))
-  const [coloring, setColoring] = useState(false)
+  const [shown, setShown] = useState<'kind' | ColorStep | null>(null)
   // Before the panel is drawn, or it would open on the last one's values.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
       setDraft(draftOf(props))
-      setColoring(false)
+      setShown(null)
     }
   }
   const change = (part: Partial<CategoryDraft>) =>
     setDraft((current) => ({ ...current, ...part }))
-  return { draft, change, coloring, setColoring }
+  return { draft, change, shown, setShown }
 }
 
 /** « Archiver » (or « Restaurer ») and « Supprimer », under the main key. */
@@ -83,9 +82,9 @@ const footKeys = (
 
 /**
  * Adds or edits a category (#1286): its badge (a tap changes the icon) and its
- * name, the name and the colours to change under it (#1707), then its type.
- * A bottom sheet on phones, a modal otherwise; the wheel of colours is a page
- * of it (#1519).
+ * name, then a line each for the name, the colour and the type (#1707, #1519):
+ * the last two open a page of the same panel. A bottom sheet on phones, a
+ * modal otherwise.
  */
 export function CategoryEditorSheet({
   open,
@@ -96,16 +95,23 @@ export function CategoryEditorSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const { category, onDelete } = props
-  const { draft, change, coloring, setColoring } = useDraft(open, props)
+  const { draft, change, shown, setShown } = useDraft(open, props)
   const close = () => onOpenChange(false)
   const locked = useKindLocked(category, open)
   const { save, archive } = useCategoryActions(category, close)
-  const page = colorWheelPage({
-    value: draft.color,
-    icon: draft.icon,
-    onBack: () => setColoring(false),
-    onPick: (color) => change({ color }),
-  })
+  const pages = {
+    ...colorPages({
+      value: draft.color,
+      icon: draft.icon,
+      onShow: setShown,
+      onPick: (color) => change({ color }),
+    }),
+    kind: kindPage({
+      value: draft.kind,
+      onBack: () => setShown(null),
+      onPick: (kind) => change({ kind }),
+    }),
+  }
   return (
     <HalfFormSheet
       open={open}
@@ -117,7 +123,7 @@ export function CategoryEditorSheet({
       disabled={draft.name.trim() === '' || archive.isPending}
       loading={save.isPending}
       onSubmit={() => save.mutate(draft)}
-      page={coloring ? page : undefined}
+      page={shown ? pages[shown] : undefined}
       second={
         category
           ? footKeys(category, {
@@ -137,24 +143,21 @@ export function CategoryEditorSheet({
         placeholder="Loisirs"
         maxLength={NAME_MAX}
         onChange={change}
-        onFreeColor={() => setColoring(true)}
-      />
-      <ChoiceTiles
-        aria-label="Type"
-        options={TRANSACTION_KINDS.map((kind) => ({
-          ...KIND_TILES[kind],
-          disabled: locked && kind !== draft.kind,
-        }))}
-        value={draft.kind}
-        onValueChange={(kind) => change({ kind })}
-      />
+        onColor={() => setShown('color')}
+      >
+        <KindRow
+          value={draft.kind}
+          locked={locked}
+          onOpen={() => setShown('kind')}
+        />
+      </IdentityCard>
     </HalfFormSheet>
   )
 }
 
 /**
  * The type of a category used by transactions or budgets cannot change (the
- * API refuses it): its other tiles are greyed, also until that is known.
+ * API refuses it): its line opens nothing, also until that is known.
  */
 function useKindLocked(category: CategoryDto | null, open: boolean): boolean {
   const usage = useQuery({

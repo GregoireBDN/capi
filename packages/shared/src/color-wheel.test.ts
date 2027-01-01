@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  colorName,
   hueAt,
   hueName,
   isFreeColor,
@@ -16,6 +17,12 @@ const HUES = Array.from({ length: 72 }, (_, index) => index * 5)
 const TONES = WHEEL_TONES.map((_, tone) => tone)
 
 describe('the colour wheel (#1519)', () => {
+  it('names a swatch by its own name, a free colour by its hue', () => {
+    expect(colorName('#8a8f9c')).toBe('Gris')
+    expect(colorName('#1baf7a')).toBe('Vert d’eau')
+    expect(colorName(wheelColor({ hue: 300, tone: 4 }))).toBe('Violet')
+  })
+
   it('gives colours the API keeps, one a place', () => {
     const colors = HUES.flatMap((hue) =>
       TONES.map((tone) => wheelColor({ hue, tone })),

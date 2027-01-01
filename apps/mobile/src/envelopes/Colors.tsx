@@ -12,7 +12,7 @@ import { Card } from '#/ui/Card'
 import { ColorWheel, RainbowRing } from '#/ui/ColorWheel'
 import { Press } from '#/ui/Press'
 
-const SWATCH = 30
+const SWATCH = 42
 
 /** One round colour, ringed once chosen; five a line. */
 function Swatch({
@@ -38,9 +38,9 @@ function Swatch({
         accessibilityState={{ checked: chosen }}
         onPress={onPress}
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
+          width: SWATCH + 14,
+          height: SWATCH + 14,
+          borderRadius: SWATCH,
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: 2.5,
@@ -55,12 +55,8 @@ function Swatch({
 
 const DOT = { alignItems: 'center', justifyContent: 'center' } as const
 
-/**
- * The colour of a category or an envelope: the charts' swatches, then the
- * rainbow, which opens the wheel (`ColorPage`) and holds the colour taken
- * there.
- */
-export function Swatches({
+/** The charts' swatches, then the rainbow, which holds a colour of the wheel. */
+function Swatches({
   value,
   onChange,
   onFree,
@@ -75,7 +71,7 @@ export function Swatches({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel="Couleur"
-      style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}
     >
       {CATEGORY_PALETTE.map(({ value: color, label }) => {
         const chosen = color === value
@@ -86,7 +82,6 @@ export function Swatches({
             color={color}
             chosen={chosen}
             onPress={() => {
-              if (chosen) return
               haptic.choice()
               onChange(color)
             }}
@@ -100,7 +95,7 @@ export function Swatches({
                 backgroundColor: color,
               }}
             >
-              {chosen && <Check size={16} color="#ffffff" strokeWidth={3} />}
+              {chosen && <Check size={21} color="#ffffff" strokeWidth={3} />}
             </View>
           </Swatch>
         )
@@ -116,18 +111,18 @@ export function Swatches({
       >
         {free ? (
           <>
-            <RainbowRing size={SWATCH + 9} width={5} />
+            <RainbowRing size={SWATCH + 9} width={6} />
             <View
               style={{
                 ...DOT,
                 position: 'absolute',
-                width: SWATCH - 4,
-                height: SWATCH - 4,
+                width: SWATCH - 6,
+                height: SWATCH - 6,
                 borderRadius: SWATCH / 2,
                 backgroundColor: free,
               }}
             >
-              <Check size={15} color="#ffffff" strokeWidth={3} />
+              <Check size={19} color="#ffffff" strokeWidth={3} />
             </View>
           </>
         ) : (
@@ -138,28 +133,59 @@ export function Swatches({
   )
 }
 
-/** No sliding off the form, nor off the wheel: a finger there turns it. */
-export const staysOn = (step: number, page: string) =>
-  step === 0 || page === 'color'
+/** « Couleur »: a swatch is taken at once, the rainbow turns to the wheel. */
+export function PalettePage({
+  value,
+  back = 'Retour à l’enveloppe',
+  onBack,
+  onPick,
+  onFree,
+}: {
+  value: string
+  /** What ‹ says to VoiceOver. */
+  back?: string
+  onBack: () => void
+  onPick: (color: string) => void
+  /** « Autre couleur ». */
+  onFree: () => void
+}) {
+  return (
+    <DetailPage title="Couleur" back={back} onBack={onBack}>
+      <Card style={{ paddingVertical: 18, paddingHorizontal: 10 }}>
+        <Swatches
+          value={value}
+          onChange={(color) => {
+            onPick(color)
+            onBack()
+          }}
+          onFree={onFree}
+        />
+      </Card>
+    </DetailPage>
+  )
+}
 
-/** « Couleur » (#1519): any colour, on the wheel; « Choisir » takes it. */
-export function ColorPage({
+/** « Autre couleur » (#1519): any of them, on the wheel; « Choisir » takes it. */
+export function WheelPage({
   value,
   icon,
-  back = 'Retour à l’enveloppe',
   onBack,
   onPick,
 }: {
   value: string
   icon: string
-  /** What ‹ says to VoiceOver. */
-  back?: string
+  /** To the swatches. */
   onBack: () => void
   onPick: (color: string) => void
 }) {
   const [color, setColor] = useState(value)
   return (
-    <DetailPage title="Couleur" back={back} onBack={onBack} foot={40}>
+    <DetailPage
+      title="Autre couleur"
+      back="Retour aux couleurs"
+      onBack={onBack}
+      foot={40}
+    >
       <Card style={{ paddingVertical: 24, paddingHorizontal: 16 }}>
         <ColorWheel
           value={color}
@@ -173,7 +199,6 @@ export function ColorPage({
         onPress={() => {
           haptic.choice()
           onPick(color)
-          onBack()
         }}
       />
     </DetailPage>

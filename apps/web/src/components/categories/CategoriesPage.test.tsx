@@ -61,6 +61,10 @@ const OLD = category('c4', 'Ancienne', 'expense', {
 const ok = <T,>(data: T, status = 200) =>
   Promise.resolve({ data, response: new Response(null, { status }) })
 
+/** A line of the panel that opens a page: « Couleur », « Bleu ». */
+const line = (label: string, value: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${label} ?${value}$`) })
+
 function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -132,7 +136,10 @@ describe('CategoriesPage', () => {
     const name = await screen.findByRole('textbox', { name: 'Nom' })
     await user.clear(name)
     await user.type(name, 'Supermarché')
+    await user.click(line('Couleur', 'Bleu'))
+    // A swatch is taken at once, and the form is back.
     await user.click(screen.getByRole('radio', { name: 'Violet' }))
+    expect(line('Couleur', 'Violet')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Icône : Caddie' }))
     await user.type(await screen.findByRole('searchbox'), 'cafe')
     expect(
@@ -158,15 +165,19 @@ describe('CategoriesPage', () => {
     renderPage()
 
     await user.click(await screen.findByRole('button', { name: 'Courses' }))
-    const free = await screen.findByRole('radio', { name: 'Autre couleur' })
+    await screen.findByRole('textbox', { name: 'Nom' })
+    await user.click(line('Couleur', 'Bleu'))
+    const free = screen.getByRole('radio', { name: 'Autre couleur' })
     expect(free).not.toBeChecked()
 
-    // ‹ leaves the colour as it was.
+    // ‹ leaves the colour as it was, back on the swatches, then on the form.
     await user.click(free)
     screen.getByRole('slider', { name: 'Couleur' }).focus()
     await user.keyboard('{ArrowRight}')
     await user.click(screen.getByRole('button', { name: 'Retour' }))
     expect(screen.getByRole('radio', { name: 'Bleu' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
+    await user.click(line('Couleur', 'Bleu'))
 
     await user.click(screen.getByRole('radio', { name: 'Autre couleur' }))
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
@@ -177,7 +188,9 @@ describe('CategoriesPage', () => {
     expect(wheel).toHaveAttribute('aria-valuetext', 'Violet')
     await user.click(screen.getByRole('radio', { name: 'Foncé' }))
     await user.click(screen.getByRole('button', { name: 'Choisir' }))
+    await user.click(line('Couleur', 'Violet'))
     expect(screen.getByRole('radio', { name: 'Autre couleur' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     const { hue } = wheelSpot('#2a78d6')
@@ -208,16 +221,20 @@ describe('CategoriesPage', () => {
     renderPage()
 
     await user.click(await screen.findByRole('button', { name: 'Courses' }))
-    expect(await screen.findByRole('radio', { name: 'Revenu' })).toBeDisabled()
+    expect(await screen.findByLabelText('Type')).toHaveTextContent('Dépense')
+    expect(
+      screen.queryByRole('button', { name: /^Type/ }),
+    ).not.toBeInTheDocument()
     await user.keyboard('{Escape}')
 
     api.categoriesControllerUsage.mockImplementation(() =>
       ok({ transactions: 0, rules: 2, budgets: 0, recurringItems: 0 }),
     )
     await user.click(await screen.findByRole('button', { name: 'Restaurants' }))
-    const income = await screen.findByRole('radio', { name: 'Revenu' })
-    await waitFor(() => expect(income).toBeEnabled())
-    await user.click(income)
+    await user.click(await screen.findByRole('button', { name: /^Type/ }))
+    expect(screen.getByRole('radio', { name: 'Dépense' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: 'Revenu' }))
+    expect(line('Type', 'Revenu')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() =>
@@ -259,7 +276,8 @@ describe('CategoriesPage', () => {
     )
     await user.type(screen.getByRole('textbox', { name: 'Nom' }), ' Vélo ')
     // Added from « Revenus »: the panel opens on that type.
-    expect(screen.getByRole('radio', { name: 'Revenu' })).toBeChecked()
+    expect(line('Type', 'Revenu')).toBeVisible()
+    await user.click(line('Couleur', 'Bleu'))
     await user.click(screen.getByRole('radio', { name: 'Vert' }))
     await user.click(screen.getByRole('button', { name: /^Icône/ }))
     await user.click(await screen.findByRole('button', { name: 'Vélo' }))

@@ -1,7 +1,9 @@
-import { SETTING_GROUP_CLASS } from '@capi/ui'
+import { SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
+import { PaletteIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { colorName } from '@capi/shared/color-wheel'
 import type { CategoryIcon } from '#/api/types.gen'
 import { MoneyCard, NameLine } from '#/components/sheets'
-import { ColorPalette } from './ColorPalette'
 import { IconBadgeField } from './IconBadgeField'
 
 /** What the card sets: a category's or an envelope's look. */
@@ -14,8 +16,9 @@ interface Identity {
 
 /**
  * How a category or an envelope looks (#1286, #1271, #1707): the panels' card
- * with its badge (a tap changes the icon) and its name, then what changes
- * them: the name typed on its line, the colours. The app's `Identity`.
+ * with its badge (a tap changes the icon) and its name, then a line each for
+ * what changes them: the name, typed there, and the colour, which opens its
+ * page (`colorPages`). The app's `Identity`.
  */
 export function IdentityCard({
   value,
@@ -24,7 +27,8 @@ export function IdentityCard({
   maxLength,
   error,
   onChange,
-  onFreeColor,
+  onColor,
+  children,
 }: {
   value: Identity
   /** What the card says while there is no name: « Nouvelle catégorie ». */
@@ -34,14 +38,12 @@ export function IdentityCard({
   maxLength: number
   /** What is wrong with the name. */
   error?: string
-  /** What a tap or a key changed: one of the three. */
-  onChange: (part: {
-    name?: string
-    icon?: CategoryIcon
-    color?: string
-  }) => void
-  /** « Autre couleur »: the wheel takes the form's place (`colorWheelPage`). */
-  onFreeColor: () => void
+  /** What a tap or a key changed: one of the two. */
+  onChange: (part: { name?: string; icon?: CategoryIcon }) => void
+  /** « Couleur ». */
+  onColor: () => void
+  /** More lines of the same card. */
+  children?: ReactNode
 }) {
   return (
     <>
@@ -63,14 +65,14 @@ export function IdentityCard({
           error={error}
           onChange={(name) => onChange({ name })}
         />
-        <div className="px-2 py-3">
-          <ColorPalette
-            label="Couleur"
-            value={value.color}
-            onChange={(color) => onChange({ color })}
-            onFree={onFreeColor}
-          />
-        </div>
+        <SettingRow
+          icon={PaletteIcon}
+          color={value.color}
+          label="Couleur"
+          value={colorName(value.color)}
+          onClick={onColor}
+        />
+        {children}
       </div>
     </>
   )

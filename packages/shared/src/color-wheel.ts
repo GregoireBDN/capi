@@ -118,6 +118,11 @@ export function wheelSpot(color: string): WheelSpot {
 export const isFreeColor = (color: string | null) =>
   color !== null && !CATEGORY_PALETTE.some(({ value }) => value === color)
 
+/** What a colour is called: its swatch's name, else its hue's. */
+export const colorName = (color: string): string =>
+  CATEGORY_PALETTE.find(({ value }) => value === color)?.label ??
+  hueName(wheelSpot(color).hue)
+
 /** The point of a hue, `radius` away from the middle of a `size` square. */
 export function wheelPoint(hue: number, radius: number, size: number) {
   const angle = ((hue - 90) * Math.PI) / 180
