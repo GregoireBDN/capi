@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { FieldFlight } from './field-flight'
 
 describe('FieldFlight', () => {
@@ -10,7 +10,6 @@ describe('FieldFlight', () => {
 
   const joined = () => shell.getAttribute('data-page-joined')
   const says = (name: string) => shell.style.getPropertyValue(name)
-  const wait = (ms: number) => vi.advanceTimersByTime(ms)
 
   /** Its page moved: the field at `at`, under a header on its one line. */
   function move(at: number) {
@@ -19,9 +18,6 @@ describe('FieldFlight', () => {
   }
 
   beforeEach(() => {
-    vi.useFakeTimers({
-      toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
-    })
     shell = document.createElement('div')
     shell.innerHTML =
       '<header data-folded="done"><div></div></header><button data-head-joins></button>'
@@ -35,55 +31,56 @@ describe('FieldFlight', () => {
     flight.phone = true
     move(75)
   })
-  afterEach(() => {
-    flight.stop()
-    vi.useRealTimers()
-  })
 
-  it('leaves the field on the page until it touches the folded line', () => {
+  it('leaves the field on the page until it comes near the folded line', () => {
     expect(joined()).toBeNull()
     header.dataset.folded = ''
     move(50)
     expect(joined()).toBeNull()
   })
 
-  it('flies to the magnifier, narrow before it climbs', () => {
-    move(56)
-    wait(160)
+  it('goes with the page, as high as the field is on it', () => {
+    move(40)
     expect(joined()).toBe('')
-    expect(Number(says('--field-narrows'))).toBeGreaterThan(0.6)
-    expect(Number(says('--field-climbs'))).toBeLessThan(0.4)
-    // From the line's foot, whatever the page moved since.
-    expect(says('--field-from')).toBe('6.00px')
-    wait(400)
+    expect(says('--field-middle')).toBe('16.00px')
+    const narrow = Number(says('--field-narrows'))
+    move(20)
+    expect(says('--field-middle')).toBe('-4.00px')
+    expect(Number(says('--field-narrows'))).toBeGreaterThan(narrow)
+    // Its middle on the line's: the magnifier.
+    move(1)
     expect(joined()).toBe('done')
   })
 
-  it('turns back on its way, and leaves nothing behind', () => {
+  it('turns back with the page, and leaves nothing behind', () => {
+    move(-200)
+    expect(joined()).toBe('done')
     move(40)
-    wait(200)
-    move(80)
-    wait(60)
     expect(joined()).toBe('')
-    expect(says('--field-from')).toBe('28.00px')
-    wait(400)
+    move(75)
     expect(joined()).toBeNull()
     expect(says('--field-narrows')).toBe('')
+    expect(says('--field-middle')).toBe('')
   })
 
-  it('is at its place at once on a page opened already moved', () => {
-    flight.stop()
-    const bar = header.querySelector('div')!
-    flight = new FieldFlight(header, bar, shell)
-    flight.phone = true
-    move(-300)
-    expect(joined()).toBe('done')
+  it('let go on the way, ends it or goes back', () => {
+    move(60)
+    expect(flight.rest()).toBe(-14)
+    move(15)
+    expect(flight.rest()).toBe(14)
+    move(-200)
+    expect(flight.rest()).toBeNull()
+  })
+
+  it('stays on a page too short to bring it to the line', () => {
+    top = 40
+    flight.look(10)
+    expect(joined()).toBeNull()
   })
 
   it('does nothing on a computer', () => {
     flight.phone = false
     move(20)
-    wait(500)
     expect(joined()).toBeNull()
   })
 })

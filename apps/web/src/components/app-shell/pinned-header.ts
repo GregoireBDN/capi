@@ -20,7 +20,7 @@ const COMPUTER = '(width >= 48rem)'
  * `data-folded` on the header, the styles are `PageHeader`'s and, on a
  * phone, `globals.css`'s). The header keeps the room it had whole (`bar`
  * alone gets smaller), so folding moves nothing in the page. On a phone a
- * page let go half way goes on to one end or the other.
+ * page let go half way goes on to one end or the other, its field too.
  *
  * `figure`: what a phone's folded header shows of the page
  * (`useHeadFigure`).
@@ -52,21 +52,21 @@ export function usePinnedHeader(group?: string) {
     }
     onWidth()
     const onScroll = () => {
-      scrub?.to(
-        scroller.scrollTop,
-        scroller.scrollHeight - scroller.clientHeight,
-      )
-      flight?.look()
+      const farthest = scroller.scrollHeight - scroller.clientHeight
+      scrub?.to(scroller.scrollTop, farthest)
+      flight?.look(farthest - scroller.scrollTop)
     }
     const onScrollEnd = () => {
-      const top = computer.matches ? null : scrub?.rest()
+      if (computer.matches) return
+      const on = flight?.rest() ?? null
+      const top = on === null ? scrub?.rest() : scroller.scrollTop + on
       if (top !== null && top !== undefined)
         scroller.scrollTo({ top, behavior: 'smooth' })
     }
     const onResize = () => {
       onWidth()
       scrub?.reset(scroller.scrollTop)
-      flight?.look()
+      onScroll()
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
     scroller.addEventListener('scrollend', onScrollEnd)
