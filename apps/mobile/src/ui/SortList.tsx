@@ -1,4 +1,3 @@
-import { GripVertical } from 'lucide-react-native'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -15,11 +14,10 @@ import Animated, {
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 
-/** A finger held this long on a grip takes its row; sooner, the page scrolls. */
+/** A finger held this long on a trembling row takes it; sooner, the page scrolls. */
 const HOLD_MS = 140
-const GRIP = 30
-/** A grip over a row's corner: 44 points to hold. */
-const CORNER = { left: 0, top: 0, width: 44, height: 44 }
+/** A finger held this long on a still row starts putting the rows in order. */
+const ARRANGE_MS = 450
 
 /** `list` with the item at `from` put at `to`. */
 export function moved<T>(list: readonly T[], from: number, to: number): T[] {
@@ -35,14 +33,13 @@ interface Drag {
 }
 
 /**
- * Rows of one height put in order by hand: a finger held on a row's grip
- * lifts it, the others make room, letting go drops it. VoiceOver moves a
- * row up or down from its grip (swipe up or down on it).
- *
- * Without a grip (`grip="none"`, the owner, 2027-01-01) the rows are moved
- * only while `arranging`: they tremble as the icons of a phone's home
- * screen, and a finger held anywhere on one takes it. Whoever draws the rows
- * turns `arranging` on (a key by the list's title, a long press on a row).
+ * Rows of one height put in order by hand, with no grip (the owner,
+ * 2027-01-01, every list). The rows are moved only while `arranging`: they
+ * tremble as the icons of a phone's home screen, a finger held anywhere on
+ * one lifts it, the others make room, letting go drops it; VoiceOver moves
+ * a row up or down (swipe up or down on it). Whoever draws the rows turns
+ * `arranging` on: the `ArrangeKey` by the list, and a finger held on a row
+ * (`onArrange`). `KeyedSortList` does both.
  *
  * The scroll view around it must stop scrolling while `onDragging` says so.
  */
@@ -53,8 +50,8 @@ export function SortList<T>({
   height,
   gap = 8,
   radius = height / 2,
-  grip = 'side',
   arranging = false,
+  onArrange,
   sortable = true,
   onMove,
   onDragging,
@@ -69,15 +66,15 @@ export function SortList<T>({
   gap?: number
   /** Of a row's corners; a pill without it. */
   radius?: number
-  /** `corner`: over the row's first corner, which leaves it room, not in a column. */
-  grip?: 'side' | 'corner' | 'none'
-  /** With `grip="none"`: the rows tremble and are moved whole. */
+  /** The rows tremble and are moved whole. */
   arranging?: boolean
-  /** Without it, the same rows with no grip. */
+  /** A finger held on a still row: turn `arranging` on. */
+  onArrange?: () => void
+  /** Without it, the same rows, never moved. */
   sortable?: boolean
   onMove: (from: number, to: number) => void
   onDragging?: (dragging: boolean) => void
-  /** A row's content, after its grip. */
+  /** A row's content. */
   children: (item: T) => ReactNode
 }) {
   const theme = useTheme()
@@ -129,7 +126,7 @@ export function SortList<T>({
           backgroundColor: theme.card,
           boxShadow: lifted ? theme.floating : theme.shadow,
         } as const
-        if (grip === 'none' && sortable && arranging)
+        if (sortable && arranging)
           return (
             <View
               key={keyOf(item)}
@@ -150,20 +147,13 @@ export function SortList<T>({
             </View>
           )
         return (
-          <View
+          <Still
             key={keyOf(item)}
-            style={{ ...row, transform: [{ translateY: shiftOf(index) }] }}
+            style={row}
+            onHold={sortable ? onArrange : undefined}
           >
-            {sortable && grip !== 'none' && (
-              <Grip
-                label={`Déplacer ${nameOf(item)}`}
-                corner={grip === 'corner'}
-                lifted={lifted}
-                {...handlers(index)}
-              />
-            )}
             {children(item)}
-          </View>
+          </Still>
         )
       })}
     </View>
@@ -278,7 +268,15 @@ function Trembling({
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View {...moveActions(handlers, label)} style={[style, tilted]}>
-        <View pointerEvents="none" style={{ flex: 1, alignSelf: 'stretch' }}>
+        <View
+          pointerEvents="none"
+          style={{
+            flex: 1,
+            alignSelf: 'stretch',
+            flexDirection: 'row',
+            alignItems: 'center',
+          }}
+        >
           {children}
         </View>
       </Animated.View>
@@ -286,31 +284,33 @@ function Trembling({
   )
 }
 
-function Grip({
-  label,
-  corner,
-  lifted,
-  ...handlers
-}: Handlers & {
-  label: string
-  corner: boolean
-  lifted: boolean
+/** A row at rest: a finger held on it starts putting the rows in order. */
+function Still({
+  style,
+  onHold,
+  children,
+}: {
+  style: object
+  onHold?: () => void
+  children: ReactNode
 }) {
-  const theme = useTheme()
-  const gesture = useRowGesture(handlers)
+  const now = useRef(onHold)
+  now.current = onHold
+  const gesture = useMemo(
+    () =>
+      Gesture.LongPress()
+        .runOnJS(true)
+        .minDuration(ARRANGE_MS)
+        .onStart(() => {
+          haptic.open()
+          now.current?.()
+        }),
+    [],
+  )
+  if (!onHold) return <View style={style}>{children}</View>
   return (
     <GestureDetector gesture={gesture}>
-      <View
-        {...moveActions(handlers, label)}
-        style={[
-          { alignItems: 'center', justifyContent: 'center' },
-          corner
-            ? { position: 'absolute', zIndex: 1, ...CORNER }
-            : { width: GRIP, marginLeft: 6, alignSelf: 'stretch' },
-        ]}
-      >
-        <GripVertical size={21} color={lifted ? theme.primary : theme.muted} />
-      </View>
+      <View style={style}>{children}</View>
     </GestureDetector>
   )
 }

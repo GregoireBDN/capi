@@ -2,11 +2,11 @@ import { cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowDownWideNarrowIcon,
+  ArrowUpDownIcon,
   ArrowUpNarrowWideIcon,
   EyeIcon,
   EyeOffIcon,
   CalendarIcon,
-  GripVerticalIcon,
   ShoppingCartIcon,
   PiggyBankIcon,
   UsersIcon,
@@ -22,7 +22,14 @@ import { useAccountTypeShown } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ELEMENTS } from './catalogue'
 import { NoBudgetYet } from './NoBudgetYet'
-import { reorder, useSortable } from '#/components/shared'
+import {
+  ArrangeLine,
+  MoveCover,
+  TREMBLING,
+  reorder,
+  useArrange,
+  useSortable,
+} from '#/components/shared'
 import { chosenFirst, chosenIds } from '@capi/shared/dashboard'
 
 /** Shown or hidden: an eye, open in the primary colour, crossed out greyed. */
@@ -80,7 +87,7 @@ export function ElementSettings({
               {
                 value: 'order',
                 label: 'Mon ordre',
-                icon: <GripVerticalIcon />,
+                icon: <ArrowUpDownIcon />,
               },
               {
                 value: 'desc',
@@ -387,11 +394,21 @@ function Choice({
     count: ordered.length,
     onMove: (from, to) => save(reorder(ordered, from, to), shown),
   })
+  const arrange = useArrange()
+  const arranging = sortable && arrange.arranging
   function toggle(id: string) {
     save(ordered, (itemId) => (itemId === id ? !shown(id) : shown(itemId)))
   }
   return (
-    <ul className={cn('space-y-1.5', drag.dragging && 'select-none')}>
+    <ul
+      className={cn('space-y-1.5', drag.dragging && 'select-none')}
+      {...(sortable ? arrange.hold : {})}
+    >
+      {sortable && ordered.length > 1 && (
+        <li>
+          <ArrangeLine on={arranging} onChange={arrange.setArranging} />
+        </li>
+      )}
       {ordered.map((item, index) => {
         const on = shown(item.id)
         const row = drag.item(index)
@@ -400,29 +417,25 @@ function Choice({
             key={item.id}
             ref={sortable ? row.ref : undefined}
             style={sortable ? row.style : undefined}
-            onClick={() => toggle(item.id)}
+            onClick={() => {
+              if (!arrange.held()) toggle(item.id)
+            }}
             className={cn(
-              'card-surface rounded-control flex min-h-[3.2rem] cursor-pointer items-center gap-2 py-1 pr-0.5 pl-2.5 transition-opacity',
-              sortable && 'pl-0.5',
+              'card-surface rounded-control relative flex min-h-[3.2rem] cursor-pointer items-center gap-2 py-1 pr-0.5 pl-2.5 transition-opacity select-none [-webkit-touch-callout:none] even:[animation-direction:alternate-reverse]',
               !on && 'bg-muted/40 shadow-none',
+              arranging && TREMBLING,
               sortable &&
                 row.dragging &&
-                'shadow-glass-lg ring-primary/50 ring-2',
+                'shadow-glass-lg ring-primary/50 animate-none ring-2',
             )}
           >
-            {sortable && (
-              <button
-                type="button"
-                aria-label={`Déplacer ${item.name}`}
+            {arranging && (
+              <MoveCover
+                label={`Déplacer ${item.name}`}
+                lifted={row.dragging}
                 {...drag.handle(index)}
                 onClick={(event) => event.stopPropagation()}
-                className={cn(
-                  'text-muted-foreground hover:text-foreground focus-visible:ring-ring grid h-[44px] w-[28px] shrink-0 cursor-grab touch-none place-items-center rounded-md outline-none focus-visible:ring-2 [&_svg]:size-[20px]',
-                  row.dragging && 'text-primary cursor-grabbing',
-                )}
-              >
-                <GripVerticalIcon aria-hidden />
-              </button>
+              />
             )}
             <span
               className={cn(

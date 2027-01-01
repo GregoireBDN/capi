@@ -2,22 +2,27 @@ import { Badge, Button, Card, CategoryIcon, cn } from '@capi/ui'
 import {
   ChevronDownIcon,
   ChevronRightIcon,
-  GripVerticalIcon,
   WandSparklesIcon,
 } from 'lucide-react'
 import { useId } from 'react'
 import type { CategorizationRuleDto, CategoryDto } from '#/api/types.gen'
 import { plural } from '@capi/shared/plural'
 import { MATCH_TYPE_LABELS } from '@capi/shared/rules'
+import {
+  ArrangeLine,
+  MoveCover,
+  TREMBLING,
+  useArrange,
+} from '#/components/shared'
 import { useDragOrder } from './use-drag-order'
 
 /**
  * « Avancé », folded at the end of the page (#299, the owner's « A. Liste
  * numérotée »): the rules in evaluation order, each a row like the rule
  * list (its rank, the text, its category, a priority badge when set) that
- * opens the rule, whose priority changes the order. Each row has a handle
- * to drag it elsewhere (finger or mouse, or ↑ / ↓ on the focused handle),
- * which sets the fewest priorities giving that order; then « Réappliquer
+ * opens the rule, whose priority changes the order. No grip (the owner,
+ * 2027-01-01): the round key, or a pointer held on a row, makes the rows
+ * tremble; one dragged elsewhere (or ↑ / ↓ on it) sets the fewest priorities giving that order; then « Réappliquer
  * toutes les règles ».
  */
 export function EvaluationOrder({
@@ -36,12 +41,13 @@ export function EvaluationOrder({
   onEdit: (rule: CategorizationRuleDto) => void
   /** The rule ids in their new order, once one was dragged elsewhere. */
   onReorder: (ids: string[]) => void
-  /** A new order is being saved: the handles wait. */
+  /** A new order is being saved: the rows wait. */
   reordering: boolean
 }) {
   const hintId = useId()
   const ids = rules.map((rule) => rule.id)
   const order = useDragOrder(ids, onReorder, reordering)
+  const arrange = useArrange()
   return (
     <Card size="sm" className="min-w-0 gap-0 py-0">
       <details className="group">
@@ -59,11 +65,20 @@ export function EvaluationOrder({
         </summary>
 
         <div>
-          <p id={hintId} className="sr-only">
-            Glissez la poignée pour changer l’ordre, ou utilisez les flèches
-            haut et bas.
-          </p>
-          <ol aria-label="Ordre d’évaluation" className="space-y-1">
+          {rules.length > 1 && (
+            <div className="px-3 pb-1">
+              <ArrangeLine
+                id={hintId}
+                on={arrange.arranging}
+                onChange={arrange.setArranging}
+              />
+            </div>
+          )}
+          <ol
+            aria-label="Ordre d’évaluation"
+            className="space-y-1"
+            {...arrange.hold}
+          >
             {rules.map((rule) => {
               const category = categories.find((c) => c.id === rule.categoryId)
               const row = order.rowProps(rule.id)
@@ -73,29 +88,28 @@ export function EvaluationOrder({
                   ref={row.ref}
                   style={row.style}
                   className={cn(
-                    'bg-card flex items-center',
-                    row.dragging && 'relative z-10 rounded-lg shadow-glass-lg',
+                    'bg-card relative flex items-center select-none [-webkit-touch-callout:none] even:[animation-direction:alternate-reverse]',
+                    arrange.arranging && TREMBLING,
+                    row.dragging &&
+                      'z-10 animate-none rounded-lg shadow-glass-lg',
                     row.moving &&
                       'transition-transform duration-150 motion-reduce:transition-none',
                   )}
                 >
-                  <button
-                    type="button"
-                    aria-label={`Déplacer « ${rule.labelPattern} », rang ${rule.rank + 1}`}
-                    aria-describedby={hintId}
-                    {...order.handleProps(rule.id)}
-                    className={cn(
-                      'text-muted-foreground focus-visible:ring-ring/50 flex size-11 shrink-0 items-center justify-center outline-none select-none focus-visible:ring-[3px] focus-visible:ring-inset disabled:opacity-50',
-                      row.dragging ? 'cursor-grabbing' : 'cursor-grab',
-                    )}
-                  >
-                    <GripVerticalIcon aria-hidden className="size-[0.8rem]" />
-                  </button>
+                  {arrange.arranging && (
+                    <MoveCover
+                      label={`Déplacer « ${rule.labelPattern} », rang ${rule.rank + 1}`}
+                      aria-describedby={hintId}
+                      lifted={row.dragging}
+                      {...order.handleProps(rule.id)}
+                      className="disabled:cursor-default"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => onEdit(rule)}
                     aria-label={`${rule.rank + 1}. ${MATCH_TYPE_LABELS[rule.matchType]} « ${rule.labelPattern} » → ${category?.name ?? 'catégorie inconnue'}`}
-                    className="hover:bg-glass-fill focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pr-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+                    className="hover:bg-glass-fill focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pr-4 pl-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
                   >
                     <span
                       aria-hidden

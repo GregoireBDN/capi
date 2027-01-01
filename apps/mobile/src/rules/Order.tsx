@@ -12,7 +12,8 @@ import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
-import { moved, SortList } from '#/ui/SortList'
+import { KeyedSortList } from '#/ui/KeyedSortList'
+import { moved } from '#/ui/SortList'
 import { T } from '#/ui/T'
 
 const ROW = 64
@@ -20,7 +21,7 @@ const ROW = 64
 /**
  * « Ordre d’évaluation », folded at the end of the page (#299): the rules
  * in the order they are tried, each with its rank, its keyword and its
- * category. A row held by its grip goes elsewhere, which sets the fewest
+ * category. A row put elsewhere (the round key, then the rows tremble), which sets the fewest
  * priorities giving that order; then « Réappliquer toutes les règles ».
  */
 export function Order({
@@ -33,7 +34,7 @@ export function Order({
 }: {
   rules: readonly CategorizationRuleDto[]
   categories: readonly CategoryDto[]
-  /** An order or the rules are being saved: the grips wait. */
+  /** An order or the rules are being saved: the rows wait. */
   busy: boolean
   /** The rule ids in their new order. */
   onReorder: (ids: string[]) => void
@@ -57,7 +58,7 @@ export function Order({
       />
       {open && (
         <>
-          <SortList
+          <KeyedSortList
             items={rules}
             keyOf={(rule) => rule.id}
             nameOf={(rule) => `« ${rule.labelPattern} », rang ${rule.rank + 1}`}
@@ -69,7 +70,7 @@ export function Order({
             }
           >
             {(rule) => <Ranked rule={rule} categories={categories} />}
-          </SortList>
+          </KeyedSortList>
           <Button
             kind="quiet"
             icon={WandSparkles}
@@ -103,6 +104,7 @@ function Ranked({
       style={{
         flex: 1,
         gap: 10,
+        paddingLeft: 18,
         paddingRight: 16,
         flexDirection: 'row',
         alignItems: 'center',

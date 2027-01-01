@@ -25,7 +25,7 @@ appId: ${APP_ID}
     index: 1
 - tapOn: 'Personnaliser'
 - extendedWaitUntil:
-    visible: 'Maintenir pour déplacer'
+    visible: 'Enregistrer'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: tableau-1-personnaliser

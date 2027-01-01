@@ -3,7 +3,8 @@ import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
-import { moved, SortList } from '#/ui/SortList'
+import { KeyedSortList } from '#/ui/KeyedSortList'
+import { moved } from '#/ui/SortList'
 import { T } from '#/ui/T'
 import { EyeKey } from './EyeKey'
 
@@ -40,7 +41,7 @@ export function Choice({
   const shown = (id: string) => value === null || value.includes(id)
   const ordered = chosenFirst(items, value)
   return (
-    <SortList
+    <KeyedSortList
       items={ordered}
       keyOf={(item) => item.id}
       nameOf={(item) => item.name}
@@ -57,7 +58,7 @@ export function Choice({
             style={{
               flex: 1,
               gap: 12,
-              paddingLeft: sortable ? 4 : 12,
+              paddingLeft: 12,
               flexDirection: 'row',
               alignItems: 'center',
               opacity: shown(item.id) ? 1 : 0.45,
@@ -87,6 +88,6 @@ export function Choice({
           </View>
         </>
       )}
-    </SortList>
+    </KeyedSortList>
   )
 }

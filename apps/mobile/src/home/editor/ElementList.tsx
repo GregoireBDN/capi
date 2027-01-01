@@ -1,7 +1,7 @@
 import { ELEMENT_RULES, hasSettings, newElement } from '@capi/shared/dashboard'
 import type { ElementType } from '@capi/shared/dashboard'
 import { useQuery } from '@tanstack/react-query'
-import { GripVertical, Plus, RotateCcw, Settings } from 'lucide-react-native'
+import { Plus, RotateCcw, Settings } from 'lucide-react-native'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { accountDisc } from '#/lib/icons'
@@ -14,15 +14,16 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
 import { Row } from '#/ui/Row'
-import { moved, SortList } from '#/ui/SortList'
+import { KeyedSortList } from '#/ui/KeyedSortList'
+import { moved } from '#/ui/SortList'
 import { T } from '#/ui/T'
 import { ROW } from './Choice'
 import { EyeKey } from './EyeKey'
 import { ELEMENT_LOOKS } from './looks'
 
 /**
- * « Personnaliser »: one row per element in its order, held by its grip to
- * move it, an eye to show it, its accounts as small discs; ⚙ opens its
+ * « Personnaliser »: one row per element in its order (the round key makes
+ * the rows tremble and move), an eye to show it, its accounts as small discs; ⚙ opens its
  * settings. « Ajouter » lists the elements not placed, « Par défaut » brings
  * today's dashboard back.
  */
@@ -47,20 +48,7 @@ export function ElementList({
   const theme = useTheme()
   return (
     <>
-      <View
-        style={{
-          gap: 6,
-          paddingHorizontal: 5,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <GripVertical size={16} color={theme.muted} />
-        <T size={15.5} color={theme.muted}>
-          Maintenir pour déplacer
-        </T>
-      </View>
-      <SortList
+      <KeyedSortList
         items={draft}
         keyOf={(widget) => widget.type}
         nameOf={(widget) => ELEMENT_RULES[widget.type].name}
@@ -81,7 +69,7 @@ export function ElementList({
             onOpen={() => onOpen(widget.type)}
           />
         )}
-      </SortList>
+      </KeyedSortList>
       {missing.length > 0 && (
         <View style={{ gap: 9, marginTop: 6 }}>
           <T size={15.5} color={theme.muted} style={{ paddingHorizontal: 5 }}>
@@ -154,7 +142,7 @@ function ElementRow({
           flex: 1,
           alignSelf: 'stretch',
           gap: 12,
-          paddingLeft: 4,
+          paddingLeft: 12,
           flexDirection: 'row',
           alignItems: 'center',
           opacity: widget.hidden ? 0.45 : 1,
@@ -203,11 +191,7 @@ function ChosenAccounts({ ids }: { ids: string[] | null }) {
       style={{ flexDirection: 'row', gap: 4, overflow: 'hidden' }}
     >
       {accounts.map(({ id, type }) => (
-        <Disc
-          key={id}
-          size={18}
-          {...accountDisc(type, theme)}
-        />
+        <Disc key={id} size={18} {...accountDisc(type, theme)} />
       ))}
     </View>
   )
