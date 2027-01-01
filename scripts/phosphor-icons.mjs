@@ -16,8 +16,10 @@ const OUT = join(
 )
 
 const ICONS = [
+  'airplane-tilt',
   'arrows-clockwise',
   'bank',
+  'barbell',
   'bell',
   'bell-slash',
   'binoculars',
@@ -29,6 +31,7 @@ const ICONS = [
   'chart-line-down',
   'chart-line-up',
   'chart-pie-slice',
+  'check-fat',
   'clock',
   'currency-btc',
   'database',
@@ -53,11 +56,13 @@ const ICONS = [
   'list-checks',
   'list-magnifying-glass',
   'moon',
+  'music-notes-simple',
   'paper-plane-tilt',
   'password',
   'pencil-simple',
   'piggy-bank',
   'plant',
+  'play',
   'plugs-connected',
   'quotes',
   'receipt',
