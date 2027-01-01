@@ -1,7 +1,8 @@
 import { formatBasisPoints, tooMuch } from './envelopes'
+import { formatWholeEuros } from './money'
 
 /**
- * An account's envelopes (#428): « Libre »'s share, the split key, what to
+ * An account's envelopes (#428): the balance cut between them, the split key, what to
  * reduce when the balance is under its envelopes, a move between two of
  * them. The web and the phone read the same rules.
  */
@@ -17,13 +18,37 @@ export const KEY_EXAMPLE_CENTS = 30_000
 /** A tap on − / + takes 10 € more or less from an envelope. */
 export const REDUCE_STEP_CENTS = 1_000
 
-/** « Libre »'s share of the balance, 0 to 10 000 like the envelopes'. */
-export function freeShare(data: {
+/** An account's balance cut between its envelopes, « Libre » last. */
+interface BalanceSplit<T> {
+  envelopes: readonly T[]
   freeCents: number | null
-  balanceCents: number | null
-}): number | null {
-  if (data.freeCents === null || !data.balanceCents) return null
-  return Math.round((Math.max(0, data.freeCents) / data.balanceCents) * FULL_BP)
+}
+
+/**
+ * The one bar over an account's envelopes (the owner, 2027-01-01, in place
+ * of a bar on each row): a part per envelope holding something, then
+ * « Libre » (`null`), and its words for a reader. None while there is
+ * nothing to compare.
+ */
+export function balanceSplit<T extends { name: string; amountCents: number }>({
+  envelopes,
+  freeCents,
+}: BalanceSplit<T>): {
+  parts: { envelope: T | null; cents: number }[]
+  label: string
+} | null {
+  const held = envelopes
+    .filter((envelope) => envelope.amountCents > 0)
+    .map((envelope) => ({ envelope, cents: envelope.amountCents }))
+  if (held.length === 0 || freeCents === null) return null
+  const parts =
+    freeCents > 0 ? [...held, { envelope: null, cents: freeCents }] : held
+  return {
+    parts,
+    label: parts
+      .map((p) => `${p.envelope?.name ?? 'Libre'} ${formatWholeEuros(p.cents)}`)
+      .join(', '),
+  }
 }
 
 const total = (amounts: ReadonlyMap<string, number>) =>

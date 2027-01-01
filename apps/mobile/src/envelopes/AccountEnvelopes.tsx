@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { ArrowLeftRight, TriangleAlert, Wallet } from 'lucide-react-native'
 import { View } from 'react-native'
-import { freeShare, FULL_BP } from '@capi/shared/account-envelopes'
-import { formatBasisPoints } from '@capi/shared/envelopes'
+import { balanceSplit } from '@capi/shared/account-envelopes'
 import { formatCents } from '@capi/shared/money'
 import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -13,11 +12,11 @@ import { useTheme } from '#/lib/theme'
 import { AddPill } from '#/ui/AddPill'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
-import { Meter } from '#/ui/Meter'
 import { PalePill } from '#/ui/PalePill'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
+import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
 import { accountEnvelopesQuery } from './queries'
 
@@ -45,8 +44,8 @@ type Panel = '/deplacer' | '/reduire' | '/nouvelle-enveloppe'
 
 /**
  * An account's envelopes (#428; « E », the owner 2026-12-18), on its page:
- * the warning when the balance is under its envelopes, a card per envelope
- * with its share of the balance, « Libre » last, « Déplacer » and
+ * the warning when the balance is under its envelopes, the balance as one
+ * bar, a card per envelope with its amount, « Libre » last, « Déplacer » and
  * « Ajouter » beside the title as on the web. Nothing while the module is
  * off; an archived account only shows. The split key is a row of « Plus
  * d’informations » (`SplitKeyRow`, #1547).
@@ -97,7 +96,7 @@ export function AccountEnvelopes({
         >
           Enveloppes
         </SectionTitle>
-        <Shares data={data} />
+        <Amounts data={data} />
       </View>
     </>
   )
@@ -168,12 +167,28 @@ function Shortfall({
   )
 }
 
-/** A card per envelope with its share of the balance as a bar, « Libre » last. */
-function Shares({ data }: { data: AccountEnvelopesDto }) {
+/**
+ * The balance as one thick bar cut between the envelopes (the owner,
+ * 2027-01-01, in place of a bar on each row), then a card per envelope,
+ * « Libre » last: name and amount.
+ */
+function Amounts({ data }: { data: AccountEnvelopesDto }) {
   const theme = useTheme()
-  const free = data.envelopes.length > 0 ? freeShare(data) : null
+  const balance = balanceSplit(data)
   return (
     <>
+      {balance && (
+        <SplitBar
+          label={balance.label}
+          height={33}
+          parts={balance.parts.map(({ envelope, cents }) => ({
+            key: envelope?.envelopeId ?? 'free',
+            value: cents,
+            color: envelope ? (envelope.color ?? theme.primary) : theme.muted,
+            fill: envelope ? 'solid' : 'pale',
+          }))}
+        />
+      )}
       {data.envelopes.map((envelope) => (
         <Row
           key={envelope.envelopeId}
@@ -181,17 +196,6 @@ function Shares({ data }: { data: AccountEnvelopesDto }) {
           leading={<EnvelopeDisc envelope={envelope} />}
           title={envelope.name}
           amount={formatCents(envelope.amountCents)}
-          meter={
-            envelope.shareOfBalance !== null && (
-              <Meter
-                label={`${envelope.name} : part du solde`}
-                valueText={formatBasisPoints(envelope.shareOfBalance)}
-                value={envelope.shareOfBalance}
-                max={FULL_BP}
-                color={envelope.color ?? theme.primary}
-              />
-            )
-          }
           // No ›, as on the web: the amounts line up with « Libre »'s.
           picks
           onPress={() => {
@@ -205,17 +209,6 @@ function Shares({ data }: { data: AccountEnvelopesDto }) {
         leading={<FreeDisc />}
         title="Libre"
         amount={data.freeCents === null ? '—' : formatCents(data.freeCents)}
-        meter={
-          free !== null && (
-            <Meter
-              label="Libre : part du solde"
-              valueText={formatBasisPoints(free)}
-              value={free}
-              max={FULL_BP}
-              color={theme.muted}
-            />
-          )
-        }
       />
     </>
   )

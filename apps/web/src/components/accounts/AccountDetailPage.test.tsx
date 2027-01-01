@@ -1147,6 +1147,12 @@ describe('AccountDetailPage', () => {
       expect(text((await detailRow('Clé de répartition')).textContent)).toBe(
         'Clé de répartition20 % mis de côté',
       )
+      // One bar for the whole balance, none on the rows.
+      const section = screen.getByRole('region', { name: 'Enveloppes' })
+      expect(
+        text(within(section).getByRole('img').getAttribute('aria-label')),
+      ).toBe('Vacances 100 €, Libre 1 443 €')
+      expect(within(section).queryByRole('meter')).toBeNull()
       const names = screen
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent)

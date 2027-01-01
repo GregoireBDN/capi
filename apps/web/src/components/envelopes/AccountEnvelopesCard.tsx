@@ -1,4 +1,4 @@
-import { Button, cn, Meter, Skeleton } from '@capi/ui'
+import { Button, cn, Skeleton, SplitBar } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftRightIcon, TriangleAlertIcon } from 'lucide-react'
@@ -9,8 +9,7 @@ import { formatCents } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
 import { EnvelopeAvatar, FreeAvatar } from './EnvelopeAvatar'
-import { freeShare } from '@capi/shared/account-envelopes'
-import { formatBasisPoints } from '@capi/shared/envelopes'
+import { balanceSplit } from '@capi/shared/account-envelopes'
 import { envelopeColor, FREE_COLOR } from './colors'
 import { MoveSheet } from './MoveSheet'
 import { accountEnvelopesQuery } from './queries'
@@ -79,6 +78,7 @@ function AccountEnvelopesCard({
   if (split.isError) return null
   const data = split.data
   const envelopes = data.envelopes
+  const balance = balanceSplit(data)
 
   return (
     <>
@@ -89,8 +89,9 @@ function AccountEnvelopesCard({
         />
       )}
 
-      {/* One card per envelope, « Libre » the last, each with its share
-          of the balance as a bar (the owner, 2026-12-18: « une carte par
+      {/* One thick bar for the whole balance, none on the rows (the owner,
+          2027-01-01: « une progress bar commune », « épaisse »), then one
+          card per envelope, « Libre » the last (2026-12-18: « une carte par
           élément », « Nouvelle enveloppe, c'est un bouton »). */}
       <section
         aria-labelledby={`envelopes-${accountId}`}
@@ -118,6 +119,18 @@ function AccountEnvelopesCard({
             )
           }
         />
+        {balance && (
+          <SplitBar
+            label={balance.label}
+            className="mb-2 h-6"
+            parts={balance.parts.map(({ envelope, cents }) => ({
+              key: envelope?.envelopeId ?? 'free',
+              value: cents,
+              color: envelope ? envelopeColor(envelope) : FREE_COLOR,
+              fill: envelope ? 'solid' : 'pale',
+            }))}
+          />
+        )}
         <ul className="space-y-2" aria-label="Répartition du solde">
           {envelopes.map((e) => (
             <li key={e.envelopeId}>
@@ -128,23 +141,13 @@ function AccountEnvelopesCard({
               >
                 {/* No disc on the narrowest phones: the name keeps its room. */}
                 <EnvelopeAvatar envelope={e} className="max-[360px]:hidden" />
-                <ShareLine
-                  name={e.name}
-                  cents={e.amountCents}
-                  share={e.shareOfBalance}
-                  color={envelopeColor(e)}
-                />
+                <AmountLine name={e.name} cents={e.amountCents} />
               </Link>
             </li>
           ))}
           <li className="card-surface flex min-h-16 items-center gap-3 rounded-card px-3 py-2.5">
             <FreeAvatar className="max-[360px]:hidden" />
-            <ShareLine
-              name="Libre"
-              cents={data.freeCents}
-              share={envelopes.length > 0 ? freeShare(data) : null}
-              color={FREE_COLOR}
-            />
+            <AmountLine name="Libre" cents={data.freeCents} />
           </li>
         </ul>
       </section>
@@ -172,45 +175,21 @@ function AccountEnvelopesCard({
   )
 }
 
-/** A card's name and amount on a line, its share of the balance as a bar under both, as in the app. */
-function ShareLine({
-  name,
-  cents,
-  share,
-  color,
-}: {
-  name: string
-  cents: number | null
-  /** In basis points; no bar without it. */
-  share: number | null
-  color: string
-}) {
+/** A card's name and amount on a line; the one bar is over the list. */
+function AmountLine({ name, cents }: { name: string; cents: number | null }) {
   return (
-    <span className="min-w-0 flex-1">
-      <span className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="line-clamp-2 min-w-0 leading-tight font-medium break-normal">
-          {name}
-        </span>
-        <span
-          className={cn(
-            'shrink-0 font-semibold whitespace-nowrap tabular-nums',
-            cents !== null && cents < 0 && 'text-chart-delta-bad',
-          )}
-        >
-          {cents === null ? '—' : formatCents(cents)}
-        </span>
+    <span className="flex min-w-0 flex-1 items-baseline justify-between gap-2 text-sm">
+      <span className="line-clamp-2 min-w-0 leading-tight font-medium break-normal">
+        {name}
       </span>
-      {share !== null && (
-        <Meter
-          label={`${name} : part du solde`}
-          valueText={formatBasisPoints(share)}
-          value={share}
-          max={10000}
-          track="glass"
-          color={color}
-          className="mt-1.5"
-        />
-      )}
+      <span
+        className={cn(
+          'shrink-0 font-semibold whitespace-nowrap tabular-nums',
+          cents !== null && cents < 0 && 'text-chart-delta-bad',
+        )}
+      >
+        {cents === null ? '—' : formatCents(cents)}
+      </span>
     </span>
   )
 }
