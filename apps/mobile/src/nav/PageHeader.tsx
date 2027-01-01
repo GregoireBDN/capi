@@ -1,3 +1,4 @@
+import { PAGE_TILE_CORNER } from '@capi/shared/page-tile'
 import type { ReactNode } from 'react'
 import { useContext } from 'react'
 import { View } from 'react-native'
@@ -7,6 +8,7 @@ import { T } from '#/ui/T'
 import { HeadSlot, usePinned } from './head-slot'
 import { BackTile, HeadBar } from './HeadBar'
 import { WholeWords } from './HeadTitle'
+import { TILE } from './head-places'
 import type { HeadBack, HeadGroup } from './HeadBar'
 import {
   DiscreetKey,
@@ -14,8 +16,6 @@ import {
   SettingsKey,
   useHasSettingsKey,
 } from './HeadKeys'
-
-const TILE = 54
 
 /**
  * The top of every page: its picture, its name, at most a few words, and the
@@ -33,6 +33,7 @@ export function PageHeader({
   picture,
   back,
   bare = false,
+  noFigure,
 }: {
   title: string
   subtitle?: string
@@ -43,7 +44,10 @@ export function PageHeader({
    */
   group?: HeadGroup
   icon?: IconType
-  /** The tile's colour: an envelope's own. The primary without one. */
+  /**
+   * The tile's colour: an envelope's own, an account's type's. The primary
+   * without one.
+   */
   color?: string
   /** Instead of the icon's tile: the home screen's calendar. */
   picture?: ReactNode
@@ -51,6 +55,11 @@ export function PageHeader({
   back?: HeadBack
   /** Its picture and its name alone: a page over the whole app. */
   bare?: boolean
+  /**
+   * The page's figure never joins the folded header: an account's (the
+   * owner, 2027-01-01, « pas besoin du montant »).
+   */
+  noFigure?: boolean
 }) {
   const settings = useHasSettingsKey()
   const held = useContext(HeadSlot) !== null
@@ -66,6 +75,7 @@ export function PageHeader({
       words={picture ? undefined : subtitle}
       group={group}
       back={back}
+      noFigure={noFigure}
     />,
   )
   usePinned('tabs', group?.tabs ?? null)
@@ -106,7 +116,7 @@ function PageTile({ icon: Icon, color }: { icon: IconType; color?: string }) {
       style={{
         width: TILE,
         height: TILE,
-        borderRadius: 17,
+        borderRadius: TILE * PAGE_TILE_CORNER,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: tone,

@@ -869,8 +869,9 @@ html[data-feedback-shot]::view-transition-new(root) {
     --head-search: 0px;
     --head-more: 0px;
   }
-  /* So does the magnifier the page's own field becomes. */
-  [data-app-shell]:has([data-page-header][data-field]) {
+  /* So does the magnifier the page's own field becomes, and an account's
+     whole name. */
+  [data-app-shell]:has([data-page-header]:is([data-field], [data-no-figure])) {
     --head-more: 0px;
   }
 
@@ -979,6 +980,25 @@ html[data-feedback-shot]::view-transition-new(root) {
       [data-page-actions]:not(:empty)
     )
     :is([data-head-key='eye'], [data-head-key='settings']) {
+    translate: calc(var(--fold) * var(--head-key));
+    transition: none;
+  }
+
+  /* An account's page says no figure there: « ⋮ » alone leaves, the keys
+     close up, and its name is whole. */
+  [data-page-folded]:has([data-page-header][data-no-figure])
+    [data-page-actions] {
+    opacity: calc(1 - var(--fold) * 2.5);
+    transition: none;
+  }
+  [data-page-folded='done']:has([data-page-header][data-no-figure])
+    [data-page-actions] {
+    visibility: hidden;
+  }
+  [data-page-folded]:has([data-page-header][data-no-figure]):has(
+      [data-page-actions]:not(:empty)
+    )
+    [data-head-key] {
     translate: calc(var(--fold) * var(--head-key));
     transition: none;
   }
