@@ -65,13 +65,13 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Ajouter un titre'
 - extendedWaitUntil:
-    visible: 'TotalEnergies'
+    visible: 'TotalEnergies.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: placement-3-chercher-un-titre
-- tapOn: 'TotalEnergies'
+- tapOn: 'TotalEnergies.*'
 - extendedWaitUntil:
-    visible: 'Quantité, TotalEnergies'
+    visible: 'Quantité'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: placement-4-combien

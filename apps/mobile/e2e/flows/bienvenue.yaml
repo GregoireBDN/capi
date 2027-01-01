@@ -180,13 +180,13 @@ appId: ${APP_ID}
 - takeScreenshot: bienvenue-4-tu-as
 - tapOn: 'PEA'
 - extendedWaitUntil:
-    visible: 'Les plus courants'
+    visible: 'Air Liquide.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-5-chercher-un-titre
-- tapOn: 'Air Liquide'
+- tapOn: 'Air Liquide.*'
 - extendedWaitUntil:
-    visible: 'Quantité, Air Liquide'
+    visible: 'Quantité'
     timeout: 30000
 - inputText: '12'
 - tapOn: 'Prix d’un titre'

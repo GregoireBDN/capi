@@ -76,7 +76,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await page.getByRole('button', { name: 'PEA' }).click()
   await page.getByRole('searchbox').fill('air liquide')
   await page.getByRole('button', { name: /Air Liquide/ }).click()
-  await page.getByLabel('Quantité, Air Liquide').fill('12')
+  await page.getByLabel('Quantité', { exact: true }).fill('12')
   await page.getByLabel('Prix d’un titre').fill('100')
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
   await expect(
