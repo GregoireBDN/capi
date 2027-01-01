@@ -41,15 +41,7 @@ beforeEach(() => {
 describe('PriceSheet', () => {
   it('keeps every decimal of the price, as exact text', async () => {
     const user = userEvent.setup()
-    show(
-      <PriceSheet
-        open
-        onOpenChange={vi.fn()}
-        line={LINE}
-        color="var(--chart-1)"
-        today={TODAY}
-      />,
-    )
+    show(<PriceSheet open onOpenChange={vi.fn()} line={LINE} today={TODAY} />)
     const price = screen.getByLabelText('Prix d’un titre')
     expect(price).toHaveValue('498,321234')
     expect(
@@ -74,15 +66,7 @@ describe('PriceSheet', () => {
 
   it.each(['0', 'abc', '1,2,3'])('refuses « %s »', async (typed) => {
     const user = userEvent.setup()
-    show(
-      <PriceSheet
-        open
-        onOpenChange={vi.fn()}
-        line={LINE}
-        color="var(--chart-1)"
-        today={TODAY}
-      />,
-    )
+    show(<PriceSheet open onOpenChange={vi.fn()} line={LINE} today={TODAY} />)
     const price = screen.getByLabelText('Prix d’un titre')
     await user.clear(price)
     await user.type(price, typed)

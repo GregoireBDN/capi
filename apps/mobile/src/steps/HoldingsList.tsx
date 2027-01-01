@@ -1,10 +1,10 @@
-import { Plus, Search, X } from 'lucide-react-native'
+import { ChevronRight, Search, X } from 'lucide-react-native'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { pale, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { TextInput } from '#/ui/covered'
 import { Press } from '#/ui/Press'
@@ -16,17 +16,17 @@ import { Key, Title } from './parts'
 /** One share, fund or coin of the list. */
 export interface Holding {
   id: string
-  /** What it is, in a disc of 40. */
+  /** Its logo, 44 wide. */
   badge: ReactNode
   name: string
-  /** How many, under its name: « 5 × 612,40 € ». */
+  /** Under its name: « AIR · Action », « 5 × 612,40 € ». */
   detail?: string
   /** What they are worth, at the end of the row. */
   amount?: string
 }
 
 export interface HoldingsSearch {
-  /** « Une action, un ETF… » */
+  /** « Nom, code ou ISIN » */
   placeholder: string
   typed: string
   onType: (typed: string) => void
@@ -48,7 +48,7 @@ interface HoldingsListProps {
   total?: { label: string; value: string } | null
   held: readonly Holding[]
   /** One already there, to correct it. */
-  onOpen: (id: string) => void
+  onOpen?: (id: string) => void
   search: HoldingsSearch
   /** Left out in a panel, whose way back is at its top. */
   onBack?: () => void
@@ -92,7 +92,11 @@ export function HoldingsList({
           ) : (
             <Card style={{ padding: 6 }}>
               {held.map((one) => (
-                <HoldingLine key={one.id} one={one} onSelect={onOpen}>
+                <HoldingLine
+                  key={one.id}
+                  one={one}
+                  onSelect={(id) => onOpen?.(id)}
+                >
                   {one.amount && (
                     <T weight={600} tabular>
                       {one.amount}
@@ -213,7 +217,6 @@ function Found({ search }: { search: HoldingsSearch }) {
   const theme = useTheme()
   const ink = useInk()
   const { found, waiting, failed, otherwise } = search
-  const typed = search.typed.trim() !== ''
   const said = failed
     ? 'Recherche impossible, réessaie'
     : found.length === 0 && !waiting
@@ -221,17 +224,6 @@ function Found({ search }: { search: HoldingsSearch }) {
       : null
   return (
     <View style={{ gap: 8 }}>
-      {!typed && found.length > 0 && (
-        <T
-          size={16}
-          weight={500}
-          color={ink.soft}
-          accessibilityRole="header"
-          style={{ marginLeft: 6 }}
-        >
-          Les plus courants
-        </T>
-      )}
       {said && (
         <T
           weight={500}
@@ -246,18 +238,7 @@ function Found({ search }: { search: HoldingsSearch }) {
         <Card style={{ padding: 6, opacity: waiting ? 0.7 : 1 }}>
           {found.map((one) => (
             <HoldingLine key={one.id} one={one} onSelect={search.onPick}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: pale(theme.primary, theme.card, theme),
-                }}
-              >
-                <Plus size={16} strokeWidth={2.5} color={theme.primary} />
-              </View>
+              <ChevronRight size={18} color={theme.muted} />
             </HoldingLine>
           ))}
         </Card>
@@ -303,7 +284,7 @@ function HoldingLine({
         onSelect(one.id)
       }}
       style={{
-        minHeight: 54,
+        minHeight: 64,
         borderRadius: 18,
         paddingVertical: 4,
         paddingHorizontal: 8,

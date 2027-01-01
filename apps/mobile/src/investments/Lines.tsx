@@ -1,5 +1,6 @@
 import { formatSignedRate, signedCents } from '@capi/shared/accounts'
 import { formatPrice, formatQuantity } from '@capi/shared/crypto-format'
+import { heldText } from '@capi/shared/holding'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import {
@@ -7,7 +8,6 @@ import {
   lineShare,
   linesStatus,
   shortName,
-  tickerOf,
 } from '@capi/shared/positions'
 import { Banknote, ListPlus, Pencil, Tag } from 'lucide-react-native'
 import { useState } from 'react'
@@ -15,62 +15,17 @@ import { View } from 'react-native'
 import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
 import { Fact, gainColor, Words } from '#/crypto/AssetCard'
 import { haptic } from '#/lib/haptics'
-import { pale, useTheme } from '#/lib/theme'
-import type { Theme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { AddPill } from '#/ui/AddPill'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
-import { Meter } from '#/ui/Meter'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { openCash, openLine } from './open'
-
-/** The colour of the n-th line (largest first), like a chart's series. */
-export function lineColor(index: number, theme: Theme): string {
-  const series = [
-    theme.chart1,
-    theme.chart2,
-    theme.chart3,
-    theme.chart4,
-    theme.chart5,
-    theme.chart6,
-    theme.chart7,
-    theme.chart8,
-  ]
-  return series[index % series.length]
-}
-
-/** The line's ticker on a pale disc of its colour. */
-export function Ticker({
-  line,
-  color,
-}: {
-  line: Pick<PositionLineDto, 'ticker' | 'name'>
-  color: string
-}) {
-  const theme = useTheme()
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: pale(color, theme.card, theme),
-      }}
-    >
-      <T size={10.5} weight={700} color={color} allowFontScaling={false}>
-        {tickerOf(line)}
-      </T>
-    </View>
-  )
-}
+import { TitleBadge } from './TitleBadge'
 
 /** More figures once unfolded (#413), then the two keys that change it. */
 function LineDetails({
@@ -150,47 +105,53 @@ function LineDetails({
   )
 }
 
-/** One ETF with its own bar; a tap unfolds its cost, result and price. */
+/**
+ * One title, as in a broker's own list (#1955, the owner's « Comme un
+ * courtier »): its logo, how many at what price, its value and what it
+ * gained; a tap unfolds the rest.
+ */
 function LineRow({
   accountId,
   line,
-  index,
   data,
   writable,
 }: {
   accountId: string
   line: PositionLineDto
-  index: number
   data: PositionsDto
   writable: boolean
 }) {
   const theme = useTheme()
   const [open, setOpen] = useState(false)
+  const rate = lineRate(line)
   const total = data.totals.pricedValueCents
   const share =
     line.valueCents !== null ? lineShare(line.valueCents, total) : null
   return (
     <View>
       <Row
-        leading={<Ticker line={line} color={lineColor(index, theme)} />}
+        leading={<TitleBadge title={line} />}
         title={shortName(line.name)}
-        // A name, an amount, its own bar (#1340, the owner's « Nom,
-        // montant, barre »): the share, the result and the parts unfold.
-        meter={
-          line.valueCents !== null && total > 0 ? (
-            <Meter
-              value={line.valueCents}
-              max={total}
-              color={lineColor(index, theme)}
-            />
-          ) : undefined
-        }
+        subtitle={heldText(line.quantity, line.priceEur)}
         amount={
           line.valueCents === null
             ? 'Sans prix'
             : formatWholeEuros(line.valueCents)
         }
+        note={
+          rate !== null && (
+            <T
+              size={16.5}
+              tabular
+              numberOfLines={1}
+              color={gainColor(line.gainCents ?? 0, theme)}
+            >
+              {formatSignedRate(rate)}
+            </T>
+          )
+        }
         open={open}
+        picks
         onPress={() => {
           haptic.key()
           setOpen(!open)
@@ -210,12 +171,11 @@ function LineRow({
 }
 
 /**
- * « Titres » (#413, the owner's « A. Comme le Crypto »; a compte-titres
- * alike, #414): one row per ETF largest first, each with its own bar as
- * long as its share (#1340, « Une barre par ligne »: no chart and no legend
- * on top), the cash last. A row is a name, an amount in whole euros and
- * its bar (« Nom, montant, barre »); everything else unfolds. A row unfolds its figures and the
- * keys that change it; « Liquidités » opens its amount.
+ * « Titres » (#413, a compte-titres alike, #414; the owner's « Comme un
+ * courtier », #1955): one row per title, largest first, the cash last. A row
+ * has its logo, how many at what price, its value in whole euros and what it
+ * gained; it unfolds its figures and the keys that change it. « Liquidités »
+ * opens its amount.
  */
 export function Lines({
   accountId,
@@ -228,7 +188,6 @@ export function Lines({
 }) {
   const theme = useTheme()
   const empty = data.lines.length === 0 && data.cashCents === 0
-  const total = data.totals.pricedValueCents
   return (
     <View style={{ gap: 10 }}>
       <SectionTitle
@@ -258,29 +217,28 @@ export function Lines({
           </EmptyState>
         ) : (
           <>
-            {data.lines.map((line, index) => (
+            {data.lines.map((line) => (
               <LineRow
                 key={line.isin}
                 accountId={accountId}
                 line={line}
-                index={index}
                 data={data}
                 writable={writable}
               />
             ))}
             <Row
-              leading={<Disc icon={Banknote} color={theme.muted} />}
-              title="Liquidités"
-              meter={
-                total > 0 ? (
-                  <Meter
-                    value={data.cashCents}
-                    max={total}
-                    color={theme.chartOther}
-                  />
-                ) : undefined
+              leading={
+                <Disc
+                  icon={Banknote}
+                  color={theme.muted}
+                  size={44}
+                  style={{ borderRadius: 12 }}
+                />
               }
+              title="Liquidités"
+              subtitle="Pas encore placé"
               amount={formatWholeEuros(data.cashCents)}
+              picks
               onPress={writable ? () => openCash(accountId) : undefined}
             />
           </>

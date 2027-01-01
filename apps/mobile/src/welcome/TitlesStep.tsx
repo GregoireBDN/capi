@@ -1,10 +1,10 @@
-import { heldText, titlesWord } from '@capi/shared/holding'
 import { formatWholeEuros } from '@capi/shared/money'
 import { shortName } from '@capi/shared/positions'
 import {
   handTitle,
   handTitleErrors,
   handTitleStart,
+  titleCode,
   titleDraft,
   titleFigures,
 } from '@capi/shared/titles'
@@ -14,12 +14,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useAttempt } from '#/auth/use-attempt'
 import { positionsQuery, removeLine } from '#/investments/queries'
-import {
-  HandTitleFields,
-  TitleBadge,
-  TitleRows,
-} from '#/investments/TitleFields'
-import { useSecuritySearch } from '#/investments/use-security-search'
+import { TitleBadge } from '#/investments/TitleBadge'
+import { HandTitleFields, TitleRows } from '#/investments/TitleFields'
+import { heldTitle, useSecuritySearch } from '#/investments/use-security-search'
 import { haptic } from '#/lib/haptics'
 import { accountsQuery, refreshAll } from '#/lib/queries'
 import { HoldingAmount } from '#/steps/HoldingAmount'
@@ -60,10 +57,8 @@ export function TitlesStep({
   onDone: () => void
   onBack: () => void
 }) {
-  const [typed, setTyped] = useState('')
   const [draft, setDraft] = useState<TitleDraft | null>(null)
   const [byHand, setByHand] = useState(false)
-  const { found, waiting, failed } = useSecuritySearch(typed)
   const { accountId, lines, totalCents } = useHeld(kind)
   const name = WELCOME_KIND_NAMES[kind]
   /** The one chosen, with what is held of it already. */
@@ -74,6 +69,11 @@ export function TitlesStep({
         lines.find(({ isin }) => isin === title.isin),
       ),
     )
+  const { search, typed, clear } = useSecuritySearch({
+    placeholder: lines.length > 0 ? 'En ajouter un autre' : undefined,
+    onPick: open,
+    onByHand: () => setByHand(true),
+  })
   if (draft)
     return (
       <TitleAmount
@@ -85,7 +85,7 @@ export function TitlesStep({
         onDone={() => {
           setDraft(null)
           setByHand(false)
-          setTyped('')
+          clear()
         }}
         onBack={() => setDraft(null)}
       />
@@ -107,35 +107,9 @@ export function TitlesStep({
           ? { label: `Ton ${name}`, value: formatWholeEuros(totalCents) }
           : null
       }
-      held={lines.map((line) => ({
-        id: line.isin,
-        badge: <TitleBadge title={line} />,
-        name: shortName(line.name),
-        detail: heldText(line.quantity, line.priceEur),
-        amount:
-          line.valueCents === null
-            ? 'Sans prix'
-            : formatWholeEuros(line.valueCents),
-      }))}
+      held={lines.map(heldTitle)}
       onOpen={(isin) => open(lines.find((line) => line.isin === isin)!)}
-      search={{
-        placeholder:
-          lines.length > 0 ? 'En ajouter un autre' : 'Une action, un ETF…',
-        typed,
-        onType: setTyped,
-        found: found.map((title) => ({
-          id: title.isin,
-          badge: <TitleBadge title={title} />,
-          name: shortName(title.name),
-        })),
-        waiting,
-        failed,
-        onPick: (isin) => open(found.find((title) => title.isin === isin)!),
-        otherwise: {
-          label: 'Pas trouvé ? L’ajouter à la main',
-          onSelect: () => setByHand(true),
-        },
-      }}
+      search={search}
       onBack={onBack}
       onDone={onDone}
     />
@@ -175,9 +149,10 @@ function TitleAmount({
     }, 'Pas enregistré, réessaie')
   return (
     <HoldingAmount
-      badge={<TitleBadge title={title} big />}
+      badge={<TitleBadge title={title} size="head" />}
       name={shortName(title.name)}
-      unit={titlesWord(figures.quantity)}
+      detail={titleCode(title)}
+      worthCents={figures.totalCents}
       value={quantity}
       onChange={(next) => onChange({ ...draft, quantity: next })}
       addLabel={held ? 'Enregistrer' : 'Ajouter'}

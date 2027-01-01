@@ -8,6 +8,7 @@ import type { PositionLineDto } from '#/api/types.gen'
 import { LineForm } from '#/investments/LinePanel'
 import { PriceForm } from '#/investments/PricePanel'
 import { positionsQuery } from '#/investments/queries'
+import { accountsQuery } from '#/lib/queries'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
@@ -24,18 +25,18 @@ export default function Line() {
     on?: string
   }>()
   const positions = useQuery(positionsQuery(params.account))
+  const type = useQuery(accountsQuery).data?.find(
+    (account) => account.id === params.account,
+  )?.type
   // As it opened: once saved, the lines read again under the panel.
   const [kept, setKept] = useState<{
     line: PositionLineDto | null
-    index: number
     lines: PositionLineDto[]
   } | null>(null)
   if (positions.data && !kept) {
     const { lines } = positions.data
-    const index = lines.findIndex((line) => line.isin === params.isin)
     setKept({
-      line: lines.at(index === -1 ? lines.length : index) ?? null,
-      index,
+      line: lines.find((line) => line.isin === params.isin) ?? null,
       lines,
     })
   }
@@ -61,10 +62,11 @@ export default function Line() {
   return (
     <Sheet>
       {kept.line && params.on === 'price' ? (
-        <PriceForm line={kept.line} index={kept.index} today={currentDay()} />
+        <PriceForm line={kept.line} today={currentDay()} />
       ) : (
         <LineForm
           accountId={params.account}
+          kind={type === 'securities' ? type : 'brokerage'}
           line={kept.line ?? undefined}
           lines={kept.lines}
         />

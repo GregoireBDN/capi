@@ -5,6 +5,7 @@ import {
   handTitleStart,
   priceInput,
   titleBody,
+  titleCode,
   titleDraft,
   titleFigures,
 } from './titles'
@@ -13,6 +14,7 @@ const world = {
   isin: 'ZZ00MSCIWD03',
   name: 'ETF Monde fictif',
   ticker: 'MND',
+  kind: 'etf' as const,
   priceEur: '612.4',
 }
 
@@ -49,8 +51,26 @@ describe('a title being added (#1955)', () => {
     })
     expect(titleFigures({ ...draft, quantity: '5' })).toMatchObject({
       totalCents: 306_200,
+      gain: null,
       ready: true,
     })
+  })
+
+  it('tells what was won or lost once what was paid is typed', () => {
+    const draft = { ...titleDraft(world), quantity: '5' }
+    const gained = (paid: string) => titleFigures({ ...draft, paid }).gain
+    expect(gained('600')).toMatchObject({ cents: 6200 })
+    expect(gained('600')?.text).toMatch(/^\+62,00\s€ · \+2,1\s%$/u)
+    expect(gained('700')?.text).toMatch(/^-438,00\s€ · -12,5\s%$/u)
+    // Received for free: no rate over nothing.
+    expect(gained('0')?.text).toMatch(/^\+3\s062,00\s€$/u)
+    expect(gained('12,3,4')).toBeNull()
+  })
+
+  it('says what it is under its name', () => {
+    expect(titleCode(world)).toBe('MND · ETF')
+    expect(titleCode({ ...world, ticker: null, kind: 'share' })).toBe('Action')
+    expect(titleCode({ ...world, ticker: null, kind: null })).toBe(world.isin)
   })
 
   it('can be kept without a price, never with half of one', () => {
@@ -102,6 +122,7 @@ describe('a title being added (#1955)', () => {
       isin: world.isin,
       name: 'Fonds fictif',
       ticker: null,
+      kind: null,
       priceEur: null,
     })
   })

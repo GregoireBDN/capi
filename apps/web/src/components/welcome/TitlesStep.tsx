@@ -1,11 +1,11 @@
-import { heldText, titlesWord } from '@capi/shared/holding'
 import { formatWholeEuros } from '@capi/shared/money'
 import { shortName } from '@capi/shared/positions'
-import { titleDraft, titleFigures } from '@capi/shared/titles'
+import { titleCode, titleDraft, titleFigures } from '@capi/shared/titles'
 import type { Title, TitleDraft } from '@capi/shared/titles'
 import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
 import { useState } from 'react'
 import {
+  heldTitle,
   TitleBadge,
   TitleRows,
   useSecuritySearch,
@@ -29,10 +29,8 @@ export function TitlesStep({
   onDone: () => void
   onBack: () => void
 }) {
-  const [typed, setTyped] = useState('')
   const [draft, setDraft] = useState<TitleDraft | null>(null)
   const [byHand, setByHand] = useState(false)
-  const search = useSecuritySearch(typed)
   const { lines, totalCents, keep, drop } = useTitles(kind)
   const name = WELCOME_KIND_NAMES[kind]
   /** The one chosen, with what is held of it already. */
@@ -41,10 +39,15 @@ export function TitlesStep({
     keep.reset()
     setDraft(titleDraft(title, line))
   }
+  const { search, typed, clear } = useSecuritySearch({
+    placeholder: lines.length > 0 ? 'En ajouter un autre' : undefined,
+    onPick: open,
+    onByHand: () => setByHand(true),
+  })
   const close = () => {
     setDraft(null)
     setByHand(false)
-    setTyped('')
+    clear()
   }
 
   if (draft) {
@@ -71,7 +74,6 @@ export function TitlesStep({
       />
     )
   }
-  const { found, waiting, failed } = search
   return (
     <HoldingsList
       title="Tes titres"
@@ -81,35 +83,9 @@ export function TitlesStep({
           ? { label: `Ton ${name}`, value: formatWholeEuros(totalCents) }
           : null
       }
-      held={lines.map((line) => ({
-        id: line.isin,
-        badge: <TitleBadge title={line} />,
-        name: shortName(line.name),
-        detail: heldText(line.quantity, line.priceEur),
-        amount:
-          line.valueCents === null
-            ? 'Sans prix'
-            : formatWholeEuros(line.valueCents),
-      }))}
+      held={lines.map(heldTitle)}
       onOpen={(isin) => open(lines.find((line) => line.isin === isin)!)}
-      search={{
-        placeholder:
-          lines.length > 0 ? 'En ajouter un autre' : 'Une action, un ETF…',
-        typed,
-        onType: setTyped,
-        found: found.map((title) => ({
-          id: title.isin,
-          badge: <TitleBadge title={title} />,
-          name: shortName(title.name),
-        })),
-        waiting,
-        failed,
-        onPick: (isin) => open(found.find((title) => title.isin === isin)!),
-        otherwise: {
-          label: 'Pas trouvé ? L’ajouter à la main',
-          onSelect: () => setByHand(true),
-        },
-      }}
+      search={search}
       onBack={onBack}
       onDone={onDone}
     />
@@ -141,9 +117,10 @@ function TitleAmount({
   const figures = titleFigures(draft)
   return (
     <HoldingAmount
-      badge={<TitleBadge title={title} big />}
+      badge={<TitleBadge title={title} size="lg" />}
       name={shortName(title.name)}
-      unit={titlesWord(figures.quantity)}
+      detail={titleCode(title)}
+      worthCents={figures.totalCents}
       value={quantity}
       onChange={(next) => onChange({ ...draft, quantity: next })}
       addLabel={held ? 'Enregistrer' : 'Ajouter'}

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { isValidIsin } from '../isin'
 import { CATALOGUE } from './catalogue.gen'
-import { commonSecurities, searchCatalogue, withTicker } from './catalogue'
+import {
+  commonSecurities,
+  kindOf,
+  searchCatalogue,
+  withTicker,
+} from './catalogue'
 import { COMMON, KNOWN } from './common'
 
 const lines = (list: string) => list.trim().split('\n')
@@ -9,8 +14,9 @@ const lines = (list: string) => list.trim().split('\n')
 describe('the list of securities (#1955)', () => {
   it('holds well-formed lines: a valid ISIN, a ticker or none, a name', () => {
     const wrong = [COMMON, KNOWN, CATALOGUE].flatMap(lines).filter((line) => {
-      const [isin, , name, ...rest] = line.split('|')
-      return !isValidIsin(isin) || !name?.trim() || rest.length > 0
+      const [isin, , name, kind = 'ETF', ...rest] = line.split('|')
+      const known = kind === 'ETF' && rest.length === 0
+      return !isValidIsin(isin) || !name?.trim() || !known
     })
     expect(wrong).toEqual([])
   })
@@ -65,6 +71,23 @@ describe('the list of securities (#1955)', () => {
     expect(searchCatalogue('zzzz', 5)).toEqual([])
     expect(searchCatalogue('  ', 5)).toEqual([])
     expect(searchCatalogue('a', 3)).toHaveLength(3)
+  })
+
+  it('tells a share from an ETF, and says nothing of one it has not', () => {
+    expect(kindOf('FR0000121014')).toBe('share')
+    expect(kindOf('FR001400U5Q4')).toBe('etf')
+    expect(kindOf('ZZ00MSCIWD03')).toBeNull()
+  })
+
+  it('marks by hand as an ETF what the register calls one', () => {
+    const kinds = new Map(
+      lines(CATALOGUE).map((line) => [line.split('|')[0], line.split('|')[3]]),
+    )
+    const wrong = [COMMON, KNOWN]
+      .flatMap(lines)
+      .map((line) => line.split('|'))
+      .filter(([isin, , , kind]) => kinds.get(isin) !== kind)
+    expect(wrong).toEqual([])
   })
 
   it('gives a security kept without a ticker the one of the list', () => {

@@ -14,4 +14,4 @@ export {
   removeLine,
   upsertLine,
 } from './queries'
-export { useSecuritySearch } from './use-security-search'
+export { heldTitle, useSecuritySearch } from './use-security-search'

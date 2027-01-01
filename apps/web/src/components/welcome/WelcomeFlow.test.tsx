@@ -528,6 +528,7 @@ describe('WelcomeFlow (#1536)', () => {
       isin: 'ZZ00MSCIWD03',
       name: 'ETF Monde (test)',
       ticker: 'MND',
+      kind: 'etf',
       priceEur: null as string | null,
     }
     const accounts = [
@@ -561,7 +562,7 @@ describe('WelcomeFlow (#1536)', () => {
     api.accountsControllerCreate.mockClear()
 
     await pick('PEA')
-    expect(await screen.findByText('Les plus courants')).toBeInTheDocument()
+    expect(await screen.findByText('MND · ETF')).toBeInTheDocument()
     expect(screen.queryByLabelText('Valeur, PEA')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continuer' })).toBeDisabled()
     await userEvent.click(
@@ -570,9 +571,9 @@ describe('WelcomeFlow (#1536)', () => {
     // Nothing is made before a title is kept.
     expect(api.accountsControllerCreate).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled()
-    await userEvent.type(screen.getByLabelText('Quantité, ETF Monde'), '5')
+    await userEvent.type(screen.getByLabelText('Quantité'), '5')
     await userEvent.type(screen.getByLabelText('Prix d’un titre'), '612,40')
-    expect(screen.getByText(/^3\s062,00\s€$/)).toBeInTheDocument()
+    expect(screen.getByText(/^3\s062\s€$/)).toBeInTheDocument()
 
     // A title refused: the account already made is used by the next try.
     api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-5' }))
@@ -625,13 +626,13 @@ describe('WelcomeFlow (#1536)', () => {
 
     // Touched again, it is corrected or taken off.
     await userEvent.click(line)
-    expect(screen.getByLabelText('Quantité, ETF Monde')).toHaveValue('5')
+    expect(screen.getByLabelText('Quantité')).toHaveValue('5')
     api.positionsControllerRemoveLine.mockImplementation(() => {
       held.pop()
       return Promise.resolve(ok(undefined))
     })
     await pick('Retirer')
-    expect(await screen.findByText('Les plus courants')).toBeInTheDocument()
+    expect(await screen.findByText('MND · ETF')).toBeInTheDocument()
     expect(api.positionsControllerRemoveLine).toHaveBeenCalledWith(
       expect.objectContaining({
         path: { id: 'account-5', isin: world.isin },

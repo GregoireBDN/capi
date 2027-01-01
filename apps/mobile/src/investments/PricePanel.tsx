@@ -1,12 +1,11 @@
 import { decimalToInput, formatPrice } from '@capi/shared/crypto-format'
 import { formatCalendarDate } from '@capi/shared/money'
 import { lastPriceFacts } from '@capi/shared/panel-facts'
-import { readPrice, shortName, tickerOf } from '@capi/shared/positions'
+import { readPrice, shortName } from '@capi/shared/positions'
 import { useState } from 'react'
 import { MoneyForm } from '#/amount/MoneyForm'
 import type { PositionLineDto } from '#/api/types.gen'
-import { useTheme } from '#/lib/theme'
-import { lineColor } from './Lines'
+import { titleBadge } from './TitleBadge'
 import { savePrice } from './queries'
 import { useSave } from './use-save'
 
@@ -16,15 +15,11 @@ import { useSave } from './use-save'
  */
 export function PriceForm({
   line,
-  index,
   today,
 }: {
   line: PositionLineDto
-  /** Its place among the account's lines: its colour. */
-  index: number
   today: string
 }) {
-  const theme = useTheme()
   const [text, setText] = useState(() =>
     line.priceEur ? decimalToInput(line.priceEur) : '',
   )
@@ -34,7 +29,7 @@ export function PriceForm({
   const name = shortName(line.name)
   return (
     <MoneyForm
-      badge={{ letters: tickerOf(line), color: lineColor(index, theme) }}
+      badge={titleBadge(line)}
       name={name}
       gesture="Prix d’un titre"
       facts={lastPriceFacts(line, today)}

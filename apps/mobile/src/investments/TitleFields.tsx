@@ -1,14 +1,8 @@
-import { typedQuantity } from '@capi/shared/holding'
-import { formatCents } from '@capi/shared/money'
-import { tickerOf } from '@capi/shared/positions'
-import { titleFigures } from '@capi/shared/titles'
 import type { HandTitleErrors, TitleDraft } from '@capi/shared/titles'
 import { ScanBarcode, Type } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { AmountField } from '#/add/AmountField'
-import { pale, useTheme } from '#/lib/theme'
-import { HOLDING_BADGE, HoldingRow } from '#/steps/HoldingAmount'
+import { HoldingField } from '#/steps/HoldingAmount'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
@@ -17,49 +11,8 @@ const NAME_MAX = 200
 const ISIN_MAX = 16
 
 /**
- * A share's or a fund's ticker in a round badge (#1955): pale in a list,
- * filled at the head of what is asked about it.
- */
-export function TitleBadge({
-  title,
-  big = false,
-}: {
-  title: { name: string; ticker: string | null }
-  big?: boolean
-}) {
-  const theme = useTheme()
-  const size = big ? HOLDING_BADGE : 40
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: big
-          ? theme.primary
-          : pale(theme.primary, theme.card, theme),
-      }}
-    >
-      <T
-        size={big ? 19 : 11}
-        weight={700}
-        color={big ? theme.onPrimary : theme.primary}
-        allowFontScaling={false}
-      >
-        {tickerOf(title)}
-      </T>
-    </View>
-  )
-}
-
-/**
- * Under how many of a title there are (#1955): the price of one, filled in
- * when Capi knows it, what was paid for one where it is asked, and all of
- * them together.
+ * After how many of a title there are (#1955): the price of one, filled in
+ * when Capi knows it, and what was paid for one where it is asked.
  */
 export function TitleRows({
   draft,
@@ -71,66 +24,23 @@ export function TitleRows({
   /** Asks what one was paid too, which gives the result. */
   withPaid?: boolean
 }) {
-  const { totalCents } = titleFigures(draft)
   return (
     <>
-      <PriceRow
+      <HoldingField
         label="Prix d’un titre"
+        unit="€"
         value={draft.price}
         onChange={(price) => onChange({ ...draft, price })}
       />
       {withPaid && (
-        <PriceRow
+        <HoldingField
           label="Payé par titre"
+          unit="€"
           value={draft.paid}
           onChange={(paid) => onChange({ ...draft, paid })}
         />
       )}
-      <HoldingRow label="En tout">
-        {totalCents === null ? '—' : formatCents(totalCents)}
-      </HoldingRow>
     </>
-  )
-}
-
-function PriceRow({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-}) {
-  const theme = useTheme()
-  return (
-    <HoldingRow label={label}>
-      <View
-        style={{
-          height: 44,
-          flexShrink: 1,
-          borderRadius: 14,
-          paddingHorizontal: 12,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 4,
-          backgroundColor: theme.control,
-        }}
-      >
-        <AmountField
-          label={label}
-          value={value}
-          onChange={onChange}
-          // Exact decimal text, as many decimals as the price has.
-          read={typedQuantity}
-          size={18}
-          color={value ? theme.foreground : theme.muted}
-        />
-        <T size={18} weight={600}>
-          €
-        </T>
-      </View>
-    </HoldingRow>
   )
 }
 

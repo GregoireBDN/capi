@@ -223,6 +223,7 @@ const positions: PositionsDto = {
       isin: 'ZZ00MSCIWD03',
       name: 'ETF Monde (test)',
       ticker: 'MOND',
+      kind: 'etf',
       quantity: '20',
       unitCostEur: '400',
       costCents: 800_000,
@@ -238,6 +239,7 @@ const positions: PositionsDto = {
       isin: 'ZZ00EMMKT008',
       name: 'ETF Émergents (test)',
       ticker: null,
+      kind: 'etf',
       quantity: '80',
       unitCostEur: null,
       costCents: null,
@@ -524,12 +526,9 @@ describe('AccountDetailPage', () => {
     const row = within(lines).getByRole('button', {
       name: /^ETF Monde \(test\)/,
     })
-    // A name, an amount and the line's own bar, nothing else (#1340): no
-    // chart above the rows, the share and the result unfold.
-    expect(text(row.textContent)).toBe('MONDETF Monde10 000 €')
-    expect(
-      within(row).getByRole('meter', { name: 'Part de la valeur' }),
-    ).toHaveAttribute('aria-valuetext', '80 %')
+    // As a broker's list (#1955): a letter in place of a logo it has not,
+    // how many at what price, the value and what it gained.
+    expect(text(row.textContent)).toBe('METF Monde20 × 500,00 €10 000 €+25 %')
     expect(within(lines).queryByRole('img')).not.toBeInTheDocument()
     expect(text(row.getAttribute('aria-label'))).toBe(
       'ETF Monde (test), 10 000,00 €, 20 titres, résultat +25 %',
@@ -659,6 +658,7 @@ describe('AccountDetailPage', () => {
           isin: 'ZZ00FICTIF15',
           name: 'ETF Europe (test)',
           ticker: 'EUR',
+          kind: 'etf',
           priceEur: '50.5',
           priceDay: '2026-11-05',
         },
@@ -680,19 +680,18 @@ describe('AccountDetailPage', () => {
       ),
     )
     await user.click(
-      await within(dialog).findByRole('button', { name: /ETF Europe/ }),
+      await within(dialog).findByRole('button', { name: /EUR · ETF/ }),
     )
     // Then one big figure, its price already there.
-    await user.type(
-      await within(dialog).findByLabelText('Quantité, ETF Europe'),
-      '12,5',
-    )
+    await user.type(await within(dialog).findByLabelText('Quantité'), '12,5')
     expect(within(dialog).getByLabelText('Prix d’un titre')).toHaveValue(
       '50,50',
     )
-    expect(text(dialog.textContent)).toContain('En tout631,25 €')
     await user.type(within(dialog).getByLabelText('Payé par titre'), '40,125')
-    await user.click(within(dialog).getByRole('button', { name: 'Ajouter' }))
+    expect(text(dialog.textContent)).toContain('Valeur631 €+129,69 € · +25,9 %')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Ajouter au PEA' }),
+    )
     await waitFor(() =>
       expect(api.positionsControllerUpsertLine).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -731,12 +730,11 @@ describe('AccountDetailPage', () => {
     await user.clear(code)
     await user.type(code, 'zz00 msciwd03')
     await user.click(next)
-    await user.type(
-      await within(dialog).findByLabelText('Quantité, Fonds fictif'),
-      '3',
-    )
+    await user.type(await within(dialog).findByLabelText('Quantité'), '3')
     await user.type(within(dialog).getByLabelText('Prix d’un titre'), '10')
-    await user.click(within(dialog).getByRole('button', { name: 'Ajouter' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Ajouter au PEA' }),
+    )
     await waitFor(() =>
       expect(api.positionsControllerUpsertLine).toHaveBeenCalledWith(
         expect.objectContaining({

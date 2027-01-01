@@ -133,13 +133,17 @@ async function main([mode, given]) {
   }))
   const lines = withoutTwins(kept)
     .sort((a, b) => b.names.size - a.names.size || (a.isin < b.isin ? -1 : 1))
-    .map(({ isin, name }) => `${isin}||${name}`)
+    .map(
+      ({ isin, name, cfi }) =>
+        `${isin}||${name}${cfi.startsWith('C') ? '|ETF' : ''}`,
+    )
   writeFileSync(
     join(root, OUT),
     `// Written by \`scripts/securities-catalogue.mjs\`: never by hand.
 
 /**
- * Shares and funds, one a line: \`ISIN|ticker|name\`, the most traded first.
+ * Shares and funds, one a line, the most traded first: \`ISIN|ticker|name\`,
+ * and \`ETF\` at the end for a fund.
  * Made from ESMA's FIRDS register of ${today}, names shortened (source: ESMA,
  * https://www.esma.europa.eu). ESMA does not endorse this publication and is
  * not liable for it.

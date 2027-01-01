@@ -7,6 +7,7 @@ import { securitiesTable } from '#/database/schema'
 import {
   type CatalogueEntry,
   commonSecurities,
+  kindOf,
   matchesSecurity,
   searchCatalogue,
 } from './catalogue/catalogue'
@@ -41,16 +42,16 @@ export class SecuritiesSearchService {
     const own = await namedSecurities(this.database.db)
     const names = new Map(own.map((security) => [security.isin, security]))
     const found: CatalogueEntry[] = [
-      ...own.filter((security) =>
-        typed.length === 0
-          ? false
-          : matchesSecurity(
-              typed,
-              foldForMatch(`${security.name} ${security.ticker ?? ''}`).split(
-                ' ',
-              ),
-              security.isin,
+      ...own.filter(
+        (security) =>
+          typed.length > 0 &&
+          matchesSecurity(
+            typed,
+            foldForMatch(`${security.name} ${security.ticker ?? ''}`).split(
+              ' ',
             ),
+            security.isin,
+          ),
       ),
       ...listed,
     ]
@@ -91,6 +92,7 @@ export class SecuritiesSearchService {
         isin,
         name,
         ticker,
+        kind: kindOf(isin),
         priceEur: price?.priceEur ?? null,
         priceDay: price?.day ?? null,
       }

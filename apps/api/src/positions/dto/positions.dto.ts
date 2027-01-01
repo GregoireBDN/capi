@@ -23,6 +23,7 @@ import {
   SECURITY_PRICE_SOURCES,
   type SecurityPriceSource,
 } from '#/database/schema/domain-enums'
+import { SECURITY_KINDS, type SecurityKind } from '../catalogue/catalogue'
 import { isValidIsin, normalizeIsin } from '../isin'
 
 /** Most lines one statement may hold. */
@@ -228,6 +229,13 @@ export class PositionLineDto {
 
   @ApiProperty({ type: String, nullable: true })
   ticker!: string | null
+
+  @ApiProperty({
+    enum: SECURITY_KINDS,
+    nullable: true,
+    description: "What it is; null for one Capi's list does not have.",
+  })
+  kind!: SecurityKind | null
 
   @ApiProperty({ type: String, description: 'Exact decimal string.' })
   quantity!: string

@@ -65,6 +65,7 @@ describe.skipIf(!process.env.DATABASE_URL)('securities by name (#1955)', () => {
         isin: 'FR001400U5Q4',
         name: 'Amundi PEA Monde',
         ticker: 'DCAM',
+        kind: 'etf',
         priceEur: null,
         priceDay: null,
       })
@@ -82,6 +83,7 @@ describe.skipIf(!process.env.DATABASE_URL)('securities by name (#1955)', () => {
           isin: OWN,
           name: 'Fonds du Monde fictif',
           ticker: null,
+          kind: null,
           priceEur: '12.5',
           priceDay: '2026-11-05',
         })

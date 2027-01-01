@@ -1,14 +1,11 @@
-import { formatCents } from '@capi/shared/money'
-import { titleFigures } from '@capi/shared/titles'
 import type { HandTitleErrors, TitleDraft } from '@capi/shared/titles'
 import { FieldError, Input, Label } from '@capi/ui'
 import { useId } from 'react'
-import { HoldingRow } from '#/components/steps'
+import { HoldingField } from '#/components/steps'
 
 /**
- * Under how many of a title there are (#1955): the price of one, filled in
- * when Capi knows it, what was paid for one where it is asked, and all of
- * them together.
+ * After how many of a title there are (#1955): the price of one, filled in
+ * when Capi knows it, and what was paid for one where it is asked.
  */
 export function TitleRows({
   draft,
@@ -20,54 +17,25 @@ export function TitleRows({
   /** Asks what one was paid too, which gives the result. */
   withPaid?: boolean
 }) {
-  const { totalCents } = titleFigures(draft)
   return (
     <>
-      <PriceRow
+      <HoldingField
         label="Prix d’un titre"
+        placeholder="0,00"
+        unit="€"
         value={draft.price}
         onChange={(price) => onChange({ ...draft, price })}
       />
       {withPaid && (
-        <PriceRow
+        <HoldingField
           label="Payé par titre"
+          placeholder="0,00"
+          unit="€"
           value={draft.paid}
           onChange={(paid) => onChange({ ...draft, paid })}
         />
       )}
-      <HoldingRow label="En tout">
-        {totalCents === null ? '—' : formatCents(totalCents)}
-      </HoldingRow>
     </>
-  )
-}
-
-function PriceRow({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-}) {
-  const id = useId()
-  return (
-    <HoldingRow label={label} htmlFor={id}>
-      <span className="field-fill inline-flex h-[44px] max-w-full items-center gap-1 rounded-[14px] px-3">
-        <input
-          id={id}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0,00"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          style={{ width: `${Math.max(value.length, 4)}ch` }}
-          className="placeholder:text-muted-foreground max-w-[9ch] min-w-0 bg-transparent text-right text-[17px] outline-none"
-        />
-        <span aria-hidden>€</span>
-      </span>
-    </HoldingRow>
   )
 }
 

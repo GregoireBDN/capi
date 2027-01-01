@@ -1,6 +1,7 @@
 import { badgeSpot, WIDE_WALK } from '@capi/shared/badge-walk'
 import { Check, Pencil } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import Animated, {
   Easing,
@@ -13,10 +14,12 @@ import { mix, useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 
-/** What a panel is about: an icon, or a line's ticker, on its own colour. */
+/** What a panel is about: an icon or letters on its own colour, or a logo. */
 export interface MoneyBadge {
   icon?: LucideIcon
   letters?: string
+  /** Drawn in their place, as wide as asked: a title's logo. */
+  picture?: (size: number) => ReactNode
   color: string
 }
 
@@ -52,7 +55,8 @@ const DISC = {
   justifyContent: 'center',
 } as const
 
-function Glyph({ icon: Icon, letters, color }: MoneyBadge) {
+function Glyph({ icon: Icon, letters, picture, color }: MoneyBadge) {
+  if (picture) return picture(BADGE)
   if (Icon)
     return (
       flagFill(Icon, BADGE) ?? (

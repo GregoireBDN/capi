@@ -134,11 +134,14 @@ export function fundName({ names }) {
   const written = [...names.values()]
   const whole = written.filter(isWholeFundName)
   const name = mostWritten(whole.length > 0 ? whole : written)
-  // Every one of them is a UCITS fund; what it does with its income is said
-  // without brackets, which the rows leave out.
+  // Every one of them is a UCITS fund and an ETF, which the rows say under
+  // the name; what it does with its income is said without brackets, which
+  // the rows leave out.
   const short = name
     .replace(/\s*\bUCITS\b\s*/gi, ' ')
     .replace(/\s*\bCMN (?:Class|Series) ETF\b/gi, '')
+    .replace(/\s*\bETFs?\b(?! Securities)/gi, ' ')
+    .replace(/^(?:SS|State Street) SPDR\b/i, 'SPDR')
     .replace(/\((Acc|Dist|Dis|Inc|C|D)\)/gi, '$1')
     .replace(/\s+/g, ' ')
     .trim()

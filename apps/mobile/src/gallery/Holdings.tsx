@@ -1,9 +1,10 @@
-import { heldText, titlesWord } from '@capi/shared/holding'
+import { heldText } from '@capi/shared/holding'
 import { formatWholeEuros } from '@capi/shared/money'
-import { titleDraft, titleFigures } from '@capi/shared/titles'
+import { titleCode, titleDraft, titleFigures } from '@capi/shared/titles'
 import type { Title } from '@capi/shared/titles'
 import { useState } from 'react'
-import { TitleBadge, TitleRows } from '#/investments/TitleFields'
+import { TitleBadge } from '#/investments/TitleBadge'
+import { TitleRows } from '#/investments/TitleFields'
 import { HoldingCard } from '#/steps/HoldingAmount'
 import { HoldingsList } from '#/steps/HoldingsList'
 import { BlueContext } from '#/steps/ink'
@@ -16,12 +17,14 @@ const TITLES: Title[] = [
     isin: 'ZZ00MSCIWD03',
     name: 'ETF Monde',
     ticker: 'MND',
+    kind: 'etf',
     priceEur: '612.40',
   },
   {
     isin: 'ZZ00EUROPE02',
     name: 'ETF Europe grandes entreprises',
     ticker: 'EUR',
+    kind: 'etf',
     priceEur: '48.25',
   },
 ]
@@ -41,11 +44,17 @@ export function Holdings() {
     ...titleDraft(TITLES[0]),
     quantity: '5',
   }))
+  const figures = titleFigures(draft)
   const search = {
     placeholder: 'En ajouter un autre',
     typed,
     onType: setTyped,
-    found: HELD.map(({ id, badge, name }) => ({ id, badge, name })),
+    found: TITLES.map((title) => ({
+      id: title.isin,
+      badge: <TitleBadge title={title} />,
+      name: title.name,
+      detail: titleCode(title),
+    })),
     waiting: false,
     failed: false,
     onPick: nothing,
@@ -60,14 +69,16 @@ export function Holdings() {
         <HoldingsList
           held={[]}
           onOpen={nothing}
-          search={{ ...search, placeholder: 'Une action, un ETF…' }}
+          search={{ ...search, placeholder: 'Nom, code ou ISIN' }}
         />
       </Shown>
       <Shown title="Combien">
         <HoldingCard
-          badge={<TitleBadge title={draft.title} big />}
+          badge={<TitleBadge title={draft.title} size="head" />}
           name={draft.title.name}
-          unit={titlesWord(titleFigures(draft).quantity)}
+          detail={titleCode(draft.title)}
+          worthCents={figures.totalCents}
+          gain={figures.gain}
           value={draft.quantity}
           onChange={(quantity) => setDraft({ ...draft, quantity })}
           autoFocus={false}

@@ -1,7 +1,8 @@
 // Written by `scripts/securities-catalogue.mjs`: never by hand.
 
 /**
- * Shares and funds, one a line: `ISIN|ticker|name`, the most traded first.
+ * Shares and funds, one a line, the most traded first: `ISIN|ticker|name`,
+ * and `ETF` at the end for a fund.
  * Made from ESMA's FIRDS register of 2026-12-26, names shortened (source: ESMA,
  * https://www.esma.europa.eu). ESMA does not endorse this publication and is
  * not liable for it.
@@ -37,7 +38,7 @@ DE000PAH0038||Porsche Automobil Holding préférentielle
 DE000ZAL1111||Zalando
 ES0113900J37||Banco Santander
 FI4000552500||Sampo
-FR0007054358||Amundi EURO STOXX 50 II ETF Acc
+FR0007054358||Amundi EURO STOXX 50 II Acc|ETF
 FR0010208488||Engie
 NL0000235190||Airbus
 NL0011821202||ING Groep
@@ -103,7 +104,7 @@ DE0005565204||Duerr
 DE0005659700||Eckert & Ziegler
 DE0005664809||Evotec
 DE0005773303||Fraport AG Ffm.Airport.Ser.AG
-DE0005933931||iShares Core DAX ETF DE
+DE0005933931||iShares Core DAX DE|ETF
 DE0006452907||Nemetschek
 DE0006602006||GEA Group
 DE0007664005||Volkswagen
@@ -218,7 +219,7 @@ FR0004056851||Valneva
 FR0004125920||Amundi
 FR0013326246||Unibail-Rodamco-Westfield
 FR0014003TT8||Dassault Systemes
-IE00B5BMR087||iShares Core S&P 500 ETF
+IE00B5BMR087||iShares Core S&P 500|ETF
 IT0000062072||Generali
 IT0000062957||Mediobanca
 IT0003153415||Snam
@@ -230,7 +231,7 @@ IT0005218380||Banco BPM
 IT0005508921||Bca Monte dei Paschi di Siena
 IT0005712671||Telecom Italia
 LU1250154413||ADLER Group
-LU1681047236||Amundi Core EURO STOXX 50 ETF EUR Acc
+LU1681047236||Amundi Core EURO STOXX 50 EUR Acc|ETF
 NL0000334118||ASM International
 NL0010773842||NN Group
 NL0012866412||BE Semiconductor Industries
@@ -256,7 +257,7 @@ BE0974320526||Umicore
 DE0005158703||Bechtle
 DE0005493092||Borussia Dortmund GmbH&Co.KGaA
 DE0005909006||Bilfinger
-DE0005933956||iShares Core EURO STOXX 50 ETF DE
+DE0005933956||iShares Core EURO STOXX 50 DE|ETF
 DE0006916604||Pfeiffer Vacuum Technology
 DE0007165607||Sartorius
 DE0007493991||Ströer
@@ -279,8 +280,8 @@ FI0009000277||Tieto
 FI0009005870||Konecranes
 FI4000603337||UPM-Kymmene
 FR0000054470||Ubisoft Entertain
-FR0010315770||Amundi MSCI World Swap II ETF Dist
-FR0010524777||Amundi MSCI New Energy ETF Dist
+FR0010315770||Amundi MSCI World Swap II Dist|ETF
+FR0010524777||Amundi MSCI New Energy Dist|ETF
 FR0013154002||Sartorius Sted BIO
 FR0014000MR3||Eurofins SCIENT.
 IT0001347308||Buzzi
@@ -289,15 +290,15 @@ IT0004810054||Unipol Assicurazioni
 IT0005366767||Nexi
 IT0005541336||Lottomatica Group
 LU0061462528||RTL Group
-LU0252633754||Amundi DAX II ETF Acc
-LU0274211480||Xtrackers DAX ETF
-LU0290358497||Xtrackers II EUR Overnight Rate Swap ETF
-LU0380865021||Xtrackers Euro Stoxx 50 ETF
-LU0490618542||Xtrackers S&P 500 Swap ETF
-LU0496786574||Amundi Core S&P 500 Swap ETF EUR Dist
-LU0908500753||Amundi Stoxx Europe 600 - ETF Acc
+LU0252633754||Amundi DAX II Acc|ETF
+LU0274211480||Xtrackers DAX|ETF
+LU0290358497||Xtrackers II EUR Overnight Rate Swap|ETF
+LU0380865021||Xtrackers Euro Stoxx 50|ETF
+LU0490618542||Xtrackers S&P 500 Swap|ETF
+LU0496786574||Amundi Core S&P 500 Swap EUR Dist|ETF
+LU0908500753||Amundi Stoxx Europe 600 - Acc|ETF
 LU1673108939||Aroundtown
-LU1681042609||Amundi MSCI Europe ESG Broad Transition - ETF DR - EUR C
+LU1681042609||Amundi MSCI Europe ESG Broad Transition - DR - EUR C|ETF
 LU2598331598||Tenaris
 NL0000009082||Kon. KPN
 NL0000395903||Wolters Kluwer
@@ -328,7 +329,7 @@ AT0000831706||Wienerberger
 AT0000969985||AT & S Austria Technologie & Systemtechnik
 BE0003717312||Sofina
 BE0974259880||D'Ieteren Group
-DE0002635307||iShares STOXX Europe 600 ETF (DE)
+DE0002635307||iShares STOXX Europe 600 (DE)|ETF
 DE0005470306||CTS Eventim
 DE0005493365||Hypoport
 DE0005772206||Fielmann Group
@@ -372,12 +373,12 @@ FR0000044448||Nexans
 FR0000050809||Sopra Steria Group
 FR0000130452||Eiffage
 FR0010221234||Eutelsat COMMUNIC.
-FR0010245514||Amundi Japan TOPIX II ETF EUR Dist
+FR0010245514||Amundi Japan TOPIX II EUR Dist|ETF
 FR0010307819||Legrand
-FR0010424143||Amundi EURO STOXX 50 Daily (-2x) Inverse ETF Acc
+FR0010424143||Amundi EURO STOXX 50 Daily (-2x) Inverse Acc|ETF
 FR0010451203||Rexel
 FR0010908533||Edenred
-FR0011550185||BNP Paribas Easy S&P 500 ETF EUR Capitalisation
+FR0011550185||BNP Paribas Easy S&P 500 EUR Capitalisation|ETF
 FR0011726835||Gaztransport Technigaz
 FR0012757854||Spie
 FR0013227113||Soitec
@@ -390,14 +391,14 @@ IT0003261697||Azimut Holding
 IT0005278236||Pirelli & C.
 IT0005495657||Saipem
 IT0005599938||Fincantieri
-LU0292106241||Xtrackers ShortDAX Daily Swap ETF
-LU0292107645||Xtrackers MSCI Emerging Markets Swap ETF
-LU0328475792||Xtrackers Stoxx Europe 600 ETF
-LU1681043599||Amundi MSCI World Swap ETF EUR Acc
-LU1681044480||Amundi MSCI EM Asia ETF - EUR
-LU1900066033||Amundi MSCI Semiconductors ESG ETF
-LU1900068161||Amundi MSCI AC Asia Ex Japan ETF
-LU1900068914||Amundi MSCI China ESG Selection Extra ETF Acc
+LU0292106241||Xtrackers ShortDAX Daily Swap|ETF
+LU0292107645||Xtrackers MSCI Emerging Markets Swap|ETF
+LU0328475792||Xtrackers Stoxx Europe 600|ETF
+LU1681043599||Amundi MSCI World Swap EUR Acc|ETF
+LU1681044480||Amundi MSCI EM Asia - EUR|ETF
+LU1900066033||Amundi MSCI Semiconductors ESG|ETF
+LU1900068161||Amundi MSCI AC Asia Ex Japan|ETF
+LU1900068914||Amundi MSCI China ESG Selection Extra Acc|ETF
 NL0000360618||SBM Offshore
 NL0000379121||Randstad
 NL0000852564||Aalberts
@@ -453,7 +454,7 @@ DE0005545503||1&1
 DE0005550636||Drägerwerk préférentielle
 DE0005677108||Elmos Semiconductor
 DE0005759807||init innov.in traffic syst.SE
-DE0005933923||iShares MDAX ETF DE
+DE0005933923||iShares MDAX DE|ETF
 DE0006083405||Hornbach Holding AG&Co.KGaA
 DE0006202005||Salzgitter
 DE0006292030||KSB préférentielle
@@ -499,18 +500,18 @@ FR0000064578||Covivio
 FR0000121220||Sodexo
 FR0000121964||Klépierre
 FR0000130403||Christian Dior
-FR0007056841||Amundi Dow Jones Industrial Average ETF Dist
-FR0010261198||Amundi MSCI Europe ETF Acc
+FR0007056841||Amundi Dow Jones Industrial Average Dist|ETF
+FR0010261198||Amundi MSCI Europe Acc|ETF
 FR0010313833||Arkema
-FR0010361683||Amundi MSCI India Swap ETF EUR Acc
-FR0010429068||Amundi MSCI Emerging Markets Swap II ETF EUR Acc
-FR0010468983||Amundi EURO STOXX 50 Daily (2x) Leveraged ETF Acc
-FR0010510800||Amundi EUR Overnight Return ETF-A
-FR0010527275||Amundi MSCI Water ETF Dist
-FR0010655712||Amundi Dax ETF
+FR0010361683||Amundi MSCI India Swap EUR Acc|ETF
+FR0010429068||Amundi MSCI Emerging Markets Swap II EUR Acc|ETF
+FR0010468983||Amundi EURO STOXX 50 Daily (2x) Leveraged Acc|ETF
+FR0010510800||Amundi EUR Overnight Return -A|ETF
+FR0010527275||Amundi MSCI Water Dist|ETF
+FR0010655712||Amundi Dax|ETF
 FR0010667147||Coface
-FR0010755611||Amundi ETF Leveraged MSCI Usa Daily ETF
-FR0010756114||Amundi MSCI World Ex EMU ETF Acc
+FR0010755611||Amundi Leveraged MSCI Usa Daily|ETF
+FR0010756114||Amundi MSCI World Ex EMU Acc|ETF
 FR0012333284||Abivax
 FR0013176526||Valéo
 FR0014005HJ9||OVH
@@ -528,29 +529,29 @@ IT0004764699||Brunello Cucinelli
 IT0005090300||Infrastrutture Wireless Italiane
 IT0005211237||Italgas
 IT0005282865||Reply
-LU0192223062||BNP Paribas Easy FTSE EPRA/NAREIT Eurozone Capped ETF QD Distribution
-LU0252634307||Lyxor Daily Levdax ETF
-LU0274210672||Xtrackers MSCI USA Swap ETF
-LU0274221281||Xtrackers Switzerland ETF
-LU0292106753||Xtrackers Euro Stoxx 50 Short Daily Swap ETF
-LU0322253229||Xtrackers S&P Global Infrastructure Swap ETF
-LU0478205379||Xtrackers II EUR Corporate Bond ETF
+LU0192223062||BNP Paribas Easy FTSE EPRA/NAREIT Eurozone Capped QD Distribution|ETF
+LU0252634307||Lyxor Daily Levdax|ETF
+LU0274210672||Xtrackers MSCI USA Swap|ETF
+LU0274221281||Xtrackers Switzerland|ETF
+LU0292106753||Xtrackers Euro Stoxx 50 Short Daily Swap|ETF
+LU0322253229||Xtrackers S&P Global Infrastructure Swap|ETF
+LU0478205379||Xtrackers II EUR Corporate Bond|ETF
 LU0775917882||Grand City Properties
-LU0959211243||Amundi Core S&P 500 Swap ETF EUR Hedged Dist
-LU1287023185||Amdi Euro Govnt Bond 7-10Y ETF
-LU1602144732||Amundi MSCI Japan ESG Broad Transition ETF EUR Acc
-LU1602144906||Amundi MSCI Pacific Ex Japan SRI Climate Paris Aligned - ETF DR - EUR C
-LU1650487413||Amundi Euro Government Bond 1-3Y ETF Acc
-LU1650489385||Amundi Euro Government Bond 10-15Y ETF Acc
-LU1681040223||Amundi Stoxx Europe 600 ESG ETF ACC
-LU1681043086||Amundi MSCI India Swap II ETF
-LU1681045024||Amundi ETF MSCI EM Latin AME
-LU1681045370||Amundi MSCI Emerging Markets Swap ETF EUR Acc
+LU0959211243||Amundi Core S&P 500 Swap EUR Hedged Dist|ETF
+LU1287023185||Amdi Euro Govnt Bond 7-10Y|ETF
+LU1602144732||Amundi MSCI Japan ESG Broad Transition EUR Acc|ETF
+LU1602144906||Amundi MSCI Pacific Ex Japan SRI Climate Paris Aligned - DR - EUR C|ETF
+LU1650487413||Amundi Euro Government Bond 1-3Y Acc|ETF
+LU1650489385||Amundi Euro Government Bond 10-15Y Acc|ETF
+LU1681040223||Amundi Stoxx Europe 600 ESG ACC|ETF
+LU1681043086||Amundi MSCI India Swap II|ETF
+LU1681045024||Amundi MSCI EM Latin AME|ETF
+LU1681045370||Amundi MSCI Emerging Markets Swap EUR Acc|ETF
 LU1704650164||Befesa
 LU1778762911||Spotify Technology
-LU1829218749||Amundi Bloomberg Equal-weight Commodity ex-Agriculture ETF Acc
-LU1900066975||Amundi MSCI Korea ETF Acc
-LU1900067601||Amundi MSCI Turkey ETF ETFS
+LU1829218749||Amundi Bloomberg Equal-weight Commodity ex-Agriculture Acc|ETF
+LU1900066975||Amundi MSCI Korea Acc|ETF
+LU1900067601||Amundi MSCI Turkey|ETF
 LU2010095458||Global Fashion Group
 LU2333563281||tonies
 NL0000888691||AMG Critical Materials
@@ -619,22 +620,22 @@ BMG671801022||Odfjell Drilling
 CA46016U1084||International Petroleum
 DE0005550602||Drägerwerk
 DE0005936124||OHB
-DE0006289309||iShares EURO STOXX Banks 30-15 ETF DE
-DE0006289382||iShares Dow Jones Global Titans 50 ETF (DE)
+DE0006289309||iShares EURO STOXX Banks 30-15 DE|ETF
+DE0006289382||iShares Dow Jones Global Titans 50 (DE)|ETF
 DE0007231334||Sixt préférentielle
 DE0007657231||Villeroy & Boch préférentielle
-DE000A0D8Q07||iShares EURO STOXX ETF DE
+DE000A0D8Q07||iShares EURO STOXX DE|ETF
 DE000A0ETBQ4||MBB
-DE000A0F5UK5||iShares STOXX Europe 600 Basic Resources ETF DE
-DE000A0H08M3||iShares STOXX Europe 600 Oil & Gas ETF DE
+DE000A0F5UK5||iShares STOXX Europe 600 Basic Resources DE|ETF
+DE000A0H08M3||iShares STOXX Europe 600 Oil & Gas DE|ETF
 DE000A1EWVY8||Formycon
 DE000A1MMCC8||Medios
 DE000A1TNUT7||Deutsche Beteiligungs
 DE000A2YN504||Knaus Tabbert
 DE000A40ESU3||Einhell Germany préférentielle
-DE000ETFL011||Deka DAX ETF
-DE000ETFL029||Deka EURO STOXX 50 ETF
-DE000ETFL375||Deka iBoxx EUR Liquid Corporates Diversified ETF
+DE000ETFL011||Deka DAX|ETF
+DE000ETFL029||Deka EURO STOXX 50|ETF
+DE000ETFL375||Deka iBoxx EUR Liquid Corporates Diversified|ETF
 DK0010311471||AL Sydbank
 DK0060055861||Chemometec
 DK0060083210||D/S Norden
@@ -669,11 +670,11 @@ FR0010259150||Ipsen
 FR0010282822||Vusion
 FR0010331421||Innate Pharma
 FR0010340141||ADP
-FR0010405431||Amundi MSCI Greece ETF Dist
+FR0010405431||Amundi MSCI Greece Dist|ETF
 FR0010417345||DBV technologies
 FR0010533075||Getlink
-FR0010717090||Amundi MSCI EMU High Dividend ETF Acc
-FR0010869495||Amundi ShortDAX Daily (-2x) Inverse ETF Acc
+FR0010717090||Amundi MSCI EMU High Dividend Acc|ETF
+FR0010869495||Amundi ShortDAX Daily (-2x) Inverse Acc|ETF
 FR0011341205||Nanobiotix
 FR0012435121||Elis
 FR0013258662||Ayvens
@@ -681,39 +682,39 @@ FR0013280286||bioMerieux
 FR0013447729||Verallia
 FR0013506730||Vallourec
 FR001400NLM4||emeis
-IE00B3BPCH51||Invesco Euro Cash 3 Months ETF
-IE00B4L5Y983||iShares Core MSCI World ETF
-IE00BLNMYC90||Xtrackers S&P 500 Equal Weight ETF
-IE00BM8R0J59||Global X Nasdaq 100 Covered Call ETF
+IE00B3BPCH51||Invesco Euro Cash 3 Months|ETF
+IE00B4L5Y983||iShares Core MSCI World|ETF
+IE00BLNMYC90||Xtrackers S&P 500 Equal Weight|ETF
+IE00BM8R0J59||Global X Nasdaq 100 Covered Call|ETF
 IT0001157020||ERG
 IT0004712375||Salvatore Ferragamo
 IT0004776628||Banca Mediolanum
 IT0005482333||Technoprobe
 IT0005572778||Juventus Football Club
 LU0075646355||Subsea 7
-LU0274209237||Xtrackers MSCI Europe ETF
-LU0274212538||Xtrackers FTSE MIB ETF
-LU0292096186||Xtrackers Stoxx Global Select Dividend 100 Swap ETF
-LU0292108619||Xtrackers MSCI EM Latin America Swap ETF
-LU0322250985||Xtrackers CAC 40 ETF
-LU0322252171||Xtrackers MSCI AC Asia ex Japan ESG Swap ETF
-LU0322252924||Xtrackers FTSE Vietnam Swap ETF
-LU0411078552||Xtrackers S&P 500 2x Leveraged Daily Swap ETF
-LU1190417599||Amundi Smart Overnight Return ETF Acc
-LU1287022708||Amundi Pan Africa ETF Acc
-LU1287023003||Amundi Euro Gvrnmnt Bnd 5-7Y ETF
-LU1291102447||BNP Paribas Easy MSCI Japan ESG Filtered Min TE ETF
-LU1377382368||EasyETF - Low Carbon 100 Europe THEAM Easy ETF
-LU1602144575||Amundi MSCI EMU ESG Selection - ETF DR - EUR C
-LU1646360971||Amundi Core MSCI EMU ETF Dist
-LU1650488494||Amundi Eur Gvrnmnt Bnd 3-5Y ETF A
-LU1650491282||Amdi Eur Gvrmnt Infl-Lnkd Bnd ETF
-LU1681044720||Amundi MSCI Switzerland ETF - EUR
-LU1681045537||Amundi MSCI World EX Europe ETF
-LU1681046261||Amundi EURO GOVERNMENT TILTED GREEN BOND ETF Acc
-LU1681046774||Amundi Euro Lowest Rated IG Government Bond ETF Acc
-LU1829220216||Amundi MSCI All Country World Swap ETF EUR Acc
-LU1900068328||Amdi MSCI AC Asia Pcfc Ex Jpn ETF
+LU0274209237||Xtrackers MSCI Europe|ETF
+LU0274212538||Xtrackers FTSE MIB|ETF
+LU0292096186||Xtrackers Stoxx Global Select Dividend 100 Swap|ETF
+LU0292108619||Xtrackers MSCI EM Latin America Swap|ETF
+LU0322250985||Xtrackers CAC 40|ETF
+LU0322252171||Xtrackers MSCI AC Asia ex Japan ESG Swap|ETF
+LU0322252924||Xtrackers FTSE Vietnam Swap|ETF
+LU0411078552||Xtrackers S&P 500 2x Leveraged Daily Swap|ETF
+LU1190417599||Amundi Smart Overnight Return Acc|ETF
+LU1287022708||Amundi Pan Africa Acc|ETF
+LU1287023003||Amundi Euro Gvrnmnt Bnd 5-7Y|ETF
+LU1291102447||BNP Paribas Easy MSCI Japan ESG Filtered Min TE|ETF
+LU1377382368||EasyETF - Low Carbon 100 Europe THEAM Easy|ETF
+LU1602144575||Amundi MSCI EMU ESG Selection - DR - EUR C|ETF
+LU1646360971||Amundi Core MSCI EMU Dist|ETF
+LU1650488494||Amundi Eur Gvrnmnt Bnd 3-5Y A|ETF
+LU1650491282||Amdi Eur Gvrmnt Infl-Lnkd Bnd|ETF
+LU1681044720||Amundi MSCI Switzerland - EUR|ETF
+LU1681045537||Amundi MSCI World EX Europe|ETF
+LU1681046261||Amundi EURO GOVERNMENT TILTED GREEN BOND Acc|ETF
+LU1681046774||Amundi Euro Lowest Rated IG Government Bond Acc|ETF
+LU1829220216||Amundi MSCI All Country World Swap EUR Acc|ETF
+LU1900068328||Amdi MSCI AC Asia Pcfc Ex Jpn|ETF
 NL0000313286||Acomo
 NL0009432491||Koninklijke Vopak
 NL0009739416||PostNL
@@ -781,8 +782,8 @@ DE0005878003||DMG Mori
 DE0006223407||ProCredit Holding
 DE0007042301||Rhoen-Klinikum
 DE0007203705||SNP Schnei.Neureith.&Partn.SE
-DE000A0F5UF5||iShares NASDAQ-100 ETF DE
-DE000A0H0728||iShares Diversified Commodity Swap ETF (DE)
+DE000A0F5UF5||iShares NASDAQ-100 DE|ETF
+DE000A0H0728||iShares Diversified Commodity Swap (DE)|ETF
 DE000A1681X5||Singulus Technologies
 DK0060655629||Dfds
 ES0105563003||Corporacion Acciona Energias Renovables
@@ -807,66 +808,66 @@ FR0004024222||Interparfums
 FR0005691656||Trigano
 FR0010112524||Nexity
 FR0010241638||Mercialys
-FR0010342592||Amundi Nasdaq-100 Daily (2x) Leveraged ETF Acc
-FR0010790980||Amundi Stoxx Europe 50 ETF Acc
+FR0010342592||Amundi Nasdaq-100 Daily (2x) Leveraged Acc|ETF
+FR0010790980||Amundi Stoxx Europe 50 Acc|ETF
 FR0011476928||Fnac Darty
 FR0011950732||Elior Group
 FR0013233012||Inventiva
 FR001400PVN6||Viridien
 GB00B2B0DG97||Relx
 GB00BVMN1558||Verisure
-IE0002PG6CA6||VanEck Rare Earth and Strategic Metals ETF
-IE0005042456||iShares plc - iShares Core FTSE 100 ETF
-IE0008471009||iShares Core EURO STOXX 50 ETF EUR Dist
-IE000I8KRLL9||iShares MSCI Global Semiconductors ETF
-IE000M7V94E1||VanEck Uranium and Nuclear Technologies ETF
-IE000OJ5TQP4||Future of Defence ETF
-IE000YYE6WK5||VanEck Defense ETF
-IE00B23D8S39||Invesco FTSE RAFI US 1000 ETF
-IE00B3B8Q275||iShares EUR Covered Bond ETF
-IE00B3XXRP09||Vanguard S&P 500 ETF
-IE00B52VJ196||iShares MSCI Europe SRI ETF
-IE00B53L3W79||iShares Core EURO STOXX 50 ETF
-IE00BFY0GT14||SS SPDR MSCI World ETF
-IE00BK5BQT80||Vanguard FTSE All-World ETF
-IE00BKM4GZ66||iShares Core MSCI EM IMI ETF
-IE00BKWQ0Q14||State Street SPDR MSCI Europe ETF
-IE00BTJRMP35||Xtrackers MSCI Emerging Markets ETF
-IE00BYZK4776||iShares Healthcare Innovation ETF
-IE00BZCQB185||iShares MSCI India ETF
+IE0002PG6CA6||VanEck Rare Earth and Strategic Metals|ETF
+IE0005042456||iShares plc - iShares Core FTSE 100|ETF
+IE0008471009||iShares Core EURO STOXX 50 EUR Dist|ETF
+IE000I8KRLL9||iShares MSCI Global Semiconductors|ETF
+IE000M7V94E1||VanEck Uranium and Nuclear Technologies|ETF
+IE000OJ5TQP4||Future of Defence|ETF
+IE000YYE6WK5||VanEck Defense|ETF
+IE00B23D8S39||Invesco FTSE RAFI US 1000|ETF
+IE00B3B8Q275||iShares EUR Covered Bond|ETF
+IE00B3XXRP09||Vanguard S&P 500|ETF
+IE00B52VJ196||iShares MSCI Europe SRI|ETF
+IE00B53L3W79||iShares Core EURO STOXX 50|ETF
+IE00BFY0GT14||SPDR MSCI World|ETF
+IE00BK5BQT80||Vanguard FTSE All-World|ETF
+IE00BKM4GZ66||iShares Core MSCI EM IMI|ETF
+IE00BKWQ0Q14||SPDR MSCI Europe|ETF
+IE00BTJRMP35||Xtrackers MSCI Emerging Markets|ETF
+IE00BYZK4776||iShares Healthcare Innovation|ETF
+IE00BZCQB185||iShares MSCI India|ETF
 IT0003027817||Iren
 IT0003865570||Webuild
 JE00BRX98089||CVC Capital Partners
 LU0088087324||SES
-LU0274208692||Xtrackers MSCI World Swap ETF
-LU0290356871||Xtrackers II Eurozone Government Bond 1-3 ETF
-LU0290357176||Xtrackers II Eurozone Government Bond 5-7 ETF
-LU0292106167||Xtrackers Bloomberg Commodity ex-Agriculture & Livestock Swap ETF
-LU0292109344||Xtrackers MSCI Brazil ETF
-LU0321462953||Xtrackers II USD Emerging Markets Bond ETF
-LU0322253906||Xtrackers MSCI Europe Small Cap ETF
-LU0411078636||Xtrackers S&P 500 2x Inverse Daily Swap ETF
-LU0476289466||Xtrackers MSCI Mexico ETF
-LU0484969463||Xtrackers II Eurozone AAA Government Bond Swap ETF
-LU0533033238||Amundi MSCI World Health Care ETF EUR Acc
-LU0533033667||Lyxor MSCI World Information Technology TR ETF
-LU0659579063||Xtrackers ATX ETF
-LU1437018168||Amundi EUR Corporate Bond ESG - ETF DR C
-LU1681038243||Amundi Nasdaq-100 Swap ETF
-LU1681038672||Amundi Russell 2000 ETF - EUR
-LU1681042864||Amundi PEA MSCI USA ESG Selection ETF - EUR
-LU1681044647||Amundi MSCI Nordic ETF - EUR
-LU1681046931||Amundi CAC 40 ESG ETF Acc
-LU1681047319||Amundi Core Euro Stoxx 50 ETF
-LU1829219390||Amundi Euro Stoxx Banks ETF Acc
-LU1829221024||Lyxor Nasdaq-100 ETF
-LU1861138961||Amundi Index MSCI Emerging Markets SRI PAB ETF
-LU1900066207||Amundi MSCI Brazil ETF Acc
+LU0274208692||Xtrackers MSCI World Swap|ETF
+LU0290356871||Xtrackers II Eurozone Government Bond 1-3|ETF
+LU0290357176||Xtrackers II Eurozone Government Bond 5-7|ETF
+LU0292106167||Xtrackers Bloomberg Commodity ex-Agriculture & Livestock Swap|ETF
+LU0292109344||Xtrackers MSCI Brazil|ETF
+LU0321462953||Xtrackers II USD Emerging Markets Bond|ETF
+LU0322253906||Xtrackers MSCI Europe Small Cap|ETF
+LU0411078636||Xtrackers S&P 500 2x Inverse Daily Swap|ETF
+LU0476289466||Xtrackers MSCI Mexico|ETF
+LU0484969463||Xtrackers II Eurozone AAA Government Bond Swap|ETF
+LU0533033238||Amundi MSCI World Health Care EUR Acc|ETF
+LU0533033667||Lyxor MSCI World Information Technology TR|ETF
+LU0659579063||Xtrackers ATX|ETF
+LU1437018168||Amundi EUR Corporate Bond ESG - DR C|ETF
+LU1681038243||Amundi Nasdaq-100 Swap|ETF
+LU1681038672||Amundi Russell 2000 - EUR|ETF
+LU1681042864||Amundi PEA MSCI USA ESG Selection - EUR|ETF
+LU1681044647||Amundi MSCI Nordic - EUR|ETF
+LU1681046931||Amundi CAC 40 ESG Acc|ETF
+LU1681047319||Amundi Core Euro Stoxx 50|ETF
+LU1829219390||Amundi Euro Stoxx Banks Acc|ETF
+LU1829221024||Lyxor Nasdaq-100|ETF
+LU1861138961||Amundi Index MSCI Emerging Markets SRI PAB|ETF
+LU1900066207||Amundi MSCI Brazil Acc|ETF
 NL0000008977||Heineken Holding
 NL0000302636||Van Lanschot Kempen
 NL0000852523||TKH Group
-NL0009690239||VanEck Global Real Estate ETF
-NL0011683594||VanEck Morningstar Developed Markets Dividend Leaders ETF
+NL0009690239||VanEck Global Real Estate|ETF
+NL0011683594||VanEck Morningstar Developed Markets Dividend Leaders|ETF
 NL0011872650||Basic-Fit
 NL0013332471||TomTom
 NL0015002IE0||Avantium
@@ -942,7 +943,7 @@ DE000A2GS633||Allgeier
 DE000A3CQ7F4||Bike24 Holding
 DE000A41YDG0||q.beyond
 DE000BCK2223||Ottobock
-DE000ETFL581||Deka MSCI World Climate Change ESG CTB ETF
+DE000ETFL581||Deka MSCI World Climate Change ESG CTB|ETF
 DE000SPG1003||Springer Nature
 DK0010253921||Schouw & Co.
 DK0010274844||Solar
@@ -971,87 +972,87 @@ FR0000124570||OPmobility
 FR0000130213||Lagardere
 FR0004040608||ABC Arbitrage
 FR0004065605||Medincell
-FR0007052782||Amundi CAC 40 ETF Dist
+FR0007052782||Amundi CAC 40 Dist|ETF
 FR0010386334||Clariane
-FR0010754200||Amundi Euro Government Bond 0-6M ETF
+FR0010754200||Amundi Euro Government Bond 0-6M|ETF
 FR0010929125||ID Logistics Group
-FR0011550193||BNP Paribas Easy Stoxx Europe 600 ETF Capitalisation
+FR0011550193||BNP Paribas Easy Stoxx Europe 600 Capitalisation|ETF
 FR0012882389||Equasens
-FR0013041530||BNP Paribas Easy S&P 500 ETF EUR Hedged Capitalisation
+FR0013041530||BNP Paribas Easy S&P 500 EUR Hedged Capitalisation|ETF
 FR0013214145||Smcp
 FR0013379484||Solutions 30
 FR001400OKR3||Casino Guichard
 FR001400Q9V2||Exosens
 GB00BVZK7T90||Unilever
 GG00BQZCBZ44||Shurgard Self Storage
-IE000NFR7C63||iShares MSCI China Tech ETF
-IE000NRGX9M3||Vanguard ESG Developed Europe All Cap ETF
-IE000YU9K6K2||VanEck Space Innovators ETF
-IE00B0M63177||iShares MSCI EM ETF USD Dist
-IE00B53SZB19||iShares NASDAQ 100 ETF
-IE00B5M1WJ87||SPDR(r) S&P Euro Dividend Aristocrats ETF - SPYW
-IE00B8GKDB10||Vanguard FTSE All-World High Dividend Yield ETF
+IE000NFR7C63||iShares MSCI China Tech|ETF
+IE000NRGX9M3||Vanguard ESG Developed Europe All Cap|ETF
+IE000YU9K6K2||VanEck Space Innovators|ETF
+IE00B0M63177||iShares MSCI EM USD Dist|ETF
+IE00B53SZB19||iShares NASDAQ 100|ETF
+IE00B5M1WJ87||SPDR(r) S&P Euro Dividend Aristocrats - SPYW|ETF
+IE00B8GKDB10||Vanguard FTSE All-World High Dividend Yield|ETF
 IE00BF0L3536||AIB Group
-IE00BG0NY640||Invesco MSCI EUR Cthlc Prncpls ETF
-IE00BGV5VN51||Xtrackers Artificial Intelligence & Big Data ETF
-IE00BHZRQZ17||Franklin FTSE India ETF
-IE00BHZRR030||Franklin FTSE Korea ETF
-IE00BJ5JPG56||iShares MSCI China ETF
-IE00BJZ2DD79||Xtrackers Russell 2000 ETF
-IE00BM67HK77||Xtrackers MSCI World Health Care ETF
-IE00BWTN6Y99||Invesco S&P 500 High Dividend Low Volatility ETF
+IE00BG0NY640||Invesco MSCI EUR Cthlc Prncpls|ETF
+IE00BGV5VN51||Xtrackers Artificial Intelligence & Big Data|ETF
+IE00BHZRQZ17||Franklin FTSE India|ETF
+IE00BHZRR030||Franklin FTSE Korea|ETF
+IE00BJ5JPG56||iShares MSCI China|ETF
+IE00BJZ2DD79||Xtrackers Russell 2000|ETF
+IE00BM67HK77||Xtrackers MSCI World Health Care|ETF
+IE00BWTN6Y99||Invesco S&P 500 High Dividend Low Volatility|ETF
 IE00BYTBXV33||Ryanair Holdings
-IE00BYVTMS52||Invesco EQQQ Nasdaq-100 ETF
+IE00BYVTMS52||Invesco EQQQ Nasdaq-100|ETF
 IT0003073266||Piaggio & C.
 IT0003115950||De' Longhi
 IT0003121677||Credito Emiliano
 IT0005244402||BFF Bank
-LU0136234068||UBS Core EURO STOXX 50 ETF
-LU0147308422||UBS Core MSCI EMU ETF ETFS
-LU0274209740||Xtrackers MSCI Japan ETF
-LU0290356954||Xtrackers II Eurozone Government Bond 3-5 ETF
-LU0290357259||Xtrackers II Eurozone Government Bond 7-10 ETF
-LU0292095535||Xtrackers Euro Stoxx Quality Dividend ETF
-LU0292100046||Xtrackers MSCI Korea ETF
-LU0292109856||Xtrackers FTSE China 50 ETF
-LU0322251520||Xtrackers S&P 500 Inverse Daily Swap ETF
-LU0476289540||Xtrackers MSCI Canada ESG Screened ETF
-LU0832435464||Amundi S&P500 VIXFut EnhRol ETF A
-LU0838782315||Xtrackers DAX ESG Screened ETF
-LU1291097779||BNP PARIBAS EASY MSCI Emerging Min TE [ ETF EUR, C]
-LU1291098827||BNP PARIBAS EASY MSCI EMU Min TE [ ETF, C]
+LU0136234068||UBS Core EURO STOXX 50|ETF
+LU0147308422||UBS Core MSCI EMU|ETF
+LU0274209740||Xtrackers MSCI Japan|ETF
+LU0290356954||Xtrackers II Eurozone Government Bond 3-5|ETF
+LU0290357259||Xtrackers II Eurozone Government Bond 7-10|ETF
+LU0292095535||Xtrackers Euro Stoxx Quality Dividend|ETF
+LU0292100046||Xtrackers MSCI Korea|ETF
+LU0292109856||Xtrackers FTSE China 50|ETF
+LU0322251520||Xtrackers S&P 500 Inverse Daily Swap|ETF
+LU0476289540||Xtrackers MSCI Canada ESG Screened|ETF
+LU0832435464||Amundi S&P500 VIXFut EnhRol A|ETF
+LU0838782315||Xtrackers DAX ESG Screened|ETF
+LU1291097779||BNP PARIBAS EASY MSCI Emerging Min TE [ EUR, C]|ETF
+LU1291098827||BNP PARIBAS EASY MSCI EMU Min TE [ , C]|ETF
 LU1296758029||Corestate Capital Holding
-LU1327051279||Amundi Nasdaq-100 Daily (-1x) Inverse ETF Acc
-LU1437015735||Amundi Core MSCI Europe ETF Acc
-LU1437018598||Amundi Core Euro Government Bond ETF Acc
-LU1481202692||BNP Paribas Easy JPM Tilted EMU Government Bond IG ETF
-LU1598689153||Amundi MSCI EMU Small Cap ESG Broad Transition ETF DIST
-LU1598690169||Amundi MSCI EMU Value Factor ETF
-LU1681037864||Amundi Japan Topix ETF - Daily Hedged EUR
-LU1681048804||Amundi S&P 500 Swap ETF EUR Acc
-LU1681049109||Amundi S&P 500 Swap ETF EUR Hedged Acc
-LU1781541252||Lyxor Core MSCI Japan DR ETF
-LU1812092168||Amundi Stoxx Europe Select Dividend 30 - ETF Dist
-LU1829219127||Amundi EUR Corporate Bond Climate Paris Aligned ETF Acc
-LU1829219556||Lyxor EuroMTS Highest Rated Macro-Weighted Govt Bond 1-3Y DR ETF
-LU1834983477||Amundi STOXX Europe 600 Banks ETF Acc
-LU1834983550||Amundi STOXX Europe 600 Basic Resources ETF Acc
-LU1834988278||Amundi STOXX Europe 600 Energy Screened ETF Acc
-LU1834988864||Amundi STOXX Eur 600 Util ETF A
-LU1859444769||BNP Paribas Easy EUR Corp Bond SRI PAB ETF
-LU1861132840||Amundi MSCI Robotics & AI ETF
-LU1861137484||Amundi Index MSCI Europe SRI PAB ETF
-LU1900066462||Lyxor MSCI Eastern Europe Ex Russia ETF
-LU1940199711||Amundi MSCI Europe ESG Selection ETF Acc
-LU2037748774||Amundi EUR Corporate Bond 0-3Y ESG - ETF DR C
-LU2089238385||Amundi Prime Japan ETF DR
-LU2109787551||Amundi MSCI Emerging Markets ESG Selection - ETF DR
-LU2195226068||Amundi S&P Eurozone Climate Paris Aligned ETF Acc
-LU2233156749||Amundi Index MSCI Japan SRI PAB ETF
-LU2244387457||BNP Paribas Easy JPM Tilted EMU Government Bond IG 3-5Y ETF
+LU1327051279||Amundi Nasdaq-100 Daily (-1x) Inverse Acc|ETF
+LU1437015735||Amundi Core MSCI Europe Acc|ETF
+LU1437018598||Amundi Core Euro Government Bond Acc|ETF
+LU1481202692||BNP Paribas Easy JPM Tilted EMU Government Bond IG|ETF
+LU1598689153||Amundi MSCI EMU Small Cap ESG Broad Transition DIST|ETF
+LU1598690169||Amundi MSCI EMU Value Factor|ETF
+LU1681037864||Amundi Japan Topix - Daily Hedged EUR|ETF
+LU1681048804||Amundi S&P 500 Swap EUR Acc|ETF
+LU1681049109||Amundi S&P 500 Swap EUR Hedged Acc|ETF
+LU1781541252||Lyxor Core MSCI Japan DR|ETF
+LU1812092168||Amundi Stoxx Europe Select Dividend 30 - Dist|ETF
+LU1829219127||Amundi EUR Corporate Bond Climate Paris Aligned Acc|ETF
+LU1829219556||Lyxor EuroMTS Highest Rated Macro-Weighted Govt Bond 1-3Y DR|ETF
+LU1834983477||Amundi STOXX Europe 600 Banks Acc|ETF
+LU1834983550||Amundi STOXX Europe 600 Basic Resources Acc|ETF
+LU1834988278||Amundi STOXX Europe 600 Energy Screened Acc|ETF
+LU1834988864||Amundi STOXX Eur 600 Util A|ETF
+LU1859444769||BNP Paribas Easy EUR Corp Bond SRI PAB|ETF
+LU1861132840||Amundi MSCI Robotics & AI|ETF
+LU1861137484||Amundi Index MSCI Europe SRI PAB|ETF
+LU1900066462||Lyxor MSCI Eastern Europe Ex Russia|ETF
+LU1940199711||Amundi MSCI Europe ESG Selection Acc|ETF
+LU2037748774||Amundi EUR Corporate Bond 0-3Y ESG - DR C|ETF
+LU2089238385||Amundi Prime Japan DR|ETF
+LU2109787551||Amundi MSCI Emerging Markets ESG Selection - DR|ETF
+LU2195226068||Amundi S&P Eurozone Climate Paris Aligned Acc|ETF
+LU2233156749||Amundi Index MSCI Japan SRI PAB|ETF
+LU2244387457||BNP Paribas Easy JPM Tilted EMU Government Bond IG 3-5Y|ETF
 LU2592315662||D'Amico International Shipping
-LU3038520774||Amundi STOXX EUROPE DEFENSE ETF Acc
-LU3047998896||BNP Paribas Easy Bloomberg Europe Defense ETF Capitalisation
+LU3038520774||Amundi STOXX EUROPE DEFENSE Acc|ETF
+LU3047998896||BNP Paribas Easy Bloomberg Europe Defense Capitalisation|ETF
 NL0000289213||Wereldhave
 NL0000337319||Koninklijke BAM Groep
 NL0000371243||Nedap
@@ -1120,40 +1121,40 @@ BMG3602E1084||Flow Traders
 BMG6716L1081||Odfjell Technology
 CA5503721063||Lundin Mining
 CY0200751713||Theon International
-DE0002635299||iShares STOXX Europe Select Dividend 30 ETF (DE)
+DE0002635299||iShares STOXX Europe Select Dividend 30 (DE)|ETF
 DE0005229504||Bijou Brigitte mod. Access.
-DE0005933964||iShares SLI ETF (DE)
+DE0005933964||iShares SLI (DE)|ETF
 DE0006042708||Hawesko Holding
 DE0006580806||Mensch u. Maschine Software
 DE0007846867||Viscom
 DE0008051004||Wüstenrot& Württembergische
-DE000A0D8Q49||iShares Dow Jones U.S. Select Dividend ETF DE
-DE000A0H08F7||iShares STOXX Europe 600 Construction & Materials ETF DE
-DE000A0H08H3||iShares STOXX Europe 600 Food & Beverage ETF DE
-DE000A0H08J9||iShares STOXX Europe 600 Industrial Goods & Services ETF DE
+DE000A0D8Q49||iShares Dow Jones U.S. Select Dividend DE|ETF
+DE000A0H08F7||iShares STOXX Europe 600 Construction & Materials DE|ETF
+DE000A0H08H3||iShares STOXX Europe 600 Food & Beverage DE|ETF
+DE000A0H08J9||iShares STOXX Europe 600 Industrial Goods & Services DE|ETF
 DE000A0H52F5||MVV Energie
 DE000A0LR936||Steico
-DE000A0Q4R02||iShares STOXX Europe 600 Utilities ETF DE
-DE000A0Q4RZ9||iShares € Germany Govt Bond 0-1yr ETF (DE)
+DE000A0Q4R02||iShares STOXX Europe 600 Utilities DE|ETF
+DE000A0Q4RZ9||iShares € Germany Govt Bond 0-1yr (DE)|ETF
 DE000A1PHBB5||R. Stahl
 DE000A1X3YY0||Bastei Lübbe
-DE000ETFL045||Deka STOXX Europe Strong Value 20 ETF
-DE000ETFL060||Deka DAX (ausschuettend) ETF
-DE000ETFL110||Deka iBoxx EUR Liquid SOV DIV 1-10 ETF
-DE000ETFL144||Deka iBoxx EUR Liquid SOV DIV 5-7 ETF
-DE000ETFL185||Deka DB EUROGOV Germany 1-3 ETF
-DE000ETFL201||Deka DB EUROGOV Germany 5-10 ETF
-DE000ETFL219||Deka DB EUROGOV Germany 10+ ETF
-DE000ETFL227||Deka Deutsche Boerse Eurogov Germany Money Market Etf
-DE000ETFL235||Deka DAXplus Maximum Dividend ETF
-DE000ETFL268||Deka MSCI USA ETF
-DE000ETFL276||Deka MSCI USA MC ETF
-DE000ETFL441||Deka MDAX ETF
-DE000ETFL474||Deka Euro Prime ESG ETF
-DE000ETFL482||Deka EURO iSTOXX ex Fin Dividend+ ETF
-DE000ETFL508||Deka MSCI World ETF
-DE000ETFL524||Deka US Treasury 7-10 ETF
-DE000ETFL557||Deka MSCI EMU Climate Change ESG CTB ETF
+DE000ETFL045||Deka STOXX Europe Strong Value 20|ETF
+DE000ETFL060||Deka DAX (ausschuettend)|ETF
+DE000ETFL110||Deka iBoxx EUR Liquid SOV DIV 1-10|ETF
+DE000ETFL144||Deka iBoxx EUR Liquid SOV DIV 5-7|ETF
+DE000ETFL185||Deka DB EUROGOV Germany 1-3|ETF
+DE000ETFL201||Deka DB EUROGOV Germany 5-10|ETF
+DE000ETFL219||Deka DB EUROGOV Germany 10+|ETF
+DE000ETFL227||Deka Deutsche Boerse Eurogov Germany Money Market|ETF
+DE000ETFL235||Deka DAXplus Maximum Dividend|ETF
+DE000ETFL268||Deka MSCI USA|ETF
+DE000ETFL276||Deka MSCI USA MC|ETF
+DE000ETFL441||Deka MDAX|ETF
+DE000ETFL474||Deka Euro Prime ESG|ETF
+DE000ETFL482||Deka EURO iSTOXX ex Fin Dividend+|ETF
+DE000ETFL508||Deka MSCI World|ETF
+DE000ETFL524||Deka US Treasury 7-10|ETF
+DE000ETFL557||Deka MSCI EMU Climate Change ESG CTB|ETF
 DK0015250344||Alm. Brand
 DK0060952240||Better Collective
 ES0105130001||Global Dominion Access
@@ -1170,127 +1171,127 @@ FR0000038606||Manitou B.F.
 FR0000077919||JCDecaux
 FR0004038263||Parrot
 FR0010557264||AB Science
-FR0010821819||Amundi MSCI Europe Ex EMU ESG Selection ETF Acc
+FR0010821819||Amundi MSCI Europe Ex EMU ESG Selection Acc|ETF
 FR0011184241||Adocia
-FR0011857234||Amundi MDAX ETF
+FR0011857234||Amundi MDAX|ETF
 FR0011995588||Voltalia
-FR0012739431||BNP Paribas Easy EURO STOXX 50 ETF EUR Capitalisation
-FR0012740983||BNP Paribas Easy EURO STOXX 50 ETF
+FR0012739431||BNP Paribas Easy EURO STOXX 50 EUR Capitalisation|ETF
+FR0012740983||BNP Paribas Easy EURO STOXX 50|ETF
 FR0013153541||Maisons du Monde
 FR0013482791||Nacon
 FR0014005AL0||Antin Infrastructure Partners
-IE0002Y8CX98||WisdomTree Europe Defence ETF
+IE0002Y8CX98||WisdomTree Europe Defence|ETF
 IE0004906560||Kerry Group
-IE0005YK6564||Sprott Uranium Miners ETF
-IE0008UEVOE0||iShares iBonds Dec 2028 Term EUR Corp ETF
-IE000EPX8KB7||Global X S&P 500 Quarterly Tail Hedge ETF
-IE000FCGBU62||Amundi S&P Global Materials Esg Etf
-IE000J0LN0R5||Amundi S&P Global Energy Carbon Reduced Etf
-IE000JJPY166||iShares EUR Cash ETF
-IE000KXCEXR3||Amundi S&P 500 Screened ETF - Acc
-IE000M86QRT4||Amundi ETF ICAV-Amundi S&P 500 Equal Weight ESG ETF
-IE000NXF88S1||Vaneck Oil Services ETF
-IE000R85HL30||Amundi MSCI USA SRI Climate Paris Aligned ETF Acc
+IE0005YK6564||Sprott Uranium Miners|ETF
+IE0008UEVOE0||iShares iBonds Dec 2028 Term EUR Corp|ETF
+IE000EPX8KB7||Global X S&P 500 Quarterly Tail Hedge|ETF
+IE000FCGBU62||Amundi S&P Global Materials Esg|ETF
+IE000J0LN0R5||Amundi S&P Global Energy Carbon Reduced|ETF
+IE000JJPY166||iShares EUR Cash|ETF
+IE000KXCEXR3||Amundi S&P 500 Screened - Acc|ETF
+IE000M86QRT4||Amundi ICAV-Amundi S&P 500 Equal Weight ESG|ETF
+IE000NXF88S1||Vaneck Oil Services|ETF
+IE000R85HL30||Amundi MSCI USA SRI Climate Paris Aligned Acc|ETF
 IE000S9YS762||Linde
-IE000X59ZHE2||iShares AI Infrastructure ETF
-IE000XZSV718||SS Spdr S&P 500 ETF
-IE000Y77LGG9||Amundi MSCI World SRI Climate Paris Aligned ETF
-IE000ZOI8OK5||iShares iBonds Dec 2027 Term EUR Corp ETF
-IE0031442068||iShares Core S&P 500 ETF B
-IE0032523478||iShares Euro Corporate Bond Large Cap ETF (EUR)
-IE00B1FZS467||iShares Global Infrastructure ETF
-IE00B3DKXQ41||iShares EUR Aggregate Bond ESG ETF
-IE00B3YCGJ38||Invesco S&P 500 ETF
-IE00B42Z5J44||iShares MSCI Japan EUR HDG ETF ACC
-IE00B44Z5B48||SS SPDR MSCI All Country World ETF
-IE00B4K48X80||iShares Core MSCI Europe ETF EUR Acc
-IE00B4K6B022||Hsbc Euro Stoxx 50 ETF
-IE00B60SWX25||Invesco EURO STOXX 50 ETF A
-IE00B6YX5M31||State Street SPDR Bloomberg Euro High Yield Bond ETF Dist
-IE00B8X9NY41||First Trust Eurozone AlphaDEX ETF
-IE00B9CQXS71||SPDR(r) S&P Global Dividend Aristocrats ETF - ZPRG
-IE00BC7GZX26||SPDR Bloomberg 0-3 Year U.S. Corporate Bond ETF
+IE000X59ZHE2||iShares AI Infrastructure|ETF
+IE000XZSV718||SPDR S&P 500|ETF
+IE000Y77LGG9||Amundi MSCI World SRI Climate Paris Aligned|ETF
+IE000ZOI8OK5||iShares iBonds Dec 2027 Term EUR Corp|ETF
+IE0031442068||iShares Core S&P 500 B|ETF
+IE0032523478||iShares Euro Corporate Bond Large Cap (EUR)|ETF
+IE00B1FZS467||iShares Global Infrastructure|ETF
+IE00B3DKXQ41||iShares EUR Aggregate Bond ESG|ETF
+IE00B3YCGJ38||Invesco S&P 500|ETF
+IE00B42Z5J44||iShares MSCI Japan EUR HDG ACC|ETF
+IE00B44Z5B48||SPDR MSCI All Country World|ETF
+IE00B4K48X80||iShares Core MSCI Europe EUR Acc|ETF
+IE00B4K6B022||Hsbc Euro Stoxx 50|ETF
+IE00B60SWX25||Invesco EURO STOXX 50 A|ETF
+IE00B6YX5M31||SPDR Bloomberg Euro High Yield Bond Dist|ETF
+IE00B8X9NY41||First Trust Eurozone AlphaDEX|ETF
+IE00B9CQXS71||SPDR(r) S&P Global Dividend Aristocrats - ZPRG|ETF
+IE00BC7GZX26||SPDR Bloomberg 0-3 Year U.S. Corporate Bond|ETF
 IE00BD1RP616||Bank of Ireland Group
-IE00BD9MMF62||JPM EUR ULT Short INC ETF EUR ACC
-IE00BDFBTQ78||VanEck S&P Global Mining ETF
-IE00BFYN8Y92||EMQQ Emerging Markets Internet ETF
-IE00BGHQ0G80||Xtrackers MSCI AC World Screened ETF
-IE00BH4GPZ28||SPDR S&P 500 ESG Leaders ETF
-IE00BHZPJ569||iShares MSCI World ESG Enhanced ETF USD Acc
-IE00BJ0KDQ92||Xtrackers MSCI World ETF
-IE00BJ5JNZ06||iShares MSCI World Health Care Sector Advanced ETF
-IE00BK5BQX27||Vanguard FTSE Developed Europe ETF
-IE00BKS7L097||Invesco Markets PLC - Invesco S&P 500 ESG ETF
-IE00BKWQ0P07||SPDR MSCI Europe Utilities ETF
-IE00BLPK3577||WisdomTree Cybersecurity ETF
-IE00BM8QRZ79||Invesco Solar Energy ETF
-IE00BMC38736||VanEck Semiconductor ETF
-IE00BMFKG444||Xtrackers NASDAQ 100 ETF
-IE00BMG6Z448||iShares MSCI EM EX-China ETF
-IE00BMVB5P51||Vanguard Lifestrateg 60% EQU ETF A
-IE00BNGJJT35||Invesco Markets II PLC Invesco SP 500 Equal Weight ETF AC
-IE00BP3QZ601||iShares Edge MSCI World Quality Factor ETF
-IE00BP3QZ825||iShares MSCI World Momentum Factor ETF
-IE00BQ70R696||Invesco NASDAQ Biotech ETF
-IE00BSPLC413||SS SPDR MSCI USA Small Cap Value Weighted ETF
-IE00BWBXM385||State Street SPDR S&P U.S. CONSUMER STAPLES SELECT SECTOR ETF Acc
-IE00BYPC1H27||iShares China CNY Bond ETF
-IE00BYYXBF44||Invesco FTSE Emerging Markets High Dividend Low Volatility ETF
-IE00BZ02LR44||Xtrackers MSCI World ESG ETF
-IE00BZ4BMM98||Invesco EURO STOXX High Dividend Low Volatility ETF
+IE00BD9MMF62||JPM EUR ULT Short INC EUR ACC|ETF
+IE00BDFBTQ78||VanEck S&P Global Mining|ETF
+IE00BFYN8Y92||EMQQ Emerging Markets Internet|ETF
+IE00BGHQ0G80||Xtrackers MSCI AC World Screened|ETF
+IE00BH4GPZ28||SPDR S&P 500 ESG Leaders|ETF
+IE00BHZPJ569||iShares MSCI World ESG Enhanced USD Acc|ETF
+IE00BJ0KDQ92||Xtrackers MSCI World|ETF
+IE00BJ5JNZ06||iShares MSCI World Health Care Sector Advanced|ETF
+IE00BK5BQX27||Vanguard FTSE Developed Europe|ETF
+IE00BKS7L097||Invesco Markets PLC - Invesco S&P 500 ESG|ETF
+IE00BKWQ0P07||SPDR MSCI Europe Utilities|ETF
+IE00BLPK3577||WisdomTree Cybersecurity|ETF
+IE00BM8QRZ79||Invesco Solar Energy|ETF
+IE00BMC38736||VanEck Semiconductor|ETF
+IE00BMFKG444||Xtrackers NASDAQ 100|ETF
+IE00BMG6Z448||iShares MSCI EM EX-China|ETF
+IE00BMVB5P51||Vanguard Lifestrateg 60% EQU A|ETF
+IE00BNGJJT35||Invesco Markets II PLC Invesco SP 500 Equal Weight AC|ETF
+IE00BP3QZ601||iShares Edge MSCI World Quality Factor|ETF
+IE00BP3QZ825||iShares MSCI World Momentum Factor|ETF
+IE00BQ70R696||Invesco NASDAQ Biotech|ETF
+IE00BSPLC413||SPDR MSCI USA Small Cap Value Weighted|ETF
+IE00BWBXM385||SPDR S&P U.S. CONSUMER STAPLES SELECT SECTOR Acc|ETF
+IE00BYPC1H27||iShares China CNY Bond|ETF
+IE00BYYXBF44||Invesco FTSE Emerging Markets High Dividend Low Volatility|ETF
+IE00BZ02LR44||Xtrackers MSCI World ESG|ETF
+IE00BZ4BMM98||Invesco EURO STOXX High Dividend Low Volatility|ETF
 IT0003188064||Banca IFIS
 IT0005119810||Avio
 IT0005162406||Technogym
 IT0005176406||Enav
 IT0005453250||EL.EN.
-LU0136240974||UBS Core MSCI Japan ETF ETFS
-LU0290358224||Xtrackers II Eurozone Inflation-Linked Bond ETF
-LU0292097234||Xtrackers FTSE 100 Income ETF
-LU0292100806||Xtrackers MSCI Europe Materials ESG Screened ETF
-LU0292109187||Xtrackers MSCI Taiwan ETF
-LU0322252338||Xtrackers MSCI Pacific ex Japan ETF
-LU0411075020||Xtrackers ShortDAX x2 Daily Swap ETF
-LU0411075376||Xtrackers LevDAX Daily Swap ETF
-LU0489337690||Xtrackers FTSE Developed Europe Real Estate ETF
-LU0514695187||Xtrackers MSCI India Swap ETF
-LU0514695690||Xtrackers MSCI China ETF
-LU0533032859||Amundi MSCI World Financials ETF
-LU0629460089||UBS MSCI USA Socially Responsible ETF USD dis
-LU0629460675||UBS Lux Fund Solutions - MSCI EMU Socially Responsible ETF
-LU0643975591||Xtrackers II Eurozone Government Bond ETF
-LU0839027447||Xtrackers Nikkei 225 ETF
-LU0846194776||Xtrackers MSCI EMU ETF
-LU0925589839||Xtrackers II iBoxx Eurozone Government Bond Yield Plus 1-3 ETF
+LU0136240974||UBS Core MSCI Japan|ETF
+LU0290358224||Xtrackers II Eurozone Inflation-Linked Bond|ETF
+LU0292097234||Xtrackers FTSE 100 Income|ETF
+LU0292100806||Xtrackers MSCI Europe Materials ESG Screened|ETF
+LU0292109187||Xtrackers MSCI Taiwan|ETF
+LU0322252338||Xtrackers MSCI Pacific ex Japan|ETF
+LU0411075020||Xtrackers ShortDAX x2 Daily Swap|ETF
+LU0411075376||Xtrackers LevDAX Daily Swap|ETF
+LU0489337690||Xtrackers FTSE Developed Europe Real Estate|ETF
+LU0514695187||Xtrackers MSCI India Swap|ETF
+LU0514695690||Xtrackers MSCI China|ETF
+LU0533032859||Amundi MSCI World Financials|ETF
+LU0629460089||UBS MSCI USA Socially Responsible USD dis|ETF
+LU0629460675||UBS Lux Fund Solutions - MSCI EMU Socially Responsible|ETF
+LU0643975591||Xtrackers II Eurozone Government Bond|ETF
+LU0839027447||Xtrackers Nikkei 225|ETF
+LU0846194776||Xtrackers MSCI EMU|ETF
+LU0925589839||Xtrackers II iBoxx Eurozone Government Bond Yield Plus 1-3|ETF
 LU1048328220||eDreams ODIGEO
-LU1109942653||Xtrackers II EUR High Yield Corporate Bond ETF
-LU1287023342||Amundi Euro Highest Rated Macro-Weighted Government Bond ETF Acc
-LU1291099718||BNP PARIBAS EASY MSCI Europe Min TE [ ETF, C]
-LU1291106356||BNP PARIBAS EASY MSCI Pacific ex Japan Min TE [ ETF, C]
-LU1390062831||Amundi US Inflation Expct 10Y ETF
-LU1437018838||Amundi FTSE EPRA NAREIT Global ETF Acc
-LU1481203070||BNP PARIBAS EASY MSCI Japan Min TE [ ETF H EUR, C]
-LU1563454310||Amundi Glbl Agg Green Bond ETF A
-LU1615092217||BNP Paribas Easy MSCI World SRI S-Series PAB 5% Capped ETF
-LU1681040900||Amundi Floating Rate USD Corporate ESG ETF DR
-LU1681041114||Amundi EUR Floating Rate Corporate Bond ESG ETF Acc
-LU1681041890||Amundi MSCI Europe Quality Factor ETF - EUR
-LU1681048127||Amundi ETF S&P 500 Buyback ETF (EUR)
-LU1681048630||Amundi Global Luxury ETF EUR Acc
-LU1737652583||Amundi Index MSCI Emerging Markets ETF DR
-LU1834988518||Amundi STOXX Europe 600 Technology ETF Acc
-LU1900065811||Amundi MSCI Indonesia ETF Acc
-LU1931975079||Amundi EUR Corporate Bond ETF DR
-LU1931975152||Amundi Prime Euro Govies ETF DR
-LU1971906802||UBS Lux Fund Solutions - EURO STOXX 50 ESG ETF
-LU2008760592||BNP Paribas Easy EUR Corp Bond SRI PAB 1-3Y ETF
-LU2130768844||Amundi MSCI Europe Climate Paris Aligned ETF Acc
-LU2233156582||Amundi Prime Euro Gov Bonds 0-1y ETF DR
-LU2244386053||BNP Paribas Easy EUR High Yield SRI Fossil Free ETF
-LU2356220926||Amundi Euro Government Green Bond ETF Acc
+LU1109942653||Xtrackers II EUR High Yield Corporate Bond|ETF
+LU1287023342||Amundi Euro Highest Rated Macro-Weighted Government Bond Acc|ETF
+LU1291099718||BNP PARIBAS EASY MSCI Europe Min TE [ , C]|ETF
+LU1291106356||BNP PARIBAS EASY MSCI Pacific ex Japan Min TE [ , C]|ETF
+LU1390062831||Amundi US Inflation Expct 10Y|ETF
+LU1437018838||Amundi FTSE EPRA NAREIT Global Acc|ETF
+LU1481203070||BNP PARIBAS EASY MSCI Japan Min TE [ H EUR, C]|ETF
+LU1563454310||Amundi Glbl Agg Green Bond A|ETF
+LU1615092217||BNP Paribas Easy MSCI World SRI S-Series PAB 5% Capped|ETF
+LU1681040900||Amundi Floating Rate USD Corporate ESG DR|ETF
+LU1681041114||Amundi EUR Floating Rate Corporate Bond ESG Acc|ETF
+LU1681041890||Amundi MSCI Europe Quality Factor - EUR|ETF
+LU1681048127||Amundi S&P 500 Buyback (EUR)|ETF
+LU1681048630||Amundi Global Luxury EUR Acc|ETF
+LU1737652583||Amundi Index MSCI Emerging Markets DR|ETF
+LU1834988518||Amundi STOXX Europe 600 Technology Acc|ETF
+LU1900065811||Amundi MSCI Indonesia Acc|ETF
+LU1931975079||Amundi EUR Corporate Bond DR|ETF
+LU1931975152||Amundi Prime Euro Govies DR|ETF
+LU1971906802||UBS Lux Fund Solutions - EURO STOXX 50 ESG|ETF
+LU2008760592||BNP Paribas Easy EUR Corp Bond SRI PAB 1-3Y|ETF
+LU2130768844||Amundi MSCI Europe Climate Paris Aligned Acc|ETF
+LU2233156582||Amundi Prime Euro Gov Bonds 0-1y DR|ETF
+LU2244386053||BNP Paribas Easy EUR High Yield SRI Fossil Free|ETF
+LU2356220926||Amundi Euro Government Green Bond Acc|ETF
 LU2356314745||Novem Group
-LU2573966905||Amundi MSCI Emerging Markets II Etf
+LU2573966905||Amundi MSCI Emerging Markets II|ETF
 NL0000817179||Sligro Food Group
-NL0010408704||VanEck World Equal Weight Screened ETF
+NL0010408704||VanEck World Equal Weight Screened|ETF
 NL0011832811||ForFarmers
 NL0012747059||CM.com
 NL0015000GX8||Envipco Holding
@@ -1343,52 +1344,52 @@ BE0003883031||CFE
 BE0974273055||Care Property Invest
 CA5503711080||Lundin Gold
 CNE1000031C1||Haier Smart Home
-DE0002635265||iShares Pfandbriefe ETF DE
-DE0002635273||iShares DivDAX® ETF (DE)
-DE0002635281||iShares EURO STOXX Select Dividend 30 ETF (DE)
+DE0002635265||iShares Pfandbriefe DE|ETF
+DE0002635273||iShares DivDAX® (DE)|ETF
+DE0002635281||iShares EURO STOXX Select Dividend 30 (DE)|ETF
 DE0005146807||Delticom
 DE0005220008||EnBW Energie Baden-Württem.
-DE0005933949||iShares STOXX Europe 50 ETF DE
-DE0005933972||iShares TecDAX® ETF (DE)
-DE0005933980||iShares STOXX Europe Large 200 ETF DE
-DE0005933998||iShares STOXX Europe Mid 200 ETF DE
-DE0006289390||iShares Dow Jones Industrial Average ETF DE
-DE0006289465||iShares eb.rexx Government Germany ETF DE
-DE0006289473||iShares eb.rexx Government Germany 1.5-2.5yr ETF DE
-DE0006289481||iShares eb.rexx Government Germany 2.5-5.5yr ETF DE
-DE0006289499||iShares eb.rexx Government Germany 5.5-10.5 ETF DE
+DE0005933949||iShares STOXX Europe 50 DE|ETF
+DE0005933972||iShares TecDAX® (DE)|ETF
+DE0005933980||iShares STOXX Europe Large 200 DE|ETF
+DE0005933998||iShares STOXX Europe Mid 200 DE|ETF
+DE0006289390||iShares Dow Jones Industrial Average DE|ETF
+DE0006289465||iShares eb.rexx Government Germany DE|ETF
+DE0006289473||iShares eb.rexx Government Germany 1.5-2.5yr DE|ETF
+DE0006289481||iShares eb.rexx Government Germany 2.5-5.5yr DE|ETF
+DE0006289499||iShares eb.rexx Government Germany 5.5-10.5 DE|ETF
 DE0006968001||PWO
 DE0007201907||First Sensor
 DE0007229007||Schloss Wachenheim
 DE0007551509||Uzin Utz
-DE000A0D8Q23||iShares ATX ETF (DE)
-DE000A0D8Q31||iShares eb.rexx Government Germany 10.5yr ETF DE
-DE000A0D8QZ7||iShares STOXX Europe Small 200 ETF DE
+DE000A0D8Q23||iShares ATX (DE)|ETF
+DE000A0D8Q31||iShares eb.rexx Government Germany 10.5yr DE|ETF
+DE000A0D8QZ7||iShares STOXX Europe Small 200 DE|ETF
 DE000A0DNAY5||bet-at-home.com
-DE000A0F5UG3||iShares Dow Jones Eurozone Sustainability Screened ETF (DE)
-DE000A0F5UH1||iShares STOXX Global Select Dividend 100 ETF (DE)
-DE000A0F5UJ7||iShares STOXX Europe 600 Banks ETF DE
-DE000A0H0744||iShares Dow Jones Asia Pacific Select Dividend 50 ETF DE
-DE000A0H08D2||iShares Nikkei 225 ETF DE
-DE000A0H08E0||iShares STOXX Europe 600 Chemicals ETF DE
-DE000A0H08K7||iShares STOXX Europe 600 Insurance ETF DE
-DE000A0H08Q4||iShares STOXX Europe 600 Technology ETF DE
-DE000A0H08R2||iShares STOXX Europe 600 Telecommunications ETF DE
-DE000A0Q4R28||iShares STOXX Europe 600 Automobiles & Parts ETF DE
-DE000A0Q4R36||iShares STOXX Europe 600 Health Care ETF (DE)
-DE000A0Q4R44||iShares STOXX Europe 600 Real Estate ETF DE
-DE000A0Q4R69||iShares DAX ESG ETF DE
+DE000A0F5UG3||iShares Dow Jones Eurozone Sustainability Screened (DE)|ETF
+DE000A0F5UH1||iShares STOXX Global Select Dividend 100 (DE)|ETF
+DE000A0F5UJ7||iShares STOXX Europe 600 Banks DE|ETF
+DE000A0H0744||iShares Dow Jones Asia Pacific Select Dividend 50 DE|ETF
+DE000A0H08D2||iShares Nikkei 225 DE|ETF
+DE000A0H08E0||iShares STOXX Europe 600 Chemicals DE|ETF
+DE000A0H08K7||iShares STOXX Europe 600 Insurance DE|ETF
+DE000A0H08Q4||iShares STOXX Europe 600 Technology DE|ETF
+DE000A0H08R2||iShares STOXX Europe 600 Telecommunications DE|ETF
+DE000A0Q4R28||iShares STOXX Europe 600 Automobiles & Parts DE|ETF
+DE000A0Q4R36||iShares STOXX Europe 600 Health Care (DE)|ETF
+DE000A0Q4R44||iShares STOXX Europe 600 Real Estate DE|ETF
+DE000A0Q4R69||iShares DAX ESG DE|ETF
 DE000A2DA588||MAX Automation
 DE000A40AEG0||Pentixapharm Holding
-DE000ETFL136||Deka iBoxx EUR Liquid SOV DIV 3-5 ETF
-DE000ETFL151||Deka iBoxx EUR Liquid SOV DIV 7-10 ETF
-DE000ETFL169||Deka iBoxx EUR Liquid SOV DIV 10+ ETF
-DE000ETFL177||Deka DB EUROGOV Germany ETF
-DE000ETFL193||Deka Deutsche Boerse Eurogov Germany 3-5 Etf
-DE000ETFL284||Deka MSCI Europe ETF
-DE000ETFL383||Deka iBoxx EUR Liquid Non-Financials Diversified ETF
-DE000ETFL490||Deka Eurozone Rendite Plus 1-10 ETF
-DE000ETFL573||Deka MSCI USA Climate Change ESG CTB ETF
+DE000ETFL136||Deka iBoxx EUR Liquid SOV DIV 3-5|ETF
+DE000ETFL151||Deka iBoxx EUR Liquid SOV DIV 7-10|ETF
+DE000ETFL169||Deka iBoxx EUR Liquid SOV DIV 10+|ETF
+DE000ETFL177||Deka DB EUROGOV Germany|ETF
+DE000ETFL193||Deka Deutsche Boerse Eurogov Germany 3-5|ETF
+DE000ETFL284||Deka MSCI Europe|ETF
+DE000ETFL383||Deka iBoxx EUR Liquid Non-Financials Diversified|ETF
+DE000ETFL490||Deka Eurozone Rendite Plus 1-10|ETF
+DE000ETFL573||Deka MSCI USA Climate Change ESG CTB|ETF
 DK0010218429||Bang & Olufsen
 DK0015202451||H+H International
 ES0105122024||Metrovacesa
@@ -1418,13 +1419,13 @@ FR0004007813||Kaufman et Broad
 FR0004180578||Sword Group
 FR0004186856||Vetoquinol
 FR0005175080||Transgene
-FR0010150458||BNP Paribas EASY CAC 40(R) ESG ETF
+FR0010150458||BNP Paribas EASY CAC 40(R) ESG|ETF
 FR0010291245||Verimatrix
-FR0010424135||Amundi EURO STOXX 50 Daily (-1x) Inverse ETF Acc
+FR0010424135||Amundi EURO STOXX 50 Daily (-1x) Inverse Acc|ETF
 FR0010425595||Cellectis
-FR0010930644||Amundi Global Hydrogen ESG Screened ETF
+FR0010930644||Amundi Global Hydrogen ESG Screened|ETF
 FR0011466069||Ekinops
-FR0011550672||BNP Paribas Easy Stoxx Europe 600 ETF
+FR0011550672||BNP Paribas Easy Stoxx Europe 600|ETF
 FR0011648716||Carbios
 FR0011665280||Figeac Aero
 FR0012616852||ABIONYX Pharma
@@ -1433,137 +1434,137 @@ FR0013357621||Wavestone
 FR0014003U94||Aramis Group
 GA0000121459||TotalEnergies EP Gabon
 IE0000669501||Glanbia
-IE0002RPS3K2||Global X Hydrogen ETF
+IE0002RPS3K2||Global X Hydrogen|ETF
 IE0004927939||Kingspan Group
-IE0004J37T45||BNP Paribas Easy S&P 500 Scored And Screened ETF
-IE00053WDH64||Invesco Hydrogen Economy ETF
-IE00063FT9K6||iShares Copper Miners ETF
-IE0006WW1TQ4||Xtrackers MSCI World ex USA ETF
-IE0007Y8Y157||VanEck Quantum Computing ETF
-IE0008RX29L5||Invesco Wind Energy ETF
-IE000940RNE6||WisdomTree Blockchain ETF
-IE00094FRAA6||Global X China Electric Vehicle & Battery ETF
-IE000APK27S2||iShares Global Aggregate Bond ESG SRI ETF
-IE000BI8OT95||Amundi Core MSCI World ETF
-IE000BRM9046||Invesco Defence Innovation ETF
-IE000COQKPO9||Invesco Nasdaq-100 ESG ETF
-IE000EFHIFG3||Amundi S&P Global Communication Services Esg Etf
-IE000G0E83X3||iShares AI Innovation Active ETF
-IE000GA3D489||ARK Innovation ETF ETFS
-IE000I7E6HL0||Future of European Defence Screened ETF
-IE000JNHCBM6||Global X Wind Energy ETF
-IE000KHX9DX6||WisdomTree Strategic Metals and Rare Earths Miners ETF
-IE000LSRKCB4||Global X S&P500 Quarter Buffer ETF
-IE000LTA2082||Amundi S&P Global Industrials Esg Etf
-IE000NM0ALX6||Amundi S&P Global Consumer Discretionary Esg Etf
-IE000QDFFK00||BNP PARIBAS EASY II Nasdaq 100 ETF
-IE000R4ZNTN3||iShares MSCI World ex-USA ETF
-IE000RDRMSD1||iShares Blockchain Technology ETF
-IE000T9EOCL3||iShares MSCI World Small Cap ESG Enhanced CTB ETF
-IE000W8HP9L8||BNP Paribas Easy MSCI World Min TE ETF
-IE000XAGSCY5||Global X Blockchain ETF
-IE000Z9SJA06||Xtrackers S&P 500 ETF
-IE000ZIJ5B20||Amundi S&P Global Consumer Staples Esg ETF
-IE00B02KXH56||iShares MSCI Japan ETF USD Dist
-IE00B0M63516||iShares MSCI Brazil ETF USD Dist
-IE00B1FZS681||iShares EUR Govt Bond 3-5yr ETF
-IE00B1YZSC51||iShares Core MSCI Europe ETF
-IE00B27YCK28||iShares MSCI EM Latin America ETF
-IE00B3F81R35||iShares Core EUR Corp Bond ETF
-IE00B3FH7618||iShares EU Govt Bond 0-1Y ETF Dist
-IE00B3VVMM84||Vanguard FTSE Emerging Markets ETF
-IE00B3YLTY66||SS SPDR MSCI All Country World Investable Market ETF
-IE00B466KX20||SS SPDR MSCI EM Asia ETF
-IE00B4L5YC18||iShares MSCI EM ETF USD Acc
-IE00B4WXJH41||iShares EU Govt 10-15YR ETF Dist
-IE00B52MJY50||iShares Core MSCI Pacific ex Japan ETF
-IE00B5B5TG76||Invesco Euro Stoxx 50 ETF
-IE00B60SX394||Invesco MSCI World ETF
-IE00B6R52259||iShares MSCI ACWI ETF
-IE00B6YX5D40||SPDR S&P US Dividend Aristocrats ETF
-IE00B7LW6Y90||iShares Italy Govt Bond ETF
-IE00B8CJW150||Invesco Morningstar US Energy Infrastructure MLP ETF Dist (EUR)
-IE00B9F5YL18||Vanguard FTSE Developed Asia Pacific ex Japan ETF
-IE00BCHWNW54||Xtrackers MSCI USA Health Care ETF
-IE00BCRY6557||iShares EUR Ultrashort Bond ETF
-IE00BD3V0B10||iShares S&P US Banks ETF
-IE00BD4TXV59||UBS Core MSCI World ETF
-IE00BF2B0P08||Franklin US Equity ETF
-IE00BFMNHK08||Xtrackers MSCI Europe ESG ETF
-IE00BFWXDV39||Franklin FTSE Asia ex China ex Japan ETF
-IE00BG370F43||Xtrackers MSCI Emerging Markets ESG ETF
-IE00BG47KH54||Vanguard Global Aggregate Bond ETF
-IE00BGBN6P67||Invesco CoinShares Global Blockchain ETF
-IE00BHZPJ908||iShares MSCI USA ESG Enhanced CTB ETF
-IE00BHZRR147||Franklin FTSE China ETF
-IE00BJ38QD84||SPDR Russell 2000 U.S. Small Cap ETF
-IE00BJ5JNY98||iShares MSCI World Information Technology Sector Advanced ETF
-IE00BJK55C48||iShares € High Yield Corp Bond ESG SRI ETF
-IE00BJQRDN15||Invesco Global Active ESG Equity ETF
-IE00BK5BQW10||Vanguard FTSE North America ETF
-IE00BK5BQY34||Vanguard FTSE Developed Europe ex UK ETF
-IE00BK5H8015||SSgA SPDR ETFs EUROPE II PLC - SPDR STOXX Europe 600 SRI ETF
-IE00BKTLJC87||iShares Smart City Infra ETF USD A
-IE00BKWQ0F09||State Street SPDR MSCI Europe Energy ETF
-IE00BKWQ0H23||State Street SPDR MSCI Europe Health Care ETF
-IE00BKWQ0J47||State Street SPDR MSCI Europe Industrials ETF
-IE00BKWQ0K51||State Street SPDR MSCI Europe Technology ETF
-IE00BLRB0242||Invesco Global Clean Energy ETF
-IE00BM67HM91||Xtrackers MSCI World Energy ETF
-IE00BM67HS53||Xtrackers MSCI World Materials ETF
-IE00BM67HT60||Xtrackers MSCI World Information Technology ETF
-IE00BM67HV82||Xtrackers MSCI World Industrials ETF
-IE00BM8QS095||Invesco MSCI China Tech Alls ETF A
-IE00BMDH1538||VanEck Hydrogen Economy ETF
-IE00BMVB5M21||Vanguard Lifestrateg 40% EQU ETF A
-IE00BMX0B631||Vanguard USD Treasury Bond ETF
-IE00BN4GXL63||Janus Henderson EUR IG Bond Paris-aligned Climate Active Core ETF
-IE00BQQP9F84||VanEck Gold Miners ETF
-IE00BQQP9G91||VanEck Junior Gold Miners ETF
-IE00BWBXM500||SPDR S&P U.S. Financials Select Sector ETF
-IE00BYSX4176||Fidelity Europe Quality Income ETF
-IE00BYTRRD19||State Street SPDR MSCI World Technology ETF
+IE0004J37T45||BNP Paribas Easy S&P 500 Scored And Screened|ETF
+IE00053WDH64||Invesco Hydrogen Economy|ETF
+IE00063FT9K6||iShares Copper Miners|ETF
+IE0006WW1TQ4||Xtrackers MSCI World ex USA|ETF
+IE0007Y8Y157||VanEck Quantum Computing|ETF
+IE0008RX29L5||Invesco Wind Energy|ETF
+IE000940RNE6||WisdomTree Blockchain|ETF
+IE00094FRAA6||Global X China Electric Vehicle & Battery|ETF
+IE000APK27S2||iShares Global Aggregate Bond ESG SRI|ETF
+IE000BI8OT95||Amundi Core MSCI World|ETF
+IE000BRM9046||Invesco Defence Innovation|ETF
+IE000COQKPO9||Invesco Nasdaq-100 ESG|ETF
+IE000EFHIFG3||Amundi S&P Global Communication Services Esg|ETF
+IE000G0E83X3||iShares AI Innovation Active|ETF
+IE000GA3D489||ARK Innovation|ETF
+IE000I7E6HL0||Future of European Defence Screened|ETF
+IE000JNHCBM6||Global X Wind Energy|ETF
+IE000KHX9DX6||WisdomTree Strategic Metals and Rare Earths Miners|ETF
+IE000LSRKCB4||Global X S&P500 Quarter Buffer|ETF
+IE000LTA2082||Amundi S&P Global Industrials Esg|ETF
+IE000NM0ALX6||Amundi S&P Global Consumer Discretionary Esg|ETF
+IE000QDFFK00||BNP PARIBAS EASY II Nasdaq 100|ETF
+IE000R4ZNTN3||iShares MSCI World ex-USA|ETF
+IE000RDRMSD1||iShares Blockchain Technology|ETF
+IE000T9EOCL3||iShares MSCI World Small Cap ESG Enhanced CTB|ETF
+IE000W8HP9L8||BNP Paribas Easy MSCI World Min TE|ETF
+IE000XAGSCY5||Global X Blockchain|ETF
+IE000Z9SJA06||Xtrackers S&P 500|ETF
+IE000ZIJ5B20||Amundi S&P Global Consumer Staples Esg|ETF
+IE00B02KXH56||iShares MSCI Japan USD Dist|ETF
+IE00B0M63516||iShares MSCI Brazil USD Dist|ETF
+IE00B1FZS681||iShares EUR Govt Bond 3-5yr|ETF
+IE00B1YZSC51||iShares Core MSCI Europe|ETF
+IE00B27YCK28||iShares MSCI EM Latin America|ETF
+IE00B3F81R35||iShares Core EUR Corp Bond|ETF
+IE00B3FH7618||iShares EU Govt Bond 0-1Y Dist|ETF
+IE00B3VVMM84||Vanguard FTSE Emerging Markets|ETF
+IE00B3YLTY66||SPDR MSCI All Country World Investable Market|ETF
+IE00B466KX20||SPDR MSCI EM Asia|ETF
+IE00B4L5YC18||iShares MSCI EM USD Acc|ETF
+IE00B4WXJH41||iShares EU Govt 10-15YR Dist|ETF
+IE00B52MJY50||iShares Core MSCI Pacific ex Japan|ETF
+IE00B5B5TG76||Invesco Euro Stoxx 50|ETF
+IE00B60SX394||Invesco MSCI World|ETF
+IE00B6R52259||iShares MSCI ACWI|ETF
+IE00B6YX5D40||SPDR S&P US Dividend Aristocrats|ETF
+IE00B7LW6Y90||iShares Italy Govt Bond|ETF
+IE00B8CJW150||Invesco Morningstar US Energy Infrastructure MLP Dist (EUR)|ETF
+IE00B9F5YL18||Vanguard FTSE Developed Asia Pacific ex Japan|ETF
+IE00BCHWNW54||Xtrackers MSCI USA Health Care|ETF
+IE00BCRY6557||iShares EUR Ultrashort Bond|ETF
+IE00BD3V0B10||iShares S&P US Banks|ETF
+IE00BD4TXV59||UBS Core MSCI World A|ETF
+IE00BF2B0P08||Franklin US Equity|ETF
+IE00BFMNHK08||Xtrackers MSCI Europe ESG|ETF
+IE00BFWXDV39||Franklin FTSE Asia ex China ex Japan|ETF
+IE00BG370F43||Xtrackers MSCI Emerging Markets ESG|ETF
+IE00BG47KH54||Vanguard Global Aggregate Bond|ETF
+IE00BGBN6P67||Invesco CoinShares Global Blockchain|ETF
+IE00BHZPJ908||iShares MSCI USA ESG Enhanced CTB|ETF
+IE00BHZRR147||Franklin FTSE China|ETF
+IE00BJ38QD84||SPDR Russell 2000 U.S. Small Cap|ETF
+IE00BJ5JNY98||iShares MSCI World Information Technology Sector Advanced|ETF
+IE00BJK55C48||iShares € High Yield Corp Bond ESG SRI|ETF
+IE00BJQRDN15||Invesco Global Active ESG Equity|ETF
+IE00BK5BQW10||Vanguard FTSE North America|ETF
+IE00BK5BQY34||Vanguard FTSE Developed Europe ex UK|ETF
+IE00BK5H8015||SSgA SPDR EUROPE II PLC - SPDR STOXX Europe 600 SRI|ETF
+IE00BKTLJC87||iShares Smart City Infra USD A|ETF
+IE00BKWQ0F09||SPDR MSCI Europe Energy|ETF
+IE00BKWQ0H23||SPDR MSCI Europe Health Care|ETF
+IE00BKWQ0J47||SPDR MSCI Europe Industrials|ETF
+IE00BKWQ0K51||SPDR MSCI Europe Technology|ETF
+IE00BLRB0242||Invesco Global Clean Energy|ETF
+IE00BM67HM91||Xtrackers MSCI World Energy|ETF
+IE00BM67HS53||Xtrackers MSCI World Materials|ETF
+IE00BM67HT60||Xtrackers MSCI World Information Technology|ETF
+IE00BM67HV82||Xtrackers MSCI World Industrials|ETF
+IE00BM8QS095||Invesco MSCI China Tech Alls A|ETF
+IE00BMDH1538||VanEck Hydrogen Economy|ETF
+IE00BMVB5M21||Vanguard Lifestrateg 40% EQU A|ETF
+IE00BMX0B631||Vanguard USD Treasury Bond|ETF
+IE00BN4GXL63||Janus Henderson EUR IG Bond Paris-aligned Climate Active Core|ETF
+IE00BQQP9F84||VanEck Gold Miners|ETF
+IE00BQQP9G91||VanEck Junior Gold Miners|ETF
+IE00BWBXM500||SPDR S&P U.S. Financials Select Sector|ETF
+IE00BYSX4176||Fidelity Europe Quality Income|ETF
+IE00BYTRRD19||SPDR MSCI World Technology|ETF
 IT0000076502||Danieli & C
 IT0001207098||Acea
 IT0003549422||Sanlorenzo
 IT0004729759||Sesa
 IT0004931058||Maire
 IT0005186371||Industrie De Nora
-LU0322250712||Xtrackers LPX Private Equity Swap ETF
-LU0468896575||Xtrackers II Germany Government Bond ETF
-LU0613540268||Xtrackers II Italy Government Bond 0-1 Swap ETF
-LU0629460832||UBS Lux Fund Solutions - MSCI Pacific Socially Responsible ETF
-LU0659578842||Xtrackers MSCI Singapore ETF
-LU0659579147||Xtrackers MSCI Pakistan Swap ETF
-LU0950381748||BNP Paribas Easy FTSE EPRA/Nareit Eurozone Capped ETF
-LU0962071741||Xtrackers II iBoxx Eurozone Government Bond Yield Plus ETF
-LU1048313891||UBS MSCI EM Socially Responsible ETF
-LU1048313974||UBS - MSCI Emerg. Mkts Socially Responsible ETF A-acc
-LU1048314196||UBS BBG Euro Area Liquid Corp 1-5 ETF EUR dis
-LU1215454460||UBS Factor MSCI EMU Low Volatility ETF EUR dis
-LU1230561679||UBS Lux Fund Solutions - MSCI Japan Socially Responsible ETF
-LU1390062245||Amndi Eur Infl Expt 2-10Y ETF Acc
-LU1437017350||Amundi Core MSCI Emerging Markets ETF Acc
-LU1525418643||Amundi EUR CORPORATE BOND 1-5Y ESG ETF Acc
-LU1681038599||Amundi Nasdaq-100 Swap ETF EUR Hedged Acc
-LU1681039647||Amundi EUR Corporate Bond ESG - ETF 2 DR - EUR C
-LU1681041460||Amundi MSCI Europe Momentum Factor ETF
-LU1681041627||Amundi MSCI Europe Minimum Volatility Factor ETF
-LU1681046857||Amundi Govt Bond Lowest Rated Euro Investment Grade ETF DR
-LU1781541849||Amundi MSCI EM Asia ESG Broad Transition ETF
-LU2008763935||BNP Paribas Easy FTSE EPRA Nareit Developed Europe Green CTB ETF
-LU2009202107||Lyxor MSCI Emerging Markets Ex China ETF
-LU2082999306||Lyxor Smart Overnight Return ETF
-LU2089238039||Amundi Prime Europe ETF Etfs
-LU2089238625||Amundi Core EUR Corporate Bond ETF Acc
-LU2109787635||Amundi Index MSCI EMU SRI PAB ETF
-LU2194447293||BNP Paribas Easy ECPI Global ESG Blue Economy ETF
-LU2206597804||UBS Lux Fund Solutions - MSCI Europe Socially Responsible ETF
-LU2265794946||UBS Solactive China Technology ETF hEUR acc
-LU2300295123||Amundi Prime Emerging Markets ETF DR
-LU2504537445||Xtrackers II Eurozone Government Bond ESG Tilted ETF
-LU2533810862||BNP Paribas Easy JPM Tilted EMU Government Bond IG 1-3Y ETF
-LU2572257124||AIS-A.C.MSCI W.S. ETF DIS
+LU0322250712||Xtrackers LPX Private Equity Swap|ETF
+LU0468896575||Xtrackers II Germany Government Bond|ETF
+LU0613540268||Xtrackers II Italy Government Bond 0-1 Swap|ETF
+LU0629460832||UBS Lux Fund Solutions - MSCI Pacific Socially Responsible|ETF
+LU0659578842||Xtrackers MSCI Singapore|ETF
+LU0659579147||Xtrackers MSCI Pakistan Swap|ETF
+LU0950381748||BNP Paribas Easy FTSE EPRA/Nareit Eurozone Capped|ETF
+LU0962071741||Xtrackers II iBoxx Eurozone Government Bond Yield Plus|ETF
+LU1048313891||UBS MSCI EM Socially Responsible|ETF
+LU1048313974||UBS - MSCI Emerg. Mkts Socially Responsible A-acc|ETF
+LU1048314196||UBS BBG Euro Area Liquid Corp 1-5 EUR dis|ETF
+LU1215454460||UBS Factor MSCI EMU Low Volatility EUR dis|ETF
+LU1230561679||UBS Lux Fund Solutions - MSCI Japan Socially Responsible|ETF
+LU1390062245||Amndi Eur Infl Expt 2-10Y Acc|ETF
+LU1437017350||Amundi Core MSCI Emerging Markets Acc|ETF
+LU1525418643||Amundi EUR CORPORATE BOND 1-5Y ESG Acc|ETF
+LU1681038599||Amundi Nasdaq-100 Swap EUR Hedged Acc|ETF
+LU1681039647||Amundi EUR Corporate Bond ESG - 2 DR - EUR C|ETF
+LU1681041460||Amundi MSCI Europe Momentum Factor|ETF
+LU1681041627||Amundi MSCI Europe Minimum Volatility Factor|ETF
+LU1681046857||Amundi Govt Bond Lowest Rated Euro Investment Grade DR|ETF
+LU1781541849||Amundi MSCI EM Asia ESG Broad Transition|ETF
+LU2008763935||BNP Paribas Easy FTSE EPRA Nareit Developed Europe Green CTB|ETF
+LU2009202107||Lyxor MSCI Emerging Markets Ex China|ETF
+LU2082999306||Lyxor Smart Overnight Return|ETF
+LU2089238039||Amundi Prime Europe|ETF
+LU2089238625||Amundi Core EUR Corporate Bond Acc|ETF
+LU2109787635||Amundi Index MSCI EMU SRI PAB|ETF
+LU2194447293||BNP Paribas Easy ECPI Global ESG Blue Economy|ETF
+LU2206597804||UBS Lux Fund Solutions - MSCI Europe Socially Responsible|ETF
+LU2265794946||UBS Solactive China Technology hEUR acc|ETF
+LU2300295123||Amundi Prime Emerging Markets DR|ETF
+LU2504537445||Xtrackers II Eurozone Government Bond ESG Tilted|ETF
+LU2533810862||BNP Paribas Easy JPM Tilted EMU Government Bond IG 1-3Y|ETF
+LU2572257124||AIS-A.C.MSCI W.S. DIS|ETF
 MHY641771016||Okeanis Eco Tankers
 NL0000018034||AFC Ajax
 NL0011660485||Sif Holding
@@ -1635,21 +1636,21 @@ CZ0009008942||Colt CZ Group
 DE0005178008||Softing
 DE0005498901||DATA MODUL AG Prod.u.V.v.e.S.
 DE0006578008||KHD Humboldt Wedag Intl
-DE000A0F5UE8||iShares Dow Jones China Offshore 50 ETF (DE)
-DE000A0H0785||iShares Euro Government Bond Capped 1.5-10.5yr ETF DE
-DE000A0H08G5||iShares STOXX Europe 600 Financial Services ETF DE
-DE000A0H08L5||iShares STOXX Europe 600 Media ETF DE
-DE000A0H08N1||iShares STOXX Europe 600 Personal & Household Goods ETF DE
-DE000A0H08P6||iShares STOXX Europe 600 Retail ETF DE
-DE000A0H08S0||iShares STOXX Europe 600 Travel & Leisure ETF DE
+DE000A0F5UE8||iShares Dow Jones China Offshore 50 (DE)|ETF
+DE000A0H0785||iShares Euro Government Bond Capped 1.5-10.5yr DE|ETF
+DE000A0H08G5||iShares STOXX Europe 600 Financial Services DE|ETF
+DE000A0H08L5||iShares STOXX Europe 600 Media DE|ETF
+DE000A0H08N1||iShares STOXX Europe 600 Personal & Household Goods DE|ETF
+DE000A0H08P6||iShares STOXX Europe 600 Retail DE|ETF
+DE000A0H08S0||iShares STOXX Europe 600 Travel & Leisure DE|ETF
 DE000A11QVV0||Heidelberg Pharma
 DE000A1A6V48||KPS
 DE000A1TNV91||Bitcoin Group
 DE000A254211||INTERSHOP Communications
 DE000A41YFQ4||11 88 0 Solutions
 DE000A41YHG1||Alzchem Group
-DE000ETFL128||Deka iBoxx EUR Liquid SOV DIV 1-3 ETF
-DE000ETFL433||Deka DAX ex Financials 30 ETF
+DE000ETFL128||Deka iBoxx EUR Liquid SOV DIV 1-3|ETF
+DE000ETFL433||Deka DAX ex Financials 30|ETF
 DK0010181676||Carlsberg A
 DK0010201102||K?benhavns Lufthavne
 DK0061686714||Brødrene A. & O. Johansen
@@ -1663,122 +1664,121 @@ FI4000410758||Musti Group
 FR0000033904||Jacquet Metals
 FR0000053027||Akwel
 FR0000063935||Bonduelle
-FR0007075494||Amundi DJ Global Titans 50 ETF Dist
-FR0010010827||Amundi FTSE MIB ETF-Dist
+FR0007075494||Amundi DJ Global Titans 50 Dist|ETF
+FR0010010827||Amundi FTSE MIB -Dist|ETF
 FR0010397232||Novacyt
 FR0010828137||Carmila
-FR0010869578||Lyxor Bund Daily -2x Inverse ETF (Ger)
+FR0010869578||Lyxor Bund Daily -2x Inverse (Ger)|ETF
 FR0012432516||Poxel
 FR0013030152||Francaise Energie
 FR0013230612||Tikehau Capital
 FR001400PFU4||Planisware
 FR001400SF56||L.D.C.
 GB00BDCPN049||Coca-Cola Europacific Partners
-IE00000EF730||iShares Europe Equity Enhanced Active ETF
-IE0000UW95D6||JPM Global REI ETF Eurhacc
-IE0001GSQ2O9||Amundi MSCI World ESG Climate Net Zero Ambition CTB ETF
-IE0003BJ2JS4||WisdomTree Uranium and Nuclear Energy ETF
-IE0003XJA0J9||Amundi Prime All Country World ETF
-IE0004MFRED4||Xtrackers S&P 500 Equal Weight Scored & Screened ETF
-IE0006VDD4K1||Invesco FTSE All-World ETF
-IE0007M3MLF3||WisdomTree Global Quality Dividend Growth ETF
-IE000AK4O3W6||iShares EUR Corp Bond 0-3yr ESG SRI ETF
-IE000BI0GCN3||iShares Core UK Gilts ETF
-IE000BZ1HVL2||SS SPDR MSCI World ETF ETFS
-IE000CR7DJI8||iShares S&P 500 Scored and Screened ETF
-IE000F37PGZ3||Vanguard ESG EUR Corporate Bond ETF (EUR) Distributing
-IE000GOJO2A3||Vanguard ESG Developed Asia Pacific All Cap ETF
-IE000H1H16W5||iShares MSCI World Value Factor ESG ETF
-IE000IAXNM41||iShares Europe Defence ETF
-IE000J80JTL1||First Trust Nasdaq Clean Edge Smart Grid Infrastructure ETF
-IE000KJPDY61||iShares World Equity High Income Active ETF
-IE000KPJJWM6||Vanguard Esg Emerg Mark Etf Usd D
-IE000L2ZNB07||Vanguard ESG North America ALL CAP ETF
-IE000L5NW549||iShares MSCI World Momentum Factor ESG ETF
-IE000P3D0W60||WisdomTree Renewable Energy ETF
-IE000PEAJOT0||Amundi MSCI USA ESG Selection ETF Acc
-IE000SIZJ2B2||iShares iBonds Dec 2026 Term EUR Corp ETF
-IE000SNWS0L0||iShares MSCI ACWI Screened ETF USD Acc
-IE000U58J0M1||iShares Global Clean Energy Transition ETF
-IE000U9ODG19||iShares Glob Aerospc & Defence ETF
-IE000W8WMSL2||WisdomTree Quantum Computing ETF
-IE0032895942||iShares $ Corp Bond ETF USD Dist
-IE00B0M62V02||iShares EURO Total Market Growth Large ETF
-IE00B0M62X26||iShares Infl Linked Govt ETF ACC
-IE00B14X4M10||iShares MSCI North Amer ETF Dist
-IE00B14X4N27||iShares MSCI Europe ex UK ETF
-IE00B23D8X81||Invesco FTSE RAFI Europe ETF
-IE00B23D9570||Invesco RAFI Emerging Markets Fundamental Value ETF
-IE00B3VTN290||iShares EUR Govt Bond 7-10yr ETF EUR Acc
-IE00B3VWM098||iShares MSCI USA Small Cap CTB Enhanced ESG ETF
-IE00B3ZW0K18||iShares S&P 500 EUR Hedged ETF Acc
-IE00B441G979||iShares MSCI World EUR Hedged ETF Acc
-IE00B4KBBD01||iShares S&P 500 Utilities Sector ETF
-IE00B4WXJG34||iShares EUR Govt Bond 5-7yr ETF
-IE00B53QDK08||iShares MSCI Japan ETF
-IE00B5MTWD60||Invesco STOXX Europe 600 Optimised Banks ETF
-IE00B66F4759||iShares EUR High Yield Corp Bond ETF
-IE00BC7GZW19||State Street SPDR Bloomberg 0-3 Year Euro Corporate Bond ETF Dist
-IE00BDZCKK11||Invesco S&P 500 QVM ETF
-IE00BF1B7389||State Street SPDR MSCI All Country World EUR Hdg ETF Acc
+IE00000EF730||iShares Europe Equity Enhanced Active|ETF
+IE0000UW95D6||JPM Global REI Eurhacc|ETF
+IE0001GSQ2O9||Amundi MSCI World ESG Climate Net Zero Ambition CTB|ETF
+IE0003BJ2JS4||WisdomTree Uranium and Nuclear Energy|ETF
+IE0003XJA0J9||Amundi Prime All Country World|ETF
+IE0004MFRED4||Xtrackers S&P 500 Equal Weight Scored & Screened|ETF
+IE0006VDD4K1||Invesco FTSE All-World|ETF
+IE0007M3MLF3||WisdomTree Global Quality Dividend Growth|ETF
+IE000AK4O3W6||iShares EUR Corp Bond 0-3yr ESG SRI|ETF
+IE000BI0GCN3||iShares Core UK Gilts|ETF
+IE000CR7DJI8||iShares S&P 500 Scored and Screened|ETF
+IE000F37PGZ3||Vanguard ESG EUR Corporate Bond (EUR) Distributing|ETF
+IE000GOJO2A3||Vanguard ESG Developed Asia Pacific All Cap|ETF
+IE000H1H16W5||iShares MSCI World Value Factor ESG|ETF
+IE000IAXNM41||iShares Europe Defence|ETF
+IE000J80JTL1||First Trust Nasdaq Clean Edge Smart Grid Infrastructure|ETF
+IE000KJPDY61||iShares World Equity High Income Active|ETF
+IE000KPJJWM6||Vanguard Esg Emerg Mark Usd D|ETF
+IE000L2ZNB07||Vanguard ESG North America ALL CAP|ETF
+IE000L5NW549||iShares MSCI World Momentum Factor ESG|ETF
+IE000P3D0W60||WisdomTree Renewable Energy|ETF
+IE000PEAJOT0||Amundi MSCI USA ESG Selection Acc|ETF
+IE000SIZJ2B2||iShares iBonds Dec 2026 Term EUR Corp|ETF
+IE000SNWS0L0||iShares MSCI ACWI Screened USD Acc|ETF
+IE000U58J0M1||iShares Global Clean Energy Transition|ETF
+IE000U9ODG19||iShares Glob Aerospc & Defence|ETF
+IE000W8WMSL2||WisdomTree Quantum Computing|ETF
+IE0032895942||iShares $ Corp Bond USD Dist|ETF
+IE00B0M62V02||iShares EURO Total Market Growth Large|ETF
+IE00B0M62X26||iShares Infl Linked Govt ACC|ETF
+IE00B14X4M10||iShares MSCI North Amer Dist|ETF
+IE00B14X4N27||iShares MSCI Europe ex UK|ETF
+IE00B23D8X81||Invesco FTSE RAFI Europe|ETF
+IE00B23D9570||Invesco RAFI Emerging Markets Fundamental Value|ETF
+IE00B3VTN290||iShares EUR Govt Bond 7-10yr EUR Acc|ETF
+IE00B3VWM098||iShares MSCI USA Small Cap CTB Enhanced ESG|ETF
+IE00B3ZW0K18||iShares S&P 500 EUR Hedged Acc|ETF
+IE00B441G979||iShares MSCI World EUR Hedged Acc|ETF
+IE00B4KBBD01||iShares S&P 500 Utilities Sector|ETF
+IE00B4WXJG34||iShares EUR Govt Bond 5-7yr|ETF
+IE00B53QDK08||iShares MSCI Japan|ETF
+IE00B5MTWD60||Invesco STOXX Europe 600 Optimised Banks|ETF
+IE00B66F4759||iShares EUR High Yield Corp Bond|ETF
+IE00BC7GZW19||SPDR Bloomberg 0-3 Year Euro Corporate Bond Dist|ETF
+IE00BDZCKK11||Invesco S&P 500 QVM|ETF
+IE00BF1B7389||SPDR MSCI All Country World EUR Hdg Acc|ETF
 IE00BF2NR112||Greencoat Renewables
-IE00BF4G6Y48||JPM Global REI ETF USD ACC
-IE00BF4G7076||JPM US REI ETF USD ACC
-IE00BF51K249||Invesco EUR IG Corporate Bond ESG Climate Transition ETF
-IE00BF59RX87||JPM EUR IG Corp ETF EUR ACC
-IE00BFNM3J75||iShares MSCI World ESG Screened ETF USD Acc
-IE00BFNM3L97||iShares MSCI Japan Screened ETF
-IE00BFZXGZ54||Invesco EQQQ Nasdaq-100 ETF Acc
-IE00BG04M077||Xtrackers MSCI USA ETF EUR H
-IE00BG36TC12||Xtrackers MSCI Japan ESG ETF
-IE00BG88WG77||WisdomTree ENH Commod ETF EUR HDG
-IE00BGDQ0T50||iShares MSCI EM SRI ETF
-IE00BGJWWV33||Invesco Euro Government Bond 3-5 Year ETF
-IE00BGPP6473||iShares USD Treasury Bond 3-7yr ETF
-IE00BGQYRS42||Xtrackers MSCI USA Information Technology ETF
-IE00BHJYDV33||Invesco MDAX ETF
-IE00BHZPJ015||iShares MSCI EMU ESG Enhanced CTB ETF
-IE00BHZPJ452||iShares MSCI Japan ESG Enhanced CTB ETF
-IE00BHZPJ783||iShares MSCI Europe ESG Enhanced CTB ETF
-IE00BHZRQY00||Franklin FTSE Brazil ETF
-IE00BJSFR200||iShares Global High Yield Corp Bond ETF
-IE00BKSCBX74||UBS Irl ETF plc - MSCI World Small Cap Socially Responsible ETF
-IE00BKWQ0C77||State Street SPDR MSCI Europe Consumer Discretionary ETF
-IE00BKWQ0D84||State Street SPDR MSCI Europe Consumer Staples ETF
-IE00BKWQ0G16||State Street SPDR MSCI Europe Financials ETF
-IE00BKWQ0N82||State Street SPDR MSCI Europe Communication Services ETF
-IE00BKX55T58||Vanguard FTSE Developed World ETF
-IE00BL25JL35||Xtrackers MSCI World Quality ETF
-IE00BL25JN58||Xtrackers MSCI World Minimum Volatility ETF
-IE00BL25JP72||Xtrackers MSCI World Momentum ETF
-IE00BLDGH553||iShares Euro Govt Bond Climate ETF
-IE00BLLZQS08||BlackRock ESG Multi-Asset Moderate Portfolio ETF
-IE00BM67HL84||Xtrackers MSCI World Financials ETF
-IE00BM67HQ30||Xtrackers MSCI World Utilities ETF
-IE00BMDFDY08||iShares USD High Yield Corp Bond ESG SRI ETF
-IE00BMDKNW35||VanEck Crypto and Blockchain Innovators ETF
-IE00BMP3HG27||UBS Irl ETF plc - S&P Dividend Aristocrats ESG Elite ETF
-IE00BMTX1Y45||iShares S&P 500 Swap ETF
-IE00BMW3QX54||L&G Global Robo and Auto ETF
-IE00BMX0B524||Vanguard U.K. Gilt ETF
-IE00BP3QZD73||iShares MSCI World Size Factor ETF
-IE00BP3QZJ36||iShares MSCI France ETF
-IE00BPVLQD13||Xtrackers MSCI Japan ESG Screened ETF
-IE00BQT3WG13||iShares MSCI China A ETF
-IE00BSKRK281||iShares EUR Corp Bond BBB-BB ETF
-IE00BWBXM617||SS Spdr S&P U.S. Health Care Select Sector ETF
-IE00BWBXM724||State Street SPDR S&P U.S. INDUSTRIALS SELECT SECTOR ETF Acc
-IE00BWBXM831||State Street SPDR S&P U.S. MATERIALS SELECT SECTOR ETF Acc
-IE00BYPHT736||Xtrackers iBoxx EUR Corporate Bond Yield Plus ETF
-IE00BYPLS672||L&G Cyber Security ETF
-IE00BYTRRB94||State Street SPDR MSCI World Health Care ETF
-IE00BYV1Y969||Fidelity US Quality Income ETF
-IE00BYV1YH46||Fidelity Global Quality Income ETF
-IE00BYVZV757||JPM Betabuil EUR GOV 1-3 Y ACC ETF
-IE00BYWQWR46||VanEck Video Gaming and eSports ETF
-IE00BZ0PKT83||iShares FactorSelect MSCI World ETF
-IE00BZ163K21||Vanguard USD Corporate Bond ETF
-IE00BZ173T46||iShares MSCI USA SRI ETF
+IE00BF4G6Y48||JPM Global REI USD ACC|ETF
+IE00BF4G7076||JPM US REI USD ACC|ETF
+IE00BF51K249||Invesco EUR IG Corporate Bond ESG Climate Transition|ETF
+IE00BF59RX87||JPM EUR IG Corp EUR ACC|ETF
+IE00BFNM3J75||iShares MSCI World ESG Screened USD Acc|ETF
+IE00BFNM3L97||iShares MSCI Japan Screened|ETF
+IE00BFZXGZ54||Invesco EQQQ Nasdaq-100 Acc|ETF
+IE00BG04M077||Xtrackers MSCI USA EUR H|ETF
+IE00BG36TC12||Xtrackers MSCI Japan ESG|ETF
+IE00BG88WG77||WisdomTree ENH Commod EUR HDG|ETF
+IE00BGDQ0T50||iShares MSCI EM SRI|ETF
+IE00BGJWWV33||Invesco Euro Government Bond 3-5 Year|ETF
+IE00BGPP6473||iShares USD Treasury Bond 3-7yr|ETF
+IE00BGQYRS42||Xtrackers MSCI USA Information Technology|ETF
+IE00BHJYDV33||Invesco MDAX|ETF
+IE00BHZPJ015||iShares MSCI EMU ESG Enhanced CTB|ETF
+IE00BHZPJ452||iShares MSCI Japan ESG Enhanced CTB|ETF
+IE00BHZPJ783||iShares MSCI Europe ESG Enhanced CTB|ETF
+IE00BHZRQY00||Franklin FTSE Brazil|ETF
+IE00BJSFR200||iShares Global High Yield Corp Bond|ETF
+IE00BKSCBX74||UBS Irl plc - MSCI World Small Cap Socially Responsible|ETF
+IE00BKWQ0C77||SPDR MSCI Europe Consumer Discretionary|ETF
+IE00BKWQ0D84||SPDR MSCI Europe Consumer Staples|ETF
+IE00BKWQ0G16||SPDR MSCI Europe Financials|ETF
+IE00BKWQ0N82||SPDR MSCI Europe Communication Services|ETF
+IE00BKX55T58||Vanguard FTSE Developed World|ETF
+IE00BL25JL35||Xtrackers MSCI World Quality|ETF
+IE00BL25JN58||Xtrackers MSCI World Minimum Volatility|ETF
+IE00BL25JP72||Xtrackers MSCI World Momentum|ETF
+IE00BLDGH553||iShares Euro Govt Bond Climate|ETF
+IE00BLLZQS08||BlackRock ESG Multi-Asset Moderate Portfolio|ETF
+IE00BM67HL84||Xtrackers MSCI World Financials|ETF
+IE00BM67HQ30||Xtrackers MSCI World Utilities|ETF
+IE00BMDFDY08||iShares USD High Yield Corp Bond ESG SRI|ETF
+IE00BMDKNW35||VanEck Crypto and Blockchain Innovators|ETF
+IE00BMP3HG27||UBS Irl plc - S&P Dividend Aristocrats ESG Elite|ETF
+IE00BMTX1Y45||iShares S&P 500 Swap|ETF
+IE00BMW3QX54||L&G Global Robo and Auto|ETF
+IE00BMX0B524||Vanguard U.K. Gilt|ETF
+IE00BP3QZD73||iShares MSCI World Size Factor|ETF
+IE00BP3QZJ36||iShares MSCI France|ETF
+IE00BPVLQD13||Xtrackers MSCI Japan ESG Screened|ETF
+IE00BQT3WG13||iShares MSCI China A|ETF
+IE00BSKRK281||iShares EUR Corp Bond BBB-BB|ETF
+IE00BWBXM617||SPDR S&P U.S. Health Care Select Sector|ETF
+IE00BWBXM724||SPDR S&P U.S. INDUSTRIALS SELECT SECTOR Acc|ETF
+IE00BWBXM831||SPDR S&P U.S. MATERIALS SELECT SECTOR Acc|ETF
+IE00BYPHT736||Xtrackers iBoxx EUR Corporate Bond Yield Plus|ETF
+IE00BYPLS672||L&G Cyber Security|ETF
+IE00BYTRRB94||SPDR MSCI World Health Care|ETF
+IE00BYV1Y969||Fidelity US Quality Income|ETF
+IE00BYV1YH46||Fidelity Global Quality Income|ETF
+IE00BYVZV757||JPM Betabuil EUR GOV 1-3 Y ACC|ETF
+IE00BYWQWR46||VanEck Video Gaming and eSports|ETF
+IE00BZ0PKT83||iShares FactorSelect MSCI World|ETF
+IE00BZ163K21||Vanguard USD Corporate Bond|ETF
+IE00BZ173T46||iShares MSCI USA SRI|ETF
 IT0003697080||Geox
 IT0004195308||Moltiply Group
 IT0004604762||Safilo Group
@@ -1786,59 +1786,58 @@ IT0005043507||OVS
 IT0005253205||Italmobiliare
 IT0005440893||Wiit
 IT0005527616||Eurogroup Laminations
-LU0290357929||Xtrackers II Global Inflation-Linked Bond ETF
-LU0292104899||Xtrackers MSCI Europe Utilities ESG Screened ETF 1C
-LU0292107991||Xtrackers MSCI EM Asia Swap ETF
-LU0292109690||Xtrackers Nifty 50 Swap ETF
-LU0321464652||Xtrackers II GBP Overnight Rate Swap ETF
-LU0328474803||Xtrackers S&P ASX 200 ETF
-LU0378818131||Xtrackers II Global Government Bond ETF
-LU0446734526||UBS Lux Fund Solutions - MSCI Pacific ex Japan ETF
-LU0446734872||UBS MSCI Canada ETF CAD dis
-LU0468897110||Xtrackers II Germany Government Bond 1-3 ETF
-LU0484968812||Xtrackers II EUR Corporate Bond SRI PAB ETF
-LU0486851024||Xtrackers MSCI Europe Value ETF
-LU0592216393||Xtrackers Spain ETF
-LU0629459743||UBS Lux Fund Solutions - MSCI World Socially Responsible ETF
-LU0779800910||Xtrackers CSI300 Swap ETF
-LU0832436512||Lyxor SG Global Quality Income NTR ETF
-LU0838780707||Xtrackers FTSE 100 ETF
-LU0908501058||Amundi MSCI EMU ESG Broad Transition ETF ACC
-LU0950674332||UBS MSCI World Socially Responsible ETF/Lux
-LU0952581584||Xtrackers II Japan Government Bond ETF
-LU1048317025||UBS Core BBG US Liquid Corp ETF hEUR acc
-LU1215451524||UBS Factor MSCI EMU Quality Screened ETF EUR dis
-LU1287023268||Amundi Eur Gvrnmnt Bnd 15+Y ETF A
-LU1291104575||BNP PARIBAS EASY MSCI USA Min TE [ ETF, C]
-LU1310477036||Xtrackers Harvest FTSE China A-H 50 ETF
-LU1399300455||Xtrackers II US Treasuries ETF
-LU1484799769||Barclays MSCI Euro Area Liquid Corporates Sustainable ETF
-LU1598688189||Amundi MSCI Europe Growth ETF Dist
-LU1600334798||UBS Core MSCI Europe ETF ETFS
-LU1615090864||BNP Paribas Easy Equity Dividend Europe ETF - EUR Acc
-LU1645381689||UBS Lux Fund Solutions - Bloomberg Euro Inflation Linked 10+ ETF
-LU1659681230||BNP Paribas Easy MSCI Emerging SRI PAB ETF
-LU1681041973||Amundi MSCI Europe High Dividend Factor ETF - EUR
-LU1681043912||Amundi MSCI China Tech ETF EUR
-LU1737653714||Amundi Core Euro Government Bond ETF Dist
-LU1829219713||Lyxor EuroMTS Highest Rated Macro-Weighted Govt Bond 3-5Y DR ETF
-LU1834986900||Amundi STOXX Europe 600 Healthcare ETF Acc
-LU1834987973||Amundi STOXX Europe 600 Insurance ETF Acc
-LU1841731745||Amundi MSCI China ETF Acc
-LU1953188833||UBS ETF MSCI China ESG Universal USD
-LU2023678282||Amundi Global Memory Chips ETF Acc
-LU2098179695||UBS BBG Japan Treasury 1-3 ETF JPY acc
-LU2109787049||Amundi MSCI Emerging Markets ESG Broad Transition - ETF DR C
-LU2133056387||Amundi Core MSCI Japan ETF
-LU2196470426||Xtrackers Nikkei 225 ETF ETFS
-LU2265794276||UBS Solactive China Technology ETF USD acc
-LU2300294316||Amundi EUR Corporate Bond 0-1Y ESG - DR C ETF
-LU2314312849||BNP Paribas Easy MSCI China Select SRI S-Series 10% Capped ETF - EUR Acc
-LU2573967036||Amundi Core MSCI Emerging Markets Swap ETF Acc
-LU2641054551||Xtrackers II Germany Government Bond 0-1 ETF
+LU0290357929||Xtrackers II Global Inflation-Linked Bond|ETF
+LU0292104899||Xtrackers MSCI Europe Utilities ESG Screened 1C|ETF
+LU0292107991||Xtrackers MSCI EM Asia Swap|ETF
+LU0292109690||Xtrackers Nifty 50 Swap|ETF
+LU0321464652||Xtrackers II GBP Overnight Rate Swap|ETF
+LU0328474803||Xtrackers S&P ASX 200|ETF
+LU0378818131||Xtrackers II Global Government Bond|ETF
+LU0446734526||UBS Lux Fund Solutions - MSCI Pacific ex Japan|ETF
+LU0446734872||UBS MSCI Canada CAD dis|ETF
+LU0468897110||Xtrackers II Germany Government Bond 1-3|ETF
+LU0484968812||Xtrackers II EUR Corporate Bond SRI PAB|ETF
+LU0486851024||Xtrackers MSCI Europe Value|ETF
+LU0592216393||Xtrackers Spain|ETF
+LU0629459743||UBS Lux Fund Solutions - MSCI World Socially Responsible|ETF
+LU0779800910||Xtrackers CSI300 Swap|ETF
+LU0832436512||Lyxor SG Global Quality Income NTR|ETF
+LU0838780707||Xtrackers FTSE 100|ETF
+LU0908501058||Amundi MSCI EMU ESG Broad Transition ACC|ETF
+LU0950674332||UBS MSCI World Socially Responsible /Lux|ETF
+LU0952581584||Xtrackers II Japan Government Bond|ETF
+LU1048317025||UBS Core BBG US Liquid Corp hEUR acc|ETF
+LU1215451524||UBS Factor MSCI EMU Quality Screened EUR dis|ETF
+LU1287023268||Amundi Eur Gvrnmnt Bnd 15+Y A|ETF
+LU1291104575||BNP PARIBAS EASY MSCI USA Min TE [ , C]|ETF
+LU1310477036||Xtrackers Harvest FTSE China A-H 50|ETF
+LU1399300455||Xtrackers II US Treasuries|ETF
+LU1484799769||Barclays MSCI Euro Area Liquid Corporates Sustainable|ETF
+LU1598688189||Amundi MSCI Europe Growth Dist|ETF
+LU1600334798||UBS Core MSCI Europe|ETF
+LU1615090864||BNP Paribas Easy Equity Dividend Europe - EUR Acc|ETF
+LU1645381689||UBS Lux Fund Solutions - Bloomberg Euro Inflation Linked 10+|ETF
+LU1659681230||BNP Paribas Easy MSCI Emerging SRI PAB|ETF
+LU1681041973||Amundi MSCI Europe High Dividend Factor - EUR|ETF
+LU1681043912||Amundi MSCI China Tech EUR|ETF
+LU1737653714||Amundi Core Euro Government Bond Dist|ETF
+LU1829219713||Lyxor EuroMTS Highest Rated Macro-Weighted Govt Bond 3-5Y DR|ETF
+LU1834986900||Amundi STOXX Europe 600 Healthcare Acc|ETF
+LU1834987973||Amundi STOXX Europe 600 Insurance Acc|ETF
+LU1841731745||Amundi MSCI China Acc|ETF
+LU1953188833||UBS MSCI China ESG Universal USD|ETF
+LU2023678282||Amundi Global Memory Chips Acc|ETF
+LU2098179695||UBS BBG Japan Treasury 1-3 JPY acc|ETF
+LU2109787049||Amundi MSCI Emerging Markets ESG Broad Transition - DR C|ETF
+LU2133056387||Amundi Core MSCI Japan|ETF
+LU2265794276||UBS Solactive China Technology USD acc|ETF
+LU2300294316||Amundi EUR Corporate Bond 0-1Y ESG - DR C|ETF
+LU2314312849||BNP Paribas Easy MSCI China Select SRI S-Series 10% Capped - EUR Acc|ETF
+LU2573967036||Amundi Core MSCI Emerging Markets Swap Acc|ETF
+LU2641054551||Xtrackers II Germany Government Bond 0-1|ETF
 MC0000031187||Bains MER Monaco
 NL0000852531||Kendrion
-NL0010731816||VanEck European Equal Weight Screened ETF
+NL0010731816||VanEck European Equal Weight Screened|ETF
 NL0015000HT4||Onward Medical
 NL0015000N33||Ariston Holding
 NO0010358484||Voim
@@ -1915,9 +1914,9 @@ DE000A12UP37||NorCom Information Techn.KGaA
 DE000A2GSU42||Brockhaus Technologies
 DE000A3CSAE2||Mister Spex
 DE000A3H2101||aap Implantate
-DE000ETFL037||Deka STOXX Europe Strong Growth 20 ETF
-DE000ETFL078||Deka EURO STOXX Select Dividend 30 ETF
-DE000ETFL326||Deka MSCI Chin ETF
+DE000ETFL037||Deka STOXX Europe Strong Growth 20|ETF
+DE000ETFL078||Deka EURO STOXX Select Dividend 30|ETF
+DE000ETFL326||Deka MSCI Chin|ETF
 DK0010230630||Gr?nlandsbanken
 DK0061027356||SP Group
 FI0009000251||Lindex Group
@@ -1940,115 +1939,115 @@ FR0000130692||Belgrano
 FR0004156297||Linedata Services
 FR0006864484||Laurent-Perrier
 FR0010481960||Argan
-FR0010592014||Amundi CAC 40 Daily (2x) Leveraged ETF Acc
-FR0011550177||BNP Paribas Easy S&P 500 ETF
+FR0010592014||Amundi CAC 40 Daily (2x) Leveraged Acc|ETF
+FR0011550177||BNP Paribas Easy S&P 500|ETF
 FR0012127173||OSE Immunotherapeutics
 FR0013295789||TFF Group
 FR0013333432||Thermador Groupe
 GB00BNTJ3546||Allfunds Group
-IE0003A512E4||ARK Artificial Intelligence & Robotics ETF
-IE0003R87OG3||Avantis Global Small Cap Value ETF
-IE0005E8B9S4||Amundi Russell 1000 Growth ETF/Dublin
-IE0008470928||iShares STOXX Europe 50 ETF
-IE000CM02H85||Franklin FTSE Taiwan ETF
-IE000F6G1DE0||iShares EUR Corp Bond 1-5yr ETF
-IE000FSN19U2||Amundi Core MSCI USA ETF
-IE000G2LIHG9||iShares MSCI USA Screened ETF
-IE000I660ZF8||iShares iBonds Dec 2032 Term € Corp ETF EUR Acc
-IE000MINO564||L&G Emerging Markets Government Bond (USD) 0-5 Year Screened ETF
-IE000MLMNYS0||iShares S&P 500 Equal Weight ETF
-IE000QADMYA3||Vanguard ESG EUR Corp Bond ETF A
-IE000QMIHY81||Hsbc MSCI World ETF EUR Hedged A
-IE000U7L59A3||iShares MSCI USA ESG Enhanced ETF
-IE000UL6CLP7||Global X Silver Miners ETF
-IE000VA628D5||iShares S&P 500 Top 20 ETF
-IE000WIQIPT2||iShares II plc - iShares $ Tips 0-5 ETF
-IE000XG0ZRI7||Invesco Global High Yield Corporate Bond ESG Climate Transition ETF
-IE00B02KXM00||iShares EURO STOXX Small ETF
-IE00B0M62Q58||iShares MSCI World ETF USD Dist
-IE00B14X4S71||iShares USD Treasury Bond 1-3yr ETF
-IE00B1TXK627||iShares Global Water ETF
-IE00B1XNHC34||iShares Global Clean Energy ETF
-IE00B3VTML14||iShares EU Govt Bond 3-7YR ETF ACC
-IE00B428Z604||iShares Spain Govt Bond ETF
-IE00B43HR379||iShares S&P 500 Health Care Sector ETF
-IE00B44CND37||SPDR Bloomberg U.S. Treasury Bond ETF
-IE00B469F816||SS SPDR MSCI Emerging Markets ETF
-IE00B4JNQZ49||iShares S&P 500 Financials Sector ETF
-IE00B4L5YX21||iShares Core MSCI Japan IMI ETF
-IE00B4L60045||iShares EU COR Bond 1-5YR ETF Dist
-IE00B4LN9N13||iShares S&P 500 Industrials Sector ETF
-IE00B4X9L533||Hsbc MSCI World ETF
-IE00B4YBJ215||SPDR S&P 400 U.S. Mid Cap ETF
-IE00B52SF786||iShares MSCI Canada ETF
-IE00B5L8K969||iShares MSCI EM Asia ETF
-IE00B5M4WH52||iShares JP Morgan EM Local Government Bond ETF
-IE00B5V94313||iShares Germany Govt Bond ETF
-IE00B78JSG98||UBS MSCI USA Value ETF
-IE00B7KMNP07||Solactive Global Pure Gold Miners ETF
-IE00B7KQ7B66||UBS Core MSCI World ETF ETFS
-IE00B8FHGS14||iShares Edge MSCI World Minimum Volatility ETF
-IE00B94ZB998||Invesco Morningstar US Energy Infrastructure MLP ETF Acc (EUR)
-IE00B9MRHC27||Xtrackers MSCI Nordic ETF
-IE00BCBJG560||SPDR MSCI World Small Cap ETF
-IE00BCHWNT26||Xtrackers MSCI USA Financials ETF
-IE00BCLWRF22||iShares MSCI EMU Large Cap ETF
-IE00BD9MMD49||JPM Betabuil Treas 1-3 USD ACC ETF
-IE00BDR5HM97||Xtrackers USD High Yield Corporate Bond ETF
-IE00BF0M2Z96||L&G Battery Value-Chain ETF
-IE00BF2FN869||Invesco US Treas 7-10 ETF EUR H d
-IE00BF3N7102||iShares USD High Yield Corp Bond ETF
-IE00BF4G7183||JPM Europe REI ETF EUR ACC
-IE00BF59RW70||JPM EUR 1-5Y IG Corp ETF EUR ACC
-IE00BFMNPS42||Xtrackers MSCI USA ESG ETF
-IE00BFXR7892||KraneShares CSI China Internet ETF
-IE00BFZPF439||Invesco USD AT1 CoCo Bond ETF
-IE00BG0J4C88||iShares Digital Security ETF
-IE00BGJWWW40||Invesco Euro Government Bond 7-10 Year ETF
-IE00BGQYRQ28||Xtrackers MSCI USA Consumer Staples ETF
-IE00BH04GL39||Vanguard EUR Eurozone Government Bond ETF
-IE00BH4G7D40||iShares USD Corp Bond ESG ETF
-IE00BHXMHK04||UBS S&P 500 Scored & Screened ETF
-IE00BHXMHQ65||UBS S&P 500 Scored & Screened ETF hEUR acc
-IE00BHZPJ239||iShares MSCI EM ESG Enhanced CTB ETF
-IE00BJ5JP212||iShares MSCI World Consumer Discretionary Sector ESG ETF
-IE00BJ5JPH63||iShares J.P. Morgan USD EM Bond ETF
-IE00BJGWQN72||WisdomTree Cloud Computing ETF
-IE00BJK9HD13||JPM Betabuild EUR Govt Bond ETF
-IE00BJXRZJ40||Rize Cybersecurity and Data Privacy ETF - USD Acc
-IE00BK95B138||iShares USD Treasury Bond ETF
-IE00BKM4H312||iShares MSCI USA Quality Dividend ESG ETF
-IE00BKP5L730||iShares JP Morgan Advanced USD EM Bond ETF
-IE00BKVL7778||iShares Edge MSCI World Minimum Volatility ESG ETF
-IE00BLCHJN13||Global X Lithium & Battery Tech ETF
-IE00BM67HR47||Xtrackers MSCI World Communication Services ETF
-IE00BMDPBY65||Franklin Stoxx Europe 600 Paris Aligned Climate ETF
-IE00BMVB5Q68||Vanguard Lifestrateg 60% EQU ETF d
-IE00BMVB5R75||Vanguard Lifestrateg 80% EQU ETF A
-IE00BMW42074||iShares MSCI Europe Consumer Staples Sector ETF
-IE00BMW42181||iShares MSCI Europe Health Care Sector ETF
-IE00BMW42298||iShares MSCI Europe Consumer Discretionary Sector ETF
-IE00BMW42306||iShares MSCI Europe Financials Sector ETF
-IE00BMW42413||iShares MSCI Europe Information Technology Sector ETF
-IE00BMW42520||iShares MSCI Europe Industrials Sector ETF
-IE00BMW42637||iShares MSCI Europe Energy Sector ETF
-IE00BMX0DF60||iShares US Medical Devices ETF
-IE00BNDS1Q47||Vanguard ESG Global Corporate Bond ETF EUR Hedged - Dist
-IE00BP3QZB59||iShares Edge MSCI World Value Factor ETF
-IE00BQN1K901||iShares MSCI Europe Value Factor ETF
-IE00BQQP9H09||VanEck Morningstar US ESG Wide Moat ETF
-IE00BSKRJX20||iShares Euro Government Bond 20yr Target Duration ETF
-IE00BSKRJZ44||iShares USD Treasury Bond 20+yr ETF
-IE00BVZ6SP04||PIMCO Euro Short Maturity ETF
-IE00BX7RRJ27||UBS Irl ETF plc - Factor MSCI USA Quality ESG ETF
-IE00BYQCZJ13||WisdomTree JAP EQ ETF EUR HED ACC
-IE00BYSZ5V04||SPDR Bloomberg 10+ Year U.S. Treasury Bond ETF
-IE00BYX2JD69||iShares MSCI World SRI ETF
-IE00BYZK4552||iShares Automation & Robotics ETF
-IE00BYZK4669||iShares Ageing Population ETF
-IE00BZ0G8977||State Street SPDR Bloomberg U.S. TIPS ETF Dist
-IE00BZ0G8B96||SS SPDR MSCI Japan ETF
-IE00BZ0PKV06||iShares FactorSelect MSCI Europe ETF
+IE0003A512E4||ARK Artificial Intelligence & Robotics|ETF
+IE0003R87OG3||Avantis Global Small Cap Value|ETF
+IE0005E8B9S4||Amundi Russell 1000 Growth /Dublin|ETF
+IE0008470928||iShares STOXX Europe 50|ETF
+IE000CM02H85||Franklin FTSE Taiwan|ETF
+IE000F6G1DE0||iShares EUR Corp Bond 1-5yr|ETF
+IE000FSN19U2||Amundi Core MSCI USA|ETF
+IE000G2LIHG9||iShares MSCI USA Screened|ETF
+IE000I660ZF8||iShares iBonds Dec 2032 Term € Corp EUR Acc|ETF
+IE000MINO564||L&G Emerging Markets Government Bond (USD) 0-5 Year Screened|ETF
+IE000MLMNYS0||iShares S&P 500 Equal Weight|ETF
+IE000QADMYA3||Vanguard ESG EUR Corp Bond A|ETF
+IE000QMIHY81||Hsbc MSCI World EUR Hedged A|ETF
+IE000U7L59A3||iShares MSCI USA ESG Enhanced|ETF
+IE000UL6CLP7||Global X Silver Miners|ETF
+IE000VA628D5||iShares S&P 500 Top 20|ETF
+IE000WIQIPT2||iShares II plc - iShares $ Tips 0-5|ETF
+IE000XG0ZRI7||Invesco Global High Yield Corporate Bond ESG Climate Transition|ETF
+IE00B02KXM00||iShares EURO STOXX Small|ETF
+IE00B0M62Q58||iShares MSCI World USD Dist|ETF
+IE00B14X4S71||iShares USD Treasury Bond 1-3yr|ETF
+IE00B1TXK627||iShares Global Water|ETF
+IE00B1XNHC34||iShares Global Clean Energy|ETF
+IE00B3VTML14||iShares EU Govt Bond 3-7YR ACC|ETF
+IE00B428Z604||iShares Spain Govt Bond|ETF
+IE00B43HR379||iShares S&P 500 Health Care Sector|ETF
+IE00B44CND37||SPDR Bloomberg U.S. Treasury Bond|ETF
+IE00B469F816||SPDR MSCI Emerging Markets|ETF
+IE00B4JNQZ49||iShares S&P 500 Financials Sector|ETF
+IE00B4L5YX21||iShares Core MSCI Japan IMI|ETF
+IE00B4L60045||iShares EU COR Bond 1-5YR Dist|ETF
+IE00B4LN9N13||iShares S&P 500 Industrials Sector|ETF
+IE00B4X9L533||Hsbc MSCI World|ETF
+IE00B4YBJ215||SPDR S&P 400 U.S. Mid Cap|ETF
+IE00B52SF786||iShares MSCI Canada|ETF
+IE00B5L8K969||iShares MSCI EM Asia|ETF
+IE00B5M4WH52||iShares JP Morgan EM Local Government Bond|ETF
+IE00B5V94313||iShares Germany Govt Bond|ETF
+IE00B78JSG98||UBS MSCI USA Value|ETF
+IE00B7KMNP07||Solactive Global Pure Gold Miners|ETF
+IE00B7KQ7B66||UBS Core MSCI World|ETF
+IE00B8FHGS14||iShares Edge MSCI World Minimum Volatility|ETF
+IE00B94ZB998||Invesco Morningstar US Energy Infrastructure MLP Acc (EUR)|ETF
+IE00B9MRHC27||Xtrackers MSCI Nordic|ETF
+IE00BCBJG560||SPDR MSCI World Small Cap|ETF
+IE00BCHWNT26||Xtrackers MSCI USA Financials|ETF
+IE00BCLWRF22||iShares MSCI EMU Large Cap|ETF
+IE00BD9MMD49||JPM Betabuil Treas 1-3 USD ACC|ETF
+IE00BDR5HM97||Xtrackers USD High Yield Corporate Bond|ETF
+IE00BF0M2Z96||L&G Battery Value-Chain|ETF
+IE00BF2FN869||Invesco US Treas 7-10 EUR H d|ETF
+IE00BF3N7102||iShares USD High Yield Corp Bond|ETF
+IE00BF4G7183||JPM Europe REI EUR ACC|ETF
+IE00BF59RW70||JPM EUR 1-5Y IG Corp EUR ACC|ETF
+IE00BFMNPS42||Xtrackers MSCI USA ESG|ETF
+IE00BFXR7892||KraneShares CSI China Internet|ETF
+IE00BFZPF439||Invesco USD AT1 CoCo Bond|ETF
+IE00BG0J4C88||iShares Digital Security|ETF
+IE00BGJWWW40||Invesco Euro Government Bond 7-10 Year|ETF
+IE00BGQYRQ28||Xtrackers MSCI USA Consumer Staples|ETF
+IE00BH04GL39||Vanguard EUR Eurozone Government Bond|ETF
+IE00BH4G7D40||iShares USD Corp Bond ESG|ETF
+IE00BHXMHK04||UBS S&P 500 Scored & Screened|ETF
+IE00BHXMHQ65||UBS S&P 500 Scored & Screened hEUR acc|ETF
+IE00BHZPJ239||iShares MSCI EM ESG Enhanced CTB|ETF
+IE00BJ5JP212||iShares MSCI World Consumer Discretionary Sector ESG|ETF
+IE00BJ5JPH63||iShares J.P. Morgan USD EM Bond|ETF
+IE00BJGWQN72||WisdomTree Cloud Computing|ETF
+IE00BJK9HD13||JPM Betabuild EUR Govt Bond|ETF
+IE00BJXRZJ40||Rize Cybersecurity and Data Privacy - USD Acc|ETF
+IE00BK95B138||iShares USD Treasury Bond|ETF
+IE00BKM4H312||iShares MSCI USA Quality Dividend ESG|ETF
+IE00BKP5L730||iShares JP Morgan Advanced USD EM Bond|ETF
+IE00BKVL7778||iShares Edge MSCI World Minimum Volatility ESG|ETF
+IE00BLCHJN13||Global X Lithium & Battery Tech|ETF
+IE00BM67HR47||Xtrackers MSCI World Communication Services|ETF
+IE00BMDPBY65||Franklin Stoxx Europe 600 Paris Aligned Climate|ETF
+IE00BMVB5Q68||Vanguard Lifestrateg 60% EQU d|ETF
+IE00BMVB5R75||Vanguard Lifestrateg 80% EQU A|ETF
+IE00BMW42074||iShares MSCI Europe Consumer Staples Sector|ETF
+IE00BMW42181||iShares MSCI Europe Health Care Sector|ETF
+IE00BMW42298||iShares MSCI Europe Consumer Discretionary Sector|ETF
+IE00BMW42306||iShares MSCI Europe Financials Sector|ETF
+IE00BMW42413||iShares MSCI Europe Information Technology Sector|ETF
+IE00BMW42520||iShares MSCI Europe Industrials Sector|ETF
+IE00BMW42637||iShares MSCI Europe Energy Sector|ETF
+IE00BMX0DF60||iShares US Medical Devices|ETF
+IE00BNDS1Q47||Vanguard ESG Global Corporate Bond EUR Hedged - Dist|ETF
+IE00BP3QZB59||iShares Edge MSCI World Value Factor|ETF
+IE00BQN1K901||iShares MSCI Europe Value Factor|ETF
+IE00BQQP9H09||VanEck Morningstar US ESG Wide Moat|ETF
+IE00BSKRJX20||iShares Euro Government Bond 20yr Target Duration|ETF
+IE00BSKRJZ44||iShares USD Treasury Bond 20+yr|ETF
+IE00BVZ6SP04||PIMCO Euro Short Maturity|ETF
+IE00BX7RRJ27||UBS Irl plc - Factor MSCI USA Quality ESG|ETF
+IE00BYQCZJ13||WisdomTree JAP EQ EUR HED ACC|ETF
+IE00BYSZ5V04||SPDR Bloomberg 10+ Year U.S. Treasury Bond|ETF
+IE00BYX2JD69||iShares MSCI World SRI|ETF
+IE00BYZK4552||iShares Automation & Robotics|ETF
+IE00BYZK4669||iShares Ageing Population|ETF
+IE00BZ0G8977||SPDR Bloomberg U.S. TIPS Dist|ETF
+IE00BZ0G8B96||SPDR MSCI Japan|ETF
+IE00BZ0PKV06||iShares FactorSelect MSCI Europe|ETF
 IT0001041000||Banco di Desio e della Brianza
 IT0001128047||Cembre
 IT0003153621||Tamburi Investment Partners
@@ -2056,39 +2055,39 @@ IT0004998065||Anima Holding
 IT0005246191||Comer Industries
 IT0005496473||Tessellis
 IT0005610958||doValue
-LU0290357507||Xtrackers II Eurozone Government Bond 15-30 ETF
-LU0290357846||Xtrackers II Eurozone Government Bond 25+ ETF
-LU0292103222||Xtrackers MSCI Europe Health Care ESG Screened ETF 1C
-LU0328476410||Xtrackers S&P Select Frontier Swap ETF
-LU0446734104||UBS ETF – MSCI Europe ETF
-LU0599612842||Ossiam ETF Europe Minimum Variance NR
-LU0721552973||UBS Core BBG US Treasury 1-10 ETF USD dis
-LU1048315243||UBS BBG US Liquid Corp 1-5 ETF hEUR acc
-LU1169821292||UBS Lux Fund Solutions - MSCI United Kingdom ETF
-LU1407888137||Amundi US Treasury Bond 7-10Y ETF
-LU1547515137||BNP Paribas Easy JPM Screened EMBI Global Diversified Composite ETF
-LU1645380368||UBS Core BBG Euro Inflation Linked Bond 1-10 ETF EUR dis
-LU1650487926||Lyxor Euro Government Bond 1-3Y DR ETF
-LU1650488817||Lyxor Euro Government Bond 3-5Y DR ETF
-LU1650489898||Lyxor Euro Government Bond 10-15Y DR ETF
-LU1659681669||BNP Paribas Easy MSCI USA SRI PAB ETF
-LU1681038912||Amundi Jpx-Nikkei 400 ETF - EUR
-LU1708330235||Amundi Core Global Government Bond ETF EUR Hedged Acc
-LU1737653987||Amundi Index Euro Corporate Sri - Etf Dr
-LU1753045928||BNP Paribas Easy MSCI Japan SRI PAB ETFBNP Paribas Easy MSCI Japan SRI PAB ETF
-LU1834988781||Amndi STOXX Eu 600 Cons Dis ETF A
-LU1953136527||BNP Paribas Easy ECPI Circular Economy Leaders ETF
-LU2090063673||Amundi MSCI Japan ETF
-LU2182388236||Amundi Euro Aggregate Bond ESG - ETF DR C
-LU2182388749||Amundi US Treasury Bond 0-1Y ETF
-LU2194449075||BNP Paribas Easy LOW Carbon 300 World PAB ETF CAP
-LU2300294589||Amundi Index MSCI EM Asia SRI PAB ETF DR - USD Dist
-LU2376679564||Xtrackers HA MSCI CHINATECH100 ETF
-LU2468423459||Xtrackers II ESG Eurozone Government Bond ETF
-LU2504532131||Xtrackers II TIPS US Inflation-Linked Bond ETF
-NL0009690247||VanEck iBoxx EUR Corporates ETF
-NL0009690254||VanEck iBoxx EUR Sovereign Diversified 1-10 ETF
-NL0010273801||VanEck iBoxx EUR Sovereign Capped AAA-AA 1-5 ETF
+LU0290357507||Xtrackers II Eurozone Government Bond 15-30|ETF
+LU0290357846||Xtrackers II Eurozone Government Bond 25+|ETF
+LU0292103222||Xtrackers MSCI Europe Health Care ESG Screened 1C|ETF
+LU0328476410||Xtrackers S&P Select Frontier Swap|ETF
+LU0446734104||UBS – MSCI Europe|ETF
+LU0599612842||Ossiam Europe Minimum Variance NR|ETF
+LU0721552973||UBS Core BBG US Treasury 1-10 USD dis|ETF
+LU1048315243||UBS BBG US Liquid Corp 1-5 hEUR acc|ETF
+LU1169821292||UBS Lux Fund Solutions - MSCI United Kingdom|ETF
+LU1407888137||Amundi US Treasury Bond 7-10Y|ETF
+LU1547515137||BNP Paribas Easy JPM Screened EMBI Global Diversified Composite|ETF
+LU1645380368||UBS Core BBG Euro Inflation Linked Bond 1-10 EUR dis|ETF
+LU1650487926||Lyxor Euro Government Bond 1-3Y DR|ETF
+LU1650488817||Lyxor Euro Government Bond 3-5Y DR|ETF
+LU1650489898||Lyxor Euro Government Bond 10-15Y DR|ETF
+LU1659681669||BNP Paribas Easy MSCI USA SRI PAB|ETF
+LU1681038912||Amundi Jpx-Nikkei 400 - EUR|ETF
+LU1708330235||Amundi Core Global Government Bond EUR Hedged Acc|ETF
+LU1737653987||Amundi Index Euro Corporate Sri - Dr|ETF
+LU1753045928||BNP Paribas Easy MSCI Japan SRI PAB ETFBNP Paribas Easy MSCI Japan SRI PAB|ETF
+LU1834988781||Amndi STOXX Eu 600 Cons Dis A|ETF
+LU1953136527||BNP Paribas Easy ECPI Circular Economy Leaders|ETF
+LU2090063673||Amundi MSCI Japan|ETF
+LU2182388236||Amundi Euro Aggregate Bond ESG - DR C|ETF
+LU2182388749||Amundi US Treasury Bond 0-1Y|ETF
+LU2194449075||BNP Paribas Easy LOW Carbon 300 World PAB CAP|ETF
+LU2300294589||Amundi Index MSCI EM Asia SRI PAB DR - USD Dist|ETF
+LU2376679564||Xtrackers HA MSCI CHINATECH100|ETF
+LU2468423459||Xtrackers II ESG Eurozone Government Bond|ETF
+LU2504532131||Xtrackers II TIPS US Inflation-Linked Bond|ETF
+NL0009690247||VanEck iBoxx EUR Corporates|ETF
+NL0009690254||VanEck iBoxx EUR Sovereign Diversified 1-10|ETF
+NL0010273801||VanEck iBoxx EUR Sovereign Capped AAA-AA 1-5|ETF
 NO0003117202||Reach Subsea
 NO0003399917||Odfjell B
 NO0003572802||Arendals Fossekompani
@@ -2144,13 +2143,12 @@ CH0038389992||BB Biotech
 CH1398992755||Multitude
 DE0005932735||YOC
 DE000A0XYG76||Deutsche Rohstoff
-DE000A2QP349||iShares MDAX ETF DE ETFS
 DE000A3E5E55||Ringmetall
 DE000A41YFJ9||Cherry
 DE000A4BGGM7||Biofrontera
-DE000ETF9033||Amundi DivDAX II ETF - EUR Dist
-DE000ETF9090||Amundi - Amundi DAX 50 ESG II ETF
-DE000ETF9603||Amundi Stoxx Europe 600 ESG II ETF - EUR Dist
+DE000ETF9033||Amundi DivDAX II - EUR Dist|ETF
+DE000ETF9090||Amundi - Amundi DAX 50 ESG II|ETF
+DE000ETF9603||Amundi Stoxx Europe 600 ESG II - EUR Dist|ETF
 DE000VNC0014||Vincorion
 ES0105043006||Naturhouse Health
 ES0105836003||Inmocemento
@@ -2183,133 +2181,133 @@ FR0004050250||Neurones
 FR0004155000||Groupe SFPI
 FR0010193052||Catana Group
 FR0010298620||Memscap Regpt
-FR0011475078||Amundi Japan TOPIX II ETF
+FR0011475078||Amundi Japan TOPIX II|ETF
 FR0011992700||Ateme
 FR0013006558||Showroomprive
 FR0013018124||Nicox
 FR0013283108||Delta Plus Group
 GB00BN0VZ646||Ferrari Group
-IE00004PGEY9||JPM Eurozone REI ETF EUR ACC
-IE0000902GT6||WisdomTree Megatrends ETF
-IE00018LB0D8||Invesco S&P World Financials ESG ETF
-IE00023EZQ82||iShares Digital Entertainment and Education ETF USD Acc
-IE0003UVYC20||JPMorgan Global Equity Premium Income Active ETF
-IE0003Z9E2Y3||Global X Copper Miners ETF
-IE0005MWBFR7||JPM Global Research Enhanced Index Equity Active ETF - EUR acc
-IE0006SEWKA2||JPM Global Emerging Markets Research Enhanced Index Equity Active ETF - EUR acc
-IE0006YCYW06||JPM US Equity Premium Income Active ETF - EUR Hedged dist
-IE00077FRP95||Global X Superdividend ETF
-IE0008BA4TY1||Rex Crypto Equity Income & Growth ETF
-IE0009DRDY20||Amundi Prime Global ETF
-IE0009VWHAE6||iShares US Eq Enhanced Active ETF
-IE000A9G9R73||iShares Space Technologies ETF USD Acc
-IE000AWRDWI7||Invesco ChiNext 50 ETF ETFS
-IE000BWKUES1||Global X Clean Water ETF
-IE000C7DDDX4||Franklin FTSE Saudi Arabia ETF
-IE000CEUZ052||Defiance Memory ETF - Accumulating
-IE000CL68Z69||Amundi MSCI World Climate Net Zero Ambition PAB ETF - USD Acc
-IE000EBFYWX3||Global X Agtech & Food Innovation ETF
-IE000FP52WM7||Global X Disruptive Materials ETF
-IE000HGH8PV2||Global X S&P 500 Annual Tail Hedge ETF
-IE000I8IKC59||Invesco MSCI Japan ESG Climate Paris Aligned ETF
-IE000JCW3DZ3||Global X Defence Tech ETF
-IE000K1P4V37||Amundi MSCI World SRI Climate Net Zero Ambition PAB ETF - EUR Hedged Acc
-IE000MCVFK47||Xtrackers EUR Corporate Green Bond ETF
-IE000MMRLY96||YieldMax Big Tech Option Income ETF
-IE000NDWFGA5||Global X Uranium ETF
-IE000OEF25S1||Invesco MSCI World Equal Weight ETF
-IE000PMX0MW6||Amundi S&P Global Utilities ESG ETF DR – EUR (A)
-IE000Q9W2IR3||iShares AI Adopters & Applications ETF USD Acc
-IE000QF66PE6||Invesco S&P 500 Scored & Screened ETF
-IE000QGWZZO0||JPM Japan Research Enhanced Index Equity Active ETF - EUR Hedged acc
-IE000QQ8Z0D8||Amundi MSCI USA ESG Broad Transition ETF
-IE000RN58M26||iShares Metaverse ETF ETFS
-IE000TB15RC6||UBS Core MSCI World ETF hEUR acc
-IE000U9J8HX9||JPMorgan Nasdaq Equity Premium Income Active ETF
-IE000VAHT5T0||Vanguard Ftse Global All-Cap ETF
-IE000XD7KCJ7||Global X Solar ETF
-IE000XFXBGR0||CSIF (IE) MSCI USA Small Cap ESG Leaders Blue ETF B USD
-IE000Y1595P8||iShares US Large Cap Max Buffer Dec ETF USD Acc
+IE00004PGEY9||JPM Eurozone REI EUR ACC|ETF
+IE0000902GT6||WisdomTree Megatrends|ETF
+IE00018LB0D8||Invesco S&P World Financials ESG|ETF
+IE00023EZQ82||iShares Digital Entertainment and Education USD Acc|ETF
+IE0003UVYC20||JPMorgan Global Equity Premium Income Active|ETF
+IE0003Z9E2Y3||Global X Copper Miners|ETF
+IE0005MWBFR7||JPM Global Research Enhanced Index Equity Active - EUR acc|ETF
+IE0006SEWKA2||JPM Global Emerging Markets Research Enhanced Index Equity Active - EUR acc|ETF
+IE0006YCYW06||JPM US Equity Premium Income Active - EUR Hedged dist|ETF
+IE00077FRP95||Global X Superdividend|ETF
+IE0008BA4TY1||Rex Crypto Equity Income & Growth|ETF
+IE0009DRDY20||Amundi Prime Global|ETF
+IE0009VWHAE6||iShares US Eq Enhanced Active|ETF
+IE000A9G9R73||iShares Space Technologies USD Acc|ETF
+IE000AWRDWI7||Invesco ChiNext 50|ETF
+IE000BWKUES1||Global X Clean Water|ETF
+IE000C7DDDX4||Franklin FTSE Saudi Arabia|ETF
+IE000CEUZ052||Defiance Memory - Accumulating|ETF
+IE000CL68Z69||Amundi MSCI World Climate Net Zero Ambition PAB - USD Acc|ETF
+IE000EBFYWX3||Global X Agtech & Food Innovation|ETF
+IE000FP52WM7||Global X Disruptive Materials|ETF
+IE000HGH8PV2||Global X S&P 500 Annual Tail Hedge|ETF
+IE000I8IKC59||Invesco MSCI Japan ESG Climate Paris Aligned|ETF
+IE000JCW3DZ3||Global X Defence Tech|ETF
+IE000K1P4V37||Amundi MSCI World SRI Climate Net Zero Ambition PAB - EUR Hedged Acc|ETF
+IE000MCVFK47||Xtrackers EUR Corporate Green Bond|ETF
+IE000MMRLY96||YieldMax Big Tech Option Income|ETF
+IE000NDWFGA5||Global X Uranium|ETF
+IE000OEF25S1||Invesco MSCI World Equal Weight|ETF
+IE000PMX0MW6||Amundi S&P Global Utilities ESG DR – EUR (A)|ETF
+IE000Q9W2IR3||iShares AI Adopters & Applications USD Acc|ETF
+IE000QF66PE6||Invesco S&P 500 Scored & Screened|ETF
+IE000QGWZZO0||JPM Japan Research Enhanced Index Equity Active - EUR Hedged acc|ETF
+IE000QQ8Z0D8||Amundi MSCI USA ESG Broad Transition|ETF
+IE000RN58M26||iShares Metaverse|ETF
+IE000TB15RC6||UBS Core MSCI World hEUR acc|ETF
+IE000U9J8HX9||JPMorgan Nasdaq Equity Premium Income Active|ETF
+IE000VAHT5T0||Vanguard Ftse Global All-Cap|ETF
+IE000XD7KCJ7||Global X Solar|ETF
+IE000XFXBGR0||CSIF (IE) MSCI USA Small Cap ESG Leaders Blue B USD|ETF
+IE000Y1595P8||iShares US Large Cap Max Buffer Dec USD Acc|ETF
 IE000ZVY0237||Verve Group Media
-IE00B02KXK85||iShares China Large Cap ETF
-IE00B0M62S72||iShares EURO Dividend ETF
-IE00B0M63391||iShares MSCI Korea ETF USD Dist
-IE00B0M63623||iShares MSCI Taiwan ETF
-IE00B0M63730||iShares plc - iShares MSCI AC Far East ex-Japan ETF
-IE00B1FZS574||iShares MSCI Turkey ETF
-IE00B1FZS798||iShares USD Treasury Bond 7-10yr ETF
-IE00B1FZSC47||iShares TIPS ETF USD Acc
+IE00B02KXK85||iShares China Large Cap|ETF
+IE00B0M62S72||iShares EURO Dividend|ETF
+IE00B0M63391||iShares MSCI Korea USD Dist|ETF
+IE00B0M63623||iShares MSCI Taiwan|ETF
+IE00B0M63730||iShares plc - iShares MSCI AC Far East ex-Japan|ETF
+IE00B1FZS574||iShares MSCI Turkey|ETF
+IE00B1FZS798||iShares USD Treasury Bond 7-10yr|ETF
+IE00B1FZSC47||iShares TIPS USD Acc|ETF
 IE00B1WV4493||Origin Enterprises
-IE00B2NPKV68||iShares J.P. Morgan $ EM ETF Dist
-IE00B3DWVS88||Invesco MSCI Emerging Markets ETF
-IE00B3Q19T94||Invesco EURO STOXX Optimised Banks ETF
-IE00B3S5XW04||SPDR Bloomberg Euro Government Bond ETF
-IE00B3T9LM79||State Street SPDR Bloomberg Euro Corporate Bond ETF Dist
-IE00B3WJKG14||iShares S&P 500 Information Technology Sector ETF
-IE00B42NKQ00||iShares S&P 500 Energy Sector ETF
-IE00B48X4842||SS SPDR MSCI Emerging Markets Small Cap ETF
-IE00B4L5ZG21||iShares EUR Corp Bond ex-Financials ETF
-IE00B4PY7Y77||iShares $ High Yield Corp ETF Dist
-IE00B4WXJJ64||iShares Core EUR Govt Bond ETF
-IE00B52SFT06||iShares MSCI USA ETF
-IE00B53QG562||IsharescoremsciemuAcc ETF
-IE00B5MTWY73||Invesco STOXX Europe 600 Optimised Basic Resources ETF
-IE00B6R52036||iShares Gold Producers ETF
-IE00B6YX5L24||SPDR Bloomberg Barclays 15+ Year Gilt ETF
-IE00B74DQ490||iShares GLO High YLD Corp ETF Dist
-IE00B77D4428||UBS Core MSCI USA ETF ETFS
-IE00B7J7TB45||iShares Global Corp Bond ETF
-IE00B95PGT31||Vanguard Ftse Japan Etf
-IE00B9KNR336||SPDR S&P Pan Asia Dividend Aristocrats ETF
+IE00B2NPKV68||iShares J.P. Morgan $ EM Dist|ETF
+IE00B3DWVS88||Invesco MSCI Emerging Markets|ETF
+IE00B3Q19T94||Invesco EURO STOXX Optimised Banks|ETF
+IE00B3S5XW04||SPDR Bloomberg Euro Government Bond|ETF
+IE00B3T9LM79||SPDR Bloomberg Euro Corporate Bond Dist|ETF
+IE00B3WJKG14||iShares S&P 500 Information Technology Sector|ETF
+IE00B42NKQ00||iShares S&P 500 Energy Sector|ETF
+IE00B48X4842||SPDR MSCI Emerging Markets Small Cap|ETF
+IE00B4L5ZG21||iShares EUR Corp Bond ex-Financials|ETF
+IE00B4PY7Y77||iShares $ High Yield Corp Dist|ETF
+IE00B4WXJJ64||iShares Core EUR Govt Bond|ETF
+IE00B52SFT06||iShares MSCI USA|ETF
+IE00B53QG562||IsharescoremsciemuAcc|ETF
+IE00B5MTWY73||Invesco STOXX Europe 600 Optimised Basic Resources|ETF
+IE00B6R52036||iShares Gold Producers|ETF
+IE00B6YX5L24||SPDR Bloomberg Barclays 15+ Year Gilt|ETF
+IE00B74DQ490||iShares GLO High YLD Corp Dist|ETF
+IE00B77D4428||UBS Core MSCI USA|ETF
+IE00B7J7TB45||iShares Global Corp Bond|ETF
+IE00B95PGT31||Vanguard Ftse Japan|ETF
+IE00B9KNR336||SPDR S&P Pan Asia Dividend Aristocrats|ETF
 IE00BD6JX574||Glenveagh Properties
-IE00BDBRDM35||iShares Core Global Aggregate Bond ETF
-IE00BDDRF700||Han-Gins Tech Megatrend EQL WT ETF
-IE00BDGN9Z19||Xtrackers MSCI EMU ESG Screened ETF
-IE00BDT6FP91||State Street SPDR FTSE Global Convertible Bond EUR Hdg ETF Acc
-IE00BDVPNV63||WisdomTree Enhanced Commodity EX-Agriculture ETF
-IE00BDZVH966||iShares USD TIPS ETF
-IE00BF2B0L69||Franklin European Dividend ETF
-IE00BF2B0M76||Franklin Global Quality Dividend ETF
-IE00BF2FNQ44||Invesco US Treasury 3-7 Year ETF
-IE00BF2GFH28||Invesco US Treasury Bond ETF
-IE00BFD2H405||First Trust Cloud Computing ETF
-IE00BFNNN236||WisdomTree AT1 Coco Bond ETF Eur-H
-IE00BFXR5S54||L&G Global Equity ETF
-IE00BFXR5T61||L&G Japan Equity ETF
-IE00BGDQ0V72||iShares IV Public Limited Company - iShares MSCI Japan SRI ETF USD
-IE00BGJWWY63||Invesco Euro Government Bond 1-3 Year ETF
-IE00BGL86Z12||iShares Electric Vehicles & Driving Technology ETF
-IE00BGYWSW13||Vanguard USD Corp 1-3 Y ETF H
-IE00BGYWT403||Vanguard EUR Corporate Bond ETF
+IE00BDBRDM35||iShares Core Global Aggregate Bond|ETF
+IE00BDDRF700||Han-Gins Tech Megatrend EQL WT|ETF
+IE00BDGN9Z19||Xtrackers MSCI EMU ESG Screened|ETF
+IE00BDT6FP91||SPDR FTSE Global Convertible Bond EUR Hdg Acc|ETF
+IE00BDVPNV63||WisdomTree Enhanced Commodity EX-Agriculture|ETF
+IE00BDZVH966||iShares USD TIPS|ETF
+IE00BF2B0L69||Franklin European Dividend|ETF
+IE00BF2B0M76||Franklin Global Quality Dividend|ETF
+IE00BF2FNQ44||Invesco US Treasury 3-7 Year|ETF
+IE00BF2GFH28||Invesco US Treasury Bond|ETF
+IE00BFD2H405||First Trust Cloud Computing|ETF
+IE00BFNNN236||WisdomTree AT1 Coco Bond Eur-H|ETF
+IE00BFXR5S54||L&G Global Equity|ETF
+IE00BFXR5T61||L&G Japan Equity|ETF
+IE00BGDQ0V72||iShares IV Public Limited Company - iShares MSCI Japan SRI USD|ETF
+IE00BGJWWY63||Invesco Euro Government Bond 1-3 Year|ETF
+IE00BGL86Z12||iShares Electric Vehicles & Driving Technology|ETF
+IE00BGYWSW13||Vanguard USD Corp 1-3 Y H|ETF
+IE00BGYWT403||Vanguard EUR Corporate Bond|ETF
 IE00BJ5FQX74||Uniphar
-IE00BJ5JP105||iShares MSCI World Energy Sector ETF
-IE00BJK3WF00||JPM Betabuild US Treasury 0-1 ETF
-IE00BJRCLL96||JPM Global Equity Multi-Factor ETF USD
-IE00BK5BC891||L&G Clean Water ETF
-IE00BKT1CS59||iShares JP Morgan USD EM Corp Bond ETF
-IE00BKWQ0L68||State Street SPDR MSCI Europe Materials ETF
-IE00BLCH1X54||Invesco US Treasury Bond 0-1 Year ETF
-IE00BLCHJH52||Global X Renewable Energy Producers ETF
-IE00BMD8KP97||Invesco NASDAQ Next Generation 100 ETF
-IE00BMDBMN04||iShares EUR Green Bond ETF
-IE00BMDPBZ72||Franklin S&P 500 Paris Aligned Climate ETF
-IE00BMH5Y327||Global X Data Center REITs & Digital Infrastructure ETF
-IE00BMVB5K07||Vanguard Lifestrateg 20% EQU ETF A
-IE00BN4Q0370||UBS Irl ETF plc-MSCI World Climate Paris Aligned ETF
-IE00BN4Q0602||UBS ETF (IE) MSCI USA Climate Paris Aligned ETF (USD) A-acc
-IE00BNTVVR89||Gold Miners Screened ETF ACC
-IE00BQN1K562||iShares MSCI Europe Quality Factor ETF
-IE00BSPLC306||SPDR MSCI Europe Value ETF
-IE00BWBXM492||SS Spdr S&P US Energy Select Sector ETF
-IE00BWT3KJ20||UBS Irl ETF plc - Factor MSCI USA Low Volatility ETF
-IE00BWTNM966||First Trust Germany AlphaDEX ETF
-IE00BX7RR706||UBS Factor MSCI USA Prime Value Screened ETF USD dis
-IE00BYQCZX56||WisdomTree Europe Equity ETF
-IE00BYSX4739||Fidelity Emerging Markets Quality Income ETF
-IE00BYTH5T38||SPDR S&P Euro Dividend Aristocrats ESG ETF
-IE00BYYHSM20||iShares MSCI Europe Quality Dividend Advanced ETF
-IE00BYZK4883||iShares Digitalisation ETF
-IE00BZ163L38||Vanguard USD Emerging Markets Government Bond ETF
+IE00BJ5JP105||iShares MSCI World Energy Sector|ETF
+IE00BJK3WF00||JPM Betabuild US Treasury 0-1|ETF
+IE00BJRCLL96||JPM Global Equity Multi-Factor USD|ETF
+IE00BK5BC891||L&G Clean Water|ETF
+IE00BKT1CS59||iShares JP Morgan USD EM Corp Bond|ETF
+IE00BKWQ0L68||SPDR MSCI Europe Materials|ETF
+IE00BLCH1X54||Invesco US Treasury Bond 0-1 Year|ETF
+IE00BLCHJH52||Global X Renewable Energy Producers|ETF
+IE00BMD8KP97||Invesco NASDAQ Next Generation 100|ETF
+IE00BMDBMN04||iShares EUR Green Bond|ETF
+IE00BMDPBZ72||Franklin S&P 500 Paris Aligned Climate|ETF
+IE00BMH5Y327||Global X Data Center REITs & Digital Infrastructure|ETF
+IE00BMVB5K07||Vanguard Lifestrateg 20% EQU A|ETF
+IE00BN4Q0370||UBS Irl plc-MSCI World Climate Paris Aligned|ETF
+IE00BN4Q0602||UBS (IE) MSCI USA Climate Paris Aligned (USD) A-acc|ETF
+IE00BNTVVR89||Gold Miners Screened ACC|ETF
+IE00BQN1K562||iShares MSCI Europe Quality Factor|ETF
+IE00BSPLC306||SPDR MSCI Europe Value|ETF
+IE00BWBXM492||SPDR S&P US Energy Select Sector|ETF
+IE00BWT3KJ20||UBS Irl plc - Factor MSCI USA Low Volatility|ETF
+IE00BWTNM966||First Trust Germany AlphaDEX|ETF
+IE00BX7RR706||UBS Factor MSCI USA Prime Value Screened USD dis|ETF
+IE00BYQCZX56||WisdomTree Europe Equity|ETF
+IE00BYSX4739||Fidelity Emerging Markets Quality Income|ETF
+IE00BYTH5T38||SPDR S&P Euro Dividend Aristocrats ESG|ETF
+IE00BYYHSM20||iShares MSCI Europe Quality Dividend Advanced|ETF
+IE00BYZK4883||iShares Digitalisation|ETF
+IE00BZ163L38||Vanguard USD Emerging Markets Government Bond|ETF
 IT0000076536||Sogefi
 IT0001206769||Sol
 IT0001384590||Aeffe
@@ -2322,63 +2320,63 @@ IT0004720733||Alerion Cleanpower
 IT0004931496||RCS MediaGroup
 IT0005274094||Pharmanutra
 IT0005439085||The Italian Sea Group
-LU0292104469||Xtrackers MSCI Europe Information Technology ETF
-LU0321465469||Xtrackers II USD Overnight Rate Swap ETF
-LU0322248146||Xtrackers SLI ETF
-LU0429458895||Xtrackers II US Treasuries 1-3 ETF
-LU0476289623||Xtrackers MSCI Indonesia Swap ETF
-LU0480132876||UBS Lux Fund Solutions - MSCI Emerging Markets ETF
-LU0496786657||Amundi Core S&P 500 Swap ETF
-LU0496786905||Lyxor Australia S&P/ASX 200 ETF
-LU0514694370||Xtrackers MSCI Malaysia ETF
-LU0514694701||Xtrackers MSCI Thailand ETF
-LU0592215403||Xtrackers MSCI Philippines ETF
-LU0592217524||Xtrackers MSCI Africa Top 50 Swap ETF
-LU0671493277||UBS Lux Fund Solutions - MSCI EMU Small Cap ETF
-LU0677077884||Xtrackers II USD Emrg Mkts B ETF
-LU0721552544||UBS Core BBG US Treasury 1-3 ETF USD dis
-LU0942970798||Xtrackers II ESG Global Aggregate Bond ETF
-LU1048314949||UBS BBG US Liquid Corp 1-5 ETF USD dis
-LU1048316647||UBS Core BBG US Liquid Corp ETF USD dis
+LU0292104469||Xtrackers MSCI Europe Information Technology|ETF
+LU0321465469||Xtrackers II USD Overnight Rate Swap|ETF
+LU0322248146||Xtrackers SLI|ETF
+LU0429458895||Xtrackers II US Treasuries 1-3|ETF
+LU0476289623||Xtrackers MSCI Indonesia Swap|ETF
+LU0480132876||UBS Lux Fund Solutions - MSCI Emerging Markets|ETF
+LU0496786657||Amundi Core S&P 500 Swap|ETF
+LU0496786905||Lyxor Australia S&P/ASX 200|ETF
+LU0514694370||Xtrackers MSCI Malaysia|ETF
+LU0514694701||Xtrackers MSCI Thailand|ETF
+LU0592215403||Xtrackers MSCI Philippines|ETF
+LU0592217524||Xtrackers MSCI Africa Top 50 Swap|ETF
+LU0671493277||UBS Lux Fund Solutions - MSCI EMU Small Cap|ETF
+LU0677077884||Xtrackers II USD Emrg Mkts B|ETF
+LU0721552544||UBS Core BBG US Treasury 1-3 USD dis|ETF
+LU0942970798||Xtrackers II ESG Global Aggregate Bond|ETF
+LU1048314949||UBS BBG US Liquid Corp 1-5 USD dis|ETF
+LU1048316647||UBS Core BBG US Liquid Corp USD dis|ETF
 LU1068091351||Brederode
-LU1079842321||Ossiam SH BAR Cape EU Sect VAL ETF
-LU1109939865||Xtrackers II Rolling Target Maturity Sept 2027 EUR High Yield ETF
-LU1135865084||Amundi Core S&P 500 Swap ETF Acc
-LU1215452928||UBS Factor MSCI EMU Prime Value Screened ETF EUR dis
-LU1220245556||Amundi MSCI Pacific EX Japan ETF
-LU1233598447||Amndi Fed Fnds US Dollar Cash ETF
-LU1291101555||BNP Paribas Easy MSCI Europe Small Caps SRI PAB ETF
-LU1377382285||BNP PARIBAS EASY Value Europe [ ETF, C]
-LU1574142243||Amundi Core Stoxx Europe 600 ETF
+LU1079842321||Ossiam SH BAR Cape EU Sect VAL|ETF
+LU1109939865||Xtrackers II Rolling Target Maturity Sept 2027 EUR High Yield|ETF
+LU1135865084||Amundi Core S&P 500 Swap Acc|ETF
+LU1215452928||UBS Factor MSCI EMU Prime Value Screened EUR dis|ETF
+LU1220245556||Amundi MSCI Pacific EX Japan|ETF
+LU1233598447||Amndi Fed Fnds US Dollar Cash|ETF
+LU1291101555||BNP Paribas Easy MSCI Europe Small Caps SRI PAB|ETF
+LU1377382285||BNP PARIBAS EASY Value Europe [ , C]|ETF
+LU1574142243||Amundi Core Stoxx Europe 600|ETF
 LU1618151879||Logwin
-LU1650491795||Lyxor Core Euro Government Inflation-Linked Bond DR ETF
-LU1681039480||Amundi Ftse Epra Europe Real Estate ETF - EUR
-LU1686832277||Lyxor Euro Government Bond 25+Y DR ETF
-LU1737652310||Amundi Index MSCI Europe ETF DR
-LU1812091194||Amundi Ftse Epra Europe Real Estate ETF - EUR D
-LU1834985845||Amndi STOX Euro 600 Con Stp ETF A
-LU1834987890||Amundi STOXX Europe 600 Industrials ETF Acc
-LU1834988609||Amundi STOXX Europe 600 Telecommunications ETF Acc
-LU1852211991||UBS - Sustainable Development Bank Bds ETF hdg EUR A-a
-LU1931974262||Amundi Prime Europe ETF DR
-LU2023678878||Amundi MSCI Digital Economy ETF Acc
-LU2023679090||Amundi MSCI Smart Mobility ETF Acc
-LU2082998167||Amundi Stoxx Europe 600 Energy ESG Screened ETF
-LU2089238112||Amundi Prime Eurozone ETF DR
-LU2089239193||Amundi Prime US Treasury ETF DR
-LU2090062782||Lyxor Euro Government Bond 15+Y DR ETF
-LU2090062865||Lyxor Euro Government Bond 5-7Y DR ETF
-LU2178481649||Xtrackers II EUR Corporate Bond Short Duration SRI PAB ETF
-LU2402389261||Amundi Index MSCI Pacific ex Japan SRI ETF DR - EUR Dist
-LU2572256746||Amundi Core MSCI China A Swap ETF
-LU2611732046||Amundi Core DAX ETF
-LU2611732475||Amundi SDAX ETF ETFS
-LU2641054122||Xtrackers II Eurozone Government Bond 0-1 ETF
-LU2673523481||Xtrackers II Target Maturity Sept 2031 EUR Corporate Bond ETF
-LU2823895847||BNP Paribas Easy ESG Enhanced EUR Corp Bond December 2032 ETF
-LU2941599081||Janus Henderson EUR AAA CLO Active Core ETF
-LU2993390769||BNP Paribas Easy S&P 500 II - ETF EUR Cap
-LU3061478973||Xtrackers Europe Defence Technologies ETF
+LU1650491795||Lyxor Core Euro Government Inflation-Linked Bond DR|ETF
+LU1681039480||Amundi Ftse Epra Europe Real Estate - EUR|ETF
+LU1686832277||Lyxor Euro Government Bond 25+Y DR|ETF
+LU1737652310||Amundi Index MSCI Europe DR|ETF
+LU1812091194||Amundi Ftse Epra Europe Real Estate - EUR D|ETF
+LU1834985845||Amndi STOX Euro 600 Con Stp A|ETF
+LU1834987890||Amundi STOXX Europe 600 Industrials Acc|ETF
+LU1834988609||Amundi STOXX Europe 600 Telecommunications Acc|ETF
+LU1852211991||UBS - Sustainable Development Bank Bds hdg EUR A-a|ETF
+LU1931974262||Amundi Prime Europe DR|ETF
+LU2023678878||Amundi MSCI Digital Economy Acc|ETF
+LU2023679090||Amundi MSCI Smart Mobility Acc|ETF
+LU2082998167||Amundi Stoxx Europe 600 Energy ESG Screened|ETF
+LU2089238112||Amundi Prime Eurozone DR|ETF
+LU2089239193||Amundi Prime US Treasury DR|ETF
+LU2090062782||Lyxor Euro Government Bond 15+Y DR|ETF
+LU2090062865||Lyxor Euro Government Bond 5-7Y DR|ETF
+LU2178481649||Xtrackers II EUR Corporate Bond Short Duration SRI PAB|ETF
+LU2402389261||Amundi Index MSCI Pacific ex Japan SRI DR - EUR Dist|ETF
+LU2572256746||Amundi Core MSCI China A Swap|ETF
+LU2611732046||Amundi Core DAX|ETF
+LU2611732475||Amundi SDAX|ETF
+LU2641054122||Xtrackers II Eurozone Government Bond 0-1|ETF
+LU2673523481||Xtrackers II Target Maturity Sept 2031 EUR Corporate Bond|ETF
+LU2823895847||BNP Paribas Easy ESG Enhanced EUR Corp Bond December 2032|ETF
+LU2941599081||Janus Henderson EUR AAA CLO Active Core|ETF
+LU2993390769||BNP Paribas Easy S&P 500 II - EUR Cap|ETF
+LU3061478973||Xtrackers Europe Defence Technologies|ETF
 NL0010545661||CNH Industrial
 NL00150006Z9||Azerion Group
 NL0015000D50||NX Filtration
@@ -2438,7 +2436,7 @@ DE000A1TNU68||STS Group
 DE000A289V03||MPH Health Care
 DE000A3CMGN3||hGears
 DE000A3DRAE2||SMT Scharf
-DE000ETFL656||Deka STOXX Future Water ESG ETF
+DE000ETFL656||Deka STOXX Future Water ESG|ETF
 DK0060726743||Tivoli
 DK0061282464||Jeudan
 ES0105513008||Soltec Power Holdings
@@ -2456,166 +2454,165 @@ FR0000120107||Savencia
 FR0004023208||Bassac
 FR0004170017||LNA Santé
 FR0010131409||Wallix
-FR0010411884||Amundi CAC 40 Daily (-2x) Inverse ETF Acc
+FR0010411884||Amundi CAC 40 Daily (-2x) Inverse Acc|ETF
 FR0010428771||Olympique Lyonnais Groupe
 FR0010722819||Kalray
 FR0011040500||74Software
 FR0011049824||Median Technologies
-FR0011720911||Amundi MSCI China A ETF-Acc
+FR0011720911||Amundi MSCI China A -Acc|ETF
 FR0013344173||Roche Bobois
-FR0013380607||Amundi CAC 40 ETF Acc
-FR0014003FW1||Amundi MSCI World Climate Paris Aligned PAB ETF - USD Acc
+FR0013380607||Amundi CAC 40 Acc|ETF
+FR0014003FW1||Amundi MSCI World Climate Paris Aligned PAB - USD Acc|ETF
 FR0014009YQ1||Lhyfe
 FR0014019Y19||Capital B
 HU0000153937||MOL Magyar Olaj-és Gázipa.Nyrt
-IE0000LVTJ08||BNP Paribas Easy ESG Enhanced US ETF
-IE0000ZL1RD2||Global X AI Semiconductor & Quantum ETF
-IE00016PSX47||Amundi MSCI World ESG Leaders - ETF DR - USD Acc
-IE0002A3VE77||Janus Henderson Pan European High Conviction Equity ETF EUR Acc
-IE00036F4K40||Xtrackers MSCI Global SDG 3 Good Health ETF
-IE0003NQ0IY5||Xtrackers MSCI World Quality ESG ETF
-IE0003XW12I8||Defiance Drone ETF - Accumulating ETF Share Class
-IE00064TWYK9||JPM Europe Equity Premium Income Active ETF - EUR dist
-IE0006FIW9Z0||JPM Nasdaq Equity Premium Income Active ETF - EUR Hedged dist
-IE0006FM6MI8||Amundi S&P Global Health Care ESG ETF DR – EUR (A)
-IE00072RHT03||Invesco Cybersecurity ETF
-IE00074JLU02||Xtrackers Japan Net Zero Pathway Paris Aligned ETF
-IE00077IIPQ8||WisdomTree Global Efficient Core ETF - USD Acc
-IE0007ULOZS8||Xtrackers S&P 500 Scored & Screened ETF
-IE00082MOBL9||Global X European Superdividend ETF
-IE0008M1R3N4||Franklin US Mega Cap 100 ETF
-IE0008ZGI5C1||Northern Trust Listed Private Equity ETF
-IE000A0GH076||BNP Paribas Easy MSCI World ETF
-IE000BNLRWE6||Schroder Global Equity Active ETF
-IE000BUIVY49||iShares € Corp Bond Enhanced Active ETF EUR Acc
-IE000C5YJ791||iShares MSCI USA Leaders ETF
-IE000C7EUDG1||Kotak Indo-Pacific Defence ETF
-IE000D5R9C23||iShares Asia exJpn Eq En Actv ETF
-IE000D8FCSD8||iShares Listed Private Equity ETF USD Acc
-IE000D8XC064||iShares Wrld Eq Enhanced Actv ETF
-IE000D9WMGF0||iShares iBonds Dec 2031 Term € Corp ETF EUR Acc
-IE000E7EI9P0||Amundi S&P Global Information Technology ESG ETF DR – EUR (A)
-IE000EOFR2K5||iShares US Large Cap Deep Buffer ETF USD Acc
-IE000GNOSM10||Goldman Sachs MSCI World Private Equity Return Tracker ETF
-IE000HF69TA9||Rex Tech Innovation Premium Income ETF
-IE000IHURBR0||iShares iBonds Dec 2029 Term € Corp ETF EUR Dist
-IE000IP0UC52||Amundi MSCI USA ESG Leaders ETF - EUR Hedged Acc
-IE000K9Z3SF5||Invesco S&P China A 300 Swap ETF
-IE000KF370H3||WisdomTree US Efficient Core ETF
-IE000KYX7IP4||Amundi S&P Global Financials ESG ETF DR – EUR (A)
-IE000L2TO2T2||iShares EUR Corp Bond ESG SRI ETF
-IE000LGWDNE5||Invesco Artificial Intelligence Enablers ETF
-IE000LX17BP9||iShares iBonds Dec 2030 Term € Corp ETF EUR Dist
-IE000MO2MB07||WisdomTree New Economy Real Estate ETF
-IE000MWUQBJ0||HSBC Euro STOXX 50 ETF - EUR Acc
-IE000N42HDP2||Invesco Global Active Defensive ESG Equity ETF
-IE000NHAIBN0||iShares EUR Flexible Income Bond Active ETF EUR Dist
-IE000O8KMPM1||WisdomTree Biorevolution ETF
-IE000PS0J481||Global X European Infrastructure Development ETF
-IE000Q8N7WY1||Robeco 3D Global Equity ETF USD ACC
-IE000QIF5N15||Amundi Prime Global ETF ETFS
-IE000SAXJ1M1||Global X Euro Stoxx 50 Covered Call ETF
-IE000U6ABUJ7||First Trust RBA American Industrial Renaissance ETF
-IE000WHL2ZK1||iShares U.S. Equity High Income ETF USD Dist
-IE000WUTBLT5||Defiance AI & Power Infrastructure ETF
-IE000XL4IXU1||Amundi MSCI USA EX Mega CAP ETF
-IE000XOQ9TK4||Xtrackers MSCI Next Generation Internet Innovation ETF
-IE000YDOORK7||Xtrackers MSCI Fintech Innovation ETF
-IE000YMQ2SC9||L&G Corporate Bond Ex-Banks Higher Ratings 0-2Y ETF
-IE000Z5YU8X3||iShares US Large Cap Moderate Buffer Dec ETF USD Acc
-IE00B0M63284||iShares European Property Yield ETF
-IE00B14X4Q57||iShares Govt Bond 1-3YR ETF Dist
-IE00B1FZS806||iShares EUR Govt Bond 7-10yr ETF EUR Dist
-IE00B1FZS913||iShares EU Govt 15-30YR ETF Dist
-IE00B1TXHL60||iShares Listed Private Equity ETF
-IE00B23LNQ02||Invesco Ftse Rafi ALL WLD 3000 ETF
-IE00B2QWCY14||iShares S&P Small Cap 600 ETF
-IE00B3CNHG25||L&G Gold Mining ETF
-IE00B3CNHJ55||Russell 2000 US Small CAP QUA ETF
-IE00B3VWMM18||iShares MSCI EMU Small Cap ETF
-IE00B44T3H88||Hsbc MSCI China ETF
-IE00B4M7GH52||iShares MSCI Poland ETF
-IE00B4MCHD36||iShares S&P 500 Consumer Discretionary Sector ETF
-IE00B4QNHH68||L&G DAX Daily 2x Long ETF
-IE00B4QNHZ41||L&G DAX Daily 2X Short ETF
-IE00B52MJD48||iShares Nikkei 225 ETF
-IE00B52XQP83||iShares MSCI South Africa ETF
-IE00B5377D42||iShares MSCI Australia ETF
-IE00B53HP851||iShares Core FTSE 100 ETF GBP Acc
-IE00B53L4X51||iShares FTSE MIB ETF EUR Acc
-IE00B57X3V84||iShares Dow Jones Global Sustainability Screened ETF
-IE00B5SSQT16||HSBC MSCI Emerging Markets ETF
-IE00B60SWY32||Invesco MSCI Europe ETF
-IE00B60SX402||Invesco Russell 2000 ETF
-IE00B6R51Z18||iShares Oil & Gas Exploration & Production ETF
-IE00B7K93397||UBS Irl ETF plc - S&P 500 ETF
-IE00B910VR50||State Street SPDR MSCI EMU ETF
-IE00BC7GZJ81||SPDR Bloomberg Barclays 1-3 Year U.S. Treasury Bond ETF
-IE00BCHWNS19||Xtrackers MSCI USA Energy ETF
-IE00BD1F4L37||iShares Edge MSCI USA Quality Factor ETF
-IE00BD1F4N50||iShares Edge MSCI USA Momentum Factor ETF
-IE00BD4DX952||Xtrackers ESG USD Emerging Markets Bond Quality Weighted ETF
-IE00BD6GCF16||First Trust US Equity Income ETF B
-IE00BDFL4P12||iShares Diversified Commodity Swap ETF
-IE00BDVPNG13||WisdomTree Artif Intel ETF USD ACC
-IE00BF11F565||iShares Core EUR Corp Bond ETF AT Etfp
-IE00BF16M727||First Trust Cybersecurity ETF
-IE00BF1QPL78||SPDR Bloomberg Global Aggrega. Bd ETF EUR Hdg
-IE00BF2B0K52||Franklin Emerging Markets ETF
-IE00BF2FN646||Invesco US Treasury 7-10 Year ETF
-IE00BF2FNJ76||Invesco US Treasury 1-3 Year ETF
-IE00BF4J0300||Invesco Bloom Commodit ETF EUR HDG
-IE00BF540Z61||Vaneck Fallen Angel High Yield ETF
-IE00BFMXYX26||Vanguard Ftse Japan Etf A
-IE00BFNM3P36||iShares MSCI EM IMI ESG Screened ETF USD Acc
-IE00BFWFPX50||SPDR S&P U.S. Communication Services Select Sector ETF
-IE00BG5QQ390||iShares CorpBondSustScr 0-3yrUCITS ETF EURDist
-IE00BGJWWT11||Invesco Euro Government Bond 5-7 Year ETF
-IE00BGQYRR35||Xtrackers MSCI USA Consumer Discretionary ETF
-IE00BGV5VR99||Xtrackers Future Mobility ETF
-IE00BHZRR253||Franklin Sustain Euro GR Bond ETF
-IE00BJQRDM08||Invesco MSCI USA Universal Screened ETF
-IE00BK5BCH80||L&G Clean Energy ETF
-IE00BK80XL30||Invesco MSCI China ALL Share ETF A
-IE00BKPT2S34||iShares Global Inflation Linked Govt Bond ETF
-IE00BKPX3K41||iShares MSCI AC Far East ex-Japan ETF USD Acc
-IE00BKSBGS44||Fidelity US Equity Research Enhanced ETF
-IE00BKSBGT50||Fidelity Europe Equity Research Enhanced ETF
-IE00BKVL7D31||iShares MSCI Europe Minimum Volatility ESG ETF
-IE00BKY4W127||WisdomTree Broad Commodi ETF USD A
-IE00BL6K8C82||iShares MSCI Europe Paris-Aligned Climate ETF EUR Acc
-IE00BLLZQ805||iShares Growth Portfolio ETF
-IE00BLP53M98||iShares Conservative Portfolio ETF
-IE00BLSNMW37||Invesco Global Buyback Achievers ETF
-IE00BM67HP23||Xtrackers MSCI World Consumer Discretionary ETF
-IE00BM97MR69||Xtrackers US Treasuries Ultrashort Bond ETF
-IE00BM9TSP27||WisdomTree Emerging Markets ex-State-Owned Enterprises ESG Screened ETF - Acc
-IE00BMDWYZ92||JPM Carbon Transition Global Equity ETF
-IE00BMH5YF48||Global X Cloud Computing ETF
-IE00BMWXKN31||HSBC Hang Seng Tech ETF
-IE00BMXC7V63||iShares S&P 500 Paris-Aligned Climate ETF USD Acc
-IE00BMXC7W70||iShares MSCI World Paris-Aligned Climate ETF USD Acc
-IE00BMY76136||Xtrackers MSCI World ESG ETF EUR H
-IE00BN4Q0X77||UBS ETF (IE) MSCI Japan Climate Paris Aligned ETF (JPY) A-acc
-IE00BNDS1P30||Vanguard ESG GL COR Bond ETF HDG A
-IE00BNG8L278||Vanguard ESG Global ALL CAP ETF
-IE00BNG8L385||Vanguard ESG Global All Cap ETF (USD) Distributing
-IE00BNH72088||SPDR Thomson Reuters Global Convertible Bond ETF
-IE00BNRQM384||Invesco Nasdaq-100 Swap ETF
-IE00BQN1K786||iShares MSCI Europe Momentum Factor ETF (DE)
-IE00BRB36B93||Xtrackers MSCI Japan Screened ETF
-IE00BS7K8821||SPDR Bloomberg 3-5 Year Euro Government Bond ETF
-IE00BSPLC298||SS SPDR MSCI Europe Small Cap Value Weighted ETF
-IE00BWBXM278||SPDR S&P U.S. Consumer Discretionary Select Sector ETF
-IE00BWT3KN65||UBS Factor MSCI USA Quality Screened ETF hEUR acc
-IE00BYSZ5R67||SPDR Bloomberg 3-7 Year U.S. Treasury Bond ETF
-IE00BYSZ5T81||SPDR Bloomberg 7-10 Year U.S. Treasury Bond ETF
-IE00BYSZ6062||SPDR Bloomberg 10+ Year Euro Government Bond ETF
-IE00BYTH5R14||SPDR S&P US Dividend Aristocrats ESG ETF
-IE00BYTH5S21||SPDR S&P Global Dividend Aristocrats ESG ETF
-IE00BYYHSQ67||iShares MSCI World Quality Dividend ESG ETF
-IE00BYZTVV78||iShares EUR Corp Bond 0-3yr ESG ETF
-IE00BZ036J45||Xtrackers USD Corporate Bond ETF
+IE0000LVTJ08||BNP Paribas Easy ESG Enhanced US|ETF
+IE0000ZL1RD2||Global X AI Semiconductor & Quantum|ETF
+IE00016PSX47||Amundi MSCI World ESG Leaders - DR - USD Acc|ETF
+IE0002A3VE77||Janus Henderson Pan European High Conviction Equity EUR Acc|ETF
+IE00036F4K40||Xtrackers MSCI Global SDG 3 Good Health|ETF
+IE0003NQ0IY5||Xtrackers MSCI World Quality ESG|ETF
+IE0003XW12I8||Defiance Drone - Accumulating Share Class|ETF
+IE00064TWYK9||JPM Europe Equity Premium Income Active - EUR dist|ETF
+IE0006FIW9Z0||JPM Nasdaq Equity Premium Income Active - EUR Hedged dist|ETF
+IE0006FM6MI8||Amundi S&P Global Health Care ESG DR – EUR (A)|ETF
+IE00072RHT03||Invesco Cybersecurity|ETF
+IE00074JLU02||Xtrackers Japan Net Zero Pathway Paris Aligned|ETF
+IE00077IIPQ8||WisdomTree Global Efficient Core - USD Acc|ETF
+IE0007ULOZS8||Xtrackers S&P 500 Scored & Screened|ETF
+IE00082MOBL9||Global X European Superdividend|ETF
+IE0008M1R3N4||Franklin US Mega Cap 100|ETF
+IE0008ZGI5C1||Northern Trust Listed Private Equity|ETF
+IE000A0GH076||BNP Paribas Easy MSCI World|ETF
+IE000BNLRWE6||Schroder Global Equity Active|ETF
+IE000BUIVY49||iShares € Corp Bond Enhanced Active EUR Acc|ETF
+IE000C5YJ791||iShares MSCI USA Leaders|ETF
+IE000C7EUDG1||Kotak Indo-Pacific Defence|ETF
+IE000D5R9C23||iShares Asia exJpn Eq En Actv|ETF
+IE000D8FCSD8||iShares Listed Private Equity USD Acc|ETF
+IE000D8XC064||iShares Wrld Eq Enhanced Actv|ETF
+IE000D9WMGF0||iShares iBonds Dec 2031 Term € Corp EUR Acc|ETF
+IE000E7EI9P0||Amundi S&P Global Information Technology ESG DR – EUR (A)|ETF
+IE000EOFR2K5||iShares US Large Cap Deep Buffer USD Acc|ETF
+IE000GNOSM10||Goldman Sachs MSCI World Private Equity Return Tracker|ETF
+IE000HF69TA9||Rex Tech Innovation Premium Income|ETF
+IE000IHURBR0||iShares iBonds Dec 2029 Term € Corp EUR Dist|ETF
+IE000IP0UC52||Amundi MSCI USA ESG Leaders - EUR Hedged Acc|ETF
+IE000K9Z3SF5||Invesco S&P China A 300 Swap|ETF
+IE000KF370H3||WisdomTree US Efficient Core|ETF
+IE000KYX7IP4||Amundi S&P Global Financials ESG DR – EUR (A)|ETF
+IE000L2TO2T2||iShares EUR Corp Bond ESG SRI|ETF
+IE000LGWDNE5||Invesco Artificial Intelligence Enablers|ETF
+IE000LX17BP9||iShares iBonds Dec 2030 Term € Corp EUR Dist|ETF
+IE000MO2MB07||WisdomTree New Economy Real Estate|ETF
+IE000MWUQBJ0||HSBC Euro STOXX 50 - EUR Acc|ETF
+IE000N42HDP2||Invesco Global Active Defensive ESG Equity|ETF
+IE000NHAIBN0||iShares EUR Flexible Income Bond Active EUR Dist|ETF
+IE000O8KMPM1||WisdomTree Biorevolution|ETF
+IE000PS0J481||Global X European Infrastructure Development|ETF
+IE000Q8N7WY1||Robeco 3D Global Equity USD ACC|ETF
+IE000SAXJ1M1||Global X Euro Stoxx 50 Covered Call|ETF
+IE000U6ABUJ7||First Trust RBA American Industrial Renaissance|ETF
+IE000WHL2ZK1||iShares U.S. Equity High Income USD Dist|ETF
+IE000WUTBLT5||Defiance AI & Power Infrastructure|ETF
+IE000XL4IXU1||Amundi MSCI USA EX Mega CAP|ETF
+IE000XOQ9TK4||Xtrackers MSCI Next Generation Internet Innovation|ETF
+IE000YDOORK7||Xtrackers MSCI Fintech Innovation|ETF
+IE000YMQ2SC9||L&G Corporate Bond Ex-Banks Higher Ratings 0-2Y|ETF
+IE000Z5YU8X3||iShares US Large Cap Moderate Buffer Dec USD Acc|ETF
+IE00B0M63284||iShares European Property Yield|ETF
+IE00B14X4Q57||iShares Govt Bond 1-3YR Dist|ETF
+IE00B1FZS806||iShares EUR Govt Bond 7-10yr EUR Dist|ETF
+IE00B1FZS913||iShares EU Govt 15-30YR Dist|ETF
+IE00B1TXHL60||iShares Listed Private Equity|ETF
+IE00B23LNQ02||Invesco Ftse Rafi ALL WLD 3000|ETF
+IE00B2QWCY14||iShares S&P Small Cap 600|ETF
+IE00B3CNHG25||L&G Gold Mining|ETF
+IE00B3CNHJ55||Russell 2000 US Small CAP QUA|ETF
+IE00B3VWMM18||iShares MSCI EMU Small Cap|ETF
+IE00B44T3H88||Hsbc MSCI China|ETF
+IE00B4M7GH52||iShares MSCI Poland|ETF
+IE00B4MCHD36||iShares S&P 500 Consumer Discretionary Sector|ETF
+IE00B4QNHH68||L&G DAX Daily 2x Long|ETF
+IE00B4QNHZ41||L&G DAX Daily 2X Short|ETF
+IE00B52MJD48||iShares Nikkei 225|ETF
+IE00B52XQP83||iShares MSCI South Africa|ETF
+IE00B5377D42||iShares MSCI Australia|ETF
+IE00B53HP851||iShares Core FTSE 100 GBP Acc|ETF
+IE00B53L4X51||iShares FTSE MIB EUR Acc|ETF
+IE00B57X3V84||iShares Dow Jones Global Sustainability Screened|ETF
+IE00B5SSQT16||HSBC MSCI Emerging Markets|ETF
+IE00B60SWY32||Invesco MSCI Europe|ETF
+IE00B60SX402||Invesco Russell 2000|ETF
+IE00B6R51Z18||iShares Oil & Gas Exploration & Production|ETF
+IE00B7K93397||UBS Irl plc - S&P 500|ETF
+IE00B910VR50||SPDR MSCI EMU|ETF
+IE00BC7GZJ81||SPDR Bloomberg Barclays 1-3 Year U.S. Treasury Bond|ETF
+IE00BCHWNS19||Xtrackers MSCI USA Energy|ETF
+IE00BD1F4L37||iShares Edge MSCI USA Quality Factor|ETF
+IE00BD1F4N50||iShares Edge MSCI USA Momentum Factor|ETF
+IE00BD4DX952||Xtrackers ESG USD Emerging Markets Bond Quality Weighted|ETF
+IE00BD6GCF16||First Trust US Equity Income B|ETF
+IE00BDFL4P12||iShares Diversified Commodity Swap|ETF
+IE00BDVPNG13||WisdomTree Artif Intel USD ACC|ETF
+IE00BF11F565||iShares Core EUR Corp Bond AT Etfp|ETF
+IE00BF16M727||First Trust Cybersecurity|ETF
+IE00BF1QPL78||SPDR Bloomberg Global Aggrega. Bd EUR Hdg|ETF
+IE00BF2B0K52||Franklin Emerging Markets|ETF
+IE00BF2FN646||Invesco US Treasury 7-10 Year|ETF
+IE00BF2FNJ76||Invesco US Treasury 1-3 Year|ETF
+IE00BF4J0300||Invesco Bloom Commodit EUR HDG|ETF
+IE00BF540Z61||Vaneck Fallen Angel High Yield|ETF
+IE00BFMXYX26||Vanguard Ftse Japan A|ETF
+IE00BFNM3P36||iShares MSCI EM IMI ESG Screened USD Acc|ETF
+IE00BFWFPX50||SPDR S&P U.S. Communication Services Select Sector|ETF
+IE00BG5QQ390||iShares CorpBondSustScr 0-3yrUCITS EURDist|ETF
+IE00BGJWWT11||Invesco Euro Government Bond 5-7 Year|ETF
+IE00BGQYRR35||Xtrackers MSCI USA Consumer Discretionary|ETF
+IE00BGV5VR99||Xtrackers Future Mobility|ETF
+IE00BHZRR253||Franklin Sustain Euro GR Bond|ETF
+IE00BJQRDM08||Invesco MSCI USA Universal Screened|ETF
+IE00BK5BCH80||L&G Clean Energy|ETF
+IE00BK80XL30||Invesco MSCI China ALL Share A|ETF
+IE00BKPT2S34||iShares Global Inflation Linked Govt Bond|ETF
+IE00BKPX3K41||iShares MSCI AC Far East ex-Japan USD Acc|ETF
+IE00BKSBGS44||Fidelity US Equity Research Enhanced|ETF
+IE00BKSBGT50||Fidelity Europe Equity Research Enhanced|ETF
+IE00BKVL7D31||iShares MSCI Europe Minimum Volatility ESG|ETF
+IE00BKY4W127||WisdomTree Broad Commodi USD A|ETF
+IE00BL6K8C82||iShares MSCI Europe Paris-Aligned Climate EUR Acc|ETF
+IE00BLLZQ805||iShares Growth Portfolio|ETF
+IE00BLP53M98||iShares Conservative Portfolio|ETF
+IE00BLSNMW37||Invesco Global Buyback Achievers|ETF
+IE00BM67HP23||Xtrackers MSCI World Consumer Discretionary|ETF
+IE00BM97MR69||Xtrackers US Treasuries Ultrashort Bond|ETF
+IE00BM9TSP27||WisdomTree Emerging Markets ex-State-Owned Enterprises ESG Screened - Acc|ETF
+IE00BMDWYZ92||JPM Carbon Transition Global Equity|ETF
+IE00BMH5YF48||Global X Cloud Computing|ETF
+IE00BMWXKN31||HSBC Hang Seng Tech|ETF
+IE00BMXC7V63||iShares S&P 500 Paris-Aligned Climate USD Acc|ETF
+IE00BMXC7W70||iShares MSCI World Paris-Aligned Climate USD Acc|ETF
+IE00BMY76136||Xtrackers MSCI World ESG EUR H|ETF
+IE00BN4Q0X77||UBS (IE) MSCI Japan Climate Paris Aligned (JPY) A-acc|ETF
+IE00BNDS1P30||Vanguard ESG GL COR Bond HDG A|ETF
+IE00BNG8L278||Vanguard ESG Global ALL CAP|ETF
+IE00BNG8L385||Vanguard ESG Global All Cap (USD) Distributing|ETF
+IE00BNH72088||SPDR Thomson Reuters Global Convertible Bond|ETF
+IE00BNRQM384||Invesco Nasdaq-100 Swap|ETF
+IE00BQN1K786||iShares MSCI Europe Momentum Factor (DE)|ETF
+IE00BRB36B93||Xtrackers MSCI Japan Screened|ETF
+IE00BS7K8821||SPDR Bloomberg 3-5 Year Euro Government Bond|ETF
+IE00BSPLC298||SPDR MSCI Europe Small Cap Value Weighted|ETF
+IE00BWBXM278||SPDR S&P U.S. Consumer Discretionary Select Sector|ETF
+IE00BWT3KN65||UBS Factor MSCI USA Quality Screened hEUR acc|ETF
+IE00BYSZ5R67||SPDR Bloomberg 3-7 Year U.S. Treasury Bond|ETF
+IE00BYSZ5T81||SPDR Bloomberg 7-10 Year U.S. Treasury Bond|ETF
+IE00BYSZ6062||SPDR Bloomberg 10+ Year Euro Government Bond|ETF
+IE00BYTH5R14||SPDR S&P US Dividend Aristocrats ESG|ETF
+IE00BYTH5S21||SPDR S&P Global Dividend Aristocrats ESG|ETF
+IE00BYYHSQ67||iShares MSCI World Quality Dividend ESG|ETF
+IE00BYZTVV78||iShares EUR Corp Bond 0-3yr ESG|ETF
+IE00BZ036J45||Xtrackers USD Corporate Bond|ETF
 IT0001237053||Emak
 IT0001454435||TXT e-solutions
 IT0001469383||Arnoldo Mondadori Editore
@@ -2634,48 +2631,48 @@ IT0005411209||GVS
 IT0005438046||Seco
 IT0005455875||Intercos
 IT0005704439||Banca Profilo
-LU0292109005||Xtrackers MSCI EM Europe, Middle East & Africa Swap ETF
-LU0908508814||Xtrackers II GL Infl-Linked ETF 5C
-LU1079841273||Ossiam SH BAR Cape US Sect VAL ETF
-LU1094612022||Xtrackers II Harvest China Government Bond ETF
-LU1407887162||Amundi US Treasury Bond 1-3Y ETF Dist
-LU1617164998||Amundi € ShrTm HY CrpBn ESG ETF D
-LU1645386480||UBS ETF-J.P.Mrgn USD EM DivBd 1-5 ETF(USD)Ad
-LU1650492173||Amundi Core FTSE 100 Swap ETF Acc
-LU1681041205||Amundi USD Emerging Markets Government Bond ETF Acc
-LU1737652823||Amundi Index Ftse Epra Nareit Global ETF DR
-LU1805389258||UBS Core BBG Euro Area Liquid Corp ETF EUR dis
-LU1812090543||Amundi EUR HIGH YIELD CORPORATE BOND ESG ETF Dist
-LU1832418773||Amundi FTSE EPRA NAREIT Global II ETF Dist
-LU1900067940||Amundi MSCI China ESG Selection Extra ETF Dist
-LU1974696418||UBS J.P. Morgan USD EM IG Screened Diversified Bond ETF hEUR acc
-LU2037748345||Amundi MSCI Smart Cities ETF ACC
-LU2059756598||Amundi MSCI Europe SRI Climate Paris Aligned - ETF DR D
-LU2082997359||Amundi Stoxx Europe 600 Consumer Staples ETF
-LU2082997789||Amundi Stoxx Europe 600 Industrials ETF
-LU2082997946||Amundi Stoxx Europe 600 Insurance ETF
-LU2082998837||Amundi Stoxx Europe 600 Technology ETF
-LU2250132763||UBS (Lux) Fund Solutions - UBS MSCI Switzerland IMI Socially Responsible ETF
-LU2368674631||Amundi MSCI UK IMI SRI Climate Paris Aligned ETF
-LU2408468291||UBS BBG MSCI US Liquid Corp 1-5 Sustainable ETF hEUR acc
-LU2439119236||Amundi MSCI Emerging Markets Screened ETF
-LU2490201840||Amundi MSCI Japan ESG Broad Transition ETF
-LU2572256662||Amundi PEA Dow Jones Industrial Average ETF - USD Dist
-LU2572257397||Amundi MSCI Pacific ESG Broad Transition ETF
-LU2608817958||Amundi MSCI Europe Action ETF
-LU2611731824||Amundi Gold Miners ETF
-LU2611732129||Amundi FAZ 100 ETF ETFS
-LU2611732632||AIS Amundi SWITIT30 ETF d
-LU2678230652||Amundi MSCI Europe ESG Broad CTB ETF - EUR Dist
-LU2785470191||Fair Oaks AAA CLO Fund // ETF ETFS
-LU2807512947||UBS MSCI World ex USA ETF ETFS
-LU3086268227||BNP PARIBAS EASY ESG Enhanced EMU [ ETF, C]
-LU3086269894||BNP PARIBAS EASY MSCI Japan ETF
-LU3180074463||Amundi European Strategic Autonomy ETF Acc
-LU3281687668||onemarkets MSCI USA Universal ETF
+LU0292109005||Xtrackers MSCI EM Europe, Middle East & Africa Swap|ETF
+LU0908508814||Xtrackers II GL Infl-Linked 5C|ETF
+LU1079841273||Ossiam SH BAR Cape US Sect VAL|ETF
+LU1094612022||Xtrackers II Harvest China Government Bond|ETF
+LU1407887162||Amundi US Treasury Bond 1-3Y Dist|ETF
+LU1617164998||Amundi € ShrTm HY CrpBn ESG D|ETF
+LU1645386480||UBS -J.P.Mrgn USD EM DivBd 1-5 (USD)Ad|ETF
+LU1650492173||Amundi Core FTSE 100 Swap Acc|ETF
+LU1681041205||Amundi USD Emerging Markets Government Bond Acc|ETF
+LU1737652823||Amundi Index Ftse Epra Nareit Global DR|ETF
+LU1805389258||UBS Core BBG Euro Area Liquid Corp EUR dis|ETF
+LU1812090543||Amundi EUR HIGH YIELD CORPORATE BOND ESG Dist|ETF
+LU1832418773||Amundi FTSE EPRA NAREIT Global II Dist|ETF
+LU1900067940||Amundi MSCI China ESG Selection Extra Dist|ETF
+LU1974696418||UBS J.P. Morgan USD EM IG Screened Diversified Bond hEUR acc|ETF
+LU2037748345||Amundi MSCI Smart Cities ACC|ETF
+LU2059756598||Amundi MSCI Europe SRI Climate Paris Aligned - DR D|ETF
+LU2082997359||Amundi Stoxx Europe 600 Consumer Staples|ETF
+LU2082997789||Amundi Stoxx Europe 600 Industrials|ETF
+LU2082997946||Amundi Stoxx Europe 600 Insurance|ETF
+LU2082998837||Amundi Stoxx Europe 600 Technology|ETF
+LU2250132763||UBS (Lux) Fund Solutions - UBS MSCI Switzerland IMI Socially Responsible|ETF
+LU2368674631||Amundi MSCI UK IMI SRI Climate Paris Aligned|ETF
+LU2408468291||UBS BBG MSCI US Liquid Corp 1-5 Sustainable hEUR acc|ETF
+LU2439119236||Amundi MSCI Emerging Markets Screened|ETF
+LU2490201840||Amundi MSCI Japan ESG Broad Transition|ETF
+LU2572256662||Amundi PEA Dow Jones Industrial Average - USD Dist|ETF
+LU2572257397||Amundi MSCI Pacific ESG Broad Transition|ETF
+LU2608817958||Amundi MSCI Europe Action|ETF
+LU2611731824||Amundi Gold Miners|ETF
+LU2611732129||Amundi FAZ 100|ETF
+LU2611732632||AIS Amundi SWITIT30 d|ETF
+LU2678230652||Amundi MSCI Europe ESG Broad CTB - EUR Dist|ETF
+LU2785470191||Fair Oaks AAA CLO Fund //|ETF
+LU2807512947||UBS MSCI World ex USA|ETF
+LU3086268227||BNP PARIBAS EASY ESG Enhanced EMU [ , C]|ETF
+LU3086269894||BNP PARIBAS EASY MSCI Japan|ETF
+LU3180074463||Amundi European Strategic Autonomy Acc|ETF
+LU3281687668||onemarkets MSCI USA Universal|ETF
 NL0000440311||Holland Colours
-NL0009272772||VanEck Multi-Asset Balanced Allocation ETF
-NL0009272780||VanEck Multi-Asset Growth Allocation ETF
+NL0009272772||VanEck Multi-Asset Balanced Allocation|ETF
+NL0009272780||VanEck Multi-Asset Growth Allocation|ETF
 NL0010391108||Photon Energy
 NL0015000X07||Banijay Group
 NO0006000801||SpareBank 1 Nord-Norge
@@ -2716,7 +2713,7 @@ CZ0009000121||Kofola CeskoSlovensko
 DE0005407100||Cenit
 DE0005489561||United Labels
 DE0006595101||Mediclin
-DE000A0Q4R85||iShares MSCI Brazil ETF DE
+DE000A0Q4R85||iShares MSCI Brazil DE|ETF
 DE000A255G02||Enapter
 DE000A2E4T77||H&R GmbH & Co.
 DE000A2YPDD0||VIB Vermögen
@@ -2739,10 +2736,10 @@ FR0004159473||Hexaom
 FR0010193979||CBo Territoria
 FR0010214064||GPE Group Pizzorno
 FR0010341032||Fonciere Inea
-FR0010655746||Amundi Ibex 35 ETF
+FR0010655746||Amundi Ibex 35|ETF
 FR0010820274||Unify Group
 FR0011005933||Biosynex
-FR0011871128||Amundi PEA S&P 500 ETF Acc
+FR0011871128||Amundi PEA S&P 500 Acc|ETF
 FR0012419307||Pullup Entertainment
 FR0012612646||Groupe Partouche
 FR0013341781||2Crsi
@@ -2750,174 +2747,173 @@ FR001400AYG6||Deezer
 FR001400CFI7||Avenir Telecom
 FR001400SVN0||Drone Volt
 FR001400TL40||Louis Hachette Group
-FR001400U5Q4||Amundi PEA MONDE MSCI World ETF Acc
+FR001400U5Q4||Amundi PEA MONDE MSCI World Acc|ETF
 HU0000061726||OTP Bank Nyrt.
-IE0000ZVYDH0||Amundi ETF ICAV - Amundi MSCI ACWI Screened ETF
-IE0001FQFU60||Amundi MSCI World Momentum Advanced ETF
-IE00026BEVM6||Amundi S&P Global Industrials ESG ETF DR – EUR D
-IE0002PGSLZ5||Xtrackers US Equity Enhanced Active ETF
-IE0002XZSHO1||iShares MSCI World Swap PEA ETF EUR Acc
-IE0005NYD352||Amundi S&P Global Consumer Staples ESG ETF DR – EUR D
-IE000611IJM3||WisdomTree Strategic Metals ETF
-IE00061J0RC6||Amundi S&P Global Consumer Discretionary ESG ETF DR – EUR D
-IE00063GNWK1||CSIF (IE) MSCI USA ESG Leaders Blue ETF B USD
-IE00075IVKF9||Sprott Junior Uranium Miners ETF
-IE00079EUF59||Invesco BulletShares 2028 EUR Corporate Bond ETF
-IE0007I99HX7||VanEck Morningstar US Wide Moat ETF
-IE0007WJ6B10||Xtrackers (IE) Plc - Xtrackers MSCI Global Clean Water & Sanitation ETF
-IE0007WMHDE3||HANetf European Green Deal ETF Acc
-IE0009BM62P2||Global X S&P 500 Annual Buffer ETF
-IE0009HF1MK9||AM AL CT.WL.ETF DLD
-IE0009Y1MQJ2||iShares World Equity Factor Rotation Active ETF
-IE000AN3AFZ1||Jupiter Origin Global Smaller Companies ETF
-IE000ANYHV73||A.ETF-S+P W.COMM.S.SC.UED
-IE000AWT6D61||iShares USD Short Duration Corp Bond ETF
-IE000AZV0AS3||Amundi MSCI World IMI Value Advanced ETF
-IE000D0T0BO1||Franklin FTSE Japan ETF
-IE000DOZYQJ7||Janus Henderson Haitong Asia ex-Japan High Yield Corp USD Bond Screened Core ETF EUR-H Dist
-IE000ENYES77||Amundi S&P Global Financials ESG ETF DR – EUR D
-IE000FPWSL69||L&G Gerd Kommer Multifactor Equity ETF
-IE000GEHNQU9||Amundi S&P Global Information Technology ESG ETF DR – EUR D
-IE000HARJEE2||iShares Core FTSE 100 ETF EUR Hedged Acc
-IE000HT7E0B1||Xtrackers Nordic Net Zero Pathway Paris Aligned ETF
-IE000I25S1V5||Invesco BulletShares 2030 EUR Corporate Bond ETF
-IE000IUNJSL2||SPDR Bloomberg 0-3 Year Euro Corporate Bond ETF Acc
-IE000J7QYHD8||Abrdn Future RAW Materials ETF
-IE000JBB8CR7||BNP PARIBAS EASY II EUR Credit PAB Opportunities ETF Eur Acc
-IE000JKS50V3||Amundi S&P Global Health Care ESG ETF DR – EUR D
-IE000JZYIUN0||Xtrackers MSCI Global SDG 7 Affordable and Clean Energy ETF
-IE000K1VI152||iShares $ Treasury Bond 7-10yr ETF Acc EUR-Hedged
-IE000LGHLQ71||Invesco Bulletshares 2027 EUR Corporate Bond ETF
-IE000LXEN6X4||iShares Euro Stoxx 50 ESG ETF
-IE000MJIXFE0||Amundi MSCI North America ESG Broad Transition ETF
-IE000NBRE3P7||iShares € UltraShort Bond ESG SRI ETF
-IE000NVM56L3||IS2-EO.F.R.BD AD.ETF EOA
-IE000O5M6XO1||ARK Genomic Revolution ETF
-IE000ONQ3X90||Xtrackers MSCI World ETF ETFS
-IE000P5IB8I8||Invesco Bulletshares 2029 EUR Corporate Bond ETF
-IE000Q2EQ5K8||iShares iBonds 28 € Italy Govt ETF
-IE000Q9IHH10||iShares € AAA CLO Active ETF
-IE000QZ7JON9||iShares MSCI USA Swap ETF
-IE000R9FA4A0||iShares S&P 500 ESG ETF Acc
-IE000SBU19F7||VanEck Morningstar US SMID Moat ETF
-IE000SOORXS0||Vanguard EUR Cash ETF ETFS
-IE000STIHQB2||Franklin Euro Short Mat ETF Acc
-IE000TI21P14||Invesco MSCI Europe ESG Climate Paris Aligned ETF
-IE000TY854T9||iShares Japan Govt Bond ETF
-IE000UJSC3C9||iShares iBonds Dec 2029 Term € Corp Crossover ETF EUR Acc
-IE000UZTA1X0||Amundi S&P 500 Climate Net Zero Ambition PAB ETF
-IE000VSFIC94||iShares Broad USD High Yield Corp Bond ETF
-IE000W6L2AI3||Xtrackers MSCI EMU Climate Transition ETF
-IE000XNILW20||WisdomTree Global Sustainable Equity ETF
-IE000Y9MG996||Amundi US Tech 100 Equal Weight ETF
-IE000YBGJ9I4||Amundi MSCI USA Mega CAP ETF
-IE000YGEAK03||WisdomTree US Quality Growth ETF
-IE000YNVI4W4||Invesco Europe Enhanced Equity ETF
-IE000YZIVX22||Franklin EM SOV Debt Values ETF
-IE00B14X4T88||iShares Asia Pacific Dividend ETF
-IE00B1FZS350||iShares Developed Markets Property Yield ETF
-IE00B3W74078||SPDR Bloomberg UK Gilt ETF
-IE00B43QJJ40||State Street SPDR Bloomberg Global Aggregate Bond ETF Dist
-IE00B4L5ZY03||iShares EUR Corp BD Ex-Fin 1-5YR ESG SRI ETF
-IE00B4MKCJ84||iShares S&P 500 Materials Sector ETF
-IE00B5MJYY16||Invesco European Health Care Sector ETF
-IE00B5MTYL84||Invesco European Food & Bev Sector ETF
-IE00B5NLX835||Invesco European Autos Sector ETF
-IE00B6YX5F63||SPDR Bloomberg 1-3 Year Euro Government Bond ETF
-IE00B86MWN23||iShares Edge MSCI Europe Minimum Volatility ETF
-IE00B87RLX93||iShares EUR Corp Bond Financials ETF
-IE00B9M6RS56||iShares Jpmor $ EM Bond EU HED ETF
-IE00B9M6SJ31||iShares Global Corp Bond EUR Hedged ETF Dist
-IE00BCHWNQ94||Xtrackers MSCI World Screened ETF
-IE00BD4TXS21||UBS Core MSCI USA ETF USD acc
-IE00BDDRDY39||JPMorgan USD Emerging Markets Bond Active ETF
-IE00BF4RFH31||iShares III PLC - iShares MSCI World Small Cap ETF
-IE00BFNM3B99||iShares MSCI EMU IMI Screened ETF
-IE00BFNM3D14||iShares MSCI Europe Screened ETF
-IE00BFNM3G45||iShares MSCI USA ESG Screened ETF
-IE00BFTWP510||SPDR EURO STOXX Low Volatility ETF
-IE00BFXR5V83||L&G Europe ex UK Equity ETF
-IE00BFXR5W90||L&G Asia Pacific ex Japan Equity ETF
-IE00BGYWFK87||Vanguard USD Corporate Bond ETF A
-IE00BH3YZ803||Invesco S&P SmallCap 600 ETF
-IE00BH4GR342||SPDR Dow Jones Global Real Estate ETF
-IE00BHXMHL11||UBS S&P 500 Scored & Screened ETF USD acc
-IE00BJK9HH50||JPMorgan BetaBuilders US Treasury Bond ETF
-IE00BJP26D89||iShares EUR Ultrashort Bond ESG ETF
-IE00BJXT3G33||UBS ETF (IE) MSCI USA Socially Responsible ETF (hedged to EUR) A-acc
-IE00BJZ2DC62||Xtrackers MSCI USA ESG Screened ETF 1C - USD Acc
-IE00BK5BC677||L&G Healthcare Technology & Innovation ETF
-IE00BK5BCD43||L&G Artificial Intelligence ETF
-IE00BKFB6K94||UBS MSCI China A SF ETF USD acc
-IE00BKRWN659||ISH3-DL DBB ETF DLA
-IE00BKTLJB70||iShares Smart City Infrastructure ETF
-IE00BKWD3B81||Invesco Euro COR Hybrid Bond ETF A
-IE00BKWD3C98||Invesco US Treasury Bond 0-1 Year ETF A
-IE00BL0BMZ89||VanEck Morningstar Global Wide Moat ETF
-IE00BL6K6H97||L&G India INR Government Bond ETF
-IE00BLCHJ534||Global X US Infrastructure Development ETF
-IE00BLCHJB90||Global X Robotics & Artificial Intelligence ETF
-IE00BLCHJT74||Global X Internet of Things ETF
-IE00BLCHJZ35||Global X Fintech ETF
-IE00BLR6Q544||Global X Video Games & Esports ETF
-IE00BLR6QB00||Global X Telemedicine & Digital Health ETF
-IE00BLRPPV00||Vanguard U.S. Treas 0-1 Y ETF
-IE00BLSN7P11||UBS Irl ETF plc - S&P 500 ESG Elite ETF
-IE00BM8R0N95||Global X Genomics & Biotechnology ETF
-IE00BMDBMK72||iShares MSCI Pacific Ex-Japan ESG Enhanced CTB ETF
-IE00BMH5XY61||Global X E-Commerce ETF
-IE00BMH5Y871||Global X Cybersecurity ETF
-IE00BMH5YL08||Global X Cleantech ETF
-IE00BMH5YR69||Global X Autonomous & Electric Vehicles ETF
-IE00BMYDM794||L&G Hydrogen Economy ETF
-IE00BP8FKB21||Xtrackers FTSE Developed Europe ex UK Real Estate ETF
-IE00BPRCH686||Invesco JPX-Nikkei 400 ETF
-IE00BQWJFQ70||SPDR Morningstar Multi-Asset Global Infrastructure ETF
-IE00BSPLC520||SPDR MSCI USA Value ETF
-IE00BWBXM948||SS Spdr S&P US Technology Select Sector ETF
-IE00BYTRRC02||State Street SPDR MSCI World Industrials ETF
-IE00BYTRRG40||State Street SPDR MSCI World Communication Services ETF
-IE00BYTRRH56||State Street SPDR MSCI World Utilities ETF
-IE00BYXG2H39||iShares Nasdaq US Biotechnology ETF
-IE00BYZTVT56||iShares EUR Corp Bond ESG ETF
-IE00BZ56RG20||WisdomTree US Quality Dividend Growth ETF
-IE00BZ56TQ67||WisdomTree Eurozone Quality Dividend Growth ETF - EUR Acc
+IE0000ZVYDH0||Amundi ICAV - Amundi MSCI ACWI Screened|ETF
+IE0001FQFU60||Amundi MSCI World Momentum Advanced|ETF
+IE00026BEVM6||Amundi S&P Global Industrials ESG DR – EUR D|ETF
+IE0002PGSLZ5||Xtrackers US Equity Enhanced Active|ETF
+IE0002XZSHO1||iShares MSCI World Swap PEA EUR Acc|ETF
+IE0005NYD352||Amundi S&P Global Consumer Staples ESG DR – EUR D|ETF
+IE000611IJM3||WisdomTree Strategic Metals|ETF
+IE00061J0RC6||Amundi S&P Global Consumer Discretionary ESG DR – EUR D|ETF
+IE00063GNWK1||CSIF (IE) MSCI USA ESG Leaders Blue B USD|ETF
+IE00075IVKF9||Sprott Junior Uranium Miners|ETF
+IE00079EUF59||Invesco BulletShares 2028 EUR Corporate Bond|ETF
+IE0007I99HX7||VanEck Morningstar US Wide Moat|ETF
+IE0007WJ6B10||Xtrackers (IE) Plc - Xtrackers MSCI Global Clean Water & Sanitation|ETF
+IE0007WMHDE3||HANetf European Green Deal Acc|ETF
+IE0009BM62P2||Global X S&P 500 Annual Buffer|ETF
+IE0009HF1MK9||AM AL CT.WL. DLD|ETF
+IE0009Y1MQJ2||iShares World Equity Factor Rotation Active|ETF
+IE000AN3AFZ1||Jupiter Origin Global Smaller Companies|ETF
+IE000ANYHV73||A. -S+P W.COMM.S.SC.UED|ETF
+IE000AWT6D61||iShares USD Short Duration Corp Bond|ETF
+IE000AZV0AS3||Amundi MSCI World IMI Value Advanced|ETF
+IE000D0T0BO1||Franklin FTSE Japan|ETF
+IE000DOZYQJ7||Janus Henderson Haitong Asia ex-Japan High Yield Corp USD Bond Screened Core EUR-H Dist|ETF
+IE000ENYES77||Amundi S&P Global Financials ESG DR – EUR D|ETF
+IE000FPWSL69||L&G Gerd Kommer Multifactor Equity|ETF
+IE000GEHNQU9||Amundi S&P Global Information Technology ESG DR – EUR D|ETF
+IE000HARJEE2||iShares Core FTSE 100 EUR Hedged Acc|ETF
+IE000HT7E0B1||Xtrackers Nordic Net Zero Pathway Paris Aligned|ETF
+IE000I25S1V5||Invesco BulletShares 2030 EUR Corporate Bond|ETF
+IE000IUNJSL2||SPDR Bloomberg 0-3 Year Euro Corporate Bond Acc|ETF
+IE000J7QYHD8||Abrdn Future RAW Materials|ETF
+IE000JBB8CR7||BNP PARIBAS EASY II EUR Credit PAB Opportunities Eur Acc|ETF
+IE000JKS50V3||Amundi S&P Global Health Care ESG DR – EUR D|ETF
+IE000JZYIUN0||Xtrackers MSCI Global SDG 7 Affordable and Clean Energy|ETF
+IE000K1VI152||iShares $ Treasury Bond 7-10yr Acc EUR-Hedged|ETF
+IE000LGHLQ71||Invesco Bulletshares 2027 EUR Corporate Bond|ETF
+IE000LXEN6X4||iShares Euro Stoxx 50 ESG|ETF
+IE000MJIXFE0||Amundi MSCI North America ESG Broad Transition|ETF
+IE000NBRE3P7||iShares € UltraShort Bond ESG SRI|ETF
+IE000NVM56L3||IS2-EO.F.R.BD AD. EOA|ETF
+IE000O5M6XO1||ARK Genomic Revolution|ETF
+IE000P5IB8I8||Invesco Bulletshares 2029 EUR Corporate Bond|ETF
+IE000Q2EQ5K8||iShares iBonds 28 € Italy Govt|ETF
+IE000Q9IHH10||iShares € AAA CLO Active|ETF
+IE000QZ7JON9||iShares MSCI USA Swap|ETF
+IE000R9FA4A0||iShares S&P 500 ESG Acc|ETF
+IE000SBU19F7||VanEck Morningstar US SMID Moat|ETF
+IE000SOORXS0||Vanguard EUR Cash|ETF
+IE000STIHQB2||Franklin Euro Short Mat Acc|ETF
+IE000TI21P14||Invesco MSCI Europe ESG Climate Paris Aligned|ETF
+IE000TY854T9||iShares Japan Govt Bond|ETF
+IE000UJSC3C9||iShares iBonds Dec 2029 Term € Corp Crossover EUR Acc|ETF
+IE000UZTA1X0||Amundi S&P 500 Climate Net Zero Ambition PAB|ETF
+IE000VSFIC94||iShares Broad USD High Yield Corp Bond|ETF
+IE000W6L2AI3||Xtrackers MSCI EMU Climate Transition|ETF
+IE000XNILW20||WisdomTree Global Sustainable Equity|ETF
+IE000Y9MG996||Amundi US Tech 100 Equal Weight|ETF
+IE000YBGJ9I4||Amundi MSCI USA Mega CAP|ETF
+IE000YGEAK03||WisdomTree US Quality Growth|ETF
+IE000YNVI4W4||Invesco Europe Enhanced Equity|ETF
+IE000YZIVX22||Franklin EM SOV Debt Values|ETF
+IE00B14X4T88||iShares Asia Pacific Dividend|ETF
+IE00B1FZS350||iShares Developed Markets Property Yield|ETF
+IE00B3W74078||SPDR Bloomberg UK Gilt|ETF
+IE00B43QJJ40||SPDR Bloomberg Global Aggregate Bond Dist|ETF
+IE00B4L5ZY03||iShares EUR Corp BD Ex-Fin 1-5YR ESG SRI|ETF
+IE00B4MKCJ84||iShares S&P 500 Materials Sector|ETF
+IE00B5MJYY16||Invesco European Health Care Sector|ETF
+IE00B5MTYL84||Invesco European Food & Bev Sector|ETF
+IE00B5NLX835||Invesco European Autos Sector|ETF
+IE00B6YX5F63||SPDR Bloomberg 1-3 Year Euro Government Bond|ETF
+IE00B86MWN23||iShares Edge MSCI Europe Minimum Volatility|ETF
+IE00B87RLX93||iShares EUR Corp Bond Financials|ETF
+IE00B9M6RS56||iShares Jpmor $ EM Bond EU HED|ETF
+IE00B9M6SJ31||iShares Global Corp Bond EUR Hedged Dist|ETF
+IE00BCHWNQ94||Xtrackers MSCI World Screened|ETF
+IE00BD4TXS21||UBS Core MSCI USA USD acc|ETF
+IE00BDDRDY39||JPMorgan USD Emerging Markets Bond Active|ETF
+IE00BF4RFH31||iShares III PLC - iShares MSCI World Small Cap|ETF
+IE00BFNM3B99||iShares MSCI EMU IMI Screened|ETF
+IE00BFNM3D14||iShares MSCI Europe Screened|ETF
+IE00BFNM3G45||iShares MSCI USA ESG Screened|ETF
+IE00BFTWP510||SPDR EURO STOXX Low Volatility|ETF
+IE00BFXR5V83||L&G Europe ex UK Equity|ETF
+IE00BFXR5W90||L&G Asia Pacific ex Japan Equity|ETF
+IE00BGYWFK87||Vanguard USD Corporate Bond A|ETF
+IE00BH3YZ803||Invesco S&P SmallCap 600|ETF
+IE00BH4GR342||SPDR Dow Jones Global Real Estate|ETF
+IE00BHXMHL11||UBS S&P 500 Scored & Screened USD acc|ETF
+IE00BJK9HH50||JPMorgan BetaBuilders US Treasury Bond|ETF
+IE00BJP26D89||iShares EUR Ultrashort Bond ESG|ETF
+IE00BJXT3G33||UBS (IE) MSCI USA Socially Responsible (hedged to EUR) A-acc|ETF
+IE00BJZ2DC62||Xtrackers MSCI USA ESG Screened 1C - USD Acc|ETF
+IE00BK5BC677||L&G Healthcare Technology & Innovation|ETF
+IE00BK5BCD43||L&G Artificial Intelligence|ETF
+IE00BKFB6K94||UBS MSCI China A SF USD acc|ETF
+IE00BKRWN659||ISH3-DL DBB DLA|ETF
+IE00BKTLJB70||iShares Smart City Infrastructure|ETF
+IE00BKWD3B81||Invesco Euro COR Hybrid Bond A|ETF
+IE00BKWD3C98||Invesco US Treasury Bond 0-1 Year A|ETF
+IE00BL0BMZ89||VanEck Morningstar Global Wide Moat|ETF
+IE00BL6K6H97||L&G India INR Government Bond|ETF
+IE00BLCHJ534||Global X US Infrastructure Development|ETF
+IE00BLCHJB90||Global X Robotics & Artificial Intelligence|ETF
+IE00BLCHJT74||Global X Internet of Things|ETF
+IE00BLCHJZ35||Global X Fintech|ETF
+IE00BLR6Q544||Global X Video Games & Esports|ETF
+IE00BLR6QB00||Global X Telemedicine & Digital Health|ETF
+IE00BLRPPV00||Vanguard U.S. Treas 0-1 Y|ETF
+IE00BLSN7P11||UBS Irl plc - S&P 500 ESG Elite|ETF
+IE00BM8R0N95||Global X Genomics & Biotechnology|ETF
+IE00BMDBMK72||iShares MSCI Pacific Ex-Japan ESG Enhanced CTB|ETF
+IE00BMH5XY61||Global X E-Commerce|ETF
+IE00BMH5Y871||Global X Cybersecurity|ETF
+IE00BMH5YL08||Global X Cleantech|ETF
+IE00BMH5YR69||Global X Autonomous & Electric Vehicles|ETF
+IE00BMYDM794||L&G Hydrogen Economy|ETF
+IE00BP8FKB21||Xtrackers FTSE Developed Europe ex UK Real Estate|ETF
+IE00BPRCH686||Invesco JPX-Nikkei 400|ETF
+IE00BQWJFQ70||SPDR Morningstar Multi-Asset Global Infrastructure|ETF
+IE00BSPLC520||SPDR MSCI USA Value|ETF
+IE00BWBXM948||SPDR S&P US Technology Select Sector|ETF
+IE00BYTRRC02||SPDR MSCI World Industrials|ETF
+IE00BYTRRG40||SPDR MSCI World Communication Services|ETF
+IE00BYTRRH56||SPDR MSCI World Utilities|ETF
+IE00BYXG2H39||iShares Nasdaq US Biotechnology|ETF
+IE00BYZTVT56||iShares EUR Corp Bond ESG|ETF
+IE00BZ56RG20||WisdomTree US Quality Dividend Growth|ETF
+IE00BZ56TQ67||WisdomTree Eurozone Quality Dividend Growth - EUR Acc|ETF
 IT0003895668||Eurotech
 IT0004093263||Ascopiave
 IT0004552359||KME Group
 IT0005345233||Garofalo Health Care
-LU0322253732||Xtrackers MSCI Europe Screened ETF
-LU0397221945||Xtrackers Portfolio ETF
-LU0494592974||Xtrackers II Austral Govt Bond ETF
-LU0879397742||UBS ETF – SBI Foreign AAA-BBB 1-5 ETF (CHF) A-dis
-LU0879399441||UBS ETF SBI FO. Aaa-Bbb 5-10 Etfs
-LU0908508731||Xtrackers II Glob Govt Bond ETF 5C
-LU0959211326||Amundi Core S&P 500 Swap ETF EUR Hedged Acc
-LU0969639474||UBS Core BBG EUR GOV 1-10 ETF
-LU1215415214||Amundi Euro High Yield Bond ESG ETF Dist
-LU1273488715||UBS ETF - MSCI Japan Socially Responsible ETF hedged to EUR A-Acc
-LU1280303014||UBS Lux Fund Solutions - MSCI USA Socially Responsible ETF
-LU1377381717||BNP PARIBAS EASY Low Vol Europe [ ETF, C]
-LU1452600270||Amundi US TIPS ETF Dist
-LU1589349734||Amundi MSCI USA Minimum Volatility Factor ETF
-LU1681040496||AM Euro High Yield Bond ESG DR ETF
-LU1681041031||Amundi USD Floating Rate Corporate Bond ESG ETF EUR Hedged Acc
-LU1681042518||Amundi MSCI Europe Value Factor ETF - EUR
-LU1681046691||Amundi Euro Government Bond Highest Rated Investment Grade ETF Acc
-LU1753045332||BNP Paribas Easy MSCI Europe SRI PAB ETF
-LU1804202403||UBS Lux Fund Solutions - MSCI EMU Select Factor Mix ETF
-LU1834983634||Amundi STOXX Europe 600 Basic Materials ETF - Acc
-LU2023678449||Amundi Global Sport and eSport ETF Acc
-LU2082996112||Amundi Stoxx Europe 600 Banks ETF
-LU2082997516||Amundi Stoxx Europe 600 Healthcare ETF
-LU2090062436||Lyxor DAX DR ETF
-LU2182388582||Amundi MSCI EMU Climate Paris Aligned ETF Acc
+LU0322253732||Xtrackers MSCI Europe Screened|ETF
+LU0397221945||Xtrackers Portfolio|ETF
+LU0494592974||Xtrackers II Austral Govt Bond|ETF
+LU0879397742||UBS – SBI Foreign AAA-BBB 1-5 (CHF) A-dis|ETF
+LU0879399441||UBS SBI FO. Aaa-Bbb 5-10|ETF
+LU0908508731||Xtrackers II Glob Govt Bond 5C|ETF
+LU0959211326||Amundi Core S&P 500 Swap EUR Hedged Acc|ETF
+LU0969639474||UBS Core BBG EUR GOV 1-10|ETF
+LU1215415214||Amundi Euro High Yield Bond ESG Dist|ETF
+LU1273488715||UBS - MSCI Japan Socially Responsible hedged to EUR A-Acc|ETF
+LU1280303014||UBS Lux Fund Solutions - MSCI USA Socially Responsible|ETF
+LU1377381717||BNP PARIBAS EASY Low Vol Europe [ , C]|ETF
+LU1452600270||Amundi US TIPS Dist|ETF
+LU1589349734||Amundi MSCI USA Minimum Volatility Factor|ETF
+LU1681040496||AM Euro High Yield Bond ESG DR|ETF
+LU1681041031||Amundi USD Floating Rate Corporate Bond ESG EUR Hedged Acc|ETF
+LU1681042518||Amundi MSCI Europe Value Factor - EUR|ETF
+LU1681046691||Amundi Euro Government Bond Highest Rated Investment Grade Acc|ETF
+LU1753045332||BNP Paribas Easy MSCI Europe SRI PAB|ETF
+LU1804202403||UBS Lux Fund Solutions - MSCI EMU Select Factor Mix|ETF
+LU1834983634||Amundi STOXX Europe 600 Basic Materials - Acc|ETF
+LU2023678449||Amundi Global Sport and eSport Acc|ETF
+LU2082996112||Amundi Stoxx Europe 600 Banks|ETF
+LU2082997516||Amundi Stoxx Europe 600 Healthcare|ETF
+LU2090062436||Lyxor DAX DR|ETF
+LU2182388582||Amundi MSCI EMU Climate Paris Aligned Acc|ETF
 LU2380748603||Marley Spoon Group
-LU2555926455||Ossiam Shiller Barclays CAPE Global Sector Value TR - ETF 1C (EUR)
-LU2611731667||AIS Amundi Mdaxesg ETF d
-LU2655993207||Amundi MSCI World Swap ETF EUR Dist
-LU2991918421||Amundi S&P 500 Equal-Weight ETF Acc
-LU3086268573||BNP PARIBAS EASY MSCI Europe ETF
+LU2555926455||Ossiam Shiller Barclays CAPE Global Sector Value TR - 1C (EUR)|ETF
+LU2611731667||AIS Amundi Mdaxesg d|ETF
+LU2655993207||Amundi MSCI World Swap EUR Dist|ETF
+LU2991918421||Amundi S&P 500 Equal-Weight Acc|ETF
+LU3086268573||BNP PARIBAS EASY MSCI Europe|ETF
 NL0000345577||Ctac
 NO0003679102||NRC Group
 NO0010205966||Navamedic
@@ -2976,7 +2972,7 @@ DE0005218309||Mobotix
 DE0006627201||Mühlbauer Holding
 DE000A0KPPR7||Nabaltec
 DE000A1TNWJ4||MPC Oceanic Group
-DE000ETFL664||Deka Europe Defense ETF
+DE000ETFL664||Deka Europe Defense|ETF
 DK0010270347||North Media
 ES0105148003||Atrys Health
 ES0105394003||TSK Electrónica y Electricidad
@@ -2990,117 +2986,117 @@ FR0000061137||Burelle
 FR0004527638||Exel Industries
 FR0010202606||Sidetrade
 FR0010353888||Mgi Digital Graphi
-FR0010591362||Amundi CAC 40 Daily (-1x) Inverse ETF Acc
-FR0011440478||Amundi PEA Emergent EMEA (MSCI Emerging EMEA) ESG Transition ETF
+FR0010591362||Amundi CAC 40 Daily (-1x) Inverse Acc|ETF
+FR0011440478||Amundi PEA Emergent EMEA (MSCI Emerging EMEA) ESG Transition|ETF
 FR0012532810||Waga Energy
 FR0012613610||Prodways Group
 FR0012872141||Jacques Bogart
-FR0013209921||Amundi MSCI World Ex USA Screened ETF
-FR0013412020||Amundi PEA Emergent (MSCI Emerging) ESG Transition ETF
-FR0013412269||Amundi PEA US Tech Screened ETF - Acc
+FR0013209921||Amundi MSCI World Ex USA Screened|ETF
+FR0013412020||Amundi PEA Emergent (MSCI Emerging) ESG Transition|ETF
+FR0013412269||Amundi PEA US Tech Screened - Acc|ETF
 FR0013505062||Vantiva
-FR0014002CG3||Amundi MSCI New Energy ETF Acc
+FR0014002CG3||Amundi MSCI New Energy Acc|ETF
 FR001400JY13||Latécoère
 FR001400SA10||Solocal Group
 HU0000073507||Magyar Telekom Telecommun.PLC
 HU0000123096||Richter Gedeon Vegye.Gyár Nyrt
-IE0001J5A2T9||VanEck Circular Economy ETF
-IE0001UQQ933||Legal & General ETF PLC L&G GK Multifactor USD ACC
-IE00058MW3M8||Amundi S&P 500 Screened ETF - Acc EUR HEDGED
-IE0005B8WVT6||VanEck Sustainable Future of Food ETF
-IE0005TF96I9||VanEck Medical Robotics and Bionic Engineering ETF
-IE0006HMLPV6||JPMorgan US Research Enhanced Index Equity SRI Paris Aligned Active ETF
-IE00087GRUR0||AXA IM US Treasury 0-1 Year ETF USD Acc
-IE000BXC49I6||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active ETF - USD acc
-IE000CN8T855||JPM US REI ETF Eurh ACC
-IE000HY30YW6||Xtrackers S&P 500 Swap II ETF
-IE000I2WYEU9||iShares iBonds Dec 2031 Term € Corp ETF EUR Dist
-IE000IM4K4K2||Franklin AI, Metaverse and Blockchain ETF
-IE000L2SA8K5||IVZ NASDAQ 100 Equal Weight ETF
-IE000M6STPW4||Vanguard U.S. Treasury 1-3 Year Bond ETF - EUR Hedged Dist.
-IE000N0TTJQ9||BNP PARIBAS EASY II USD Credit PAB Opportunities ETF Usd Acc
-IE000N6I8IU2||JPM Nasdaq Equity Premium Income Active ETF - USD acc
-IE000N7LUK04||Boreas Solactive Quantum Computing ETF
-IE000O5FBC47||Amundi S&P 500 Climate Net Zero Ambition PAB ETF - USD Acc
-IE000O8S1EX4||JPM Climate Change Solutions Active ETF - USD acc
-IE000ON9GR24||iShares US Large Cap Max Buffer Sep ETF USD Acc
-IE000OVF8Q66||iShares Emerging Markets Equity Enhanced Active ETF USD Acc
-IE000PJL7R74||Invesco MSCI Emerging Markets ESG Climate Paris Aligned ETF
-IE000Q0IU5T1||Invesco S&P World Information Technology ESG ETF
-IE000SB4G4I4||UBS Nasdaq-100 ETF ETFS
-IE000SNMGYT5||First Trust Vest S&P 500® Dividend Aristocrats Target Income ETF
-IE000TSML5I8||Xtrackers MSCI USA Screened ETF
-IE000U5MJOZ6||JPMorgan US Equity Premium Income Active ETF
-IE000VML2GZ3||Amundi MSCI USA ESG Selection Extra ETF
-IE000W85O7M4||JPMorgan US Research Enhanced Index Equity Active ETF
-IE000XJA2OU4||Franklin ClearBridge US Smaller Companies ETF
-IE000YARBD10||BNP Paribas Easy ESG Enhanced Japan ETF
-IE000YDZG487||Hsbc Nasdaq Glob Semiconductor ETF
-IE000YYVSM16||VanEck Electrification and Power Infrastructure ETF
-IE000ZUTO1I5||Goldman Sachs Alpha Enhanced Japan Equity Active ETF
-IE00B02KXL92||iShares EURO STOXX Mid ETF
-IE00B0M62Y33||iShares AEX ETF
-IE00B1FZSF77||iShares US Property Yield ETF USD Dist
-IE00B1W57M07||iShares BIC 50 ETF ETFS
-IE00B1XNH568||iShares FTSE MIB ETF EUR Dist
-IE00B53L4350||iShares Dow Jones Industrial Average ETF
-IE00B5KQNG97||Hsbc S&P 500 ETF
-IE00B60SWW18||Invesco STOXX Europe 600 ETF
-IE00B60SX170||Invesco MSCI USA ETF
-IE00B60SX287||Invesco MSCI Japan ETF
-IE00B652H904||iShares EM Dividend ETF
-IE00B6X2VY59||iShares EUR Corp Bond Interest Rate Hedged ESG ETF
-IE00B6YX5B26||SPDR S&P Emerging Markets Dividend Aristocrats ETF
-IE00B7WK2W23||UBS ETFs plc MSCI AC As ex Jp SF ETF USD Aa
-IE00B810Q511||Vanguard FTSE 100 ETF
-IE00BD0B9B76||iShares Refinitiv Inclusion and Diversity ETF
-IE00BD0Q9673||Invesco US HIY Fallen Angels ETF
-IE00BD4TYG73||UBS Core MSCI USA hEUR ETF EUR acc
-IE00BD6RZT93||WisdomTree US High Dividend ETF - Acc
-IE00BD6RZW23||WisdomTree US Equity Income ETF - EUR Hedged Acc
-IE00BD8D5H32||PIMCO Advantage Euro Short-Term High Yield Corporate Bond ETF
-IE00BDGV0415||UBS Irl ETF plc - MSCI USA Select Factor Mix ETF
-IE00BDS67326||VanEck J.P. Morgan EM Local Currency Bond ETF
-IE00BF0H7608||L&G Pharma Breakthrough ETF
-IE00BF51K025||Invesco USD IG Corporate Bond ESG Climate Transition ETF
-IE00BFMXVQ44||Vanguard FTSE 250 ETF
-IE00BFNM3K80||iShares MSCI World ESG Screened ETF USD Dist
-IE00BFNM3N12||iShares MSCI EM IMI ESG Screened ETF USD Dist
-IE00BFWXDY69||Franklin Euro Short Maturity ETF
-IE00BFXR5Q31||L&G US Equity ETF
-IE00BGJWWX56||Invesco Euro Government Bond ETF
-IE00BH361H73||Xtrackers MSCI North America High Dividend Yield ETF
-IE00BHZPJ676||iShares MSCI Europe ESG Enhanced ETF
-IE00BJ06C044||JPMorgan US Research Enhanced Idx Eq Active ETF
-IE00BJQRDL90||Invesco MSCI Europe Universal Screened ETF
-IE00BK5LYT47||Invesco MSCI USA ETF Dist
-IE00BK8JH525||State Street SPDR Bloomberg Emerging Markets Local Bond USD Base CCY Hdg to EUR ETF Acc
-IE00BKKKWJ26||iShares $ Corp Bond ESG ETF USD Acc
-IE00BKLF1R75||WisdomTree Battery Solutions ETF
-IE00BKM4H197||iShares MSCI EM Consumer Growth ETF
-IE00BKPSPT20||First Trust Global Capital Strength ESG Leaders ETF
+IE0001J5A2T9||VanEck Circular Economy|ETF
+IE0001UQQ933||Legal & General PLC L&G GK Multifactor USD ACC|ETF
+IE00058MW3M8||Amundi S&P 500 Screened - Acc EUR HEDGED|ETF
+IE0005B8WVT6||VanEck Sustainable Future of Food|ETF
+IE0005TF96I9||VanEck Medical Robotics and Bionic Engineering|ETF
+IE0006HMLPV6||JPMorgan US Research Enhanced Index Equity SRI Paris Aligned Active|ETF
+IE00087GRUR0||AXA IM US Treasury 0-1 Year USD Acc|ETF
+IE000BXC49I6||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active - USD acc|ETF
+IE000CN8T855||JPM US REI Eurh ACC|ETF
+IE000HY30YW6||Xtrackers S&P 500 Swap II|ETF
+IE000I2WYEU9||iShares iBonds Dec 2031 Term € Corp EUR Dist|ETF
+IE000IM4K4K2||Franklin AI, Metaverse and Blockchain|ETF
+IE000L2SA8K5||IVZ NASDAQ 100 Equal Weight|ETF
+IE000M6STPW4||Vanguard U.S. Treasury 1-3 Year Bond - EUR Hedged Dist.|ETF
+IE000N0TTJQ9||BNP PARIBAS EASY II USD Credit PAB Opportunities Usd Acc|ETF
+IE000N6I8IU2||JPM Nasdaq Equity Premium Income Active - USD acc|ETF
+IE000N7LUK04||Boreas Solactive Quantum Computing|ETF
+IE000O5FBC47||Amundi S&P 500 Climate Net Zero Ambition PAB - USD Acc|ETF
+IE000O8S1EX4||JPM Climate Change Solutions Active - USD acc|ETF
+IE000ON9GR24||iShares US Large Cap Max Buffer Sep USD Acc|ETF
+IE000OVF8Q66||iShares Emerging Markets Equity Enhanced Active USD Acc|ETF
+IE000PJL7R74||Invesco MSCI Emerging Markets ESG Climate Paris Aligned|ETF
+IE000Q0IU5T1||Invesco S&P World Information Technology ESG|ETF
+IE000SB4G4I4||UBS Nasdaq-100|ETF
+IE000SNMGYT5||First Trust Vest S&P 500® Dividend Aristocrats Target Income|ETF
+IE000TSML5I8||Xtrackers MSCI USA Screened|ETF
+IE000U5MJOZ6||JPMorgan US Equity Premium Income Active|ETF
+IE000VML2GZ3||Amundi MSCI USA ESG Selection Extra|ETF
+IE000W85O7M4||JPMorgan US Research Enhanced Index Equity Active|ETF
+IE000XJA2OU4||Franklin ClearBridge US Smaller Companies|ETF
+IE000YARBD10||BNP Paribas Easy ESG Enhanced Japan|ETF
+IE000YDZG487||Hsbc Nasdaq Glob Semiconductor|ETF
+IE000YYVSM16||VanEck Electrification and Power Infrastructure|ETF
+IE000ZUTO1I5||Goldman Sachs Alpha Enhanced Japan Equity Active|ETF
+IE00B02KXL92||iShares EURO STOXX Mid|ETF
+IE00B0M62Y33||iShares AEX|ETF
+IE00B1FZSF77||iShares US Property Yield USD Dist|ETF
+IE00B1W57M07||iShares BIC 50|ETF
+IE00B1XNH568||iShares FTSE MIB EUR Dist|ETF
+IE00B53L4350||iShares Dow Jones Industrial Average|ETF
+IE00B5KQNG97||Hsbc S&P 500|ETF
+IE00B60SWW18||Invesco STOXX Europe 600|ETF
+IE00B60SX170||Invesco MSCI USA|ETF
+IE00B60SX287||Invesco MSCI Japan|ETF
+IE00B652H904||iShares EM Dividend|ETF
+IE00B6X2VY59||iShares EUR Corp Bond Interest Rate Hedged ESG|ETF
+IE00B6YX5B26||SPDR S&P Emerging Markets Dividend Aristocrats|ETF
+IE00B7WK2W23||UBS plc MSCI AC As ex Jp SF USD Aa|ETF
+IE00B810Q511||Vanguard FTSE 100|ETF
+IE00BD0B9B76||iShares Refinitiv Inclusion and Diversity|ETF
+IE00BD0Q9673||Invesco US HIY Fallen Angels|ETF
+IE00BD4TYG73||UBS Core MSCI USA hEUR EUR acc|ETF
+IE00BD6RZT93||WisdomTree US High Dividend - Acc|ETF
+IE00BD6RZW23||WisdomTree US Equity Income - EUR Hedged Acc|ETF
+IE00BD8D5H32||PIMCO Advantage Euro Short-Term High Yield Corporate Bond|ETF
+IE00BDGV0415||UBS Irl plc - MSCI USA Select Factor Mix|ETF
+IE00BDS67326||VanEck J.P. Morgan EM Local Currency Bond|ETF
+IE00BF0H7608||L&G Pharma Breakthrough|ETF
+IE00BF51K025||Invesco USD IG Corporate Bond ESG Climate Transition|ETF
+IE00BFMXVQ44||Vanguard FTSE 250|ETF
+IE00BFNM3K80||iShares MSCI World ESG Screened USD Dist|ETF
+IE00BFNM3N12||iShares MSCI EM IMI ESG Screened USD Dist|ETF
+IE00BFWXDY69||Franklin Euro Short Maturity|ETF
+IE00BFXR5Q31||L&G US Equity|ETF
+IE00BGJWWX56||Invesco Euro Government Bond|ETF
+IE00BH361H73||Xtrackers MSCI North America High Dividend Yield|ETF
+IE00BHZPJ676||iShares MSCI Europe ESG Enhanced|ETF
+IE00BJ06C044||JPMorgan US Research Enhanced Idx Eq Active|ETF
+IE00BJQRDL90||Invesco MSCI Europe Universal Screened|ETF
+IE00BK5LYT47||Invesco MSCI USA Dist|ETF
+IE00BK8JH525||SPDR Bloomberg Emerging Markets Local Bond USD Base CCY Hdg to EUR Acc|ETF
+IE00BKKKWJ26||iShares $ Corp Bond ESG USD Acc|ETF
+IE00BKLF1R75||WisdomTree Battery Solutions|ETF
+IE00BKM4H197||iShares MSCI EM Consumer Growth|ETF
+IE00BKPSPT20||First Trust Global Capital Strength ESG Leaders|ETF
 IE00BKVD2N49||Seagate Technolog.Holdings
-IE00BKVL7331||iShares Edge MSCI USA Minimum Volatility Advanced ETF
-IE00BKWQ0M75||State Street SPDR MSCI Europe Small Cap ETF
-IE00BL25JM42||Xtrackers MSCI World Value ETF
-IE00BL643144||Goshawk Global Balanced ETF
-IE00BLRPN388||Fidelity Emerging Markets Equity Research Enhanced ETF
-IE00BM67HN09||Xtrackers MSCI World Consumer Staples ETF
-IE00BMYDM919||L&G Europe ex-UK Quality Dividends ETF
-IE00BN4Q1675||UBS Irl ETF plc - MSCI Emerging Markets Climate Paris Aligned ETF
-IE00BNC0M913||UBS Irl ETF plc - MSCI EMU ESG Universal Low Carbon Select ETF
-IE00BNC0MD55||UBS ETF (IE) MSCI Japan ESG Universal Low Carbon Select ETF (JPY) A-acc
-IE00BNC1F287||Guinness Sustainable Energy ETF
-IE00BNGFMY78||Fidelity Pacific ex-Japan Equity Research Enhanced ETF
-IE00BP9F2J32||Pimco Advantage Euro LOW Duration Corporate Bond ETF
-IE00BQZJBX31||WisdomTree Europe High Dividend ETF
+IE00BKVL7331||iShares Edge MSCI USA Minimum Volatility Advanced|ETF
+IE00BKWQ0M75||SPDR MSCI Europe Small Cap|ETF
+IE00BL25JM42||Xtrackers MSCI World Value|ETF
+IE00BL643144||Goshawk Global Balanced|ETF
+IE00BLRPN388||Fidelity Emerging Markets Equity Research Enhanced|ETF
+IE00BM67HN09||Xtrackers MSCI World Consumer Staples|ETF
+IE00BMYDM919||L&G Europe ex-UK Quality Dividends|ETF
+IE00BN4Q1675||UBS Irl plc - MSCI Emerging Markets Climate Paris Aligned|ETF
+IE00BNC0M913||UBS Irl plc - MSCI EMU ESG Universal Low Carbon Select|ETF
+IE00BNC0MD55||UBS (IE) MSCI Japan ESG Universal Low Carbon Select (JPY) A-acc|ETF
+IE00BNC1F287||Guinness Sustainable Energy|ETF
+IE00BNGFMY78||Fidelity Pacific ex-Japan Equity Research Enhanced|ETF
+IE00BP9F2J32||Pimco Advantage Euro LOW Duration Corporate Bond|ETF
+IE00BQZJBX31||WisdomTree Europe High Dividend|ETF
 IE00BWB8X525||Permanent TSB Group Holdings
-IE00BWBXMB69||State Street SPDR S&P U.S. UTILITIES SELECT SECTOR ETF Acc
-IE00BYMS5W68||Invesco KBW NASDAQ Fintech ETF
-IE00BYV12Y75||State Street SPDR Bloomberg 1-10 Year U.S. Corporate Bond ETF Dist
-IE00BYYLVJ24||UBS BBG Commodity Cmci SF ETF
-IE00BZ0XVF52||WisdomTree AT1 Coco Bond ETF - USD
-IE00BZ2GV965||UBS Cmci Ex-Agriculture SF ETF
+IE00BWBXMB69||SPDR S&P U.S. UTILITIES SELECT SECTOR Acc|ETF
+IE00BYMS5W68||Invesco KBW NASDAQ Fintech|ETF
+IE00BYV12Y75||SPDR Bloomberg 1-10 Year U.S. Corporate Bond Dist|ETF
+IE00BYYLVJ24||UBS BBG Commodity Cmci SF|ETF
+IE00BZ0XVF52||WisdomTree AT1 Coco Bond - USD|ETF
+IE00BZ2GV965||UBS Cmci Ex-Agriculture SF|ETF
 IT0001006128||Aeroporto Guglielmo Marconi Di Bologna
 IT0001033700||BasicNet
 IT0001042610||Sabaf
@@ -3113,35 +3109,35 @@ IT0005241192||Aquafil
 IT0005331019||Carel Industries
 IT0005373789||Philogen
 KYG812291253||Sea1 Offshore
-LU0136242590||UBS FTSE 100 ETF GBP dis
-LU0292097747||Xtrackers MSCI UK ESG ETF
-LU0321462870||Xtrackers II iTraxx Crossover Short Daily Swap ETF
-LU0446734369||UBS ETF – MSCI EMU Value ETF
-LU0875160326||Xtrackers Harvest CSI300 ETF
-LU0959210278||Amundi S&P Europe High Dividend Yield ETF Dist
-LU0969639128||UBS Core BBG EUR Gov 1-10 ETF EUR dis
-LU1291109616||BNP Paribas Easy Energy & Metals Enhanced Roll ETF
-LU1407890620||Amundi US Treas Bnd Long Datd ETF
-LU1435356495||Amundi USD HIGH YIELD CORPORATE BOND ESG ETF EUR Hedged Dist
-LU1459802754||UBS Lux Fund Solutions - Bloomberg TIPS 10+ ETF
-LU1681037518||Amundi Italy MIB ESG ETF Acc
-LU1681037609||Amundi Japan Topix ETF - EUR
-LU1681042948||Amundi PEA MSCI USA ESG Selection ETF - USD
-LU1681047079||Amundi CAC 40 ESG ETF Dist
-LU1686832194||Amundi Euro Government Bond 25+Y - ETF Acc
-LU1829218822||Amudi EUR Corp Bnd ex-Fin ESG ETF
-LU1974695790||UBS J.P. Morgan USD EM IG Screened Diversified Bond ETF
-LU2059756325||Amundi MSCI EMU ESG Selection - ETF DR - EUR D
-LU2082999058||Amundi Stoxx Europe 600 Telecommunications ETF
-LU2082999132||Amundi Stoxx Europe 600 Consumer Discretionary ETF
-LU2082999215||Amundi Stoxx Europe 600 Utilities ETF
-LU2240851688||Amundi DAX 50 ESG ETF DR C
+LU0136242590||UBS FTSE 100 GBP dis|ETF
+LU0292097747||Xtrackers MSCI UK ESG|ETF
+LU0321462870||Xtrackers II iTraxx Crossover Short Daily Swap|ETF
+LU0446734369||UBS – MSCI EMU Value|ETF
+LU0875160326||Xtrackers Harvest CSI300|ETF
+LU0959210278||Amundi S&P Europe High Dividend Yield Dist|ETF
+LU0969639128||UBS Core BBG EUR Gov 1-10 EUR dis|ETF
+LU1291109616||BNP Paribas Easy Energy & Metals Enhanced Roll|ETF
+LU1407890620||Amundi US Treas Bnd Long Datd|ETF
+LU1435356495||Amundi USD HIGH YIELD CORPORATE BOND ESG EUR Hedged Dist|ETF
+LU1459802754||UBS Lux Fund Solutions - Bloomberg TIPS 10+|ETF
+LU1681037518||Amundi Italy MIB ESG Acc|ETF
+LU1681037609||Amundi Japan Topix - EUR|ETF
+LU1681042948||Amundi PEA MSCI USA ESG Selection - USD|ETF
+LU1681047079||Amundi CAC 40 ESG Dist|ETF
+LU1686832194||Amundi Euro Government Bond 25+Y - Acc|ETF
+LU1829218822||Amudi EUR Corp Bnd ex-Fin ESG|ETF
+LU1974695790||UBS J.P. Morgan USD EM IG Screened Diversified Bond|ETF
+LU2059756325||Amundi MSCI EMU ESG Selection - DR - EUR D|ETF
+LU2082999058||Amundi Stoxx Europe 600 Telecommunications|ETF
+LU2082999132||Amundi Stoxx Europe 600 Consumer Discretionary|ETF
+LU2082999215||Amundi Stoxx Europe 600 Utilities|ETF
+LU2240851688||Amundi DAX 50 ESG DR C|ETF
 LU2290523658||HomeToGo
-LU2345046655||Amundi MSCI Emerging Ex China ESG Selection - ETF DR
-LU2780871666||Amundi FIX 28 EU GOV Yield+ ETF d
-LU2997383372||Ossiam S&P500 - ETF 1C (EUR)
-LU3281688476||onemarkets MSCI Euro Government Bond 1M - 1Y ETF
-LU3359622902||DBi Managed Futures Fund R EUR HP ETF
+LU2345046655||Amundi MSCI Emerging Ex China ESG Selection - DR|ETF
+LU2780871666||Amundi FIX 28 EU GOV Yield+ d|ETF
+LU2997383372||Ossiam S&P500 - 1C (EUR)|ETF
+LU3281688476||onemarkets MSCI Euro Government Bond 1M - 1Y|ETF
+LU3359622902||DBi Managed Futures Fund R EUR HP|ETF
 NL0010407946||Triodos Bank
 NL0012650360||RHI Magnesita
 NO0010257728||Havila Shipping
@@ -3194,7 +3190,7 @@ DE0005854343||ecotel communication ag
 DE000A0BL849||FamiCord
 DE000A0JM2M1||Blue
 DE000A12UP29||Laiqon
-DE000A2QP4D2||iSh Brzil LTN BRL Gvt Bnd UCTS ETF US Ac
+DE000A2QP4D2||iSh Brzil LTN BRL Gvt Bnd UCTS US Ac|ETF
 DE000A35JS40||Cliq Digital
 DK0060124691||Gabriel Holding
 DK0061412855||HusCompagniet
@@ -3208,9 +3204,9 @@ FI4000513437||Evli
 FR0004031763||Coheris
 FR0004174233||Bilendi
 FR0010309096||Vitura
-FR0011660927||Amundi MSCI World Swap II ETF EUR Hedged Dist
+FR0011660927||Amundi MSCI World Swap II EUR Hedged Dist|ETF
 FR0011716265||Crossject
-FR0011871110||Amundi PEA Nasdaq-100 ETF Acc
+FR0011871110||Amundi PEA Nasdaq-100 Acc|ETF
 FR0013185857||Abeo
 FR0013455482||Atland
 FR0014003AQ4||Explosifs PROD.CHI
@@ -3218,119 +3214,118 @@ FR0014003VY4||Hydrogene De France
 FR0014005AC9||Afyren
 FR0014007ND6||Haffner Energy
 FR001401A9Z0||Sensorion
-IE00005YSIA4||JPM Japan Research Enhanced Index Equity Active ETF USD dist
-IE0000BH4WF5||iShares € Corp Bond ex-Financials ETF EUR Acc
-IE0000MR4GH9||iShares iBonds Dec 2032 Term € Corp ETF EUR Dist
-IE0001QF56M0||KraneShares ICBCUBS S&P China 500 ETF
-IE0001W4ZVM2||Fidelity US Equity Research Enhanced ETF - EUR Hedged Acc
-IE00022GJEG1||L&G Multi-Strategy Enhanced Commodities ETF
-IE0002L5QB31||Global X S&P 500 Covered Call ETF
+IE00005YSIA4||JPM Japan Research Enhanced Index Equity Active USD dist|ETF
+IE0000BH4WF5||iShares € Corp Bond ex-Financials EUR Acc|ETF
+IE0000MR4GH9||iShares iBonds Dec 2032 Term € Corp EUR Dist|ETF
+IE0001QF56M0||KraneShares ICBCUBS S&P China 500|ETF
+IE0001W4ZVM2||Fidelity US Equity Research Enhanced - EUR Hedged Acc|ETF
+IE00022GJEG1||L&G Multi-Strategy Enhanced Commodities|ETF
+IE0002L5QB31||Global X S&P 500 Covered Call|ETF
 IE0003290289||FBD Holdings
-IE0003JSNHV9||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active ETF - EUR acc
-IE0004L9EID2||iShares India INR Govt Bond ETF USD Dist
-IE00052T92P8||Amundi S&P Global Utilities ESG ETF DR – EUR D
-IE0006GUEKQ7||Investlinx Capital Appreciation ETF
-IE0007P4PBU1||HSBC MSCI China ETF - USD Acc
-IE0007TPRF31||Vanguard Ftse Global Small-Cap ETF
-IE0008LRGGP4||Infrastructure Capital Preferred Income ETF
-IE0008U15456||iShares Core EUR Govt Bond ETF A
-IE0009SJ3GE3||AM.ETF-A.S+P W.EN.SCR.EOD
-IE0009W21NT4||UBS MSCI World Selection ETF hEUR acc
-IE000AFVONT7||WisdomTree Europe Infrastructure ETF - EUR Acc
-IE000BVD0KE7||Global X DAX Covered Call ETF
-IE000C692SN6||HSBC MSCI World Small Cap ESG ETF USD Acc
-IE000E02WFD5||Franklin US Treasury 0-1 Year ETF
-IE000FF2EBQ8||BNP Paribas EASY ECPI Global ESG Infrastructure ETF EUR Acc
-IE000IQQEL77||Sprott Pure Play Copper Miners ETF
-IE000J6CHW80||VanEck US Fallen Angel High Yield Bond ETF
-IE000LJ2O0V5||iShares EUR Govt Bond 0-3 Month ETF
-IE000LUZJNI7||Invesco MSCI Europe Equal Weight ETF
-IE000O6Z73N7||KraneShares Global Humanoid Robotics and Physical AI Index ETF
-IE000OHEH5Y9||Invesco Global Enhanced Equity ETF EUR PfHdg Acc
-IE000R0M7C70||Fidelity Global Equity Enhanced Yield ETF
-IE000RJECXS5||Avantis Global Equity ETF
-IE000ST40PX8||Legal and General ETF Plc - L&G Cyber Security Innovation ETF
-IE000UY6XF65||iShares iBonds Dec 2034 Term € Corp ETF EUR Acc
-IE000WRQ9RR1||Global X Europe Focused Defence Tech ETF
-IE000WV38GP5||iShares Govt Bond 0-1YR EUR AC ETF
-IE000WX7BVB0||JPM Gl Eq Premium Inc Active ETF
-IE000Y2BJVK9||iShares iBonds Dec 30 € Corp ETF A
-IE000YSUEJ32||L&G India INR Gov Bond ETF A
-IE00B2QWDY88||iShares III PLC – iShares MSCI Japan Small Cap ETF
-IE00B3Y8D011||Xtrackers Portfolio Income ETF
-IE00B40B8R38||iShares S&P 500 Consumer Staples Sector ETF
-IE00B46G8275||Hsbc MSCI Indonesia Capped ETF
-IE00B4WXJD03||iShares MSCI Pacific EX-J ETF Dist
-IE00B5WHFQ43||iShares MSCI Mexico Capped ETF
-IE00B6R52143||iShares Agribusiness ETF
-IE00B6TLBW47||iShares JP Morg $ EM Corp Bond ETF
-IE00B802KR88||SPDR S&P 500 Low Volatility ETF
-IE00BDFC6Q91||JPMorgan USD Ultra Short Income Active ETF
-IE00BDQZ5152||iShares $ Intermediate Credit Bond ETF – USD Dist
-IE00BDR55471||UBS MSCI ACWI Socially Responsible ETF USD acc
-IE00BF0M6N54||L&G Ecommerce Logistics ETF
-IE00BF5DXP42||First Trust Indxx INN TRA&PROC ETF
-IE00BFNM3C07||iShares MSCI EMU ESG Screened ETF
-IE00BG0SKF03||iShares Edge MSCI EM Value Factor ETF
-IE00BG11HV38||iShares MSCI World ESG Enhanced ETF USD Dist
-IE00BGDPWV87||iShares Asia Property Yield ETF
-IE00BGR7L912||iShares USD Treasury Bond 0-1yr ETF
-IE00BGYWFS63||Vanguard USD Treasury Bond ETF A
-IE00BJ5JP329||iShares MSCI World Consumer Staples Sector ESG ETF
-IE00BJ5JPJ87||iShares MSCI Saudi Arabia Capped ETF
-IE00BJXT3C94||UBS Irl ETF PLC - MSCI USA Socially Responsible ETF
-IE00BK72HJ67||UBS Irl ETF PLC - MSCI World Socially Responsible ETF
-IE00BKSBGV72||Fidelity Global Equity Research Enhanced ETF
-IE00BKY40J65||Hsbc USA Screened Equity ETF
-IE00BKY58G26||Hsbc Asia Pacific EX Japan Screened Equity ETF
-IE00BKY59G90||Hsbc Emerging Market Screened Equity ETF
-IE00BLSN7W87||UBS ETF (IE) S&P 500 ESG ELITE ETF (hedged to EUR) A-acc
-IE00BMDBMT65||IM2-MSCI P.X.JPN ETF DLA
-IE00BNGFMX61||Fidelity Japan Equity Research Enhanced ETF
-IE00BP2C1V62||Hsbc MSCI World Climate Paris ETF
-IE00BP2NF958||JPM Japan REI ETF USD ACC
-IE00BQQ3Q067||WisdomTree Emerging Markets High Dividend ETF
-IE00BQZJBQ63||WisdomTree US High Dividend ETF
-IE00BWT3KL42||UBS Factor MSCI USA Prime Value Screened ETF
-IE00BYM31M36||iShares Fallen Angels High Yield Corp Bond ETF
-IE00BYM8JD58||Invesco Real Estate S&P US ETF
-IE00BYMLZY74||WisdomTree Enhanc Comm USD ACC ETF
-IE00BYTRR640||State Street SPDR MSCI World Consumer Discretionary ETF
-IE00BYTRR970||State Street SPDR MSCI World Financials ETF
-IE00BYX8XD24||iShares Edge S&P 500 Minimum Volatility ETF
-IE00BZ56SW52||WisdomTree Glob Qual DIV Grow ETF
+IE0003JSNHV9||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active - EUR acc|ETF
+IE0004L9EID2||iShares India INR Govt Bond USD Dist|ETF
+IE00052T92P8||Amundi S&P Global Utilities ESG DR – EUR D|ETF
+IE0006GUEKQ7||Investlinx Capital Appreciation|ETF
+IE0007P4PBU1||HSBC MSCI China - USD Acc|ETF
+IE0007TPRF31||Vanguard Ftse Global Small-Cap|ETF
+IE0008LRGGP4||Infrastructure Capital Preferred Income|ETF
+IE0008U15456||iShares Core EUR Govt Bond A|ETF
+IE0009SJ3GE3||AM. -A.S+P W.EN.SCR.EOD|ETF
+IE0009W21NT4||UBS MSCI World Selection hEUR acc|ETF
+IE000AFVONT7||WisdomTree Europe Infrastructure - EUR Acc|ETF
+IE000BVD0KE7||Global X DAX Covered Call|ETF
+IE000C692SN6||HSBC MSCI World Small Cap ESG USD Acc|ETF
+IE000E02WFD5||Franklin US Treasury 0-1 Year|ETF
+IE000FF2EBQ8||BNP Paribas EASY ECPI Global ESG Infrastructure EUR Acc|ETF
+IE000IQQEL77||Sprott Pure Play Copper Miners|ETF
+IE000J6CHW80||VanEck US Fallen Angel High Yield Bond|ETF
+IE000LJ2O0V5||iShares EUR Govt Bond 0-3 Month|ETF
+IE000LUZJNI7||Invesco MSCI Europe Equal Weight|ETF
+IE000O6Z73N7||KraneShares Global Humanoid Robotics and Physical AI Index|ETF
+IE000OHEH5Y9||Invesco Global Enhanced Equity EUR PfHdg Acc|ETF
+IE000R0M7C70||Fidelity Global Equity Enhanced Yield|ETF
+IE000RJECXS5||Avantis Global Equity|ETF
+IE000ST40PX8||Legal and General Plc - L&G Cyber Security Innovation|ETF
+IE000UY6XF65||iShares iBonds Dec 2034 Term € Corp EUR Acc|ETF
+IE000WRQ9RR1||Global X Europe Focused Defence Tech|ETF
+IE000WV38GP5||iShares Govt Bond 0-1YR EUR AC|ETF
+IE000WX7BVB0||JPM Gl Eq Premium Inc Active|ETF
+IE000Y2BJVK9||iShares iBonds Dec 30 € Corp A|ETF
+IE000YSUEJ32||L&G India INR Gov Bond A|ETF
+IE00B2QWDY88||iShares III PLC – iShares MSCI Japan Small Cap|ETF
+IE00B3Y8D011||Xtrackers Portfolio Income|ETF
+IE00B40B8R38||iShares S&P 500 Consumer Staples Sector|ETF
+IE00B46G8275||Hsbc MSCI Indonesia Capped|ETF
+IE00B4WXJD03||iShares MSCI Pacific EX-J Dist|ETF
+IE00B5WHFQ43||iShares MSCI Mexico Capped|ETF
+IE00B6R52143||iShares Agribusiness|ETF
+IE00B6TLBW47||iShares JP Morg $ EM Corp Bond|ETF
+IE00B802KR88||SPDR S&P 500 Low Volatility|ETF
+IE00BDFC6Q91||JPMorgan USD Ultra Short Income Active|ETF
+IE00BDQZ5152||iShares $ Intermediate Credit Bond – USD Dist|ETF
+IE00BDR55471||UBS MSCI ACWI Socially Responsible USD acc|ETF
+IE00BF0M6N54||L&G Ecommerce Logistics|ETF
+IE00BF5DXP42||First Trust Indxx INN TRA&PROC|ETF
+IE00BFNM3C07||iShares MSCI EMU ESG Screened|ETF
+IE00BG0SKF03||iShares Edge MSCI EM Value Factor|ETF
+IE00BG11HV38||iShares MSCI World ESG Enhanced USD Dist|ETF
+IE00BGDPWV87||iShares Asia Property Yield|ETF
+IE00BGR7L912||iShares USD Treasury Bond 0-1yr|ETF
+IE00BGYWFS63||Vanguard USD Treasury Bond A|ETF
+IE00BJ5JP329||iShares MSCI World Consumer Staples Sector ESG|ETF
+IE00BJ5JPJ87||iShares MSCI Saudi Arabia Capped|ETF
+IE00BJXT3C94||UBS Irl PLC - MSCI USA Socially Responsible|ETF
+IE00BK72HJ67||UBS Irl PLC - MSCI World Socially Responsible|ETF
+IE00BKSBGV72||Fidelity Global Equity Research Enhanced|ETF
+IE00BKY40J65||Hsbc USA Screened Equity|ETF
+IE00BKY58G26||Hsbc Asia Pacific EX Japan Screened Equity|ETF
+IE00BKY59G90||Hsbc Emerging Market Screened Equity|ETF
+IE00BLSN7W87||UBS (IE) S&P 500 ESG ELITE (hedged to EUR) A-acc|ETF
+IE00BMDBMT65||IM2-MSCI P.X.JPN DLA|ETF
+IE00BNGFMX61||Fidelity Japan Equity Research Enhanced|ETF
+IE00BP2C1V62||Hsbc MSCI World Climate Paris|ETF
+IE00BP2NF958||JPM Japan REI USD ACC|ETF
+IE00BQQ3Q067||WisdomTree Emerging Markets High Dividend|ETF
+IE00BQZJBQ63||WisdomTree US High Dividend|ETF
+IE00BWT3KL42||UBS Factor MSCI USA Prime Value Screened|ETF
+IE00BYM31M36||iShares Fallen Angels High Yield Corp Bond|ETF
+IE00BYM8JD58||Invesco Real Estate S&P US|ETF
+IE00BYMLZY74||WisdomTree Enhanc Comm USD ACC|ETF
+IE00BYTRR640||SPDR MSCI World Consumer Discretionary|ETF
+IE00BYTRR970||SPDR MSCI World Financials|ETF
+IE00BYX8XD24||iShares Edge S&P 500 Minimum Volatility|ETF
+IE00BZ56SW52||WisdomTree Glob Qual DIV Grow|ETF
 IT0000060886||FNM
 IT0000070786||CIR SpA-Compagnie Industriali
 IT0001447785||Mondo TV
 IT0004412497||Bastogi
 IT0005138703||Orsero
 IT0005383291||Ferretti
-LU0340285161||UBS ETF – MSCI World ETF
-LU0950668870||UBS Core MSCI EMU ETF EUR acc
-LU0994505336||Xtrackers Spain ETF ETFS
-LU1109941689||XT2-R.T.M.S.27 EHY ETF 1C
-LU1324516050||UBS BBG USD EM Sovereign ETF USD dis
-LU1324516308||UBS BBG USD EM Sovereign ETF hEUR acc
-LU1407887915||Amundi US Treas 7-10Y ETF Acc
-LU1435356149||Amundi USD HIGH YIELD CORPORATE BOND ESG ETF Dist
-LU1437016204||Amundi Core Global Government Bond ETF Acc
-LU1646361276||Amundi Core MSCI EMU ETF Acc
-LU1681042435||Amundi MSCI Europe Growth ETF - EUR
-LU1681046006||Amundi Global Bioenergy ETF EUR Acc
-LU1681046345||Amundi Euro Lowest Rated IG Government Bond 1-3Y ETF Acc
-LU1931974775||Amundi Prime Japan ETF d Etfs
-LU1974693662||UBS J.P. Morgan Global Gov ESG Liquid Bond ETF USD acc
-LU2008761053||BNP Paribas Easy EUR Corp Bond SRI PAB 3-5Y ETF
-LU2611731741||AIS Amundi Divdax ETF d
-LU2780871823||Amundi Fixed Maturity 2027 German Bund Government Bond ETF - EUR Dist
-LU2903252349||Scalable MSCI AC World Xtrackers ETF
-LU3047998979||BNP Paribas Easy Bloomberg Europe Defense ETF Distribution
-LU3206582846||Amundi Core MSCI World Swap ETF Acc
-LU3281687312||onemarkets MSCI Europe Universal ETF
-LU3281687825||onemarkets MSCI World Universal ETF
-LU3281688120||onemarkets MSCI Emerging Markets Universal ETF
-LU3281688807||onemarkets MSCI Euro IG Universal Corporate Bond ETF
-NL0009272749||VanEck AEX ETF
+LU0340285161||UBS – MSCI World|ETF
+LU0950668870||UBS Core MSCI EMU EUR acc|ETF
+LU1109941689||XT2-R.T.M.S.27 EHY 1C|ETF
+LU1324516050||UBS BBG USD EM Sovereign USD dis|ETF
+LU1324516308||UBS BBG USD EM Sovereign hEUR acc|ETF
+LU1407887915||Amundi US Treas 7-10Y Acc|ETF
+LU1435356149||Amundi USD HIGH YIELD CORPORATE BOND ESG Dist|ETF
+LU1437016204||Amundi Core Global Government Bond Acc|ETF
+LU1646361276||Amundi Core MSCI EMU Acc|ETF
+LU1681042435||Amundi MSCI Europe Growth - EUR|ETF
+LU1681046006||Amundi Global Bioenergy EUR Acc|ETF
+LU1681046345||Amundi Euro Lowest Rated IG Government Bond 1-3Y Acc|ETF
+LU1931974775||Amundi Prime Japan d|ETF
+LU1974693662||UBS J.P. Morgan Global Gov ESG Liquid Bond USD acc|ETF
+LU2008761053||BNP Paribas Easy EUR Corp Bond SRI PAB 3-5Y|ETF
+LU2611731741||AIS Amundi Divdax d|ETF
+LU2780871823||Amundi Fixed Maturity 2027 German Bund Government Bond - EUR Dist|ETF
+LU2903252349||Scalable MSCI AC World Xtrackers|ETF
+LU3047998979||BNP Paribas Easy Bloomberg Europe Defense Distribution|ETF
+LU3206582846||Amundi Core MSCI World Swap Acc|ETF
+LU3281687312||onemarkets MSCI Europe Universal|ETF
+LU3281687825||onemarkets MSCI World Universal|ETF
+LU3281688120||onemarkets MSCI Emerging Markets Universal|ETF
+LU3281688807||onemarkets MSCI Euro IG Universal Corporate Bond|ETF
+NL0009272749||VanEck AEX|ETF
 NL0010389508||ER Capital
 SE0000123671||Rejlers
 SE0000418923||CTT Systems
@@ -3369,7 +3364,7 @@ DE000A0LR9G9||Exasol
 DE000A0MVLS8||EnviTec Biogas
 DE000A161077||Ernst Russ
 DE000A41YDL0||Pyramid
-DE000ETFL623||Deka Nasdaq-100 ETF
+DE000ETFL623||Deka Nasdaq-100|ETF
 DK0064982565||Installat?rGruppen
 ES0110047919||Deoleo
 ES0164180012||Miquel y Costas & Miquel
@@ -3381,14 +3376,14 @@ FI4000592472||Lassila & Tikanoja
 FR0000034894||Gaumont
 FR0000075442||Groupe LDLC
 FR0011027135||Patrimoine et Comm
-FR0011869320||Amundi PEA Inde (MSCI India) ETF Acc
-FR0011871136||Amundi PEA S&P 500 ETF EUR Hedged Acc
+FR0011869320||Amundi PEA Inde (MSCI India) Acc|ETF
+FR0011871136||Amundi PEA S&P 500 EUR Hedged Acc|ETF
 FR0012634822||MaaT Pharma
 FR0013254851||Valbiotis
 FR0013296746||Advicenne
-FR0013412012||Amundi PEA Asie Emergente (MSCI Emerging Asia) Screened ETF
-FR0013412038||Amundi PEA MSCI Europe ETF Acc
-FR0013412285||Amundi PEA S&P 500 Screened ETF - Acc
+FR0013412012||Amundi PEA Asie Emergente (MSCI Emerging Asia) Screened|ETF
+FR0013412038||Amundi PEA MSCI Europe Acc|ETF
+FR0013412285||Amundi PEA S&P 500 Screened - Acc|ETF
 FR0013426004||Claranova
 FR0014007LW0||Crypto Blockchain Industries
 FR0014010H01||Semco Technologies
@@ -3396,108 +3391,108 @@ GB00BH4HKS39||Vodafone Group
 GB00BNXJB679||HBX Group International
 GB00BQQFX454||Accsys Technologies
 GG00B1GHHH78||Volta Finance
-IE0000MMQ5M5||Xtrackers MSCI USA ESG ETF EUR HDG
-IE0000UJ3480||iShares iBonds Dec 2028 Term USD Corp ETF USD Acc
-IE0001JABD69||JPM All Country Research Enhanced Index Equity Active ETF - EUR Hedged acc
-IE0003UN5CT1||JPM Europe Research Enhanced Index Equity SRI Paris Aligned Active ETF - EUR acc
-IE0003WEWAX4||Franklin Future of Health and Wellness ETF
-IE0005C9DSV5||Fidelity US Equity Enhanced Yield ETF
-IE0006CJGQR9||JPM Nasdaq Equity Premium Income Active ETF - EUR dist
-IE0006D3PGW3||Franklin FTSE Emerging ex China ETF
-IE0006KNOFD1||Fidelity Global HY Corp Bond Research Enhanced PAB ETF
-IE0006QCIHM0||Fidelity Global Corp Bond Research Enhanced PAB ETF
-IE0007HKA9K1||L&G Global Brands ETF
-IE0007XDORZ1||Vanguard USD High Yield Corporate Bond ETF
-IE00097WZHZ9||iShares FTSE All-World ETF USD Acc
-IE000A2YGZU5||Amundi Core NASDAQ-100 ETF
-IE000AXIKJM8||AXA IM MSCI USA Equity PAB ETF USD acc
-IE000B1A2798||Vanguard Global Government Bond ETF EUR Hedged Accumulating
-IE000CO3P697||First Trust Vest US Equity Max Buffer ETF- June
-IE000DYQE2Q3||iShares AT1 Bond Active ETF EUR Acc
-IE000E0V65D8||Xtrackers World Biodiversity Focus SRI ETF
-IE000E6TPCH9||Invesco S&P 500 Quality ETF
-IE000EEJLWG1||iShares US Mortgage Backed Securities ETF
-IE000EXUE0G2||Xtrackers Nasdaq 100 Swap ETF
-IE000F9AQNW6||WisdomTree US Value ETF - USD Acc
-IE000FXHG8D6||Invesco US Treasury Bond 10+ Year ETF
-IE000G4ONBO6||Fidelity Global Government Bond Climate Aware ETF
-IE000GSIFIB0||Global X 1-3 Month T-Bill ETF
-IE000KEFZYE7||Goldman Sachs Alpha Enhanced Emerging Markets Equity Active ETF
-IE000LAUZQT6||Xtrackers MSCI World Value ESG ETF
-IE000MRIQ479||L&G Global Quality Dividends ETF
-IE000NVDQXE1||First Trust Indxx Global Aerospace & Defence ETF
-IE000OBK3UE0||Rex Tech Innovation Income & Growth ETF
-IE000OJ31JQ4||First Trust Vest U.S. Equity Moderate Buffer ETF -November
-IE000QLV3SY5||Franklin MSCI Emerging Markets Paris Aligned Climate ETF
-IE000QYDXKV5||VanEck Morningstar Developed Markets ex-US Dividend Leaders ETF
-IE000R7DCW45||JPMorgan USD High Yield Bond Active ETF
-IE000R8PO127||Defiance Ukraine Reconstruction ETF
-IE000RE0SQM6||JPM US Equity Premium Income Active ETF - EUR dist
-IE000ROSD5J6||iShares IV PLC iShares ESS Metals Prods ETF USD A
-IE000S67ID55||Dimensional - Global Targeted Value ETF USD Acc
-IE000SVXJH05||iShares Nasdaq 100 ex-Top 30 ETF
-IE000TAV7246||Vanguard U.S. Treasury 1-3 Year Bond ETF - EUR Hedged Acc.
-IE000TD3TI26||JPM US Value Eq Active ETF
-IE000TG1LGI4||UBS MSCI World Selection ETF USD acc
-IE000TT7HZ88||AXA IM MSCI World Equity PAB ETF EUR Hedged Acc
-IE000UFAX9L6||Goldman Sachs Alpha Enhanced World Equity Active ETF
-IE000W95TAE6||JPM Carbon Transition Global Equity ETF - EUR Hedged acc
-IE000WGK3YY5||JPMorgan Europe Research Enhanced Index Equity Active ETF
-IE000X7DRW38||WisdomTree Global Ex-USA Quality Dividend Growth ETF - EUR Acc
-IE000XGNMWE1||Hsbc Bloomberg Global ESG Aggregate 1-3 Year Bond ETF
-IE000Z7P04F4||iShares Nasdaq 100 Top 30 ETF
-IE000ZBGZQM8||iShares iBonds Dec 2033 Term € Corp ETF EUR Acc
-IE00B0M63060||iShares UK Dividend ETF
-IE00B27YCF74||iShares Global Timber & Forestry ETF
-IE00B3VWN393||iShares $ Treasury 3-7YR ETF ACC
-IE00B3WMTH43||Invesco HEA CAR S&P US SEL SEC ETF
-IE00B42Q4896||Invesco Financs S&P US SEL SEC ETF
-IE00B4613386||State Street SPDR Bloomberg Emerging Markets Local Bond ETF Dist
+IE0000MMQ5M5||Xtrackers MSCI USA ESG EUR HDG|ETF
+IE0000UJ3480||iShares iBonds Dec 2028 Term USD Corp USD Acc|ETF
+IE0001JABD69||JPM All Country Research Enhanced Index Equity Active - EUR Hedged acc|ETF
+IE0003UN5CT1||JPM Europe Research Enhanced Index Equity SRI Paris Aligned Active - EUR acc|ETF
+IE0003WEWAX4||Franklin Future of Health and Wellness|ETF
+IE0005C9DSV5||Fidelity US Equity Enhanced Yield|ETF
+IE0006CJGQR9||JPM Nasdaq Equity Premium Income Active - EUR dist|ETF
+IE0006D3PGW3||Franklin FTSE Emerging ex China|ETF
+IE0006KNOFD1||Fidelity Global HY Corp Bond Research Enhanced PAB|ETF
+IE0006QCIHM0||Fidelity Global Corp Bond Research Enhanced PAB|ETF
+IE0007HKA9K1||L&G Global Brands|ETF
+IE0007XDORZ1||Vanguard USD High Yield Corporate Bond|ETF
+IE00097WZHZ9||iShares FTSE All-World USD Acc|ETF
+IE000A2YGZU5||Amundi Core NASDAQ-100|ETF
+IE000AXIKJM8||AXA IM MSCI USA Equity PAB USD acc|ETF
+IE000B1A2798||Vanguard Global Government Bond EUR Hedged Accumulating|ETF
+IE000CO3P697||First Trust Vest US Equity Max Buffer - June|ETF
+IE000DYQE2Q3||iShares AT1 Bond Active EUR Acc|ETF
+IE000E0V65D8||Xtrackers World Biodiversity Focus SRI|ETF
+IE000E6TPCH9||Invesco S&P 500 Quality|ETF
+IE000EEJLWG1||iShares US Mortgage Backed Securities|ETF
+IE000EXUE0G2||Xtrackers Nasdaq 100 Swap|ETF
+IE000F9AQNW6||WisdomTree US Value - USD Acc|ETF
+IE000FXHG8D6||Invesco US Treasury Bond 10+ Year|ETF
+IE000G4ONBO6||Fidelity Global Government Bond Climate Aware|ETF
+IE000GSIFIB0||Global X 1-3 Month T-Bill|ETF
+IE000KEFZYE7||Goldman Sachs Alpha Enhanced Emerging Markets Equity Active|ETF
+IE000LAUZQT6||Xtrackers MSCI World Value ESG|ETF
+IE000MRIQ479||L&G Global Quality Dividends|ETF
+IE000NVDQXE1||First Trust Indxx Global Aerospace & Defence|ETF
+IE000OBK3UE0||Rex Tech Innovation Income & Growth|ETF
+IE000OJ31JQ4||First Trust Vest U.S. Equity Moderate Buffer -November|ETF
+IE000QLV3SY5||Franklin MSCI Emerging Markets Paris Aligned Climate|ETF
+IE000QYDXKV5||VanEck Morningstar Developed Markets ex-US Dividend Leaders|ETF
+IE000R7DCW45||JPMorgan USD High Yield Bond Active|ETF
+IE000R8PO127||Defiance Ukraine Reconstruction|ETF
+IE000RE0SQM6||JPM US Equity Premium Income Active - EUR dist|ETF
+IE000ROSD5J6||iShares IV PLC iShares ESS Metals Prods USD A|ETF
+IE000S67ID55||Dimensional - Global Targeted Value USD Acc|ETF
+IE000SVXJH05||iShares Nasdaq 100 ex-Top 30|ETF
+IE000TAV7246||Vanguard U.S. Treasury 1-3 Year Bond - EUR Hedged Acc.|ETF
+IE000TD3TI26||JPM US Value Eq Active|ETF
+IE000TG1LGI4||UBS MSCI World Selection USD acc|ETF
+IE000TT7HZ88||AXA IM MSCI World Equity PAB EUR Hedged Acc|ETF
+IE000UFAX9L6||Goldman Sachs Alpha Enhanced World Equity Active|ETF
+IE000W95TAE6||JPM Carbon Transition Global Equity - EUR Hedged acc|ETF
+IE000WGK3YY5||JPMorgan Europe Research Enhanced Index Equity Active|ETF
+IE000X7DRW38||WisdomTree Global Ex-USA Quality Dividend Growth - EUR Acc|ETF
+IE000XGNMWE1||Hsbc Bloomberg Global ESG Aggregate 1-3 Year Bond|ETF
+IE000Z7P04F4||iShares Nasdaq 100 Top 30|ETF
+IE000ZBGZQM8||iShares iBonds Dec 2033 Term € Corp EUR Acc|ETF
+IE00B0M63060||iShares UK Dividend|ETF
+IE00B27YCF74||iShares Global Timber & Forestry|ETF
+IE00B3VWN393||iShares $ Treasury 3-7YR ACC|ETF
+IE00B3WMTH43||Invesco HEA CAR S&P US SEL SEC|ETF
+IE00B42Q4896||Invesco Financs S&P US SEL SEC|ETF
+IE00B4613386||SPDR Bloomberg Emerging Markets Local Bond Dist|ETF
 IE00B4BNMY34||Accenture
-IE00B5BD5K76||HSBC MSCI Europe ETF
-IE00B5W4TY14||iShares MSCI Korea ETF USD Acc
-IE00B8KGV557||iShares Edge MSCI EM Minimum Volatility ETF
-IE00BBQ2W338||HSBC MSCI AC Far East ex Japan ETF
-IE00BCLWRD08||iShares MSCI EMU Mid Cap ETF
-IE00BCRY6003||iShares $ SHT DUR YLD COR ETF Dist
-IE00BD1F4K20||iShares Edge MSCI USA Size Factor ETF
+IE00B5BD5K76||HSBC MSCI Europe|ETF
+IE00B5W4TY14||iShares MSCI Korea USD Acc|ETF
+IE00B8KGV557||iShares Edge MSCI EM Minimum Volatility|ETF
+IE00BBQ2W338||HSBC MSCI AC Far East ex Japan|ETF
+IE00BCLWRD08||iShares MSCI EMU Mid Cap|ETF
+IE00BCRY6003||iShares $ SHT DUR YLD COR Dist|ETF
+IE00BD1F4K20||iShares Edge MSCI USA Size Factor|ETF
 IE00BDC5DG00||Kenmare Resources
-IE00BDD48S37||Vanguard EUR Corporate 1-3 Year Bond ETF EUR Distributing
-IE00BDT8V027||InvescoMI2 Pref Shares ETF Registered Shs Cl.EUR hgd. o.N
-IE00BF4NQ904||Hsbc MSCI China A ETF
-IE00BF5GB717||iShares EUR Floating Rate Bond Advanced ETF
-IE00BFNM3F38||iShares MSCI Europe ESG Screened ETF
-IE00BFNM3M05||iShares MSCI Japan ESG Screened ETF
-IE00BG0J4957||iShares Broad $ High Yield Corp Bond ETF USD
-IE00BG143G97||Vanguard Germany All Cap ETF
-IE00BHZPHZ28||iShares MSCI EMU ESG Enhanced ETF
-IE00BHZPJ346||iShares MSCI Japan ESG Enhanced ETF
+IE00BDD48S37||Vanguard EUR Corporate 1-3 Year Bond EUR Distributing|ETF
+IE00BDT8V027||InvescoMI2 Pref Shares Registered Shs Cl.EUR hgd. o.N|ETF
+IE00BF4NQ904||Hsbc MSCI China A|ETF
+IE00BF5GB717||iShares EUR Floating Rate Bond Advanced|ETF
+IE00BFNM3F38||iShares MSCI Europe ESG Screened|ETF
+IE00BFNM3M05||iShares MSCI Japan ESG Screened|ETF
+IE00BG0J4957||iShares Broad $ High Yield Corp Bond USD|ETF
+IE00BG143G97||Vanguard Germany All Cap|ETF
+IE00BHZPHZ28||iShares MSCI EMU ESG Enhanced|ETF
+IE00BHZPJ346||iShares MSCI Japan ESG Enhanced|ETF
 IE00BJ34P519||Irish Residential Properties REIT
-IE00BJQRDK83||Invesco MSCI World UNI SCR ETF
-IE00BKLTRN76||L&G MSCI Europe Climate Pathway ETF
-IE00BKVKW020||First Trust Value Line Dividend Index ETF
-IE00BKY55S33||Hsbc Japan Screened Equity ETF
-IE00BM9GRP64||Fidelity ESG USD EM Bond ETF
-IE00BYQCZN58||WisdomTree Japan Equity ETF- USD Acc
-IE00BYTH6238||First Trust US IPO Index ETF
-IE00BYTRRF33||State Street SPDR MSCI World Materials ETF
-IE00BYVTMZ20||Invesco US HY Fallen ANG ETF EUR H
-IE00BYX5K108||Invesco MSCI Europe ex-UK ETF
-IE00BZ0G8860||State Street SPDR Bloomberg 10+ Year U.S. Corporate Bond ETF Dist
+IE00BJQRDK83||Invesco MSCI World UNI SCR|ETF
+IE00BKLTRN76||L&G MSCI Europe Climate Pathway|ETF
+IE00BKVKW020||First Trust Value Line Dividend Index|ETF
+IE00BKY55S33||Hsbc Japan Screened Equity|ETF
+IE00BM9GRP64||Fidelity ESG USD EM Bond|ETF
+IE00BYQCZN58||WisdomTree Japan Equity - USD Acc|ETF
+IE00BYTH6238||First Trust US IPO Index|ETF
+IE00BYTRRF33||SPDR MSCI World Materials|ETF
+IE00BYVTMZ20||Invesco US HY Fallen ANG EUR H|ETF
+IE00BYX5K108||Invesco MSCI Europe ex-UK|ETF
+IE00BZ0G8860||SPDR Bloomberg 10+ Year U.S. Corporate Bond Dist|ETF
 IT0003056386||Pininfarina
 IT0003411417||Italian Exhibition Group
 IT0005513202||Revo Insurance
 IT0005619843||Landi Renzo
-LU0136234654||UBS ETF – MSCI USA ETF
-LU1407888996||Amundi US Treasury Bond 3-7Y ETF Dist
-LU2082996385||Amundi Stoxx Europe 600 Basic Resources ETF
-LU2296661775||Xtrackers MSCI EM Asia Screened Swap ETF
-LU2365458731||BNP Paribas Easy JPM ESG Green Social & Sustainability IG EUR Bond ETF - EUR Dist
-LU2469465822||Xtrackers MSCI China A ESG Screened Swap ETF
-LU2533812058||BNP Paribas Easy EUR Corp Bond SRI Fossil Free Ultrashort Duration ETF
-LU2881684745||BNP PARIBAS EASY ESG Enhanced Europe [ ETF, C]
-LU3025345516||BNP Paribas Easy EUR Overnight ETF
-LU3386643970||Scalable MSCI AC World Leveraged Daily Swap Xtrackers ETF
+LU0136234654||UBS – MSCI USA|ETF
+LU1407888996||Amundi US Treasury Bond 3-7Y Dist|ETF
+LU2082996385||Amundi Stoxx Europe 600 Basic Resources|ETF
+LU2296661775||Xtrackers MSCI EM Asia Screened Swap|ETF
+LU2365458731||BNP Paribas Easy JPM ESG Green Social & Sustainability IG EUR Bond - EUR Dist|ETF
+LU2469465822||Xtrackers MSCI China A ESG Screened Swap|ETF
+LU2533812058||BNP Paribas Easy EUR Corp Bond SRI Fossil Free Ultrashort Duration|ETF
+LU2881684745||BNP PARIBAS EASY ESG Enhanced Europe [ , C]|ETF
+LU3025345516||BNP Paribas Easy EUR Overnight|ETF
+LU3386643970||Scalable MSCI AC World Leveraged Daily Swap Xtrackers|ETF
 MA0000011488||Maroc Telecom
 NO0003053308||Scana
 NO0010708605||Eqva
@@ -3530,10 +3525,10 @@ DE0005774103||FORTEC Elektronik
 DE000A0B9N37||JDC Group
 DE000A0XYHT5||IBU-tec advanced materials
 DE000A1MMEV4||German Tech Hld.GmbH & Co.KGaA
-DE000A2QP380||iShares EURO STOXX Select Dividend 30 ETF (DE) EUR Acc
+DE000A2QP380||iShares EURO STOXX Select Dividend 30 (DE) EUR Acc|ETF
 DE000A40QVM8||innoscripta
 DE000A40ZW88||The Platform Group SE&Co.KGaA
-DE000ETFL631||Deka S&P 500 ETF
+DE000ETFL631||Deka S&P 500|ETF
 DE000PFSE253||PFISTERER Holding
 DK0010237643||PARKEN Sport & Entertainment
 DK0010263722||AGF
@@ -3547,105 +3542,103 @@ FI4000476866||Kreate Group
 FR0000030074||Malteries FCO-BEL.
 FR0010588079||Frey
 FR0011464452||Spineguard
-FR0011869304||Amundi PEA Immobilier Europe (FTSE EPRA/NAREIT) ETF Acc
-FR0011882364||Amundi PEA Eau (MSCI Water) ETF - Capi
+FR0011869304||Amundi PEA Immobilier Europe (FTSE EPRA/NAREIT) Acc|ETF
+FR0011882364||Amundi PEA Eau (MSCI Water) - Capi|ETF
 FR0013230950||Lighton
-FR0013346681||Amundi PEA Euro Court Terme ETF
-FR0013412004||Amundi PEA Amerique Latine (MSCI Emerging Latin America) Selection ETF
-FR0014002CH1||Amundi MSCI Water ETF Acc
-FR0014003N93||Amundi MSCI World Swap II ETF EUR Hedged Acc
+FR0013346681||Amundi PEA Euro Court Terme|ETF
+FR0013412004||Amundi PEA Amerique Latine (MSCI Emerging Latin America) Selection|ETF
+FR0014002CH1||Amundi MSCI Water Acc|ETF
+FR0014003N93||Amundi MSCI World Swap II EUR Hedged Acc|ETF
 FR0014004362||Entech
 FR001400H2X4||Tonner Drones
 FR001400N2P2||Spineway
 FR00140173Y6||Atari
-IE000017NMH7||WisdomTree Asia Defence ETF - USD Acc
-IE00013A2XD6||iShares MSCI ACWI SRI ETF USD Dist
-IE0001DM7O60||Fidelity Sustainable USD Corporate Bond Paris-Aligned Multifactor ETF - EUR Hedged Inc
-IE0003B4BV34||UBS MSCI USA Tech 125 Universal ETF
-IE0003HV7CS6||iShares iBonds Dec 2028 Term € Corp Crossover ETF EUR Acc
-IE00048C5NZ0||JPM Global IG Corporate Bond Active ETF - EUR Hedged acc
-IE0004CIQ1O4||Amundi MSCI World ESG Leaders ETF - EUR Hedged Acc
-IE0004HBJKG0||BNP Paribas Easy MSCI ACWI Min TE ETF
-IE0004I037N4||Franklin FTSE Emerging Markets ETF
-IE0004U3TX15||L&G Metaverse ETF
-IE00050J4789||BNP Paribas Easy MSCI USA SMALL CAP Min TE ETF
-IE00067X7JX0||Invesco EURO STOXX 50 Equal Weight ETF
-IE0006LBEDV2||Invesco EUR Corporate Bond ESG Multi-Factor ETF
-IE000783LRG9||JPM Eurozone Research Enhanced Index Equity Active ETF - EUR dist
-IE0007QB4QS2||BNP Paribas Easy ESG Enhanced World ETF
-IE0007SRI1C7||iShares iBonds Dec 2037 Term € Corp ETF EUR Acc
-IE0007UE04X9||WisdomTree Strategic Metals ETF USD Acc
-IE0007WLHX89||Robeco 3D European Equity ETF EUR Acc
-IE00081SF8K7||JPM EUR Government Bond Active ETF - EUR dist
-IE0008D0AIU9||BNP Paribas Easy MSCI World Equal Weight Select ETF
-IE0008P6LL15||JPM Global Government Bond Active ETF - EUR Hedged acc
-IE0009A5ADV9||Vanguard Ftse All-World Ex-Us ETF
-IE0009D15VO0||Sprott Rare Earths ex-China ETF
-IE000CR3ZDF9||iShares EUR Aggregate Bond ESG SRI ETF
-IE000CY30YV9||First Trust US Momentum ETF
-IE000EJ2EHO7||UBS ETF (IE) Factor MSCI World Minimum Volatility ESG Leaders ETF (USA) A-acc
-IE000F354Q61||Xtrackers MSCI World Small Cap ETF
-IE000F9IDGB5||iShares MSCI World Swap ETF USD Accu
-IE000FASRFS4||JPM Strategic Allocation Conservative Active ETF - EUR acc
-IE000FJJZA01||SS SPDR S&P 500 Quality Aristocrats ETF
-IE000FQ808R5||First Trust Vest Nasdaq-100 Moderate Buffer ETF - September
-IE000H92C4B8||iShares EUR High Yield Corp Bond Select ETF
-IE000I1D7D10||iShares iBonds DEC 2027 Term USD Corp ETF
-IE000IEGVMH6||Amundi Core MSCI USA ETF ETFS
-IE000IMGE5W5||Franklin European Quality Dividend ETF
-IE000JUREXG2||JPM EUR Government Bond Active ETF - EUR acc
-IE000K7PC2G4||Vanguard Ftse Developed Europe Small-Cap ETF
-IE000LCKJ888||WisdomTree Physical AI, Humanoids and Drones ETF - USD Acc
-IE000M02BVY5||Goldman Sachs EUR High Yield Bond Active ETF
-IE000NS5HRY9||Xtrackers MSCI World High Dividend Yield ESG ETF
-IE000NX8S1Z1||Boreas S&P AI Data Power & Infrastructure ETF
-IE000O1FWAW6||iShares iBonds Dec 2035 Term € Corp ETF EUR Acc
-IE000O7Q2E56||Xtrackers Electrification Technologies & Smart Grid ETF
-IE000OJF8NN4||Nordea ETF ICAV - BetaPlus Enh ETFS
-IE000OV4XWA3||WisdomTree Eurozone Efficient Core ETF - EUR Acc
-IE000PA766T7||Invesco EUR Corporate Bond ESG Short Duration Multi-Factor ETF
-IE000PNL0242||Fidelity US Fundamental Small-Mid Cap ETF - Acc
-IE000PQQLZM7||JPM Active Global Aggregate Bond ETF - EUR Hedged acc
-IE000PUAKZP8||Robeco 3D EUR Enhanced Index Credits ETF EUR Acc
-IE000Q1M7HB8||WisdomTree True Emerging Markets ETF - USD Acc
-IE000RRCJI06||Goldman Sachs USD Investment Grade Corporate Bond Active ETF
-IE000S3N6R34||iShares MSCI EM Swap ETF ETFS
-IE000SGVQIZ9||Hsbc MSCI Pacific EX Japan ETF
-IE000SU7USQ3||AXA IM MSCI World Equity PAB ETF - USD Acc
-IE000TF2IRP1||Fidelity US Fundamental Large Cap Growth ETF Acc
-IE000TGSG3Y5||First Trust Vest US Equity Moderate Buffer ETF - August
-IE000UDUSCI9||PIMCO Advantage Global Government Bond ETF EUR (hedged) Accumulation
-IE000VCBWFL8||Xtrackers MSCI EMU High Dividend Yield ESG ETF
-IE000VG2WCW5||Robeco Dynamic Theme Machine ETF USD Acc
-IE000VU9AUN9||State Street Blackstone Euro AAA CLO ETF Acc
-IE000WXLHR76||Janus Henderson EUR Ultrashort IG Bond Paris-Aligned Climate Core ETF
-IE000X8M8M80||First Trust Cboe Vest U.S. Equity Moderate Buffer ETF - February
-IE000Y6ZXZ48||Xtrackers Global Technology ETF
-IE000Z3S26J2||iShares S&P 500 Swap ETF ETFS
-IE00B3VTMJ91||iShares EU Govt Bond 1-3YR ETF ACC
-IE00B3VWN179||iShares $ Trea 1-3YR ETF USD ACC B
-IE00B5MTWH09||Invesco European Oil & Gas Sector ETF
-IE00B7LGZ558||iShares France Govt Bnd ETF EUR Dist
-IE00BD1F4M44||iShares Edge MSCI USA Value Factor ETF
-IE00BDD48R20||Vanguard USD Corporate 1-3 Year Bond ETF
-IE00BDDRF478||iShares S&P 500 Communication Sector ETF
-IE00BDF16114||WisdomTree Europe Smallcap Dividend ETF
-IE00BF11F458||iShares $ Floating Rate Bond ETF
-IE00BFM15T99||iShares Core MSCI Japan IMI ETF USD Dist
-IE00BJ0KDR00||Xtrackers MSCI USA ETF
-IE00BKLC5874||iShares - High Yield Corp Bond ESG SRI ETF EUR Dist
-IE00BKS2X317||First Trust Low Duration Global Government Bond ETF
-IE00BKY59K37||Hsbc Developed World Screened Equity ETF
-IE00BLDGHT92||UBS Euro Equity Defensive PUT Write SF ETF
-IE00BMFNW783||US Global Investors Travel ETF
-IE00BMTX2B82||iShares AEX ETF EUR Acc
-IE00BMVB5N38||Vanguard LifeStrategy 40% Equity ETF EUR Dis
-IE00BMVB5S82||Vanguard LifeStrategy 80% Equity ETF EUR Dis
-IE00BN4Q0933||UBS ETF (IE) MSCI Europe Climate Paris Aligned ETF (EUR) A-acc
-IE00BN4Q0L55||UBS ETF (IE) MSCI EMU Climate Paris Aligned ETF (EUR) A-acc
-IE00BQZJBM26||WisdomTree Emerging Markets SmallCap Dividend ETF
-IE00BYTH6121||First Trust Global Alphadex ETF
-IE00BZ048579||iShares II PLC – iShares $ Corp Bond 0-3yr ESG ETF
+IE000017NMH7||WisdomTree Asia Defence - USD Acc|ETF
+IE00013A2XD6||iShares MSCI ACWI SRI USD Dist|ETF
+IE0001DM7O60||Fidelity Sustainable USD Corporate Bond Paris-Aligned Multifactor - EUR Hedged Inc|ETF
+IE0003B4BV34||UBS MSCI USA Tech 125 Universal|ETF
+IE0003HV7CS6||iShares iBonds Dec 2028 Term € Corp Crossover EUR Acc|ETF
+IE00048C5NZ0||JPM Global IG Corporate Bond Active - EUR Hedged acc|ETF
+IE0004CIQ1O4||Amundi MSCI World ESG Leaders - EUR Hedged Acc|ETF
+IE0004HBJKG0||BNP Paribas Easy MSCI ACWI Min TE|ETF
+IE0004I037N4||Franklin FTSE Emerging Markets|ETF
+IE0004U3TX15||L&G Metaverse|ETF
+IE00050J4789||BNP Paribas Easy MSCI USA SMALL CAP Min TE|ETF
+IE00067X7JX0||Invesco EURO STOXX 50 Equal Weight|ETF
+IE0006LBEDV2||Invesco EUR Corporate Bond ESG Multi-Factor|ETF
+IE000783LRG9||JPM Eurozone Research Enhanced Index Equity Active - EUR dist|ETF
+IE0007QB4QS2||BNP Paribas Easy ESG Enhanced World|ETF
+IE0007SRI1C7||iShares iBonds Dec 2037 Term € Corp EUR Acc|ETF
+IE0007UE04X9||WisdomTree Strategic Metals USD Acc|ETF
+IE0007WLHX89||Robeco 3D European Equity EUR Acc|ETF
+IE00081SF8K7||JPM EUR Government Bond Active - EUR dist|ETF
+IE0008D0AIU9||BNP Paribas Easy MSCI World Equal Weight Select|ETF
+IE0008P6LL15||JPM Global Government Bond Active - EUR Hedged acc|ETF
+IE0009A5ADV9||Vanguard Ftse All-World Ex-Us|ETF
+IE0009D15VO0||Sprott Rare Earths ex-China|ETF
+IE000CR3ZDF9||iShares EUR Aggregate Bond ESG SRI|ETF
+IE000CY30YV9||First Trust US Momentum|ETF
+IE000EJ2EHO7||UBS (IE) Factor MSCI World Minimum Volatility ESG Leaders (USA) A-acc|ETF
+IE000F354Q61||Xtrackers MSCI World Small Cap|ETF
+IE000F9IDGB5||iShares MSCI World Swap USD Accu|ETF
+IE000FASRFS4||JPM Strategic Allocation Conservative Active - EUR acc|ETF
+IE000FJJZA01||SPDR S&P 500 Quality Aristocrats|ETF
+IE000FQ808R5||First Trust Vest Nasdaq-100 Moderate Buffer - September|ETF
+IE000H92C4B8||iShares EUR High Yield Corp Bond Select|ETF
+IE000I1D7D10||iShares iBonds DEC 2027 Term USD Corp|ETF
+IE000IMGE5W5||Franklin European Quality Dividend|ETF
+IE000JUREXG2||JPM EUR Government Bond Active - EUR acc|ETF
+IE000K7PC2G4||Vanguard Ftse Developed Europe Small-Cap|ETF
+IE000LCKJ888||WisdomTree Physical AI, Humanoids and Drones - USD Acc|ETF
+IE000M02BVY5||Goldman Sachs EUR High Yield Bond Active|ETF
+IE000NS5HRY9||Xtrackers MSCI World High Dividend Yield ESG|ETF
+IE000NX8S1Z1||Boreas S&P AI Data Power & Infrastructure|ETF
+IE000O1FWAW6||iShares iBonds Dec 2035 Term € Corp EUR Acc|ETF
+IE000O7Q2E56||Xtrackers Electrification Technologies & Smart Grid|ETF
+IE000OJF8NN4||Nordea ICAV - BetaPlus Enh|ETF
+IE000OV4XWA3||WisdomTree Eurozone Efficient Core - EUR Acc|ETF
+IE000PA766T7||Invesco EUR Corporate Bond ESG Short Duration Multi-Factor|ETF
+IE000PNL0242||Fidelity US Fundamental Small-Mid Cap - Acc|ETF
+IE000PQQLZM7||JPM Active Global Aggregate Bond - EUR Hedged acc|ETF
+IE000PUAKZP8||Robeco 3D EUR Enhanced Index Credits EUR Acc|ETF
+IE000Q1M7HB8||WisdomTree True Emerging Markets - USD Acc|ETF
+IE000RRCJI06||Goldman Sachs USD Investment Grade Corporate Bond Active|ETF
+IE000S3N6R34||iShares MSCI EM Swap|ETF
+IE000SGVQIZ9||Hsbc MSCI Pacific EX Japan|ETF
+IE000SU7USQ3||AXA IM MSCI World Equity PAB - USD Acc|ETF
+IE000TF2IRP1||Fidelity US Fundamental Large Cap Growth Acc|ETF
+IE000TGSG3Y5||First Trust Vest US Equity Moderate Buffer - August|ETF
+IE000UDUSCI9||PIMCO Advantage Global Government Bond EUR (hedged) Accumulation|ETF
+IE000VCBWFL8||Xtrackers MSCI EMU High Dividend Yield ESG|ETF
+IE000VG2WCW5||Robeco Dynamic Theme Machine USD Acc|ETF
+IE000VU9AUN9||State Street Blackstone Euro AAA CLO Acc|ETF
+IE000WXLHR76||Janus Henderson EUR Ultrashort IG Bond Paris-Aligned Climate Core|ETF
+IE000X8M8M80||First Trust Cboe Vest U.S. Equity Moderate Buffer - February|ETF
+IE000Y6ZXZ48||Xtrackers Global Technology|ETF
+IE00B3VTMJ91||iShares EU Govt Bond 1-3YR ACC|ETF
+IE00B3VWN179||iShares $ Trea 1-3YR USD ACC B|ETF
+IE00B5MTWH09||Invesco European Oil & Gas Sector|ETF
+IE00B7LGZ558||iShares France Govt Bnd EUR Dist|ETF
+IE00BD1F4M44||iShares Edge MSCI USA Value Factor|ETF
+IE00BDD48R20||Vanguard USD Corporate 1-3 Year Bond|ETF
+IE00BDDRF478||iShares S&P 500 Communication Sector|ETF
+IE00BDF16114||WisdomTree Europe Smallcap Dividend|ETF
+IE00BF11F458||iShares $ Floating Rate Bond|ETF
+IE00BFM15T99||iShares Core MSCI Japan IMI USD Dist|ETF
+IE00BJ0KDR00||Xtrackers MSCI USA|ETF
+IE00BKLC5874||iShares - High Yield Corp Bond ESG SRI EUR Dist|ETF
+IE00BKS2X317||First Trust Low Duration Global Government Bond|ETF
+IE00BKY59K37||Hsbc Developed World Screened Equity|ETF
+IE00BLDGHT92||UBS Euro Equity Defensive PUT Write SF|ETF
+IE00BMFNW783||US Global Investors Travel|ETF
+IE00BMTX2B82||iShares AEX EUR Acc|ETF
+IE00BMVB5N38||Vanguard LifeStrategy 40% Equity EUR Dis|ETF
+IE00BMVB5S82||Vanguard LifeStrategy 80% Equity EUR Dis|ETF
+IE00BN4Q0933||UBS (IE) MSCI Europe Climate Paris Aligned (EUR) A-acc|ETF
+IE00BN4Q0L55||UBS (IE) MSCI EMU Climate Paris Aligned (EUR) A-acc|ETF
+IE00BQZJBM26||WisdomTree Emerging Markets SmallCap Dividend|ETF
+IE00BYTH6121||First Trust Global Alphadex|ETF
+IE00BZ048579||iShares II PLC – iShares $ Corp Bond 0-3yr ESG|ETF
 IT0001382024||Acinque
 IT0003372205||Edison préférentielle
 IT0003404214||Elica
@@ -3653,37 +3646,36 @@ IT0005221517||GPI
 IT0005245508||Indel B
 LU0251710041||CPI Property Group
 LU0472835155||H2APEX Group
-LU1215461325||UBS BBG MSCI US Liquid Corp Sustainable ETF hEUR acc
-LU1650492330||Amundi Core FTSE 100 Swap ETF EUR Hedged Acc
-LU1655103486||Ossiam Bloomberg Europe ex Eurozone PAB NR - ETF 1C (EUR)
-LU1655103643||Ossiam Bloomberg Japan PAB NR - ETF 1C (EUR)
-LU1681039134||Amundi Jpx-Nikkei 400 ETF - Daily Hedged EUR
-LU1781541096||Lyxor Core UK Equity All Cap (DR) ETF - Dist
-LU1806495575||Amundi INDEX US CORP SRI ETF - EUR Acc
-LU1900069219||Amundi Bloomberg Equal-Weight Commodity Ex-Agriculture ETF
-LU1910940268||Amundi Global Government Inflation-Linked Bond 1-10Y ETF
-LU1953137681||BNP Paribas Easy MSCI EMU SRI PAB ETF
-LU2082996542||Amundi Stoxx Europe 600 Basic Materials ETF
-LU2090062949||Amundi Euro Government Bond 7-10Y ETF
-LU2269164310||Amundi MSCI Japan SRI Climate Paris Aligned - ETF DR - HEDGED EUR C
-LU2278080713||Xtrackers Bloomberg Commodity Swap ETF
-LU2456436083||Xtrackers MSCI China ETF ETFS
-LU2504532487||Xtrackers II Eurozone Government Green Bond ETF
-LU2533810789||BNP Paribas Easy JPM ESG EMU Government Bond IG 1-3Y ETF
-LU2533812991||BNP Paribas Easy EUR Aggregate Bond SRI Fossil Free ETF
-LU2572257470||Amundi MSCI Europe Small CAP ESG Broad Transition ETF
-LU2611732558||Amundi Euro Stoxx Select Dividend 30 ETF
-LU2673522913||Xtrackers II Target Maturity Sept 2029 EUR Corporate Bond ETF
-LU2673523051||Xtrackers II Target Maturity Sept 2033 Corporate Bond ETF Acc 1C
-LU2673523135||Xtrackers II Target Maturity Sept 2031 Corporate Bond ETF Acc 1C
-LU2673523218||Xtrackers II Target Maturity Sept 2027 EUR Corporate Bond ETF
-LU2673523564||Xtrackers II Target Maturity Sept 2033 EUR Corporate Bond ETF
-LU2697596745||BNP Paribas Easy ESG Enhanced EUR Corp Bond ETF
-LU2697597552||BNP Paribas Easy ESG Enhanced EUR Government Bond ETF
-LU2742532745||BNP Paribas Easy EUR Corp Bond SRI PAB 7-10Y ETF
-LU2788421340||Xtrackers CSI500 Swap ETF
-LU2872291948||Amundi LIFECYCLE 2030 ETF Acc
-LU3079566835||UBS EUR Treasury Yield Plus ETF EUR acc
+LU1215461325||UBS BBG MSCI US Liquid Corp Sustainable hEUR acc|ETF
+LU1650492330||Amundi Core FTSE 100 Swap EUR Hedged Acc|ETF
+LU1655103486||Ossiam Bloomberg Europe ex Eurozone PAB NR - 1C (EUR)|ETF
+LU1655103643||Ossiam Bloomberg Japan PAB NR - 1C (EUR)|ETF
+LU1681039134||Amundi Jpx-Nikkei 400 - Daily Hedged EUR|ETF
+LU1781541096||Lyxor Core UK Equity All Cap (DR) - Dist|ETF
+LU1806495575||Amundi INDEX US CORP SRI - EUR Acc|ETF
+LU1900069219||Amundi Bloomberg Equal-Weight Commodity Ex-Agriculture|ETF
+LU1910940268||Amundi Global Government Inflation-Linked Bond 1-10Y|ETF
+LU1953137681||BNP Paribas Easy MSCI EMU SRI PAB|ETF
+LU2082996542||Amundi Stoxx Europe 600 Basic Materials|ETF
+LU2090062949||Amundi Euro Government Bond 7-10Y|ETF
+LU2269164310||Amundi MSCI Japan SRI Climate Paris Aligned - DR - HEDGED EUR C|ETF
+LU2278080713||Xtrackers Bloomberg Commodity Swap|ETF
+LU2504532487||Xtrackers II Eurozone Government Green Bond|ETF
+LU2533810789||BNP Paribas Easy JPM ESG EMU Government Bond IG 1-3Y|ETF
+LU2533812991||BNP Paribas Easy EUR Aggregate Bond SRI Fossil Free|ETF
+LU2572257470||Amundi MSCI Europe Small CAP ESG Broad Transition|ETF
+LU2611732558||Amundi Euro Stoxx Select Dividend 30|ETF
+LU2673522913||Xtrackers II Target Maturity Sept 2029 EUR Corporate Bond|ETF
+LU2673523051||Xtrackers II Target Maturity Sept 2033 Corporate Bond Acc 1C|ETF
+LU2673523135||Xtrackers II Target Maturity Sept 2031 Corporate Bond Acc 1C|ETF
+LU2673523218||Xtrackers II Target Maturity Sept 2027 EUR Corporate Bond|ETF
+LU2673523564||Xtrackers II Target Maturity Sept 2033 EUR Corporate Bond|ETF
+LU2697596745||BNP Paribas Easy ESG Enhanced EUR Corp Bond|ETF
+LU2697597552||BNP Paribas Easy ESG Enhanced EUR Government Bond|ETF
+LU2742532745||BNP Paribas Easy EUR Corp Bond SRI PAB 7-10Y|ETF
+LU2788421340||Xtrackers CSI500 Swap|ETF
+LU2872291948||Amundi LIFECYCLE 2030 Acc|ETF
+LU3079566835||UBS EUR Treasury Yield Plus EUR acc|ETF
 NO0010360019||Noram Drilling
 NO0010713571||Soiltech
 NO0010969108||Norsk Titanium
@@ -3722,17 +3714,17 @@ DE0005570808||UmweltBank
 DE0006214687||Müller - Die lila Logistik
 DE000A0STSQ8||M1 Kliniken
 DE000A1TNNN5||A.S. Création Tapeten
-DE000A2QP4A8||iShares STOXX Europe 600 Automobiles & Parts ETF (DE) EUR Acc
+DE000A2QP4A8||iShares STOXX Europe 600 Automobiles & Parts (DE) EUR Acc|ETF
 DE000A2YN355||Circus
 DE000A3DW408||DN Group
 DE000A420ZL4||electrovac
 DE000A421RZ9||Gabler Group
-DE000ETF7011||Amundi Multi-Asset Portfolio ETF Dist
-DE000ETFL094||Deka MSCI USA LC ETF
-DE000ETFL250||Deka STOXX Europe 50 ETF
-DE000ETFL342||Deka MSCI Emerging Markets ESG Focus Select ETF
-DE000ETFL540||Deka MSCI Germany Climate Change ESG CTB ETF
-DE000ETFL615||Deka iBoxx MSCI ESG EUR Corporates Green Bond ETF
+DE000ETF7011||Amundi Multi-Asset Portfolio Dist|ETF
+DE000ETFL094||Deka MSCI USA LC|ETF
+DE000ETFL250||Deka STOXX Europe 50|ETF
+DE000ETFL342||Deka MSCI Emerging Markets ESG Focus Select|ETF
+DE000ETFL540||Deka MSCI Germany Climate Change ESG CTB|ETF
+DE000ETFL615||Deka iBoxx MSCI ESG EUR Corporates Green Bond|ETF
 DE000LS1LUS9||Lang & Schwarz
 DK0010247956||Br?ndbyernes IF Fodbold
 DK0010255975||MT H?jgaard Holding
@@ -3767,135 +3759,133 @@ GB00BN7SWP63||GSK
 GB00BSZBP530||Reckitt Benckiser Group
 HU0000073457||Rába Jarmuipari Holding Rt.
 HU0000074844||Zwack Unicum Liq.Ind.Tr.Co.Ltd
-IE000004V778||Amundi MSCI World SRI Climate Net Zero Ambition PAB ETF - USD Dist
-IE0000H445G8||VanEck New China ETF
-IE0000MK7GG1||Goldman Sachs EUR Government Bond Active ETF
-IE0001JH5CB4||Xtrackers Europe Net Zero Pathway Paris Aligned ETF
-IE0002XFS025||Fidelity Global Quality Value ETF - Acc
-IE00041H4WT9||Future of Defence Screened ETF - Accumulating
-IE0005HNE843||WisdomTree Europe Value ETF - EUR Acc
-IE0005RKXDO7||iShares EUR Overnight Rate Swap ETF
-IE0006B9CPY7||Goldman Sachs USD High Yield Bond Active ETF
-IE0007L3IJF6||Fidelity ESG USD EM Bond ETF INC Eurh
-IE0007YP0PL1||BNP Paribas EASY FTSE EPRA Nareit Global Developed Green CTB ETF
-IE00085PWS28||Amundi MSCI World EX USA ETF
-IE000979OT00||Ai-Enhanced Eurozone Equities ETF
-IE0009WMIIC0||HSBC Euro Lower Carbon Government 1-3 Year Bond ETF
-IE000AON7ET1||ARK Space & Defence Innovation ETF
-IE000AP27VA7||JPM Global Equity Premium Income Active ETF - EUR dist
-IE000AQ7A2X6||SPDR Bloomberg Global Aggregate Bond EUR Hdg ETF Acc
-IE000B9PQW54||VanEck Genomics and Healthcare Innovators ETF
-IE000BMP9YJ5||iShares US Large Cap Max Buffer Jun ETF USD Acc
-IE000BUSGFL9||iShares iBonds Dec 2029 Term € Corp Crossover ETF EUR Dist
-IE000C6ITGC8||iShares Quantum Computing ETF USD Acc
-IE000D1017N2||WisdomTree Global Value ETF - USD Acc
-IE000DD75KQ5||SPDR MSCI All Country World Investable Markets ETF
-IE000DNSAS54||Xtrackers Emerging Markets Equity Enhanced Active ETF
-IE000E0NL9T3||iShares iBonds Dec 2033 Term € Corp ETF EUR Dist
-IE000EQGURT5||Franklin S&P 500 Information Technology ETF
-IE000FG3UNB8||Invesco EUR AT1 CoCo Bond ETF Acc
-IE000FK14CA5||Fidelity Sustainable USD High Yield Bond Paris-Aligned Multifactor ETF - EUR Hedged Inc
-IE000FZ1S3M3||iShares $ Corp Bond ESG SRI​ ETF EUR Hedged Acc
-IE000GHXL2Q3||iShares EUR Govt Bond 20YR Target Duration ETF
-IE000H3AH951||UBS ETF (IE) FTSE EPRA Nareit Developed Green ETF (USA) A-dis
-IE000H3Q3AF6||Vanguard U.S. Treasury 1-3 Year Bond ETF - (USD) Acc.
-IE000HFBJ0U0||First Trust Vest Nasdaq-100 Moderate Buffer ETF – June
-IE000IIED424||Ossiam Bloomberg USA PAB NR ETF - 1A (EUR)
-IE000IISJT64||SPDR S&P Developed Quality Aristocrats ETF Acc
-IE000JJQ6248||Fidelity Sustainable USD Corporate Bond Paris-Aligned Multifactor ETF - Inc
-IE000JMMZAP4||L&G WTW Global Equity Diversified ETF
-IE000JTPK610||iShares MSCI ACWI SRI ETF USD Acc
-IE000JXFRNI0||iShares $ TIPS 0-5 ETF USD Acc
-IE000KDY10O3||Future of US Defence ETF
-IE000KXTLDE2||First Trust Bloomberg Global Semiconductor Supply Chain ETF
-IE000L6ZMMC4||Xtrackers FTSE All-World ETF
-IE000MKIH0W7||Fidelity US Quality Value ETF - Acc
-IE000NVVIF88||HSBC-M.E.M.VAL.SC.ETF DLA
-IE000OHXGWO8||Robeco NextGen Global Small-Cap Equity ETF USD Acc
-IE000OULL4R4||UBS MSCI USA NSL ETF Etfs
-IE000P4AYI47||Xtrackers MSCI World Climate Transition ETF
-IE000PB4LRO2||Amundi MSCI World ESG Broad Transition ETF Dist
-IE000PSF3A70||Xtrackers MSCI Global SDGs ETF
-IE000QRDCYW2||SPDR J.P. Morgan Saudi Arabia Aggregate Bond ETF Acc
-IE000QUCVEN9||Rize Global Sustainable Infrastructure ETF
-IE000R7KKFN3||iShares EUR Flexible Income Bond Active ETF
-IE000SBJO6L2||iShares iBonds Dec 2034 Term € Corp ETF EUR Dist
-IE000SKTEI24||HANetf Infrastructure Capital S&P 500 BuyWrite ETF
-IE000U882CN5||Vanguard US Treasury 7-10 Year Bond ETF
-IE000UBAW7M3||Amundi Core S&P 500 ETF ETFS
-IE000UWJUW87||KRC Cat Bond ETF ETFS
-IE000UYVEVN3||SPDR S&P 400 U.S. Mid Cap ETF Dist
-IE000UZZ5D45||Amundi MSCI World Small Cap CTB USD ETF Acc
-IE000V0Q8BV4||ODDO BHF Global Balanced Allocation Active ETF
-IE000VNGJFV0||iShares $ Short Duration Corp Bond ETF EUR Hedged Dist
-IE000W1S2PT6||Defiance Photonics ETF
-IE000WPH0239||AXA IM US Treasury 25+ Year ETF USD Dist
-IE000WQ16XQ4||Xtrackers MSCI Europe High Dividend Yield ESG ETF
-IE000WX2HZQ7||First Trust Vest US Equity Buffer Etf-April
-IE000XFP47S2||iShares Broad Global Govt Bond ETF
-IE000Y7V5EW2||iShares Core S&P 500 ETF ETFS
-IE000YIXESS9||iShares S&P 500 3% Capped ETF USD Acc
-IE000YKHGYN2||Xtrackers FTSE All-World ex US ETF
-IE000YR7N5U8||ODDO BHF US Equity Active ETF
-IE000YUU9UG5||Hsbc Global Funds ICAV - China Government Local Bond ETF
-IE000ZX8CQG2||iShares € Corp Bond ESG Paris-Aligned Climate ETF EUR Dist
-IE00B3VSSL01||Invesco Markets PLC Invesco Technolog S&P US Sector Ucit ETF
-IE00B3YC1100||Invesco Industr S&P US SEL SEC ETF
-IE00B5MJYB88||Invesco STOXX Europe 600 Optimised Telecommunications ETF
-IE00B5MJYX09||Invesco European Industrials Sector ETF
-IE00B5MTWZ80||Invesco European Technology Sector ETF
-IE00B5MTXJ97||Invesco European Insurance Sector ETF
-IE00B5MTXK03||Invesco Stoxx Europe 600 Optimised Utilities ETF
-IE00B5MTY077||Invesco European Chemicals Sector ETF
-IE00B5MTY309||Invesco European Construction Sector ETF
-IE00B6S2Z822||SPDR(r) S&P UK Dividend Aristocrats ETF - SPYG
-IE00B6YX5K17||SSgA SPDR ETFs EUROPE I PLC - SPDR Bloomberg 1 - 5 Year Gilt ETF
-IE00BD8D5G25||Invesco PIMCO Euro Short-Term High Yield Corp Bond Index ETF Acc
-IE00BDF12W49||WisdomTree Emerging Markets High Dividend ETF - Acc
-IE00BF4G6Z54||JPMorgan Global Emerging Markets Research Enhanced Index Equity Active ETF
-IE00BG0J4B71||iShares Broad EUR High Yield Corp Bond ETF
-IE00BJXT3B87||UBS ETF (IE) MSCI USA Socially Responsible ETF (USD) A-dis
-IE00BKBF6616||iShares Core MSCI EMU ETF USD Hedged Acc
-IE00BKF09C98||iShares $ High Yield Corp Bond ESG SRI ETF USD Dist
-IE00BMVB5L14||Vanguard LifeStrategy 20% Equity ETF EUR Dis
-IE00BN940Z87||UBS Cmci Commodity Carry Ex-Agriculture SF ETF
-IE00BP46NG52||State Street SPDR ICE BofA 0-5 Year EM USD Government Bond ETF Dist
+IE000004V778||Amundi MSCI World SRI Climate Net Zero Ambition PAB - USD Dist|ETF
+IE0000H445G8||VanEck New China|ETF
+IE0000MK7GG1||Goldman Sachs EUR Government Bond Active|ETF
+IE0001JH5CB4||Xtrackers Europe Net Zero Pathway Paris Aligned|ETF
+IE0002XFS025||Fidelity Global Quality Value - Acc|ETF
+IE00041H4WT9||Future of Defence Screened - Accumulating|ETF
+IE0005HNE843||WisdomTree Europe Value - EUR Acc|ETF
+IE0005RKXDO7||iShares EUR Overnight Rate Swap|ETF
+IE0006B9CPY7||Goldman Sachs USD High Yield Bond Active|ETF
+IE0007L3IJF6||Fidelity ESG USD EM Bond INC Eurh|ETF
+IE0007YP0PL1||BNP Paribas EASY FTSE EPRA Nareit Global Developed Green CTB|ETF
+IE00085PWS28||Amundi MSCI World EX USA|ETF
+IE000979OT00||Ai-Enhanced Eurozone Equities|ETF
+IE0009WMIIC0||HSBC Euro Lower Carbon Government 1-3 Year Bond|ETF
+IE000AON7ET1||ARK Space & Defence Innovation|ETF
+IE000AP27VA7||JPM Global Equity Premium Income Active - EUR dist|ETF
+IE000AQ7A2X6||SPDR Bloomberg Global Aggregate Bond EUR Hdg Acc|ETF
+IE000B9PQW54||VanEck Genomics and Healthcare Innovators|ETF
+IE000BMP9YJ5||iShares US Large Cap Max Buffer Jun USD Acc|ETF
+IE000BUSGFL9||iShares iBonds Dec 2029 Term € Corp Crossover EUR Dist|ETF
+IE000C6ITGC8||iShares Quantum Computing USD Acc|ETF
+IE000D1017N2||WisdomTree Global Value - USD Acc|ETF
+IE000DD75KQ5||SPDR MSCI All Country World Investable Markets|ETF
+IE000DNSAS54||Xtrackers Emerging Markets Equity Enhanced Active|ETF
+IE000E0NL9T3||iShares iBonds Dec 2033 Term € Corp EUR Dist|ETF
+IE000EQGURT5||Franklin S&P 500 Information Technology|ETF
+IE000FG3UNB8||Invesco EUR AT1 CoCo Bond Acc|ETF
+IE000FK14CA5||Fidelity Sustainable USD High Yield Bond Paris-Aligned Multifactor - EUR Hedged Inc|ETF
+IE000FZ1S3M3||iShares $ Corp Bond ESG SRI​ EUR Hedged Acc|ETF
+IE000GHXL2Q3||iShares EUR Govt Bond 20YR Target Duration|ETF
+IE000H3AH951||UBS (IE) FTSE EPRA Nareit Developed Green (USA) A-dis|ETF
+IE000H3Q3AF6||Vanguard U.S. Treasury 1-3 Year Bond - (USD) Acc.|ETF
+IE000HFBJ0U0||First Trust Vest Nasdaq-100 Moderate Buffer – June|ETF
+IE000IIED424||Ossiam Bloomberg USA PAB NR - 1A (EUR)|ETF
+IE000IISJT64||SPDR S&P Developed Quality Aristocrats Acc|ETF
+IE000JJQ6248||Fidelity Sustainable USD Corporate Bond Paris-Aligned Multifactor - Inc|ETF
+IE000JMMZAP4||L&G WTW Global Equity Diversified|ETF
+IE000JTPK610||iShares MSCI ACWI SRI USD Acc|ETF
+IE000JXFRNI0||iShares $ TIPS 0-5 USD Acc|ETF
+IE000KDY10O3||Future of US Defence|ETF
+IE000KXTLDE2||First Trust Bloomberg Global Semiconductor Supply Chain|ETF
+IE000L6ZMMC4||Xtrackers FTSE All-World|ETF
+IE000MKIH0W7||Fidelity US Quality Value - Acc|ETF
+IE000NVVIF88||HSBC-M.E.M.VAL.SC. DLA|ETF
+IE000OHXGWO8||Robeco NextGen Global Small-Cap Equity USD Acc|ETF
+IE000OULL4R4||UBS MSCI USA NSL|ETF
+IE000P4AYI47||Xtrackers MSCI World Climate Transition|ETF
+IE000PB4LRO2||Amundi MSCI World ESG Broad Transition Dist|ETF
+IE000PSF3A70||Xtrackers MSCI Global SDGs|ETF
+IE000QRDCYW2||SPDR J.P. Morgan Saudi Arabia Aggregate Bond Acc|ETF
+IE000QUCVEN9||Rize Global Sustainable Infrastructure|ETF
+IE000R7KKFN3||iShares EUR Flexible Income Bond Active|ETF
+IE000SBJO6L2||iShares iBonds Dec 2034 Term € Corp EUR Dist|ETF
+IE000SKTEI24||HANetf Infrastructure Capital S&P 500 BuyWrite|ETF
+IE000U882CN5||Vanguard US Treasury 7-10 Year Bond|ETF
+IE000UBAW7M3||Amundi Core S&P 500|ETF
+IE000UWJUW87||KRC Cat Bond|ETF
+IE000UYVEVN3||SPDR S&P 400 U.S. Mid Cap Dist|ETF
+IE000UZZ5D45||Amundi MSCI World Small Cap CTB USD Acc|ETF
+IE000V0Q8BV4||ODDO BHF Global Balanced Allocation Active|ETF
+IE000VNGJFV0||iShares $ Short Duration Corp Bond EUR Hedged Dist|ETF
+IE000W1S2PT6||Defiance Photonics|ETF
+IE000WPH0239||AXA IM US Treasury 25+ Year USD Dist|ETF
+IE000WQ16XQ4||Xtrackers MSCI Europe High Dividend Yield ESG|ETF
+IE000WX2HZQ7||First Trust Vest US Equity Buffer -April|ETF
+IE000XFP47S2||iShares Broad Global Govt Bond|ETF
+IE000YIXESS9||iShares S&P 500 3% Capped USD Acc|ETF
+IE000YKHGYN2||Xtrackers FTSE All-World ex US|ETF
+IE000YR7N5U8||ODDO BHF US Equity Active|ETF
+IE000YUU9UG5||Hsbc Global Funds ICAV - China Government Local Bond|ETF
+IE000ZX8CQG2||iShares € Corp Bond ESG Paris-Aligned Climate EUR Dist|ETF
+IE00B3VSSL01||Invesco Markets PLC Invesco Technolog S&P US Sector Ucit|ETF
+IE00B3YC1100||Invesco Industr S&P US SEL SEC|ETF
+IE00B5MJYB88||Invesco STOXX Europe 600 Optimised Telecommunications|ETF
+IE00B5MJYX09||Invesco European Industrials Sector|ETF
+IE00B5MTWZ80||Invesco European Technology Sector|ETF
+IE00B5MTXJ97||Invesco European Insurance Sector|ETF
+IE00B5MTXK03||Invesco Stoxx Europe 600 Optimised Utilities|ETF
+IE00B5MTY077||Invesco European Chemicals Sector|ETF
+IE00B5MTY309||Invesco European Construction Sector|ETF
+IE00B6S2Z822||SPDR(r) S&P UK Dividend Aristocrats - SPYG|ETF
+IE00B6YX5K17||SSgA SPDR EUROPE I PLC - SPDR Bloomberg 1 - 5 Year Gilt|ETF
+IE00BD8D5G25||Invesco PIMCO Euro Short-Term High Yield Corp Bond Index Acc|ETF
+IE00BDF12W49||WisdomTree Emerging Markets High Dividend - Acc|ETF
+IE00BF4G6Z54||JPMorgan Global Emerging Markets Research Enhanced Index Equity Active|ETF
+IE00BG0J4B71||iShares Broad EUR High Yield Corp Bond|ETF
+IE00BJXT3B87||UBS (IE) MSCI USA Socially Responsible (USD) A-dis|ETF
+IE00BKBF6616||iShares Core MSCI EMU USD Hedged Acc|ETF
+IE00BKF09C98||iShares $ High Yield Corp Bond ESG SRI USD Dist|ETF
+IE00BMVB5L14||Vanguard LifeStrategy 20% Equity EUR Dis|ETF
+IE00BN940Z87||UBS Cmci Commodity Carry Ex-Agriculture SF|ETF
+IE00BP46NG52||SPDR ICE BofA 0-5 Year EM USD Government Bond Dist|ETF
 IE00BTN1Y115||Medtronic
-IE00BVXC4854||Wisdom Tree Japan Equity ETF
+IE00BVXC4854||Wisdom Tree Japan Equity|ETF
 IE00BWY4ZF18||Cairn Homes
-IE00BYZNF849||Xtrackers Global Infrastructure ESG ETF
+IE00BYZNF849||Xtrackers Global Infrastructure ESG|ETF
 IT0001402269||Risanamento
 IT0005187460||B.F.
 IT0005312027||Equita Group
 IT0005713232||Gens Aurea
-LU0950669845||UBS MSCI EMU Value ETF ETFS
-LU1407893301||Amundi UK Government Inflation-Linked Bond ETF Dist
-LU1646360542||Amundi MSCI Japan SRI Climate Paris Aligned ETF
-LU1681041544||Amundi MSCI Europe Small Cap ESG Broad Transition ETF Acc
-LU1681044993||Amundi MSCI Switzerland ETF - CHF Acc
-LU1691909508||Amundi Global Gender Equality ETF
-LU1720938841||UBS J.P. Morgan EM Multi-Factor Enhanced Local Currency Bond ETF USD dis
-LU2069380306||Ossiam Euro Government Bonds 3-5Y Carbon Reduction ETF
-LU2089238971||Amundi Prime Global Government Bond ETF
-LU2346257210||Amundi EUR HIGH YIELD CORPORATE BOND ESG ETF Acc
-LU2439735890||Amundi China CNY Bonds ETF DR
-LU2679277744||UmweltBank -ETF - Global ETFS
-LU2742533552||BNP Paribas Easy J.P. Morgan ESG EMU Government Bond IG 10+ Year ETF Dist
-LU2823896738||BNP Paribas Easy ESG Enhanced EUR Corp Bond December 2029 ETF
-LU2872292169||Amundi Lifecycle 2036 ETF - Acc
-LU2872292243||Amundi Lifecycle 2039 ETF - Acc
-LU2898088419||Ossiam Serenity Euro ETF 1C (EUR)
-LU2970735911||Amundi Core EUR High Yield Bond ETF
-LU2977997381||Amundi Core USD Corporate Bond ETF
-LU2993390843||BNP Paribas Easy S&P 500 II - ETF H EUR Cap
-LU3098954871||TEQ - General Artificial Intelligence EUR ETF Acc
-LU3104524593||Amundi S&P 400 US MID CAP ETF
-LU3138596492||Ossiam Euro Government Bonds 7-10Y - ETF 1C (EUR)
-LU3173209654||BNP Paribas Easy MSCI World II ETF EUR Capitalisation
-LU3215536486||BNP Paribas Easy MSCI EMU ETF Capitalisation
-LU3243907741||BNP Paribas Easy MSCI ACWI ETF EUR Capitalisation
-LU3257630437||BNP Paribas Easy MSCI Emerging ETF
-LU3401048544||UmweltBank -ETF - Europe ETFS
+LU1407893301||Amundi UK Government Inflation-Linked Bond Dist|ETF
+LU1646360542||Amundi MSCI Japan SRI Climate Paris Aligned|ETF
+LU1681041544||Amundi MSCI Europe Small Cap ESG Broad Transition Acc|ETF
+LU1681044993||Amundi MSCI Switzerland - CHF Acc|ETF
+LU1691909508||Amundi Global Gender Equality|ETF
+LU1720938841||UBS J.P. Morgan EM Multi-Factor Enhanced Local Currency Bond USD dis|ETF
+LU2069380306||Ossiam Euro Government Bonds 3-5Y Carbon Reduction|ETF
+LU2089238971||Amundi Prime Global Government Bond|ETF
+LU2346257210||Amundi EUR HIGH YIELD CORPORATE BOND ESG Acc|ETF
+LU2439735890||Amundi China CNY Bonds DR|ETF
+LU2679277744||UmweltBank - - Global|ETF
+LU2742533552||BNP Paribas Easy J.P. Morgan ESG EMU Government Bond IG 10+ Year Dist|ETF
+LU2823896738||BNP Paribas Easy ESG Enhanced EUR Corp Bond December 2029|ETF
+LU2872292169||Amundi Lifecycle 2036 - Acc|ETF
+LU2872292243||Amundi Lifecycle 2039 - Acc|ETF
+LU2898088419||Ossiam Serenity Euro 1C (EUR)|ETF
+LU2970735911||Amundi Core EUR High Yield Bond|ETF
+LU2977997381||Amundi Core USD Corporate Bond|ETF
+LU2993390843||BNP Paribas Easy S&P 500 II - H EUR Cap|ETF
+LU3098954871||TEQ - General Artificial Intelligence EUR Acc|ETF
+LU3104524593||Amundi S&P 400 US MID CAP|ETF
+LU3138596492||Ossiam Euro Government Bonds 7-10Y - 1C (EUR)|ETF
+LU3173209654||BNP Paribas Easy MSCI World II EUR Capitalisation|ETF
+LU3215536486||BNP Paribas Easy MSCI EMU Capitalisation|ETF
+LU3243907741||BNP Paribas Easy MSCI ACWI EUR Capitalisation|ETF
+LU3257630437||BNP Paribas Easy MSCI Emerging|ETF
+LU3401048544||UmweltBank - - Europe|ETF
 MT0002400118||UIE
 NL0000238145||ad pepper media Intl
 NO0010762792||Instabank
@@ -3909,7 +3899,7 @@ PTFRV0AE0004||Ramada Investimentos E Industria
 PTIPR0AM0000||Impresa, SGPS
 PTSLB0AM0010||Benfica SAD
 SE0000567539||PION Group
-SE0000693293||Xact OMXS30 ESG ( ETF)
+SE0000693293||Xact OMXS30 ESG ( )|ETF
 SE0002480442||Zinzino
 SE0010323998||Balco Group
 SE0010547786||Besqab
@@ -3933,7 +3923,7 @@ BE0003696102||Accentis
 BE0974272040||Qrf
 BE0974314461||Belysse Group
 BE0974496284||Option
-BGROBET05176||Expat Romania BET ETF ETFS
+BGROBET05176||Expat Romania BET|ETF
 CH0210483332||Cie Financière Richemont
 CH0418792922||Sika
 DE0005088108||Baader Bank
@@ -3944,15 +3934,15 @@ DE0006286560||OVB Holding
 DE0006577109||NanoRepro
 DE0007830572||Daldrup & Soehne
 DE000A0JDBC7||Limes Schlosskliniken
-DE000A2QP398||iShares STOXX Europe 600 Technology ETF (DE) EUR Acc
+DE000A2QP398||iShares STOXX Europe 600 Technology (DE) EUR Acc|ETF
 DE000A42FR12||SMAG Mobile Antenna Masts
-DE000ETF7029||Amundi Multi-Asset Portfolio Defensive ETF Dist
-DE000ETF9074||Amundi MDAX ESG II ETF - EUR Dist
-DE000ETF9082||Amundi TecDAX ETF - EUR Dist
-DE000ETFL052||Deka STOXX Europe Strong Style Composite 40 ETF
-DE000ETFL300||Deka MSCI Japan ETF
-DE000ETFL565||Deka MSCI Europe Climate Change ESG CTB ETF
-DE000ETFL607||Deka Future Energy ESG ETF
+DE000ETF7029||Amundi Multi-Asset Portfolio Defensive Dist|ETF
+DE000ETF9074||Amundi MDAX ESG II - EUR Dist|ETF
+DE000ETF9082||Amundi TecDAX - EUR Dist|ETF
+DE000ETFL052||Deka STOXX Europe Strong Style Composite 40|ETF
+DE000ETFL300||Deka MSCI Japan|ETF
+DE000ETFL565||Deka MSCI Europe Climate Change ESG CTB|ETF
+DE000ETFL607||Deka Future Energy ESG|ETF
 DK0010258995||Agat Ejendomme
 DK0060014751||Harboes Bryggeri B
 ES0105376059||Arima Real Estate Socimi
@@ -3973,123 +3963,122 @@ FR0010263202||Paref
 FR0010490920||EuropaCorp
 FR0010528059||Streamwide
 FR0011051598||Amoeba
-FR0011869270||Amundi PEA S&P US Industrials Screened ETF - Acc
-FR0011869312||Amundi PEA Asie Pacifique (MSCI AC Asia Pacific Ex Japan) ETF Acc
+FR0011869270||Amundi PEA S&P US Industrials Screened - Acc|ETF
+FR0011869312||Amundi PEA Asie Pacifique (MSCI AC Asia Pacific Ex Japan) Acc|ETF
 FR0012819381||Groupe Guillin
 FR0013286259||THX Pharma
-FR0013411980||Amundi PEA Japon (TOPIX) ETF EUR Acc
-FR0013412293||Amundi PEA S&P 500 Screened ETF - EUR Hedged Acc
+FR0013411980||Amundi PEA Japon (TOPIX) EUR Acc|ETF
+FR0013412293||Amundi PEA S&P 500 Screened - EUR Hedged Acc|ETF
 FR001400OLP5||Biophytis
-FR001400ZGP1||Amundi EURO STOXX 50 II ETF S - Acc
+FR001400ZGP1||Amundi EURO STOXX 50 II S - Acc|ETF
 GB0002875804||British American Tobacco
 GB0007980591||BP
 GB00BM8PJY71||NatWest Group
-IE00004S2680||Vanguard EUR Eurozone Government 1-3 Year Bond ETF EUR Accumulating
-IE00008UMP12||iShares U.S. Equity High Income Active ETF EUR Hedged Acc
-IE0000BQ75C2||iShares $ Short Duration High Yield Corp Bond ETF Dist EUR-Hedged
-IE0000J0F3C5||JPMorgan ETFs (Ireland) ICAV - USD IG Corporate Bond Active ETF
-IE0000XTDDA8||Global X Artificial Intelligence ETF
-IE0001O9L5K4||ODDO BHF Global Equity Active ETF
-IE0001ZFMLN7||iSh NASDAQ 100 Swap ETF USD Acc
-IE0002H3JQ66||SPDR Bloomberg 1-5 Year U.S. Corporate Bond ETF Acc
-IE0003HUCA83||Vanguard Global Government Bond ETF EUR Hedged Distributing
-IE0003ZXNJY5||iShares Global Timber and Forestry ETF USD Acc
-IE00053HJRU7||AXA IM Euro Credit PAB ETF - EUR Dist
-IE0005CH3U28||JPM Active US Growth ETF - USD acc
-IE000650M1V4||Vanguard Russell Mid-Cap Acc ETF
-IE0006GNB732||Xtrackers EUR High Yield Corporate Bond SRI PAB ETF
-IE0006MM8VN6||JPM Active Global Aggregate Bond ETF - USD acc
-IE0006YM7D84||Xtrackers USD High Yield Corporate Bond Screened ETF
-IE0008EKJPN4||CoinShares Bitcoin Mining ETF - USD Acc
-IE0009QS7W62||iShares MSCI World Health Care Sector ETF USD Acc
-IE000AD2AYN2||iShares iBonds Dec 2036 Term € Corp ETF EUR Acc
-IE000AFVKJZ0||Vanguard EUR Cash ETF EUR Dist
-IE000AGCIYE6||JPM Global Aggregate Bond Active ETF - EUR Hedged dist
-IE000AIFGRB9||Invesco S&P World Energy Targeted & Screened ETF
-IE000ASNLWH9||Nordea Betaplus Enhanced Global Sustainable Equity ETF
-IE000BZFW5H7||JPM Active US Equity ETF - EUR Hedged acc
-IE000BZXJJ24||iShares iBonds Dec 2030 Term $ Corp ETF USD Dist
-IE000CFH1JX2||iShares Global Water ETF USD Acc
-IE000CQQ22C8||JPM Active US Value ETF - EUR Hedged acc
-IE000CVOSY02||Franklin FTSE Developed World ETF
-IE000DVHJV46||Xtrackers S&P 500 Market Leaders ETF
-IE000EBPC0Z7||Franklin MSCI China Paris Aligned Climate ETF
-IE000EDRD2Z8||Amundi EUR Ultra Short-Term Bond Active ETF
-IE000FRX67F3||Goldman Sachs Global Government Bond Active ETF
-IE000FVQW7E7||Invesco Global Corporate Bond ESG Climate Transition ETF
-IE000G8WOLX8||SPDR S&P 400 U.S. Mid Cap EUR Hdg ETF Dist
-IE000GB2EQ90||Invesco BulletShares 2030 USD Corporate Bond ETF
-IE000GTBEXG4||Vanguard Russell 2000 Acc ETF
-IE000GZD8ME7||Goldman Sachs Emerging Markets Green and Social Bond Active ETF
-IE000HARFTG3||Vanguard EUR Eurozone Government 1-3 Year Bond ETF EUR Distributing
-IE000HDEYKM3||Fidelity EUR HY Corp Bond Research Enhanced PAB ETF
-IE000HH3SU50||iShares MSCI Europe Paris-Aligned Climate ETF EUR Dist
-IE000HIVDLU1||Morgan Stanley AI & Tech Diffusion ETF
-IE000HYFO765||Goldman Sachs Alpha Enhanced US Equity Active ETF
-IE000IVQPCG4||Ossiam Bloomberg World PAB ETF 1A (EUR)
-IE000J7AY5Y3||Vanguard Russell 1000 Growth Acc ETF
-IE000JBZXFH0||Pictet AI Enhanced World Equity ETF - Class USD Acc
-IE000K5F6EL4||First Trust Rising Dividend Achievers ETF
-IE000KCKFHE8||Amundi Ftse ALL World Gdp-Weighted ETF
-IE000KD0BZ68||Xtrackers MSCI Genomic Healthcare Innovation ETF
-IE000L0X6L81||Goldman Sachs Global Green Bond ETF
-IE000L4EH2K5||Invesco S&P World Health Care ESG ETF
-IE000LEIJUY9||Amundi S&P ALL World High Dividend Yield ETF
-IE000LH4DDC2||Janus Henderson Fallen Angels Bond ESG Active Core ETF
-IE000LVB7GJ9||Boreas S&P Absolute Luxury ETF
-IE000M5KXSP3||Trading Central Quant US 50 Equity ETF
-IE000MYCJA42||Amundi MSCI North America ESG Broad Transition ETF Acc
-IE000NA8E2W0||LG DL CB SCR.ETF Eohaetf
-IE000NFL4BX4||Defiance Mag7 ETF
-IE000O6GI299||Goldman Sachs EUR Investment Grade Corporate Bond Active ETF
-IE000OHHIBC6||iShares Core MSCI World ETF USD Dist
-IE000P0FL8E3||First Trust Vest U.S. Equity Moderate Buffer ETF - May
-IE000Q4J3CW6||Vanguard FTSE Eurozone EUR Acc ETF
-IE000SDFJUU0||Avantis Europe Equity ETF
-IE000T62NEO6||Avantis Pacific Equity ETF
-IE000TL3PL69||Xtrackers MSCI World Momentum ESG ETF
-IE000TYGG0N6||Fidelity Global Equity Research Enhanced PAB ETF - Acc
-IE000TZ4SIN6||Invesco Global Enhanced Equity ETF Acc
-IE000U7LIXH5||Invesco EUR AAA CLO ETF Dist
-IE000US24HF4||Vanguard Russell 1000 US Value ETF
-IE000UZO4IC7||Goldman Sachs Emerging Markets Hard Currency Bond Active ETF
-IE000UZZ5SU2||JPM Active US Growth ETF - EUR Hedged acc
-IE000V93BNU0||Invesco MSCI World ESG Climate Paris Aligned ETF
-IE000WAKWCV7||JPMorgan ETFs (Ireland) ICAV - EUR IG Corporate Bond Active ETF
-IE000WLR06P0||iShares iBonds Dec 2035 Term € Corp ETF EUR Dist
-IE000WYTQSF9||INQQ India Internet ETF
-IE000Y3FZEN4||Janus Henderson Global Research-Engineered Equity Active Core ETF
-IE000YK1TO74||JPM Global High Yield Corporate Bond Multi-Factor Active ETF - EUR Hedged dist
-IE000ZOKLHY7||Franklin Future of Food ETF
-IE00B3F81K65||iShares Global Govt Bond ETF
-IE00B3XM3R14||Invesco Mater S&P US SEL SEC ETF
-IE00B435BG20||Invesco CON STA S&P US SEL SEC ETF
-IE00B435CG94||Invesco Energy S&P US SEL Sect ETF
-IE00B53H0131||UBS CMCI Composite SF ETF USD acc
-IE00B67B7N93||PIMCO US Dollar Short Maturity ETF
-IE00B6YX5H87||SPDR Bloomberg SASB 0-3 Year Euro Corporate ESG ETF
-IE00B979GK47||SPDR S&P U.S. Dividend Aristocrats EUR Hdg ETF Dist
-IE00B99FL386||SSgA SPDR ETFs EUROPE I PLC - SPDR Bloomberg Barclays 0-5 Year US High Yield Bond ETF
-IE00BCLWRB83||iShares $ Corporate Bond Interest Rate Hedged ETF
-IE00BD34DK07||UBS Core S&P 500 ETF ETFS
-IE00BD5HBS12||First Trust FactorFX ETF ETFS
-IE00BDR55927||UBS (Irl) ETF plc - MSCI ACWI Socially Responsible ETF
-IE00BF8HV600||PIMCO Advantage US Short-Term High Yield Corporate Bond ETF EUR Hdg Inc
-IE00BFMXYY33||Vanguard FTSE Japan ETF ETFS
-IE00BH04FZ00||Vanguard EUR Corporate 1-3 Year Bond ETF EUR Accumulating
-IE00BJK9H753||BetaBuilders US Equity ETF USD Acc
-IE00BJL36X53||SPDR ICE BofAML 0-5 Year EM USD Government Bond EUR Hdg ETF Acc
-IE00BJLKK341||iShares MSCI EMU SRI ETF EUR Acc
-IE00BJQTJ848||Harbor Health Care ETF
-IE00BKKCKJ46||JPM Global HY Corp Bd Mlt-Factor Active ETF USD acc
-IE00BKPSFD61||iShares China CNY Bond ETF USD Acc
-IE00BKT6BH25||iShares Eur Corp Bond ex-Financials 1-5yr ETF EUR Acc
-IE00BL58LJ19||Xtrackers ESG USD Corporate Bond SRI PAB ETF 1C
-IE00BLRPRD67||L&G USD Corporate Bond Screened ETF
-IE00BMC5DV85||UBS CMCI Commodity Carry SF ETF
-IE00BVGC6645||Invesco JPX-Nikkei 400 EUR Hedged ETF
-IE00BYTRR756||State Street SPDR MSCI World Consumer Staples ETF
-IE00BYXPXK00||iShares Edge MSCI World Multifactor ETF
+IE00004S2680||Vanguard EUR Eurozone Government 1-3 Year Bond EUR Accumulating|ETF
+IE00008UMP12||iShares U.S. Equity High Income Active EUR Hedged Acc|ETF
+IE0000BQ75C2||iShares $ Short Duration High Yield Corp Bond Dist EUR-Hedged|ETF
+IE0000J0F3C5||JPMorgan (Ireland) ICAV - USD IG Corporate Bond Active|ETF
+IE0000XTDDA8||Global X Artificial Intelligence|ETF
+IE0001O9L5K4||ODDO BHF Global Equity Active|ETF
+IE0001ZFMLN7||iSh NASDAQ 100 Swap USD Acc|ETF
+IE0002H3JQ66||SPDR Bloomberg 1-5 Year U.S. Corporate Bond Acc|ETF
+IE0003HUCA83||Vanguard Global Government Bond EUR Hedged Distributing|ETF
+IE0003ZXNJY5||iShares Global Timber and Forestry USD Acc|ETF
+IE00053HJRU7||AXA IM Euro Credit PAB - EUR Dist|ETF
+IE0005CH3U28||JPM Active US Growth - USD acc|ETF
+IE000650M1V4||Vanguard Russell Mid-Cap Acc|ETF
+IE0006GNB732||Xtrackers EUR High Yield Corporate Bond SRI PAB|ETF
+IE0006MM8VN6||JPM Active Global Aggregate Bond - USD acc|ETF
+IE0006YM7D84||Xtrackers USD High Yield Corporate Bond Screened|ETF
+IE0008EKJPN4||CoinShares Bitcoin Mining - USD Acc|ETF
+IE0009QS7W62||iShares MSCI World Health Care Sector USD Acc|ETF
+IE000AD2AYN2||iShares iBonds Dec 2036 Term € Corp EUR Acc|ETF
+IE000AFVKJZ0||Vanguard EUR Cash EUR Dist|ETF
+IE000AGCIYE6||JPM Global Aggregate Bond Active - EUR Hedged dist|ETF
+IE000AIFGRB9||Invesco S&P World Energy Targeted & Screened|ETF
+IE000ASNLWH9||Nordea Betaplus Enhanced Global Sustainable Equity|ETF
+IE000BZFW5H7||JPM Active US Equity - EUR Hedged acc|ETF
+IE000BZXJJ24||iShares iBonds Dec 2030 Term $ Corp USD Dist|ETF
+IE000CFH1JX2||iShares Global Water USD Acc|ETF
+IE000CQQ22C8||JPM Active US Value - EUR Hedged acc|ETF
+IE000CVOSY02||Franklin FTSE Developed World|ETF
+IE000DVHJV46||Xtrackers S&P 500 Market Leaders|ETF
+IE000EBPC0Z7||Franklin MSCI China Paris Aligned Climate|ETF
+IE000EDRD2Z8||Amundi EUR Ultra Short-Term Bond Active|ETF
+IE000FRX67F3||Goldman Sachs Global Government Bond Active|ETF
+IE000FVQW7E7||Invesco Global Corporate Bond ESG Climate Transition|ETF
+IE000G8WOLX8||SPDR S&P 400 U.S. Mid Cap EUR Hdg Dist|ETF
+IE000GB2EQ90||Invesco BulletShares 2030 USD Corporate Bond|ETF
+IE000GTBEXG4||Vanguard Russell 2000 Acc|ETF
+IE000GZD8ME7||Goldman Sachs Emerging Markets Green and Social Bond Active|ETF
+IE000HARFTG3||Vanguard EUR Eurozone Government 1-3 Year Bond EUR Distributing|ETF
+IE000HDEYKM3||Fidelity EUR HY Corp Bond Research Enhanced PAB|ETF
+IE000HH3SU50||iShares MSCI Europe Paris-Aligned Climate EUR Dist|ETF
+IE000HIVDLU1||Morgan Stanley AI & Tech Diffusion|ETF
+IE000HYFO765||Goldman Sachs Alpha Enhanced US Equity Active|ETF
+IE000IVQPCG4||Ossiam Bloomberg World PAB 1A (EUR)|ETF
+IE000J7AY5Y3||Vanguard Russell 1000 Growth Acc|ETF
+IE000JBZXFH0||Pictet AI Enhanced World Equity - Class USD Acc|ETF
+IE000K5F6EL4||First Trust Rising Dividend Achievers|ETF
+IE000KCKFHE8||Amundi Ftse ALL World Gdp-Weighted|ETF
+IE000KD0BZ68||Xtrackers MSCI Genomic Healthcare Innovation|ETF
+IE000L0X6L81||Goldman Sachs Global Green Bond|ETF
+IE000L4EH2K5||Invesco S&P World Health Care ESG|ETF
+IE000LEIJUY9||Amundi S&P ALL World High Dividend Yield|ETF
+IE000LH4DDC2||Janus Henderson Fallen Angels Bond ESG Active Core|ETF
+IE000LVB7GJ9||Boreas S&P Absolute Luxury|ETF
+IE000M5KXSP3||Trading Central Quant US 50 Equity|ETF
+IE000MYCJA42||Amundi MSCI North America ESG Broad Transition Acc|ETF
+IE000NA8E2W0||LG DL CB SCR. Eohaetf|ETF
+IE000NFL4BX4||Defiance Mag7|ETF
+IE000O6GI299||Goldman Sachs EUR Investment Grade Corporate Bond Active|ETF
+IE000OHHIBC6||iShares Core MSCI World USD Dist|ETF
+IE000P0FL8E3||First Trust Vest U.S. Equity Moderate Buffer - May|ETF
+IE000Q4J3CW6||Vanguard FTSE Eurozone EUR Acc|ETF
+IE000SDFJUU0||Avantis Europe Equity|ETF
+IE000T62NEO6||Avantis Pacific Equity|ETF
+IE000TL3PL69||Xtrackers MSCI World Momentum ESG|ETF
+IE000TYGG0N6||Fidelity Global Equity Research Enhanced PAB - Acc|ETF
+IE000TZ4SIN6||Invesco Global Enhanced Equity Acc|ETF
+IE000U7LIXH5||Invesco EUR AAA CLO Dist|ETF
+IE000US24HF4||Vanguard Russell 1000 US Value|ETF
+IE000UZO4IC7||Goldman Sachs Emerging Markets Hard Currency Bond Active|ETF
+IE000UZZ5SU2||JPM Active US Growth - EUR Hedged acc|ETF
+IE000V93BNU0||Invesco MSCI World ESG Climate Paris Aligned|ETF
+IE000WAKWCV7||JPMorgan (Ireland) ICAV - EUR IG Corporate Bond Active|ETF
+IE000WLR06P0||iShares iBonds Dec 2035 Term € Corp EUR Dist|ETF
+IE000WYTQSF9||INQQ India Internet|ETF
+IE000Y3FZEN4||Janus Henderson Global Research-Engineered Equity Active Core|ETF
+IE000YK1TO74||JPM Global High Yield Corporate Bond Multi-Factor Active - EUR Hedged dist|ETF
+IE000ZOKLHY7||Franklin Future of Food|ETF
+IE00B3F81K65||iShares Global Govt Bond|ETF
+IE00B3XM3R14||Invesco Mater S&P US SEL SEC|ETF
+IE00B435BG20||Invesco CON STA S&P US SEL SEC|ETF
+IE00B435CG94||Invesco Energy S&P US SEL Sect|ETF
+IE00B53H0131||UBS CMCI Composite SF USD acc|ETF
+IE00B67B7N93||PIMCO US Dollar Short Maturity|ETF
+IE00B6YX5H87||SPDR Bloomberg SASB 0-3 Year Euro Corporate ESG|ETF
+IE00B979GK47||SPDR S&P U.S. Dividend Aristocrats EUR Hdg Dist|ETF
+IE00B99FL386||SSgA SPDR EUROPE I PLC - SPDR Bloomberg Barclays 0-5 Year US High Yield Bond|ETF
+IE00BCLWRB83||iShares $ Corporate Bond Interest Rate Hedged|ETF
+IE00BD34DK07||UBS Core S&P 500|ETF
+IE00BD5HBS12||First Trust FactorFX|ETF
+IE00BDR55927||UBS (Irl) plc - MSCI ACWI Socially Responsible|ETF
+IE00BF8HV600||PIMCO Advantage US Short-Term High Yield Corporate Bond EUR Hdg Inc|ETF
+IE00BH04FZ00||Vanguard EUR Corporate 1-3 Year Bond EUR Accumulating|ETF
+IE00BJK9H753||BetaBuilders US Equity USD Acc|ETF
+IE00BJL36X53||SPDR ICE BofAML 0-5 Year EM USD Government Bond EUR Hdg Acc|ETF
+IE00BJLKK341||iShares MSCI EMU SRI EUR Acc|ETF
+IE00BJQTJ848||Harbor Health Care|ETF
+IE00BKKCKJ46||JPM Global HY Corp Bd Mlt-Factor Active USD acc|ETF
+IE00BKPSFD61||iShares China CNY Bond USD Acc|ETF
+IE00BKT6BH25||iShares Eur Corp Bond ex-Financials 1-5yr EUR Acc|ETF
+IE00BL58LJ19||Xtrackers ESG USD Corporate Bond SRI PAB 1C|ETF
+IE00BLRPRD67||L&G USD Corporate Bond Screened|ETF
+IE00BMC5DV85||UBS CMCI Commodity Carry SF|ETF
+IE00BVGC6645||Invesco JPX-Nikkei 400 EUR Hedged|ETF
+IE00BYTRR756||SPDR MSCI World Consumer Staples|ETF
+IE00BYXPXK00||iShares Edge MSCI World Multifactor|ETF
 IS0000000040||Embla Medical hf
 IT0005117848||Class Editori
 IT0005412504||Cy4gate
@@ -4098,27 +4087,26 @@ IT0005543480||Dexelance
 IT0005577868||OPS Italia
 IT0005595423||Sys Dat
 IT0005654683||Fidia
-LU0292104030||Xtrackers MSCI Europe Communication Services ESG Screened ETF
-LU0292106084||Xtrackers Stoxx Europe 600 Industrial Goods Swap ETF
-LU0950668524||UBS Core MSCI Europe ETF
-LU1215461085||UBS BBG MSCI US Liquid Corp Sustainable ETF USD dis
-LU1525418726||Amundi Global Corporate Bond 1-5Y ESG - ETF DR C
-LU1598691217||Amundi Ita BTP Govmnt Bnd 10Y ETF
-LU1603795458||IndexIQ Factors Sustainable Europe Equity ETF
-LU1708330318||Amundi Core Global Aggregate Bond ETF EUR Hedged Acc
-LU1852211215||UBS ETF Sustainable Dev Bank Bs ETF(USD)Adis
-LU1971906984||UBS ETF (LU) EURO STOXX 50 ESG ETF (EUR) A-acc
-LU2158769930||XT.II-JPM Emlgb ETF 1DDLD
-LU2343997487||Amundi MSCI China ESG Selection - ETF DR C
-LU2365458145||BNP Paribas Easy ECPI Global ESG Hydrogen Economy ETF
-LU2365458814||BNP Paribas Easy JPM ESG Green Social & Sustainability IG EUR Bond ETF - EUR Acc
-LU2439113387||Amundi Index Euro AGG SRI ETF DR - EUR Dist
-LU2662649412||Xtrackers II US Treasuries 10+ ETF
-LU2673522830||Xtrackers II Target Maturity Sept 2027 Corporate Bond ETF Acc 1C
-LU2859297330||Xtrackers World Small CAP Green Tech Innovators ETF
-LU2976320437||YIS 1-3 Year EMU Government Bond ETF EUR
-LU3053352152||YIS US Government Bond ETF EUR Hedged
-LU3178805456||Amundi EUR Cash Active ETF Acc
+LU0292104030||Xtrackers MSCI Europe Communication Services ESG Screened|ETF
+LU0292106084||Xtrackers Stoxx Europe 600 Industrial Goods Swap|ETF
+LU1215461085||UBS BBG MSCI US Liquid Corp Sustainable USD dis|ETF
+LU1525418726||Amundi Global Corporate Bond 1-5Y ESG - DR C|ETF
+LU1598691217||Amundi Ita BTP Govmnt Bnd 10Y|ETF
+LU1603795458||IndexIQ Factors Sustainable Europe Equity|ETF
+LU1708330318||Amundi Core Global Aggregate Bond EUR Hedged Acc|ETF
+LU1852211215||UBS Sustainable Dev Bank Bs (USD)Adis|ETF
+LU1971906984||UBS (LU) EURO STOXX 50 ESG (EUR) A-acc|ETF
+LU2158769930||XT.II-JPM Emlgb 1DDLD|ETF
+LU2343997487||Amundi MSCI China ESG Selection - DR C|ETF
+LU2365458145||BNP Paribas Easy ECPI Global ESG Hydrogen Economy|ETF
+LU2365458814||BNP Paribas Easy JPM ESG Green Social & Sustainability IG EUR Bond - EUR Acc|ETF
+LU2439113387||Amundi Index Euro AGG SRI DR - EUR Dist|ETF
+LU2662649412||Xtrackers II US Treasuries 10+|ETF
+LU2673522830||Xtrackers II Target Maturity Sept 2027 Corporate Bond Acc 1C|ETF
+LU2859297330||Xtrackers World Small CAP Green Tech Innovators|ETF
+LU2976320437||YIS 1-3 Year EMU Government Bond EUR|ETF
+LU3053352152||YIS US Government Bond EUR Hedged|ETF
+LU3178805456||Amundi EUR Cash Active Acc|ETF
 NL0000345627||Ease2pay
 NL0009538784||NXP Semiconductors
 NL0010661864||Value 8
@@ -4130,7 +4118,7 @@ SE0000107724||KABE Group AB ser. B
 SE0000118952||NCC AB ser. A
 SE0000236382||Concejo
 SE0000950982||SinterCast
-SE0001710914||XACT Norden ( ETF)
+SE0001710914||XACT Norden ( )|ETF
 SE0002402701||Ework Group
 SE0004635878||Sagax AB A
 SE0005308541||SaltX Technology Holding
@@ -4187,10 +4175,9 @@ DE000A0MSN11||Nynomic
 DE000A12UPJ7||Vanea
 DE000A13SUL5||DEFAMA Deutsche Fachmarkt
 DE000A2GS609||Smartbroker Holding
-DE000A2QP323||iShares TecDAX ETF DE ETFS
-DE000ETF7037||Amundi Multi-Asset Portfolio Offensive ETF - EUR Dist
-DE000ETFL318||Deka MSCI Japan Climate Change ESG CTB ETF
-DE000ETFL532||Deka Euro Corporates 0-3 Liquid ETF
+DE000ETF7037||Amundi Multi-Asset Portfolio Offensive - EUR Dist|ETF
+DE000ETFL318||Deka MSCI Japan Climate Change ESG CTB|ETF
+DE000ETFL532||Deka Euro Corporates 0-3 Liquid|ETF
 DK0010271584||Cemat
 DK0010295922||Skjern Bank
 DK0011048619||BioPorto
@@ -4206,136 +4193,134 @@ FI0009008080||Aspocomp Group
 FI0009900237||Kesla Oyj A
 FI4000064332||NoHo Partners
 FI4000592159||Posti Group
-FR0010446658||Amundi FTSE MIB Daily (2x) Leveraged ETF
-FR0010446666||Amundi FTSE MIB Dly -2X Inv ETF-A
-FR0011871078||Amundi PEA Chine (MSCI China) Screened ETF
+FR0010446658||Amundi FTSE MIB Daily (2x) Leveraged|ETF
+FR0010446666||Amundi FTSE MIB Dly -2X Inv -A|ETF
+FR0011871078||Amundi PEA Chine (MSCI China) Screened|ETF
 FR0013252186||PLAST.VAL Loire
 FR0013451044||Hoffmann
-FR0014002IH8||Melanion Bitcoin Equities ETF
-FR001400KE06||Amundi PEA S&P US Consumer Staples Screened ETF - Acc
-FR001400SDI8||Amuetfsmeaimxpar ETF
+FR0014002IH8||Melanion Bitcoin Equities|ETF
+FR001400KE06||Amundi PEA S&P US Consumer Staples Screened - Acc|ETF
+FR001400SDI8||Amuetfsmeaimxpar|ETF
 FR001400SU99||Moncey (FIN.)
 GB0004544929||Imperial Brands
 GB0031348658||Barclays
 HU0000089867||Pannergy
-IE0000BNORX6||JPM Europe Equity Premium Income Active ETF - EUR acc
-IE0000TZZ2B2||Invesco S&P 500 Equal Weight Swap ETF
-IE0000VITHT2||iShares iBonds DEC 2028 Term USD Corp ETF
-IE0001DKJVC2||Amundi MSCI World Minimum Volatility Advanced ETF
-IE0001R850E1||First Trust SMID Rising Dividend Achievers ETF
-IE0002U1PIC8||Schroder Global Investment Grade Corporate Bond Active ETF
-IE0002VEN3U3||iShares MSCI World Swap ETF
-IE00032YLFR3||BNP Paribas Easy Alpha Enhanced US ETF
-IE000389GTC0||HSBC Global Funds ICAV - Global Sustainable Government Bond ETF C H EUR
-IE0003LX7GI0||Global X NYSE 100 ETF
-IE00049LEBV0||iShares iBonds Dec 2032 Term $ Corp ETF USD Dist
-IE0004J6PFL7||iShares Core UK Gilts ETF USD Hedged Dist
-IE0004TFW0R5||Amundi MSCI USA ESG Leaders Extra ETF - EUR Hedged Acc
-IE0004VOU3Y2||Goldman Sachs Alpha Enhanced World EX USA Equity Active ETF
-IE0004W4ZVJ5||Amundi JP Morgan INR India Government Bond ETF
-IE00060Z4AE1||Nordea Betaplus Enhanced Global Developed Sustainable Equity ETF
-IE00066L6LB9||AXA IM Emerging Markets Credit PAB ETF USD Dist.
-IE0006FAD976||Franklin S&P 500 Screened ETF
-IE0006FFX5U1||Xtrackers MSCI Innovation ETF
-IE0006PTRUI8||iShares MSCI EMU Climate Transition Aware ETF
-IE00070SLDT6||Global X U.S. Electrification ETF
-IE0007ILCZU4||JPM Active US Equity ETF - USD dist
-IE0007UPSEA3||iShares iBonds DEC 2026 Term USD Corp ETF
-IE0007Z28IJ7||WisdomTree Tech Megatrends ETF - USD Acc
-IE0008119MO8||Hsbc S&P India Tech ETF
-IE00082967W7||Franklin US Income Equity Focus ETF
-IE0008RSSHT4||Saba Capital Investment Trusts ETF
-IE00093SKUY4||iShares US Aggregate Bond ETF
-IE0009EGAHL0||Invesco US Enhanced Equity ETF
-IE0009OCO2W4||JPM Global Equity Active ETF - USD acc
-IE000A0RC215||Invesco BulletShares 2028 USD Corporate Bond ETF
-IE000A7N3IV0||JPM All Country Research Enhanced Index Equity Active ETF - USD acc
-IE000ANHU3J3||JPM Global Emerging Markets Research Enhanced Index Equity SRI Paris Aligned Active ETF - USD acc
-IE000ATRYEA4||iShares MSCI USA SRI ETF ETFS
-IE000AY2ERH5||iShares US Large Cap Moderate Buffer Mar ETF USD Acc
-IE000AZ2HZ31||UBS MSCI World Small Cap ETF USD acc
-IE000AZOUN82||Franklin MSCI World Catholic Principles ETF
-IE000BS9KP42||JPM Emerging Markets Local Currency Bond Active ETF - USD dist
-IE000CCQKON9||Janus Henderson EUR Short Duration Income Active Core ETF
-IE000CYGD0V1||JPM Global Emerging Markets Research Enhanced Index Equity SRI Paris Aligned Active ETF - USD dist
-IE000CYTPBT0||Invesco Bloomberg Commodity Carbon Tilted ETF
-IE000DTA2ZH9||JPM Active US Value ETF - USD dist
-IE000EZK03S4||T Rowe Price Integrated Global Equity ETF
-IE000F04HGE5||Xtrackers Floating Rate Notes Active ETF
-IE000FO1A5D1||Xtrackers S&P 500 Equal Weight Swap ETF
-IE000FYTRRJ6||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active ETF - USD dist
-IE000GBYNAU4||AXA IM US Treasury 25+ Year ETF USD Acc
-IE000GDU4WA8||Jupiter Global Government Bond Active ETF - Acc
-IE000GLK5WA7||VanEck Agribusiness ETF
-IE000GU6MFI0||Vanguard US Treasury 1-3 Year Bond ETF
-IE000H22E3N8||iShares Core GBP Corp Bond ETF
-IE000I1Q42S9||iShares iBonds Dec 2027 Term $ Corp ETF
-IE000IAPH329||AXA IM US High Yield Opportunities ETF USD Acc
-IE000IEOQSJ3||JPM EUR High Yield Bond Active ETF - EUR acc
-IE000INTB8Q8||iShares US Large Cap Max Buffer Mar ETF USD Acc
-IE000JIPY1U8||JPM Nasdaq Hedged Equity Laddered Overlay Active ETF - USD acc
-IE000JKWOG61||Franklin Putnam Focused US Research ETF
-IE000KLC2EN9||WisdomTree Global Defence ETF - USD Acc
-IE000L2IS494||Xtrackers MSCI Global SDGs Social Fairness Contributors ETF
-IE000LOSV2D0||Xtrackers USA Biodiversity Focus SRI ETF
-IE000MMDB5G8||Schroder Japan Equity Active ETF
-IE000MVWFDH1||JPM Strategic Allocation Growth Active ETF - EUR acc
-IE000O8MVTJ6||Global X Responsible Gold Miners ETF
-IE000OQGOX00||Fundstrat Granny Shots U.S. Large Cap ETF - Accumulating
-IE000PDUVTF3||Xtrackers MSCI USA Swap II ETF
-IE000PKN5N58||Invesco USD AAA CLO ETF Dist
-IE000PPEL1I4||Investlinx Balanced Income ETF
-IE000PTMIE90||Europe Infra Builders ETF EUR Acc
-IE000PY7F8J9||RIZE USA Environmental Impact ETF
-IE000QOU09J7||iShares China Large Cap UCT ETF USD Acc
-IE000QVYFUT7||Xtrackers India Government Bond ETF
-IE000R3K9FF7||iShares MSCI World CTB Enhanced ESG ETF
-IE000RITWOD4||Goldman Sachs Alpha Enhanced Europe Equity Active ETF
-IE000S0JMIY6||Invesco All Country World Enhanced Equity ETF
-IE000SDZFVP4||Seraphim New Space ETF
-IE000T8QD852||YieldMax Semiconductor Option Income ETF
-IE000TGCBXG8||JPM Emerging Market Local Currency Bond Active ETF - USD acc
-IE000TIZ5AP4||First Trust Indxx Europe Infrastructure ETF
-IE000TMA3NX9||HSBC MSCI CHINA ROBOTICS ETF USD Acc
-IE000TS4B6Y3||VanEck China Semiconductor ETF
-IE000TWAN2K7||JPM Strategic Allocation Moderate Active ETF - EUR acc
-IE000TZT8TI0||Xtrackers Emerging Markets Net Zero Pathway Paris Aligned ETF
-IE000U07IGB1||Invesco Emerging Markets Enhanced Equity ETF
-IE000UIPBPY3||Amundi Global Corporate Bond Active ETF
-IE000UP2BIZ9||Xtrackers S&P 500 ETF ETFS
-IE000V04SL39||Xtrackers MSCI USA High Dividend Yield ESG ETF
-IE000VAZZYM3||JPMorgan US Hedged Equity Laddered Overlay Active ETF
-IE000VDH1PG3||WisdomTree Space Economy ETF - USD Acc
-IE000W4A2Q38||Global X Space Tech ETF
-IE000WJWZK35||iShares GBP Corp Bond 0-5YR ETF
-IE000WP7CVZ7||Amundi S&P Global Materials ESG ETF DR – EUR D
-IE000XBYQE47||AM.ETF Cmsci 2DLA
-IE000XFUFRR4||Pictet AI Enhanced European Equity ETF - Class EUR Acc
-IE000XSFZL82||iShares Stoxx Europe 600 ETF
-IE000Y247W99||iShares iBonds Dec 2029 Term $ Corp ETF USD Dist
-IE000YASIPS3||AXA IM MSCI Europe Equity PAB ETF EUR Acc
-IE000YM4FP49||Trading Central Quant Global 50 Equity ETF
-IE000YS5XL05||Global X Stablecoin & Tokenisation ETF
-IE000Z4OBQK4||Franklin US Dividend Tilt ETF
-IE000ZAJ6XQ2||JPM India Research Enhanced Index Equity Active ETF USD acc
-IE00B3VWN518||iShares USD Treasury Bond 7-10yr ETF USD Acc
-IE00B3Z0X395||Hsbc MSCI Korea Capped ETF
-IE00B449XP68||Invesco CON DIS S&P US SEL SEC ETF
-IE00B7N3YW49||PIMCO Advantage US Short-Term High Yield Corporate Bond ETF USD Inc
-IE00B9MRJJ36||Xtrackers Germany Mittelstand & MidCap ETF
-IE00BF92J153||L&G Digital Payments ETF
-IE00BFWFPY67||SPDR Bloomberg Emerging Markets Local Bond Etf Class ACC
-IE00BFWXDX52||Franklin Liberty USD Investment Grade Corporate Bond ETF
-IE00BKPTXQ89||Alerian Midstream Energy Dividend ETF
-IE00BKWD3966||Invesco Euro Corporate Hybrid Bond ETF
-IE00BL6K8D99||iShares MSCI EMU Paris-Aligned Climate ETF EUR Acc
-IE00BM67HJ62||Xtrackers MSCI Emerging Markets ex China ETF
-IE00BMBKBZ46||iShares S&P 500 Health Care Sector ETF EUR Hedged Dist
-IE00BMP3HN93||UBS (IRL) ETF PLC - MSCI United Kingdom IMI Socially Responsible ETF (GBP) A-Dis
-IE00BMYDMB35||L&G APAC ex-Japan Quality Dividends ETF
-IE00BNC0MH93||UBS ETF (IE) MSCI Emerging Markets ex China Socially Responsible ETF (USD) A-acc
-IE00BYTH5602||SPDR Bloomberg SASB U.S. High Yield Corporate ESG EUR Hdg ETF Acc
-IE00BYTRR863||SS SPDR MSCI World Energy ETF
+IE0000BNORX6||JPM Europe Equity Premium Income Active - EUR acc|ETF
+IE0000TZZ2B2||Invesco S&P 500 Equal Weight Swap|ETF
+IE0000VITHT2||iShares iBonds DEC 2028 Term USD Corp|ETF
+IE0001DKJVC2||Amundi MSCI World Minimum Volatility Advanced|ETF
+IE0001R850E1||First Trust SMID Rising Dividend Achievers|ETF
+IE0002U1PIC8||Schroder Global Investment Grade Corporate Bond Active|ETF
+IE0002VEN3U3||iShares MSCI World Swap|ETF
+IE00032YLFR3||BNP Paribas Easy Alpha Enhanced US|ETF
+IE000389GTC0||HSBC Global Funds ICAV - Global Sustainable Government Bond C H EUR|ETF
+IE0003LX7GI0||Global X NYSE 100|ETF
+IE00049LEBV0||iShares iBonds Dec 2032 Term $ Corp USD Dist|ETF
+IE0004J6PFL7||iShares Core UK Gilts USD Hedged Dist|ETF
+IE0004TFW0R5||Amundi MSCI USA ESG Leaders Extra - EUR Hedged Acc|ETF
+IE0004VOU3Y2||Goldman Sachs Alpha Enhanced World EX USA Equity Active|ETF
+IE0004W4ZVJ5||Amundi JP Morgan INR India Government Bond|ETF
+IE00060Z4AE1||Nordea Betaplus Enhanced Global Developed Sustainable Equity|ETF
+IE00066L6LB9||AXA IM Emerging Markets Credit PAB USD Dist.|ETF
+IE0006FAD976||Franklin S&P 500 Screened|ETF
+IE0006FFX5U1||Xtrackers MSCI Innovation|ETF
+IE0006PTRUI8||iShares MSCI EMU Climate Transition Aware|ETF
+IE00070SLDT6||Global X U.S. Electrification|ETF
+IE0007ILCZU4||JPM Active US Equity - USD dist|ETF
+IE0007UPSEA3||iShares iBonds DEC 2026 Term USD Corp|ETF
+IE0007Z28IJ7||WisdomTree Tech Megatrends - USD Acc|ETF
+IE0008119MO8||Hsbc S&P India Tech|ETF
+IE00082967W7||Franklin US Income Equity Focus|ETF
+IE0008RSSHT4||Saba Capital Investment Trusts|ETF
+IE00093SKUY4||iShares US Aggregate Bond|ETF
+IE0009EGAHL0||Invesco US Enhanced Equity|ETF
+IE0009OCO2W4||JPM Global Equity Active - USD acc|ETF
+IE000A0RC215||Invesco BulletShares 2028 USD Corporate Bond|ETF
+IE000A7N3IV0||JPM All Country Research Enhanced Index Equity Active - USD acc|ETF
+IE000ANHU3J3||JPM Global Emerging Markets Research Enhanced Index Equity SRI Paris Aligned Active - USD acc|ETF
+IE000AY2ERH5||iShares US Large Cap Moderate Buffer Mar USD Acc|ETF
+IE000AZ2HZ31||UBS MSCI World Small Cap USD acc|ETF
+IE000AZOUN82||Franklin MSCI World Catholic Principles|ETF
+IE000BS9KP42||JPM Emerging Markets Local Currency Bond Active - USD dist|ETF
+IE000CCQKON9||Janus Henderson EUR Short Duration Income Active Core|ETF
+IE000CYGD0V1||JPM Global Emerging Markets Research Enhanced Index Equity SRI Paris Aligned Active - USD dist|ETF
+IE000CYTPBT0||Invesco Bloomberg Commodity Carbon Tilted|ETF
+IE000DTA2ZH9||JPM Active US Value - USD dist|ETF
+IE000EZK03S4||T Rowe Price Integrated Global Equity|ETF
+IE000F04HGE5||Xtrackers Floating Rate Notes Active|ETF
+IE000FO1A5D1||Xtrackers S&P 500 Equal Weight Swap|ETF
+IE000FYTRRJ6||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active - USD dist|ETF
+IE000GBYNAU4||AXA IM US Treasury 25+ Year USD Acc|ETF
+IE000GDU4WA8||Jupiter Global Government Bond Active - Acc|ETF
+IE000GLK5WA7||VanEck Agribusiness|ETF
+IE000GU6MFI0||Vanguard US Treasury 1-3 Year Bond|ETF
+IE000H22E3N8||iShares Core GBP Corp Bond|ETF
+IE000I1Q42S9||iShares iBonds Dec 2027 Term $ Corp|ETF
+IE000IAPH329||AXA IM US High Yield Opportunities USD Acc|ETF
+IE000IEOQSJ3||JPM EUR High Yield Bond Active - EUR acc|ETF
+IE000INTB8Q8||iShares US Large Cap Max Buffer Mar USD Acc|ETF
+IE000JIPY1U8||JPM Nasdaq Hedged Equity Laddered Overlay Active - USD acc|ETF
+IE000JKWOG61||Franklin Putnam Focused US Research|ETF
+IE000KLC2EN9||WisdomTree Global Defence - USD Acc|ETF
+IE000L2IS494||Xtrackers MSCI Global SDGs Social Fairness Contributors|ETF
+IE000LOSV2D0||Xtrackers USA Biodiversity Focus SRI|ETF
+IE000MMDB5G8||Schroder Japan Equity Active|ETF
+IE000MVWFDH1||JPM Strategic Allocation Growth Active - EUR acc|ETF
+IE000O8MVTJ6||Global X Responsible Gold Miners|ETF
+IE000OQGOX00||Fundstrat Granny Shots U.S. Large Cap - Accumulating|ETF
+IE000PDUVTF3||Xtrackers MSCI USA Swap II|ETF
+IE000PKN5N58||Invesco USD AAA CLO Dist|ETF
+IE000PPEL1I4||Investlinx Balanced Income|ETF
+IE000PTMIE90||Europe Infra Builders EUR Acc|ETF
+IE000PY7F8J9||RIZE USA Environmental Impact|ETF
+IE000QOU09J7||iShares China Large Cap UCT USD Acc|ETF
+IE000QVYFUT7||Xtrackers India Government Bond|ETF
+IE000R3K9FF7||iShares MSCI World CTB Enhanced ESG|ETF
+IE000RITWOD4||Goldman Sachs Alpha Enhanced Europe Equity Active|ETF
+IE000S0JMIY6||Invesco All Country World Enhanced Equity|ETF
+IE000SDZFVP4||Seraphim New Space|ETF
+IE000T8QD852||YieldMax Semiconductor Option Income|ETF
+IE000TGCBXG8||JPM Emerging Market Local Currency Bond Active - USD acc|ETF
+IE000TIZ5AP4||First Trust Indxx Europe Infrastructure|ETF
+IE000TMA3NX9||HSBC MSCI CHINA ROBOTICS USD Acc|ETF
+IE000TS4B6Y3||VanEck China Semiconductor|ETF
+IE000TWAN2K7||JPM Strategic Allocation Moderate Active - EUR acc|ETF
+IE000TZT8TI0||Xtrackers Emerging Markets Net Zero Pathway Paris Aligned|ETF
+IE000U07IGB1||Invesco Emerging Markets Enhanced Equity|ETF
+IE000UIPBPY3||Amundi Global Corporate Bond Active|ETF
+IE000V04SL39||Xtrackers MSCI USA High Dividend Yield ESG|ETF
+IE000VAZZYM3||JPMorgan US Hedged Equity Laddered Overlay Active|ETF
+IE000VDH1PG3||WisdomTree Space Economy - USD Acc|ETF
+IE000W4A2Q38||Global X Space Tech|ETF
+IE000WJWZK35||iShares GBP Corp Bond 0-5YR|ETF
+IE000WP7CVZ7||Amundi S&P Global Materials ESG DR – EUR D|ETF
+IE000XBYQE47||AM. Cmsci 2DLA|ETF
+IE000XFUFRR4||Pictet AI Enhanced European Equity - Class EUR Acc|ETF
+IE000XSFZL82||iShares Stoxx Europe 600|ETF
+IE000Y247W99||iShares iBonds Dec 2029 Term $ Corp USD Dist|ETF
+IE000YASIPS3||AXA IM MSCI Europe Equity PAB EUR Acc|ETF
+IE000YM4FP49||Trading Central Quant Global 50 Equity|ETF
+IE000YS5XL05||Global X Stablecoin & Tokenisation|ETF
+IE000Z4OBQK4||Franklin US Dividend Tilt|ETF
+IE000ZAJ6XQ2||JPM India Research Enhanced Index Equity Active USD acc|ETF
+IE00B3VWN518||iShares USD Treasury Bond 7-10yr USD Acc|ETF
+IE00B3Z0X395||Hsbc MSCI Korea Capped|ETF
+IE00B449XP68||Invesco CON DIS S&P US SEL SEC|ETF
+IE00B7N3YW49||PIMCO Advantage US Short-Term High Yield Corporate Bond USD Inc|ETF
+IE00B9MRJJ36||Xtrackers Germany Mittelstand & MidCap|ETF
+IE00BF92J153||L&G Digital Payments|ETF
+IE00BFWFPY67||SPDR Bloomberg Emerging Markets Local Bond Class ACC|ETF
+IE00BFWXDX52||Franklin Liberty USD Investment Grade Corporate Bond|ETF
+IE00BKPTXQ89||Alerian Midstream Energy Dividend|ETF
+IE00BKWD3966||Invesco Euro Corporate Hybrid Bond|ETF
+IE00BL6K8D99||iShares MSCI EMU Paris-Aligned Climate EUR Acc|ETF
+IE00BM67HJ62||Xtrackers MSCI Emerging Markets ex China|ETF
+IE00BMBKBZ46||iShares S&P 500 Health Care Sector EUR Hedged Dist|ETF
+IE00BMP3HN93||UBS (IRL) PLC - MSCI United Kingdom IMI Socially Responsible (GBP) A-Dis|ETF
+IE00BMYDMB35||L&G APAC ex-Japan Quality Dividends|ETF
+IE00BNC0MH93||UBS (IE) MSCI Emerging Markets ex China Socially Responsible (USD) A-acc|ETF
+IE00BYTH5602||SPDR Bloomberg SASB U.S. High Yield Corporate ESG EUR Hdg Acc|ETF
+IE00BYTRR863||SPDR MSCI World Energy|ETF
 IT0001018362||Valsoia
 IT0001472171||Caltagirone Editore
 IT0003057624||IT Way
@@ -4344,41 +4329,41 @@ IT0005108219||I Grandi Viaggi
 IT0005144784||Generalfinance
 IT0005215329||Fine Foods & Pharmaceuticals NTM
 IT0005472730||Altea Green Power
-LU0249326488||Market Access Rogers International Commodity Index ETF
-LU0259322260||Market Access NYSE Arca Gold BUGS Index ETF
-LU0292103651||Xtrackers MSCI Europe Financials ESG Screened ETF 1C
-LU0292105359||Xtrackers Stoxx Europe 600 Food & Beverage Swap ETF
-LU0908501132||Amundi MSCI EMU ESG Broad Transition ETF DIST
-LU0959210781||Amundi S&P Europe High Dividend Yield ETF Acc
-LU1079841513||Ossiam Shiller Barclays CAPE US Sector Value TR - ETF 1C (USD)
-LU1285960032||Amundi USD Corporate Bond Climate Paris Aligned ETF EUR Hedged Dist
-LU1437025023||Amundi MSCI UK IMI SRI Climate Paris Aligned - ETF DR - EUR C
-LU1686831030||Amundi USD Emerging Markets Government Bond ETF EUR Hedged Dist
-LU1852211645||UBS Sustainable Development Bank Bonds ETF
-LU1920015440||Xtrackers II J.P. Morgan USD Emerging Markets Bond ETF
-LU2090062600||Amundi Levdax Daily 2X Leveraged ETF
-LU2098180271||UBS BBG Japan GOV 1-3 ETF
-LU2099992260||UBS BBG MSCI Global Liquid Corp Sustainable ETF
-LU2439733507||Amundi Global Aggregate Bond ESG DR - Hedged EUR C ETF
-LU2439874319||Frankfurter ETF - Modern ETFS
-LU2470620845||Amundi Global Aggregate Bond 1-5Y ESG ETF
-LU2491210618||Ossiam Bloomberg Asia Pacific ex Japan PAB NR - ETF 1C (EUR)
-LU2662649503||Xtrackers II US Treasuries 3-7 ETF
-LU2742533636||BNP Paribas Easy J.P. Morgan ESG EMU Government Bond IG 10+ Year ETF Acc
-LU2755521270||Xtrackers MSCI Pacific ex Japan ESG Screened ETF
-LU2780871401||Amundi Fixed Maturity 2028 Euro Government Bond Broad ETF - EUR Dist
-LU2809864296||Xtrackers II Target Maturity Sept 2030 EUR Corporate Bond ETF
-LU2872292086||Amundi Lifecycle 2033 ETF - Acc
-LU2976320601||YIS 3-5 Year EMU Government Bond ETF EUR
-LU2993392898||BNP Paribas Easy JPM ESG EMU Government Bond IG 5-7Y ETF
-LU2993394241||BNP Paribas Easy Alpha Enhanced EUR Corp Bond ETF
-LU2993402101||BNP Paribas Easy Apha Enhanced Europe ETF
-LU2994521073||Janus Henderson Tabula USD AAA CLO ETF EUR Hedged Accumulating
-LU3028243122||UBS EUR AAA CLO ETF Etfs
-LU3152892546||Xtrackers II Target Maturity Sept 2035 EUR Corporate Bond ETF
-LU3307219520||BNP Paribas Easy Equity Premium Income ETF Capitalisation
-LU3367672022||Xtrackers II EUR High Yield Corporate Bond Active ETF
-NL0009272764||VanEck Multi-Asset Conservative Allocation ETF
+LU0249326488||Market Access Rogers International Commodity Index|ETF
+LU0259322260||Market Access NYSE Arca Gold BUGS Index|ETF
+LU0292103651||Xtrackers MSCI Europe Financials ESG Screened 1C|ETF
+LU0292105359||Xtrackers Stoxx Europe 600 Food & Beverage Swap|ETF
+LU0908501132||Amundi MSCI EMU ESG Broad Transition DIST|ETF
+LU0959210781||Amundi S&P Europe High Dividend Yield Acc|ETF
+LU1079841513||Ossiam Shiller Barclays CAPE US Sector Value TR - 1C (USD)|ETF
+LU1285960032||Amundi USD Corporate Bond Climate Paris Aligned EUR Hedged Dist|ETF
+LU1437025023||Amundi MSCI UK IMI SRI Climate Paris Aligned - DR - EUR C|ETF
+LU1686831030||Amundi USD Emerging Markets Government Bond EUR Hedged Dist|ETF
+LU1852211645||UBS Sustainable Development Bank Bonds|ETF
+LU1920015440||Xtrackers II J.P. Morgan USD Emerging Markets Bond|ETF
+LU2090062600||Amundi Levdax Daily 2X Leveraged|ETF
+LU2098180271||UBS BBG Japan GOV 1-3|ETF
+LU2099992260||UBS BBG MSCI Global Liquid Corp Sustainable|ETF
+LU2439733507||Amundi Global Aggregate Bond ESG DR - Hedged EUR C|ETF
+LU2439874319||Frankfurter - Modern|ETF
+LU2470620845||Amundi Global Aggregate Bond 1-5Y ESG|ETF
+LU2491210618||Ossiam Bloomberg Asia Pacific ex Japan PAB NR - 1C (EUR)|ETF
+LU2662649503||Xtrackers II US Treasuries 3-7|ETF
+LU2742533636||BNP Paribas Easy J.P. Morgan ESG EMU Government Bond IG 10+ Year Acc|ETF
+LU2755521270||Xtrackers MSCI Pacific ex Japan ESG Screened|ETF
+LU2780871401||Amundi Fixed Maturity 2028 Euro Government Bond Broad - EUR Dist|ETF
+LU2809864296||Xtrackers II Target Maturity Sept 2030 EUR Corporate Bond|ETF
+LU2872292086||Amundi Lifecycle 2033 - Acc|ETF
+LU2976320601||YIS 3-5 Year EMU Government Bond EUR|ETF
+LU2993392898||BNP Paribas Easy JPM ESG EMU Government Bond IG 5-7Y|ETF
+LU2993394241||BNP Paribas Easy Alpha Enhanced EUR Corp Bond|ETF
+LU2993402101||BNP Paribas Easy Apha Enhanced Europe|ETF
+LU2994521073||Janus Henderson Tabula USD AAA CLO EUR Hedged Accumulating|ETF
+LU3028243122||UBS EUR AAA CLO|ETF
+LU3152892546||Xtrackers II Target Maturity Sept 2035 EUR Corporate Bond|ETF
+LU3307219520||BNP Paribas Easy Equity Premium Income Capitalisation|ETF
+LU3367672022||Xtrackers II EUR High Yield Corporate Bond Active|ETF
+NL0009272764||VanEck Multi-Asset Conservative Allocation|ETF
 NL00150000S7||Cabka
 NL0015000YE1||TME Pharma
 NO0010748866||Gentian Diagnostics
@@ -4441,8 +4426,8 @@ US92345Y1064||Verisk Analytics
 US92537N1081||Vertiv Holdings
 US98138H1014||Workday
 BE0974380124||Ekopak
-BGCZPX003174||Expat Czech PX ETF
-BGHUBUX01189||Expat Hungary BUX ETF
+BGCZPX003174||Expat Czech PX|ETF
+BGHUBUX01189||Expat Hungary BUX|ETF
 BMG4209G2077||Gulf Keystone Petroleum
 CH0008742519||Swisscom
 CH0010645932||Givaudan
@@ -4462,9 +4447,9 @@ DE000A3CN9R8||tokentus Investment
 DE000A3DSV01||Cantourage Group
 DE000A40ZUV2||Ascory Bank
 DE000A41YG13||Nakiki
-DE000ETFL292||Deka MSCI Europe MC ETF
-DE000ETFL359||Deka iBoxx EUR Liquid Ger. Covered Diversified ETF
-DE000ETFL466||Deka EURO STOXX 50 ESG Filtered ETF
+DE000ETFL292||Deka MSCI Europe MC|ETF
+DE000ETFL359||Deka iBoxx EUR Liquid Ger. Covered Diversified|ETF
+DE000ETFL466||Deka EURO STOXX 50 ESG Filtered|ETF
 DK0010201532||L?n og Spar Bank
 DK0010231877||Investeringsselskabet af 3. november 2025
 DK0010253764||Kreditbanken
@@ -4500,7 +4485,7 @@ FR0004052561||Proactis
 FR0004053510||Genoway
 FR0004154060||Netgem
 FR0004187367||Freelance.com
-FR0010446146||Amundi FTSE MIB Dly -1X Inv ETF-A
+FR0010446146||Amundi FTSE MIB Dly -1X Inv -A|ETF
 FR0010485268||Fountaine Pajot
 FR0010766667||Vente-Unique.Com
 FR0011950682||SergeFerrari Group
@@ -4508,7 +4493,7 @@ FR0013345493||Bio-UV Group
 FR0013384369||Baikowski
 FR0014004EC4||Précia
 FR001400AJZ7||Broadpeak
-FR001400KH45||Amundi PEA MSCI USA Value Advanced ETF - Acc
+FR001400KH45||Amundi PEA MSCI USA Value Advanced - Acc|ETF
 FR001400SUB7||Cambodge
 GB0002374006||Diageo
 GB0005405286||HSBC Holdings
@@ -4519,185 +4504,183 @@ GG00B1RMC548||Tetragon Financial Group
 GRS003003035||National Bank of Greece
 GRS829003003||Eurobank
 HU0000120720||Waberers International
-IE00002ZKAP0||Xtrackers Europe Equity Enhanced Active ETF
-IE0000FCGYF9||Invesco S&P China A MidCap 500 Swap ETF
-IE0000KA1ZX3||HSBC Euro Corporate Bond ETF
-IE0000LTAD82||Robeco Europe Dynamic High Yield ETF EUR Acc
-IE0000P0RPE6||iShares Wld Equity High Income ETF
-IE0000QMH1B4||Xtrackers Stoxx Europe 600 II ETF
-IE0001858L90||BNP PARIBAS EASY II World Active Factor Rotation ETF EUR H Acc
-IE00018U4PN8||AXA IM Emerging Markets Credit PAB ETF USD Acc.
-IE0001T0BHM5||Franklin US Income Equity Focus ETF Dis
-IE0002DDYPW4||BNP Paribas Easy Alpha Enhanced World ETF
-IE0002LUYGW0||Invesco MSCI North America Swap ETF
-IE0002QTP7B2||Invesco Global ex USA Enhanced Equity ETF
-IE00035K8IR6||Dan IVES Wedbush AI Revolution ETF
-IE0004LE6CM5||Amundi Global Electrification Infrastructure ETF Acc
-IE0004YRJHW4||UBS ETF (IE) MSCI Canada Universal ETF (CAD) A-acc
-IE000519M2U5||Allianz Smart Europe Equity Active ETF - EUR Acc
-IE0005E47AH7||Xtrackers MSCI Global SDG 9 Industry, Innovation & Infrastructure ETF
-IE0006FDYJF8||Xtrackers MSCI Japan Climate Transition ETF
-IE0006HIE7H2||State Street SPDR Commodity ETF Acc
-IE0006K7DEL9||Franklin Sustainable Euro Green Corp 1-5 Year ETF
-IE00076HZIP3||iShares iBonds Dec 2029 Term $ Treasury ETF USD Dist
-IE00078SFIQ6||iShares Europe Foreign Focus ETF EUR Acc
-IE0007YZZZN7||Invesco NASDAQ-100 Income Advantage ETF
-IE0008GRJRO8||SPDR® S&P Europe Defense Vision ETF Acc
-IE0008IQ0DI1||HAN Nasdaq 100 Daily Covered Call ETF - Distributing
-IE0008QIFH42||JPM EUR Aggregate Bond Active ETF - EUR dist
-IE0008TKP6O7||Amundi MSCI USA ESG Leaders Extra ETF - USD Dist
-IE0008WICO06||Sprott Silver Miners and Physical Silver ETF
-IE000929U2U9||iShares $ Sukuk ETF USD Dist
-IE00094GSCQ4||Xtrackers World Equity Enhanced Active ETF
-IE000953I6Z4||Columbia Threadneedle IRL ICAV-Ct QR Series US Equity Active ETF
-IE0009TJ5T70||JPM Carbon Transition Global Equity (CTB) ETF - EUR acc
-IE000A9QKUV7||JPM Global Equity Multi-Factor ETF – USD dist
-IE000AV35A01||JPM Global Emerging Markets Research Enhanced Index Equity SRI Paris Aligned Active ETF - EUR acc
-IE000B4NK9I9||UBS Global Equity Income Plus ETF
-IE000B5MAME7||DZ Bank MSCI World ETF
-IE000BP0WGL6||L&G Emerging Markets Quality Dividends ETF
-IE000C9LBYZ8||WisdomTree Defensive Defined Return Autocallable EUR Active ETF (EUR Acc)
-IE000CBYU7J5||L&G Emerging Markets Equity ETF
-IE000CO65C82||WisdomTree Global High Dividend ETF - USD Acc
-IE000CPG9HG3||First Trust Europe Rising Dividend Achievers ETF
-IE000D3BWBR2||iShares S&P 500 Swap ETF USD Dist
-IE000DN0XQM1||Trading Central Quant Europe 50 Equity ETF
-IE000DN1DKF8||DZ Bank S&P 500 ETF
-IE000DPO6LM8||L&G MSCI World Mid Cap ETF
-IE000DQLYVB9||iShares S&P 500 Swap PEA ETF EUR Acc
-IE000DT6MI20||Xtrackers Global High Yield Corporate Bond ETF
-IE000EGGFVG6||Dimensional - Global Core Equity ETF USD Acc
-IE000EVUY6K9||iShares Broad $ High Yield Corp Bond ETF EUR Hedged Dist
-IE000G0WIW87||JPM Global Value Equity Active ETF USD acc
-IE000G6GSP88||Hsbc Ftse Epra/Nareit Developed ETF
-IE000G9O8QD4||Abrdn Future Supply Chains ETF
-IE000GA7JQV8||Amundi Global Data Center ETF Acc
-IE000HSER094||Franklin US Dividend Tilt ETF Acc
-IE000I50V6C7||Weekly World Equity Income ETF
-IE000IIHLZL0||L&G Market Neutral Commodities ETF
-IE000JEXZJT1||Fidelity EUR Corp Bond Research Enhanced ETF - Acc
-IE000JLILKH0||JPM All Country Research Enhanced Index Equity Active ETF - USD dist
-IE000JNKVS10||JPM BetaBuilders US Small Cap Equity ETF - USD acc
-IE000KKPN9G6||State Street Ninety ONE Global Franchise Active Equity ETF
-IE000KL4O2Z8||Hsbc Etfs PLC- Hsbc Plus World Equity Income Quant AC UC ETF ETF
-IE000LOAUP03||DZ Bank Euro Stoxx 50 ETF
-IE000LST78X7||Allianz Smart US Equity Active ETF - USD Acc
-IE000LW5CCQ4||Robeco Global Dynamic High Yield ETF USD Acc
-IE000LYBU7X5||HSBC MSCI World Value ESG ETF USD Acc
-IE000M8F3JA6||Xtrackers Global Growth Leaders Active ETF
-IE000MDKBOB3||First Trust Vest U.S. Equity Buffer ETF - January
-IE000MJ79846||L&G LSF African Government Bond (USD) ETF
-IE000MQ5XEW1||L&G Multi-Strategy Enhanced Commodities ex-Agriculture & Livestock ETF
-IE000MTYM4K8||JPM Global Equity Active ETF - EUR acc
-IE000MU0FDZ8||L&G S&P 100 ETF
-IE000MZFIJ99||UBS MSCI India Universal ETF USD dis
-IE000N70F6V6||UBS MSCI India SF ETF USD acc
-IE000NZURBQ4||Allianz Smart Global Equity Active ETF - USD Acc
-IE000P16KP52||First Trust Nasdaq Cybersecurity Euro Hedged ETF
-IE000PEYL7P5||Franklin S&P 500 Consumer Discretionary ETF
-IE000Q0CAPZ0||WisdomTree Global High Dividend ETF - USD
-IE000RAY1B92||WisdomTree Defined Return Autocallable EUR Active ETF
-IE000RIDIUL7||JPM Global Value Equity Active ETF USD dist
-IE000RLUE8E9||Invesco MSCI USA ESG Climate Paris Aligned ETF
-IE000RW7V8Q4||UBS ETF (IE) EUR Ultra-Short Bond ESG ETF (EUR) A-acc
-IE000SCAG5Q1||Fidelity USD Corp Bond Research Enhanced ETF - EUR Hedged Acc
-IE000SNLFDR7||iShares iBonds Dec 29 € Corp ETF A
-IE000ST7KGV2||Uniactive Q EQ GL ETF DIS
-IE000TAA0GK0||YieldMax Future of Defence Option Income ETF
-IE000TD32PU3||Regan Total Return Income ETF
-IE000UV2SV13||Amundi Global Critical Metals & Rare Earths ETF Acc
-IE000UXDT343||Vanguard U.S. Treasury 7-10 Year Bond ETF - (USD) Acc.
-IE000UZIKD07||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active ETF - EUR Hedged acc
-IE000VCYXLY9||WisdomTree India Earnings ETF - USD Acc
-IE000VH3JSL8||Vanguard FTSE Eurozone EUR Dist ETF
-IE000VKFA2D2||Xtrackers DJE Europe Equity Research ETF
-IE000VQZQ963||Fidelity EUR Corp Bond Research Enhanced PAB ETF
-IE000VVC8KW9||Invesco EUR AT1 CoCo Bond ETF Dist
-IE000W080FK3||HSBC-M.E.M.S.C.SC.ETF DLA
-IE000WLI0KY7||Invesco Global Small Cap Enhanced Equity ETF
-IE000X1GW0A7||Xtrackers MSCI World IMI ETF
-IE000X4A4GV2||Xtrackers Global Equity Top Active ETF
-IE000XC6EVL9||Hsbc Nasdaq Global Climate Tech ETF
-IE000XERHYF0||Robeco 3D US Equity ETF
-IE000XLJ2JQ9||Amundi S&P SmallCap 600 ESG ETF - USD Dist
-IE000XLNXKI4||Pictet AI Enhanced Emerging Equity ETF
-IE000Y2JPPS4||Invesco EUR AAA CLO ETF Acc
-IE000Y83YZ44||WisdomTree Global Quality Growth ETF - USD Acc
-IE000YSJPNV8||JPM EUR High Yield Bond Active ETF - EUR dist
-IE000Z6ZLD60||iShares US Large Cap Moderate Buffer Sep ETF
-IE000Z9UVQ99||L&G Asia Pacific ex Japan ESG Exclusions Paris Aligned ETF
-IE000ZURGSV2||Hsbc Plus World Equity Quant Active ETF
-IE00B1FZSB30||iShares Core UK Gilts ETF GBP Dist
-IE00B1TXLS18||iShares UK Property ETF GBP Dist
-IE00B3S1J086||Hsbc MSCI Taiwan Capped ETF
-IE00B4WPHX27||L&G Longer Dated All Commodities ETF
-IE00BCBJF711||SSgA SPDR ETFs EUROPE II PLC - SPDR Bloomberg 0-5 Year Sterling Corporate Bond ETF
-IE00BD26N851||PFI ETF-A.USSTHY CBD Eoah
-IE00BD4TXW66||UBS Core S&P 500 ETF
-IE00BDBRT036||First Trust Nasdaq CLN Edge GRN en ETF A USD
-IE00BF51K132||Invesco Emerging Markets USD Bond ETF
-IE00BF541080||VanEck Emerging Markets High Yield Bond ETF
-IE00BF8J5974||Xtrackers USD Corporate Bond Short Duration SRI PAB ETF
-IE00BG7PP820||Invesco Commun S&P US SEL SEC ETF
-IE00BK72HM96||UBS ETF (IE) MSCI World Socially Responsible ETF (hedged to EUR) A-acc
+IE00002ZKAP0||Xtrackers Europe Equity Enhanced Active|ETF
+IE0000FCGYF9||Invesco S&P China A MidCap 500 Swap|ETF
+IE0000KA1ZX3||HSBC Euro Corporate Bond|ETF
+IE0000LTAD82||Robeco Europe Dynamic High Yield EUR Acc|ETF
+IE0000P0RPE6||iShares Wld Equity High Income|ETF
+IE0000QMH1B4||Xtrackers Stoxx Europe 600 II|ETF
+IE0001858L90||BNP PARIBAS EASY II World Active Factor Rotation EUR H Acc|ETF
+IE00018U4PN8||AXA IM Emerging Markets Credit PAB USD Acc.|ETF
+IE0001T0BHM5||Franklin US Income Equity Focus Dis|ETF
+IE0002DDYPW4||BNP Paribas Easy Alpha Enhanced World|ETF
+IE0002LUYGW0||Invesco MSCI North America Swap|ETF
+IE0002QTP7B2||Invesco Global ex USA Enhanced Equity|ETF
+IE00035K8IR6||Dan IVES Wedbush AI Revolution|ETF
+IE0004LE6CM5||Amundi Global Electrification Infrastructure Acc|ETF
+IE0004YRJHW4||UBS (IE) MSCI Canada Universal (CAD) A-acc|ETF
+IE000519M2U5||Allianz Smart Europe Equity Active - EUR Acc|ETF
+IE0005E47AH7||Xtrackers MSCI Global SDG 9 Industry, Innovation & Infrastructure|ETF
+IE0006FDYJF8||Xtrackers MSCI Japan Climate Transition|ETF
+IE0006HIE7H2||SPDR Commodity Acc|ETF
+IE0006K7DEL9||Franklin Sustainable Euro Green Corp 1-5 Year|ETF
+IE00076HZIP3||iShares iBonds Dec 2029 Term $ Treasury USD Dist|ETF
+IE00078SFIQ6||iShares Europe Foreign Focus EUR Acc|ETF
+IE0007YZZZN7||Invesco NASDAQ-100 Income Advantage|ETF
+IE0008GRJRO8||SPDR® S&P Europe Defense Vision Acc|ETF
+IE0008IQ0DI1||HAN Nasdaq 100 Daily Covered Call - Distributing|ETF
+IE0008QIFH42||JPM EUR Aggregate Bond Active - EUR dist|ETF
+IE0008TKP6O7||Amundi MSCI USA ESG Leaders Extra - USD Dist|ETF
+IE0008WICO06||Sprott Silver Miners and Physical Silver|ETF
+IE000929U2U9||iShares $ Sukuk USD Dist|ETF
+IE00094GSCQ4||Xtrackers World Equity Enhanced Active|ETF
+IE000953I6Z4||Columbia Threadneedle IRL ICAV-Ct QR Series US Equity Active|ETF
+IE0009TJ5T70||JPM Carbon Transition Global Equity (CTB) - EUR acc|ETF
+IE000A9QKUV7||JPM Global Equity Multi-Factor – USD dist|ETF
+IE000AV35A01||JPM Global Emerging Markets Research Enhanced Index Equity SRI Paris Aligned Active - EUR acc|ETF
+IE000B4NK9I9||UBS Global Equity Income Plus|ETF
+IE000B5MAME7||DZ Bank MSCI World|ETF
+IE000BP0WGL6||L&G Emerging Markets Quality Dividends|ETF
+IE000C9LBYZ8||WisdomTree Defensive Defined Return Autocallable EUR Active (EUR Acc)|ETF
+IE000CBYU7J5||L&G Emerging Markets Equity|ETF
+IE000CO65C82||WisdomTree Global High Dividend - USD Acc|ETF
+IE000CPG9HG3||First Trust Europe Rising Dividend Achievers|ETF
+IE000D3BWBR2||iShares S&P 500 Swap USD Dist|ETF
+IE000DN0XQM1||Trading Central Quant Europe 50 Equity|ETF
+IE000DN1DKF8||DZ Bank S&P 500|ETF
+IE000DPO6LM8||L&G MSCI World Mid Cap|ETF
+IE000DQLYVB9||iShares S&P 500 Swap PEA EUR Acc|ETF
+IE000DT6MI20||Xtrackers Global High Yield Corporate Bond|ETF
+IE000EGGFVG6||Dimensional - Global Core Equity USD Acc|ETF
+IE000EVUY6K9||iShares Broad $ High Yield Corp Bond EUR Hedged Dist|ETF
+IE000G0WIW87||JPM Global Value Equity Active USD acc|ETF
+IE000G6GSP88||Hsbc Ftse Epra/Nareit Developed|ETF
+IE000G9O8QD4||Abrdn Future Supply Chains|ETF
+IE000GA7JQV8||Amundi Global Data Center Acc|ETF
+IE000HSER094||Franklin US Dividend Tilt Acc|ETF
+IE000I50V6C7||Weekly World Equity Income|ETF
+IE000IIHLZL0||L&G Market Neutral Commodities|ETF
+IE000JEXZJT1||Fidelity EUR Corp Bond Research Enhanced - Acc|ETF
+IE000JLILKH0||JPM All Country Research Enhanced Index Equity Active - USD dist|ETF
+IE000JNKVS10||JPM BetaBuilders US Small Cap Equity - USD acc|ETF
+IE000KKPN9G6||State Street Ninety ONE Global Franchise Active Equity|ETF
+IE000KL4O2Z8||Hsbc PLC- Hsbc Plus World Equity Income Quant AC UC|ETF
+IE000LOAUP03||DZ Bank Euro Stoxx 50|ETF
+IE000LST78X7||Allianz Smart US Equity Active - USD Acc|ETF
+IE000LW5CCQ4||Robeco Global Dynamic High Yield USD Acc|ETF
+IE000LYBU7X5||HSBC MSCI World Value ESG USD Acc|ETF
+IE000M8F3JA6||Xtrackers Global Growth Leaders Active|ETF
+IE000MDKBOB3||First Trust Vest U.S. Equity Buffer - January|ETF
+IE000MJ79846||L&G LSF African Government Bond (USD)|ETF
+IE000MQ5XEW1||L&G Multi-Strategy Enhanced Commodities ex-Agriculture & Livestock|ETF
+IE000MTYM4K8||JPM Global Equity Active - EUR acc|ETF
+IE000MU0FDZ8||L&G S&P 100|ETF
+IE000MZFIJ99||UBS MSCI India Universal USD dis|ETF
+IE000N70F6V6||UBS MSCI India SF USD acc|ETF
+IE000NZURBQ4||Allianz Smart Global Equity Active - USD Acc|ETF
+IE000P16KP52||First Trust Nasdaq Cybersecurity Euro Hedged|ETF
+IE000PEYL7P5||Franklin S&P 500 Consumer Discretionary|ETF
+IE000Q0CAPZ0||WisdomTree Global High Dividend - USD|ETF
+IE000RAY1B92||WisdomTree Defined Return Autocallable EUR Active|ETF
+IE000RIDIUL7||JPM Global Value Equity Active USD dist|ETF
+IE000RLUE8E9||Invesco MSCI USA ESG Climate Paris Aligned|ETF
+IE000RW7V8Q4||UBS (IE) EUR Ultra-Short Bond ESG (EUR) A-acc|ETF
+IE000SCAG5Q1||Fidelity USD Corp Bond Research Enhanced - EUR Hedged Acc|ETF
+IE000SNLFDR7||iShares iBonds Dec 29 € Corp A|ETF
+IE000ST7KGV2||Uniactive Q EQ GL DIS|ETF
+IE000TAA0GK0||YieldMax Future of Defence Option Income|ETF
+IE000TD32PU3||Regan Total Return Income|ETF
+IE000UV2SV13||Amundi Global Critical Metals & Rare Earths Acc|ETF
+IE000UXDT343||Vanguard U.S. Treasury 7-10 Year Bond - (USD) Acc.|ETF
+IE000UZIKD07||JPM Global Research Enhanced Index Equity SRI Paris Aligned Active - EUR Hedged acc|ETF
+IE000VCYXLY9||WisdomTree India Earnings - USD Acc|ETF
+IE000VH3JSL8||Vanguard FTSE Eurozone EUR Dist|ETF
+IE000VKFA2D2||Xtrackers DJE Europe Equity Research|ETF
+IE000VQZQ963||Fidelity EUR Corp Bond Research Enhanced PAB|ETF
+IE000VVC8KW9||Invesco EUR AT1 CoCo Bond Dist|ETF
+IE000W080FK3||HSBC-M.E.M.S.C.SC. DLA|ETF
+IE000WLI0KY7||Invesco Global Small Cap Enhanced Equity|ETF
+IE000X1GW0A7||Xtrackers MSCI World IMI|ETF
+IE000X4A4GV2||Xtrackers Global Equity Top Active|ETF
+IE000XC6EVL9||Hsbc Nasdaq Global Climate Tech|ETF
+IE000XERHYF0||Robeco 3D US Equity|ETF
+IE000XLJ2JQ9||Amundi S&P SmallCap 600 ESG - USD Dist|ETF
+IE000XLNXKI4||Pictet AI Enhanced Emerging Equity|ETF
+IE000Y2JPPS4||Invesco EUR AAA CLO Acc|ETF
+IE000Y83YZ44||WisdomTree Global Quality Growth - USD Acc|ETF
+IE000YSJPNV8||JPM EUR High Yield Bond Active - EUR dist|ETF
+IE000Z6ZLD60||iShares US Large Cap Moderate Buffer Sep|ETF
+IE000Z9UVQ99||L&G Asia Pacific ex Japan ESG Exclusions Paris Aligned|ETF
+IE000ZURGSV2||Hsbc Plus World Equity Quant Active|ETF
+IE00B1FZSB30||iShares Core UK Gilts GBP Dist|ETF
+IE00B1TXLS18||iShares UK Property GBP Dist|ETF
+IE00B3S1J086||Hsbc MSCI Taiwan Capped|ETF
+IE00B4WPHX27||L&G Longer Dated All Commodities|ETF
+IE00BCBJF711||SSgA SPDR EUROPE II PLC - SPDR Bloomberg 0-5 Year Sterling Corporate Bond|ETF
+IE00BD26N851||PFI -A.USSTHY CBD Eoah|ETF
+IE00BDBRT036||First Trust Nasdaq CLN Edge GRN en A USD|ETF
+IE00BF51K132||Invesco Emerging Markets USD Bond|ETF
+IE00BF541080||VanEck Emerging Markets High Yield Bond|ETF
+IE00BF8J5974||Xtrackers USD Corporate Bond Short Duration SRI PAB|ETF
+IE00BG7PP820||Invesco Commun S&P US SEL SEC|ETF
+IE00BK72HM96||UBS (IE) MSCI World Socially Responsible (hedged to EUR) A-acc|ETF
 IE00BK9ZQ967||Trane Technologies
-IE00BKT6FV49||iShares Core MSCI Japan IMI ETF EUR Hedged (
-IE00BLRPQH31||Rize Sustainable Future of Food ETF
-IE00BLRPQL76||L&G China CNY Bond ETF ETFS
-IE00BLRPRR04||Rize Environmental Impact 100 ETF
-IE00BMDV7578||JPM China A REI ETF USD ACC
-IE00BN2BCY94||Xtrackers Developed Green Real Estate ESG ETF
-IE00BSJCQV56||SPDR FTSE EPRA Europe ex UK Real Estate ETF
-IE00BZ0G8C04||SS SPDR MSCI Japan ETF ETFS
+IE00BKT6FV49||iShares Core MSCI Japan IMI EUR Hedged (|ETF
+IE00BLRPQH31||Rize Sustainable Future of Food|ETF
+IE00BLRPQL76||L&G China CNY Bond|ETF
+IE00BLRPRR04||Rize Environmental Impact 100|ETF
+IE00BMDV7578||JPM China A REI USD ACC|ETF
+IE00BN2BCY94||Xtrackers Developed Green Real Estate ESG|ETF
+IE00BSJCQV56||SPDR FTSE EPRA Europe ex UK Real Estate|ETF
 IT0000066180||Brioschi
 IT0000076486||Danieli & C Risp NC préférentielle
 IT0000214293||Toscana Aeroporti
 IT0001077780||Irce
 IT0001127874||CSP INT IND Calze
 IT0005013013||Zest
-LU0484968903||Xtrackers II ESG EUR Corporate Bond SRI PAB ETF 1C
-LU0908500837||Amundi Core Stoxx Europe 600 ETF Dist
-LU1291108642||BNP Paribas Easy MSCI World SRI PAB ETF
-LU1407892592||Amundi Core UK Government Bond ETF Dist
-LU1437024729||Amundi Core Global Aggregate Bond ETF Acc
-LU1459799943||UBS Core BBG US Treasury 10+ ETF
-LU1481201025||BNP Paribas Easy Equity Low Vol Europe ETF - EUR Dist
-LU1481201702||BNP Paribas Easy Equity Value Europe ETF - EUR Dist
-LU1645380442||UBS Core BBG Euro Inflation Linked Bond 1-10 ETF EUR acc
-LU1686830909||Amundi USD Emerging Markets Government Bond ETF Dist
-LU1805389506||UBS Core BBG Euro Area Liquid Corp ETF EUR acc
-LU1847674733||Ossiam Bloomberg Eurozone PAB NR - ETF 1C (EUR)
-LU1940199984||Amundi MSCI Europe ESG Selection ETF EUR Hedged Acc
-LU2206598109||UBS ETF (LU) MSCI Europe Socially Responsible ETF (hedged to EUR) A-acc
-LU2297533809||Amundi US Corp SRI ETF - EUR Hedged Dist
-LU2611732806||Amundi Global Government Tilted Green Bond ETF Dist
-LU2697596828||BNP Paribas Easy Sustainable EUR Corporate Bond - ETF Dis
-LU2780870932||Amundi Global Corporate Bond 1-5Y Highest Rated ESG USD Hedged ACC ETF
-LU2809864452||Xtrackers II Target Maturity Sept 2032 EUR Corporate Bond ETF
-LU2809864619||Xtrackers II Target Maturity Sept 2034 EUR Corporate Bond ETF
-LU2810185665||Xtrackers II Target Maturity Sept 2028 EUR Corporate Bond ETF
-LU2924150282||Amundi Euro Government Low Duration Tilted Green Bond ETF Acc
-LU2993401392||BNP Paribas Easy Alpha Enhanced Global High Yield ETF
-LU3046617984||Ossiam MSCI Europe ETF
-LU3078637314||Ossiam MSCI EMU ETF 1C
-LU3086271106||BNP Paribas Easy MSCI WOR II CAP ETF
-LU3093383670||UmweltBank -ETF - Green & Social Bonds Euro
-LU3116008429||Xtrackers Diversified Portfolio 40% Equity ETF 1C
-LU3116008692||Xtrackers Diversified Portfolio 60% Equity ETF 1C
-LU3116008775||Xtrackers Diversified Portfolio 80% Equity ETF 1C
-LU3123443510||Xtrackers II Salam USD Global Aggregate Sukuk ETF
-LU3299677271||Amundi Euro Stoxx 50 Target Income ETF Dist
-LU3307218399||BNP Paribas Easy Managed Futures/Etf
-LU3322522247||AB Global Research Advanced Equity Portfolio ETF - Class ETF USD Acc
-LU3401048387||UmweltBank -ETF - Green & ETFS
+LU0484968903||Xtrackers II ESG EUR Corporate Bond SRI PAB 1C|ETF
+LU0908500837||Amundi Core Stoxx Europe 600 Dist|ETF
+LU1291108642||BNP Paribas Easy MSCI World SRI PAB|ETF
+LU1407892592||Amundi Core UK Government Bond Dist|ETF
+LU1437024729||Amundi Core Global Aggregate Bond Acc|ETF
+LU1459799943||UBS Core BBG US Treasury 10+|ETF
+LU1481201025||BNP Paribas Easy Equity Low Vol Europe - EUR Dist|ETF
+LU1481201702||BNP Paribas Easy Equity Value Europe - EUR Dist|ETF
+LU1645380442||UBS Core BBG Euro Inflation Linked Bond 1-10 EUR acc|ETF
+LU1686830909||Amundi USD Emerging Markets Government Bond Dist|ETF
+LU1805389506||UBS Core BBG Euro Area Liquid Corp EUR acc|ETF
+LU1847674733||Ossiam Bloomberg Eurozone PAB NR - 1C (EUR)|ETF
+LU1940199984||Amundi MSCI Europe ESG Selection EUR Hedged Acc|ETF
+LU2206598109||UBS (LU) MSCI Europe Socially Responsible (hedged to EUR) A-acc|ETF
+LU2297533809||Amundi US Corp SRI - EUR Hedged Dist|ETF
+LU2611732806||Amundi Global Government Tilted Green Bond Dist|ETF
+LU2697596828||BNP Paribas Easy Sustainable EUR Corporate Bond - Dis|ETF
+LU2780870932||Amundi Global Corporate Bond 1-5Y Highest Rated ESG USD Hedged ACC|ETF
+LU2809864452||Xtrackers II Target Maturity Sept 2032 EUR Corporate Bond|ETF
+LU2809864619||Xtrackers II Target Maturity Sept 2034 EUR Corporate Bond|ETF
+LU2810185665||Xtrackers II Target Maturity Sept 2028 EUR Corporate Bond|ETF
+LU2924150282||Amundi Euro Government Low Duration Tilted Green Bond Acc|ETF
+LU2993401392||BNP Paribas Easy Alpha Enhanced Global High Yield|ETF
+LU3046617984||Ossiam MSCI Europe|ETF
+LU3078637314||Ossiam MSCI EMU 1C|ETF
+LU3086271106||BNP Paribas Easy MSCI WOR II CAP|ETF
+LU3093383670||UmweltBank - - Green & Social Bonds Euro|ETF
+LU3116008429||Xtrackers Diversified Portfolio 40% Equity 1C|ETF
+LU3116008692||Xtrackers Diversified Portfolio 60% Equity 1C|ETF
+LU3116008775||Xtrackers Diversified Portfolio 80% Equity 1C|ETF
+LU3123443510||Xtrackers II Salam USD Global Aggregate Sukuk|ETF
+LU3299677271||Amundi Euro Stoxx 50 Target Income Dist|ETF
+LU3307218399||BNP Paribas Easy Managed Futures/|ETF
+LU3322522247||AB Global Research Advanced Equity Portfolio - Class USD Acc|ETF
+LU3401048387||UmweltBank - - Green &|ETF
 NO0006390400||SpareBank 1 Ringerike Hadeland
 NO0010921299||Lokotech Group
 NO0013753343||Bohus
-SE0001056045||XACT Sverige ( ETF)
-SE0001342395||Xact Bull ETF
-SE0003051010||Xact Bull 2 Etf ETFS
-SE0005466505||XACT Bear 2 Etf ETFS
-SE0005466513||Xact Bear ETF
+SE0001056045||XACT Sverige ( )|ETF
+SE0001342395||Xact Bull|ETF
+SE0003051010||Xact Bull 2|ETF
+SE0005466505||XACT Bear 2|ETF
+SE0005466513||Xact Bear|ETF
 SE0010413567||Arion Banki hf SDB
 SE0012308088||Teqnion
 SE0013512514||FastPartner
@@ -4755,9 +4738,9 @@ US98389B1008||Xcel Energy
 US9884981013||Yum! Brands
 BE0974280126||Biosenic
 BE0974499312||EnergyVision
-BG9000011163||Expat Bulgaria SOFIX ETF
-BGCROEX03189||Expat Croatia CROBEX ETF
-BGSLOBI02187||Expat Slovenia SBI TOP ETF
+BG9000011163||Expat Bulgaria SOFIX|ETF
+BGCROEX03189||Expat Croatia CROBEX|ETF
+BGSLOBI02187||Expat Slovenia SBI TOP|ETF
 CH0009002962||Barry Callebaut
 CH0010570759||Chocoladef. Lindt & Sprüngli
 CH0012032113||Roche Holding
@@ -4783,9 +4766,9 @@ DE000A1A6WE6||DocCheck
 DE000A2AA204||DF Deutsche Forfait
 DE000A3E5A59||SynBiotic
 DE000A41YCM0||The Naga Group
-DE000A4231H9||BIT Global Technology Leaders ETF
+DE000A4231H9||BIT Global Technology Leaders|ETF
 DE000A42D2N5||Helios Solar
-DE000ETFL599||Deka MSCI EUR Corporates Climate Change ESG CTB ETF
+DE000ETFL599||Deka MSCI EUR Corporates Climate Change ESG CTB|ETF
 DK0010125848||Rias B
 DK0010213628||Luxor B
 DK0010218189||Fl?gger group A/S B
@@ -4820,7 +4803,7 @@ FR0013470168||Implanet
 FR0013481835||Klea Holding
 FR0014007ZB4||Aelis Farma
 FR001400KO61||Archos
-FR001400SDL2||Amuetfgeasimxpar ETF
+FR001400SDL2||Amuetfgeasimxpar|ETF
 FR0014017FP5||Sirius Media
 FR001401AOZ5||Prologue
 GB0002634946||BAE Systems
@@ -4830,131 +4813,131 @@ GB00BN49H029||Cadeler
 GRS830003000||Alpha Bank
 GRS831003009||Piraeus Bank
 HU0000110226||OPUS
-IE0000CRTTJ9||Amundi MSCI World ESG Broad Transition ETF
-IE000128BSS1||Vanguard US Treasury 3-7 Year Bond ETF
-IE0001TLQX55||Xtrackers S&P 500 Garp ETF
-IE000245C884||JPM Global Equity Active ETF - USD dist
-IE0002FPYN09||AXA IM Short Duration Income ETF EUR (H) Distribution
-IE0002VU15G5||JPM All Country Research Enhanced Index Equity Paris Aligned Active ETF - USD acc
-IE0002YHUWS3||Dimensional Global ex US Core Equity Market ETF
-IE0003KQ8JX1||JPM Active US Growth ETF - USD dist
-IE0003RQ9F90||UBS ETF (IE) Nasdaq-100 ETF (USD) A-dis
-IE0003W9O921||Xtrackers USD Corporate Green Bond ETF
-IE00043ZI3D8||Pictet AI Enhanced World Equity ETF - Class USD Dist
-IE00049TNTV6||JPM EUR Aggregate Bond Active ETF - EUR acc
-IE0004X8KUG5||First Trust Vest U.S. Equity Buffer ETF - October
-IE00050EGWG5||Xtrackers DJE US Equity Research ETF
-IE00063SATO1||JPM All Country Research Enhanced Index Equity Paris Aligned Active ETF - EUR acc
-IE00063T9YS5||Robeco 3D EM Equity ETF
-IE00068R3DX9||Invesco Japan Enhanced Equity ETF
-IE00069MGEE1||AXA IM US High Yield Opportunities ETF - USD Dis
-IE0006FBEDB6||JPM Global ex US Research Enhanced Index Equity Active ETF - USD acc
-IE0006IP4XZ8||Amundi MSCI USA ESG Broad Transition ETF Acc
-IE0006UQKVQ0||JPM Nasdaq Hedged Equity Laddered Overlay Active ETF - USD dist
-IE0006WOV4I9||Franklin S&P World Screened ETF
-IE0006WPPA00||HANetf Nuclear Renaissance ETF Acc
-IE0008EMOWT3||JPM Emerging Markets Local Currency Bond Active ETF - EUR Hedged acc
-IE0008GBXCA4||UBS ETF (IE) S&P 500 Equal Weight SF ETF (USD) A-acc
-IE0008GO35B5||Invesco USD AAA CLO ETF Acc
-IE00094KNQN4||iShares iBonds Dec 2029 Term $ High Yield Corp ETF USD Acc
-IE0009TPHUV6||UBS Nuclear Economies ETF
-IE000AOK2013||iShares MSCI World IMI ETF USD Acc
-IE000AXUR1L9||Ai-Enhanced US Equities ETF
-IE000BHH6TY7||JPM Global Equity Active ETF - EUR Hedged acc
-IE000BMDG046||Invesco Bulletshares 2027 USD Corporate Bond ETF
-IE000C5Q64P6||Invesco BulletShares 2029 USD Corporate Bond ETF
-IE000CV0WWL4||Janus Henderson Japan High Conviction Equity ETF
-IE000CZQJXB8||iShares US Large Cap Moderate Buffer Jun ETF USD Acc
-IE000CZU3JH0||Franklin Core US Enhanced Equity ETF
-IE000D1DAPO5||Robeco Climate Euro Government Bond ETF EUR Acc
-IE000DR59CI3||iShares Energy Storage & Hydrogen ETF USD Acc
-IE000DUSV4J5||Uniactive Q Equities Emerging Markets Enhanced ETF
-IE000DVPTMD5||Amundi MSCI India IMI ETF
-IE000DWHL026||Pictet AI Enhanced US Equity ETF - Class USD Acc
-IE000F2IX674||State Street World Small Cap Enhanced Active Equity ETF Acc
-IE000GAKWFA7||First Trust Vest Nasdaq-100 Moderate Buffer ETF Acc
-IE000GVBJMO6||Erste ETF Global EQ.
-IE000GWD7R65||AXA IM Global Inflation - Linked Bond Opportunities ETF - EUR (H) Accumulation
-IE000H0TSO96||Franklin Euro IG Corporate ETF
-IE000HDPAH09||PIMCO Advantage Euro Government Bond ETF
-IE000HM5TZ60||Amundi EUR Corporate Bond Active ETF
-IE000HPBRE54||Goldman Sachs Activebeta Paris-Aligned Sustainable World Equity ETF
-IE000IY9QFN9||Fidelity US Fundamental Large Cap Core ETF - Acc
-IE000J4FE268||AXA IM Global Inflation-Linked Bond Opportunities ETF - USD Accumulation
-IE000JHYO4T6||UBS(I)ETF-JPCPA.IRHGDAEOA
-IE000JJMOWY0||Robeco 3D Global Enhanced Index Credits ETF USD Acc
-IE000JS4ANL9||JPM Global Government Bond Active ETF - USD acc
-IE000JZ473P7||HSBC S&P 500 ETF - USD Acc
-IE000K975W13||Avantis Emerging Markets Equity ETF
-IE000KG7KXI7||Franklin S&P 500 Financials ETF
-IE000LHP8TA1||JPM Active Global Aggregate Bond ETF - USD dist
-IE000MS76E73||Pictet AI Enhanced World ex US Equity ETF - Class USD Acc
-IE000N0LED67||Amundi S&P US High Dividend Yield ETF
-IE000NKC01D0||Invesco Global Government Bond ETF Dist
-IE000OL3XN92||iShares FTSE All-World ETF
-IE000OW54ZX1||Avantis America Equity ETF
-IE000P1G9TM6||Middlefield Canadian Enhanced Income ETF
-IE000PWGE381||UBS ETF (IE) Nasdaq-100 ESG Enhanced ETF (USD) A-acc
-IE000Q0UH3Y7||iShares iBonds Dec 2028 Term € Corp Crossover ETF EUR Dist
-IE000Q4EBR54||SPDR S&P 400 U.S. Mid Cap Leaders ETF Acc
-IE000QC2YB58||JPM Global ex US Research Enhanced Index Equity Active ETF - USD dist
-IE000R6TN604||Bellevue Healthcare ETF
-IE000RJ3QL33||Schroder Europe Equity Active ETF
-IE000RN036E0||First Trust Alerian Disruptive Technology Real Estate ETF
-IE000RQJBQI6||iShares iBonds Dec 2036 Term € Corp ETF EUR Dist
-IE000RSCXLM4||JPM Active US Equity ETF - USD acc
-IE000RUMHLK6||Amundi Global Space Technologies ETF Acc
-IE000S2QZKI8||JPM Global IG Corporate Bond Active ETF - USD acc
-IE000SA19OL0||Columbia Threadneedle IRL ICAV-Ct QR Series European Equity Active ETF
-IE000SRQBBT6||Xtrackers S&P 500 Defensive Shareholder Yield ETF
-IE000SU1VJ03||SPDR MSCI World Small Cap ETF Dist
-IE000TMJDGV1||Franklin S&P 500 Communication Services ETF
-IE000UKN7GP4||Erste ETF US EQ DLA
-IE000V0GDVU7||Xtrackers (IE) PLC - Xtrackers MSCI Advanced Robotics and Humanoid ETF
-IE000V6KDJC9||UBS (Irl) ETF MSCI World Selection ETF (hedged to EUR) A-dis
-IE000V73IL86||Ubs(I)-Ubs Usedpw ETF HEA
-IE000VAPFMZ3||Comdirect Euro Zins State Street ETF
-IE000VMTCAJ6||Amundi Emerging Equity Enhanced Active ETF
-IE000VZ8BBU9||Vanguard U.S. Treasury 3-7 Year Bond ETF - (USD) Acc.
-IE000W24OG76||Fidelity USD Corp Bond Research Enhanced ETF - Acc
-IE000WOBV8X1||Jupiter Global Government Bond Active ETF
-IE000X3D1YS5||Pictet AI Enhanced World Equity ETF - Class EUR Hedged Acc
-IE000X5OD4M3||Performance Trust Total Return Bond ETF
-IE000XKK4AV2||Dimensional US Core Equity Market ETF
-IE000XY8XBU2||T Rowe Price Integrated US Equity Enhanced Index ETF
-IE000Y6L6LE6||Xtrackers EMU Net Zero Pathway Paris Aligned ETF
-IE000ZPUEP93||iShares S&P U.S. Banks ETF USD Dist
-IE00B3F81G20||iShares MSCI EM Small Cap ETF
-IE00B41RYL63||SSgA SPDR ETFs Europe I PLC – SPDR Bloomberg Euro Aggregate Bond ETF
-IE00B4P11460||PFI Etf-Em ADV.LOC.BD DLA
-IE00B5VX7566||HSBC MSCI Japan ETF
-IE00B7452L46||SPDR FTSE UK All Share ETF
-IE00B87G8S03||iShares Global AAA-AA Govt Bond ETF
+IE0000CRTTJ9||Amundi MSCI World ESG Broad Transition|ETF
+IE000128BSS1||Vanguard US Treasury 3-7 Year Bond|ETF
+IE0001TLQX55||Xtrackers S&P 500 Garp|ETF
+IE000245C884||JPM Global Equity Active - USD dist|ETF
+IE0002FPYN09||AXA IM Short Duration Income EUR (H) Distribution|ETF
+IE0002VU15G5||JPM All Country Research Enhanced Index Equity Paris Aligned Active - USD acc|ETF
+IE0002YHUWS3||Dimensional Global ex US Core Equity Market|ETF
+IE0003KQ8JX1||JPM Active US Growth - USD dist|ETF
+IE0003RQ9F90||UBS (IE) Nasdaq-100 (USD) A-dis|ETF
+IE0003W9O921||Xtrackers USD Corporate Green Bond|ETF
+IE00043ZI3D8||Pictet AI Enhanced World Equity - Class USD Dist|ETF
+IE00049TNTV6||JPM EUR Aggregate Bond Active - EUR acc|ETF
+IE0004X8KUG5||First Trust Vest U.S. Equity Buffer - October|ETF
+IE00050EGWG5||Xtrackers DJE US Equity Research|ETF
+IE00063SATO1||JPM All Country Research Enhanced Index Equity Paris Aligned Active - EUR acc|ETF
+IE00063T9YS5||Robeco 3D EM Equity|ETF
+IE00068R3DX9||Invesco Japan Enhanced Equity|ETF
+IE00069MGEE1||AXA IM US High Yield Opportunities - USD Dis|ETF
+IE0006FBEDB6||JPM Global ex US Research Enhanced Index Equity Active - USD acc|ETF
+IE0006IP4XZ8||Amundi MSCI USA ESG Broad Transition Acc|ETF
+IE0006UQKVQ0||JPM Nasdaq Hedged Equity Laddered Overlay Active - USD dist|ETF
+IE0006WOV4I9||Franklin S&P World Screened|ETF
+IE0006WPPA00||HANetf Nuclear Renaissance Acc|ETF
+IE0008EMOWT3||JPM Emerging Markets Local Currency Bond Active - EUR Hedged acc|ETF
+IE0008GBXCA4||UBS (IE) S&P 500 Equal Weight SF (USD) A-acc|ETF
+IE0008GO35B5||Invesco USD AAA CLO Acc|ETF
+IE00094KNQN4||iShares iBonds Dec 2029 Term $ High Yield Corp USD Acc|ETF
+IE0009TPHUV6||UBS Nuclear Economies|ETF
+IE000AOK2013||iShares MSCI World IMI USD Acc|ETF
+IE000AXUR1L9||Ai-Enhanced US Equities|ETF
+IE000BHH6TY7||JPM Global Equity Active - EUR Hedged acc|ETF
+IE000BMDG046||Invesco Bulletshares 2027 USD Corporate Bond|ETF
+IE000C5Q64P6||Invesco BulletShares 2029 USD Corporate Bond|ETF
+IE000CV0WWL4||Janus Henderson Japan High Conviction Equity|ETF
+IE000CZQJXB8||iShares US Large Cap Moderate Buffer Jun USD Acc|ETF
+IE000CZU3JH0||Franklin Core US Enhanced Equity|ETF
+IE000D1DAPO5||Robeco Climate Euro Government Bond EUR Acc|ETF
+IE000DR59CI3||iShares Energy Storage & Hydrogen USD Acc|ETF
+IE000DUSV4J5||Uniactive Q Equities Emerging Markets Enhanced|ETF
+IE000DVPTMD5||Amundi MSCI India IMI|ETF
+IE000DWHL026||Pictet AI Enhanced US Equity - Class USD Acc|ETF
+IE000F2IX674||State Street World Small Cap Enhanced Active Equity Acc|ETF
+IE000GAKWFA7||First Trust Vest Nasdaq-100 Moderate Buffer Acc|ETF
+IE000GVBJMO6||Erste Global EQ.|ETF
+IE000GWD7R65||AXA IM Global Inflation - Linked Bond Opportunities - EUR (H) Accumulation|ETF
+IE000H0TSO96||Franklin Euro IG Corporate|ETF
+IE000HDPAH09||PIMCO Advantage Euro Government Bond|ETF
+IE000HM5TZ60||Amundi EUR Corporate Bond Active|ETF
+IE000HPBRE54||Goldman Sachs Activebeta Paris-Aligned Sustainable World Equity|ETF
+IE000IY9QFN9||Fidelity US Fundamental Large Cap Core - Acc|ETF
+IE000J4FE268||AXA IM Global Inflation-Linked Bond Opportunities - USD Accumulation|ETF
+IE000JHYO4T6||UBS(I) -JPCPA.IRHGDAEOA|ETF
+IE000JJMOWY0||Robeco 3D Global Enhanced Index Credits USD Acc|ETF
+IE000JS4ANL9||JPM Global Government Bond Active - USD acc|ETF
+IE000JZ473P7||HSBC S&P 500 - USD Acc|ETF
+IE000K975W13||Avantis Emerging Markets Equity|ETF
+IE000KG7KXI7||Franklin S&P 500 Financials|ETF
+IE000LHP8TA1||JPM Active Global Aggregate Bond - USD dist|ETF
+IE000MS76E73||Pictet AI Enhanced World ex US Equity - Class USD Acc|ETF
+IE000N0LED67||Amundi S&P US High Dividend Yield|ETF
+IE000NKC01D0||Invesco Global Government Bond Dist|ETF
+IE000OL3XN92||iShares FTSE All-World|ETF
+IE000OW54ZX1||Avantis America Equity|ETF
+IE000P1G9TM6||Middlefield Canadian Enhanced Income|ETF
+IE000PWGE381||UBS (IE) Nasdaq-100 ESG Enhanced (USD) A-acc|ETF
+IE000Q0UH3Y7||iShares iBonds Dec 2028 Term € Corp Crossover EUR Dist|ETF
+IE000Q4EBR54||SPDR S&P 400 U.S. Mid Cap Leaders Acc|ETF
+IE000QC2YB58||JPM Global ex US Research Enhanced Index Equity Active - USD dist|ETF
+IE000R6TN604||Bellevue Healthcare|ETF
+IE000RJ3QL33||Schroder Europe Equity Active|ETF
+IE000RN036E0||First Trust Alerian Disruptive Technology Real Estate|ETF
+IE000RQJBQI6||iShares iBonds Dec 2036 Term € Corp EUR Dist|ETF
+IE000RSCXLM4||JPM Active US Equity - USD acc|ETF
+IE000RUMHLK6||Amundi Global Space Technologies Acc|ETF
+IE000S2QZKI8||JPM Global IG Corporate Bond Active - USD acc|ETF
+IE000SA19OL0||Columbia Threadneedle IRL ICAV-Ct QR Series European Equity Active|ETF
+IE000SRQBBT6||Xtrackers S&P 500 Defensive Shareholder Yield|ETF
+IE000SU1VJ03||SPDR MSCI World Small Cap Dist|ETF
+IE000TMJDGV1||Franklin S&P 500 Communication Services|ETF
+IE000UKN7GP4||Erste US EQ DLA|ETF
+IE000V0GDVU7||Xtrackers (IE) PLC - Xtrackers MSCI Advanced Robotics and Humanoid|ETF
+IE000V6KDJC9||UBS (Irl) MSCI World Selection (hedged to EUR) A-dis|ETF
+IE000V73IL86||Ubs(I)-Ubs Usedpw HEA|ETF
+IE000VAPFMZ3||Comdirect Euro Zins State Street|ETF
+IE000VMTCAJ6||Amundi Emerging Equity Enhanced Active|ETF
+IE000VZ8BBU9||Vanguard U.S. Treasury 3-7 Year Bond - (USD) Acc.|ETF
+IE000W24OG76||Fidelity USD Corp Bond Research Enhanced - Acc|ETF
+IE000WOBV8X1||Jupiter Global Government Bond Active|ETF
+IE000X3D1YS5||Pictet AI Enhanced World Equity - Class EUR Hedged Acc|ETF
+IE000X5OD4M3||Performance Trust Total Return Bond|ETF
+IE000XKK4AV2||Dimensional US Core Equity Market|ETF
+IE000XY8XBU2||T Rowe Price Integrated US Equity Enhanced Index|ETF
+IE000Y6L6LE6||Xtrackers EMU Net Zero Pathway Paris Aligned|ETF
+IE000ZPUEP93||iShares S&P U.S. Banks USD Dist|ETF
+IE00B3F81G20||iShares MSCI EM Small Cap|ETF
+IE00B41RYL63||SSgA SPDR Europe I PLC – SPDR Bloomberg Euro Aggregate Bond|ETF
+IE00B4P11460||PFI -Em ADV.LOC.BD DLA|ETF
+IE00B5VX7566||HSBC MSCI Japan|ETF
+IE00B7452L46||SPDR FTSE UK All Share|ETF
+IE00B87G8S03||iShares Global AAA-AA Govt Bond|ETF
 IE00B8KQN827||Eaton
-IE00B8X9NW27||First Trust US Large CAP Core Alphadex ETF
-IE00BCHWNV48||Xtrackers MSCI USA Industrials ETF
-IE00BCRY6227||iShares $ Ultrashort Bond ETF
-IE00BJ5CNR11||Goldman Sachs Activebeta Paris-Aligned Sustainable US Large CAP Equity ETF
-IE00BJXRT706||SPDR Bloomberg 1-3 Month T-Bill ETF
-IE00BJXRT813||State Street SPDR MSCI World Value ETF Acc
-IE00BK7Y2P34||iShares Global Gvt Bond ETF USD Hedged Acc
-IE00BKPJY434||KraneShares ICBCCS SSE Star Market 50 Index ETF
-IE00BKPSFC54||iShares MSCI World Quality Dividend Advanced ETF iShares MSCI World Quality Dividend Advanced UC
-IE00BKT6FT27||iShares Global Govt Bond ETF EUR Hedged Dist
-IE00BKT6VQ12||iShares China CNY Bond ETF EUR Hedged Acc
-IE00BL977C92||iShares MSCI China ETF USD Dist
+IE00B8X9NW27||First Trust US Large CAP Core Alphadex|ETF
+IE00BCHWNV48||Xtrackers MSCI USA Industrials|ETF
+IE00BCRY6227||iShares $ Ultrashort Bond|ETF
+IE00BJ5CNR11||Goldman Sachs Activebeta Paris-Aligned Sustainable US Large CAP Equity|ETF
+IE00BJXRT706||SPDR Bloomberg 1-3 Month T-Bill|ETF
+IE00BJXRT813||SPDR MSCI World Value Acc|ETF
+IE00BK7Y2P34||iShares Global Gvt Bond USD Hedged Acc|ETF
+IE00BKPJY434||KraneShares ICBCCS SSE Star Market 50 Index|ETF
+IE00BKPSFC54||iShares MSCI World Quality Dividend Advanced iShares MSCI World Quality Dividend Advanced UC|ETF
+IE00BKT6FT27||iShares Global Govt Bond EUR Hedged Dist|ETF
+IE00BKT6VQ12||iShares China CNY Bond EUR Hedged Acc|ETF
+IE00BL977C92||iShares MSCI China USD Dist|ETF
 IE00BLP1HW54||Aon
-IE00BLRPRF81||L&G Emerging Markets Corporate Bond (USD) Screened ETF
-IE00BMDBMV87||IM2-MSCI Japan US ETF DLA
-IE00BMDBMY19||IM2-MSCI EM UN.SC.ETF DLA
-IE00BMDV7354||JPM AC Asia Pacific ex Japan Research Enhanced Index Equity ETF USD acc
-IE00BMYMHS24||HANetf Almalia Sanlam Active Shariah Global Equity ETF
-IE00BNC0M350||UBS ETF (IE) MSCI USA ESG Universal Low Carbon Select ETF (USD) A-acc
-IE00BP2C0316||Hsbc MSCI Europe Climate Paris Aligned ETF
-IE00BWZN1T31||iShares MSCI EMU USD Hedged ETF (DE)
+IE00BLRPRF81||L&G Emerging Markets Corporate Bond (USD) Screened|ETF
+IE00BMDBMV87||IM2-MSCI Japan US DLA|ETF
+IE00BMDBMY19||IM2-MSCI EM UN.SC. DLA|ETF
+IE00BMDV7354||JPM AC Asia Pacific ex Japan Research Enhanced Index Equity USD acc|ETF
+IE00BMYMHS24||HANetf Almalia Sanlam Active Shariah Global Equity|ETF
+IE00BNC0M350||UBS (IE) MSCI USA ESG Universal Low Carbon Select (USD) A-acc|ETF
+IE00BP2C0316||Hsbc MSCI Europe Climate Paris Aligned|ETF
+IE00BWZN1T31||iShares MSCI EMU USD Hedged (DE)|ETF
 IE00BY7QL619||Johnson Controls Internat.
-IE00BYXYX521||BLM Commod EX AGR ETF
-IE00BZ0XVG69||WisdomTree AT1 Coco Bond ETF
+IE00BYXYX521||BLM Commod EX AGR|ETF
+IE00BZ0XVG69||WisdomTree AT1 Coco Bond|ETF
 IT0001469953||Softlab
 IT0003217335||Borgosesia
 IT0005001554||Triboo
@@ -4965,29 +4948,29 @@ IT0005573065||Unidata
 IT0005708174||Aedes
 JE00B4T3BW64||Glencore
 JE00BN574F90||Wizz Air Holdings
-LU0292097317||Xtrackers - Xtrackers Bloomberg UK 350 ETF
-LU0328473581||Xtrackers FTSE 100 Short Daily Swap ETF
+LU0292097317||Xtrackers - Xtrackers Bloomberg UK 350|ETF
+LU0328473581||Xtrackers FTSE 100 Short Daily Swap|ETF
 LU0383812293||Reinet Investments
-LU0599613147||Ossiam Stoxx Europe 600 Equal Weight NR ETF 1C-EUR
-LU1169821029||UBS ETF (LU) MSCI United Kingdom ETF (hedged to EUR) A-dis
-LU1248511575||Amundi Smart Overnight Return USD Hedged ETF Acc
-LU1407887089||Amundi US Treas 1-3Y ETF Acc
-LU1435356065||Amundi USD HIGH YIELD CORPORATE BOND ESG ETF Acc
-LU1650492256||Amundi Core Ftse 100 Swap ETF
-LU1686830065||Lyxo EuroMTS Covered Bond Aggregate ETF
-LU1750178011||Market Access STOXX China A Minimum Variance ETF
-LU1753045845||BNP Paribas Easy MSCI Japan SRI PAB ETF
-LU2050966394||UBS ETF (LU) MSCI Emerging Markets ex China ETF (USD) A-acc
-LU2385068593||Xtrackers II ESG Global Government Bond ETF
-LU2859392081||Xtrackers World Green Tech Innovators ETF
-LU2976321161||YIS 1-10 Year EMU Government Bond ETF EUR
-LU3046618446||Ossiam Shiller Barclays Cape US Sector Tilted TR - ETF 1C (EUR)
-LU3146950038||Xtrackers Zurich ESG Allocation Equities ETF
-LU3215538003||BNP Paribas Easy JPM Global Government Bond IG ETF Capitalisation
-LU3281688633||onemarkets MSCI Euro Government Bond ETF
-LU3322522163||AB Global Disruptors Portfolio ETF - Class ETF USD Acc
-LU3332965949||Amundi Core MSCI USA Swap ETF Acc
-LU3405679278||Amundi Core MSCI ACWI Swap ETF Acc
+LU0599613147||Ossiam Stoxx Europe 600 Equal Weight NR 1C-EUR|ETF
+LU1169821029||UBS (LU) MSCI United Kingdom (hedged to EUR) A-dis|ETF
+LU1248511575||Amundi Smart Overnight Return USD Hedged Acc|ETF
+LU1407887089||Amundi US Treas 1-3Y Acc|ETF
+LU1435356065||Amundi USD HIGH YIELD CORPORATE BOND ESG Acc|ETF
+LU1650492256||Amundi Core Ftse 100 Swap|ETF
+LU1686830065||Lyxo EuroMTS Covered Bond Aggregate|ETF
+LU1750178011||Market Access STOXX China A Minimum Variance|ETF
+LU1753045845||BNP Paribas Easy MSCI Japan SRI PAB|ETF
+LU2050966394||UBS (LU) MSCI Emerging Markets ex China (USD) A-acc|ETF
+LU2385068593||Xtrackers II ESG Global Government Bond|ETF
+LU2859392081||Xtrackers World Green Tech Innovators|ETF
+LU2976321161||YIS 1-10 Year EMU Government Bond EUR|ETF
+LU3046618446||Ossiam Shiller Barclays Cape US Sector Tilted TR - 1C (EUR)|ETF
+LU3146950038||Xtrackers Zurich ESG Allocation Equities|ETF
+LU3215538003||BNP Paribas Easy JPM Global Government Bond IG Capitalisation|ETF
+LU3281688633||onemarkets MSCI Euro Government Bond|ETF
+LU3322522163||AB Global Disruptors Portfolio - Class USD Acc|ETF
+LU3332965949||Amundi Core MSCI USA Swap Acc|ETF
+LU3405679278||Amundi Core MSCI ACWI Swap Acc|ETF
 MT0001000109||Catena Media P.L.C
 NL0011832936||Cosmo
 NL0015000NM7||Spear Investments I B.V.
@@ -5097,7 +5080,7 @@ US9694571004||Williams Cos.Inc.
 US98980G1022||Zscaler
 BE0003748622||IEP Invest
 BE0974269012||ADC Siic
-BGGRASE06174||Expat Greece ASE ETF ETFS
+BGGRASE06174||Expat Greece ASE|ETF
 BMG763301022||RomReal
 CA82509L1076||Shopify
 CH0044328745||Chubb
@@ -5122,9 +5105,9 @@ DE000A2E4LE9||Voltatron
 DE000A2YN777||pferdewetten.de
 DE000A40ZTT8||TIN INN Holding
 DE000A40ZVU2||Waydear
-DE000A41ZZJ4||proud@work ETF
-DE000A42MF17||ACATIS Euro Short Duration ETF
-DE000ETFL649||Deka Active EUR High Yield ETF
+DE000A41ZZJ4||proud@work|ETF
+DE000A42MF17||ACATIS Euro Short Duration|ETF
+DE000ETFL649||Deka Active EUR High Yield|ETF
 FI4000178256||Consti
 FI4000490875||Nightingale Health
 FR0000044323||Crcam ALP.PROV.CCI
@@ -5138,14 +5121,14 @@ FR0000054132||Delfingen
 FR0006239109||Scbsm
 FR0010461053||Crédit Agricole Langued CCI
 FR0010483768||Crcam Brie PIC2CCI
-FR0011758085||Amundi FTSE It PMI PIR 2020 ETF-A
+FR0011758085||Amundi FTSE It PMI PIR 2020 -A|ETF
 FR0013240934||Eurobio Scientific
 FR0013398997||Arcure
-FR0014002H76||Amundi FTSE MIB ETF-A
+FR0014002H76||Amundi FTSE MIB -A|ETF
 FR0014004QR6||Calibre
 FR001400AHX6||ABL Diagnostics
 FR001400LO86||DBT
-FR001400YYJ0||Finanzen.net MSCI World ETF Acc
+FR001400YYJ0||Finanzen.net MSCI World Acc|ETF
 FR0014018EV4||Neovacs
 FR001401B5X2||Acheter-Louer.fr
 FR001401BA75||Agrogeneration
@@ -5163,95 +5146,95 @@ GRS434003000||Public Power
 HU0000093257||ANY
 HU0000102132||Appeninn
 HU0000170824||AKKO Invest
-IE0000FA5GB7||AXA IM Global High Yield Opportunities ETF USD Dist
+IE0000FA5GB7||AXA IM Global High Yield Opportunities USD Dist|ETF
 IE0001827041||CRH
-IE00018QXOE3||Allianz Smart Global Equity Active ETF - EUR (H) Acc
-IE0001KPAXU3||Invesco EUR IG Corporate Bond Yield Plus ETF - Dist
-IE0001PY6688||Franklin Euro IG Corporate ETF Acc
-IE00020O1MD6||Comdirect S&P ALL World State Street ETF
-IE0002G3KSC2||Goldman Sachs Global Credit Plus Active ETF
-IE0002HWPU75||Jury Global High Dividend ETF
-IE0002PPCMH6||First Trust Vest US Equity Max Buffer ETF- March
-IE0003OZJ573||Schroder US Equity Active ETF
-IE00043L4HU0||iShares $ Treasury Bond 10-20yr ETF EUR Hedged Acc
-IE0004HMINW0||AXA IM Euro Aggregate Bond Opportunities ETF - Eur Acc ETF
-IE00058B19U6||Amundi S&P 500 Climate Paris Aligned ETF Acc EUR HEDGED
-IE00059GZ051||SPDR MSCI Resilient Future ETF Acc
-IE00064N5UY4||Xtrackers Eurozone Government Bond 1-10 ETF
-IE0006BDZN36||UBS EUR Overnight Rate SF ETF EUR acc
-IE0006S0EBF2||First Trust Vest Nasdaq-100 Moderate Buffer ETF - March
-IE0008DO91F6||JPM Global ex US Research Enhanced Index Equity Active ETF - EUR Hedged acc
-IE0008JXFQK8||Hsbc Plus USA Equity Quant Active ETF
-IE0008JY19B2||Vanguard Active EUR Corporate Bond ETF
-IE0008YN0OY8||Xtrackers MSCI World Minimum Volatility ESG ETF
-IE0009DRFET8||First Trust Vest U.S. Equity Max Buffer ETF
-IE0009ZTL4B5||Janus Henderson US Transformational Growth High Conviction Equity ETF
-IE000AEBAUD0||Uniactive Q Corporate Bonds Euro Enhanced ETF
-IE000AEM1K78||M&G Global Maxima Equity ETF
-IE000ANOU8J3||iShares India INR Govt Bond ETF
-IE000ARLR807||Fidelity Sustainable USD High Yield Bond Paris-Aligned Multifactor ETF - Inc
-IE000AYSM5S3||iShares MSCI All Country World High Dividend ETF USD Dist
-IE000BLN64M9||L&G New Energy Commodities ETF
-IE000BS31R00||Man Active Trend Enhanced ETF Class I H EUR
-IE000EUY91Y9||Xtrackers Global Corporate Bond ETF
-IE000EVOVOG1||Xtrackers MSCI USA Positioning Screened ETF
-IE000F4W1QI5||WisdomTree Defensive Defined Return Autocallable EUR Active ETF
-IE000FI414K7||iShares UK Property ETF
-IE000GML9HQ4||Schroder Global Equity Custom Active ETF
-IE000GYDNJS5||Xtrackers MSCI USA Climate Transition ETF
-IE000I0VZEH9||Amundi Eurozone Equity Enhanced Active ETF
-IE000I8CR2Q4||Janus Henderson Tabula Euro Short Duration Income ETF ETF
-IE000IEQEYZ8||Jupiter Origin Global Emerging Markets Active Equity ETF
-IE000JQ1PF28||Franklin US Mega Cap 100 ETF EUR Hedged Acc
-IE000JQ2IJD3||UBS ETF (IE) S&P USA Dividend Aristocrats ESG Elite ETF (USD) A-dis
-IE000L1NIQD8||Amundi Europe Equity Enhanced Active ETF
-IE000L98FUF7||Laiqon - European Equity AI Optimized Active ETF
-IE000N3TZN02||AXA IM Short Duration Income ETF ETF
-IE000N9MLVT1||Xtrackers MSCI Europe Climate Transition ETF
-IE000NYVK0R8||Lloyd Focused Equity ETF - Accumulating
-IE000O2QIHN4||AXA IM Global High Yield Opportunities ETF USD Acc
-IE000P0R7WK6||Franklin Sustainable Euro Green Sovereign ETF
-IE000P2CI9P3||iShares Europe Domestic Focus ETF EUR Acc
-IE000PO34ON2||AXA IM US Treasury 0-1 Year ETF USD Dist
-IE000QL3QEM2||Hsbc Global Funds ICAV - Global Government Bond ETF
-IE000QOLLXO2||JPM Europe Research Enhanced Index Equity SRI Paris Aligned Active ETF - EUR dist
-IE000R65LK54||Uniactive Q EQ GL ETF ACC
-IE000RMSPY39||Rize Circular Economy Enablers ETF
-IE000SUZX5N6||Amundi World Equity Enhanced Active ETF
-IE000T4LTZ00||JPM All Country Research Enhanced Index Equity Active ETF - EUR acc
-IE000U3GWG46||JPM Global Value Equity Active ETF EUR acc
-IE000U3XZQN5||iShares MSCI Europe Climate Transition Aware ETF
-IE000UL7AOT5||Columbia Threadneedle IRL ICAV-Ct QR Series Global Equity Active ETF
-IE000UZCJS58||Xtrackers World Net Zero Pathway Paris Aligned ETF
-IE000VMAR5O6||Xtrackers Europe Biodiversity Focus SRI ETF
-IE000W2FBY21||Fidelity US Equity Dynamic Buffer ETF - Acc
-IE000W8RYVC0||iShares MSCI EM EX-China ETF USD Dist
-IE000WJ7OF21||Robeco 3D Global Equity ETF
-IE000X8XBOX6||Allianz Smart US Equity Active ETF - EUR (H) Acc
-IE000XFORJ80||Hsbc MSCI AC Asia Pacific EX Japan Climate Paris Aligned ETF
-IE000XHZP7D3||WisdomTree AI Infrastructure ETF - USD Acc
-IE000YELA4E3||L&G S&P 100 Equal Weight ETF
-IE000YJBT6I5||First Trust Vest U.S. Equity Buffer ETF
-IE000YPOHA39||Invesco EUR Overnight Return Swap ETF
-IE000ZEOCR03||State Street SPDR S&P Europe Quality Aristocrats ETF Acc
-IE00B27YCN58||iShares MSCI World Islamic ETF
-IE00B3VPKB53||Invesco Utilities S&P US Select Sector ETF
-IE00B3VWLG82||iShares MSCI UK Small Cap ETF
-IE00B6QGFW01||iShares Emerging Asia Local Government Bond ETF
-IE00BDGV0308||UBS MSCI USA Select Factor Mix ETF USD dis
-IE00BDR5H073||UBS ETF (IE) Global Gender Equality ETF (hedged to EUR) A-acc
-IE00BF0BCP69||L&G All Commodities ETF
-IE00BGV5VM45||Xtrackers S&P Europe ex UK ETF
-IE00BLF7VX27||SPDR Bloomberg SASB U.S. Corporate ESG ETF
-IE00BM8QRY62||Invesco S&P 500 Equal Weight ETF
-IE00BMCZLH06||ISH3-DL DBB ETF Cl-Hdgeoa
-IE00BMQ5Y557||Janus Henderson HMT Global IG Credit Curve Steepener Core ETF
-IE00BMYDM802||L&G Quality Equity Dividends ESG Exclusions UK ETF
-IE00BN4PXC48||UBS Climate Aware Global Developed Equity CTB ETF
-IE00BN4Q0P93||UBS ETF (IE) MSCI ACWI Climate Paris Aligned ETF (USD) A-acc
-IE00BNC1G707||Xtrackers MSCI USA Communication Services ETF
-IE00BP2C1S34||Hsbc MSCI USA Climate Paris Aligned ETF
-IE00BQXKVQ19||Xtrackers MSCI GCC Select Swap ETF
+IE00018QXOE3||Allianz Smart Global Equity Active - EUR (H) Acc|ETF
+IE0001KPAXU3||Invesco EUR IG Corporate Bond Yield Plus - Dist|ETF
+IE0001PY6688||Franklin Euro IG Corporate Acc|ETF
+IE00020O1MD6||Comdirect S&P ALL World State Street|ETF
+IE0002G3KSC2||Goldman Sachs Global Credit Plus Active|ETF
+IE0002HWPU75||Jury Global High Dividend|ETF
+IE0002PPCMH6||First Trust Vest US Equity Max Buffer - March|ETF
+IE0003OZJ573||Schroder US Equity Active|ETF
+IE00043L4HU0||iShares $ Treasury Bond 10-20yr EUR Hedged Acc|ETF
+IE0004HMINW0||AXA IM Euro Aggregate Bond Opportunities - Eur Acc|ETF
+IE00058B19U6||Amundi S&P 500 Climate Paris Aligned Acc EUR HEDGED|ETF
+IE00059GZ051||SPDR MSCI Resilient Future Acc|ETF
+IE00064N5UY4||Xtrackers Eurozone Government Bond 1-10|ETF
+IE0006BDZN36||UBS EUR Overnight Rate SF EUR acc|ETF
+IE0006S0EBF2||First Trust Vest Nasdaq-100 Moderate Buffer - March|ETF
+IE0008DO91F6||JPM Global ex US Research Enhanced Index Equity Active - EUR Hedged acc|ETF
+IE0008JXFQK8||Hsbc Plus USA Equity Quant Active|ETF
+IE0008JY19B2||Vanguard Active EUR Corporate Bond|ETF
+IE0008YN0OY8||Xtrackers MSCI World Minimum Volatility ESG|ETF
+IE0009DRFET8||First Trust Vest U.S. Equity Max Buffer|ETF
+IE0009ZTL4B5||Janus Henderson US Transformational Growth High Conviction Equity|ETF
+IE000AEBAUD0||Uniactive Q Corporate Bonds Euro Enhanced|ETF
+IE000AEM1K78||M&G Global Maxima Equity|ETF
+IE000ANOU8J3||iShares India INR Govt Bond|ETF
+IE000ARLR807||Fidelity Sustainable USD High Yield Bond Paris-Aligned Multifactor - Inc|ETF
+IE000AYSM5S3||iShares MSCI All Country World High Dividend USD Dist|ETF
+IE000BLN64M9||L&G New Energy Commodities|ETF
+IE000BS31R00||Man Active Trend Enhanced Class I H EUR|ETF
+IE000EUY91Y9||Xtrackers Global Corporate Bond|ETF
+IE000EVOVOG1||Xtrackers MSCI USA Positioning Screened|ETF
+IE000F4W1QI5||WisdomTree Defensive Defined Return Autocallable EUR Active|ETF
+IE000FI414K7||iShares UK Property|ETF
+IE000GML9HQ4||Schroder Global Equity Custom Active|ETF
+IE000GYDNJS5||Xtrackers MSCI USA Climate Transition|ETF
+IE000I0VZEH9||Amundi Eurozone Equity Enhanced Active|ETF
+IE000I8CR2Q4||Janus Henderson Tabula Euro Short Duration Income|ETF
+IE000IEQEYZ8||Jupiter Origin Global Emerging Markets Active Equity|ETF
+IE000JQ1PF28||Franklin US Mega Cap 100 EUR Hedged Acc|ETF
+IE000JQ2IJD3||UBS (IE) S&P USA Dividend Aristocrats ESG Elite (USD) A-dis|ETF
+IE000L1NIQD8||Amundi Europe Equity Enhanced Active|ETF
+IE000L98FUF7||Laiqon - European Equity AI Optimized Active|ETF
+IE000N3TZN02||AXA IM Short Duration Income|ETF
+IE000N9MLVT1||Xtrackers MSCI Europe Climate Transition|ETF
+IE000NYVK0R8||Lloyd Focused Equity - Accumulating|ETF
+IE000O2QIHN4||AXA IM Global High Yield Opportunities USD Acc|ETF
+IE000P0R7WK6||Franklin Sustainable Euro Green Sovereign|ETF
+IE000P2CI9P3||iShares Europe Domestic Focus EUR Acc|ETF
+IE000PO34ON2||AXA IM US Treasury 0-1 Year USD Dist|ETF
+IE000QL3QEM2||Hsbc Global Funds ICAV - Global Government Bond|ETF
+IE000QOLLXO2||JPM Europe Research Enhanced Index Equity SRI Paris Aligned Active - EUR dist|ETF
+IE000R65LK54||Uniactive Q EQ GL ACC|ETF
+IE000RMSPY39||Rize Circular Economy Enablers|ETF
+IE000SUZX5N6||Amundi World Equity Enhanced Active|ETF
+IE000T4LTZ00||JPM All Country Research Enhanced Index Equity Active - EUR acc|ETF
+IE000U3GWG46||JPM Global Value Equity Active EUR acc|ETF
+IE000U3XZQN5||iShares MSCI Europe Climate Transition Aware|ETF
+IE000UL7AOT5||Columbia Threadneedle IRL ICAV-Ct QR Series Global Equity Active|ETF
+IE000UZCJS58||Xtrackers World Net Zero Pathway Paris Aligned|ETF
+IE000VMAR5O6||Xtrackers Europe Biodiversity Focus SRI|ETF
+IE000W2FBY21||Fidelity US Equity Dynamic Buffer - Acc|ETF
+IE000W8RYVC0||iShares MSCI EM EX-China USD Dist|ETF
+IE000WJ7OF21||Robeco 3D Global Equity|ETF
+IE000X8XBOX6||Allianz Smart US Equity Active - EUR (H) Acc|ETF
+IE000XFORJ80||Hsbc MSCI AC Asia Pacific EX Japan Climate Paris Aligned|ETF
+IE000XHZP7D3||WisdomTree AI Infrastructure - USD Acc|ETF
+IE000YELA4E3||L&G S&P 100 Equal Weight|ETF
+IE000YJBT6I5||First Trust Vest U.S. Equity Buffer|ETF
+IE000YPOHA39||Invesco EUR Overnight Return Swap|ETF
+IE000ZEOCR03||SPDR S&P Europe Quality Aristocrats Acc|ETF
+IE00B27YCN58||iShares MSCI World Islamic|ETF
+IE00B3VPKB53||Invesco Utilities S&P US Select Sector|ETF
+IE00B3VWLG82||iShares MSCI UK Small Cap|ETF
+IE00B6QGFW01||iShares Emerging Asia Local Government Bond|ETF
+IE00BDGV0308||UBS MSCI USA Select Factor Mix USD dis|ETF
+IE00BDR5H073||UBS (IE) Global Gender Equality (hedged to EUR) A-acc|ETF
+IE00BF0BCP69||L&G All Commodities|ETF
+IE00BGV5VM45||Xtrackers S&P Europe ex UK|ETF
+IE00BLF7VX27||SPDR Bloomberg SASB U.S. Corporate ESG|ETF
+IE00BM8QRY62||Invesco S&P 500 Equal Weight|ETF
+IE00BMCZLH06||ISH3-DL DBB Cl-Hdgeoa|ETF
+IE00BMQ5Y557||Janus Henderson HMT Global IG Credit Curve Steepener Core|ETF
+IE00BMYDM802||L&G Quality Equity Dividends ESG Exclusions UK|ETF
+IE00BN4PXC48||UBS Climate Aware Global Developed Equity CTB|ETF
+IE00BN4Q0P93||UBS (IE) MSCI ACWI Climate Paris Aligned (USD) A-acc|ETF
+IE00BNC1G707||Xtrackers MSCI USA Communication Services|ETF
+IE00BP2C1S34||Hsbc MSCI USA Climate Paris Aligned|ETF
+IE00BQXKVQ19||Xtrackers MSCI GCC Select Swap|ETF
 IT0000084043||Autostrade Meridionali
 IT0003023980||Centrale del Latte dItalia
 IT0003025019||Caleffi
@@ -5261,32 +5244,32 @@ IT0004818297||Eukedos
 IT0005329815||Somec
 IT0005395071||Zucchi
 KYG6683N1034||Nu Holdings
-LU1407890976||Amundi US Treas Bnd Lng Dated ETF
-LU1459800030||UBS Core BBG US Treasury 10+ ETF USD acc
-LU1778293313||Amundi Core Global Aggregate Bond ETF USD Hedged Acc
-LU1954152853||Amundi Core Nasdaq-100 Swap ETF EUR Hedged Acc
-LU1981859819||Lyxor Global Green Bond 1-10Y (DR) ETF - Acc
-LU2090062352||Amundi USD FED Funds Rate ETF
-LU2314312922||BNP Paribas Easy MSCI China Select SRI S-Series 10% Capped ETF CAP
-LU2491211004||OSSMLX-BCL QT.Gl E NR Act.Port. U.ETF 1C EUR Acc. oN
-LU2932780914||Amundi S&P Eurozone Climate Paris Aligned ETF
-LU3025346910||BNP Paribas Easy JPM ESG EMU Government Bond IG 1-10Y Cits ETF ETF
-LU3078637660||Ossiam MSCI World - ETF 1C (EUR)
-LU3086262709||BNP Paribas Easy JPM ESG EMU Government Bond IG 7-10Y ETF Capitalisation
-LU3116008346||Xtrackers Diversified Portfolio 20% Equity ETF 1C
-LU3119430067||Xtrackers II Eurozone Government Bond 1-3 ESG Tilted ETF
-LU3119430141||Xtrackers II Eurozone Government Bond 3-5 ESG Tilted ETF
-LU3119430570||Xtrackers II Eurozone Government Bond 10+ ESG Tilted ETF
-LU3152892629||Xtrackers II Target Maturity Sept 2036 EUR Corporate Bond ETF
-LU3206582929||Amundi Core MSCI World Swap ETF EUR Hedged Acc
-LU3250315499||BNP Paribas Easy Global Aggregate Bond SRI Fossil Free ETF
-LU3256186639||BNP Paribas Easy MSCI World EX USA ETF
-LU3284391318||Xtrackers II Global Government Bond 4D ETF
-LU3299677438||Amundi Nasdaq-100 Target Income ETF Dist
-LU3307215619||BNP Paribas Easy European Equity Buffer June/Etf
-LU3307220965||BNP Paribas Easy Global Equity Long/Short/Etf
-LU3322522593||AB USD Corporate Bond Portfolio ETF
-LU3332966160||Amundi Core MSCI USA Swap ETF EUR Hedged Acc
+LU1407890976||Amundi US Treas Bnd Lng Dated|ETF
+LU1459800030||UBS Core BBG US Treasury 10+ USD acc|ETF
+LU1778293313||Amundi Core Global Aggregate Bond USD Hedged Acc|ETF
+LU1954152853||Amundi Core Nasdaq-100 Swap EUR Hedged Acc|ETF
+LU1981859819||Lyxor Global Green Bond 1-10Y (DR) - Acc|ETF
+LU2090062352||Amundi USD FED Funds Rate|ETF
+LU2314312922||BNP Paribas Easy MSCI China Select SRI S-Series 10% Capped CAP|ETF
+LU2491211004||OSSMLX-BCL QT.Gl E NR Act.Port. U. 1C EUR Acc. oN|ETF
+LU2932780914||Amundi S&P Eurozone Climate Paris Aligned|ETF
+LU3025346910||BNP Paribas Easy JPM ESG EMU Government Bond IG 1-10Y Cits|ETF
+LU3078637660||Ossiam MSCI World - 1C (EUR)|ETF
+LU3086262709||BNP Paribas Easy JPM ESG EMU Government Bond IG 7-10Y Capitalisation|ETF
+LU3116008346||Xtrackers Diversified Portfolio 20% Equity 1C|ETF
+LU3119430067||Xtrackers II Eurozone Government Bond 1-3 ESG Tilted|ETF
+LU3119430141||Xtrackers II Eurozone Government Bond 3-5 ESG Tilted|ETF
+LU3119430570||Xtrackers II Eurozone Government Bond 10+ ESG Tilted|ETF
+LU3152892629||Xtrackers II Target Maturity Sept 2036 EUR Corporate Bond|ETF
+LU3206582929||Amundi Core MSCI World Swap EUR Hedged Acc|ETF
+LU3250315499||BNP Paribas Easy Global Aggregate Bond SRI Fossil Free|ETF
+LU3256186639||BNP Paribas Easy MSCI World EX USA|ETF
+LU3284391318||Xtrackers II Global Government Bond 4D|ETF
+LU3299677438||Amundi Nasdaq-100 Target Income Dist|ETF
+LU3307215619||BNP Paribas Easy European Equity Buffer June/|ETF
+LU3307220965||BNP Paribas Easy Global Equity Long/Short/|ETF
+LU3322522593||AB USD Corporate Bond Portfolio|ETF
+LU3332966160||Amundi Core MSCI USA Swap EUR Hedged Acc|ETF
 MT0000780107||Kambi Group
 MT0001770107||Samara Asset Group
 NL0009312842||MKB Nedsense
@@ -5435,7 +5418,7 @@ DE000A1RFMY4||RCM Beteiligungs
 DE000A2AAA75||Seven Principles
 DE000A2E4SV8||cyan
 DE000A2P4HL9||123fahrschule
-DE000A2QP4K7||iShares STOXX Europe 600 Banks ETF
+DE000A2QP4K7||iShares STOXX Europe 600 Banks|ETF
 DE000A32VN59||Solutiance
 DE000A3E5C24||MHP Hotel
 DE000A3EYLC7||mwb fairtrade Wphdlsbank
@@ -5445,7 +5428,7 @@ DE000A40KXL9||The Grounds R.Est. Dev.
 DE000A41YGH1||medondo holding
 DE000A41YH12||Delivery Hero SE z.Verkauf eing.
 DE000A41YHC0||ERWE Immobilien
-DE000A428XC1||ACATIS Altersvorsorgedepot ETF
+DE000A428XC1||ACATIS Altersvorsorgedepot|ETF
 DE000BGAG0J3||Bio-Gate
 DK0010128008||Papirfabrikken Invest
 DK0010129089||Brd. Klee B
@@ -5462,7 +5445,7 @@ DK0060915478||TCM Group
 ES0105463006||Making Science Group
 ES0106043005||Digi Spain Telecom
 ES0166300212||Nicolas Correa
-FI0008805627||Seligson & Co OMX Helsinki 25 ETF
+FI0008805627||Seligson & Co OMX Helsinki 25|ETF
 FI4000170915||Alisa Pankki
 FI4000322326||Eezy
 FI4000480454||Bioretec
@@ -5491,9 +5474,9 @@ FR0011033083||Moulinvest
 FR0011490648||Ecoslops
 FR0014005SB3||Forsee Power
 FR001400T0D6||Canal+
-FR001400ZGO4||AM.ETF-MS.E.M. Seoa
-FR001400ZGQ9||Amundi CAC 40 ETF ETFS
-FR0014018VJ3||Amundi MSCI EMU High Dividend ETF
+FR001400ZGO4||AM. -MS.E.M. Seoa|ETF
+FR001400ZGQ9||Amundi CAC 40|ETF
+FR0014018VJ3||Amundi MSCI EMU High Dividend|ETF
 GB0005603997||Legal & General Group
 GB00BMX86B70||Haleon
 GB00BRXH2664||AngloGold Ashanti
@@ -5501,72 +5484,72 @@ GB00BTQGS779||Metlen Energy & Metals
 HU0000078175||Mbhjb
 HU0000093943||Masterplast
 HU0000155726||Alteo
-IE0000ZUYO74||iShares MSCI All Country World IMI Swap ETF USD Acc
-IE0001A541Y3||JPMorgan Japan Research Enhanced Index Equity Active ETF
-IE0001Y8Y3Z2||Allianz Smart Eur Govermment Bond 1-10Y Aktive ETF EUR
-IE0001Z91FY3||Vanguard Active USD High Yield Corporate Bond ETF
-IE0002ZM3JI1||Xtrackers USA Net Zero Pathway Paris Aligned ETF
-IE00037LD484||BNY Global High Yield Active ETF
-IE0003B9KF87||Invesco EUR IG Corporate Bond Short Duration Active ETF Acc
-IE0003FHAKK4||DZ Bank Eurozone Staatsanleihen 1-3 Jahre ETF
-IE0004D7VJE6||AXA IM Global Inflation - Linked Bond Opportunities ETF - USD Distribution
-IE000610K8H9||Goldman Sachs Alpha Enhanced World Equity Income Active ETF
-IE0006N52L45||Laiqon - US Equity AI Optimized Active ETF
-IE0007G78AC4||iShares $ Asia Investment Grade Corp Bond ETF USD Acc
-IE0007Z19996||Pictet AI Enhanced European Equity ETF - Class EUR Dist
-IE000893FCN6||Hsbc Plus Emerging Markets Equity Income Quant Active ETF
-IE0008HDOD58||WisdomTree All-Weather Commodities Strategy ETF - USD Acc
-IE0009EB8850||BNY US High Yield Active ETF
-IE000BRX9DZ0||State Street All World Enhanced Active Equity ETF Acc
-IE000C5H8FC1||AXA IM Global High Yield Opportunities ETF EUR (H) Acc ETF
-IE000CLL0K98||Franklin EM Multi-Factor Equity ETF
-IE000CZZKFP4||BNY Global Aggregate Bond Active ETF
-IE000DE2VF85||Columbia Threadneedle-Ct QR Series Emerging Markets Equity Active ETF
-IE000DO580S2||Goldman Sachs Alpha Enhanced Europe Equity Income Active ETF
-IE000E77RQE2||AXA IM Global High Yield Opportunities ETF EUR (H) Dis ETF
-IE000F215NJ2||M&G European AAA CLO Active ETF
-IE000FHBZDZ8||iShares Core Global Aggregate Bond ETF USD Acc
-IE000FNVOB27||Hsbc MSCI Emerging Markets Climate Paris Aligned ETF
-IE000FVYOWC4||Performance Trust Total Return Bond ETF EUR Hedged
-IE000HFXP0D2||JPMorgan Global Research Enhanced Index Equity Active ETF
-IE000HQXNLP9||BNY Global Corporate Bond Active ETF
+IE0000ZUYO74||iShares MSCI All Country World IMI Swap USD Acc|ETF
+IE0001A541Y3||JPMorgan Japan Research Enhanced Index Equity Active|ETF
+IE0001Y8Y3Z2||Allianz Smart Eur Govermment Bond 1-10Y Aktive EUR|ETF
+IE0001Z91FY3||Vanguard Active USD High Yield Corporate Bond|ETF
+IE0002ZM3JI1||Xtrackers USA Net Zero Pathway Paris Aligned|ETF
+IE00037LD484||BNY Global High Yield Active|ETF
+IE0003B9KF87||Invesco EUR IG Corporate Bond Short Duration Active Acc|ETF
+IE0003FHAKK4||DZ Bank Eurozone Staatsanleihen 1-3 Jahre|ETF
+IE0004D7VJE6||AXA IM Global Inflation - Linked Bond Opportunities - USD Distribution|ETF
+IE000610K8H9||Goldman Sachs Alpha Enhanced World Equity Income Active|ETF
+IE0006N52L45||Laiqon - US Equity AI Optimized Active|ETF
+IE0007G78AC4||iShares $ Asia Investment Grade Corp Bond USD Acc|ETF
+IE0007Z19996||Pictet AI Enhanced European Equity - Class EUR Dist|ETF
+IE000893FCN6||Hsbc Plus Emerging Markets Equity Income Quant Active|ETF
+IE0008HDOD58||WisdomTree All-Weather Commodities Strategy - USD Acc|ETF
+IE0009EB8850||BNY US High Yield Active|ETF
+IE000BRX9DZ0||State Street All World Enhanced Active Equity Acc|ETF
+IE000C5H8FC1||AXA IM Global High Yield Opportunities EUR (H) Acc|ETF
+IE000CLL0K98||Franklin EM Multi-Factor Equity|ETF
+IE000CZZKFP4||BNY Global Aggregate Bond Active|ETF
+IE000DE2VF85||Columbia Threadneedle-Ct QR Series Emerging Markets Equity Active|ETF
+IE000DO580S2||Goldman Sachs Alpha Enhanced Europe Equity Income Active|ETF
+IE000E77RQE2||AXA IM Global High Yield Opportunities EUR (H) Dis|ETF
+IE000F215NJ2||M&G European AAA CLO Active|ETF
+IE000FHBZDZ8||iShares Core Global Aggregate Bond USD Acc|ETF
+IE000FNVOB27||Hsbc MSCI Emerging Markets Climate Paris Aligned|ETF
+IE000FVYOWC4||Performance Trust Total Return Bond EUR Hedged|ETF
+IE000HFXP0D2||JPMorgan Global Research Enhanced Index Equity Active|ETF
+IE000HQXNLP9||BNY Global Corporate Bond Active|ETF
 IE000IVNQZ81||TE Connectivity
-IE000J4HQ8L0||Morgan Stanley Future of Energy ETF
-IE000JTHNWF0||Palmer Square EUR CLO Senior Debt Index ETF
-IE000M46QA27||BNP Paribas Easy MSCI USA ETF
-IE000MNNJDT4||Amundi S&P 500 Financials ETF
-IE000MY0C911||Hsbc Global Funds ICAV - Global Corporate Bond ETF
-IE000N66MWZ0||iShares EUR Investment Grade Corp Bond Active ETF
-IE000O91W7C7||BNY Euro Corporate Bond Active ETF
-IE000PWSK6H1||iShares iBonds Dec 2037 Term € Corp ETF EUR Dist
-IE000Q5CPXZ1||Amundi MSCI World Screened ETF
-IE000QQRIWN4||State Street Kempen US Small CAP Active Equity ETF
-IE000RFWAHV6||Goldman Sachs Alpha Enhanced US Equity Income Active ETF
-IE000RYWBSX8||Pictet AI Enhanced World ex US Equity ETF - Class USD Dist
-IE000U1MQKJ2||iShares MSCI World Quality Factor Advanced ETF
-IE000UATQPE2||Xtrackers MSCI World Small CAP ESG ETF
-IE000UU299V4||Hsbc MSCI Japan Climate Paris Aligned ETF
-IE000VK2UQF8||Boreas VettaFi Humanoid Robots ETF
-IE000WZU35H0||AXA IM MSCI World Equity PAB ETF - USD Dist
-IE000XE5BZ07||Invesco EUR IG Corporate Bond Short Duration Active ETF Dist
-IE000XNGQNH4||Allianz Smart EUR Corporate Bond 1-10Y Active ETF
-IE000YCD1TY0||UBS I.ETF-UBS MSCI U.DLAC
-IE000Z6C4D62||Invesco EUR IG Corporate Bond Active ETF Dist
-IE000ZQOIPB1||HSBC MSCI Europe ETF EUR Acc
-IE00B1FZSD53||iShares GBP Index-Linked Gilts ETF AT Etfp
-IE00B459R192||SSgA SPDR ETFs Europe I PLC – SPDR Bloomberg US Aggregate Bond ETF
+IE000J4HQ8L0||Morgan Stanley Future of Energy|ETF
+IE000JTHNWF0||Palmer Square EUR CLO Senior Debt Index|ETF
+IE000M46QA27||BNP Paribas Easy MSCI USA|ETF
+IE000MNNJDT4||Amundi S&P 500 Financials|ETF
+IE000MY0C911||Hsbc Global Funds ICAV - Global Corporate Bond|ETF
+IE000N66MWZ0||iShares EUR Investment Grade Corp Bond Active|ETF
+IE000O91W7C7||BNY Euro Corporate Bond Active|ETF
+IE000PWSK6H1||iShares iBonds Dec 2037 Term € Corp EUR Dist|ETF
+IE000Q5CPXZ1||Amundi MSCI World Screened|ETF
+IE000QQRIWN4||State Street Kempen US Small CAP Active Equity|ETF
+IE000RFWAHV6||Goldman Sachs Alpha Enhanced US Equity Income Active|ETF
+IE000RYWBSX8||Pictet AI Enhanced World ex US Equity - Class USD Dist|ETF
+IE000U1MQKJ2||iShares MSCI World Quality Factor Advanced|ETF
+IE000UATQPE2||Xtrackers MSCI World Small CAP ESG|ETF
+IE000UU299V4||Hsbc MSCI Japan Climate Paris Aligned|ETF
+IE000VK2UQF8||Boreas VettaFi Humanoid Robots|ETF
+IE000WZU35H0||AXA IM MSCI World Equity PAB - USD Dist|ETF
+IE000XE5BZ07||Invesco EUR IG Corporate Bond Short Duration Active Dist|ETF
+IE000XNGQNH4||Allianz Smart EUR Corporate Bond 1-10Y Active|ETF
+IE000YCD1TY0||UBS I. -UBS MSCI U.DLAC|ETF
+IE000Z6C4D62||Invesco EUR IG Corporate Bond Active Dist|ETF
+IE000ZQOIPB1||HSBC MSCI Europe EUR Acc|ETF
+IE00B1FZSD53||iShares GBP Index-Linked Gilts AT Etfp|ETF
+IE00B459R192||SSgA SPDR Europe I PLC – SPDR Bloomberg US Aggregate Bond|ETF
 IE00B4Q5ZN47||Jazz Pharmaceuticals
 IE00BD64C665||Mincon Group
-IE00BD6FTQ80||Invesco Markets PLC Invesco Bloomberg Commodity ETF
+IE00BD6FTQ80||Invesco Markets PLC Invesco Bloomberg Commodity|ETF
 IE00BDB6Q211||Willis Towers Watson
-IE00BDF16007||WisdomTree Europe High Dividend ETF Acc
-IE00BF8HV717||Pimco Advantage Covered Bond ETF
+IE00BDF16007||WisdomTree Europe High Dividend Acc|ETF
+IE00BF8HV717||Pimco Advantage Covered Bond|ETF
 IE00BFRT3W74||Allegion
-IE00BGV5VP75||X(I)-Ai+Big Data ETF 1DDL
-IE00BJ5JP097||iShares MSCI World Financials Sector ETF USD Dist
-IE00BJ5JP659||iShares MSCI World Industrials Sector ESG ETF USD Dist
-IE00BJSBCS90||Goldman Sachs Access China Government Bd ETF
-IE00BMDBMW94||IM2-MSCI EUR.X.UK ETF EOA
+IE00BGV5VP75||X(I)-Ai+Big Data 1DDL|ETF
+IE00BJ5JP097||iShares MSCI World Financials Sector USD Dist|ETF
+IE00BJ5JP659||iShares MSCI World Industrials Sector ESG USD Dist|ETF
+IE00BJSBCS90||Goldman Sachs Access China Government Bd|ETF
+IE00BMDBMW94||IM2-MSCI EUR.X.UK EOA|ETF
 IT0001214433||ICOP
 IT0001487047||Beewize
 IT0003865588||Webuild préférentielle
@@ -5576,35 +5559,35 @@ IT0005337818||Intred
 IT0005466963||Racing Force
 IT0005481855||Met Extra Group
 IT0005634610||Olidata
-LU0950676469||UBS Core BBG US Treasury 1-10 ETF
-LU0977261329||UBS MSCI Switzerland 20/35 ETF CHF acc
-LU1484799843||UBS BBG MSCI Euro Area Liquid Corp Sustainable ETF
-LU1563454823||Amundi Global Aggregate Green Bond ETF
-LU1655103726||Ossiam Bloomberg Japan PAB NR - ETF H1C (EUR HEDGED)
-LU1737653631||Amundi Core Global Government Bond ETF
-LU1737654019||Amundi Core Global Aggregate Bond ETF
-LU1974694470||UBS J.P. Morgan Global GOV ESG Liquid Bond ETF
-LU2018762653||Amundi US Curve Steepening 2-10Y ETF
+LU0950676469||UBS Core BBG US Treasury 1-10|ETF
+LU0977261329||UBS MSCI Switzerland 20/35 CHF acc|ETF
+LU1484799843||UBS BBG MSCI Euro Area Liquid Corp Sustainable|ETF
+LU1563454823||Amundi Global Aggregate Green Bond|ETF
+LU1655103726||Ossiam Bloomberg Japan PAB NR - H1C (EUR HEDGED)|ETF
+LU1737653631||Amundi Core Global Government Bond|ETF
+LU1737654019||Amundi Core Global Aggregate Bond|ETF
+LU1974694470||UBS J.P. Morgan Global GOV ESG Liquid Bond|ETF
+LU2018762653||Amundi US Curve Steepening 2-10Y|ETF
 LU2237380790||Allegro.eu
-LU2873560481||Amundi Index MSCI Europe ESG Broad CTB ETF EUR Hedged Acc
-LU2976312335||YIS MSCI Europe Selection ETF EUR
-LU2993397939||BNP Paribas Easy Alpha Enhanced USD Corporate Bond/Etf
-LU3079567056||UBS USD Treasury Yield Plus ETF USD acc
-LU3119430224||Xtrackers II Eurozone Government Bond 5-7 ESG Tilted ETF
-LU3119430497||Xtrackers II Eurozone Government Bond 7-10 ESG Tilted ETF
-LU3254330437||Amundi Global ex-US Government Bond ETF Acc
-LU3257630510||BNP Paribas Easy MSCI Emerging EX China ETF
-LU3299677511||Amundi Global Government Bond GDP - Weighted ETF USD Acc
-LU3322522080||AB Global Corporate Bond Portfolio ETF
-LU3367672295||Xtrackers II EUR Investment Grade Corporate Bond Active ETF
-LU3401048460||UmweltBank -ETF Green & Social Government Bonds Euro
-LU3402750635||Amundi MSCI Europe High Dividend Factor ETF
-LU3454369011||Amundi US TIPS Ultrashort ETF Acc
+LU2873560481||Amundi Index MSCI Europe ESG Broad CTB EUR Hedged Acc|ETF
+LU2976312335||YIS MSCI Europe Selection EUR|ETF
+LU2993397939||BNP Paribas Easy Alpha Enhanced USD Corporate Bond/|ETF
+LU3079567056||UBS USD Treasury Yield Plus USD acc|ETF
+LU3119430224||Xtrackers II Eurozone Government Bond 5-7 ESG Tilted|ETF
+LU3119430497||Xtrackers II Eurozone Government Bond 7-10 ESG Tilted|ETF
+LU3254330437||Amundi Global ex-US Government Bond Acc|ETF
+LU3257630510||BNP Paribas Easy MSCI Emerging EX China|ETF
+LU3299677511||Amundi Global Government Bond GDP - Weighted USD Acc|ETF
+LU3322522080||AB Global Corporate Bond Portfolio|ETF
+LU3367672295||Xtrackers II EUR Investment Grade Corporate Bond Active|ETF
+LU3401048460||UmweltBank - Green & Social Government Bonds Euro|ETF
+LU3402750635||Amundi MSCI Europe High Dividend Factor|ETF
+LU3454369011||Amundi US TIPS Ultrashort Acc|ETF
 MHY1096C1093||Capital Tankers
 NL0000336303||PB Holding
 NL0015000AU7||Pepco Group
 NO0004288200||Gyldendal
-NO0010257801||DNB OBX ETF
+NO0010257801||DNB OBX|ETF
 NO0013750893||Magnora Data Center
 PLBUDMX00013||Budimex
 PLDINPL00011||Dino Polska
@@ -5616,10 +5599,10 @@ PLXTRDM00011||XTB
 SE0001279142||Impact Coatings
 SE0002485979||Genovis
 SE0005624756||Nordvi Sverige
-SE0007491261||XACT Svenska Sm?bolag ( ETF)
-SE0007491287||XACT Obligation ( ETF)
+SE0007491261||XACT Svenska Sm?bolag ( )|ETF
+SE0007491287||XACT Obligation ( )|ETF
 SE0009242324||ByggPartner Gruppen
-SE0009778954||XACT Norden H?gutdelande ( ETF)
+SE0009778954||XACT Norden H?gutdelande ( )|ETF
 SE0010820514||NP3 Fastigheter AB Pref préférentielle
 SE0012904803||KebNi AB ser. B
 SE0014453874||Wästbygg Gruppen
@@ -5755,7 +5738,7 @@ FR0013156007||Kerlink
 FR0013331212||Don't Nod Entertainment
 FR0014003T71||Omer - Decugis & Cie
 FR0014004339||E-Pango
-FR001400SDP3||Amundi Label ISR Credit EUR ETF ACC
+FR001400SDP3||Amundi Label ISR Credit EUR ACC|ETF
 FR001401BD72||N4 Group
 GB0006776081||Pearson
 GB0007099541||Prudential
@@ -5773,10 +5756,10 @@ GB00BLGZ9862||Tesco
 GB00BMBVGQ36||Harbour Energy
 GB00BN7CG237||Aston Martin Lagonda Global Ho
 HU0000180112||Cigpannonia
-IE0000RZCP41||WisdomTree Gold and Precious Metals ETF - USD Acc
-IE000B92KXM1||Amundi MSCI ACWI II ETF Acc
-IE000P2V15V8||Hsbc World ETF
-IE000X9FTI22||HSBC MSCI WORLD ISLAMIC SCREENED ETF USD Acc
+IE0000RZCP41||WisdomTree Gold and Precious Metals - USD Acc|ETF
+IE000B92KXM1||Amundi MSCI ACWI II Acc|ETF
+IE000P2V15V8||Hsbc World|ETF
+IE000X9FTI22||HSBC MSCI WORLD ISLAMIC SCREENED USD Acc|ETF
 IE00BLS09M33||Pentair
 IL0010824113||Check Point Software Techs
 IL0010830391||Payton Planar Magnetics
@@ -5794,8 +5777,8 @@ KYG393871085||Globalfoundries
 KYG651631007||Joby Aviation
 LU0327357389||Kernel Holding
 LU2358378979||AnchorCore
-LU3215539589||BNP Paribas Easy JPM Tilted EMU Government Bond IG 0-1Y ETF
-LU3351069201||BNP Paribas Easy MSCI World ex USA Min TE ETF Capitalization
+LU3215539589||BNP Paribas Easy JPM Tilted EMU Government Bond IG 0-1Y|ETF
+LU3351069201||BNP Paribas Easy MSCI World ex USA Min TE Capitalization|ETF
 NL0013056914||Elastic
 NO0006001007||Rogaland Sparebank
 NO0006001601||Aurskog Sparebank
@@ -5945,10 +5928,10 @@ FR0000066441||Poujoulat
 FR0012185536||Artéa
 FR0013143872||Witbe
 FR00140066X4||METAVISIO (THOMSON Computing)
-FR001400SDM0||Amuetfmstrusxpar ETF
-FR001400SDN8||Amuetfcsusimxpar ETF
-FR001400SDQ1||Amundi Label ISR Credit USD ETF ACC
-FR001400ZGR7||Amundi PEA NASDAQ-100 ETF
+FR001400SDM0||Amuetfmstrusxpar|ETF
+FR001400SDN8||Amuetfcsusimxpar|ETF
+FR001400SDQ1||Amundi Label ISR Credit USD ACC|ETF
+FR001400ZGR7||Amundi PEA NASDAQ-100|ETF
 FR00140153G5||Boostheat
 FR001401B9V8||Toosla
 GB0001859296||Vistry Group
@@ -5971,7 +5954,7 @@ GG00BPFJTF46||Pershing Square Holdings
 HK0000069689||AIA Group Ltd Registerd
 IE00028FXN24||Smurfit WestRock
 IE0005711209||Icon
-IE0006UGU3X3||iShares iBonds Dec 2027 Term $ Treasury ETF USD Dist
+IE0006UGU3X3||iShares iBonds Dec 2027 Term $ Treasury USD Dist|ETF
 IE00BD5B1Y92||Bank of Cyprus Holdings
 IT0005262149||Sit
 IT0005275778||Neodecortech
@@ -5994,9 +5977,9 @@ KYG037AX1015||Ambarella
 KYG851581069||StoneCo
 KYG875721634||Tencent Holdings
 KYG982391099||XP
-LU2439734141||Amundi Global Aggregate Bond ESG ETF
+LU2439734141||Amundi Global Aggregate Bond ESG|ETF
 LU2910446546||Zabka Group
-LU3086388124||Amundi MSCI EUROPE SCREENED ETF Acc
+LU3086388124||Amundi MSCI EUROPE SCREENED Acc|ETF
 NL0010872388||A.H.T. Syngas Technology
 NL0015285941||Immatics N.V. Namensaktie
 NO0003058109||Nordic Halibut
@@ -6172,13 +6155,13 @@ FR0000065393||Courtois
 FR0000076952||Artois
 FR0004010338||Groupe JAJ
 FR0004175842||Selectirente
-FR0010655704||Amundi CAC Transition Climat ETF
+FR0010655704||Amundi CAC Transition Climat|ETF
 FR0012202497||Diagnostic Medical Systems
 FR0012821890||Adux
 FR0013374667||KKO International
 FR0014007LQ2||Hunyvers
 FR001400A3Q3||Icape Holding
-FR001400ZGS5||Amundi PEA S&P 500 Screened ETF
+FR001400ZGS5||Amundi PEA S&P 500 Screened|ETF
 FR0014010QE1||Hopium
 FR00140153H3||Adomos
 GB0000811801||Barratt Redrow
@@ -6223,8 +6206,8 @@ GRS419003009||Allwyn
 HK0000218211||Hua Hong Grace Semiconductor
 HK0669013440||Techtronic Industries
 HU0000167788||4IG
-IE0008YWAFL1||iShares iBonds Dec 2028 Term $ High Yield Corp ETF USD Acc
-IE00B42TW061||Hsbc Ftse 100 ETF
+IE0008YWAFL1||iShares iBonds Dec 2028 Term $ High Yield Corp USD Acc|ETF
+IE00B42TW061||Hsbc Ftse 100|ETF
 IE00BWT6H894||Flutter Entertainment
 IM00B7S9G985||Playtech
 IT0005075764||Italian Wine Brands
@@ -6247,7 +6230,7 @@ KYG9066F1019||Trip.com Group
 KYG970081173||WUXI Biologics (Cayman)
 LI0355147575||Liechtensteinische Landesbk
 LU0974299876||Globant
-LU2951555403||Imgp DBI Managed Futures Fund R USD ETF
+LU2951555403||Imgp DBI Managed Futures Fund R USD|ETF
 MHY8162K2046||Star Bulk Carriers
 NL00150745D9||Innio
 NO0006001809||Skue Sparebank
@@ -6399,11 +6382,11 @@ FR0000031973||FSDV
 FR0000038465||Passat
 FR0010169920||Predilife
 FR0010785790||Plant Advanced
-FR0013411998||Amundi PEA Japon Topix ETF
+FR0013411998||Amundi PEA Japon Topix|ETF
 FR0013419876||Kumulus Vape
 FR0014000P11||Winfarm
 FR001400AJ60||Charwood Energy
-FR001400SQV3||Amundi Label ISR Credit USD ETF EUR Hedged ACC
+FR001400SQV3||Amundi Label ISR Credit USD EUR Hedged ACC|ETF
 FR001400ZU25||Safe
 FR0014014ZV8||Tractial
 GB0000904986||Bellway
@@ -6447,10 +6430,9 @@ GRS469003024||Kri-Kri Milk Industry
 GRS470003013||Piraeus
 GRS495003006||Aegean Airlines
 HK0992009065||Lenovo Group
-IE0004M8SVE4||Swiss Life Index Funds (IE) Equity Global ETF
+IE0004M8SVE4||Swiss Life Index Funds (IE) Equity Global|ETF
 IE000R94NGM2||James Hardie Industries
-IE000Z4OYPZ6||HSBC MSCI China A ETF ETFS
-IE00B51B7Z02||Hsbc MSCI Canada ETF
+IE00B51B7Z02||Hsbc MSCI Canada|ETF
 IL0011284465||Plus500
 IL0011301780||Wix.com
 IL0011762130||Monday.com
@@ -6480,7 +6462,7 @@ KYG596691041||Meituan
 KYG6427A1022||NetEase
 KYG9830T1067||Xiaomi
 LR0008862868||Royal Caribbean Cruises
-LU1603790731||Indexiq Factors Sustainable Corporate Euro Bond ETF
+LU1603790731||Indexiq Factors Sustainable Corporate Euro Bond|ETF
 NL0000687663||AerCap Holdings
 NL0010696654||uniQure
 NL0015000CG2||New Amsterdam Invest
@@ -6695,7 +6677,7 @@ FR0010889386||Qwamplify
 FR0011365907||Boa Concept
 FR00140043Y1||Spartoo
 FR001400RF99||NetMedia Group
-FR001400S9V0||Amundi PEA Luxe Monde ETF Acc
+FR001400S9V0||Amundi PEA Luxe Monde Acc|ETF
 GB0000961622||Balfour Beatty
 GB0001367019||British Land
 GB0002652740||Derwent London
@@ -6728,9 +6710,9 @@ HK0388045442||Hongkong Exch. + Clear.
 HK2388011192||BOC Hong Kong Holdings
 IE0002424939||DCC Energy
 IE0003864109||Greencore Group
-IE00055B2JD3||Ishare MSCI World Swap PEA ETF
-IE000F60HVH9||Amundi MSCI USA Screened ETF
-IE000Y9XFN19||iShares iBonds Dec 2035 Term $ Corp ETF USD Acc
+IE00055B2JD3||Ishare MSCI World Swap PEA|ETF
+IE000F60HVH9||Amundi MSCI USA Screened|ETF
+IE000Y9XFN19||iShares iBonds Dec 2035 Term $ Corp USD Acc|ETF
 IE00BFY8C754||Steris
 IL0010811243||Elbit Systems
 IL0010823792||Tower Semiconductor
@@ -6759,7 +6741,7 @@ KYG532631028||Kuaishou Technology
 KYG6525F1028||Nio
 KYG8208B1014||JD.com
 LU0038705702||Millicom Intl Cellular
-LU3307216930||BNP PARIBAS EASY EUROPEAN EQUITY BUFFER December ETF. C
+LU3307216930||BNP PARIBAS EASY EUROPEAN EQUITY BUFFER December . C|ETF
 NL0000378669||Koninklijke Porceleyne Fles
 NL0009169515||Green Earth Group
 NL0009391242||HYDRATEC Gewone
@@ -6936,11 +6918,11 @@ FR0014015ND9||IEVA Group
 FR00140164Q1||Rising Stone
 FR0014018PW8||Date Devel Applic Tech Energie
 FR0014018Y10||Le Slip Francais
-IE0005TF2WL4||Swiss Life Index Funds (IE) Equity USA ETF
-IE000AGFZM58||Hsbc MSCI Europe Islamic Screened ETF
-IE00B5WFQ436||HSBC MSCI USA Quality ETF
-LU1603797587||Indexiq Factors Sustainable Japan Equity ETF
-LU2370241684||Amundi Corporate Proceeds Bond ETF
+IE0005TF2WL4||Swiss Life Index Funds (IE) Equity USA|ETF
+IE000AGFZM58||Hsbc MSCI Europe Islamic Screened|ETF
+IE00B5WFQ436||HSBC MSCI USA Quality|ETF
+LU1603797587||Indexiq Factors Sustainable Japan Equity|ETF
+LU2370241684||Amundi Corporate Proceeds Bond|ETF
 BE0974299316||Invibes Advertising
 BE0974497290||European Medical Solutions
 FR0000033888||Gevelot
@@ -6951,9 +6933,9 @@ FR0011041011||Bluelinea
 FR0013308582||Largo
 FR001400AEM6||fill up media
 FR0014013HG9||Lucibel
-FR0014017NX3||Amundi PEA Global MSCI Acwi ETF
-IE00BKY53D40||HSBC UK Sustainable Equity ETF GBP Acc
-LU2780871310||Amuetfcfiiebxpar ETF
+FR0014017NX3||Amundi PEA Global MSCI Acwi|ETF
+IE00BKY53D40||HSBC UK Sustainable Equity GBP Acc|ETF
+LU2780871310||Amuetfcfiiebxpar|ETF
 BE0160342011||Coil
 ES0109429037||ISPD Network
 FR0000060790||Signaux Girod
@@ -6968,9 +6950,9 @@ FR0014004974||Enogia
 FR001400GO75||Florentaise
 FR001400SP13||Dolfines
 FR001401A702||Energisme
-IE000I5NV504||Hsbc MSCI USA Islamic Screened ETF
-LU1681044308||Amundi MSCI Europe EX Switzerland ESG Broad Transition ETF
-LU3195985372||Independance AM France Small & MID ETF
+IE000I5NV504||Hsbc MSCI USA Islamic Screened|ETF
+LU1681044308||Amundi MSCI Europe EX Switzerland ESG Broad Transition|ETF
+LU3195985372||Independance AM France Small & MID|ETF
 DE000A11Q133||H&K
 ES0105089009||Lleida
 FR0000078321||Soditech
@@ -6979,36 +6961,36 @@ FR0011208693||Gold by Gold
 FR0013429404||Groupe Tera
 FR00140048X2||Ikonisys
 FR001400AXT1||Vinpai
-FR001400SDJ6||Amuetfcsjpimxpar ETF
+FR001400SDJ6||Amuetfcsjpimxpar|ETF
 GB00BVVK7R18||Rapid Nutrition
-IE0001XCFC82||Hsbc MSCI Japan Islamic Screened ETF
-IE000E8WZD37||Hsbc Global Funds ICAV - Global Sukuk ETF
-IE000REC8UF0||iShares iBonds DEC 2036 Term USD Corp ETF
-LU1377382442||BNP LC EU100D PAB ETF
-LU3000546336||Bnpp Easy - USD Corp Bond SRI Fossil Free ETF
-LU3174346000||OFI Invest EMU Equity Active ETF
+IE0001XCFC82||Hsbc MSCI Japan Islamic Screened|ETF
+IE000E8WZD37||Hsbc Global Funds ICAV - Global Sukuk|ETF
+IE000REC8UF0||iShares iBonds DEC 2036 Term USD Corp|ETF
+LU1377382442||BNP LC EU100D PAB|ETF
+LU3000546336||Bnpp Easy - USD Corp Bond SRI Fossil Free|ETF
+LU3174346000||OFI Invest EMU Equity Active|ETF
 ES0105908000||Inmolecule Nanotech
 FR0000064164||Exacompta Clairefontaine
 FR0013266772||One Experience
 FR0013310281||Octopus Biosafety
 FR0014000RP6||Groupimo
 FR001400NQB6||Macompta.fr
-FR001400SDK4||AMUETFM0JPHEXPAR ETF
-FR001400SDO6||Amuetfmoushexpar ETF
+FR001400SDK4||AMUETFM0JPHEXPAR|ETF
+FR001400SDO6||Amuetfmoushexpar|ETF
 FR001400WXE7||PREATONI Group
-IE0002OP0LA0||SS Spdr Bloomberg Euro High Yield Bond ETF
-IE0009BC6K22||HSBC MSCI EMERGING MARKETS ISLAMIC SCREENED CAPPED ETF USD Acc
+IE0002OP0LA0||SPDR Bloomberg Euro High Yield Bond|ETF
+IE0009BC6K22||HSBC MSCI EMERGING MARKETS ISLAMIC SCREENED CAPPED USD Acc|ETF
 IT0005351504||Ediliziacrobatica
-LU1407888723||Amundi US Treasury Bond 3-7Y ETF
-LU2641925016||BNP MSCI Wrld SR ETF
-LU2777377875||BNP Paribas Easy Low Carbon 10 ETFS
-LU3215541056||Bnpetfsoestrxpar ETF
+LU1407888723||Amundi US Treasury Bond 3-7Y|ETF
+LU2641925016||BNP MSCI Wrld SR|ETF
+LU2777377875||BNP Paribas Easy Low Carbon 10|ETF
+LU3215541056||Bnpetfsoestrxpar|ETF
 FR0000037640||Rougier
 FR0011648971||Quantum Genomics
 FR0012709160||Uniti
 FR0013400835||Mare Nostrum
 FR0013479730||Paulic Meunerie
-IE000EJRTMF9||iShares MSCI ALL Country World Swap PEA ETF
+IE000EJRTMF9||iShares MSCI ALL Country World Swap PEA|ETF
 ES0105639001||Embention Sistemas Inteligentes
 ES0105719001||Nortem Biogroup
 ES0105740007||Wellness Resorts Socimi
@@ -7039,28 +7021,27 @@ FR0011776889||Umalis Group
 FR0013060100||Immersion
 FR0013155975||Savonnerie Nyons
 FR001400QW73||Imeon Energy
-FR001400XS96||CM-AM Euro Stoxx 50 ETF ETFS
+FR001400XS96||CM-AM Euro Stoxx 50|ETF
 FR001401C6M2||Younited Financial
 IT0005613739||Glass TO Power
-LU3046617802||Ossetfcacnrxpar ETF
-LU3174346182||OFI Invest US Equity Active ETF
-LU3256186803||BNP Paribas Easy MSCI China A ETF
+LU3046617802||Ossetfcacnrxpar|ETF
+LU3174346182||OFI Invest US Equity Active|ETF
+LU3256186803||BNP Paribas Easy MSCI China A|ETF
 NL0010273694||Amatheon Agri Holding
 NL0012650535||Parx Materials
 ES0105425005||Plasticos Compuestos S.A. (Kompuestos)
 ES0105664009||Hoteles Bestprice
 FR0000060840||Devernois
 FR0013406881||CMG Cleantech
-FR0014018UB2||Cm-Am S&P 500 ETF
-FR0014018UD8||Cm-Am MSCI Emerging Markets ETF
-FR0014018UE6||Cm-Am MSCI World ETF
-IE000I4R3252||iShares EUR Short Term Swap PEA ETF
-IE000K49GS28||iShares MSCI Emerging Markets Swap PEA ETF
-IE000WFBC0W4||SS Spdr Russell 2000 US Small CAP ETF
+FR0014018UB2||Cm-Am S&P 500|ETF
+FR0014018UD8||Cm-Am MSCI Emerging Markets|ETF
+FR0014018UE6||Cm-Am MSCI World|ETF
+IE000I4R3252||iShares EUR Short Term Swap PEA|ETF
+IE000K49GS28||iShares MSCI Emerging Markets Swap PEA|ETF
 IT0005353484||Societa Editoriale IL Fatto
-LU1446552652||Ossiam Shiller Barclays CAPE US Sector Value TR - ETF Hedged Index 1C EUR
-LU3138596146||Ossetfnddlcaxpar ETF
-LU3329533031||Amuetfsxxtxpar ETF
+LU1446552652||Ossiam Shiller Barclays CAPE US Sector Value TR - Hedged Index 1C EUR|ETF
+LU3138596146||Ossetfnddlcaxpar|ETF
+LU3329533031||Amuetfsxxtxpar|ETF
 MC0010000826||CFM Indosuezwealth
 BE0948608451||Photonike Capital
 BE0974328602||Metrics IN Balance
@@ -7140,15 +7121,15 @@ FR001400EA65||Roth Mions
 FR0014010DV3||Odiot
 GB00BMDXQ672||Hamilton Global Opportunities
 HK0000038783||Easson Holdings
-IE00004OA765||iShares iBonds DEC 2037 Term USD Corp ETF
-IE0007W9DKR4||iShares Nasdaq 100 Swap PEA ETF
-IE000JCGTOP1||Ossiam Bloomberg USA PAB ETF
-IE000K2OXDS0||Natixis IM Ostrum Euro Corporate Bond ETF
+IE00004OA765||iShares iBonds DEC 2037 Term USD Corp|ETF
+IE0007W9DKR4||iShares Nasdaq 100 Swap PEA|ETF
+IE000JCGTOP1||Ossiam Bloomberg USA PAB|ETF
+IE000K2OXDS0||Natixis IM Ostrum Euro Corporate Bond|ETF
 IT0004812258||AZ Leasing
 IT0005324105||Media LAB
 IT0005336521||Italy Innovazioni
 IT0005391161||Innovative-Rfk
-LU3142893745||Tobam Global Blockchain Equity Fund/Etf
+LU3142893745||Tobam Global Blockchain Equity Fund/|ETF
 NL0010623518||Sequa Petroleum
 PTAZR0AM0006||Azorean Aquatic Technologies
 PTGVE1AM0017||Gentlemen'S Equity
@@ -7159,17 +7140,17 @@ FR0000079691||IDS
 FR0005843125||HYDRO-EXPLOIT.
 FR0010447086||Cheops Technology
 FR0010654087||Txcom
-IE000ASR68S5||MSCI World Autocall Income ETF A
-IE000BM1YZU4||MSCI World Autocall Income ETF
-IE000OZL1DF8||Natixis IM Loomis Sayles US Growth Equity ETF
-IE000Q4IC4V8||Natixis IM Ostrum Euro Government Bond ETF
-IE000U679IT9||Hsbc Ftse Epra Nareit Developed Islamic ETF
+IE000ASR68S5||MSCI World Autocall Income A|ETF
+IE000BM1YZU4||MSCI World Autocall Income|ETF
+IE000OZL1DF8||Natixis IM Loomis Sayles US Growth Equity|ETF
+IE000Q4IC4V8||Natixis IM Ostrum Euro Government Bond|ETF
+IE000U679IT9||Hsbc Ftse Epra Nareit Developed Islamic|ETF
 IT0005460081||Rebirth
-LU3243965780||Exane Equity Select Europe/Etf
-LU3384730795||Imgp European High Yield Fund/ ETF
-LU3401765535||OFI Invest Global Dynamic Allocation Active ETF
-LU3520602916||Amundi USD Corporate Bond ESG ETF
-LU3559469674||BNP Paribas Easy S&P 500 II ETF
+LU3243965780||Exane Equity Select Europe/|ETF
+LU3384730795||Imgp European High Yield Fund/|ETF
+LU3401765535||OFI Invest Global Dynamic Allocation Active|ETF
+LU3520602916||Amundi USD Corporate Bond ESG|ETF
+LU3559469674||BNP Paribas Easy S&P 500 II|ETF
 BE6252013725||Condor Technologies
 ES0106008008||Bimmart Investment Socimi
 FR0000052920||Dynafond
@@ -7179,7 +7160,7 @@ FR0011908045||AG3I
 FR0012336691||Home Concept
 GB00BJ9M4V82||Ucapital Global
 GB00BNKGZC51||AMA
-LU3243965608||Exane Funds 2 - Exane Equity Select Focus Euro/Etf
+LU3243965608||Exane Funds 2 - Exane Equity Select Focus Euro/|ETF
 ES0105473005||Inmosupa
 ES0105490009||Orbis Properties
 ES0105492005||Vref Seville
@@ -7197,7 +7178,7 @@ FR0014005WE9||L'Agence Automobiliere
 FR0014007T10||Vaziva
 FR0014011SJ4||Prelude
 GRS528003007||The Azur Selection
-LU3138597383||Ossiam Global Perspectives ETF 1D (EUR)
+LU3138597383||Ossiam Global Perspectives 1D (EUR)|ETF
 NL0015001HZ9||PET Service Holding
 US00774B2088||Aerkomm
 BMG9887P1068||ZCI

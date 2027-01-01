@@ -22,6 +22,7 @@ import type {
   AccountType,
   PositionStatementSource,
 } from '#/database/schema/domain-enums'
+import { kindOf } from './catalogue/catalogue'
 import type {
   PositionLineDto,
   PositionsDto,
@@ -500,6 +501,7 @@ function toPositionsDto(
       isin: security.isin,
       name: security.name,
       ticker: security.ticker,
+      kind: kindOf(security.isin),
       quantity: line.quantity,
       unitCostEur: line.unitCostEur,
       costCents,

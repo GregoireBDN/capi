@@ -8,7 +8,8 @@ import { accountBadge } from '#/components/shared'
 import { MoneySheet, useWhileOpen } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { lastPriceFacts, placedFacts } from '@capi/shared/panel-facts'
-import { readPrice, shortName, tickerOf } from '@capi/shared/positions'
+import { readPrice, shortName } from '@capi/shared/positions'
+import { titleBadge } from './TitleBadge'
 import { afterPositionsChanged, setCash, setPrice } from './queries'
 
 /** The price of one security on a day, typed by hand (« manuel »). */
@@ -16,21 +17,17 @@ export function PriceSheet({
   open,
   onOpenChange,
   line,
-  color,
   today,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   line: PositionLineDto | null
-  /** The line's own among its account's (`lineColor`). */
-  color: string
   today: string
 }) {
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [day, setDay] = useState(today)
   const shown = useWhileOpen(open, line)
-  const shownColor = useWhileOpen(open, color)
 
   useEffect(() => {
     if (!open) return
@@ -57,14 +54,7 @@ export function PriceSheet({
       onClose={() => onOpenChange(false)}
       title={shown ? `Prix de ${shortName(shown.name)}` : 'Prix'}
       description="Le prix d’un titre en euros, d’après votre espace client ou un site de bourse."
-      badge={{
-        color: shownColor,
-        children: (
-          <span className="cap-trim tracking-tight">
-            {shown && tickerOf(shown)}
-          </span>
-        ),
-      }}
+      badge={shown ? titleBadge(shown) : accountBadge('brokerage')}
       name={shown ? shortName(shown.name) : ''}
       gesture="Prix d’un titre"
       facts={shown ? lastPriceFacts(shown, today) : []}

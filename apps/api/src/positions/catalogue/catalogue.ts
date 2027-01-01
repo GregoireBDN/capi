@@ -14,7 +14,12 @@ export interface CatalogueEntry {
   ticker: string | null
 }
 
+/** What a security of the list is; an ETF is the only kind of fund it has. */
+export const SECURITY_KINDS = ['share', 'etf'] as const
+export type SecurityKind = (typeof SECURITY_KINDS)[number]
+
 interface Indexed extends CatalogueEntry {
+  kind: SecurityKind
   /** Its name and ticker, folded, as words to match the start of. */
   words: readonly string[]
 }
@@ -25,13 +30,16 @@ const linesOf = (list: string) => list.trim().split('\n')
 function indexed(): Indexed[] {
   const entries = new Map<string, Indexed>()
   for (const line of [COMMON, KNOWN, CATALOGUE].flatMap(linesOf)) {
-    const [isin, ticker, name] = line.split('|')
+    const [isin, ticker, name, kind = ''] = line.split('|')
     if (entries.has(isin)) continue
     entries.set(isin, {
       isin,
       name,
       ticker: ticker || null,
-      words: foldForMatch(`${name} ${ticker}`).split(' '),
+      kind: kind ? 'etf' : 'share',
+      words: foldForMatch(`${name} ${ticker} ${kind}`)
+        .split(' ')
+        .filter(Boolean),
     })
   }
   return [...entries.values()]
@@ -48,7 +56,16 @@ const plain = ({ isin, name, ticker }: Indexed): CatalogueEntry => ({
   ticker,
 })
 
-let tickers: Map<string, string | null> | undefined
+let byIsin: Map<string, Indexed> | undefined
+
+const listed = (isin: string): Indexed | undefined => {
+  byIsin ??= new Map(catalogue().map((entry) => [entry.isin, entry]))
+  return byIsin.get(isin)
+}
+
+/** A share or an ETF; null for one the list does not have. */
+export const kindOf = (isin: string): SecurityKind | null =>
+  listed(isin)?.kind ?? null
 
 /**
  * A security with the ticker of the list while it has none of its own: it is
@@ -57,8 +74,7 @@ let tickers: Map<string, string | null> | undefined
 export function withTicker<T extends { isin: string; ticker: string | null }>(
   security: T,
 ): T {
-  tickers ??= new Map(catalogue().map(({ isin, ticker }) => [isin, ticker]))
-  const ticker = security.ticker ?? tickers.get(security.isin) ?? null
+  const ticker = security.ticker ?? listed(security.isin)?.ticker ?? null
   return { ...security, ticker }
 }
 

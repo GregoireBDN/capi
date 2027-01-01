@@ -1,22 +1,22 @@
 import { AnswerFigure, Button, SearchField } from '@capi/ui'
-import { PlusIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { StepTitle } from './parts'
 
 /** One share, fund or coin of the list. */
 export interface Holding {
   id: string
-  /** What it is, in a disc of 40px. */
+  /** Its logo, 44px wide. */
   badge: ReactNode
   name: string
-  /** How many, under its name: « 5 × 612,40 € ». */
+  /** Under its name: « AIR · Action », « 5 × 612,40 € ». */
   detail?: string
   /** What they are worth, at the end of the row. */
   amount?: string
 }
 
 export interface HoldingsSearch {
-  /** « Une action, un ETF… » */
+  /** « Nom, code ou ISIN » */
   placeholder: string
   typed: string
   onType: (typed: string) => void
@@ -38,7 +38,7 @@ interface HoldingsListProps {
   total?: { label: string; value: string } | null
   held: readonly Holding[]
   /** One already there, to correct it. */
-  onOpen: (id: string) => void
+  onOpen?: (id: string) => void
   search: HoldingsSearch
   /** Left out in a panel, whose way back is at its top. */
   onBack?: () => void
@@ -90,7 +90,7 @@ export function HoldingsList({
       ) : (
         <ul className="card-surface rounded-card p-1.5">
           {held.map((one) => (
-            <HoldingLine key={one.id} one={one} onSelect={onOpen}>
+            <HoldingLine key={one.id} one={one} onSelect={(id) => onOpen?.(id)}>
               {one.amount && (
                 <span className="shrink-0 font-semibold tabular-nums">
                   {one.amount}
@@ -152,7 +152,6 @@ function ListKeys({
 /** What the search finds, then the way to do without it. */
 function Found({ search }: { search: HoldingsSearch }) {
   const { found, waiting, failed, otherwise } = search
-  const typed = search.typed.trim() !== ''
   const said = failed
     ? 'Recherche impossible, réessaie'
     : found.length === 0 && !waiting
@@ -160,11 +159,6 @@ function Found({ search }: { search: HoldingsSearch }) {
       : null
   return (
     <div className="space-y-1.5">
-      {!typed && found.length > 0 && (
-        <h2 className="text-muted-foreground px-1 text-[15px] font-medium">
-          Les plus courants
-        </h2>
-      )}
       <p aria-live="polite" className="text-center font-medium empty:hidden">
         {said}
       </p>
@@ -175,12 +169,10 @@ function Found({ search }: { search: HoldingsSearch }) {
         >
           {found.map((one) => (
             <HoldingLine key={one.id} one={one} onSelect={search.onPick}>
-              <span
+              <ChevronRightIcon
                 aria-hidden
-                className="bg-primary/15 text-primary grid size-[32px] shrink-0 place-items-center rounded-full"
-              >
-                <PlusIcon className="size-[16px]" strokeWidth={2.5} />
-              </span>
+                className="text-muted-foreground size-[18px] shrink-0"
+              />
             </HoldingLine>
           ))}
         </ul>
@@ -214,7 +206,7 @@ function HoldingLine({
       <button
         type="button"
         onClick={() => onSelect(one.id)}
-        className="focus-visible:ring-ring/50 flex min-h-[54px] w-full min-w-0 items-center gap-3 rounded-[18px] px-2 py-1 text-left text-[17px] outline-none transition-transform duration-150 focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none"
+        className="focus-visible:ring-ring/50 flex min-h-[64px] w-full min-w-0 items-center gap-3 rounded-[18px] px-2 py-1 text-left text-[17px] outline-none transition-transform duration-150 focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none"
       >
         {one.badge}
         <span className="min-w-0 flex-1">

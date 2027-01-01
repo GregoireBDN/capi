@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
+import { SECURITY_KINDS, type SecurityKind } from '../catalogue/catalogue'
 
 /** A share or a fund found by its name, ticker or ISIN (#1955). */
 export class FoundSecurityDto {
@@ -13,6 +14,13 @@ export class FoundSecurityDto {
 
   @ApiProperty({ type: String, nullable: true })
   ticker!: string | null
+
+  @ApiProperty({
+    enum: SECURITY_KINDS,
+    nullable: true,
+    description: "What it is; null for one that only the user's own list has.",
+  })
+  kind!: SecurityKind | null
 
   @ApiProperty({
     type: String,

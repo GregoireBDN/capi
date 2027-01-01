@@ -1,11 +1,12 @@
-import { titlesWord } from '@capi/shared/holding'
 import { shortName } from '@capi/shared/positions'
 import { QUESTIONS } from '@capi/shared/questions'
 import {
+  ADD_TITLE,
   handTitle,
   handTitleErrors,
   handTitleStart,
   titleBody,
+  titleCode,
   titleDraft,
   titleFigures,
 } from '@capi/shared/titles'
@@ -22,7 +23,8 @@ import { PanelPage } from '#/ui/PanelPage'
 import { Refused } from '#/ui/PanelParts'
 import { backTo } from '#/ui/PanelTop'
 import { removeLine, saveLine } from './queries'
-import { HandTitleFields, TitleBadge, TitleRows } from './TitleFields'
+import { TitleBadge } from './TitleBadge'
+import { HandTitleFields, TitleRows } from './TitleFields'
 import { useSave } from './use-save'
 import { useSecuritySearch } from './use-security-search'
 
@@ -38,16 +40,17 @@ const FOOT = { adding: 190, held: 250 }
  */
 export function LineForm({
   accountId,
+  kind,
   line,
   lines,
 }: {
   accountId: string
+  kind: keyof typeof ADD_TITLE
   /** The title to correct; a new one without it. */
   line?: PositionLineDto
   /** What the account holds: one of them found again is corrected. */
   lines: readonly PositionLineDto[]
 }) {
-  const [typed, setTyped] = useState('')
   const [byHand, setByHand] = useState(false)
   const [draft, setDraft] = useState(() => line && titleDraft(line, line))
   const pick = (title: Title) => {
@@ -59,12 +62,17 @@ export function LineForm({
       ),
     )
   }
+  const { search, typed } = useSecuritySearch({
+    onPick: pick,
+    onByHand: () => setByHand(true),
+  })
   return (
     // The page is the panel's, never the welcome's blue.
     <BlueContext value={false}>
       {draft ? (
         <AmountPage
           accountId={accountId}
+          addLabel={ADD_TITLE[kind]}
           draft={draft}
           held={lines.some(({ isin }) => isin === draft.title.isin)}
           onChange={setDraft}
@@ -77,12 +85,9 @@ export function LineForm({
           onBack={() => setByHand(false)}
         />
       ) : (
-        <SearchPage
-          typed={typed}
-          onType={setTyped}
-          onPick={pick}
-          onByHand={() => setByHand(true)}
-        />
+        <PanelPage title="Ajouter un titre">
+          <HoldingsList held={[]} search={search} />
+        </PanelPage>
       )}
     </BlueContext>
   )
@@ -91,12 +96,14 @@ export function LineForm({
 /** How many of it, the price of one, what was paid, and all of them. */
 function AmountPage({
   accountId,
+  addLabel,
   draft,
   held,
   onChange,
   onBack,
 }: {
   accountId: string
+  addLabel: string
   draft: TitleDraft
   /** The account has it already: corrected, or taken off. */
   held: boolean
@@ -119,14 +126,16 @@ function AmountPage({
   return (
     <>
       <PanelPage
-        title="Combien tu en as ?"
+        title={held ? 'Modifier le titre' : 'Ajouter un titre'}
         back={backTo(onBack)}
         foot={held ? FOOT.held : FOOT.adding}
       >
         <HoldingCard
-          badge={<TitleBadge title={title} big />}
+          badge={<TitleBadge title={title} size="head" />}
           name={name}
-          unit={titlesWord(figures.quantity)}
+          detail={titleCode(title)}
+          worthCents={figures.totalCents}
+          gain={figures.gain}
           value={quantity}
           onChange={(next) => onChange({ ...draft, quantity: next })}
           autoFocus={!held}
@@ -135,7 +144,7 @@ function AmountPage({
         </HoldingCard>
       </PanelPage>
       <SaveDock
-        label={held ? 'Enregistrer' : 'Ajouter'}
+        label={held ? 'Enregistrer' : addLabel}
         onSave={() =>
           void run(
             () => saveLine(accountId, title.isin, titleBody(draft)),
@@ -149,46 +158,6 @@ function AmountPage({
         onDelete={held ? remove : undefined}
       />
     </>
-  )
-}
-
-/** Which title: its name searched, the most common ones before that. */
-function SearchPage({
-  typed,
-  onType,
-  onPick,
-  onByHand,
-}: {
-  typed: string
-  onType: (typed: string) => void
-  onPick: (title: Title) => void
-  onByHand: () => void
-}) {
-  const { found, waiting, failed } = useSecuritySearch(typed)
-  return (
-    <PanelPage title="Ajouter un titre">
-      <HoldingsList
-        held={[]}
-        onOpen={() => undefined}
-        search={{
-          placeholder: 'Une action, un ETF…',
-          typed,
-          onType,
-          found: found.map((title) => ({
-            id: title.isin,
-            badge: <TitleBadge title={title} />,
-            name: shortName(title.name),
-          })),
-          waiting,
-          failed,
-          onPick: (isin) => onPick(found.find((one) => one.isin === isin)!),
-          otherwise: {
-            label: 'Pas trouvé ? L’ajouter à la main',
-            onSelect: onByHand,
-          },
-        }}
-      />
-    </PanelPage>
   )
 }
 

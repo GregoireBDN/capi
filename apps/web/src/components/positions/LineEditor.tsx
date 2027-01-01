@@ -1,4 +1,3 @@
-import { titlesWord } from '@capi/shared/holding'
 import { shortName } from '@capi/shared/positions'
 import { QUESTIONS } from '@capi/shared/questions'
 import {
@@ -6,6 +5,7 @@ import {
   handTitleErrors,
   handTitleStart,
   titleBody,
+  titleCode,
   titleDraft,
   titleFigures,
 } from '@capi/shared/titles'
@@ -83,31 +83,42 @@ export function LineEditor({
   open,
   onOpenChange,
   accountId,
+  addLabel,
   line,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   accountId: string
+  /** « Ajouter au PEA » */
+  addLabel: string
   /** The title to correct, or undefined to add one. */
   line?: PositionLineDto
 }) {
   const positions = useQuery({ ...positionsQuery(accountId), enabled: open })
-  const [typed, setTyped] = useState('')
   const [byHand, setByHand] = useState(false)
   const [draft, setDraft] = useState(() => line && titleDraft(line, line))
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const lineOf = (isin?: string) =>
+    positions.data?.lines.find((one) => one.isin === isin)
+  const pick = (title: Title) => {
+    save.reset()
+    setDraft(titleDraft(title, lineOf(title.isin)))
+  }
+  const { search, typed, clear } = useSecuritySearch({
+    enabled: open && !line,
+    onPick: pick,
+    onByHand: () => setByHand(true),
+  })
   // A fresh form on every opening, before the panel is drawn.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
-      setTyped('')
+      clear()
       setByHand(false)
       setDraft(line && titleDraft(line, line))
     }
   }
-  const lineOf = (isin?: string) =>
-    positions.data?.lines.find((one) => one.isin === isin)
   const held = line !== undefined || lineOf(draft?.title.isin) !== undefined
   const close = () => {
     setConfirmOpen(false)
@@ -119,10 +130,6 @@ export function LineEditor({
     draft,
     onDone: close,
   })
-  const pick = (title: Title) => {
-    save.reset()
-    setDraft(titleDraft(title, lineOf(title.isin)))
-  }
 
   const page: HalfSheetPage | undefined = draft
     ? undefined
@@ -136,12 +143,9 @@ export function LineEditor({
           title: 'Ajouter un titre',
           tall: true,
           content: (
-            <SearchPage
-              typed={typed}
-              onType={setTyped}
-              onPick={pick}
-              onByHand={() => setByHand(true)}
-            />
+            <SheetScroll className="space-y-4 px-4 pt-1 pb-4">
+              <HoldingsList held={[]} search={search} />
+            </SheetScroll>
           ),
         }
 
@@ -150,12 +154,12 @@ export function LineEditor({
       <HalfFormSheet
         open={open}
         onClose={close}
-        title="Combien tu en as ?"
+        title={held ? 'Modifier le titre' : 'Ajouter un titre'}
         description="Ce que le compte contient à partir d’aujourd’hui."
         onBack={line ? undefined : () => setDraft(undefined)}
         loading={save.isPending}
         disabled={!draft || !titleFigures(draft).ready}
-        saveLabel={held ? undefined : 'Ajouter'}
+        saveLabel={held ? undefined : addLabel}
         page={page}
         second={
           held
@@ -172,9 +176,11 @@ export function LineEditor({
       >
         {draft && (
           <HoldingCard
-            badge={<TitleBadge title={draft.title} big />}
+            badge={<TitleBadge title={draft.title} size="lg" />}
             name={shortName(draft.title.name)}
-            unit={titlesWord(titleFigures(draft).quantity)}
+            detail={titleCode(draft.title)}
+            worthCents={titleFigures(draft).totalCents}
+            gain={titleFigures(draft).gain}
             value={draft.quantity}
             onChange={(quantity) => setDraft({ ...draft, quantity })}
             failure={save.isError ? 'Pas enregistré, réessaie' : null}
@@ -193,46 +199,6 @@ export function LineEditor({
         />
       )}
     </>
-  )
-}
-
-/** Which title: its name searched, the most common ones before that. */
-function SearchPage({
-  typed,
-  onType,
-  onPick,
-  onByHand,
-}: {
-  typed: string
-  onType: (typed: string) => void
-  onPick: (title: Title) => void
-  onByHand: () => void
-}) {
-  const { found, waiting, failed } = useSecuritySearch(typed)
-  return (
-    <SheetScroll className="space-y-4 px-4 pt-1 pb-4">
-      <HoldingsList
-        held={[]}
-        onOpen={() => undefined}
-        search={{
-          placeholder: 'Une action, un ETF…',
-          typed,
-          onType,
-          found: found.map((title) => ({
-            id: title.isin,
-            badge: <TitleBadge title={title} />,
-            name: shortName(title.name),
-          })),
-          waiting,
-          failed,
-          onPick: (isin) => onPick(found.find((one) => one.isin === isin)!),
-          otherwise: {
-            label: 'Pas trouvé ? L’ajouter à la main',
-            onSelect: onByHand,
-          },
-        }}
-      />
-    </SheetScroll>
   )
 }
 

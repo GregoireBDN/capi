@@ -42861,6 +42861,15 @@
             "type": "string",
             "nullable": true
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "etf"
+            ],
+            "nullable": true,
+            "description": "What it is; null for one Capi's list does not have."
+          },
           "quantity": {
             "type": "string",
             "description": "Exact decimal string."
@@ -42911,6 +42920,7 @@
           "isin",
           "name",
           "ticker",
+          "kind",
           "quantity",
           "unitCostEur",
           "costCents",
@@ -43267,6 +43277,15 @@
             "type": "string",
             "nullable": true
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "etf"
+            ],
+            "nullable": true,
+            "description": "What it is; null for one that only the user's own list has."
+          },
           "priceEur": {
             "type": "string",
             "nullable": true,
@@ -43282,6 +43301,7 @@
           "isin",
           "name",
           "ticker",
+          "kind",
           "priceEur",
           "priceDay"
         ]

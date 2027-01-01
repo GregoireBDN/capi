@@ -4,18 +4,31 @@
  * of one when Capi does not know it. The same on the web and the phone.
  */
 
+import { formatSignedRate, signedCents } from './accounts'
 import { decimalToInput, parsePriceInput } from './crypto-format'
 import { readQuantity, worthCents } from './holding'
 import { isValidIsin, normalizeIsin, readPrice } from './positions'
+
+export type TitleKind = 'share' | 'etf'
+
+const KIND_NAMES: Record<TitleKind, string> = { share: 'Action', etf: 'ETF' }
 
 /** A share or a fund, as the search gives it. */
 export interface Title {
   isin: string
   name: string
   ticker: string | null
+  /** Null for one that only the user's own list has. */
+  kind: TitleKind | null
   /** The latest price known, exact decimal text in euros. */
   priceEur: string | null
 }
+
+/** The key that keeps a new title, where it says what it goes to. */
+export const ADD_TITLE = {
+  brokerage: 'Ajouter au PEA',
+  securities: 'Ajouter au compte-titres',
+} as const
 
 /** The title chosen and what is typed about it. */
 export interface TitleDraft {
@@ -26,6 +39,14 @@ export interface TitleDraft {
   /** What one was paid, when the user says it. */
   paid: string
 }
+
+/** Under its name: « AIR · Action », « ETF », its code when it is all we know. */
+export const titleCode = ({
+  isin,
+  ticker,
+  kind,
+}: Pick<Title, 'isin' | 'ticker' | 'kind'>): string =>
+  [ticker, kind && KIND_NAMES[kind]].filter(Boolean).join(' · ') || isin
 
 /** « 612,40 » as the price's field writes it, never under two decimals. */
 export function priceInput(priceEur: string | null): string {
@@ -49,16 +70,35 @@ export const titleDraft = (
 const fits = (text: string, read: (text: string) => string | null) =>
   text.trim() === '' || read(text) !== null
 
+/** What was won or lost: « +134,40 € · +8 % », alone on a free share. */
+const gainOf = (cents: number, costCents: number) => ({
+  cents,
+  text: [
+    signedCents(cents),
+    costCents > 0 && formatSignedRate(cents / costCents),
+  ]
+    .filter(Boolean)
+    .join(' · '),
+})
+
 /** What the draft says so far, and whether it can be kept. */
 export function titleFigures({ quantity, price, paid }: TitleDraft) {
   const held = readQuantity(quantity)
   const priceEur = readPrice(price)
+  const paidEur = parsePriceInput(paid)
+  /** What they are worth together; null while one of the two is missing. */
+  const totalCents =
+    held !== null && priceEur !== null ? worthCents(held, priceEur) : null
+  const costCents =
+    held !== null && paidEur !== null ? worthCents(held, paidEur) : null
   return {
     quantity: held,
     priceEur,
-    /** What they are worth together; null while one of the two is missing. */
-    totalCents:
-      held !== null && priceEur !== null ? worthCents(held, priceEur) : null,
+    totalCents,
+    gain:
+      totalCents !== null && costCents !== null
+        ? gainOf(totalCents - costCents, costCents)
+        : null,
     // A share received for free was paid 0 €; none is worth 0 €.
     ready:
       held !== null && fits(price, readPrice) && fits(paid, parsePriceInput),
@@ -81,8 +121,8 @@ export function titleBody(draft: TitleDraft) {
 }
 
 /** What is offered before a word is typed, and what a search shows at once. */
-const OFFERED = 5
-const SHOWN = 8
+const OFFERED = 7
+const SHOWN = 12
 
 /** The titles shown of those `found`; the rest comes with more letters. */
 export const titlesShown = <T>(found: readonly T[], typed: string): T[] =>
@@ -122,5 +162,6 @@ export const handTitle = (typed: { name: string; isin: string }): Title => ({
   isin: normalizeIsin(typed.isin),
   name: typed.name.trim(),
   ticker: null,
+  kind: null,
   priceEur: null,
 })
