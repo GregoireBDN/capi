@@ -25,9 +25,11 @@ import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
+import { ListenKey } from './ListenKey'
 import { MissedKey } from './MissedKey'
 import { StatementsLine } from './StatementsLine'
 import type { CapiTurn } from './use-conversation'
+import type { Reading } from './use-reader'
 
 const GAP = 12
 
@@ -65,10 +67,13 @@ export function Conversation({
   word,
   onMissed,
   onNewest,
+  reading,
 }: {
   turns: readonly CapiTurn[]
   keys: BubbleKeys
   word: PickedWord
+  /** Null on a phone without a French voice. */
+  reading: Reading | null
   /** A tester's « Ça répond à côté » on the answer of this question. */
   onMissed: (turn: CapiTurn) => void
   /** Where the newest question and its answer are, to bring them in sight. */
@@ -110,6 +115,7 @@ export function Conversation({
             replaced={isReplaced(turns, turn)}
             word={at === turns.length - 1 ? word : null}
             onMissed={onMissed}
+            reading={reading}
           />
         </View>
       ))}
@@ -123,11 +129,13 @@ function Answer({
   word,
   onMissed,
   replaced,
+  reading,
 }: {
   turn: CapiTurn
   keys: BubbleKeys
   word: PickedWord | null
   replaced: boolean
+  reading: Reading | null
   onMissed: (turn: CapiTurn) => void
 }) {
   if (turn.reply)
@@ -148,7 +156,15 @@ function Answer({
           word={word}
           replaced={replaced}
         />
-        <MissedKey onPress={() => onMissed(turn)} />
+        <View style={{ gap: GAP }}>
+          {reading && turn.state === 'answered' && (
+            <ListenKey
+              isReading={reading.id === turn.id}
+              onPress={() => reading.toggle(turn)}
+            />
+          )}
+          <MissedKey onPress={() => onMissed(turn)} />
+        </View>
       </View>
     )
   if (turn.state === 'asking')

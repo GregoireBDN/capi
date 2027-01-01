@@ -15,6 +15,8 @@ const WORTH_YEARS = 'capi.worth-years'
 const SYNCED_AT = 'capi.sync-all.at'
 const PUSH_PHONE = 'capi.push-phone'
 const USAGE = 'capi.usage'
+const READ_ALOUD = 'capi.read-aloud'
+const SILENT_TOLD = 'capi.read-aloud-silent'
 const TAB_SEEN = 'capi.feedback-tab-seen'
 
 export type ThemeChoice = UserDto['theme']
@@ -83,11 +85,23 @@ export const keepSyncedAt = (at: number) => keep(SYNCED_AT, String(at))
 export const sawFeedbackTab = () => read(TAB_SEEN) === '1'
 export const keepSawFeedbackTab = () => keep(TAB_SEEN, '1')
 
+/** The assistant's answers read by themselves (#1677); no until switched on. */
+export const readsAloud = () => read(READ_ALOUD) === '1'
+export const keepReadsAloud = (on: boolean) => keep(READ_ALOUD, on ? '1' : '0')
+
+/** True the first time only: the silent mode is told once on this phone. */
+export function firstListen(): boolean {
+  if (read(SILENT_TOLD) === '1') return false
+  keep(SILENT_TOLD, '1')
+  return true
+}
+
 /** Signed out: this phone keeps nothing of the account, choices included. */
 export function forgetDevice() {
   keepDraft(null)
   keepSyncedAt(0)
   keepPushPhone(null)
+  keepReadsAloud(false)
   forgetUsageNames()
   applyTheme('auto')
   applyDiscreet(false)

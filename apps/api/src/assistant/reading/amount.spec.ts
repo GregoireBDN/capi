@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readAmount } from './amount'
+import { readAmount, readAmounts } from './amount'
 
 describe('readAmount', () => {
   it.each([
@@ -40,5 +40,27 @@ describe('readAmount', () => {
 
   it('refuses a figure too long to be an amount', () => {
     expect(readAmount('mon numéro 123456789012 €')).toBeNull()
+  })
+
+  // Dictation writes short numbers in words.
+  it.each([
+    ['plus de cinquante euros en novembre', { min: 5000 }],
+    ['moins de dix euros', { max: 1000 }],
+    ['entre vingt et cinquante euros', { min: 2000, max: 5000 }],
+    ['entre vingt et un et cent euros', { min: 2100, max: 10000 }],
+    ['cinquante euros cinq', { amount: 5005 }],
+  ])('reads « %s » said aloud', (question, said) => {
+    expect(readAmounts(question)).toMatchObject({
+      amount: null,
+      min: null,
+      max: null,
+      ...said,
+    })
+  })
+
+  it('leaves the sentence without the amount said', () => {
+    expect(readAmounts('mes courses de plus de cinquante euros').rest).toMatch(
+      /^mes courses de plus de\s*$/,
+    )
   })
 })

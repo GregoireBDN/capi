@@ -1,5 +1,7 @@
 import { ThumbsDownIcon } from 'lucide-react'
+import { cn } from '@capi/ui'
 import { useAuth } from '#/lib/auth-context'
+import { BESIDE, BESIDE_PALE } from './ListenKey'
 
 /**
  * « Ça répond à côté » (#1715), beside an answer: a tester's only, like
@@ -14,7 +16,7 @@ export function MissedKey({ onPress }: { onPress: () => void }) {
       aria-label="Ça répond à côté"
       title="Ça répond à côté"
       onClick={onPress}
-      className="bg-primary/10 text-primary touch-hitbox active:bg-primary/20 focus-visible:ring-ring/85 md:hover:bg-primary/15 relative grid size-[36px] shrink-0 place-items-center rounded-full outline-none focus-visible:ring-3 [&_svg]:size-[18px]"
+      className={cn(BESIDE, BESIDE_PALE)}
     >
       <ThumbsDownIcon aria-hidden />
     </button>
