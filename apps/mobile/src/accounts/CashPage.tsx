@@ -9,7 +9,11 @@ import {
 import type { BalanceHistory, CurvePoint } from '@capi/shared/account-page'
 import { formatMonth } from '@capi/shared/calendar'
 import { maskAmount } from '@capi/shared/discreet'
-import { formatCents, formatSignedWholeEuros } from '@capi/shared/money'
+import {
+  formatCents,
+  formatSignedWholeEuros,
+  formatWholeEuros,
+} from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
@@ -126,7 +130,7 @@ function OutOfDate({
 }
 
 const shownBalance = (cents: number | null) =>
-  cents === null ? '—' : formatCents(cents)
+  cents === null ? '—' : formatWholeEuros(cents)
 
 const signed = (cents: number) =>
   maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))
