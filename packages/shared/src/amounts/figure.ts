@@ -5,6 +5,7 @@
  */
 
 const THIN_SPACE = '\u202f'
+const NO_BREAK_SPACE = '\u00a0'
 
 /** « 13800,5 » → « 13 800,5 »: what is shown; the text kept has no space. */
 export function groupedAmount(text: string): string {
@@ -30,7 +31,11 @@ export function typedFigure(shown: string, text: string): string {
 
 /** Advances of the narrow figure face, tightened by 2 %, in em. */
 const DIGIT = 0.48
-const NARROW: Record<string, number> = { [THIN_SPACE]: 0.17, ',': 0.22 }
+const NARROW: Record<string, number> = {
+  [THIN_SPACE]: 0.17,
+  [NO_BREAK_SPACE]: 0.13,
+  ',': 0.22,
+}
 
 /** About how wide the figure is, in em of its own size. */
 export function figureWidth(text: string): number {
