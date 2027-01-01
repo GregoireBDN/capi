@@ -30,6 +30,14 @@ export default [
           message:
             'Too long for one line: shorter, or cut by « · », « : » or a comma (#1628).',
         },
+        {
+          // It ignores their order and puts the last drawn on top: the lock
+          // hid the opening (docs/domain/mobile/opening.md).
+          selector:
+            'JSXElement[openingElement.name.name="FullWindowOverlay"] > :matches(JSXElement, JSXExpressionContainer) ~ :matches(JSXElement, JSXExpressionContainer)',
+          message:
+            'One view inside a FullWindowOverlay, which holds the others in order.',
+        },
       ],
     },
   },

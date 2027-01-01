@@ -1,15 +1,17 @@
-import { View } from 'react-native'
+import { Palette } from 'lucide-react-native'
+import type { ReactNode } from 'react'
+import { colorName } from '@capi/shared/color-wheel'
 import { MoneyCard } from '#/amount/MoneyCard'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { NameRow } from '#/ui/SettingRow'
-import { Swatches } from './EditorPages'
+import { NameRow, ValueRow } from '#/ui/SettingRow'
 
 /**
  * How an envelope or a category looks (#1260, #1707): the panels' card with
- * its badge and its name, then what changes them: the name typed in its
- * line, the colours. A tap on the badge turns to the icons.
+ * its badge and its name, then a line each for what changes them: the name,
+ * typed there, and the colour. A tap on the badge turns to the icons, one on
+ * « Couleur » to the colours, pages of the same panel.
  */
 export function Identity({
   icon,
@@ -21,6 +23,7 @@ export function Identity({
   onName,
   onIcon,
   onColor,
+  children,
 }: {
   icon: string
   color: string
@@ -32,7 +35,9 @@ export function Identity({
   maxLength: number
   onName: (name: string) => void
   onIcon: () => void
-  onColor: (color: string) => void
+  onColor: () => void
+  /** More lines of the same card. */
+  children?: ReactNode
 }) {
   const theme = useTheme()
   return (
@@ -50,9 +55,14 @@ export function Identity({
           maxLength={maxLength}
           onChange={onName}
         />
-        <View style={{ paddingVertical: 8, alignItems: 'center' }}>
-          <Swatches value={color} onChange={onColor} />
-        </View>
+        <ValueRow
+          icon={Palette}
+          color={color}
+          label="Couleur"
+          value={colorName(color)}
+          onPress={onColor}
+        />
+        {children}
       </Card>
     </>
   )

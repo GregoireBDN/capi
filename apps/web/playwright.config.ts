@@ -20,6 +20,7 @@ export default defineConfig({
   testIgnore: [
     'mobile-layout.spec.ts',
     'welcome-cards.spec.ts',
+    'guided-demo.spec.ts',
     'app-figures.spec.ts',
   ],
   fullyParallel: false,

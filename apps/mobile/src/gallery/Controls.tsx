@@ -20,6 +20,7 @@ import { View } from 'react-native'
 import { asUsual } from '@capi/shared/amount-shortcut'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
+import { wheelColor } from '@capi/shared/color-wheel'
 import { billSlices } from '@capi/shared/figure-bar'
 import { EMPTY_SHARE } from '@capi/shared/shares'
 import { WHOLE_BPS } from '@capi/shared/usual-share'
@@ -34,6 +35,7 @@ import { PartFigure } from '#/owed/PartFigure'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
+import { ColorWheel } from '#/ui/ColorWheel'
 import { CodeBoxes } from '#/ui/CodeBoxes'
 import { PillChoice } from '#/ui/PillChoice'
 import { RoundKey } from '#/ui/RoundKey'
@@ -229,8 +231,14 @@ export function Choosing() {
   const [every, setEvery] = useState<string | null>(null)
   const [account, setAccount] = useState('a')
   const [months, setMonths] = useState(12)
+  const [color, setColor] = useState(wheelColor({ hue: 195, tone: 2 }))
   return (
     <>
+      <Shown title="Une couleur libre">
+        <Card style={{ paddingVertical: 24, paddingHorizontal: 16 }}>
+          <ColorWheel value={color} icon={Tag} onChange={setColor} />
+        </Card>
+      </Shown>
       <Shown title="Périodes">
         <PillChoice
           label="Période du graphique"

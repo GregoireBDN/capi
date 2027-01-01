@@ -113,7 +113,8 @@ export const DEMO_ENVELOPE = {
   color: FAMILY_COLORS.moving,
   targetCents: 60000,
   monthCents: 10000,
-  months: ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'],
+  /** The months it takes, an equal part of the way to the flag each. */
+  months: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin'],
   lines: [
     { label: 'Logement', icon: 'house', cents: 22000 },
     { label: 'Avion', icon: 'plane', cents: 17000 },
@@ -156,18 +157,29 @@ export const DEMO_FRIENDS = ['Camille', 'Sam', 'Alex'] as const
 /** What one owes the second of them, under what the first one owes. */
 export const DEMO_DEBT_CENTS = 1200
 
-/** Everything one has, and what it is made of. */
+/** What everything one has is made of. */
 export const DEMO_WORTH_PARTS = [
-  { label: 'Livret', cents: 920000, tone: 'chart1' },
-  { label: 'PEA', cents: 614000, tone: 'chart7' },
-  { label: 'Compte', cents: 124000, tone: 'primaryDeep' },
+  { label: 'Livret', tone: 'chart1' },
+  { label: 'PEA', tone: 'chart7' },
+  { label: 'Compte', tone: 'primaryDeep' },
 ] as const
 
-/** The year behind it, a value a month. */
-const WORTH = [
-  9800, 10400, 10900, 12100, 11800, 12900, 13400, 13900, 14600, 15100, 15900,
-  16580,
+/** The year behind it: each part's value a month, in the order above. */
+const PARTS: readonly (readonly [number, number, number])[] = [
+  [5600, 3100, 1100],
+  [5900, 3250, 1250],
+  [6200, 3600, 1100],
+  [6600, 4200, 1300],
+  [6900, 3750, 1150],
+  [7200, 4400, 1300],
+  [7500, 4700, 1200],
+  [7700, 5050, 1150],
+  [8000, 5350, 1250],
+  [8400, 5500, 1200],
+  [8800, 5800, 1300],
+  [9200, 6140, 1240],
 ]
+const WORTH = PARTS.map((parts) => parts.reduce((sum, euros) => sum + euros))
 const MONTHS = [
   'Janvier',
   'Février',
@@ -196,6 +208,8 @@ const HIGH = 0.08
 export interface DemoWorthPoint {
   month: string
   cents: number
+  /** What each of `DEMO_WORTH_PARTS` was worth then: together, `cents`. */
+  partsCents: readonly number[]
   /** Where it is on the curve, as shares of its room from the top left. */
   x: number
   y: number
@@ -207,6 +221,7 @@ export const DEMO_WORTH: readonly DemoWorthPoint[] = WORTH.map((euros, at) => {
   return {
     month: MONTHS[at],
     cents: euros * 100,
+    partsCents: PARTS[at].map((part) => part * 100),
     x: at / DEMO_LAST_MONTH,
     y: LOW - share * (LOW - HIGH),
   }

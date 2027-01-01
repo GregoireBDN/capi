@@ -14,7 +14,7 @@ const REST = { x: 0.62, y: 0.72 }
 /**
  * The finger of a phone, the arrow of a computer: it goes from a place to
  * the next on a light curve (each axis at its own pace), presses, and
- * leaves once the gesture is over.
+ * leaves once there is only something to look at.
  */
 export function Pointer({
   screen,
@@ -24,7 +24,7 @@ export function Pointer({
   height: number
 }) {
   const { device, play, scene } = useStage()
-  const { glide, down, over, touches } = play
+  const { glide, down, touches } = play
   const [at, setAt] = useState({
     x: DEMO_WIDTHS[device] * REST.x,
     y: height * REST.y,
@@ -43,7 +43,7 @@ export function Pointer({
     <div
       className={cn(
         'absolute top-0 left-0 z-30 transition-opacity duration-300 motion-reduce:[&_.demo-way]:transition-none!',
-        (over || scene.handless) && 'opacity-0',
+        scene.handless && 'opacity-0',
       )}
     >
       <div
