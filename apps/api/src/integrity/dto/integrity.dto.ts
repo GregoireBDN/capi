@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsOptional, Matches } from 'class-validator'
 import { MONTH_PATTERN } from '#/common/calendar'
+import { MergeCandidateDto, MergeOperationDto } from '#/transaction-merge'
 
 /**
  * The checks (#427). `envelopes` (envelopes vs balances) comes with M13,
@@ -61,6 +62,19 @@ export class IntegrityCheckDto {
   count!: number
 }
 
+/** An expected charge left beside its bank row, and the rows it may be. */
+export class IntegrityMergeDto {
+  @ApiProperty({ type: MergeOperationDto })
+  expected!: MergeOperationDto
+
+  @ApiProperty({
+    type: [MergeCandidateDto],
+    description:
+      'Bank rows it may be merged with (`POST /transactions/:id/merge`), the likeliest first; empty when none.',
+  })
+  candidates!: MergeCandidateDto[]
+}
+
 export class IntegrityFindingDto {
   @ApiProperty({ enum: INTEGRITY_CHECKS, enumName: 'IntegrityCheck' })
   check!: IntegrityCheck
@@ -114,6 +128,14 @@ export class IntegrityFindingDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   transactionId!: string | null
+
+  @ApiProperty({
+    type: IntegrityMergeDto,
+    nullable: true,
+    description:
+      '`manual_not_reconciled` on an expected charge (« Prévu »): itself and the bank rows it may be. Null for an entry typed by hand.',
+  })
+  merge!: IntegrityMergeDto | null
 
   @ApiProperty({
     type: String,
