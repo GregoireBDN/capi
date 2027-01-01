@@ -9,7 +9,9 @@ colour and the size of the text around it, on a card as on a blue bar.
     pip install fonttools brotli
     python3 scripts/hidden-amount-font.py
 
-- The web gets a font of that glyph alone. Safari (CoreText) refuses a font
+- The web gets a font of that glyph alone, written as base64 in a module:
+  `lib/hidden-amount-face.ts` hands it to the browser as bytes, so the stars
+  never wait for the network (#1867). Safari (CoreText) refuses a font
   whose name table has no full name and no PostScript name: it then draws a
   missing-glyph box « □ » instead (the bug of 2026-12-11). Keep every name
   below.
@@ -19,7 +21,9 @@ colour and the size of the text around it, on a card as on a blue bar.
   after changing one of those files.
 """
 
+import base64
 import glob
+import io
 import math
 import os
 
@@ -28,7 +32,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-WEB = 'packages/ui/src/fonts/capi-hidden-amount.woff2'
+WEB = 'packages/ui/src/lib/hidden-amount-face.data.ts'
 APP = 'apps/mobile/assets/fonts/InstrumentSans-*.ttf'
 GLYPH = 'uniE000'
 
@@ -95,7 +99,12 @@ def web():
                  modified=3849811200)
     fb.font.recalcTimestamp = False
     fb.font.flavor = 'woff2'
-    fb.save(os.path.join(ROOT, WEB))
+    woff2 = io.BytesIO()
+    fb.save(woff2)
+    with open(os.path.join(ROOT, WEB), 'w') as out:
+        out.write('// Built by `scripts/hidden-amount-font.py`: do not edit.\n'
+                  'export const HIDDEN_AMOUNT_WOFF2 =\n  \'%s\'\n'
+                  % base64.b64encode(woff2.getvalue()).decode())
 
 
 def app(path):
