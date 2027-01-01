@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { RefObject } from 'react'
 import { subscribeDiscreet } from '@capi/shared/discreet'
 import type { HeadFigure } from '@capi/shared/head-figure'
@@ -25,6 +33,31 @@ export function useLeftPlace(): Place | null {
     if (kept) kept.current = null
   }, [kept])
   return left
+}
+
+/** By then a page drawn anew is as tall as it was. */
+const GIVEN_IN = 500
+
+/**
+ * Puts a page drawn anew back where it stood. Its first draw is shorter than
+ * the page was (the header has not taken its room yet), so the place is given
+ * again each time its height changes, until a finger takes the page.
+ * `go` must be stable.
+ */
+export function useGiveBack(left: Place | null, go: (moved: number) => void) {
+  const due = useRef(left)
+  const give = useCallback(() => {
+    if (due.current) go(due.current.moved)
+  }, [go])
+  const drop = useCallback(() => {
+    due.current = null
+  }, [])
+  useLayoutEffect(() => {
+    give()
+    const over = setTimeout(drop, GIVEN_IN)
+    return () => clearTimeout(over)
+  }, [give, drop])
+  return { onContentSizeChange: give, onTouchStart: drop }
 }
 
 /** Keeps where the page stands as the mode changes, before it is redrawn. */
