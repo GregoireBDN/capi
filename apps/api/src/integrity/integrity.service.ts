@@ -30,9 +30,9 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { parseQuantity, formatQuantity } from '#/crypto'
-import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 import { OwedService } from '#/owed/owed.service'
 import { TransactionsService } from '#/transactions'
+import { EMPTY, type Finding, manualLeft } from './manual-left'
 import { balanceChainGaps, type ChainRow } from './balance-chain'
 import type {
   IntegrityCheck,
@@ -40,13 +40,7 @@ import type {
   IntegrityDto,
   IntegrityFindingDto,
 } from './dto/integrity.dto'
-import {
-  addDays,
-  monthEnd,
-  parisMonth,
-  parisToday,
-  shiftMonth,
-} from '#/common/calendar'
+import { monthEnd, parisMonth, parisToday, shiftMonth } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -54,20 +48,6 @@ type Executor = Db | Tx
 
 /** Days apart a move between own accounts is looked for (as #296). */
 const INTERNAL_MOVE_DAYS = 3
-
-type Finding = Omit<IntegrityFindingDto, 'check'>
-
-const EMPTY: Omit<Finding, 'code'> = {
-  accountId: null,
-  accountName: null,
-  date: null,
-  fromDate: null,
-  amountCents: null,
-  transactionId: null,
-  asset: null,
-  quantity: null,
-  readQuantity: null,
-}
 
 /**
  * (income − expenses) − saved, or null when they agree (#427). Expenses are
@@ -265,26 +245,7 @@ export class IntegrityService {
         })
       }
     }
-    // Reconciliation matches a bank row up to 5 days away: an entry older
-    // than that before the bank data's end will not be matched any more.
-    for (const row of manual) {
-      const until = dataUntil.get(row.accountId)
-      if (
-        until === undefined ||
-        row.bookingDate > addDays(until, -MANUAL_MATCH_TOLERANCE_DAYS)
-      ) {
-        continue
-      }
-      findings.push({
-        ...EMPTY,
-        code: 'manual_not_reconciled',
-        accountId: row.accountId,
-        accountName: names.get(row.accountId) ?? null,
-        date: row.bookingDate,
-        amountCents: row.amountCents,
-        transactionId: row.id,
-      })
-    }
+    findings.push(...(await manualLeft(executor, { manual, dataUntil, names })))
     return findings
   }
 

@@ -17,7 +17,7 @@ What the tools cannot do (values typed by hand, reopening a month, deleting): te
 6. **Savings.** `savings_and_goals`: what was saved against the target, and the envelopes (money set aside), each against its target.
 7. **Investments and consistency.**
    - Investment accounts with no value at the end of the month (`month_close_status`): offer to update them with [placements.md](placements.md), or the owner does it in the app.
-   - `integrity_checks` (month): list each point with its account and its day. **Fix nothing yourself**: explain what the point means and what the owner can check.
+   - `integrity_checks` (month): list each point with its account and its day. **Fix nothing yourself**: explain what the point means and what the owner can check. One exception, once he agrees: a « Prévu » left beside its bank row, merged with `merge_expected` (see [operations.md](operations.md#a-prévu-beside-its-bank-row)).
 8. **Next month's budget**, both sides:
    - Income: `budget_status` (next month) gives the planned income carried over, or proposed from the confirmed regular income (salary, benefits). Ask what changes (payslip, bonus).
    - Expenses: `budget_suggestions` (next month) and `budget_history`; propose realistic targets.

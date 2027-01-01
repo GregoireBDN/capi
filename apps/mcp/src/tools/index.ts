@@ -50,6 +50,7 @@ import { addPayslipTool } from './payslip-writes.js'
 import { fileDocumentTool } from './document-writes.js'
 import { searchTransactionsTool } from './transactions.js'
 import { todoListTool } from './todos.js'
+import { mergeExpectedTool } from './merge-writes.js'
 import { capiMethodsTool } from './methods.js'
 
 const readTools = [
@@ -115,6 +116,8 @@ const writeTools = [
   updateMonthReviewTool,
   // #357: split a transaction, refund parts included (undo in the app).
   splitTransactionTool,
+  // #1904: a « Prévu » left beside its bank row, merged into it.
+  mergeExpectedTool,
   // #359: share an expense, link a repayment (letting go stays in the app).
   shareExpenseTool,
   paidForMeTool,

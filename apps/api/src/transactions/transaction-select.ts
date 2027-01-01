@@ -52,6 +52,7 @@ const transactionColumns = {
   note: transactionsTable.note,
   manual: transactionsTable.manual,
   expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
+  seriesItemId: transactionsTable.seriesItemId,
   expectedOn: transactionsTable.expectedOn,
   prepaidItemId: transactionsTable.prepaidItemId,
   prepaidTermMonths: sql<
