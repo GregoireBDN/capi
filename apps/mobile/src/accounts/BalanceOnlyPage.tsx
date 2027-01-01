@@ -5,7 +5,7 @@ import { maskAmount } from '@capi/shared/discreet'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
-import { ClockAlert, PencilLine } from 'lucide-react-native'
+import { ClockAlert, Pencil } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -108,7 +108,7 @@ export function BalanceOnlyPage({
     <>
       {writable && (
         <HeadMain
-          icon={PencilLine}
+          icon={Pencil}
           label={
             account.balanceCents === null
               ? 'Indiquer le solde'

@@ -1,9 +1,4 @@
-import {
-  FileUpIcon,
-  PencilLineIcon,
-  PlusIcon,
-  RefreshCwIcon,
-} from 'lucide-react'
+import { UploadIcon, PencilIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import type { AccountDto } from '#/api/types.gen'
 import type { PageMain } from '#/components/app-shell'
 import { isInvestmentType } from '@capi/shared/accounts'
@@ -48,7 +43,7 @@ export function mainAction({
       case 'exchange':
         return {
           label: 'Importer un export',
-          icon: <FileUpIcon aria-hidden />,
+          icon: <UploadIcon aria-hidden />,
           onSelect: onExport,
         }
       default:
@@ -65,12 +60,12 @@ export function mainAction({
   if (investment || account.balanceOnly)
     return {
       label: investment ? 'Mettre à jour la valeur' : 'Mettre à jour le solde',
-      icon: <PencilLineIcon aria-hidden />,
+      icon: <PencilIcon aria-hidden />,
       onSelect: onValue,
     }
   return {
     label: 'Importer un relevé',
-    icon: <FileUpIcon aria-hidden />,
+    icon: <UploadIcon aria-hidden />,
     onSelect: onImport,
   }
 }

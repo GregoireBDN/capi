@@ -1,6 +1,6 @@
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
-import { PencilLine, Plus, Receipt } from 'lucide-react-native'
+import { Pencil, Plus, Receipt } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import type { AccountDto } from '#/api/types.gen'
 import { categoriesQuery } from '#/lib/queries'
@@ -83,7 +83,7 @@ export function VoucherPage({
             />
             <Button
               kind="card"
-              icon={PencilLine}
+              icon={Pencil}
               label="Corriger le solde"
               onPress={() => openValue(account.id)}
             />

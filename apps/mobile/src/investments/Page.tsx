@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Coins, LineChart, PencilLine, Plus } from 'lucide-react-native'
+import { Coins, LineChart, Pencil, Plus } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { openValue } from '#/accounts/open'
@@ -67,7 +67,7 @@ function Summary({
     <View style={{ gap: 14 }}>
       {writable && (
         <HeadMain
-          icon={PencilLine}
+          icon={Pencil}
           label="Mettre à jour la valeur"
           onPress={() => openValue(account.id)}
         />

@@ -2,7 +2,7 @@ import { menuLook, TODO_LOOK } from '@capi/shared/menu-list'
 import {
   ArrowRightLeft,
   ChartPie,
-  FileUp,
+  Upload,
   House,
   LayoutGrid,
   Pencil,
@@ -99,7 +99,7 @@ function Actions() {
     <View style={{ gap: 18 }}>
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <HeadMain label="Ajouter un compte" onPress={nothing} />
-        <HeadMain label="Importer un relevé" icon={FileUp} onPress={nothing} />
+        <HeadMain label="Importer un relevé" icon={Upload} onPress={nothing} />
         <HeadMain label="Importer un relevé" busy onPress={nothing} />
       </View>
       <PageEnd>

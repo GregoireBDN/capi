@@ -17,7 +17,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { ArrowRightLeft, FileUp, Plus, Repeat } from 'lucide-react-native'
+import { ArrowRightLeft, Upload, Plus, Repeat } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -220,7 +220,7 @@ function MoreInformation({
           <Row
             leading={
               <Disc
-                icon={FileUp}
+                icon={Upload}
                 color={careful ? theme.amber : theme.primary}
               />
             }
@@ -280,7 +280,7 @@ export function CashPage({
     return (
       <EmptyState icon={ArrowRightLeft} title="Pas encore d’opération">
         {onImport && (
-          <Button icon={FileUp} label="Importer un relevé" onPress={onImport} />
+          <Button icon={Upload} label="Importer un relevé" onPress={onImport} />
         )}
         {onAdd && (
           <Button
@@ -295,7 +295,7 @@ export function CashPage({
   return (
     <>
       {onImport && (
-        <HeadMain icon={FileUp} label="Importer un relevé" onPress={onImport} />
+        <HeadMain icon={Upload} label="Importer un relevé" onPress={onImport} />
       )}
       <Standing account={account} history={history} today={today} />
       <Latest
@@ -305,7 +305,7 @@ export function CashPage({
         onAdd={onAdd}
       >
         {onImport && (
-          <Button icon={FileUp} label="Importer un relevé" onPress={onImport} />
+          <Button icon={Upload} label="Importer un relevé" onPress={onImport} />
         )}
       </Latest>
       <AccountEnvelopes accountId={account.id} writable={writable} />
