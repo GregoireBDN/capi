@@ -177,10 +177,6 @@ export const keepKey = (count: number): string =>
 export const givenName = (file: QueuedFile): string =>
   fileTitle(file.name, isPhotoFile(file) ? 'Photo' : 'Document')
 
-/** Under the pictures: its name, or how many there are. */
-export const givenTitle = (files: readonly QueuedFile[]): string =>
-  files.length === 1 ? givenName(files[0]) : `${files.length} fichiers`
-
 /** Handing files over (#1673): by the user, in their own assistant. */
 export function handOverFiles(
   count: number,

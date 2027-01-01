@@ -179,7 +179,7 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 
 ## A file (#1676)
 
-The owner's « Dans la conversation » (2027-01-01), over thumbnails laid on the field and over going straight to « Ranger »: the clip at the field's start, where the magnifier was (« Donner un fichier »), makes of a file the user's blue bubble, the top of its page and its name; Capi answers what it is.
+The owner's « Dans la conversation » (2027-01-01), over thumbnails laid on the field and over going straight to « Ranger »: the clip at the field's start, where the magnifier was (« Donner un fichier »), makes of a file the user's blue bubble; Capi answers what it is. In the bubble, a small sheet in the mosaic's full colours and its name, a line each, five at most then « et 8 autres » (`givenSheets`, `@capi/shared/given-sheets`): the owner's « Une ligne par fichier » (2027-01-01), over the real pages in a pocket and over big drawn sheets.
 
 - **Where it comes from**: on the website, the browser's own picker, and on a computer a file dropped anywhere while the panel is open (« Déposez vos fichiers »; never while a page stands in the conversation's place). In the app, three pills over the field: « Fichier », « Photos », « Caméra ». Several at once.
 - **What Capi says of one** (`givenAnswer`, `@capi/shared/given-files`): its place's icon, what it is, one figure (« 24 opérations », « 428,00 € »), when and which account, and one key, « Ranger ». Of several: a row each, and « Ranger les 3 ».

@@ -1,99 +1,125 @@
-import { isPdfFile, isPhotoFile } from '@capi/shared/import-queue'
-import { givenTitle } from '@capi/shared/given-files'
-import { Sheet as Table } from 'lucide-react-native'
+import { givenSheets, SHEET, SHEET_MARKS } from '@capi/shared/given-sheets'
+import type { GivenSheet } from '@capi/shared/given-sheets'
 import { View } from 'react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
-import { PdfPage } from '#/documents/PdfPage'
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated'
+import { Circle, Path, Rect, Svg } from 'react-native-svg'
 import type { Added } from '#/filing/look'
-import { PhotoPage } from '#/filing/PhotoPage'
-import type { PickedFile } from '#/lib/pick-files'
-import { ink, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { T } from '#/ui/T'
 import { POINT, ROUND } from './bubble'
 
-const WIDTH = 196
-const ALONE = { width: 140, height: 180, radius: 10 }
-const AMONG = { width: 96, height: 136, radius: 9 }
-/** Where each page of a few lies, as held in a hand; the first on top. */
-const FANNED = [
-  { left: (WIDTH - AMONG.width) / 2, top: 16, turn: '0deg' },
-  { left: 10, top: 28, turn: '-8deg' },
-  { left: WIDTH - AMONG.width - 10, top: 28, turn: '8deg' },
-]
+/** Over that, smaller sheets: the bubble stays a message. */
+const FEW = 3
+const SIZE = 17
+const ASIDE = 13
+const TONES = {
+  orange: 'posterOrange',
+  pink: 'posterPink',
+  yellow: 'posterYellow',
+  green: 'posterGreen',
+  violet: 'posterViolet',
+} as const
+
+/** The sheets land one after the other. */
+const landing = (at: number) =>
+  ZoomIn.springify()
+    .damping(12)
+    .stiffness(190)
+    .mass(0.6)
+    .delay(80 + at * 60)
 
 /**
  * What the user gave Capi, as their message (#1676, the owner's « Dans la
- * conversation »): on the right, blue, the top of each page and its name.
+ * conversation » and « Une ligne par fichier »): on the right, blue, a small
+ * sheet in full colour and its name, a line each.
  */
 export function FilePile({ files }: { files: readonly Added[] }) {
   const theme = useTheme()
-  const alone = files.length === 1
-  const size = alone ? ALONE : AMONG
-  const title = givenTitle(files.map(({ file }) => file))
+  const { sheets, others } = givenSheets(files)
+  const few = files.length <= FEW
+  const width = few ? 38 : 30
+  const said = [...sheets.map(({ name }) => name), others].filter(Boolean)
   return (
     <Animated.View
       entering={FadeInDown.duration(200)}
       accessible
-      accessibilityLabel={alone ? `${title}, fichier donné à Capi` : title}
+      accessibilityLabel={`${said.join(', ')}, donné à Capi`}
       style={{
         alignSelf: 'flex-end',
-        width: WIDTH,
-        overflow: 'hidden',
+        maxWidth: '82%',
+        gap: few ? 10 : 8,
+        paddingVertical: 12,
+        paddingLeft: 14,
+        paddingRight: 20,
         borderRadius: ROUND,
         borderBottomRightRadius: POINT,
         backgroundColor: theme.primary,
       }}
     >
-      <View style={{ height: 132, overflow: 'hidden' }}>
-        {files.slice(0, FANNED.length).map(({ key, file }, at) => (
-          <View
-            key={key}
-            style={{
-              position: 'absolute',
-              zIndex: FANNED.length - at,
-              top: FANNED[at].top,
-              left: alone ? (WIDTH - size.width) / 2 : FANNED[at].left,
-              transform: [{ rotate: FANNED[at].turn }],
-            }}
+      {sheets.map(({ given, name, kind, tone }, at) => (
+        <View
+          key={given.key}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: ASIDE }}
+        >
+          <Animated.View entering={landing(at)}>
+            <Sheet kind={kind} tone={tone} width={width} />
+          </Animated.View>
+          <T
+            size={SIZE}
+            weight={600}
+            color={theme.onPrimary}
+            numberOfLines={2}
+            style={{ flexShrink: 1 }}
           >
-            <Top file={file} {...size} />
-          </View>
-        ))}
-      </View>
-      <T
-        size={16}
-        weight={600}
-        color={theme.onPrimary}
-        numberOfLines={2}
-        style={{ paddingHorizontal: 14, paddingVertical: 10 }}
-      >
-        {title}
-      </T>
+            {name}
+          </T>
+        </View>
+      ))}
+      {others && (
+        <T
+          size={SIZE}
+          weight={600}
+          color={theme.onPrimary}
+          style={{ paddingLeft: width + ASIDE }}
+        >
+          {others}
+        </T>
+      )}
     </Animated.View>
   )
 }
 
-/** The top of its page: a PDF's first one, a photo, a table. */
-function Top({
-  file,
-  ...size
-}: { file: PickedFile } & Record<'width' | 'height' | 'radius', number>) {
+/** What it is, drawn: lines of text, a table, a photo. */
+function Sheet({
+  kind,
+  tone,
+  width,
+}: Pick<GivenSheet<Added>, 'kind' | 'tone'> & { width: number }) {
   const theme = useTheme()
-  if (isPhotoFile(file)) return <PhotoPage uri={file.uri} {...size} />
-  if (isPdfFile(file)) return <PdfPage uri={file.uri} {...size} />
+  const white = theme.posterForeground
   return (
-    <View
-      style={{
-        width: size.width,
-        height: size.height,
-        borderRadius: size.radius,
-        alignItems: 'center',
-        paddingTop: 34,
-        // Paper: white in the dark too.
-        backgroundColor: '#ffffff',
-      }}
+    <Svg
+      width={width}
+      height={(width * SHEET.height) / SHEET.width}
+      viewBox={`0 0 ${SHEET.width} ${SHEET.height}`}
     >
-      <Table size={40} color={ink(theme.chart3, theme)} strokeWidth={1.6} />
-    </View>
+      <Path d={SHEET.paper} fill={theme[TONES[tone]]} />
+      {kind === 'photo' ? (
+        <>
+          <Circle {...SHEET.sun} fill={theme.posterYellow} />
+          <Path d={SHEET.hills} fill={white} opacity={0.9} />
+        </>
+      ) : (
+        SHEET_MARKS[kind].map(({ strong, ...mark }) => (
+          <Rect
+            key={`${mark.x} ${mark.y}`}
+            {...mark}
+            fill={tone === 'yellow' ? theme.posterInk : white}
+            opacity={strong ? 1 : SHEET.faded}
+          />
+        ))
+      )}
+      <Path d={SHEET.fold} fill={white} opacity={0.9} />
+    </Svg>
   )
 }

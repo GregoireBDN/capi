@@ -202,11 +202,17 @@ it('a few at once: a row each, the one for Claude in its own bubble', async () =
     pdf('Bail.pdf'),
   )
   const talk = within(panel.getByRole('log'))
-  expect(talk.getByText('5 fichiers')).toBeTruthy()
+  // The user's bubble: a line each.
+  const [mine] = talk.getAllByRole('list')
+  expect(
+    within(mine)
+      .getAllByRole('listitem')
+      .map((row) => row.textContent),
+  ).toEqual(['Relevé octobre', 'Facture', 'Photo', 'Secret', 'Bail'])
   expect(
     await talk.findByText('Claude sait lire ce fichier, pas Capi'),
   ).toBeTruthy()
-  const [rows] = talk.getAllByRole('list')
+  const [, rows] = talk.getAllByRole('list')
   expect(
     within(rows)
       .getAllByRole('listitem')

@@ -5,7 +5,6 @@ import {
   fileKey,
   givenAnswer,
   givenBubbles,
-  givenTitle,
   handOverFiles,
   keepKey,
 } from './given-files'
@@ -124,14 +123,6 @@ describe('what Capi says of a file given to it (#1676)', () => {
     expect(fileKey(filed.length)).toBe('Ranger les 2')
     expect(fileKey(1)).toBe('Ranger')
   })
-})
-
-it('the user’s bubble names one file, counts several', () => {
-  expect(givenTitle([{ name: 'Relevé octobre.pdf' }])).toBe('Relevé octobre')
-  expect(givenTitle([{ name: 'IMG_2041.jpg', type: 'image/jpeg' }])).toBe(
-    'Photo',
-  )
-  expect(givenTitle([{ name: 'a.pdf' }, { name: 'b.csv' }])).toBe('2 fichiers')
 })
 
 describe('handing a file over', () => {
