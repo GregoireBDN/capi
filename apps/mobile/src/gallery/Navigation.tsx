@@ -1,17 +1,16 @@
+import { menuLook, TODO_LOOK } from '@capi/shared/menu-list'
 import {
   ArrowRightLeft,
-  CalendarSync,
   ChartPie,
   House,
   LayoutGrid,
-  UsersRound,
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { CountBadge } from '#/ui/CountBadge'
 import { FeedbackDrop } from '#/ui/FeedbackDrop'
-import { NavRow } from '#/ui/NavRow'
+import { NavBlock, NavRow } from '#/ui/NavRow'
 import { TabBar } from '#/ui/TabBar'
 import { Shown } from './Frame'
 
@@ -55,21 +54,25 @@ export function Navigation() {
         <Drops />
       </Shown>
       <Shown title="Lignes du menu">
-        <View style={{ gap: 10 }}>
+        <NavBlock label="Avoirs">
           <NavRow
-            icon={CalendarSync}
-            label="Abonnements"
-            tone="chart2"
+            {...menuLook('/accounts')}
+            label="Patrimoine"
             onPress={nothing}
           />
           <NavRow
-            icon={UsersRound}
+            {...menuLook('/owed')}
             label="Remboursements"
-            tone="chart5"
             dot="on me doit de l’argent"
             onPress={nothing}
           />
-        </View>
+          <NavRow
+            {...TODO_LOOK}
+            label="À faire"
+            end={<CountBadge value={8} />}
+            onPress={nothing}
+          />
+        </NavBlock>
       </Shown>
       <Shown title="Compteurs">
         <View style={{ flexDirection: 'row', gap: 14 }}>

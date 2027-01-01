@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
-  BitcoinIcon,
-  CalendarRangeIcon,
+  CalendarCheckIcon,
   FileUpIcon,
   LandmarkIcon,
+  ListChecksIcon,
   NotebookPenIcon,
   PiggyBankIcon,
-  RepeatIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 import { expect, within } from 'storybook/test'
 
+import { CountPill } from './notification-badge'
 import { NavRow, NavRows } from './nav-row'
 
 const meta = {
@@ -22,7 +22,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The rows of the Menu screen (#1584): one opaque card per page (`card-surface`), its icon in a square tinted with one chart hue (like `CategoryIcon`), its name, a chevron. One under the other on every screen. Pass a router `Link` with `asChild`.',
+          'The Menu screen (#1934): one opaque card per block (`NavRows`, `card-surface`), a row per page: its white icon on a solid tile, one colour a block, its name, a chevron, at most a green dot or a count. The apps pass Phosphor « fill » icons. Pass a router `Link` with `asChild`.',
       },
     },
   },
@@ -31,60 +31,76 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function Rows() {
+function Blocks() {
   return (
-    <nav aria-label="Toutes les pages" className="bg-background max-w-md">
-      <NavRows>
+    <nav
+      aria-label="Toutes les pages"
+      className="bg-background max-w-md space-y-[13px]"
+    >
+      <NavRows aria-label="À faire">
+        <NavRow
+          href="#"
+          icon={<ListChecksIcon />}
+          label="À faire"
+          tone="blue"
+          end={<CountPill value={8} label="à faire" />}
+        />
+      </NavRows>
+      <NavRows aria-label="Au quotidien">
+        <NavRow
+          href="#"
+          icon={<CalendarCheckIcon />}
+          label="Abonnements"
+          tone="pink"
+        />
         <NavRow
           href="#"
           icon={<NotebookPenIcon />}
-          label="Bilan du mois"
-          tone="violet"
+          label="Bilans"
+          tone="pink"
         />
+      </NavRows>
+      <NavRows aria-label="Avoirs">
         <NavRow
           href="#"
-          icon={<CalendarRangeIcon />}
-          label="Bilan de l’année"
-          tone="violet"
+          icon={<LandmarkIcon />}
+          label="Patrimoine"
+          tone="blue"
         />
-        <NavRow
-          href="#"
-          icon={<RepeatIcon />}
-          label="Abonnements"
-          tone="orange"
-        />
-        <NavRow href="#" icon={<LandmarkIcon />} label="Comptes" tone="blue" />
         <NavRow
           href="#"
           icon={<PiggyBankIcon />}
-          label="Épargne"
-          tone="green"
+          label="Réserves"
+          tone="blue"
         />
-        <NavRow href="#" icon={<BitcoinIcon />} label="Crypto" tone="amber" />
         <NavRow
           href="#"
           icon={<UsersRoundIcon />}
           label="Remboursements"
-          tone="pink"
+          tone="blue"
           dot
           dotLabel="On me doit de l’argent"
         />
-        <NavRow href="#" icon={<FileUpIcon />} label="Relevés" tone="muted" />
+      </NavRows>
+      <NavRows aria-label="Outils">
+        <NavRow href="#" icon={<FileUpIcon />} label="Relevés" tone="violet" />
       </NavRows>
     </nav>
   )
 }
 
 export const Default: Story = {
-  render: () => <Rows />,
+  render: () => <Blocks />,
   play: async ({ canvasElement }) => {
     const links = within(canvasElement).getAllByRole('link')
-    await expect(links).toHaveLength(8)
-    await expect(links[6]).toHaveAccessibleName(/Remboursements/)
+    await expect(links).toHaveLength(7)
+    await expect(links[5]).toHaveAccessibleName(
+      /Remboursements · On me doit de l’argent/,
+    )
   },
 }
 
 export const Phone: Story = {
-  render: () => <Rows />,
+  render: () => <Blocks />,
   globals: { viewport: { value: 'mobile', isRotated: false } },
 }

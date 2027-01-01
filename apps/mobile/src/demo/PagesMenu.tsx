@@ -10,27 +10,26 @@ import {
   DEMO_WORTH,
   DEMO_WORTH_PARTS,
 } from '@capi/shared/guided-demo-figures'
+import { menuBlocks, menuLook } from '@capi/shared/menu-list'
+import type { MenuPath } from '@capi/shared/menu-list'
 import { initials } from '@capi/shared/initials'
 import { formatWholeEuros } from '@capi/shared/money'
-import { FAMILY_COLORS } from '@capi/shared/palette'
 import {
   ChevronRight,
-  FileUp,
   Flag,
   Landmark,
   LayoutGrid,
-  NotebookPen,
   PiggyBank,
   Plane,
   Users,
 } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 import { mix, useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
+import { NavTile } from '#/ui/NavRow'
 import { Pops, useLasts } from './motion'
 import {
   BIG,
@@ -45,55 +44,41 @@ import {
 } from './parts'
 import { useStage } from './use-stage'
 
-interface MenuRow {
-  label: string
-  icon: LucideIcon
-  color: string
-  spot?: DemoTarget
-}
-
-const MENU: readonly MenuRow[] = [
-  { label: 'Bilans', icon: NotebookPen, color: FAMILY_COLORS.bank },
-  {
-    label: 'Patrimoine',
-    icon: Landmark,
-    color: FAMILY_COLORS.home,
-    spot: 'nav-worth',
-  },
-  {
-    label: 'Remboursements',
-    icon: Users,
-    color: FAMILY_COLORS.eating,
-    spot: 'nav-owed',
-  },
-  { label: 'Réserves', icon: PiggyBank, color: FAMILY_COLORS.leisure },
-  { label: 'Relevés', icon: FileUp, color: FAMILY_COLORS.moving },
+const MENU: readonly { path: MenuPath; label: string; spot?: DemoTarget }[] = [
+  { path: '/month-review', label: 'Bilans' },
+  { path: '/accounts', label: 'Patrimoine', spot: 'nav-worth' },
+  { path: '/reserves', label: 'Réserves' },
+  { path: '/owed', label: 'Remboursements', spot: 'nav-owed' },
+  { path: '/import', label: 'Relevés' },
 ]
 
-/** « Menu »: the pages the tab bar has no room for. */
+/** « Menu »: the pages the tab bar has no room for, in blocks. */
 export function Menu() {
   const theme = useTheme()
   return (
     <>
       <PageTop icon={LayoutGrid} title="Menu" />
-      {MENU.map(({ label, icon, color, spot }) => {
-        const row = (
-          <Card key={label} style={{ marginBottom: 9, paddingVertical: 0 }}>
-            <Line
-              disc={<Disc icon={icon} color={color} size={40} />}
-              label={label}
-              end={<ChevronRight size={22} color={theme.muted} />}
-            />
-          </Card>
-        )
-        return spot ? (
-          <Spot key={label} name={spot}>
-            {row}
-          </Spot>
-        ) : (
-          row
-        )
-      })}
+      {menuBlocks(MENU, ({ path }) => path).map(({ label: block, items }) => (
+        <Card key={block} style={{ marginBottom: 13 }}>
+          {items.map(({ path, label, spot }) => {
+            const row = (
+              <Line
+                key={path}
+                disc={<NavTile {...menuLook(path)} />}
+                label={label}
+                end={<ChevronRight size={22} color={theme.muted} />}
+              />
+            )
+            return spot ? (
+              <Spot key={path} name={spot}>
+                {row}
+              </Spot>
+            ) : (
+              row
+            )
+          })}
+        </Card>
+      ))}
     </>
   )
 }

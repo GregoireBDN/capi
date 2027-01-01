@@ -3,24 +3,17 @@ import { Slot } from 'radix-ui'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
+import { IconDisc } from './icon-disc'
 
 /* ============================================================================
  * TYPES
  * ========================================================================= */
 
-/**
- * The hue of a row's icon square, from the chart tokens (one hue per
- * page). Tinted like `CategoryIcon`: the square at 14 % of it, the glyph
- * nudged towards the text colour so it reads in light and dark.
- */
+/** The colour of a row's tile, one for a whole block. */
 const NAV_ROW_TONES = {
-  blue: 'var(--chart-1)',
-  orange: 'var(--chart-2)',
-  green: 'var(--chart-6)',
-  amber: 'var(--chart-4)',
   pink: 'var(--chart-5)',
+  blue: 'var(--primary)',
   violet: 'var(--chart-7)',
-  muted: 'var(--chart-other)',
 } as const
 
 type NavRowTone = keyof typeof NAV_ROW_TONES
@@ -28,20 +21,21 @@ type NavRowTone = keyof typeof NAV_ROW_TONES
 type NavRowsProps = React.ComponentProps<'ul'>
 
 type NavRowProps = Omit<React.ComponentProps<'a'>, 'children'> & {
-  /** The page's icon (a lucide icon element). */
+  /** The page's solid icon. */
   icon: React.ReactNode
   /** The page's name. */
   label: string
-  /** The hue of the icon's square. */
-  tone?: NavRowTone
+  /** The colour of the icon's tile, its block's. */
+  tone: NavRowTone
   /**
-   * A small green dot on the icon's corner (green: owed to the owner) when the page has
-   * something waiting (people owe the owner money). Never a figure: every
-   * row stays the same (the owner, 2026-12-11, #888 follow-up).
+   * A small green dot at the end of the row (green: owed to the owner) when
+   * the page has something waiting. Never a figure (the owner, 2026-12-11).
    */
   dot?: boolean
   /** What the dot means, read by a screen reader. */
   dotLabel?: string
+  /** Before the chevron: the count of « À faire ». */
+  end?: React.ReactNode
   /** Render the child (e.g. a router `Link`) instead of an `<a>`. */
   asChild?: boolean
   children?: React.ReactElement
@@ -53,15 +47,18 @@ type NavRowProps = Omit<React.ComponentProps<'a'>, 'children'> & {
 
 /**
  * Nav Rows
- * The list of the Menu screen's pages (#1584): one row under the other, on a
- * phone and on a computer, each in its own card (the owner, 2026-12-28:
- * rows, an icon then the name, never two columns of tiles nor one block).
+ * One block of the Menu (#1934, the owner's « Blocs, comme Réglages »,
+ * 2027-01-01, in place of one card per page, #1584): an opaque card, its
+ * pages one under the other. Name it with `aria-label`: it has no title.
  */
 function NavRows({ className, children, ...props }: NavRowsProps) {
   return (
     <ul
       data-slot="nav-rows"
-      className={cn('flex flex-col gap-[10px]', className)}
+      className={cn(
+        'card-surface rounded-card overflow-hidden py-[5px]',
+        className,
+      )}
       {...props}
     >
       {React.Children.map(children, (child) =>
@@ -71,18 +68,40 @@ function NavRows({ className, children, ...props }: NavRowsProps) {
   )
 }
 
+/** The white icon on its solid rounded square, like Réglages' (#1643). */
+function NavTile({
+  tone,
+  children,
+}: {
+  tone: NavRowTone
+  children: React.ReactNode
+}) {
+  return (
+    <IconDisc
+      color={NAV_ROW_TONES[tone]}
+      tone="solid"
+      shape="tile"
+      className="size-[34px] [&_svg]:size-[21px]"
+    >
+      {children}
+    </IconDisc>
+  )
+}
+
 /**
  * Nav Row
- * One page: an opaque card, its icon in a tinted square, its name, a chevron,
- * and at most a dot on the icon. The whole card is the link. Under 360px the
- * name is a little smaller, so one long word (« Remboursements ») fits.
+ * One page of a block: its tile, its name, at most a dot or a count, a
+ * chevron. The whole row is the link, 47px high so that the Menu fits a
+ * phone without scrolling. Under 360px the name is a little smaller, so one
+ * long word (« Remboursements ») fits.
  */
 function NavRow({
   icon,
   label,
-  tone = 'muted',
+  tone,
   dot = false,
   dotLabel,
+  end,
   asChild = false,
   className,
   children,
@@ -91,26 +110,22 @@ function NavRow({
   const Comp = asChild ? Slot.Root : 'a'
   const content = (
     <>
-      <span
-        aria-hidden
-        className="relative flex size-[40px] shrink-0 items-center justify-center rounded-[11px] bg-[color-mix(in_srgb,var(--tile)_14%,transparent)] text-[color-mix(in_oklab,var(--tile)_78%,var(--foreground))] [&_svg]:size-[20px]"
-        style={{ '--tile': NAV_ROW_TONES[tone] } as React.CSSProperties}
-      >
-        {icon}
-        {dot && (
-          <span
-            data-slot="nav-row-dot"
-            className="ring-card absolute -top-1 -right-1 size-3 rounded-full bg-[var(--chart-3)] ring-2"
-          />
-        )}
-      </span>
+      <NavTile tone={tone}>{icon}</NavTile>
       <span
         data-slot="nav-row-label"
-        className="text-foreground min-w-0 flex-1 leading-tight font-medium [overflow-wrap:normal] max-[359px]:text-[0.86rem]"
+        className="text-foreground min-w-0 flex-1 leading-tight font-medium max-[359px]:text-[16.5px]"
       >
         {label}
         {dot && dotLabel && <span className="sr-only"> · {dotLabel}</span>}
       </span>
+      {dot && (
+        <span
+          data-slot="nav-row-dot"
+          aria-hidden
+          className="size-[9px] shrink-0 rounded-full bg-[var(--chart-3)]"
+        />
+      )}
+      {end}
       <ChevronRightIcon
         aria-hidden
         className="text-muted-foreground size-[20px] shrink-0"
@@ -121,9 +136,9 @@ function NavRow({
     <Comp
       data-slot="nav-row"
       className={cn(
-        'card-surface rounded-card flex min-h-[60px] w-full items-center gap-[12px] px-[12px] py-[8px] no-underline select-none',
-        'hover:bg-accent/40 active:translate-y-px',
-        'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
+        'flex min-h-[47px] w-full items-center gap-[13px] px-[14px] py-[4px] text-[19px] no-underline select-none',
+        'hover:bg-glass-fill active:bg-glass-fill transition-colors',
+        'focus-visible:bg-glass-fill focus-visible:ring-ring/50 outline-none focus-visible:ring-3 focus-visible:ring-inset',
         className,
       )}
       {...props}
@@ -139,5 +154,5 @@ function NavRow({
  * EXPORTS
  * ========================================================================= */
 
-export { NAV_ROW_TONES, NavRow, NavRows }
+export { NavRow, NavRows, NavTile }
 export type { NavRowProps, NavRowsProps, NavRowTone }

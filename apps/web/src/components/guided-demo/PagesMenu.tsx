@@ -10,24 +10,23 @@ import {
   DEMO_WORTH,
   DEMO_WORTH_PARTS,
 } from '@capi/shared/guided-demo-figures'
+import { menuBlocks, menuLook } from '@capi/shared/menu-list'
+import type { MenuPath } from '@capi/shared/menu-list'
 import { initials } from '@capi/shared/initials'
 import { formatWholeEuros } from '@capi/shared/money'
-import { FAMILY_COLORS } from '@capi/shared/palette'
-import { IconDisc } from '@capi/ui'
+import { IconDisc, NavTile } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import {
   ChevronRightIcon,
-  FileUpIcon,
   FlagIcon,
   LandmarkIcon,
   LayoutGridIcon,
-  NotebookPenIcon,
   PiggyBankIcon,
   PlaneIcon,
   UsersIcon,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Glyph } from '#/components/shared'
 import {
   Card,
   Count,
@@ -41,59 +40,43 @@ import {
 } from './parts'
 import { useStage } from './use-stage'
 
-interface MenuRow {
-  label: string
-  icon: LucideIcon
-  color: string
-  spot?: DemoTarget
-}
-
-const MENU: readonly MenuRow[] = [
-  { label: 'Bilans', icon: NotebookPenIcon, color: FAMILY_COLORS.bank },
-  {
-    label: 'Patrimoine',
-    icon: LandmarkIcon,
-    color: FAMILY_COLORS.home,
-    spot: 'nav-worth',
-  },
-  {
-    label: 'Remboursements',
-    icon: UsersIcon,
-    color: FAMILY_COLORS.eating,
-    spot: 'nav-owed',
-  },
-  { label: 'Réserves', icon: PiggyBankIcon, color: FAMILY_COLORS.leisure },
-  { label: 'Relevés', icon: FileUpIcon, color: FAMILY_COLORS.moving },
+const MENU: readonly { path: MenuPath; label: string; spot?: DemoTarget }[] = [
+  { path: '/month-review', label: 'Bilans' },
+  { path: '/accounts', label: 'Patrimoine', spot: 'nav-worth' },
+  { path: '/reserves', label: 'Réserves' },
+  { path: '/owed', label: 'Remboursements', spot: 'nav-owed' },
+  { path: '/import', label: 'Relevés' },
 ]
 
-/** « Menu », on a phone: the pages its tab bar has no room for. */
+/** « Menu », on a phone: the pages its tab bar has no room for, in blocks. */
 export function Menu() {
   return (
     <>
       <PageTop icon={LayoutGridIcon} title="Menu" />
-      {MENU.map(({ label, icon: Icon, color, spot }) => {
-        const row = (
-          <Line
-            disc={
-              <IconDisc color={color} tone="tint" size="lg">
-                <Icon />
-              </IconDisc>
-            }
-            label={label}
-            end={<ChevronRightIcon className="text-muted-foreground" />}
-          />
-        )
-        const look = 'mb-[9px] py-0'
-        return spot ? (
-          <Spot key={label} name={spot}>
-            <Card className={look}>{row}</Card>
-          </Spot>
-        ) : (
-          <Card key={label} className={look}>
-            {row}
-          </Card>
-        )
-      })}
+      {menuBlocks(MENU, ({ path }) => path).map(({ label: block, ...rest }) => (
+        <Card key={block} className="mb-[13px]">
+          {rest.items.map(({ path, label, spot }) => {
+            const row = (
+              <Line
+                disc={
+                  <NavTile tone={rest.tone}>
+                    <Glyph name={menuLook(path).glyph} />
+                  </NavTile>
+                }
+                label={label}
+                end={<ChevronRightIcon className="text-muted-foreground" />}
+              />
+            )
+            return spot ? (
+              <Spot key={path} name={spot}>
+                {row}
+              </Spot>
+            ) : (
+              <div key={path}>{row}</div>
+            )
+          })}
+        </Card>
+      ))}
     </>
   )
 }

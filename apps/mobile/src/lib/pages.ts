@@ -1,7 +1,7 @@
 import { FLOW_TITLE } from '@capi/shared/money-flow'
 import { moduleOfPath } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
-import type { Tone } from './theme'
+import type { MenuPath } from '@capi/shared/menu-list'
 
 /**
  * The pages of Capi by their address, the web app's own: a notification or a
@@ -56,29 +56,31 @@ export function moduleOff(path: string, isOn: IsOn): ModuleId | undefined {
 }
 
 export interface MenuRow {
-  path: PagePath
+  path: PagePath & MenuPath
   label: string
-  tone: Tone
 }
 
 /** The Menu's rows, in the order of the web app's navigation. */
-const ROWS: readonly { path: PagePath; tone: Tone; instead?: PagePath }[] = [
-  { path: '/subscriptions', tone: 'chart5' },
+const ROWS: readonly {
+  path: MenuRow['path']
+  instead?: MenuRow['path']
+}[] = [
+  { path: '/subscriptions' },
   // Without the month close, « Bilans » opens the year.
-  { path: '/month-review', tone: 'chart7', instead: '/year-review' },
-  { path: '/accounts', tone: 'chart1' },
-  { path: '/reserves', tone: 'chart1' },
-  { path: '/salary', tone: 'chart6' },
-  { path: '/owed', tone: 'chart2' },
-  { path: '/import', tone: 'muted' },
-  { path: '/documents', tone: 'muted' },
-  { path: '/assistants', tone: 'chart4' },
+  { path: '/month-review', instead: '/year-review' },
+  { path: '/accounts' },
+  { path: '/reserves' },
+  { path: '/salary' },
+  { path: '/owed' },
+  { path: '/import' },
+  { path: '/documents' },
+  { path: '/assistants' },
 ]
 
 /** The rows left once the switched-off modules' pages are gone. */
 export function menuRows(isOn: IsOn): MenuRow[] {
-  return ROWS.flatMap(({ path, tone, instead }) => {
+  return ROWS.flatMap(({ path, instead }) => {
     const to = [path, instead].find((at) => at && !moduleOff(at, isOn))
-    return to ? [{ path: to, label: PAGES[path], tone }] : []
+    return to ? [{ path: to, label: PAGES[path] }] : []
   })
 }
