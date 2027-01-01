@@ -27,6 +27,7 @@ import {
   UnwrapError,
   wrap,
 } from '#/common/encryption/user-keys'
+import { isUniqueViolation } from '#/common/unique-violation'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import { userKeysTable, userKeyWrappersTable } from './user-keys.schema'
@@ -37,9 +38,11 @@ import {
   type Executor,
   findWrapper,
   hashToken,
+  hasKeys,
   type SessionKeyGrant,
   USER_KEY_ERRORS,
   type UserKeyStatus,
+  type WrapperSecret,
 } from './key-store'
 
 export {
@@ -90,16 +93,8 @@ export class UserKeysService {
       }
     }
     if (await this.hasKey(user.id)) return null
-    const dataKey = newDataKey()
-    await this.db.db.transaction(async (tx) => {
-      await createKeys(tx, user.id, dataKey)
-      await this.putWrapper(tx, user.id, dataKey, {
-        kind: 'password',
-        password,
-      })
-    })
-    this.logger.log('Data key created')
-    return dataKey
+    const made = await this.makeKey(user.id, { kind: 'password', password })
+    return made ?? this.openWithPassword(user, password)
   }
 
   /**
@@ -137,17 +132,9 @@ export class UserKeysService {
       }
     }
     if (await this.hasKey(user.id)) return null
-    const dataKey = newDataKey()
-    await this.db.db.transaction(async (tx) => {
-      await createKeys(tx, user.id, dataKey)
-      await this.putWrapper(tx, user.id, dataKey, {
-        kind: 'passkey',
-        passkeyId,
-        prfOutput,
-      })
-    })
-    this.logger.log('Data key created')
-    return dataKey
+    const secret = { kind: 'passkey', passkeyId, prfOutput } as const
+    const made = await this.makeKey(user.id, secret)
+    return made ?? this.openWithPasskey(user, passkeyId, prfOutput)
   }
 
   /**
@@ -521,12 +508,8 @@ export class UserKeysService {
 
   /* Internals ------------------------------------------------------------- */
 
-  async hasKey(userId: string): Promise<boolean> {
-    const [row] = await this.db.db
-      .select({ id: userKeysTable.id })
-      .from(userKeysTable)
-      .where(eq(userKeysTable.userId, userId))
-    return !!row
+  hasKey(userId: string): Promise<boolean> {
+    return hasKeys(this.db.db, userId)
   }
 
   async role(userId: string): Promise<string | null> {
@@ -537,15 +520,31 @@ export class UserKeysService {
     return row?.role ?? null
   }
 
+  /** A new data key; null when a sign-in at the same moment made it (#1969). */
+  private async makeKey(
+    userId: string,
+    secret: WrapperSecret,
+  ): Promise<Buffer | null> {
+    const dataKey = newDataKey()
+    try {
+      await this.db.db.transaction(async (tx) => {
+        await createKeys(tx, userId, dataKey)
+        await this.putWrapper(tx, userId, dataKey, secret)
+      })
+    } catch (error) {
+      if (isUniqueViolation(error, 'user_keys_user_id_unique')) return null
+      throw error
+    }
+    this.logger.log('Data key created')
+    return dataKey
+  }
+
   /** Writes (or replaces) one wrapper of the data key. */
   private async putWrapper(
     tx: Executor,
     userId: string,
     dataKey: Buffer,
-    secret:
-      | { kind: 'password'; password: string }
-      | { kind: 'recovery'; recoveryKey: Buffer }
-      | { kind: 'passkey'; passkeyId: string; prfOutput: Buffer },
+    secret: WrapperSecret,
   ): Promise<void> {
     const salt = newSalt()
     let key: Buffer

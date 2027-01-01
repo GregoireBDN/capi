@@ -14,7 +14,8 @@ const ALONE = ['src/app.isolation.spec.ts']
 
 /**
  * Specs of requests at the same moment (#1748) commit their rows, so that two
- * transactions see them: alone too, last, and they delete what they wrote.
+ * transactions see them: alone too, last, one file at a time, and they delete
+ * what they wrote (the instance's claim: `vitest.races-setup.ts`).
  */
 const RACES = ['src/**/*.race.spec.ts']
 
@@ -62,6 +63,8 @@ export default defineConfig({
           ...shared,
           name: 'races',
           include: RACES,
+          setupFiles: ['./vitest.races-setup.ts'],
+          fileParallelism: false,
           sequence: { groupOrder: 2 },
         },
       },
