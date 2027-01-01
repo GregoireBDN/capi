@@ -1,25 +1,16 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common'
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import {
-  recurringItemsTable,
-  type SelectRecurringItem,
-  transactionsTable,
-} from '#/database/schema'
+import { recurringItemsTable } from '#/database/schema'
 import type { RecurringStatus } from '#/database/schema/domain-enums'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import { parisToday } from '#/common/calendar'
 import { joinSeries, leaveSeries, removeItem } from './series-charges'
 import { unfollowedCharges } from './unfollowed'
 import type { Executor } from './series-transactions'
+import { lockRecurring } from './write-lock'
 import { createDueCharges } from './due-charges'
 import { detectIn } from './detect-run'
 import { splitMergedItems } from './split-merged'
@@ -29,21 +20,10 @@ import {
 } from './recurring-extensions'
 import { declarePrepaidIn, followSeriesIn, type FollowedItem } from './follow'
 import { changePlanIn, insertPlanned, planStart } from './plan-writes'
-import {
-  attachRenewals,
-  currentRenewal,
-  linkLatestDebit,
-  prepaidFromCadence,
-} from './prepaid-links'
-import { assertCategory, listItems, readItems } from './recurring-items'
+import { prepaidFromCadence } from './prepaid-links'
+import { listItems, readItems } from './recurring-items'
 import { summaryOf } from './summary'
-import {
-  checkUpdate,
-  type ItemChanges,
-  prepaidByCadence,
-  updateChanges,
-  updatedTerm,
-} from './update.rules'
+import { updateIn } from './update-writes'
 import type {
   ChangePlanDto,
   CreateRecurringItemDto,
@@ -63,14 +43,6 @@ import type {
 } from './dto/series-charges.dto'
 
 type Db = PostgresJsDatabase<typeof schema>
-
-/** An update decided (`update`), applied in one transaction. */
-interface ItemUpdate {
-  item: SelectRecurringItem
-  dto: UpdateRecurringItemDto
-  changes: ItemChanges
-  byCadence: boolean
-}
 
 /**
  * Recurring items: detection over the transactions (`detect.rules.ts`), review
@@ -102,6 +74,17 @@ export class RecurringService {
   }
 
   /**
+   * Runs `fn` in one transaction, after the user's other writes of this kind
+   * (`lockRecurring`, #1748).
+   */
+  private write<T>(fn: (tx: Executor) => Promise<T>): Promise<T> {
+    return this.db.transaction(async (tx) => {
+      await lockRecurring(tx)
+      return fn(tx)
+    })
+  }
+
+  /**
    * Runs the detector over every transaction and stores the result: new
    * active series become suggestions; existing items (whatever their status)
    * get their detection stats refreshed, never their user fields; dismissed
@@ -109,7 +92,7 @@ export class RecurringService {
    * are removed. Idempotent; concurrent runs are serialized.
    */
   detect(today: string = parisToday()): Promise<RecurringDetectResultDto> {
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       const counts = await detectIn(tx, today)
       // A detection run may move a series on: its charges due are created
       // (#661), before the shares so they get theirs.
@@ -145,7 +128,7 @@ export class RecurringService {
       }
       return created
     }
-    return executor ? run(executor) : this.db.transaction((tx) => run(tx))
+    return executor ? run(executor) : this.write((tx) => run(tx))
   }
 
   /**
@@ -214,17 +197,15 @@ export class RecurringService {
     dto: UpdateRecurringItemDto,
     today: string = parisToday(),
   ): Promise<void> {
-    const [item] = await this.db
-      .select()
-      .from(recurringItemsTable)
-      .where(eq(recurringItemsTable.id, id))
-    if (!item) throw new NotFoundException('Recurring item not found')
-    checkUpdate(item, dto)
-    if (dto.categoryId) await assertCategory(this.db, dto.categoryId)
-    const changes = updateChanges(item, dto)
-    const byCadence = prepaidByCadence(item, dto, changes.status ?? item.status)
-    await this.db.transaction((tx) =>
-      this.applyUpdate(tx, { item, dto, changes, byCadence }, today),
+    await this.write((tx) =>
+      updateIn(
+        tx,
+        { id, dto, today },
+        {
+          createCharges: () => this.createExpectedCharges(today, tx),
+          hooks: this.hooks,
+        },
+      ),
     )
   }
 
@@ -237,7 +218,7 @@ export class RecurringService {
    * the transaction already pays a prepaid item.
    */
   declarePrepaid(dto: DeclarePrepaidDto): Promise<FollowedItem> {
-    return this.db.transaction((tx) => declarePrepaidIn(tx, dto))
+    return this.write((tx) => declarePrepaidIn(tx, dto))
   }
 
   /**
@@ -251,7 +232,7 @@ export class RecurringService {
     dto: FollowTransactionDto,
     today: string = parisToday(),
   ): Promise<FollowedItem> {
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       const followed = await followSeriesIn(tx, dto)
       if (dto.cadence !== null) {
         await this.createExpectedCharges(today, tx)
@@ -276,7 +257,7 @@ export class RecurringService {
     today: string = parisToday(),
   ): Promise<string> {
     const plan = planStart(dto, today)
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       const inserted = await insertPlanned(tx, dto, plan)
       await this.createExpectedCharges(today, tx)
       await this.hooks.applyShares(tx)
@@ -299,7 +280,7 @@ export class RecurringService {
     byToken = false,
   ): Promise<void> {
     const plan = planStart(dto, today)
-    await this.db.transaction(async (tx) => {
+    await this.write(async (tx) => {
       await changePlanIn(tx, { id, dto, plan, byToken })
       await this.createExpectedCharges(today, tx)
       await this.hooks.applyShares(tx)
@@ -315,7 +296,7 @@ export class RecurringService {
 
   /** « C'est Musicly » (#938): `joinSeries`; returns the charges absorbed. */
   attachCharges(id: string, dto: AttachChargesDto): Promise<SeriesChargeDto[]> {
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       const absorbed = await joinSeries(tx, id, dto)
       await this.hooks.applyShares(tx)
       return absorbed
@@ -324,12 +305,12 @@ export class RecurringService {
 
   /** The undo of `attachCharges` (`leaveSeries`). */
   async detachCharges(id: string, dto: DetachChargesDto): Promise<void> {
-    await this.db.transaction((tx) => leaveSeries(tx, id, dto))
+    await this.write((tx) => leaveSeries(tx, id, dto))
   }
 
   /** Removes an item: undoes a prepaid declaration or a follow (#938). */
   async remove(id: string): Promise<void> {
-    await this.db.transaction((tx) => removeItem(tx, id))
+    await this.write((tx) => removeItem(tx, id))
   }
 
   /**
@@ -340,7 +321,7 @@ export class RecurringService {
     ids: readonly string[],
     today: string = parisToday(),
   ): Promise<RecurringConfirmResultDto> {
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       const confirmed = await tx
         .update(recurringItemsTable)
         .set({ status: 'confirmed' })
@@ -369,55 +350,5 @@ export class RecurringService {
       .from(recurringItemsTable)
       .where(eq(recurringItemsTable.status, 'suggested'))
     return count
-  }
-
-  /**
-   * Writes an update: unlinks the payments of a term cleared, links the
-   * latest debit of a term set, stores the changes, then creates the
-   * charges due (#661) and makes a quarterly or yearly series prepaid
-   * (#439).
-   */
-  private async applyUpdate(
-    tx: Executor,
-    { item, dto, changes, byCadence }: ItemUpdate,
-    today: string,
-  ): Promise<void> {
-    const { id } = item
-    if (changes.termMonths === null && item.termMonths !== null) {
-      await tx
-        .update(transactionsTable)
-        .set({ prepaidItemId: null })
-        .where(eq(transactionsTable.prepaidItemId, id))
-    }
-    if (dto.termMonths != null && item.termMonths === null) {
-      await linkLatestDebit(tx, item)
-    }
-    if (dto.keepRenewal !== undefined) {
-      changes.renewalKeptOn = dto.keepRenewal
-        ? await currentRenewal(tx, { id, termMonths: updatedTerm(item, dto)! })
-        : null
-    }
-    if (Object.keys(changes).length > 0) {
-      await tx
-        .update(recurringItemsTable)
-        .set(changes)
-        .where(eq(recurringItemsTable.id, id))
-    }
-    if (dto.termMonths != null) {
-      await attachRenewals(tx, { ...item, termMonths: dto.termMonths })
-    }
-    // Switched on, or newly confirmed: its charge due is created (#661).
-    if (
-      changes.createsExpected === true ||
-      (changes.status === 'confirmed' && item.status !== 'confirmed')
-    ) {
-      await this.createExpectedCharges(today, tx)
-    }
-    // Kept for oneself: its charges not shared yet are marked (#1879).
-    if (changes.justForMe) await this.hooks.applyShares(tx, id)
-    if (byCadence) {
-      const { cadenceOverride = item.cadenceOverride } = changes
-      await prepaidFromCadence(tx, { ...item, cadenceOverride }, today)
-    }
   }
 }

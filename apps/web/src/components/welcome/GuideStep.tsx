@@ -63,7 +63,6 @@ export function GuideStep({
               <Way
                 icon={<FileUpIcon />}
                 label="J’ai déjà mon fichier"
-                color="var(--primary)"
                 onSelect={picker.open}
               />
             </>

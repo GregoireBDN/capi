@@ -16,6 +16,7 @@ import { isEligible } from './eligible'
 import { merchantKeyColumns, nameColumns } from './recurring-text'
 import { type Executor, seriesTransactions } from './series-transactions'
 import { followedPrices } from './split-merged.rules'
+import { lockRecurring } from './write-lock'
 
 /**
  * Items made before their merchant was a payment intermediary (#1832:
@@ -125,7 +126,12 @@ async function dropOtherExpected(
  * its own item stays as it is. Returns how many moved.
  */
 export async function splitMergedItems(tx: Executor): Promise<number> {
-  const items = await tx.select().from(recurringItemsTable)
+  const read = () => tx.select().from(recurringItemsTable)
+  // Read by every `GET /recurring`: waits for the other writes only when
+  // there is something to split, then reads again (#1748).
+  if (mergedItems(await read()).length === 0) return 0
+  await lockRecurring(tx)
+  const items = await read()
   const merged = mergedItems(items)
   const taken = new Set(
     items.map((item) =>

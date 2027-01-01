@@ -114,9 +114,34 @@ export async function keepSeriesRows(
     await tx.delete(s).where(inArray(s.id, gone.slice(i, i + INSERT_BATCH)))
   }
   for (let i = 0; i < added.length; i += INSERT_BATCH) {
-    await tx.insert(s).values(added.slice(i, i + INSERT_BATCH))
+    await addRows(tx, added.slice(i, i + INSERT_BATCH))
   }
   return gone.length + added.length
+}
+
+/**
+ * Adds `rows`, but those whose transaction was deleted since it was read, or
+ * that another request just kept (#1748).
+ */
+async function addRows(
+  tx: Executor,
+  rows: readonly { transactionId: string; itemId: string }[],
+): Promise<void> {
+  const t = transactionsTable
+  const found = await tx
+    .select({ id: t.id })
+    .from(t)
+    .where(
+      inArray(
+        t.id,
+        rows.map((row) => row.transactionId),
+      ),
+    )
+    .for('key share')
+  const there = new Set(found.map((row) => row.id))
+  const kept = rows.filter((row) => there.has(row.transactionId))
+  if (kept.length === 0) return
+  await tx.insert(seriesRowsTable).values(kept).onConflictDoNothing()
 }
 
 /**

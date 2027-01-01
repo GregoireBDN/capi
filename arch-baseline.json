@@ -300,7 +300,6 @@
     "over800": 0,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 481,
-      "apps/api/src/recurring/recurring.service.ts": 423,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 529,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 493,
