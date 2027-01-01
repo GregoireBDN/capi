@@ -67,28 +67,16 @@ console.log(
     `${counts.moderate ?? 0} moderate, ${counts.low ?? 0} low; ${ignored} high/critical allow-listed`,
 )
 
-// Dev tooling (#922): never in an image, so it does not block, but it runs in
-// CI and on dev machines with the repository checked out. Its high/critical
-// count is printed as a warning so it does not pile up unseen.
-const dev = spawnSync('pnpm', ['audit', '--json'], {
-  cwd: root,
-  encoding: 'utf8',
-  maxBuffer: 64 * 1024 * 1024,
-})
-try {
-  const all = JSON.parse(dev.stdout).metadata?.vulnerabilities ?? {}
-  const devHigh = (all.high ?? 0) - (counts.high ?? 0)
-  const devCritical = (all.critical ?? 0) - (counts.critical ?? 0)
-  if (devHigh > 0 || devCritical > 0) {
-    console.log(
-      `::warning::dev dependencies: ${devCritical} critical, ${devHigh} high (not blocking; run \`pnpm audit\`)`,
-    )
-  } else {
-    console.log('pnpm audit (dev dependencies): no high or critical')
-  }
-} catch {
-  console.log('::warning::pnpm audit (dev dependencies) did not return JSON')
-}
+// Tooling (#922): never in an image, so it does not block, but it runs in CI
+// and on dev machines with the repository checked out. Its high/critical count
+// is printed as a warning so it does not pile up unseen.
+warnTooling('dev dependencies', root, 'pnpm audit', counts)
+// eas-cli has its own lockfile, which the root audit never reads (#1982).
+warnTooling(
+  'phone previews (eas-cli)',
+  join(root, 'scripts/mobile-preview'),
+  'pnpm --dir scripts/mobile-preview audit',
+)
 
 for (const id of allowed.keys()) {
   if (!reported.has(id)) {
@@ -115,4 +103,29 @@ if (blocking.length > 0) {
     '\nUpdate the dependency, or add the advisory to .github/security/audit-allowlist.json with a reason and a fix issue (see SECURITY.md).',
   )
   process.exit(1)
+}
+
+/** Warns about a lockfile's high/critical advisories, less those already `counted`. */
+function warnTooling(name, cwd, command, counted = {}) {
+  const { stdout } = spawnSync('pnpm', ['audit', '--json'], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  let found
+  try {
+    found = JSON.parse(stdout).metadata.vulnerabilities
+  } catch {
+    console.log(`::warning::pnpm audit (${name}) did not return a report`)
+    return
+  }
+  const high = (found.high ?? 0) - (counted.high ?? 0)
+  const critical = (found.critical ?? 0) - (counted.critical ?? 0)
+  if (high > 0 || critical > 0) {
+    console.log(
+      `::warning::${name}: ${critical} critical, ${high} high (not blocking; run \`${command}\`)`,
+    )
+  } else {
+    console.log(`pnpm audit (${name}): no high or critical`)
+  }
 }
