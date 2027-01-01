@@ -43,17 +43,17 @@ export function shortName(name: string): string {
   return name.replace(/\s*\([^)]*\)\s*$/, '') || name
 }
 
-/** The ticker, else the first letters of the name's words (4 at most). */
+/**
+ * The ticker, else two letters of the name, as on a person's badge: four
+ * would read as a ticker that does not exist.
+ */
 export function tickerOf(line: Pick<PositionLine, 'ticker' | 'name'>): string {
   if (line.ticker) return line.ticker.slice(0, 4).toUpperCase()
-  const words = shortName(line.name)
+  const [first = line.name, second] = shortName(line.name)
     .split(/\s+/)
     .filter((word) => word && !/^etf$/i.test(word))
-  const letters =
-    words.length > 1
-      ? words.map((word) => word[0]).join('')
-      : (words[0] ?? line.name).slice(0, 4)
-  return letters.slice(0, 4).toUpperCase()
+  const letters = second ? first[0] + second[0] : first.slice(0, 2)
+  return letters.toUpperCase()
 }
 
 /** « 3 titres · au 31 oct. », « 3 titres · 1 sans prix ». */

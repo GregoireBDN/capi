@@ -104,8 +104,10 @@ describe('lines of a PEA or a compte-titres (#413)', () => {
 
   it('says how many titles and what is missing', () => {
     expect(linesStatus(data)).toBe('2 titres · 1 sans prix')
-    expect(tickerOf(data.lines[0])).toBe('MOND')
+    expect(tickerOf(data.lines[0])).toBe('MO')
     expect(tickerOf({ ticker: null, name: 'ETF Monde Durable' })).toBe('MD')
+    expect(tickerOf({ ticker: null, name: 'Maisons du Monde SA' })).toBe('MD')
+    expect(tickerOf({ ticker: null, name: 'Poujoulat' })).toBe('PO')
   })
 
   it('names who wrote a statement, never an assistant when it is off', () => {
