@@ -22,7 +22,8 @@ import { PalePill } from '#/ui/PalePill'
 import { AnswerKeys, PILE_LINE, PileCard, PileWords } from '#/ui/Pile'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
-import { moved, SortList } from '#/ui/SortList'
+import { KeyedSortList } from '#/ui/KeyedSortList'
+import { moved } from '#/ui/SortList'
 import { SplitBar } from '#/ui/SplitBar'
 import { T } from '#/ui/T'
 import { Shown } from './Frame'
@@ -145,7 +146,7 @@ export function Sorting() {
   return (
     <>
       <Shown title="À ranger">
-        <SortList
+        <KeyedSortList
           items={blocks}
           keyOf={(block) => block.name}
           nameOf={(block) => block.name}
@@ -157,7 +158,7 @@ export function Sorting() {
               style={{
                 flex: 1,
                 gap: 12,
-                paddingLeft: 4,
+                paddingLeft: 12,
                 flexDirection: 'row',
                 alignItems: 'center',
               }}
@@ -168,7 +169,7 @@ export function Sorting() {
               </T>
             </View>
           )}
-        </SortList>
+        </KeyedSortList>
       </Shown>
       <Shown title="Une question à la fois">
         <PileCard count={3}>

@@ -803,6 +803,9 @@ describe('RulesPage evaluation order, by hand', () => {
     const user = userEvent.setup()
     renderPage()
 
+    await user.click(
+      await screen.findByRole('button', { name: 'Changer l’ordre' }),
+    )
     const handle = await screen.findByRole('button', {
       name: 'Déplacer « SALAIRE TEST », rang 4',
     })
@@ -840,6 +843,7 @@ describe('RulesPage evaluation order, by hand', () => {
         row.getBoundingClientRect = () =>
           ({ top: index * 40, height: 40, bottom: index * 40 + 40 }) as DOMRect
       })
+    fireEvent.click(screen.getByRole('button', { name: 'Changer l’ordre' }))
     const handle = screen.getByRole('button', {
       name: 'Déplacer « FAKEMART EXPRESS », rang 1',
     })
@@ -867,6 +871,7 @@ describe('RulesPage evaluation order, by hand', () => {
         row.getBoundingClientRect = () =>
           ({ top: index * 40, height: 40, bottom: index * 40 + 40 }) as DOMRect
       })
+    fireEvent.click(screen.getByRole('button', { name: 'Changer l’ordre' }))
     const handle = screen.getByRole('button', {
       name: 'Déplacer « FAKEMART », rang 2',
     })

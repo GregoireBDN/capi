@@ -4,7 +4,7 @@ import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, ENVELOPE_COLOR } from '#/components/envelopes'
 import { cn } from '@capi/ui/lib/utils'
 import { monthPart, reserveBar, reserveLabel } from '@capi/shared/reserves'
-import { useHold } from '#/components/shared'
+import { TREMBLING, TREMBLING_ODD, useHold } from '#/components/shared'
 import type { useSortable } from '#/components/shared'
 import { useReservesOrder } from './use-reserves-order'
 
@@ -126,9 +126,9 @@ function ReserveRow({
       data-arranging={move ? '' : undefined}
       className={cn(
         'card-surface focus-visible:ring-ring block w-full space-y-2 rounded-card px-3 pt-2.5 pb-3 text-left outline-none transition-shadow select-none [-webkit-touch-callout:none] focus-visible:ring-2',
-        move &&
-          'cursor-grab touch-none animate-[arrange-wiggle_0.14s_ease-in-out_infinite_alternate] motion-reduce:animate-none md:[--wiggle:0.12deg]',
-        move && odd && '[animation-direction:alternate-reverse]',
+        move && 'cursor-grab touch-none',
+        move && TREMBLING,
+        move && odd && TREMBLING_ODD,
         dragging &&
           'shadow-glass-lg ring-primary/50 animate-none cursor-grabbing ring-2',
       )}

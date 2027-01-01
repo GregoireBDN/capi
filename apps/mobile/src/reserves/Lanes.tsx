@@ -55,7 +55,6 @@ export function Lanes({
           height={LANE_HEIGHT}
           gap={GAP}
           radius={RADIUS}
-          grip="none"
           arranging={arranging}
           onDragging={onDragging}
           onMove={(from, to) => {

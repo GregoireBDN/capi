@@ -38,7 +38,7 @@
       "recurring ↔ transactions"
     ],
     "fan": {
-      "accounts": { "in": 19, "out": 5 },
+      "accounts": { "in": 20, "out": 5 },
       "admin": { "in": 3, "out": 7 },
       "announcements": { "in": 0, "out": 5 },
       "assistant": { "in": 0, "out": 21 },
@@ -59,7 +59,7 @@
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 4, "out": 1 },
       "envelopes": { "in": 9, "out": 7 },
-      "example": { "in": 0, "out": 3 },
+      "example": { "in": 0, "out": 4 },
       "feedback": { "in": 1, "out": 3 },
       "forecast": { "in": 4, "out": 8 },
       "fuel": { "in": 2, "out": 7 },
@@ -200,7 +200,7 @@
     "fan": {
       "access": { "in": 5, "out": 6 },
       "access-tokens": { "in": 3, "out": 0 },
-      "account-core": { "in": 12, "out": 4 },
+      "account-core": { "in": 13, "out": 4 },
       "account-source": { "in": 1, "out": 4 },
       "accounts": { "in": 3, "out": 17 },
       "admin-users": { "in": 0, "out": 5 },
@@ -209,7 +209,7 @@
       "app-nav": { "in": 1, "out": 8 },
       "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 16, "out": 5 },
-      "bank-connections": { "in": 6, "out": 3 },
+      "bank-connections": { "in": 7, "out": 3 },
       "bank-guide": { "in": 3, "out": 2 },
       "brand": { "in": 9, "out": 0 },
       "budget": { "in": 6, "out": 9 },
@@ -222,7 +222,7 @@
       "dates": { "in": 2, "out": 0 },
       "documents": { "in": 7, "out": 6 },
       "drive": { "in": 3, "out": 1 },
-      "envelopes": { "in": 8, "out": 7 },
+      "envelopes": { "in": 8, "out": 8 },
       "errors": { "in": 22, "out": 0 },
       "example": { "in": 0, "out": 0 },
       "expenses": { "in": 4, "out": 9 },
@@ -262,7 +262,7 @@
       "sheets": { "in": 35, "out": 3 },
       "spending": { "in": 1, "out": 0 },
       "steps": { "in": 2, "out": 0 },
-      "subscriptions": { "in": 10, "out": 8 },
+      "subscriptions": { "in": 10, "out": 9 },
       "todos": { "in": 1, "out": 15 },
       "transactions": { "in": 11, "out": 11 },
       "usual-share": { "in": 0, "out": 6 },
@@ -549,7 +549,7 @@
           327
         ],
         "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
-          84
+          83
         ],
         "apps/web/src/components/rules/use-drag-order.ts useDragOrder": [120],
         "apps/web/src/components/rules/use-rule-actions.ts useRuleActions": [

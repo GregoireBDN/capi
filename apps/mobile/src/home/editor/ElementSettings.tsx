@@ -8,7 +8,7 @@ import {
   Calendar,
   CalendarDays,
   CalendarRange,
-  GripVertical,
+  ArrowUpDown,
   HandCoins,
   PiggyBank,
   ShoppingCart,
@@ -52,7 +52,7 @@ export function ElementSettings(props: Props) {
             value={widget.settings.balancesSort ?? 'order'}
             onChange={(balancesSort) => setting({ balancesSort })}
             options={[
-              { value: 'order', label: 'Mon ordre', icon: GripVertical },
+              { value: 'order', label: 'Mon ordre', icon: ArrowUpDown },
               {
                 value: 'desc',
                 label: 'Décroissant',
