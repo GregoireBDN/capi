@@ -848,6 +848,42 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         expect((await envelopes(cookieA)).statusCode).toBe(200)
       },
     )
+
+    it.skipIf(lock === 'services')(
+      'closes the modules being tried to every account but the ones named',
+      async () => {
+        vi.stubEnv('EARLY_MODULES_USER_EMAIL', 'isolation-b@capi.test')
+        const status = async (
+          cookie: string,
+          method: 'GET' | 'POST' | 'PATCH',
+          url: string,
+          body?: object,
+        ) => (await send(method, url, { cookie }, body)).statusCode
+        for (const url of [
+          '/api/securities',
+          '/api/crypto/portfolio',
+          '/api/crypto/summary',
+        ]) {
+          expect(await status(cookieA, 'GET', url), url).toBe(404)
+          expect(await status(cookieB, 'GET', url), url).toBe(200)
+        }
+        expect(await status(cookieA, 'GET', '/api/investments/summary')).toBe(
+          200,
+        )
+        for (const type of ['brokerage', 'securities', 'crypto'])
+          expect(
+            await status(cookieA, 'POST', '/api/accounts', { name: 'X', type }),
+            type,
+          ).toBe(404)
+        expect(
+          await status(cookieA, 'PATCH', '/api/modules', {
+            id: 'crypto',
+            enabled: true,
+          }),
+        ).toBe(404)
+        vi.unstubAllEnvs()
+      },
+    )
   }
 })
 

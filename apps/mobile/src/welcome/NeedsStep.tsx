@@ -16,7 +16,7 @@ import { modulesControllerChoose } from '#/api'
 import { Failure } from '#/auth/AuthFrame'
 import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
-import { modulesQuery, refreshAll } from '#/lib/queries'
+import { modulesQuery, refreshAll, useModuleClosed } from '#/lib/queries'
 import { Card } from '#/ui/Card'
 import { welcomeSummaryQuery } from './flow'
 import { useInk } from './ink'
@@ -65,8 +65,9 @@ function Needs({
   summary: WelcomeSummary | undefined
   on: (id: ModuleId) => boolean
 }) {
+  const isClosed = useModuleClosed()
   // The same cards to the end: saving reads the modules again.
-  const [cards] = useState(() => deckCards(summary, on))
+  const [cards] = useState(() => deckCards(summary, on, isClosed))
   const [answers, setAnswers] = useState<DeckAnswers>({})
   /** The card asked; past the last one, the list of them all. */
   const [at, setAt] = useState(0)

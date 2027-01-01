@@ -15,7 +15,7 @@ import { APP_ROLE } from '#/database/app-role'
 import { DatabaseService } from '#/database/database.service'
 import { EXAMPLE_USER } from '#/database/demo/demo-constants'
 import * as schema from '#/database/schema'
-import { accountsTable } from '#/database/schema'
+import { accountsTable, transactionsTable } from '#/database/schema'
 import { EmailService } from '#/email/email.service'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { ExampleService } from './example.service'
@@ -231,6 +231,52 @@ describe.skipIf(!process.env.DATABASE_URL)('The example account (HTTP)', () => {
       expect(cleared?.value).toBe('')
     })
   })
+
+  it('makes the example again without the kinds of account closed to it', async () => {
+    await inWorld(
+      async (w) => {
+        const service = app.get(ExampleService)
+        const example = () =>
+          w.tx
+            .select({ id: usersTable.id })
+            .from(usersTable)
+            .where(eq(usersTable.role, 'example'))
+        const types = async (owner: string) => {
+          await w.tx.execute(
+            sql`select set_config('app.user_id', ${owner}, true)`,
+          )
+          const held = await w.tx.select().from(accountsTable)
+          return new Set(held.map(({ type }) => type))
+        }
+        await service.ensure()
+        const [open] = await example()
+        expect(await types(open.id)).toContain('brokerage')
+
+        vi.stubEnv('EARLY_MODULES_USER_EMAIL', 'someone@capi.test')
+        await service.ensure()
+        const [shut] = await example()
+        expect(shut.id).not.toBe(open.id)
+        const left = await types(shut.id)
+        expect(left).toContain('life_insurance')
+        for (const type of ['brokerage', 'securities', 'crypto'] as const)
+          expect(left).not.toContain(type)
+        const labels = await w.tx
+          .select({
+            label: transactionsTable.rawLabel,
+            merchant: transactionsTable.merchant,
+          })
+          .from(transactionsTable)
+        expect(labels.length).toBeGreaterThan(100)
+        for (const { label, merchant } of labels)
+          expect(`${label} ${merchant}`).not.toMatch(/\bPEA\b|BINANCE/i)
+        // Recent and without them: kept.
+        await service.ensure()
+        expect(await example()).toEqual([{ id: shut.id }])
+        vi.unstubAllEnvs()
+      },
+      { withExample: false },
+    )
+  }, 120_000)
 
   it('enters only with a session, and makes the example account once', async () => {
     await inWorld(

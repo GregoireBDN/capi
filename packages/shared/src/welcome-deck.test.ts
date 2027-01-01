@@ -12,6 +12,14 @@ const summary: WelcomeSummary = {
 const off = () => false
 
 describe('« On garde quoi ? », one card at a time', () => {
+  it('says what is to come in Placements while it is closed', () => {
+    const say = (isClosed: () => boolean) =>
+      deckCards(undefined, off, isClosed).find(({ id }) => id === 'investments')
+        ?.say
+    expect(say(() => true)).toBe('Ton assurance vie. Bientôt : PEA et crypto.')
+    expect(say(() => false)).toMatch(/^PEA/)
+  })
+
   it('asks each module the welcome offers, but the assistant', () => {
     const ids = deckCards(undefined, off).map((card) => card.id)
     expect([...ids].sort()).toEqual(

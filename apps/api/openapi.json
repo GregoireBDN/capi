@@ -40563,6 +40563,10 @@
           "enabled": {
             "type": "boolean",
             "description": "On for this user."
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "Not open to this account yet: off, refused by the switch, and not shown, not even as a switch."
           }
         },
         "required": [

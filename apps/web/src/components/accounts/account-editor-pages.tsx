@@ -6,18 +6,25 @@ import {
   RotateCcwIcon,
 } from 'lucide-react'
 import type { AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { ACCOUNT_TYPE_ICONS, SoonBadge } from '#/components/shared'
 import {
   FORM_SHEET_KEY,
   FormSheetFooter,
   SheetScroll,
 } from '#/components/sheets'
-import { useAccountTypeShown } from '#/lib/modules'
+import {
+  useAccountTypeClosed,
+  useAccountTypeShown,
+  useModuleOn,
+} from '#/lib/modules'
+import { soonLast } from '@capi/shared/module-settings'
 import {
   ACCOUNT_TYPE_OPTIONS,
   EVERYDAY_ACCOUNT_TYPES,
 } from '@capi/shared/account-form'
 import { FactLine } from './FactLine'
+
+type Option = (typeof ACCOUNT_TYPE_OPTIONS)[number] & { soon: boolean }
 
 /** One group of the list: a key per type, one a line, in its colour. */
 function TypeGroup({
@@ -26,7 +33,7 @@ function TypeGroup({
   onPick,
 }: {
   title: string
-  options: typeof ACCOUNT_TYPE_OPTIONS
+  options: Option[]
   onPick: (type: AccountType) => void
 }) {
   if (options.length === 0) return null
@@ -34,19 +41,24 @@ function TypeGroup({
     <section aria-label={title} className="space-y-1.5">
       <h3 className="px-1 text-[15px] font-semibold">{title}</h3>
       <div className="grid gap-[6px]">
-        {options.map(({ type, label }) => {
+        {options.map(({ type, label, soon }) => {
           const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[type]
           return (
             <button
               key={type}
               type="button"
+              disabled={soon}
               onClick={() => onPick(type)}
-              className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[48px] items-center gap-3 px-3 text-left text-[16px] leading-tight font-medium transition-transform outline-none focus-visible:ring-[3px] active:scale-[0.98]"
+              className="card-surface rounded-card focus-visible:ring-ring/50 flex min-h-[48px] items-center gap-3 px-3 text-left text-[16px] leading-tight font-medium transition-transform outline-none focus-visible:ring-[3px] active:scale-[0.98] disabled:text-muted-foreground"
             >
-              <IconDisc color={color} tone="tint">
+              <IconDisc
+                color={soon ? null : color}
+                tone={soon ? 'muted' : 'tint'}
+              >
                 <Icon />
               </IconDisc>
-              {label}
+              <span className="min-w-0 flex-1">{label}</span>
+              {soon && <SoonBadge />}
             </button>
           )
         })}
@@ -57,7 +69,8 @@ function TypeGroup({
 
 /**
  * « Quel compte ? » (#1276), what a new account starts from: its type decides
- * the rest of the form. The kinds of a module off leave (#983).
+ * the rest of the form. The kinds of a module off leave (#983); one closed
+ * to the account is to come, under Placements.
  */
 export function AccountTypePage({
   only,
@@ -68,7 +81,14 @@ export function AccountTypePage({
   onPick: (type: AccountType) => void
 }) {
   const shown = useAccountTypeShown()
-  const options = ACCOUNT_TYPE_OPTIONS.filter(({ type }) => shown(type))
+  const isClosed = useAccountTypeClosed()
+  const invests = useModuleOn('investments')
+  const options = soonLast(
+    ACCOUNT_TYPE_OPTIONS.map((option) => ({
+      ...option,
+      soon: isClosed(option.type),
+    })).filter(({ type, soon }) => (soon ? invests : shown(type))),
+  )
   return (
     <SheetScroll className="space-y-3 px-4 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       {!only && (

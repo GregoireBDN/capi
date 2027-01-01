@@ -85,8 +85,8 @@ const MODULE_ROWS: Partial<
   investments: {
     short: 'Placements',
     does: 'Mettre à jour les placements',
-    detail: 'PEA, assurance vie, compte-titres',
-    ask: '« Mets à jour mon PEA »',
+    detail: 'Ce que vous avez placé, à sa valeur du jour',
+    ask: '« Mets à jour mes placements »',
   },
   crypto: {
     short: 'Crypto',
@@ -147,6 +147,14 @@ export const CAPABILITY_PANELS: readonly CapabilityPanel[] = [
     items: rowsOf(group.modules),
   })).filter((panel) => panel.items.length > 0),
 ]
+
+/** Every part, but those of a module closed to the account. */
+export const openCapabilities = (
+  isClosed: (module: ModuleId) => boolean,
+): Capability[] =>
+  CAPABILITY_PANELS.flatMap((panel) => panel.items).filter(
+    ({ module }) => module === undefined || !isClosed(module),
+  )
 
 /** How many parts of Capi an assistant reaches with the modules on. */
 export function reachedCapabilities(

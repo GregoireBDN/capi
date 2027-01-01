@@ -11,12 +11,14 @@ import {
 import type { DatabaseTransaction } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
 import { userModulesTable } from '#/database/schema/user-modules.schema'
+import { closedModules, isClosedTo } from './early-modules'
 
 type Db = Pick<DatabaseTransaction, 'select'>
 
 /**
  * Whether `owner` has `module` on: their switch, else the module's default
- * (ADR 0013 § 3). An admin account has no modules (#704). Read at the
+ * (ADR 0013 § 3). An admin account has no modules (#704), and a module
+ * closed to the account is off (`early-modules.ts`). Read at the
  * edges only (`@RequiresModule`), never to compute a figure.
  */
 export async function moduleIsOn(
@@ -25,7 +27,11 @@ export async function moduleIsOn(
   module: ModuleId,
 ): Promise<boolean> {
   const [row] = await db
-    .select({ role: usersTable.role, enabled: userModulesTable.enabled })
+    .select({
+      role: usersTable.role,
+      email: usersTable.email,
+      enabled: userModulesTable.enabled,
+    })
     .from(usersTable)
     .leftJoin(
       userModulesTable,
@@ -35,8 +41,26 @@ export async function moduleIsOn(
       ),
     )
     .where(eq(usersTable.id, owner))
-  if (!row || row.role === 'admin') return false
+  if (!row || row.role === 'admin' || isClosedTo(row.email, module)) {
+    return false
+  }
   return row.enabled ?? MODULES[module].defaultOn
+}
+
+/**
+ * Whether one of `modules` at least is open to `owner`, switched on or not:
+ * what several kinds of account share (`@RequiresOneOpen`).
+ */
+export async function oneIsOpen(
+  db: Db,
+  owner: string,
+  modules: readonly ModuleId[],
+): Promise<boolean> {
+  const [user] = await db
+    .select({ email: usersTable.email })
+    .from(usersTable)
+    .where(eq(usersTable.id, owner))
+  return !!user && modules.some((id) => !isClosedTo(user.email, id))
 }
 
 /**
@@ -71,6 +95,7 @@ export async function ownModuleStates(db: Db): Promise<ModuleStates> {
   const rows = await db
     .select({
       role: usersTable.role,
+      email: usersTable.email,
       module: userModulesTable.module,
       enabled: userModulesTable.enabled,
     })
@@ -80,15 +105,41 @@ export async function ownModuleStates(db: Db): Promise<ModuleStates> {
   if (rows.length === 0 || rows[0].role === 'admin') {
     return moduleStates(Object.fromEntries(MODULE_IDS.map((id) => [id, false])))
   }
-  return moduleStates(
-    Object.fromEntries(
-      rows.flatMap((row) =>
-        row.module === null || row.enabled === null
-          ? []
-          : [[row.module, row.enabled]],
+  return withoutClosed(
+    moduleStates(
+      Object.fromEntries(
+        rows.flatMap((row) =>
+          row.module === null || row.enabled === null
+            ? []
+            : [[row.module, row.enabled]],
+        ),
       ),
     ),
+    closedModules(rows[0].email),
   )
+}
+
+/**
+ * The modules closed to the owner of the transaction (`app.user_id`): what
+ * the assistant neither answers about nor offers.
+ */
+export async function ownClosedModules(db: Db): Promise<readonly ModuleId[]> {
+  const [user] = await db
+    .select({ email: usersTable.email })
+    .from(usersTable)
+    .where(eq(usersTable.id, sql`current_setting('app.user_id', true)::uuid`))
+  return closedModules(user?.email ?? '')
+}
+
+/** `states`, the modules closed to the account off whatever was saved. */
+export function withoutClosed(
+  states: ModuleStates,
+  closed: readonly ModuleId[],
+): ModuleStates {
+  return {
+    ...states,
+    ...Object.fromEntries(closed.map((id) => [id, false])),
+  }
 }
 
 /**
