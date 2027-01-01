@@ -9,7 +9,6 @@ import {
   contactLinksTable,
   contactsTable,
   friendNoticesTable,
-  sharedBudgetsTable,
   sharedClaimsTable,
   usersTable,
 } from '#/database/schema'
@@ -296,60 +295,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await notices.deliver()
           expect(sent[2].message.title).toBe('Sam t’a remboursé')
           expectNoAmount(sent)
-        },
-      )
-    })
-
-    it('tells of a shared budget offered, joined and left', async () => {
-      await withFixture(
-        async ({
-          tx,
-          notices,
-          sent,
-          asAlex,
-          asSam,
-          samId: sam,
-          samContact,
-          alexContact,
-        }) => {
-          await asAlex()
-          await notices.deliver()
-          sent.length = 0
-          const [budget] = await tx
-            .insert(sharedBudgetsTable)
-            .values({ firstContactId: samContact, secondUserId: sam })
-            .returning()
-          await asSam()
-          await notices.deliver()
-          expect(sent.map((s) => [s.kind, s.message.title])).toEqual([
-            ['shared_budget_changed', 'Alex t’invite à un budget partagé'],
-          ])
-          await tx
-            .update(sharedBudgetsTable)
-            .set({ joinedAt: new Date(), secondContactId: alexContact })
-            .where(eq(sharedBudgetsTable.id, budget.id))
-          await asAlex()
-          await notices.deliver()
-          expect(sent[1].message).toEqual({
-            title: 'Sam a rejoint ton budget partagé',
-            url: '/budget',
-          })
-          await asSam()
-          await tx.execute(
-            sql`select set_config('app.leaving_shared_budget', ${budget.id}, true)`,
-          )
-          await tx
-            .update(sharedBudgetsTable)
-            .set({ secondUserId: null })
-            .where(eq(sharedBudgetsTable.id, budget.id))
-          await tx.execute(
-            sql`select set_config('app.leaving_shared_budget', '', true)`,
-          )
-          await asAlex()
-          await notices.deliver()
-          expect(sent[2].message.title).toBe(
-            'Sam a quitté votre budget partagé',
-          )
         },
       )
     })

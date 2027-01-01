@@ -8,7 +8,6 @@ import {
   generateDemoData,
   seedDemoLink,
   seedDemoPeople,
-  seedDemoSharedBudget,
 } from './demo-data'
 import type { DemoDb, DemoResult } from './demo-data'
 import { seedOwnerExtras } from './demo-gift-card'
@@ -41,8 +40,6 @@ export async function seedDemoAccounts(
     .from(usersTable)
     .where(eq(usersTable.email, DEMO_FRIEND.email))
   await seedDemoLink(tx, owner.id, friend.id)
-  // A budget the two share (#562), the journal (#1058), a gift card (#941).
-  await seedDemoSharedBudget(tx, owner.id, friend.id)
   // The admin's messages (#1850): the friend is shown one at an opening,
   // and so is the owner on a preview, which signs in nobody else.
   const onPreview = databaseName.includes('_preview')

@@ -254,8 +254,8 @@ function parseJson(value: string): unknown {
 export interface SharedTextColumn {
   table: string
   column: string
-  /** The column naming the shared object: a contact link or a shared budget. */
-  objectColumn: 'link_id' | 'budget_id'
+  /** The column naming the shared object: a contact link. */
+  objectColumn: 'link_id'
   /** Encrypted with the server's key before the object had a key (#569). */
   serverKey: boolean
 }

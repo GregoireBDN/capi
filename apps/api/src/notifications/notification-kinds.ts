@@ -209,10 +209,6 @@ export const NOTIFICATION_KINDS: Readonly<
     urgent: true,
     defaultChannel: 'both',
   }),
-  shared_budget_changed: later('friends', false, {
-    live: true,
-    defaultChannel: 'both',
-  }),
   invitation_accepted: later('friends', true, {
     live: true,
     urgent: true,

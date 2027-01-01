@@ -1,4 +1,4 @@
-import { BLOCK_NAMES, isBlockKey } from '@capi/shared/money-flow'
+import { FLOW_TITLE, BLOCK_NAMES, isBlockKey } from '@capi/shared/money-flow'
 import { formatWholeEuros } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, useLocalSearchParams } from 'expo-router'
@@ -34,7 +34,7 @@ function Block({ block }: { block: MoneyFlowBlockKey }) {
           icon={look.icon}
           color={theme[look.tone]}
           back={{
-            label: 'Répartition',
+            label: FLOW_TITLE,
             href: `/money-flow?month=${month}`,
           }}
         />

@@ -26,7 +26,7 @@ export function MonthNote({
   if (!review.notes) return null
   return (
     <section aria-labelledby={TITLE_ID} className="space-y-1.5">
-      <SectionTitle id={TITLE_ID} title="Note" />
+      <SectionTitle id={TITLE_ID} title="Note" tight />
       <p className="card-surface rounded-card p-4 break-words whitespace-pre-line">
         {review.notes}
       </p>
@@ -47,6 +47,7 @@ function NoteField({
       <SectionTitle
         id={TITLE_ID}
         title="Note"
+        tight
         end={<SaveState status={note.status} onRetry={note.retry} />}
       />
       <Textarea

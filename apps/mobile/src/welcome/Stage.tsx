@@ -198,11 +198,14 @@ export function Screen({
   step,
   onSkip,
   onBack,
+  full = false,
   children,
 }: {
   step?: 1 | 2 | 3 | 4
   onSkip?: () => void
   onBack?: () => void
+  /** A lot on it: as high as it can, its parts closer. */
+  full?: boolean
   children: ReactNode
 }) {
   const theme = useTheme()
@@ -278,8 +281,10 @@ export function Screen({
               </Press>
             )}
           </View>
-          <View style={{ flex: 1, gap: 16, paddingTop: 28 }}>
-            <View style={{ flexGrow: 0.7, marginBottom: -16 }} />
+          <View
+            style={{ flex: 1, gap: full ? 12 : 16, paddingTop: full ? 8 : 28 }}
+          >
+            <View style={{ flexGrow: 0.7, marginBottom: full ? -12 : -16 }} />
             {children}
           </View>
           {step && (

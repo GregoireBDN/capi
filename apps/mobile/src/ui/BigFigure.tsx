@@ -16,6 +16,7 @@ const SIZES = { page: 56, card: 50 }
  */
 export function BigFigure({
   label,
+  labelEnd,
   name,
   value,
   tone = 'plain',
@@ -27,6 +28,8 @@ export function BigFigure({
   children,
 }: {
   label?: string
+  /** Level with the label, at the line's end: a small pill. */
+  labelEnd?: ReactNode
   /** What the header calls it: its section's name, on a page of several. */
   name?: string
   /** Already written: `formatWholeEuros(cents)`. */
@@ -47,11 +50,7 @@ export function BigFigure({
   const passed = useHeadFigure({ value, name })
   const figure = (
     <>
-      {label && (
-        <T size={16.5} color={theme.muted}>
-          {label}
-        </T>
-      )}
+      <Label end={labelEnd}>{label}</Label>
       <View
         ref={passed}
         collapsable={false}
@@ -108,6 +107,31 @@ export function BigFigure({
       </View>
       {pill}
       {children}
+    </View>
+  )
+}
+
+/** The few words over the figure, and what sits at the end of their line. */
+function Label({ end, children }: { end: ReactNode; children?: string }) {
+  const theme = useTheme()
+  const words = children ? (
+    <T size={16.5} color={theme.muted} style={{ flexShrink: 1 }}>
+      {children}
+    </T>
+  ) : null
+  if (!end) return words
+  return (
+    <View
+      style={{
+        gap: 12,
+        minHeight: 32,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}
+    >
+      {words}
+      {end}
     </View>
   )
 }

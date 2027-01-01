@@ -1,12 +1,7 @@
-import { Button, cn, IconDisc, ItemRow } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
 import { isValuedByHand } from '@capi/shared/account-values'
 import { Link } from '@tanstack/react-router'
-import {
-  EqualApproximatelyIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  PaperclipIcon,
-} from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, PaperclipIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AcknowledgeableStep, MonthCloseDto } from '#/api/types.gen'
@@ -250,37 +245,6 @@ export function RecurringStep(props: FixProps) {
         <FixLink to={ROUTES.subscriptions}>Confirmer</FixLink>
       )}
     </>
-  )
-}
-
-/**
- * Investment values estimated at the month's end (#939): a card of its own
- * under the steps (owner, 2026-12-18: not a line in a card), opening the
- * account when there is one.
- */
-export function EstimatedValues({ review }: { review: MonthCloseDto }) {
-  const { estimated } = review.investments
-  if (estimated.length === 0) return null
-  const row = {
-    variant: 'card' as const,
-    leading: (
-      <IconDisc size="lg">
-        <EqualApproximatelyIcon />
-      </IconDisc>
-    ),
-    title: estimated.length === 1 ? 'Valeur estimée' : 'Valeurs estimées',
-    subtitle: estimated.map((account) => account.name).join(', '),
-    wrapSubtitle: true,
-  }
-  if (estimated.length > 1) return <ItemRow {...row} />
-  return (
-    <ItemRow asChild {...row}>
-      <Link
-        to={ROUTES.account}
-        params={{ accountId: estimated[0].id }}
-        search={accountLinkSearch('month-review')}
-      />
-    </ItemRow>
   )
 }
 

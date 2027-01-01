@@ -45,7 +45,6 @@ const KIND_GLYPHS: Record<string, GlyphName> = {
   repayment_requested: 'hand-withdraw',
   shared_expense_added: 'receipt',
   link_requested: 'link',
-  shared_budget_changed: 'chart-pie-slice',
   invitation_accepted: 'user-check',
   crypto_prices_stale: 'currency-btc',
   wallet_sync_failed: 'wallet',

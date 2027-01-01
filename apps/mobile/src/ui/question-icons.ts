@@ -25,7 +25,6 @@ import {
   Table2,
   Tag,
   User,
-  Users,
   Wallet,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
@@ -58,7 +57,6 @@ export const QUESTION_ICONS: Record<QuestionSubject, LucideIcon> = {
   payslip: Banknote,
   person: User,
   rule: ListChecks,
-  shared: Users,
   signOut: LogOut,
   statement: ChartLine,
   typing: PencilLine,

@@ -1,4 +1,4 @@
-import { SOURCE_NAMES, takenNote } from '@capi/shared/money-flow'
+import { FLOW_TITLE, SOURCE_NAMES, takenNote } from '@capi/shared/money-flow'
 import { formatWholeEuros } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
 import { Waypoints } from 'lucide-react-native'
@@ -28,7 +28,7 @@ function MoneyFlow() {
     <Screen>
       <View style={{ gap: 14 }}>
         <PageHeader
-          title="Répartition"
+          title={FLOW_TITLE}
           icon={Waypoints}
           back={{ label: 'Bilan', href: `/month-review?month=${month}` }}
         />

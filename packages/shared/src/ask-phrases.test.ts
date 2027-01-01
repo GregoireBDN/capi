@@ -53,10 +53,10 @@ describe('ask phrases (#1059)', () => {
 
   it('names the page’s month, and only a real month', () => {
     expect(askText('month-review', { month: '2026-11' })).toBe(
-      'Fais le bilan de novembre 2026 avec Capi.',
+      'Où est parti mon argent en novembre 2026\u00a0? Regarde dans Capi.',
     )
     expect(askText('month-review', { month: '1 234,56 €' })).toBe(
-      'Fais le bilan du mois dernier avec Capi.',
+      'Où est parti mon argent le mois dernier\u00a0? Regarde dans Capi.',
     )
   })
 
@@ -105,7 +105,7 @@ describe('ask phrases (#1059)', () => {
       'owed',
     ] as const
     expect(PAGE_PHRASES.map(askLabel)).toEqual([
-      'Bilan du mois',
+      'Où est parti mon argent\u00a0?',
       'Importer un relevé',
       'Où part mon argent\u00a0?',
       'Mettre à jour mon PEA',

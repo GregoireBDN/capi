@@ -21,9 +21,6 @@ export const NOTICE_NOTIFICATION_KIND: Record<FriendNoticeKind, string> = {
   shared_expense_added: 'shared_expense_added',
   shared_expense_disputed: 'shared_expense_added',
   friend_repaid: 'friend_repaid',
-  shared_budget_invited: 'shared_budget_changed',
-  shared_budget_joined: 'shared_budget_changed',
-  shared_budget_left: 'shared_budget_changed',
 }
 
 /** The kinds about a claim: several from one person go as one. */
@@ -59,8 +56,8 @@ export interface NoticeFacts {
 /**
  * Tells the current owner what a linked friend did (#580): a link asked or
  * accepted, an invitation accepted, an expense to share added or contested,
- * a repayment, a shared budget offered, joined or left. The database writes
- * the notices as the one who acted (`friend_notices`, its triggers); this
+ * a repayment. The database writes the notices as the one who acted
+ * (`friend_notices`, its triggers); this
  * reads those addressed to the owner, in their own session, notifies
  * through `NotificationsService` and marks them told. Several notices of
  * one kind about claims from one person go as one notification. Never an
@@ -285,25 +282,5 @@ export function noticeMessage(facts: NoticeFacts): NotificationMessage {
         lines,
       )
     }
-    case 'shared_budget_invited':
-      return message(
-        `${name} t’invite à un budget partagé`,
-        'Invitation à un budget partagé',
-        '/budget',
-        'À rejoindre dans Budget',
-      )
-    case 'shared_budget_joined':
-      return message(
-        `${name} a rejoint ton budget partagé`,
-        'Budget partagé rejoint',
-        '/budget',
-      )
-    case 'shared_budget_left':
-      return message(
-        `${name} a quitté votre budget partagé`,
-        'Budget partagé quitté',
-        '/budget',
-        'Le budget et son historique restent chez toi',
-      )
   }
 }

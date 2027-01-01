@@ -12,7 +12,6 @@ export const MODULE_GLYPHS: Record<ModuleId, GlyphName> = {
   subscriptions: 'repeat',
   forecast: 'binoculars',
   'shared-expenses': 'users-three',
-  'shared-budget': 'chart-pie-slice',
   fuel: 'gas-pump',
   envelopes: 'piggy-bank',
   investments: 'plant',

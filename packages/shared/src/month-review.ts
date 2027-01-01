@@ -50,38 +50,6 @@ const HIGHLIGHTS = 3
 export const categoryName = (category: { name: string | null }) =>
   category.name ?? 'Sans catégorie'
 
-/** Income and expenses as two positive amounts, for the two bars. */
-export function monthGap(report: {
-  flow: { incomeCents: number; expenseCents: number }
-}) {
-  return {
-    incomeCents: Math.max(report.flow.incomeCents, 0),
-    expenseCents: Math.max(-report.flow.expenseCents, 0),
-  }
-}
-
-/** What a month left (« À faire », #1868): the words of its two bars. */
-export function monthLeft(report: { flow: { netCents: number } }) {
-  const { netCents } = report.flow
-  return {
-    label: netCents < 0 ? 'Pris sur l’épargne' : 'Mis de côté',
-    cents: Math.abs(netCents),
-  }
-}
-
-/** The budgeted categories' spending against their targets; null without one. */
-export function monthBudget(report: {
-  categories: readonly ReportCategory[]
-}): { spentCents: number; targetCents: number; over: boolean } | null {
-  const budgeted = report.categories.filter(
-    (category) => category.kind === 'expense' && category.targetCents !== null,
-  )
-  if (budgeted.length === 0) return null
-  const spentCents = budgeted.reduce((sum, c) => sum + c.amountCents, 0)
-  const targetCents = budgeted.reduce((sum, c) => sum + c.targetCents!, 0)
-  return { spentCents, targetCents, over: spentCents > targetCents }
-}
-
 /** The expense categories with something spent, largest first. */
 export function spentCategories<TCategory extends ReportCategory>(report: {
   categories: readonly TCategory[]
@@ -385,10 +353,6 @@ export function fixesLeft(
   }
   return fixes
 }
-
-/** What VoiceOver and a screen reader say of a step: « Relevés importés : 3 ». */
-export const fixLabel = (fix: Fix) =>
-  `${fix.title}${fix.count ? ` : ${fix.count}` : ''}`
 
 /** The close key: what it says, whether it can be pressed, whether it asks first. */
 export function closeKey(

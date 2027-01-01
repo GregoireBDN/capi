@@ -17,7 +17,6 @@ export const MODULE_IDS = [
   'assistant',
   'subscriptions',
   'shared-expenses',
-  'shared-budget',
   'fuel',
   'envelopes',
   'investments',
@@ -41,12 +40,6 @@ export interface ModuleManifest {
   readonly label: string
   /** What it is, in a few words, under its name (Réglages › Modules). */
   readonly explainer: string
-  /**
-   * The need it answers, on the welcome screen's « De quoi as-tu besoin ? »
-   * (#985): a verb and its object, never the module's name alone; for a
-   * module offered there (no parent), one line at 320px, about 22 characters.
-   */
-  readonly need: string
   /**
    * The modules it cannot work without: switching it on switches them on,
    * switching one of them off switches it off (ADR 0013 § 4).
@@ -95,7 +88,6 @@ const assistant = defineModule({
   id: 'assistant',
   label: 'Assistant IA',
   explainer: 'Claude, ChatGPT, Gemini',
-  need: 'Demander à une IA',
   dependsOn: [],
   defaultOn: false,
   pages: ['/assistants', '/settings/access'],
@@ -110,7 +102,6 @@ const subscriptions = defineModule({
   id: 'subscriptions',
   label: 'Abonnements',
   explainer: 'Ce qui revient chaque mois',
-  need: 'Voir mes abonnements',
   dependsOn: [],
   defaultOn: true,
   pages: ['/subscriptions'],
@@ -131,7 +122,6 @@ const sharedExpenses = defineModule({
   id: 'shared-expenses',
   label: 'Remboursements',
   explainer: 'Qui te doit quoi',
-  need: 'Partager des dépenses',
   dependsOn: [],
   defaultOn: false,
   pages: ['/owed', '/settings/contacts'],
@@ -153,21 +143,6 @@ const sharedExpenses = defineModule({
   todoKinds: ['repayment'],
 })
 
-const sharedBudget = defineModule({
-  id: 'shared-budget',
-  label: 'Budget partagé',
-  explainer: 'Un budget à deux',
-  need: 'Un budget à deux',
-  dependsOn: ['shared-expenses'],
-  defaultOn: false,
-  pages: ['/shared-budgets'],
-  dashboardCards: [],
-  notificationKinds: [],
-  mcpTools: [],
-  accountTypes: [],
-  todoKinds: [],
-})
-
 /**
  * Fuel shared with someone (#963, epic #962): the fills of one or two cars
  * split at each month end into « Remboursements ». Discreet: no card,
@@ -177,7 +152,6 @@ const fuel = defineModule({
   id: 'fuel',
   label: 'Essence',
   explainer: 'La voiture à deux',
-  need: 'Partager l’essence',
   dependsOn: ['shared-expenses'],
   defaultOn: false,
   pages: ['/settings/cars'],
@@ -192,7 +166,6 @@ const envelopes = defineModule({
   id: 'envelopes',
   label: 'Enveloppes',
   explainer: 'De côté pour un projet',
-  need: 'Mettre de côté',
   dependsOn: [],
   defaultOn: false,
   pages: ['/envelopes'],
@@ -207,7 +180,6 @@ const investments = defineModule({
   id: 'investments',
   label: 'Placements',
   explainer: 'Ce que tu as placé',
-  need: 'Suivre mes placements',
   dependsOn: [],
   defaultOn: false,
   pages: [],
@@ -234,7 +206,6 @@ const pea = defineModule({
   id: 'pea',
   label: 'PEA',
   explainer: 'Tes actions en PEA',
-  need: 'Suivre mon PEA',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: [],
@@ -249,7 +220,6 @@ const lifeInsurance = defineModule({
   id: 'life-insurance',
   label: 'Assurance vie',
   explainer: 'Tes contrats',
-  need: 'Suivre mon assurance vie',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: [],
@@ -264,7 +234,6 @@ const securities = defineModule({
   id: 'securities',
   label: 'Compte-titres',
   explainer: 'Tes titres hors PEA',
-  need: 'Suivre mes titres',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: [],
@@ -279,7 +248,6 @@ const crypto = defineModule({
   id: 'crypto',
   label: 'Crypto',
   explainer: 'Au cours du jour',
-  need: 'Suivre ma crypto',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: ['/crypto'],
@@ -294,7 +262,6 @@ const documents = defineModule({
   id: 'documents',
   label: 'Documents',
   explainer: 'Tes papiers à l’abri',
-  need: 'Ranger mes papiers',
   dependsOn: [],
   defaultOn: false,
   pages: ['/documents'],
@@ -309,7 +276,6 @@ const salary = defineModule({
   id: 'salary',
   label: 'Salaire',
   explainer: 'Ta fiche de paie expliquée',
-  need: 'Comprendre ma paie',
   dependsOn: [],
   defaultOn: false,
   pages: ['/salary'],
@@ -324,7 +290,6 @@ const forecast = defineModule({
   id: 'forecast',
   label: 'Prévision',
   explainer: 'Ta fin de mois',
-  need: 'Prévoir ma fin de mois',
   dependsOn: [],
   defaultOn: true,
   // No page (#1551): the assistant, the notification and the MCP tool only.
@@ -340,7 +305,6 @@ const monthClose = defineModule({
   id: 'month-close',
   label: 'Clôture du mois',
   explainer: 'Le point chaque mois',
-  need: 'Clore chaque mois',
   dependsOn: [],
   defaultOn: false,
   pages: ['/month-review'],
@@ -355,7 +319,6 @@ const yearReview = defineModule({
   id: 'year-review',
   label: 'Bilan de l’année',
   explainer: 'Ton année d’un coup d’œil',
-  need: 'Revoir mon année',
   dependsOn: [],
   defaultOn: true,
   pages: ['/year-review'],
@@ -371,7 +334,6 @@ export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
   assistant,
   subscriptions,
   'shared-expenses': sharedExpenses,
-  'shared-budget': sharedBudget,
   fuel,
   envelopes,
   investments,

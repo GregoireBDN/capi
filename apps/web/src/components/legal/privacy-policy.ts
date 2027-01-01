@@ -61,7 +61,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
       {
         list: [
           'Vous.',
-          'Les personnes avec qui vous partagez quelque chose (un contact lié, un budget commun), et seulement ce que vous partagez.',
+          'Les personnes avec qui vous partagez quelque chose (un contact lié), et seulement ce que vous partagez.',
           'La personne qui gère le serveur, comme tout hébergeur, en a techniquement les moyens. Elle ne consulte pas vos données sauf si vous lui demandez de l’aide. Tout accès direct à la base en dehors de l’application est enregistré et vous est montré dans Réglages › Confidentialité.',
         ],
       },

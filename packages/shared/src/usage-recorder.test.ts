@@ -206,6 +206,8 @@ describe('welcomeLeftAt', () => {
       'reading',
       'month',
       'needs',
+      'assistant',
+      'connect',
       'key',
     ] as const
     const causes = new Set(steps.map((step) => welcomeLeftAt(step).cause))

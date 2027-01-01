@@ -1,3 +1,4 @@
+import { QuietMonth } from '#/accounts/QuietMonth'
 import { Inbox, PiggyBank, Plus, RotateCw } from 'lucide-react-native'
 import { View } from 'react-native'
 import { ERROR_TITLES } from '#/lib/error-kind'
@@ -21,6 +22,9 @@ export function Empties() {
         <EmptyState icon={PiggyBank} title="Pas encore de budget">
           <Button icon={Plus} label="Créer un budget" onPress={nothing} />
         </EmptyState>
+      </Shown>
+      <Shown title="Mois sans opération">
+        <QuietMonth month="2026-10" />
       </Shown>
       <Shown title="Dans une carte">
         <Card>

@@ -76,7 +76,7 @@ The owner's « La pastille » (2026-12-29), the one model of every panel that ta
 | What the card says        | `@capi/shared/panel-facts`     | the same                 |
 | What the bar says         | `@capi/shared/figure-bar`      | the same                 |
 
-On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. « Mes soldes » since #1635, one account at a time. A budget, a planned income, the margin, a share of the key, « Réduire » and « Ma part » since #1691; a line of an estimate and of a shared budget keep their name and icon above the white card of the amount. The same bar at 36px (`size="row"`, `rowBar`) is a Budget row's since #1814, in the app and on the web.
+On it since #1634: a value, a balance, a price, « Liquidités », a dividend, « Montant investi »; since #1632 and #1633: « Ajouter », « Retirer », « Déplacer », « Mettre de côté », « Chaque mois » and each reserve's part, whose rows are in the card since each opens its own amount. « Mes soldes » since #1635, one account at a time. A budget, a planned income, the margin, a share of the key, « Réduire » and « Ma part » since #1691; a line of an estimate keeps its name and icon above the white card of the amount. The same bar at 36px (`size="row"`, `rowBar`) is a Budget row's since #1814, in the app and on the web.
 
 ## Toasts (#1628)
 
@@ -94,7 +94,7 @@ The owner's « Bulle en haut » (2026-12-29), the same in the three versions: a 
 
 The owner's « Au centre » (2026-12-31), the same in the three versions: a small window in the middle instead of alerts « impossible de tout lire ». The web draws it with `ConfirmDialog` (`@capi/ui`), the app with `ask({ question, run })` (`lib/ask.ts`, drawn by `ui/AskWindow.tsx`, never `Alert.alert`). The words are `QUESTIONS` (`@capi/shared/questions`), one place for both, checked by its spec:
 
-- **The title is the question**: the verb and the thing, « Supprimer Cadeaux ? », « Quitter le budget commun ? ».
+- **The title is the question**: the verb and the thing, « Supprimer Cadeaux ? », « Ne plus relier Camille ? ».
 - **At most one line under it** (55 letters, no full stop), and only what changes the decision: « Les mois passés le gardent ». Nothing when there is nothing to know; never « irréversible ».
 - **The action's key is one short verb** (11 letters), the title's when it fits: « Supprimer », « Retirer », « Arrêter ». The other key is « Annuler », or « Garder » / « Continuer » when « Annuler » would be unclear.
 - **A picture before words**: the thing's icon and colour (`look`), where its content goes (a category in use), the icons of what goes off with it (a module).

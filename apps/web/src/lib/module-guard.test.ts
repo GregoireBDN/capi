@@ -23,12 +23,6 @@ describe('isPageAllowed (#980)', () => {
     expect(isPageAllowed('/subscriptions', [...modules])).toBe(true)
   })
 
-  it('closes a shared budget’s page with its module (#1267)', () => {
-    const off = [{ id: 'shared-budget', enabled: false }] as const
-    expect(isPageAllowed('/shared-budgets/abc', [...off])).toBe(false)
-    expect(isPageAllowed('/budget', [...off])).toBe(true)
-  })
-
   it('opens the core’s pages, and any page when the API could not say', () => {
     expect(isPageAllowed('/budget', [...modules])).toBe(true)
     expect(isPageAllowed('/envelopes-x', [...modules])).toBe(true)
@@ -54,9 +48,9 @@ describe('loadModules (a change of page never waits)', () => {
   it('does not wait for an API that never answers', async () => {
     rememberModules(known, () => 0)
     const list = vi.fn(() => new Promise<null>(() => undefined))
-    await expect(
-      loadModules(list, () => CURRENT_USER_CACHE_MS),
-    ).resolves.toBe(known)
+    await expect(loadModules(list, () => CURRENT_USER_CACHE_MS)).resolves.toBe(
+      known,
+    )
     expect(list).toHaveBeenCalledTimes(1)
   })
 
@@ -70,9 +64,9 @@ describe('loadModules (a change of page never waits)', () => {
     await vi.waitFor(() => {
       expect(stale).toHaveBeenCalledTimes(1)
     })
-    await expect(
-      loadModules(list, () => CURRENT_USER_CACHE_MS),
-    ).resolves.toBe(switched)
+    await expect(loadModules(list, () => CURRENT_USER_CACHE_MS)).resolves.toBe(
+      switched,
+    )
     stop()
   })
 

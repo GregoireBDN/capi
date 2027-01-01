@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native'
+import { ChevronRight } from 'lucide-react-native'
 import { ActivityIndicator } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { Press } from './Press'
@@ -15,6 +16,7 @@ export function PalePill({
   disabled = false,
   busy = false,
   full = false,
+  more = false,
   onPress,
 }: {
   icon?: LucideIcon
@@ -25,6 +27,8 @@ export function PalePill({
   busy?: boolean
   /** In full blue: what adds (`AddPill`). */
   full?: boolean
+  /** It opens a list: a › after its word. */
+  more?: boolean
   onPress: () => void
 }) {
   const theme = useTheme()
@@ -43,7 +47,7 @@ export function PalePill({
         height: 32,
         gap: 3,
         paddingLeft: Icon ? 9 : 13,
-        paddingRight: word ? 13 : 9,
+        paddingRight: word && !more ? 13 : 9,
         borderRadius: 16,
         flexDirection: 'row',
         alignItems: 'center',
@@ -61,6 +65,7 @@ export function PalePill({
           {word}
         </T>
       )}
+      {more && <ChevronRight size={17} color={ink} strokeWidth={2.4} />}
     </Press>
   )
 }

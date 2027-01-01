@@ -12,7 +12,7 @@ Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain r
 
 ## Invitations and sign-up (#546)
 
-The admin invites; the invited user finishes their account on `/inscription` with Face ID or a password. Details: [`invitations.md`](invitations.md).
+The admin invites; the invited user finishes their account on `/inscription` with Face ID or a password; the same sign-up sent again after a lost answer signs in (#1916). Details: [`invitations.md`](invitations.md).
 
 ## Demo sign-in on previews
 

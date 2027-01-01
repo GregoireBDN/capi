@@ -194,7 +194,7 @@ function ok<T>(data: T) {
   return Promise.resolve({ data, response: { ok: true, status: 200 } })
 }
 
-const text = (value: string) => value.replace(/\s/g, ' ')
+const text = (value: string | null) => (value ?? '').replace(/\s/g, ' ')
 
 function integrity(overrides: Partial<IntegrityDto> = {}): IntegrityDto {
   return {
@@ -210,8 +210,9 @@ function integrity(overrides: Partial<IntegrityDto> = {}): IntegrityDto {
   }
 }
 
-/** A fix's round icon, by its accessible name. */
-const fix = (name: RegExp) => screen.getByRole('button', { name })
+/** The steps to tick before the close, last on the page. */
+const beforeClose = () =>
+  screen.findByRole('region', { name: 'Avant de clôturer' })
 
 function renderPage(month = '2026-10', modules: ModuleStateDto[] = []) {
   const queryClient = new QueryClient({
@@ -241,7 +242,7 @@ beforeEach(() => {
 })
 
 describe('MonthClosePage', () => {
-  it('answers first: saved, income, expenses, then the budget', async () => {
+  it('answers first: what was set aside, then the spending and the budget (#1900)', async () => {
     renderPage()
 
     const answer = await screen.findByRole('region', {
@@ -251,27 +252,69 @@ describe('MonthClosePage', () => {
       expect.objectContaining({ path: { month: '2026-10' } }),
     )
     expect(answer).toHaveTextContent(text('+2 100 €'))
-    expect(answer).toHaveTextContent('Épargné')
-    expect(answer).toHaveTextContent(text('Revenus 2 500 €'))
-    expect(answer).toHaveTextContent(text('Dépenses 400 €'))
+    expect(answer).toHaveTextContent('Mis de côté')
+    expect(answer).toHaveTextContent(text('sur 2 500 €'))
+    const parts = within(answer).getAllByRole('listitem')
+    expect(parts.map((part) => text(part.textContent))).toEqual([
+      'Dépenses 400 €',
+      'Mis de côté 2 100 €',
+    ])
 
     const budget = screen.getByRole('region', { name: 'Budget' })
-    expect(budget).toHaveTextContent(text('400 € / 350 €'))
+    expect(budget).toHaveTextContent(text('350 €'))
+    expect(
+      within(budget).getByRole('meter', { name: 'Budget dépensé' }),
+    ).toHaveTextContent(text('400 €50 € de trop'))
 
-    const top = screen.getByRole('region', { name: 'Catégories' })
-    expect(top).toHaveTextContent(text('Courses testen hausse de 100 €400 €'))
+    // A name and the month's amount, each row opening its operations.
+    const spending = screen.getByRole('region', { name: 'Dépenses' })
+    const [row] = within(spending).getAllByRole('link')
+    expect(text(row.textContent)).toBe('Courses test400 €, au-dessus du budget')
+    expect(row).toHaveAttribute('href', '/transactions')
+    expect(
+      within(spending).getByRole('link', { name: 'Où va l’argent' }),
+    ).toHaveAttribute('href', '/money-flow')
   })
 
-  it('shows only the steps left, never budget or savings', async () => {
+  it('says what came from the savings when more went out', async () => {
+    api.monthCloseControllerGet.mockImplementation(() =>
+      ok(
+        review({
+          report: report({
+            flow: {
+              ...report().flow,
+              incomeCents: 30_000,
+              netCents: -10_000,
+              savingsRate: null,
+            },
+          }),
+        }),
+      ),
+    )
     renderPage()
 
-    const fixes = await screen.findByRole('region', { name: 'À régler' })
-    const names = within(fixes)
-      .getAllByRole('button')
-      .map((button) => button.getAttribute('aria-label'))
-    expect(names).toEqual([
-      'Relevés importés : 11',
-      'Valeur des placements : 1',
+    const answer = await screen.findByRole('region', {
+      name: 'Le mois en bref',
+    })
+    expect(answer).toHaveTextContent('Pris sur l’épargne')
+    expect(answer).toHaveTextContent(text('400 € dépensés'))
+    expect(
+      within(answer)
+        .getAllByRole('listitem')
+        .map((part) => text(part.textContent)),
+    ).toEqual(['Revenus 300 €', 'Pris sur l’épargne 100 €'])
+  })
+
+  it('ticks the steps done and says what is left, never budget or savings', async () => {
+    renderPage()
+
+    const steps = within(await beforeClose()).getAllByRole('listitem')
+    expect(steps.map((step) => step.textContent)).toEqual([
+      'Ajouter les relevés',
+      'Opérations revues, fait',
+      'Abonnements vérifiés, fait',
+      'Mettre à jour 1 solde',
+      'Chiffres vérifiés, fait',
     ])
   })
 
@@ -279,8 +322,10 @@ describe('MonthClosePage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: /^Relevés/ }))
-    let sheet = await screen.findByRole('dialog')
+    await user.click(
+      await screen.findByRole('button', { name: 'Ajouter les relevés' }),
+    )
+    let sheet = await screen.findByRole('dialog', { name: 'Relevés importés' })
     expect(sheet).toHaveTextContent('au 20 oct., 11 jours manquants')
     expect(sheet).toHaveTextContent('entre le 2 oct. et le 9 oct.')
     expect(sheet).toHaveTextContent(text('-50,00 €'))
@@ -289,11 +334,10 @@ describe('MonthClosePage', () => {
     ).toHaveAttribute('href', '/import')
 
     await user.keyboard('{Escape}')
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    await user.click(
+      screen.getByRole('button', { name: 'Mettre à jour 1 solde' }),
     )
-    await user.click(fix(/^Valeur des placements/))
-    sheet = await screen.findByRole('dialog')
+    sheet = await screen.findByRole('dialog', { name: 'Valeur des placements' })
     expect(sheet).toHaveTextContent('Valeur au 30 sept.')
     expect(
       within(sheet).getByRole('button', { name: 'Mettre à jour « PEA test »' }),
@@ -321,10 +365,10 @@ describe('MonthClosePage', () => {
     renderPage()
 
     expect(
-      await screen.findByRole('link', { name: 'Opérations à revoir : 3' }),
+      await screen.findByRole('link', { name: 'Revoir 3 opérations' }),
     ).toHaveAttribute('href', '/transactions')
     expect(
-      screen.getByRole('link', { name: 'Abonnements et prélèvements : 2' }),
+      screen.getByRole('link', { name: 'Vérifier 2 abonnements' }),
     ).toHaveAttribute('href', '/subscriptions')
   })
 
@@ -349,11 +393,9 @@ describe('MonthClosePage', () => {
     renderPage('2026-10', [{ id: 'subscriptions', enabled: false }])
 
     expect(
-      await screen.findByRole('link', { name: 'Opérations à revoir : 3' }),
+      await screen.findByRole('link', { name: 'Revoir 3 opérations' }),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: /Abonnements et prélèvements/ }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/abonnement/i)).not.toBeInTheDocument()
   })
 
   it('lists the integrity findings with their account and day (#427)', async () => {
@@ -390,7 +432,7 @@ describe('MonthClosePage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: 'À vérifier : 1' }),
+      await screen.findByRole('button', { name: 'Vérifier 1 point' }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(
@@ -474,7 +516,7 @@ describe('MonthClosePage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: 'À vérifier : 1' }),
+      await screen.findByRole('button', { name: 'Vérifier 1 point' }),
     )
     await user.click(
       await screen.findByRole('button', { name: 'Fusionner Forfait test' }),
@@ -515,7 +557,9 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'À vérifier' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Vérifier les chiffres' }),
+    )
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'La vérification n’a pas pu se faire.',
     )
@@ -554,7 +598,9 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Voir' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Voir toutes les dépenses' }),
+    )
     const reportCard = await screen.findByRole('region', {
       name: /Rapport d’octobre 2026/,
     })
@@ -601,9 +647,7 @@ describe('MonthClosePage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', {
-        name: 'Abonnements et prélèvements : 1',
-      }),
+      await screen.findByRole('button', { name: 'Vérifier 1 abonnement' }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(sheet).toHaveTextContent('Prélevés après la résiliation')
@@ -784,7 +828,7 @@ describe('MonthClosePage', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Clôturé')).toBeInTheDocument()
     expect(
-      screen.queryByRole('region', { name: 'À régler' }),
+      screen.queryByRole('region', { name: 'Avant de clôturer' }),
     ).not.toBeInTheDocument()
   })
 
@@ -805,7 +849,9 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('Tout est en ordre')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('region', { name: 'Prêt à clôturer' }),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clôturer octobre' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(api.monthCloseControllerClose).toHaveBeenCalledWith(
@@ -813,55 +859,26 @@ describe('MonthClosePage', () => {
     )
   })
 
-  it('names the estimated values without waiting for a statement (#939)', async () => {
-    api.monthCloseControllerGet.mockImplementation(() =>
-      ok(
-        review({
-          steps: review().steps.map((s) => ({
-            ...s,
-            done: s.key !== 'close',
-          })),
-          investments: {
-            accounts: [],
-            estimated: [
-              {
-                id: PEA_ID,
-                name: 'Assurance vie test',
-                type: 'life_insurance',
-                valueCents: 1_234_500,
-              },
-            ],
-          },
-        }),
-      ),
-    )
-    renderPage()
-
-    expect(await screen.findByText('Tout est en ordre')).toBeInTheDocument()
-    expect(screen.getByText(/Valeur estimée/)).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /Valeur estimée.*Assurance vie test/ }),
-    ).toBeInTheDocument()
-  })
-
-  it('never cuts the names of several estimated values (#1896)', async () => {
-    const estimated = ['PEA', 'Compte-titres', 'Assurance vie', 'PEE Acme'].map(
-      (name, i) => ({
-        id: `00000000-0000-4000-8000-00000000000${i}`,
-        name,
-        type: 'brokerage' as const,
-        valueCents: 1_000_00,
-      }),
-    )
+  it('lists the estimated investments with their values (#939, #1901)', async () => {
+    const estimated = [
+      { id: PEA_ID, name: 'PEA test', valueCents: 1_234_560 },
+      { id: CHECKING_ID, name: 'Assurance vie test', valueCents: 800_000 },
+    ].map((account) => ({ ...account, type: 'brokerage' as const }))
     api.monthCloseControllerGet.mockImplementation(() =>
       ok(review({ investments: { accounts: [], estimated } })),
     )
     renderPage()
 
-    const names = await screen.findByText(
-      'PEA, Compte-titres, Assurance vie, PEE Acme',
-    )
-    expect(names).not.toHaveClass('whitespace-nowrap')
+    const section = await screen.findByRole('region', { name: 'Placements' })
+    expect(section).toHaveTextContent(text('≈ 20 346 € (estimé)'))
+    expect(
+      within(section)
+        .getAllByRole('link')
+        .map((link) => [link.getAttribute('href'), text(link.textContent)]),
+    ).toEqual([
+      [`/accounts/${PEA_ID}`, 'PEA test≈ 12 346 € (estimé)'],
+      [`/accounts/${CHECKING_ID}`, 'Assurance vie test≈ 8 000 € (estimé)'],
+    ])
   })
 
   it('keeps the figures of the close, flags what changed and reopens', async () => {

@@ -179,6 +179,57 @@ describe('an emailed invitation (#546)', () => {
   })
 })
 
+describe('an account that was not made (#1916)', () => {
+  const tryOnce = async () => {
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Créer mon compte' }),
+    )
+  }
+  beforeEach(async () => {
+    answers({ ...SHARED, email: 'ami@example.test', tester: false })
+    open()
+    await userEvent.type(await screen.findByLabelText('Mot de passe'), PASSWORD)
+  })
+
+  it('never says the link expired when no answer came, then gets in', async () => {
+    mocks.accept.mockRejectedValueOnce(new TypeError('network'))
+    await tryOnce()
+    expect(
+      await screen.findByText('Pas de connexion, réessaie'),
+    ).toBeInTheDocument()
+    mocks.accept.mockResolvedValueOnce({
+      error: {},
+      response: new Response(null, { status: 502 }),
+    })
+    await tryOnce()
+    expect(
+      await screen.findByText('Capi ne répond pas, réessaie'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/expiré/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'J’ai déjà un compte' }),
+    ).toBeNull()
+    await tryOnce()
+    await vi.waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({ to: '/bienvenue' }),
+    )
+  })
+
+  it('says a refused link expired or was used, and leads to the sign-in', async () => {
+    mocks.accept.mockResolvedValueOnce({
+      error: {},
+      response: new Response(null, { status: 400 }),
+    })
+    await tryOnce()
+    expect(
+      await screen.findByText('Ce lien a expiré ou a déjà servi'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'J’ai déjà un compte' }),
+    ).toHaveAttribute('href', '/auth')
+  })
+})
+
 it('says sign-up is by invitation once the code is refused', async () => {
   mocks.preview.mockResolvedValue({
     error: {},
