@@ -71,16 +71,15 @@ function OneStep({
     scrollAppTo({ top: 0 })
   }
   return (
-    <>
-      <div className="space-y-3.5">
-        <RunSteps at={at + 1} total={list.steps.length} />
-        <StepCard list={list} accounts={accounts} />
-      </div>
+    <div className="grid gap-3">
+      <RunSteps at={at + 1} total={list.steps.length} />
+      <StepCard list={list} accounts={accounts} />
       <div className="grid auto-cols-fr grid-flow-col gap-2.5">
         {at > 0 && before && (
           <Button
             size="lg"
             variant="secondary"
+            className="bg-card! shadow-sm"
             onClick={() => show(before.key)}
           >
             Précédent
@@ -92,12 +91,13 @@ function OneStep({
             size="lg"
             // Its own key is the blue one, until it is done.
             variant={step.done ? 'primary' : 'secondary'}
+            className={step.done ? undefined : 'bg-card! shadow-sm'}
             onClick={() => show(after?.key ?? null)}
           >
             Suivant
           </Button>
         )}
       </div>
-    </>
+    </div>
   )
 }

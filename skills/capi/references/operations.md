@@ -36,6 +36,16 @@ The owner sends a photo of a receipt the phone could not read (crumpled, faded, 
 - `mark_one_off`: an exceptional expense or income (left out of averages and subscription detection), or back to normal.
 - `set_transaction_note`: a free note.
 
+## A « Prévu » beside its bank row
+
+Capi replaces an expected charge (« Prévu ») with its bank row by itself when only one fits. When it could not tell, both count: `integrity_checks` lists it with its id and the rows it may be.
+
+1. `merge_expected` with the « Prévu »'s `id` alone lists the bank rows of the same account and amount, at most 5 days away. « autre nom » means only the amount and the days agree: ask the owner which one it is, never choose.
+2. Again with `bankId`: the preview. The bank row keeps its amount, day and label, and takes the category, note, share with its repayments, subscription, envelope, receipt and one-off flag.
+3. Values that differ are listed: ask which to keep, one by one. Those of the bank go in `keepBank`, the others come from the « Prévu ». Preview again with them, then `confirm: true` once he agrees.
+
+A closed month refuses: he reopens it in the app. It cannot be undone alone: say so before confirming.
+
 ## Rules
 
 Read the rules first: `list_rules` (with `category` to narrow it) gives each rule as a sentence, its rank in the evaluation order, its matches over 12 months and the conflicts (which rule wins). Before proposing a rule, check that none already does it, or that editing one with `update_rule` (pattern, category, turn it off) is not the better fix. Deleting a rule or making another one win (« Faire gagner cette règle ») is done in the app.

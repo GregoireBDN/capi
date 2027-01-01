@@ -150,6 +150,7 @@ export function Buttons() {
           label="Ajouter une ligne"
           onPress={nothing}
         />
+        <Button kind="card" label="Suivant" onPress={nothing} />
         <Button
           kind="danger"
           icon={Trash2}

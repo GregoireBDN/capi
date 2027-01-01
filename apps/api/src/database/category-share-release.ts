@@ -2,7 +2,12 @@ import { BadRequestException } from '@nestjs/common'
 import { and, eq, inArray, isNotNull, not, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
-import { receivablePaymentsTable, receivablesTable } from '#/database/schema'
+import {
+  receivablePaymentsTable,
+  receivablesTable,
+  transactionSplitsTable,
+  transactionsTable,
+} from '#/database/schema'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -49,6 +54,46 @@ export async function releaseCategoryShares(
         other,
       ),
     )
+}
+
+/**
+ * Before a manual row's shares and split move to the bank row replacing it
+ * (#1879), which may be filed in a shared category already: what was said
+ * by hand on either row wins, and what the category made on the bank row
+ * gives way to what comes. `AfterFilingHooks` makes again what is missing.
+ */
+export async function settleSharing(
+  executor: Executor,
+  manualId: string,
+  bankId: string,
+): Promise<void> {
+  const t = transactionsTable
+  const rows = await executor
+    .select({ id: t.id, byHand: t.sharingByHand })
+    .from(t)
+    .where(inArray(t.id, [manualId, bankId]))
+  const byHand = (id: string) => rows.some((row) => row.id === id && row.byHand)
+  await releaseCategoryShares(
+    executor,
+    [manualId],
+    byHand(bankId) ? {} : { unlessLike: bankId },
+  )
+  const r = receivablesTable
+  const s = transactionSplitsTable
+  const [share] = await executor
+    .select({ id: r.id })
+    .from(r)
+    .where(eq(r.transactionId, manualId))
+    .limit(1)
+  const [part] = await executor
+    .select({ id: s.id })
+    .from(s)
+    .where(eq(s.transactionId, manualId))
+    .limit(1)
+  if (!share && !part && !byHand(manualId)) return
+  await releaseCategoryShares(executor, [bankId])
+  if (!byHand(manualId) || byHand(bankId)) return
+  await executor.update(t).set({ sharingByHand: true }).where(eq(t.id, bankId))
 }
 
 /**

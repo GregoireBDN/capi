@@ -2,82 +2,13 @@ import { asc, eq, inArray } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import { categoriesTable, transactionSplitsTable } from '#/database/schema'
-import type {
-  TransactionCategoryDto,
-  TransactionDto,
-  TransactionRecurringItemDto,
-  TransactionRepaymentDto,
-  TransactionShareDto,
-  TransactionSplitDto,
-} from './dto/transaction.dto'
+import type { TransactionDto, TransactionSplitDto } from './dto/transaction.dto'
 import { followedItems } from './followed-items'
 import { owedOf } from './owed-guards'
+import { toDto, type TransactionRow } from './transaction-row'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Executor = Db | Parameters<Parameters<Db['transaction']>[0]>[0]
-
-type TransactionRow = Omit<
-  TransactionDto,
-  | 'category'
-  | 'splits'
-  | 'shares'
-  | 'repayments'
-  | 'recurringItem'
-  | 'justForMe'
-> & {
-  sharingByHand: boolean
-  categoryKey: string | null
-  categorySlug: string | null
-  categoryName: string | null
-  categoryColor: string | null
-  categoryIcon: TransactionCategoryDto['icon']
-  categoryKind: TransactionDto['kind'] | null
-}
-
-function toDto(
-  row: TransactionRow,
-  {
-    splits = [],
-    shares = [],
-    repayments = [],
-    recurringItem = null,
-  }: {
-    splits?: TransactionSplitDto[]
-    shares?: TransactionShareDto[]
-    repayments?: TransactionRepaymentDto[]
-    recurringItem?: TransactionRecurringItemDto | null
-  },
-): TransactionDto {
-  const {
-    categoryKey,
-    categorySlug,
-    categoryName,
-    categoryColor,
-    categoryIcon,
-    categoryKind,
-    sharingByHand,
-    ...transaction
-  } = row
-  return {
-    ...transaction,
-    justForMe: sharingByHand && shares.length === 0,
-    category:
-      categoryKey === null
-        ? null
-        : {
-            id: categoryKey,
-            slug: categorySlug!,
-            name: categoryName!,
-            color: categoryColor,
-            icon: categoryIcon,
-            kind: categoryKind!,
-          },
-    splits,
-    shares,
-    repayments,
-    recurringItem,
-  }
-}
 
 /** Rows as the API returns them, with the parts of the split ones. */
 export async function toTransactions(

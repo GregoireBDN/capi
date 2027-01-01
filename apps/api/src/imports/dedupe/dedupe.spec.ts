@@ -10,7 +10,10 @@ import {
   normalizeLabelForHash,
   rekeyDedupeHashes,
 } from './dedupe'
-import { significantTokens, tokenOverlap } from './label-similarity'
+import {
+  significantTokens,
+  tokenOverlap,
+} from '#/common/labels/label-similarity'
 
 // Synthetic data only: fake merchants, towns, references and amounts.
 

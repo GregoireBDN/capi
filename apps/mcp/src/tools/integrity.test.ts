@@ -28,6 +28,7 @@ const data: IntegrityDto = {
       asset: null,
       quantity: null,
       readQuantity: null,
+      merge: null,
     },
     {
       check: 'totals',
@@ -41,6 +42,7 @@ const data: IntegrityDto = {
       asset: null,
       quantity: null,
       readQuantity: null,
+      merge: null,
     },
   ],
 }
@@ -59,12 +61,46 @@ describe('integrity_checks', () => {
       'Compte test, le 20/10/2026 : le solde recalculé ne suit plus celui de la banque depuis le 05/10/2026 (-5,00 €).',
     )
     expect(text).toContain('? Quantités crypto (état actuel) : non vérifié')
-    expect(text).toContain(
-      '✓ Remboursements (état actuel) : rien à signaler',
-    )
+    expect(text).toContain('✓ Remboursements (état actuel) : rien à signaler')
     expect(text).toContain(
       'virement entre comptes du propriétaire compté comme dépense',
     )
     expect(writes()).toEqual([])
+  })
+
+  it('names the bank rows a « Prévu » left may be, with their ids (#1904)', async () => {
+    const expected = {
+      id: '00000000-0000-4000-8000-0000000000e1',
+      name: 'Streamfake',
+      rawLabel: 'Streamfake',
+      bookingDate: '2026-10-05',
+      amountCents: -1099,
+      categoryId: null,
+      categoryName: null,
+      categoryColor: null,
+      categoryIcon: null,
+    }
+    const bank = {
+      ...expected,
+      id: '00000000-0000-4000-8000-0000000000b2',
+      name: 'Nom Inventé',
+      sameMerchant: false,
+    }
+    const { call } = await connect({
+      'GET /api/integrity': {
+        ...data,
+        findings: [
+          {
+            ...data.findings[0],
+            code: 'manual_not_reconciled',
+            merge: { expected, candidates: [bank] },
+          },
+        ],
+      },
+    })
+    const { text } = await call('integrity_checks')
+    expect(text).toContain(expected.id)
+    expect(text).toContain(bank.id)
+    expect(text).toContain('merge_expected')
   })
 })

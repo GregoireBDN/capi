@@ -318,6 +318,28 @@ describe("ImportPage — testers' notice before a first import (#670)", () => {
 })
 
 describe('ImportPage — upload errors', () => {
+  it('reads the file again in place once the network is back (#1888)', async () => {
+    api.importsControllerPreview
+      .mockResolvedValueOnce(networkFailure())
+      .mockResolvedValueOnce(ok(pendingDetail))
+    const { user } = setup()
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }))
+    expect(
+      await screen.findByRole('region', { name: 'Opérations du relevé' }),
+    ).toBeVisible()
+  })
+
+  it('a file Capi refuses is only taken off', async () => {
+    api.importsControllerPreview.mockResolvedValue(
+      fail(400, 'Not a CIC CSV export: missing column(s) Solde'),
+    )
+    const { user } = setup()
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
+    expect(await screen.findByRole('button', { name: 'Retirer' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull()
+  })
+
   it.each([
     [
       fail(400, 'Not a CIC CSV export: missing column(s) Solde'),

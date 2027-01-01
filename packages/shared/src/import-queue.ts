@@ -61,14 +61,20 @@ export type QueueItem<TFile extends QueuedFile = QueuedFile> =
       kept?: boolean
     }
   /** The file could not be read at all (too large, does not add up…). */
-  | { kind: 'error'; file: TFile; message: string }
+  | {
+      kind: 'error'
+      file: TFile
+      message: string
+      /** The network's doing, not the file's: it can be looked at again. */
+      again?: boolean
+    }
 
 /** What the drop area learnt about each file. */
 export type DroppedFile<TFile extends QueuedFile = QueuedFile> =
   | { file: TFile; identified: IdentifiedDocument }
   /** A CSV: read as a bank export, its account from its name. */
   | { file: TFile; csv: true }
-  | { file: TFile; error: string }
+  | { file: TFile; error: string; again?: boolean }
 
 export function isPdfFile(file: QueuedFile): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
@@ -103,7 +109,10 @@ export function buildQueue<TFile extends QueuedFile>(
 
   return dropped.flatMap((entry): QueueItem<TFile>[] => {
     const { file } = entry
-    if ('error' in entry) return [{ kind: 'error', file, message: entry.error }]
+    if ('error' in entry) {
+      const { error: message, again } = entry
+      return [{ kind: 'error', file, message, ...(again && { again }) }]
+    }
     if ('csv' in entry) {
       const accountId =
         known(picked) ??

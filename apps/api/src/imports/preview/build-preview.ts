@@ -13,6 +13,7 @@ import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import {
   type MatchReason,
   missingExpected,
+  presentExpected,
   reconcileManualExpenses,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
@@ -87,12 +88,10 @@ export function buildPreview(input: BuildPreviewInput): {
   const existingById = new Map(existing.map((tx) => [tx.id, tx]))
   const manual = input.manual ?? []
   const manualById = new Map(manual.map((m) => [m.id, m]))
-  const matches = reconcileManualExpenses(
-    rows.map((row, i) =>
-      statuses[i].status === 'new' ? matchable(row) : null,
-    ),
-    manual,
+  const fresh = rows.map((row, i) =>
+    statuses[i].status === 'new' ? matchable(row) : null,
   )
+  const matches = reconcileManualExpenses(fresh, manual)
 
   const previewRows = rows.map((row, i): PreviewRow => {
     const status = statuses[i]
@@ -124,6 +123,8 @@ export function buildPreview(input: BuildPreviewInput): {
   })
   const { periodStart, periodEnd } = input.period ?? periodOf(rows)
   const matchedIds = new Set(matches.flatMap((m) => (m ? [m.id] : [])))
+  const found = presentExpected(rows.map(matchable), manual)
+  for (const id of matchedIds) found.add(id)
 
   return {
     preview: {
@@ -140,8 +141,8 @@ export function buildPreview(input: BuildPreviewInput): {
           : [],
       missingExpected:
         periodStart && periodEnd
-          ? missingExpected(manual, matchedIds, periodStart, periodEnd).map(
-              (m) => summarizeManual(m),
+          ? missingExpected(manual, found, periodStart, periodEnd).map((m) =>
+              summarizeManual(m),
             )
           : [],
     },

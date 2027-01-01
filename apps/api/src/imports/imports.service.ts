@@ -215,7 +215,7 @@ export class ImportsService {
   async commit(id: string, dto: CommitImportDto): Promise<ImportDetailDto> {
     const detail = await this.db.transaction(async (tx) => {
       const { record, preview } = await lockPending(tx, id)
-      const { toInsert, skipped, overrides, manual, replaced } =
+      const { toInsert, skipped, overrides, manual, replaced, present } =
         await rowsForCommit(tx, { record, preview, dto }, this.rulesService)
       const values = await transactionValues(tx, record, {
         rows: toInsert,
@@ -226,7 +226,7 @@ export class ImportsService {
       await settleManualExpenses(
         tx,
         { record, manual },
-        { replaced, decisions: dto.expectedDecisions ?? [] },
+        { replaced, present, decisions: dto.expectedDecisions ?? [] },
       )
       await afterInsert(
         tx,

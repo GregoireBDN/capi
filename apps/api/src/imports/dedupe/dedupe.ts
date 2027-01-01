@@ -5,7 +5,7 @@ import {
   foldAccents,
   significantTokens,
   tokenOverlap,
-} from './label-similarity'
+} from '#/common/labels/label-similarity'
 
 /**
  * Deduplication of imported rows against the transactions already stored for

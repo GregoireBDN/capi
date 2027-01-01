@@ -1,5 +1,6 @@
 // Public surface of the recurring domain: what other domains use.
 // Import it through this file only; its other files are internal (#971).
+export { type Absorbed, absorbedEntry, moveAbsorbed } from './absorb'
 export {
   CADENCE_SPECS,
   nextExpectedDate,
@@ -22,7 +23,7 @@ export {
   PREPAID_TERM_MIN_MONTHS,
 } from './prepaid'
 export { adoptBankRowKey, joinExpectedSeries } from './recurring-text'
-export { keptItemId } from './series-rows'
+export { keepSeriesRows, keptItemId, labelItems } from './series-rows'
 export { RecurringExtensions } from './recurring-extensions'
 export { RecurringModule } from './recurring.module'
 export { RecurringService } from './recurring.service'

@@ -12,6 +12,7 @@ import {
   noteFromManual,
   type StoredManualExpense,
 } from '#/imports/reconcile/manual-match.repository'
+import { absorbedEntry } from '#/recurring'
 import type { Tx } from './import-detail'
 
 /** What the rows are written with: chosen categories, replaced expenses. */
@@ -66,18 +67,7 @@ function absorbedFields(manual: StoredManualExpense, row: PreviewRow) {
     isOneOff: manual.isOneOff,
     sharingByHand: manual.sharingByHand,
     absorbedManual: {
-      bookingDate: manual.bookingDate,
-      rawLabel: manual.rawLabel,
-      note: manual.note,
-      ...(manual.expected
-        ? {
-            expected: {
-              recurringItemId: manual.expected.recurringItemId,
-              on: manual.expected.on,
-              amountCents: manual.amountCents,
-            },
-          }
-        : {}),
+      ...absorbedEntry(manual),
       ...(captured
         ? {
             capture: {

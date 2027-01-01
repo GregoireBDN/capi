@@ -10,6 +10,7 @@ import {
   importLeft,
   importReplaced,
   inSteps,
+  lookAgain,
   openSteps,
   queuedFile,
   queueItems,
@@ -19,6 +20,7 @@ import {
   useSteps,
 } from './queue'
 import type { Queued } from './queue'
+import { identifyFile, refusal } from './queries'
 
 /** « La suite » (#1648) on the phone. Synthetic names. */
 
@@ -104,6 +106,33 @@ it('a file the iPhone emptied takes its step with it', async () => {
   openSteps('autre')
   openSteps('moi')
   expect(names()).toEqual(['b.csv'])
+})
+
+it('a PDF added without a network is looked at again in its place (#1888)', async () => {
+  vi.mocked(identifyFile).mockRejectedValueOnce(new Error('réseau'))
+  await startQueue([picked('releve.pdf'), picked('b.csv')], context)
+  const [failed] = steps()
+  expect(failed.item).toMatchObject({ kind: 'error', again: true })
+  vi.mocked(identifyFile).mockResolvedValueOnce({
+    kind: 'bank_statement',
+    statements: [
+      { index: 0, accountKind: 'checking', accountId: null, matchedBy: null },
+    ],
+  } as never)
+  await lookAgain(failed, context)
+  expect(steps().map(({ item }) => item.kind)).toEqual([
+    'statement',
+    'statement',
+  ])
+  expect(names()).toEqual(['releve.pdf', 'b.csv'])
+  expect(held()).toHaveLength(2)
+})
+
+it('a PDF Capi refuses is not offered again', async () => {
+  vi.mocked(identifyFile).mockRejectedValueOnce(new Error('refusé'))
+  vi.mocked(refusal).mockReturnValueOnce({ status: 400, apiMessage: 'The PDF' })
+  await startQueue([picked('releve.pdf')], context)
+  expect(steps()[0].item).not.toHaveProperty('again')
 })
 
 it('one PDF of two accounts is held once, until both are gone', async () => {

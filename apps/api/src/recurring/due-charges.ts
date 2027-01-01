@@ -7,6 +7,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
+import { claimBankRows } from './claim-rows'
 import { nextExpectedDate } from './detect.rules'
 import { dueExpectedCharges } from './expected-charges'
 import type { BaseItemDto } from './item-dto'
@@ -109,6 +110,12 @@ interface ItemRun {
   dedupeHash: () => string
 }
 
+/** Each item read with its stored state. */
+function paired(items: readonly BaseItemDto[], open: readonly ExpectingRow[]) {
+  const byId = new Map(open.map((row) => [row.id, row]))
+  return items.map((item) => ({ item, ...byId.get(item.id)! }))
+}
+
 /** Creates one item's charges due, moves it on; how many were created. */
 async function chargeItem(tx: Executor, run: ItemRun): Promise<number> {
   const { item, row, text, today } = run
@@ -191,9 +198,8 @@ export async function createDueCharges(
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext('recurring_expected_charges'))`,
   )
-  const open = await expectingRows(tx)
+  let open = await expectingRows(tx)
   if (open.length === 0) return 0
-  const byId = new Map(open.map((row) => [row.id, row]))
   const which = inArray(
     recurringItemsTable.id,
     open.map((row) => row.id),
@@ -203,9 +209,17 @@ export async function createDueCharges(
   // names (#839): it writes from their copies.
   const keys = currentTextKeys()
   const job = !!keys?.job && keys.encrypted
-  const items: BaseItemDto[] = job
+  let items: BaseItemDto[] = job
     ? await readStoredItems(tx, which, today)
     : await readItems(tx, which, today)
+  // A bank row that came first is the charge: it joins the series instead
+  // (a job that reads no label leaves it to the next request's run).
+  const claimed = job ? 0 : await claimBankRows(tx, paired(items, open), today)
+  if (claimed > 0) {
+    open = await expectingRows(tx)
+    items = await readItems(tx, which, today)
+  }
+  const byId = new Map(open.map((row) => [row.id, row]))
   const copies = job ? await nameCopies(tx, which) : null
   let created = 0
   for (const item of items) {
@@ -222,6 +236,6 @@ export async function createDueCharges(
   }
   // Shared items' occurrences get their share at once (#967), also from
   // the nightly job: a shared income shows its part the day it is expected.
-  if (created > 0) await applyShares(tx)
+  if (created + claimed > 0) await applyShares(tx)
   return created
 }
