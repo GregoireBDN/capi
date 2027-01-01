@@ -22,6 +22,8 @@ import {
   repaymentTitle,
 } from '#/components/owed/RepaymentScreen'
 import { contactsQuery, owedSummaryQuery, ShareFields } from '#/components/owed'
+import type { Sharing } from '@capi/shared/category-sharing'
+import { withShare } from '@capi/shared/edit-sharing'
 import { FuelFillRows } from '#/components/fuel'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
@@ -66,12 +68,16 @@ export interface TransactionEditActions {
   onSave: (edit: SaveTransactionEditDto) => Promise<boolean>
 }
 
-export function detourTitle(detour: EditDetour, item: TransactionDto): string {
+export function detourTitle(
+  detour: EditDetour,
+  item: TransactionDto,
+  sharing: Sharing,
+): string {
   switch (detour) {
     case 'counterpart':
       return counterpartLabel(item)
     case 'share':
-      return shareLabel(item)
+      return shareLabel(item, sharing.usual !== null)
     case 'repayment':
       return repaymentTitle(item)
     case 'split':
@@ -83,8 +89,12 @@ export function detourTitle(detour: EditDetour, item: TransactionDto): string {
   }
 }
 
-/** « J’ai payé pour quelqu’un » on money out, « Partager ce revenu » in. */
-function shareLabel(item: TransactionDto): string {
+/**
+ * « J’ai payé pour quelqu’un » on money out, « Partager ce revenu » in;
+ * « Partager autrement » where its category shares it already (#1879).
+ */
+function shareLabel(item: TransactionDto, usual = false): string {
+  if (usual) return 'Partager autrement'
   return item.amountCents < 0
     ? 'J’ai payé pour quelqu’un'
     : 'Partager ce revenu'
@@ -103,11 +113,37 @@ export function EditRows({
   )
 }
 
+/** Who shares it, by hand: hidden on one « Juste pour moi » (#1879). */
+function ShareRow({
+  item,
+  sharing: { usual, share, by },
+  onClick,
+}: {
+  item: TransactionDto
+  sharing: Sharing
+  onClick: () => void
+}) {
+  if (usual && by === 'mine') return null
+  const names = share.people.map((person) => person.name).join(', ')
+  return (
+    <SettingRow
+      icon={HandCoinsIcon}
+      color="var(--chart-2)"
+      label={shareLabel(item, usual !== null)}
+      // No « Non »: beside the long label it would be cut (#409). Its card
+      // above says who, when its category shares it.
+      value={usual ? undefined : names || undefined}
+      onClick={onClick}
+    />
+  )
+}
+
 /** The rows of an edit's « Options » that open a detour. */
 function EditOptionRows({
   item,
   saved,
   draft,
+  sharing,
   onOpen,
   onLeave,
 }: {
@@ -116,6 +152,8 @@ function EditOptionRows({
   /** The transaction as saved: its repayments and debts. */
   saved: TransactionDto
   draft: EditDraft
+  /** Who shares it now, whoever decided (#1879). */
+  sharing: Sharing
   onOpen: (detour: EditDetour) => void
   /** Leaves the editor for another page (asks first when unsaved). */
   onLeave: (go: () => void) => void
@@ -186,17 +224,10 @@ function EditOptionRows({
       />
     ),
     shareable && (
-      <SettingRow
+      <ShareRow
         key="share"
-        icon={HandCoinsIcon}
-        color="var(--chart-2)"
-        label={shareLabel(item)}
-        // No « Non »: beside the long label it would be cut (#409).
-        value={
-          draft.share.people.length > 0
-            ? draft.share.people.map((person) => person.name).join(', ')
-            : undefined
-        }
+        item={item}
+        sharing={sharing}
         onClick={() => onOpen('share')}
       />
     ),
@@ -338,6 +369,8 @@ interface EditDetourProps {
   saved: TransactionDto
   categories: readonly CategoryDto[]
   draft: EditDraft
+  /** Who shares it now, whoever decided (#1879). */
+  sharing: Sharing
   /** The draft as the editor opened: what « Réinitialiser » puts back. */
   initial: EditDraft
   /** ✓ was tried: say what is wrong. */
@@ -350,8 +383,10 @@ interface EditDetourProps {
 function DetourFields({
   detour,
   item,
+  saved,
   categories,
   draft,
+  sharing,
   initial,
   showErrors,
   onDraftChange,
@@ -382,8 +417,12 @@ function DetourFields({
       return (
         <ShareFields
           totalCents={Math.abs(item.amountCents)}
-          draft={draft.share}
-          onChange={(share) => onDraftChange({ ...draft, share })}
+          draft={sharing.share}
+          onChange={(share) =>
+            onDraftChange(
+              withShare(draft, share, { usual: sharing.usual, saved }),
+            )
+          }
           contacts={contacts.data ?? []}
         />
       )

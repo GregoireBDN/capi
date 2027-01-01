@@ -11,6 +11,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { UserPlusIcon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
+import type { ComponentType } from 'react'
 import type { ContactDto } from '#/api/types.gen'
 import {
   editorSide,
@@ -29,7 +30,12 @@ import { contactsQuery } from './queries'
  * of their transfers (to suggest their repayments), archive; « Supprimer »
  * only for one never used.
  */
-export function ContactsSettings() {
+export function ContactsSettings({
+  SharedMarks,
+}: {
+  /** What is shared with one of them: `usual-share`, which reads this folder. */
+  SharedMarks: ComponentType<{ contactId: string }>
+}) {
   const contacts = useQuery(contactsQuery(true))
   const [editing, setEditing] = useState<ContactDto | 'new' | null>(null)
   // In the page's « ⋮ » inside the shell (#386).
@@ -55,6 +61,7 @@ export function ContactsSettings() {
               <ContactCard
                 key={contact.id}
                 contact={contact}
+                sharedMarks={<SharedMarks contactId={contact.id} />}
                 onOpen={setEditing}
               />
             ))}
@@ -67,6 +74,7 @@ export function ContactsSettings() {
                   <ContactCard
                     key={contact.id}
                     contact={contact}
+                    sharedMarks={null}
                     onOpen={setEditing}
                   />
                 ))}

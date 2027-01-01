@@ -21,6 +21,7 @@ import { CoverageModule } from '#/coverage'
 import { CryptoModule } from '#/crypto/crypto.module'
 import { CryptoImportsModule } from '#/crypto/imports/crypto-imports.module'
 import { DashboardModule, TodosModule } from '#/dashboard'
+import { AfterFilingModule } from '#/common/hooks/after-filing'
 import { AfterImportModule } from '#/common/hooks/after-import'
 import { DatabaseModule } from '#/database/database.module'
 import { OwnerScopeInterceptor } from '#/database/request-scope/owner-scope.interceptor'
@@ -73,6 +74,7 @@ import { ModulesModule } from '#/modules'
       throttlers: APP_THROTTLERS,
     }),
     DatabaseModule,
+    AfterFilingModule,
     AfterImportModule,
     EmailModule,
     EmailAdminModule,

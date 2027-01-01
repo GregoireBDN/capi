@@ -1,6 +1,6 @@
 import type { StepKeys } from '@capi/shared/step-keys'
 import { useWindowDimensions, View } from 'react-native'
-import { Beside, UNIT_SIZE } from '#/amount/MoneyFigure'
+import { Beside, UNIT_SIZE } from './MoneyFigure'
 import { useTheme } from '#/lib/theme'
 import { StepDisc, useStepRoom } from '#/ui/StepDisc'
 import { T } from '#/ui/T'

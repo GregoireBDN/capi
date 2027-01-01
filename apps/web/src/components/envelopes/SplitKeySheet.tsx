@@ -11,7 +11,7 @@ import {
 import { formatBasisPoints } from '@capi/shared/envelopes'
 import { keyBar } from '@capi/shared/figure-bar'
 import { stepWords } from '@capi/shared/step-keys'
-import { FigureBar } from '#/components/amount'
+import { FigureBar, StepFigure } from '#/components/amount'
 import { CardPage, HalfFormSheet, MoneyCard } from '#/components/sheets'
 import { EnvelopeAvatar, envelopeBadge, FreeAvatar } from './EnvelopeAvatar'
 import {
@@ -20,7 +20,6 @@ import {
   envelopesQuery,
   setSplitKey,
 } from './queries'
-import { StepFigure } from './StepFigure'
 import { NARROW_HIDDEN, ValueRows } from './ValueRows'
 
 const STEP = stepWords(formatBasisPoints(KEY_STEP_BP))

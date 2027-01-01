@@ -40,6 +40,8 @@ export function recurringItem(
     renewalReminder: false,
     createsExpected: true,
     share: null,
+    categoryParts: [],
+    justForMe: false,
     ownMonthlyEquivalentCents: 0,
     ownYearlyCostCents: 0,
     ...overrides,

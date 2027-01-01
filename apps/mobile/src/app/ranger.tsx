@@ -22,7 +22,7 @@ import type { EnvelopeOfferDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { PanelPage } from '#/ui/PanelPage'
 import { EnvelopeDisc, FreeDisc } from '#/envelopes/AccountEnvelopes'
 import { useAccountName } from '#/envelopes/Offers'
-import { PanelNote } from '#/envelopes/PanelNote'
+import { PanelNote } from '#/ui/PanelNote'
 import {
   applySplit,
   attachToEnvelope,

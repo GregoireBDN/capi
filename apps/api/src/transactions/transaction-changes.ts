@@ -115,6 +115,9 @@ export async function resolveChanges(
     if (dto.needsReview !== undefined) set.needsReview = dto.needsReview
   }
   if (dto.isOneOff !== undefined) set.isOneOff = dto.isOneOff
+  if (dto.justForMe !== undefined) {
+    set.sharingByHand = dto.justForMe
+  }
   if (dto.note !== undefined) set.note = dto.note
   clearedByKind(set)
   return set

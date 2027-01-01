@@ -47,3 +47,33 @@ export function recurringShareOf(
     return Math.min(share.amountCents, chargeCents)
   return basisPointsOf(chargeCents, share.bps ?? 0)
 }
+
+/**
+ * What each person owes of `totalCents`, at their rate: together they owe
+ * their rates' sum, half to even, so two halves of an odd amount add up to
+ * it exactly.
+ */
+export function partsOfTotal(
+  totalCents: number,
+  bps: readonly number[],
+): number[] {
+  let rates = 0
+  let given = 0
+  return bps.map((rate) => {
+    rates += rate
+    const part = basisPointsOf(totalCents, rates) - given
+    given += part
+    return part
+  })
+}
+
+/** What several people owe together of `totalCents` (`partsOfTotal`). */
+export function partsTotal(
+  totalCents: number,
+  parts: readonly { bps: number }[],
+): number {
+  return partsOfTotal(
+    totalCents,
+    parts.map((part) => part.bps),
+  ).reduce((sum, part) => sum + part, 0)
+}

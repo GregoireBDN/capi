@@ -313,12 +313,13 @@ export class RecurringService {
     )
   }
 
-  /**
-   * « C'est Musicly » (#938): `joinSeries`. Returns the charges the item
-   * absorbed.
-   */
+  /** « C'est Musicly » (#938): `joinSeries`; returns the charges absorbed. */
   attachCharges(id: string, dto: AttachChargesDto): Promise<SeriesChargeDto[]> {
-    return this.db.transaction((tx) => joinSeries(tx, id, dto))
+    return this.db.transaction(async (tx) => {
+      const absorbed = await joinSeries(tx, id, dto)
+      await this.hooks.applyShares(tx)
+      return absorbed
+    })
   }
 
   /** The undo of `attachCharges` (`leaveSeries`). */
@@ -326,10 +327,7 @@ export class RecurringService {
     await this.db.transaction((tx) => leaveSeries(tx, id, dto))
   }
 
-  /**
-   * Removes an item, the undo of what created it: a prepaid declaration (its
-   * payments are unlinked), or a follow by hand (#938, `removeItem`).
-   */
+  /** Removes an item: undoes a prepaid declaration or a follow (#938). */
   async remove(id: string): Promise<void> {
     await this.db.transaction((tx) => removeItem(tx, id))
   }
@@ -415,11 +413,10 @@ export class RecurringService {
     ) {
       await this.createExpectedCharges(today, tx)
     }
+    // Kept for oneself: its charges not shared yet are marked (#1879).
+    if (changes.justForMe) await this.hooks.applyShares(tx, id)
     if (byCadence) {
-      const cadenceOverride =
-        changes.cadenceOverride !== undefined
-          ? changes.cadenceOverride
-          : item.cadenceOverride
+      const { cadenceOverride = item.cadenceOverride } = changes
       await prepaidFromCadence(tx, { ...item, cadenceOverride }, today)
     }
   }

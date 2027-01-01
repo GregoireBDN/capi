@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, HandCoins, Split, X } from 'lucide-react-native'
+import type { Sharing } from '@capi/shared/category-sharing'
 import type { EditDraft } from '@capi/shared/transaction-draft'
 import { counterpartLabel } from '@capi/shared/transaction-labels'
 import { draftSplitError } from '@capi/shared/transaction-split'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
+import { CategorySharingCard } from '#/owed/CategorySharingCard'
 import { Card } from '#/ui/Card'
 import { ChoiceRows } from '#/ui/Choices'
 import { ValueRow } from '#/ui/SettingRow'
@@ -17,16 +19,14 @@ export type Option = 'counterpart' | 'share' | 'split'
 const CARD = { paddingVertical: 6, paddingHorizontal: 14 }
 const NONE = 'none'
 
-/** « J’ai payé pour quelqu’un » on money out, « Partager ce revenu » in. */
-const shareLabel = (item: TransactionDto) =>
-  item.amountCents < 0 ? 'J’ai payé pour quelqu’un' : 'Partager ce revenu'
-
-export const optionTitle = (option: Option, item: TransactionDto) =>
-  option === 'counterpart'
-    ? counterpartLabel(item)
-    : option === 'share'
-      ? shareLabel(item)
-      : 'Répartir'
+/**
+ * « J’ai payé pour quelqu’un » on money out, « Partager ce revenu » in,
+ * « Partager autrement » when its category shares it already (#1879).
+ */
+export function shareLabel(item: TransactionDto, usual: boolean): string {
+  if (item.amountCents >= 0) return 'Partager ce revenu'
+  return usual ? 'Partager autrement' : 'J’ai payé pour quelqu’un'
+}
 
 /** What the split's line says: its categories, or that it lacks something. */
 function splitValue(
@@ -43,6 +43,30 @@ function splitValue(
   ].join(', ')
 }
 
+/** Its card above says who, when its category shares it (#1879). */
+function ShareRow({
+  item,
+  sharing: { usual, share, by },
+  onOpen,
+}: {
+  item: TransactionDto
+  sharing: Sharing
+  onOpen: () => void
+}) {
+  const theme = useTheme()
+  if (usual && by === 'mine') return null
+  const names = usual ? [] : share.people.map(({ name }) => name)
+  return (
+    <ValueRow
+      icon={HandCoins}
+      color={theme.chart2}
+      label={shareLabel(item, usual !== null)}
+      value={names.join(', ')}
+      onPress={onOpen}
+    />
+  )
+}
+
 /**
  * What only an operation that exists has (#398): its other account, who
  * shares it, its split. Each line opens its page; nothing is saved before
@@ -55,6 +79,7 @@ export function OptionRows({
   accounts,
   sharing,
   more,
+  onMine,
   onOpen,
 }: {
   /** The operation as the fields have it now (kind, amount). */
@@ -62,10 +87,12 @@ export function OptionRows({
   draft: EditDraft
   categories: readonly CategoryDto[]
   accounts: readonly AccountDto[]
-  /** « Remboursements » is on. */
-  sharing: boolean
+  /** Who shares it now, whoever decided; null, « Remboursements » is off. */
+  sharing: Sharing | null
   /** « Abonnement » and « Enveloppe », when they apply. */
   more: ReactNode
+  /** « Juste pour moi » (#1879), in a category always shared. */
+  onMine: (mine: boolean) => void
   onOpen: (option: Option) => void
 }) {
   const theme = useTheme()
@@ -73,12 +100,13 @@ export function OptionRows({
   const out = item.amountCents < 0
   // An expense he paid, or an income partly someone else's (#950).
   const shareable =
-    sharing &&
+    sharing !== null &&
     item.accountId !== null &&
     !split &&
     ((item.kind === 'expense' && out) || (item.kind === 'income' && !out))
+  const usual = sharing?.usual ?? null
   const other = accounts.find(({ id }) => id === draft.counterpartAccountId)
-  return (
+  const card = (
     <Card style={CARD}>
       {item.kind === 'transfer' && (
         <ValueRow
@@ -90,12 +118,10 @@ export function OptionRows({
         />
       )}
       {shareable && (
-        <ValueRow
-          icon={HandCoins}
-          color={theme.chart2}
-          label={shareLabel(item)}
-          value={draft.share.people.map(({ name }) => name).join(', ')}
-          onPress={() => onOpen('share')}
+        <ShareRow
+          item={item}
+          sharing={sharing}
+          onOpen={() => onOpen('share')}
         />
       )}
       <ValueRow
@@ -107,6 +133,17 @@ export function OptionRows({
       />
       {more}
     </Card>
+  )
+  if (!sharing || !usual) return card
+  return (
+    <>
+      <CategorySharingCard
+        totalCents={Math.abs(item.amountCents)}
+        sharing={sharing}
+        onMine={onMine}
+      />
+      {card}
+    </>
   )
 }
 

@@ -1,3 +1,4 @@
+import { AfterFilingHooks } from '#/common/hooks/after-filing'
 import { Module, type OnModuleInit } from '@nestjs/common'
 import { AuthModule } from '#/auth'
 import { NotificationsModule } from '#/notifications/notifications.module'
@@ -9,6 +10,8 @@ import {
   ReceivablesController,
 } from './owed.controller'
 import { OwedLinksController } from './owed-links.controller'
+import { CategorySharesController } from './category-shares.controller'
+import { CategorySharesService } from './category-shares.service'
 import { ContactChargesController } from './contact-charges.controller'
 import { ContactPhotosController } from './contact-photos.controller'
 import { ContactPhotosService } from './contact-photos.service'
@@ -20,7 +23,9 @@ import { RepaymentRequestsService } from './linked/repayment-requests.service'
 import { OwedService } from './owed.service'
 import { PayAheadService } from './pay-ahead.service'
 import { TransferOptionsController } from './transfer-options.controller'
-import { applyRecurringShares } from './recurring-shares'
+import { applyCategoryShares } from './category-shares'
+import type { Tx } from './owed-store'
+import { applyOwnShares } from './own-shares'
 
 /** Money owed between the owner and the people around him (#359). */
 @Module({
@@ -39,6 +44,7 @@ import { applyRecurringShares } from './recurring-shares'
     ContactChargesController,
     ContactPhotosController,
     TransferOptionsController,
+    CategorySharesController,
   ],
   providers: [
     OwedService,
@@ -48,14 +54,23 @@ import { applyRecurringShares } from './recurring-shares'
     ContactChargesJob,
     PayAheadService,
     ContactPhotosService,
+    CategorySharesService,
   ],
   exports: [OwedService, ContactChargesJob, LinkedService],
 })
 export class OwedModule implements OnModuleInit {
-  constructor(private readonly recurring: RecurringExtensions) {}
+  constructor(
+    private readonly recurring: RecurringExtensions,
+    private readonly filed: AfterFilingHooks,
+  ) {}
 
-  /** The charges of a shared recurring item get their share (#359, #1150). */
+  /**
+   * The charges of a shared recurring item get their share (#359, #1150),
+   * then the expenses of a shared category (#1879), and those as soon as
+   * anything files an expense in one.
+   */
   onModuleInit(): void {
-    this.recurring.registerShares(applyRecurringShares)
+    this.recurring.registerShares(applyOwnShares)
+    this.filed.add((tx) => applyCategoryShares(tx as Tx))
   }
 }

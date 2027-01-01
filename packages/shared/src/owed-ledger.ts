@@ -234,8 +234,8 @@ function itemEntries<TItem extends LedgerItem>(
 function expectedEntries<TExpected extends LedgerExpected>(
   expected: readonly TExpected[],
 ): LedgerEntry<never, never, TExpected>[] {
-  // Only what was paid ahead: a charge still to come is not a flow yet, it
-  // shows its day in « Chaque mois » (the owner's « C · Hors des comptes »,
+  // Only what was paid ahead: a charge still to come is not a flow yet, its
+  // day is in the refund's bar (the owner's « C · Hors des comptes »,
   // 2026-12-12).
   return expected
     .filter((item) => item.receivableId === null && item.receivedCents > 0)
@@ -345,37 +345,41 @@ export function ledgerMonths<T extends Flow>(
   return months
 }
 
-/** A month of « Les comptes » with where it starts and where it ends. */
+/** A month of « Les comptes » with where it starts. */
 export interface LedgerStep<T> extends LedgerMonth<T> {
   /** What was left to settle before the month: the older months' sum. */
   startCents: number
-  /** What is left after it: `startCents` plus the month's own sum. */
-  endCents: number
-  /** The oldest month shown: it starts from even, nothing to say. */
-  first: boolean
 }
 
 /**
  * The months of « Les comptes » one at a time (the owner's « Un mois à la
  * fois », 2026-12-30: the whole history unrolled was « bizarre »): the same
- * months, newest first, each with what was left to settle at its start and
- * at its end. Only months that hold a flow: the others can't be picked.
+ * months, newest first, each with what was left to settle at its start.
+ * Only months that hold a flow: the others can't be picked.
  */
 export function ledgerSteps<T extends Flow>(
   entries: readonly T[],
 ): LedgerStep<T>[] {
   const months = ledgerMonths(entries)
   let after = months.reduce((sum, month) => sum + month.cents, 0)
-  return months.map((month, index) => {
-    const endCents = after
+  return months.map((month) => {
     after -= month.cents
-    return {
-      ...month,
-      startCents: after,
-      endCents,
-      first: index === months.length - 1,
-    }
+    return { ...month, startCents: after }
   })
+}
+
+/**
+ * What was left before the month at `at`, as the last row of its list (the
+ * owner's « Un total, une liste », 2027-01-01): the month's flows and it make
+ * what is left. Null when nothing was.
+ */
+export function leftBefore<T>(
+  steps: readonly LedgerStep<T>[],
+  at: number,
+): { month: string; cents: number } | null {
+  const before = steps.at(at + 1)
+  const cents = steps[at].startCents
+  return before && cents !== 0 ? { month: before.month, cents } : null
 }
 
 /**

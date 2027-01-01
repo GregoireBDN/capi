@@ -49,6 +49,8 @@ export interface ManualAdd {
   transferTo: { accountId: string; transactional: boolean } | null
   /** Shared with contacts (#398). */
   share: ShareDraft | null
+  /** « Juste pour moi »: its category's sharing leaves it alone (#1879). */
+  justForMe: boolean
 }
 
 /** What was added: the row shown, and every row the undo deletes. */
@@ -147,6 +149,7 @@ export async function addManual(
     ...commonBody(add),
     direction: add.direction,
     accountId: add.accountId,
+    ...(add.justForMe ? { justForMe: true } : {}),
     key,
   })
   // Shared: who owes the owner what, on the expense just made.
@@ -178,7 +181,7 @@ export function undoToast(
 
 /** What the toast of an addition says. */
 interface AddedWords {
-  /** Who shares it (« Camille, Sam »). */
+  /** Who shares it (« Camille, Sam »), by hand or by its category. */
   sharedNames: string
 }
 
@@ -211,7 +214,7 @@ export function announceAdded(
     [
       formatCents(saved.amountCents),
       saved.category?.name,
-      shared && `avec ${words.sharedNames}`,
+      words.sharedNames && `avec ${words.sharedNames}`,
     ]
       .filter(Boolean)
       .join(' · '),

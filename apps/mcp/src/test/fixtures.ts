@@ -109,6 +109,7 @@ export const transaction: TransactionDto = {
   ruleId: null,
   needsReview: false,
   isOneOff: false,
+  justForMe: false,
   note: null,
   manual: false,
   expectedRecurringItemId: null,
@@ -213,6 +214,8 @@ export const streamflix: RecurringItemDto = {
   creditCents: null,
   awaitingBankRow: false,
   share: null,
+  justForMe: false,
+  categoryParts: [],
   ownMonthlyEquivalentCents: 1399,
   ownYearlyCostCents: 16788,
 }

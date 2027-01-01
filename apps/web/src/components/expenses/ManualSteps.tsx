@@ -8,7 +8,7 @@ import type {
 import type { CategoryHabit } from '#/components/categories'
 import { displayLabel } from '@capi/shared/transaction-labels'
 import { formatCalendarDate } from '@capi/shared/money'
-import type { manualAccounts, manualShare } from './manual-checks'
+import type { manualAccounts, useManualShare } from './manual-checks'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
 import type { useManualLists } from './manual-lists'
 import { isAddDetour } from './manual-steps'
@@ -17,7 +17,9 @@ import { ManualAddDetour } from './ManualAddDetour'
 import { ManualAmountStep } from './ManualAmountStep'
 import { ManualCategoryStep } from './ManualCategoryStep'
 import { ManualDetailsStep } from './ManualDetailsStep'
-import { owedText } from '#/components/owed'
+import { CategorySharingCard, owedText } from '#/components/owed'
+import type { SharingCardProps } from '#/components/transactions'
+import { EMPTY_SHARE } from '@capi/shared/shares'
 import { FormSheetSave } from '#/components/sheets'
 import { ManualEditOverview } from './ManualEditOverview'
 import { ManualOptionsStep } from './ManualOptionsStep'
@@ -64,6 +66,8 @@ export type ManualStepsView = {
   /** A bank row corrected before (#398): « Rétablir » stays offered. */
   legacyCorrected: boolean
   restore: ComponentProps<typeof ManualOptionsStep>['restore']
+  /** How the expense edited is shared (#1879); an addition has its own. */
+  sharing: SharingCardProps | null
   /** An edit's own options (split, share, repayment…), on « Options ». */
   editRows: ReactNode
   /** « Fusionner avec la banque », on a planned one (#1904). */
@@ -86,7 +90,7 @@ type StepProps<TDetour extends string> = {
   flow: ReturnType<typeof useManualFlow<TDetour>>
   derived: {
     lists: ReturnType<typeof useManualLists>
-    shared: ReturnType<typeof manualShare>
+    shared: ReturnType<typeof useManualShare>
     places: ReturnType<typeof manualAccounts>
     view: ManualStepsView
   }
@@ -143,6 +147,7 @@ function AddDetourScreen<TDetour extends string>({
       contacts={derived.view.contacts}
       totalCents={derived.shared.typedCents}
       myPart={derived.shared.myPart}
+      split={derived.shared.split}
       date={manual.fields.date}
       flow={flow}
     />
@@ -315,18 +320,41 @@ function shareOf<TDetour extends string>({
   flow,
   derived,
 }: StepProps<TDetour>): ComponentProps<typeof ManualOptionsStep>['share'] {
-  if (!derived.view.canShare) return null
-  const { otherPayer, myPart, sharing, sharedNames } = derived.shared
+  const { otherPayer, myPart, sharing, sharedNames, split } = derived.shared
+  // Its category's card says it, with « Juste pour moi » (#1879).
+  const mine = split.usual !== null && split.by === 'mine'
+  if (!derived.view.canShare || mine) return null
   return {
     paidBy: otherPayer && {
       name: otherPayer.name,
       part: owedText(myPart, flow.repeat.monthly),
     },
+    usual: split.usual !== null,
     sharedNames: sharing ? sharedNames : null,
     invalid: derived.shared.shareError,
     showError: flow.submitted,
     onOpen: flow.setDetour,
   }
+}
+
+/** What its category shares by itself (#1879), and « Juste pour moi ». */
+function SharingCard<TDetour extends string>({
+  flow,
+  derived,
+}: StepProps<TDetour>) {
+  const { split, typedCents } = derived.shared
+  const { of, totalCents, onMine } = derived.view.sharing ?? {
+    of: split,
+    totalCents: typedCents,
+    onMine: (mine: boolean) => {
+      flow.setShare(EMPTY_SHARE)
+      flow.setJustForMe(mine)
+    },
+  }
+  if (!of.usual) return null
+  return (
+    <CategorySharingCard totalCents={totalCents} sharing={of} onMine={onMine} />
+  )
 }
 
 /** An edit's top (#1246): the amount, then category, day and account. */
@@ -393,6 +421,7 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
       }}
       restore={view.restore}
       share={shareOf(props)}
+      sharing={<SharingCard {...props} />}
       editRows={view.editRows}
       monthly={monthly}
       settings={{

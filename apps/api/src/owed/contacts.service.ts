@@ -3,9 +3,10 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common'
-import { and, eq, isNull, ne } from 'drizzle-orm'
+import { and, desc, eq, isNull, ne } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
+  categorySharesTable,
   contactsTable,
   receivablesTable,
   recurringItemsTable,
@@ -33,6 +34,8 @@ import { photoDates } from './contact-photos.service'
 export interface ContactExtras {
   links: Map<string, ContactLinkInfoDto>
   photos: Map<string, Date>
+  /** What a new share with them starts at. */
+  parts: Map<string, number>
 }
 
 /**
@@ -138,7 +141,12 @@ export class ContactsService extends OwedStore {
         .from(recurringItemsTable)
         .where(eq(recurringItemsTable.shareContactId, id))
         .limit(1)
-      if (used || shared) {
+      const [category] = await tx
+        .select({ id: categorySharesTable.id })
+        .from(categorySharesTable)
+        .where(eq(categorySharesTable.contactId, id))
+        .limit(1)
+      if (used || shared || category) {
         throw new ConflictException(
           'This contact has a history: archive it instead',
         )
@@ -167,13 +175,14 @@ export class ContactsService extends OwedStore {
     return {
       links: await this.linked.linksOf(executor),
       photos: await photoDates(executor),
+      parts: await lastParts(executor),
     }
   }
 
   toContact(
     row: typeof contactsTable.$inferSelect,
     balances: Map<string, { owedToMe: number; iOwe: number }>,
-    { links, photos }: Partial<ContactExtras> = {},
+    { links, photos, parts }: Partial<ContactExtras> = {},
   ): ContactDto {
     const balance = balances.get(row.id)
     return {
@@ -185,6 +194,7 @@ export class ContactsService extends OwedStore {
       owedToMeCents: balance?.owedToMe ?? 0,
       iOweCents: balance?.iOwe ?? 0,
       alwaysPayAhead: row.alwaysPayAhead,
+      usualShareBps: parts?.get(row.id) ?? HALF_BPS,
       link: links?.get(row.id) ?? null,
       photoAt: photos?.get(row.id) ?? null,
     }
@@ -237,6 +247,19 @@ export class ContactsService extends OwedStore {
       .limit(1)
     if (taken) throw new ConflictException(NAME_TAKEN)
   }
+}
+
+/** Half, until a category is shared with them. */
+const HALF_BPS = 5_000
+
+/** The part of the category last shared with each person (#1879). */
+async function lastParts(executor: Executor): Promise<Map<string, number>> {
+  const s = categorySharesTable
+  const rows = await executor
+    .selectDistinctOn([s.contactId], { contactId: s.contactId, bps: s.bps })
+    .from(s)
+    .orderBy(s.contactId, desc(s.updatedAt), desc(s.createdAt), s.id)
+  return new Map(rows.map((row) => [row.contactId, row.bps]))
 }
 
 const NAME_TAKEN = 'A contact already has this name'

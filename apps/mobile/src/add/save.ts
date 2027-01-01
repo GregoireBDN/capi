@@ -41,6 +41,8 @@ export interface Adding {
   /** A transfer's other account, and its name for the toast. */
   transferTo: { accountId: string; type: string } | null
   share: ShareDraft | null
+  /** Kept out of a category always shared (#1879). */
+  justForMe: boolean
   /** Names the addition: sent again, the API writes it once. */
   key: string
 }
@@ -124,6 +126,7 @@ export async function add(adding: Adding): Promise<Added> {
     ...common(adding),
     direction: adding.direction,
     accountId: adding.accountId,
+    ...(adding.justForMe && { justForMe: true }),
     key: adding.key,
   })
   const { share } = adding
@@ -155,7 +158,10 @@ function wordsOf(adding: Adding, saved: TransactionDto | null): string {
   const what = adding.transferTo
     ? 'Virement'
     : (saved.category?.name ?? adding.label.trim())
-  const shared = adding.share?.people.map(({ name }) => name).join(', ')
+  // Shared by hand, or as its category always is (#1879).
+  const shared = adding.share
+    ? adding.share.people.map(({ name }) => name).join(', ')
+    : saved.shares.map(({ contactName }) => contactName).join(', ')
   return [amount, what, shared && `avec ${shared}`].filter(Boolean).join(' · ')
 }
 
