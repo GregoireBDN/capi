@@ -95,6 +95,7 @@ function Estimated({ review }: { review: MonthCloseDto }) {
       leading={<Disc icon={EqualApproximately} color={theme.muted} size={40} />}
       title={estimated.length === 1 ? 'Valeur estimée' : 'Valeurs estimées'}
       subtitle={estimated.map((account) => account.name).join(', ')}
+      wrapSubtitle
       onPress={
         estimated.length === 1
           ? () => openPage(`/accounts/${only.id}`)

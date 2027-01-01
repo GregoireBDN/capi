@@ -743,6 +743,26 @@ describe('MonthClosePage', () => {
     ).toBeInTheDocument()
   })
 
+  it('never cuts the names of several estimated values (#1896)', async () => {
+    const estimated = ['PEA', 'Compte-titres', 'Assurance vie', 'PEE Acme'].map(
+      (name, i) => ({
+        id: `00000000-0000-4000-8000-00000000000${i}`,
+        name,
+        type: 'brokerage' as const,
+        valueCents: 1_000_00,
+      }),
+    )
+    api.monthCloseControllerGet.mockImplementation(() =>
+      ok(review({ investments: { accounts: [], estimated } })),
+    )
+    renderPage()
+
+    const names = await screen.findByText(
+      'PEA, Compte-titres, Assurance vie, PEE Acme',
+    )
+    expect(names).not.toHaveClass('whitespace-nowrap')
+  })
+
   it('keeps the figures of the close, flags what changed and reopens', async () => {
     const user = userEvent.setup()
     api.monthCloseControllerGet.mockImplementation(() =>

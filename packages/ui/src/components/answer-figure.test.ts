@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { HIDDEN_AMOUNT } from '../lib/discreet'
-import { wholeEuros } from './answer-figure'
+import { besideSize, wholeEuros } from './answer-figure'
 
 const nb = ' '
 
@@ -35,5 +35,21 @@ describe('AnswerFigure whole euros (#1162)', () => {
     expect(wholeEuros('')).toBe('')
     expect(wholeEuros('—')).toBe('—')
     expect(wholeEuros(`${HIDDEN_AMOUNT} €`)).toBe(`${HIDDEN_AMOUNT} €`)
+  })
+})
+
+describe('a figure that shares its line (#1896)', () => {
+  const cqi = (text: string) =>
+    Number(/([\d.]+)cqi/.exec(besideSize(text, 'page'))?.[1])
+
+  it('is never wider than the room left beside it', () => {
+    // Measured on the font: 3.126em and 3.606em.
+    expect(cqi(`10${nb}819${nb}€`) * 3.126).toBeLessThanOrEqual(100)
+    expect(cqi(`888${nb}888${nb}€`) * 3.606).toBeLessThanOrEqual(100)
+  })
+
+  it('keeps its usual size at most', () => {
+    expect(besideSize(`5${nb}€`, 'page')).toMatch(/^min\(56px, /)
+    expect(besideSize(`5${nb}€`, 'card')).toMatch(/^min\(50px, /)
   })
 })

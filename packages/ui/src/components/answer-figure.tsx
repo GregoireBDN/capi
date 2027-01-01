@@ -1,3 +1,4 @@
+import { figureWidth } from '@capi/shared/amounts'
 import { ChevronRightIcon } from 'lucide-react'
 import * as React from 'react'
 
@@ -92,6 +93,17 @@ export function wholeEuros(text: string): string {
   return `${euros === 0 ? '' : sign}${shown}\u00a0€`
 }
 
+/**
+ * The size of a figure that shares its line (#1896): smaller as it grows, so
+ * it never goes under what is beside it, on a narrow phone with a long date
+ * (« 10 819 € », « Au 22 déc. 2026 »). Its container is then the room left,
+ * hence `vw` for the size it has alone on its line.
+ */
+export function besideSize(text: string, size: 'page' | 'card'): string {
+  const alone = size === 'page' ? '56px, 18vw - 8px' : '50px, 16vw - 7px'
+  return `min(${alone}, ${(97 / figureWidth(text)).toFixed(1)}cqi)`
+}
+
 /** The figure's text, in whole euros (#1162). */
 function FigureText({
   value,
@@ -138,6 +150,8 @@ function AnswerFigure({
   children,
   ...props
 }: AnswerFigureProps) {
+  // A button keeps a chevron beside its figure too: sized on the section.
+  const shares = Boolean(aside) && !onOpen && typeof value === 'string'
   const figure = (
     <span
       data-slot="answer-figure-value"
@@ -149,6 +163,11 @@ function AnswerFigure({
         size === 'page' ? 'text-[min(56px,18cqi)]' : 'text-[min(50px,16cqi)]',
         TONE[tone],
       )}
+      style={
+        shares
+          ? { fontSize: besideSize(exact ? value : wholeEuros(value), size) }
+          : undefined
+      }
     >
       <FigureText value={value} exact={exact} />
     </span>
@@ -194,7 +213,9 @@ function AnswerFigure({
             />
           </button>
         ) : (
-          <div className="min-w-0 flex-1">{head}</div>
+          <div className={cn('min-w-0 flex-1', shares && '@container')}>
+            {head}
+          </div>
         )}
         {aside && <div className="shrink-0">{aside}</div>}
       </div>
