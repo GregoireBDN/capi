@@ -1,4 +1,5 @@
 import { ArrowUp, MessageCirclePlus } from 'lucide-react-native'
+import { useState } from 'react'
 import { View } from 'react-native'
 import type { TextInputProps } from 'react-native'
 import Animated, { ZoomIn } from 'react-native-reanimated'
@@ -12,6 +13,8 @@ import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import { GiveKey } from './GiveKeys'
+import { MicKey } from './MicKey'
+import type { Dictation } from './use-dictation'
 
 const KEY = 40
 
@@ -19,23 +22,32 @@ const KEY = 40
  * The one field of the panel (#1670): what is typed searches as it goes,
  * the arrow and the keyboard's own key ask. The words are never kept. Once
  * a conversation has begun, the disc before it starts another. The clip gives
- * Capi a file.
+ * Capi a file; on an iPhone that understands French by itself, the
+ * microphone writes what is said (#1678).
  */
 export function AskField({
   onAsk,
   onRestart,
   giving,
   onGive,
+  dictation,
+  spoken,
   ...props
 }: TextInputProps & {
   onAsk: () => void
   /** Where a file comes from is over the field (#1676). */
   giving: boolean
   onGive: () => void
+  /** Null where the sound would leave the phone: no microphone. */
+  dictation: Dictation | null
+  /** The words were said: read whole, over two lines, until it is tapped. */
+  spoken: boolean
   /** Left out when there is no conversation to leave. */
   onRestart?: () => void
 }) {
   const theme = useTheme()
+  const [typing, setTyping] = useState(false)
+  const whole = spoken && !typing
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {onRestart && (
@@ -60,26 +72,30 @@ export function AskField({
       )}
       <View style={{ flex: 1 }}>
         <FieldPill lead={<GiveKey open={giving} onPress={onGive} />}>
-          <TextInput
-            accessibilityLabel="Demander à Capi ou rechercher"
-            placeholder={ASK_CAPI}
-            placeholderTextColor={theme.muted}
-            maxLength={ASSISTANT_QUESTION_MAX}
-            maxFontSizeMultiplier={LARGEST_TEXT}
-            autoCorrect={false}
-            returnKeyType="send"
-            submitBehavior="submit"
-            onSubmitEditing={onAsk}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              height: PILL.height,
-              fontSize: 18,
-              fontFamily: face(400),
-              color: theme.foreground,
-            }}
-            {...props}
-          />
+          <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+            <TextInput
+              accessibilityLabel="Demander à Capi ou rechercher"
+              placeholder={dictation?.listens ? 'Je t’écoute…' : ASK_CAPI}
+              placeholderTextColor={theme.muted}
+              maxLength={ASSISTANT_QUESTION_MAX}
+              maxFontSizeMultiplier={LARGEST_TEXT}
+              autoCorrect={false}
+              returnKeyType="send"
+              submitBehavior="submit"
+              onSubmitEditing={onAsk}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              style={{
+                height: PILL.height,
+                fontSize: 18,
+                fontFamily: face(400),
+                color: whole ? 'transparent' : theme.foreground,
+              }}
+              {...props}
+            />
+            {whole && <Said words={props.value ?? ''} />}
+          </View>
+          {dictation && <MicKey {...dictation} />}
           <Press
             sink={0.9}
             hitSlop={4}
@@ -98,6 +114,26 @@ export function AskField({
           </Press>
         </FieldPill>
       </View>
+    </View>
+  )
+}
+
+/** What was said, over the field: a tap goes through, to correct it. */
+function Said({ words }: { words: string }) {
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      style={{ position: 'absolute', left: 0, right: 0 }}
+    >
+      <T
+        size={16}
+        numberOfLines={2}
+        ellipsizeMode="head"
+        style={{ lineHeight: 20 }}
+      >
+        {words}
+      </T>
     </View>
   )
 }
