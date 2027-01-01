@@ -90,8 +90,8 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-1-chemins
 
-# « Voir un exemple » (#1913): a gesture under way, two once played
-# (« Revoir » comes then), the last screen, then « Quitter » in the middle
+# « Voir un exemple » (#1913): a gesture under way, the next one which comes
+# by itself, « Suivant » to the last screen, then « Quitter » in the middle
 # of a gesture, which leads back to the three ways.
 - tapOn: 'Voir un exemple'
 - extendedWaitUntil:
@@ -99,22 +99,18 @@ appId: ${APP_ID}
     timeout: 30000
 - takeScreenshot: bienvenue-1-exemple-geste
 - extendedWaitUntil:
-    visible: 'Revoir'
-    timeout: 30000
-- takeScreenshot: bienvenue-1-exemple-releve
-- tapOn: 'Suivant'
-- tapOn: 'Suivant'
-- extendedWaitUntil:
-    visible: 'Parle à ton IA.*'
-    timeout: 30000
-- extendedWaitUntil:
-    visible: 'Revoir'
-    timeout: 30000
-- takeScreenshot: bienvenue-1-exemple-ia
+    visible: 'Pose ta question.*'
+    timeout: 60000
+- takeScreenshot: bienvenue-1-exemple-question
+# The steps go on meanwhile: pressed until the end is there.
 - repeat:
-    times: 5
+    times: 12
+    while:
+      notVisible: 'Mettre mes chiffres'
     commands:
-      - tapOn: 'Suivant'
+      - tapOn:
+          text: 'Suivant'
+          optional: true
 - extendedWaitUntil:
     visible: 'Mettre mes chiffres'
     timeout: 30000

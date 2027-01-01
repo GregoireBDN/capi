@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CATEGORY_ICON_LABELS } from './category-icon-labels'
-import { DEMO_STEPS, demoLasts } from './guided-demo'
+import { DEMO_STEPS, demoBeats, demoLasts } from './guided-demo'
 import { demoAfter, demoOpens, playDemoStep } from './guided-demo-play'
 import type { DemoDevice, DemoTarget } from './guided-demo'
 import type { DemoPlay } from './guided-demo-play'
@@ -11,6 +11,7 @@ import {
   DEMO_ENVELOPE,
   DEMO_LAST_MONTH,
   DEMO_MONTH_END,
+  DEMO_PAST_MONTH,
   DEMO_RESTAURANTS,
   DEMO_SHARED,
   DEMO_SORTED,
@@ -90,8 +91,17 @@ describe('the steps', () => {
 
   it.each(ALL)('« $title » on a $device is short', ({ at, device }) => {
     expect(demoLasts(at, device)).toBeGreaterThan(3500)
-    expect(demoLasts(at, device)).toBeLessThan(12000)
+    expect(demoLasts(at, device)).toBeLessThan(16000)
   })
+
+  it.each(ALL)(
+    '« $title » on a $device leaves its end to be looked at',
+    ({ at, device }) => {
+      const { ms, set } = demoBeats(at, device).at(-1)!
+      expect(ms).toBeGreaterThanOrEqual(1200)
+      expect(set).toEqual({ handless: true })
+    },
+  )
 
   it('says each step in few words', () => {
     for (const { title, line } of DEMO_STEPS) {
@@ -142,7 +152,6 @@ describe('the figures', () => {
     expect(sum(DEMO_SPENDING)).toBe(DEMO_SPENT_CENTS)
     expect(sum(DEMO_MONTH_END.rows)).toBe(DEMO_MONTH_END.cents)
     expect(sum(DEMO_RESTAURANTS.months)).toBe(DEMO_RESTAURANTS.cents)
-    expect(sum(DEMO_WORTH_PARTS)).toBe(DEMO_WORTH[DEMO_LAST_MONTH].cents)
     expect(DEMO_SHARED.partCents * 2).toBe(DEMO_SHARED.cents)
     expect(DEMO_ENVELOPE.monthCents * DEMO_ENVELOPE.months.length).toBe(
       DEMO_ENVELOPE.targetCents,
@@ -152,6 +161,17 @@ describe('the figures', () => {
       cents: limitCents - spentCents,
     }))
     expect(sum(left)).toBe(DEMO_BUDGET_LEFT_CENTS)
+  })
+
+  it('make the worth of each month out of its parts', () => {
+    for (const { cents, partsCents } of DEMO_WORTH) {
+      expect(partsCents).toHaveLength(DEMO_WORTH_PARTS.length)
+      expect(partsCents.reduce((total, part) => total + part)).toBe(cents)
+    }
+    // Back along the curve, every part changes with the whole.
+    const [then, now] = [DEMO_WORTH[DEMO_PAST_MONTH], DEMO_WORTH.at(-1)!]
+    for (const [part, cents] of then.partsCents.entries())
+      expect(cents).not.toBe(now.partsCents[part])
   })
 
   it('are the same from a page to another', () => {
@@ -186,7 +206,7 @@ describe('playDemoStep', () => {
     const over = vi.fn()
     playDemoStep({ step: 1, device: 'phone' }, { play, over })
     vi.advanceTimersByTime(demoLasts(1, 'phone') - 1)
-    expect(play).toHaveBeenCalledTimes(DEMO_STEPS[1].beats('phone').length)
+    expect(play).toHaveBeenCalledTimes(demoBeats(1, 'phone').length)
     expect(over).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
     expect(over).toHaveBeenCalledOnce()

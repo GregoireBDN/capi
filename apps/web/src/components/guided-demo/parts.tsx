@@ -27,9 +27,9 @@ export function Spot({
   return (
     <div
       data-demo={name}
+      data-pressed={(play.down && play.glide?.to === name) || undefined}
       className={cn(
-        'transition-transform duration-150',
-        play.down && play.glide?.to === name && 'scale-[0.97]',
+        'transition-transform duration-150 data-pressed:scale-[0.97]',
         className,
       )}
       {...props}

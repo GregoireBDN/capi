@@ -1,4 +1,4 @@
-import { DEMO_STEPS, FIRST_SCENE } from './guided-demo'
+import { DEMO_STEPS, FIRST_SCENE, demoBeats } from './guided-demo'
 import type { DemoBeat, DemoDevice, DemoScene, DemoTarget } from './guided-demo'
 
 /** How the guided demo (#1913) plays its steps, and what holds its gestures. */
@@ -12,8 +12,6 @@ export interface DemoPlay {
   down: boolean
   /** How many touches so far: each one draws its ring. */
   touches: number
-  /** The gesture is over: « Suivant » calls. */
-  over: boolean
 }
 
 /** A step as it opens, before its first beat. */
@@ -23,7 +21,6 @@ export const demoOpens = (step: number, device: DemoDevice): DemoPlay => ({
   glide: null,
   down: false,
   touches: 0,
-  over: false,
 })
 
 /** The demo once `beat` is played. */
@@ -45,15 +42,15 @@ interface Clock {
 
 /**
  * Plays a step's beats one after the other on `clock` (the window): `play`
- * is given each of them, `over` is called after the last. The function
- * returned stops it, at any moment.
+ * is given each of them, `over` is called after the last, for the next
+ * step. The function returned stops it, at any moment.
  */
 export function playDemoStep(
   { step, device }: { step: number; device: DemoDevice },
   { play, over }: { play: (beat: DemoBeat) => void; over: () => void },
   clock: Clock = globalThis as unknown as Clock,
 ): () => void {
-  const beats = DEMO_STEPS[step].beats(device)
+  const beats = demoBeats(step, device)
   let timer: unknown
   const from = (at: number) => {
     const beat = beats.at(at)
