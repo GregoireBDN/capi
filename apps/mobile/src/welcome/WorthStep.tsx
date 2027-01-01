@@ -1,5 +1,4 @@
 import { formatWholeEuros } from '@capi/shared/money'
-import { moduleOfAccountType } from '@capi/shared/modules'
 import type { WelcomeAccountKind, WelcomeStep } from '@capi/shared/welcome'
 import {
   worthFamily,
@@ -13,7 +12,7 @@ import { useQuery } from '@tanstack/react-query'
 import { View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { ACCOUNT_ICONS } from '#/lib/icons'
-import { accountsQuery, useModules } from '#/lib/queries'
+import { accountsQuery, useAccountTypeClosed, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
@@ -40,14 +39,10 @@ export function WorthStep({
   onName: (account: NamedAccount) => void
 }) {
   const theme = useTheme()
-  const isOn = useModules()
   const held = worthHeld(useQuery(accountsQuery).data ?? [])
   /** One blue: as it is, and gone deep. */
   const colors: Colors = { liquid: theme.primary, invested: theme.primaryDeep }
-  const groups = worthGroups((kind) => {
-    const module = moduleOfAccountType(kind)
-    return module !== undefined && !isOn(module)
-  })
+  const groups = worthGroups(useModules(), useAccountTypeClosed())
   return (
     <>
       {held.length === 0 ? (
@@ -74,12 +69,13 @@ export function WorthStep({
                 <FamilyName color={colors[key]}>{family}</FamilyName>
               )}
               <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>
-                {lines.map(({ kind, label }) => (
+                {lines.map(({ kind, label, soon }) => (
                   <PickRow
                     key={kind}
                     icon={ACCOUNT_ICONS[kind].icon}
                     color={colors[key]}
                     label={label}
+                    soon={soon}
                     onPress={() => onKind(kind)}
                   />
                 ))}

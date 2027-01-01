@@ -59,6 +59,9 @@ const CARDS: Record<PictureName, Drawn> = {
   },
 }
 
+/** The same card while PEA and crypto are closed (`EARLY_MODULES`). */
+const INVESTMENTS_SOON = 'Ton assurance vie. Bientôt : PEA et crypto.'
+
 const hasCard = (id: ModuleId): id is PictureName => id in CARDS
 
 /** Kept without a card once on: an assistant has its own screen after. */
@@ -67,16 +70,23 @@ const UNASKED_ONCE_ON: readonly ModuleId[] = ['investments', 'assistant']
 /**
  * The cards, what Capi found first, then the welcome's order. Placements is
  * not asked of someone who already has one (`invested`), nor the assistant of
- * anyone (« Demande à ton IA », `welcome-assistant.ts`).
+ * anyone (« Demande à ton IA », `welcome-assistant.ts`). What is closed to the
+ * account is said to come.
  */
 export function deckCards(
   summary: WelcomeSummary | undefined,
   invested: boolean,
+  isClosed: (id: ModuleId) => boolean = () => false,
 ): DeckCard[] {
   return offeredNeeds(summary?.suggested ?? []).flatMap((id) => {
     if (!hasCard(id) || (id === 'investments' && invested)) return []
     const card = CARDS[id]
-    const say = id === 'subscriptions' ? foundSay(summary) : null
+    const soon = id === 'investments' && isClosed('pea')
+    const say = soon
+      ? INVESTMENTS_SOON
+      : id === 'subscriptions'
+        ? foundSay(summary)
+        : null
     return [{ id, ...card, say: say ?? card.say }]
   })
 }

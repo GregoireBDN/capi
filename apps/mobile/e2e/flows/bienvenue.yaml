@@ -81,7 +81,8 @@ appId: ${APP_ID}
           optional: true
 
 # 1. The demo opens by itself (#1913): a gesture under way, the next one
-# which comes by itself, « Suivant » to the last screen, then « Passer » in
+# which comes by itself, « Suivant » to the last screen, then « Passer la
+# démo » in
 # the middle of a gesture.
 - extendedWaitUntil:
     visible: 'Donne ton relevé.*'
@@ -108,7 +109,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Donne ton relevé.*'
     timeout: 30000
-- tapOn: 'Passer'
+- tapOn: 'Passer la démo'
 
 # 2. « On garde quoi ? », before any account: one card at a time, then what is kept.
 - extendedWaitUntil:

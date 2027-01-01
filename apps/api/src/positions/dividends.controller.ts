@@ -1,4 +1,7 @@
-import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
+import {
+  RequiresModule,
+  RequiresOneOpen,
+} from '#/database/request-scope/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -39,6 +42,7 @@ const DIVIDEND_PARAM = {
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
 @RequiresModule('investments')
+@RequiresOneOpen('securities')
 @Controller('accounts/:id/dividends')
 export class DividendsController {
   constructor(

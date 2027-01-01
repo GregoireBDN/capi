@@ -19,7 +19,7 @@ import { useState } from 'react'
 import { modulesControllerChoose } from '#/api'
 import { SettingsTile } from '#/components/settings'
 import { forgetModules } from '#/lib/module-guard'
-import { useModuleStates } from '#/lib/modules'
+import { useModuleClosed, useModuleStates } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { toast } from '#/lib/toast'
 import { NeedCards } from './NeedCards'
@@ -81,11 +81,12 @@ function Needs({
   onDone,
 }: NeedsProps & { summary?: WelcomeSummary; invested: boolean }) {
   const loaded = useModuleStates()
+  const isClosed = useModuleClosed()
   const router = useRouter()
   const on = (id: ModuleId) =>
     loaded?.find((state) => state.id === id)?.enabled ?? MODULES[id].defaultOn
   // The same cards to the end: saving reads the modules again.
-  const [cards] = useState(() => deckCards(summary, invested))
+  const [cards] = useState(() => deckCards(summary, invested, isClosed))
   const answers = chosen ? deckChosen(cards, here, on) : here
   /** The card asked; past the last one, the list of them all. */
   const [at, setAt] = useState(() => deckStart(cards, answers))

@@ -109,6 +109,7 @@ function Flow({ email, at }: { email: string; at: Opening }) {
   if (step === 'demo') {
     return (
       <GuidedDemo
+        bar={<WelcomeBar onSkip={left} />}
         onLeave={() => {
           welcomeReached('needs')
           setStep('needs')

@@ -527,7 +527,7 @@ html[data-feedback-shot]::view-transition-new(root) {
   min-height: 0;
   grid-template: 'head' 'words' 'stage' minmax(0, 1fr) 'keys' / minmax(0, 1fr);
   & > :last-child {
-    margin-top: 1rem;
+    margin-top: 0.5rem;
   }
   @media (orientation: landscape) and (height <= 500px) {
     grid-template:

@@ -19,8 +19,8 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon, PencilIcon } from 'lucide-react'
 import type { AccountDto } from '#/api'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { useAccountTypeShown } from '#/lib/modules'
+import { ACCOUNT_TYPE_ICONS, SoonBadge } from '#/components/shared'
+import { useAccountTypeClosed, useModules } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import type { NamedAccount } from './NameStep'
 import { PickRow, PickRows, StepTitle } from './parts'
@@ -50,9 +50,8 @@ export function WorthStep({
   onDone: () => void
 }) {
   const query = useQuery(accountsQuery)
-  const isShown = useAccountTypeShown()
   const held = worthHeld(query.data ?? [])
-  const groups = worthGroups((kind) => !isShown(kind))
+  const groups = worthGroups(useModules(), useAccountTypeClosed())
   return (
     <>
       {query.isPending ? (
@@ -72,22 +71,31 @@ export function WorthStep({
               <FamilyName color={COLORS[key]}>{family}</FamilyName>
             )}
             <PickRows>
-              {lines.map(({ kind, label }) => {
+              {lines.map(({ kind, label, soon }) => {
                 const { icon: Icon } = ACCOUNT_TYPE_ICONS[kind]
                 return (
                   <PickRow
                     key={kind}
                     label={label}
+                    soon={soon}
                     leading={
-                      <IconDisc color={COLORS[key]} tone="tint" size="sm">
+                      <IconDisc
+                        color={soon ? null : COLORS[key]}
+                        tone={soon ? 'muted' : 'tint'}
+                        size="sm"
+                      >
                         <Icon />
                       </IconDisc>
                     }
                     trailing={
-                      <ChevronRightIcon
-                        aria-hidden
-                        className="text-muted-foreground size-4 shrink-0"
-                      />
+                      soon ? (
+                        <SoonBadge />
+                      ) : (
+                        <ChevronRightIcon
+                          aria-hidden
+                          className="text-muted-foreground size-4 shrink-0"
+                        />
+                      )
                     }
                     onSelect={() => onKind(kind)}
                   />

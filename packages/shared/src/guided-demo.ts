@@ -330,12 +330,13 @@ export const DEMO_STEPS: readonly DemoStep[] = [
   },
 ]
 
-/** The keys under the demo and over it; « Quitter » is always there. */
+/**
+ * The two keys under the demo (the owner, 2027-01-01): one passes the demo
+ * alone, where « Passer », in the welcome's bar, leaves all of it.
+ */
 export const DEMO_KEYS = {
-  back: 'Retour',
+  leave: 'Passer la démo',
   next: 'Suivant',
-  again: 'Revoir',
-  leave: 'Passer',
 } as const
 
 /** The last screen: what to do now that one knows. */

@@ -38,7 +38,8 @@ test('invitation, demo, needs, accounts, assistant, dashboard', async ({
   await expect(page.getByText('Donne ton relevé.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Budget' })).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Passer', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Passer' })).toBeVisible()
+  await page.getByRole('button', { name: 'Passer la démo' }).click()
 
   // 2. « On garde quoi ? », before any account: one card at a time; a card
   // comes back with its answer.

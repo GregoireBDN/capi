@@ -1,6 +1,6 @@
 import { DEMO_KEYS, DEMO_STEPS, demoLasts } from '@capi/shared/guided-demo'
 import type { DemoPlay } from '@capi/shared/guided-demo-play'
-import { ArrowRight, RotateCcw, X } from 'lucide-react-native'
+import { ArrowRight } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
 import Animated, {
@@ -17,9 +17,8 @@ import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { useInk } from '#/welcome/ink'
-import { Drifts, KeyPair, Rise } from '#/welcome/Stage'
+import { Bar, Drifts, Rise } from '#/welcome/Stage'
 import { DemoEnd } from './DemoEnd'
-import { PaleKey } from './PaleKey'
 import { Stage } from './Stage'
 import { DEVICE, useDemo } from './use-demo'
 
@@ -29,7 +28,15 @@ import { DEVICE, useDemo } from './use-demo'
  * play one after the other, made by a finger. Words on top, Capi in small
  * under them, the two keys at the foot, all of it on the screen.
  */
-export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
+export function GuidedDemo({
+  onSkip,
+  onLeave,
+}: {
+  /** « Passer », in the bar: out of the welcome. */
+  onSkip: () => void
+  /** The demo passed, or seen: what follows it. */
+  onLeave: () => void
+}) {
   const ink = useInk()
   const insets = useSafeAreaInsets()
   const { turn, play, ended, open, next } = useDemo()
@@ -47,27 +54,20 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
           width: '100%',
           maxWidth: 460,
           paddingHorizontal: 20,
-          paddingTop: insets.top + 10,
+          paddingTop: insets.top + 6,
           paddingBottom: insets.bottom + 10,
         }}
       >
+        <Bar onSkip={onSkip} />
         {ended ? (
           <DemoEnd onMine={onLeave} onAgain={() => open(0)} />
         ) : (
           <>
-            <Progress key={`played-${turn}`} play={play} />
-            <TopKeys onAgain={() => open(play.step)} onLeave={onLeave} />
+            <Progress key={`played-${turn}`} play={play} onOpen={open} />
             <Words key={`said-${play.step}`} step={play.step} />
             <Room play={play} turn={turn} />
-            {/* Nothing before the first gesture: « Passer » is what leaves. */}
-            {play.step > 0 ? (
-              <KeyPair
-                back={<PaleKey label={DEMO_KEYS.back} onPress={back} />}
-                on={<NextKey onPress={next} />}
-              />
-            ) : (
-              <NextKey onPress={next} />
-            )}
+            <LeaveKey onPress={onLeave} />
+            <NextKey onPress={next} />
           </>
         )}
       </View>
@@ -76,28 +76,49 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
   )
 }
 
-/** One part a step: the one being played fills in as it plays. */
-function Progress({ play: { step } }: { play: DemoPlay }) {
+/**
+ * One part a step: the one being played fills in as it plays. A touch plays
+ * its step from the start, the way back to one just seen.
+ */
+function Progress({
+  play: { step },
+  onOpen,
+}: {
+  play: DemoPlay
+  onOpen: (step: number) => void
+}) {
   const ink = useInk()
   return (
-    <View
-      accessible
-      accessibilityLabel={`Étape ${step + 1} sur ${DEMO_STEPS.length}`}
-      style={{ flexDirection: 'row', gap: 6 }}
-    >
+    <View style={{ flexDirection: 'row', marginHorizontal: -3, marginTop: -6 }}>
       {DEMO_STEPS.map(({ title }, at) => (
-        <View
+        <Press
           key={title}
+          accessibilityLabel={title}
+          accessibilityState={{ selected: at === step }}
+          onPress={() => {
+            haptic.key()
+            onOpen(at)
+          }}
           style={{
             flex: 1,
-            height: 4,
-            borderRadius: 2,
-            overflow: 'hidden',
-            backgroundColor: ink.track,
+            height: 44,
+            justifyContent: 'center',
+            paddingHorizontal: 3,
           }}
         >
-          {at <= step && <Filled ms={at < step ? 0 : demoLasts(at, DEVICE)} />}
-        </View>
+          <View
+            style={{
+              height: 4,
+              borderRadius: 2,
+              overflow: 'hidden',
+              backgroundColor: ink.track,
+            }}
+          >
+            {at <= step && (
+              <Filled ms={at < step ? 0 : demoLasts(at, DEVICE)} />
+            )}
+          </View>
+        </Press>
       ))}
     </View>
   )
@@ -115,66 +136,6 @@ function Filled({ ms }: { ms: number }) {
     <Animated.View
       style={[{ height: '100%', backgroundColor: ink.text }, width]}
     />
-  )
-}
-
-/** « Revoir », the gesture from its start, and « Passer ». */
-function TopKeys({
-  onAgain,
-  onLeave,
-}: {
-  onAgain: () => void
-  onLeave: () => void
-}) {
-  const ink = useInk()
-  const key = {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  } as const
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginTop: 10,
-        marginBottom: 8,
-      }}
-    >
-      <Press
-        accessibilityLabel={DEMO_KEYS.again}
-        onPress={() => {
-          haptic.key()
-          onAgain()
-        }}
-        style={{ ...key, paddingRight: 12 }}
-      >
-        <RotateCcw size={18} color={ink.soft} />
-        <T size={17} weight={500} color={ink.soft}>
-          {DEMO_KEYS.again}
-        </T>
-      </Press>
-      <Press
-        accessibilityLabel={DEMO_KEYS.leave}
-        onPress={() => {
-          haptic.key()
-          onLeave()
-        }}
-        style={{
-          ...key,
-          borderRadius: 22,
-          paddingLeft: 12,
-          paddingRight: 16,
-          backgroundColor: ink.veil,
-        }}
-      >
-        <X size={18} color={ink.text} />
-        <T size={17} weight={600} color={ink.text}>
-          {DEMO_KEYS.leave}
-        </T>
-      </Press>
-    </View>
   )
 }
 
@@ -232,11 +193,35 @@ function Room({ play, turn }: { play: DemoPlay; turn: number }) {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 16,
+        marginBottom: 8,
       }}
     >
       {room && <Stage play={play} turn={turn} room={room} />}
     </View>
+  )
+}
+
+/** « Passer la démo », words alone over the key (the owner, 2027-01-01). */
+function LeaveKey({ onPress }: { onPress: () => void }) {
+  const ink = useInk()
+  return (
+    <Press
+      onPress={() => {
+        haptic.key()
+        onPress()
+      }}
+      style={{
+        minHeight: 44,
+        alignSelf: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 16,
+        marginBottom: 4,
+      }}
+    >
+      <T size={17} weight={500} color={ink.soft}>
+        {DEMO_KEYS.leave}
+      </T>
+    </Press>
   )
 }
 

@@ -3,13 +3,21 @@ import type { DemoDevice } from '@capi/shared/guided-demo'
 import type { DemoPlay } from '@capi/shared/guided-demo-play'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { ArrowRightIcon, RotateCcwIcon, XIcon } from 'lucide-react'
+import { ArrowRightIcon } from 'lucide-react'
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { iris, irisFrom } from '#/lib/iris'
 import { DemoEnd } from './DemoEnd'
 import { Stage } from './Stage'
 import { useDemo } from './use-demo'
 import { useDevice } from './use-device'
+
+interface DemoProps {
+  /** The welcome's bar, the same as over its other screens. */
+  bar: ReactNode
+  /** The demo passed, or seen: what follows it. */
+  onLeave: () => void
+}
 
 /**
  * The demo the welcome opens on, guided (#1913, the owner's « Petit téléphone sur
@@ -18,7 +26,7 @@ import { useDevice } from './use-device'
  * Capi in small under them, the two keys at the foot, all of it in the
  * window.
  */
-export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
+export function GuidedDemo(props: DemoProps) {
   const device = useDevice()
   return (
     <div
@@ -27,7 +35,7 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
     >
       <div aria-hidden className="welcome-backdrop" data-blue="" />
       {/* Another device (a window made wider) starts the step again. */}
-      {device && <Demo key={device} device={device} onLeave={onLeave} />}
+      {device && <Demo key={device} device={device} {...props} />}
     </div>
   )
 }
@@ -48,11 +56,9 @@ function useKeys(onBack: () => void, onNext: () => void, onLeave: () => void) {
 
 function Demo({
   device,
+  bar,
   onLeave: leave,
-}: {
-  device: DemoDevice
-  onLeave: () => void
-}) {
+}: DemoProps & { device: DemoDevice }) {
   const { turn, play, ended, open, next } = useDemo(device)
   const back = () => {
     if (ended) iris(() => open(play.step))
@@ -61,46 +67,33 @@ function Demo({
   useKeys(back, next, leave)
   if (ended) {
     return (
-      <div className="welcome-blue min-h-0 flex-1 pt-3">
-        <DemoEnd onMine={leave} onAgain={() => iris(() => open(0))} />
+      <div className="welcome-blue flex min-h-0 flex-1 flex-col">
+        {bar}
+        <div className="min-h-0 flex-1">
+          <DemoEnd onMine={leave} onAgain={() => iris(() => open(0))} />
+        </div>
       </div>
     )
   }
   return (
     <div className="demo-room" data-device={device}>
       <div className="welcome-blue [grid-area:head]">
-        <Progress key={turn} play={play} device={device} />
-        <div className="flex min-h-11 items-center justify-between">
-          <Button
-            variant="secondary"
-            ghost
-            iconStart={<RotateCcwIcon aria-hidden />}
-            className="-ml-2.5"
-            onClick={() => open(play.step)}
-          >
-            {DEMO_KEYS.again}
-          </Button>
-          <Button
-            variant="secondary"
-            iconStart={<XIcon aria-hidden />}
-            className="rounded-full"
-            onClick={leave}
-          >
-            {DEMO_KEYS.leave}
-          </Button>
-        </div>
+        {bar}
+        <Progress key={turn} play={play} device={device} onOpen={open} />
       </div>
       <Words step={play.step} device={device} />
       <div className="grid min-h-0 [container-type:size] place-items-center [grid-area:stage]">
         <Stage device={device} play={play} turn={turn} />
       </div>
-      <div className="welcome-blue mx-auto grid w-full max-w-[400px] auto-cols-fr grid-flow-col gap-2.5 [grid-area:keys]">
-        {/* Nothing before the first gesture: « Passer » is what leaves. */}
-        {play.step > 0 && (
-          <Button variant="secondary" size="lg" onClick={back}>
-            {DEMO_KEYS.back}
-          </Button>
-        )}
+      <div className="welcome-blue mx-auto grid w-full max-w-[400px] gap-1 [grid-area:keys]">
+        <Button
+          variant="secondary"
+          ghost
+          className="justify-self-center"
+          onClick={leave}
+        >
+          {DEMO_KEYS.leave}
+        </Button>
         <Button
           size="lg"
           iconEnd={<ArrowRightIcon aria-hidden />}
@@ -113,29 +106,42 @@ function Demo({
   )
 }
 
-/** One part a step: the one being played fills in as it plays. */
-function Progress({ play, device }: { play: DemoPlay; device: DemoDevice }) {
+/**
+ * One part a step: the one being played fills in as it plays. A touch plays
+ * its step from the start, the way back to one just seen.
+ */
+function Progress({
+  play,
+  device,
+  onOpen,
+}: {
+  play: DemoPlay
+  device: DemoDevice
+  onOpen: (step: number) => void
+}) {
   return (
-    <div
-      role="img"
-      aria-label={`Étape ${play.step + 1} sur ${DEMO_STEPS.length}`}
-      className="flex gap-1.5 pt-3 pb-1"
-    >
+    <div className="-mx-[3px] -mt-1.5 flex">
       {DEMO_STEPS.map(({ title }, at) => (
-        <span
+        <button
           key={title}
-          className="h-1 flex-1 overflow-hidden rounded-full bg-current/30"
+          type="button"
+          aria-label={title}
+          aria-current={at === play.step ? 'step' : undefined}
+          className="focus-visible:ring-ring/50 flex h-[44px] min-w-0 flex-1 items-center rounded-lg px-[3px] outline-none focus-visible:ring-[3px]"
+          onClick={() => onOpen(at)}
         >
-          {at <= play.step && (
-            <span
-              className={cn(
-                'block h-full rounded-full bg-current',
-                at === play.step && 'demo-fills',
-              )}
-              style={{ animationDuration: `${demoLasts(at, device)}ms` }}
-            />
-          )}
-        </span>
+          <span className="h-1 w-full overflow-hidden rounded-full bg-current/30">
+            {at <= play.step && (
+              <span
+                className={cn(
+                  'block h-full rounded-full bg-current',
+                  at === play.step && 'demo-fills',
+                )}
+                style={{ animationDuration: `${demoLasts(at, device)}ms` }}
+              />
+            )}
+          </span>
+        </button>
       ))}
     </div>
   )

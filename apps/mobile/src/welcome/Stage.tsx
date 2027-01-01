@@ -229,60 +229,7 @@ export function Screen({
             paddingBottom: foot ? 12 : insets.bottom + 10,
           }}
         >
-          <View
-            style={{
-              minHeight: 48,
-              flexDirection: 'row',
-              alignItems: 'center',
-              // Alone in the bar (an admin's message), the name is centred.
-              justifyContent: onBack || onSkip ? 'space-between' : 'center',
-            }}
-          >
-            {onBack && (
-              <Press
-                accessibilityLabel="Retour"
-                onPress={() => {
-                  haptic.key()
-                  onBack()
-                }}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: ink.veil,
-                }}
-              >
-                <ChevronLeft size={24} color={ink.text} />
-              </Press>
-            )}
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel="Capi"
-            >
-              <Name height={26} color={ink.blue ? ink.text : undefined} />
-            </View>
-            {onBack && <View style={{ width: 44 }} />}
-            {onSkip && (
-              <Press
-                onPress={() => {
-                  haptic.key()
-                  onSkip()
-                }}
-                style={{
-                  minHeight: 44,
-                  paddingLeft: 12,
-                  justifyContent: 'center',
-                }}
-              >
-                <T size={17} weight={500} color={ink.soft}>
-                  Passer
-                </T>
-              </Press>
-            )}
-          </View>
+          <Bar onSkip={onSkip} onBack={onBack} />
           <View
             style={{ flex: 1, gap: full ? 12 : 16, paddingTop: full ? 8 : 28 }}
           >
@@ -307,6 +254,69 @@ export function Screen({
           </View>
         )}
       </KeyboardAvoidingView>
+    </View>
+  )
+}
+
+/** The welcome's own bar: Capi's name, and « Passer », which leaves it. */
+export function Bar({
+  onSkip,
+  onBack,
+}: {
+  onSkip?: () => void
+  onBack?: () => void
+}) {
+  const ink = useInk()
+  return (
+    <View
+      style={{
+        minHeight: 48,
+        flexDirection: 'row',
+        alignItems: 'center',
+        // Alone in the bar (an admin's message), the name is centred.
+        justifyContent: onBack || onSkip ? 'space-between' : 'center',
+      }}
+    >
+      {onBack && (
+        <Press
+          accessibilityLabel="Retour"
+          onPress={() => {
+            haptic.key()
+            onBack()
+          }}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: ink.veil,
+          }}
+        >
+          <ChevronLeft size={24} color={ink.text} />
+        </Press>
+      )}
+      <View accessible accessibilityRole="image" accessibilityLabel="Capi">
+        <Name height={26} color={ink.blue ? ink.text : undefined} />
+      </View>
+      {onBack && <View style={{ width: 44 }} />}
+      {onSkip && (
+        <Press
+          onPress={() => {
+            haptic.key()
+            onSkip()
+          }}
+          style={{
+            minHeight: 44,
+            paddingLeft: 12,
+            justifyContent: 'center',
+          }}
+        >
+          <T size={17} weight={500} color={ink.soft}>
+            Passer
+          </T>
+        </Press>
+      )}
     </View>
   )
 }

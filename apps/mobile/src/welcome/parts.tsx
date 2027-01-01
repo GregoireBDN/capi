@@ -24,6 +24,7 @@ import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { SettingTile } from '#/ui/SettingTile'
 import { Press } from '#/ui/Press'
+import { SoonTag } from '#/ui/SoonTag'
 import { T } from '#/ui/T'
 import { useInk } from './ink'
 
@@ -334,45 +335,53 @@ export function Ring({ share }: { share: number }) {
   )
 }
 
-/** What ends a row: what it holds, then what touching it does. */
-function RowEnd({
-  on,
+/** The end of a `PickRow`: « Bientôt », what it holds, a pencil, an arrow or a tick. */
+function PickEnd({
   amount,
+  on,
+  soon,
   renames,
 }: {
-  on: boolean | undefined
-  amount: string | undefined
+  amount?: string
+  on?: boolean
+  soon: boolean
   renames: boolean
 }) {
   const theme = useTheme()
+  if (soon) return <SoonTag />
+  if (renames)
+    return (
+      <>
+        {amount !== undefined && (
+          <T weight={600} tabular>
+            {amount}
+          </T>
+        )}
+        <Pencil size={17} color={theme.muted} />
+      </>
+    )
+  if (amount !== undefined)
+    return (
+      <T weight={600} tabular>
+        {amount}
+      </T>
+    )
+  if (on === undefined) return <ChevronRight size={18} color={theme.muted} />
   return (
-    <>
-      {amount !== undefined && (
-        <T weight={600} tabular>
-          {amount}
-        </T>
-      )}
-      {renames && <Pencil size={17} color={theme.muted} />}
-      {on === undefined && !renames && amount === undefined && (
-        <ChevronRight size={18} color={theme.muted} />
-      )}
-      {on !== undefined && (
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: 13,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: on ? theme.primary : 'transparent',
-            borderWidth: on ? 0 : 2,
-            borderColor: theme.track,
-          }}
-        >
-          {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
-        </View>
-      )}
-    </>
+    <View
+      style={{
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: on ? theme.primary : 'transparent',
+        borderWidth: on ? 0 : 2,
+        borderColor: theme.track,
+      }}
+    >
+      {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
+    </View>
   )
 }
 
@@ -392,6 +401,7 @@ export function PickRow({
   added = false,
   renames = false,
   amount,
+  soon = false,
   onPress,
 }: {
   icon?: LucideIcon
@@ -410,17 +420,22 @@ export function PickRow({
   renames?: boolean
   /** What it holds, in the arrow's place. */
   amount?: string
+  /** Not open yet: greyed, it cannot be touched. */
+  soon?: boolean
   onPress: () => void
 }) {
   const theme = useTheme()
-  const off = on === false
+  const off = on === false || soon
   return (
     <Press
       sink={0.98}
+      disabled={soon}
       accessibilityRole={on === undefined ? 'button' : 'checkbox'}
-      accessibilityLabel={amount ? `${label}, ${amount}` : label}
+      accessibilityLabel={
+        soon ? `${label}, bientôt` : amount ? `${label}, ${amount}` : label
+      }
       accessibilityHint={renames ? 'Renommer' : undefined}
-      accessibilityState={on === undefined ? undefined : { checked: on }}
+      accessibilityState={{ checked: on, disabled: soon }}
       onPress={() => {
         haptic.choice()
         onPress()
@@ -443,7 +458,7 @@ export function PickRow({
         ) : (
           <Disc
             icon={icon}
-            color={color ?? theme.primary}
+            color={soon ? theme.muted : (color ?? theme.primary)}
             solid={added}
             size={32}
           />
@@ -456,7 +471,7 @@ export function PickRow({
       >
         {label}
       </T>
-      <RowEnd on={on} amount={amount} renames={renames} />
+      <PickEnd amount={amount} on={on} soon={soon} renames={renames} />
     </Press>
   )
 }

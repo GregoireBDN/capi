@@ -124,6 +124,10 @@ export default function Welcome() {
     setShown({ turn: turn + 1, step: next })
   }
   const leave = () => router.back()
+  const skip = () => {
+    tellLeft()
+    leave()
+  }
   const statements = useStatements({
     another,
     told,
@@ -148,6 +152,7 @@ export default function Welcome() {
     <BlueContext value={blue}>
       {step === 'demo' ? (
         <GuidedDemo
+          onSkip={skip}
           onLeave={() => {
             welcomeReached('needs')
             go('needs')
@@ -158,10 +163,7 @@ export default function Welcome() {
           step={welcomeDot(step)}
           full={FULL.has(step)}
           foot={step === 'worth' && <WorthKeys onGo={go} />}
-          onSkip={() => {
-            tellLeft()
-            leave()
-          }}
+          onSkip={skip}
         >
           {step === 'needs' && (
             <NeedsStep

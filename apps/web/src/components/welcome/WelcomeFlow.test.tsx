@@ -11,8 +11,11 @@ import { WelcomeFlow } from './WelcomeFlow'
 
 // The demo plays by itself: its gestures have their own test.
 vi.mock('#/components/guided-demo', () => ({
-  GuidedDemo: ({ onLeave }: { onLeave: () => void }) => (
-    <button onClick={onLeave}>Passer la démo</button>
+  GuidedDemo: (props: { bar: ReactNode; onLeave: () => void }) => (
+    <>
+      {props.bar}
+      <button onClick={props.onLeave}>Passer la démo</button>
+    </>
   ),
 }))
 

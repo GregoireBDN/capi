@@ -48,9 +48,35 @@ describe('« Tu as »', () => {
   })
 
   it('offers only what was kept: no family without Placements', () => {
-    const spent = ['savings', 'checking', 'meal_voucher']
-    const groups = worthGroups((kind) => !spent.includes(kind))
+    const groups = worthGroups(() => false)
     expect(groups.map(({ key }) => key)).toEqual(['liquid'])
+  })
+
+  it('puts the kinds closed to the account last, to come', () => {
+    const closed = ['brokerage', 'securities', 'crypto']
+    const isClosed = (kind: string) => closed.includes(kind)
+    // Their own modules are never on: they follow Placements.
+    const own = ['pea', 'securities', 'crypto']
+    const [, invested] = worthGroups((id) => !own.includes(id), isClosed)
+    expect(invested.lines.map(({ kind, soon }) => soon || kind)).toEqual([
+      'employee_savings',
+      'life_insurance',
+      true,
+      true,
+      true,
+    ])
+    expect(
+      worthGroups(
+        (id) =>
+          ![
+            ...own,
+            'investments',
+            'life-insurance',
+            'employee-savings',
+          ].includes(id),
+        isClosed,
+      ),
+    ).toHaveLength(1)
   })
 
   it('knows when something is already invested', () => {

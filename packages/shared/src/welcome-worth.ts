@@ -7,6 +7,9 @@
  */
 
 import type { AccountKind } from './dashboard'
+import { moduleOfAccountType } from './modules'
+import type { ModuleId } from './modules'
+import { soonLast } from './module-settings'
 import { WELCOME_ACCOUNT_KINDS, WELCOME_KIND_NAMES } from './welcome'
 import type { WelcomeAccountKind } from './welcome'
 
@@ -89,18 +92,31 @@ export const worthFamily = (type: AccountKind): WorthFamily => FAMILY[type]
 export interface WorthLine {
   kind: WelcomeAccountKind
   label: string
+  /** Closed to the account: it cannot be added yet. */
+  soon: boolean
 }
 
 /**
  * The kinds one a line, under their family's name, in the bar's order. The
  * needs are chosen before (the owner, 2027-01-01): a kind of a module left
- * aside (`isHidden`) is not offered, and a family without a line has no name.
+ * aside (`isOn`) is not offered, and a family without a line has no name.
+ * The kinds closed to the account (`isAccountTypeClosed`), whose own module
+ * is never on, follow « Placements »: last, « Bientôt ».
  */
 export function worthGroups(
-  isHidden: (kind: WelcomeAccountKind) => boolean = () => false,
+  isOn: (id: ModuleId) => boolean = () => true,
+  isClosed: (kind: WelcomeAccountKind) => boolean = () => false,
 ): { key: WorthFamily; label: string; lines: WorthLine[] }[] {
-  const lines = WELCOME_ACCOUNT_KINDS.filter((kind) => !isHidden(kind)).map(
-    (kind) => ({ kind, label: WELCOME_KIND_NAMES[kind] }),
+  const isKept = (kind: WelcomeAccountKind) => {
+    const module = isClosed(kind) ? 'investments' : moduleOfAccountType(kind)
+    return module === undefined || isOn(module)
+  }
+  const lines = soonLast(
+    WELCOME_ACCOUNT_KINDS.filter(isKept).map((kind) => ({
+      kind,
+      label: WELCOME_KIND_NAMES[kind],
+      soon: isClosed(kind),
+    })),
   )
   return FAMILY_NAMES.map(([key, label]) => ({
     key,

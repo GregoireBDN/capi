@@ -15,9 +15,19 @@ const summary: WelcomeSummary = {
   savedCents: 23_000,
   suggested: ['envelopes', 'subscriptions'],
 }
+
 const off = () => false
 
 describe('« On garde quoi ? », one card at a time', () => {
+  it('says what is to come in Placements while it is closed', () => {
+    const say = (isClosed: () => boolean) =>
+      deckCards(undefined, false, isClosed).find(
+        ({ id }) => id === 'investments',
+      )?.say
+    expect(say(() => true)).toBe('Ton assurance vie. Bientôt : PEA et crypto.')
+    expect(say(() => false)).toMatch(/^PEA/)
+  })
+
   it('asks each module the welcome offers, but the assistant', () => {
     const ids = deckCards(undefined, false).map((card) => card.id)
     expect([...ids].sort()).toEqual(

@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { GuidedDemo } from '#/components/guided-demo'
+import { WelcomeBar } from '#/components/welcome'
 import { iris } from '#/lib/iris'
 import { ROUTES } from '#/lib/routes'
 
@@ -13,6 +14,7 @@ function DemoPage() {
   const navigate = useNavigate()
   return (
     <GuidedDemo
+      bar={<WelcomeBar />}
       onLeave={() =>
         iris(() => navigate({ to: ROUTES.welcome, replace: true }))
       }

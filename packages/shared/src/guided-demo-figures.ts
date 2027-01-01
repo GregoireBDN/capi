@@ -160,7 +160,7 @@ export const DEMO_DEBT_CENTS = 1200
 /** What everything one has is made of. */
 export const DEMO_WORTH_PARTS = [
   { label: 'Livret', tone: 'chart1' },
-  { label: 'PEA', tone: 'chart7' },
+  { label: 'Assurance vie', tone: 'chart7' },
   { label: 'Compte', tone: 'primaryDeep' },
 ] as const
 

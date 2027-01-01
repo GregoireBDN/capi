@@ -25,6 +25,7 @@ import {
   modulesQuery,
   queryClient,
   refreshAll,
+  useModuleClosed,
 } from '#/lib/queries'
 import { Card } from '#/ui/Card'
 import { welcomeSummaryQuery } from './flow'
@@ -90,8 +91,9 @@ function Needs({
   invested: boolean
   on: (id: ModuleId) => boolean
 }) {
+  const isClosed = useModuleClosed()
   // The same cards to the end: saving reads the modules again.
-  const [cards] = useState(() => deckCards(summary, invested))
+  const [cards] = useState(() => deckCards(summary, invested, isClosed))
   const answers = chosen ? deckChosen(cards, here, on) : here
   /** The card asked; past the last one, the list of them all. */
   const [at, setAt] = useState(() => deckStart(cards, answers))
