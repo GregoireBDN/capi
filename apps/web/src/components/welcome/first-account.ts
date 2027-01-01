@@ -83,6 +83,21 @@ export async function anotherAccount(
   return created
 }
 
+/**
+ * An account filled by what it holds, empty for now (#1955): no value is
+ * typed, it follows its titles. Its module is switched on first.
+ */
+export async function emptyAccount(
+  queryClient: QueryClient,
+  kind: WelcomeAccountKind,
+) {
+  await moduleOnFor(kind)
+  return makeAccount(queryClient, {
+    name: await nextNameOf(queryClient, kind),
+    type: kind,
+  })
+}
+
 /** A coin the user holds and how much, as an exact decimal string. */
 export interface HeldCoin {
   id: string

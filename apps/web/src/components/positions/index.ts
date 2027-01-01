@@ -6,3 +6,11 @@ export { RemoveStatementDialog, useStatementNotes } from './Statements'
 export { PeaFacts } from './PeaFacts'
 export { PositionSheets } from './PositionSheets'
 export { usePositions } from './queries'
+export { TitleBadge } from './TitleBadge'
+export {
+  afterPositionsChanged,
+  positionsQuery,
+  removeLine,
+  upsertLine,
+} from './queries'
+export { useSecuritySearch } from './use-security-search'
