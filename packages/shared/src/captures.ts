@@ -1,3 +1,5 @@
+import { formatShortDay } from './period'
+
 /** Where a captured line came from. */
 export type CaptureSource =
   | 'apple_pay'
@@ -22,6 +24,36 @@ export const SOURCE_LABELS: Record<CaptureSource, string> = {
   photo: 'Photo',
   claude: 'Claude',
   offline: 'Hors ligne',
+}
+
+/** Why a payment was maybe declined (#1865). */
+export type DeclinedDoubt = 'paid_again' | 'not_at_bank'
+
+const DOUBT_WORDS: Record<DeclinedDoubt, string> = {
+  paid_again: 'Repayé juste après',
+  not_at_bank: 'Absent du relevé',
+}
+
+/** « 4 oct. · Repayé juste après »: under a payment maybe declined. */
+export const doubtWords = (
+  line: { day: string; doubt: DeclinedDoubt },
+  year: string,
+): string => `${formatShortDay(line.day, year)} · ${DOUBT_WORDS[line.doubt]}`
+
+/**
+ * The lines of « À confirmer » (#1865): those maybe declined, asked about
+ * first, and those to file. One kept comes back among these when it has no
+ * place yet.
+ */
+export function splitCaptures<TLine extends { doubt: DeclinedDoubt | null }>(
+  lines: readonly TLine[],
+) {
+  type Doubted = TLine & { doubt: DeclinedDoubt }
+  const isDoubted = (line: TLine): line is Doubted => line.doubt !== null
+  return {
+    doubted: lines.filter(isDoubted),
+    toFile: lines.filter((line) => !isDoubted(line)),
+  }
 }
 
 /** Money back (a leading `-` when captured), never a spending. */

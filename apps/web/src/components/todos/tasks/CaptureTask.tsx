@@ -6,6 +6,7 @@ import {
   isMoneyIn,
 } from '@capi/shared/captures'
 import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { itemNow } from '@capi/shared/todo-run'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -19,7 +20,7 @@ import {
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { useTaskPlace } from '../task-place'
-import { TaskCard, TaskWaiting } from '../TaskCard'
+import { TaskCard, TaskKey, TaskWaiting } from '../TaskCard'
 import { CategoryTiles } from './CategoryTiles'
 import { LinkTask } from './LinkTask'
 
@@ -29,9 +30,49 @@ export function CaptureTask() {
   const inbox = useQuery(captureInboxQuery)
   const lines = inbox.data ?? []
   const line = itemNow(run, lines)
+  if (line?.doubt)
+    return <DeclinedCard key={line.id} line={line} lines={lines} />
   if (line) return <CaptureCard key={line.id} line={line} lines={lines} />
   if (inbox.isFetching) return <TaskWaiting />
   return <LinkTask label="Ouvrir" link={{ to: ROUTES.toConfirm }} />
+}
+
+/** One maybe declined (#1865): kept or deleted, before it is filed. */
+function DeclinedCard({
+  line,
+  lines,
+}: {
+  line: CaptureInboxLineDto
+  lines: readonly CaptureInboxLineDto[]
+}) {
+  const { keep, remove, busy } = useCaptureFiling(() => {})
+  return (
+    <TaskCard
+      name={line.merchant}
+      sub={`Peut-être refusé · ${formatShortDay(line.day, currentDay().slice(0, 4))}`}
+      figure={foreignAmount(line) ?? formatCents(Math.abs(line.amountCents))}
+      count={lines.length}
+      items={lines}
+    >
+      <div className="flex w-full gap-2.5">
+        <TaskKey
+          disabled={busy}
+          loading={keep.isPending}
+          onClick={() => keep.mutate(line)}
+        >
+          Garder
+        </TaskKey>
+        <TaskKey
+          pale
+          disabled={busy}
+          loading={remove.isPending}
+          onClick={() => remove.mutate(line)}
+        >
+          Supprimer
+        </TaskKey>
+      </div>
+    </TaskCard>
+  )
 }
 
 function CaptureCard({
@@ -45,8 +86,7 @@ function CaptureCard({
   const [accountId, setAccountId] = useState(line.accountId)
   const categories = useQuery(categoriesQuery).data ?? []
   const accounts = cardAccounts(useQuery(accountsQuery).data ?? [])
-  const { file, remove } = useCaptureFiling(() => setOpened(false))
-  const busy = file.isPending || remove.isPending
+  const { file, remove, busy } = useCaptureFiling(() => setOpened(false))
   // A card seen for the first time: which account it pays from (#1018).
   const newCard = line.newCard ? line.card : null
   return (

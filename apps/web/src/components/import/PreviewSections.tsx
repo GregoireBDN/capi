@@ -4,6 +4,7 @@ import type { LineTag } from '@capi/shared/statement-line'
 import { groupByDay } from '@capi/shared/transaction-changes'
 import { formatShortDay } from '@capi/shared/statements'
 import { formatForeign, effectiveCategoryId } from '@capi/shared/import-preview'
+import { notInStatement } from '@capi/shared/statement-preview'
 import { Amount, CategoryIcon, IconDisc, ItemRow } from '@capi/ui'
 import {
   ArrowLeftRightIcon,
@@ -123,11 +124,11 @@ export function NewOperations({
 
 /**
  * « Pas dans le relevé »: payments noted by hand the file should have
- * replaced and did not, left to review; a phone capture was maybe declined
- * or cancelled (#1019).
+ * replaced and did not, left to review. Those captured on the phone, maybe
+ * declined, are asked about in « À décider » (#1865).
  */
 export function MissingPayments({ preview }: { preview: ImportPreviewDto }) {
-  const missing = preview.unmatchedManual
+  const missing = notInStatement(preview)
   const year = preview.rows[0]?.bookingDate.slice(0, 4)
   return (
     <ul className="space-y-2">
@@ -141,11 +142,7 @@ export function MissingPayments({ preview }: { preview: ImportPreviewDto }) {
               </IconDisc>
             }
             title={expense.rawLabel}
-            subtitle={
-              expense.captured
-                ? `${formatShortDay(expense.bookingDate, year)} · Refusé ?`
-                : formatShortDay(expense.bookingDate, year)
-            }
+            subtitle={formatShortDay(expense.bookingDate, year)}
             amount={
               expense.foreign ? (
                 <span className="font-semibold whitespace-nowrap tabular-nums">

@@ -1,21 +1,24 @@
 import type { PreviewChoices } from '@capi/shared/import-preview'
-import { effectiveCategoryId } from '@capi/shared/import-preview'
+import { effectiveCategoryId, formatForeign } from '@capi/shared/import-preview'
 import { guessWords } from '@capi/shared/statement-line'
 import {
   CHARGE_ANSWERS,
+  DECLINED_ANSWERS,
   DUPLICATE_ANSWERS,
   duplicateWords,
   GUESS_ANSWERS,
+  maybeDeclinedWords,
   missingChargeWords,
 } from '@capi/shared/statement-preview'
 import type { Answer, Decision } from '@capi/shared/statement-preview'
-import { Amount, CategoryIcon, IconDisc, cn } from '@capi/ui'
+import { CategoryIcon, IconDisc, cn } from '@capi/ui'
 import {
   CalendarCheckIcon,
   CalendarClockIcon,
   CheckIcon,
   CopyCheckIcon,
   HandshakeIcon,
+  SmartphoneNfcIcon,
   Undo2Icon,
 } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -25,8 +28,14 @@ import type {
   ImportPreviewRowDto,
   ManualExpenseMatchDto,
 } from '#/api'
-import { ActionPill, SectionTitle } from '#/components/shared'
-import { CardsBehind, PILE_FOOT } from './CardsBehind'
+import {
+  ActionPill,
+  AnswerKeys,
+  PILE_LINE,
+  PileCard,
+  PileWords,
+  SectionTitle,
+} from '#/components/shared'
 import { DuplicateSheet } from './DuplicateSheet'
 
 export type StatementDecision = Decision<
@@ -49,6 +58,18 @@ function cardOf(
       categoryId: charge.categoryId,
       fallback: <CalendarCheckIcon />,
       answers: CHARGE_ANSWERS,
+    }
+  }
+  if (decision.kind === 'declined') {
+    const { payment } = decision
+    return {
+      name: payment.rawLabel,
+      words: maybeDeclinedWords(payment.bookingDate, periodEnd),
+      cents: payment.amountCents,
+      foreign: payment.foreign && `−${formatForeign(payment.foreign)}`,
+      categoryId: payment.categoryId,
+      fallback: <SmartphoneNfcIcon />,
+      answers: DECLINED_ANSWERS,
     }
   }
   if (decision.kind === 'guess') {
@@ -79,8 +100,8 @@ function cardOf(
  * of a statement as a pile, answered card by card; ↶ takes the last answer
  * back. A maybe-same operation is compared in full by a tap on its card; what
  * Capi thinks a new one is (#1833) is said otherwise by « Autre », its panel.
- * Unanswered, nothing is added twice, an expected charge stays and a guess is
- * dropped.
+ * Unanswered, nothing is added twice, an expected charge stays, a payment maybe declined
+ * (#1865) is asked about in « À confirmer » and a guess is dropped.
  */
 export function DecisionPile({
   waiting,
@@ -128,24 +149,21 @@ export function DecisionPile({
         }
       />
       {card ? (
-        <div className="relative" style={{ paddingBottom: PILE_FOOT }}>
-          <CardsBehind count={waiting.length - 1} />
-          <div className="card-surface relative rounded-[1.25rem] p-4 max-[350px]:p-3">
-            <Question
-              key={top.key}
-              decision={top}
-              card={card}
-              category={categories.find(({ id: of }) => of === card.categoryId)}
-              fromBank={detail.source === 'bank_connection'}
-              onAnswer={(answer) => onAnswer(top, answer)}
-            />
-            <Answers
-              name={card.name}
-              answers={card.answers}
-              onAnswer={(answer) => onAnswer(top, answer)}
-            />
-          </div>
-        </div>
+        <PileCard count={waiting.length}>
+          <Question
+            key={top.key}
+            decision={top}
+            card={card}
+            category={categories.find(({ id: of }) => of === card.categoryId)}
+            fromBank={detail.source === 'bank_connection'}
+            onAnswer={(answer) => onAnswer(top, answer)}
+          />
+          <AnswerKeys
+            name={card.name}
+            answers={card.answers}
+            onAnswer={(answer) => onAnswer(top, answer)}
+          />
+        </PileCard>
       ) : (
         <p
           role="status"
@@ -189,22 +207,16 @@ function Question({
           {card.fallback}
         </IconDisc>
       )}
-      <span className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate font-semibold">{card.name}</span>
-        <span className="text-muted-foreground line-clamp-2 text-xs max-[350px]:text-[14px]">
-          {card.words}
-        </span>
-      </span>
-      <Amount
+      <PileWords
+        name={card.name}
+        words={card.words}
         cents={card.cents}
-        sign={card.cents > 0 ? 'always' : 'none'}
-        className="font-figure shrink-0 text-[24px] max-[350px]:text-[21px]"
+        figure={card.foreign}
       />
     </>
   )
-  const layout =
-    'motion-safe:animate-in fade-in slide-in-from-bottom-2 duration-200 flex w-full items-center gap-3 text-left max-[350px]:gap-2'
-  if (decision.kind !== 'duplicate') return <div className={layout}>{body}</div>
+  if (decision.kind !== 'duplicate')
+    return <div className={PILE_LINE}>{body}</div>
   return (
     <>
       <button
@@ -212,7 +224,7 @@ function Question({
         aria-label={`Comparer « ${decision.row.rawLabel} » : ${card.words}`}
         onClick={() => setOpen(true)}
         className={cn(
-          layout,
+          PILE_LINE,
           'focus-visible:ring-ring/50 rounded-xl outline-none focus-visible:ring-[3px]',
         )}
       >
@@ -226,45 +238,5 @@ function Question({
         fromBank={fromBank}
       />
     </>
-  )
-}
-
-/** The card's keys: the answer kept without any first, in blue. */
-function Answers({
-  name,
-  answers,
-  onAnswer,
-}: {
-  name: string
-  answers: readonly { value: Answer; label: string }[]
-  onAnswer: (answer: Answer) => void
-}) {
-  const three = answers.length > 2
-  return (
-    <div
-      role="group"
-      aria-label={`Réponse pour ${name}`}
-      className={cn(
-        'mt-3.5 grid gap-2.5 max-[350px]:gap-1.5',
-        three ? 'grid-cols-3 gap-2' : 'grid-cols-2',
-      )}
-    >
-      {answers.map(({ value, label }, index) => (
-        <button
-          key={value}
-          type="button"
-          onClick={() => onAnswer(value)}
-          className={cn(
-            'focus-visible:ring-ring/50 h-[46px] min-w-0 rounded-full text-[16px] font-semibold whitespace-nowrap outline-none focus-visible:ring-[3px] active:scale-[0.97] motion-safe:transition-transform',
-            three && 'max-[430px]:text-[15px] max-[380px]:text-[13px]',
-            index === 0
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-glass-fill text-primary hover:bg-muted',
-          )}
-        >
-          <span className="cap-trim">{label}</span>
-        </button>
-      ))}
-    </div>
   )
 }

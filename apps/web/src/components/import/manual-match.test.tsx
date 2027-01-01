@@ -127,12 +127,16 @@ describe('undone matches (#1019)', () => {
     const preview: ImportPreviewDto = {
       ...pendingDetail.preview!,
       rows: [row],
-      unmatchedManual: [captured({ id: 'c2', rawLabel: 'Librairiefake' })],
+      unmatchedManual: [
+        captured({ id: 'c2', rawLabel: 'Librairiefake' }),
+        // Maybe declined (#1865): asked about in « À décider ».
+        captured({ id: 'c3', rawLabel: 'Cinéfake', maybeDeclined: true }),
+      ],
     }
     render(<MissingPayments preview={preview} />)
     const section = screen.getByRole('list')
     expect(section).toHaveTextContent('Librairiefake')
-    expect(section).toHaveTextContent('Refusé ?')
+    expect(section).not.toHaveTextContent('Cinéfake')
   })
 
   it('shows both amounts face to face, merged unless kept apart', () => {

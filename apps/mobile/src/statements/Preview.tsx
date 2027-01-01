@@ -17,6 +17,7 @@ import {
   addedCount,
   answerDecision,
   statementColumns,
+  maybeDeclined,
   statementDecisions,
 } from '@capi/shared/statement-preview'
 import type { Answer } from '@capi/shared/statement-preview'
@@ -207,7 +208,9 @@ export function Preview({
 function nothingNew({ preview }: ImportDetailDto): boolean {
   const { conflicts, found, news } = previewSections(preview?.rows ?? [])
   const waiting =
-    (preview?.issues.length ?? 0) + (preview?.missingExpected.length ?? 0)
+    (preview?.issues.length ?? 0) +
+    (preview?.missingExpected.length ?? 0) +
+    maybeDeclined(preview ?? {}).length
   return waiting + conflicts.length + found.length + news.length === 0
 }
 

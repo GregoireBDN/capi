@@ -1,5 +1,6 @@
 import {
   mainCategories,
+  notInStatement,
   statementDecisions,
 } from '@capi/shared/statement-preview'
 import { previewSections } from '@capi/shared/import-preview'
@@ -287,7 +288,7 @@ function restFolds(props: PreviewRowsProps): Fold[] {
       icon: <CircleHelpIcon />,
       color: 'var(--chart-warning)',
       title: 'Pas dans le relevé',
-      count: preview.unmatchedManual.length,
+      count: notInStatement(preview).length,
       lines: () => <MissingPayments preview={preview} />,
     },
     {

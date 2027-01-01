@@ -1,5 +1,5 @@
 import { foldForMatch } from '#/common/fold-for-match'
-import { numberEnding, readNumber } from './number-words'
+import { numberStart, readNumber, readTwoNumbers } from './number-words'
 
 /** Above, it is no amount someone types: an account number, a phone. */
 const MAX_EUROS_DIGITS = 9
@@ -49,18 +49,40 @@ interface Found {
   readonly rest: string
 }
 
-/** « cinquante euros », « douze balles cinquante », as dictation writes. */
-function spokenAmount(text: string): Found | null {
-  const [before, after] = foldForMatch(text).split(/\b(?:euros?|balles?)\b/, 2)
+/**
+ * « plus de cinquante euros », « douze balles cinquante », as dictation
+ * writes: the same sentence with its amount in digits, read from then on like
+ * a typed one. `null` when none is said.
+ */
+function spokenInDigits(question: string): string | null {
+  const [before, after] = foldForMatch(question).split(
+    /\b(?:euros?|balles?)\b/,
+    2,
+  )
   if (after === undefined) return null
-  const euros = numberEnding(before.trim().split(' '))
+  const words = before.trim().split(' ')
+  const from = numberStart(words)
+  const said = words.slice(from)
+  const euros = readNumber(said)
   if (euros === null) return null
-  const next = after.trim().split(' ').slice(0, 2)
-  const cents = readNumber(next) ?? readNumber(next.slice(0, 1))
-  return {
-    cents: euros * 100 + (cents !== null && cents < 100 ? cents : 0),
-    rest: `${before} ${after}`,
-  }
+  const head = words.slice(0, from).join(' ')
+  const range = /\bentre$/.test(head) ? readTwoNumbers(said) : null
+  if (range) return `${head} ${range.join(' et ')} euros ${after.trim()}`
+  const next = after.trim().split(' ')
+  const taken = [2, 1].find((count) => {
+    const cents = readNumber(next.slice(0, count))
+    return cents !== null && cents < 100
+  })
+  const cents = taken ? readNumber(next.slice(0, taken)) : null
+  const figure =
+    cents === null ? euros : `${euros},${String(cents).padStart(2, '0')}`
+  return `${head} ${figure} euros ${next.slice(taken ?? 0).join(' ')}`.trim()
+}
+
+/** The sentence its amounts are read in. */
+function amountText(question: string): string {
+  const text = plain(question)
+  return WITH_EURO.test(text) ? text : (spokenInDigits(question) ?? text)
 }
 
 const without = (text: string, { 0: said, index }: RegExpMatchArray) =>
@@ -86,10 +108,8 @@ function writtenAmount(text: string): Found | null {
   return cents === null ? null : { cents, rest: without(text, match) }
 }
 
-const findAmount = (question: string): Found | null => {
-  const text = plain(question)
-  return writtenAmount(text) ?? spokenAmount(question) ?? lonelyAmount(text)
-}
+const findAmount = (text: string): Found | null =>
+  writtenAmount(text) ?? lonelyAmount(text)
 
 /** What a question says of amounts, in cents, never signed. */
 export interface SaidAmounts {
@@ -116,7 +136,7 @@ const BELOW =
  * never through a float.
  */
 export function readAmounts(question: string): SaidAmounts {
-  const text = plain(question)
+  const text = amountText(question)
   const none = { amount: null, min: null, max: null }
   const between = BETWEEN.exec(text)
   if (between) {
@@ -128,7 +148,7 @@ export function readAmounts(question: string): SaidAmounts {
       rest: without(text, between),
     }
   }
-  const found = findAmount(question)
+  const found = findAmount(text)
   if (!found) return { ...none, rest: question }
   const { cents, rest } = found
   const said = text.slice(0, commonStart(text, rest))
@@ -146,5 +166,5 @@ function commonStart(text: string, rest: string): number {
 
 /** The one amount a sentence gives; `null` when it gives none. */
 export function readAmount(question: string): number | null {
-  return findAmount(question)?.cents ?? null
+  return findAmount(amountText(question))?.cents ?? null
 }

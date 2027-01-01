@@ -7,7 +7,7 @@ import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { CardsBehind, PILE_FOOT } from './CardsBehind'
+import { CardsBehind, PILE_FOOT } from '#/ui/CardsBehind'
 
 /** A phone this narrow has less room around the figure. */
 const NARROW = 360

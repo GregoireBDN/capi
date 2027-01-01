@@ -29,18 +29,31 @@ function grow(current: number, word: string): number | null {
 }
 
 /**
- * The number written in words that ends `words` (« deux cent cinquante »),
- * the way dictation writes it, folded and without hyphens; `null` when the
+ * Where the number that ends `words` starts (« deux cent cinquante »), the
+ * way dictation writes it, folded and without hyphens; their length when the
  * last word is no number.
  */
-export function numberEnding(words: readonly string[]): number | null {
+export function numberStart(words: readonly string[]): number {
   let from = words.length
   const isPart = (word: string) =>
     word === 'mille' || word === 'et' || grow(0, word) !== null
   while (from > 0 && isPart(words[from - 1])) from -= 1
   // « et deux euros »: « et » only joins two parts of a number.
   while (words[from] === 'et') from += 1
-  return readNumber(words.slice(from))
+  return from
+}
+
+/** « vingt et cinquante », after « entre »: two numbers, the smaller first. */
+export function readTwoNumbers(
+  words: readonly string[],
+): readonly [number, number] | null {
+  for (let at = words.length - 1; at > 0; at -= 1) {
+    if (words[at] !== 'et') continue
+    const from = readNumber(words.slice(0, at))
+    const to = readNumber(words.slice(at + 1))
+    if (from !== null && to !== null && from < to) return [from, to]
+  }
+  return null
 }
 
 /** The whole of `words` as one number, or `null`. */

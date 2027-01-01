@@ -13,6 +13,13 @@ appId: ${APP_ID}
     visible: '.*Opérations à classer.*'
     timeout: 30000
 - tapOn: 'Paiements à confirmer'
+# The first one was maybe declined (#1865): passed, unanswered.
+- extendedWaitUntil:
+    visible: '.*Peut-être refusé.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: a-confirmer-0-refuse
+- tapOn: 'Plus tard'
 - extendedWaitUntil:
     visible: '.*Monoprix.*'
     timeout: 30000

@@ -1,12 +1,13 @@
-import { effectiveCategoryId } from '@capi/shared/import-preview'
+import { effectiveCategoryId, formatForeign } from '@capi/shared/import-preview'
 import type { PreviewChoices } from '@capi/shared/import-preview'
 import { guessWords } from '@capi/shared/statement-line'
 import {
   CHARGE_ANSWERS,
+  DECLINED_ANSWERS,
   DUPLICATE_ANSWERS,
   GUESS_ANSWERS,
-  chargeAmount,
   duplicateWords,
+  maybeDeclinedWords,
   missingChargeWords,
 } from '@capi/shared/statement-preview'
 import type { Answer, Decision } from '@capi/shared/statement-preview'
@@ -16,10 +17,11 @@ import {
   Check,
   CopyCheck,
   Handshake,
+  SmartphoneNfc,
   Undo2,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import type {
   CategoryDto,
@@ -30,27 +32,25 @@ import type {
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
+import { AnswerKeys, PILE_LINE, PileCard, PileWords } from '#/ui/Pile'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { askDuplicate } from './ask-duplicate'
-import { CardsBehind, PILE_FOOT } from './CardsBehind'
 
 export type StatementDecision = Decision<
   ImportPreviewRowDto,
   ManualExpenseMatchDto
 >
 
-/** A phone this narrow has less room for three keys. */
-const NARROW = 360
-
 interface QuestionCard {
   name: string
   words: string
   cents: number
+  /** In place of the amount: one in another currency. */
+  figure?: string | null
   categoryId: string | null
   /** Its disc without a category. */
   icon: LucideIcon
@@ -72,6 +72,18 @@ function cardOf(
       categoryId: charge.categoryId,
       icon: CalendarCheck,
       answers: CHARGE_ANSWERS,
+    }
+  }
+  if (decision.kind === 'declined') {
+    const { payment } = decision
+    return {
+      name: payment.rawLabel,
+      words: maybeDeclinedWords(payment.bookingDate, periodEnd),
+      cents: payment.amountCents,
+      figure: payment.foreign && `−${formatForeign(payment.foreign)}`,
+      categoryId: payment.categoryId,
+      icon: SmartphoneNfc,
+      answers: DECLINED_ANSWERS,
     }
   }
   if (decision.kind === 'guess') {
@@ -146,53 +158,6 @@ function PileEnd({
   )
 }
 
-/** The card's keys: the answer kept without any first, in blue. */
-function Answers({
-  card,
-  onAnswer,
-}: {
-  card: QuestionCard
-  onAnswer: (answer: Answer) => void
-}) {
-  const theme = useTheme()
-  const { width } = useWindowDimensions()
-  const three = card.answers.length > 2
-  return (
-    <View
-      accessibilityLabel={`Réponse pour ${card.name}`}
-      style={{ flexDirection: 'row', gap: width < NARROW ? 6 : three ? 8 : 10 }}
-    >
-      {card.answers.map(({ value, label }, index) => (
-        <Press
-          key={value}
-          onPress={() => {
-            haptic.choice()
-            onAnswer(value)
-          }}
-          style={{
-            flex: 1,
-            height: 46,
-            borderRadius: 23,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: index === 0 ? theme.primary : theme.control,
-          }}
-        >
-          <T
-            size={three ? (width < NARROW ? 14 : 15.5) : 17}
-            weight={600}
-            color={index === 0 ? theme.onPrimary : theme.primary}
-            numberOfLines={1}
-            maxFontSizeMultiplier={TIGHT_TEXT}
-          >
-            {label}
-          </T>
-        </Press>
-      ))}
-    </View>
-  )
-}
-
 /** Who, what is asked and how much; a maybe-same operation opens in full. */
 function Question({
   card,
@@ -211,35 +176,17 @@ function Question({
         color={category?.color ?? theme.primary}
         size={40}
       />
-      <View style={{ flex: 1 }}>
-        <T weight={600} numberOfLines={1}>
-          {card.name}
-        </T>
-        <T size={15.5} color={theme.muted} numberOfLines={2}>
-          {card.words}
-        </T>
-      </View>
-      <T
-        size={25}
-        weight="figure"
-        color={card.cents > 0 ? theme.good : undefined}
-        numberOfLines={1}
-        maxFontSizeMultiplier={TIGHT_TEXT}
-        style={{ flexShrink: 0 }}
-      >
-        {chargeAmount(card.cents)}
-      </T>
+      <PileWords
+        name={card.name}
+        words={card.words}
+        cents={card.cents}
+        figure={card.figure}
+      />
     </>
   )
-  const style = {
-    minHeight: 48,
-    gap: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-  } as const
   if (!onCompare)
     return (
-      <View accessible style={style}>
+      <View accessible style={PILE_LINE}>
         {body}
       </View>
     )
@@ -248,7 +195,7 @@ function Question({
       sink={0.98}
       accessibilityLabel={`Comparer ${card.name}, ${card.words}`}
       onPress={onCompare}
-      style={style}
+      style={PILE_LINE}
     >
       {body}
     </Press>
@@ -261,7 +208,8 @@ function Question({
  * last answer back. A maybe-same operation is compared in full by a tap on
  * its card (`/doublon`); what Capi thinks a new one is (#1833) is said
  * otherwise by « Autre », its panel. Unanswered, nothing is added twice, an
- * expected charge stays and a guess is dropped.
+ * expected charge stays, a payment maybe declined (#1865) is asked about in
+ * « À confirmer » and a guess is dropped.
  */
 export function DecisionPile({
   waiting,
@@ -302,29 +250,30 @@ export function DecisionPile({
         À décider
       </SectionTitle>
       {card ? (
-        <View style={{ paddingBottom: PILE_FOOT }}>
-          <CardsBehind count={waiting.length - 1} />
-          <Card style={{ padding: 16, gap: 14 }}>
-            <Animated.View key={top.key} entering={FadeInDown.duration(200)}>
-              <Question
-                card={card}
-                category={categories.find(({ id }) => id === card.categoryId)}
-                onCompare={
-                  top.kind === 'duplicate'
-                    ? () =>
-                        askDuplicate({
-                          row: top.row,
-                          fromBank: detail.source === 'bank_connection',
-                          year,
-                          onAnswer: answer,
-                        })
-                    : undefined
-                }
-              />
-            </Animated.View>
-            <Answers card={card} onAnswer={answer} />
-          </Card>
-        </View>
+        <PileCard count={waiting.length}>
+          <Animated.View key={top.key} entering={FadeInDown.duration(200)}>
+            <Question
+              card={card}
+              category={categories.find(({ id }) => id === card.categoryId)}
+              onCompare={
+                top.kind === 'duplicate'
+                  ? () =>
+                      askDuplicate({
+                        row: top.row,
+                        fromBank: detail.source === 'bank_connection',
+                        year,
+                        onAnswer: answer,
+                      })
+                  : undefined
+              }
+            />
+          </Animated.View>
+          <AnswerKeys
+            name={card.name}
+            answers={card.answers}
+            onAnswer={answer}
+          />
+        </PileCard>
       ) : (
         <Row
           card

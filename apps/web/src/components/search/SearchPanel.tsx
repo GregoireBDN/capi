@@ -50,6 +50,7 @@ import type { CapiAsking, CapiTurn } from './use-conversation'
 import { useDictation } from './use-dictation'
 import { useLearning } from './use-learning'
 import { useOperations } from './use-operations'
+import { useReader } from './use-reader'
 import { useRowKeys } from './use-row-keys'
 import { WordPage } from './WordPage'
 
@@ -146,6 +147,7 @@ function SearchBody({
     },
     onEnd: () => field.current?.focus(),
   })
+  const { reading, wake } = useReader(turns, dictation?.state === 'listening')
 
   /** The word being changed: its other values are over the field. */
   const [picked, setPicked] = useState<Changeable | null>(null)
@@ -174,6 +176,7 @@ function SearchBody({
   function send(next: CapiAsking) {
     if (asking) return
     change('')
+    wake()
     // The answer is read whole, not above the keyboard.
     if (onPhone) (document.activeElement as HTMLElement | null)?.blur()
     else field.current?.focus()
@@ -232,6 +235,7 @@ function SearchBody({
           <Conversation
             turns={turns}
             keys={keys}
+            reading={reading}
             word={{
               picked,
               onPick: pick,

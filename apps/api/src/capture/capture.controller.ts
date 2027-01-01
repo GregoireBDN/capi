@@ -113,6 +113,22 @@ export class CaptureController {
     await this.capture.confirm(id, dto)
   }
 
+  @Post(':id/keep')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Keep a payment maybe declined',
+    description:
+      'The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « À confirmer ». « Supprimer » is `DELETE /api/transactions/manual/:id`.',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({
+    description: 'No payment waiting for this answer with this id.',
+  })
+  async keep(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.capture.keep(id)
+  }
+
   @Post('offline')
   @ApiOperation({
     summary: 'Send an entry noted without a connection',

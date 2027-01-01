@@ -6,10 +6,11 @@ import {
   confirmCapture,
   deleteCapture,
   fileAlways,
+  keepCapture,
   refreshAfterCapture,
 } from './queries'
 
-/** Files or deletes a captured payment: « À confirmer » and « À faire ». */
+/** Files, keeps or deletes a captured payment: « À confirmer » and « À faire ». */
 export function useCaptureFiling(onDone: () => void) {
   const queryClient = useQueryClient()
   const file = useMutation({
@@ -39,5 +40,14 @@ export function useCaptureFiling(onDone: () => void) {
     },
     onError: () => toast.error('Paiement pas supprimé, réessayez'),
   })
-  return { file, remove }
+  const keep = useMutation({
+    mutationFn: (line: CaptureInboxLineDto) => keepCapture(line.id),
+    onSuccess: async () => {
+      await refreshAfterCapture(queryClient)
+      toast.success('Paiement gardé')
+    },
+    onError: () => toast.error('Paiement pas gardé, réessayez'),
+  })
+  const busy = file.isPending || remove.isPending || keep.isPending
+  return { file, remove, keep, busy }
 }

@@ -10,7 +10,7 @@ import {
   categoriesTable,
   transactionsTable,
 } from '#/database/schema'
-import type { CaptureSource } from '#/database/schema'
+import type { CaptureSource, PendingDoubt } from '#/database/schema'
 
 type DemoDb = PostgresJsDatabase<typeof schema>
 
@@ -24,9 +24,23 @@ interface DemoCapture {
   slug?: string
   /** A foreign capture: kept as typed, 0 € until confirmed. */
   foreign?: { amount: string; currency: string }
+  /** Maybe declined (#1865). */
+  doubt?: PendingDoubt
+  /** Already out of « À confirmer », but for its doubt. */
+  filed?: boolean
 }
 
 const CAPTURES: DemoCapture[] = [
+  {
+    daysAgo: 24,
+    amountCents: -1_650,
+    merchant: 'Fleuriste Démo',
+    source: 'apple_pay',
+    card: 'Carte Démo',
+    slug: 'gifts',
+    doubt: 'not_at_bank',
+    filed: true,
+  },
   {
     daysAgo: 3,
     amountCents: -2_385,
@@ -42,6 +56,21 @@ const CAPTURES: DemoCapture[] = [
     source: 'apple_pay',
     // A card never seen: « À confirmer » asks its account (#1018).
     card: 'Visa Voyage',
+  },
+  {
+    daysAgo: 2,
+    amountCents: -2_490,
+    merchant: 'Librairie Démo',
+    source: 'apple_pay',
+    card: 'Carte Démo',
+    doubt: 'paid_again',
+  },
+  {
+    daysAgo: 2,
+    amountCents: -2_490,
+    merchant: 'Librairie Démo',
+    source: 'apple_pay',
+    card: 'Carte Démo',
   },
   {
     daysAgo: 1,
@@ -61,7 +90,8 @@ const CAPTURES: DemoCapture[] = [
 /**
  * Payments captured on the phone (#1017), waiting in « À confirmer »: Apple
  * Pay groceries a rule already filed, a coffee, a dictated bakery and a
- * screenshot in dollars, as `POST /api/capture` writes them. « Carte
+ * screenshot in dollars, a bookshop paid twice in a row and a florist absent
+ * from the statement (both maybe declined, #1865), as `POST /api/capture` writes them. « Carte
  * Démo » is already placed on the checking account (#1018); « Visa
  * Voyage » is new, so its line asks which account it pays from.
  */
@@ -96,9 +126,9 @@ export async function seedDemoCaptures(
     .limit(1)
   if (!account) return
   const rows = []
-  for (const capture of CAPTURES) {
+  for (const [index, capture] of CAPTURES.entries()) {
     const categoryId = await category(capture.slug)
-    const key = `demo-capture-${capture.daysAgo}-${capture.merchant.length}`
+    const key = `demo-capture-${index}-${capture.daysAgo}`
     rows.push({
       accountId: account.id,
       bookingDate: addDays(today, -capture.daysAgo),
@@ -111,7 +141,8 @@ export async function seedDemoCaptures(
       manual: true,
       dedupeHash: `manual:${key}`,
       captureSource: capture.source,
-      toConfirm: true,
+      toConfirm: !capture.filed,
+      declinedDoubt: capture.doubt ?? null,
       captureKey: key,
       captureCard: capture.card ?? null,
       capturedAmount: capture.foreign?.amount ?? null,

@@ -27,6 +27,7 @@ import {
   missingExpected,
   presentExpected,
   reconcileManualExpenses,
+  maybeDeclined,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
 import {
@@ -41,6 +42,7 @@ import {
 } from '#/recurring'
 import type {
   CommitImportDto,
+  DeclinedDecisionDto,
   ExpectedDecisionDto,
 } from './dto/commit-import.dto'
 import type { Tx } from './import-detail'
@@ -397,8 +399,43 @@ async function decideMissing(
 }
 
 /**
+ * Captured payments the statement lacks, maybe declined (#1865): kept for
+ * good or deleted as the owner answered, else asked about in « À
+ * confirmer ». One carrying a share already repaid is never deleted here
+ * (#438): the question stays.
+ */
+async function decideDeclined(
+  tx: Tx,
+  ids: readonly string[],
+  decisions: readonly DeclinedDecisionDto[],
+) {
+  const actions = new Map(decisions.map((d) => [d.transactionId, d.action]))
+  const asked = ids.filter((id) => actions.get(id) === 'delete')
+  const settled = await withSettledShares(tx, asked)
+  const deleted = asked.filter((id) => !settled.has(id))
+  const kept = ids.filter((id) => actions.get(id) === 'keep')
+  const answered = new Set([...deleted, ...kept])
+  const waiting = ids.filter((id) => !answered.has(id))
+  const t = transactionsTable
+  if (kept.length > 0) {
+    await tx.update(t).set({ declinedDoubt: 'kept' }).where(inArray(t.id, kept))
+  }
+  if (waiting.length > 0) {
+    // One already marked as paid again keeps its reason.
+    await tx
+      .update(t)
+      .set({ declinedDoubt: 'not_at_bank' })
+      .where(and(inArray(t.id, waiting), isNull(t.declinedDoubt)))
+  }
+  if (deleted.length > 0) {
+    await tx.delete(t).where(and(inArray(t.id, deleted), eq(t.manual, true)))
+  }
+}
+
+/**
  * Deletes the manual expenses replaced by bank rows and flags for review
- * the ones of the period left unmatched (`unmatchedInPeriod`).
+ * the ones of the period left unmatched (`unmatchedInPeriod`), or asks
+ * whether a captured one was declined (#1865); one kept is left alone.
  */
 export async function settleManualExpenses(
   tx: Tx,
@@ -406,11 +443,11 @@ export async function settleManualExpenses(
   {
     replaced,
     present,
-    decisions,
+    answers,
   }: {
     replaced: Replaced
     present: ReadonlySet<string>
-    decisions: readonly ExpectedDecisionDto[]
+    answers: Pick<CommitImportDto, 'expectedDecisions' | 'declinedDecisions'>
   },
 ): Promise<void> {
   const replacedIds = new Set([...replaced.values()].map((m) => m.id))
@@ -420,7 +457,7 @@ export async function settleManualExpenses(
     await decideMissing(
       tx,
       { start, end, manual },
-      { replacedIds, present, decisions },
+      { replacedIds, present, decisions: answers.expectedDecisions ?? [] },
     )
   }
   if (replacedIds.size > 0) {
@@ -435,9 +472,13 @@ export async function settleManualExpenses(
   }
   if (!start || !end) return
   const unmatched = unmatchedInPeriod(manual, replacedIds, start, end)
+  const doubted = unmatched.filter(maybeDeclined).map((m) => m.id)
+  await decideDeclined(tx, doubted, answers.declinedDecisions ?? [])
   await flagForReview(
     tx,
-    unmatched.map((m) => m.id),
+    unmatched
+      .filter((m) => !maybeDeclined(m) && m.captured?.doubt !== 'kept')
+      .map((m) => m.id),
   )
 }
 

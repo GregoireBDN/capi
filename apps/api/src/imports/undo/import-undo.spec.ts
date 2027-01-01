@@ -423,8 +423,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Import undo (database)', () => {
         expect(
           rows
             .filter((row) => row.manual)
-            .map((r) => [r.rawLabel, r.needsReview]),
-        ).toEqual([['Librairie test', true]])
+            .map((r) => [r.rawLabel, r.declinedDoubt]),
+        ).toEqual([['Librairie test', 'not_at_bank']])
 
         expect(await imports.remove(id)).toMatchObject({ restoredManual: 2 })
         const back = (await stored()).filter(

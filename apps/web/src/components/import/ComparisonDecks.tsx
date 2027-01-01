@@ -3,7 +3,7 @@ import { IconDisc } from '@capi/ui'
 import { CheckIcon, ScaleIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ComparedMonthDto } from '#/api'
-import { CardsBehind, PILE_FOOT } from './CardsBehind'
+import { CardsBehind, PILE_FOOT } from '#/components/shared'
 
 /**
  * What differs of one kind, as a pile of cards (the owner's « Piles de

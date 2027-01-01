@@ -10,6 +10,7 @@ import { monthOf, monthWord, ofMonth } from './calendar'
 import { effectiveCategoryId, willImport } from './import-preview'
 import type {
   ConflictAction,
+  DeclinedDecision,
   ExpectedDecision,
   PreviewChoices,
   PreviewRow,
@@ -154,11 +155,12 @@ interface GuessedRow extends PreviewRow {
 }
 
 /**
- * A question of « À décider »: a charge the file lacks, a maybe-same
- * operation, or what Capi thinks a new one is.
+ * A question of « À décider »: a charge the file lacks, a captured payment
+ * it lacks, maybe declined (#1865), a maybe-same operation, or what Capi thinks a new one is.
  */
 export type Decision<TRow, TCharge> =
   | { kind: 'charge'; key: string; charge: TCharge }
+  | { kind: 'declined'; key: string; payment: TCharge }
   | { kind: 'duplicate'; key: string; row: TRow }
   | { kind: 'guess'; key: string; row: TRow; guess: LineGuess }
 
@@ -173,17 +175,28 @@ export interface GuessModules {
 const asked = (guess: LineGuess, on: GuessModules): boolean =>
   guess.repayment ? on.repayments : on.subscriptions
 
+/** The captured payments the file lacks, maybe declined (#1865). */
+export const maybeDeclined = <T extends { maybeDeclined?: boolean }>(preview: {
+  unmatchedManual?: readonly T[] | null
+}): T[] => (preview.unmatchedManual ?? []).filter((one) => one.maybeDeclined)
+
+/** What « Pas dans le relevé » lists: the rest, nothing to answer. */
+export const notInStatement = <T extends { maybeDeclined?: boolean }>(preview: {
+  unmatchedManual?: readonly T[] | null
+}): T[] => (preview.unmatchedManual ?? []).filter((one) => !one.maybeDeclined)
+
 /**
  * The questions of a statement: the charges it lacks first, then the
- * maybe-same operations, then what Capi thinks the new ones are.
+ * payments maybe declined, the maybe-same operations, and what Capi thinks the new ones are.
  */
 export function statementDecisions<
   TRow extends GuessedRow,
-  TCharge extends { id: string },
+  TCharge extends { id: string; maybeDeclined?: boolean },
 >(
   preview: {
     rows: readonly TRow[]
     missingExpected: readonly TCharge[]
+    unmatchedManual?: readonly TCharge[]
   } | null,
   on: GuessModules = { repayments: true, subscriptions: true },
 ): Decision<TRow, TCharge>[] {
@@ -193,6 +206,11 @@ export function statementDecisions<
       kind: 'charge' as const,
       key: charge.id,
       charge,
+    })),
+    ...maybeDeclined(preview).map((payment) => ({
+      kind: 'declined' as const,
+      key: payment.id,
+      payment,
     })),
     ...preview.rows
       .filter((row) => row.status === 'conflict')
@@ -222,7 +240,11 @@ export function statementDecisions<
 /** « Oui », « Non », or « Autre »: said in the line's own panel. */
 export type GuessAnswer = 'yes' | 'no' | 'other'
 
-export type Answer = ConflictAction | ExpectedDecision | GuessAnswer
+export type Answer =
+  | ConflictAction
+  | ExpectedDecision
+  | DeclinedDecision
+  | GuessAnswer
 
 /** The choices once a question is answered; without an answer, taken back. */
 export function answerDecision(
@@ -236,6 +258,14 @@ export function answerDecision(
       expected: {
         ...choices.expected,
         [decision.charge.id]: answer as ExpectedDecision | undefined,
+      },
+    }
+  if (decision.kind === 'declined')
+    return {
+      ...choices,
+      declined: {
+        ...choices.declined,
+        [decision.payment.id]: answer as DeclinedDecision | undefined,
       },
     }
   if (decision.kind === 'guess') {
@@ -272,6 +302,12 @@ export const CHARGE_ANSWERS = [
   { value: 'delete', label: 'Supprimer' },
 ] as const satisfies readonly { value: ExpectedDecision; label: string }[]
 
+/** The answers to a payment maybe declined (#1865), the safe one first. */
+export const DECLINED_ANSWERS = [
+  { value: 'keep', label: 'Garder' },
+  { value: 'delete', label: 'Supprimer' },
+] as const satisfies readonly { value: DeclinedDecision; label: string }[]
+
 /** The answers to what Capi thinks a line is. */
 export const GUESS_ANSWERS = [
   { value: 'yes', label: 'Oui' },
@@ -301,6 +337,12 @@ export const missingChargeWords = (
   on: string,
   periodEnd: string | null,
 ): string => `Pas prélevé le ${dayWords(on, monthOf(periodEnd ?? ''))}`
+
+/** « Peut-être refusé le 5 », with the month when it is not the file's last. */
+export const maybeDeclinedWords = (
+  day: string,
+  periodEnd: string | null,
+): string => `Peut-être refusé le ${dayWords(day, monthOf(periodEnd ?? ''))}`
 
 /** A charge without its minus, an income with its plus: its side is known. */
 export const chargeAmount = (cents: number): string =>
