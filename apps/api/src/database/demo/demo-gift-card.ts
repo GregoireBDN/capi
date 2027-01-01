@@ -8,6 +8,7 @@ import { categoriesTable, transactionsTable } from '#/database/schema'
 import { seedAssistantJournal } from './demo-assistant'
 import { seedDemoCaptures } from './demo-capture'
 import { seedDemoBankConnection } from './demo-connected-bank'
+import { seedSecondAccount } from './demo-second-account'
 import { seedUsualShare } from './demo-usual-share'
 
 type DemoDb = PostgresJsDatabase<typeof schema>
@@ -70,7 +71,8 @@ export async function seedDemoGiftCard(
 /**
  * The owner's last demo rows: what « Claude sur Mac » wrote (#1058) and a
  * gift card being spent (#941), payments captured on the phone (#1017),
- * Camille's usual share (#1879) and a connected bank (#1314).
+ * Camille's usual share (#1879), a connected bank (#1314) and a second
+ * account paying two subscriptions (#1972).
  */
 export async function seedOwnerExtras(
   db: DemoDb,
@@ -81,4 +83,5 @@ export async function seedOwnerExtras(
   await seedDemoCaptures(db, userId)
   await seedUsualShare(db)
   await seedDemoBankConnection(db, userId)
+  await seedSecondAccount(db, userId)
 }
