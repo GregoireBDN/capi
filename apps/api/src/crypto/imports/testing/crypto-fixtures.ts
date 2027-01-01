@@ -490,3 +490,421 @@ export const BINANCE_RECURRING_PLANS: RecurringLine[] = [
   ],
   ['2025-04-02 07:58:00', 'ETH', '50 EUR', '0 EUR', '0.00000000 ETH', 'FAILED'],
 ]
+
+/**
+ * Four other platforms (#1954). Made-up ids, quantities and amounts, in the
+ * columns their support pages and public descriptions give.
+ */
+
+/** Kraken's ids are short runs of letters and digits joined by dashes. */
+const KRAKEN_HEADER =
+  '"txid","refid","time","type","subtype","aclass","asset","amount","fee","balance"'
+
+/** txid, refid, time, type, subtype, asset, amount, fee */
+export type KrakenLine = [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+]
+
+export function krakenCsv(lines: KrakenLine[]): string {
+  const body = lines.map(
+    ([txid, refid, time, type, subtype, asset, amount, fee]) =>
+      [txid, refid, time, type, subtype, 'currency', asset, amount, fee, '0']
+        .map((value) => `"${value}"`)
+        .join(','),
+  )
+  return `${[KRAKEN_HEADER, ...body].join('\n')}\n`
+}
+
+export const KRAKEN_LINES: KrakenLine[] = [
+  // Asked, not received yet: no txid, nothing moved.
+  ['', 'QA0-1', '2025-03-01 08:59:00', 'deposit', '', 'ZEUR', '300.0000', '0'],
+  [
+    'L01-A',
+    'QA0-1',
+    '2025-03-01 09:00:00',
+    'deposit',
+    '',
+    'ZEUR',
+    '300.0000',
+    '0',
+  ],
+  // 200 € and 0.52 € of fee for 0.004 BTC.
+  [
+    'L02-A',
+    'T01-1',
+    '2025-03-01 10:00:00',
+    'trade',
+    'tradespot',
+    'ZEUR',
+    '-200.0000',
+    '0.5200',
+  ],
+  [
+    'L02-B',
+    'T01-1',
+    '2025-03-01 10:00:00',
+    'trade',
+    'tradespot',
+    'XXBT',
+    '0.0040000000',
+    '0',
+  ],
+  // A quarter of it against ETH.
+  ['L03-A', 'T02-1', '2025-03-05 10:00:00', 'spend', '', 'XXBT', '-0.001', '0'],
+  ['L03-B', 'T02-1', '2025-03-05 10:00:00', 'receive', '', 'XETH', '0.02', '0'],
+  // Coins put to work: still held.
+  [
+    'L04-A',
+    'S01-1',
+    '2025-03-06 10:00:00',
+    'transfer',
+    'spottostaking',
+    'DOT',
+    '-5',
+    '0',
+  ],
+  [
+    'L04-B',
+    'S01-2',
+    '2025-03-06 10:00:00',
+    'transfer',
+    'stakingfromspot',
+    'DOT28.S',
+    '5',
+    '0',
+  ],
+  [
+    'L05-A',
+    'R01-1',
+    '2025-03-07 10:00:00',
+    'earn',
+    'reward',
+    'DOT.F',
+    '0.01',
+    '0.001',
+  ],
+  [
+    'L06-A',
+    'W01-1',
+    '2025-03-08 10:00:00',
+    'withdrawal',
+    '',
+    'XXBT',
+    '-0.001',
+    '0.00001',
+  ],
+  ['L07-A', 'M01-1', '2025-03-09 10:00:00', 'mystery', '', 'XXBT', '0.1', '0'],
+]
+
+/** Fake Bitpanda account holder (preamble): never stored nor logged. */
+export const BITPANDA_HOLDER = 'Camille Exemple'
+
+const BITPANDA_PREAMBLE = [
+  '"Disclaimer: synthetic file"',
+  `"${BITPANDA_HOLDER}","camille@example.test"`,
+  '"Venue: Bitpanda"',
+  '',
+]
+const BITPANDA_HEADER =
+  '"Transaction ID",Timestamp,"Transaction Type",In/Out,"Amount Fiat",Fiat,"Amount Asset",Asset,"Asset market price","Asset market price currency","Asset class","Product ID",Fee,"Fee asset",Spread,"Spread Currency","Tax Fiat"'
+
+/** time, type, way, euros, quantity, asset, class, fee, fee asset */
+export type BitpandaLine = [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string?,
+  string?,
+]
+
+export function bitpandaCsv(lines: BitpandaLine[]): string {
+  const body = lines.map(
+    ([time, type, way, money, quantity, asset, family, fee, feeAsset], index) =>
+      [
+        `T0000-${index}`,
+        time,
+        type,
+        way,
+        money,
+        'EUR',
+        quantity,
+        asset,
+        '-',
+        '-',
+        family,
+        '-',
+        fee ?? '-',
+        feeAsset ?? '-',
+        '-',
+        '-',
+        '0.00',
+      ].join(','),
+  )
+  return `${[...BITPANDA_PREAMBLE, BITPANDA_HEADER, ...body].join('\n')}\n`
+}
+
+export const BITPANDA_LINES: BitpandaLine[] = [
+  [
+    '2025-03-01T10:00:00+01:00',
+    'deposit',
+    'incoming',
+    '150.00',
+    '-',
+    'EUR',
+    'Fiat',
+    '0.00000000',
+    'EUR',
+  ],
+  [
+    '2025-03-01T10:05:00+01:00',
+    'buy',
+    'outgoing',
+    '100.00',
+    '0.00200000',
+    'BTC',
+    'Cryptocurrency',
+  ],
+  [
+    '2025-07-02T10:05:00+02:00',
+    'sell',
+    'incoming',
+    '30.00',
+    '0.00050000',
+    'BTC',
+    'Cryptocurrency',
+  ],
+  [
+    '2025-07-03T10:05:00+02:00',
+    'withdrawal',
+    'outgoing',
+    '0.00',
+    '0.00100000',
+    'BTC',
+    'Cryptocurrency',
+    '0.00006000',
+    'BTC',
+  ],
+  [
+    '2025-07-04T10:05:00+02:00',
+    'reward',
+    'incoming',
+    '0.10',
+    '0.02000000',
+    'SOL',
+    'Cryptocurrency',
+  ],
+  [
+    '2025-07-05T10:05:00+02:00',
+    'transfer(stake)',
+    'outgoing',
+    '0.00',
+    '0.02000000',
+    'SOL',
+    'Cryptocurrency',
+  ],
+  [
+    '2025-07-06T10:05:00+02:00',
+    'buy',
+    'outgoing',
+    '40.00',
+    '0.50000000',
+    'XAU',
+    'Metal',
+  ],
+]
+
+const CRYPTO_COM_HEADER =
+  'Timestamp (UTC),Transaction Description,Currency,Amount,To Currency,To Amount,Native Currency,Native Amount,Native Amount (in USD),Transaction Kind,Transaction Hash'
+
+/** time, currency, amount, to currency, to amount, euros, kind */
+export type CryptoComLine = [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+]
+
+export function cryptoComCsv(lines: CryptoComLine[]): string {
+  const body = lines.map(
+    ([time, asset, amount, toAsset, toAmount, eur, kind]) =>
+      [
+        time,
+        'Synthetic description',
+        asset,
+        amount,
+        toAsset,
+        toAmount,
+        'EUR',
+        eur,
+        '1.00',
+        kind,
+        '',
+      ].join(','),
+  )
+  return `${[CRYPTO_COM_HEADER, ...body].join('\n')}\n`
+}
+
+export const CRYPTO_COM_LINES: CryptoComLine[] = [
+  // By card, then from the euro wallet.
+  ['2025-03-01 10:00:00', 'CRO', '500', '', '', '45.0', 'crypto_purchase'],
+  [
+    '2025-03-02 10:00:00',
+    'EUR',
+    '-100.0',
+    'BTC',
+    '0.002',
+    '100.0',
+    'viban_purchase',
+  ],
+  [
+    '2025-03-03 10:00:00',
+    'CRO',
+    '-100',
+    'ETH',
+    '0.005',
+    '9.0',
+    'crypto_exchange',
+  ],
+  [
+    '2025-03-04 10:00:00',
+    'CRO',
+    '-200',
+    '',
+    '',
+    '-18.0',
+    'crypto_earn_program_created',
+  ],
+  [
+    '2025-03-05 10:00:00',
+    'CRO',
+    '1.5',
+    '',
+    '',
+    '0.12',
+    'crypto_earn_interest_paid',
+  ],
+  [
+    '2025-03-06 10:00:00',
+    'BTC',
+    '-0.0005',
+    'EUR',
+    '26.0',
+    '26.0',
+    'crypto_viban_exchange',
+  ],
+  [
+    '2025-03-07 10:00:00',
+    'BTC',
+    '-0.001',
+    '',
+    '',
+    '-50.0',
+    'crypto_withdrawal',
+  ],
+  ['2025-03-08 10:00:00', 'ETH', '0.001', '', '', '2.0', 'crypto_transfer'],
+]
+
+const BITSTAMP_HEADER =
+  'ID,Account,Type,Subtype,Datetime,Amount,Amount currency,Value,Value currency,Rate,Rate currency,Fee,Fee currency,Order ID'
+
+/** type, subtype, time, amount, asset, value, currency, fee, fee currency */
+export type BitstampLine = [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+]
+
+export function bitstampCsv(lines: BitstampLine[]): string {
+  const body = lines.map(
+    (
+      [type, subtype, time, amount, asset, value, currency, fee, feeAsset],
+      index,
+    ) =>
+      [
+        1000 + index,
+        'Main Account',
+        type,
+        subtype,
+        time,
+        amount,
+        asset,
+        value,
+        currency,
+        '',
+        '',
+        fee,
+        feeAsset,
+        '',
+      ].join(','),
+  )
+  return `${[BITSTAMP_HEADER, ...body].join('\n')}\n`
+}
+
+export const BITSTAMP_LINES: BitstampLine[] = [
+  ['Deposit', '', '2025-03-01T10:00:00Z', '200', 'EUR', '', '', '', ''],
+  [
+    'Market',
+    'Buy',
+    '2025-03-01T10:05:00Z',
+    '0.002',
+    'BTC',
+    '100',
+    'EUR',
+    '0.4',
+    'EUR',
+  ],
+  [
+    'Market',
+    'Sell',
+    '2025-03-02T10:05:00Z',
+    '0.0005',
+    'BTC',
+    '27',
+    'EUR',
+    '0.1',
+    'EUR',
+  ],
+  [
+    'Market',
+    'Buy',
+    '2025-03-03T10:05:00Z',
+    '0.01',
+    'ETH',
+    '0.0004',
+    'BTC',
+    '0.000001',
+    'BTC',
+  ],
+  ['Withdrawal', '', '2025-03-04T10:05:00Z', '0.0005', 'BTC', '', '', '', ''],
+  [
+    'Staking reward',
+    '',
+    '2025-03-05T10:05:00Z',
+    '0.0001',
+    'ETH',
+    '',
+    '',
+    '',
+    '',
+  ],
+]
