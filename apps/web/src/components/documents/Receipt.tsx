@@ -145,7 +145,7 @@ export function ReceiptThumb({
 }
 
 /** A photo's `data:` URL, read once per file. */
-function usePreview(file: File | null): string | null {
+export function usePhoto(file: File | null): string | null {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     setUrl(null)
@@ -191,7 +191,7 @@ function ReceiptField({
   onRemove: () => void
   onOpen: (id: string) => void
 }) {
-  const preview = usePreview(file)
+  const preview = usePhoto(file)
 
   function pick(event: React.ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0]

@@ -20,6 +20,7 @@ Every secret of the production server, where it lives, and how to change it (#56
 | `VAPID_*` or the `web_push_keys` row | API (Web Push, #721)                | every phone must allow notifications again: avoid          |
 | `ENABLE_BANKING_PRIVATE_KEY`         | API (bank connections, #1312)       | each bank consent must be given again                      |
 | `APNS_PRIVATE_KEY` (+ `APNS_KEY_ID`) | API (the installed app, #1501)      | none: revoke the old key at Apple once the new one is in   |
+| `SECURITY_PRICE_API_KEY`             | API (securities' prices, #1656)     | none: prices wait for the next hourly run                  |
 | Tailscale keys, restic password      | server (infra repo)                 | see the infra repo's runbooks                              |
 
 ## `DATA_ENCRYPTION_KEYS`

@@ -70,16 +70,22 @@ function targetOf(statement: Statement, all: Statement[], accounts: Target[]) {
     : { accountId: null, matchedBy: null }
 }
 
+/** What only a bank's statement says: another bank's, here. */
+const STATEMENT_WORDS =
+  /relev[ée]s? (?:de (?:vos |votre )?comptes?|bancaires?)\b|\b(?:ancien|nouveau) solde\b|\bsolde (?:cr[ée]diteur|d[ée]biteur)\b/iu
+
 /**
  * A PDF Capi does not know, with the total and the day it prints when it
  * reads like a receipt or an invoice (#1640): enough to find the operation
- * that paid it, never to choose one.
+ * that paid it, never to choose one. Another bank's statement has payments
+ * and totals too, and is no receipt (#1676).
  */
 export function unknownDocument(pages: PdfPage[]): IdentifiedDocumentDto {
   const lines = pages.flatMap((page) =>
     page.lines.map(({ text }) => spaces(text)).filter(Boolean),
   )
-  const total = receiptTotal(lines)
+  const isStatement = lines.some((line) => STATEMENT_WORDS.test(line))
+  const total = isStatement ? null : receiptTotal(lines)
   const amountCents =
     total?.currency === 'EUR'
       ? Math.abs(parseAmountToCents(total.amount, null))

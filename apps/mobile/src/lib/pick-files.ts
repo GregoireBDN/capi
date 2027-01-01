@@ -1,3 +1,4 @@
+import { DOCUMENT_TYPES, photoType } from '@capi/shared/import-queue'
 import * as DocumentPicker from 'expo-document-picker'
 import { File as PhoneFile } from 'expo-file-system'
 
@@ -14,21 +15,28 @@ export interface PickedFile {
 
 const CSV = ['text/csv', 'text/comma-separated-values', 'application/csv']
 const PDF = 'application/pdf'
-/** A platform's export; a .zip is told apart, not greyed without a word. */
-const EXPORT = [...CSV, 'application/vnd.ms-excel', 'application/zip']
-const KINDS = { statements: [...CSV, PDF], pdf: PDF, export: EXPORT }
 
 /** A file's media type when the phone does not say it: its name's. */
 export const typeOfName = (name: string) =>
-  /\.pdf$/i.test(name) ? PDF : 'text/csv'
+  /\.pdf$/i.test(name) ? PDF : (photoType(name) ?? 'text/csv')
 
-/** The phone's files: bank exports and PDFs, several at once; or one other. */
+const OFFERED = {
+  pdf: [PDF],
+  statements: [...CSV, PDF],
+  /** What « Ranger » takes: photos too, as receipts (#1676). */
+  documents: [...new Set([...CSV, ...DOCUMENT_TYPES])],
+  /** A platform's export; a .zip is told apart, not greyed without a word. */
+  export: [...CSV, 'application/vnd.ms-excel', 'application/zip'],
+}
+const ONE_ONLY: readonly string[] = ['pdf', 'export']
+
+/** The phone's files: one PDF or export, or several of what Capi takes. */
 export async function pickFiles(
-  kind: keyof typeof KINDS,
+  kind: keyof typeof OFFERED,
 ): Promise<PickedFile[]> {
   const { assets } = await DocumentPicker.getDocumentAsync({
-    type: KINDS[kind],
-    multiple: kind === 'statements',
+    type: OFFERED[kind],
+    multiple: !ONE_ONLY.includes(kind),
     copyToCacheDirectory: true,
   })
   return (assets ?? []).map((asset) => ({

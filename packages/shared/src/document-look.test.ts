@@ -25,7 +25,12 @@ it('says why a document cannot be opened, without asking the API', async () => {
   const asked = reader()
   const why = async (name: string, size?: number) =>
     (await lookAtDocument(file(name, size), true, asked)).dropped
-  expect(await why('photo.png')).toMatchObject({ error: 'Ni PDF ni CSV' })
+  expect(await why('tableau.xlsx')).toMatchObject({
+    error: 'Capi ne sait pas le lire',
+  })
+  expect(await why('photo.png', 11 * MB)).toMatchObject({
+    error: 'Plus de 10 Mo',
+  })
   expect(await why('a.csv', 6 * MB)).toMatchObject({ error: 'Plus de 5 Mo' })
   expect(await why('a.pdf', 11 * MB)).toMatchObject({ error: 'Plus de 10 Mo' })
   // Too large to be read, not to be kept.
@@ -33,6 +38,33 @@ it('says why a document cannot be opened, without asking the API', async () => {
     identified: { kind: 'unknown' },
   })
   expect(asked.identify).not.toHaveBeenCalled()
+})
+
+it('a photo is a receipt, never sent to be read (#1676)', async () => {
+  const asked = reader()
+  const seen = await lookAtDocument(file('IMG_2041.HEIC', 6 * MB), true, asked)
+  expect(asked.identify).not.toHaveBeenCalled()
+  expect(filedDocument(seen, undefined, setting)).toMatchObject({
+    document: { kind: 'photo' },
+    places: ['receipt'],
+    choice: { place: 'receipt', transactionId: null },
+  })
+  const off = { ...setting, modules: { documents: false, payslips: true } }
+  expect(filedDocument(seen, undefined, off).document).toMatchObject({
+    kind: 'blocked',
+  })
+})
+
+it('a PDF that prints a total is a receipt until told otherwise', async () => {
+  const receipt = { amountCents: 42_800, day: '2026-10-14' }
+  const asked = reader({
+    identify: () =>
+      Promise.resolve({ kind: 'unknown', receipt, statements: [] }),
+  })
+  const seen = await lookAtDocument(file('facture.pdf'), true, asked)
+  const filed = filedDocument(seen, undefined, setting)
+  expect(filed.places).toHaveLength(4)
+  expect(filed.choice.place).toBe('receipt')
 })
 
 it('a PDF with a password, or of too many pages', async () => {

@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { saidBy } from '@capi/shared/conversation'
@@ -17,29 +18,45 @@ export function AskPill({
   asking: CapiAsking
   onAsk: (asking: CapiAsking) => void
 }) {
+  return <Pill label={name ?? saidBy(asking)} onPress={() => onAsk(asking)} />
+}
+
+/** One of them: a tap does it. */
+export function Pill({
+  icon: Icon,
+  label,
+  onPress,
+}: {
+  icon?: LucideIcon
+  label: string
+  onPress: () => void
+}) {
   const theme = useTheme()
   return (
     <Press
       onPress={() => {
         haptic.choice()
-        onAsk(asking)
+        onPress()
       }}
       style={{
         minHeight: 44,
         borderRadius: 22,
         paddingHorizontal: 16,
-        justifyContent: 'center',
+        gap: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
         // The primary at 12 %, on the panel as on a bubble.
         backgroundColor: `${theme.primary}1f`,
       }}
     >
+      {Icon && <Icon size={19} color={theme.primary} />}
       <T
         size={16}
         weight={600}
         color={theme.primary}
         maxFontSizeMultiplier={TIGHT_TEXT}
       >
-        {name ?? saidBy(asking)}
+        {label}
       </T>
     </Press>
   )

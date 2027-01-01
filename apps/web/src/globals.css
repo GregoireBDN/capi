@@ -660,6 +660,16 @@ html[data-feedback-shot]::view-transition-new(root) {
 .bubble-wait {
   animation: bubble-in 200ms ease-out 300ms backwards;
 }
+/* The sheets given to Capi land one after the other (#1676): `--nth`. */
+.sheet-in {
+  animation: sheet-in 380ms cubic-bezier(0.2, 1.5, 0.35, 1)
+    calc(80ms + var(--nth, 0) * 60ms) backwards;
+}
+@keyframes sheet-in {
+  from {
+    transform: scale(0) rotate(-24deg);
+  }
+}
 .bubble-dots {
   display: flex;
   gap: 5px;
@@ -685,6 +695,7 @@ html[data-feedback-shot]::view-transition-new(root) {
 }
 @media (prefers-reduced-motion: reduce) {
   .bubble-in,
+  .sheet-in,
   .bubble-dots i {
     animation: none;
   }

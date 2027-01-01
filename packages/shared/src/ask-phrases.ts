@@ -12,6 +12,7 @@ export type AskPhraseId =
   | 'month-review'
   | 'import'
   | 'import-pdf'
+  | 'read-file'
   | 'spending'
   | 'pea'
   | 'investments'
@@ -54,6 +55,13 @@ const PHRASES: Record<AskPhraseId, AskPhrase> = {
     label: 'Lire ce relevé',
     text: () =>
       'Capi ne sait pas lire mon relevé PDF\u00a0: je te le joins, convertis-le et importe-le dans Capi.',
+  },
+  // A file given to the assistant (#1676): never its name.
+  'read-file': {
+    id: 'read-file',
+    label: 'Lire ce fichier',
+    text: () =>
+      'Capi ne sait pas lire ce fichier, je te le joins. Si c’est un relevé, convertis-le et importe-le dans Capi. Sinon, dis-moi ce que Capi peut en faire.',
   },
   spending: {
     id: 'spending',

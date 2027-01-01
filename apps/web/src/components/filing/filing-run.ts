@@ -36,7 +36,19 @@ const EMPTY: FilingRun = {
 }
 
 let run = EMPTY
+
+const keyed = new WeakMap<File, string>()
 let keys = 0
+/**
+ * A file with the key it has as long as this tab holds it: what Capi read of
+ * it in the assistant (#1676) is not read again in « Ranger ».
+ */
+export function addedOf(file: File): Added {
+  const key = keyed.get(file) ?? String((keys += 1))
+  keyed.set(file, key)
+  return { key, file }
+}
+
 const listeners = new Set<() => void>()
 
 function set(change: Partial<FilingRun>) {
@@ -68,8 +80,7 @@ export function addDocuments(
   const documents = [...run.documents]
   for (const file of files) {
     if (documents.some((each) => same(each.file, file))) continue
-    keys += 1
-    documents.push({ key: String(keys), file })
+    documents.push(addedOf(file))
   }
   const stage = documents.length > 1 ? 'list' : 'filing'
   set({ documents, picked, stage, at: 0, cameAt: Date.now() })

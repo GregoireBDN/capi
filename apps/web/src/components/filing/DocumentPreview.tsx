@@ -1,15 +1,16 @@
 import { recognisedWords } from '@capi/shared/document-filing'
-import { isPdfFile } from '@capi/shared/import-queue'
+import { isPdfFile, isPhotoFile } from '@capi/shared/import-queue'
 import { Button, cn, IconDisc } from '@capi/ui'
 import { CheckIcon, FileLockIcon, Maximize2Icon } from 'lucide-react'
 import { PdfCover } from '#/components/documents'
 import { CsvSheet } from '#/components/import'
+import { PhotoPage } from './PhotoPage'
 import type { Filed } from './use-filing'
 
 /**
  * The document being filed (#1647), as it is: a PDF's first page, which its
- * key opens whole; an export as the operations it holds, never a page; a
- * padlock for one that cannot be opened.
+ * key opens whole; a photo; an export as the operations it holds, never a
+ * page; a padlock for one that cannot be opened.
  */
 export function DocumentPreview({
   filed: { file, document, csv },
@@ -42,6 +43,11 @@ export function DocumentPreview({
       >
         {pdf ? (
           <PdfCover file={file} className="rounded-t-[14px] shadow-lg" />
+        ) : isPhotoFile(file) ? (
+          <PhotoPage
+            file={file}
+            className="h-[400px] rounded-t-[14px] shadow-lg"
+          />
         ) : (
           <CsvSheet csv={csv} />
         )}

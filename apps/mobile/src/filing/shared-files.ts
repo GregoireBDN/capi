@@ -125,14 +125,24 @@ export const dropAllGathered = () => gathered.forEach(dropGathered)
 
 /**
  * Those chosen from the phone's files join the ones gathered, under their own
- * name: the iPhone's picker hands over a copy named by a number.
+ * name: the iPhone's picker hands over a copy named by a number. Answers
+ * them where they are now.
  */
 export async function addGathered(
   userId: string,
   files: readonly PickedFile[],
-) {
-  for (const file of files) join(await moveInto(gatheredOf(userId), file))
+): Promise<PickedFile[]> {
+  const added: PickedFile[] = []
+  for (const file of files) {
+    const moved = await moveInto(gatheredOf(userId), file)
+    join(moved)
+    added.push(moved)
+  }
+  return added
 }
+
+/** How many wait. */
+export const gatheredCount = () => gathered.length
 
 /** Where the filing stands, beside the files it is about. */
 const progressOf = (userId: string) => new File(gatheredOf(userId), 'suite')

@@ -1,8 +1,9 @@
 import type { ComponentProps, RefObject } from 'react'
-import { ArrowUpIcon, MessageCirclePlusIcon, SearchIcon } from 'lucide-react'
+import { ArrowUpIcon, MessageCirclePlusIcon } from 'lucide-react'
 import { cn } from '@capi/ui'
 import { ASK_CAPI, ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
 import { NEW_CONVERSATION } from '@capi/shared/conversation'
+import { GiveKey } from './GiveKey'
 import { MicKey } from './MicKey'
 import type { Dictation } from './use-dictation'
 
@@ -20,14 +21,16 @@ export const ASK_PILL =
 
 /**
  * The one field of the panel (#1670): what is typed searches as it goes,
- * the arrow asks. The words are never kept. Once a conversation has begun,
- * the disc before it starts another; on a computer that understands French
+ * the arrow asks, the paperclip gives a file (#1676). The words are never
+ * kept. Once a conversation has begun, the disc before it starts another; on
+ * a computer that understands French
  * by itself, a microphone writes what is said (the owner, 2026-12-29).
  */
 export function AskField({
   ref,
   onAsk,
   onRestart,
+  onGive,
   dictation = null,
   ...props
 }: ComponentProps<'input'> & {
@@ -35,6 +38,7 @@ export function AskField({
   onAsk: () => void
   /** Left out when there is no conversation to leave. */
   onRestart?: () => void
+  onGive: (files: File[]) => void
   /** Null where the sound would leave the device: no microphone. */
   dictation?: Dictation | null
 }) {
@@ -55,10 +59,10 @@ export function AskField({
       <div
         className={cn(
           ASK_PILL,
-          'has-[input:focus]:field-focus min-w-0 flex-1 pr-[8px]',
+          'has-[input[type=text]:focus]:field-focus min-w-0 flex-1 gap-[6px] px-[8px]',
         )}
       >
-        <SearchIcon aria-hidden className="text-primary size-5 shrink-0" />
+        <GiveKey onGive={onGive} />
         <input
           ref={ref}
           type="text"

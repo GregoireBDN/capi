@@ -1620,6 +1620,14 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
           ...unknown,
           receipt: { amountCents: 142_800, day: '2026-10-14' },
         })
+        // Another bank's statement: its card payments are no receipt.
+        const statement = [
+          'Banque Inventée',
+          'Relevé de compte au 31/10/2026',
+          'PAIEMENT CB MAGASIN ZZ 12,50',
+          'Nouveau solde 1 204,10 €',
+        ].map((text, at) => ({ x: 50, y: 50 + at * 20, text }))
+        expect(await service.identify(makePdf([statement]))).toEqual(unknown)
         // Only a password opens it: said, so that nobody files it blind.
         expect(
           await service.identify(

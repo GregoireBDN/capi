@@ -1,6 +1,6 @@
 // Public surface of components/import: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { useAddFiles } from './add-files'
+export { useAddFiles, useTakeFiles } from './add-files'
 export { importsQuery } from './api'
 export { CsvSheet } from './CsvSheet'
 export { FileDropzone } from './FileDropzone'

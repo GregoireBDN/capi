@@ -47,6 +47,7 @@ export function phoneFiles() {
       if (phone.stuck.has(this.name)) throw new Error('locked')
       phone.files.set(to.uri, this.size!)
     }
+    delete = () => void phone.files.delete(this.uri)
   }
   class Directory {
     uri: string

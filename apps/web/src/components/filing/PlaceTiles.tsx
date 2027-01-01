@@ -3,7 +3,8 @@ import type { FilingPlace } from '@capi/shared/document-filing'
 import { cn, IconDisc } from '@capi/ui'
 import { KIND_LOOK } from '#/components/documents'
 
-const LOOK = {
+/** Each place's icon and hue, those of its documents in the vault. */
+export const PLACE_LOOK = {
   statement: KIND_LOOK.bank_statement,
   payslip: KIND_LOOK.payslip,
   receipt: KIND_LOOK.receipt,
@@ -28,7 +29,7 @@ export function PlaceTiles({
     >
       {places.map((place) => {
         const chosen = place === value
-        const { icon: Icon, tone } = LOOK[place]
+        const { icon: Icon, tone } = PLACE_LOOK[place]
         return (
           <button
             key={place}
