@@ -3,6 +3,8 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MODULES, MODULE_IDS } from '@capi/shared/modules'
 import type * as Router from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModulesProvider } from '#/lib/modules'
 import { WelcomeFlow } from './WelcomeFlow'
@@ -89,6 +91,28 @@ const summary = {
   suggested: ['subscriptions', 'envelopes'],
 }
 
+/** The layout: the modules read again once they are chosen. */
+function Signed({ children }: { children: ReactNode }) {
+  const [on, setOn] = useState<string[]>(
+    MODULE_IDS.filter((id) => MODULES[id].defaultOn),
+  )
+  useEffect(() => {
+    api.modulesControllerChoose.mockImplementation(
+      ({ body }: { body: { enabled: string[] } }) => {
+        setOn(body.enabled)
+        return Promise.resolve({ data: {} })
+      },
+    )
+  }, [])
+  return (
+    <ModulesProvider
+      value={MODULE_IDS.map((id) => ({ id, enabled: on.includes(id) }))}
+    >
+      {children}
+    </ModulesProvider>
+  )
+}
+
 function renderFlow() {
   render(
     <QueryClientProvider
@@ -96,14 +120,9 @@ function renderFlow() {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ModulesProvider
-        value={MODULE_IDS.map((id) => ({
-          id,
-          enabled: MODULES[id].defaultOn,
-        }))}
-      >
+      <Signed>
         <WelcomeFlow name="Léa" email="lea@example.test" />
-      </ModulesProvider>
+      </Signed>
     </QueryClientProvider>,
   )
 }
@@ -171,7 +190,14 @@ async function answerAll(answer: 'Oui' | 'Non' = 'Non') {
   while (screen.queryByRole('button', { name: answer })) await pick(answer)
 }
 
-/** Past what is kept, to « Demande à ton IA ». */
+/** « On garde quoi ? », every card answered, then « Tu as ». */
+async function toWorth(answer: 'Oui' | 'Non' = 'Oui') {
+  await answerAll(answer)
+  await pick('Continuer')
+  await screen.findByText('Tu as')
+}
+
+/** From « Tu as » to « Demande à ton IA ». */
 async function toAssistant() {
   await pick('Continuer')
   await screen.findByRole('heading', { name: 'Demande à ton IA' })
@@ -182,9 +208,7 @@ async function toTheEnd() {
   await toBalance()
   await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '1200')
   await pick('Continuer')
-  await screen.findByText('Tu as')
-  await pick('Continuer')
-  await answerAll()
+  await toWorth('Non')
   await toAssistant()
 }
 
@@ -259,12 +283,10 @@ describe('WelcomeFlow (#1536)', () => {
     expect(screen.getByText('Mis de côté')).toBeInTheDocument()
 
     await pick('Continuer')
-    await screen.findByText('Tu as')
-    await pick('Continuer')
     expect(
       await screen.findByText('Capi en a trouvé 6 dans ton relevé.'),
     ).toBeInTheDocument()
-    await answerAll('Oui')
+    await toWorth()
     await toAssistant()
     await pick('C’est parti')
     await waitFor(() =>
@@ -339,7 +361,7 @@ describe('WelcomeFlow (#1536)', () => {
       '1842,50',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(await screen.findByText('Tu as')).toBeInTheDocument()
+    await screen.findByRole('heading', { name: /On garde quoi/ })
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -406,7 +428,7 @@ describe('WelcomeFlow (#1536)', () => {
     await pick(/^CIC/)
     await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '950')
     await pick('Continuer')
-    expect(await screen.findByText('Tu as')).toBeInTheDocument()
+    await screen.findByRole('heading', { name: /On garde quoi/ })
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -440,7 +462,7 @@ describe('WelcomeFlow (#1536)', () => {
       Promise.resolve(ok([...accounts])),
     )
     await pick('Continuer')
-    await screen.findByText('Tu as')
+    await toWorth()
     const made = (account: (typeof accounts)[number]) =>
       api.accountsControllerCreate.mockImplementation(() => {
         accounts.push(account)
@@ -515,6 +537,26 @@ describe('WelcomeFlow (#1536)', () => {
     )
   })
 
+  it('offers no investment once « Placements » was refused, until one changes their mind', async () => {
+    renderFlow()
+    await toBalance()
+    await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '10')
+    await pick('Continuer')
+    // Nothing before the first card: no month to go back to.
+    await screen.findByRole('heading', { name: /On garde quoi/ })
+    expect(screen.queryByRole('button', { name: 'Retour' })).toBeNull()
+    await toWorth('Non')
+    expect(screen.getByRole('button', { name: 'Livret' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'PEA' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Crypto' })).toBeNull()
+
+    await pick('Retour')
+    await screen.findByRole('heading', { name: 'On fait simple' })
+    await pick('Suivre tes placements')
+    await pick('Continuer')
+    expect(await screen.findByRole('button', { name: 'PEA' })).toBeEnabled()
+  })
+
   it('adds a crypto by its quantity and a meal card by its balance (#1910)', async () => {
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
     api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
@@ -523,7 +565,7 @@ describe('WelcomeFlow (#1536)', () => {
     await toBalance()
     await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '10')
     await pick('Continuer')
-    await screen.findByText('Tu as')
+    await toWorth()
 
     await pick('Crypto')
     await pick('Bitcoin')
@@ -620,7 +662,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await user.click(await screen.findByRole('button', { name: 'Continuer' }))
     await screen.findByText(/^Dépensé (en|au) /)
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
-    await screen.findByText('Tu as')
+    await toWorth()
     await user.click(screen.getByRole('button', { name: 'Livret' }))
     await title('Livret')
     await user.click(screen.getByRole('button', { name: 'Taper son solde' }))
@@ -630,9 +672,13 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await title('Livret')
     await goBack()
     await screen.findByText('Tu as')
-    // « Tu as » holds: its keys decide, the back key does not leave.
     await goBack()
-    await screen.findByText('Tu as')
+    await title(/Tu gardes/)
+    await goBack()
+    await screen.findByText(/^Dépensé (en|au) /)
+    // « Ton mois » holds: its key decides, the back key does not leave.
+    await goBack()
+    await screen.findByText(/^Dépensé (en|au) /)
     expect(browser.history.location.pathname).toBe('/bienvenue')
   })
 

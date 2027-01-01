@@ -66,15 +66,15 @@ const UNASKED_ONCE_ON: readonly ModuleId[] = ['investments', 'assistant']
 
 /**
  * The cards, what Capi found first, then the welcome's order. Placements is
- * not asked of someone who just added one (`on`), nor the assistant of
+ * not asked of someone who already has one (`invested`), nor the assistant of
  * anyone (« Demande à ton IA », `welcome-assistant.ts`).
  */
 export function deckCards(
   summary: WelcomeSummary | undefined,
-  on: (id: ModuleId) => boolean,
+  invested: boolean,
 ): DeckCard[] {
   return offeredNeeds(summary?.suggested ?? []).flatMap((id) => {
-    if (!hasCard(id) || (id === 'investments' && on(id))) return []
+    if (!hasCard(id) || (id === 'investments' && invested)) return []
     const card = CARDS[id]
     const say = id === 'subscriptions' ? foundSay(summary) : null
     return [{ id, ...card, say: say ?? card.say }]
@@ -94,7 +94,7 @@ export type DeckAnswers = Readonly<Partial<Record<ModuleId, boolean>>>
 
 /**
  * What is kept once every card is answered: the cards said « Oui », and
- * what was on and not asked (Placements, added just before; an assistant
+ * what was on and not asked (Placements, once one is there; an assistant
  * linked before coming back here).
  */
 export function deckKept(
@@ -109,6 +109,15 @@ export function deckKept(
     if (on(id) && !cards.some((card) => card.id === id)) kept.add(id)
   }
   return kept
+}
+
+/** The first card without an answer; past the last one, the list of all. */
+export function deckStart(
+  cards: readonly DeckCard[],
+  answers: DeckAnswers,
+): number {
+  const next = cards.findIndex(({ id }) => answers[id] === undefined)
+  return next === -1 ? cards.length : next
 }
 
 /** The recap's title: « Tu gardes 5 choses ». */

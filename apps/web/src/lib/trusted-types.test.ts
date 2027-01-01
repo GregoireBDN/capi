@@ -30,7 +30,7 @@ describe('the capi policy rules', () => {
 
   it('lets through every picture of « On garde quoi ? »', () => {
     const faces = { text: 'var(--font-sans)', figure: 'Figure', weight: 600 }
-    const cards = deckCards(undefined, () => false)
+    const cards = deckCards(undefined, false)
     expect(cards.length).toBeGreaterThan(0)
     for (const { id } of cards) {
       const svg = welcomePicture(id, faces)

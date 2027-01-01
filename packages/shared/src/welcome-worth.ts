@@ -39,6 +39,11 @@ const FAMILY_NAMES: readonly (readonly [WorthFamily, string])[] = [
 const sum = (accounts: readonly WorthAccount[]) =>
   accounts.reduce((total, account) => total + (account.balanceCents ?? 0), 0)
 
+/** Whether one of the accounts is invested: « Placements » is then kept. */
+export const hasInvested = (
+  accounts: readonly Pick<WorthAccount, 'type'>[],
+): boolean => accounts.some(({ type }) => FAMILY[type] === 'invested')
+
 /** What the accounts add up to. */
 export const worthTotal = sum
 
@@ -83,16 +88,21 @@ export function worthLines(accounts: readonly WorthAccount[]): WorthLine[] {
   })
 }
 
-/** The lines under their family's name, in the bar's order. */
+/**
+ * The lines under their family's name, in the bar's order. The needs are
+ * chosen before (the owner, 2027-01-01): a kind of a module left aside
+ * (`isHidden`) is not offered, and a family without a line has no name.
+ */
 export function worthGroups(
   accounts: readonly WorthAccount[],
+  isHidden: (kind: WelcomeAccountKind) => boolean = () => false,
 ): { key: WorthFamily; label: string; lines: WorthLine[] }[] {
-  const lines = worthLines(accounts)
+  const lines = worthLines(accounts).filter(({ kind }) => !isHidden(kind))
   return FAMILY_NAMES.map(([key, label]) => ({
     key,
     label,
     lines: lines.filter(({ kind }) => FAMILY[kind] === key),
-  }))
+  })).filter((group) => group.lines.length > 0)
 }
 
 /** The coins offered at once; any other is searched. */

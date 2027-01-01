@@ -86,8 +86,8 @@ export function NeedCards({
   /** What was answered: a card taken back says its own. */
   answers: DeckAnswers
   onAnswer: (yes: boolean) => void
-  /** The card before, or the screen before the first one. */
-  onBack: () => void
+  /** The card before, or the screen before the first one, if any. */
+  onBack?: () => void
 }) {
   const card = cards[at]
   const given = answers[card.id]
@@ -200,21 +200,23 @@ export function NeedCards({
         )}
       </div>
       {/* The way back on the left; an answer given before keeps its tick. */}
-      <div className="mt-auto grid grid-cols-3 gap-2 sm:mt-2">
-        <Button
-          variant="secondary"
-          ghost
-          size="lg"
-          fullWidth
-          className={KEY}
-          onClick={() => {
-            setLeaving(null)
-            setBack(true)
-            onBack()
-          }}
-        >
-          Retour
-        </Button>
+      <div className="mt-auto grid auto-cols-fr grid-flow-col gap-2 sm:mt-2">
+        {onBack && (
+          <Button
+            variant="secondary"
+            ghost
+            size="lg"
+            fullWidth
+            className={KEY}
+            onClick={() => {
+              setLeaving(null)
+              setBack(true)
+              onBack()
+            }}
+          >
+            Retour
+          </Button>
+        )}
         <Button
           variant="secondary"
           size="lg"

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
  * The welcome in four steps (#1536), on the demo data (`pnpm db:demo
  * --reset`, which leaves one invitation waiting): the invited friend signs
  * up, drops a statement, confirms what Capi read, sees their month, keeps
- * what they need and lands on the dashboard.
+ * what they need, adds their other accounts and lands on the dashboard.
  *
  *   WELCOME_E2E=1: the database is a demo one, freshly reset (the
  *   invitation is spent by this run).
@@ -63,7 +63,19 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Continuer' }).click()
 
-  // « Tu as »: the other accounts, one at a time, a savings account first.
+  // 4. « On garde quoi ? », before the accounts: one card at a time, what was
+  // found first; a card comes back with its answer.
+  await expect(page.getByText(/^Capi en a trouvé \d+/)).toBeVisible()
+  const yes = page.getByRole('button', { name: 'Oui' })
+  await yes.click()
+  await page.getByRole('button', { name: 'Retour', exact: true }).click()
+  await expect(yes).toHaveAttribute('aria-pressed', 'true')
+  for (let card = 1; card <= 9; card += 1) await yes.click()
+  await expect(page.getByText('Tu gardes 9 choses')).toBeVisible()
+  await page.getByRole('button', { name: 'Continuer' }).click()
+
+  // « Tu as »: the other accounts, one at a time, a savings account first;
+  // the investments are there since Placements was kept.
   await expect(page.getByText('Tu as', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Livret' }).click()
   await page.getByRole('button', { name: 'Taper son solde' }).click()
@@ -71,22 +83,11 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Continuer' }).click()
   await expect(page.getByRole('button', { name: /^Livret/ })).toContainText('€')
 
-  // An investment by its value today: its module is switched on for it.
+  // An investment by its value today: typed by hand.
   await page.getByRole('button', { name: 'PEA' }).click()
   await page.getByLabel('Valeur, PEA').fill('8000')
   await page.getByRole('button', { name: 'Continuer' }).click()
   await expect(page.getByRole('button', { name: /^PEA/ })).toContainText('€')
-  await page.getByRole('button', { name: 'Continuer' }).click()
-
-  // 4. « On garde quoi ? »: one card at a time, what was found first; a card
-  // comes back with its answer. Placements is not asked: one was added.
-  await expect(page.getByText(/^Capi en a trouvé \d+/)).toBeVisible()
-  const yes = page.getByRole('button', { name: 'Oui' })
-  await yes.click()
-  await page.getByRole('button', { name: 'Retour', exact: true }).click()
-  await expect(yes).toHaveAttribute('aria-pressed', 'true')
-  for (let card = 1; card <= 8; card += 1) await yes.click()
-  await expect(page.getByText('Tu gardes 8 choses')).toBeVisible()
   await page.getByRole('button', { name: 'Continuer' }).click()
 
   // « Demande à ton IA »: Claude can be linked, the others are to come.

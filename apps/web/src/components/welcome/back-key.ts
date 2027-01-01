@@ -7,16 +7,17 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
  * How many times the browser's back stays in the welcome from a screen:
  * one for each screen before it (`welcomeStepBefore`, the app's edge
  * swipe), and one more where the way back ends on a screen that is not the
- * first (« Capi lit », « Ton mois », « Tu as »), which holds.
+ * first (« Capi lit », « Ton mois »), which holds.
  */
 export function backDepth(
   step: WelcomeStep,
   another: WelcomeAccountKind | undefined,
+  month = true,
 ): number {
   let depth = 0
   let at = step
   for (;;) {
-    const before = welcomeStepBefore(at, another)
+    const before = welcomeStepBefore(at, another, month)
     if (!before) break
     depth += 1
     at = before
@@ -75,17 +76,20 @@ export function useBackKey(depth: number, onBack: () => boolean) {
 export function useWelcomeBack({
   step,
   another,
+  month,
   busy,
   show,
 }: {
   step: WelcomeStep
   /** The kind of the account being added after the first. */
   another: WelcomeAccountKind | undefined
+  /** « Ton mois » was shown (not after a typed balance). */
+  month: boolean
   busy: boolean
   show: (before: WelcomeStep) => void
 }) {
-  useBackKey(backDepth(step, another), () => {
-    const before = busy ? null : welcomeStepBefore(step, another)
+  useBackKey(backDepth(step, another, month), () => {
+    const before = busy ? null : welcomeStepBefore(step, another, month)
     if (before) show(before)
     return before !== null
   })

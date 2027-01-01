@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  hasInvested,
   worthGroups,
   worthLines,
   worthParts,
@@ -44,6 +45,17 @@ describe('« Tu as »', () => {
       'meal_voucher',
     ])
     expect(groups.flatMap(({ lines }) => lines)).toHaveLength(8)
+  })
+
+  it('offers only what was kept: no family without Placements', () => {
+    const spent = ['savings', 'checking', 'meal_voucher']
+    const groups = worthGroups(accounts, (kind) => !spent.includes(kind))
+    expect(groups.map(({ key }) => key)).toEqual(['liquid'])
+  })
+
+  it('knows when something is already invested', () => {
+    expect(hasInvested(accounts)).toBe(true)
+    expect(hasInvested([{ type: 'savings' }, { type: 'checking' }])).toBe(false)
   })
 
   it('has one line a kind, with what it holds', () => {

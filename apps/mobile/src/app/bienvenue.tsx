@@ -6,6 +6,7 @@ import {
   welcomeDot,
   welcomeStepBefore,
 } from '@capi/shared/welcome'
+import type { DeckAnswers } from '@capi/shared/welcome-deck'
 import type {
   WelcomeAccountKind,
   WelcomeStep as Step,
@@ -65,9 +66,8 @@ interface Kept {
 /**
  * A new account's first screen (#1537), the web's four steps in the
  * owner's « Plein bleu » (2026-12-27): where the operations come from,
- * « Capi lit » (the import's preview), « Ton mois » and « Tu as » on the pale
- * page (the other accounts, added one at a time), then « On garde quoi ? »,
- * « Demande à ton IA » (#1910), and to end,
+ * « Capi lit » (the import's preview), « Ton mois », « On garde quoi ? », « Tu as » (the other accounts of what
+ * was kept, added one at a time), « Demande à ton IA » (#1910), and to end,
  * while none is kept, the recovery key (#1568, `KeyStep`). Every screen
  * opens as a circle from the key just touched; « Passer » leaves at once.
  */
@@ -101,6 +101,9 @@ export default function Welcome() {
   const origin = useRef<Origin | null>(null)
   const drawn = useRef<ReactNode>(null)
   const { step, turn } = shown
+  /** Began with a typed balance: no « Ton mois » to go back to. */
+  const [typed, setTyped] = useState(false)
+  const [answers, setAnswers] = useState<DeckAnswers>({})
   const back: Step = another ? 'worth' : 'ways'
   const tellLeft = useWelcomeLeft(step)
 
@@ -227,7 +230,7 @@ export default function Welcome() {
   }
 
   const swipeBack = () => {
-    const before = busy ? null : welcomeStepBefore(step, another)
+    const before = busy ? null : welcomeStepBefore(step, another, !typed)
     if (!before) return
     haptic.key()
     go(before)
@@ -280,7 +283,10 @@ export default function Welcome() {
           kind={another}
           reading={busy === 'read'}
           onFile={() => void take(another)}
-          onDone={() => arrive('worth')}
+          onDone={() => {
+            if (!another) setTyped(true)
+            arrive(another ? 'worth' : 'needs')
+          }}
           onGo={go}
         />
         {step === 'reading' && (
@@ -292,19 +298,23 @@ export default function Welcome() {
             onCancel={() => void cancel()}
           />
         )}
-        {step === 'month' && <MonthStep onDone={() => go('worth')} />}
+        {step === 'month' && <MonthStep onDone={() => go('needs')} />}
+        {step === 'needs' && (
+          <NeedsStep
+            answers={answers}
+            onAnswers={setAnswers}
+            month={!typed}
+            onBack={() => go('month')}
+            onDone={() => go('worth')}
+          />
+        )}
         {step === 'worth' && (
           <WorthStep
             onKind={(kind) => {
               setAnother(kind)
               go(kindTakesStatement(kind) ? 'another' : 'balance')
             }}
-            onDone={() => go('needs')}
-          />
-        )}
-        {step === 'needs' && (
-          <NeedsStep
-            onBack={() => go('worth')}
+            onBack={() => go('needs')}
             onDone={() => go('assistant')}
           />
         )}

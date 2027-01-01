@@ -13,6 +13,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { useAccountTypeShown } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { PickRow, PickRows } from './parts'
 
@@ -25,22 +26,26 @@ const COLORS: Record<WorthFamily, string> = {
 /**
  * « Tu as » (#1910, the owner's « Le total qui grandit », 2027-01-01): what
  * the accounts add up to, then every other kind, one a line (« Huit lignes
- * fines »). Touching one adds an account of that kind, and comes back here:
+ * fines »), investments only once « Placements » was kept just before. Touching one adds an account of that kind, and comes back here:
  * the figure and its bar have grown, and the line says what it holds.
  */
 export function WorthStep({
   onKind,
+  onBack,
   onDone,
 }: {
   onKind: (kind: WelcomeAccountKind) => void
+  onBack: () => void
   onDone: () => void
 }) {
   const query = useQuery(accountsQuery)
+  const isShown = useAccountTypeShown()
   const accounts = query.data ?? []
   const parts = worthParts(accounts).map((part) => ({
     ...part,
     color: COLORS[part.key],
   }))
+  const groups = worthGroups(accounts, (kind) => !isShown(kind))
   return (
     <>
       {query.isPending ? (
@@ -58,9 +63,11 @@ export function WorthStep({
       )}
       <div className="space-y-1.5">
         <h2 className="px-1 font-semibold">Tu as aussi&nbsp;?</h2>
-        {worthGroups(accounts).map(({ key, label: family, lines }) => (
+        {groups.map(({ key, label: family, lines }) => (
           <section key={key} aria-label={family} className="space-y-1">
-            <FamilyName color={COLORS[key]}>{family}</FamilyName>
+            {groups.length > 1 && (
+              <FamilyName color={COLORS[key]}>{family}</FamilyName>
+            )}
             <PickRows>
               {lines.map(({ kind, label, added, cents }) => {
                 const { icon: Icon } = ACCOUNT_TYPE_ICONS[kind]
@@ -97,9 +104,14 @@ export function WorthStep({
           </section>
         ))}
       </div>
-      <Button size="lg" fullWidth className="mt-auto sm:mt-0" onClick={onDone}>
-        Continuer
-      </Button>
+      <div className="mt-auto grid grid-cols-2 gap-2 sm:mt-0">
+        <Button variant="secondary" size="lg" fullWidth onClick={onBack}>
+          Retour
+        </Button>
+        <Button size="lg" fullWidth onClick={onDone}>
+          Continuer
+        </Button>
+      </div>
     </>
   )
 }

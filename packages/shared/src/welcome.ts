@@ -418,21 +418,24 @@ export type WelcomeStep =
  * The screen a way back goes to, the app's swipe from the left edge (the
  * owner, 2026-12-28: it closed the whole welcome) and the browser's back
  * on the web (#1589); null where there is none, or where a key decides
- * (« Capi lit », « Ton mois », « Tu as »). `another`: the kind of the
- * account being added after the first; only a bank account has two ways to
- * go back to.
+ * (« Capi lit », « Ton mois »). `another`: the kind of the account being
+ * added after the first; only a bank account has two ways to go back to.
+ * `month`: false when the welcome began with a typed balance, which has no
+ * « Ton mois » to go back to.
  */
 export function welcomeStepBefore(
   step: WelcomeStep,
   another: WelcomeAccountKind | undefined,
+  month = true,
 ): WelcomeStep | null {
   if (step === 'guide' || step === 'bank' || step === 'accounts') return 'ways'
   if (step === 'balance') {
     if (!another) return 'ways'
     return kindTakesStatement(another) ? 'another' : 'worth'
   }
-  if (step === 'another' || step === 'needs') return 'worth'
-  if (step === 'assistant') return 'needs'
+  if (step === 'needs') return month ? 'month' : null
+  if (step === 'worth') return 'needs'
+  if (step === 'another' || step === 'assistant') return 'worth'
   if (step === 'connect' || step === 'key') return 'assistant'
   return null
 }
@@ -445,20 +448,22 @@ const WELCOME_DOTS: Record<WelcomeStep, 1 | 2 | 3 | 4> = {
   accounts: 1,
   balance: 1,
   reading: 2,
-  month: 3,
-  worth: 3,
-  another: 3,
-  needs: 4,
+  month: 2,
+  needs: 3,
+  worth: 4,
+  another: 4,
   assistant: 4,
   connect: 4,
   key: 4,
 }
 
+/** The screens the first account and another one share. */
+const SHARED_SCREENS: ReadonlySet<WelcomeStep> = new Set(['balance', 'reading'])
+
 /**
- * The dot lit under a screen. Another account (`another`) is part of « Ton
- * mois », whatever its screen.
+ * The dot lit under a screen. Another account (`another`) is part of « Tu
+ * as », whatever its screen.
  */
 export function welcomeDot(step: WelcomeStep, another: boolean): 1 | 2 | 3 | 4 {
-  const dot = WELCOME_DOTS[step]
-  return another && dot < 4 ? 3 : dot
+  return WELCOME_DOTS[another && SHARED_SCREENS.has(step) ? 'worth' : step]
 }

@@ -4,6 +4,7 @@ import {
   previewNeedsReview,
   welcomeDot,
 } from '@capi/shared/welcome'
+import type { DeckAnswers } from '@capi/shared/welcome-deck'
 import type {
   WelcomeAccountKind,
   WelcomeStep as Step,
@@ -61,8 +62,8 @@ interface Dropped {
 /**
  * The welcome in four steps (#1536, the owner's « Tes chiffres d'abord »):
  * where the operations come from, « Capi lit » (the import's preview),
- * « Ton mois » then « Tu as » (the other accounts, added one at a time),
- * then « On garde quoi ? », « Demande à ton IA » (#1910), and to end, while
+ * « Ton mois », « On garde quoi ? », then « Tu as » (the other accounts of
+ * what was kept, added one at a time), « Demande à ton IA » (#1910), and to end, while
  * none is kept, the recovery key
  * (#1568, `KeyStep`). One column, the same on a phone
  * and on a computer, the same column centred, on a screen of its own:
@@ -88,6 +89,9 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   const [another, setAnother] = useState<WelcomeAccountKind>()
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
+  /** Began with a typed balance: no « Ton mois » to go back to. */
+  const [typed, setTyped] = useState(false)
+  const [answers, setAnswers] = useState<DeckAnswers>({})
   const back: Step = another ? 'worth' : 'ways'
   const left = useWelcomeLeft(step)
   // Back from a statement confirmed elsewhere (the bank, its own page).
@@ -200,6 +204,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   useWelcomeBack({
     step,
     another,
+    month: !typed,
     busy: [read, confirm, cancel].some((request) => request.isPending),
     show: setStep,
   })
@@ -252,7 +257,10 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
             step={step}
             kind={another}
             onFile={(file) => take(file, another)}
-            onDone={() => arrive('worth')}
+            onDone={() => {
+              if (!another) setTyped(true)
+              arrive(another ? 'worth' : 'needs')
+            }}
             onGo={setStep}
           />
           {step === 'reading' && (
@@ -264,19 +272,23 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               onCancel={() => detail && cancel.mutate(detail)}
             />
           )}
-          {step === 'month' && <MonthStep onDone={() => setStep('worth')} />}
+          {step === 'month' && <MonthStep onDone={() => setStep('needs')} />}
+          {step === 'needs' && (
+            <NeedsStep
+              answers={answers}
+              onAnswers={setAnswers}
+              month={!typed}
+              onBack={() => setStep('month')}
+              onDone={() => setStep('worth')}
+            />
+          )}
           {step === 'worth' && (
             <WorthStep
               onKind={(kind) => {
                 setAnother(kind)
                 setStep(kindTakesStatement(kind) ? 'another' : 'balance')
               }}
-              onDone={() => setStep('needs')}
-            />
-          )}
-          {step === 'needs' && (
-            <NeedsStep
-              onBack={() => setStep('worth')}
+              onBack={() => setStep('needs')}
               onDone={() => setStep('assistant')}
             />
           )}
