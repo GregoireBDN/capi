@@ -2,7 +2,6 @@ import { Module, type OnModuleInit } from '@nestjs/common'
 import { AuthModule } from '#/auth'
 import { CategoriesModule } from '#/categories'
 import { RecurringModule } from '#/recurring'
-import { SharedBudgetsModule } from '#/shared-budgets'
 import {
   ConnectionImports,
   ConnectionImportsModule,
@@ -16,14 +15,12 @@ import { FileReadersModule } from './readers/readers.module'
 @Module({
   // AuthModule provides JwtGuard; CategoriesModule the categorization rules;
   // RecurringModule the detection run after a commit or an undo;
-  // SharedBudgetsModule writes the user's shared months (#562);
   // FileReadersModule the readers other domains register (#974);
   // ConnectionImportsModule what a bank connection read (#1313).
   imports: [
     AuthModule,
     CategoriesModule,
     RecurringModule,
-    SharedBudgetsModule,
     FileReadersModule,
     ConnectionImportsModule,
   ],

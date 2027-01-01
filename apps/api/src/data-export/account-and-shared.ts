@@ -122,74 +122,10 @@ export function extraFiles(now: Date): ExtraFile[] {
       query: sql`
         select id::text, created_at::text, kind::text,
                ${side('from_user_id')} as my_side, link_id::text,
-               claim_id::text, budget_id::text, notified_at::text
+               claim_id::text, notified_at::text
           from friend_notices
          where from_user_id = ${ME} or to_user_id = ${ME}
          order by created_at, id`,
-    },
-    {
-      path: 'tables/shared_budgets.csv',
-      tables: ['shared_budgets'],
-      query: sql`
-        select id::text, created_at::text, updated_at::text,
-               case when first_user_id = ${ME} then 'first'
-                    else 'second' end as my_side,
-               (case when first_user_id = ${ME} then first_contact_id
-                     else second_contact_id end)::text as my_contact_id,
-               joined_at::text
-          from shared_budgets
-         where first_user_id = ${ME} or second_user_id = ${ME}
-         order by created_at, id`,
-    },
-    {
-      // Both members write the lines and their targets.
-      path: 'tables/shared_budget_lines.csv',
-      tables: ['shared_budget_lines'],
-      query: sql`
-        select l.id::text, l.created_at::text, l.updated_at::text,
-               l.budget_id::text, l.name, l.icon, l.color,
-               l.position::text
-          from shared_budget_lines l
-          join shared_budgets b on b.id = l.budget_id
-         where b.first_user_id = ${ME} or b.second_user_id = ${ME}
-         order by l.budget_id, l.position, l.id`,
-    },
-    {
-      path: 'tables/shared_budget_targets.csv',
-      tables: ['shared_budget_targets'],
-      query: sql`
-        select t.id::text, t.created_at::text, t.updated_at::text,
-               t.budget_id::text, t.line_id::text,
-               t.effective_from::text,
-               t.monthly_target_cents::text
-          from shared_budget_targets t
-          join shared_budgets b on b.id = t.budget_id
-         where b.first_user_id = ${ME} or b.second_user_id = ${ME}
-         order by t.line_id, t.effective_from`,
-    },
-    {
-      // The user's own months and spending; the other member's stay theirs.
-      path: 'tables/shared_budget_months.csv',
-      tables: ['shared_budget_months'],
-      query: sql`
-        select id::text, created_at::text, updated_at::text,
-               budget_id::text, month::text, status, data_until::text,
-               synced_at::text
-          from shared_budget_months
-         where member_user_id = ${ME}
-         order by budget_id, month`,
-    },
-    {
-      path: 'tables/shared_budget_spending.csv',
-      tables: ['shared_budget_spending'],
-      query: sql`
-        select s.id::text, s.created_at::text, s.updated_at::text,
-               s.budget_id::text, s.month_id::text, s.line_id::text,
-               s.booked_on::text, s.amount_cents::text, s.label
-          from shared_budget_spending s
-          join shared_budget_months m on m.id = s.month_id
-         where m.member_user_id = ${ME}
-         order by s.booked_on, s.id`,
     },
   ]
 }

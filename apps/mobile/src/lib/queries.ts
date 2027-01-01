@@ -23,8 +23,6 @@ import {
   owedControllerSummary,
   profileControllerUpdate,
   recurringControllerList,
-  sharedBudgetsControllerList,
-  sharedBudgetsControllerMonth,
   todosControllerTodos,
   transactionsControllerCreateManual,
   transactionsControllerRemoveManual,
@@ -177,17 +175,6 @@ export const budgetsQuery = (all: boolean) =>
       dataOf(
         budgetsControllerEnvelopes<true>({ query: all ? { all } : undefined }),
       ),
-  })
-/** The shared budgets (#562), then one's month. */
-export const sharedBudgetsQuery = queryOptions({
-  queryKey: ['budgets', 'shared'],
-  queryFn: () => dataOf(sharedBudgetsControllerList<true>()),
-})
-export const sharedMonthQuery = (budget: string, month: string) =>
-  queryOptions({
-    queryKey: ['budgets', 'shared', budget, month],
-    queryFn: () =>
-      dataOf(sharedBudgetsControllerMonth<true>({ query: { budget, month } })),
   })
 export const envelopesQuery = queryOptions({
   queryKey: ['envelopes'],

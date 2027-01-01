@@ -50,7 +50,6 @@ it('counts what is on in a module', () => {
   expect(
     childrenOn('shared-expenses', {
       ...states,
-      'shared-budget': false,
       fuel: false,
     }),
   ).toBe('Oui')

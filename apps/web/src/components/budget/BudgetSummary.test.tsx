@@ -1,10 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type {
-  BudgetLineDto,
-  BudgetMonthDto,
-  SharedBudgetMonthDto,
-} from '#/api/types.gen'
+import type { BudgetLineDto, BudgetMonthDto } from '#/api/types.gen'
 import { BudgetSummary } from './BudgetSummary'
 
 /** Synthetic figures only. */
@@ -43,28 +39,10 @@ const own = {
   },
 } as BudgetMonthDto
 
-const shared = {
-  id: '00000000-0000-4000-8000-0000000000b1',
-  partnerName: 'Sam',
-  members: [
-    { member: 'me', name: 'Toi' },
-    { member: 'partner', name: 'Sam' },
-  ],
-  lines: [{ categoryIds: [GROCERIES] }],
-  totals: {
-    targetCents: 60_000,
-    spentCents: 23_500,
-    remainingCents: 36_500,
-    overCount: 0,
-    warningCount: 0,
-  },
-} as SharedBudgetMonthDto
-
-describe('BudgetSummary with a shared budget (#562)', () => {
-  it('counts the shared lines, and a mapped category only there', () => {
-    render(<BudgetSummary data={own} shared={[shared]} />)
-    // Own without groceries (−50 €) + shared (365 €).
-    expect(screen.getByText(/^315\s€$/)).toBeInTheDocument()
-    expect(screen.queryByText(/avec Sam/)).not.toBeInTheDocument()
+describe('BudgetSummary', () => {
+  it('says what is left of every target', () => {
+    render(<BudgetSummary data={own} />)
+    expect(screen.getByText('Reste à dépenser')).toBeInTheDocument()
+    expect(screen.getByText(/^150\s€$/)).toBeInTheDocument()
   })
 })

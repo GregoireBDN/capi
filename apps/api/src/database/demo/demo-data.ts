@@ -1,14 +1,7 @@
-import { FAMILY_COLORS } from '@capi/shared/palette'
-import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, lt, sql } from 'drizzle-orm'
 import { BCRYPT_SALT_ROUNDS } from '#/auth/auth.constants'
 import { categorize } from '#/categories/rules/categorize'
-import {
-  addDays,
-  addMonths,
-  parisMonth,
-  parisToday,
-  shiftMonth as shiftParisMonth,
-} from '#/common/calendar'
+import { addDays, addMonths, parisToday } from '#/common/calendar'
 import {
   CryptoCostBasisService,
   cryptoInvestedOn,
@@ -32,7 +25,6 @@ import { PayslipsService } from '#/payslips/payslips.service'
 import { revalue } from '#/positions/positions.repository'
 import { RecurringService } from '#/recurring/recurring.service'
 import { MONTHLY_TARGET_KEY } from '#/savings/savings.service'
-import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'
 import { MEAL_VOUCHER_DAILY_CAP_CENTS } from '#/transactions/manual-transactions.service'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import { seedBankFeeds } from './demo-bank'
@@ -411,79 +403,6 @@ export async function seedDemoLink(
       bookingDate: outing.bookingDate,
       label: 'Sortie',
     })
-  }
-  await setOwner(db, ownerId)
-}
-
-/**
- * A budget the two demo users share (#562): the owner starts it with
- * « Alex » (the friend's account), the friend joins; three lines, each
- * filled by both sides' own categories, the owner showing the detail of his
- * outings. Both write their last three months.
- */
-export async function seedDemoSharedBudget(
-  db: DemoDb,
-  ownerId: string,
-  friendId: string,
-): Promise<void> {
-  const shared = new SharedBudgetsService({ db } as never)
-  const current = parisMonth()
-  const from = shiftParisMonth(current, -2)
-  const months = [from, shiftParisMonth(current, -1), current]
-  const lines = [
-    {
-      name: 'Courses',
-      icon: 'shopping-cart',
-      color: FAMILY_COLORS.eating,
-      targetCents: 140_000,
-      slugs: ['groceries'],
-    },
-    {
-      name: 'Sorties',
-      icon: 'beer',
-      color: FAMILY_COLORS.leisure,
-      targetCents: 70_000,
-      slugs: ['restaurants_cafes', 'leisure'],
-    },
-    {
-      name: 'Maison',
-      icon: 'house',
-      color: FAMILY_COLORS.home,
-      targetCents: 25_000,
-      slugs: ['energy'],
-    },
-  ] as const
-
-  await setOwner(db, ownerId)
-  const [alex] = await db
-    .select({ id: contactsTable.id })
-    .from(contactsTable)
-    .where(eq(contactsTable.name, 'Alex'))
-  if (!alex) return
-  const created = await shared.create(alex.id)
-  await setOwner(db, friendId)
-  await shared.join(created.id)
-  for (const { slugs: _slugs, ...line } of lines) {
-    await shared.createLine({ ...line, budgetId: created.id, month: from })
-  }
-  const lineIds = (await shared.month(created.id, current)).lines.map(
-    (l) => l.id,
-  )
-  for (const userId of [ownerId, friendId]) {
-    await setOwner(db, userId)
-    for (const [index, line] of lines.entries()) {
-      const categories = await db
-        .select({ id: categoriesTable.id })
-        .from(categoriesTable)
-        .where(inArray(categoriesTable.slug, [...line.slugs]))
-      await shared.mapLine({
-        lineId: lineIds[index],
-        categoryIds: categories.map((c) => c.id),
-        // The owner shows his outings; the friend keeps theirs to himself.
-        shareDetail: userId === ownerId && line.name === 'Sorties',
-      })
-    }
-    for (const month of months) await shared.month(created.id, month)
   }
   await setOwner(db, ownerId)
 }

@@ -1058,6 +1058,13 @@
       "when": 1798791993125,
       "tag": "0150_category_shares_own_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1798794259540,
+      "tag": "0151_remove_shared_budgets",
+      "breakpoints": true
     }
   ]
 }

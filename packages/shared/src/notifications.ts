@@ -175,10 +175,6 @@ export const KIND_WORDS: Record<string, KindWords> = {
     title: 'Demande de lien',
     example: 'Hugo veut te relier dans Capi',
   },
-  shared_budget_changed: {
-    title: 'Budget partagé',
-    example: 'Maëlys a ajouté une dépense commune',
-  },
   invitation_accepted: {
     title: 'Invitation acceptée',
     example: 'Hugo a rejoint Capi',

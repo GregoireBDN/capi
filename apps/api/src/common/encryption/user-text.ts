@@ -82,7 +82,7 @@ export interface TextKeys {
   sealedAt?: Date | null
   /**
    * The text keys of the shared objects whose key the request opened (#750,
-   * `shared-text.ts`), by object id (a contact link or a shared budget).
+   * `shared-text.ts`), by object id (a contact link).
    */
   sharedKeys?: Map<string, Buffer>
   /** Every shared object of the user's that has a key, opened or not. */
