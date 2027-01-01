@@ -14,6 +14,8 @@ import { cn } from '@capi/ui/lib/utils'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { BankTile } from '#/components/bank-connections'
+import { DropZone } from './DropZone'
+import type { GuideDrop } from './DropZone'
 import { BankScreen, CapiScreen } from './GuideDrawing'
 import { choiceLength } from './useBankGuide'
 import type { GuideAt, GuideChoice } from './useBankGuide'
@@ -133,9 +135,10 @@ export function BankGuideOpen({
 
 /**
  * One screen of the guide: where the export is, the drawing, the few words
- * and the dots. Every screen is as tall as the others.
+ * and the dots. Every screen is as tall as the others; the last takes the
+ * file itself (`drop`).
  */
-export function BankGuideStep({ at }: { at: GuideAt }) {
+export function BankGuideStep({ at, drop }: { at: GuideAt; drop: GuideDrop }) {
   const { choice, step } = at
   const guide = choice === 'other' ? null : choice
   const path = guide && guidePath(guide, at.place)
@@ -146,7 +149,13 @@ export function BankGuideStep({ at }: { at: GuideAt }) {
       {guide && bank ? (
         <BankScreen guide={guide} step={bank} app={path?.place === 'app'} />
       ) : (
-        <CapiScreen pdf={path?.file === 'pdf'} />
+        <>
+          {/* Nothing is dragged on a phone: the drawing (the owner, 2027-01-01). */}
+          <div className="md:hidden">
+            <CapiScreen pdf={path?.file === 'pdf'} />
+          </div>
+          <DropZone drop={drop} pdf={path?.file === 'pdf'} />
+        </>
       )}
       <p
         aria-live="polite"

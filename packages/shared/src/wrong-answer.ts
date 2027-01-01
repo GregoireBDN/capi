@@ -34,8 +34,10 @@ export function missedQuestion<TReply extends ConversationReply>(
   turn: Turn<TReply>,
 ): string {
   const lines = [bubbleWords(turn)]
-  for (let at = turns.indexOf(turn); at > 0 && GOES_ON.test(lines[0]); at--)
-    lines.unshift(bubbleWords(turns[at - 1]))
+  // Files given in between (#1676) say nothing of it.
+  const asked = turns.filter(({ given }) => !given)
+  for (let at = asked.indexOf(turn); at > 0 && GOES_ON.test(lines[0]); at--)
+    lines.unshift(bubbleWords(asked[at - 1]))
   return lines.join('\n').slice(-WRONG_QUESTION_MAX)
 }
 

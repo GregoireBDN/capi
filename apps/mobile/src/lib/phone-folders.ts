@@ -62,5 +62,17 @@ export function eraseKept({ uri }: Pick<PickedFile, 'uri'>) {
   if (parentDirectory.exists) parentDirectory.delete()
 }
 
+/** A picker's own copy, off the phone; one moved since is left alone. */
+export function eraseCopy({ uri, file }: PickedFile) {
+  // The browser build has no copy of its own.
+  if (file) return
+  try {
+    const copy = new File(uri)
+    if (copy.exists) copy.delete()
+  } catch {
+    // The iPhone empties its cache by itself.
+  }
+}
+
 /** A folder's name for a user: nobody else who signs in looks in it. */
 export const userFolder = (userId: string) => userId.replace(/[^\w-]/g, '_')

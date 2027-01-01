@@ -16,7 +16,7 @@ import type { LinkedFlow } from './performance'
  *   out, capped at ±`MAX_YEARLY_RATE_PERCENT` %, none when they are less
  *   than `MIN_RATE_DAYS` apart (no second value: 0 %).
  * - A PEA or a compte-titres keeps its last value: its lines × the latest
- *   known price, unchanged until a price arrives (no public price source).
+ *   known price, unchanged until a price arrives (ADR 0016).
  * - Money paid in (or taken out) by a linked bank transfer after the latest
  *   value is added on its day, not grown; an estimate is never below zero.
  *

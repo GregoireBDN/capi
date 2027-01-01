@@ -1,5 +1,10 @@
 import { QUESTIONS } from '@capi/shared/questions'
-import { isPdfFile } from '@capi/shared/import-queue'
+import { fileTitle } from '@capi/shared/file-title'
+import {
+  DOCUMENT_ACCEPT,
+  isPdfFile,
+  isPhotoFile,
+} from '@capi/shared/import-queue'
 import { Button, cn, ConfirmDialog } from '@capi/ui'
 import { useNavigate } from '@tanstack/react-router'
 import { InboxIcon, PlusIcon, XIcon } from 'lucide-react'
@@ -16,9 +21,6 @@ import {
   useFilingRun,
 } from './filing-run'
 import type { Added } from './filing-run'
-
-const ACCEPT =
-  '.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,.pdf,application/pdf'
 
 /**
  * « Documents importés » (#1647, the app's #1640; the owner, 2026-12-29: « je
@@ -99,17 +101,22 @@ export function DocumentsPage() {
 }
 
 function DocumentCard({ added: { key, file } }: { added: Added }) {
-  const name = file.name.replace(/\.(pdf|csv)$/i, '')
+  const photo = isPhotoFile(file)
+  const name = fileTitle(file.name, photo ? 'Photo' : 'Document')
+  const kind = photo ? 'Photo' : isPdfFile(file) ? 'PDF' : 'CSV'
   return (
     <li className="card-surface rounded-card flex items-center gap-3.5 py-[11px] pr-2 pl-3.5">
       <DocumentThumb file={file} />
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 font-semibold max-[360px]:text-[17px] max-[360px]:leading-snug wrap-anywhere">
+        <p
+          data-secret
+          className="line-clamp-2 font-semibold max-[360px]:text-[17px] max-[360px]:leading-snug wrap-anywhere"
+        >
           {name}
         </p>
-        <p className="text-muted-foreground text-sm">
-          {isPdfFile(file) ? 'PDF' : 'CSV'}
-        </p>
+        {kind !== name && (
+          <p className="text-muted-foreground text-sm">{kind}</p>
+        )}
       </div>
       <Button
         iconOnly
@@ -146,7 +153,7 @@ function AddKey({
       <input
         type="file"
         multiple
-        accept={ACCEPT}
+        accept={DOCUMENT_ACCEPT}
         className="sr-only"
         aria-label="Ajouter un document"
         onChange={(event) => {

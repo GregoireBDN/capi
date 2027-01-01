@@ -59,6 +59,7 @@ function Field() {
       value={typed}
       dictation={dictation}
       onAsk={() => undefined}
+      onGive={() => undefined}
       onChange={({ target }) => {
         leave()
         setTyped(target.value)

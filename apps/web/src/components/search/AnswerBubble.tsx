@@ -37,10 +37,11 @@ export interface BubbleKeys {
   ) => NamedThing | undefined
 }
 
-const KEY =
+/** A bubble's key, across it. */
+export const KEY =
   'focus-visible:ring-ring/85 mt-[14px] flex min-h-[44px] w-full items-center justify-center gap-[4px] rounded-full px-[16px] text-[16px] font-semibold outline-none focus-visible:ring-3'
 /** Beside a key that matters more. */
-const KEY_BESIDE =
+export const KEY_BESIDE =
   'bg-primary/10 text-primary active:bg-primary/20 md:hover:bg-primary/15 mt-[8px]'
 
 /** Capi's bubble: on the left, white, its corner towards the field. */
@@ -59,6 +60,22 @@ export function Said({
       )}
     >
       {children}
+    </div>
+  )
+}
+
+/** An answer on its way: three dots, once it takes a moment. */
+export function Waiting() {
+  return (
+    <div className="bubble-wait">
+      <Said>
+        <span className="sr-only">Un instant</span>
+        <span aria-hidden className="bubble-dots">
+          <i />
+          <i />
+          <i />
+        </span>
+      </Said>
     </div>
   )
 }

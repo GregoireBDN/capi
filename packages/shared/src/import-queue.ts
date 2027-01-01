@@ -80,6 +80,38 @@ export function isPdfFile(file: QueuedFile): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
 }
 
+/** The photos the vault keeps, as a receipt (#889, #1676). */
+const PHOTO_TYPES: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+}
+
+/** A photo's media type from its name; null for any other file. */
+export const photoType = (name: string): string | null =>
+  PHOTO_TYPES[/\.(\w+)$/.exec(name)?.[1].toLowerCase() ?? ''] ?? null
+
+export const isPhotoFile = ({ name, type }: QueuedFile): boolean =>
+  type?.startsWith('image/')
+    ? Object.values(PHOTO_TYPES).includes(type)
+    : photoType(name) !== null
+
+/** What a file picker offers: what Capi reads, and what it keeps. */
+export const DOCUMENT_TYPES = [
+  'application/pdf',
+  'text/csv',
+  'text/comma-separated-values',
+  ...new Set(Object.values(PHOTO_TYPES)),
+]
+/** The same for a web page: Excel's name for a CSV, and the endings too. */
+export const DOCUMENT_ACCEPT = [
+  ...DOCUMENT_TYPES,
+  'application/vnd.ms-excel',
+  ...['pdf', 'csv', ...Object.keys(PHOTO_TYPES)].map((ending) => `.${ending}`),
+].join(',')
+
 /**
  * The queue of a drop. A statement's account: the one its number was
  * imported into, else the name guess (one statement in the file only),
