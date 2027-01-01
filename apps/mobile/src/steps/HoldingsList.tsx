@@ -9,6 +9,9 @@ import { Card } from '#/ui/Card'
 import { TextInput } from '#/ui/covered'
 import { Press } from '#/ui/Press'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
+import { useInk } from './ink'
+import { Foot, KeyPair, Rise } from './layout'
+import { Key, Title } from './parts'
 
 /** One share, fund or coin of the list. */
 export interface Holding {
@@ -37,47 +40,112 @@ export interface HoldingsSearch {
   otherwise?: { label: string; onSelect: () => void }
 }
 
+interface HoldingsListProps {
+  /** « Tes titres »; a panel names itself. */
+  title?: string
+  note?: string
+  /** In the title's place once something is there. */
+  total?: { label: string; value: string } | null
+  held: readonly Holding[]
+  /** One already there, to correct it. */
+  onOpen: (id: string) => void
+  search: HoldingsSearch
+  /** Left out in a panel, whose way back is at its top. */
+  onBack?: () => void
+  /** « Continuer », once something is there; left out with nothing after. */
+  onDone?: () => void
+  /** « Continuer » is at work. */
+  busy?: boolean
+}
+
 /**
- * The search and what is held (#1955, the owner's « Un par un »,
- * 2027-01-01): each one already there is touched to correct it; while
- * nothing is there, or while one types, what the search finds takes their
- * place. Knows nothing of shares or coins. `ink`: what is written straight
- * on the screen, when it is not the pale page.
+ * What is held, one after the other (#1955, the owner's « Un par un »,
+ * 2027-01-01): the total, the search, and the ones already there, each
+ * touched to correct it. While nothing is there, or while one types, what
+ * the search finds takes their place. Knows nothing of shares or coins,
+ * nor of the screen or the panel it is in.
  */
-export function HoldingsPicker({
+export function HoldingsList({
+  title,
+  note,
+  total,
   held,
   onOpen,
   search,
-  ink,
-}: {
-  held: readonly Holding[]
-  onOpen: (id: string) => void
-  search: HoldingsSearch
-  ink?: { text: string; soft: string }
-}) {
-  const theme = useTheme()
+  onBack,
+  onDone,
+  busy = false,
+}: HoldingsListProps) {
   const searching = search.typed.trim() !== '' || held.length === 0
   return (
-    <View style={{ gap: 12 }}>
-      <SearchBox search={search} />
-      {searching ? (
-        <Found
-          search={search}
-          ink={ink ?? { text: theme.foreground, soft: theme.muted }}
-        />
-      ) : (
-        <Card style={{ padding: 6 }}>
-          {held.map((one) => (
-            <HoldingRow key={one.id} one={one} onSelect={onOpen}>
-              {one.amount && (
-                <T weight={600} tabular>
-                  {one.amount}
-                </T>
-              )}
-            </HoldingRow>
-          ))}
-        </Card>
+    <>
+      {(total || title) && (
+        <Rise at={0}>
+          {total ? <Total {...total} /> : <Title title={title!} note={note} />}
+        </Rise>
       )}
+      <Rise at={1}>
+        <View style={{ gap: 12 }}>
+          <SearchBox search={search} />
+          {searching ? (
+            <Found search={search} />
+          ) : (
+            <Card style={{ padding: 6 }}>
+              {held.map((one) => (
+                <HoldingLine key={one.id} one={one} onSelect={onOpen}>
+                  {one.amount && (
+                    <T weight={600} tabular>
+                      {one.amount}
+                    </T>
+                  )}
+                </HoldingLine>
+              ))}
+            </Card>
+          )}
+        </View>
+      </Rise>
+      {onDone && (
+        <Foot>
+          <KeyPair
+            back={
+              onBack && (
+                <Key quiet label="Retour" disabled={busy} onPress={onBack} />
+              )
+            }
+            on={
+              <Key
+                label="Continuer"
+                busy={busy}
+                disabled={held.length === 0}
+                onPress={onDone}
+              />
+            }
+          />
+        </Foot>
+      )}
+    </>
+  )
+}
+
+/** « Ton PEA » and what it adds up to, straight on the screen. */
+function Total({ label, value }: { label: string; value: string }) {
+  const ink = useInk()
+  return (
+    <View accessible accessibilityLabel={`${label}, ${value}`}>
+      <T size={19} color={ink.soft}>
+        {label}
+      </T>
+      <T
+        size={56}
+        weight="figure"
+        color={ink.text}
+        tabular
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={1}
+      >
+        {value}
+      </T>
     </View>
   )
 }
@@ -141,14 +209,9 @@ function SearchBox({ search }: { search: HoldingsSearch }) {
 }
 
 /** What the search finds, then the way to do without it. */
-function Found({
-  search,
-  ink,
-}: {
-  search: HoldingsSearch
-  ink: { text: string; soft: string }
-}) {
+function Found({ search }: { search: HoldingsSearch }) {
   const theme = useTheme()
+  const ink = useInk()
   const { found, waiting, failed, otherwise } = search
   const typed = search.typed.trim() !== ''
   const said = failed
@@ -182,7 +245,7 @@ function Found({
       {found.length > 0 && (
         <Card style={{ padding: 6, opacity: waiting ? 0.7 : 1 }}>
           {found.map((one) => (
-            <HoldingRow key={one.id} one={one} onSelect={search.onPick}>
+            <HoldingLine key={one.id} one={one} onSelect={search.onPick}>
               <View
                 style={{
                   width: 32,
@@ -195,7 +258,7 @@ function Found({
               >
                 <Plus size={16} strokeWidth={2.5} color={theme.primary} />
               </View>
-            </HoldingRow>
+            </HoldingLine>
           ))}
         </Card>
       )}
@@ -218,7 +281,7 @@ function Found({
   )
 }
 
-function HoldingRow({
+function HoldingLine({
   one,
   onSelect,
   children,

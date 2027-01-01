@@ -6,9 +6,8 @@ import type { Title, TitleDraft } from '@capi/shared/titles'
 import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
 import { useId, useState } from 'react'
 import { TitleBadge, useSecuritySearch } from '#/components/positions'
+import { HoldingAmount, HoldingRow, HoldingsList } from '#/components/steps'
 import { HandTitleStep } from './HandTitleStep'
-import { HoldingAmount, HoldingRow } from './HoldingAmount'
-import { HoldingsList } from './HoldingsList'
 import { useTitles } from './use-titles'
 
 /** What a search shows at once; the rest comes with more letters. */

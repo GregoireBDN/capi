@@ -1,6 +1,7 @@
-import { Button, SearchField } from '@capi/ui'
+import { AnswerFigure, Button, SearchField } from '@capi/ui'
 import { PlusIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { StepTitle } from './parts'
 
 /** One share, fund or coin of the list. */
 export interface Holding {
@@ -29,25 +30,50 @@ export interface HoldingsSearch {
   otherwise?: { label: string; onSelect: () => void }
 }
 
+interface HoldingsListProps {
+  /** « Tes titres »; a panel names itself. */
+  title?: string
+  note?: string
+  /** In the title's place once something is there. */
+  total?: { label: string; value: string } | null
+  held: readonly Holding[]
+  /** One already there, to correct it. */
+  onOpen: (id: string) => void
+  search: HoldingsSearch
+  /** Left out in a panel, whose way back is at its top. */
+  onBack?: () => void
+  /** « Continuer », once something is there; left out with nothing after. */
+  onDone?: () => void
+  /** « Continuer » is at work. */
+  busy?: boolean
+}
+
 /**
- * The search and what is held (#1955, the owner's « Un par un »,
- * 2027-01-01): each one already there is touched to correct it; while
- * nothing is there, or while one types, what the search finds takes their
- * place. Knows nothing of shares or coins, nor of the screen or the panel
- * it is in.
+ * What is held, one after the other (#1955, the owner's « Un par un »,
+ * 2027-01-01): the total, the search, and the ones already there, each
+ * touched to correct it. While nothing is there, or while one types, what
+ * the search finds takes their place. Knows nothing of shares or coins,
+ * nor of the screen or the panel it is in.
  */
-export function HoldingsPicker({
+export function HoldingsList({
+  title,
+  note,
+  total,
   held,
   onOpen,
   search,
-}: {
-  held: readonly Holding[]
-  onOpen: (id: string) => void
-  search: HoldingsSearch
-}) {
+  onBack,
+  onDone,
+  busy = false,
+}: HoldingsListProps) {
   const searching = search.typed.trim() !== '' || held.length === 0
   return (
     <>
+      {total ? (
+        <AnswerFigure label={total.label} value={total.value} />
+      ) : (
+        title && <StepTitle title={title} note={note} />
+      )}
       <div className="welcome-card">
         <SearchField
           aria-label={search.placeholder}
@@ -64,17 +90,62 @@ export function HoldingsPicker({
       ) : (
         <ul className="card-surface rounded-card p-1.5">
           {held.map((one) => (
-            <HoldingRow key={one.id} one={one} onSelect={onOpen}>
+            <HoldingLine key={one.id} one={one} onSelect={onOpen}>
               {one.amount && (
                 <span className="shrink-0 font-semibold tabular-nums">
                   {one.amount}
                 </span>
               )}
-            </HoldingRow>
+            </HoldingLine>
           ))}
         </ul>
       )}
+      <ListKeys
+        onBack={onBack}
+        onDone={onDone}
+        busy={busy}
+        empty={held.length === 0}
+      />
     </>
+  )
+}
+
+/** « Retour » and « Continuer », those the screen has. */
+function ListKeys({
+  onBack,
+  onDone,
+  busy,
+  empty,
+}: Pick<HoldingsListProps, 'onBack' | 'onDone'> & {
+  busy: boolean
+  empty: boolean
+}) {
+  if (!onBack && !onDone) return null
+  return (
+    <div className="mt-auto flex gap-2 *:flex-1 sm:mt-0">
+      {onBack && (
+        <Button
+          variant="secondary"
+          size="lg"
+          fullWidth
+          disabled={busy}
+          onClick={onBack}
+        >
+          Retour
+        </Button>
+      )}
+      {onDone && (
+        <Button
+          size="lg"
+          fullWidth
+          disabled={empty}
+          loading={busy}
+          onClick={onDone}
+        >
+          Continuer
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -103,14 +174,14 @@ function Found({ search }: { search: HoldingsSearch }) {
           className="card-surface rounded-card p-1.5 transition-opacity aria-busy:opacity-70"
         >
           {found.map((one) => (
-            <HoldingRow key={one.id} one={one} onSelect={search.onPick}>
+            <HoldingLine key={one.id} one={one} onSelect={search.onPick}>
               <span
                 aria-hidden
                 className="bg-primary/15 text-primary grid size-[32px] shrink-0 place-items-center rounded-full"
               >
                 <PlusIcon className="size-[16px]" strokeWidth={2.5} />
               </span>
-            </HoldingRow>
+            </HoldingLine>
           ))}
         </ul>
       )}
@@ -128,7 +199,7 @@ function Found({ search }: { search: HoldingsSearch }) {
   )
 }
 
-function HoldingRow({
+function HoldingLine({
   one,
   onSelect,
   children,
