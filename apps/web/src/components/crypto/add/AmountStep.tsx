@@ -42,7 +42,7 @@ export function AmountStep({
   const remove = line && (() => drop.mutate())
   return (
     <OwnPage
-      title={inPanel ? 'Combien tu en as ?' : coin.name}
+      title={inPanel ? 'Combien tu en as\u00a0?' : coin.name}
       mark={inPanel && place ? <PlaceMark place={place} /> : undefined}
       onBack={onBack}
       next={{

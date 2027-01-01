@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-react-native'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import {
   KeyboardAvoidingView,
@@ -7,6 +7,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
+import type { ScrollViewInstance } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -171,6 +172,7 @@ export function Screen({
   onSkip,
   onBack,
   full = false,
+  turn = 0,
   children,
 }: {
   step?: 1 | 2 | 3 | 4
@@ -178,16 +180,23 @@ export function Screen({
   onBack?: () => void
   /** A lot on it: as high as it can, its parts closer. */
   full?: boolean
+  /** Another screen in the same one: read from its top again. */
+  turn?: number
   children: ReactNode
 }) {
   const theme = useTheme()
   const ink = useInk()
   const insets = useSafeAreaInsets()
+  const scroll = useRef<ScrollViewInstance>(null)
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false })
+  }, [turn])
   return (
     <View style={{ flex: 1, backgroundColor: ink.page, overflow: 'hidden' }}>
       <Drifts />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,

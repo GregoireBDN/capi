@@ -24,7 +24,12 @@ export { PendingCard } from './PendingCard'
 export { AssetBadge } from './AssetBadge'
 export { type Asset, AssetPicker } from './AssetPicker'
 export { holdingErrorMessage } from './errors'
-export { afterHoldingsChanged, cryptoKeys, saveHolding } from './queries'
+export {
+  afterHoldingsChanged,
+  cryptoKeys,
+  cryptoPortfolioQuery,
+  saveHolding,
+} from './queries'
 export { CRYPTO_SOURCE_LABELS, walletKeyErrorMessage } from './sources'
 export { CryptoHistory } from './CryptoHistory'
 export { useWalletRefresh, WalletAccount } from './WalletAccount'

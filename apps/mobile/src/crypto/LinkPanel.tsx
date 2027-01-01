@@ -17,16 +17,10 @@ import type {
 } from '@capi/shared/crypto-wallet-keys'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import {
-  Landmark,
-  PencilLine,
-  Plus,
-  TriangleAlert,
-  Wallet,
-} from 'lucide-react-native'
+import { Landmark, Plus, TriangleAlert, Wallet } from 'lucide-react-native'
 import { useState } from 'react'
 import { Keyboard, View } from 'react-native'
-import { createAccount, updateAccount } from '#/accounts/queries'
+import { updateAccount } from '#/accounts/queries'
 import type { AccountDto, ChangeCryptoSourceDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { queryClient } from '#/lib/queries'
@@ -50,12 +44,10 @@ import {
   refusalOf,
 } from './queries'
 
-type Page = 'source' | 'wallet' | 'keys' | 'exchange' | 'manual'
+type Page = 'source' | 'wallet' | 'keys' | 'exchange'
 type Kind = 'wallet' | 'exchange'
 
 const NAME_MAX = 100
-/** Name of a manual account set up without one. */
-const DEFAULT_MANUAL_NAME = 'Crypto'
 
 const WORDS: Record<Kind, { title: string; name: string; other: string }> = {
   wallet: { title: 'Quel wallet ?', name: 'Nom du wallet', other: 'Un autre' },
@@ -193,67 +185,40 @@ function NewKeys({
   )
 }
 
-/** What each page's key says, and the page after it. */
-function dockLabel(page: Page, linking: boolean): string {
-  if (page === 'wallet') return 'Suivant'
-  if (linking) return 'Relier'
-  if (page === 'keys') return 'Ajouter le wallet'
-  return page === 'exchange' ? 'Ajouter la plateforme' : 'Créer le compte'
-}
-
-/** Writes the account, or the new source of `account`; says what it did. */
-async function write(values: CryptoSourceValues, account?: AccountDto) {
+/** Writes the account's new source; says what it did. */
+async function write(values: CryptoSourceValues, account: AccountDto) {
   const name = cryptoProviderName(values)
   const body = cryptoSourceBody(values)
-  if (!account) {
-    const created = await createAccount({
-      name,
-      type: 'crypto',
-      institution: name,
-      ...body,
-    })
-    return {
-      id: created.id,
-      said: `Compte ajouté · ${name}`,
-    }
-  }
   await changeCryptoSource(account.id, body as ChangeCryptoSourceDto)
   // The account shows its exchange or wallet: keep the name chosen here.
   if (name && name !== account.institution)
     await updateAccount(account.id, { institution: name }).catch(
       () => undefined,
     )
-  return {
-    id: account.id,
-    said:
-      values.cryptoKind === 'wallet'
-        ? 'Compte relié au wallet'
-        : 'Compte relié à la plateforme',
-  }
+  return values.cryptoKind === 'wallet'
+    ? 'Compte relié au wallet'
+    : 'Compte relié à la plateforme'
 }
 
 /**
- * « Ajouter des cryptos » (#295), a half panel, one decision per page:
- * where they come from, then the platform, the wallet and its public keys,
- * or a manual account whose first line is typed next. With `account`, a
- * manual account holding nothing is turned into a wallet or a platform
- * (#207). An exchange's export is imported on the web.
+ * « Changer de source » (#207), a half panel, one decision per page: a
+ * manual account holding nothing is turned into a platform, or a wallet
+ * and its public keys. New accounts are made in `add/` (#1954).
  */
-export function AddPanel({
+export function LinkPanel({
   account,
-  held = 0,
+  held,
 }: {
-  /** The manual account to link, instead of a new one. */
-  account?: AccountDto
+  /** The manual account to link. */
+  account: AccountDto
   /** Its lines typed by hand: it changes source only without any. */
-  held?: number
+  held: number
 }) {
   const theme = useTheme()
   const [page, setPage] = useState<Page>('source')
   const [values, setValues] = useState<CryptoSourceValues>(() =>
-    account ? guessCryptoSource(account.institution) : EMPTY_CRYPTO_SOURCE,
+    guessCryptoSource(account.institution),
   )
-  const [manualName, setManualName] = useState('')
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -276,51 +241,29 @@ export function AddPanel({
   const errors = validateCryptoSource(values, { withSource: page === 'keys' })
   const shown = tried ? errors : {}
 
-  async function run(change: () => Promise<{ id: string; said: string }>) {
+  async function save() {
+    setTried(true)
+    if (Object.keys(errors).length > 0) return
+    if (page === 'wallet') return go('keys')
     if (busy) return
     setBusy(true)
     setRefusal(null)
     try {
-      const done = await change()
+      const said = await write(values, account)
       haptic.done()
-      toast({ text: done.said })
+      toast({ text: said })
       Keyboard.dismiss()
       void queryClient.invalidateQueries({ queryKey: ['accounts'] })
       void afterCostChanged()
-      return done.id
+      router.back()
     } catch (failure) {
       haptic.refused()
       setRefusal(sourceFailure(failure))
       setBusy(false)
-      return null
     }
-  }
-  async function save() {
-    setTried(true)
-    if (page === 'manual') {
-      const name = manualName.trim() || DEFAULT_MANUAL_NAME
-      const id = await run(async () => {
-        const created = await createAccount({
-          name,
-          type: 'crypto',
-          institution: manualName.trim() || null,
-          cryptoSource: 'manual',
-        })
-        return { id: created.id, said: `Compte créé · ${name}` }
-      })
-      // Its first line is typed next, in the line's own panel.
-      if (id) router.replace({ pathname: '/avoir', params: { account: id } })
-      return
-    }
-    if (Object.keys(errors).length > 0) return
-    if (page === 'wallet') return go('keys')
-    const id = await run(() => write(values, account))
-    if (!id) return
-    router.back()
-    if (!account) router.push(`/accounts/${id}`)
   }
 
-  if (account && held > 0)
+  if (held > 0)
     return (
       <PanelPage title="Relier à quoi ?">
         <EmptyState
@@ -334,21 +277,15 @@ export function AddPanel({
   if (page === 'source')
     return (
       <PanelPage
-        title={
-          account
-            ? `Relier ${account.name} à quoi ?`
-            : 'D’où viennent ces cryptos ?'
-        }
+        title={`Relier ${account.name} à quoi ?`}
         heading={
-          account && (
-            <>
-              Relier{' '}
-              <T size={22} weight={600} color={theme.primary}>
-                {account.name}
-              </T>{' '}
-              à quoi ?
-            </>
-          )
+          <>
+            Relier{' '}
+            <T size={22} weight={600} color={theme.primary}>
+              {account.name}
+            </T>{' '}
+            à quoi ?
+          </>
         }
       >
         <AnswerKey
@@ -367,46 +304,15 @@ export function AddPanel({
           chosen={values.cryptoKind === 'wallet'}
           onPress={() => choose('wallet')}
         />
-        {!account && (
-          <AnswerKey
-            label="Saisie manuelle"
-            hint="Un actif et sa quantité"
-            icon={PencilLine}
-            color={theme.chart4}
-            chosen={false}
-            onPress={() => {
-              haptic.choice()
-              go('manual')
-            }}
-          />
-        )}
       </PanelPage>
     )
   return (
     <>
       <PanelPage
-        title={
-          page === 'keys'
-            ? 'Ses clés publiques'
-            : page === 'manual'
-              ? 'Saisie manuelle'
-              : WORDS[page].title
-        }
+        title={page === 'keys' ? 'Ses clés publiques' : WORDS[page].title}
         back={backTo(() => go(page === 'keys' ? 'wallet' : 'source'))}
         foot={150}
       >
-        {page === 'manual' && (
-          <Named name="Nom du compte (facultatif)">
-            <TextField
-              icon={PencilLine}
-              label={`ex. ${DEFAULT_MANUAL_NAME}`}
-              accessibilityLabel="Nom du compte"
-              value={manualName}
-              onChange={setManualName}
-              maxLength={NAME_MAX}
-            />
-          </Named>
-        )}
         {(page === 'wallet' || page === 'exchange') && (
           <ProviderFields
             kind={page}
@@ -420,7 +326,7 @@ export function AddPanel({
         )}
       </PanelPage>
       <SaveDock
-        label={dockLabel(page, account !== undefined)}
+        label={page === 'wallet' ? 'Suivant' : 'Relier'}
         busy={busy}
         above={<Refused text={refusal} />}
         onSave={() => void save()}

@@ -1,6 +1,11 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
-import { worthGroups, worthParts, worthTotal } from '@capi/shared/welcome-worth'
+import {
+  withCoinsWorth,
+  worthGroups,
+  worthParts,
+  worthTotal,
+} from '@capi/shared/welcome-worth'
 import type { WorthFamily } from '@capi/shared/welcome-worth'
 import {
   AnswerFigure,
@@ -12,6 +17,7 @@ import {
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
+import { cryptoPortfolioQuery } from '#/components/crypto'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { accountsQuery } from '#/lib/queries'
 import { PickRow, PickRows } from './parts'
@@ -36,7 +42,11 @@ export function WorthStep({
   onDone: () => void
 }) {
   const query = useQuery(accountsQuery)
-  const accounts = query.data ?? []
+  const coins = useQuery({
+    ...cryptoPortfolioQuery,
+    enabled: !!query.data?.some(({ type }) => type === 'crypto'),
+  })
+  const accounts = withCoinsWorth(query.data ?? [], coins.data?.accounts)
   const parts = worthParts(accounts).map((part) => ({
     ...part,
     color: COLORS[part.key],

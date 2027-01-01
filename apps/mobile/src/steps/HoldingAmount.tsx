@@ -2,11 +2,10 @@ import { typedQuantity } from '@capi/shared/holding'
 import type { ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import { AmountField } from '#/add/AmountField'
-import { Failure } from '#/auth/AuthFrame'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
-import { Key, Title } from './parts'
+import { Failure, Key, Title } from './parts'
 import { Foot, KeyPair, Rise } from './layout'
 
 /** The disc of what is counted, and the white ring around it. */
@@ -30,7 +29,7 @@ const AROUND = 150
  * under the figure (`HoldingRow`): what one is worth, and all of them.
  */
 export function HoldingAmount({
-  title = 'Combien tu en as ?',
+  title = 'Combien tu en as\u00a0?',
   badge,
   name,
   unit,
@@ -44,8 +43,10 @@ export function HoldingAmount({
   disabled = false,
   busy = false,
   failure = null,
+  keys = true,
 }: {
-  title?: string
+  /** Null in a panel, which names itself. */
+  title?: string | null
   /** What is counted, in a disc of `HOLDING_BADGE`. */
   badge: ReactNode
   name: string
@@ -66,15 +67,19 @@ export function HoldingAmount({
   busy?: boolean
   /** What went wrong, in a few words. */
   failure?: string | null
+  /** False in a panel, whose own foot has them. */
+  keys?: boolean
 }) {
   const theme = useTheme()
   const { width } = useWindowDimensions()
   const half = HOLDING_BADGE / 2 + RING
   return (
     <>
-      <Rise at={0}>
-        <Title title={title} />
-      </Rise>
+      {title && (
+        <Rise at={0}>
+          <Title title={title} />
+        </Rise>
+      )}
       <Rise at={1}>
         <Card
           style={{
@@ -131,27 +136,57 @@ export function HoldingAmount({
         </Card>
       </Rise>
       <Failure>{failure}</Failure>
-      <Foot>
-        {onRemove && (
-          <Key quiet label="Retirer" disabled={busy} onPress={onRemove} />
-        )}
-        <KeyPair
-          back={
-            onBack && (
-              <Key quiet label="Retour" disabled={busy} onPress={onBack} />
-            )
-          }
-          on={
-            <Key
-              label={addLabel}
-              busy={busy}
-              disabled={disabled}
-              onPress={onAdd}
-            />
-          }
+      {keys && (
+        <AmountKeys
+          addLabel={addLabel}
+          onAdd={onAdd}
+          onBack={onBack}
+          onRemove={onRemove}
+          disabled={disabled}
+          busy={busy}
         />
-      </Foot>
+      )}
     </>
+  )
+}
+
+/** « Retirer » over « Retour » and « Ajouter », those the screen has. */
+function AmountKeys({
+  addLabel,
+  onAdd,
+  onBack,
+  onRemove,
+  disabled,
+  busy,
+}: {
+  addLabel: string
+  onAdd: () => void
+  onBack?: () => void
+  onRemove?: () => void
+  disabled: boolean
+  busy: boolean
+}) {
+  return (
+    <Foot>
+      {onRemove && (
+        <Key quiet label="Retirer" disabled={busy} onPress={onRemove} />
+      )}
+      <KeyPair
+        back={
+          onBack && (
+            <Key quiet label="Retour" disabled={busy} onPress={onBack} />
+          )
+        }
+        on={
+          <Key
+            label={addLabel}
+            busy={busy}
+            disabled={disabled}
+            onPress={onAdd}
+          />
+        }
+      />
+    </Foot>
   )
 }
 

@@ -14,17 +14,20 @@ export interface PickedFile {
 
 const CSV = ['text/csv', 'text/comma-separated-values', 'application/csv']
 const PDF = 'application/pdf'
+/** A platform's export; a .zip is told apart, not greyed without a word. */
+const EXPORT = [...CSV, 'application/vnd.ms-excel', 'application/zip']
+const KINDS = { statements: [...CSV, PDF], pdf: PDF, export: EXPORT }
 
 /** A file's media type when the phone does not say it: its name's. */
 export const typeOfName = (name: string) =>
   /\.pdf$/i.test(name) ? PDF : 'text/csv'
 
-/** The phone's files: bank exports and PDFs, several at once. */
+/** The phone's files: bank exports and PDFs, several at once; or one other. */
 export async function pickFiles(
-  kind: 'statements' | 'pdf',
+  kind: keyof typeof KINDS,
 ): Promise<PickedFile[]> {
   const { assets } = await DocumentPicker.getDocumentAsync({
-    type: kind === 'pdf' ? PDF : [...CSV, PDF],
+    type: KINDS[kind],
     multiple: kind === 'statements',
     copyToCacheDirectory: true,
   })
@@ -54,3 +57,11 @@ export const filePart = (file: {
     type: file.type,
     bytes: () => new PhoneFile(file.uri).bytes(),
   }) as Blob
+
+/** A body of files and texts, written as a form. */
+export const asForm = (body: unknown) => {
+  const form = new FormData()
+  const parts = Object.entries(body as Record<string, string | Blob>)
+  for (const [name, value] of parts) form.append(name, value)
+  return form
+}

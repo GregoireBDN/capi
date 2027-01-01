@@ -15,7 +15,7 @@ const sizeOf = (shown: string) =>
  * under the figure (`HoldingRow`): what one is worth, and all of them.
  */
 export function HoldingAmount({
-  title = 'Combien tu en as ?',
+  title = 'Combien tu en as\u00a0?',
   badge,
   name,
   unit,
