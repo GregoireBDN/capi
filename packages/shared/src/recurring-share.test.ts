@@ -33,7 +33,6 @@ const shared = [
         contactId: 'camille',
         contactName: 'Camille',
         bps: 5_000,
-        usual: false,
         from: '2026-03-01',
       },
     ],

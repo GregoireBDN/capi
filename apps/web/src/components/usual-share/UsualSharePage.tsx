@@ -1,27 +1,22 @@
 import { EmptyState, Skeleton } from '@capi/ui'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ContactDto, SharedCategoryDto } from '#/api/types.gen'
 import { currentDay } from '@capi/shared/calendar'
 import {
   itemsSharedWith,
-  roomForUsual,
   sharedWith,
   takenCategories,
   WHOLE_BPS,
 } from '@capi/shared/usual-share'
-import { useTapSaved } from '#/components/amount'
 import { PageHeader } from '#/components/app-shell'
 import { CategoryAvatar, CategoryPickerSheet } from '#/components/categories'
 import {
-  afterOwedChanged,
   categorySharesQuery,
+  ContactCharges,
   contactsQuery,
   ContactTile,
-  owedErrorMessage,
-  PartFigure,
-  updateContact,
 } from '#/components/owed'
 import { AddPill, SectionTitle } from '#/components/shared'
 import {
@@ -32,28 +27,37 @@ import {
 } from '#/components/subscriptions'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { toast } from '#/lib/toast'
 import { CategoryShareSheet } from './CategoryShareSheet'
 import type { CategoryShareTarget } from './CategoryShareSheet'
 import { ShareRows } from './ShareRows'
 
-const BACK = { label: 'Contacts', to: ROUTES.settingsContacts } as const
+const CONTACTS = { label: 'Contacts', to: ROUTES.settingsContacts } as const
 
 /**
  * Réglages › Contacts › « Partage habituel » (#1879, the owner's « 60-40 sur
- * toutes les dépenses de courses »): someone's usual part, the categories
- * always shared with them and the subscriptions they share. A page of
- * settings: never an amount.
+ * toutes les dépenses de courses »): the categories always shared with someone, each
+ * at its own part, the subscriptions they share and the charges they pay. A
+ * page of settings: never an amount.
  */
-export function UsualSharePage({ contactId }: { contactId: string }) {
+export function UsualSharePage({
+  contactId,
+  fromOwed = false,
+}: {
+  contactId: string
+  /** Opened from their page in « Remboursements »: ‹ leads back to it. */
+  fromOwed?: boolean
+}) {
   const contacts = useQuery(contactsQuery(true))
   const shares = useQuery(categorySharesQuery)
   const contact = contacts.data?.find(({ id }) => id === contactId)
+  const back = fromOwed
+    ? { label: 'Remboursements', to: ROUTES.owedContact, params: { contactId } }
+    : CONTACTS
   if (!contact || !shares.data) {
     const gone = contacts.data !== undefined && !contact
     return (
       <div className="@container space-y-6">
-        <PageHeader title={contact?.name ?? 'Contact'} back={BACK} />
+        <PageHeader title={contact?.name ?? 'Contact'} back={back} />
         {gone ? (
           <EmptyState icon={<UsersIcon />} title="Contact introuvable" />
         ) : (
@@ -67,52 +71,24 @@ export function UsualSharePage({ contactId }: { contactId: string }) {
       <PageHeader
         title={contact.name}
         description="Partage habituel"
-        back={BACK}
+        back={back}
         leading={<ContactTile name={contact.name} />}
       />
-      <UsualPart contact={contact} shares={shares.data} />
       <Categories contact={contact} shares={shares.data} />
       <Subscriptions contact={contact} />
+      <ContactCharges contact={contact} />
     </div>
   )
 }
 
-interface SectionProps {
+/** « Toujours partagé »: the categories whose expenses are all shared. */
+function Categories({
+  contact,
+  shares,
+}: {
   contact: ContactDto
   shares: readonly SharedCategoryDto[]
-}
-
-/** Their usual part, kept as it is tapped: what is shared next starts at it. */
-function UsualPart({ contact, shares }: SectionProps) {
-  const queryClient = useQueryClient()
-  const { value, set } = useTapSaved(
-    contact.usualShareBps,
-    (usualShareBps, onSettled) =>
-      void updateContact(contact.id, { usualShareBps })
-        .then(() => afterOwedChanged(queryClient))
-        .catch((error: unknown) => toast.error(owedErrorMessage(error)))
-        .finally(onSettled),
-  )
-  return (
-    <section
-      aria-label="Part habituelle"
-      className="card-surface rounded-card p-3 pt-4"
-    >
-      <p className="text-muted-foreground text-center text-[15px] leading-tight font-medium">
-        Part de {contact.name}
-      </p>
-      <PartFigure
-        name={contact.name}
-        bps={value}
-        max={roomForUsual(shares, contact.id)}
-        onChange={set}
-      />
-    </section>
-  )
-}
-
-/** « Toujours partagé »: the categories whose expenses are all shared. */
-function Categories({ contact, shares }: SectionProps) {
+}) {
   const categories = useQuery(categoriesQuery)
   const [picking, setPicking] = useState(false)
   const [target, setTarget] = useState<CategoryShareTarget | null>(null)
@@ -150,7 +126,7 @@ function Categories({ contact, shares }: SectionProps) {
         />
       ) : (
         <p className="text-muted-foreground px-1 text-sm">
-          Ajoutez une catégorie, comme les courses
+          Ajoutez les courses : chaque dépense sera partagée
         </p>
       )}
       <CategoryPickerSheet

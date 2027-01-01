@@ -3,11 +3,11 @@ import { Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
-import { AutomaticCard } from './AutomaticCard'
 import { ContactTile } from './ContactTile'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
@@ -16,10 +16,10 @@ import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { PayAheadSheet } from './PayAheadSheet'
 import { PaidForMeEditor } from './paid-for-me-slot'
 import { PendingClaimSheet } from './PendingClaim'
+import { PersonSettings } from './PersonSettings'
 import { PersonSummary, PersonWay } from './PersonSummary'
 import { contactOwedQuery } from './queries'
 import { ReceivableSheet } from './ReceivableSheet'
-import { SharedMonthlyCard } from './SharedMonthlyCard'
 
 /** The app's gap between the blocks of a person's page (#1829). */
 const PAGE = '@container space-y-[28px]'
@@ -29,17 +29,20 @@ const PAGE = '@container space-y-[28px]'
  * 2026-12-11; direction E without cards on top, #1179): where they stand as
  * a big figure with the arrows small under it and their charges to come
  * (`PersonSummary`), then « Les comptes », every flow between them signed by
- * month whose sum is what is left, what is shared each month, and
- * « Automatique ».
+ * month and what was left before it, then what is set with them, without a
+ * figure (`PersonSettings`).
  */
 export function ContactOwedPage({
   contactId,
   askedMonth,
+  sharedMarks,
   onAskedClosed,
 }: {
   contactId: string
   /** The fuel month an answer of Capi leads to (#1713), opened. */
   askedMonth?: string
+  /** What is shared with them (`SharedMarks`, of `usual-share`). */
+  sharedMarks: ReactNode
   onAskedClosed: () => void
 }) {
   const detail = useQuery(contactOwedQuery(contactId))
@@ -127,10 +130,7 @@ export function ContactOwedPage({
         onOpenPending={(claim) => setPendingOpen(claim.claimId)}
         onOpenFuel={fuel.share ? setFuelOpen : undefined}
       />
-      {data.sharedItems.length > 0 && (
-        <SharedMonthlyCard items={data.sharedItems} expected={data.expected} />
-      )}
-      <AutomaticCard data={data} />
+      <PersonSettings data={data} sharedMarks={sharedMarks} />
 
       <FuelMonthSheet
         share={fuel.share}

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '#/components/app-shell'
 import { ContactsSettings } from '#/components/owed'
+import { SharedMarks } from '#/components/usual-share'
 
 export const Route = createFileRoute('/_app/_settings/settings/contacts')({
   head: () => ({ meta: [{ title: 'Contacts · Capi' }] }),
@@ -12,7 +13,7 @@ function ContactsRoute() {
   return (
     <div className="@container space-y-6">
       <PageHeader title="Contacts" />
-      <ContactsSettings />
+      <ContactsSettings SharedMarks={SharedMarks} />
     </div>
   )
 }

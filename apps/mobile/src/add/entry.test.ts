@@ -138,7 +138,6 @@ describe('an expense in a shared category (#1879)', () => {
     contactId: 'camille',
     contactName: 'Camille',
     bps: 4_000,
-    usual: true,
     from: '2026-03-01',
     ...over,
   })

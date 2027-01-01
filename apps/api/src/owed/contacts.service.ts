@@ -3,7 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common'
-import { and, eq, isNull, ne } from 'drizzle-orm'
+import { and, desc, eq, isNull, ne } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
   categorySharesTable,
@@ -34,6 +34,8 @@ import { photoDates } from './contact-photos.service'
 export interface ContactExtras {
   links: Map<string, ContactLinkInfoDto>
   photos: Map<string, Date>
+  /** What a new share with them starts at. */
+  parts: Map<string, number>
 }
 
 /**
@@ -102,10 +104,6 @@ export class ContactsService extends OwedStore {
         if (dto.repaymentDay !== undefined) set.repaymentDay = dto.repaymentDay
         if (dto.alwaysPayAhead !== undefined) {
           set.alwaysPayAhead = dto.alwaysPayAhead
-        }
-        if (dto.usualShareBps !== undefined) {
-          await assertUsualFits(tx, id, dto.usualShareBps)
-          set.usualShareBps = dto.usualShareBps
         }
         if (dto.archived !== undefined) {
           set.archivedAt = dto.archived
@@ -177,13 +175,14 @@ export class ContactsService extends OwedStore {
     return {
       links: await this.linked.linksOf(executor),
       photos: await photoDates(executor),
+      parts: await lastParts(executor),
     }
   }
 
   toContact(
     row: typeof contactsTable.$inferSelect,
     balances: Map<string, { owedToMe: number; iOwe: number }>,
-    { links, photos }: Partial<ContactExtras> = {},
+    { links, photos, parts }: Partial<ContactExtras> = {},
   ): ContactDto {
     const balance = balances.get(row.id)
     return {
@@ -195,7 +194,7 @@ export class ContactsService extends OwedStore {
       owedToMeCents: balance?.owedToMe ?? 0,
       iOweCents: balance?.iOwe ?? 0,
       alwaysPayAhead: row.alwaysPayAhead,
-      usualShareBps: row.usualShareBps,
+      usualShareBps: parts?.get(row.id) ?? HALF_BPS,
       link: links?.get(row.id) ?? null,
       photoAt: photos?.get(row.id) ?? null,
     }
@@ -250,36 +249,17 @@ export class ContactsService extends OwedStore {
   }
 }
 
-/**
- * A new usual part (#1879) still fits every shared category that follows
- * it, with the parts of the others.
- */
-async function assertUsualFits(
-  executor: Executor,
-  contactId: string,
-  usualBps: number,
-): Promise<void> {
+/** Half, until a category is shared with them. */
+const HALF_BPS = 5_000
+
+/** The part of the category last shared with each person (#1879). */
+async function lastParts(executor: Executor): Promise<Map<string, number>> {
   const s = categorySharesTable
   const rows = await executor
-    .select({
-      categoryId: s.categoryId,
-      contactId: s.contactId,
-      bps: s.bps,
-      usualBps: contactsTable.usualShareBps,
-    })
+    .selectDistinctOn([s.contactId], { contactId: s.contactId, bps: s.bps })
     .from(s)
-    .innerJoin(contactsTable, eq(contactsTable.id, s.contactId))
-  const total = new Map<string, number>()
-  for (const row of rows) {
-    const usual = row.contactId === contactId ? usualBps : row.usualBps
-    total.set(
-      row.categoryId,
-      (total.get(row.categoryId) ?? 0) + (row.bps ?? usual),
-    )
-  }
-  if ([...total.values()].some((bps) => bps > 10_000)) {
-    throw new BadRequestException('The parts of a shared category exceed it')
-  }
+    .orderBy(s.contactId, desc(s.updatedAt), desc(s.createdAt), s.id)
+  return new Map(rows.map((row) => [row.contactId, row.bps]))
 }
 
 const NAME_TAKEN = 'A contact already has this name'

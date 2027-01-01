@@ -335,7 +335,6 @@ describe('editBody (#435)', () => {
               contactId: ALEX,
               contactName: 'Alex',
               bps: 5_000,
-              usual: true,
               from: '2026-11-01',
             },
           ],

@@ -57,6 +57,10 @@ const contact = (id: string, name: string, owedToMeCents = 0): ContactDto => ({
 
 let contacts: ContactDto[]
 
+/** What is shared with Sam, as `usual-share` hands it in. */
+const SharedMarks = ({ contactId }: { contactId: string }) =>
+  contactId === SAM ? <>Courses</> : null
+
 function archivedGroup() {
   return screen.queryByRole('region', { name: 'Archivés' })
 }
@@ -109,7 +113,7 @@ describe('ContactsSettings (#359, #440)', () => {
         archivedAt: '2026-01-01T00:00:00.000Z',
       },
     ]
-    renderWithClient(<ContactsSettings />)
+    renderWithClient(<ContactsSettings SharedMarks={SharedMarks} />)
     await screen.findByRole('button', { name: /Modifier Sam/ })
     expect(api.contactsControllerList).toHaveBeenCalledWith(
       expect.objectContaining({ query: { archived: true } }),
@@ -133,7 +137,7 @@ describe('ContactsSettings (#359, #440)', () => {
       },
       contact(DOMINIQUE, 'Dominique'),
     ]
-    renderWithClient(<ContactsSettings />)
+    renderWithClient(<ContactsSettings SharedMarks={SharedMarks} />)
     const [sam, dominique] = within(
       await screen.findByRole('list', { name: 'Contacts' }),
     ).getAllByRole('listitem')
@@ -162,7 +166,7 @@ describe('ContactsSettings (#359, #440)', () => {
   })
 
   it('keeps a contact with a history when « Supprimer » is refused, and archives them', async () => {
-    renderWithClient(<ContactsSettings />)
+    renderWithClient(<ContactsSettings SharedMarks={SharedMarks} />)
     const user = await open(/Modifier Sam/)
 
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
@@ -200,7 +204,7 @@ describe('ContactsSettings (#359, #440)', () => {
     api.contactsControllerUpdate.mockImplementation(() =>
       Promise.resolve(ok(contacts[0])),
     )
-    renderWithClient(<ContactsSettings />)
+    renderWithClient(<ContactsSettings SharedMarks={SharedMarks} />)
     const user = await open(/Modifier Sam/)
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ajouter un mot' }))
@@ -231,7 +235,7 @@ describe('ContactsSettings (#359, #440)', () => {
   })
 
   it('deletes a contact never used', async () => {
-    renderWithClient(<ContactsSettings />)
+    renderWithClient(<ContactsSettings SharedMarks={SharedMarks} />)
     const user = await open(/Modifier Dominique/)
     await user.click(screen.getByRole('button', { name: 'Supprimer' }))
     await waitFor(() =>
@@ -253,7 +257,7 @@ describe('ContactsSettings (#359, #440)', () => {
     contacts = [{ ...contact(SAM, 'Sam'), photoAt: '2026-12-20T08:00:00.000Z' }]
     api.contactPhotosControllerGet.mockResolvedValue(ok({ image: photo }))
     api.contactPhotosControllerRemove.mockResolvedValue(ok(undefined))
-    const { container } = renderWithClient(<ContactsSettings />)
+    const { container } = renderWithClient(<ContactsSettings SharedMarks={SharedMarks} />)
     await waitFor(() =>
       expect(container.querySelector(`img[src="${photo}"]`)).not.toBeNull(),
     )

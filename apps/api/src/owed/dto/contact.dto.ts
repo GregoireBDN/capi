@@ -30,7 +30,7 @@ export class ContactDto {
   @ApiProperty({
     type: 'integer',
     description:
-      'Their usual part of what the owner shares with them, in basis points (#1879, 4000 = « 60-40 »).',
+      'The part a new share with them starts at, in basis points (#1879, 4000 = « 60-40 »): the one of the category last shared with them, else half.',
   })
   usualShareBps!: number
 

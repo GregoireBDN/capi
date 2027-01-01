@@ -41,9 +41,7 @@ export async function categoryParts(
         contactName: isJobWithoutText()
           ? sql<string>`''`.as('contact_name')
           : contactsTable.name,
-        bps: sql<number>`coalesce(${s.bps}, ${contactsTable.usualShareBps})`.mapWith(
-          Number,
-        ),
+        bps: s.bps,
         from: s.startsOn,
       })
       .from(s)

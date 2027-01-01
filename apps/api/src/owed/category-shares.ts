@@ -13,7 +13,6 @@ import { isJobWithoutText } from '#/common/encryption/user-text'
 import { partsOfTotal } from '#/common/shares'
 import {
   categorySharesTable,
-  contactsTable,
   receivableAdvancesTable,
   receivablePaymentsTable,
   receivablesTable,
@@ -43,10 +42,7 @@ interface OpenLine extends Charge {
   lineCents: number
 }
 
-/**
- * The shared categories (#1879), each part at its own rate or at the
- * person's usual one, oldest first.
- */
+/** The parts of the shared categories (#1879), oldest first. */
 function sharedCategories(executor: Executor): Promise<CategoryPart[]> {
   const s = categorySharesTable
   return executor
@@ -54,13 +50,10 @@ function sharedCategories(executor: Executor): Promise<CategoryPart[]> {
       id: s.id,
       categoryId: s.categoryId,
       contactId: s.contactId,
-      bps: sql<number>`coalesce(${s.bps}, ${contactsTable.usualShareBps})`.mapWith(
-        Number,
-      ),
+      bps: s.bps,
       startsOn: s.startsOn,
     })
     .from(s)
-    .innerJoin(contactsTable, eq(contactsTable.id, s.contactId))
     .orderBy(asc(s.createdAt), asc(s.id))
 }
 

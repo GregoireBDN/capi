@@ -8,7 +8,6 @@ import {
   itemsSharedWith,
   percentSlices,
   percentText,
-  roomForUsual,
   roomInCategory,
   sharedWith,
   shareSteps,
@@ -19,11 +18,10 @@ import {
 } from './usual-share'
 import type { SharedCategory } from './usual-share'
 
-const part = (contactId: string, bps: number, usual = false) => ({
+const part = (contactId: string, bps: number) => ({
   contactId,
   contactName: contactId,
   bps,
-  usual,
   from: '2026-11-01',
 })
 const shared = (
@@ -81,15 +79,13 @@ describe('− and +', () => {
 })
 
 describe('the shared categories', () => {
-  const food = shared('food', part('a', 4_000, true), part('b', 2_000))
+  const food = shared('food', part('a', 4_000), part('b', 2_000))
   const home = shared('home', part('b', 5_000))
 
   it('keeps those of a person and the room they have', () => {
     expect(sharedWith([food, home], 'a')).toEqual([food])
     expect(roomInCategory(food, 'a')).toBe(8_000)
     expect(roomInCategory(undefined, 'a')).toBe(10_000)
-    expect(roomForUsual([food, home], 'a')).toBe(8_000)
-    expect(roomForUsual([food, home], 'b')).toBe(10_000)
   })
 
   it('offers the others only, while there is room', () => {
@@ -100,19 +96,19 @@ describe('the shared categories', () => {
     ])
   })
 
-  it('starts at what is stored, else at their usual part where it fits', () => {
+  it('starts at what is stored, else at the last part set where it fits', () => {
     const a = { id: 'a', usualShareBps: 4_000 }
     const wide = { id: 'c', usualShareBps: 9_000 }
     expect(categoryPartDraft(food, a)).toMatchObject({
       set: true,
       max: 8_000,
       others: [{ name: 'b', bps: 2_000 }],
-      since: 'la prochaine dépense',
+      words: 'À partir de la prochaine dépense',
     })
     expect(categoryPartDraft(food, wide)).toMatchObject({
       set: false,
       start: roomInCategory(food, 'c'),
-      since: 'ce mois-ci',
+      words: 'Toutes les dépenses, dès ce mois-ci',
     })
     expect(categoryPartDraft(undefined, a)).toMatchObject({
       set: false,
@@ -142,18 +138,16 @@ describe('the shared categories', () => {
     expect(itemsSharedWith([item()], 'b')).toEqual([])
   })
 
-  it('sends everyone, a usual part as such', () => {
-    const a = { id: 'a', usualShareBps: 4_000 }
-    const b = { id: 'b', usualShareBps: 5_000 }
-    expect(categoryPartsBody(food, b, 3_000)).toEqual([
-      { contactId: 'a', bps: null },
+  it('sends everyone, the others unchanged', () => {
+    expect(categoryPartsBody(food, 'b', 3_000)).toEqual([
+      { contactId: 'a', bps: 4_000 },
       { contactId: 'b', bps: 3_000 },
     ])
-    expect(categoryPartsBody(food, a, null)).toEqual([
+    expect(categoryPartsBody(food, 'a', null)).toEqual([
       { contactId: 'b', bps: 2_000 },
     ])
-    expect(categoryPartsBody(undefined, a, 4_000)).toEqual([
-      { contactId: 'a', bps: null },
+    expect(categoryPartsBody(undefined, 'a', 4_000)).toEqual([
+      { contactId: 'a', bps: 4_000 },
     ])
   })
 })

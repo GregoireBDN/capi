@@ -14,9 +14,6 @@ import { coreColumns } from '#/database/schema/core.schema'
 
 /** Longest contact name. */
 export const CONTACT_NAME_MAX = 60
-/** Part of a shared expense a contact takes until told otherwise: half. */
-export const USUAL_SHARE_BPS_DEFAULT = 5000
-
 /**
  * People the owner advances money to, or who pay for him (#359): no user
  * account, no sign-in, no email. Created on the fly where a share is
@@ -56,14 +53,6 @@ export const contactsTable = pgTable(
      * ahead, without asking.
      */
     alwaysPayAhead: boolean('always_pay_ahead').notNull().default(false),
-    /**
-     * Their usual part of what the owner shares with them, in basis points
-     * (#1879, 4000 = « 60-40 »): what a shared category follows and what an
-     * expense shared by hand proposes first.
-     */
-    usualShareBps: smallint('usual_share_bps')
-      .notNull()
-      .default(USUAL_SHARE_BPS_DEFAULT),
     /** Left out of the pickers; history kept. */
     archivedAt: timestamp('archived_at', { withTimezone: true }),
   },
@@ -75,10 +64,6 @@ export const contactsTable = pgTable(
     check(
       'contacts_repayment_day_range',
       sql`${t.repaymentDay} is null or (${t.repaymentDay} >= 1 and ${t.repaymentDay} <= 31)`,
-    ),
-    check(
-      'contacts_usual_share_range',
-      sql`${t.usualShareBps} >= 1 and ${t.usualShareBps} <= 10000`,
     ),
   ],
 )

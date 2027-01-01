@@ -41,12 +41,6 @@ export class CategoryPartDto {
   })
   bps!: number
 
-  @ApiProperty({
-    type: Boolean,
-    description: 'It is their usual part, and follows it.',
-  })
-  usual!: boolean
-
   @ApiProperty({ ...DATE_DOC, description: 'The first month shared.' })
   from!: string
 }
@@ -68,17 +62,11 @@ export class SharedCategoryDto {
 }
 
 export class CategoryPartInputDto extends ContactRefDto {
-  @ApiPropertyOptional({
-    ...BPS_DOC,
-    nullable: true,
-    description:
-      'Their part of this category; null or left out: their usual one.',
-  })
-  @IsOptional()
+  @ApiProperty({ ...BPS_DOC, description: 'Their part of this category.' })
   @IsInt()
   @Min(1)
   @Max(10000)
-  bps?: number | null
+  bps!: number
 }
 
 export class ShareCategoryDto {

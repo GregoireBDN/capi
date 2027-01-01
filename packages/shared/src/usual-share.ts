@@ -5,9 +5,9 @@ import { stepWords } from './step-keys'
 import type { StepKeys } from './step-keys'
 
 /**
- * The usual share of #1879 (« 60-40 »): a person's part, set once, and the
- * categories shared with them. Parts are basis points (4000 = 40 %), theirs;
- * what is left is the owner's. The web and the phone app say the same.
+ * The usual share of #1879 (« 60-40 »): the categories shared with someone,
+ * each at its own part, set once. Parts are basis points (4000 = 40 %),
+ * theirs; what is left is the owner's. The web and the phone app say the same.
  */
 
 /** The whole of an expense. */
@@ -22,8 +22,6 @@ export interface CategoryPart {
   contactId: string
   contactName: string
   bps: number
-  /** It is their usual part, and follows it. */
-  usual: boolean
   /** The first day it counts, `YYYY-MM-DD`. */
   from: string
 }
@@ -206,48 +204,29 @@ export function categoryPartDraft(
     /** They have a part already. */
     set: mine !== undefined,
     max,
-    /** Their part as stored, else their usual one where it fits. */
+    /** Their part as stored, else the last one set with them, if it fits. */
     start: mine?.bps ?? Math.min(usualShareBps, max),
     others: (shared?.parts ?? [])
       .filter((part) => part.contactId !== id)
       .map((part) => ({ name: part.contactName, bps: part.bps })),
-    // A part changed counts from the next expense on, never before.
-    since: mine ? 'la prochaine dépense' : 'ce mois-ci',
+    /** What it does, under the bar: a part changed never counts before. */
+    words: mine
+      ? 'À partir de la prochaine dépense'
+      : 'Toutes les dépenses, dès ce mois-ci',
   }
 }
 
-/** The most their usual part can be: the categories that follow it hold it. */
-export function roomForUsual(
-  shared: readonly SharedCategory[],
-  contactId: string,
-): number {
-  return Math.min(
-    WHOLE_BPS,
-    ...shared
-      .filter((one) => partOfPerson(one, contactId)?.usual)
-      .map((one) => roomInCategory(one, contactId)),
-  )
-}
-
 /**
- * What to send so that `person` has `bps` of a category, or no part any more
- * (null), the others unchanged. Their usual part is sent as such: it then
- * follows it.
+ * What to send so that a person has `bps` of a category, or no part any more
+ * (null), the others unchanged.
  */
 export function categoryPartsBody(
   shared: SharedCategory | undefined,
-  person: { id: string; usualShareBps: number },
+  contactId: string,
   bps: number | null,
-): { contactId: string; bps: number | null }[] {
+): { contactId: string; bps: number }[] {
   const others = (shared?.parts ?? [])
-    .filter((part) => part.contactId !== person.id)
-    .map((part) => ({
-      contactId: part.contactId,
-      bps: part.usual ? null : part.bps,
-    }))
-  if (bps === null) return others
-  return [
-    ...others,
-    { contactId: person.id, bps: bps === person.usualShareBps ? null : bps },
-  ]
+    .filter((part) => part.contactId !== contactId)
+    .map((part) => ({ contactId: part.contactId, bps: part.bps }))
+  return bps === null ? others : [...others, { contactId, bps }]
 }

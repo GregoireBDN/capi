@@ -9,11 +9,13 @@ import type {
 } from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
 import { recurringItem } from '#/components/subscriptions/test-fixtures'
+import { SharedMarks } from './SharedMarks'
 import { UsualSharePage } from './UsualSharePage'
 
 const api = vi.hoisted(() => ({
   contactsControllerList: vi.fn(),
-  contactsControllerUpdate: vi.fn(),
+  contactsControllerContactOwed: vi.fn(),
+  contactChargesControllerStop: vi.fn(),
   categoriesControllerList: vi.fn(),
   categorySharesControllerList: vi.fn(),
   categorySharesControllerShare: vi.fn(),
@@ -45,11 +47,21 @@ const groceriesShared: SharedCategoryDto = {
       contactId: CAMILLE,
       contactName: 'Camille',
       bps: 4_000,
-      usual: true,
       from: '2026-12-01',
     },
   ],
   ownBps: 6_000,
+}
+const gym = {
+  recurringItemId: null,
+  contactChargeId: 'charge-1',
+  startsOn: null,
+  dayOfMonth: 5,
+  name: 'Salle de sport',
+  direction: 'credit',
+  categoryColor: null,
+  monthlyCents: 1_500,
+  share: null,
 }
 
 async function open() {
@@ -63,7 +75,8 @@ describe('« Partage habituel » of someone (#1879)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     api.contactsControllerList.mockResolvedValue(ok([camille]))
-    api.contactsControllerUpdate.mockResolvedValue(ok(camille))
+    api.contactsControllerContactOwed.mockResolvedValue(ok({ sharedItems: [gym] }))
+    api.contactChargesControllerStop.mockResolvedValue(ok({ id: 'charge-1' }))
     api.categoriesControllerList.mockResolvedValue(ok([GROCERIES, ENERGY]))
     api.categorySharesControllerList.mockResolvedValue(ok([groceriesShared]))
     api.categorySharesControllerShare.mockResolvedValue(ok([groceriesShared]))
@@ -95,20 +108,22 @@ describe('« Partage habituel » of someone (#1879)', () => {
     expect(document.body.textContent).not.toContain('€')
   })
 
-  it('saves the usual part as it is tapped', async () => {
+  it('stops a charge they pay every month (#1027)', async () => {
     const user = await open()
-    await user.click(
-      screen.getByRole('button', { name: /^Plus 5.% pour Camille/ }),
-    )
+    const charge = await screen.findByRole('button', {
+      name: /Salle de sport/,
+    })
+    expect(charge).toHaveTextContent('le 5')
+    await user.click(charge)
+    await user.click(await screen.findByRole('button', { name: 'Arrêter' }))
     await waitFor(() =>
-      expect(api.contactsControllerUpdate.mock.calls[0][0]).toMatchObject({
-        path: { id: CAMILLE },
-        body: { usualShareBps: 4_500 },
+      expect(api.contactChargesControllerStop.mock.calls[0][0]).toMatchObject({
+        path: { id: 'charge-1' },
       }),
     )
   })
 
-  it('adds a category at their usual part, which it then follows', async () => {
+  it('adds a category at the last part set with them', async () => {
     const user = await open()
     await user.click(
       screen.getByRole('button', { name: 'Partager une catégorie' }),
@@ -123,7 +138,7 @@ describe('« Partage habituel » of someone (#1879)', () => {
     )
     expect(sentParts()).toMatchObject({
       path: { categoryId: 'energy' },
-      body: { parts: [{ contactId: CAMILLE, bps: null }] },
+      body: { parts: [{ contactId: CAMILLE, bps: 4_000 }] },
     })
   })
 
@@ -138,6 +153,15 @@ describe('« Partage habituel » of someone (#1879)', () => {
         path: { categoryId: 'groceries' },
         body: { parts: [] },
       }),
+    )
+  })
+
+  it('names what is shared with someone, without one split for all', async () => {
+    renderWithClient(<SharedMarks contactId={CAMILLE} />)
+    await waitFor(() =>
+      expect(
+        screen.getByRole('img', { name: 'Courses, Loyer Exemple' }),
+      ).not.toHaveTextContent('60-40'),
     )
   })
 })

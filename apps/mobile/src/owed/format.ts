@@ -7,3 +7,7 @@ export const shortCents = (cents: number) =>
 /** « +12,50 € », « −56 € »: the sign always written. */
 export const signedCents = (cents: number) =>
   amountText(cents, { whole: 'auto' })
+
+/** « 12,50 € », « −56 € »: a minus only. */
+export const minusCents = (cents: number) =>
+  amountText(cents, { sign: 'negative', whole: 'auto' })

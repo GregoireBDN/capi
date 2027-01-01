@@ -215,7 +215,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Shared categories (#1879)', () => {
       expect(shared).toMatchObject({
         category: { id: f.groceries, name: 'Courses 1879' },
         parts: [
-          { contactName: 'Maëlle', bps: 4_000, usual: false, from: FROM },
+          { contactName: 'Maëlle', bps: 4_000, from: FROM },
         ],
         ownBps: 6_000,
       })
@@ -237,21 +237,55 @@ describe.skipIf(!process.env.DATABASE_URL)('Shared categories (#1879)', () => {
     })
   })
 
-  it('follows a person’s usual part, for the expenses to come only', async () => {
+  it('changes a part for the expenses to come only', async () => {
     await withFixture(async (f) => {
       const contactId = await f.person('Maëlle')
+      const share = (bps: number) =>
+        f.shares.share(f.groceries, { parts: [{ contactId, bps }] }, NOW)
       const first = await f.row('2026-10-03', -1_001)
-      await f.shares.share(f.groceries, { parts: [{ contactId }] }, NOW)
+      await share(5_000)
       const [half] = await f.owes(first)
-      await f.owed.updateContact(contactId, { usualShareBps: 4_000 })
+      await share(4_000)
       const second = await f.row('2026-10-04', -1_000)
       await applyCategoryShares(f.tx)
       expect(await f.shares.list()).toMatchObject([
-        { parts: [{ bps: 4_000, usual: true }], ownBps: 6_000 },
+        { parts: [{ bps: 4_000 }], ownBps: 6_000 },
       ])
       expect(await f.owes(first)).toEqual([half])
       expect(await f.owes(second)).toEqual([['Maëlle', 400]])
       await f.commit()
+    })
+  })
+
+  it('starts a new share at the part last set with that person', async () => {
+    await withFixture(async (f) => {
+      const contactId = await f.person('Maëlle')
+      const other = await f.person('Noé')
+      const startOf = async (id: string) =>
+        (await f.owed.listContacts()).find((one) => one.id === id)!
+          .usualShareBps
+      const at = (categoryId: string, day: string) =>
+        f.tx
+          .update(categorySharesTable)
+          .set({ updatedAt: new Date(`${day}T10:00:00Z`) })
+          .where(eq(categorySharesTable.categoryId, categoryId))
+      expect(await startOf(contactId)).toBe(5_000)
+      await f.shares.share(
+        f.groceries,
+        { parts: [{ contactId, bps: 4_000 }] },
+        NOW,
+      )
+      expect(await startOf(contactId)).toBe(4_000)
+      await f.shares.share(
+        f.leisure,
+        { parts: [{ contactId, bps: 3_000 }] },
+        NOW,
+      )
+      await at(f.leisure, '2026-10-02')
+      expect(await startOf(contactId)).toBe(4_000)
+      await at(f.groceries, '2026-10-01')
+      expect(await startOf(contactId)).toBe(3_000)
+      expect(await startOf(other)).toBe(5_000)
     })
   })
 
@@ -302,7 +336,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Shared categories (#1879)', () => {
         parts: Parameters<CategorySharesService['share']>[1]['parts'],
       ) => f.shares.share(categoryId, { parts }, NOW)
       await expect(
-        share(f.salary, [{ contactName: 'Maëlle' }]),
+        share(f.salary, [{ contactName: 'Maëlle', bps: 5_000 }]),
       ).rejects.toMatchObject({ status: 400 })
       await expect(
         share(f.groceries, [
@@ -312,28 +346,19 @@ describe.skipIf(!process.env.DATABASE_URL)('Shared categories (#1879)', () => {
       ).rejects.toMatchObject({ status: 400 })
       await expect(
         share(f.groceries, [
-          { contactName: 'Maëlle' },
-          { contactName: 'maëlle' },
+          { contactName: 'Maëlle', bps: 4_000 },
+          { contactName: 'maëlle', bps: 4_000 },
         ]),
       ).rejects.toMatchObject({ status: 400 })
       await expect(
-        share(f.groceries, [{ contactId: archived }]),
+        share(f.groceries, [{ contactId: archived, bps: 5_000 }]),
       ).rejects.toMatchObject({ status: expect.any(Number) as number })
 
-      await share(f.groceries, [
-        { contactName: 'Maëlle' },
-        { contactName: 'Noé', bps: 4_000 },
-      ])
-      const [{ parts }] = await f.shares.list()
-      const usual = parts.find((part) => part.usual)!
-      await expect(
-        f.owed.updateContact(usual.contactId, {
-          usualShareBps: 7_000,
-        }),
-      ).rejects.toMatchObject({ status: 400 })
-      await expect(f.owed.deleteContact(usual.contactId)).rejects.toMatchObject(
-        { status: 409 },
-      )
+      const contactId = await f.person('Noé')
+      await share(f.groceries, [{ contactId, bps: 4_000 }])
+      await expect(f.owed.deleteContact(contactId)).rejects.toMatchObject({
+        status: 409,
+      })
     })
   })
 
@@ -500,7 +525,12 @@ describe.skipIf(!process.env.DATABASE_URL)('Shared categories (#1879)', () => {
       const contactId = await f.person('Maëlle')
       const other = await f.person('Noé')
       const archived = await f.person('Ancien', { archivedAt: new Date() })
-      const values = { categoryId: f.groceries, contactId, startsOn: FROM }
+      const values = {
+        categoryId: f.groceries,
+        contactId,
+        bps: 5_000,
+        startsOn: FROM,
+      }
       const insert =
         (extra: Partial<typeof categorySharesTable.$inferInsert>) => (tx: Tx) =>
           tx.insert(categorySharesTable).values({ ...values, ...extra })
@@ -524,15 +554,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Shared categories (#1879)', () => {
         await insert({ bps: 6_000 })(tx)
         await insert({ contactId: other, bps: 6_000 })(tx)
       })
-      await refused(f, 'contacts_usual_share_range', (tx) =>
-        tx
-          .update(contactsTable)
-          .set({ usualShareBps: 10_001 })
-          .where(eq(contactsTable.id, contactId)),
-      )
 
       const id = await f.row('2026-10-03', -5_000)
-      await f.shares.share(f.groceries, { parts: [{ contactId }] }, NOW)
+      await f.shares.share(
+        f.groceries,
+        { parts: [{ contactId, bps: 5_000 }] },
+        NOW,
+      )
       await refused(f, 'category_shares_category_contact_unique', insert({}))
       await refused(f, 'transactions_sharing_by_hand_kept', (tx) =>
         tx

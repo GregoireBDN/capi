@@ -1,7 +1,5 @@
 import { cn, IconDisc, Switch } from '@capi/ui'
 import { wordsCount } from '@capi/shared/people'
-import { splitText, WHOLE_BPS } from '@capi/shared/usual-share'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowDownLeftIcon,
@@ -17,10 +15,9 @@ import type { ReactNode } from 'react'
 import type { ContactDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
 import { ROW_BUTTON } from '#/lib/row-list'
-import { toast } from '#/lib/toast'
 import { ContactAvatar } from './ContactAvatar'
 import { AskLinkSheet } from './LinkSheets'
-import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
+import { usePayAhead } from './use-pay-ahead'
 
 /**
  * « Sur Capi »: the contact is linked to a Capi user (#561), said under
@@ -40,7 +37,9 @@ export function OnCapiPill() {
   )
 }
 
-const ROW = 'flex min-h-[52px] items-center gap-2.5 px-2'
+// A step smaller on a very narrow phone: the value stays inside the card.
+const ROW =
+  'flex min-h-[52px] items-center gap-2.5 px-2 text-sm @[300px]:text-base'
 
 /** One setting of a contact: its solid tile, its name, what goes at the end. */
 function SettingLine({
@@ -99,21 +98,7 @@ function LinkLine({ contact }: { contact: ContactDto }) {
 
 /** « Régler d’avance » (#1070), turned on and off where it is read. */
 function PayAheadLine({ contact }: { contact: ContactDto }) {
-  const queryClient = useQueryClient()
   const id = `pay-ahead-${contact.id}`
-  const ahead = useMutation({
-    mutationFn: (alwaysPayAhead: boolean) =>
-      updateContact(contact.id, { alwaysPayAhead }),
-    onSuccess: async (_, alwaysPayAhead) => {
-      await afterOwedChanged(queryClient)
-      toast.success(
-        alwaysPayAhead
-          ? `Règlement d’avance activé · ${contact.name}`
-          : `Règlement d’avance arrêté · ${contact.name}`,
-      )
-    },
-    onError: (error) => toast.error(owedErrorMessage(error)),
-  })
   return (
     <div className={ROW}>
       <SettingLine
@@ -121,11 +106,7 @@ function PayAheadLine({ contact }: { contact: ContactDto }) {
         color="var(--chart-2)"
         label={<label htmlFor={id}>Régler d’avance</label>}
       >
-        <Switch
-          id={id}
-          checked={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
-          onCheckedChange={(next) => ahead.mutate(next)}
-        />
+        <Switch id={id} {...usePayAhead(contact)} />
       </SettingLine>
     </div>
   )
@@ -147,18 +128,30 @@ function LineValue({ children }: { children: ReactNode }) {
   )
 }
 
-/** « Partage habituel » (#1879): « 60-40 », its page a tap away. */
-function UsualShareLine({ contact }: { contact: ContactDto }) {
-  const bps = contact.usualShareBps
+/** « Partage habituel » (#1879): what is shared, its page a tap away. */
+function UsualShareLine({
+  contact,
+  marks,
+}: {
+  contact: ContactDto
+  marks: ReactNode
+}) {
   return (
     <Link
       to={ROUTES.settingsContact}
       params={{ contactId: contact.id }}
-      aria-label={`Partage habituel, ${contact.name}`}
       className={cn(ROW_BUTTON, ROW)}
     >
-      <SettingLine icon={PieChartIcon} color="var(--chart-7)" label="Partage">
-        <LineValue>{splitText(WHOLE_BPS - bps, [{ bps }])}</LineValue>
+      <SettingLine
+        icon={PieChartIcon}
+        color="var(--chart-7)"
+        label={
+          <>
+            Partage<span className="sr-only"> avec {contact.name} </span>
+          </>
+        }
+      >
+        <LineValue>{marks}</LineValue>
       </SettingLine>
     </Link>
   )
@@ -175,9 +168,12 @@ function UsualShareLine({ contact }: { contact: ContactDto }) {
  */
 export function ContactCard({
   contact,
+  sharedMarks,
   onOpen,
 }: {
   contact: ContactDto
+  /** What is shared with them (`SharedMarks`, of `usual-share`). */
+  sharedMarks: ReactNode
   onOpen: (contact: ContactDto) => void
 }) {
   const archived = contact.archivedAt !== null
@@ -213,7 +209,7 @@ export function ContactCard({
       {!archived && (
         <div className="space-y-0.5 p-1">
           <LinkLine contact={contact} />
-          <UsualShareLine contact={contact} />
+          <UsualShareLine contact={contact} marks={sharedMarks} />
           <button
             type="button"
             aria-label={`Ses virements, ${contact.name}`}

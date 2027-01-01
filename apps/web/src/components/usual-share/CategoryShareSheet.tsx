@@ -33,7 +33,7 @@ function useCategoryPart(
   return useMutation({
     mutationFn: (bps: number | null) =>
       shareCategory(category.id, {
-        parts: categoryPartsBody(shared, contact, bps),
+        parts: categoryPartsBody(shared, contact.id, bps),
       }),
     onSuccess: async (_, bps) => {
       onDone()
@@ -97,7 +97,6 @@ export function CategoryShareSheet({
         }}
         name={category.name}
         gesture={`Part de ${contact.name}`}
-        facts={[{ label: 'Dès', value: part.since }]}
       >
         <PartFigure
           name={contact.name}
@@ -106,6 +105,9 @@ export function CategoryShareSheet({
           max={part.max}
           onChange={setBps}
         />
+        <p className="text-muted-foreground px-2 pt-2.5 text-center text-[15px] leading-tight font-medium">
+          {part.words}
+        </p>
       </MoneyCard>
     </HalfFormSheet>
   )

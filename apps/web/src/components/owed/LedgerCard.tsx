@@ -1,4 +1,3 @@
-import { amountText } from '@capi/shared/amount-text'
 import { Amount as AmountText, CategoryIcon, ItemListRow, cn } from '@capi/ui'
 import {
   BanknoteIcon,
@@ -7,6 +6,7 @@ import {
   FuelIcon,
   HandCoinsIcon,
   HandHeartIcon,
+  HistoryIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -22,11 +22,11 @@ import {
   formatMonth,
   formatShortMonth,
 } from '@capi/shared/calendar'
-import { formatCents } from '@capi/shared/money'
-import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
+import { OWED_TONE, shortCents } from './DebtArrows'
 import {
   ledgerEntries,
   ledgerSteps,
+  leftBefore,
   sinceEven,
   stepName,
 } from '@capi/shared/owed-ledger'
@@ -43,16 +43,11 @@ type LedgerEntry = Entry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'min-h-[60px] rounded-2xl py-[5px] [&>svg:last-child]:hidden'
 
-/** « +12,50 € », « −56 € »: the sign always written. */
-function signedCents(cents: number): string {
-  return amountText(cents, { whole: 'auto' })
-}
-
 /**
  * « Les comptes » on a person's page (the owner's « D · Les comptes »,
  * 2026-12-11; on the page in E, #1179: the title and what is left on the
  * page, one white block per month like Opérations' days): every flow between them since they were last even (his ask:
- * once all is repaid the list starts again), signed, one month at a time
+ * once all is repaid the list starts again), a minus for his side, one month at a time
  * (`LedgerMonths`), newest first. Settled expenses stay, marked ✓
  * (repaid). This month's shared charges not booked yet are
  * pale and not counted. An expense opens its sheet, a claim they noted its
@@ -95,9 +90,9 @@ export function LedgerCard({
 /**
  * One month at a time (the owner's « Un mois à la fois », 2026-12-30): the
  * month beside the title opens the picker, where only those that hold a
- * flow can be chosen; above the month's block what was left at its start,
- * under it what is left at its end (green they owe, orange he owes). It
- * opens on the newest month, whose end is what is left to settle today.
+ * flow can be chosen. No sum around it (« Un total, une liste », 2027-01-01):
+ * what was left before is the list's last row, so the newest month, where it
+ * opens, adds up to what is left to settle today.
  */
 function LedgerMonths({
   steps,
@@ -110,6 +105,7 @@ function LedgerMonths({
   const found = steps.findIndex((step) => step.month === month)
   const at = Math.max(found, 0)
   const step = steps[at]
+  const left = leftBefore(steps, at)
   const name = stepName(step.month, currentMonth())
   // « Déc. » on the narrowest phones, for the title to keep one line.
   const short = formatShortMonth(step.month)
@@ -142,52 +138,58 @@ function LedgerMonths({
           )
         }
       />
-      <div className="space-y-[10px]">
-        {!step.first && (
-          <Edge label="Au début du mois" cents={step.startCents} />
-        )}
-        <ul
-          aria-label={formatMonth(step.month)}
-          className={cn(LIST_BLOCK, 'space-y-0')}
-        >
-          {step.entries.map(row)}
-        </ul>
-        <Edge label="À la fin du mois" cents={step.endCents} />
-      </div>
+      <ul
+        aria-label={formatMonth(step.month)}
+        className={cn(LIST_BLOCK, 'space-y-0')}
+      >
+        {step.entries.map(row)}
+        {left && <LeftRow left={left} onOpen={() => setMonth(left.month)} />}
+      </ul>
     </section>
   )
 }
 
-/** What was left to settle at an edge of the month. */
-function Edge({ label, cents }: { label: string; cents: number }) {
+/**
+ * What was left before the month, as its last row: with the month's own
+ * flows, it makes what is left. A tap turns to the month it comes from.
+ */
+function LeftRow({
+  left,
+  onOpen,
+}: {
+  left: { month: string; cents: number }
+  onOpen: () => void
+}) {
   return (
-    <p
-      data-slot="ledger-edge"
-      className="text-muted-foreground flex items-baseline justify-between gap-3 px-2 text-xs font-semibold"
+    <ItemListRow
+      asChild
+      icon={
+        <CategoryIcon
+          icon={null}
+          color="var(--primary)"
+          fallback={HistoryIcon}
+        />
+      }
+      iconClassName="bg-transparent"
+      className={ROW}
+      title="Reste"
+      subtitle={stepName(left.month, currentMonth())}
+      value={<Amount cents={left.cents} />}
     >
-      <span>{label}</span>
-      <span
-        className={cn(
-          'font-bold whitespace-nowrap tabular-nums',
-          cents > 0 ? OWED_TONE : cents < 0 ? OWE_TONE : '',
-        )}
-      >
-        {cents === 0 ? formatCents(0) : signedCents(cents)}
-      </span>
-    </p>
+      <button type="button" className="w-full text-left" onClick={onOpen} />
+    </ItemListRow>
   )
 }
 
+/** One flow's figure: in ink, a minus only, for what he owes or was repaid. */
 function Amount({ cents, pale }: { cents: number; pale?: boolean }) {
   return (
     <AmountText
       cents={cents}
       whole="auto"
+      sign="negative"
       tone={pale ? 'muted' : 'plain'}
-      className={cn(
-        'font-semibold',
-        !pale && (cents < 0 ? OWE_TONE : OWED_TONE),
-      )}
+      className="font-semibold"
     />
   )
 }
@@ -376,6 +378,8 @@ function FuelRow({
   onOpen?: () => void
 }) {
   const mark = settled ? MARKS[settled] : null
+  // A month with no fuel yet opens to note a trip: no « 0 € » meanwhile.
+  const pot = pale && potCents === 0 ? undefined : potCents
   const props = {
     icon: (
       <Glyph className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
@@ -388,11 +392,11 @@ function FuelRow({
     subtitle: (
       <span className="inline-flex items-center gap-1">
         {pale ? 'En cours' : null}
-        {pale && potCents !== undefined ? ' · ' : null}
-        {potCents !== undefined && (
+        {pale && pot !== undefined ? ' · ' : null}
+        {pot !== undefined && (
           <span className="inline-flex items-center gap-0.5">
             <FuelIcon aria-hidden className="size-3" />
-            {shortCents(potCents)}
+            {shortCents(pot)}
           </span>
         )}
         {mark && (
@@ -404,7 +408,7 @@ function FuelRow({
         )}
       </span>
     ),
-    value: <Amount cents={cents} pale={pale} />,
+    value: pale && cents === 0 ? null : <Amount cents={cents} pale={pale} />,
   }
   if (!onOpen) return <StillRow {...props} />
   return (

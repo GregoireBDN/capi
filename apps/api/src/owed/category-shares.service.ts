@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { parisToday } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
 import {
@@ -29,8 +29,7 @@ const WHOLE_BPS = 10_000
 /** A part asked for, its person known. */
 interface WantedPart {
   contactId: string
-  /** Null: their usual one. */
-  bps: number | null
+  bps: number
 }
 
 /**
@@ -66,7 +65,6 @@ export class CategorySharesService {
         contactId: s.contactId,
         contactName: contactsTable.name,
         bps: s.bps,
-        usualBps: contactsTable.usualShareBps,
         from: s.startsOn,
       })
       .from(s)
@@ -81,14 +79,14 @@ export class CategorySharesService {
         asc(contactsTable.name),
       )
     const shared = new Map<string, SharedCategoryDto>()
-    for (const { category, usualBps, bps, ...part } of rows) {
+    for (const { category, ...part } of rows) {
       const entry = shared.get(category.id) ?? {
         category,
         parts: [],
         ownBps: WHOLE_BPS,
       }
-      entry.parts.push({ ...part, bps: bps ?? usualBps, usual: bps === null })
-      entry.ownBps -= bps ?? usualBps
+      entry.parts.push(part)
+      entry.ownBps -= part.bps
       shared.set(category.id, entry)
     }
     return [...shared.values()]
@@ -128,7 +126,7 @@ export class CategorySharesService {
       if (wanted.some((other) => other.contactId === contactId)) {
         throw new BadRequestException('A person is listed twice')
       }
-      wanted.push({ contactId, bps: part.bps ?? null })
+      wanted.push({ contactId, bps: part.bps })
     }
     return wanted
   }
@@ -154,39 +152,38 @@ async function assertSharable(tx: Tx, categoryId: string): Promise<void> {
   }
 }
 
-/** The parts, usual ones included, never exceed the whole (400). */
+/** The parts never exceed the whole, nobody is archived (400). */
 async function assertWithinWhole(
   tx: Tx,
   wanted: readonly WantedPart[],
 ): Promise<void> {
   if (wanted.length === 0) return
-  const contacts = await tx
-    .select({
-      id: contactsTable.id,
-      usualBps: contactsTable.usualShareBps,
-      archivedAt: contactsTable.archivedAt,
-    })
+  const [archived] = await tx
+    .select({ id: contactsTable.id })
     .from(contactsTable)
     .where(
-      inArray(
-        contactsTable.id,
-        wanted.map((part) => part.contactId),
+      and(
+        isNotNull(contactsTable.archivedAt),
+        inArray(
+          contactsTable.id,
+          wanted.map((part) => part.contactId),
+        ),
       ),
     )
-  if (contacts.some((contact) => contact.archivedAt !== null)) {
+    .limit(1)
+  if (archived) {
     throw new BadRequestException('An archived contact shares nothing new')
   }
-  const usual = new Map(contacts.map((c) => [c.id, c.usualBps]))
-  const total = wanted.reduce(
-    (sum, part) => sum + (part.bps ?? usual.get(part.contactId)!),
-    0,
-  )
-  if (total > WHOLE_BPS) {
+  if (wanted.reduce((sum, part) => sum + part.bps, 0) > WHOLE_BPS) {
     throw new BadRequestException('The parts exceed the whole')
   }
 }
 
-/** Adds, changes and removes the parts so that `wanted` is what is left. */
+/**
+ * Adds, changes and removes the parts so that `wanted` is what is left. One
+ * that stays the same is not written: the last one changed is what the next
+ * share with that person starts at (`lastParts`).
+ */
 async function writeParts(
   tx: Tx,
   categoryId: string,
@@ -214,11 +211,13 @@ async function writeParts(
     )
   }
   for (const { contactId, bps } of wanted) {
-    if (existing.some((row) => row.contactId === contactId)) {
+    const row = existing.find((one) => one.contactId === contactId)
+    if (row) {
+      if (row.bps === bps && !moved) continue
       await tx
         .update(s)
         .set({ bps, ...(moved ? { startsOn: from } : {}) })
-        .where(and(eq(s.categoryId, categoryId), eq(s.contactId, contactId)))
+        .where(eq(s.id, row.id))
     } else {
       await tx.insert(s).values({ categoryId, contactId, bps, startsOn: from })
     }

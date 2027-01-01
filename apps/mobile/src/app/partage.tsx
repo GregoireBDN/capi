@@ -28,6 +28,7 @@ import { LoadError } from '#/ui/LoadError'
 import { PanelPage } from '#/ui/PanelPage'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
+import { T } from '#/ui/T'
 
 /**
  * A category always shared with someone (#1879), a half panel: chosen first
@@ -165,7 +166,6 @@ function PartCard({
       }}
       name={category.name}
       gesture={`Part de ${contact.name}`}
-      facts={[{ label: 'Dès', value: part.since }]}
       onBack={onBack}
     >
       <PartFigure
@@ -175,6 +175,14 @@ function PartCard({
         max={part.max}
         onChange={onChange}
       />
+      <T
+        size={16}
+        weight={500}
+        color={theme.muted}
+        style={{ textAlign: 'center', paddingTop: 10 }}
+      >
+        {part.words}
+      </T>
     </MoneyCard>
   )
 }
@@ -194,7 +202,7 @@ function Dock({
     void save(
       () =>
         shareCategory(category.id, {
-          parts: categoryPartsBody(shared, contact, next),
+          parts: categoryPartsBody(shared, contact.id, next),
         }),
       done,
     )

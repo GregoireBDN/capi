@@ -43,7 +43,6 @@ const camille = {
   contactId: 'a0000000-0000-4000-8000-000000000001',
   contactName: 'Camille',
   bps: 4_000,
-  usual: true,
   from: '2026-01-01',
 }
 

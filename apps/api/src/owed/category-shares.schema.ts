@@ -21,7 +21,7 @@ import { contactsTable } from './contacts.schema'
  * subscription that says otherwise. Changing the part changes the expenses
  * to come only.
  *
- * Database rules (migration 0149): an expense category only, never one that
+ * Database rules (migrations 0149 and 0150): an expense category only, never one that
  * fills a fuel pot, and the parts of one category never exceed the whole.
  */
 export const categorySharesTable = pgTable(
@@ -35,11 +35,8 @@ export const categorySharesTable = pgTable(
     contactId: uuid('contact_id')
       .notNull()
       .references(() => contactsTable.id, { onDelete: 'restrict' }),
-    /**
-     * Their part in basis points (4000 = 40 %); null: their usual one
-     * (`contacts.usual_share_bps`), which it follows.
-     */
-    bps: smallint('bps'),
+    /** Their part in basis points (4000 = 40 %). */
+    bps: smallint('bps').notNull(),
     /** The first month shared, as its first day. */
     startsOn: date('starts_on', { mode: 'string' }).notNull(),
   },
@@ -52,7 +49,7 @@ export const categorySharesTable = pgTable(
     index().on(t.contactId),
     check(
       'category_shares_bps_range',
-      sql`${t.bps} is null or (${t.bps} >= 1 and ${t.bps} <= 10000)`,
+      sql`${t.bps} >= 1 and ${t.bps} <= 10000`,
     ),
     check(
       'category_shares_starts_on_month',

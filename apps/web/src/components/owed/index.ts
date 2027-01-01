@@ -7,6 +7,7 @@ export {
   useCategoryShares,
 } from './category-shares'
 export { CategorySharingCard } from './CategorySharingCard'
+export { ContactCharges } from './ContactCharges'
 export { ContactTile } from './ContactTile'
 export { PhotoDisc } from './ContactPhotoField'
 export { PhotoCropSheet } from './PhotoCropSheet'
@@ -29,7 +30,6 @@ export {
   replaceShares,
   setRecurringShare,
   transferOptionsQuery,
-  updateContact,
   useShareContacts,
 } from './queries'
 export { ChargePartFields } from './ChargePartFields'
