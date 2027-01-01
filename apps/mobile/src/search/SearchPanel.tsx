@@ -34,6 +34,7 @@ import { Mosaic } from './mosaic'
 import { Results, useGroups } from './Results'
 import { useConversation } from './use-conversation'
 import type { CapiAsking, CapiTurn } from './use-conversation'
+import { useDictation } from './use-dictation'
 import { useLearning } from './use-learning'
 import { useOperations } from './use-operations'
 import { useReader } from './use-reader'
@@ -57,10 +58,21 @@ function leaveFor(href: SearchEntry['href'], operations?: TransactionsSearch) {
  */
 export function SearchPanel() {
   const [typed, setTyped] = useState('')
+  /** Said aloud: a question, never the name of a page to find. */
+  const [spoken, setSpoken] = useState(false)
   const entries = useSearchEntries()
   const groups = useGroups(typed, entries, useOperations(typed))
   const { turns, ask, give, restart, saved, asking } = useConversation()
-  const reading = useReader(turns)
+  const { dictation, leave } = useDictation({
+    typed,
+    onWords: (words) => {
+      setTyped(words)
+      setSpoken(true)
+      setPicked(null)
+      setGiving(false)
+    },
+  })
+  const reading = useReader(turns, dictation?.listens ?? false)
   const keys = useBubbleKeys(entries, { onAsk: send, onSaved: saved })
   const [dock, setDock] = useState(PILL.height + 40)
   const { list, onFrame, onContent, onNewest, forget } = useNewestInSight()
@@ -72,10 +84,12 @@ export function SearchPanel() {
   /** Where a file comes from is over the field. */
   const [giving, setGiving] = useState(false)
   const talking = turns.length > 0
-  const finding = !talking && typed.trim() !== ''
+  const finding = !talking && !spoken && typed.trim() !== ''
 
   function type(value: string) {
+    leave()
     setTyped(value)
+    setSpoken(false)
     setPicked(null)
     setGiving(false)
   }
@@ -182,8 +196,13 @@ export function SearchPanel() {
           onChangeText={type}
           onAsk={askTyped}
           onRestart={talking ? startOver : undefined}
+          dictation={dictation}
+          spoken={spoken}
           giving={giving}
-          onGive={() => setGiving(!giving)}
+          onGive={() => {
+            leave()
+            setGiving(!giving)
+          }}
         />
       </AskDock>
     </>
