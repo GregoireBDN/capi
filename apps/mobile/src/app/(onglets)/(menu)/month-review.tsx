@@ -5,7 +5,7 @@ import { View } from 'react-native'
 import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
 import { monthSteps } from '@capi/shared/month-steps'
 import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
-import { AskDisc } from '#/assistants/AskRow'
+import { AskQuestion, useAskable } from '#/assistants/AskRow'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { Loading } from '#/home/Quiet'
 import { SharedBudgets } from '#/home/SharedBudgets'
@@ -59,21 +59,22 @@ function ReviewMonth({ month, previous }: { month: string; previous: string }) {
  * « Bilan du mois » (#541, redrawn by #1900, the owner: « faut moins que ça
  * soit extravagant »): what the month set aside and its thick bar, then
  * plain white lists (the spending, the estimated investments), the budget,
- * the note, and last the steps to tick over « Clôturer », or « Rouvrir ». `?month=` is the web's own; without it, the
- * month before this one.
+ * the note, and last the steps to tick over « Clôturer », or « Rouvrir ».
+ * `?month=` is the web's own; without it, the month before this one.
  */
 function MonthReview() {
   const params = useLocalSearchParams<{ month?: string }>()
   const previous = shiftMonth(currentMonth(), -1)
   const month = params.month && isMonth(params.month) ? params.month : previous
   const review = useQuery(monthCloseQuery(month))
+  // Read with the month, so that its question never pushes the page down.
+  useAskable('month-review')
   return (
     <Screen>
       <PageHeader
         title="Bilan"
         icon={NotebookPen}
         back={{ label: 'Menu', href: '/menu' }}
-        end={<AskDisc phrase="month-review" month={month} />}
       />
       <ReviewMonth month={month} previous={previous} />
       {!review.data &&
@@ -108,7 +109,9 @@ function Found({ review }: { review: MonthCloseDto }) {
         report={report}
         period={review.period}
         state={closed && <StatePill>Clôturé</StatePill>}
-      />
+      >
+        <AskQuestion phrase="month-review" month={month} />
+      </MonthTop>
       {closed && review.changes.length > 0 && (
         <Button
           kind="quiet"

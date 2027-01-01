@@ -22,7 +22,7 @@ import type {
   MonthCloseDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { AskDisc } from '#/components/access'
+import { AskQuestion, useConnectedOnceRead } from '#/components/access'
 import { useNavigate } from '@tanstack/react-router'
 import { ROUTES } from '#/lib/routes'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
@@ -129,6 +129,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   const left = steps.filter((step) => step.left).length
   const report = data ? (data.closedReport ?? data.report) : null
   const yearEntry = useYearEntry()
+  // Read with the month, so that its question never pushes the page down.
+  useConnectedOnceRead()
 
   return (
     <div className="@container space-y-4 pb-4">
@@ -146,7 +148,6 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             wholeYear={yearEntry}
           />
         }
-        trailing={<AskDisc phrase="month-review" context={{ month }} />}
       />
 
       {review.isPending && <PageSkeleton />}
@@ -161,7 +162,9 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             report={report}
             period={data.period}
             state={data.status === 'closed' && <ClosedBadge />}
-          />
+          >
+            <AskQuestion phrase="month-review" context={{ month }} />
+          </MonthTop>
           {data.status === 'closed' && data.changes.length > 0 && (
             <Button
               variant="warning"

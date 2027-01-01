@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccessTokenDto, ModuleStateDto } from '#/api/types.gen'
 import { ModulesProvider } from '#/lib/modules'
 import { AskButton } from './AskButton'
+import { AskQuestion } from './AskQuestion'
 
 const api = vi.hoisted(() => ({
   accessTokensControllerList: vi.fn(),
@@ -62,14 +63,17 @@ describe('AskButton (#1059)', () => {
       await screen.findByRole('button', { name: 'Demander' }),
     )
     expect(
-      screen.getByText('« Fais le bilan de novembre 2026 avec Capi. »', {
-        normalizer: (text) => text.replace(/\s+/g, ' '),
-      }),
+      screen.getByText(
+        '« Où est parti mon argent en novembre 2026 ? Regarde dans Capi. »',
+        {
+          normalizer: (text) => text.replace(/\s+/g, ' '),
+        },
+      ),
     ).toBeTruthy()
     expect(
       screen.getByRole('link', { name: /Claude/ }).getAttribute('href'),
     ).toBe(
-      'https://claude.ai/new?q=Fais%20le%20bilan%20de%20novembre%202026%20avec%20Capi.',
+      'https://claude.ai/new?q=O%C3%B9%20est%20parti%20mon%20argent%20en%20novembre%202026%C2%A0%3F%20Regarde%20dans%20Capi.',
     )
   })
 
@@ -95,5 +99,34 @@ describe('AskButton (#1059)', () => {
     )
     expect(await screen.findByText('Trois étapes')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Demander' })).toBeNull()
+  })
+})
+
+describe('AskQuestion (#1900)', () => {
+  it('reads as the question it asks, and opens it with the month', async () => {
+    renderWith(
+      <AskQuestion phrase="month-review" context={{ month: '2026-11' }} />,
+      null,
+    )
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: /Demander à l’IA Où est parti mon argent\s\?/,
+      }),
+    )
+    expect(
+      screen.getByRole('link', { name: /Claude/ }).getAttribute('href'),
+    ).toContain(
+      encodeURIComponent('Où est parti mon argent en novembre 2026\u00a0?'),
+    )
+  })
+
+  it('is absent with its modules off or no assistant connected', async () => {
+    api.accessTokensControllerList.mockReturnValue(ok([]))
+    renderWith(<AskQuestion phrase="month-review" />, null)
+    renderWith(<AskQuestion phrase="month-review" />, off('assistant'))
+    renderWith(<AskQuestion phrase="month-review" />, off('month-close'))
+    await waitFor(() =>
+      expect(document.body.textContent).not.toContain('Demander à l’IA'),
+    )
   })
 })

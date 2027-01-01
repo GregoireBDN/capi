@@ -24,11 +24,14 @@ export function MonthTop({
   report,
   period,
   state,
+  children,
 }: {
   report: MonthReportDto
   period: MonthPeriodDto
-  /** Level with the label: the steps left, or « Clôturé ». */
+  /** Level with the label: « Clôturé » once it is. */
   state: ReactNode
+  /** Under the bar: the month's question to an assistant. */
+  children?: ReactNode
 }) {
   const { label, value, beside, parts } = monthAnswer(report)
   return (
@@ -46,6 +49,8 @@ export function MonthTop({
       pill={<PeriodPill period={period} />}
     >
       {parts.length > 0 && <MonthBar parts={parts} />}
+      {/* As wide as the bar and the cards, past the figure's margins. */}
+      {children && <div className="-mx-1">{children}</div>}
     </AnswerFigure>
   )
 }

@@ -32,7 +32,6 @@ export function PageHeader({
   color,
   picture,
   back,
-  end,
   bare = false,
 }: {
   title: string
@@ -50,8 +49,6 @@ export function PageHeader({
   picture?: ReactNode
   /** The page above this one, where the « ‹ » leads: its name, its address. */
   back?: HeadBack
-  /** At the end of the title's line: a round key, gone once it folds. */
-  end?: ReactNode
   /** Its picture and its name alone: a page over the whole app. */
   bare?: boolean
 }) {
@@ -69,7 +66,6 @@ export function PageHeader({
       words={picture ? undefined : subtitle}
       group={group}
       back={back}
-      end={end}
     />,
   )
   usePinned('tabs', group?.tabs ?? null)
@@ -90,7 +86,7 @@ export function PageHeader({
         </T>
         <WholeWords under={null} subtitle={subtitle} />
       </View>
-      {group?.end ?? end}
+      {group?.end}
       {!bare && (
         <>
           <SearchKey />

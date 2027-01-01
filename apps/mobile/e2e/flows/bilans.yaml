@@ -11,7 +11,7 @@ appId: ${APP_ID}
 - tapOn: 'Bilans'
 # What the loaded page shows first.
 - extendedWaitUntil:
-    visible: '.*à régler|Tout est en ordre|Dépenses.*'
+    visible: 'Dépenses.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-1-mois

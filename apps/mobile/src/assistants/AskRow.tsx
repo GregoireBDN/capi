@@ -1,21 +1,27 @@
-import { askModule } from '@capi/shared/ask-phrases'
+import { askLabel, askModule } from '@capi/shared/ask-phrases'
 import type { AskPhraseId } from '@capi/shared/ask-phrases'
 import { router } from 'expo-router'
-import { Sparkles } from 'lucide-react-native'
+import { ArrowUp, Sparkles } from 'lucide-react-native'
+import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { SettingsLink } from '#/settings/SettingsRows'
-import { Disc } from '#/ui/Disc'
+import { Card } from '#/ui/Card'
 import { Press } from '#/ui/Press'
+import { T } from '#/ui/T'
 import { useAccesses } from './use-accesses'
 
-/** Whether the page's question can be asked: modules on, one connected. */
-function useAskable(phrase: AskPhraseId): boolean {
+/**
+ * Whether the page's question can be asked: modules on, one connected; null
+ * while that is read.
+ */
+export function useAskable(phrase: AskPhraseId): boolean | null {
   const isOn = useModules()
-  const { states } = useAccesses()
+  const { reading, states } = useAccesses()
   const module = askModule(phrase)
   if (!isOn('assistant') || (module && !isOn(module))) return false
+  if (reading) return null
   return states.some((state) => state.connected)
 }
 
@@ -51,10 +57,12 @@ export function AskRow({
 }
 
 /**
- * The page's question as a pale violet ✳ at the end of its title (Bilan,
- * #1900; the web's `AskDisc`), under the same conditions as `AskRow`.
+ * The page's question, ready to ask (Bilan, #1900, the owner's « Une question
+ * toute prête », 2027-01-01, over a round ✳ he did not see; the web's
+ * `AskQuestion`): one white card that reads as the question itself, and a
+ * blue « ↑ ». Under the same conditions as `AskRow`.
  */
-export function AskDisc({
+export function AskQuestion({
   phrase,
   month,
 }: {
@@ -63,22 +71,54 @@ export function AskDisc({
 }) {
   const theme = useTheme()
   const askable = useAskable(phrase)
-  if (!askable) return null
+  if (askable === false) return null
   return (
     <Press
-      sink={0.9}
-      hitSlop={4}
-      accessibilityLabel="Demander à l’IA"
+      sink={0.98}
+      accessibilityLabel={`Demander à l’IA : ${askLabel(phrase)}`}
+      disabled={!askable}
       onPress={() => {
         haptic.open()
         router.push(askHref(phrase, month))
       }}
+      // Its place is kept while the assistants are read.
+      style={{ opacity: askable ? 1 : 0 }}
     >
-      <Disc icon={Sparkles} color={theme.chart7} size={40} />
+      <Card
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          padding: 14,
+          paddingLeft: 18,
+        }}
+      >
+        <View style={{ flex: 1, gap: 1 }}>
+          <T size={15.5} color={theme.muted}>
+            Demander à l’IA
+          </T>
+          <T size={18.5} weight={600}>
+            {askLabel(phrase)}
+          </T>
+        </View>
+        <View
+          style={{
+            width: ASK,
+            height: ASK,
+            borderRadius: ASK / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.primary,
+          }}
+        >
+          <ArrowUp size={24} color={theme.onPrimary} strokeWidth={2.6} />
+        </View>
+      </Card>
     </Press>
   )
 }
 
+const ASK = 46
 const KEY = 32
 
 /**

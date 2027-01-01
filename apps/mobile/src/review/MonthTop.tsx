@@ -28,11 +28,14 @@ export function MonthTop({
   report,
   period,
   state,
+  children,
 }: {
   report: MonthReportDto
   period: MonthPeriodDto
   /** Level with the label: « Clôturé » once it is. */
   state: ReactNode
+  /** Under the bar: the month's question to an assistant. */
+  children?: ReactNode
 }) {
   const { label, value, beside, parts } = monthAnswer(report)
   const pill = periodPill(period, currentMonth())
@@ -45,6 +48,7 @@ export function MonthTop({
       pill={pill && <FigurePill fill={pill.fill}>{pill.text}</FigurePill>}
     >
       {parts.length > 0 && <MonthBar parts={parts} />}
+      {children}
     </BigFigure>
   )
 }
