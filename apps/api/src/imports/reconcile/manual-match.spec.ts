@@ -6,6 +6,7 @@ import {
   manualLookupRange,
   matchManualExpenses,
   missingExpected,
+  presentExpected,
   reconcileManualExpenses,
   sameMerchant,
   unmatchedInPeriod,
@@ -250,7 +251,7 @@ describe('expected charges (#661)', () => {
       matchManualExpenses(
         [
           bank('2026-12-05', -1099, 'STREAMFAKE'),
-          bank('2026-12-05', -1099, 'STREAMFAKE'),
+          bank('2026-12-05', -1099, 'OTHERFAKE'),
         ],
         [
           expected('e1', '2026-12-05', -1099),
@@ -258,6 +259,22 @@ describe('expected charges (#661)', () => {
         ],
       ),
     ).toEqual(['e1', 'm1'])
+  })
+
+  it('two rows as likely: neither replaces the charge, the merge is by hand', () => {
+    const rows = [
+      bank('2026-12-04', -1099, 'STREAMFAKE'),
+      bank('2026-12-07', -1099, 'STREAMFAKE'),
+    ]
+    const charges = [expected('e1', '2026-12-05', -1099)]
+    expect(matchManualExpenses(rows, charges)).toEqual([null, null])
+    expect([...presentExpected(rows, charges)]).toEqual(['e1'])
+    // Two charges for the two rows: each has its own, nothing to ask.
+    const both = [...charges, expected('e2', '2026-12-07', -1099)]
+    expect(matchManualExpenses(rows, both)).toEqual(['e1', 'e2'])
+    // Only one at its amount: that one.
+    const other = [rows[0], bank('2026-12-05', -4200, 'STREAMFAKE')]
+    expect(matchManualExpenses(other, charges)).toEqual(['e1', null])
   })
 
   it('prefers the closest day, then the same amount', () => {

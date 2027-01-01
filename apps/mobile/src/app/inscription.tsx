@@ -19,12 +19,36 @@ import { TextLink } from '#/ui/TextLink'
 import { TesterStep } from '#/welcome/TesterStep'
 
 /**
+ * The sentence under the card. Its own component: inside the frame, its
+ * colours are the blue's.
+ */
+function Consent() {
+  const theme = useTheme()
+  const link = (label: string, path: string) => (
+    <T
+      size={15}
+      color={theme.foreground}
+      accessibilityRole="link"
+      onPress={() => openWeb(path)}
+      style={{ textDecorationLine: 'underline' }}
+    >
+      {label}
+    </T>
+  )
+  return (
+    <T size={15} style={{ textAlign: 'center', lineHeight: 24 }}>
+      Tu acceptes les {link('conditions', '/conditions')} et la{'\n'}
+      {link('politique de confidentialité', '/confidentialite')}.
+    </T>
+  )
+}
+
+/**
  * Signing up with an invitation. A tap on its link in the email opens this
  * page with the code, read at once (#1666, `lib/invitation.ts`); where the
  * iPhone opens the browser instead, the link is pasted here.
  */
 export default function SignUp() {
-  const theme = useTheme()
   const { code: given } = useLocalSearchParams<{ code?: string }>()
   const [link, setLink] = useState(given ?? '')
   const [found, setFound] = useState<{
@@ -66,21 +90,8 @@ export default function SignUp() {
   if (found)
     return (
       <AuthFrame
-        foot={
-          <>
-            <T size={16} color={theme.muted} style={{ textAlign: 'center' }}>
-              En créant ton compte, tu acceptes :
-            </T>
-            <TextLink
-              label="Conditions d’utilisation"
-              onPress={() => openWeb('/conditions')}
-            />
-            <TextLink
-              label="Politique de confidentialité"
-              onPress={() => openWeb('/confidentialite')}
-            />
-          </>
-        }
+        line={`Bienvenue, ${found.invitation.name}`}
+        foot={<Consent />}
       >
         <SignUpForm
           {...found}

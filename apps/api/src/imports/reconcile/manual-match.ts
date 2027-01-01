@@ -1,15 +1,15 @@
 import {
-  significantTokens,
-  tokenOverlap,
-} from '#/imports/dedupe/label-similarity'
-import { addDays, toEpochDay } from '#/common/calendar'
-import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
-import {
   compareManual,
   type ExpectedLink,
   matchExpected,
   sameMerchant,
-} from './expected-match'
+} from '#/common/labels/expected-match'
+import {
+  significantTokens,
+  tokenOverlap,
+} from '#/common/labels/label-similarity'
+import { addDays, toEpochDay } from '#/common/calendar'
+import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 
 export { sameMerchant }
 
@@ -135,7 +135,7 @@ export function reconcileManualExpenses(
   const result: (ManualMatch | null)[] = rows.map(() => null)
   const used = new Set<number>()
   // Expected charges first (#661), by their subscription's merchant.
-  for (const pair of matchExpected(rows, manual, toleranceDays)) {
+  for (const pair of matchExpected(rows, manual, toleranceDays).pairs) {
     used.add(pair.manual)
     result[pair.row] = { id: manual[pair.manual].id, reason: 'expected' }
   }
@@ -182,6 +182,29 @@ export function reconcileManualExpenses(
     result[c.i] = { id: manual[c.j].id, reason: c.reason }
   }
   return result
+}
+
+/**
+ * The expected charges (their ids) a row of the statement may be, whatever
+ * its status: replaced by it, left for the merge by hand because several
+ * are as likely, or beside a row imported before. None is missing.
+ */
+export function presentExpected(
+  rows: readonly (MatchableRow | null)[],
+  allManual: readonly ManualExpense[],
+  excluded: ReadonlySet<string> = new Set(),
+): Set<string> {
+  const manual = allManual.filter((m) => !excluded.has(m.id))
+  const { pairs, ambiguous } = matchExpected(
+    rows,
+    manual,
+    MANUAL_MATCH_TOLERANCE_DAYS,
+  )
+  return new Set(
+    [...pairs.map((pair) => pair.manual), ...ambiguous].map(
+      (j) => manual[j].id,
+    ),
+  )
 }
 
 /**

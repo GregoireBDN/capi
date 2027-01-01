@@ -6,6 +6,7 @@ import type { FileDocumentBodyDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
 import { Button } from '#/ui/Button'
+import type { ButtonKind } from '#/ui/Button'
 import { toastFailed } from '#/ui/Toast'
 import type { PickedFile } from '#/lib/pick-files'
 
@@ -17,13 +18,13 @@ export function KeepPdf({
   file,
   fields,
   onKept,
-  grow,
+  kind = 'quiet',
 }: {
   file: PickedFile
   fields: Omit<FileDocumentBodyDto, 'file'>
   onKept?: () => void
-  /** Beside another key. */
-  grow?: boolean
+  /** `card` on the page itself. */
+  kind?: ButtonKind
 }) {
   const documents = useModules()('documents')
   const [state, setState] = useState<'idle' | 'busy' | 'kept'>('idle')
@@ -43,8 +44,7 @@ export function KeepPdf({
   }
   return (
     <Button
-      kind="quiet"
-      grow={grow}
+      kind={kind}
       icon={state === 'kept' ? Check : FolderLock}
       label={state === 'kept' ? 'Dans le coffre' : 'Garder le PDF'}
       busy={state === 'busy'}

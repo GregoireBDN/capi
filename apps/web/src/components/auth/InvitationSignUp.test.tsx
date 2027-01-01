@@ -9,8 +9,6 @@ const mocks = vi.hoisted(() => ({
   preview: vi.fn(),
   accept: vi.fn(),
   navigate: vi.fn(),
-  withPasskey: vi.fn(),
-  passkeys: true,
 }))
 vi.mock('#/api', () => ({
   invitationSignUpControllerPreview: mocks.preview,
@@ -25,12 +23,6 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('#/lib/auth-context', () => ({
   useAuth: () => ({ refresh: () => Promise.resolve() }),
 }))
-vi.mock('#/lib/passkeys', () => ({
-  acceptInvitationWithPasskey: mocks.withPasskey,
-  cancelPasskeyCeremony: vi.fn(),
-  passkeysSupported: () => mocks.passkeys,
-}))
-
 /** Synthetic people and codes only. */
 const SHARED: InvitationPreviewDto = {
   name: 'Camille',
@@ -57,7 +49,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
   localStorage.clear()
-  mocks.passkeys = true
   mocks.accept.mockResolvedValue({
     data: {},
     response: new Response(null, { status: 200 }),
@@ -92,12 +83,9 @@ describe('a link to share (#1693)', () => {
     ).toBeInTheDocument()
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
     await readOn()
-    // The app takes a password: Face ID alone is not offered to its users.
     expect(
-      screen.queryByRole('button', {
-        name: /avec cet appareil|sans mot de passe$/i,
-      }),
-    ).not.toBeInTheDocument()
+      screen.getByRole('heading', { name: 'Bienvenue, Camille' }),
+    ).toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)
     const create = screen.getByRole('button', { name: 'Créer mon compte' })
@@ -137,27 +125,6 @@ describe('a link to share (#1693)', () => {
       await screen.findByRole('heading', { name: 'Camille' }),
     ).toBeInTheDocument()
   })
-
-  it('asks for the email before the passkey, and sends it', async () => {
-    answers(SHARED)
-    mocks.withPasskey.mockResolvedValue({ status: 'ok' })
-    open()
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Créer mon compte' }),
-    )
-    await readOn()
-    const faceId = screen.getByRole('button', {
-      name: /avec cet appareil|sans mot de passe$/i,
-    })
-    await userEvent.click(faceId)
-    expect(mocks.withPasskey).not.toHaveBeenCalled()
-    await userEvent.type(screen.getByLabelText('Email'), 'camille@example.test')
-    await userEvent.click(faceId)
-    expect(mocks.withPasskey).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'camille@example.test' }),
-      expect.any(String),
-    )
-  })
 })
 
 describe('an emailed invitation (#546)', () => {
@@ -188,24 +155,25 @@ describe('an emailed invitation (#546)', () => {
     answers({ ...SHARED, email: 'ami@example.test', tester: false })
     open()
     expect(
-      await screen.findByRole('button', {
-        name: /avec cet appareil|sans mot de passe$/i,
-      }),
+      await screen.findByRole('heading', { name: 'Bienvenue, Camille' }),
     ).toBeInTheDocument()
   })
 
-  it('opens on the card, its address locked and not sent again', async () => {
-    mocks.passkeys = false
+  it('asks for a password only, the address shown and not sent again', async () => {
     answers({ ...SHARED, email: 'ami@example.test', installUrl: INSTALL })
     open()
     await readOn()
-    expect(await screen.findByLabelText('Email')).toHaveAttribute('readonly')
-    expect(screen.getByText('Dominique')).toBeInTheDocument()
+    expect(await screen.findByText('ami@example.test')).toBeVisible()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Nom')).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)
     await userEvent.click(
       screen.getByRole('button', { name: 'Créer mon compte' }),
     )
     await vi.waitFor(() => expect(mocks.accept).toHaveBeenCalled())
+    expect(mocks.accept.mock.calls[0][0].body).toMatchObject({
+      name: 'Camille',
+    })
     expect(mocks.accept.mock.calls[0][0].body.email).toBeUndefined()
     expect(welcomeFollowsEmail()).toBe(false)
   })

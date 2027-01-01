@@ -11,10 +11,11 @@ import {
   changeStep,
   dropStep,
   foundWords,
+  replaceStep,
   stepOfImport,
 } from '@capi/shared/next-steps'
 import type { NextItem, NextStep, NextSteps } from '@capi/shared/next-steps'
-import { uploadErrorMessage } from '@capi/shared/import-errors'
+import { mayReadAgain, uploadErrorMessage } from '@capi/shared/import-errors'
 import { useSyncExternalStore } from 'react'
 import type {
   AccountDto,
@@ -168,11 +169,35 @@ async function look(
     try {
       return { file, identified: await identifyFile(file) }
     } catch (error) {
-      return { file, error: uploadErrorMessage(refusal(error), assistant) }
+      const refused = refusal(error)
+      return {
+        file,
+        error: uploadErrorMessage(refused, assistant),
+        again: mayReadAgain(refused),
+      }
     }
   }
   if (isStatementFile(file)) return { file, csv: true }
   return { file, error: 'Ni CSV ni PDF.' }
+}
+
+function itemsOf(
+  dropped: readonly DroppedFile<PickedFile>[],
+  context: Omit<QueueContext, 'assistant'>,
+): Queued[] {
+  const { accounts } = context
+  const fallback = accounts.length === 1 ? (accounts[0]?.id ?? '') : ''
+  return buildQueue(dropped, { ...context, fallback })
+}
+
+/** A file the API could not be asked about: asked again, in its place. */
+export async function lookAgain(
+  { key, item }: Step,
+  { assistant, ...context }: QueueContext,
+): Promise<void> {
+  if (item.kind !== 'error') return
+  const items = itemsOf([await look(item.file, assistant)], context)
+  if (list) set(replaceStep(list, key, items))
 }
 
 /**
@@ -189,9 +214,7 @@ export async function startQueue(
   try {
     const dropped: DroppedFile<PickedFile>[] = []
     for (const file of files) dropped.push(await look(file, assistant))
-    const { accounts } = context
-    const fallback = accounts.length === 1 ? (accounts[0]?.id ?? '') : ''
-    return await queueItems(buildQueue(dropped, { ...context, fallback }))
+    return await queueItems(itemsOf(dropped, context))
   } finally {
     setReading(false)
   }
