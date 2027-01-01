@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { BankGuideSheet } from './BankGuideSheet'
@@ -6,15 +6,17 @@ import { BankGuideSheet } from './BankGuideSheet'
 function open(bankName?: string) {
   const onDrop = vi.fn()
   const onClose = vi.fn()
+  const onFiles = vi.fn()
   render(
     <BankGuideSheet
       open
       bankName={bankName}
       onClose={onClose}
       onDrop={onDrop}
+      onFiles={onFiles}
     />,
   )
-  return { onDrop, onClose, panel: within(screen.getByRole('dialog')) }
+  return { onDrop, onClose, onFiles, panel: within(screen.getByRole('dialog')) }
 }
 
 describe('BankGuideSheet', () => {
@@ -41,7 +43,9 @@ describe('BankGuideSheet', () => {
     await user.click(panel.getByRole('button', { name: 'Suivant' }))
 
     // The last screen is Capi's own: its key hands over to the file picker.
-    expect(panel.getByRole('img', { name: /Capi/ })).toBeVisible()
+    expect(
+      panel.getByRole('button', { name: 'Choisir mon fichier' }),
+    ).toBeVisible()
     expect(onDrop).not.toHaveBeenCalled()
     await user.click(panel.getByRole('button', { name: 'Déposer un relevé' }))
     expect(onClose).toHaveBeenCalledOnce()
@@ -90,7 +94,35 @@ describe('BankGuideSheet', () => {
     await user.click(panel.getByRole('button', { name: 'Dans l’appli' }))
     for (let step = 0; step < 5; step++)
       await user.click(panel.getByRole('button', { name: 'Suivant' }))
-    expect(panel.getByText('extrait.pdf')).toBeVisible()
+    expect(panel.getByText('PDF')).toBeVisible()
+  })
+
+  it('takes the file dropped on its last screen, or picks one with a touch', async () => {
+    const user = userEvent.setup()
+    const { panel, onDrop, onClose, onFiles } = open('Banque inconnue')
+    const file = new File(['date;amount'], 'releve.csv', { type: 'text/csv' })
+    const dataTransfer = { types: ['Files'], files: [file] }
+    // Before the last screen, nothing takes it.
+    fireEvent.drop(document.body, { dataTransfer })
+    expect(onFiles).not.toHaveBeenCalled()
+
+    await user.click(panel.getByRole('button', { name: 'Autre banque' }))
+    const zone = panel.getByRole('button', { name: 'Choisir mon fichier' })
+    fireEvent.dragOver(zone, { dataTransfer })
+    expect(panel.getByText('Lâche-le ici')).toBeVisible()
+    // Beside the zone too: the browser never leaves Capi to open the file.
+    expect(fireEvent.drop(document.body, { dataTransfer })).toBe(false)
+    expect(onFiles).toHaveBeenCalledExactlyOnceWith([file])
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onDrop).not.toHaveBeenCalled()
+  })
+
+  it('opens the file picker from the zone', async () => {
+    const user = userEvent.setup()
+    const { panel, onDrop } = open('Banque inconnue')
+    await user.click(panel.getByRole('button', { name: 'Autre banque' }))
+    await user.click(panel.getByRole('button', { name: 'Choisir mon fichier' }))
+    expect(onDrop).toHaveBeenCalledOnce()
   })
 
   it('finds a bank by its name, and says the quiet line under a step', async () => {

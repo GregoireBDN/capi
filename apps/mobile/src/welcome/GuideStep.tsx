@@ -58,7 +58,7 @@ export function GuideStep({
       <Rise at={1}>
         {at && (
           <Card style={{ padding: 12 }}>
-            <GuideStepView at={at} />
+            <GuideStepView at={at} onFile={() => !reading && pick()} />
           </Card>
         )}
         {at && !last && (

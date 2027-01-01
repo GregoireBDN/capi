@@ -5,11 +5,11 @@ import type {
   GuideRing,
   GuideStep,
 } from '@capi/shared/bank-guides'
-import { ChevronDown, FileUp, Search, Share } from 'lucide-react-native'
+import { ChevronDown, Search, Share } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { DimensionValue, ViewStyle } from 'react-native'
-import { mix, pale, useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import { ChoiceMark, PhoneFrame, TitleBand, Word } from './drawing-parts'
 import type { Inks } from './drawing-parts'
 
@@ -20,7 +20,7 @@ import type { Inks } from './drawing-parts'
  * as the others, whatever the phone's text size.
  */
 
-const HEIGHT = 228
+export const HEIGHT = 228
 const BAR = 38
 /** The ring's line, and the gap of paper between it and what it rings. */
 const LINE = 2.5
@@ -535,57 +535,6 @@ export function BankScreen({
         {step.body.map((piece, at) => (
           <Piece key={at} piece={piece} at={at} ring={step.ring} inks={inks} />
         ))}
-      </View>
-    </Screen>
-  )
-}
-
-/** The last screen is Capi's own: the file goes back where it is read. */
-export function CapiScreen({ pdf = false }: { pdf?: boolean }) {
-  const theme = useTheme()
-  return (
-    <Screen paper={theme.card} label="Capi : déposer le relevé">
-      <View
-        style={{
-          height: BAR,
-          paddingHorizontal: 12,
-          gap: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: theme.primary,
-        }}
-      >
-        <Word color={theme.onPrimary} size={13} weight={700}>
-          Capi
-        </Word>
-        <Word color={theme.onPrimary}>Relevés</Word>
-      </View>
-      <View
-        style={{
-          flex: 1,
-          gap: 8,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: pale(theme.primary, theme.card, theme),
-          }}
-        >
-          <FileUp size={22} color={theme.primary} />
-        </View>
-        <Word color={theme.foreground} size={13} weight={600}>
-          Déposer un relevé
-        </Word>
-        <Word color={theme.muted} weight={400}>
-          {pdf ? 'extrait.pdf' : 'export.csv'}
-        </Word>
       </View>
     </Screen>
   )
