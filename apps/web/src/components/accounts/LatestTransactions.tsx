@@ -49,7 +49,7 @@ export function LatestTransactions({
           total > 0 && (
             <div className="flex shrink-0 items-center gap-2">
               <SeePill
-                label="Tout voir"
+                label="Voir"
                 to={ROUTES.transactions}
                 search={{ account: account.id }}
               />

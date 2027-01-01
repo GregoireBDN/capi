@@ -21,6 +21,7 @@ import {
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
+import { MoreSection } from '#/accounts/MoreSection'
 import type { CryptoPendingItemDto, WalletKeyDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -153,6 +154,7 @@ function WalletRows({ accountId }: { accountId: string }) {
   return (
     <>
       <Row
+        card
         leading={<Disc icon={KeyRound} color={theme.primary} />}
         title="Clés publiques"
         subtitle={keys.data ? plural(count, 'clé', 'clés') : undefined}
@@ -160,6 +162,7 @@ function WalletRows({ accountId }: { accountId: string }) {
       />
       {evm && (
         <Row
+          card
           leading={<Disc icon={Coins} color={theme.primary} />}
           title="Jetons"
           subtitle={
@@ -192,24 +195,22 @@ export function MoreInformation({
   const items = movements.data?.items ?? []
   if (items.length === 0 && !wallet) return null
   return (
-    <View style={{ gap: 10 }}>
-      <SectionTitle>Plus d’informations</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        {wallet && <WalletRows accountId={accountId} />}
-        {items.length > 0 && (
-          <Row
-            leading={
-              <Disc
-                icon={ArrowLeftRight}
-                color={unlinkedCount(items) > 0 ? theme.amber : theme.primary}
-              />
-            }
-            title="Mouvements"
-            subtitle={movementsSummary(items, currentDay().slice(0, 4))}
-            onPress={() => openMovements(accountId)}
-          />
-        )}
-      </Card>
-    </View>
+    <MoreSection>
+      {wallet && <WalletRows accountId={accountId} />}
+      {items.length > 0 && (
+        <Row
+          card
+          leading={
+            <Disc
+              icon={ArrowLeftRight}
+              color={unlinkedCount(items) > 0 ? theme.amber : theme.primary}
+            />
+          }
+          title="Mouvements"
+          subtitle={movementsSummary(items, currentDay().slice(0, 4))}
+          onPress={() => openMovements(accountId)}
+        />
+      )}
+    </MoreSection>
   )
 }

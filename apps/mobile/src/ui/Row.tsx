@@ -31,7 +31,10 @@ interface RowProps {
   onPress?: () => void
   /** Folds out: turns its ⌄. Without it a tapped row has a ›. */
   open?: boolean
-  /** A tap picks it, among others: it opens nothing, so no ›. */
+  /**
+   * No ›: a tap picks it among others, or its amount lines up with those of
+   * rows that open nothing.
+   */
   picks?: boolean
   /** One of several that can be ticked: said as a checkbox. */
   ticked?: boolean
