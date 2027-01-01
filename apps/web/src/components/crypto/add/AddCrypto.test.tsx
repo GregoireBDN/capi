@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { UserEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   AccountDto,
@@ -126,6 +127,11 @@ function renderAdd(accounts: object[] = []) {
 
 const key = (name: string | RegExp) => screen.getByRole('button', { name })
 const title = (name: string | RegExp) => screen.findByRole('heading', { name })
+/** « Une plateforme » or « Un wallet », then one of its list. */
+async function pick(user: UserEvent, way: string, place: string | RegExp) {
+  await user.click(await screen.findByRole('button', { name: way }))
+  await user.click(key(place))
+}
 const file = (name = 'kraken.csv') =>
   new File(['txid\n'], name, { type: name.endsWith('.csv') ? 'text/csv' : '' })
 
@@ -158,8 +164,17 @@ describe('AddCrypto (#1954)', () => {
     )
     api.cryptoControllerPortfolio.mockImplementation(() =>
       ok({
-        accounts: [],
-        assets: [{ ...line({}), accounts: [] }],
+        accounts: [
+          {
+            accountId: NEW_ID,
+            name: 'Kraken',
+            institution: 'Kraken',
+            source: 'exchange',
+            valueCents: 187_500,
+            holdingCount: 1,
+          },
+        ],
+        assets: [],
         totals: { valueCents: 187_500 },
       }),
     )
@@ -168,21 +183,32 @@ describe('AddCrypto (#1954)', () => {
   it('finds a platform by its name, or takes the name as typed', async () => {
     const { user } = renderAdd()
     await title('Elles sont où ?')
-    expect(screen.queryByRole('button', { name: 'SwissBorg' })).toBeNull()
-    const search = screen.getByLabelText('Chercher une plateforme ou un wallet')
-    await user.type(search, 'swiss')
-    expect(key('SwissBorg')).toBeInTheDocument()
+    await user.click(key('Une plateforme'))
+    await title(/^Ta plateforme/)
+    expect(key(/^Bitvavo/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Ledger/ })).toBeNull()
+    const search = screen.getByLabelText('Rechercher une plateforme')
+    // A wallet looked for here is found all the same.
+    await user.type(search, 'ledg')
+    expect(key(/^Ledger/)).toBeInTheDocument()
     await user.clear(search)
     await user.type(search, 'Ma boîte')
-    await user.click(key('Ajouter « Ma boîte »'))
+    await user.click(key(/^Ajouter «\sMa boîte\s»$/))
     // Nothing to read there: its coins are typed.
     await title('Tu as quoi ?')
     expect(screen.getByText('Ma boîte')).toBeInTheDocument()
   })
 
+  it('follows a wallet the list has not by its address (#1954)', async () => {
+    const { user } = renderAdd()
+    await pick(user, 'Un wallet', 'Autre wallet')
+    await user.click(key('Bitcoin'))
+    expect(screen.getByLabelText(/^Ton adresse/)).toBeInTheDocument()
+  })
+
   it('reads a platform’s file, and writes nothing before « Ajouter »', async () => {
     const { user, onDone } = renderAdd()
-    await user.click(await screen.findByRole('button', { name: 'Kraken' }))
+    await pick(user, 'Une plateforme', /^Kraken/)
     await user.upload(screen.getByLabelText('Relevé à déposer'), file())
     await title('Capi a lu')
     expect(screen.getByText(/^12 opérations/)).toBeInTheDocument()
@@ -200,14 +226,23 @@ describe('AddCrypto (#1954)', () => {
     expect(api.cryptoImportsControllerCommit).not.toHaveBeenCalled()
 
     await user.click(key('Ajouter'))
-    expect(await screen.findByText('Solana')).toBeInTheDocument()
+    await screen.findByRole('list', { name: 'Tes cryptos' })
     await user.click(key('Terminé'))
     expect(onDone).toHaveBeenCalledOnce()
+    // What is there, then another one, as many times as one has some.
+    const there = within(
+      await screen.findByRole('list', { name: 'Tes cryptos' }),
+    )
+    expect(there.getByText('Kraken')).toBeInTheDocument()
+    expect(there.getByText('1 crypto')).toBeInTheDocument()
+    await user.click(there.getByRole('button', { name: 'Ajouter autre chose' }))
+    await pick(user, 'Un wallet', /^Ledger/)
+    await title('Ledger')
   })
 
   it('drops a file nobody confirmed, and sends the next to the same account', async () => {
     const { user } = renderAdd()
-    await user.click(await screen.findByRole('button', { name: 'Kraken' }))
+    await pick(user, 'Une plateforme', /^Kraken/)
     await user.upload(screen.getByLabelText('Relevé à déposer'), file())
     await title('Capi a lu')
     await user.click(key('Retour'))
@@ -228,7 +263,7 @@ describe('AddCrypto (#1954)', () => {
         cryptoProvider: 'binance',
       }),
     ])
-    await user.click(await screen.findByRole('button', { name: /^Binance/ }))
+    await pick(user, 'Une plateforme', /^Binance/)
     await screen.findByText('J’ai déjà mon fichier')
     await user.upload(screen.getByLabelText('Relevé à déposer'), file())
     await title('Capi a lu')
@@ -240,7 +275,7 @@ describe('AddCrypto (#1954)', () => {
 
   it('says what is wrong with a file', async () => {
     const { user } = renderAdd()
-    await user.click(await screen.findByRole('button', { name: 'Kraken' }))
+    await pick(user, 'Une plateforme', /^Kraken/)
     await user.upload(
       screen.getByLabelText('Relevé à déposer'),
       file('releve.pdf'),
@@ -259,7 +294,7 @@ describe('AddCrypto (#1954)', () => {
 
   it('follows a wallet by its public address, never by its secret phrase', async () => {
     const { user } = renderAdd()
-    await user.click(await screen.findByRole('button', { name: 'MetaMask' }))
+    await pick(user, 'Un wallet', /^MetaMask/)
     await user.click(key('Ethereum'))
     while (screen.queryByRole('button', { name: 'Suivant' }))
       await user.click(key('Suivant'))

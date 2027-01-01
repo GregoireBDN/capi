@@ -22,7 +22,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`crypto.md`](crypto.md)                             | Index of the five crypto files below                                                                                   |
 | [`crypto-holdings.md`](crypto-holdings.md)           | Holdings and prices, the cost basis                                                                                    |
 | [`crypto-wallets.md`](crypto-wallets.md)             | Sources, wallet sync, the wallet page, observed movements and matching                                                 |
-| [`crypto-add.md`](crypto-add.md)                     | « Ajouter des cryptos »: by logo, statement, address or quantity                                                       |
+| [`crypto-add.md`](crypto-add.md)                     | « Ajouter des cryptos »: by platform or wallet, statement, address                                                     |
 | [`crypto-imports.md`](crypto-imports.md)             | Exchange and Ledger Live imports                                                                                       |
 | [`crypto-pages.md`](crypto-pages.md)                 | Stored first and live second, daily values, the Crypto page                                                            |
 | [`imports.md`](imports.md)                           | Undoing an import, reconciliation, the spreadsheet history import                                                      |

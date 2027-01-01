@@ -10,6 +10,7 @@ import { NameStep, ReadStep } from './ReadStep'
 import { TypedScreens } from './TypedScreens'
 import { useAddCrypto } from './use-add-crypto'
 import type { AddCryptoFlow } from './use-add-crypto'
+import { WhereStep } from './WhereStep'
 import { WhichStep } from './WaysStep'
 
 interface AddCryptoProps {
@@ -17,7 +18,7 @@ interface AddCryptoProps {
   into?: CryptoAddAccount
   /** « Terminé », or « Continuer » in the first steps. */
   doneLabel?: string
-  /** The way out of the tiles, when sliding a panel down is not it. */
+  /** The way out of the first screen, when sliding a panel down is not it. */
   onBack?: () => void
   onDone: () => void
   /** How many screens it is in, and its way back (a swipe from the edge). */
@@ -36,10 +37,10 @@ interface Naming {
 }
 
 /**
- * « Ajouter des cryptos » (#1954, the owner's « Les logos d'abord »,
- * 2027-01-01): where they are, by logo; then a platform's file step by
- * step, a wallet's public address, or coins typed one after the other, as
- * many places as one has. The same in the first steps and in the panel of
+ * « Ajouter des cryptos » (#1954): a platform or a wallet, then its list, like
+ * the banks' (the owner, 2027-01-01); then a platform's file step by step, a
+ * wallet's public address, or coins typed; what is there, and another one
+ * again. The same in the first steps and in the panel of
  * the Crypto page (`/crypto-ajout`), and the web's own journey.
  */
 export function AddCrypto({ into, onTrail, ...props }: AddCryptoProps) {
@@ -76,10 +77,19 @@ function AddScreen({
   switch (screen.at) {
     case 'where':
       return (
+        <WhereStep
+          onKind={(kind) => go({ do: 'go', to: { at: 'places', kind } })}
+          onType={() => go({ do: 'pick', place: null, accounts })}
+          onBack={onBack}
+        />
+      )
+    case 'places':
+      return (
         <PlacesStep
+          kind={screen.kind}
           added={placesAdded(accounts)}
           onPick={(picked) => go({ do: 'pick', place: picked, accounts })}
-          onBack={onBack}
+          onBack={back}
         />
       )
     case 'which':
@@ -100,7 +110,7 @@ function AddScreen({
       return (
         <EndStep
           doneLabel={doneLabel}
-          onElsewhere={() => go({ do: 'elsewhere' })}
+          onMore={() => go({ do: 'elsewhere' })}
           onDone={onDone}
         />
       )

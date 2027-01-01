@@ -32,11 +32,13 @@ const pick = (
   accounts: readonly CryptoAddAccount[] = [],
 ): CryptoAddAction => ({ do: 'pick', place, accounts })
 
-describe('a tile touched', () => {
+describe('a place chosen', () => {
   it('opens a platform’s ways, a wallet’s coins, or the list to type', () => {
     expect(at(pick(BINANCE)).screen).toEqual({ at: 'ways' })
     expect(at(pick(LEDGER)).screen).toEqual({ at: 'family' })
-    expect(at(pick(typedPlace('Paymium'))).screen).toEqual({ at: 'list' })
+    expect(at(pick(typedPlace('Paymium', 'platform'))).screen).toEqual({
+      at: 'list',
+    })
     expect(at(pick(null)).screen).toEqual({ at: 'list' })
   })
 
@@ -114,6 +116,15 @@ describe('the drawn screens', () => {
 })
 
 describe('an account made on the way', () => {
+  it('is not the list’s one chose from (#1954)', () => {
+    const made = play(
+      { do: 'go', to: { at: 'places', kind: 'platform' } },
+      pick(null),
+      { do: 'made', id: 'new' },
+    )
+    expect(made.map(({ accountId }) => accountId)).toEqual([null, null, 'new'])
+  })
+
   it('is used by the next try, wherever one goes back to', () => {
     const made = play(
       pick(BINANCE),
@@ -127,7 +138,7 @@ describe('an account made on the way', () => {
     expect(cryptoAddStep(gone).accountId).toBeNull()
   })
 
-  it('once filled, leaves only the tiles behind it', () => {
+  it('once filled, leaves only the first screen behind it', () => {
     const state = play(
       pick(BINANCE),
       { do: 'go', to: { at: 'read' } },
@@ -142,7 +153,7 @@ describe('an account made on the way', () => {
 })
 
 describe('opened from an account’s page', () => {
-  it('starts on its platform’s ways, the tiles behind', () => {
+  it('starts on its platform’s ways, the first screen behind', () => {
     const binance = account('a1', 'Mes cryptos', 'exchange', 'binance')
     expect(cryptoAddInto(binance)).toEqual([
       CRYPTO_ADD_START[0],
@@ -153,7 +164,7 @@ describe('opened from an account’s page', () => {
     expect(statementPlace(kraken)?.provider).toBe('kraken')
   })
 
-  it('starts on the tiles for an account that takes no statement', () => {
+  it('starts on the first screen for an account that takes no statement', () => {
     expect(cryptoAddInto(undefined)).toBe(CRYPTO_ADD_START)
     expect(cryptoAddInto(account('a3', 'Binance'))).toBe(CRYPTO_ADD_START)
     expect(

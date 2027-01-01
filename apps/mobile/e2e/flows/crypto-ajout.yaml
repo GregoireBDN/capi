@@ -2,20 +2,25 @@
     visible: 'Elles sont où.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: crypto-ajout-1-tuiles
-# « Ledger, déjà là » once an account of that name exists.
+- takeScreenshot: crypto-ajout-1-ou
+- tapOn: 'Un wallet'
+- extendedWaitUntil:
+    visible: 'Ton wallet.*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: crypto-ajout-2-liste
 - tapOn: 'Ledger.*'
 - extendedWaitUntil:
     visible: 'Tu y as quoi.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: crypto-ajout-2-ledger
+- takeScreenshot: crypto-ajout-3-ledger
 - tapOn: 'Ethereum'
 - extendedWaitUntil:
     visible: 'Suivant'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: crypto-ajout-3-adresse
+- takeScreenshot: crypto-ajout-4-adresse
 - repeat:
     while:
       visible: 'Suivant'
@@ -25,4 +30,4 @@
 - extendedWaitUntil:
     visible: 'Jamais ta phrase secrète'
     timeout: 30000
-- takeScreenshot: crypto-ajout-4-coller
+- takeScreenshot: crypto-ajout-5-coller

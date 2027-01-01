@@ -184,6 +184,7 @@ export function SearchBox({
         maxFontSizeMultiplier={LARGEST_TEXT}
         style={{
           flex: 1,
+          minWidth: 0,
           minHeight: 52,
           padding: 0,
           fontFamily: face(500),

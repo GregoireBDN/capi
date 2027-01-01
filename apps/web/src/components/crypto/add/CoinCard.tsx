@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { AssetBadge } from '../AssetBadge'
 
 /** A coin and how many, in a white card of them. */
@@ -10,16 +9,13 @@ export interface CoinLine {
   amount?: string
 }
 
-/** The coins Capi read, or all those that are there. */
+/** The coins Capi read. */
 export function CoinCard({
   label,
   coins,
-  children,
 }: {
   label: string
   coins: readonly CoinLine[]
-  /** At the end of the card. */
-  children?: ReactNode
 }) {
   return (
     <ul aria-label={label} className="card-surface rounded-card p-1.5">
@@ -48,7 +44,6 @@ export function CoinCard({
           )}
         </li>
       ))}
-      {children}
     </ul>
   )
 }

@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
 import {
+  cryptoAccountLine,
   cryptoAddAccounts,
   fileAccountSource,
   newCryptoAccount,
 } from './crypto-add-account'
 import { cryptoPlaceNamed } from './crypto-places'
+import { formatWholeEuros } from './money'
 
 const account = (name: string, body = {}) => ({
   id: name,
@@ -40,4 +42,31 @@ it('names an account after its place, never like another (#1954)', () => {
   })
   expect(fileAccountSource(kraken).cryptoProvider).toBe('kraken')
   expect(fileAccountSource(null).cryptoProvider).toBe('other')
+})
+
+it('sums an account up in one line, never at « 0 € » (#1954)', () => {
+  const line = (body = {}) =>
+    cryptoAccountLine({
+      name: 'Kraken 2',
+      institution: 'Kraken',
+      source: 'exchange',
+      valueCents: 0,
+      holdingCount: 2,
+      ...body,
+    })
+  expect(line()).toMatchObject({
+    place: { id: 'kraken' },
+    words: '2 cryptos',
+    amount: 'Sans prix',
+  })
+  expect(line({ holdingCount: 1, valueCents: 120_000 })).toMatchObject({
+    words: '1 crypto',
+    amount: formatWholeEuros(120_000),
+  })
+  expect(line({ source: 'wallet', holdingCount: 0 })).toMatchObject({
+    words: 'Adresse gardée',
+    amount: undefined,
+  })
+  expect(line({ name: 'Crypto', institution: null }).place).toBeNull()
+  expect(line({ institution: 'Paymium' }).place?.initials).toBe('P')
 })

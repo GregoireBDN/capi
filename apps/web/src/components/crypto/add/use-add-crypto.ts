@@ -72,7 +72,7 @@ function useFile({
  * « Ajouter des cryptos » as it goes (#1954): the screens
  * (`@capi/shared/crypto-add`) and what each writes. An account is made with
  * the first thing that goes in it, a file or an address sent, a coin kept:
- * never by a tile touched.
+ * never by a place chosen.
  */
 export function useAddCrypto() {
   const queryClient = useQueryClient()
@@ -119,7 +119,7 @@ export function useAddCrypto() {
   }
   return {
     ...shown,
-    /** How many screens deep: 1 on the tiles. */
+    /** How many screens deep: 1 on « Elles sont où ? ». */
     depth: state.length,
     accounts,
     go(action: Parameters<typeof go>[0]) {

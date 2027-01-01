@@ -1,15 +1,19 @@
 /**
- * « Ajouter des cryptos » (#1954, the owner's « Les logos d'abord »,
- * 2027-01-01): one journey for the web and the phone, in the first steps
- * and on the Crypto page. First the tiles, « Elles sont où ? »; then a
- * platform's file, step by step, a wallet's public address, or coins typed
- * one after the other; then what is there, and elsewhere again. Pure: the
- * screens one went through, each app draws them and writes.
+ * « Ajouter des cryptos » (#1954): one journey for the web and the phone, in
+ * the first steps and on the Crypto page. First « Elles sont où ? », a
+ * platform or a wallet, then its list, like the banks' (the owner,
+ * 2027-01-01); then a platform's file, step by step, a wallet's public
+ * address, or coins typed; then what is there, and another one again. Pure:
+ * the screens one went through, each app draws them and writes.
  */
 
 import { guideLength, guidePath } from './bank-guides'
 import type { GuidePlace } from './bank-guides'
-import type { AddressFamily, CryptoPlace } from './crypto-places'
+import type {
+  AddressFamily,
+  CryptoPlace,
+  CryptoPlaceKind,
+} from './crypto-places'
 import { addressGuide, CRYPTO_PLACES, cryptoPlaceNamed } from './crypto-places'
 import type {
   CryptoAccountSource,
@@ -33,8 +37,10 @@ export const COMMON_COINS: readonly CryptoCoin[] = [
 ]
 
 export type CryptoAddScreen =
-  /** « Elles sont où ? »: the tiles. */
+  /** « Elles sont où ? »: a platform, a wallet, or typed. */
   | { at: 'where' }
+  /** « Ta plateforme ? », « Ton wallet ? »: one a line. */
+  | { at: 'places'; kind: CryptoPlaceKind }
   /** Several accounts of that place: which one. */
   | { at: 'which' }
   /** A platform's ways: its site, its app, its file, by hand. */
@@ -68,7 +74,7 @@ export interface CryptoAddAccount {
 /** One screen, for which place, into which account. */
 export interface CryptoAddStep {
   screen: CryptoAddScreen
-  /** Where the coins are; null on the tiles, and for coins typed alone. */
+  /** Where the coins are; null until it is chosen, and for coins typed alone. */
   place: CryptoPlace | null
   /** The account they go to; null while it is not made. */
   accountId: string | null
@@ -82,7 +88,7 @@ export const CRYPTO_ADD_START: CryptoAdd = [
 ]
 
 export type CryptoAddAction =
-  /** A tile touched, null for « Taper mes cryptos ». */
+  /** A place chosen, null for « Taper mes cryptos ». */
   | {
       do: 'pick'
       place: CryptoPlace | null
@@ -137,7 +143,7 @@ export function accountsOfPlace(
   )
 }
 
-/** The places that already hold something, ticked on their tile. */
+/** The places that already hold something, ticked in their list. */
 export function placesAdded(
   accounts: readonly CryptoAddAccount[],
 ): ReadonlySet<string> {
@@ -217,6 +223,12 @@ function nextScreen({ screen, place }: CryptoAddStep): CryptoAddScreen | null {
 export const atGuideEnd = (step: CryptoAddStep): boolean =>
   step.screen.at === 'guide' && nextScreen(step) === null
 
+/** Before any place is chosen: no account is theirs. */
+const CHOOSING: ReadonlySet<CryptoAddScreen['at']> = new Set([
+  'where',
+  'places',
+])
+
 export function cryptoAdd(
   state: CryptoAdd,
   action: CryptoAddAction,
@@ -241,7 +253,7 @@ export function cryptoAdd(
     case 'made':
       // Kept on the way back too: a second try goes to the same account.
       return state.map((step) =>
-        step.place === shown.place && step.screen.at !== 'where'
+        step.place === shown.place && !CHOOSING.has(step.screen.at)
           ? { ...step, accountId: action.id }
           : step,
       )

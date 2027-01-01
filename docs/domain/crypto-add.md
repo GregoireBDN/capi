@@ -2,18 +2,18 @@
 
 Part of [crypto](crypto.md). The domain rules, workflow conventions and architecture of [`CLAUDE.md`](../../CLAUDE.md) apply here too.
 
-« Ajouter des cryptos » (#1954, the owner's « Les logos d'abord », 2027-01-01) is **one journey in two places**: behind the round « + » of the Crypto page (a half panel; a centred one on a computer) and behind « Crypto » in the first steps, on their blue screens. It replaced a list of sources where a wallet could not be connected from the first steps, a search nobody could read on the blue, and an export the app could not take.
+« Ajouter des cryptos » (#1954) is **one journey in two places**: behind the round « + » of the Crypto page (a half panel; a centred one on a computer) and behind « Crypto » in the first steps, on their blue screens. It replaced a list of sources where a wallet could not be connected from the first steps, a search nobody could read on the blue, and an export the app could not take.
 
 ## The screens
 
 What comes next is decided once, in `@capi/shared/crypto-add` (`CryptoAddScreen` and its moves, pure, tested); the web (`components/crypto/add/`) and the app (`src/crypto/add/`) draw it. `InPanel` tells the panel from the first steps: in a panel the place names the panel and ‹ goes back, in the first steps « Retour » and « Continuer » sit side by side.
 
-1. **« Elles sont où ? »**: a white search and logo tiles, six platforms and three wallets, « Tout voir » for the others, a tick on the ones already there. A name not in the list is offered as typed (« Ajouter « … » »). « Taper mes cryptos » needs no place.
+1. **« Elles sont où ? »**: « Une plateforme », « Un wallet », or « Taper mes cryptos », which needs no place. Then **« Ta plateforme ? »** or **« Ton wallet ? »**, the same list as « Ta banque ? » of a statement (the owner, 2027-01-01, over logo tiles all on one screen): a search, the logo and the name one a line, under it where its statement is (« Sur le site », « À la main ») or what is read (« Bitcoin, Ethereum »), a tick in the ›'s place on the ones already there. A search also finds the other list's. « Autre plateforme » types coins, « Autre wallet » takes an address; a name not in the list is offered as typed (« Ajouter « … » »).
 2. **A platform whose statement Capi reads** (Binance, Coinbase, Kraken, Bitpanda, Crypto.com, Bitstamp): « Sur le site » or « Dans l'appli », then its drawn steps, the same as a bank's ([export guides](imports.md#export-guides-1593-1594), `GuideStep`); « J'ai déjà mon fichier » and « Taper mes cryptos » under the two places. On a computer the last screen is a drop zone.
    Then **« Capi a lu »**: each coin with what the account will hold, what to check (unknown operations, bad lines, a ticker to choose), the lines folded; nothing is written before « Continuer », and leaving drops the pending import.
 3. **A wallet**: what is there (Bitcoin, Ethereum, another coin typed by hand), the steps to its **public address**, then the address pasted. Read in the clear as it is typed (`@capi/shared/crypto-address`): its network, or why it is refused; a secret phrase or a private key is refused before anything is sent (« C'est secret : ne le donne jamais »). A wallet followed already also takes its Ledger Live history.
 4. **Any other place, or none**: « Tu as quoi ? », a search and the coins one under the other, the total on top; a coin opens « Combien tu en as ? » with the day's price (`GET /api/crypto/prices/:assetId`) and what it adds up to; a price is asked only when none is known, « Payé en tout » is never needed.
-5. **The end**: every coin, all places together, and « Ailleurs » to add another place, as many times as needed.
+5. **One after the other** (the owner, 2027-01-01): what was just added joins « Tes cryptos », the total and one line a place (`cryptoAccountLine`), and « Ajouter autre chose » at the end of the list starts again at « Elles sont où ? ».
 
 ## Rules
 

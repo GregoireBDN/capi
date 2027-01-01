@@ -9,6 +9,7 @@ import { ReadStep } from './ReadStep'
 import { TypedScreens } from './TypedScreens'
 import { useAddCrypto } from './use-add-crypto'
 import type { AddCryptoFlow } from './use-add-crypto'
+import { WhereStep } from './WhereStep'
 import { WhichStep } from './WaysStep'
 
 const FILE_TYPES =
@@ -17,7 +18,7 @@ const FILE_TYPES =
 interface AddCryptoProps {
   /** « Terminé », or « Continuer » in the first steps. */
   doneLabel?: string
-  /** The way out of the tiles, when a panel's ✕ is not it. */
+  /** The way out of the first screen, when a panel's ✕ is not it. */
   onBack?: () => void
   onDone: () => void
   /** How many screens it is in, and its way back (the browser's back). */
@@ -30,10 +31,10 @@ export interface AddTrail {
 }
 
 /**
- * « Ajouter des cryptos » (#1954, the owner's « Les logos d'abord »,
- * 2027-01-01): where they are, by logo; then a platform's file step by
- * step, a wallet's public address, or coins typed one after the other, as
- * many places as one has. The same in the first steps and in the panel of
+ * « Ajouter des cryptos » (#1954): a platform or a wallet, then its list, like
+ * the banks' (the owner, 2027-01-01); then a platform's file step by step, a
+ * wallet's public address, or coins typed; what is there, and another one
+ * again. The same in the first steps and in the panel of
  * the Crypto page (`AddCryptoSheet`).
  */
 export function AddCrypto({ onTrail, ...props }: AddCryptoProps) {
@@ -85,10 +86,19 @@ function Screen({
   switch (screen.at) {
     case 'where':
       return (
+        <WhereStep
+          onKind={(kind) => go({ do: 'go', to: { at: 'places', kind } })}
+          onType={() => go({ do: 'pick', place: null, accounts })}
+          onBack={onBack}
+        />
+      )
+    case 'places':
+      return (
         <PlacesStep
+          kind={screen.kind}
           added={placesAdded(accounts)}
           onPick={(picked) => go({ do: 'pick', place: picked, accounts })}
-          onBack={onBack}
+          onBack={back}
         />
       )
     case 'which':
@@ -109,7 +119,7 @@ function Screen({
       return (
         <EndStep
           doneLabel={doneLabel}
-          onElsewhere={() => go({ do: 'elsewhere' })}
+          onMore={() => go({ do: 'elsewhere' })}
           onDone={onDone}
         />
       )

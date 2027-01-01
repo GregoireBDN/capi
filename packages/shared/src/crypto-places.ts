@@ -1,7 +1,6 @@
 /*
- * « Elles sont où ? » (#1954, the owner's « Les logos d'abord », 2027-01-01):
- * the platforms and the wallets one may hold coins in, for the web and the
- * phone. A platform whose export Capi reads carries its provider and the
+ * « Elles sont où ? » (#1954): the platforms and the wallets one may hold
+ * coins in, for the web and the phone. A platform whose export Capi reads carries its provider and the
  * guide to its file; a wallet, what it can be followed by; any other one is
  * there by name, its coins typed by hand. Static: nothing here is fetched.
  *
@@ -9,6 +8,7 @@
  * folders, and its guide in `crypto-guides/` once its export is read.
  */
 
+import { guidePlaceWords } from './bank-guides'
 import type { BankGuide } from './bank-guides'
 import {
   BINANCE,
@@ -63,7 +63,7 @@ export interface CryptoPlace {
   id: string
   name: string
   kind: CryptoPlaceKind
-  /** Shown on its tile while Capi carries no logo of it. */
+  /** Shown in its logo's place while Capi carries no logo of it. */
   initials: string
   color: string
   logo?: CryptoPlaceLogo
@@ -77,8 +77,6 @@ export interface CryptoPlace {
   reads?: readonly AddressFamily[]
   /** The steps to its addresses; without, the words say it alone. */
   addresses?: AddressGuide
-  /** Shown before « Tout voir ». */
-  first?: true
 }
 
 const BOTH: readonly AddressFamily[] = ['bitcoin', 'evm']
@@ -88,38 +86,32 @@ const PLATFORMS: readonly CryptoPlace[] = [
     ...lookOf(BINANCE, 'binance'),
     provider: 'binance',
     guide: BINANCE,
-    first: true,
   },
   {
     ...lookOf(COINBASE, 'coinbase'),
     provider: 'coinbase',
     guide: COINBASE,
-    first: true,
   },
   {
     ...lookOf(KRAKEN, 'kraken'),
     provider: 'kraken',
     guide: KRAKEN,
-    first: true,
   },
   {
     ...lookOf(BITPANDA),
     color: '#1b8a5a',
     provider: 'bitpanda',
     guide: BITPANDA,
-    first: true,
   },
   {
     ...lookOf(CRYPTO_COM, 'crypto-com'),
     provider: 'crypto_com',
     guide: CRYPTO_COM,
-    first: true,
   },
   {
     ...lookOf(BITSTAMP, 'bitstamp'),
     provider: 'bitstamp',
     guide: BITSTAMP,
-    first: true,
   },
   platform('Bitget', '#0e7c86', 'bitget'),
   platform('Bitstack', '#d9480f'),
@@ -144,21 +136,18 @@ const WALLETS: readonly CryptoPlace[] = [
     guide: LEDGER,
     reads: BOTH,
     addresses: LEDGER_ADDRESSES,
-    first: true,
   },
   {
     ...lookOf(METAMASK_ADDRESSES, 'metamask'),
     kind: 'wallet',
     reads: ['evm'],
     addresses: METAMASK_ADDRESSES,
-    first: true,
   },
   {
     ...lookOf(TREZOR_ADDRESSES, 'trezor'),
     kind: 'wallet',
     reads: BOTH,
     addresses: TREZOR_ADDRESSES,
-    first: true,
   },
   { ...platform('BitBox', '#3a3a3a', 'bitbox'), ...reading(BOTH) },
   { ...platform('BlueWallet', '#1d5fbf'), ...reading(['bitcoin']) },
@@ -177,17 +166,29 @@ const WALLETS: readonly CryptoPlace[] = [
   { ...platform('Zengo', '#b5651d', 'zengo'), ...reading(BOTH) },
 ]
 
-/** Platforms then wallets, those shown first before the alphabet's. */
+/** Platforms then wallets, those Capi reads or guides to first. */
 export const CRYPTO_PLACES: readonly CryptoPlace[] = [...PLATFORMS, ...WALLETS]
 
-/** Under each title of « Elles sont où ? ». */
-export const CRYPTO_PLACE_GROUPS: readonly {
-  kind: CryptoPlaceKind
-  title: string
-}[] = [
-  { kind: 'platform', title: 'Plateformes' },
-  { kind: 'wallet', title: 'Wallets' },
-]
+/** « Elles sont où ? »: one of the two, then its own list. */
+export const CRYPTO_PLACE_KINDS: Readonly<
+  Record<
+    CryptoPlaceKind,
+    { way: string; title: string; search: string; other: string }
+  >
+> = {
+  platform: {
+    way: 'Une plateforme',
+    title: 'Ta plateforme\u00a0?',
+    search: 'Rechercher une plateforme',
+    other: 'Autre plateforme',
+  },
+  wallet: {
+    way: 'Un wallet',
+    title: 'Ton wallet\u00a0?',
+    search: 'Rechercher un wallet',
+    other: 'Autre wallet',
+  },
+}
 
 function lookOf(
   guide: Pick<BankGuide, 'id' | 'name' | 'initials' | 'color' | 'aliases'>,
@@ -237,13 +238,29 @@ function plain(text: string): string {
     .trim()
 }
 
-/** The places whose name, or another of its words, holds what was typed. */
-export function searchCryptoPlaces(typed: string): readonly CryptoPlace[] {
+/**
+ * A list's places; those whose name, or another of its words, holds what was
+ * typed, the other list's after them: a wallet looked for among the
+ * platforms is found all the same.
+ */
+export function searchCryptoPlaces(
+  typed: string,
+  kind: CryptoPlaceKind,
+): readonly CryptoPlace[] {
   const query = plain(typed)
-  if (!query) return CRYPTO_PLACES
-  return CRYPTO_PLACES.filter(({ name, aliases = [] }) =>
+  const own = CRYPTO_PLACES.filter((place) => place.kind === kind)
+  if (!query) return own
+  const others = CRYPTO_PLACES.filter((place) => place.kind !== kind)
+  return [...own, ...others].filter(({ name, aliases = [] }) =>
     [name, ...aliases].some((word) => plain(word).includes(query)),
   )
+}
+
+/** Under its name, as under a bank's: where its statement is, what is read. */
+export function cryptoPlaceWords({ kind, guide, reads }: CryptoPlace): string {
+  if (kind === 'wallet' && reads)
+    return reads.map((family) => ADDRESS_FAMILY_WORDS[family].name).join(', ')
+  return guide ? guidePlaceWords(guide) : 'À la main'
 }
 
 /** The place an account's name is the one of (« Ledger »), or null. */
@@ -254,10 +271,18 @@ export function cryptoPlaceNamed(
   return CRYPTO_PLACES.find((place) => plain(place.name) === wanted) ?? null
 }
 
-/** A place typed by its name when the list has none: its coins are typed. */
-export function typedPlace(name: string): CryptoPlace {
-  return platform(name.trim(), '#4a5568')
+/**
+ * A place typed by its name when the list has none: a platform's coins are
+ * typed, a wallet is followed by its address like any other.
+ */
+export function typedPlace(name: string, kind: CryptoPlaceKind): CryptoPlace {
+  const place = platform(name.trim(), '#4a5568')
+  return kind === 'wallet' ? { ...place, ...reading(BOTH) } : place
 }
+
+/** « Autre plateforme »: coins typed alone; « Autre wallet »: an address. */
+export const otherPlace = (kind: CryptoPlaceKind): CryptoPlace | null =>
+  kind === 'wallet' ? typedPlace('Wallet', kind) : null
 
 /**
  * The guide to a wallet's address, with that one path; null when no steps

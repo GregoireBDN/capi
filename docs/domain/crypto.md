@@ -17,7 +17,7 @@ Details (prices, cost basis, observed movements, wallet sync, exchange and Ledge
 | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | [`crypto-holdings.md`](crypto-holdings.md) | Holdings and prices, the cost basis and its replay, the cost on the crypto pages |
 | [`crypto-wallets.md`](crypto-wallets.md)   | Sources, wallet sync, the wallet page, observed movements and matching           |
-| [`crypto-add.md`](crypto-add.md)           | « Ajouter des cryptos »: by logo, statement, address or quantity                 |
+| [`crypto-add.md`](crypto-add.md)           | « Ajouter des cryptos »: by platform or wallet, statement, address               |
 | [`crypto-imports.md`](crypto-imports.md)   | Exchange imports, Ledger Live imports                                            |
 | [`crypto-pages.md`](crypto-pages.md)       | Stored first and live second, one value per day, the Crypto page                 |
 

@@ -44,7 +44,7 @@ export interface AddKey {
 interface FootKeys {
   /** What goes on. */
   next?: AddKey
-  /** Beside it, in the way back's place (« Ailleurs »). */
+  /** Beside it, in the way back's place (« Retirer »). */
   other?: AddKey
 }
 

@@ -7,12 +7,16 @@ import {
   CRYPTO_PLACE_LOGOS,
   CRYPTO_PLACES,
   cryptoPlaceNamed,
+  cryptoPlaceWords,
+  otherPlace,
   searchCryptoPlaces,
   typedPlace,
 } from './crypto-places'
+import type { CryptoPlaceKind } from './crypto-places'
 import { CRYPTO_EXCHANGE_PROVIDER_LABELS } from './crypto-sources'
 
-const names = (typed: string) => searchCryptoPlaces(typed).map((p) => p.name)
+const names = (typed: string, kind: CryptoPlaceKind = 'platform') =>
+  searchCryptoPlaces(typed, kind).map((p) => p.name)
 
 /** The same rules as a bank's guide (`bank-guides.test.ts`). */
 function checkGuide(guide: BankGuide) {
@@ -102,8 +106,23 @@ describe('searchCryptoPlaces', () => {
     expect(names('crypto com')).toEqual(['Crypto.com'])
     expect(names('ledger live')).toEqual(['Ledger'])
     expect(names('méta')).toEqual(['MetaMask'])
-    expect(names('  ')).toHaveLength(CRYPTO_PLACES.length)
     expect(names('nowhere')).toEqual([])
+  })
+
+  it('lists one kind, and finds the other’s after it (#1954)', () => {
+    expect([...names('  '), ...names('', 'wallet')]).toEqual(
+      CRYPTO_PLACES.map(({ name }) => name),
+    )
+    expect(names('bit').at(-1)).toBe('BitBox')
+    expect(names('bit', 'wallet')[0]).toBe('BitBox')
+  })
+
+  it('says under each where its statement is, or what is read', () => {
+    const words = (name: string) => cryptoPlaceWords(cryptoPlaceNamed(name)!)
+    expect(words('Kraken')).toBe('Sur le site')
+    expect(words('Bitvavo')).toBe('À la main')
+    expect(words('Ledger')).toBe('Bitcoin, Ethereum')
+    expect(words('MetaMask')).toBe('Ethereum')
   })
 })
 
@@ -114,13 +133,16 @@ describe('a place by its name', () => {
     expect(cryptoPlaceNamed(null)).toBeNull()
   })
 
-  it('is made when the list has none, its coins typed', () => {
-    expect(typedPlace(' Paymium ')).toMatchObject({
-      name: 'Paymium',
-      kind: 'platform',
-      initials: 'P',
+  it('is made when the list has none: coins typed, or an address', () => {
+    const paymium = typedPlace(' Paymium ', 'platform')
+    expect(paymium).toMatchObject({ name: 'Paymium', initials: 'P' })
+    expect(paymium.provider ?? paymium.reads).toBeUndefined()
+    expect(typedPlace('Keystone', 'wallet')).toMatchObject({
+      kind: 'wallet',
+      reads: ['bitcoin', 'evm'],
     })
-    expect(typedPlace('Paymium').provider).toBeUndefined()
+    expect(otherPlace('platform')).toBeNull()
+    expect(otherPlace('wallet')?.reads).toHaveLength(2)
   })
 })
 

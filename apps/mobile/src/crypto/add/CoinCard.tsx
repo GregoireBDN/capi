@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -14,15 +13,8 @@ export interface CoinLine {
   amount?: string
 }
 
-/** The coins Capi read, or all those that are there. */
-export function CoinCard({
-  coins,
-  children,
-}: {
-  coins: readonly CoinLine[]
-  /** At the end of the card. */
-  children?: ReactNode
-}) {
+/** The coins Capi read. */
+export function CoinCard({ coins }: { coins: readonly CoinLine[] }) {
   const theme = useTheme()
   return (
     <Card style={{ padding: 6 }}>
@@ -56,7 +48,6 @@ export function CoinCard({
           )}
         </View>
       ))}
-      {children}
     </Card>
   )
 }
