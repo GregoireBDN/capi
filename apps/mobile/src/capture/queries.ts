@@ -15,7 +15,7 @@ import { dataOf, queryClient, refreshAll, removeExpense } from '#/lib/queries'
 const INBOX = ['capture', 'inbox']
 const CARDS = ['capture', 'cards']
 
-/** « À confirmer » (#1017): the payments captured on the phone, oldest first. */
+/** « Paiements notés » (#1017): the payments captured on the phone, oldest first. */
 export const captureInboxQuery = queryOptions({
   queryKey: INBOX,
   queryFn: async () => (await captureControllerInbox<true>()).data.lines,

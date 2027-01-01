@@ -60,6 +60,11 @@ interface PageHeaderProps {
    * figure goes beside the title then.
    */
   field?: ReactNode
+  /**
+   * The page's figure never joins a phone's folded header: an account's (the
+   * owner, 2027-01-01, « pas besoin du montant »).
+   */
+  noFigure?: boolean
 }
 
 /**
@@ -269,6 +274,7 @@ export function PageHeader({
   trailing,
   group,
   field,
+  noFigure,
 }: PageHeaderProps) {
   const { back, leading } = usePageLead(ownBack, ownLeading)
   const setTitleEndSlot = useSetPageTitleEndSlot()
@@ -280,6 +286,7 @@ export function PageHeader({
     description,
     field: Boolean(field),
     group: Boolean(group),
+    noFigure,
   })
   const amount = useLeaving(line.value)
   const beside = fit.under ? undefined : trailing

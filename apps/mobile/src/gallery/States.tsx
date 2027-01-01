@@ -32,7 +32,7 @@ export function Empties() {
             inline
             icon={Inbox}
             color={theme.chart3}
-            title="Rien à confirmer"
+            title="Rien à classer"
             note="Dernier relevé le 16 déc."
           />
         </Card>

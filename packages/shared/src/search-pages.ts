@@ -51,7 +51,11 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   { path: '/subscriptions/year', name: 'L’année qui vient' },
   { path: '/year-review', name: 'Bilan de l’année' },
   { path: '/todo', name: 'À faire' },
-  { path: '/to-confirm', name: 'À confirmer' },
+  {
+    path: '/to-confirm',
+    name: 'Paiements notés',
+    also: ['À confirmer', 'Apple Pay'],
+  },
   { path: '/settings', name: 'Réglages', also: ['Paramètres'] },
   {
     path: '/settings/account',

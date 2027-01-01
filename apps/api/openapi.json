@@ -12719,7 +12719,7 @@
             "token": []
           }
         ],
-        "summary": "Captured lines waiting in « À confirmer »",
+        "summary": "Captured lines waiting in « Paiements notés »",
         "tags": [
           "Capture"
         ]
@@ -12775,7 +12775,7 @@
             "bearer": []
           }
         ],
-        "summary": "Take a captured line out of « À confirmer »",
+        "summary": "Take a captured line out of « Paiements notés »",
         "tags": [
           "Capture"
         ]
@@ -12783,7 +12783,7 @@
     },
     "/api/capture/{id}/keep": {
       "post": {
-        "description": "The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « À confirmer ». « Supprimer » is `DELETE /api/transactions/manual/:id`.",
+        "description": "The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « Paiements notés ». « Supprimer » is `DELETE /api/transactions/manual/:id`.",
         "operationId": "CaptureController_keep",
         "parameters": [
           {
@@ -12820,7 +12820,7 @@
     },
     "/api/capture/offline": {
       "post": {
-        "description": "An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « À confirmer ».",
+        "description": "An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « Paiements notés ».",
         "operationId": "CaptureController_sendOffline",
         "parameters": [],
         "requestBody": {
@@ -12976,7 +12976,7 @@
     },
     "/api/capture/cards/{id}": {
       "patch": {
-        "description": "Its lines still in « À confirmer » move with it.",
+        "description": "Its lines still in « Paiements notés » move with it.",
         "operationId": "CaptureController_moveCard",
         "parameters": [
           {
@@ -27816,6 +27816,11 @@
           "note": {
             "type": "string",
             "maxLength": 500
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Chosen by the app: the same key sent twice notes the debt once."
           }
         },
         "required": [
@@ -28461,6 +28466,11 @@
           "note": {
             "type": "string",
             "maxLength": 500
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Chosen by the app: the same key sent twice notes the debt once."
           }
         },
         "required": [
@@ -33092,7 +33102,7 @@
             }
           },
           "declinedDecisions": {
-            "description": "Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « À confirmer ».",
+            "description": "Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « Paiements notés ».",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DeclinedDecisionDto"
@@ -33951,7 +33961,7 @@
           },
           "toConfirm": {
             "type": "boolean",
-            "description": "True when the entry waits in « À confirmer »: the statement already holds a row like it."
+            "description": "True when the entry waits in « Paiements notés »: the statement already holds a row like it."
           }
         },
         "required": [
@@ -36343,13 +36353,13 @@
           "values",
           "balances"
         ],
-        "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « À confirmer », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
+        "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
       },
       "TodoDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « À confirmer », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
+            "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/TodoKind"
@@ -40914,7 +40924,12 @@
           "top_up",
           "operation",
           "share",
-          "repayment"
+          "repayment",
+          "cancellation",
+          "filing",
+          "trip",
+          "value",
+          "debt"
         ]
       },
       "AssistantDraftAsks": {
@@ -40928,7 +40943,12 @@
           "day",
           "operation",
           "person",
-          "way"
+          "way",
+          "subscription",
+          "account",
+          "car",
+          "km",
+          "habit"
         ],
         "description": "What the answer asks for; null once nothing is missing."
       },
@@ -41025,6 +41045,15 @@
             "nullable": true,
             "description": "Who it is with."
           },
+          "otherIds": {
+            "maxItems": 8,
+            "description": "The others it is shared with.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "personName": {
             "type": "string",
             "nullable": true,
@@ -41045,6 +41074,10 @@
             "maximum": 10000,
             "description": "Their part, as a fraction (5000 = half)."
           },
+          "isEach": {
+            "type": "boolean",
+            "description": "The part is of each of them, not of all together."
+          },
           "transactionId": {
             "type": "string",
             "format": "uuid",
@@ -41059,6 +41092,30 @@
             "type": "boolean",
             "nullable": true,
             "description": "Repaid by a transfer, or otherwise; null: not known yet."
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The subscription."
+          },
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The car taken."
+          },
+          "km": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "habitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The usual trip."
           }
         },
         "required": [
@@ -41592,7 +41649,7 @@
           },
           "name": {
             "type": "string",
-            "description": "The category, the envelope, the operation, or who repays."
+            "description": "The category, the envelope, the operation, who repays, the subscription, the trip, or the account."
           },
           "icon": {
             "nullable": true,
@@ -41640,7 +41697,7 @@
             "nullable": true,
             "minimum": 1,
             "maximum": 1000000000,
-            "description": "A month’s budget, an envelope’s target (null without one), what is put aside, the whole of an operation, or what is repaid."
+            "description": "A month’s budget, an envelope’s target (null without one), what is put aside, the whole of an operation, what is repaid, what a subscription costs each time, what a trip costs (null: not known), what an account is worth, or the user’s part of what someone paid."
           },
           "monthlyCents": {
             "type": "integer",
@@ -41652,12 +41709,13 @@
           "beforeCents": {
             "type": "integer",
             "nullable": true,
-            "description": "The budget in effect."
+            "description": "The budget in effect, or what the account was worth."
           },
           "dueDate": {
             "type": "string",
             "format": "date",
-            "nullable": true
+            "nullable": true,
+            "description": "An envelope’s day, or the first without the subscription."
           },
           "from": {
             "type": "string",
@@ -41669,7 +41727,7 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "The day of an operation, of the expense shared, or of the repayment."
+            "description": "The day of an operation, of the expense shared, of the repayment, of a trip or of a value; the last payment of a subscription (null: none to come)."
           },
           "label": {
             "type": "string",
@@ -41681,7 +41739,7 @@
             "description": "An income, or a repayment received."
           },
           "shares": {
-            "description": "Who owes what on the expense.",
+            "description": "Who owes what on the expense, or whom the user owes.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssistantPreparedShareDto"
@@ -41695,7 +41753,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The expense shared, or the transfer that repays (null: otherwise)."
+            "description": "The expense shared, the operation filed, or the transfer that repays (null: otherwise)."
           },
           "items": {
             "description": "What a repayment pays back.",
@@ -41703,6 +41761,76 @@
             "items": {
               "$ref": "#/components/schemas/AssistantPreparedItemDto"
             }
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The subscription that stops."
+          },
+          "cadence": {
+            "nullable": true,
+            "description": "How often it was paid.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringCadence"
+              }
+            ]
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where an operation is filed."
+          },
+          "beforeName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where it was filed before; null: nowhere."
+          },
+          "fuelShareId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who the cars are shared with."
+          },
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The car taken."
+          },
+          "carName": {
+            "type": "string",
+            "nullable": true
+          },
+          "km": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "habitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The usual trip, done once more."
+          },
+          "billCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "The whole of what someone paid for the user."
+          },
+          "contributionsCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "What was paid into the account, kept with its new value."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "The note of that day’s value, kept too."
           }
         },
         "required": [
@@ -41726,7 +41854,19 @@
           "shares",
           "isUsualShare",
           "transactionId",
-          "items"
+          "items",
+          "itemId",
+          "cadence",
+          "categoryName",
+          "beforeName",
+          "fuelShareId",
+          "carId",
+          "carName",
+          "km",
+          "habitId",
+          "billCents",
+          "contributionsCents",
+          "note"
         ]
       },
       "AssistantReplyDto": {

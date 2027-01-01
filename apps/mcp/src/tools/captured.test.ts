@@ -1,4 +1,4 @@
-// « À confirmer » (#1249): review_queue reads the payments captured on the
+// « Paiements notés » (#1249): review_queue reads the payments captured on the
 // phone, categorize_transactions takes them out of the inbox. Synthetic
 // labels and amounts only.
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -145,7 +145,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('review_queue, « À confirmer »', () => {
+describe('review_queue, « Paiements notés »', () => {
   it('lists the captured lines first, once, with their id and category', async () => {
     const bank = rowOf(captured(BANK, { merchant: 'CB BANQUE TEST' }))
     const { routes } = inbox(
@@ -204,7 +204,7 @@ describe('review_queue, « À confirmer »', () => {
   })
 })
 
-describe('categorize_transactions on « À confirmer »', () => {
+describe('categorize_transactions on « Paiements notés »', () => {
   it('takes nothing out without the preview’s id, then files the line', async () => {
     const { routes, state } = inbox([coffee, market])
     const session = await connect(routes)
@@ -213,7 +213,7 @@ describe('categorize_transactions on « À confirmer »', () => {
       category: 'Restaurants',
     })
     expect(preview.text).toContain(
-      'sort de « À confirmer », classé Restaurants · sans catégorie → Restaurants',
+      'sort de « Paiements notés », classé Restaurants · sans catégorie → Restaurants',
     )
     const done = await expectPreviewGate(
       session,
@@ -329,7 +329,7 @@ describe('categorize_transactions on « À confirmer »', () => {
     const { call, writes } = await connect(routes)
     const args = { ids: [MARKET], category: 'uncategorized' }
     const { text } = await call('categorize_transactions', args)
-    expect(text).toContain('reste dans « À confirmer »')
+    expect(text).toContain('reste dans « Paiements notés »')
     await call('categorize_transactions', { ...args, confirm: true })
     expect(writes().map((c) => c.url.pathname)).toEqual([
       `/api/transactions/${MARKET}`,

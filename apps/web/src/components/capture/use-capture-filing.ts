@@ -1,4 +1,6 @@
+import { QUESTIONS } from '@capi/shared/questions'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import type { CaptureInboxLineDto } from '#/api/types.gen'
 import { toast } from '#/lib/toast'
 import type { CaptureFiling } from './CaptureSheet'
@@ -10,9 +12,10 @@ import {
   refreshAfterCapture,
 } from './queries'
 
-/** Files, keeps or deletes a captured payment: « À confirmer » and « À faire ». */
+/** Files, keeps or deletes a captured payment: « Paiements notés » and « À faire ». */
 export function useCaptureFiling(onDone: () => void) {
   const queryClient = useQueryClient()
+  const [asked, setAsked] = useState<CaptureInboxLineDto | null>(null)
   const file = useMutation({
     mutationFn: async ({
       line,
@@ -39,6 +42,7 @@ export function useCaptureFiling(onDone: () => void) {
       toast.success('Paiement supprimé')
     },
     onError: () => toast.error('Paiement pas supprimé, réessayez'),
+    onSettled: () => setAsked(null),
   })
   const keep = useMutation({
     mutationFn: (line: CaptureInboxLineDto) => keepCapture(line.id),
@@ -49,5 +53,23 @@ export function useCaptureFiling(onDone: () => void) {
     onError: () => toast.error('Paiement pas gardé, réessayez'),
   })
   const busy = file.isPending || remove.isPending || keep.isPending
-  return { file, remove, keep, busy }
+  return {
+    file,
+    keep,
+    busy,
+    /** « Supprimer »: asks first, as the app does (#1555). */
+    askDelete: setAsked,
+    /** For the `ConfirmDialog` that asks. */
+    deleting: {
+      question: QUESTIONS.capture(),
+      open: asked !== null,
+      loading: remove.isPending,
+      onOpenChange: (open: boolean) => {
+        if (!open && !remove.isPending) setAsked(null)
+      },
+      onConfirm: () => {
+        if (asked) remove.mutate(asked)
+      },
+    },
+  }
 }

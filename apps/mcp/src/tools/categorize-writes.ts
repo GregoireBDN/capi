@@ -1,7 +1,7 @@
 /**
  * categorize_transactions (#77): the category of transactions, filed by hand,
  * the other account of transfers (#530), and the payments captured on the
- * phone, taken out of « À confirmer » (#1249).
+ * phone, taken out of « Paiements notés » (#1249).
  */
 import { z } from 'zod'
 import type {
@@ -59,7 +59,7 @@ interface Plan {
   category: CategoryDto | null
   kind: TransactionKind | undefined
   link: TransferLink | null
-  /** The rows waiting in « À confirmer », by id. */
+  /** The rows waiting in « Paiements notés », by id. */
   waiting: Map<string, CaptureInboxLineDto>
   /** Those waiting leave it: a category, or no change asked at all. */
   confirms: boolean
@@ -98,7 +98,7 @@ async function loadPlan(
   }
   if (plan.confirms && plan.waiting.size > MAX_CONFIRMED_LINES) {
     throw new ToolInputError(
-      `Au plus ${MAX_CONFIRMED_LINES} paiements « À confirmer » par appel. Rien n'a été modifié.`,
+      `Au plus ${MAX_CONFIRMED_LINES} paiements de « Paiements notés » par appel. Rien n'a été modifié.`,
     )
   }
   if (link) assertLinkable(link, rows, (t) => nextKind(plan, t))
@@ -163,13 +163,13 @@ function categoryChange(plan: Plan, t: TransactionDto): string {
 function inboxChange(plan: Plan, t: TransactionDto): string[] {
   const line = plan.waiting.get(t.id)
   if (!line) return []
-  if (!plan.confirms) return ['reste dans « À confirmer »']
+  if (!plan.confirms) return ['reste dans « Paiements notés »']
   const filed = plan.category
     ? `classé ${plan.category.name}`
     : t.category
       ? `gardé dans ${t.category.name}`
       : 'gardé sans catégorie (reste à revoir)'
-  return [`sort de « À confirmer », ${filed}`, ...capturedNotes(line)]
+  return [`sort de « Paiements notés », ${filed}`, ...capturedNotes(line)]
 }
 
 function changeLine(plan: Plan, t: TransactionDto): string {
@@ -185,7 +185,9 @@ function changeLine(plan: Plan, t: TransactionDto): string {
 /** « Déjà … » for the rows with nothing to change. */
 function stateText({ link, keep, category }: Plan): string {
   if (keep)
-    return link ? `liée(s) à ${link.account.name}` : 'hors de « À confirmer »'
+    return link
+      ? `liée(s) à ${link.account.name}`
+      : 'hors de « Paiements notés »'
   return category ? `dans ${category.name}` : 'sans catégorie'
 }
 
@@ -255,7 +257,7 @@ function undoLines(plan: Plan, changed: TransactionDto[]): string[] {
       : []),
     ...(changed.some((t) => leavesInbox(plan, t))
       ? [
-          "Un paiement sorti de « À confirmer » n'y revient pas ; s'il est faux, il se supprime dans l'application.",
+          "Un paiement sorti de « Paiements notés » n'y revient pas ; s'il est faux, il se supprime dans l'application.",
         ]
       : []),
   ]
@@ -337,13 +339,13 @@ async function run(
 }
 
 const NOTHING_ASKED =
-  'Précisez une catégorie (category), ou counterpart seul pour lier des virements ; sans les deux, seuls des paiements « À confirmer » (review_queue) se gardent tels quels. Rien n’a été modifié.'
+  'Précisez une catégorie (category), ou counterpart seul pour lier des virements ; sans les deux, seuls ceux de « Paiements notés » (review_queue) se gardent tels quels. Rien n’a été modifié.'
 
 export const categorizeTransactionsTool = defineTool({
   name: 'categorize_transactions',
   title: 'Catégoriser des opérations',
   description:
-    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and « À confirmer », and take its kind. "uncategorized" removes it; a whole category ends a split. counterpart links transfers.',
+    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and « Paiements notés », and take its kind. "uncategorized" removes it; a whole category ends a split. counterpart links transfers.',
   write: { idempotent: true },
   inputSchema: {
     ids: transactionIdsSchema,
@@ -352,7 +354,7 @@ export const categorizeTransactionsTool = defineTool({
       .max(100)
       .optional()
       .describe(
-        'Category name or slug, or "uncategorized". Omit to keep it (« À confirmer », counterpart).',
+        'Category name or slug, or "uncategorized". Omit to keep it (« Paiements notés », counterpart).',
       ),
     kind: z
       .enum(KINDS)

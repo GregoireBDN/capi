@@ -1,4 +1,4 @@
-import { both, either, never, type Rule, says, told } from './rule'
+import { both, either, hasAmount, never, type Rule, says, told } from './rule'
 
 /** Done with a paper or a trip, not asked of it: « range ma facture ». */
 export const FILES_IT = told(
@@ -100,6 +100,13 @@ export const KEPT: readonly Rule[] = [
       never(FILES_IT),
       // « J’ai pris la voiture d’Alex pour un trajet »: told, to be noted.
       never(told(/\b(?:j ai|on a) (?:fait|pris)\b/)),
+      // « Je dois 20 € d’essence à Léa »: money owed, to be noted.
+      never(
+        both(
+          hasAmount,
+          told(/\ba (?:paye|avance|regle)\b|\bje (?:lui |leur )?dois\b/),
+        ),
+      ),
     ),
   },
 ]

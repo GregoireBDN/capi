@@ -1,5 +1,6 @@
 // Public surface of components/app-shell: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
+export { AccountLogo } from './AccountLogo'
 export {
   APP_SCROLL_ID,
   appScrollTop,

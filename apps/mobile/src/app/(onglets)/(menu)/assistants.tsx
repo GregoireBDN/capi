@@ -1,4 +1,5 @@
 import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
+import { reachedCapabilities } from '@capi/shared/assistant-capabilities'
 import { assistantSteps } from '@capi/shared/assistant-steps'
 import { journalWeekLine } from '@capi/shared/assistant-journal'
 import type { AssistantState } from '@capi/shared/assistants'
@@ -53,7 +54,8 @@ function StateMark({ connected }: { connected: boolean }) {
         borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: connected ? theme.onPrimary : theme.band,
+        // A white round on the blue card, in both themes, as on the web.
+        backgroundColor: connected ? '#ffffff' : theme.band,
       }}
     >
       <Icon size={17} color={theme.primary} strokeWidth={2.8} />
@@ -97,7 +99,7 @@ function Assistants({
               boxShadow: theme.shadow,
             }}
           >
-            <AssistantLogo id={assistant.id} size={48} />
+            <AssistantLogo id={assistant.id} size={48} onBlue={connected} />
             <T
               size={19}
               weight={600}
@@ -115,7 +117,7 @@ function Assistants({
   )
 }
 
-/** A row of the page's last card: a white icon on a blue disc, one word. */
+/** A row of the page's last card: a white icon on a blue tile, one word. */
 function DetailRow({
   icon,
   title,
@@ -134,7 +136,15 @@ function DetailRow({
   return (
     <Row
       slim
-      leading={<Disc icon={icon} color={theme.primary} solid size={34} />}
+      leading={
+        <Disc
+          icon={icon}
+          color={theme.primary}
+          solid
+          size={34}
+          style={{ borderRadius: 11 }}
+        />
+      }
       title={title}
       amount={
         word !== undefined && (
@@ -222,7 +232,8 @@ function Accesses() {
  */
 export default function AssistantsPage() {
   const theme = useTheme()
-  const on = useModules()('assistant')
+  const isOn = useModules()
+  const on = isOn('assistant')
   const { accesses, states, remoteOn, skill } = useAccesses()
   const [unfolded, setUnfolded] = useState(false)
   return (
@@ -247,6 +258,7 @@ export default function AssistantsPage() {
           <DetailRow
             icon={ShieldCheck}
             title="Ce qu’il peut faire"
+            word={String(reachedCapabilities(isOn))}
             onPress={() => router.push('/pouvoirs')}
           />
           <DetailRow

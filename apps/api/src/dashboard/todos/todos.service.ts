@@ -145,7 +145,7 @@ export class TodosService {
   }
 
   /**
-   * Payments captured on the phone, waiting in « À confirmer » (#1017, a
+   * Payments captured on the phone, waiting in « Paiements notés » (#1017, a
    * maybe declined one too, #1865), and how many of them are in the review queue too: asked once (#1868).
    */
   private async captured(): Promise<{ toConfirm: number; inReview: number }> {

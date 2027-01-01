@@ -13,6 +13,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { parisToday } from '#/common/calendar'
+import { sentEntry } from '#/database/sent-entry'
 import type { ContactsService } from './contacts.service'
 import type {
   CreateDebtDto,
@@ -189,6 +190,9 @@ export class ShareWrites {
   }
 
   async insertDebt(tx: Tx, dto: CreateDebtDto, now: Date): Promise<string> {
+    // Sent again after a cut (#1936): noted once.
+    const sent = dto.key ? await sentEntry(tx, dto.key) : undefined
+    if (sent) return sent.id
     const contactId = await this.contacts.resolveContact(tx, dto)
     const [category] = await tx
       .select({
@@ -223,6 +227,7 @@ export class ShareWrites {
         note: dto.note ?? null,
         manual: true,
         dedupeHash: `manual:${randomUUID()}`,
+        captureKey: dto.key,
       })
       .returning({ id: transactionsTable.id })
     await tx.insert(receivablesTable).values({

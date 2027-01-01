@@ -8,6 +8,7 @@ import {
 import { formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { itemNow } from '@capi/shared/todo-run'
+import { ConfirmDialog } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { CaptureInboxLineDto } from '#/api/types.gen'
@@ -45,7 +46,7 @@ function DeclinedCard({
   line: CaptureInboxLineDto
   lines: readonly CaptureInboxLineDto[]
 }) {
-  const { keep, remove, busy } = useCaptureFiling(() => {})
+  const { keep, busy, askDelete, deleting } = useCaptureFiling(() => {})
   return (
     <TaskCard
       name={line.merchant}
@@ -62,15 +63,11 @@ function DeclinedCard({
         >
           Garder
         </TaskKey>
-        <TaskKey
-          pale
-          disabled={busy}
-          loading={remove.isPending}
-          onClick={() => remove.mutate(line)}
-        >
+        <TaskKey pale disabled={busy} onClick={() => askDelete(line)}>
           Supprimer
         </TaskKey>
       </div>
+      <ConfirmDialog {...deleting} />
     </TaskCard>
   )
 }
@@ -86,7 +83,9 @@ function CaptureCard({
   const [accountId, setAccountId] = useState(line.accountId)
   const categories = useQuery(categoriesQuery).data ?? []
   const accounts = cardAccounts(useQuery(accountsQuery).data ?? [])
-  const { file, remove, busy } = useCaptureFiling(() => setOpened(false))
+  const { file, busy, askDelete, deleting } = useCaptureFiling(() =>
+    setOpened(false),
+  )
   // A card seen for the first time: which account it pays from (#1018).
   const newCard = line.newCard ? line.card : null
   return (
@@ -139,8 +138,9 @@ function CaptureCard({
         busy={busy}
         onClose={() => setOpened(false)}
         onConfirm={(filing) => file.mutate(filing)}
-        onDelete={(gone) => remove.mutate(gone)}
+        onDelete={askDelete}
       />
+      <ConfirmDialog {...deleting} />
     </TaskCard>
   )
 }

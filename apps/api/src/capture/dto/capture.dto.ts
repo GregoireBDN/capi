@@ -21,7 +21,7 @@ import {
   PENDING_DOUBTS,
   type PendingDoubt,
 } from '#/database/schema'
-import { ENTRY_KEY_PATTERN } from '#/transactions'
+import { ENTRY_KEY_PATTERN } from '#/common/entry-key'
 
 /** Lines one call may send (a Shortcut sends one, a photo of a bill a few). */
 const CAPTURE_LINES_MAX = 20
@@ -137,7 +137,7 @@ export class CaptureResultDto {
   lines!: CapturedLineDto[]
 }
 
-/** Filing a captured line: it leaves « À confirmer ». */
+/** Filing a captured line: it leaves « Paiements notés ». */
 export class ConfirmCaptureDto {
   @ApiPropertyOptional({
     type: String,
@@ -160,7 +160,7 @@ export class ConfirmCaptureDto {
   accountId?: string
 }
 
-/** A line waiting in « À confirmer ». */
+/** A line waiting in « Paiements notés ». */
 export class CaptureInboxLineDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string

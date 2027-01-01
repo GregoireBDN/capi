@@ -19,6 +19,7 @@
     "src/modules.ts",
     "src/palette.ts",
     "src/payslip-cascade.ts",
+    "src/recurring-page.ts",
     "src/search-pages.ts",
     "src/usage.ts",
     "src/usage-reading.ts",

@@ -2,9 +2,9 @@ import { QUESTIONS } from '@capi/shared/questions'
 import { ask } from '#/lib/ask'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { CreditCard, Repeat } from 'lucide-react-native'
+import { CreditCard } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { amountText } from '@capi/shared/amount-text'
 import { currentDay } from '@capi/shared/calendar'
 import {
@@ -15,7 +15,7 @@ import {
   SOURCE_LABELS,
 } from '@capi/shared/captures'
 import { formatShortDay } from '@capi/shared/period'
-import type { CaptureInboxLineDto } from '#/api/types.gen'
+import type { CaptureInboxLineDto, CategoryDto } from '#/api/types.gen'
 import {
   captureInboxQuery,
   deleteCapture,
@@ -23,7 +23,7 @@ import {
 } from '#/capture/queries'
 import { SOURCE_ICONS } from '#/capture/source-icons'
 import { haptic } from '#/lib/haptics'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
@@ -31,11 +31,12 @@ import { Card } from '#/ui/Card'
 import { CategoryPicker } from '#/ui/CategoryPicker'
 import { ChoiceRows } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
+import { DockFade } from '#/ui/DockFade'
 import { SaveDock } from '#/ui/KeyboardDock'
-import { SwitchRow } from '#/ui/SettingRow'
 import { Sheet } from '#/ui/Sheet'
-import { T } from '#/ui/T'
+import { T, TIGHT_TEXT } from '#/ui/T'
 import { toast } from '#/ui/Toast'
+import { Toggle } from '#/ui/Toggle'
 import { PANEL_ROOM } from '#/ui/PanelTop'
 
 /** The payment, as the phone captured it. */
@@ -103,14 +104,77 @@ function CardQuestion({
   )
 }
 
+/** Up to this width (a small phone) the words are written smaller. */
+const NARROW = 340
+
+/**
+ * The category picked, over « Valider », in sight wherever the list is, and
+ * « Toujours » beside it (`null`: a rule files this merchant there already).
+ */
+function ChosenRow({
+  category,
+  always,
+  onAlways,
+}: {
+  category: CategoryDto | undefined
+  always: boolean | null
+  onAlways: (always: boolean) => void
+}) {
+  const narrow = useWindowDimensions().width <= NARROW
+  return (
+    <>
+      <DockFade />
+      {category && (
+        <Card
+          style={{
+            minHeight: 56,
+            gap: 11,
+            paddingVertical: 6,
+            paddingHorizontal: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+          }}
+        >
+          {/* No room for it there: the name would break in a word. */}
+          {!narrow && (
+            <Disc icon={categoryIcon(category.icon)} color={category.color} />
+          )}
+          <T
+            size={narrow ? 15.5 : 17}
+            weight={500}
+            maxFontSizeMultiplier={TIGHT_TEXT}
+            numberOfLines={2}
+            style={{ flex: 1, minWidth: 0 }}
+          >
+            {category.name}
+          </T>
+          {always !== null && (
+            <>
+              <T size={narrow ? 15.5 : 17} maxFontSizeMultiplier={TIGHT_TEXT}>
+                Toujours
+              </T>
+              <Toggle
+                label={`Toujours dans ${category.name}`}
+                value={always}
+                onChange={onAlways}
+              />
+            </>
+          )}
+        </Card>
+      )}
+    </>
+  )
+}
+
 const askDelete = (run: () => void) =>
   ask({ question: QUESTIONS.capture(), run })
 
 /**
- * One captured payment, opened from « À confirmer » (#1017): the payment on
- * top, every category it can go in (the rule's picked to start with; money
- * in is an income or a refund, #1834), « Toujours » to file the merchant
- * there from now on, then « Valider » or « Supprimer ».
+ * One captured payment, opened from « Paiements notés » (#1017): the payment
+ * on top, every category it can go in (the rule's picked to start with;
+ * money in is an income or a refund, #1834). Once one is picked, it shows at
+ * the foot with « Toujours », to file the merchant there from now on, over
+ * « Valider »; « Supprimer » under it (#1555, the same as the web).
  */
 export default function SheetConfirm() {
   const theme = useTheme()
@@ -167,7 +231,8 @@ export default function SheetConfirm() {
       <ScrollView
         contentContainerStyle={{
           ...PANEL_ROOM,
-          paddingBottom: 170,
+          // The dock: « Supprimer » alone, then all three.
+          paddingBottom: chosen ? 250 : 110,
           gap: 18,
         }}
       >
@@ -178,17 +243,6 @@ export default function SheetConfirm() {
             value={accountId}
             onChange={setAccount}
           />
-        )}
-        {!ruled && (
-          <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
-            <SwitchRow
-              icon={Repeat}
-              color={theme.chart1}
-              label={chosen ? `Toujours dans ${chosen.name}` : 'Toujours ici'}
-              value={always}
-              onChange={setAlways}
-            />
-          </Card>
         )}
         {error && (
           <T
@@ -213,15 +267,21 @@ export default function SheetConfirm() {
         />
       </ScrollView>
       <SaveDock
+        above={
+          <ChosenRow
+            category={chosen}
+            always={ruled ? null : always}
+            onAlways={setAlways}
+          />
+        }
         label="Valider"
-        onSave={validate}
+        onSave={chosen && validate}
         onDelete={() =>
           askDelete(
             () => void run(() => deleteCapture(id), 'Paiement supprimé'),
           )
         }
         busy={busy}
-        disabled={!chosen}
       />
     </Sheet>
   )

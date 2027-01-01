@@ -7,8 +7,10 @@ export {
 } from './PrepaidSuggestionButton'
 export {
   afterPrepaidChanged,
+  afterRecurringChanged,
   recurringErrorMessage,
   recurringListQuery,
+  updateRecurringItem,
   useRecurringList,
 } from './queries'
 export { RecurringIncomes } from './RecurringIncomes'

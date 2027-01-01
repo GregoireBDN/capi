@@ -1,10 +1,11 @@
 /**
- * Saves what the assistant prepared (#1675, #1929) through the routes of the
+ * Saves what the assistant prepared (#1675, #1929, #1936) through the routes of the
  * pages: the same bodies on the web and in the phone app.
  */
 
-import { OPERATIONS, OWED } from './prepared-entry'
+import { ACCOUNTS, OPERATIONS, OWED, SUBSCRIPTIONS } from './prepared-entry'
 import type { PreparedEntry } from './prepared-entry'
+import { monthOf } from './calendar'
 
 /** Once saved, the page that has it. */
 const entryPage = (envelopeId: string | null): string =>
@@ -28,6 +29,13 @@ export interface SavedEntry<TIcon extends string> extends PreparedEntry {
   readonly categoryIds: readonly string[]
   readonly envelopeId: string | null
   readonly accountId: string | null
+  /** The subscription that stops. */
+  readonly itemId: string | null
+  readonly fuelShareId: string | null
+  readonly carId: string | null
+  /** Kept with a new value: the page would lose what is left out. */
+  readonly contributionsCents: number | null
+  readonly note: string | null
 }
 
 /** The writes of each app's own client, which refresh its screens. */
@@ -71,24 +79,60 @@ export interface EntryWrites<TIcon extends string> {
     paidOn?: string
     items: { receivableId: string; amountCents: number }[]
   }) => Promise<unknown>
+  /** The first day without it. */
+  cancellation: (itemId: string, body: { endedOn: string }) => Promise<unknown>
+  filing: (
+    transactionId: string,
+    body: { categoryId: string },
+  ) => Promise<unknown>
+  trip: (
+    fuelShareId: string,
+    body: { carId: string; tripOn: string; km: number },
+  ) => Promise<unknown>
+  /** « Au km »: one more of a usual trip, in its month. */
+  usualTrip: (
+    fuelShareId: string,
+    body: { habitId: string; month: string },
+  ) => Promise<unknown>
+  value: (
+    accountId: string,
+    date: string,
+    body: {
+      valueCents: number
+      contributionsCents: number | null
+      note: string | null
+    },
+  ) => Promise<unknown>
+  /** Sent twice, it is noted once: each app gives it a key. */
+  debt: (
+    body: {
+      billCents: number
+      partCents: number
+      categoryId: string
+      bookingDate: string
+      label?: string
+    } & Payer,
+  ) => Promise<unknown>
 }
 
-type ShareBody = { amountCents: number } & (
-  | { contactId: string }
-  | { contactName: string }
-)
+type Payer = { contactId: string } | { contactName: string }
+
+type ShareBody = { amountCents: number } & Payer
 
 /** The operation is in, its sharing is not: the key sends it again. */
 export class NotSharedError extends Error {
   readonly said = 'Ajoutée, mais pas encore partagée. Réessayez'
 }
 
+const payerOf = ({ personId, name }: PreparedEntry['shares'][number]): Payer =>
+  personId ? { contactId: personId } : { contactName: name }
+
 const sharesBody = ({ shares }: PreparedEntry) => ({
   shares: shares.map(
-    ({ personId, name, amountCents }): ShareBody =>
-      personId
-        ? { contactId: personId, amountCents }
-        : { contactName: name, amountCents },
+    (share): ShareBody => ({
+      ...payerOf(share),
+      amountCents: share.amountCents,
+    }),
   ),
 })
 
@@ -98,9 +142,9 @@ function needed<T>(value: T | null): T {
   return value
 }
 
-/** Their page; the list for someone new. */
+/** Their page; the list for someone new, or several people. */
 const owedPage = ({ shares }: PreparedEntry): string => {
-  const id = shares.at(0)?.personId
+  const id = shares.length === 1 ? shares[0].personId : null
   return id ? `${OWED}/${id}` : OWED
 }
 
@@ -154,6 +198,54 @@ async function saveRepayment<TIcon extends string>(
   return owedPage(entry)
 }
 
+async function saveTrip<TIcon extends string>(
+  entry: SavedEntry<TIcon>,
+  writes: EntryWrites<TIcon>,
+): Promise<string> {
+  const shareId = needed(entry.fuelShareId)
+  const day = needed(entry.date)
+  if (entry.habitId)
+    await writes.usualTrip(shareId, {
+      habitId: entry.habitId,
+      month: monthOf(day),
+    })
+  else
+    await writes.trip(shareId, {
+      carId: needed(entry.carId),
+      tripOn: day,
+      km: needed(entry.km),
+    })
+  return owedPage(entry)
+}
+
+async function saveDebt<TIcon extends string>(
+  entry: SavedEntry<TIcon>,
+  writes: EntryWrites<TIcon>,
+): Promise<string> {
+  await writes.debt({
+    ...payerOf(needed(entry.shares.at(0) ?? null)),
+    billCents: needed(entry.billCents),
+    partCents: needed(entry.amountCents),
+    categoryId: needed(entry.categoryId),
+    bookingDate: needed(entry.date),
+    ...(entry.label && { label: entry.label }),
+  })
+  return owedPage(entry)
+}
+
+async function saveValue<TIcon extends string>(
+  entry: SavedEntry<TIcon>,
+  writes: EntryWrites<TIcon>,
+): Promise<string> {
+  const accountId = needed(entry.accountId)
+  await writes.value(accountId, needed(entry.date), {
+    valueCents: needed(entry.amountCents),
+    contributionsCents: entry.contributionsCents,
+    note: entry.note,
+  })
+  return `${ACCOUNTS}/${accountId}`
+}
+
 /** Saves it by its page's own route; gives the page that has it. */
 export async function saveEntry<TIcon extends string>(
   entry: SavedEntry<TIcon>,
@@ -166,6 +258,22 @@ export async function saveEntry<TIcon extends string>(
       return saveRepayment(entry, writes)
     case 'envelope':
       return saveEnvelope(entry, writes)
+    case 'trip':
+      return saveTrip(entry, writes)
+    case 'debt':
+      return saveDebt(entry, writes)
+    case 'value':
+      return saveValue(entry, writes)
+    case 'cancellation':
+      await writes.cancellation(needed(entry.itemId), {
+        endedOn: needed(entry.dueDate),
+      })
+      return SUBSCRIPTIONS
+    case 'filing':
+      await writes.filing(needed(entry.transactionId), {
+        categoryId: needed(entry.categoryId),
+      })
+      return OPERATIONS
     case 'share':
       if (entry.shares.length === 0) throw new Error('An incomplete entry')
       await writes.share(needed(entry.transactionId), sharesBody(entry))

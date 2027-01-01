@@ -101,7 +101,7 @@ function cardOf(
  * back. A maybe-same operation is compared in full by a tap on its card; what
  * Capi thinks a new one is (#1833) is said otherwise by « Autre », its panel.
  * Unanswered, nothing is added twice, an expected charge stays, a payment maybe declined
- * (#1865) is asked about in « À confirmer » and a guess is dropped.
+ * (#1865) is asked about in « Paiements notés » and a guess is dropped.
  */
 export function DecisionPile({
   waiting,

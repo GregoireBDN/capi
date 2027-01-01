@@ -1,4 +1,4 @@
-# « À confirmer » (#1334): the payments noted on the phone, and one opened.
+# « Paiements notés » (#1334): the payments noted on the phone, and one opened.
 # Nothing is filed: the dark run needs the same payment again.
 appId: ${APP_ID}
 ---
@@ -12,7 +12,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: '.*Opérations à classer.*'
     timeout: 30000
-- tapOn: 'Paiements à confirmer'
+- tapOn: 'Paiements notés'
 # The first one was maybe declined (#1865): passed, unanswered.
 - extendedWaitUntil:
     visible: '.*Peut-être refusé.*'
@@ -28,12 +28,12 @@ appId: ${APP_ID}
 # The payment's name opens its panel.
 - tapOn: '.*Monoprix.*'
 - extendedWaitUntil:
-    visible: 'Valider'
+    visible: 'Supprimer'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: a-confirmer-2-paiement
 - tapOn: 'Loisirs'
 - extendedWaitUntil:
-    visible: '.*Toujours dans Loisirs.*'
+    visible: 'Valider'
     timeout: 30000
 - takeScreenshot: a-confirmer-3-categorie

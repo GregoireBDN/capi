@@ -1,4 +1,5 @@
 import { formatWholeEuros } from '@capi/shared/money'
+import { STRONG_SOURCES } from '@capi/shared/money-flow'
 import type { FlowItem } from './FlowChart'
 import { labelY, layoutDeep, ribbonPath } from '@capi/shared/money-flow-layout'
 import type { PlacedNode } from '@capi/shared/money-flow-layout'
@@ -16,7 +17,6 @@ const HEAD = 110
 /** The layout is drawn this many times taller than on the page. */
 const ZOOM = 1.3
 const PIXELS = 2
-const STRONG_SOURCES = new Set(['reserves', 'balance'])
 
 /** A CSS colour, `var(--x)` resolved against the page. */
 function resolve(color: string): string {

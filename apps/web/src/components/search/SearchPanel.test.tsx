@@ -32,6 +32,7 @@ vi.mock('#/api/sdk.gen', async (original) => ({
 }))
 const feedback = vi.hoisted(() => ({
   feedbackControllerSend: vi.fn(),
+  receivablesControllerCreateDebt: vi.fn(),
   envelopesControllerCreate: vi.fn(),
   transactionsControllerCreateManual: vi.fn(),
   owedLinksControllerReplaceShares: vi.fn(),
@@ -109,6 +110,18 @@ const NO_MONEY = {
   isUsualShare: false,
   transactionId: null,
   items: [],
+  itemId: null,
+  cadence: null,
+  categoryName: null,
+  beforeName: null,
+  fuelShareId: null,
+  carId: null,
+  carName: null,
+  km: null,
+  habitId: null,
+  billCents: null,
+  contributionsCents: null,
+  note: null,
 }
 
 const says = (reply: AssistantReplyDto) =>
@@ -367,6 +380,65 @@ describe('the assistant in the search panel (#1670)', () => {
         month: '2025-12',
         q: 'Courses',
       }),
+    )
+  })
+
+  it('notes what someone paid with one key, then opens their page', async () => {
+    says(
+      answer({
+        shape: 'text',
+        title: 'Courses',
+        amountCents: null,
+        draft: { kind: 'debt' } as never,
+        prepared: {
+          kind: 'debt',
+          name: 'Courses',
+          icon: null,
+          color: null,
+          categoryId: 'c1',
+          categoryIds: [],
+          envelopeId: null,
+          accountId: null,
+          accountName: null,
+          amountCents: 2_000,
+          monthlyCents: null,
+          beforeCents: null,
+          dueDate: null,
+          from: null,
+          ...NO_MONEY,
+          date: '2025-12-19',
+          billCents: 4_000,
+          shares: [{ personId: 'p1', name: 'Léa', amountCents: 2_000 }],
+        },
+      }),
+    )
+    feedback.receivablesControllerCreateDebt.mockResolvedValue({
+      data: {},
+      response: new Response(),
+    })
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'Léa a payé 40 € de courses{Enter}')
+    const key = await panel.findByRole('button', { name: 'Noter' })
+    expect(panel.getByText('Léa a payé pour vous')).toBeTruthy()
+    expect(feedback.receivablesControllerCreateDebt).not.toHaveBeenCalled()
+
+    await userEvent.click(key)
+    expect(await panel.findByText('Noté')).toBeTruthy()
+    expect(
+      feedback.receivablesControllerCreateDebt.mock.lastCall?.[0].body,
+    ).toEqual({
+      contactId: 'p1',
+      billCents: 4_000,
+      partCents: 2_000,
+      categoryId: 'c1',
+      bookingDate: '2025-12-19',
+      key: expect.stringMatching(/^.{8,100}$/) as string,
+    })
+    await userEvent.click(
+      panel.getByRole('button', { name: 'Ouvrir Remboursements' }),
+    )
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/owed/p1'),
     )
   })
 

@@ -6,29 +6,28 @@ import { ManualTransactionsService, TransactionsService } from '#/transactions'
 import {
   type Answers,
   type Asked,
-  capital,
   linkTo,
   reply,
   type Reply,
 } from '../answers/answer'
 import type { NamedCategory } from '../reading/details'
+import { DebtDrafts } from './debt.drafts'
 import { type Draft, newDraft } from './draft'
-import { foldForMatch } from '#/common/fold-for-match'
 import {
   isOwedByMe,
   isReceived,
   isSharing,
   isToCome,
   readFraction,
-  readLabel,
+  saysEach,
 } from './money-said'
+import { dayOf, labelOf, usualCategory, whichCategory } from './new-entry'
+import { NOBODY, peopleSaid } from './people-said'
 import { prepared } from './prepared'
 import { Said } from './said'
-import { thingSaid } from './thing-said'
+import { categorySaid, thingSaid } from './thing-said'
 import { isReply, WithPerson } from './with-person'
 
-/** Names offered when none was said. */
-const OFFERED = 4
 /** Highest amount entered by hand: 1 000 000 €. */
 const MOST_CENTS = 100_000_000
 
@@ -59,6 +58,7 @@ export class OperationDrafts {
     private readonly transactions: TransactionsService,
     private readonly manual: ManualTransactionsService,
     private readonly people: WithPerson,
+    private readonly debts: DebtDrafts,
   ) {}
 
   readonly answers: Answers = {
@@ -68,6 +68,8 @@ export class OperationDrafts {
   private async prepare(asked: Asked): Promise<Reply> {
     const said = Said.of(asked.question)
     if (!asked.draft) {
+      // « Hugo a payé 40 € pour moi »: on none of the accounts (#1936).
+      if (isOwedByMe(said)) return this.debts.prepare(asked)
       const elsewhere = notHere(asked, said)
       if (elsewhere) return elsewhere
     }
@@ -78,9 +80,7 @@ export class OperationDrafts {
   async read(asked: Asked, rest: Partial<Draft> = {}): Promise<Draft> {
     const { question, details, known, today } = asked
     const said = Said.of(question)
-    const category = known.categories.find(
-      ({ id }) => id === details.categoryId,
-    )
+    const category = categorySaid(asked)
     const isMoneyIn = category?.kind === 'income' || isReceived(said)
     const isOfItsKind = category?.kind === (isMoneyIn ? 'income' : 'expense')
     const isShared = isSharing(said) && !isMoneyIn
@@ -88,7 +88,7 @@ export class OperationDrafts {
       amountCents: details.amount,
       categoryId: isOfItsKind
         ? category.id
-        : await this.usualCategory(thingSaid(asked), isMoneyIn),
+        : await usualCategory(this.transactions, thingSaid(asked), isMoneyIn),
       name: labelOf(asked, category),
       // « Mon livret », of several: the card names the one it takes.
       accountId:
@@ -98,24 +98,11 @@ export class OperationDrafts {
       date: dayOf(asked, today),
       isMoneyIn,
       isShared,
-      personId: isShared ? details.personId : null,
+      ...(isShared ? peopleSaid(asked) : NOBODY),
       partBps: isShared ? readFraction(said) : null,
+      isEach: isShared && saysEach(said),
       ...rest,
     })
-  }
-
-  /** Where the last one of that shop was filed. */
-  private async usualCategory(
-    shop: string | null,
-    isMoneyIn: boolean,
-  ): Promise<string | null> {
-    if (!shop) return null
-    const { items } = await this.transactions.list({
-      q: shop,
-      kind: isMoneyIn ? 'income' : 'expense',
-      limit: 1,
-    })
-    return items.at(0)?.categoryId ?? null
   }
 
   /** The first thing missing, or the operation as it would be added. */
@@ -127,7 +114,7 @@ export class OperationDrafts {
         draft: { ...draft, amountCents: null, asks: 'amount' },
       })
     const category = known.categories.find(({ id }) => id === draft.categoryId)
-    if (!category) return this.whichCategory(draft, asked)
+    if (!category) return whichCategory(this.manual, draft, asked)
     if (!draft.date)
       return reply('text', 'Quel jour ?', {
         draft: { ...draft, asks: 'day' },
@@ -147,22 +134,6 @@ export class OperationDrafts {
       { cents, category, day: draft.date, place },
       asked,
     )
-  }
-
-  private async whichCategory(
-    draft: Draft,
-    { known, now }: Asked,
-  ): Promise<Reply> {
-    const kind = draft.isMoneyIn ? 'income' : 'expense'
-    const { categoryIds } = await this.manual.suggestions(kind, now)
-    const all = known.categories.filter((one) => one.kind === kind)
-    const used = categoryIds.flatMap((id) => all.filter((one) => one.id === id))
-    return reply('text', 'Dans quelle catégorie ?', {
-      draft: { ...draft, categoryId: null, asks: 'category' },
-      followUps: [...new Set([...used, ...all])]
-        .slice(0, OFFERED)
-        .map(({ name }) => name),
-    })
   }
 
   /** The account that was named, else the one « + » starts with. */
@@ -197,12 +168,12 @@ export class OperationDrafts {
     const isShared = draft.isShared && !isMoneyIn
     const title = draft.name ?? category.name
     const thing = { kind: 'category', id: category.id } as const
-    const part = isShared
-      ? await this.people.partOf(draft, asked, { title, cents, thing })
+    const parts = isShared
+      ? await this.people.partsOf(draft, asked, { title, cents, thing })
       : null
-    if (part && isReply(part)) return part
+    if (parts && isReply(parts)) return parts
     const usual =
-      part || isMoneyIn ? [] : await this.people.usual(category.id, cents, day)
+      parts || isMoneyIn ? [] : await this.people.usual(category.id, cents, day)
     return reply('text', title, {
       thing,
       draft: { ...draft, isMoneyIn, asks: null },
@@ -219,8 +190,8 @@ export class OperationDrafts {
         amountCents: cents,
         date: day,
         isMoneyIn,
-        shares: part ? [part] : usual,
-        isUsualShare: !part && usual.length > 0,
+        shares: parts ?? usual,
+        isUsualShare: !parts && usual.length > 0,
       }),
     })
   }
@@ -245,41 +216,10 @@ function notHere(
   { details, known, today }: Asked,
   said: Said,
 ): Reply | undefined {
-  if (isOwedByMe(said))
-    return reply('text', 'Ça se note dans Remboursements.', {
-      link: linkTo('/owed'),
-    })
   const category = known.categories.find(({ id }) => id === details.categoryId)
   if (category?.kind === 'transfer' || said.says(MOVES))
     return reply('text', 'Touchez + en bas de l’écran pour l’ajouter.')
   if (details.period === null && isToCome(said, today))
     return reply('text', 'Une opération se note une fois payée.')
   return undefined
-}
-
-/** « 60 € de train pour Sam »: « Train ». */
-const FOR_SOMEONE = /\bpour \S+$/i
-
-/** What it is called, when that says more than its category. */
-function labelOf(
-  asked: Asked,
-  category: NamedCategory | undefined,
-): string | null {
-  const sought = thingSaid(asked)
-  const question = asked.details.personId
-    ? asked.question.replace(FOR_SOMEONE, '')
-    : asked.question
-  const label = sought ? capital(sought) : readLabel(question)
-  return label && foldForMatch(label) !== foldForMatch(category?.name ?? '')
-    ? label
-    : null
-}
-
-/** The day said, today without any; « en novembre » is asked again. */
-function dayOf(
-  { details: { period } }: Pick<Asked, 'details'>,
-  today: string,
-): string | null {
-  if (!period) return today
-  return period.unit === 'day' && period.from <= today ? period.from : null
 }

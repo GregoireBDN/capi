@@ -22,6 +22,11 @@ const namesOf = ({ question, reply, learnt }: CapiTurn) => ({
     name: reply.prepared.name,
     label: reply.prepared.label,
     account: { name: reply.prepared.accountName },
+    car: { name: reply.prepared.carName },
+    note: reply.prepared.note,
+    categories: [reply.prepared.categoryName, reply.prepared.beforeName].map(
+      (name) => ({ name }),
+    ),
     shares: reply.prepared.shares.map(({ name }) => ({ name })),
   },
 })

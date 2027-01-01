@@ -68,9 +68,9 @@ describe('CaptureSheet (#1017)', () => {
     const { onConfirm } = setup()
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent('Café test')
-    expect(
-      within(dialog).getByRole('button', { name: 'Valider' }),
-    ).toBeDisabled()
+    // Nothing to file yet: « Supprimer » alone at the foot (#1555).
+    expect(within(dialog).queryByRole('button', { name: 'Valider' })).toBeNull()
+    expect(within(dialog).queryByRole('switch')).toBeNull()
     fireEvent.click(within(dialog).getAllByText('Restaurants')[0])
     fireEvent.click(within(dialog).getByRole('switch'))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Valider' }))

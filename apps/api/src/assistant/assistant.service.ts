@@ -52,7 +52,9 @@ export class AssistantService {
       chosen,
     })
     const going =
-      draft && !chosen ? completed(question, draft, { heard, today }) : null
+      draft && !chosen
+        ? completed(question, draft, { heard, known, today })
+        : null
     if (going === 'dropped')
       return {
         ...reply('text', 'D’accord, rien n’est enregistré.'),

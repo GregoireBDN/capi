@@ -4,6 +4,7 @@ import { CircleCheck } from 'lucide-react-native'
 import { ActivityIndicator, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import {
+  CAPTURED_PAGE,
   foreignAmount,
   SOURCE_LABELS,
   splitCaptures,
@@ -28,7 +29,7 @@ import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 
 /**
- * « À confirmer » (#1017): the payments noted on the phone (Apple Pay, a
+ * « Paiements notés » (#1017): the payments noted on the phone (Apple Pay, a
  * dictation, a screenshot, Claude), waiting to be filed, oldest first. One
  * card each, those maybe declined asked about first (#1865); a tap opens the payment's panel.
  */
@@ -43,7 +44,7 @@ export default function ToConfirm() {
     <Screen>
       <PageHeader
         title={PAGES['/to-confirm']}
-        subtitle="Notés sur le téléphone"
+        subtitle={CAPTURED_PAGE.subtitle}
         icon={PAGE_ICONS['/to-confirm']}
         back={{ label: 'Menu', href: '/menu' }}
       />
@@ -58,7 +59,7 @@ export default function ToConfirm() {
       ) : lines.length === 0 ? (
         <EmptyState
           icon={CircleCheck}
-          title="Rien à confirmer"
+          title={CAPTURED_PAGE.empty}
           color={theme.good}
         />
       ) : (
@@ -78,7 +79,7 @@ export default function ToConfirm() {
                 </SectionTitle>
               )}
               <View
-                accessibilityLabel="Paiements à confirmer"
+                accessibilityLabel="Paiements à classer"
                 style={{ gap: 11 }}
               >
                 {toFile.map((line) => (
@@ -92,6 +93,7 @@ export default function ToConfirm() {
                       />
                     }
                     title={line.merchant}
+                    wrapSubtitle
                     subtitle={`${formatShortDay(line.day, year)} · ${SOURCE_LABELS[line.source]}`}
                     amount={
                       foreignAmount(line) ? (

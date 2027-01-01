@@ -211,6 +211,8 @@ function Screens({ me, inGallery }: Session) {
               contentStyle: { backgroundColor: 'transparent' },
             }}
           />
+          {/* « Voir l’image » of « Où va l’argent » (#1552), full screen. */}
+          <Stack.Screen name="schema" options={{ animation: 'fade' }} />
           {/* The code shown once is lost by leaving: no swipe closes it. */}
           <Stack.Screen
             name="cle-de-secours"

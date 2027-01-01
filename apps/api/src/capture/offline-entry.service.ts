@@ -3,12 +3,9 @@ import { and, between, eq } from 'drizzle-orm'
 import { addDays } from '#/common/calendar'
 import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 import { DatabaseService } from '#/database/database.service'
+import { sentEntry } from '#/database/sent-entry'
 import { transactionsTable } from '#/database/schema'
-import {
-  ManualTransactionsService,
-  sentEntry,
-  type SentLater,
-} from '#/transactions'
+import { ManualTransactionsService, type SentLater } from '#/transactions'
 import type {
   OfflineEntryDto,
   OfflineEntryResultDto,
@@ -46,7 +43,7 @@ const alreadyImported: SentLater['toConfirm'] = async (tx, entry) => {
  * Entries noted in the app without a connection (#1293): the same rows as
  * « Ajouter », sent when the phone reaches the server again. The phone sends
  * an entry again until it gets an answer, so its key counts once. One sent
- * after its bank row was imported waits in « À confirmer ».
+ * after its bank row was imported waits in « Paiements notés ».
  */
 @Injectable()
 export class OfflineEntryService {
