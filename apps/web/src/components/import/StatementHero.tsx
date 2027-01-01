@@ -22,6 +22,38 @@ function figureSize(length: number): string {
   return 'text-[42px] max-[350px]:text-[34px]'
 }
 
+/** The account of a statement and its days, on its blue card. */
+export function AccountHead({
+  detail,
+  account,
+}: {
+  detail: ImportDetailDto
+  account?: AccountDto
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <BankDisc
+        name={
+          detail.source === 'bank_connection'
+            ? detail.fileName
+            : (account?.institution ?? '')
+        }
+        icon={ACCOUNT_TYPE_ICONS[account?.type ?? 'checking'].icon}
+      />
+      <div className="min-w-0 leading-tight">
+        <p className="truncate font-semibold">{detail.accountName}</p>
+        <p className="text-muted-foreground text-xs">
+          {formatShortPeriod(
+            detail.periodStart,
+            detail.periodEnd,
+            String(new Date().getFullYear()),
+          )}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 /**
  * The top of a statement to confirm (the owner's « Carte bleue et piles »,
  * #1649): the account, what the operations to add come to, the balance
@@ -40,11 +72,6 @@ export function StatementHero({
 }) {
   const figure = formatSignedWholeEuros(netCents)
   const balances = detail.preview && statementBalances(detail.preview, netCents)
-  const period = formatShortPeriod(
-    detail.periodStart,
-    detail.periodEnd,
-    String(new Date().getFullYear()),
-  )
   return (
     <section
       aria-label="Résumé"
@@ -52,20 +79,7 @@ export function StatementHero({
       className="overflow-hidden rounded-[1.4rem] px-[18px] pt-[18px] max-[350px]:px-[14px]"
       style={{ background: PALE_CARD }}
     >
-      <div className="flex items-center gap-2.5">
-        <BankDisc
-          name={
-            detail.source === 'bank_connection'
-              ? detail.fileName
-              : (account?.institution ?? '')
-          }
-          icon={ACCOUNT_TYPE_ICONS[account?.type ?? 'checking'].icon}
-        />
-        <div className="min-w-0 leading-tight">
-          <p className="truncate font-semibold">{detail.accountName}</p>
-          <p className="text-muted-foreground text-xs">{period}</p>
-        </div>
-      </div>
+      <AccountHead detail={detail} account={account} />
       <div className="mt-1.5 flex items-end justify-between gap-3">
         <div className="min-w-0 pb-4 whitespace-nowrap">
           <p

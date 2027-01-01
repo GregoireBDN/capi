@@ -38,6 +38,39 @@ function AccountDisc({ detail }: { detail: ImportDetailDto }) {
   )
 }
 
+/** The account of a statement and its days, on its blue card. */
+export function AccountHead({
+  detail,
+  year,
+}: {
+  detail: ImportDetailDto
+  year: string
+}) {
+  const theme = useTheme()
+  return (
+    <View
+      accessible
+      style={{
+        flexGrow: 1,
+        flexShrink: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+      }}
+    >
+      <AccountDisc detail={detail} />
+      <View style={{ flex: 1 }}>
+        <T weight={600} numberOfLines={1}>
+          {detail.accountName}
+        </T>
+        <T size={15.5} color={theme.muted} numberOfLines={1}>
+          {formatShortPeriod(detail.periodStart, detail.periodEnd, year)}
+        </T>
+      </View>
+    </View>
+  )
+}
+
 /** The figure as large as the columns beside it leave room for. */
 function figureSize(length: number, narrow: boolean): number {
   if (length <= 6) return narrow ? 54 : 68
@@ -99,7 +132,6 @@ export function StatementHero({
   const narrow = useWindowDimensions().width < NARROW
   const figure = formatSignedWholeEuros(netCents)
   const balances = detail.preview && statementBalances(detail.preview, netCents)
-  const period = formatShortPeriod(detail.periodStart, detail.periodEnd, year)
   return (
     <View
       style={{
@@ -114,20 +146,7 @@ export function StatementHero({
         ),
       }}
     >
-      <View
-        accessible
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
-      >
-        <AccountDisc detail={detail} />
-        <View style={{ flex: 1 }}>
-          <T weight={600} numberOfLines={1}>
-            {detail.accountName}
-          </T>
-          <T size={15.5} color={theme.muted} numberOfLines={1}>
-            {period}
-          </T>
-        </View>
-      </View>
+      <AccountHead detail={detail} year={year} />
       <View
         style={{
           marginTop: 8,

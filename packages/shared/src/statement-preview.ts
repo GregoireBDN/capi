@@ -88,6 +88,12 @@ export function balancesLine({
 /** How much of Capi's blue is in a column, from the emptiest to the fullest. */
 export const STATEMENT_COLUMN_TINTS = { least: 22, grows: 32 } as const
 
+/**
+ * The same columns on the full blue card of a done import (the owner,
+ * 2027-01-01): how much of the blue's type colour is in them, in percent.
+ */
+export const DONE_COLUMN_TINT = 14
+
 /** Days 1-7, 8-14, 15-21, 22-28, then the last ones. */
 const WEEKS = 5
 /** More months than this no longer fit beside the figure. */

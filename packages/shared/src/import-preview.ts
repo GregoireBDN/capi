@@ -281,23 +281,23 @@ export function continuityLines(report: {
   ]
 }
 
-/** « 2 doublons ignorés · 1 ligne illisible », under « Import terminé ». */
+/** « opérations ajoutées », under their count on the page of a done import. */
+export const addedWords = (count: number): string =>
+  count > 1 ? 'opérations ajoutées' : 'opération ajoutée'
+
+/** « 2 y étaient déjà · 1 ligne illisible », under what was added. */
 export function committedDetails(counts: ImportCounts): string {
   return [
     counts.duplicates > 0 &&
-      plural(counts.duplicates, 'doublon ignoré', 'doublons ignorés'),
+      plural(counts.duplicates, 'y était déjà', 'y étaient déjà'),
     counts.skipped > 0 &&
-      plural(counts.skipped, 'opération écartée', 'opérations écartées'),
+      plural(counts.skipped, 'écartée', 'écartées'),
     counts.issues > 0 &&
       plural(counts.issues, 'ligne illisible', 'lignes illisibles'),
   ]
     .filter(Boolean)
     .join(' · ')
 }
-
-/** « 3 opérations sans catégorie attendent votre revue. » */
-export const forReviewWords = (count: number): string =>
-  `${plural(count, 'opération', 'opérations')} sans catégorie ${count > 1 ? 'attendent' : 'attend'} votre revue.`
 
 /** The statement's title in the vault: its file name, without `.pdf`. */
 export function pdfTitle(fileName: string, fallback = 'Relevé'): string {
