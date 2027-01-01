@@ -2,7 +2,7 @@ import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
 import { changeSincePrevious } from '@capi/shared/account-page'
 import { balanceDue } from '@capi/shared/accounts'
 import { maskAmount } from '@capi/shared/discreet'
-import { formatCents } from '@capi/shared/money'
+import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { useQuery } from '@tanstack/react-query'
 import { ClockAlert, PencilLine } from 'lucide-react-native'
@@ -109,7 +109,7 @@ export function BalanceOnlyPage({
       <View style={{ gap: 14 }}>
         <BigFigure
           label="Solde"
-          value={shown === null ? '—' : formatCents(shown)}
+          value={shown === null ? '—' : formatWholeEuros(shown)}
         >
           {day !== null && (
             <BalanceDay

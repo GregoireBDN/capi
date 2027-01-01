@@ -106,6 +106,25 @@ export const Opens: Story = {
   },
 }
 
+/** A long day beside it on a narrow phone: smaller, never under it (#1896). */
+export const NarrowBeside: Story = {
+  args: {
+    label: 'Solde',
+    value: '110 819,40 €',
+    pill: undefined,
+    aside: (
+      <span className="text-muted-foreground block text-right text-xs font-medium whitespace-nowrap">
+        Au 22 déc. 2026
+      </span>
+    ),
+  },
+  render: (args) => (
+    <div className="bg-background w-[276px]">
+      <AnswerFigure {...args} />
+    </div>
+  ),
+}
+
 /** Inside a card (Accueil, Investissements): 50px, a ring beside it. */
 export const InACard: Story = {
   args: {
