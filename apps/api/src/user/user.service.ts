@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
+import { isCheckViolation } from '#/database/check-violation'
 import { DatabaseService } from '#/database/database.service'
 import { BankConsents } from '#/bank-connections'
 import { DocumentStorage } from '#/documents'
@@ -146,9 +147,4 @@ export class UserService {
     await this.documents.removeUser(id)
     await this.bankConsents.end(consents)
   }
-}
-
-function isCheckViolation(error: unknown): boolean {
-  const e = error as { code?: string; cause?: { code?: string } } | undefined
-  return e?.code === '23514' || e?.cause?.code === '23514'
 }
