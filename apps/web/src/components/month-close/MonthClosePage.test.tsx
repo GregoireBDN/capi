@@ -515,9 +515,7 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await user.click(
-      await screen.findByRole('button', { name: 'À vérifier' }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'À vérifier' }))
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'La vérification n’a pas pu se faire.',
     )
