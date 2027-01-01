@@ -22,11 +22,11 @@ Read on EODHD's pages on 2027-01-01:
 5. **An hourly job** (`SecurityPricesJob`), from 6:00 in Paris: the securities the account holds today whose latest price is older than the last weekday, the oldest first, once a day each, within the 20 calls. A security just added gets its price within the hour. Beyond 20 securities, they take turns. A bank holiday costs one useless call per security.
 6. **The price is written on the day it closed** as `provider`, never over another price of that day, in that user's own `security_prices` (#821), and their accounts' values are computed again from that day.
 7. **A failure stops the run** and keeps the last prices: never an error on a page.
-8. **Privacy**: a request carries an ISIN and the key. Never a quantity, an amount or a user. Prices are read from the JSON text into exact decimals. EODHD takes its key in the address only, so an error carries a closed reason, never the address. Logs carry counts.
+8. **Privacy**: a request carries an ISIN and the key. Never a quantity, an amount or a user. Prices are read from the JSON text into exact decimals. The key goes in the `Authorization` header, which EODHD accepts (tried on 2027-01-01 with its public demo key), never in the address; an error carries a closed reason only. Logs carry counts.
 
 ## Not verified yet
 
-Nothing was tried with a real key: the cloud sessions cannot reach `eodhd.com`. To check on the first real run, and to write here: are the owner's funds found by ISIN, with a price in euros, of the day before? Is the search's `previousClose` the price as traded, not adjusted for dividends?
+Nothing was tried with a real key yet: the public demo key does not open the search API. To check with the owner's key, and to write here: are the owner's funds found by ISIN, with a price in euros, of the day before? Is the search's `previousClose` the price as traded, not adjusted for dividends?
 
 ## Consequences
 

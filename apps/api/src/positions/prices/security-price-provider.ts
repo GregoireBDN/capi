@@ -28,7 +28,7 @@ export type SecurityPriceFailure =
   | 'http'
   | 'malformed'
 
-/** Carries a closed reason only: never the URL, which holds the key. */
+/** Carries a closed reason only: never the request or the key. */
 export class SecurityPriceError extends Error {
   constructor(readonly reason: SecurityPriceFailure) {
     super(`Security price failure: ${reason}`)

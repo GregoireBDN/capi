@@ -41,8 +41,8 @@ interface EodhdOptions {
 
 /**
  * EODHD's search API (ADR 0016): one call on an ISIN gives its listings,
- * each with its last closing price, day and currency. The key travels in the
- * address (EODHD takes it nowhere else), so no error ever carries it.
+ * each with its last closing price, day and currency. The key travels in a
+ * header, never in the address, and no error ever carries it.
  */
 export class EodhdPriceProvider implements SecurityPriceProvider {
   readonly dailyCalls = FREE_PLAN_DAILY_CALLS
@@ -64,7 +64,6 @@ export class EodhdPriceProvider implements SecurityPriceProvider {
 
   private async search(isin: string): Promise<unknown> {
     const url = new URL(`search/${encodeURIComponent(isin)}`, EODHD_API_URL)
-    url.searchParams.set('api_token', this.options.key)
     url.searchParams.set('fmt', 'json')
     url.searchParams.set('limit', String(MAX_LISTINGS))
     const text = await this.getText(url)
@@ -79,7 +78,10 @@ export class EodhdPriceProvider implements SecurityPriceProvider {
   private async getText(url: URL): Promise<string> {
     try {
       const response = await this.fetchFn(url, {
-        headers: { accept: 'application/json' },
+        headers: {
+          accept: 'application/json',
+          authorization: `Bearer ${this.options.key}`,
+        },
         redirect: 'error',
         signal: AbortSignal.timeout(this.options.timeoutMs ?? TIMEOUT_MS),
       })

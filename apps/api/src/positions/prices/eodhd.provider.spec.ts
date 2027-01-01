@@ -9,12 +9,14 @@ const KEY = 'spec-key-never-real'
 function provider(
   answer: () => Response | Promise<Response>,
   urls: URL[] = [],
+  headers: unknown[] = [],
 ) {
   return new EodhdPriceProvider({
     key: KEY,
     timeoutMs: 20,
-    fetch: ((url: URL) => {
+    fetch: ((url: URL, init: RequestInit) => {
       urls.push(url)
+      headers.push(init.headers)
       return Promise.resolve().then(answer)
     }) as unknown as typeof fetch,
   })
@@ -33,18 +35,21 @@ const listing = (over: Record<string, unknown> = {}) => ({
 const json = (body: unknown) => () => new Response(JSON.stringify(body))
 
 describe('EodhdPriceProvider', () => {
-  it('sends the ISIN and the key only, in one call', async () => {
+  it('sends the ISIN in one call, the key in a header only', async () => {
     const urls: URL[] = []
-    await provider(json([listing()]), urls).latestClose(ISIN)
+    const headers: unknown[] = []
+    await provider(json([listing()]), urls, headers).latestClose(ISIN)
     expect(urls).toHaveLength(1)
     expect(urls[0].origin + urls[0].pathname).toBe(
       `https://eodhd.com/api/search/${ISIN}`,
     )
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({
-      api_token: KEY,
       fmt: 'json',
       limit: '50',
     })
+    expect(headers).toEqual([
+      { accept: 'application/json', authorization: `Bearer ${KEY}` },
+    ])
   })
 
   it('reads the price from its text, without a float', async () => {
