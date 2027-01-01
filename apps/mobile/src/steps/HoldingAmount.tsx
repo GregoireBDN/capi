@@ -38,8 +38,8 @@ interface HoldingCardProps {
 
 /**
  * How many of a share, a fund or a coin one has (#1955), as a broker's own
- * page says it (the owner, 2027-01-01: « pas très pro », « Comme un
- * courtier »): its logo and its name, what they are worth as the one big
+ * page says it (after the owner's « pas très pro », 2027-01-01):
+ * its logo and its name, what they are worth as the one big
  * figure, then a white card with what is typed, a field a line. Without
  * keys, for a panel that has its own at its foot.
  */

@@ -106,8 +106,8 @@ function LineDetails({
 }
 
 /**
- * One title, as in a broker's own list (#1955, the owner's « Comme un
- * courtier »): its logo, how many at what price, its value and what it
+ * One title, as in a broker's own list (#1955, after the owner's
+ * « pas très pro »): its logo, how many at what price, its value and what it
  * gained; a tap unfolds the rest.
  */
 function LineRow({
@@ -171,8 +171,8 @@ function LineRow({
 }
 
 /**
- * « Titres » (#413, a compte-titres alike, #414; the owner's « Comme un
- * courtier », #1955): one row per title, largest first, the cash last. A row
+ * « Titres » (#413, a compte-titres alike, #414; as a broker's
+ * list, #1955): one row per title, largest first, the cash last. A row
  * has its logo, how many at what price, its value in whole euros and what it
  * gained; it unfolds its figures and the keys that change it. « Liquidités »
  * opens its amount.

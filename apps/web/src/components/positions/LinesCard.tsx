@@ -132,7 +132,7 @@ function PositionLine({
     .join(', ')
   return (
     <li>
-      {/* As a broker's own list (#1955, the owner's « Comme un courtier »):
+      {/* As a broker's own list (#1955, after his « pas très pro »):
           its logo, how many at what price, its value and what it gained;
           the rest unfolds. */}
       <ItemRow
@@ -195,7 +195,7 @@ function PositionLine({
 }
 
 /**
- * « Titres » (#413; the owner's « Comme un courtier », #1955): one row per
+ * « Titres » (#413; as a broker's list, #1955): one row per
  * title, largest first, the cash last. A row has its logo, how many at what
  * price, its value in whole euros and what it gained; everything else
  * unfolds. Its statements are in « Plus d’informations » (#447).
