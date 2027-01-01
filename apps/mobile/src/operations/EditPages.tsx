@@ -223,7 +223,7 @@ function AmountLine({
         maxFontSizeMultiplier={1}
         style={{
           textAlign: 'center',
-          paddingVertical: 8,
+          paddingVertical: 2,
           letterSpacing: size * -0.022,
         }}
       >
