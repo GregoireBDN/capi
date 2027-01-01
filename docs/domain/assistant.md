@@ -2,7 +2,7 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). A budget, an envelope and the money put in one are prepared (#1675). Left: the other entries (#1929), files (#1676), the voice (#1677, #1678).
+Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). A budget, an envelope and the money put in one are prepared (#1675). An answer is read aloud (#1677). Left: the other entries (#1929), files (#1676), the app's own microphone (#1678).
 
 ## In short
 
@@ -154,6 +154,21 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 - Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.
 - Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AskedBubble`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).
 
+## Read aloud (#1677)
+
+« Écouter », a round key beside each answer (the owner's « À côté de la bulle », 2027-01-01, over a word at the bubble's foot and a key beside the figure), above a tester's thumb. Solid with a square while it reads; a second tap stops it.
+
+- **The device's own voice, on the device only.** The words hold amounts: a voice that sends them to its maker is never used (`frenchVoice`: `localService` on the web, so not Chrome's « Google français »; not Android's `-network` voices). No French voice of its own: no key and no setting. Nothing is added to the server.
+- **Made for the ear** (`spokenAnswer` of `@capi/shared/spoken-answer`): the name, the figure and what it is, the gauge, at most three rows then « Et 2 autres ». The operations under a figure are not read. What the answer leaves out is said.
+- **`forTheEar`** (`@capi/shared/for-the-ear`) writes amounts in words (« cent vingt euros cinquante »), months whole, « 1er » as « premier », no quote nor unit a voice would spell.
+- **« Mode discret »**: « montant masqué » for the figure, the rows without theirs; hiding the amounts stops the voice.
+- **It stops** when the panel closes, another question is asked, the conversation starts over, the microphone opens, or the app goes to the background.
+- **« Lire les réponses à voix haute »** (Compte, under the theme), off by default: each new answer is read as it comes. Kept by this browser or this phone, forgotten on sign-out. In the app it waits while VoiceOver is on, which says the answers already.
+- **An iPhone on silent says nothing**, and no app can know it: « Pas de son ? Mode silencieux », once per phone, at the first listen.
+- Code: `answerReader` of `@capi/shared/answer-reader` (one at a time, when it stops), then in each app `lib/voice.ts`, `search/use-reader.ts`, `ListenKey`, `ReadAloudSetting` (web), `ReadAloudSection` (app, `expo-speech`).
+
+**As dictation writes** (`exam/cases/dictated.ts`): no punctuation, short numbers in words. « Plus de cinquante euros » and « entre vingt et cinquante euros » are ranges, « le vingt-trois décembre » a day.
+
 ## A figure over months (#1674)
 
 `answers/over-months.ts`. « Mes courses sur 6 mois », « mon patrimoine en graphe », « évolution de mon épargne »: the same answer with a `chart`, one amount a month.
@@ -183,7 +198,7 @@ To add one: its line in `INTENTS`, at least ten example phrases, at least two ex
 
 `pnpm --filter @capi/api assistant:exam` prints the scores and each mistake; the specs keep the floors.
 
-- **The use cases** (`exam/cases/`, 721): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
+- **The use cases** (`exam/cases/`, 737): what each question must be read as, whole: the request, the account, the days, what is asked of the figure, the words left out (`left-out.ts`). The reading was written with them, so all must pass (`whole.spec.ts`). A question answered wrong is added there, with what it should have been; a tester sends theirs with « Ça répond à côté » ([`feedback.md`](feedback.md#a-wrong-answer-of-the-assistant-1715)).
 - **In other words** (`cases/fresh.ts`, 101): written once the reading was finished. **76 were right the first time, 34 with the reading before it**; 100 since. To measure again, write new ones and score them before any change: these are no measure any more.
 - **The example phrases alone** (230, `exam/phrases`): 72 % the first time, 89 % among the choices, 2 % sure and wrong. Read whole, 97 % (80 % before #1887).
 - **Nobody's questions yet** (#1887, 2026-12-31), only the request marked, each set before anything was changed for it:

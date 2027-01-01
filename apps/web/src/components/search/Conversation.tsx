@@ -9,9 +9,11 @@ import { AnswerBubble, Said } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
+import { ListenKey } from './ListenKey'
 import { MissedKey } from './MissedKey'
 import { StatementsLine } from './StatementsLine'
 import type { CapiTurn } from './use-conversation'
+import type { Reading } from './use-reader'
 
 /**
  * The questions and the answers as messages (#1670, the owner's « En
@@ -22,10 +24,13 @@ export function Conversation({
   keys,
   word,
   onMissed,
+  reading,
 }: {
   turns: readonly CapiTurn[]
   keys: BubbleKeys
   word: PickedWord
+  /** Null on a device without a French voice. */
+  reading: Reading | null
   /** A tester's « Ça répond à côté » on the answer of this question. */
   onMissed: (turn: CapiTurn) => void
 }) {
@@ -67,6 +72,7 @@ export function Conversation({
             keys={keys}
             replaced={isReplaced(turns, turn)}
             onMissed={onMissed}
+            reading={reading}
             word={at === turns.length - 1 ? word : null}
           />
         </div>
@@ -81,11 +87,13 @@ function Answer({
   onMissed,
   word,
   replaced,
+  reading,
 }: {
   turn: CapiTurn
   keys: BubbleKeys
   word: PickedWord | null
   replaced: boolean
+  reading: Reading | null
   onMissed: (turn: CapiTurn) => void
 }) {
   if (turn.reply)
@@ -104,7 +112,15 @@ function Answer({
           word={word}
           replaced={replaced}
         />
-        <MissedKey onPress={() => onMissed(turn)} />
+        <div className="flex shrink-0 flex-col gap-[12px]">
+          {reading && turn.state === 'answered' && (
+            <ListenKey
+              isReading={reading.id === turn.id}
+              onPress={() => reading.toggle(turn)}
+            />
+          )}
+          <MissedKey onPress={() => onMissed(turn)} />
+        </div>
       </div>
     )
   if (turn.state === 'asking')
