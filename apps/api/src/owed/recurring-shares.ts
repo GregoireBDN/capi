@@ -7,13 +7,105 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
+import {
+  notMadeByCategory,
+  releaseCategoryShares,
+} from '#/database/category-share-release'
 import { seriesMerchantKey } from '#/recurring/detect.rules'
+import type { RecurringDirection } from '#/database/schema/domain-enums'
 import { applyAdvances } from './advances'
 import type { Tx } from './owed-store'
 import { recurringShareOf } from '#/common/shares'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Executor = Db | Tx
+
+/** What tells which recurring item a row is a charge of. */
+export interface Charge {
+  amountCents: number
+  rawLabel: string
+  expectedItemId: string | null
+  seriesItemId: string | null
+}
+
+/**
+ * Whether `charge` is one of `item`'s: an expected charge or income (#661,
+ * #967) and a row joined by hand (#938) by their link, whatever their
+ * label says; any other row by its series key.
+ */
+export function isChargeOf(
+  charge: Charge,
+  item: { id: string; merchantKey: string },
+): boolean {
+  const linked = charge.expectedItemId ?? charge.seriesItemId
+  if (linked !== null) return linked === item.id
+  return (
+    seriesMerchantKey(charge.rawLabel, charge.amountCents) === item.merchantKey
+  )
+}
+
+/** What the share of an item is: owed to the owner, or by them. */
+const directionOf = (item: { direction: RecurringDirection }) =>
+  item.direction === 'credit' ? ('i_owe' as const) : ('owed_to_me' as const)
+
+/**
+ * The rows since the previous run that may be charges (or incomes) of a
+ * shared item and that nobody shares yet.
+ */
+function newCharges(
+  executor: Executor,
+  item: {
+    accountId: string
+    direction: RecurringDirection
+    from: string
+    endedOn: string | null
+    appliedAt: Date | null
+  },
+) {
+  const t = transactionsTable
+  const credit = item.direction === 'credit'
+  return executor
+    .select({
+      id: t.id,
+      amountCents: t.amountCents,
+      rawLabel: t.rawLabel,
+      expectedItemId: t.expectedRecurringItemId,
+      seriesItemId: t.seriesItemId,
+    })
+    .from(t)
+    .where(
+      and(
+        item.appliedAt === null ? undefined : gt(t.createdAt, item.appliedAt),
+        eq(t.accountId, item.accountId),
+        eq(t.kind, credit ? 'income' : 'expense'),
+        eq(t.isOneOff, false),
+        // Nor what he decided himself, « Juste pour moi » (#1879).
+        eq(t.sharingByHand, false),
+        credit ? sql`${t.amountCents} > 0` : sql`${t.amountCents} < 0`,
+        gte(t.bookingDate, item.from),
+        item.endedOn === null ? undefined : lt(t.bookingDate, item.endedOn),
+        notExists(
+          executor
+            .select({ id: receivablesTable.id })
+            .from(receivablesTable)
+            .where(
+              and(
+                eq(receivablesTable.transactionId, t.id),
+                eq(receivablesTable.direction, directionOf(item)),
+                // The item's own share takes the place of its category's.
+                notMadeByCategory(),
+              ),
+            ),
+        ),
+        notExists(
+          executor
+            .select({ id: transactionSplitsTable.id })
+            .from(transactionSplitsTable)
+            .where(eq(transactionSplitsTable.transactionId, t.id)),
+        ),
+      ),
+    )
+}
 
 /**
  * Gives each charge of a recurring item shared with a contact (#359) its
@@ -29,27 +121,6 @@ type Executor = Db | Tx
  * Runs after every detection (so after every import) and when a share is
  * set. Only `itemId`'s charges when given.
  */
-/**
- * Whether `charge` is one of `item`'s: an expected charge or income (#661,
- * #967) and a row joined by hand (#938) by their link, whatever their
- * label says; any other row by its series key.
- */
-function isChargeOf(
-  charge: {
-    amountCents: number
-    rawLabel: string
-    expectedItemId: string | null
-    seriesItemId: string | null
-  },
-  item: { id: string; merchantKey: string },
-): boolean {
-  const linked = charge.expectedItemId ?? charge.seriesItemId
-  if (linked !== null) return linked === item.id
-  return (
-    seriesMerchantKey(charge.rawLabel, charge.amountCents) === item.merchantKey
-  )
-}
-
 export async function applyRecurringShares(
   executor: Executor,
   itemId?: string,
@@ -78,52 +149,18 @@ export async function applyRecurringShares(
     )
 
   let created = 0
-  const t = transactionsTable
   for (const item of items) {
     if (item.contactId === null || item.from === null) continue
     // A debit's charges carry what the contact owes; a credit's (#950, the
     // housing benefit for two) what the owner owes them on it.
-    const credit = item.direction === 'credit'
-    const direction = credit ? ('i_owe' as const) : ('owed_to_me' as const)
-    const charges = await executor
-      .select({
-        id: t.id,
-        amountCents: t.amountCents,
-        rawLabel: t.rawLabel,
-        expectedItemId: t.expectedRecurringItemId,
-        seriesItemId: t.seriesItemId,
-      })
-      .from(t)
-      .where(
-        and(
-          item.appliedAt === null ? undefined : gt(t.createdAt, item.appliedAt),
-          eq(t.accountId, item.accountId),
-          eq(t.kind, credit ? 'income' : 'expense'),
-          eq(t.isOneOff, false),
-          credit ? sql`${t.amountCents} > 0` : sql`${t.amountCents} < 0`,
-          gte(t.bookingDate, item.from),
-          item.endedOn === null ? undefined : lt(t.bookingDate, item.endedOn),
-          notExists(
-            executor
-              .select({ id: receivablesTable.id })
-              .from(receivablesTable)
-              .where(
-                and(
-                  eq(receivablesTable.transactionId, t.id),
-                  eq(receivablesTable.direction, direction),
-                ),
-              ),
-          ),
-          notExists(
-            executor
-              .select({ id: transactionSplitsTable.id })
-              .from(transactionSplitsTable)
-              .where(eq(transactionSplitsTable.transactionId, t.id)),
-          ),
-        ),
-      )
-    const values = charges
-      .filter((charge) => isChargeOf(charge, item))
+    const direction = directionOf(item)
+    const charges = await newCharges(executor, { ...item, from: item.from })
+    const own = charges.filter((charge) => isChargeOf(charge, item))
+    await releaseCategoryShares(
+      executor,
+      own.map((charge) => charge.id),
+    )
+    const values = own
       .map((charge) => ({
         direction,
         transactionId: charge.id,
@@ -152,10 +189,3 @@ export async function applyRecurringShares(
   await applyAdvances(executor)
   return created
 }
-
-/**
- * What money owed adds to the recurring items' writes (`RecurringHooks`,
- * #1150), for a `RecurringService` made by hand; the app's is filled by
- * `OwedModule`.
- */
-export const recurringShareHooks = { applyShares: applyRecurringShares }

@@ -31,6 +31,7 @@ const alex: ContactDto = {
   id: ALEX,
   name: 'Alex',
   matchLabels: [],
+  usualShareBps: 5000,
   repaymentDay: null,
   archivedAt: null,
   owedToMeCents: 1500,

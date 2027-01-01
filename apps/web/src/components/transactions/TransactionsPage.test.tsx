@@ -149,6 +149,7 @@ function transaction(
     accountName: 'Compte test',
     paidByContactId: null,
     paidByContactName: null,
+    justForMe: false,
     importId: null,
     bookingDate: '2026-11-03',
     valueDate: null,

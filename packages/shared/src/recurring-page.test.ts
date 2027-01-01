@@ -125,6 +125,9 @@ describe('a row', () => {
       },
     })
     expect(rowAmount(shared).amount).toContain('5,00')
+    // By its category (#1879): no share of its own, still his part.
+    const byCategory = recurringItem({ ownYearlyCostCents: 6_000 })
+    expect(rowAmount(byCategory).amount).toContain('5,00')
   })
 
   it('says when the next charge comes, soon under ten days', () => {

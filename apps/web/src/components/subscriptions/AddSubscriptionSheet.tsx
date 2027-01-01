@@ -10,7 +10,6 @@ import {
   isIncomplete,
   ownPartCents,
   planFigures,
-  shareOf,
   shareWrong,
 } from '@capi/shared/new-subscription'
 import { useNewSubscription } from './use-new-subscription'
@@ -70,9 +69,8 @@ function noteOf(
       )
     )
   }
-  const share = shareOf(draft)
-  if (!share || amountCents <= 0 || shareWrong(draft)) return null
-  return `Ma part ${formatCents(ownPartCents(amountCents, share))}`
+  if (!draft.contactId || amountCents <= 0 || shareWrong(draft)) return null
+  return `Ma part ${formatCents(ownPartCents(draft, amountCents))}`
 }
 
 /** The card, its name and (unless a payment sets it) its amount typed. */

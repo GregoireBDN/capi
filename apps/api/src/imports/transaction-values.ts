@@ -65,6 +65,7 @@ function absorbedFields(manual: StoredManualExpense, row: PreviewRow) {
   return {
     note: noteFromManual(manual),
     isOneOff: manual.isOneOff,
+    sharingByHand: manual.sharingByHand,
     absorbedManual: {
       ...absorbedEntry(manual),
       ...(captured
@@ -150,7 +151,7 @@ function manualValue(
 
 /**
  * Transactions to insert. A row replacing a manual expense takes its
- * category, kind, note and one-off flag. A category chosen in the preview
+ * category, kind, note, one-off and sharing flags. A category chosen in the preview
  * replaces the proposed one and clears the review flag. A category or rule
  * deleted since the preview is dropped (the row goes back to the review
  * queue) rather than failing the commit on its foreign key.

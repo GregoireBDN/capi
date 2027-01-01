@@ -13,6 +13,8 @@ import {
   FormSheetFooter,
 } from '#/components/sheets'
 import type { AddDetour } from './manual-steps'
+import { byAfter } from '@capi/shared/category-sharing'
+import type { Sharing } from '@capi/shared/category-sharing'
 import type { Person, ShareDraft } from '@capi/shared/shares'
 
 /** What scrolls under a screen's bar. */
@@ -90,11 +92,13 @@ interface ManualAddDetourProps {
   /** My part of what someone else paid. */
   myPart: number
   date: string
+  /** Who shares it now, whoever decided (#1879). */
+  split: Sharing
   flow: Omit<Part, 'date' | 'cents'> & {
     setPayer: (person: Person) => void
     setDetour: (detour: null) => void
-    share: ShareDraft
     setShare: (share: ShareDraft) => void
+    setJustForMe: (mine: boolean) => void
   }
 }
 
@@ -105,6 +109,7 @@ export function ManualAddDetour({
   totalCents,
   myPart,
   date,
+  split,
   flow,
 }: ManualAddDetourProps) {
   const { payer } = flow
@@ -136,8 +141,11 @@ export function ManualAddDetour({
       {detour === 'share' && (
         <ShareFields
           totalCents={totalCents}
-          draft={flow.share}
-          onChange={flow.setShare}
+          draft={split.share}
+          onChange={(share) => {
+            flow.setShare(share)
+            flow.setJustForMe(byAfter(share, split.usual) === 'mine')
+          }}
           contacts={contacts}
         />
       )}

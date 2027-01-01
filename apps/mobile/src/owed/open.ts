@@ -53,3 +53,20 @@ export function openContact(id?: string) {
   haptic.open()
   router.push({ pathname: '/contact', params: id ? { id } : {} })
 }
+
+/**
+ * Their usual share (#1879), its page: the web's address. `from`: opened
+ * from their page in « Remboursements », where ‹ leads back.
+ */
+export function openUsualShare(contactId: string, from?: 'owed') {
+  openPage(`/settings/contacts/${contactId}${from ? `?from=${from}` : ''}`)
+}
+
+/** A category always shared with them, in its half panel; none: choose it. */
+export function openCategoryShare(contactId: string, categoryId?: string) {
+  haptic.open()
+  router.push({
+    pathname: '/partage',
+    params: { contactId, ...(categoryId && { categoryId }) },
+  })
+}

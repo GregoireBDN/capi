@@ -14,7 +14,6 @@ import { coreColumns } from '#/database/schema/core.schema'
 
 /** Longest contact name. */
 export const CONTACT_NAME_MAX = 60
-
 /**
  * People the owner advances money to, or who pay for him (#359): no user
  * account, no sign-in, no email. Created on the fly where a share is

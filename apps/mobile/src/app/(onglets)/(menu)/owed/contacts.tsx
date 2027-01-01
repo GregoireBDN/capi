@@ -6,25 +6,24 @@ import {
   ChevronRight,
   Link2,
   Pencil,
+  PieChart,
   UserPlus,
   Users,
   Zap,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { useState } from 'react'
 import { View } from 'react-native'
 import type { ContactDto } from '#/api/types.gen'
-import { haptic } from '#/lib/haptics'
 import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
-import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
-import { openContact, openLink } from '#/owed/open'
+import { openContact, openLink, openUsualShare } from '#/owed/open'
 import { PersonDisc } from '#/owed/PersonDisc'
-import { everyContactQuery, setPayAhead } from '#/owed/queries'
+import { everyContactQuery } from '#/owed/queries'
+import { usePayAhead } from '#/owed/use-pay-ahead'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
@@ -33,9 +32,9 @@ import { PalePill } from '#/ui/PalePill'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { toast, toastFailed } from '#/ui/Toast'
 import { Toggle } from '#/ui/Toggle'
 import { radii } from '#/lib/tokens'
+import { SharedMarks } from '#/usual-share/SharedMarks'
 
 /**
  * Contacts (#359, the web's Réglages › Contacts): the people money is
@@ -185,6 +184,7 @@ function ContactCard({ contact }: { contact: ContactDto }) {
       {!archived && (
         <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
           <LinkRow contact={contact} />
+          <UsualShareRow contact={contact} />
           <Press
             sink={0.98}
             accessibilityLabel={`Ses virements, ${wordsCount(contact.matchLabels)}`}
@@ -234,40 +234,36 @@ function LinkRow({ contact }: { contact: ContactDto }) {
   )
 }
 
+/** « Partage habituel » (#1879): what is shared, its page a tap away. */
+function UsualShareRow({ contact }: { contact: ContactDto }) {
+  const theme = useTheme()
+  return (
+    <Press
+      sink={0.98}
+      accessibilityLabel={`Partage habituel avec ${contact.name}`}
+      onPress={() => openUsualShare(contact.id)}
+      style={ROW}
+    >
+      <Tile icon={PieChart} color={theme.chart7} />
+      <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
+        Partage
+      </T>
+      <SharedMarks contactId={contact.id} />
+      <ChevronRight size={19} color={theme.muted} />
+    </Press>
+  )
+}
+
 /** « Régler d’avance » (#1070), turned on and off where it is read. */
 function PayAheadRow({ contact }: { contact: ContactDto }) {
   const theme = useTheme()
-  // What was just tapped, until the list is read again.
-  const [asked, setAsked] = useState<boolean | null>(null)
-  function flip(next: boolean) {
-    setAsked(next)
-    setPayAhead(contact.id, next)
-      .then(
-        () =>
-          toast({
-            text: next
-              ? `Règlement d’avance activé · ${contact.name}`
-              : `Règlement d’avance arrêté · ${contact.name}`,
-          }),
-        (error: unknown) => {
-          haptic.refused()
-          toastFailed(saveFailure(error))
-        },
-      )
-      .finally(() => setAsked(null))
-  }
   return (
     <View style={ROW}>
       <Tile icon={Zap} color={theme.chart2} />
       <T weight={500} numberOfLines={1} style={{ flex: 1 }}>
         Régler d’avance
       </T>
-      <Toggle
-        label="Régler d’avance"
-        value={asked ?? contact.alwaysPayAhead}
-        disabled={asked !== null}
-        onChange={flip}
-      />
+      <Toggle label="Régler d’avance" {...usePayAhead(contact)} />
     </View>
   )
 }

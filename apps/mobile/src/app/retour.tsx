@@ -11,7 +11,7 @@ import {
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { PanelNote } from '#/envelopes/PanelNote'
+import { PanelNote } from '#/ui/PanelNote'
 import { usePanelSave } from '#/envelopes/use-panel-save'
 import { CoverPage } from '#/feedback/CoverPage'
 import { sendFeedback } from '#/feedback/send'

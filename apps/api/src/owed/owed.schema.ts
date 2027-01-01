@@ -22,6 +22,7 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/transactions/transactions.schema'
+import { categorySharesTable } from './category-shares.schema'
 import { contactsTable } from './contacts.schema'
 import { userText } from '#/database/schema/encrypted'
 
@@ -76,6 +77,15 @@ export const receivablesTable = pgTable(
       () => recurringItemsTable.id,
       { onDelete: 'set null' },
     ),
+    /**
+     * The shared category that made it (`origin = category`, #1879), while it
+     * is still shared and nobody changed this share by hand: the only shares
+     * Capi may take back and make again when the expense changes.
+     */
+    categoryShareId: uuid('category_share_id').references(
+      () => categorySharesTable.id,
+      { onDelete: 'set null' },
+    ),
     note: userText('receivables', 'note', { serverKey: true }),
     /**
      * `i_owe` only: the whole bill the contact paid (« addition 90 € »),
@@ -98,12 +108,18 @@ export const receivablesTable = pgTable(
     }),
   },
   (t) => [
-    unique('receivables_transaction_contact_unique').on(
-      t.transactionId,
-      t.contactId,
-    ),
+    // One share per person and line: an expense, or each part of a split
+    // one (two parts may both be of a shared category, #1879).
+    unique('receivables_line_contact_unique')
+      .on(t.transactionId, t.splitId, t.contactId)
+      .nullsNotDistinct(),
     index().on(t.contactId),
     index().on(t.recurringItemId),
+    index().on(t.categoryShareId),
+    check(
+      'receivables_category_share_origin',
+      sql`${t.categoryShareId} is null or ${t.origin}::text = 'category'`,
+    ),
     check('receivables_amount_positive', sql`${t.amountCents} > 0`),
     check(
       'receivables_forgiven_within_share',

@@ -114,6 +114,8 @@ function useAddState(date: string) {
    */
   const [payer, setPayer] = useState<Person | null>(null)
   const [share, setShare] = useState<ShareDraft>(EMPTY_SHARE)
+  /** « Juste pour moi » (#1879): left out of its category's sharing. */
+  const [justForMe, setJustForMe] = useState(false)
   /** « Ma part » of what someone else paid: how many we were, or typed. */
   const [partPeople, setPartPeople] = useState<number | null>(2)
   const [partTyped, setPartTyped] = useState('')
@@ -125,6 +127,7 @@ function useAddState(date: string) {
   function resetAdd(paidBy: Person | null) {
     setPayer(paidBy)
     setShare(EMPTY_SHARE)
+    setJustForMe(false)
     setPartPeople(2)
     setPartTyped('')
     setToAccountId('')
@@ -136,6 +139,8 @@ function useAddState(date: string) {
     setPayer,
     share,
     setShare,
+    justForMe,
+    setJustForMe,
     partPeople,
     setPartPeople,
     partTyped,

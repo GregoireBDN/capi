@@ -15,6 +15,7 @@ import {
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { ActivityIndicator, View } from 'react-native'
+import { sharedNames } from '@capi/shared/charge-part'
 import { formatCents } from '@capi/shared/money'
 import {
   formatDayMonth,
@@ -234,7 +235,7 @@ export function Keys({
       {sharing && item.status === 'confirmed' && (
         <ActionKey
           icon={Users}
-          text={item.share ? 'Partage' : 'Partager'}
+          text={sharedNames(item).length > 0 ? 'Partage' : 'Partager'}
           disabled={busy}
           onPress={() => {
             haptic.open()

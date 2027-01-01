@@ -1,3 +1,4 @@
+import type { RecurringShareSave } from '@capi/shared/recurring-share'
 import { queryOptions } from '@tanstack/react-query'
 import {
   owedLinksControllerClearRecurringShare,
@@ -21,7 +22,6 @@ import type {
   CreateRecurringItemDto,
   DetachChargesDto,
   RecurringItemDto,
-  SetRecurringShareDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
 import { dataOf, queryClient, refreshAll } from '#/lib/queries'
@@ -130,18 +130,18 @@ export async function changePlan(id: string, body: ChangePlanDto) {
   return saved
 }
 
-/** « Partager » (#359): a contact's part of each charge from a day on. */
-export async function shareItem(id: string, body: SetRecurringShareDto) {
-  const saved = await dataOf(
-    owedLinksControllerSetRecurringShare<true>({ path: { id }, body }),
-  )
-  void refreshAll()
-  return saved
-}
-
-/** « Ne plus partager »: later charges are the owner's alone. */
-export async function unshareItem(id: string) {
-  await owedLinksControllerClearRecurringShare<true>({ path: { id } })
+/** Its share (#359), « Juste pour moi » or none of its own (#1879). */
+export async function saveShare(id: string, save: RecurringShareSave) {
+  const path = { id }
+  if (save.by === 'share')
+    await owedLinksControllerSetRecurringShare<true>({ path, body: save.body })
+  else if (save.by === 'clear')
+    await owedLinksControllerClearRecurringShare<true>({ path })
+  else
+    await recurringControllerUpdate<true>({
+      path,
+      body: { justForMe: save.justForMe },
+    })
   void refreshAll()
 }
 

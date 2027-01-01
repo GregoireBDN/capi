@@ -17,6 +17,7 @@ const contact = (id: string, name: string): ContactDto => ({
   owedToMeCents: 0,
   iOweCents: 0,
   alwaysPayAhead: false,
+  usualShareBps: 5_000,
   photoAt: null,
   link: null,
 })
@@ -30,6 +31,7 @@ const dinner: TransactionDto = {
   accountName: 'Compte test',
   paidByContactId: null,
   paidByContactName: null,
+  justForMe: false,
   importId: null,
   bookingDate: '2026-11-08',
   valueDate: null,

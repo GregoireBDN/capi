@@ -19,7 +19,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { isJobWithoutText } from '#/common/encryption/user-text'
-import { recurringShareOf } from '#/common/shares'
+import { partsTotal, recurringShareOf } from '#/common/shares'
 import {
   accountHorizons,
   groupTransactions,
@@ -27,7 +27,9 @@ import {
   seriesKey,
   yearlyCostCents,
 } from './detect.rules'
+import { categoryParts } from './category-parts'
 import type { RecurringItemDto } from './dto/recurring.dto'
+import type { RecurringCategoryPartDto } from './dto/recurring-share.dto'
 import {
   type BaseItemDto,
   itemDto,
@@ -98,6 +100,10 @@ export async function readItems(
       .filter((row) => row.item.termMonths !== null)
       .map((row) => row.item.id),
   )
+  const partsOf = await categoryParts(
+    executor,
+    rows.map((row) => row.item),
+  )
   return rows.map((row) => {
     const { item } = row
     const dto = itemDto({
@@ -109,7 +115,7 @@ export async function readItems(
       asOf: horizons.get(item.accountId) ?? today,
       today,
     })
-    return withShare(row, dto)
+    return withShare(row, dto, partsOf(row.item))
   })
 }
 
@@ -184,6 +190,10 @@ export async function readStoredItems(
     const occurrences = kept.get(id)
     return occurrences && { occurrences }
   }
+  const partsOf = await categoryParts(
+    executor,
+    stored.map((row) => row.item),
+  )
   return stored.map((storedRow) => {
     const row: ItemRow = {
       ...storedRow,
@@ -206,7 +216,7 @@ export async function readStoredItems(
       asOf: horizons.get(row.item.accountId) ?? today,
       today,
     })
-    return withShare(row, dto)
+    return withShare(row, dto, partsOf(row.item))
   })
 }
 
@@ -268,34 +278,42 @@ async function prepaidPayments(
 }
 
 /**
- * The share of an item shared with a contact (#359) and the owner's part
- * of its cost: each charge minus their share, spread like the charge.
+ * The share of an item shared with a contact (#359), else its category's
+ * parts (#1879), and the owner's part of its cost: each charge minus what
+ * the others owe on it, spread like the charge.
  */
-function withShare(row: ItemRow, dto: BaseItemDto): RecurringItemDto {
+function withShare(
+  row: ItemRow,
+  dto: BaseItemDto,
+  parts: RecurringCategoryPartDto[],
+): RecurringItemDto {
   const { item } = row
-  if (item.shareContactId === null || item.shareFrom === null) {
+  const price = dto.typicalAmountCents
+  const share =
+    item.shareContactId === null || item.shareFrom === null
+      ? null
+      : {
+          contactId: item.shareContactId,
+          contactName: row.shareContactName ?? '',
+          bps: item.shareBps,
+          amountCents: item.shareAmountCents,
+          from: item.shareFrom,
+        }
+  if (share === null && parts.length === 0) {
     return {
       ...dto,
-      share: null,
+      share,
+      categoryParts: parts,
       ownMonthlyEquivalentCents: dto.monthlyEquivalentCents,
       ownYearlyCostCents: dto.yearlyCostCents,
     }
   }
   const own =
-    dto.typicalAmountCents -
-    recurringShareOf(dto.typicalAmountCents, {
-      bps: item.shareBps,
-      amountCents: item.shareAmountCents,
-    })
+    price - (share ? recurringShareOf(price, share) : partsTotal(price, parts))
   return {
     ...dto,
-    share: {
-      contactId: item.shareContactId,
-      contactName: row.shareContactName ?? '',
-      bps: item.shareBps,
-      amountCents: item.shareAmountCents,
-      from: item.shareFrom,
-    },
+    share,
+    categoryParts: parts,
     ownMonthlyEquivalentCents:
       item.termMonths !== null
         ? prepaidMonthlyCents(own, item.termMonths)

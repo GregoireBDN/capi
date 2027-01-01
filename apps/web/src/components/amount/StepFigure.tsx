@@ -1,9 +1,10 @@
-import { StepDisc } from '#/components/amount'
 import type { StepKeys } from '@capi/shared/step-keys'
+import { StepDisc } from './StepDisc'
 
 /**
  * One value set by its two keys only, as a money card's big figure (#1275,
- * #1691): a share of the key, a margin, what an envelope gives up. The app's
+ * #1691): a share of the key, a margin, what an envelope gives up, someone's usual
+ * part (#1879). The app's
  * `StepFigure`.
  */
 export function StepFigure({

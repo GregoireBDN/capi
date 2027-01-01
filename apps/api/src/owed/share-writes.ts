@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import {
   categoriesTable,
@@ -36,6 +36,7 @@ import {
   shareLine,
   type Tx,
 } from './owed-store'
+import { takeOver } from './line-by-hand'
 import { usedOnLine } from './line-usage'
 import { applyRecurringShares } from './recurring-shares'
 import {
@@ -58,6 +59,9 @@ export class ShareWrites {
   async insertShares(tx: Tx, dto: CreateSharesDto): Promise<void> {
     const line = await shareLine(tx, dto.transactionId, dto.splitId)
     const contacts = await this.resolveShareContacts(tx, dto.shares)
+    await takeOver(tx, line.transactionId, {
+      replacing: contacts.map((contact) => contact.contactId),
+    })
     const existing = await this.sharesOn(tx, line.transactionId)
     for (const { contactId } of contacts) {
       if (existing.some((share) => share.contactId === contactId)) {
@@ -86,6 +90,7 @@ export class ShareWrites {
   async linkPending(tx: Tx, dto: LinkPendingDto): Promise<string> {
     const claim = await this.linked.pendingClaim(tx, dto.claimId, true)
     const line = await expenseLine(tx, dto.transactionId, undefined)
+    await takeOver(tx, line.transactionId, { replacing: [claim.contactId] })
     const existing = await this.sharesOn(tx, line.transactionId)
     if (existing.some((share) => share.contactId === claim.contactId)) {
       throw new ConflictException(
@@ -122,6 +127,12 @@ export class ShareWrites {
       and(
         eq(receivablesTable.transactionId, transactionId),
         eq(receivablesTable.direction, line.direction),
+        // What a shared category made on another part of the split stays
+        // there (#1879); a share set by hand moves to the part given.
+        or(
+          sql`${receivablesTable.splitId} is not distinct from ${line.splitId}`,
+          ne(receivablesTable.origin, 'category'),
+        ),
       ),
     )
     const wanted = new Map(contacts.map((c) => [c.contactId, c.amountCents]))
@@ -174,6 +185,7 @@ export class ShareWrites {
         })),
       )
     }
+    await takeOver(tx, transactionId)
   }
 
   async insertDebt(tx: Tx, dto: CreateDebtDto, now: Date): Promise<string> {
@@ -264,6 +276,7 @@ export class ShareWrites {
         }
       }
       set.amountCents = dto.amountCents
+      await takeOver(tx, row.transactionId)
     }
     if (Object.keys(set).length > 0) {
       await tx
@@ -290,6 +303,7 @@ export class ShareWrites {
         .where(eq(transactionsTable.id, row.transactionId))
     } else {
       await tx.delete(receivablesTable).where(eq(receivablesTable.id, id))
+      await takeOver(tx, row.transactionId)
     }
   }
 
@@ -385,6 +399,7 @@ export class ShareWrites {
         shareBps: dto.bps ?? null,
         shareAmountCents: dto.amountCents ?? null,
         shareFrom: from,
+        justForMe: false,
         // Shared with someone new: every charge since `from` is looked at.
         shareAppliedAt:
           sameContact && item.shareFrom === from ? item.shareAppliedAt : null,

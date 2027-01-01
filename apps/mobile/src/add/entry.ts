@@ -4,7 +4,9 @@ import {
   MEAL_VOUCHER_DAILY_CAP_CENTS,
 } from '@capi/shared/manual-entry'
 import { nextMonthDay } from '@capi/shared/monthly-charges'
+import { addedSharing, usualShareOf } from '@capi/shared/category-sharing'
 import { myPartCents, shareValid } from '@capi/shared/shares'
+import type { SharedCategory } from '@capi/shared/usual-share'
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
 import { accountsOf } from './draft'
 import type { Draft } from './draft'
@@ -18,6 +20,8 @@ export interface Lists {
   sharedOn: boolean
   /** What the meal-voucher card already paid on the draft's day. */
   voucherPaidCents: number
+  /** The categories always shared with someone (#1879). */
+  sharedCategories: readonly SharedCategory[]
 }
 
 /** A card that cannot pay more than `leftCents`: its day's cap, or what it holds. */
@@ -46,17 +50,32 @@ function cardLimit(
 }
 
 /** Who paid and who owes what, when the entry can be shared at all. */
-function readShare(draft: Draft, sharedOn: boolean, cents: number) {
+function readShare(
+  draft: Draft,
+  { sharedOn, sharedCategories }: Lists,
+  cents: number,
+) {
   const canShare =
     sharedOn && draft.kind === 'expense' && draft.direction === 'out'
   const payer = canShare ? draft.payer : null
   const sharing = canShare && !payer && draft.share.people.length > 0
   const myPart = myPartCents(cents, draft.partPeople, draft.partTyped)
   const monthly = payer !== null && draft.monthly
+  const { categoryId, date } = draft
+  const usual =
+    canShare && !payer
+      ? usualShareOf(
+          sharedCategories,
+          [{ categoryId, amountCents: cents }],
+          date,
+        )
+      : null
   return {
     canShare,
     payer,
     sharing,
+    /** Who shares it, whoever decided (#1879). */
+    split: addedSharing(usual, draft),
     myPart,
     shareError: payer
       ? myPart <= 0 || myPart > cents
@@ -82,7 +101,7 @@ export function readEntry(draft: Draft, lists: Lists) {
   const places = accountsOf(lists.accounts, draft, category)
   const cents = typedCents(draft.amount) ?? 0
   const transfer = draft.kind === 'transfer'
-  const share = readShare(draft, lists.sharedOn, cents)
+  const share = readShare(draft, lists, cents)
   const { payer } = share
   const limit = payer
     ? null
@@ -149,6 +168,7 @@ export function addingOf(draft: Draft, entry: Entry, key: string): Adding {
         ? { accountId: toAccount.id, type: toAccount.type }
         : null,
     share: entry.sharing ? draft.share : null,
+    justForMe: entry.split.usual !== null && entry.split.by === 'mine',
     key,
   }
 }

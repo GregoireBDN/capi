@@ -121,6 +121,8 @@ function RestoreBank({
 interface AddShare {
   /** Someone else paid: who, and the owner's part. */
   paidBy: { name: string; part: string } | null
+  /** Its category shares it already (#1879): its card says who. */
+  usual: boolean
   /** Who shares it, when someone does. */
   sharedNames: string | null
   invalid: boolean
@@ -129,7 +131,7 @@ interface AddShare {
 }
 
 function AddShareRow({ share }: { share: AddShare }) {
-  const { paidBy, invalid } = share
+  const { paidBy, usual, invalid } = share
   return paidBy ? (
     <SettingRow
       icon={ReceiptTextIcon}
@@ -145,9 +147,9 @@ function AddShareRow({ share }: { share: AddShare }) {
     <SettingRow
       icon={HandCoinsIcon}
       color="var(--chart-2)"
-      label="Partager"
+      label={usual ? 'Partager autrement' : 'Partager'}
       // Who shares it, once someone does.
-      value={share.sharedNames ?? undefined}
+      value={(!usual && share.sharedNames) || undefined}
       aria-invalid={invalid || undefined}
       onClick={() => share.onOpen('share')}
     />
@@ -233,6 +235,8 @@ interface ManualOptionsStepProps {
   /** A bank row corrected before: its restore. */
   restore: Parameters<typeof RestoreBank>[0] | null
   share: AddShare | null
+  /** What a shared category does with it (#1879), nothing otherwise. */
+  sharing: ReactNode
   /** An edit's own rows (split, share, repayment…). */
   editRows: ReactNode
   /** What someone else pays every month: neither one-off nor note. */
@@ -286,6 +290,7 @@ export function ManualOptionsStep(props: ManualOptionsStepProps) {
           Montant et jour de la banque : ils ne se modifient pas.
         </p>
       )}
+      {props.sharing}
       <div className="space-y-2">
         <div className={SETTING_GROUP_CLASS}>
           <LabelField {...props.label} />

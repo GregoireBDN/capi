@@ -135,9 +135,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         )
         await f.recurring.detect(TODAY)
         const [item] = await f.recurring.list('suggested', TODAY)
-        expect(
-          (await f.kept()).map((row) => row.transactionId).sort(),
-        ).toEqual([...ids].sort())
+        expect((await f.kept()).map((row) => row.transactionId).sort()).toEqual(
+          [...ids].sort(),
+        )
         expect(new Set((await f.kept()).map((row) => row.itemId))).toEqual(
           new Set([item.id]),
         )
@@ -165,9 +165,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           TODAY,
         )
         const [item] = await f.recurring.list('confirmed', TODAY)
-        expect(await f.kept()).toEqual([
-          { transactionId: id, itemId: item.id },
-        ])
+        expect(await f.kept()).toEqual([{ transactionId: id, itemId: item.id }])
       }))
 
     it('read without a label, a series says what its labels say', () =>

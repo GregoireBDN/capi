@@ -10,13 +10,13 @@ import { useTheme } from '#/lib/theme'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
-import { Automatic } from '#/owed/Automatic'
 import { Ledger } from '#/owed/Ledger'
 import { AskKey, LinkLine } from '#/owed/Linked'
-import { Monthly } from '#/owed/Monthly'
 import { openContact } from '#/owed/open'
 import { contactOwedQuery } from '#/owed/queries'
+import { PersonSettings } from '#/owed/PersonSettings'
 import { PersonHeader, Summary } from '#/owed/Summary'
+import { SharedMarks } from '#/usual-share/SharedMarks'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { radii } from '#/lib/tokens'
@@ -27,8 +27,8 @@ const BACK = { label: 'Remboursements', href: '/owed' } as const
  * A person's page (#359; structure: the owner's « A · À régler d'abord »
  * with his « D · Les comptes », 2026-12-11; direction E, #1179): the
  * transfer to make as the picture sent to them, then « Les comptes », every
- * flow between them signed by month whose sum is what is left, what is
- * shared each month, and « Automatique ».
+ * flow between them by month with what was left before it, then what is set
+ * with them, without a figure (`PersonSettings`).
  */
 export default function Person() {
   const { contactId } = useLocalSearchParams<{ contactId: string }>()
@@ -70,10 +70,10 @@ function PersonPage({ contactId }: { contactId: string }) {
       <Summary data={data} />
       <AskKey contact={contact} />
       <Ledger data={data} fuelMonths={fuel.share ? fuel.months : undefined} />
-      {data.sharedItems.length > 0 && (
-        <Monthly items={data.sharedItems} expected={data.expected} />
-      )}
-      <Automatic data={data} />
+      <PersonSettings
+        data={data}
+        sharedMarks={<SharedMarks contactId={contact.id} />}
+      />
       <LinkLine contact={contact} />
       {contact.archivedAt === null && (
         <Button

@@ -10,13 +10,16 @@ import { RecurringEditor } from './RecurringEditor'
 
 /**
  * The panels a recurring item opens, for every page that lists some
- * (Abonnements, « L'année qui vient »): its editor, « Résilier » and the
- * change of plan, each reached from the editor.
+ * (Abonnements, « L'année qui vient », a person's « Partage habituel »): its
+ * editor, or straight its share, « Résilier » and the change of plan, each
+ * reached from the editor.
  */
 export function useItemPanels(today: string) {
   const categories = useQuery(categoriesQuery)
   const list = useQuery(recurringListQuery)
   const [editing, setEditing] = useState<RecurringItemDto | null>(null)
+  /** The editor opened on its share only. */
+  const [sharing, setSharing] = useState(false)
   const [ending, setEnding] = useState<RecurringItemDto | null>(null)
   const [changingPlan, setChangingPlan] = useState<RecurringItemDto | null>(
     null,
@@ -25,6 +28,7 @@ export function useItemPanels(today: string) {
     <>
       <RecurringEditor
         item={currentItem(list.data, editing)}
+        sharing={sharing}
         onOpenChange={(open) => {
           if (!open) setEditing(null)
         }}
@@ -57,5 +61,14 @@ export function useItemPanels(today: string) {
       />
     </>
   )
-  return { onEdit: setEditing, onEnd: setEnding, panels }
+  function open(item: RecurringItemDto, onShare: boolean) {
+    setSharing(onShare)
+    setEditing(item)
+  }
+  return {
+    onEdit: (item: RecurringItemDto) => open(item, false),
+    onShare: (item: RecurringItemDto) => open(item, true),
+    onEnd: setEnding,
+    panels,
+  }
 }

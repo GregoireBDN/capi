@@ -24,6 +24,7 @@ import {
   owedLinksControllerClearRecurringShare,
   owedLinksControllerReplaceShares,
   owedLinksControllerSetRecurringShare,
+  recurringControllerUpdate,
   receivablesControllerCreateDebt,
   receivablesControllerFindOne,
   receivablesControllerForgive,
@@ -57,6 +58,7 @@ export const owedKeys = {
   summary: ['owed', 'summary'] as const,
   contacts: ['owed', 'contacts'] as const,
   contact: (id: string) => ['owed', 'contact', id] as const,
+  categories: ['owed', 'categories'] as const,
   options: (transactionId: string, contactId: string | null) =>
     ['owed', 'options', transactionId, contactId] as const,
   suggestions: ['owed', 'suggestions'] as const,
@@ -185,6 +187,15 @@ export const setRecurringShare = (id: string, body: SetRecurringShareDto) =>
       throwOnError: false,
     }),
   )
+/** « Juste pour moi » (#1879): not even its category shares its charges. */
+export const keepRecurringForMe = (id: string, justForMe: boolean) =>
+  unwrap(
+    recurringControllerUpdate({
+      path: { id },
+      body: { justForMe },
+      throwOnError: false,
+    }),
+  )
 export const clearRecurringShare = (id: string) =>
   unwrap(
     owedLinksControllerClearRecurringShare({
@@ -298,60 +309,48 @@ export function afterOwedChanged(queryClient: QueryClient) {
   )
 }
 
+/** What the API says (in English) in a refusal, and what the toast says. */
+const REFUSALS: readonly (readonly [string, string])[] = [
+  ['exceed the expense', 'Les parts dépassent la dépense'],
+  ['exceeds the transfer', 'C’est plus que le virement'],
+  ['exceeds what is left', 'C’est plus que ce qui reste dû'],
+  [
+    'repaid or let go cannot be removed',
+    'Cette part est déjà réglée : déliez-la d’abord',
+  ],
+  ['less than what was repaid', 'Montant trop bas, déjà remboursé'],
+  ['partCents cannot exceed billCents', 'Votre part dépasse l’addition'],
+  ['already has this name', 'Un contact porte déjà ce nom'],
+  ['has a history', 'Ce contact a servi : archivez-le plutôt'],
+  [
+    'noted by a linked person cannot be removed',
+    'Notée par l’autre personne : contestez-la',
+  ],
+  ['Only the person a shared claim is owed to', 'Seul l’autre peut le faire'],
+  ['comes from the other person', 'Seul l’autre peut le faire'],
+  ['already linked', 'Ce contact est déjà relié'],
+  ['archived contact cannot be linked', 'Ce contact est archivé'],
+  ['linked to someone else', 'C’est votre propre adresse'],
+  ['Link request not found', 'Cette demande n’existe plus'],
+  ['The parts exceed the whole', 'Les parts dépassent 100\u00a0%'],
+  [
+    'parts of a shared category exceed',
+    'Une catégorie partagée à plusieurs dépasserait 100\u00a0%',
+  ],
+  ['already fills a fuel pot', 'Déjà partagée avec les pleins'],
+  ['Already let go', 'Déjà abandonné'],
+  ['Already repaid', 'Déjà remboursé'],
+]
+
 /** French message for a failed request (the API's are English). */
 export function owedErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError)) {
     return 'Pas enregistré, réessayez'
   }
-  const message = error.apiMessage ?? ''
   if (error.status === null) return 'Pas de connexion, réessayez'
-  if (message.includes('exceed the expense')) {
-    return 'Les parts dépassent la dépense'
-  }
-  if (message.includes('exceeds the transfer')) {
-    return 'C’est plus que le virement'
-  }
-  if (message.includes('exceeds what is left')) {
-    return 'C’est plus que ce qui reste dû'
-  }
-  if (message.includes('repaid or let go cannot be removed')) {
-    return 'Cette part est déjà réglée : déliez-la d’abord'
-  }
-  if (message.includes('less than what was repaid')) {
-    return 'Montant trop bas, déjà remboursé'
-  }
-  if (message.includes('partCents cannot exceed billCents')) {
-    return 'Votre part dépasse l’addition'
-  }
-  if (message.includes('already has this name')) {
-    return 'Un contact porte déjà ce nom'
-  }
-  if (message.includes('has a history')) {
-    return 'Ce contact a servi : archivez-le plutôt'
-  }
-  if (message.includes('noted by a linked person cannot be removed')) {
-    return 'Notée par l’autre personne : contestez-la'
-  }
-  if (message.includes('Only the person a shared claim is owed to')) {
-    return 'Seul l’autre peut le faire'
-  }
-  if (message.includes('comes from the other person')) {
-    return 'Seul l’autre peut le faire'
-  }
-  if (message.includes('already linked')) {
-    return 'Ce contact est déjà relié'
-  }
-  if (message.includes('archived contact cannot be linked')) {
-    return 'Ce contact est archivé'
-  }
-  if (message.includes('linked to someone else')) {
-    return 'C’est votre propre adresse'
-  }
-  if (message.includes('Link request not found')) {
-    return 'Cette demande n’existe plus'
-  }
-  if (message.includes('Already let go')) return 'Déjà abandonné'
-  if (message.includes('Already repaid')) return 'Déjà remboursé'
+  const message = error.apiMessage ?? ''
+  const refusal = REFUSALS.find(([said]) => message.includes(said))
+  if (refusal) return refusal[1]
   if (error.status === 403) return 'Reconnectez-vous d’abord'
   return 'Pas enregistré, réessayez'
 }

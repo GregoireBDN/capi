@@ -1,5 +1,5 @@
 # « Remboursements »: the list, a person's page, one line of « Les comptes »
-# in its panel, then down to « Chaque mois ».
+# in its panel, then down to « Partage ».
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -86,12 +86,12 @@ appId: ${APP_ID}
     visible: 'Les comptes'
     timeout: 30000
 - scrollUntilVisible:
-    element: 'Chaque mois'
+    element: 'Partage.*'
     direction: DOWN
     centerElement: true
     timeout: 60000
 - waitForAnimationToEnd
-- takeScreenshot: partagees-3-chaque-mois
+- takeScreenshot: partagees-3-partage
 # The iPhone's own way back: a finger from the left edge.
 - swipe:
     start: 1%, 50%

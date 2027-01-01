@@ -7926,6 +7926,103 @@
         ]
       }
     },
+    "/api/category-shares": {
+      "get": {
+        "description": "The categories whose every expense is shared (« 60-40 sur les courses »), with each person’s part.",
+        "operationId": "CategorySharesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SharedCategoryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Shared categories",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/category-shares/{categoryId}": {
+      "put": {
+        "description": "Sets everyone a category is shared with. Its expenses from the first month shared on get their shares at once and by themselves from then on, except those with a share of their own, « Juste pour moi », or of a subscription shared on its own or kept for oneself. A new part changes the expenses to come only. Session only.",
+        "operationId": "CategorySharesController_share",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The category as shared now; empty when it is not.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SharedCategoryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an expense category, a person listed twice or archived, or parts above the whole."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown category or contact."
+          },
+          "409": {
+            "description": "The category fills a fuel pot, which splits it already."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Share a category",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
     "/api/transactions": {
       "get": {
         "description": "Filtered and paginated, newest booking date first unless `sort` says otherwise (ties broken by id). `needsReview=true` is the review queue.",
@@ -24149,6 +24246,66 @@
         ],
         "description": "Only items with this status. Default: every item."
       },
+      "RecurringShareInfoDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "bps": {
+            "type": "integer",
+            "nullable": true
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-13"
+          }
+        },
+        "required": [
+          "contactId",
+          "contactName",
+          "bps",
+          "amountCents",
+          "from"
+        ]
+      },
+      "RecurringCategoryPartDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "bps": {
+            "type": "integer",
+            "description": "Their part in basis points (4000 = 40 %)."
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "The first month shared."
+          }
+        },
+        "required": [
+          "contactId",
+          "contactName",
+          "bps",
+          "from"
+        ]
+      },
       "RecurringDirection": {
         "type": "string",
         "enum": [
@@ -24228,41 +24385,30 @@
           "count"
         ]
       },
-      "RecurringShareInfoDto": {
-        "type": "object",
-        "properties": {
-          "contactId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "contactName": {
-            "type": "string"
-          },
-          "bps": {
-            "type": "integer",
-            "nullable": true
-          },
-          "amountCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "from": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-13"
-          }
-        },
-        "required": [
-          "contactId",
-          "contactName",
-          "bps",
-          "amountCents",
-          "from"
-        ]
-      },
       "RecurringItemDto": {
         "type": "object",
         "properties": {
+          "share": {
+            "nullable": true,
+            "description": "Shared with a contact (#359): each charge from `from` on gets their share, a rate (`bps`, 5000 = half) or an amount.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringShareInfoDto"
+              }
+            ]
+          },
+          "categoryParts": {
+            "description": "The people its category is shared with (#1879), whose parts its charges take. Empty when it is shared on its own (`share`) or `justForMe`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringCategoryPartDto"
+            }
+          },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): its charges are left out of the sharing of their category."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -24520,16 +24666,6 @@
             "nullable": true,
             "description": "Prepaid items: the latest payment + the term (also `nextExpectedDate`). Null otherwise."
           },
-          "share": {
-            "nullable": true,
-            "description": "Shared with a contact (#359): each charge from `from` on gets their share, a rate (`bps`, 5000 = half) or an amount.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RecurringShareInfoDto"
-              }
-            ]
-          },
           "ownMonthlyEquivalentCents": {
             "type": "integer",
             "description": "The owner’s part of `monthlyEquivalentCents` (« ta part 50 % · 4,50 € / mois »); equal to it when not shared."
@@ -24544,6 +24680,9 @@
           }
         },
         "required": [
+          "share",
+          "categoryParts",
+          "justForMe",
           "id",
           "accountId",
           "accountName",
@@ -24594,7 +24733,6 @@
           "awaitingBankRow",
           "termMonths",
           "renewalDate",
-          "share",
           "ownMonthlyEquivalentCents",
           "ownYearlyCostCents",
           "renewalReminder"
@@ -25278,6 +25416,10 @@
           "createsExpected": {
             "type": "boolean",
             "description": "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day, each income of a credit as a manual income (#967)."
+          },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): its charges to come are left out of the sharing of their category; true also stops its own share."
           },
           "creditCents": {
             "type": "integer",
@@ -26309,6 +26451,10 @@
             "type": "boolean",
             "description": "« Toujours régler d’avance »."
           },
+          "usualShareBps": {
+            "type": "integer",
+            "description": "The part a new share with them starts at, in basis points (#1879, 4000 = « 60-40 »): the one of the category last shared with them, else half."
+          },
           "link": {
             "nullable": true,
             "description": "Their link to a Capi user (#561), null when none.",
@@ -26335,6 +26481,7 @@
           "owedToMeCents",
           "iOweCents",
           "alwaysPayAhead",
+          "usualShareBps",
           "link",
           "photoAt"
         ]
@@ -26445,7 +26592,8 @@
         "enum": [
           "manual",
           "recurring",
-          "fuel"
+          "fuel",
+          "category"
         ],
         "description": "`recurring`: made from a shared recurring item."
       },
@@ -27618,6 +27766,14 @@
                 "$ref": "#/components/schemas/ReceivableState"
               }
             ]
+          },
+          "origin": {
+            "description": "`category`: made by the sharing of its category (#1879); `recurring`: by a shared subscription.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableOrigin"
+              }
+            ]
           }
         },
         "required": [
@@ -27630,7 +27786,8 @@
           "repaidCents",
           "forgivenCents",
           "billCents",
-          "state"
+          "state",
+          "origin"
         ]
       },
       "TransactionRepaymentDto": {
@@ -27776,6 +27933,10 @@
             "type": "boolean",
             "description": "Exceptional expense or income, excluded from averages."
           },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): left out of the sharing of its category."
+          },
           "note": {
             "type": "string",
             "nullable": true
@@ -27905,6 +28066,7 @@
           "ruleId",
           "needsReview",
           "isOneOff",
+          "justForMe",
           "note",
           "manual",
           "expectedRecurringItemId",
@@ -28749,6 +28911,109 @@
           "exact"
         ]
       },
+      "CategoryPartDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "bps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "example": 4000,
+            "description": "Their part now, in basis points (4000 = 40 %)."
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-13",
+            "description": "The first month shared."
+          }
+        },
+        "required": [
+          "contactId",
+          "contactName",
+          "bps",
+          "from"
+        ]
+      },
+      "SharedCategoryDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/OwedCategoryDto"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryPartDto"
+            }
+          },
+          "ownBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 4000,
+            "description": "What is left to the owner, in basis points."
+          }
+        },
+        "required": [
+          "category",
+          "parts",
+          "ownBps"
+        ]
+      },
+      "CategoryPartInputDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Name of the contact when no id is given: an existing contact of that name (case ignored), else a new one."
+          },
+          "bps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "example": 4000,
+            "description": "Their part of this category."
+          }
+        },
+        "required": [
+          "bps"
+        ]
+      },
+      "ShareCategoryDto": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "maxItems": 10,
+            "description": "Everyone the category is shared with; the others stop. Empty: it is no longer shared. The shares already made stay.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryPartInputDto"
+            }
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-13",
+            "description": "The first month shared, as its first day, for the people added; the current month (Europe/Paris) by default. The expenses booked from then on are shared at once."
+          }
+        },
+        "required": [
+          "parts"
+        ]
+      },
       "TransactionSort": {
         "type": "string",
         "enum": [
@@ -28868,6 +29133,10 @@
           },
           "isOneOff": {
             "type": "boolean"
+          },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): the shares its category made go and it makes no other; `false` lets the category share it again. Refused (400) on an expense shared otherwise: remove those shares first (removing them all sets it)."
           },
           "ids": {
             "minItems": 1,
@@ -28999,6 +29268,10 @@
           "isOneOff": {
             "type": "boolean",
             "description": "Exceptional, excluded from averages. Default: false."
+          },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): left out of the sharing of its category. Default: false."
           },
           "note": {
             "type": "string",
@@ -29135,6 +29408,10 @@
           },
           "isOneOff": {
             "type": "boolean"
+          },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): the shares its category made go and it makes no other; `false` lets the category share it again. Refused (400) on an expense shared otherwise: remove those shares first (removing them all sets it)."
           },
           "note": {
             "type": "string",
@@ -34393,6 +34670,10 @@
           "isOneOff": {
             "type": "boolean",
             "description": "Exceptional, excluded from averages. Default: false."
+          },
+          "justForMe": {
+            "type": "boolean",
+            "description": "« Juste pour moi » (#1879): left out of the sharing of its category. Default: false."
           },
           "note": {
             "type": "string",

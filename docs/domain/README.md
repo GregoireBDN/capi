@@ -8,6 +8,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`modules.md`](modules.md)                           | The core and the modules each user switches (ADR 0013): registry, switches, `@RequiresModule`, the web guard           |
 | [`transactions.md`](transactions.md)                 | Kind follows category, transfer links, manual transactions, hand edits, splits, the transaction editor                 |
 | [`money-owed.md`](money-owed.md)                     | Contacts, receivables, repayments, the counting rule, shared recurring items, « Remboursements »                       |
+| [`usual-shares.md`](usual-shares.md)                 | « Partage habituel »: the categories always shared with someone, « Juste pour moi » (#1879)                            |
 | [`recurring.md`](recurring.md)                       | Detection, prepaid subscriptions, cancellation                                                                         |
 | [`months-and-dashboard.md`](months-and-dashboard.md) | Partial months, the month bar and navigator, Opérations filters, the end-of-month forecast, the dashboard              |
 | [`todo.md`](todo.md)                                 | « À faire »: the list, its order, each task done on its card; phone and computer (#1868)                               |
