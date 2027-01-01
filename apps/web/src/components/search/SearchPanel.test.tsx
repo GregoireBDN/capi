@@ -30,7 +30,10 @@ vi.mock('#/api/sdk.gen', async (original) => ({
   ...(await original<object>()),
   ...api,
 }))
-const feedback = vi.hoisted(() => ({ feedbackControllerSend: vi.fn() }))
+const feedback = vi.hoisted(() => ({
+  feedbackControllerSend: vi.fn(),
+  envelopesControllerCreate: vi.fn(),
+}))
 vi.mock('#/api', async (original) => ({
   ...(await original<object>()),
   ...feedback,
@@ -89,6 +92,8 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   },
   choices: [],
   followUps: [],
+  draft: null,
+  prepared: null,
   knownUntil: null,
   ...rest,
 })
@@ -118,6 +123,7 @@ async function openPanel() {
         '/transactions',
         '/assistants',
         '/salary',
+        '/envelopes/$envelopeId',
         '/accounts/$accountId',
       ].map((path) => createRoute({ getParentRoute: () => root, path })),
     ),
@@ -214,6 +220,66 @@ describe('the assistant in the search panel (#1670)', () => {
       question: 'Et en novembre ?',
       previous: about,
     })
+  })
+
+  it('saves what it prepared with its key only, once, then opens it', async () => {
+    const draft = { kind: 'envelope', name: 'Japon' } as never
+    says(
+      answer({
+        shape: 'text',
+        thing: null,
+        title: 'Japon',
+        amountCents: null,
+        draft,
+        prepared: {
+          kind: 'envelope',
+          name: 'Japon',
+          icon: 'plane',
+          color: '#0284c7',
+          categoryId: null,
+          categoryIds: [],
+          envelopeId: null,
+          accountId: null,
+          accountName: null,
+          amountCents: 200_000,
+          monthlyCents: null,
+          beforeCents: null,
+          dueDate: null,
+          from: null,
+        },
+      }),
+    )
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, 'une enveloppe Japon{Enter}')
+    const key = await panel.findByRole('button', { name: 'Créer l’enveloppe' })
+    expect(panel.getByText(/2\s000\s€/)).toBeTruthy()
+    expect(feedback.envelopesControllerCreate).not.toHaveBeenCalled()
+
+    feedback.envelopesControllerCreate.mockRejectedValueOnce(new Error('no'))
+    await userEvent.click(key)
+    expect((await panel.findByRole('alert')).textContent).toMatch(/réessayez/)
+
+    feedback.envelopesControllerCreate.mockResolvedValue({
+      data: { id: 'e1' },
+      response: new Response(),
+    })
+    await userEvent.dblClick(key)
+    expect(await panel.findByText('Créée')).toBeTruthy()
+    expect(feedback.envelopesControllerCreate).toHaveBeenCalledTimes(2)
+    expect(feedback.envelopesControllerCreate.mock.lastCall?.[0].body).toEqual({
+      name: 'Japon',
+      icon: 'plane',
+      color: '#0284c7',
+      targetCents: 200_000,
+      dueDate: null,
+      categoryIds: [],
+    })
+    await userEvent.click(
+      panel.getByRole('button', { name: 'Ouvrir l’enveloppe' }),
+    )
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/envelopes/e1'),
+    )
   })
 
   it('says how far the statements go once, and opens them', async () => {

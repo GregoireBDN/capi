@@ -56,8 +56,8 @@ export function SearchPanel() {
   const [typed, setTyped] = useState('')
   const entries = useSearchEntries()
   const groups = useGroups(typed, entries, useOperations(typed))
-  const { turns, ask, restart, asking } = useConversation()
-  const keys = useBubbleKeys(entries, send)
+  const { turns, ask, restart, saved, asking } = useConversation()
+  const keys = useBubbleKeys(entries, { onAsk: send, onSaved: saved })
   const [dock, setDock] = useState(PILL.height + 40)
   const { list, onFrame, onContent, onNewest, forget } = useNewestInSight()
   /** The word being changed: its other values are over the field. */
@@ -210,7 +210,7 @@ function Pills({
 /** What a bubble opens, the panel closed first. */
 function useBubbleKeys(
   entries: readonly SearchEntry[],
-  onAsk: (asking: CapiAsking) => void,
+  { onAsk, onSaved }: Pick<BubbleKeys, 'onAsk' | 'onSaved'>,
 ): BubbleKeys {
   const plain = useTheme()[ANSWER_TONE]
   const things = useMemo(
@@ -238,6 +238,7 @@ function useBubbleKeys(
   }
   return {
     onAsk,
+    onSaved,
     entryOf,
     onOpenLink,
     onOpenRow: ({ kind, id, name, date }, link) => {

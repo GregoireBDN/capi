@@ -8,6 +8,8 @@ import { ownModuleIsOn } from '#/database/request-scope/module-switches'
 import { type Asked, linkTo, reply, type Reply } from './answers/answer'
 import { AnswerBook } from './answers/answer-book'
 import { drawnPeriod } from './answers/over-months'
+import { DRAFT_INTENTS } from './drafts/draft'
+import { completed } from './drafts/completed'
 import type { AskAssistantDto } from './dto/ask.dto'
 import type { AssistantReplyDto } from './dto/reply.dto'
 import type { AssistantSubjectDto } from './dto/subject.dto'
@@ -34,14 +36,22 @@ export class AssistantService {
   ) {}
 
   async ask(
-    { question, intent: chosen, previous, instead }: AskAssistantDto,
+    { question, intent: chosen, previous, instead, draft }: AskAssistantDto,
     now: Date = new Date(),
     readDocuments: ReadDocuments = CLOSED,
   ): Promise<AssistantReplyDto> {
     const today = parisToday(now)
     const known = await readKnownNames(this.database.db)
     const heard = readQuestion(question, { known, today, previous, chosen })
-    const { intent } = heard
+    const going =
+      draft && !chosen ? completed(question, draft, { heard, today }) : null
+    if (going === 'dropped')
+      return {
+        ...reply('text', 'D’accord, rien n’est enregistré.'),
+        about: null,
+        read: NOTHING_READ,
+      }
+    const intent = going ? DRAFT_INTENTS[going.kind] : heard.intent
     if (intent === null)
       return {
         ...(await this.unsure(heard)),
@@ -49,7 +59,7 @@ export class AssistantService {
         read: NOTHING_READ,
       }
     const others =
-      heard.confidence === 'likely'
+      heard.confidence === 'likely' && !going
         ? offered(heard).filter((choice) => choice.intent !== intent)
         : []
 
@@ -66,26 +76,32 @@ export class AssistantService {
       broad: heard.broad,
       drawn: drawn !== null,
       readDocuments,
+      draft: going,
     })
     return {
       ...answered,
       choices: others,
       about: subject(intent, details),
-      read: readAgain(
-        { ...heard.said, unknown: toLearn(heard, answered) },
-        { intent, details, known, today },
-      ),
+      // « Lisbonne » is the name to give, not a word to learn.
+      read: answered.draft
+        ? NOTHING_READ
+        : readAgain(
+            { ...heard.said, unknown: toLearn(heard, answered) },
+            { intent, details, known, today },
+          ),
     }
   }
 
   /** A switched-off module says so instead of answering (ADR 0013). */
   private async answer(intent: IntentId, asked: Asked): Promise<Reply> {
     const off = await this.switchedOff(intentOf(intent).module)
-    if (off)
-      return reply('text', `« ${MODULES[off].label} » n’est pas affiché.`, {
-        link: linkTo('/settings/modules'),
-      })
+    if (off) return notShown(off)
     const answered = await this.book.answer(intent, asked)
+    // « Un budget pour Lisbonne » is prepared as an envelope.
+    const prepares = answered.draft && DRAFT_INTENTS[answered.draft.kind]
+    const without =
+      prepares && (await this.switchedOff(intentOf(prepares).module))
+    if (without) return notShown(without)
     const page = answered.link && moduleOfPath(answered.link.page)
     return page && (await this.switchedOff(page))
       ? { ...answered, link: null }
@@ -115,6 +131,11 @@ export class AssistantService {
     return (await ownModuleIsOn(this.database.db, module)) ? null : module
   }
 }
+
+const notShown = (module: ModuleId): Reply =>
+  reply('text', `« ${MODULES[module].label} » n’est pas affiché.`, {
+    link: linkTo('/settings/modules'),
+  })
 
 /** Without a session, no vault. */
 const CLOSED: ReadDocuments = () => Promise.resolve(null)

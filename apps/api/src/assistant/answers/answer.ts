@@ -1,5 +1,6 @@
 import { SEARCH_PAGES } from '@capi/shared/search-pages'
 import type { AssistantReplyDto, ReplyShape } from '../dto/reply.dto'
+import type { Draft } from '../drafts/draft'
 import type { IntentId } from '../intents'
 import type { ReadDocuments } from '../session-documents'
 import type { KnownNames, QuestionDetails } from '../reading/details'
@@ -18,6 +19,8 @@ export interface Asked {
   readonly drawn: boolean
   /** The vault of the session that asks, `null` while it is closed. */
   readonly readDocuments: ReadDocuments
+  /** What was being prepared, once the question completed it (#1675). */
+  readonly draft: Draft | null
 }
 
 /** A reply without what the service adds: what it was about, how read. */
@@ -47,6 +50,8 @@ export function reply(
     knownUntil: null,
     link: null,
     choices: [],
+    draft: null,
+    prepared: null,
     followUps: [],
     ...rest,
   }

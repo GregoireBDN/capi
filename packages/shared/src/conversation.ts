@@ -52,6 +52,8 @@ export interface ConversationReply {
     readonly label: string
   }[]
   readonly followUps: readonly string[]
+  /** What is being prepared, as far as it was said (#1675). */
+  readonly draft?: object | null
   /** The last day the statements know, when the figure goes further. */
   readonly knownUntil: string | null
 }
@@ -85,6 +87,8 @@ export interface Turn<TReply extends ConversationReply> extends Asking<TReply> {
   readonly id: number
   readonly state: 'asking' | 'answered' | 'failed'
   readonly reply: TReply | null
+  /** What it prepared was saved: the page that has it now. */
+  readonly savedOn?: string
 }
 
 export type TalkEvent<TReply extends ConversationReply> =
@@ -95,6 +99,7 @@ export type TalkEvent<TReply extends ConversationReply> =
       readonly reply: TReply
     }
   | { readonly type: 'fail'; readonly turn: Turn<TReply> }
+  | { readonly type: 'saved'; readonly id: number; readonly page: string }
   | { readonly type: 'restart' }
 
 /** What the key that starts over says, on the web and in the app. */
@@ -122,6 +127,10 @@ export function talk<TReply extends ConversationReply>(
   if (event.type === 'restart') return []
   if (event.type === 'ask')
     return [...turns.filter(({ id }) => id !== event.turn.id), event.turn]
+  if (event.type === 'saved')
+    return turns.map((turn) =>
+      turn.id === event.id ? { ...turn, savedOn: event.page } : turn,
+    )
   return turns.map((turn) => {
     // The very turn that was asked: an answer that comes after a new start
     // finds nothing to fill.
@@ -155,11 +164,30 @@ export function lastSubject<TReply extends ConversationReply>(
   return undefined
 }
 
+/**
+ * What is being prepared, for « plutôt 400 »: the last answer's, until it is
+ * saved or something else is asked.
+ */
+export function lastDraft<TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
+): NonNullable<TReply['draft']> | undefined {
+  const last = turns.at(-1)
+  if (!last || last.savedOn !== undefined) return undefined
+  return last.reply?.draft ?? undefined
+}
+
+/** An entry corrected since has no key left: the newer one does. */
+export const isReplaced = <TReply extends ConversationReply>(
+  turns: readonly Turn<TReply>[],
+  { id }: Turn<TReply>,
+): boolean => turns.some((turn) => turn.id > id && Boolean(turn.reply?.draft))
+
 /** What a question sends: nothing of it is kept on the other side. */
 export interface AskedBody<TReply extends ConversationReply> {
   question: string
   intent?: ChoiceOf<TReply>['intent']
   previous?: Exclude<TReply['about'], null>
+  draft?: NonNullable<TReply['draft']>
   instead?: {
     account?: Pick<OtherOf<TReply, 'account'>, 'accountId' | 'accountType'>
     period?: Pick<OtherOf<TReply, 'period'>, 'from' | 'to' | 'unit'>
@@ -199,11 +227,13 @@ export async function converse<TReply extends ConversationReply>({
   const turn = nextTurn(turns, asking)
   tell({ type: 'ask', turn })
   try {
+    // Asked again in place, it goes on from what came before it.
+    const before = turns.filter(({ id }) => id !== turn.id)
     const reply = await send({
       question: turn.question,
       intent: turn.choice?.intent,
-      // Asked again in place, it goes on from what came before it.
-      previous: lastSubject(turns.filter(({ id }) => id !== turn.id)),
+      previous: lastSubject(before),
+      draft: lastDraft(before),
       instead: turn.instead && insteadBody(turn.instead),
     })
     tell({ type: 'answer', turn, reply })
@@ -230,13 +260,16 @@ export function statementsLine<TReply extends ConversationReply>(
   return null
 }
 
-/** Where a tap on it leads: Relevés. */
-export const STATEMENTS_LINK = {
-  label: 'Relevés',
-  page: '/import',
+/** To a page as it is, no month nor filter. */
+export const linkToPage = (page: string, label = '') => ({
+  label,
+  page,
   operations: null,
   period: null,
-}
+})
+
+/** Where a tap on it leads: Relevés. */
+export const STATEMENTS_LINK = linkToPage('/import', 'Relevés')
 
 /** « 19 décembre », « 1er mars 2025 ». */
 function longDay(date: string, thisYear: string): string {

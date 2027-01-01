@@ -29,6 +29,29 @@ export const doingCases: readonly UseCase[] = [
   ],
   ['crée une enveloppe mariage', 'create_envelope'],
   [
+    'je veux partir au japon l’été prochain avec 2000 euros',
+    'create_envelope',
+    { amount: 200000 },
+  ],
+  ['fais-moi un budget pour les courses', 'set_budget', { cat: 'groceries' }],
+  ['un budget', 'set_budget'],
+  [
+    'prépare-moi un budget de 1500 € pour un week-end à Rome',
+    'set_budget',
+    { amount: 150000 },
+  ],
+  [
+    'il me faut 800 € pour un nouveau canapé',
+    'create_envelope',
+    { amount: 80000 },
+  ],
+  [
+    'supprime l’enveloppe italie',
+    'add_to_envelope',
+    { env: 'Vacances en Italie' },
+  ],
+  ['montre mon budget courses', 'budget', { cat: 'groceries' }],
+  [
     'partage le resto avec Léa',
     'share',
     { cat: 'restaurants_cafes', who: 'Léa' },

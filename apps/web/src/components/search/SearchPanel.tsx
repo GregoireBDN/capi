@@ -133,8 +133,11 @@ function SearchBody({
   const entries = useSearchEntries()
   const operations = useOperations(typed)
   const groups = useGroups(typed, entries, operations.rows)
-  const { turns, ask, restart, asking } = useConversation()
-  const { openRow, keys } = usePanelKeys(entries, send)
+  const { turns, ask, restart, saved, asking } = useConversation()
+  const { openRow, keys } = usePanelKeys(entries, {
+    onAsk: send,
+    onSaved: saved,
+  })
   const { dictation, leave } = useDictation({
     typed: () => field.current?.value ?? '',
     onWords: (words) => {
@@ -335,7 +338,7 @@ function Pills({
 /** What a tap opens, the panel closed first. */
 function usePanelKeys(
   entries: readonly SearchEntry[],
-  onAsk: (asking: CapiAsking) => void,
+  { onAsk, onSaved }: Pick<BubbleKeys, 'onAsk' | 'onSaved'>,
 ): { openRow: (row: Row) => void; keys: BubbleKeys } {
   const navigate = useNavigate()
   const things = useMemo(
@@ -360,6 +363,7 @@ function usePanelKeys(
     openRow: (row) => go(row.target),
     keys: {
       onAsk,
+      onSaved,
       entryOf,
       onOpenLink,
       onOpenRow: (row, link) => {

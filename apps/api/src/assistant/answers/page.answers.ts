@@ -2,14 +2,13 @@ import type { IntentId } from '../intents'
 
 /**
  * Where a request the assistant does not answer itself is done, and the few
- * words that say so. The entries of #1675 replace these one by one.
+ * words that say so. A budget and an envelope are
+ * prepared (`drafts/`, #1675).
  */
 export const PAGE_ANSWERS: Partial<
   Record<IntentId, { readonly says: string; readonly page?: string }>
 > = {
   add_transaction: { says: 'Touchez + en bas de l’écran pour l’ajouter.' },
-  add_to_envelope: { says: 'Ça se fait dans Réserves.', page: '/reserves' },
-  create_envelope: { says: 'Ça se fait dans Réserves.', page: '/reserves' },
   share: {
     says: 'Ouvrez la dépense, puis « Partager ».',
     page: '/transactions',
@@ -19,7 +18,6 @@ export const PAGE_ANSWERS: Partial<
     says: 'Ouvrez l’abonnement pour l’arrêter.',
     page: '/subscriptions',
   },
-  set_budget: { says: 'Ça se change dans Budget.', page: '/budget' },
   categorize: { says: 'Les opérations à classer sont ici.', page: '/todo' },
   fuel_trip: { says: 'Les trajets se notent ici.', page: '/owed' },
   update_value: {

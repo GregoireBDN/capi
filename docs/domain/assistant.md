@@ -2,7 +2,7 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). Left: entries (#1675), files (#1676), the voice (#1677, #1678).
+Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). A budget, an envelope and the money put in one are prepared (#1675). Left: the other entries (#1929), files (#1676), the voice (#1677, #1678).
 
 ## In short
 
@@ -67,7 +67,8 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | Statements                      | Relevés: how far each account goes                                             |
 | Who owes what, one person       | Remboursements                                                                 |
 | What is left to do              | À faire                                                                        |
-| Everything else                 | No figure: the page where it is done (`page.answers.ts`), until #1675          |
+| A budget, an envelope           | No figure: [prepared](#what-it-prepares-1675), the user saves it               |
+| Everything else                 | No figure: the page where it is done (`page.answers.ts`), until #1929          |
 
 « Fais-moi une prévision » (#1551) has no page to open, so the answer says how the month ends (`answers/forecast-lines.ts`): what is on the account, « Factures » and « Rentrées » by name, then « Courses, sorties… », said to be an estimate. A guess to the cent would look known: the figure and the estimate are rounded (`roughly`, 50 €), and nothing shows its cents (`wholeEuros`). A line at 0 € is left out, and none is a key.
 
@@ -106,6 +107,19 @@ The next time (`when.ts`) is the next day of what comes back, else the last one 
   - a shop paid once gives its day in the figure's words (« dépensés le 5 décembre ») and no row that says it again;
   - an operation's day is a tile before its name, as on a calendar, with its month when it is not the one asked (`answerDay`, `@capi/shared/answer-day`; `DayMark`).
 - « Le bilan du mois » is the last ended month; a month or a year with nothing in it says so.
+
+## What it prepares (#1675)
+
+« Crée une enveloppe Lisbonne de 800 € pour juin », « mets mon budget courses à 350 € », « mets 100 € dans vacances »: Capi asks for what is missing, one question at a time, then shows a card with one key. **Nothing is written before that key is tapped**, and there is no write route of the assistant's own: each app saves through the page's (`PUT /budgets/:categoryId`, `POST /envelopes`, `POST /envelopes/moves`). Code: `apps/api/src/assistant/drafts/`, `PreparedCard` in both apps, `@capi/shared/prepared-entry` for its words and its bodies.
+
+- **The draft** (`draft` of the reply) is what was said so far; the app sends it back with the next message, as `previous`. The API keeps and logs nothing of it. Once nothing is missing, `prepared` has all that the key saves.
+- **What is said next completes or corrects it** (`completed.ts`): « 2 000 € », « cet été », « plutôt 400 », « appelle-la Tokyo ». The newest card alone keeps its key. A message about something else is answered as if there were no draft; « laisse tomber » drops it.
+- **An amount is exact to the cent**, never guessed: « 1 200 € par an » is 100 € a month, « 50 € par semaine » is asked again. A bare number counts only where an amount is asked (« iPhone 17 » is a name).
+- **A day is always to come** (`due.ts`), unlike the days of a question, always past: « en juin » is the next one, its last day; a season ends with its last month.
+- **A budget**: the category, then the amount, with « Aujourd'hui » and « D'habitude » (the last three full months); « baisse de 50 € » starts from the one in effect; « dès mars » starts it later.
+- **An envelope**: its name in the user's own words, the total, the day; « Je ne sais pas » and « Pas de date » are answers. So much a month makes the total by its day. Its icon, colour and categories come from `ENVELOPE_TEMPLATES`. « Un budget de 800 € pour Lisbonne » is an envelope: it is spent once. A name already taken leads to that envelope.
+- **Money put aside** comes from the account that is named, else from the one with the most available, never more than that.
+- **Never prepared**: ending a budget, taking money out of an envelope, deleting one. The answer leads to the page.
 
 ## The user's own words (#1712)
 
