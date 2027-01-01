@@ -4,7 +4,9 @@ import { DAY_MS } from '#/common/durations'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { EXAMPLE_USER } from '#/database/demo/demo-constants'
 import { generateDemoData } from '#/database/demo/demo-data'
+import { closedModules } from '#/database/request-scope/early-modules'
 import { usersTable } from '#/database/schema'
+import { holdsClosedKinds, takeOutClosedKinds } from './closed-kinds'
 
 /** The example's figures are made again once they are this old. */
 export const EXAMPLE_MAX_AGE_DAYS = 7
@@ -31,6 +33,7 @@ export class ExampleService {
    * meanwhile keeps the old figures until the new ones are whole.
    */
   ensure(now = new Date()): Promise<void> {
+    const closed = closedModules(EXAMPLE_USER.email)
     return outsideOwnerScope(() =>
       this.database.db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(${EXAMPLE_LOCK})`)
@@ -40,11 +43,19 @@ export class ExampleService {
           .where(eq(usersTable.role, 'example'))
         if (example) {
           const age = now.getTime() - example.createdAt.getTime()
-          if (age < EXAMPLE_MAX_AGE_DAYS * DAY_MS) return
+          const recent = age < EXAMPLE_MAX_AGE_DAYS * DAY_MS
+          if (recent && !(await holdsClosedKinds(tx, example.id, closed))) {
+            return
+          }
           // Everything it holds goes with it (`ON DELETE CASCADE`).
           await tx.delete(usersTable).where(eq(usersTable.id, example.id))
         }
         const made = await generateDemoData(tx, { user: EXAMPLE_USER })
+        const [{ id }] = await tx
+          .select({ id: usersTable.id })
+          .from(usersTable)
+          .where(eq(usersTable.role, 'example'))
+        await takeOutClosedKinds(tx, id, closed)
         // The generator wrote as the example account: no owner is left on
         // the connection once this transaction ends (`set_config` is local).
         this.logger.log(

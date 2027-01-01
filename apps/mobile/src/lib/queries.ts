@@ -1,3 +1,7 @@
+import {
+  isAccountTypeClosed,
+  isModuleClosed,
+} from '@capi/shared/module-settings'
 import { jar } from './api-client'
 import {
   QueryCache,
@@ -202,6 +206,18 @@ export const modulesQuery = queryOptions({
   queryFn: () => dataOf(modulesControllerList<true>()),
   staleTime: 0,
 })
+/** The modules closed to this account: shown nowhere, not even as a switch. */
+export function useModuleClosed(): IsOn {
+  const { data } = useQuery(modulesQuery)
+  return (id) => isModuleClosed(data?.modules, id)
+}
+
+/** The same for a kind of account, where its module need not be on yet. */
+export function useAccountTypeClosed(): (type: string) => boolean {
+  const { data } = useQuery(modulesQuery)
+  return (type) => isAccountTypeClosed(data?.modules, type)
+}
+
 /** Which modules are on; one not known yet counts as on. */
 export function useModules(): IsOn {
   const { data } = useQuery(modulesQuery)
