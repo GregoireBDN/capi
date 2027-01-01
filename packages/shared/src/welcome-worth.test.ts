@@ -49,7 +49,7 @@ describe('« Tu as »', () => {
   it('leaves out the kinds closed to the account', () => {
     const closed = ['brokerage', 'securities', 'crypto']
     const [, invested] = worthGroups([], (kind) => closed.includes(kind))
-    expect(invested?.lines.map(({ kind }) => kind)).toEqual([
+    expect(invested.lines.map(({ kind }) => kind)).toEqual([
       'employee_savings',
       'life_insurance',
     ])
