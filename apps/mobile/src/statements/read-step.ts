@@ -1,5 +1,6 @@
 import {
   isUnrecognisedFormat,
+  mayReadAgain,
   uploadErrorMessage,
 } from '@capi/shared/import-errors'
 import { useQuery } from '@tanstack/react-query'
@@ -41,7 +42,7 @@ export function useReadStep(
 ) {
   const assistant = useModules()('assistant')
   const { accountId, file, statement } = item
-  const { data, error } = useQuery({
+  const { data, error, fetchStatus, refetch } = useQuery({
     queryKey: ['steps', file.uri, statement, accountId],
     queryFn: () => readStatement(item, accountId ?? ''),
     enabled: accountId !== null && importId === null,
@@ -59,7 +60,14 @@ export function useReadStep(
     if (error) haptic.refused()
   }, [error])
   return {
-    failure: error ? uploadErrorMessage(refusal(error), assistant) : null,
+    failure: error
+      ? {
+          message: uploadErrorMessage(refusal(error), assistant),
+          /** Reads it again; null: Capi refused the file itself (#1888). */
+          again: mayReadAgain(refusal(error)) ? () => void refetch() : null,
+          busy: fetchStatus !== 'idle',
+        }
+      : null,
     unknown:
       data && 'unknown' in data && importId === null ? data.unknown : null,
   }

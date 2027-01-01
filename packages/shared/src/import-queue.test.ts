@@ -81,6 +81,18 @@ describe('buildQueue (#793)', () => {
     expect(queue[2]).toMatchObject({ statement: 1, accountId: livret.id })
   })
 
+  it('only a file the API could not be asked about can be looked at again', () => {
+    const [refused, unasked] = buildQueue(
+      [
+        { file: pdf('gros.pdf'), error: 'Plus de 5 Mo.', again: false },
+        { file: pdf('releve.pdf'), error: 'Pas de connexion', again: true },
+      ],
+      context,
+    )
+    expect(refused).not.toHaveProperty('again')
+    expect(unasked).toMatchObject({ kind: 'error', again: true })
+  })
+
   it('takes the number first, then the name, then the kind', () => {
     const one = (s: object, name = 'releve_2026-10-31.pdf') =>
       buildQueue(
