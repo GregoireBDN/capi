@@ -1164,15 +1164,13 @@ html[data-feedback-shot]::view-transition-new(root) {
       translate: 0 26px;
     }
   }
-  /* The field on its way: from its place on the page to the magnifier's, a
-     36px disc before the keys, in their colours. */
+  /* The field on its way, as high as it is on its page: from its width there
+     to the magnifier's, a 36px disc before the keys, in their colours. */
   [data-head-field] {
     --page: calc(1 - var(--field-narrows));
     position: absolute;
-    top: calc(
-      var(--field-from) * (1 - var(--field-climbs)) +
-        (var(--head-line) / 2 - var(--app-header) - 18px) * var(--field-climbs)
-    );
+    top: var(--field-middle);
+    translate: 0 -50%;
     inset-inline: calc(
         1rem * var(--page) + (100% - var(--head-end) + 10px) *
           var(--field-narrows)

@@ -3,17 +3,16 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, {
-  Easing,
   useAnimatedReaction,
   useAnimatedStyle,
-  useSharedValue,
-  withTiming,
+  useDerivedValue,
+  useReducedMotion,
 } from 'react-native-reanimated'
 import type { SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { ASK_CAPI } from '@capi/shared/ask-capi'
-import { FIELD_FLIGHT, fieldFlight } from '@capi/shared/field-flight'
+import { fieldFlight } from '@capi/shared/field-flight'
 import { useTheme } from '#/lib/theme'
 import { PILL } from '#/ui/FieldPill'
 import { T } from '#/ui/T'
@@ -27,53 +26,64 @@ import {
   unread,
 } from './head-places'
 
+const ON_PAGE = { at: 0, narrows: 0 }
+
 /** Where the page's own field starts, under the status bar. */
 const PLACE = HEAD.whole + FADE
-/** How far the page moves before it touches the folded line. */
+/** How far the page moves before it touches the folded line, then once its
+ *  middle is on the line's. */
 const TOUCHES = PLACE - HEAD.line
+const WAY = PILL.height / 2 + HEAD.line - MIDDLE.line
+/** The page moved by that much, the field is the magnifier. */
+export const LANDS = TOUCHES + WAY
 
 /** The page's own field, on its way to the header's magnifier. */
 export interface Flight {
-  /** 0 on the page, 1 the magnifier. */
-  at: SharedValue<number>
+  /** From 0 on the page to 1 the magnifier, and how narrow it is there. */
+  way: SharedValue<{ at: number; narrows: number }>
   moved: SharedValue<number>
   /** It is the magnifier: a finger can touch it there. */
   landed: boolean
 }
 
+function flown(moved: number, farthest: number) {
+  'worklet'
+  return fieldFlight({
+    under: moved - TOUCHES,
+    way: WAY,
+    left: farthest - moved,
+  })
+}
+
 /**
- * The home's « Demander à Capi » flies to the magnifier's place once it
- * touches the folded header, and back when it is in sight again (the owner,
- * 2026-12-31, #1869; the way is `@capi/shared/field-flight`). `on`: the page
+ * The home's « Demander à Capi » turns into the magnifier as its page moves
+ * under the folded header, with the finger (the owner, 2026-12-31, #1869,
+ * then 2027-01-01; the way is `@capi/shared/field-flight`). `on`: the page
  * has such a field.
  */
 export function useFieldFlight(
   on: boolean,
   moved: SharedValue<number>,
+  farthest: SharedValue<number>,
 ): Flight | null {
+  const still = useReducedMotion()
+  const way = useDerivedValue(() => {
+    const now = on ? flown(moved.value, farthest.value) : ON_PAGE
+    // Without motion, the one then the other.
+    return still && now.at < 1 ? ON_PAGE : now
+  })
   // A page drawn anew at its place finds the field where it was.
-  const [there] = useState(() => on && moved.value >= TOUCHES)
-  const at = useSharedValue(there ? 1 : 0)
+  const [there] = useState(
+    () => on && flown(moved.value, farthest.value).at === 1,
+  )
   const [landed, setLanded] = useState(there)
   useAnimatedReaction(
-    () => on && moved.value >= TOUCHES,
-    (goes, went) => {
-      if (goes === (went ?? there)) return
-      at.value = withTiming(goes ? 1 : 0, {
-        duration: goes
-          ? FIELD_FLIGHT.up * (1 - at.value)
-          : FIELD_FLIGHT.back * at.value,
-        easing: Easing.linear,
-      })
-    },
-  )
-  useAnimatedReaction(
-    () => at.value === 1,
+    () => way.value.at === 1,
     (now, before) => {
       if (now !== (before ?? there)) scheduleOnRN(setLanded, now)
     },
   )
-  return on ? { at, moved, landed } : null
+  return on ? { way, moved, landed } : null
 }
 
 /** The field at its place on the page, unseen once it has left. */
@@ -84,8 +94,8 @@ export function FieldPlace({
   flight: Flight
   children: ReactNode
 }) {
-  const { at } = flight
-  const style = useAnimatedStyle(() => ({ opacity: at.value > 0 ? 0 : 1 }))
+  const { way } = flight
+  const style = useAnimatedStyle(() => ({ opacity: way.value.at > 0 ? 0 : 1 }))
   return (
     <Animated.View {...unread(flight.landed)} style={style}>
       {children}
@@ -101,8 +111,8 @@ export function Landing({
   flight: Flight
   children: ReactNode
 }) {
-  const { at } = flight
-  const style = useAnimatedStyle(() => ({ opacity: at.value < 1 ? 0 : 1 }))
+  const { way } = flight
+  const style = useAnimatedStyle(() => ({ opacity: way.value.at < 1 ? 0 : 1 }))
   return (
     <Animated.View {...unread(!flight.landed)} style={style}>
       {children}
@@ -114,37 +124,37 @@ const DISC = KEY * SMALL_KEYS
 const ICON = 22 * SMALL_KEYS
 
 /**
- * Between the two, the field itself: it narrows into the disc, its words
- * and its colour go, and it climbs into the line. `end`: what is after the
+ * Between the two, the field itself, as high as it would be on its page: it
+ * narrows into the disc, its words and its colour go. `end`: what is after the
  * magnifier on the line.
  */
 export function FlyingField({ flight, end }: { flight: Flight; end: number }) {
   const theme = useTheme()
   const { width } = useWindowDimensions()
   const top = useSafeAreaInsets().top
-  const { at, moved } = flight
+  const { way, moved } = flight
   const pill = useAnimatedStyle(() => {
-    const { narrows, climbs } = fieldFlight(at.value)
+    const { at, narrows } = way.value
     const page = 1 - narrows
-    // Its place on the page, which moves under it, never under the line.
-    const from = Math.max(PLACE - moved.value, HEAD.line)
+    const height = PILL.height * page + DISC * narrows
+    const middle = Math.max(LANDS - moved.value, 0) + MIDDLE.line
     return {
-      opacity: at.value > 0 && at.value < 1 ? 1 : 0,
-      top: top + from * (1 - climbs) + (MIDDLE.line - DISC / 2) * climbs,
+      opacity: at > 0 && at < 1 ? 1 : 0,
+      top: top + middle - height / 2,
       right: EDGE * page + end * narrows,
       width: (width - 2 * EDGE) * page + DISC * narrows,
-      height: PILL.height * page + DISC * narrows,
+      height,
       paddingLeft: PILL.inset * page + ((DISC - ICON) / 2) * narrows,
     }
   })
   const seen = useAnimatedStyle(() => ({
-    opacity: Math.max(0, 1 - fieldFlight(at.value).narrows * 1.7),
+    opacity: Math.max(0, 1 - way.value.narrows * 1.7),
   }))
   const onPage = useAnimatedStyle(() => ({
-    opacity: 1 - fieldFlight(at.value).narrows,
+    opacity: 1 - way.value.narrows,
   }))
   const onHead = useAnimatedStyle(() => ({
-    opacity: fieldFlight(at.value).narrows,
+    opacity: way.value.narrows,
   }))
   const disc = [StyleSheet.absoluteFill, { borderRadius: PILL.height / 2 }]
   return (
@@ -155,6 +165,8 @@ export function FlyingField({ flight, end }: { flight: Flight; end: number }) {
         pill,
       ]}
     >
+      {/* Under both, so that the page is never seen through them. */}
+      <View style={[disc, { backgroundColor: theme.card }]} />
       <Animated.View
         style={[
           disc,
