@@ -14,11 +14,14 @@ export interface ValueStatement {
  * from (#1281). Nothing for a value computed without a statement.
  */
 export function deletionOf(
-  accountId: string,
-  snapshot: Pick<SnapshotDto, 'date' | 'source'>,
+  of: {
+    accountId: string
+    snapshot: Pick<SnapshotDto, 'date' | 'source'>
+    statement?: ValueStatement
+  },
   words: { label: string; named: string; removed: string },
-  statement?: ValueStatement,
 ) {
+  const { accountId, snapshot, statement } = of
   const day = formatCalendarDate(snapshot.date)
   const removal = valueRemoval(snapshot.source, statement !== undefined)
   if (removal === 'value')

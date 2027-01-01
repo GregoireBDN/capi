@@ -5,9 +5,11 @@ import type * as schema from '#/database/schema'
 import { securitiesTable, securityPricesTable } from '#/database/schema'
 import type { StatementLineInputDto } from './dto/positions.dto'
 import {
+  accountsHolding,
   addSecurity,
   type Executor,
   nameSecurity,
+  revalue,
   selectSecurities,
 } from './positions.repository'
 import { decimalOrNull } from './statement-preview'
@@ -107,10 +109,14 @@ export async function writeStatementPrices(
     })
 }
 
-/** A price the user typed for a day, over any other source of that day. */
-export async function writeManualPrice(
+/**
+ * A price the user typed for a day, over any other source of that day:
+ * every account of theirs holding the security is valued again from it.
+ */
+export async function priceByHand(
   tx: Executor,
   { securityId, day, priceEur }: ManualPrice,
+  today: string,
 ) {
   const p = securityPricesTable
   const price = {
@@ -124,6 +130,9 @@ export async function writeManualPrice(
       target: [p.userId, p.securityId, p.day],
       set: price,
     })
+  for (const accountId of await accountsHolding(tx, securityId)) {
+    await revalue(tx, accountId, day, today)
+  }
 }
 
 export function assertNotFuture(day: string, today: string) {

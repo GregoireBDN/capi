@@ -1,6 +1,7 @@
 import { normalizeDecimal, valueInCents } from '#/common/decimal'
 import type * as schema from '#/database/schema'
-import type { PreviewLineDto, StatementLineInputDto } from './dto/positions.dto'
+import type { StatementLineInputDto } from './dto/positions.dto'
+import type { PreviewLineDto } from './dto/statement-preview.dto'
 import {
   type PricePoint,
   priceReplaces,

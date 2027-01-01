@@ -139,6 +139,8 @@ export function AccountDetailPage({
   const investment = isInvestmentType(current.type)
   // Crypto accounts are valued from their holdings (one snapshot per day).
   const crypto = current.type === 'crypto'
+  // A crypto account's values are never typed (#366), nor a PEA's (#1955).
+  const typed = !crypto && !withPositions
   const writable = current.archivedAt === null
   // A wallet: one value, one refresh, its keys and tokens (#269).
   const wallet = crypto && current.cryptoSource === 'wallet'
@@ -314,8 +316,7 @@ export function AccountDetailPage({
         </>
       ) : investment ? (
         !valued &&
-        !crypto &&
-        !withPositions && <NoValueYet onAdd={writable ? openAdd : undefined} />
+        typed && <NoValueYet onAdd={writable ? openAdd : undefined} />
       ) : balanceOnly ? (
         <BalanceOnlyAccount
           account={current}
@@ -345,7 +346,7 @@ export function AccountDetailPage({
         <ValueChart
           snapshots={chartSnapshots}
           withContributions
-          onAdd={writable && !withPositions ? openAdd : undefined}
+          onAdd={writable && typed ? openAdd : undefined}
         />
       )}
 
@@ -369,8 +370,7 @@ export function AccountDetailPage({
 
       {writable && (
         <>
-          {/* A crypto account's values are never typed (#366), nor a PEA's. */}
-          {!crypto && !withPositions && (
+          {typed && (
             <SnapshotEditor
               {...snapshotEditor}
               account={current}

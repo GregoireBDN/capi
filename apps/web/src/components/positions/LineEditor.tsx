@@ -37,12 +37,18 @@ import { HandTitleFields, TitleRows } from './TitleFields'
 import { useSecuritySearch } from './use-security-search'
 
 /** Keeps the title or takes it off (sold), says it, and closes. */
-function useTitleWrites(
-  accountId: string,
-  held: boolean,
-  draft: TitleDraft | null,
-  onDone: () => void,
-) {
+function useTitleWrites({
+  accountId,
+  held,
+  draft,
+  onDone,
+}: {
+  accountId: string
+  /** It is in the account already. */
+  held: boolean
+  draft: TitleDraft | undefined
+  onDone: () => void
+}) {
   const queryClient = useQueryClient()
   const name = draft ? shortName(draft.title.name) : ''
   const save = useMutation({
@@ -107,7 +113,12 @@ export function LineEditor({
     setConfirmOpen(false)
     onOpenChange(false)
   }
-  const { save, remove } = useTitleWrites(accountId, held, draft ?? null, close)
+  const { save, remove } = useTitleWrites({
+    accountId,
+    held,
+    draft,
+    onDone: close,
+  })
   const pick = (title: Title) => {
     save.reset()
     setDraft(titleDraft(title, lineOf(title.isin)))

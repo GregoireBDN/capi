@@ -123,7 +123,7 @@ export function ValueForm({
     )
   }
   const what = snapshot
-    ? deletionOf(accountId, snapshot, words, statement)
+    ? deletionOf({ accountId, snapshot, statement }, words)
     : null
   const deletion = what && {
     question: what.question,

@@ -44,7 +44,10 @@ export function PastValue({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!snapshot) return children(null, null)
-  const what = deletionOf(account.id, snapshot, SNAPSHOT_WORDS.value, statement)
+  const what = deletionOf(
+    { accountId: account.id, snapshot, statement },
+    SNAPSHOT_WORDS.value,
+  )
   const { contributionsCents: invested, note } = snapshot
 
   async function remove({ remove: go, said }: NonNullable<typeof what>) {

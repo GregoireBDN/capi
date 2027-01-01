@@ -114,6 +114,17 @@ function useSnapshotSave(
   return save
 }
 
+/** What « Supprimer » takes off: nothing while a value is being added. */
+const removalOf = ({ snapshot, statement = false }: SnapshotEditorProps) =>
+  snapshot ? valueRemoval(snapshot.source, statement) : null
+
+/** A value corrected is named after its day, one added after the gesture. */
+function headOf(snapshot: SnapshotDto | undefined, words: SnapshotWords) {
+  if (!snapshot) return { title: words.add, gesture: words.gesture }
+  const named = `${words.label} du ${formatCalendarDate(snapshot.date)}`
+  return { title: named, gesture: named }
+}
+
 /**
  * Adds, corrects or deletes the value of an account on one day (a statement,
  * an occasional update), in the investments' half panel (#1279): the account
@@ -151,8 +162,8 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
   }
   const save = useSnapshotSave({ ...props, onOpenChange: close }, words)
   const cents = parseAmountToCents(draft.value)
-  const removal =
-    snapshot && valueRemoval(snapshot.source, props.statement ?? false)
+  const removal = removalOf(props)
+  const head = headOf(snapshot, words)
   const wrongContributions =
     withContributions &&
     draft.contributions.trim() !== '' &&
@@ -163,19 +174,11 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
       <MoneySheet
         open={open}
         onClose={() => onOpenChange(false)}
-        title={
-          snapshot
-            ? `${words.label} du ${formatCalendarDate(snapshot.date)}`
-            : words.add
-        }
+        title={head.title}
         description={words.description}
         badge={accountBadge(account.type)}
         name={account.name}
-        gesture={
-          snapshot
-            ? `${words.label} du ${formatCalendarDate(snapshot.date)}`
-            : words.gesture
-        }
+        gesture={head.gesture}
         facts={snapshot || !last ? [] : lastValueFacts(last, today)}
         amount={{
           kind: words.kind,
