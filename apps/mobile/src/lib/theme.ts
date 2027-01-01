@@ -12,6 +12,9 @@ export const SurfaceContext = createContext<Surface>('page')
 
 type Tokens = typeof colors.light
 
+/** The share of white in a quiet text on the blue: under it, less than 4.5:1. */
+export const QUIET_ON_BLUE = 0.94
+
 /**
  * The colours of a theme by what they are for, from the tokens of DESIGN.md.
  * Only the shadows and the amber of a hurried budget are written here:
@@ -127,7 +130,7 @@ function onBlue(theme: Theme): Theme {
     primary: theme.onPrimary,
     onPrimary: theme.primary,
     panel: theme.primary,
-    muted: on(0.82),
+    muted: on(QUIET_ON_BLUE),
     track: on(0.3),
     skeleton: on(0.24),
     fill: on(0.16),

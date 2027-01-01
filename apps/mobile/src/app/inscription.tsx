@@ -9,7 +9,6 @@ import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
 import { invitationCode } from '#/lib/invitation'
 import { signedIn } from '#/lib/queries'
-import { useTheme } from '#/lib/theme'
 import { welcomeNext } from '#/lib/welcome'
 import { openWeb } from '#/nav/open-web'
 import { Button } from '#/ui/Button'
@@ -24,7 +23,6 @@ import { TesterStep } from '#/welcome/TesterStep'
  * iPhone opens the browser instead, the link is pasted here.
  */
 export default function SignUp() {
-  const theme = useTheme()
   const { code: given } = useLocalSearchParams<{ code?: string }>()
   const [link, setLink] = useState(given ?? '')
   const [found, setFound] = useState<{
@@ -68,7 +66,9 @@ export default function SignUp() {
       <AuthFrame
         foot={
           <>
-            <T size={16} color={theme.muted} style={{ textAlign: 'center' }}>
+            {/* No colour given: this screen's theme is the page's, not the
+                blue's. */}
+            <T size={16} style={{ textAlign: 'center' }}>
               En créant ton compte, tu acceptes :
             </T>
             <TextLink
