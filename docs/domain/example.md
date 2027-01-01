@@ -13,6 +13,7 @@ The welcome's first screen offers « Voir un exemple » to someone with no state
 
 - Made at the first `POST /api/example/enter` of a server (`ExampleService.ensure`, in a transaction of its own under an advisory lock), and **made again once it is 7 days old** (`EXAMPLE_MAX_AGE_DAYS`), so its months stay recent. Never in the seed: a server nobody looks at the example on has none.
 - The demo data of « Lou », without what makes an account someone's: no password, no key, no tester's counts, no feedback, no taught word. With no data key its labels are in clear, never « Verrouillé ».
+- **Without the kinds of account still being tried** (PEA, Compte-titres, Crypto) while they are closed to it ([modules](modules.md#modules-still-being-tried)): an example that holds one is made again.
 - **Its modules « Documents » and « Assistant » are off**: what they show is the user's own (their files, their connections), so their pages and rows are hidden there, the usual way ([modules](modules.md)).
 - `role = 'example'` is not `'user'`: the jobs that go through every user (`each-owner.ts`), the seed, the daily closes and the testers' counts leave it out; the admin's list of users does not show it and cannot act on it.
 

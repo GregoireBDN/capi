@@ -39,7 +39,7 @@ const CARDS: Record<PictureName, Drawn> = {
   },
   investments: {
     question: 'Suivre tes placements ?',
-    say: 'PEA, assurance vie, crypto : ce qu’ils valent.',
+    say: 'Ce que tu as placé, et ce que ça vaut.',
   },
   documents: {
     question: 'Ranger tes papiers ?',

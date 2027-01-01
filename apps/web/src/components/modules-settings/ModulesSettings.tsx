@@ -13,6 +13,7 @@ import {
   SettingsSwitchRow,
 } from '#/components/settings'
 import { ROUTES } from '#/lib/routes'
+import { useModuleClosed } from '#/lib/modules'
 import { useModuleSwitch } from './use-module-switch'
 
 const tileOf = (id: ModuleId) => ({
@@ -96,6 +97,7 @@ export function ModuleParts({
   highlight?: ModuleId
 }) {
   const { states, onSwitch, question } = useModuleSwitch()
+  const isClosed = useModuleClosed()
   useInSight(highlight)
   if (!states) return <Unread />
   const row = (id: ModuleId) => (
@@ -114,7 +116,9 @@ export function ModuleParts({
     <div className="space-y-4">
       <SettingsGroup label={MODULES[parent].label}>{row(parent)}</SettingsGroup>
       <SettingsGroup title="En détail">
-        {moduleChildren(parent).map(row)}
+        {moduleChildren(parent)
+          .filter((id) => !isClosed(id))
+          .map(row)}
       </SettingsGroup>
       {question}
     </div>

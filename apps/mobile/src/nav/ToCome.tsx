@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { MODULES } from '@capi/shared/modules'
 import { haptic } from '#/lib/haptics'
 import { moduleOff, pageOf, PAGES } from '#/lib/pages'
-import { useModules } from '#/lib/queries'
+import { useModuleClosed, useModules } from '#/lib/queries'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { ErrorScreen } from '#/ui/ErrorScreen'
@@ -15,7 +15,7 @@ import { Screen } from './Screen'
 /**
  * A page the app does not have yet: it says so and opens the web app's. The
  * page of a switched-off module leads to its switch instead, and an address
- * that is no page of Capi says that.
+ * that is no page of Capi, or is closed to this account, says that.
  */
 export function ToCome({
   path,
@@ -30,8 +30,9 @@ export function ToCome({
   tab?: boolean
 }) {
   const off = moduleOff(path, useModules())
+  const isClosed = useModuleClosed()
   const page = pageOf(path)
-  if (!page)
+  if (!page || (off && isClosed(off)))
     return (
       <ErrorScreen kind="page">
         <Button

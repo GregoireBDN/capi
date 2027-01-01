@@ -13,6 +13,16 @@ export const REQUIRES_MODULE = 'requiresModule'
 export const RequiresModule = (module: ModuleId) =>
   SetMetadata(REQUIRES_MODULE, module)
 
+export const REQUIRES_ONE_OPEN = 'requiresOneOpen'
+
+/**
+ * A controller (or route) that serves several early modules (`EARLY_MODULES`):
+ * 404 for an account all of them are closed to, whatever the switches. Beside
+ * `@RequiresModule`, or alone on a route asked before the module is on.
+ */
+export const RequiresOneOpen = (...modules: readonly ModuleId[]) =>
+  SetMetadata(REQUIRES_ONE_OPEN, modules)
+
 export const OPEN_WHILE_ASSISTANT_OFF = 'openWhileAssistantOff'
 
 /**

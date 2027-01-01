@@ -83,11 +83,15 @@ export function worthLines(accounts: readonly WorthAccount[]): WorthLine[] {
   })
 }
 
-/** The lines under their family's name, in the bar's order. */
+/**
+ * The lines under their family's name, in the bar's order, but the kinds
+ * closed to the account (`isAccountTypeClosed`).
+ */
 export function worthGroups(
   accounts: readonly WorthAccount[],
+  isClosed: (kind: WelcomeAccountKind) => boolean = () => false,
 ): { key: WorthFamily; label: string; lines: WorthLine[] }[] {
-  const lines = worthLines(accounts)
+  const lines = worthLines(accounts).filter(({ kind }) => !isClosed(kind))
   return FAMILY_NAMES.map(([key, label]) => ({
     key,
     label,

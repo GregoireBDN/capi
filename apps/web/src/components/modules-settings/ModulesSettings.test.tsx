@@ -63,6 +63,22 @@ describe('ModulesSettings (#981)', () => {
     expect(toggle(/Enveloppes/)).toHaveAccessibleName(/De côté pour un projet/)
   })
 
+  it('has no row for a module closed to the account', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ModulesProvider
+          value={states(['pea', 'crypto']).map((state) =>
+            state.id === 'crypto' ? { ...state, closed: true } : state,
+          )}
+        >
+          <ModuleParts parent="investments" />
+        </ModulesProvider>
+      </QueryClientProvider>,
+    )
+    expect(toggle(/^PEA/)).not.toBeChecked()
+    expect(screen.queryByText('Crypto')).not.toBeInTheDocument()
+  })
+
   it('groups the modules under titled sections', () => {
     renderPage()
     const savings = screen.getByRole('region', { name: 'Épargne' })

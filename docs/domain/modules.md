@@ -9,6 +9,16 @@ The core everyone has and the modules each user switches on (decision: [ADR 0013
 - **Switches**: `user_modules` (#980), one row per module the user switched; no row = the default. The users there at migration `0107` got every module on; the demo users too (`switchEveryModuleOn`, `database/demo/demo-user-settings.ts`). The schema, `moduleIsOn` and `@RequiresModule` live in `database/` (the request scope reads them; `database` imports no domain service), the routes in `modules/`. An admin account has no modules.
 - **Dependencies**: on switches on what a module depends on, off switches off what depends on it (`switchModule`); the database refuses a module on with a dependency off at the end of the transaction (`user_modules_follow_dependencies`, the list in `module_registry()`). A new module adds its manifest and, in its own migration, a new `module_registry()`; `modules.service.spec.ts` fails while the two differ.
 
+## Modules still being tried
+
+The owner, 2027-01-01: until he is convinced by them, **PEA, Compte-titres and Crypto are his alone** (`EARLY_MODULES`, `@capi/shared/modules`), so that he can invite his testers. Assurance vie, Épargne salariale and the savings accounts stay open to everyone.
+
+- **Who has them**: the accounts named by the server's `EARLY_MODULES_USER_EMAIL` (emails separated by commas, `*` for everyone; `database/request-scope/early-modules.ts`). Unset, nobody in production, everyone on a local server. `docker-compose.prod.yml` falls back to `ENABLE_BANKING_USER_EMAIL`, the owner's own account already; staging and the previews name `usertest@finances.test`, so an invited account or `amitest@finances.test` shows what a tester sees.
+- **Closed is not off**: the module is off whatever was saved, the switch refuses it (404) and nothing shows it, not even a greyed row (`closed` in `GET /api/modules`; `useModuleClosed`, `useAccountTypeClosed` on the web and in the app). Checked by the API: `@RequiresModule`, `POST /api/accounts`, and `@RequiresOneOpen('pea', 'securities')` on the routes both kinds share (positions, dividends, securities).
+- **Where**: the welcome's « Tu as », Réglages › Modules, the account type picker, the menus, the search, « Ce qu’il peut faire », the assistant (« Capi ne suit pas encore ça. »), the MCP tools, and the example, made without those accounts (`example/closed-kinds.ts`).
+- **Nothing is deleted**: rows and saved switches stay and count as for any module off. Someone who keeps « Placements » at the welcome has the closed kinds saved on: they show the day they open.
+- **Opening them**: `EARLY_MODULES_USER_EMAIL=*` on the server, or take a module off `EARLY_MODULES`.
+
 ## API
 
 - `GET /api/modules`: every module, on or off (tokens may read). `PATCH /api/modules` `{ id, enabled }`: switches it with what it carries and returns `changed` (session only).

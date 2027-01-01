@@ -7,6 +7,7 @@ import { MODULE_GROUPS, MODULES } from '@capi/shared/modules'
 import type { ModuleId, ModuleStates } from '@capi/shared/modules'
 import { router } from 'expo-router'
 import { moduleTone } from '#/lib/module-tones'
+import { useModuleClosed } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { LoadError } from '#/ui/LoadError'
@@ -97,7 +98,9 @@ export function ModuleParts({
   marked?: ModuleId
 }) {
   const { modules, states, onSwitch } = useModuleSwitch()
+  const isClosed = useModuleClosed()
   if (!states) return <Unread modules={modules} />
+  const inside = moduleChildren(parent).filter((id) => !isClosed(id))
   return (
     <>
       <Card style={CARD}>
@@ -105,7 +108,7 @@ export function ModuleParts({
       </Card>
       <SettingsSection title="En détail">
         <Card style={CARD}>
-          {moduleChildren(parent).map((id) => (
+          {inside.map((id) => (
             <ModuleRow
               key={id}
               id={id}

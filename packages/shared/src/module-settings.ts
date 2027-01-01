@@ -1,4 +1,10 @@
-import { MODULE_GROUPS, MODULE_IDS, MODULES, moduleStates } from './modules'
+import {
+  MODULE_GROUPS,
+  MODULE_IDS,
+  moduleOfAccountType,
+  MODULES,
+  moduleStates,
+} from './modules'
 import type { ModuleId, ModuleStates } from './modules'
 import type { GlyphName } from './phosphor.gen'
 import type { SettingTone } from './settings-list'
@@ -55,6 +61,30 @@ export function childrenOn(id: ModuleId, states: ModuleStates): string {
   if (!states[id]) return 'Non'
   const on = moduleChildren(id).filter((kid) => states[kid]).length
   return on === 0 ? 'Oui' : `${on} activé${on > 1 ? 's' : ''}`
+}
+
+/** A module as the API lists it, as these rules read it. */
+interface ListedModule {
+  id: string
+  closed?: boolean
+}
+
+/**
+ * Whether `id` is closed to the account (`EARLY_MODULES`): shown nowhere,
+ * not even as a switch. Unknown: open, the API refuses what is not.
+ */
+export const isModuleClosed = (
+  modules: readonly ListedModule[] | null | undefined,
+  id: ModuleId,
+): boolean => modules?.find((module) => module.id === id)?.closed ?? false
+
+/** The same for a kind of account (`AccountType`): never offered. */
+export function isAccountTypeClosed(
+  modules: readonly ListedModule[] | null | undefined,
+  type: string,
+): boolean {
+  const module = moduleOfAccountType(type)
+  return module !== undefined && isModuleClosed(modules, module)
 }
 
 /** The switches as the API lists them, every module answered. */
