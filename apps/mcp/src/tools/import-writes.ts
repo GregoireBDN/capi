@@ -389,7 +389,7 @@ export const commitBankImportTool = defineTool({
   name: 'commit_bank_import',
   title: 'Valider un import de relevé',
   description:
-    'Commit a preview_bank_import preview once the owner agreed: writes its new rows (conflicts only with includeConflicts) and returns those left in the review queue, with ids. Committing twice changes nothing.',
+    'Commit a preview_bank_import preview once the owner agreed: writes its new rows (conflicts only with includeConflicts) and returns those left in the review queue, with ids.',
   write: { idempotent: true },
   inputSchema: {
     previewId: z

@@ -16,6 +16,7 @@ import {
   monthClosesTable,
   transactionsTable,
 } from '#/database/schema'
+import { keepSeriesRows } from '#/recurring'
 import { type TransactionDto, TransactionsService } from '#/transactions'
 import { candidatesOf, type Executor, expectedRows } from './candidates'
 import { compare, type MergeRow, sidesOf } from './compare'
@@ -80,6 +81,8 @@ export class TransactionMergeService {
         expected: { recurringItemId: item.id, on, byAmount: item.byAmount },
       }
       await writeMerge(tx, { expected, bank, absorbed }, sides as Decided)
+      // The series gained a row: kept for the jobs (#1376).
+      await keepSeriesRows(tx)
       return this.transactionsIn(tx).findOne(bank.id)
     })
   }

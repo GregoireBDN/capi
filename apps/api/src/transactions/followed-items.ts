@@ -23,12 +23,13 @@ interface FollowedRow {
   rawLabel: string
   prepaidItemId: string | null
   expectedRecurringItemId: string | null
+  seriesItemId: string | null
 }
 
 /**
  * The confirmed item (not prepaid) following each expense's series (#784),
- * by transaction id: its account + `seriesMerchantKey`, or the item an
- * expected charge stands for.
+ * by transaction id: its account + `seriesMerchantKey`, the item an
+ * expected charge stands for, or the one a bank row was joined to (#938).
  */
 export async function followedItems(
   executor: Executor,
@@ -67,10 +68,10 @@ export async function followedItems(
   )
   for (const row of debits) {
     const key = seriesMerchantKey(row.rawLabel, row.amountCents)
+    const linked = row.expectedRecurringItemId ?? row.seriesItemId
     const item =
-      (row.expectedRecurringItemId !== null
-        ? byId.get(row.expectedRecurringItemId)
-        : undefined) ?? (key ? byKey.get(`${row.accountId}|${key}`) : undefined)
+      (linked !== null ? byId.get(linked) : undefined) ??
+      (key ? byKey.get(`${row.accountId}|${key}`) : undefined)
     if (item) {
       result.set(row.id, {
         id: item.id,

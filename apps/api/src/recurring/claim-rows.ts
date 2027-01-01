@@ -10,7 +10,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import { addDays, maxDate, minDate } from '#/common/calendar'
-import { matchExpected } from '#/common/labels/expected-match'
+import { matchExpected, MerchantFit } from '#/common/labels/expected-match'
 import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 import { recurringItemsTable, transactionsTable } from '#/database/schema'
 import { seriesMerchantKey } from './detect.rules'
@@ -156,6 +156,8 @@ export async function claimBankRows(
       const asked = due.filter((charge) => charge.amountCents === cents)
       const { pairs } = matchExpected(at, asked, MANUAL_MATCH_TOLERANCE_DAYS)
       for (const pair of pairs) {
+        // Naming nobody, it is offered as « C'est X » (#938), never joined.
+        if (pair.fit === MerchantFit.NOBODY) continue
         await claim(tx, asked[pair.manual], at[pair.row])
         claimed += 1
       }

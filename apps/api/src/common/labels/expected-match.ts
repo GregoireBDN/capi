@@ -134,7 +134,10 @@ export function matchExpected<T extends ExpectedCharge>(
   rows: readonly (BankRow | null)[],
   manual: readonly T[],
   toleranceDays: number,
-): { pairs: { row: number; manual: number }[]; ambiguous: number[] } {
+): {
+  pairs: { row: number; manual: number; fit: Fit }[]
+  ambiguous: number[]
+} {
   const candidates: Candidate[] = []
   rows.forEach((row, i) => {
     if (!row) return
@@ -180,7 +183,7 @@ export function matchExpected<T extends ExpectedCharge>(
   return {
     pairs: chosen
       .filter((c) => !unclear(c))
-      .map((c) => ({ row: c.i, manual: c.j })),
+      .map((c) => ({ row: c.i, manual: c.j, fit: c.fit })),
     ambiguous: chosen.filter(unclear).map((c) => c.j),
   }
 }
