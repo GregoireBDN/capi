@@ -280,6 +280,49 @@ describe('SubscriptionsPage', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/subscriptions', search: {} })
   })
 
+  it('shows the bank of each paying account when there are several (#1972)', async () => {
+    const [first, second] = items
+    api.accountsControllerList.mockImplementation(() =>
+      ok([
+        {
+          id: first.accountId,
+          name: 'Compte courant',
+          type: 'checking',
+          institution: 'CIC',
+        },
+        {
+          id: 'other-account',
+          name: 'Compte perso',
+          type: 'checking',
+          institution: null,
+        },
+      ]),
+    )
+    api.recurringControllerList.mockImplementation(() =>
+      ok([first, { ...second, accountId: 'other-account' }]),
+    )
+    renderPage()
+    const paid = await screen.findByRole('button', {
+      name: 'Modifier Streamflix, payé par Compte courant',
+    })
+    expect(paid.querySelector('[data-slot="paid-by"] img')).toHaveAttribute(
+      'src',
+      '/banks/cic.png',
+    )
+    const other = screen.getByRole('button', {
+      name: 'Modifier Cotisation carte, payé par Compte perso',
+    })
+    expect(other.querySelector('[data-slot="paid-by"] svg')).not.toBeNull()
+  })
+
+  it('shows no bank while one account pays everything (#1972)', async () => {
+    renderPage()
+    const row = await screen.findByRole('button', {
+      name: 'Modifier Streamflix',
+    })
+    expect(row.querySelector('[data-slot="paid-by"]')).toBeNull()
+  })
+
   it('never searches again because the filtered account has none (#1277)', async () => {
     renderPage('other-account')
     expect(await screen.findByText('Rien sur ce compte')).toBeInTheDocument()

@@ -61,6 +61,7 @@ export function ArchFigure({
   value,
   above,
   children,
+  halo = true,
 }: {
   parts: readonly ArchPart[]
   /** What VoiceOver says of the whole. */
@@ -73,6 +74,8 @@ export function ArchFigure({
   above?: ReactNode
   /** One short line under the arch. */
   children?: ReactNode
+  /** The soft light under the arch; off when its biggest part is grey. */
+  halo?: boolean
 }) {
   const window = useWindowDimensions()
   const passed = useHeadFigure({ value, name })
@@ -141,7 +144,8 @@ export function ArchFigure({
               ),
             )}
           </Defs>
-          {lead &&
+          {halo &&
+            lead &&
             arcs.length > 0 &&
             Array.from({ length: HALO.rings }, (_, wider) => (
               <Circle

@@ -67,7 +67,7 @@ function ByKind({ account, today }: { account: AccountDto; today: string }) {
     <CashPage
       account={account}
       today={today}
-      source={<SourceRow bare account={account} today={today} />}
+      source={<SourceRow account={account} today={today} />}
     />
   )
 }

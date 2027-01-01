@@ -1,23 +1,58 @@
 import { describe, expect, it } from 'vitest'
 import {
+  balanceSplit,
   changeCut,
   changeKey,
   cutsLeft,
   cutSteps,
-  freeShare,
+  FULL_BP,
   keyExample,
   keyExampleFree,
   keyFree,
   keyShares,
   moveBetweenError,
+  splitKeySummary,
 } from './account-envelopes'
+import { formatBasisPoints } from './envelopes'
+import { formatWholeEuros } from './money'
 
 describe('an account’s envelopes', () => {
-  it('gives « Libre » its share of the balance', () => {
-    expect(freeShare({ freeCents: 250_00, balanceCents: 1_000_00 })).toBe(2_500)
-    expect(freeShare({ freeCents: -50_00, balanceCents: 1_000_00 })).toBe(0)
-    expect(freeShare({ freeCents: null, balanceCents: 1_000_00 })).toBeNull()
-    expect(freeShare({ freeCents: 10, balanceCents: 0 })).toBeNull()
+  it('cuts the balance between the envelopes, « Libre » last', () => {
+    const trip = { name: 'Vacances', amountCents: 250_00 }
+    const empty = { name: 'Vide', amountCents: 0 }
+    const split = balanceSplit({
+      envelopes: [empty, trip],
+      freeCents: 750_00,
+    })
+    expect(split?.parts).toEqual([
+      { envelope: trip, index: 1, cents: 250_00 },
+      { envelope: null, index: 2, cents: 750_00 },
+    ])
+    expect(split?.freeCents).toBe(750_00)
+    expect(split?.label).toBe(
+      `Vacances ${formatWholeEuros(250_00)}, Libre ${formatWholeEuros(750_00)}`,
+    )
+  })
+
+  it('draws no « Libre » under the envelopes, nothing without any', () => {
+    const trip = { name: 'Vacances', amountCents: 250_00 }
+    expect(
+      balanceSplit({ envelopes: [trip], freeCents: -50_00 })?.parts,
+    ).toHaveLength(1)
+    expect(balanceSplit({ envelopes: [], freeCents: 750_00 })).toBeNull()
+    expect(balanceSplit({ envelopes: [trip], freeCents: null })).toBeNull()
+  })
+
+  it('says the key in a few words', () => {
+    expect(splitKeySummary({ freeBasisPoints: 8_000 })).toBe(
+      `${formatBasisPoints(2_000)} mis de côté`,
+    )
+    expect(splitKeySummary({ freeBasisPoints: 0 })).toBe(
+      `${formatBasisPoints(FULL_BP)} mis de côté`,
+    )
+    expect(splitKeySummary({ freeBasisPoints: FULL_BP })).toBe(
+      'tout reste libre',
+    )
   })
 
   it('moves a share of the key, never past what is libre', () => {
