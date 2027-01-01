@@ -64,7 +64,7 @@ export function FirstImportNotice({ onClose }: { onClose: () => void }) {
               Avant d’importer
             </SheetTitle>
             <SheetDescription className="sr-only">
-              Où vont vos données et qui peut les lire.
+              Où vont tes données et qui peut les lire.
             </SheetDescription>
           </div>
           <PrivacyFactRows />
