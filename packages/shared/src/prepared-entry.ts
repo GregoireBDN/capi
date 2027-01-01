@@ -1,25 +1,51 @@
 /**
- * What the assistant prepared (#1675), said in the card of its bubble on the
+ * What the assistant prepared (#1675, #1929), said in the card of its bubble on the
  * web and in the phone app, and saved through the routes of the pages: the
  * same words and the same bodies on both.
  */
 
-import { currentMonth, formatMonth, monthCells, monthOf } from './calendar'
+import {
+  currentDay,
+  formatMonth,
+  monthCells,
+  monthOf,
+  monthWord,
+} from './calendar'
+import { linkToPage } from './conversation'
 import {
   formatBudgetAmount,
   formatCalendarDate,
   formatWholeEuros,
 } from './money'
 
+/** Someone's part of an expense; without an id, someone new. */
+interface PreparedShare {
+  readonly personId: string | null
+  readonly name: string
+  readonly amountCents: number
+}
+
 /** What these rules read of `AssistantPreparedDto`. */
 export interface PreparedEntry {
-  readonly kind: 'budget' | 'envelope' | 'top_up'
+  readonly kind:
+    | 'budget'
+    | 'envelope'
+    | 'top_up'
+    | 'operation'
+    | 'share'
+    | 'repayment'
   readonly accountName: string | null
   readonly amountCents: number | null
   readonly monthlyCents: number | null
   readonly beforeCents: number | null
   readonly dueDate: string | null
   readonly from: string | null
+  /** The day of an operation, or the one money was paid back. */
+  readonly date: string | null
+  readonly isMoneyIn: boolean
+  readonly shares: readonly PreparedShare[]
+  /** The expense shared, or the transfer that pays back. */
+  readonly transactionId: string | null
 }
 
 export interface EntryWords {
@@ -33,6 +59,8 @@ export interface EntryWords {
   readonly done: string
 }
 
+type KindWords = Pick<EntryWords, 'kind' | 'key' | 'done'>
+
 const KINDS = {
   budget: { kind: 'Budget', key: 'Enregistrer', done: 'Enregistré' },
   envelope: {
@@ -41,7 +69,22 @@ const KINDS = {
     done: 'Créée',
   },
   top_up: { kind: 'Enveloppe', key: 'Mettre de côté', done: 'Mis de côté' },
+  share: { kind: 'Dépense partagée', key: 'Partager', done: 'Partagée' },
 } as const
+
+function kindWords({ kind, isMoneyIn }: PreparedEntry): KindWords {
+  if (kind === 'operation')
+    return isMoneyIn
+      ? { kind: 'Revenu', key: 'Ajouter', done: 'Ajouté' }
+      : { kind: 'Dépense', key: 'Ajouter', done: 'Ajoutée' }
+  if (kind === 'repayment')
+    return {
+      kind: isMoneyIn ? 'Vous a remboursé' : 'Vous remboursez',
+      key: 'Noter',
+      done: 'Noté',
+    }
+  return KINDS[kind]
+}
 
 const joined = (words: readonly (string | false | null)[]) =>
   words.filter(Boolean).join(', ') || null
@@ -55,109 +98,137 @@ function dueWords(dueDate: string): string {
     : `pour le ${formatCalendarDate(dueDate)}`
 }
 
-function underWords(entry: PreparedEntry, thisMonth: string): string | null {
-  const { kind, beforeCents, amountCents, dueDate, monthlyCents, from } = entry
-  if (kind === 'top_up')
-    return entry.accountName && `depuis ${entry.accountName}`
-  if (kind === 'budget')
-    return joined([
-      'par mois',
-      from !== null &&
-        from > thisMonth &&
-        `dès ${formatMonth(from).toLowerCase()}`,
-      beforeCents !== null &&
-        beforeCents !== amountCents &&
-        `au lieu de ${formatBudgetAmount(beforeCents)}`,
-    ])
+/** « hier », « le 5 novembre », « le 1er mars 2025 ». */
+function dayWords(date: string, today: string): string {
+  if (date === today) return 'aujourd’hui'
+  const ago = (Date.parse(today) - Date.parse(date)) / DAY_MS
+  if (ago === 1) return 'hier'
+  const day = Number(date.slice(8))
+  return [
+    'le',
+    day === 1 ? '1er' : day,
+    monthWord(monthOf(date)),
+    // In January, « le 28 décembre » is the last one.
+    ...(ago < ONE_OF_ITS_NAME ? [] : [date.slice(0, 4)]),
+  ].join(' ')
+}
+const DAY_MS = 86_400_000
+/** Days: no other « 28 décembre » is as near. */
+const ONE_OF_ITS_NAME = 300
+
+function budgetWords(entry: PreparedEntry, today: string): string | null {
+  const { beforeCents, amountCents, from } = entry
   return joined([
-    dueDate !== null && dueWords(dueDate),
-    monthlyCents !== null && `${formatWholeEuros(monthlyCents)} par mois`,
+    'par mois',
+    from !== null &&
+      from > monthOf(today) &&
+      `dès ${formatMonth(from).toLowerCase()}`,
+    beforeCents !== null &&
+      beforeCents !== amountCents &&
+      `au lieu de ${formatBudgetAmount(beforeCents)}`,
   ])
 }
 
+const envelopeWords = ({ dueDate, monthlyCents }: PreparedEntry) =>
+  joined([
+    dueDate !== null && dueWords(dueDate),
+    monthlyCents !== null && `${formatWholeEuros(monthlyCents)} par mois`,
+  ])
+
+const operationWords = (
+  { date, accountName, shares }: PreparedEntry,
+  today: string,
+) =>
+  joined([
+    date && dayWords(date, today),
+    accountName && `sur ${accountName}`,
+    ...shares.map(
+      ({ name, amountCents }) =>
+        `dont ${formatBudgetAmount(amountCents)} pour ${name}`,
+    ),
+  ])
+
+/** Under their part: of what, and for whom. */
+const shareWords = (
+  { date, amountCents, shares }: PreparedEntry,
+  today: string,
+) =>
+  joined([
+    ...shares.map(({ personId, name }) =>
+      personId ? `pour ${name}` : `pour ${name}, nouveau contact`,
+    ),
+    amountCents !== null &&
+      [`sur ${formatBudgetAmount(amountCents)}`, date && dayWords(date, today)]
+        .filter(Boolean)
+        .join(' '),
+  ])
+
+function repaymentWords(
+  { date, transactionId }: PreparedEntry,
+  today: string,
+): string | null {
+  if (!date) return null
+  const day = dayWords(date, today)
+  if (!transactionId) return `${day}, sans virement`
+  return day.startsWith('le ')
+    ? `par le virement du ${day.slice(3)}`
+    : `par le virement d’${day}`
+}
+
+const UNDER: Record<
+  PreparedEntry['kind'],
+  (entry: PreparedEntry, today: string) => string | null
+> = {
+  budget: budgetWords,
+  envelope: envelopeWords,
+  top_up: ({ accountName }) => accountName && `depuis ${accountName}`,
+  operation: operationWords,
+  share: shareWords,
+  repayment: repaymentWords,
+}
+
+/** What the card writes big: of a shared expense, the part of the others. */
+const figureOf = ({ kind, amountCents, shares }: PreparedEntry) =>
+  kind === 'share'
+    ? shares.reduce((sum, share) => sum + share.amountCents, 0)
+    : amountCents
+
 export function entryWords(
   entry: PreparedEntry,
-  thisMonth: string = currentMonth(),
+  today: string = currentDay(),
 ): EntryWords {
+  const cents = figureOf(entry)
   return {
-    ...KINDS[entry.kind],
-    figure:
-      entry.amountCents === null ? null : formatBudgetAmount(entry.amountCents),
-    under: underWords(entry, thisMonth),
+    ...kindWords(entry),
+    figure: cents === null ? null : formatBudgetAmount(cents),
+    under: UNDER[entry.kind](entry, today),
   }
 }
-
-/** Once saved, the page that has it. */
-export const entryPage = (envelopeId: string | null): string =>
-  envelopeId === null ? '/budget' : `/envelopes/${envelopeId}`
 
 /** What the key to that page is called aloud; it reads « Ouvrir ». */
-export const openWords = (page: string): string =>
-  page === '/budget' ? 'Ouvrir Budget' : 'Ouvrir l’enveloppe'
-
-/** All it takes to save one. */
-export interface SavedEntry<TIcon extends string> extends PreparedEntry {
-  readonly name: string
-  readonly icon: TIcon | null
-  readonly color: string | null
-  readonly categoryId: string | null
-  readonly categoryIds: readonly string[]
-  readonly envelopeId: string | null
-  readonly accountId: string | null
+export function openWords(page: string): string {
+  if (page === '/budget') return 'Ouvrir Budget'
+  if (page === OPERATIONS) return 'Ouvrir Opérations'
+  return page.startsWith(OWED) ? 'Ouvrir Remboursements' : 'Ouvrir l’enveloppe'
 }
+export const OPERATIONS = '/transactions'
+export const OWED = '/owed'
 
-/** The writes of each app's own client, which refresh its screens. */
-export interface EntryWrites<TIcon extends string> {
-  budget: (save: {
-    categoryId: string
-    month: string
-    cents: number
-  }) => Promise<unknown>
-  /** Gives the envelope it creates. */
-  envelope: (body: {
-    name: string
-    icon: TIcon | null
-    color: string | null
-    targetCents: number | null
-    dueDate: string | null
-    categoryIds: string[]
-  }) => Promise<{ readonly id: string }>
-  /** From what is « libre » on the account. */
-  move: (body: {
-    accountId: string
-    fromEnvelopeId: null
-    toEnvelopeId: string
-    amountCents: number
-  }) => Promise<unknown>
-}
-
-/** Saves it by its page's own route; gives the page that has it. */
-export async function saveEntry<TIcon extends string>(
-  entry: SavedEntry<TIcon>,
-  writes: EntryWrites<TIcon>,
-): Promise<string> {
-  const { kind, categoryId, envelopeId, accountId, amountCents, from } = entry
-  if (kind === 'envelope') {
-    const { id } = await writes.envelope({
-      name: entry.name,
-      icon: entry.icon,
-      color: entry.color,
-      targetCents: amountCents,
-      dueDate: entry.dueDate,
-      categoryIds: [...entry.categoryIds],
-    })
-    return entryPage(id)
+/** Where « Ouvrir » leads: for an operation, its month and its name. */
+export function savedLink(
+  page: string,
+  { kind, name, date }: Pick<PreparedEntry, 'kind' | 'date'> & { name: string },
+) {
+  const link = linkToPage(page)
+  if (kind !== 'operation' || !date) return link
+  return {
+    ...link,
+    operations: {
+      month: monthOf(date),
+      categoryId: null,
+      accountId: null,
+      q: name,
+      refund: false,
+    },
   }
-  if (kind === 'budget' && categoryId && from && amountCents !== null)
-    await writes.budget({ categoryId, month: from, cents: amountCents })
-  else if (kind === 'top_up' && envelopeId && accountId && amountCents !== null)
-    await writes.move({
-      accountId,
-      fromEnvelopeId: null,
-      toEnvelopeId: envelopeId,
-      amountCents,
-    })
-  // Never said saved when nothing was sent.
-  else throw new Error('An incomplete entry')
-  return entryPage(envelopeId)
 }

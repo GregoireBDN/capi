@@ -16,6 +16,9 @@ import { CarsAnswers } from './cars.answers'
 import { DocumentsAnswers } from './documents.answers'
 import { EnvelopeDrafts } from '../drafts/envelope.drafts'
 import { BudgetDrafts } from '../drafts/budget.drafts'
+import { OperationDrafts } from '../drafts/operation.drafts'
+import { RepaymentDrafts } from '../drafts/repayment.drafts'
+import { ShareDrafts } from '../drafts/share.drafts'
 import { HoldingsAnswers } from './holdings.answers'
 import { OverviewAnswers } from './overview.answers'
 import { PAGE_ANSWERS } from './page.answers'
@@ -42,6 +45,9 @@ export class AnswerBook {
     private readonly overview: OverviewAnswers,
     private readonly budgetDrafts: BudgetDrafts,
     private readonly envelopeDrafts: EnvelopeDrafts,
+    private readonly operationDrafts: OperationDrafts,
+    private readonly shareDrafts: ShareDrafts,
+    private readonly repaymentDrafts: RepaymentDrafts,
   ) {}
 
   answer(intent: IntentId, asked: Asked): Promise<Reply> {
@@ -58,6 +64,9 @@ export class AnswerBook {
       ...this.overview.answers,
       ...this.budgetDrafts.answers,
       ...this.envelopeDrafts.answers,
+      ...this.operationDrafts.answers,
+      ...this.shareDrafts.answers,
+      ...this.repaymentDrafts.answers,
       ...TALK,
     }
     return (answers[intent] ?? pageAnswer(intent))(asked)

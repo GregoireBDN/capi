@@ -2,18 +2,13 @@ import type { IntentId } from '../intents'
 
 /**
  * Where a request the assistant does not answer itself is done, and the few
- * words that say so. A budget and an envelope are
- * prepared (`drafts/`, #1675).
+ * words that say so. A budget, an envelope, an
+ * operation, its sharing and a repayment are prepared (`drafts/`, #1675,
+ * #1936).
  */
 export const PAGE_ANSWERS: Partial<
   Record<IntentId, { readonly says: string; readonly page?: string }>
 > = {
-  add_transaction: { says: 'Touchez + en bas de l’écran pour l’ajouter.' },
-  share: {
-    says: 'Ouvrez la dépense, puis « Partager ».',
-    page: '/transactions',
-  },
-  settle_up: { says: 'Ça se note chez la personne.', page: '/owed' },
   cancel_subscription: {
     says: 'Ouvrez l’abonnement pour l’arrêter.',
     page: '/subscriptions',

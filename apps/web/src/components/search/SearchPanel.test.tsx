@@ -33,6 +33,8 @@ vi.mock('#/api/sdk.gen', async (original) => ({
 const feedback = vi.hoisted(() => ({
   feedbackControllerSend: vi.fn(),
   envelopesControllerCreate: vi.fn(),
+  transactionsControllerCreateManual: vi.fn(),
+  owedLinksControllerReplaceShares: vi.fn(),
 }))
 vi.mock('#/api', async (original) => ({
   ...(await original<object>()),
@@ -97,6 +99,17 @@ const answer = (rest: Partial<AssistantReplyDto> = {}): AssistantReplyDto => ({
   knownUntil: null,
   ...rest,
 })
+
+/** What only an operation, a sharing or a repayment says. */
+const NO_MONEY = {
+  label: null,
+  date: null,
+  isMoneyIn: false,
+  shares: [],
+  isUsualShare: false,
+  transactionId: null,
+  items: [],
+}
 
 const says = (reply: AssistantReplyDto) =>
   api.assistantControllerAsk.mockResolvedValueOnce({
@@ -246,6 +259,7 @@ describe('the assistant in the search panel (#1670)', () => {
           beforeCents: null,
           dueDate: null,
           from: null,
+          ...NO_MONEY,
         },
       }),
     )
@@ -279,6 +293,80 @@ describe('the assistant in the search panel (#1670)', () => {
     )
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe('/envelopes/e1'),
+    )
+  })
+
+  it('adds and shares an operation, once even sent again', async () => {
+    says(
+      answer({
+        shape: 'text',
+        title: 'Courses',
+        amountCents: null,
+        draft: { kind: 'operation' } as never,
+        prepared: {
+          kind: 'operation',
+          name: 'Courses',
+          icon: null,
+          color: null,
+          categoryId: 'c1',
+          categoryIds: [],
+          envelopeId: null,
+          accountId: 'a1',
+          accountName: 'Compte Démo',
+          amountCents: 3_100,
+          monthlyCents: null,
+          beforeCents: null,
+          dueDate: null,
+          from: null,
+          ...NO_MONEY,
+          date: '2025-12-19',
+          shares: [{ personId: 'p1', name: 'Léa', amountCents: 1_550 }],
+        },
+      }),
+    )
+    const done = (data: unknown) => ({ data, response: new Response() })
+    feedback.transactionsControllerCreateManual.mockResolvedValue(
+      done({ id: 't1' }),
+    )
+    feedback.owedLinksControllerReplaceShares
+      .mockRejectedValueOnce(new Error('no'))
+      .mockResolvedValue(done([]))
+    const { router, panel, field } = await openPanel()
+    await userEvent.type(field, '31 € de courses avec Léa{Enter}')
+    const key = await panel.findByRole('button', { name: 'Ajouter' })
+    expect(panel.getByText(/dont 15,50\s€ pour Léa/)).toBeTruthy()
+    expect(feedback.transactionsControllerCreateManual).not.toHaveBeenCalled()
+
+    await userEvent.click(key)
+    expect((await panel.findByRole('alert')).textContent).toMatch(
+      /pas encore partagée/,
+    )
+    await userEvent.click(key)
+    expect(await panel.findByText('Ajoutée')).toBeTruthy()
+    const bodies = feedback.transactionsControllerCreateManual.mock.calls.map(
+      ([{ body }]) => body,
+    )
+    expect(bodies[0]).toMatchObject({
+      amountCents: 3_100,
+      direction: 'out',
+      key: expect.stringMatching(/^.{8,100}$/) as string,
+    })
+    // The same key: the second one adds nothing.
+    expect(bodies[1]).toEqual(bodies[0])
+    expect(
+      feedback.owedLinksControllerReplaceShares.mock.lastCall?.[0],
+    ).toMatchObject({
+      path: { id: 't1' },
+      body: { shares: [{ contactId: 'p1', amountCents: 1_550 }] },
+    })
+    await userEvent.click(
+      panel.getByRole('button', { name: 'Ouvrir Opérations' }),
+    )
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        month: '2025-12',
+        q: 'Courses',
+      }),
     )
   })
 

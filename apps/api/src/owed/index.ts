@@ -21,3 +21,4 @@ export {
 export { type RowRepayment, rowRepayments } from './repayment-suggestions'
 export { writeOwed } from './owed-store'
 export { deletePaymentsOfShares, withSettledShares } from './settled'
+export { transferOptions } from './transfer-options'
