@@ -13,29 +13,36 @@ const RADIUS = 30
 const GAP = 10
 
 /**
- * The reserves in the plan's order, a card each. A card held by its grip
- * moves (#1274): the order shows at once and is saved as the card lands.
- * The reserves without a target stay last, without a grip (they are never
- * full); nor is there one to move alone.
+ * The reserves in the plan's order, a card each, with no grip (the owner,
+ * 2027-01-01). While `arranging` (the key by the list's title, or a finger
+ * held on a card) the cards tremble and one held moves (#1274): the order
+ * shows at once and is saved as the card lands. The reserves without a
+ * target stay last and still (they are never full); nor is there one to
+ * move alone.
  */
 export function Lanes({
   plan,
+  arranging,
+  onArrange,
   onOpen,
   onDragging,
 }: {
   plan: ReservesDto
+  arranging: boolean
+  /** A finger held on a card that moves. */
+  onArrange: () => void
   onOpen: (reserve: ReserveDto) => void
   onDragging: (dragging: boolean) => void
 }) {
   const theme = useTheme()
   const movable = movableReserves(plan.reserves)
   const fixed = plan.reserves.filter((reserve) => !movable.includes(reserve))
-  const lane = (reserve: ReserveDto, handled: boolean) => (
+  const lane = (reserve: ReserveDto, moves: boolean) => (
     <Lane
       reserve={reserve}
       currentMonth={plan.currentMonth}
-      handled={handled}
       onPress={() => onOpen(reserve)}
+      onHold={moves ? onArrange : undefined}
     />
   )
   return (
@@ -48,7 +55,8 @@ export function Lanes({
           height={LANE_HEIGHT}
           gap={GAP}
           radius={RADIUS}
-          grip="corner"
+          grip="none"
+          arranging={arranging}
           onDragging={onDragging}
           onMove={(from, to) => {
             const next = moved(movable, from, to)

@@ -16,9 +16,8 @@ import { T, TIGHT_TEXT } from '#/ui/T'
 
 /** A reserve's card, whatever it says: the list moves cards of one height. */
 export const LANE_HEIGHT = 112
-/** The room beside the name for the grip that moves the card. */
-export const GRIP_ROOM = 30
-
+/** A finger held this long on a card starts putting them in order. */
+const HOLD_MS = 450
 const BADGE = 30
 const BAR = 44
 
@@ -31,19 +30,20 @@ const leastWidth = (...words: (string | null)[]) =>
  * icon or flag, its name and its part of the month « +102 € » (a check once
  * full), then one thick bar as on the envelope's page: what it holds in the
  * solid part, the month it arrives (late in the colour of what is over) and
- * its target in the pale one. A tap sets its part of the month.
+ * its target in the pale one. A tap sets its part of the month, a finger
+ * held on it starts putting the cards in order.
  */
 export function Lane({
   reserve,
   currentMonth,
-  handled,
   onPress,
+  onHold,
 }: {
   reserve: ReserveDto
   currentMonth: string
-  /** A grip stands before the name. */
-  handled: boolean
   onPress: () => void
+  /** A finger held on it: the cards are put in order. */
+  onHold?: () => void
 }) {
   const theme = useTheme()
   const color = theme.primary
@@ -54,16 +54,11 @@ export function Lane({
       sink={0.98}
       accessibilityLabel={`${reserveLabel(reserve, currentMonth)}. Régler`}
       onPress={onPress}
+      onLongPress={onHold}
+      delayLongPress={HOLD_MS}
       style={{ flex: 1, gap: 10, paddingTop: 12, paddingHorizontal: 14 }}
     >
-      <View
-        style={{
-          gap: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingLeft: handled ? GRIP_ROOM : 0,
-        }}
-      >
+      <View style={{ gap: 10, flexDirection: 'row', alignItems: 'center' }}>
         <View
           style={{
             width: BADGE,

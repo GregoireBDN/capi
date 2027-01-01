@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { PiggyBank, Plus, Shield } from 'lucide-react-native'
+import { movableReserves } from '@capi/shared/reserves'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { ReservesDto } from '#/api/types.gen'
@@ -13,6 +14,7 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Cushion } from '#/reserves/Cushion'
 import { Head } from '#/reserves/Head'
+import { ArrangeKey } from '#/ui/ArrangeKey'
 import { Lanes } from '#/reserves/Lanes'
 import { reservesQuery } from '#/reserves/queries'
 import { Button } from '#/ui/Button'
@@ -104,14 +106,29 @@ function Found({
   plan: ReservesDto
   onDragging: (dragging: boolean) => void
 }) {
+  const [arranging, setArranging] = useState(false)
+  const arrange = (on: boolean) => {
+    haptic.open()
+    setArranging(on)
+  }
   return (
     <>
       <Head plan={plan} onMonthly={() => openPanel('/chaque-mois')} />
       <Offers />
       <View style={{ gap: 11 }}>
-        <SectionTitle>Réserves</SectionTitle>
+        <SectionTitle
+          end={
+            movableReserves(plan.reserves).length > 1 && (
+              <ArrangeKey on={arranging} onPress={() => arrange(!arranging)} />
+            )
+          }
+        >
+          Réserves
+        </SectionTitle>
         <Lanes
           plan={plan}
+          arranging={arranging}
+          onArrange={() => arrange(true)}
           onOpen={(reserve) => openPanel('/chaque-mois', reserve.envelopeId)}
           onDragging={onDragging}
         />

@@ -106,8 +106,10 @@ async function renderPage() {
 
 const names = () =>
   within(screen.getByRole('list', { name: 'Réserves' }))
-    .getAllByRole('button', { name: /Régler$/ })
-    .map((row) => row.getAttribute('aria-label')!.split(',')[0])
+    .getAllByRole('button', { name: /Régler$|^Déplacer / })
+    .map((row) =>
+      row.getAttribute('aria-label')!.split(',')[0].replace(/^Déplacer /, ''),
+    )
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -132,6 +134,9 @@ describe('the order, on the page (#1274)', () => {
     await renderPage()
     expect(screen.queryByText(/Ordre/)).toBeNull()
 
+    // No grip: the key by the title starts putting them in order.
+    expect(screen.queryByRole('button', { name: /^Déplacer/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Changer l’ordre' }))
     const handle = screen.getByRole('button', { name: /^Déplacer Voyage/ })
     handle.focus()
     await user.keyboard('{ArrowDown}')
@@ -160,8 +165,10 @@ describe('the order, on the page (#1274)', () => {
     expect(titles.indexOf('À ranger')).toBeLessThan(titles.indexOf('Réserves'))
   })
 
-  it('gives no handle to a reserve without a target', async () => {
+  it('never moves a reserve without a target', async () => {
+    const user = userEvent.setup()
     await renderPage()
+    await user.click(screen.getByRole('button', { name: 'Changer l’ordre' }))
     expect(
       screen.queryByRole('button', { name: /^Déplacer Divers/ }),
     ).toBeNull()
@@ -171,6 +178,7 @@ describe('the order, on the page (#1274)', () => {
     const user = userEvent.setup()
     api.reservesControllerSetOrder.mockImplementation(failed)
     await renderPage()
+    await user.click(screen.getByRole('button', { name: 'Changer l’ordre' }))
     screen.getByRole('button', { name: /^Déplacer Voyage/ }).focus()
     await user.keyboard('{ArrowDown}')
     await waitFor(() => expect(toast.error).toHaveBeenCalled())

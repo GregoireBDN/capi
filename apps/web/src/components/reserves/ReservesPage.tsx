@@ -11,11 +11,15 @@ import {
   OffersCard,
   ENVELOPE_COLOR,
 } from '#/components/envelopes'
-import { SectionTitle } from '#/components/shared'
+import { ArrangeKey, SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '@capi/shared/money'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
-import { cushionMonths, cushionSpan } from '@capi/shared/reserves'
+import {
+  cushionMonths,
+  cushionSpan,
+  movableReserves,
+} from '@capi/shared/reserves'
 import { PlanHead } from './PlanHead'
 import { ReservesEmpty } from './ReservesEmpty'
 import { CushionSheet } from './CushionSheet'
@@ -37,6 +41,7 @@ export function ReservesPage() {
   const [creating, setCreating] = useState(false)
   const [monthly, setMonthly] = useState<MonthlyTarget | null>(null)
   const [cushion, setCushion] = useState(false)
+  const [arranging, setArranging] = useState(false)
   const data = plan.data
 
   return (
@@ -67,10 +72,20 @@ export function ReservesPage() {
           <PlanHead plan={data} onMonthly={() => setMonthly('month')} />
           <OffersCard />
           <section aria-labelledby="reserves-list" className="space-y-1.5">
-            <SectionTitle id="reserves-list" title="Réserves" />
+            <SectionTitle
+              id="reserves-list"
+              title="Réserves"
+              end={
+                movableReserves(data.reserves).length > 1 && (
+                  <ArrangeKey on={arranging} onChange={setArranging} />
+                )
+              }
+            />
             <Tubes
               reserves={data.reserves}
               currentMonth={data.currentMonth}
+              arranging={arranging}
+              onArrange={() => setArranging(true)}
               onShare={setMonthly}
               onCreate={() => setCreating(true)}
             />

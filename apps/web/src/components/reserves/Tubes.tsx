@@ -1,4 +1,4 @@
-import { CheckIcon, GripVerticalIcon, PlusIcon } from 'lucide-react'
+import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, ENVELOPE_COLOR } from '#/components/envelopes'
@@ -11,6 +11,8 @@ import {
   monthPart,
   reserveLabel,
 } from '@capi/shared/reserves'
+import { useHold } from '#/components/shared'
+import type { useSortable } from '#/components/shared'
 import { useReservesOrder } from './use-reserves-order'
 
 /**
@@ -18,17 +20,24 @@ import { useReservesOrder } from './use-reserves-order'
  * or flag, its name and its part of the month « +102 € » (a check once
  * full), then one thick bar: what it holds in the solid part, the month it
  * arrives (late in `chart-over`) and its target in the pale one. A tap sets
- * its part, its handle moves it (#1274). Then « Nouvelle réserve », the
- * app's quiet key (#1553).
+ * its part. No grip (the owner, 2027-01-01): while `arranging` (the key by
+ * the title, or a pointer held on a card) the cards tremble as a phone's
+ * home screen and one dragged, or ↑ ↓ on it, moves (#1274). Then « Nouvelle
+ * réserve », the app's quiet key (#1553).
  */
 export function Tubes({
   reserves,
   currentMonth,
+  arranging,
+  onArrange,
   onShare,
   onCreate,
 }: {
   reserves: readonly ReserveDto[]
   currentMonth: string
+  arranging: boolean
+  /** A pointer held on a card that moves. */
+  onArrange: () => void
   onShare: (reserve: ReserveDto) => void
   onCreate: () => void
 }) {
@@ -47,34 +56,23 @@ export function Tubes({
           const moves = canMove(index)
           const row = moves ? sortable.item(index) : undefined
           return (
-            <li
-              key={reserve.envelopeId}
-              ref={row?.ref}
-              style={row?.style}
-              className={cn(
-                'card-surface relative rounded-card transition-shadow',
-                row?.dragging && 'shadow-glass-lg ring-primary/50 ring-2',
-              )}
-            >
-              {moves && (
-                <button
-                  type="button"
-                  aria-label={`Déplacer ${reserve.name}, ${index + 1}`}
-                  aria-describedby={helpId}
-                  {...sortable.handle(index)}
-                  className={cn(
-                    'text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-[5px] left-0 z-10 grid h-[44px] w-[44px] cursor-grab touch-none place-items-center rounded-card outline-none focus-visible:ring-2 [&_svg]:size-[20px]',
-                    row?.dragging && 'text-primary cursor-grabbing',
-                  )}
-                >
-                  <GripVerticalIcon aria-hidden />
-                </button>
-              )}
+            <li key={reserve.envelopeId} ref={row?.ref} style={row?.style}>
               <ReserveRow
                 reserve={reserve}
                 currentMonth={currentMonth}
-                handled={moves}
                 onClick={() => onShare(reserve)}
+                onHold={moves ? onArrange : undefined}
+                move={
+                  moves && arranging
+                    ? {
+                        ...sortable.handle(index),
+                        'aria-label': `Déplacer ${reserve.name}, ${index + 1}`,
+                        'aria-describedby': helpId,
+                        dragging: row?.dragging ?? false,
+                        odd: index % 2 === 1,
+                      }
+                    : undefined
+                }
               />
             </li>
           )
@@ -95,18 +93,32 @@ export function Tubes({
   )
 }
 
+/** What a card takes while the cards are put in order. */
+type Move = ReturnType<ReturnType<typeof useSortable>['handle']> & {
+  'aria-label': string
+  'aria-describedby': string
+  dragging: boolean
+  /** Every other card trembles the other way. */
+  odd: boolean
+}
+
 function ReserveRow({
   reserve,
   currentMonth,
-  handled,
   onClick,
+  onHold,
+  move,
 }: {
   reserve: ReserveDto
   currentMonth: string
-  /** Room beside the name for the handle that moves it. */
-  handled: boolean
   onClick: () => void
+  /** A pointer held on it: the cards are put in order. */
+  onHold?: () => void
+  /** Set while they are: it trembles and is dragged whole. */
+  move?: Move
 }) {
+  const hold = useHold(() => onHold?.())
+  const { dragging = false, odd = false, ...moving } = move ?? {}
   const color = ENVELOPE_COLOR
   const ratio = fillRatio(reserve)
   const full = reserve.monthsToFull === 0
@@ -122,14 +134,22 @@ function ReserveRow({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        if (!hold.held() && !move) onClick()
+      }}
       aria-label={`${reserveLabel(reserve, currentMonth)}. Régler`}
-      className="focus-visible:ring-ring block w-full space-y-2 rounded-card px-3 pt-2.5 pb-3 text-left outline-none focus-visible:ring-2"
+      {...(move ? moving : onHold ? hold.handlers : {})}
+      data-arranging={move ? '' : undefined}
+      className={cn(
+        'card-surface focus-visible:ring-ring block w-full space-y-2 rounded-card px-3 pt-2.5 pb-3 text-left outline-none transition-shadow select-none [-webkit-touch-callout:none] focus-visible:ring-2',
+        move &&
+          'cursor-grab touch-none animate-[arrange-wiggle_0.14s_ease-in-out_infinite_alternate] motion-reduce:animate-none md:[--wiggle:0.12deg]',
+        move && odd && '[animation-direction:alternate-reverse]',
+        dragging &&
+          'shadow-glass-lg ring-primary/50 animate-none cursor-grabbing ring-2',
+      )}
     >
-      <span
-        aria-hidden="true"
-        className={cn('flex items-center gap-2', handled && 'pl-[22px]')}
-      >
+      <span aria-hidden="true" className="flex items-center gap-2">
         <span
           className="grid size-[30px] shrink-0 place-items-center rounded-full text-white [&_svg]:size-[16px]"
           style={{ background: color }}
