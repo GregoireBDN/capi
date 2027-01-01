@@ -53,7 +53,7 @@ function TypeGroup({
             >
               <IconDisc
                 color={soon ? null : color}
-                tone={soon ? 'muted' : 'tint'}
+                tone={soon ? 'muted' : 'solid'}
               >
                 <Icon />
               </IconDisc>

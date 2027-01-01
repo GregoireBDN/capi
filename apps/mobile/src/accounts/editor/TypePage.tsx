@@ -47,7 +47,11 @@ function TypeGroup({
             key={type}
             card
             leading={
-              <Disc icon={icon} color={soon ? theme.muted : theme[tone]} />
+              <Disc
+                icon={icon}
+                color={soon ? theme.muted : theme[tone]}
+                solid={!soon}
+              />
             }
             title={label}
             trailing={soon ? <SoonTag /> : undefined}

@@ -289,8 +289,8 @@ export function CornerBadge({
 
 /**
  * The account's type as a small badge on the corner of the category tile
- * (#512): a wallet for a checking account, a piggy bank for savings…
- * Solid (its tint over the card), so the tile under it doesn't show through.
+ * (#512): a card for a checking account, a piggy bank for savings…
+ * White on its full colour, as everywhere an account is.
  */
 export function AccountCornerBadge({
   type,
@@ -303,11 +303,8 @@ export function AccountCornerBadge({
   return (
     <span
       aria-hidden="true"
-      className={cn(CORNER, className)}
-      style={{
-        color,
-        backgroundColor: `color-mix(in srgb, ${color} 22%, var(--card))`,
-      }}
+      className={cn(CORNER, 'text-white', className)}
+      style={{ backgroundColor: color }}
     >
       <Icon className={CORNER_GLYPH} />
     </span>

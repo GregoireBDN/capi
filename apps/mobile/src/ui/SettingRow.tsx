@@ -14,6 +14,8 @@ import { Toggle } from './Toggle'
 interface SettingProps {
   icon: LucideIcon
   color: string
+  /** The colour itself under a white icon: an account. */
+  solid?: boolean
   label: string
 }
 
@@ -23,8 +25,9 @@ const HEIGHT = 56
 export function SettingRow({
   icon,
   color,
+  solid,
   children,
-}: Pick<SettingProps, 'icon' | 'color'> & { children: ReactNode }) {
+}: Pick<SettingProps, 'icon' | 'color' | 'solid'> & { children: ReactNode }) {
   return (
     <View
       style={{
@@ -34,7 +37,7 @@ export function SettingRow({
         gap: 14,
       }}
     >
-      <Disc icon={icon} color={color} />
+      <Disc icon={icon} color={color} solid={solid} />
       {children}
     </View>
   )

@@ -8,5 +8,5 @@ export function accountBadge(type: AccountType): {
   children: ReactNode
 } {
   const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[type]
-  return { color, children: <Icon aria-hidden strokeWidth={1.9} /> }
+  return { color, children: <Icon /> }
 }

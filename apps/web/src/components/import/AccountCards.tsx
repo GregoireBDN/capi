@@ -94,7 +94,7 @@ function AccountCard({
         params={{ accountId: group.id }}
         className="focus-visible:ring-ring/50 rounded-card flex min-h-[70px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-3.5 outline-none focus-visible:ring-[3px]"
       >
-        <IconDisc color={color} tone="tint" size="lg">
+        <IconDisc color={color} size="lg">
           <Icon />
         </IconDisc>
         <span className="min-w-0 flex-1">

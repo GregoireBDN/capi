@@ -35,7 +35,7 @@ import {
 } from '#/bank/queries'
 import { updateBank } from '#/bank/update'
 import { haptic } from '#/lib/haptics'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { ACCOUNT_ICONS, accountDisc } from '#/lib/icons'
 import { accountsQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { takesImports } from '#/statements/queries'
@@ -200,7 +200,7 @@ function Connected({
               ...accounts.map((account) => ({
                 value: account.id,
                 label: account.name,
-                icon: ACCOUNT_ICONS[account.type].icon,
+                ...accountDisc(account.type, theme),
               })),
             ]}
             value={chosen ? (feeds[chosen.id] ?? NONE) : null}
@@ -254,7 +254,12 @@ function FeedRows({
           <Row
             key={opened.id}
             leading={
-              <Disc icon={icon} color={fed ? theme.primary : null} size={44} />
+              <Disc
+                icon={icon}
+                color={fed ? theme.primary : null}
+                solid={fed !== undefined}
+                size={44}
+              />
             }
             title={fed ? fed.name : euros ? 'Aucun' : `En ${opened.currency}`}
             subtitle={connectedLabel(opened, connection.accounts)}

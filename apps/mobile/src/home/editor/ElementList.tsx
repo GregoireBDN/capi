@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { GripVertical, Plus, RotateCcw, Settings } from 'lucide-react-native'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { accountDisc } from '#/lib/icons'
 import { accountsQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardWidgetDto } from '#/api/types.gen'
@@ -206,8 +206,7 @@ function ChosenAccounts({ ids }: { ids: string[] | null }) {
         <Disc
           key={id}
           size={18}
-          icon={ACCOUNT_ICONS[type].icon}
-          color={theme[ACCOUNT_ICONS[type].tone]}
+          {...accountDisc(type, theme)}
         />
       ))}
     </View>

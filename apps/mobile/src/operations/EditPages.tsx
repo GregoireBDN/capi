@@ -19,7 +19,7 @@ import { secondaryLabel, sheetName } from '@capi/shared/transaction-labels'
 import { typedText } from '#/lib/typed-text'
 import { WeekCard } from '#/ui/WeekCard'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
-import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
+import { categoryIcon, accountDisc } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { AmountSign } from '#/ui/AmountSign'
 import { Card } from '#/ui/Card'
@@ -190,10 +190,9 @@ function FiledRows({
       />
       {(account ?? item.accountName) && (
         <ValueRow
-          icon={account ? ACCOUNT_ICONS[account.type].icon : CircleHelp}
-          color={
-            account ? theme[ACCOUNT_ICONS[account.type].tone] : theme.muted
-          }
+          {...(account
+            ? accountDisc(account.type, theme)
+            : { icon: CircleHelp, color: theme.muted })}
           label="Compte"
           value={account?.name ?? item.accountName ?? ''}
           onPress={ownAccount ? () => onOpen('account') : undefined}
@@ -343,8 +342,7 @@ export function AccountPage({
           options={accounts.map(({ id, name, type }) => ({
             value: id,
             label: name,
-            icon: ACCOUNT_ICONS[type].icon,
-            color: theme[ACCOUNT_ICONS[type].tone],
+            ...accountDisc(type, theme),
           }))}
         />
       </Card>

@@ -37,7 +37,7 @@ export function FeedRows({
             <IconDisc
               size="lg"
               color={fed ? 'var(--primary)' : null}
-              tone={fed ? 'tint' : 'muted'}
+              tone={fed ? 'solid' : 'muted'}
             >
               <Icon />
             </IconDisc>

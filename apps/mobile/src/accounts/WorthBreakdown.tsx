@@ -89,7 +89,7 @@ function AccountShare({ row, share }: { row: Row; share: number }) {
       row={row}
       label={`${name}, ${figure}, ${Math.round(share * 100)} % du patrimoine`}
     >
-      <Disc icon={icon} color={theme[tone]} />
+      <Disc icon={icon} color={theme[tone]} solid />
       <View style={{ flex: 1, gap: 6 }}>
         <T weight={500} numberOfLines={2}>
           {name}
