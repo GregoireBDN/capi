@@ -92,6 +92,13 @@ export class RepaymentRequestsService implements OnModuleInit {
     contactId: string,
     now: Date = new Date(),
   ): Promise<RepaymentRequestStatusDto> {
+    const link = await this.linkOf(contactId)
+    if (!link) throw new ConflictException(NOTHING_TO_ASK_MESSAGE)
+    // Two taps at once: the second waits here, then reads the first's
+    // request and answers 429 (#1748). The lock is the trigger's own.
+    await this.db.execute(
+      sql`select pg_advisory_xact_lock(hashtext('repayment_requests:' || ${link.id}::text))`,
+    )
     const before = await this.status(contactId, now)
     if (before.nextAllowedAt) {
       throw new HttpException(TOO_SOON_MESSAGE, HttpStatus.TOO_MANY_REQUESTS)
@@ -99,7 +106,6 @@ export class RepaymentRequestsService implements OnModuleInit {
     if (before.claims.length === 0) {
       throw new ConflictException(NOTHING_TO_ASK_MESSAGE)
     }
-    const link = (await this.linkOf(contactId))!
     await this.db.insert(repaymentRequestsTable).values({
       linkId: link.id,
       toUserId: link.other,

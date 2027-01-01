@@ -338,12 +338,20 @@ export async function categorySlug(
   return category?.slug ?? null
 }
 
-/** 400 when `categoryId` names no category. */
+/**
+ * 400 when `categoryId` names no category; kept from being deleted until the
+ * transaction ends (#1748).
+ */
 export async function assertCategory(
   executor: Executor,
   categoryId: string,
 ): Promise<void> {
-  if ((await categorySlug(executor, categoryId)) === null) {
+  const [category] = await executor
+    .select({ id: categoriesTable.id })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.id, categoryId))
+    .for('key share')
+  if (!category) {
     throw new BadRequestException('categoryId does not match any category')
   }
 }

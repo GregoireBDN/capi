@@ -92,6 +92,41 @@ describe('AllExceptionsFilter', () => {
     ])
   })
 
+  it('answers 400 to a request cut off while it was sent (#1748)', () => {
+    const { host, reply } = createHost()
+
+    filter.catch(
+      Object.assign(new Error('aborted'), { code: 'ECONNRESET' }),
+      host,
+    )
+
+    expect(reply.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST)
+    expect(logger.error).not.toHaveBeenCalled()
+  })
+
+  it('keeps 500 when a server the API calls hangs up', () => {
+    const { host, reply } = createHost()
+
+    filter.catch(
+      Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
+      host,
+    )
+
+    expect(reply.status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR)
+  })
+
+  it('answers 409 to the request a deadlock stopped (#1748)', () => {
+    const { host, reply } = createHost()
+    const deadlock = Object.assign(new Error('deadlock detected'), {
+      code: '40P01',
+    })
+
+    filter.catch(new DrizzleQueryError('update x', ['secret'], deadlock), host)
+
+    expect(reply.status).toHaveBeenCalledWith(HttpStatus.CONFLICT)
+    expect(JSON.stringify(captureBody(reply))).not.toContain('secret')
+  })
+
   it('hides internals behind a generic 500 for unexpected faults', () => {
     const { host, reply } = createHost()
     const boom = new Error('connection string leaked secret')
