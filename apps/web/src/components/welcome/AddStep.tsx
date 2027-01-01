@@ -1,12 +1,12 @@
 import { welcomeStepBefore } from '@capi/shared/welcome'
 import type { WelcomeAccountKind, WelcomeStep } from '@capi/shared/welcome'
 import { BalanceStep } from './BalanceStep'
-import { CoinStep } from './CoinStep'
+import { CryptoStep } from './CryptoStep'
 import { AnotherStep } from './WaysStep'
 
 /**
  * One line of « Tu as » being filled in (#1910): the statement or the amount
- * of an account, the coin of a crypto one. « balance » is also the first
+ * of an account, where one's cryptos are. « balance » is also the first
  * account's, when it has no kind yet.
  */
 export function AddStep({
@@ -35,6 +35,6 @@ export function AddStep({
     )
   }
   if (step !== 'balance') return null
-  if (kind === 'crypto') return <CoinStep onDone={onDone} onBack={back} />
+  if (kind === 'crypto') return <CryptoStep onDone={onDone} onBack={back} />
   return <BalanceStep another={kind} onDone={onDone} onBack={back} />
 }

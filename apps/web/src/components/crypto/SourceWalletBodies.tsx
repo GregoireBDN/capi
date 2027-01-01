@@ -1,7 +1,7 @@
 import { ChoiceTiles, Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { KeyRoundIcon, WalletIcon } from 'lucide-react'
-import { SummaryCards } from './AddCryptoParts'
-import { NAME_MAX, SOURCE_COLORS } from './add-crypto-steps'
+import { SummaryCards } from './SummaryCards'
+import { NAME_MAX, SOURCE_COLORS } from './source-steps'
 import {
   CRYPTO_PROVIDERS,
   NewWalletKeys,

@@ -1,8 +1,6 @@
 import { SheetBar, SheetBarAction, SheetSteps } from '@capi/ui'
 import { ChevronRightIcon, CompassIcon, ListChecksIcon } from 'lucide-react'
 import type { FormEvent, ReactNode, RefObject } from 'react'
-import { routeSteps } from './add-crypto-steps'
-import type { Screen } from './add-crypto-steps'
 import { StepFrame, StepFrameBody } from '#/components/sheets'
 
 /** The step's button: a word, or the bar's › once a choice is made. */
@@ -19,35 +17,22 @@ export interface FlowStep {
   disabled?: boolean
 }
 
-/** Where the flow is, for the steps of the bar. */
-interface StepPlace {
-  step: number
-  /** The route's screen to name the 2nd and 3rd steps after. */
-  routeScreen: Screen
-  /** The 2nd step can be reached (a source is chosen). */
-  sourceChosen: boolean
-  /** The 3rd step's screen when its choice is already made. */
-  entryScreen: Screen | null
-  onSelect: (step: number) => void
-  onBack?: () => void
-}
-
-/** The first step of both flows: where the cryptos come from. */
+/** The first step: where the cryptos come from. */
 export const ORIGIN_STEP: FlowStep = {
   label: 'Origine',
   icon: <CompassIcon aria-hidden />,
 }
 
-/** The last step of both flows: the summary. */
+/** The last step: the summary. */
 export const CHECK_STEP: FlowStep = {
   label: 'Vérifier',
   icon: <ListChecksIcon aria-hidden />,
 }
 
 /**
- * A crypto flow's sheet on a phone, its dialog beside the page: the bar
- * (name, steps, back and the step's button), then the step's question and
- * body. « Ajouter des cryptos » and « Changer de source » (#1282) share it.
+ * « Changer de source » (#1282), a sheet on a phone and a dialog beside the
+ * page: the bar (name, steps, back and the step's button), then the step's
+ * question and body.
  */
 export function CryptoStepsFrame({
   open,
@@ -135,32 +120,5 @@ export function CryptoStepsFrame({
         </StepFrameBody>
       </form>
     </StepFrame>
-  )
-}
-
-/** « Ajouter des cryptos »: its four steps, named after the source chosen. */
-export function AddCryptoFrame({
-  place,
-  ...frame
-}: Omit<
-  Parameters<typeof CryptoStepsFrame>[0],
-  'name' | 'steps' | 'step' | 'onSelect' | 'onBack'
-> & { place: StepPlace }) {
-  const { step } = place
-  const [second, third] = routeSteps(place.routeScreen)
-  return (
-    <CryptoStepsFrame
-      {...frame}
-      name="Ajouter des cryptos"
-      step={step}
-      onSelect={place.onSelect}
-      onBack={place.onBack}
-      steps={[
-        ORIGIN_STEP,
-        { ...second, disabled: step < 2 && !place.sourceChosen },
-        { ...third, disabled: step < 3 && place.entryScreen === null },
-        { ...CHECK_STEP, disabled: step < 4 },
-      ]}
-    />
   )
 }

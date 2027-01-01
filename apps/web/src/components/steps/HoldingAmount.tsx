@@ -30,7 +30,8 @@ export function HoldingAmount({
   busy = false,
   failure,
 }: {
-  title?: string
+  /** Null in a panel, which names itself. */
+  title?: string | null
   /** What is counted, in a disc of 76px. */
   badge: ReactNode
   name: string
@@ -63,7 +64,7 @@ export function HoldingAmount({
         if (!disabled && !busy) onAdd()
       }}
     >
-      <StepTitle title={title} />
+      {title && <StepTitle title={title} />}
       <div className="card-surface rounded-card relative mt-[38px] px-5 pt-[52px] pb-4">
         <div className="bg-card absolute -top-[43px] left-1/2 grid size-[86px] -translate-x-1/2 place-items-center rounded-full">
           {badge}

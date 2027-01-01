@@ -10,10 +10,11 @@ import { toast } from '#/lib/toast'
 import type { AccountDto, ChangeCryptoSourceDto } from '#/api/types.gen'
 import { afterAccountsChanged, updateAccount } from '#/components/account-core'
 import { ApiRequestError } from '#/lib/queries'
-import { NEXT_LABEL, routeSteps, SOURCES } from './add-crypto-steps'
-import { CHECK_STEP, CryptoStepsFrame, ORIGIN_STEP } from './AddCryptoFrame'
-import type { FlowStep, StepAction } from './AddCryptoFrame'
-import { WalletKeysBody, WalletProviderBody } from './AddCryptoWallet'
+import { NEXT_LABEL, routeSteps, SOURCES } from './source-steps'
+import type { Source } from './source-steps'
+import { CHECK_STEP, CryptoStepsFrame, ORIGIN_STEP } from './CryptoStepsFrame'
+import type { FlowStep, StepAction } from './CryptoStepsFrame'
+import { WalletKeysBody, WalletProviderBody } from './SourceWalletBodies'
 import {
   ExchangeBody,
   HeldNotice,
@@ -42,13 +43,10 @@ import { walletKeyErrorMessage } from './sources'
 
 export { guessCryptoSource }
 
-type Kind = 'wallet' | 'exchange'
+type Kind = Source
 type Screen = 'source' | 'exchange' | 'wallet' | 'keys' | 'summary'
 
 const TITLE = 'Relier à quoi ?'
-
-/** The same two answers as « Ajouter des cryptos », without the manual one. */
-const KINDS = SOURCES.filter((source) => source.value !== 'manual')
 
 /** The screens of each route, in order: the bar's steps follow them. */
 const ROUTES: Record<Kind, readonly Screen[]> = {
@@ -66,9 +64,7 @@ function changeErrorMessage(error: unknown): string {
 
 /** The bar's steps of a route, the ones after the current locked. */
 function stepsOf(kind: Kind | '', step: number): FlowStep[] {
-  const [second, third] = routeSteps(
-    kind === '' ? 'source' : `${kind}-provider`,
-  )
+  const [second, third] = routeSteps(kind || null)
   const middle = kind === 'exchange' ? [second] : [second, third]
   return [ORIGIN_STEP, ...middle, CHECK_STEP].map((item, index) => ({
     ...item,
@@ -218,9 +214,9 @@ export function ChangeCryptoSourceSheet({
           aria-label={title}
           layout="cards"
           advance
-          options={KINDS}
+          options={SOURCES}
           value={kind || null}
-          onValueChange={(next) => choose(next as Kind)}
+          onValueChange={(next) => choose(next)}
         />
       )
       if (!held) {

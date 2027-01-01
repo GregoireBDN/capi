@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   accountsControllerChangeCryptoSource,
+  assetPriceControllerPrice,
   accountHoldingsControllerCreate,
   accountHoldingsControllerList,
   accountHoldingsControllerRemove,
@@ -46,6 +47,7 @@ export const cryptoKeys = {
   all: ['crypto'] as const,
   holdings: (accountId: string) => ['crypto', 'holdings', accountId] as const,
   assets: (query: string) => ['crypto', 'assets', query] as const,
+  price: (assetId: string) => ['crypto', 'price', assetId] as const,
   portfolio: ['crypto', 'portfolio'] as const,
   settings: ['crypto', 'settings'] as const,
   walletKeys: (accountId: string) =>
@@ -176,6 +178,18 @@ export function assetSearchQuery(query: string) {
       ),
     enabled: query.length >= 2,
     staleTime: 5 * MINUTE_MS,
+  })
+}
+
+/** What one coin is worth, before any is held (#1954). */
+export function assetPriceQuery(assetId: string) {
+  return queryOptions({
+    queryKey: cryptoKeys.price(assetId),
+    queryFn: () =>
+      unwrap(
+        assetPriceControllerPrice({ path: { assetId }, throwOnError: false }),
+      ),
+    staleTime: MINUTE_MS,
   })
 }
 

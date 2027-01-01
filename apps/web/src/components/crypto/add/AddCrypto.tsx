@@ -1,0 +1,125 @@
+import { accountsOfPlace, placesAdded } from '@capi/shared/crypto-add'
+import { useEffect, useRef, useState } from 'react'
+import type { Asset } from '../AssetPicker'
+import { exchangeImportErrorMessage, withChoice } from '../exchange-import'
+import { EndStep } from './EndStep'
+import { PlaceScreens } from './PlaceScreens'
+import { PlacesStep } from './PlacesStep'
+import { ReadStep } from './ReadStep'
+import { TypedScreens } from './TypedScreens'
+import { useAddCrypto } from './use-add-crypto'
+import type { AddCryptoFlow } from './use-add-crypto'
+import { WhichStep } from './WaysStep'
+
+const FILE_TYPES =
+  '.csv,.zip,text/csv,text/comma-separated-values,application/vnd.ms-excel'
+
+interface AddCryptoProps {
+  /** « Terminé », or « Continuer » in the first steps. */
+  doneLabel?: string
+  /** The way out of the tiles, when a panel's ✕ is not it. */
+  onBack?: () => void
+  onDone: () => void
+}
+
+/**
+ * « Ajouter des cryptos » (#1954, the owner's « Les logos d'abord »,
+ * 2027-01-01): where they are, by logo; then a platform's file step by
+ * step, a wallet's public address, or coins typed one after the other, as
+ * many places as one has. The same in the first steps and in the panel of
+ * the Crypto page (`AddCryptoSheet`).
+ */
+export function AddCrypto(props: AddCryptoProps) {
+  const flow = useAddCrypto()
+  const file = useRef<HTMLInputElement>(null)
+  const leave = useRef(flow.leave)
+  useEffect(() => {
+    leave.current = flow.leave
+  })
+  // Closed in the middle: a file read and not added is dropped.
+  useEffect(() => () => leave.current(), [])
+  return (
+    <>
+      <Screen flow={flow} onFile={() => file.current?.click()} {...props} />
+      <input
+        ref={file}
+        type="file"
+        accept={FILE_TYPES}
+        aria-label="Relevé à déposer"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => {
+          const picked = event.target.files?.[0]
+          // Emptied, so the same file can be picked again.
+          event.target.value = ''
+          if (picked) flow.sendFile(picked)
+        }}
+      />
+    </>
+  )
+}
+
+function Screen({
+  flow,
+  onFile,
+  doneLabel = 'Terminé',
+  onBack,
+  onDone,
+}: AddCryptoProps & { flow: AddCryptoFlow; onFile: () => void }) {
+  const { screen, place, accounts, go, back } = flow
+  switch (screen.at) {
+    case 'where':
+      return (
+        <PlacesStep
+          added={placesAdded(accounts)}
+          onPick={(picked) => go({ do: 'pick', place: picked, accounts })}
+          onBack={onBack}
+        />
+      )
+    case 'which':
+      return (
+        <WhichStep
+          place={place}
+          accounts={accountsOfPlace(place, accounts)}
+          onPick={(id) => go({ do: 'account', id })}
+          onBack={back}
+        />
+      )
+    case 'read':
+      return <FileRead flow={flow} />
+    case 'list':
+    case 'amount':
+      return <TypedScreens flow={flow} />
+    case 'end':
+      return (
+        <EndStep
+          doneLabel={doneLabel}
+          onElsewhere={() => go({ do: 'elsewhere' })}
+          onDone={onDone}
+        />
+      )
+    default:
+      return place && <PlaceScreens flow={flow} place={place} onFile={onFile} />
+  }
+}
+
+/** « Capi a lu », with the coins chosen for the names nobody knows. */
+function FileRead({ flow }: { flow: AddCryptoFlow }) {
+  const [choices, setChoices] = useState<Record<string, Asset>>({})
+  const { detail, commit, place, back } = flow
+  if (!detail) return null
+  return (
+    <ReadStep
+      place={place}
+      detail={detail}
+      choices={choices}
+      onChoose={(ticker, asset) =>
+        setChoices((before) => withChoice(before, ticker, asset))
+      }
+      busy={commit.isPending}
+      failure={commit.error && exchangeImportErrorMessage(commit.error)}
+      onDone={() => commit.mutate(choices)}
+      onBack={back}
+    />
+  )
+}
