@@ -1,6 +1,7 @@
-import { formatListDay } from '@capi/shared/calendar'
+import { currentDay, formatListDay } from '@capi/shared/calendar'
 import { foreignAmount, isMoneyIn } from '@capi/shared/captures'
 import { formatCents } from '@capi/shared/money'
+import { formatShortDay } from '@capi/shared/period'
 import { itemNow } from '@capi/shared/todo-run'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
@@ -9,6 +10,7 @@ import { captureInboxQuery, fileCapture } from '#/capture/queries'
 import { haptic } from '#/lib/haptics'
 import { TaskCard, TaskKey, TaskKeys, TaskWaiting } from '../TaskCard'
 import { useTaskPlace } from '../task-place'
+import { useDeclined } from '../use-declined'
 import { useRun } from '../use-run'
 import { CategoryTiles } from './CategoryTiles'
 import { LinkTask } from './LinkTask'
@@ -19,9 +21,47 @@ export function CaptureTask() {
   const inbox = useQuery(captureInboxQuery)
   const lines = inbox.data ?? []
   const line = itemNow(run, lines)
+  if (line?.doubt)
+    return <DeclinedCard key={line.id} line={line} lines={lines} />
   if (line) return <CaptureCard key={line.id} line={line} lines={lines} />
   if (inbox.isFetching) return <TaskWaiting />
   return <LinkTask label="Ouvrir" to="/to-confirm" />
+}
+
+/** One maybe declined (#1865): kept or deleted, before it is filed. */
+function DeclinedCard({
+  line,
+  lines,
+}: {
+  line: CaptureInboxLineDto
+  lines: readonly CaptureInboxLineDto[]
+}) {
+  const { busy, keep, remove } = useDeclined()
+  return (
+    <TaskCard
+      name={line.merchant}
+      sub={`Peut-être refusé · ${formatShortDay(line.day, currentDay().slice(0, 4))}`}
+      figure={foreignAmount(line) ?? formatCents(Math.abs(line.amountCents))}
+      count={lines.length}
+      items={lines}
+    >
+      <TaskKeys>
+        <TaskKey
+          label="Garder"
+          busy={busy === 'keep'}
+          disabled={busy !== null}
+          onPress={() => keep(line)}
+        />
+        <TaskKey
+          label="Supprimer"
+          soft
+          busy={busy === 'delete'}
+          disabled={busy !== null}
+          onPress={() => remove(line)}
+        />
+      </TaskKeys>
+    </TaskCard>
+  )
 }
 
 function CaptureCard({

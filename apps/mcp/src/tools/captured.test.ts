@@ -34,6 +34,7 @@ function captured(
     source: 'apple_pay',
     capturedAmount: null,
     capturedCurrency: null,
+    doubt: null,
     categoryId: null,
     accountId: checking.id,
     newCard: false,

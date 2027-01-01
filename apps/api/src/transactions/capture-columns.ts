@@ -29,6 +29,20 @@ export type CaptureSource = (typeof CAPTURE_SOURCES)[number]
 export const captureSourceEnum = pgEnum('capture_source', CAPTURE_SOURCES)
 
 /**
+ * Why a captured payment was maybe declined (#1865), Apple Pay telling the
+ * phone of a payment the card refused too: paid again at once, or absent
+ * from a statement that covers its day. `kept` is the owner's answer: the
+ * question never comes back.
+ */
+export const DECLINED_DOUBTS = ['paid_again', 'not_at_bank', 'kept'] as const
+export type DeclinedDoubt = (typeof DECLINED_DOUBTS)[number]
+/** The doubts that wait for an answer. */
+export const PENDING_DOUBTS = ['paid_again', 'not_at_bank'] as const
+export type PendingDoubt = (typeof PENDING_DOUBTS)[number]
+
+export const declinedDoubtEnum = pgEnum('declined_doubt', DECLINED_DOUBTS)
+
+/**
  * Columns of a payment captured on the phone (#1017, « À confirmer »): a
  * manual row the statement import absorbs like any other (`imports/reconcile/`).
  */
@@ -53,6 +67,8 @@ export function captureColumns() {
      */
     capturedAmount: numeric('captured_amount', { precision: 14, scale: 3 }),
     capturedCurrency: varchar('captured_currency', { length: 3 }),
+    /** Maybe declined (#1865), or kept by the owner; null without a doubt. */
+    declinedDoubt: declinedDoubtEnum('declined_doubt'),
   }
 }
 
@@ -65,6 +81,7 @@ interface CaptureRuleColumns {
   captureKey: PgColumn
   capturedAmount: PgColumn
   capturedCurrency: PgColumn
+  declinedDoubt: PgColumn
   bookingDate: PgColumn
 }
 
@@ -75,6 +92,10 @@ export function captureRules(t: CaptureRuleColumns) {
     index('transactions_to_confirm_idx')
       .on(t.bookingDate)
       .where(sql`${t.toConfirm}`),
+    // « À confirmer » also asks about these, filed or not.
+    index('transactions_declined_doubt_idx')
+      .on(t.bookingDate)
+      .where(sql`${t.declinedDoubt} in ('paid_again', 'not_at_bank')`),
     // A Shortcut that sends twice creates one line.
     unique('transactions_capture_key_unique').on(t.userId, t.captureKey),
     // Captured lines are entered by hand, never imported.
@@ -86,6 +107,11 @@ export function captureRules(t: CaptureRuleColumns) {
     check(
       'transactions_to_confirm_only_captured',
       sql`not ${t.toConfirm} or ${t.captureSource} is not null`,
+    ),
+    // Only a captured payment may have been declined.
+    check(
+      'transactions_declined_doubt_only_captured',
+      sql`${t.declinedDoubt} is null or ${t.captureSource} is not null`,
     ),
     // A key is a line entered by hand's, made of safe characters.
     check(

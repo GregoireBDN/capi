@@ -195,13 +195,12 @@ export function MissingRow({
   year: string
 }) {
   const theme = useTheme()
-  const day = formatShortDay(expense.bookingDate, year)
   return (
     <Row
       card
       leading={<Disc icon={CircleHelp} color={theme.amber} />}
       title={expense.rawLabel}
-      subtitle={expense.captured ? `${day} · Refusé ?` : day}
+      subtitle={formatShortDay(expense.bookingDate, year)}
       amount={<Noted match={expense} />}
     />
   )

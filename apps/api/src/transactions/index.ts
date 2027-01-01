@@ -21,6 +21,7 @@ export {
   merchantTotals,
   recentMerchants,
 } from './merchant-totals'
+export { inCaptureInbox } from './capture-inbox'
 export { checkDate, defaultAccount } from './manual-checks'
 export { sentEntry, type SentLater } from './sent-later'
 export { labelColumns, withShownLabel } from './shown-label'

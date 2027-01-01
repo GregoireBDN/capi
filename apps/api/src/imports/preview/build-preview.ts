@@ -12,6 +12,7 @@ import { seriesMerchantKey } from '#/common/labels/series-key'
 import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import {
   type MatchReason,
+  maybeDeclined,
   missingExpected,
   presentExpected,
   reconcileManualExpenses,
@@ -136,7 +137,7 @@ export function buildPreview(input: BuildPreviewInput): {
       unmatchedManual:
         periodStart && periodEnd
           ? unmatchedInPeriod(manual, matchedIds, periodStart, periodEnd).map(
-              (m) => summarizeManual(m),
+              summarizeUnmatched,
             )
           : [],
       missingExpected:
@@ -214,6 +215,12 @@ export function periodOf(rows: Pick<ParsedRow, 'bookingDate'>[]): ImportPeriod {
   }
   return { periodStart, periodEnd }
 }
+
+/** One the file lacks, and whether its card maybe refused it (#1865). */
+const summarizeUnmatched = (m: StoredManualExpense) => ({
+  ...summarizeManual(m),
+  maybeDeclined: maybeDeclined(m),
+})
 
 function summarizeManual(
   m: StoredManualExpense,

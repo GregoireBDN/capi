@@ -18,6 +18,7 @@ import { Disc } from '#/ui/Disc'
 import { Legend } from '#/ui/Legend'
 import { Meter, MeterBackdrop } from '#/ui/Meter'
 import { PalePill } from '#/ui/PalePill'
+import { AnswerKeys, PILE_LINE, PileCard, PileWords } from '#/ui/Pile'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { moved, SortList } from '#/ui/SortList'
@@ -161,6 +162,26 @@ export function Sorting() {
             </View>
           )}
         </SortList>
+      </Shown>
+      <Shown title="Une question à la fois">
+        <PileCard count={3}>
+          <View style={PILE_LINE}>
+            <Disc icon={ShoppingCart} color={theme.primary} size={40} />
+            <PileWords
+              name="Librairie"
+              words="Peut-être refusé le 8"
+              cents={-1_850}
+            />
+          </View>
+          <AnswerKeys
+            name="Librairie"
+            answers={[
+              { value: 'keep', label: 'Garder' },
+              { value: 'delete', label: 'Supprimer' },
+            ]}
+            onAnswer={nothing}
+          />
+        </PileCard>
       </Shown>
       <Shown title="Titre de section">
         <SectionTitle note="3 comptes" onOpen={nothing}>

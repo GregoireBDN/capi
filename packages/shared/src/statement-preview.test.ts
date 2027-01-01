@@ -9,7 +9,9 @@ import {
   chargeAmount,
   duplicateWords,
   mainCategories,
+  maybeDeclinedWords,
   missingChargeWords,
+  notInStatement,
   statementBalances,
   statementColumns,
   statementDecisions,
@@ -143,6 +145,34 @@ describe('the pile of questions', () => {
     const back = answerDecision(answerDecision(answered, duplicate), charge)
     expect(buildCommitPayload([same], back)).toEqual(
       buildCommitPayload([same], EMPTY_CHOICES),
+    )
+  })
+
+  it('asks about the payments maybe declined, and sends the answer (#1865)', () => {
+    const preview = {
+      rows: [same],
+      missingExpected: [],
+      unmatchedManual: [
+        { id: 'typed' },
+        { id: 'refused', maybeDeclined: true },
+        { id: 'kept', maybeDeclined: false },
+      ],
+    }
+    const [declined, other] = statementDecisions(preview)
+    expect([declined.key, other.key]).toEqual(['refused', 'line-2'])
+    expect(notInStatement(preview).map(({ id }) => id)).toEqual([
+      'typed',
+      'kept',
+    ])
+    const answered = answerDecision(EMPTY_CHOICES, declined, 'delete')
+    expect(buildCommitPayload([], answered).declinedDecisions).toEqual([
+      { transactionId: 'refused', action: 'delete' },
+    ])
+    expect(
+      buildCommitPayload([], answerDecision(answered, declined)),
+    ).not.toHaveProperty('declinedDecisions')
+    expect(maybeDeclinedWords('2026-10-04', '2026-10-31')).toBe(
+      'Peut-être refusé le 4',
     )
   })
 

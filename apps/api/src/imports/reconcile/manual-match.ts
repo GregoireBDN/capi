@@ -73,6 +73,11 @@ export interface CaptureLink {
   merchantKey: string | null
   /** Captured in another currency (the row holds 0 €): its sign. */
   foreignSign?: -1 | 1 | null
+  /**
+   * Maybe declined (#1865): of two as likely, the bank's row is the other
+   * one, paid again.
+   */
+  doubted?: boolean
 }
 
 export interface MatchableRow {
@@ -172,6 +177,7 @@ export function reconcileManualExpenses(
       a.amountDiff - b.amountDiff ||
       Number(a.early) - Number(b.early) ||
       b.similarity - a.similarity ||
+      Number(isDoubted(manual[a.j])) - Number(isDoubted(manual[b.j])) ||
       a.i - b.i ||
       compareManual(manual[a.j], manual[b.j]),
   )
@@ -183,6 +189,8 @@ export function reconcileManualExpenses(
   }
   return result
 }
+
+const isDoubted = (m: ManualExpense) => m.capture?.doubted ?? false
 
 /**
  * The expected charges (their ids) a row of the statement may be, whatever
@@ -290,6 +298,25 @@ export function missingExpected<T extends ManualExpense>(
       m.expected.on >= periodStart &&
       m.expected.on <= last,
   )
+}
+
+/** What tells whether a payment the file lacks was maybe declined. */
+interface MaybeDeclined {
+  amountCents: number
+  captured: { foreignAmount: string | null; doubt: string | null } | null
+}
+
+/**
+ * A payment captured on the phone and absent from a statement that covers it
+ * was maybe declined (#1865): money out only, and never again once the owner
+ * kept it.
+ */
+export function maybeDeclined({
+  amountCents,
+  captured,
+}: MaybeDeclined): boolean {
+  if (!captured || captured.doubt === 'kept') return false
+  return amountCents < 0 || (captured.foreignAmount?.startsWith('-') ?? false)
 }
 
 /** Days around a file's period where its manual expenses are looked up. */

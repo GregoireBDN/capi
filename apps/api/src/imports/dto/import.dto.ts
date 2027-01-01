@@ -310,7 +310,7 @@ export class ImportPreviewDto {
   @ApiProperty({
     type: [ManualExpenseMatchDto],
     description:
-      'Expenses noted by hand in the file’s period that no row replaces: kept and flagged for review on commit.',
+      'Expenses noted by hand in the file’s period that no row replaces: kept on commit, the captured ones maybe declined (`maybeDeclined`, #1865) asked about, the others flagged for review.',
   })
   unmatchedManual!: ManualExpenseMatchDto[]
 

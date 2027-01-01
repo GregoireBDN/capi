@@ -43,6 +43,8 @@ export interface ManualExpenseSummary {
   reason?: MatchReason
   /** Captured on the phone (#1017); absent before #1019. */
   captured?: boolean
+  /** Maybe declined (#1865), `unmatchedManual` only; absent before it. */
+  maybeDeclined?: boolean
   /** Captured in another currency: the amount as typed (`-18.990`). */
   foreign?: { amount: string; currency: string } | null
 }

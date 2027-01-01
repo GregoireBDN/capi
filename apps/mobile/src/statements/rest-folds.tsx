@@ -1,4 +1,5 @@
 import { previewSections } from '@capi/shared/import-preview'
+import { notInStatement } from '@capi/shared/statement-preview'
 import { groupByDay } from '@capi/shared/transaction-changes'
 import {
   CalendarCheck,
@@ -139,7 +140,7 @@ function leftFolds({ detail, line, theme }: Folded): Fold[] {
   const rows = preview?.rows ?? []
   const { duplicates } = previewSections(rows)
   const typed = rows.filter((row) => row.fixedFrom !== null)
-  const unmatched = preview?.unmatchedManual ?? []
+  const unmatched = preview ? notInStatement(preview) : []
   return [
     {
       key: 'unmatched',
