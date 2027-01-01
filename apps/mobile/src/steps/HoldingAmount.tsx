@@ -7,7 +7,7 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { Key, Title } from './parts'
-import { Foot, KeyPair, Rise } from './Stage'
+import { Foot, KeyPair, Rise } from './layout'
 
 /** The disc of what is counted, and the white ring around it. */
 export const HOLDING_BADGE = 76
