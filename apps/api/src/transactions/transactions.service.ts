@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import type { CategoryIcon } from '#/categories/category-icons'
 import { DatabaseService } from '#/database/database.service'
 import {
   accountsTable,
@@ -21,15 +20,12 @@ import {
   TRANSACTIONS_PAGE_LIMIT_DEFAULT,
   type TransactionDto,
   type TransactionFiltersQueryDto,
-  type TransactionRepaymentDto,
-  type TransactionShareDto,
   type TransactionListDto,
   type TransactionSort,
   type SplitPartDto,
   type TransactionSplitDto,
   type TransactionSummaryDto,
   type UpdateTransactionDto,
-  type TransactionRecurringItemDto,
 } from './dto/transaction.dto'
 import {
   assertCarries,
@@ -41,6 +37,7 @@ import { resolveChanges, type TransactionSet } from './transaction-changes'
 import { TransactionExtensions } from './transaction-extensions'
 import { followedItems } from './followed-items'
 import { filters } from './transaction-filters'
+import { toDto, type TransactionRow } from './transaction-row'
 import { selectTransactions } from './transaction-select'
 
 export { monthBounds } from './transaction-filters'
@@ -49,54 +46,6 @@ type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /** The database or an open transaction. */
 type Executor = Db | Tx
-
-type TransactionRow = Omit<
-  TransactionDto,
-  'category' | 'splits' | 'shares' | 'repayments' | 'recurringItem'
-> & {
-  categoryKey: string | null
-  categorySlug: string | null
-  categoryName: string | null
-  categoryColor: string | null
-  categoryIcon: CategoryIcon | null
-  categoryKind: TransactionDto['kind'] | null
-}
-
-function toDto(
-  row: TransactionRow,
-  splits: TransactionSplitDto[] = [],
-  shares: TransactionShareDto[] = [],
-  repayments: TransactionRepaymentDto[] = [],
-  recurringItem: TransactionRecurringItemDto | null = null,
-): TransactionDto {
-  const {
-    categoryKey,
-    categorySlug,
-    categoryName,
-    categoryColor,
-    categoryIcon,
-    categoryKind,
-    ...transaction
-  } = row
-  return {
-    ...transaction,
-    category:
-      categoryKey === null
-        ? null
-        : {
-            id: categoryKey,
-            slug: categorySlug!,
-            name: categoryName!,
-            color: categoryColor,
-            icon: categoryIcon,
-            kind: categoryKind!,
-          },
-    splits,
-    shares,
-    repayments,
-    recurringItem,
-  }
-}
 
 /** ORDER BY of each sort; ties end on id so pages never overlap. */
 function orderBy(sort: TransactionSort): SQL[] {
@@ -432,13 +381,12 @@ export class TransactionsService {
     )
     const followed = await followedItems(executor, rows)
     return rows.map((row) =>
-      toDto(
-        row,
-        byTransaction.get(row.id),
-        owed.shares.get(row.id),
-        owed.repayments.get(row.id),
-        followed.get(row.id) ?? null,
-      ),
+      toDto(row, {
+        splits: byTransaction.get(row.id),
+        shares: owed.shares.get(row.id),
+        repayments: owed.repayments.get(row.id),
+        recurringItem: followed.get(row.id),
+      }),
     )
   }
 

@@ -29,10 +29,7 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Suivant' }).click()
   await page.getByRole('button', { name: 'D’accord' }).click()
   await page.getByRole('button', { name: 'C’est compris' }).click()
-  await page.getByRole('button', { name: 'Avec un mot de passe' }).click()
-  await page
-    .getByPlaceholder('12 caractères ou plus')
-    .fill('synthetic-e2e-password')
+  await page.getByPlaceholder('Mot de passe').fill('synthetic-e2e-password')
   await page.getByRole('button', { name: /Créer mon compte$/ }).click()
 
   // 1. The ways in; no bank can be connected here: greyed, « Bientôt ».

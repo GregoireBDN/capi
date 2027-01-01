@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addedWords,
   committedDetails,
   continuityLines,
   countsText,
   EMPTY_CHOICES,
-  forReviewWords,
   pdfTitle,
   previewLabel,
   previewSections,
@@ -110,11 +110,13 @@ describe('the preview', () => {
 
   it('says how the import ended', () => {
     expect(committedDetails(counts)).toBe(
-      '1 doublon ignoré · 1 opération écartée · 2 lignes illisibles',
+      '1 y était déjà · 1 écartée · 2 lignes illisibles',
     )
-    expect(forReviewWords(1)).toBe(
-      '1 opération sans catégorie attend votre revue.',
-    )
+    expect([0, 1, 2].map(addedWords)).toEqual([
+      'opération ajoutée',
+      'opération ajoutée',
+      'opérations ajoutées',
+    ])
     expect(pdfTitle('Releve mars.pdf')).toBe('Releve mars')
     expect(pdfTitle('.pdf', 'Document')).toBe('Document')
   })

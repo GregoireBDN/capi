@@ -135,6 +135,8 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'PATCH /api/recurring/:id': 'write',
   'PATCH /api/transactions/:id': 'write',
   'PATCH /api/transactions/manual/:id': 'write',
+  // merge_expected (MCP): an expected charge merged into its bank row.
+  'POST /api/transactions/:id/merge': 'write',
   // #104: sync_crypto_holdings (MCP) adds and replaces hand-entered holdings;
   // only manual lines of manual-source accounts (403 otherwise); DELETE stays
   // session-only.

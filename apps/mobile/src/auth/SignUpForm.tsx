@@ -4,16 +4,15 @@ import {
   newPasswordProblem,
   PASSWORD_MIN_LENGTH,
 } from '@capi/shared/password'
-import { KeyRound, Lock, Mail, UserRound } from 'lucide-react-native'
+import { KeyRound, Mail } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { useTheme } from '#/lib/theme'
 import { invitationSignUpControllerAccept } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
+import { TextInput } from '#/ui/covered'
+import { face, LARGEST_TEXT } from '#/ui/T'
 import { ApiError } from '#/lib/session-fetch'
-import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { Disc } from '#/ui/Disc'
-import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { Failure } from './AuthFrame'
 import { useAttempt } from './use-attempt'
@@ -22,10 +21,11 @@ import { useAttempt } from './use-attempt'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * The invited friend's account (#546): who invites, a name, the email and a
- * password. The email is locked when the invitation was sent to it; from a
- * link the owner shared (#1693), the friend types their own. The API signs
- * in at once.
+ * The invited friend's account (#546), the owner's « Juste le mot de passe »
+ * (2027-01-01, #1893), as on the web: one field to fill. The email is only
+ * shown when the invitation was sent to it; from a link the owner shared
+ * (#1693), the friend types their own. The name is the invitation's. The API
+ * signs in at once.
  */
 export function SignUpForm({
   code,
@@ -36,7 +36,7 @@ export function SignUpForm({
   invitation: InvitationPreviewDto
   onSignedUp: () => Promise<void>
 }) {
-  const [name, setName] = useState(invitation.name)
+  const theme = useTheme()
   const ownEmail = invitation.email === null
   const [email, setEmail] = useState(invitation.email ?? '')
   const [emailRefused, setEmailRefused] = useState<string | null>(null)
@@ -55,7 +55,7 @@ export function SignUpForm({
         await invitationSignUpControllerAccept<true>({
           body: {
             code,
-            name: name.trim(),
+            name: invitation.name,
             email: ownEmail ? email.trim() : undefined,
             password,
           },
@@ -75,31 +75,38 @@ export function SignUpForm({
   }
   return (
     <>
-      <InvitedBy name={invitation.invitedBy} />
-      <TextField
-        icon={UserRound}
-        label="Nom"
-        value={name}
-        onChange={setName}
-        autoComplete="name"
-        textContentType="name"
-        maxLength={255}
-      />
-      <TextField
-        icon={ownEmail ? Mail : Lock}
-        label="Email"
-        value={email}
-        onChange={(typed) => {
-          setEmail(typed)
-          setEmailRefused(null)
-        }}
-        locked={!ownEmail}
-        error={emailRefused}
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-        textContentType="username"
-      />
+      {ownEmail ? (
+        <TextField
+          icon={Mail}
+          label="Email"
+          value={email}
+          onChange={(typed) => {
+            setEmail(typed)
+            setEmailRefused(null)
+          }}
+          error={emailRefused}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="username"
+        />
+      ) : (
+        // A field nobody types in, so the iPhone knows whose password it keeps.
+        <TextInput
+          accessibilityLabel="Email"
+          value={email}
+          editable={false}
+          textContentType="username"
+          autoComplete="email"
+          maxFontSizeMultiplier={LARGEST_TEXT}
+          style={{
+            textAlign: 'center',
+            fontSize: 16,
+            fontFamily: face(400),
+            color: theme.muted,
+          }}
+        />
+      )}
       <TextField
         icon={KeyRound}
         label="Mot de passe"
@@ -119,36 +126,9 @@ export function SignUpForm({
       <Button
         label="Créer mon compte"
         busy={busy}
-        disabled={!name.trim() || !email.trim() || !password}
+        disabled={!email.trim() || !password}
         onPress={create}
       />
     </>
-  )
-}
-
-function InvitedBy({ name }: { name: string | null }) {
-  const theme = useTheme()
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        padding: 12,
-        borderRadius: 18,
-        backgroundColor: theme.band,
-      }}
-    >
-      <Disc solid monogram={name ?? 'Capi'} color={theme.primary} />
-      <T style={{ flex: 1 }}>
-        {name ? (
-          <>
-            <T weight={600}>{name}</T> t’invite sur Capi
-          </>
-        ) : (
-          'Tu es invité sur Capi'
-        )}
-      </T>
-    </View>
   )
 }

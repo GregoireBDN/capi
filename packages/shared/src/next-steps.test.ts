@@ -6,10 +6,12 @@ import {
   currentStep,
   dropStep,
   foundWords,
+  replaceStep,
   shownStep,
   stepAfter,
   severalAccounts,
   stepLine,
+  stepName,
   stepOfImport,
   stepsLeft,
   stepTitle,
@@ -141,6 +143,31 @@ describe('the steps of « La suite » (#1648)', () => {
     expect(dropStep(left!, left!.steps[0].key)).toBeNull()
   })
 
+  it('a file looked at again gives its place to what it holds (#1888)', () => {
+    const failed: NextItem = {
+      kind: 'error',
+      file: pdf('deux-comptes.pdf'),
+      message: 'Pas de connexion',
+      again: true,
+    }
+    const list = start(payslip, failed, statement('2026-08'))
+    const chosen = { ...list, chosen: list.steps[1].key }
+    const read = replaceStep(chosen, chosen.steps[1].key, [
+      statement('2026-10'),
+      statement('2026-09'),
+    ])
+    expect(titles(read)).toEqual([
+      'Fiche de paie',
+      'Relevé d’octobre',
+      'Relevé de septembre',
+      'Relevé d’août',
+    ])
+    expect(now(read)).toBe('Relevé d’octobre')
+    expect(new Set(read.steps.map(({ key }) => key)).size).toBe(4)
+    // Given up meanwhile: nothing comes back.
+    expect(titles(replaceStep(list, 99, [payslip]))).toEqual(titles(list))
+  })
+
   it('names the account once there are several, asks for it when unknown', () => {
     const list = start(
       statement('2026-10'),
@@ -152,6 +179,11 @@ describe('the steps of « La suite » (#1648)', () => {
     expect(titles(list)).toEqual([
       'Relevé d’octobre',
       'Relevé d’octobre 2025',
+      'Relevé',
+    ])
+    expect(list.steps.map((step) => stepName(step, '2026-12'))).toEqual([
+      'Octobre',
+      'Octobre 2025',
       'Relevé',
     ])
     expect(

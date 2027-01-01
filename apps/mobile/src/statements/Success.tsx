@@ -1,27 +1,25 @@
 import {
+  addedWords,
   committedDetails,
-  forReviewWords,
   pdfTitle,
 } from '@capi/shared/import-preview'
-import { plural } from '@capi/shared/plural'
-import { formatShortPeriod } from '@capi/shared/statements'
 import { router } from 'expo-router'
-import { CircleCheck } from 'lucide-react-native'
+import { Shapes } from 'lucide-react-native'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
-import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
-import { T } from '#/ui/T'
+import { Row } from '#/ui/Row'
+import { TextLink } from '#/ui/TextLink'
+import { DoneCard } from './DoneCard'
 import { KeepPdf } from './KeepPdf'
 import type { PickedFile } from '#/lib/pick-files'
 import type { Outcome } from './Preview'
 
 /**
- * « Import terminé »: what was added and where, what waits in « À revoir »,
- * then the operations, the PDF kept in the vault (#789), and the next file
- * of the same choice (#793) or the page again.
+ * A statement added: the full blue card with how many operations came in,
+ * what waits in « À revoir », the PDF to keep in the vault (#789), then the
+ * next file of the same choice (#793) or the page again. The web's own.
  */
 export function Success({
   outcome,
@@ -34,13 +32,12 @@ export function Success({
   year: string
   /** The file just imported, while this session still holds it. */
   file?: PickedFile
-  /** Files of the same choice wait: « Suivant » instead of « Terminé ». */
+  /** Files of the same choice wait: « Suivant » is then the card's key. */
   more: boolean
   onDone: () => void
 }) {
   const theme = useTheme()
-  const { detail, forReview } = outcome
-  const details = committedDetails(detail.counts)
+  const { detail, forReview, columns } = outcome
   const open = (review: boolean) => {
     haptic.open()
     router.push(
@@ -52,64 +49,43 @@ export function Success({
         : '/transactions',
     )
   }
+  const see = { label: 'Voir les opérations', onPress: () => open(false) }
+  const done = { label: more ? 'Suivant' : 'Terminé', onPress: onDone }
   return (
-    <Card style={{ padding: 22, gap: 18, alignItems: 'center' }}>
-      <Disc icon={CircleCheck} color={theme.good} size={68} />
-      <View style={{ gap: 4, alignItems: 'center' }}>
-        <T size={22} weight={600} accessibilityRole="header">
-          Import terminé
-        </T>
-        <T style={{ textAlign: 'center' }}>
-          {plural(
-            detail.counts.inserted,
-            'opération ajoutée',
-            'opérations ajoutées',
-          )}{' '}
-          à {detail.accountName}
-        </T>
-        <T
-          size={16}
-          color={theme.muted}
-          tabular
-          style={{ textAlign: 'center' }}
-        >
-          {formatShortPeriod(detail.periodStart, detail.periodEnd, year)}
-          {details ? ` · ${details}` : ''}
-        </T>
-        {forReview > 0 && (
-          <T size={16} color={theme.amber} style={{ textAlign: 'center' }}>
-            {forReviewWords(forReview)}
-          </T>
-        )}
-      </View>
-      <View style={{ alignSelf: 'stretch', gap: 10 }}>
-        <Button
-          kind={more ? 'quiet' : 'solid'}
-          label="Voir les opérations"
-          onPress={() => open(false)}
+    <View style={{ gap: 11 }}>
+      <DoneCard
+        detail={detail}
+        year={year}
+        columns={columns}
+        count={detail.counts.inserted}
+        words={addedWords(detail.counts.inserted)}
+        details={committedDetails(detail.counts)}
+        action={more ? done : see}
+      />
+      {forReview > 0 && (
+        <Row
+          card
+          leading={<Disc icon={Shapes} color={theme.primary} size={42} />}
+          title="À revoir"
+          amount={String(forReview)}
+          onPress={() => open(true)}
         />
-        {forReview > 0 && (
-          <Button kind="quiet" label="À revoir" onPress={() => open(true)} />
-        )}
-        {file && (
-          <KeepPdf
-            file={file}
-            fields={{
-              kind: 'bank_statement',
-              title: pdfTitle(file.name),
-              accountId: detail.accountId,
-              importId: detail.id,
-              periodStart: detail.periodStart ?? undefined,
-              periodEnd: detail.periodEnd ?? undefined,
-            }}
-          />
-        )}
-        <Button
-          kind={more ? 'solid' : 'quiet'}
-          label={more ? 'Suivant' : 'Terminé'}
-          onPress={onDone}
+      )}
+      {file && (
+        <KeepPdf
+          row
+          file={file}
+          fields={{
+            kind: 'bank_statement',
+            title: pdfTitle(file.name),
+            accountId: detail.accountId,
+            importId: detail.id,
+            periodStart: detail.periodStart ?? undefined,
+            periodEnd: detail.periodEnd ?? undefined,
+          }}
         />
-      </View>
-    </Card>
+      )}
+      <TextLink {...(more ? see : done)} />
+    </View>
   )
 }

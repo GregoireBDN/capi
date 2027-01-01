@@ -13360,6 +13360,167 @@
         ]
       }
     },
+    "/api/transactions/{id}/merge": {
+      "get": {
+        "description": "For an expected charge (« Prévu ») an import did not replace: the bank rows of the same account and amount, at most 5 days away, that replace nothing yet, the likeliest first. Nothing is written.",
+        "operationId": "TransactionMergeController_candidates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeCandidatesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an expected charge."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Bank rows an expected charge may be merged with",
+        "tags": [
+          "Transactions"
+        ]
+      },
+      "post": {
+        "description": "In one database transaction: the bank row keeps its amount, day and label and takes over the category and split, note, shares with their repayments, subscription, envelope, receipt and « exceptionnelle » flag; the expected charge goes and is never created again. Open to write tokens (MCP `merge_expected`).",
+        "operationId": "TransactionMergeController_merge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The bank row kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an expected charge, or not one of its candidates."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "One of the two months is closed, a value that differs has no choice, or both have a share already repaid; nothing is saved."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Merge an expected charge into its bank row",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/transactions/{id}/merge/{transactionId}": {
+      "get": {
+        "description": "What the bank row keeps, what it takes over from the expected charge, and the values that differ. Nothing is written.",
+        "operationId": "TransactionMergeController_preview",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergePreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an expected charge, or not one of its candidates."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Preview the merge of an expected charge with a bank row",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
     "/api/fuel/shares": {
       "get": {
         "description": "Réglages › Voitures: each contact fuel is shared with, the mode, the categories filling the pot, the cars and the latest month’s pot.",
@@ -34567,6 +34728,359 @@
           }
         }
       },
+      "MergeOperationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The subscription’s name, or the bank’s merchant or label."
+          },
+          "rawLabel": {
+            "type": "string"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Signed integer cents."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryIcon": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rawLabel",
+          "bookingDate",
+          "amountCents",
+          "categoryId",
+          "categoryName",
+          "categoryColor",
+          "categoryIcon"
+        ]
+      },
+      "MergeCandidateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The subscription’s name, or the bank’s merchant or label."
+          },
+          "rawLabel": {
+            "type": "string"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Signed integer cents."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryIcon": {
+            "type": "string",
+            "nullable": true
+          },
+          "sameMerchant": {
+            "type": "boolean",
+            "description": "The bank’s label names the subscription’s merchant. False: only the account, the amount and the days agree."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rawLabel",
+          "bookingDate",
+          "amountCents",
+          "categoryId",
+          "categoryName",
+          "categoryColor",
+          "categoryIcon",
+          "sameMerchant"
+        ]
+      },
+      "MergeCandidatesDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "$ref": "#/components/schemas/MergeOperationDto"
+          },
+          "candidates": {
+            "description": "Bank rows of the same account and amount, at most 5 days away, that replace nothing yet; the likeliest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "expected",
+          "candidates"
+        ]
+      },
+      "MergeField": {
+        "type": "string",
+        "enum": [
+          "category",
+          "note",
+          "shares",
+          "subscription",
+          "envelope",
+          "receipt",
+          "one_off"
+        ]
+      },
+      "MergeValueDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "description": "The category, the contact, the subscription, the envelope or the note; null for a receipt and « exceptionnelle »."
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Positive integer cents: a split part, a share or what the envelope holds of it."
+          },
+          "repaidCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Shares only: what was already repaid of it."
+          },
+          "direction": {
+            "nullable": true,
+            "description": "Shares only: who owes.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceivableDirection"
+              }
+            ]
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text",
+          "amountCents",
+          "repaidCents",
+          "direction",
+          "color",
+          "icon"
+        ]
+      },
+      "MergeTakeDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MergeField"
+              }
+            ]
+          },
+          "values": {
+            "description": "Several for a split category and for several shares.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeValueDto"
+            }
+          }
+        },
+        "required": [
+          "field",
+          "values"
+        ]
+      },
+      "MergeConflictField": {
+        "type": "string",
+        "enum": [
+          "category",
+          "note",
+          "shares",
+          "envelope",
+          "receipt"
+        ]
+      },
+      "MergeConflictDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MergeConflictField"
+              }
+            ]
+          },
+          "expected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeValueDto"
+            }
+          },
+          "bank": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeValueDto"
+            }
+          }
+        },
+        "required": [
+          "field",
+          "expected",
+          "bank"
+        ]
+      },
+      "MergeBlock": {
+        "type": "string",
+        "enum": [
+          "month_closed",
+          "both_settled"
+        ],
+        "description": "Why it cannot be merged: one of the two months is closed, or both have a share already repaid."
+      },
+      "MergePreviewDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "$ref": "#/components/schemas/MergeOperationDto"
+          },
+          "kept": {
+            "description": "The bank row kept: its amount, day and label do not change.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MergeCandidateDto"
+              }
+            ]
+          },
+          "takes": {
+            "description": "What the bank row takes over from the expected charge.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeTakeDto"
+            }
+          },
+          "conflicts": {
+            "description": "Fields both hold with different values: each needs a choice.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeConflictDto"
+            }
+          },
+          "blockedBy": {
+            "nullable": true,
+            "description": "Why it cannot be merged: one of the two months is closed, or both have a share already repaid.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MergeBlock"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expected",
+          "kept",
+          "takes",
+          "conflicts",
+          "blockedBy"
+        ]
+      },
+      "MergeSide": {
+        "type": "string",
+        "enum": [
+          "expected",
+          "bank"
+        ],
+        "description": "Whose value is kept."
+      },
+      "MergeChoiceDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MergeConflictField"
+              }
+            ]
+          },
+          "keep": {
+            "description": "Whose value is kept.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MergeSide"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "keep"
+        ]
+      },
+      "MergeTransactionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The bank row that replaces the expected charge."
+          },
+          "choices": {
+            "description": "One choice per conflict of the preview; 409 when one misses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeChoiceDto"
+            }
+          }
+        },
+        "required": [
+          "transactionId"
+        ]
+      },
       "FuelShareMode": {
         "type": "string",
         "enum": [
@@ -44502,6 +45016,25 @@
         ],
         "description": "`balance_gap`: the balance recomputed from the transactions differs from the bank’s running balance that day (rows missing or extra since `fromDate`). `statement_gap`: a statement closing balance differs from the balance recomputed from the transactions. `manual_not_reconciled`: a transaction entered by hand on a bank account, dated well inside the imported period, never matched to a bank row: it counts in the totals but not in the balance. `holding_differs_from_read`: a crypto holding’s quantity differs from what the last complete chain read (or edit) recorded. `owed_negative`: what is left on a shared expense (share − repaid − let go) is below zero. `repayment_over_transfer`: the repayments linked to a transfer add up to more than the transfer. `flow_mismatch`: income − expenses differs from what is shown as saved. `internal_move_counted`: an income or expense mirrors a transfer of another of the owner’s accounts (opposite amount, at most 3 days apart): a move between own accounts counted as income or spending."
       },
+      "IntegrityMergeDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "$ref": "#/components/schemas/MergeOperationDto"
+          },
+          "candidates": {
+            "description": "Bank rows it may be merged with (`POST /transactions/:id/merge`), the likeliest first; empty when none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "expected",
+          "candidates"
+        ]
+      },
       "IntegrityFindingDto": {
         "type": "object",
         "properties": {
@@ -44551,6 +45084,16 @@
             "format": "uuid",
             "nullable": true
           },
+          "merge": {
+            "nullable": true,
+            "description": "`manual_not_reconciled` on an expected charge (« Prévu »): itself and the bank rows it may be. Null for an entry typed by hand.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IntegrityMergeDto"
+              }
+            ]
+          },
           "asset": {
             "type": "string",
             "nullable": true,
@@ -44576,6 +45119,7 @@
           "fromDate",
           "amountCents",
           "transactionId",
+          "merge",
           "asset",
           "quantity",
           "readQuantity"

@@ -13,8 +13,6 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser'
 import {
-  invitationSignUpControllerAccept,
-  invitationSignUpControllerPasskeyOptions,
   passkeysControllerAuthenticate,
   passkeysControllerAuthenticationOptions,
   passkeysControllerList,
@@ -224,56 +222,6 @@ export async function addPasskey(
     return failure(saved, 'Appareil pas enregistré, réessayez')
   }
   return { status: 'ok', data: saved.data }
-}
-
-/**
- * Finishes an invited account with a passkey only (#546): creates it on this
- * device for the invited user, then the API checks it, spends the code and
- * signs in (session cookies set) in one go. `refused` is what to say when
- * the API refuses the code, or the address of a shared link (#1693).
- */
-export async function acceptInvitationWithPasskey(
-  guest: { code: string; name: string; email?: string },
-  refused: string,
-): Promise<PasskeyResult> {
-  const options = await settled(
-    invitationSignUpControllerPasskeyOptions({
-      body: { code: guest.code, email: guest.email },
-      throwOnError: false,
-    }),
-  )
-  if (!options.response?.ok || !options.data) {
-    return failure(options, refused)
-  }
-
-  let response: Awaited<ReturnType<typeof startRegistration>>
-  try {
-    response = await startRegistration({
-      optionsJSON: withPrfInput(
-        options.data as unknown as PublicKeyCredentialCreationOptionsJSON,
-      ),
-    })
-  } catch (error) {
-    if (isCancellation(error)) return { status: 'cancelled' }
-    return {
-      status: 'error',
-      message: 'Appareil pas ajouté, réessayez',
-    }
-  }
-
-  const accepted = await settled(
-    invitationSignUpControllerAccept({
-      body: {
-        ...guest,
-        prf: takePrfOutput(response),
-        passkey: response as unknown as Record<string, unknown>,
-        passkeyName: defaultPasskeyName(),
-      },
-      throwOnError: false,
-    }),
-  )
-  if (!accepted.response?.ok) return failure(accepted, refused)
-  return { status: 'ok', data: undefined }
 }
 
 /**

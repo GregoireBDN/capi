@@ -51,6 +51,7 @@ import { MoneyFlowModule } from '#/money-flow'
 import { ExampleModule } from '#/example'
 import { WelcomeModule } from '#/welcome'
 import { TransactionEditModule } from '#/transaction-edit'
+import { TransactionMergeModule } from '#/transaction-merge'
 import { TransactionsModule } from '#/transactions'
 import { CaptureModule } from '#/capture'
 import { TransparencyModule } from '#/transparency'
@@ -99,6 +100,7 @@ import { ModulesModule } from '#/modules'
     TransactionsModule,
     CaptureModule,
     TransactionEditModule,
+    TransactionMergeModule,
     OwedModule,
     FuelModule,
     BudgetsModule,

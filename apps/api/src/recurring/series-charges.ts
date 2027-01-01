@@ -1,4 +1,4 @@
-import { reattach } from '#/database/reattach'
+import { moveToBankRow } from '#/database/reattach'
 import {
   BadRequestException,
   ConflictException,
@@ -10,7 +10,6 @@ import {
   envelopeMovementsTable,
   receivablesTable,
   recurringItemsTable,
-  transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
 import { documentsTable } from '#/database/schema'
@@ -100,14 +99,7 @@ async function moveManualOnto(
   manual: { id: string; amountCents: number },
   row: { id: string; amountCents: number },
 ): Promise<void> {
-  if (manual.amountCents === row.amountCents) {
-    await tx
-      .update(transactionSplitsTable)
-      .set({ transactionId: row.id })
-      .where(eq(transactionSplitsTable.transactionId, manual.id))
-  }
-  // What hangs on it follows (owed, envelopes, estimate lines).
-  await reattach(tx, manual.id, row.id)
+  await moveToBankRow(tx, manual, row)
   await tx.delete(transactionsTable).where(eq(transactionsTable.id, manual.id))
 }
 

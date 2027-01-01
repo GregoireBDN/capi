@@ -318,6 +318,28 @@ describe("ImportPage — testers' notice before a first import (#670)", () => {
 })
 
 describe('ImportPage — upload errors', () => {
+  it('reads the file again in place once the network is back (#1888)', async () => {
+    api.importsControllerPreview
+      .mockResolvedValueOnce(networkFailure())
+      .mockResolvedValueOnce(ok(pendingDetail))
+    const { user } = setup()
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }))
+    expect(
+      await screen.findByRole('region', { name: 'Opérations du relevé' }),
+    ).toBeVisible()
+  })
+
+  it('a file Capi refuses is only taken off', async () => {
+    api.importsControllerPreview.mockResolvedValue(
+      fail(400, 'Not a CIC CSV export: missing column(s) Solde'),
+    )
+    const { user } = setup()
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
+    expect(await screen.findByRole('button', { name: 'Retirer' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull()
+  })
+
   it.each([
     [
       fail(400, 'Not a CIC CSV export: missing column(s) Solde'),
@@ -1092,15 +1114,15 @@ describe('ImportPage — preview', () => {
         throwOnError: false,
       }),
     )
-    expect(await screen.findByText('Import terminé')).toBeInTheDocument()
     expect(
-      screen.getByText(/3 opérations ajoutées à Compte test/),
-    ).toBeInTheDocument()
+      await screen.findByRole('heading', { name: '3 opérations ajoutées' }),
+    ).toBeVisible()
+    expect(screen.getByText('Compte test')).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'Voir les opérations' }),
     ).toHaveAttribute('href', '/transactions')
-    // The uncategorized salary row goes to « À revoir » in Opérations.
-    expect(screen.getByRole('link', { name: 'À revoir' })).toHaveAttribute(
+    // The two rows without a category go to « À revoir » in Opérations.
+    expect(screen.getByRole('link', { name: 'À revoir 2' })).toHaveAttribute(
       'href',
       '/transactions?review=true&month=all',
     )

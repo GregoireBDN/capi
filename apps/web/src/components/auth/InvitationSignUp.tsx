@@ -50,7 +50,7 @@ export function InvitationSignUp() {
       .catch(() =>
         setState({
           status: 'invalid',
-          message: 'Pas de connexion, réessayez',
+          message: 'Pas de connexion, réessaie',
         }),
       )
   }, [])
@@ -99,7 +99,7 @@ function InvitationOnly({ message }: { message?: string }) {
         </h1>
         <p className="text-muted-foreground text-center text-sm text-balance">
           {message ??
-            'Ce lien n’est plus valable. Demandez une nouvelle invitation à la personne qui vous l’a envoyée.'}
+            'Ce lien n’est plus valable. Demande une nouvelle invitation à la personne qui te l’a envoyée.'}
         </p>
         <Button asChild size="lg" fullWidth>
           <Link to={ROUTES.auth}>Se connecter</Link>

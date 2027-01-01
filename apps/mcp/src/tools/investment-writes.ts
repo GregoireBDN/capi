@@ -163,9 +163,7 @@ export const addInvestmentSnapshotsTool = defineTool({
           value: z
             .string()
             .max(20)
-            .describe(
-              'Value that day, euros as text, e.g. "12 345,67", digits as printed.',
-            ),
+            .describe('Euros as text, digits as printed, e.g. "12 345,67".'),
           contributions: z
             .string()
             .max(20)
@@ -320,7 +318,7 @@ export const syncCryptoHoldingsTool = defineTool({
       .string()
       .max(LOCATION_MAX)
       .describe(
-        'Wallet or exchange, e.g. "Ledger" (same spelling every time); "" when held in one place.',
+        'Wallet or exchange, e.g. "Ledger" (always spelled the same); "" = one place.',
       ),
     holdings: z
       .array(
@@ -330,21 +328,19 @@ export const syncCryptoHoldingsTool = defineTool({
             .min(1)
             .max(100)
             .describe(
-              'Ticker (e.g. "BTC") or CoinGecko id (e.g. "bitcoin"). Use the id when a ticker is ambiguous.',
+              'Ticker ("BTC") or, when ambiguous, CoinGecko id ("bitcoin").',
             ),
           quantity: z
             .string()
             .max(60)
             .describe(
-              'Quantity, digit for digit, e.g. "0.01234567" (≤ 18 decimals). Above 0: leave sold-out assets out.',
+              'Digit for digit, e.g. "0.01234567" (≤ 18 decimals); no sold-out asset.',
             ),
           invested: z
             .string()
             .max(20)
             .optional()
-            .describe(
-              'Euros invested in it, when given. Left out: an existing line keeps its amount.',
-            ),
+            .describe('Euros invested in it, when given. Left out: kept.'),
         }),
       )
       .max(MAX_HOLDINGS)
