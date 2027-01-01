@@ -1,3 +1,4 @@
+import { CAPTURED_PAGE } from '@capi/shared/captures'
 import { FLOW_TITLE } from '@capi/shared/money-flow'
 import { moduleOfPath } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
@@ -26,7 +27,7 @@ export const PAGES = {
   '/assistants': 'Assistants',
   '/money-flow': FLOW_TITLE,
   '/todo': 'À faire',
-  '/to-confirm': 'À confirmer',
+  '/to-confirm': CAPTURED_PAGE.title,
   '/settings': 'Réglages',
   '/categories': 'Catégories',
   '/rules': 'Règles',

@@ -46,7 +46,7 @@ const alreadyImported: SentLater['toConfirm'] = async (tx, entry) => {
  * Entries noted in the app without a connection (#1293): the same rows as
  * « Ajouter », sent when the phone reaches the server again. The phone sends
  * an entry again until it gets an answer, so its key counts once. One sent
- * after its bank row was imported waits in « À confirmer ».
+ * after its bank row was imported waits in « Paiements notés ».
  */
 @Injectable()
 export class OfflineEntryService {

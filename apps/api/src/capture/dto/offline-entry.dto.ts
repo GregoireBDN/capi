@@ -25,7 +25,7 @@ export class OfflineEntryResultDto extends CapturedLineDto {
   @ApiProperty({
     type: Boolean,
     description:
-      'True when the entry waits in « À confirmer »: the statement already holds a row like it.',
+      'True when the entry waits in « Paiements notés »: the statement already holds a row like it.',
   })
   toConfirm!: boolean
 }

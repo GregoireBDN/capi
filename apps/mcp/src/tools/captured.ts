@@ -1,5 +1,5 @@
 /**
- * « À confirmer » (#1249): the payments captured on the phone (#1017), read
+ * « Paiements notés » (#1249): the payments captured on the phone (#1017), read
  * by `review_queue` and taken out of the inbox by `categorize_transactions`.
  * Deleting a wrong line and placing a card on its account stay in the app.
  */
@@ -49,7 +49,7 @@ function capturedLine(
   return `- ${frenchDate(line.day)} · ${signedEuros(line.amountCents)} · ${thirdParty(line.merchant)} · ${category}${notes.length > 0 ? ` (${notes.join(' ; ')})` : ''} · id ${line.id}`
 }
 
-/** The « À confirmer » group of `review_queue`, nothing when it is empty. */
+/** The « Paiements notés » group of `review_queue`, nothing when it is empty. */
 export async function capturedGroup(
   api: ApiClient,
   lines: CaptureInboxLineDto[],
@@ -68,7 +68,7 @@ export async function capturedGroup(
 }
 
 /**
- * Takes the lines out of « À confirmer », filed in `categoryId` when given.
+ * Takes the lines out of « Paiements notés », filed in `categoryId` when given.
  * Returns the ids that had left the inbox meanwhile (404): unchanged.
  */
 export async function confirmCaptured(
@@ -91,7 +91,7 @@ export async function confirmCaptured(
       if (done === 0) throw error
       throw new ApiError(
         error.status,
-        `${done} paiement(s) sur ${ids.length} sont sortis de « À confirmer », puis : ${error.message} Rappeler l'outil avec les mêmes arguments finit les autres.`,
+        `${done} paiement(s) sur ${ids.length} sont sortis de « Paiements notés », puis : ${error.message} Rappeler l'outil avec les mêmes arguments finit les autres.`,
       )
     }
   }

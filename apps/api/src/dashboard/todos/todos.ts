@@ -84,7 +84,7 @@ export interface TodoInput {
     nextMonthBudgeted: boolean
   } | null
   reviewCount: number
-  /** Payments captured on the phone, waiting in « À confirmer » (#1017). */
+  /** Payments captured on the phone, waiting in « Paiements notés » (#1017). */
   toConfirm: number
   /** Recent transfers that look like a repayment (« À revoir »). */
   repayments: Array<{ contactName: string; amountCents: number }>
@@ -109,7 +109,7 @@ function consentTodo({ id, bankName, endsOn, ended }: ConsentToRenew): Todo {
  * The things to do, in the order they are done: typed balances due (« Mes
  * soldes », #775), a bank consent to renew (#1315) and a stale import
  * (every figure below depends on them), the review queue, the payments
- * captured on the phone (« À confirmer »), repayments to link, prepaid
+ * captured on the phone (« Paiements notés »), repayments to link, prepaid
  * renewals, detected subscriptions to check, investment values to update,
  * then last month to close, or the current month's budget once it is
  * (#1868: the apps walk through this list step by step). Empty when all is

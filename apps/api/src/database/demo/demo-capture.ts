@@ -26,7 +26,7 @@ interface DemoCapture {
   foreign?: { amount: string; currency: string }
   /** Maybe declined (#1865). */
   doubt?: PendingDoubt
-  /** Already out of « À confirmer », but for its doubt. */
+  /** Already out of « Paiements notés », but for its doubt. */
   filed?: boolean
 }
 
@@ -54,7 +54,7 @@ const CAPTURES: DemoCapture[] = [
     amountCents: -420,
     merchant: 'Café du Coin',
     source: 'apple_pay',
-    // A card never seen: « À confirmer » asks its account (#1018).
+    // A card never seen: « Paiements notés » asks its account (#1018).
     card: 'Visa Voyage',
   },
   {
@@ -88,7 +88,7 @@ const CAPTURES: DemoCapture[] = [
 ]
 
 /**
- * Payments captured on the phone (#1017), waiting in « À confirmer »: Apple
+ * Payments captured on the phone (#1017), waiting in « Paiements notés »: Apple
  * Pay groceries a rule already filed, a coffee, a dictated bakery and a
  * screenshot in dollars, a bookshop paid twice in a row and a florist absent
  * from the statement (both maybe declined, #1865), as `POST /api/capture` writes them. « Carte

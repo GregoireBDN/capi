@@ -81,7 +81,7 @@ export class CaptureController {
 
   @Get()
   @ApiOperation({
-    summary: 'Captured lines waiting in « À confirmer »',
+    summary: 'Captured lines waiting in « Paiements notés »',
     description: 'Oldest first. Never reachable with a capture key.',
   })
   @ApiOkResponse({ type: CaptureInboxDto })
@@ -94,7 +94,7 @@ export class CaptureController {
   @ApiBearerAuth()
   @HttpCode(204)
   @ApiOperation({
-    summary: 'Take a captured line out of « À confirmer »',
+    summary: 'Take a captured line out of « Paiements notés »',
     description:
       'Optionally filed in a category (its kind follows). Open to a write token (Claude, #1249), never to a capture key. Deleting a wrong line is `DELETE /api/transactions/manual/:id`.',
   })
@@ -118,7 +118,7 @@ export class CaptureController {
   @ApiOperation({
     summary: 'Keep a payment maybe declined',
     description:
-      'The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « À confirmer ». « Supprimer » is `DELETE /api/transactions/manual/:id`.',
+      'The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « Paiements notés ». « Supprimer » is `DELETE /api/transactions/manual/:id`.',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiNoContentResponse()
@@ -133,7 +133,7 @@ export class CaptureController {
   @ApiOperation({
     summary: 'Send an entry noted without a connection',
     description:
-      'An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « À confirmer ».',
+      'An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « Paiements notés ».',
   })
   @ApiBody({ type: OfflineEntryDto })
   @ApiCreatedResponse({ type: OfflineEntryResultDto })
@@ -196,7 +196,7 @@ export class CaptureController {
   @HttpCode(204)
   @ApiOperation({
     summary: 'Move a card to another account',
-    description: 'Its lines still in « À confirmer » move with it.',
+    description: 'Its lines still in « Paiements notés » move with it.',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: UpdateCaptureCardDto })

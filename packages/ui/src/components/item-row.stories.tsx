@@ -257,3 +257,23 @@ export const Compact: Story = {
     </ul>
   ),
 }
+
+/** The short line has the whole width under the name and the amount (#1555). */
+export const AmountOnTitle: Story = {
+  render: () => (
+    <ul className="w-[19rem] space-y-2">
+      <li>
+        <ItemRow
+          variant="card"
+          wrapTitle
+          amountOnTitle
+          onClick={() => {}}
+          leading={<IconDisc color="var(--primary)" monogram="Librairie" />}
+          title="Librairie du centre"
+          subtitle="30 déc. 2026 · Apple Pay"
+          amount="−24,90 €"
+        />
+      </li>
+    </ul>
+  ),
+}

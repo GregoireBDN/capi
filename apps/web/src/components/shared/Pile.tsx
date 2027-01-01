@@ -44,7 +44,7 @@ export function PileWords({
   return (
     <>
       <span className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate font-semibold">{name}</span>
+        <span className="line-clamp-2 font-semibold">{name}</span>
         <span className="text-muted-foreground line-clamp-2 text-xs max-[350px]:text-[14px]">
           {words}
         </span>

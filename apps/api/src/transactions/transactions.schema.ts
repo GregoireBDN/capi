@@ -363,7 +363,7 @@ export interface AbsorbedManual {
   }
   /**
    * A payment captured on the phone (#1017): how, its card, whether it still
-   * waited in « À confirmer », its own amount when the bank's differed
+   * waited in « Paiements notés », its own amount when the bank's differed
    * (#1019: a close amount, or 0 for a foreign one) and the foreign amount
    * as typed. Its capture key is not kept: it only guards a double send.
    */

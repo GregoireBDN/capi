@@ -1,7 +1,7 @@
-import { Button, EmptyState, Skeleton } from '@capi/ui'
+import { Button, ConfirmDialog, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { CircleCheckIcon, ZapIcon, SmartphoneNfcIcon } from 'lucide-react'
+import { CircleCheckIcon, ZapIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CaptureInboxLineDto } from '#/api/types.gen'
 import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
@@ -11,7 +11,11 @@ import { SectionTitle } from '#/components/shared'
 import { currentDay } from '@capi/shared/calendar'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { cardAccounts, splitCaptures } from '@capi/shared/captures'
+import {
+  CAPTURED_PAGE,
+  cardAccounts,
+  splitCaptures,
+} from '@capi/shared/captures'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
 import { DeclinedPile } from './DeclinedPile'
@@ -19,7 +23,7 @@ import { captureInboxQuery } from './queries'
 import { useCaptureFiling } from './use-capture-filing'
 
 /**
- * « À confirmer » (#1017): the payments captured on the phone (Apple Pay,
+ * « Paiements notés » (#1017): the payments captured on the phone (Apple Pay,
  * dictation, a screenshot, Claude), waiting to be filed, oldest first. One
  * card each, those maybe declined asked about first (#1865); a tap opens the payment's panel (`CaptureSheet`): its
  * category, « Toujours » for a rule, « Valider » or delete. The bank row
@@ -39,14 +43,17 @@ export function CapturePage() {
   const { doubted, toFile } = splitCaptures(lines)
   const year = currentDay().slice(0, 4)
 
-  const { file, remove, keep, busy } = useCaptureFiling(() => setOpened(null))
+  const { file, keep, busy, askDelete, deleting } = useCaptureFiling(() =>
+    setOpened(null),
+  )
   const hasKey = (tokens.data ?? []).some((token) => token.scope === 'capture')
 
   return (
     <div className="@container space-y-4">
       <PageHeader
-        title="À confirmer"
-        leading={<PageTile icon={<SmartphoneNfcIcon />} />}
+        title={CAPTURED_PAGE.title}
+        description={CAPTURED_PAGE.subtitle}
+        leading={<PageTile icon={<SmartphoneIcon />} />}
         actions={[
           {
             label: CAPTURE_WORDS.title,
@@ -72,7 +79,7 @@ export function CapturePage() {
             year={year}
             busy={busy}
             onKeep={(line) => keep.mutate(line)}
-            onDelete={(line) => remove.mutate(line)}
+            onDelete={askDelete}
           />
           {toFile.length > 0 && (
             <section>
@@ -86,7 +93,7 @@ export function CapturePage() {
                   }
                 />
               )}
-              <ul aria-label="Paiements à confirmer" className="space-y-2.5">
+              <ul aria-label="Paiements à classer" className="space-y-2.5">
                 {toFile.map((line) => (
                   <CaptureLine
                     key={line.id}
@@ -109,8 +116,9 @@ export function CapturePage() {
         busy={busy}
         onClose={() => setOpened(null)}
         onConfirm={(filing) => file.mutate(filing)}
-        onDelete={(line) => remove.mutate(line)}
+        onDelete={askDelete}
       />
+      <ConfirmDialog {...deleting} />
     </div>
   )
 }
@@ -120,7 +128,7 @@ function EmptyInbox({ hasKey, onKey }: { hasKey: boolean; onKey: () => void }) {
   return (
     <EmptyState
       icon={<CircleCheckIcon />}
-      title="Rien à confirmer"
+      title={CAPTURED_PAGE.empty}
       tone="var(--success)"
       actions={
         hasKey ? undefined : (

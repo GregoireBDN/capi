@@ -56,7 +56,7 @@ export function PileWords({
   return (
     <>
       <View style={{ flex: 1 }}>
-        <T weight={600} numberOfLines={1}>
+        <T weight={600} numberOfLines={2}>
           {name}
         </T>
         <T size={15.5} color={theme.muted} numberOfLines={2}>

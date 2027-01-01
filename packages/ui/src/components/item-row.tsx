@@ -36,6 +36,11 @@ type ItemRowOwnProps = {
    * the bar.
    */
   meter?: React.ReactNode
+  /**
+   * The amount sits on the name's line, so the short line under them has the
+   * whole width (a date and where it comes from, #1555), as in the app.
+   */
+  amountOnTitle?: boolean
   /** After the amount, before the chevron (a state disc, a button). */
   trailing?: React.ReactNode
   /**
@@ -69,6 +74,7 @@ type Body = Pick<
   | 'amount'
   | 'amountNote'
   | 'meter'
+  | 'amountOnTitle'
 >
 
 const shown = (node: React.ReactNode) =>
@@ -99,6 +105,7 @@ function ItemRow({
   amount,
   amountNote,
   meter,
+  amountOnTitle = false,
   trailing,
   chevron,
   open,
@@ -140,7 +147,11 @@ function ItemRow({
     >
       {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : null}
       {leading}
-      {shown(meter) ? <MeterBody {...body} /> : <PlainBody {...body} />}
+      {shown(meter) || amountOnTitle ? (
+        <MeterBody {...body} />
+      ) : (
+        <PlainBody {...body} />
+      )}
       {trailing}
       <Mark
         mark={
@@ -181,22 +192,52 @@ function rowClasses({
   )
 }
 
-/** Name and amount on one line, the bar, then the short line. */
-function MeterBody({ title, subtitle, amount, amountNote, meter }: Body) {
+/** The name on one line cut with « … », or on two with `wrapTitle`. */
+const nameClasses = (wrapTitle?: boolean) =>
+  wrapTitle ? 'line-clamp-2 leading-snug hyphens-auto' : 'block truncate'
+
+/** Name and amount on one line, the bar if any, then the short line. */
+function MeterBody({
+  title,
+  wrapTitle,
+  subtitle,
+  wrapSubtitle,
+  amount,
+  amountNote,
+  meter,
+}: Body) {
   return (
-    <span className="block min-w-0 flex-1 space-y-1">
-      <span className="flex min-w-0 items-baseline gap-3">
-        <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
+    <span className={cn('block min-w-0 flex-1', shown(meter) && 'space-y-1')}>
+      <span
+        className={cn(
+          'flex min-w-0 items-baseline gap-x-3',
+          // With too little room for a word, the amount goes under it.
+          wrapTitle && 'flex-wrap justify-end',
+        )}
+      >
+        <span
+          className={cn(
+            'min-w-0 font-medium',
+            nameClasses(wrapTitle),
+            wrapTitle ? 'flex-[1_1_90px]' : 'flex-1',
+          )}
+        >
+          {title}
+        </span>
         {shown(amount) && (
           <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
             {amount}
           </span>
         )}
       </span>
-      <span className="block">{meter}</span>
+      {shown(meter) && <span className="block">{meter}</span>}
       {(shown(subtitle) || shown(amountNote)) && (
         <span className="text-muted-foreground flex min-w-0 items-center justify-between gap-3 text-xs">
-          <Subtitle>{subtitle}</Subtitle>
+          {wrapSubtitle ? (
+            <span className="min-w-0">{subtitle}</span>
+          ) : (
+            <Subtitle>{subtitle}</Subtitle>
+          )}
           {shown(amountNote) && (
             <span className="shrink-0 whitespace-nowrap tabular-nums">
               {amountNote}
@@ -224,14 +265,7 @@ function PlainBody({
   return (
     <>
       <span className="block min-w-0 flex-1">
-        <span
-          className={cn(
-            'font-medium',
-            wrapTitle
-              ? 'line-clamp-2 leading-snug hyphens-auto'
-              : 'block truncate',
-          )}
-        >
+        <span className={cn('font-medium', nameClasses(wrapTitle))}>
           {title}
         </span>
         {shown(subtitle) && (
