@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import { settleSharing } from './category-share-release'
+import { reattachFuel } from './reattach-fuel'
 import {
   documentsTable,
   envelopeLinePaymentsTable,
@@ -42,8 +43,9 @@ export async function moveToBankRow(
  * expense reconciled with its bank row, an import undone): what is owed on
  * it and the repayments linked to it (#359) or paid ahead with it (#1038),
  * what an envelope paid of it or carried with it (ADR 0008), the estimate
- * line it paid (#940) and its receipt (#889), unless the row has its own
- * (one per operation). Splits move by their own rule.
+ * line it paid (#940), a fuel fill's car and odometer (#1915, several rows
+ * at once: `reattachFuel` first) and its receipt (#889), unless the row has
+ * its own (one per operation). Splits move by their own rule.
  */
 export async function reattach(tx: Db | Tx, fromId: string, toId: string) {
   await tx
@@ -66,6 +68,7 @@ export async function reattach(tx: Db | Tx, fromId: string, toId: string) {
     .update(envelopeLinePaymentsTable)
     .set({ transactionId: toId })
     .where(eq(envelopeLinePaymentsTable.transactionId, fromId))
+  await reattachFuel(tx, [{ fromId, toId }])
   const [own] = await tx
     .select({ id: documentsTable.id })
     .from(documentsTable)

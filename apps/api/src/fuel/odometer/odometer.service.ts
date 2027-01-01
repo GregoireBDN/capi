@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common'
 import { and, desc, eq, lt } from 'drizzle-orm'
 import { addDays } from '#/common/calendar'
+import { isCheckViolation } from '#/database/check-violation'
 import { DatabaseService } from '#/database/database.service'
 import {
   fuelFillCarsTable,
@@ -19,12 +20,6 @@ import type { CarOdometerDto, OdometerDto } from './odometer.dto'
 import { latestSpan, spanCostPerKm } from './odometer'
 
 type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0]
-
-/** A database refusal of a rule (`check_violation`). */
-function isCheckViolation(error: unknown): boolean {
-  const e = error as { code?: string; cause?: { code?: string } } | undefined
-  return e?.code === '23514' || e?.cause?.code === '23514'
-}
 
 /** 409 for a reading out of order, the error itself otherwise. */
 export function readingError(error: unknown): unknown {
