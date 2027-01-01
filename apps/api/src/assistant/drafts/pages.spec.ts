@@ -616,6 +616,20 @@ describe.skipIf(!process.env.DATABASE_URL)('What someone paid', () => {
     })
   })
 
+  it('takes any name as it is written, and leaves it out of what it was', async () => {
+    await withData(async (f) => {
+      const sam = await f.contacts.createContact({ name: 'Sam (+1' })
+      expect(
+        (await say(f.assistant, 'je dois 12 € de sushis à Sam', 'courses'))
+          .prepared,
+      ).toMatchObject({
+        name: 'Sushis',
+        amountCents: 1_200,
+        shares: [{ personId: sam.id }],
+      })
+    })
+  })
+
   it('takes someone new, and asks who otherwise', async () => {
     await withData(async (f) => {
       const { lea } = await withPeople(f)

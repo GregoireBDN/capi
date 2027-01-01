@@ -183,14 +183,11 @@ function nameOf(
   const { personId, personName } = payer(asked)
   const person = asked.known.people.find(({ id }) => id === personId)
   const who = person?.name ?? personName
-  const first = who && Said.of(who).plain.split(' ')[0]
-  const around = first
-    ? [...AROUND, new RegExp(String.raw`\b(?:a )?${first}\b`)]
-    : AROUND
-  const question = around.reduce(
-    (said, words) => said.without(words),
+  const said = AROUND.reduce(
+    (left, words) => left.without(words),
     Said.of(asked.question),
-  ).text
+  )
+  const question = (who ? said.withoutName(who) : said).text
   return labelOf({ ...asked, question }, category)
 }
 
