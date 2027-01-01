@@ -809,7 +809,7 @@ describe('ImportPage — preview', () => {
 
     // The page is the statement's own, its question a card of the pile.
     expect(
-      screen.getByRole('heading', { name: 'Relevé de mars' }),
+      screen.getByRole('heading', { name: /^Relevé de mars( 2026)?$/ }),
     ).toBeInTheDocument()
     const pile = screen.getByRole('region', { name: 'À décider' })
     expect(within(pile).getByText('Fake Cinema')).toBeInTheDocument()

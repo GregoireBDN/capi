@@ -43,18 +43,14 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-4-deux
 - tapOn: 'Continuer'
-- extendedWaitUntil:
-    visible: 'Relevé CIC'
-    timeout: 90000
+- runFlow: releve-reconnu.yaml
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-5-ranger
 - tapOn: 'Suivant'
 - extendedWaitUntil:
     visible: 'Terminer'
     timeout: 30000
-- extendedWaitUntil:
-    visible: 'Relevé CIC'
-    timeout: 90000
+- runFlow: releve-reconnu.yaml
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-6-ranger-dernier
 - tapOn: 'Terminer'
