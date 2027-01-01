@@ -3,7 +3,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { WalletIcon } from 'lucide-react'
 import { categoryIconComponent } from '#/components/categories'
 import type { MoneyBadge } from '#/components/sheets'
-import { envelopeColor, FREE_PALE } from './colors'
+import { ENVELOPE_COLOR, FREE_PALE } from './colors'
 
 type Size = 'sm' | 'md' | 'lg'
 
@@ -14,7 +14,7 @@ const SIZES: Record<Size, string> = {
 }
 
 /**
- * An envelope's icon on a tint of its colour (#428); `solid` as on the
+ * An envelope's icon on a tint of the one blue (#428, #1962); `solid` as on the
  * gauge beside it: white on its arc's colour (the owner, 2027-01-01).
  */
 export function EnvelopeAvatar({
@@ -23,13 +23,12 @@ export function EnvelopeAvatar({
   solid,
   className,
 }: {
-  envelope: { icon: string | null; color: string | null }
+  envelope: { icon: string | null }
   size?: Size
   /** The full colour under a white icon. */
   solid?: string
   className?: string
 }) {
-  const color = envelopeColor(envelope)
   const Icon = categoryIconComponent(envelope.icon ?? 'piggy-bank')
   return (
     <span
@@ -43,8 +42,8 @@ export function EnvelopeAvatar({
         solid
           ? { color: 'white', backgroundColor: solid }
           : {
-              color,
-              backgroundColor: `color-mix(in srgb, ${color} 16%, var(--panel-tile, transparent))`,
+              color: ENVELOPE_COLOR,
+              backgroundColor: `color-mix(in srgb, ${ENVELOPE_COLOR} 16%, var(--panel-tile, transparent))`,
             }
       }
     >
@@ -63,14 +62,11 @@ export function EnvelopeIcon({
   return <Icon />
 }
 
-/** An envelope on a money panel's card (#1631): its icon and full colour. */
-export function envelopeBadge(envelope: {
-  icon: string | null
-  color: string | null
-}): MoneyBadge {
+/** An envelope on a money panel's card (#1631): its icon on full blue. */
+export function envelopeBadge(envelope: { icon: string | null }): MoneyBadge {
   const Icon = categoryIconComponent(envelope.icon ?? 'piggy-bank')
   return {
-    color: envelopeColor(envelope),
+    color: ENVELOPE_COLOR,
     children: <Icon aria-hidden strokeWidth={1.9} />,
   }
 }
@@ -103,7 +99,7 @@ export function FreeAvatar({
   )
 }
 
-/** A thin gauge in the envelope's colour, over its target (#428). */
+/** A thin gauge in the envelopes' blue, over its target (#428). */
 export function Gauge({
   value,
   max,

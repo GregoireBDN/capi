@@ -187,7 +187,8 @@ function MonthAside({ at }: { at: number }) {
  */
 export function Envelopes() {
   const { scene, tight } = useStage()
-  const { label, color, targetCents, monthCents, months, lines } = DEMO_ENVELOPE
+  const color = useTheme().primary
+  const { label, targetCents, monthCents, months, lines } = DEMO_ENVELOPE
   const aside = scene.months * monthCents
   return (
     <>

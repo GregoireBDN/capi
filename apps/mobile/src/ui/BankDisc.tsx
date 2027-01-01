@@ -43,7 +43,7 @@ export function BankDisc({
           style={{ width: size, height: size }}
         />
       ) : (
-        <Icon size={20} color={colors.light.primary} />
+        <Icon size={disc / 2} color={colors.light.primary} />
       )}
     </View>
   )

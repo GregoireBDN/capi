@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
 import { CategoryAvatar, categoryIconComponent } from '#/components/categories'
-import { envelopeColor, useEnvelopes } from '#/components/envelopes'
+import { ENVELOPE_COLOR, useEnvelopes } from '#/components/envelopes'
 import type { DashboardWidgetDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { investmentsSummaryQuery } from '#/components/account-core'
 import { recurringListQuery } from '#/components/subscriptions'
@@ -174,7 +174,7 @@ export function EnvelopesElement({ widget }: { widget: DashboardWidgetDto }) {
 }
 
 function EnvelopeRow({ envelope }: { envelope: EnvelopeSummaryDto }) {
-  const color = envelopeColor(envelope)
+  const color = ENVELOPE_COLOR
   const Icon = categoryIconComponent(envelope.icon ?? 'piggy-bank')
   const ratio = envelope.plan.progressRatio
   const share = ratio === null ? null : Math.round(Math.min(ratio, 1) * 100)

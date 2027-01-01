@@ -20,6 +20,7 @@ const SHOWS = /\b(Text|TextInput|Image|SvgXml|WebView)\b/
 const COVERED = [
   'crypto/CoinLogo.tsx',
   'documents/PdfView.tsx',
+  'lib/flag.tsx',
   'nav/ThemeFlood.tsx',
 ]
 /** Draw a brand's logo, which names a subscription. */

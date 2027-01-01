@@ -19,7 +19,7 @@ import type { CSSProperties } from 'react'
 import type { AccountType, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { categoryIconComponent } from '#/components/categories'
-import { envelopeColor } from '#/components/envelopes'
+import { ENVELOPE_COLOR } from '#/components/envelopes'
 import { envelopesQuery } from '#/components/envelopes/queries'
 import { OWE_TONE, OWED_TONE } from '#/components/owed'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
@@ -173,7 +173,7 @@ export function RowFlags({
       key: 'envelope',
       short: 'Enveloppe',
       icon: categoryIconComponent(envelope?.icon ?? 'piggy-bank'),
-      color: envelope ? envelopeColor(envelope) : 'var(--primary)',
+      color: ENVELOPE_COLOR,
       label: `Enveloppe${envelope ? ` ${envelope.name}` : ''}${item.envelopeAmountCents ? ` : ${formatCents(item.envelopeAmountCents)}` : ''}`,
     },
     item.shares.length > 0 && {

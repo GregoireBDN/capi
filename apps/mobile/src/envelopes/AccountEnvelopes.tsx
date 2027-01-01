@@ -32,14 +32,14 @@ export function EnvelopeDisc({
   envelope,
   solid,
 }: {
-  envelope: { icon: string | null; color: string | null }
+  envelope: { icon: string | null }
   solid?: string
 }) {
   const theme = useTheme()
   return (
     <Disc
       icon={categoryIcon(envelope.icon ?? 'piggy-bank')}
-      color={solid ?? envelope.color ?? theme.primary}
+      color={solid ?? theme.primary}
       solid={solid !== undefined}
     />
   )

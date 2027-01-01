@@ -35,7 +35,8 @@ export function Identity({
   maxLength: number
   onName: (name: string) => void
   onIcon: () => void
-  onColor: () => void
+  /** Without it the colour is not a choice: an envelope's. */
+  onColor?: () => void
   /** More lines of the same card. */
   children?: ReactNode
 }) {
@@ -55,13 +56,15 @@ export function Identity({
           maxLength={maxLength}
           onChange={onName}
         />
-        <ValueRow
-          icon={Palette}
-          color={color}
-          label="Couleur"
-          value={colorName(color)}
-          onPress={onColor}
-        />
+        {onColor && (
+          <ValueRow
+            icon={Palette}
+            color={color}
+            label="Couleur"
+            value={colorName(color)}
+            onPress={onColor}
+          />
+        )}
         {children}
       </Card>
     </>

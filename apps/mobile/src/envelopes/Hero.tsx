@@ -1,32 +1,26 @@
-import { CalendarClock, Check, Minus, Plus } from 'lucide-react-native'
+import { CalendarClock, Minus, Plus } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
-import {
-  estimateProgress,
-  heroCents,
-  monthlyEffort,
-  pagePlanText,
-} from '@capi/shared/envelopes'
+import { heroCents, monthlyEffort, pagePlanText } from '@capi/shared/envelopes'
 import { formatWholeEuros } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
-import { ink, mix, pale, useTheme } from '#/lib/theme'
+import { ink, pale, useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
-import { SplitBar } from '#/ui/SplitBar'
-import { T, TIGHT_TEXT } from '#/ui/T'
-import { TalkBar } from './TalkBar'
+import { T } from '#/ui/T'
+import { ProgressBar } from './ProgressBar'
 
 export type AddOrWithdraw = 'add' | 'withdraw'
 
 /**
  * The top of an envelope's page (#428; « A · Barre parlante », #1095): what
- * it holds as the big figure, its target in a ring beside it, the talk bar
- * in its colour, what it takes per month, then « Ajouter » and « Retirer ».
+ * it holds as the big figure, its target in a ring beside it, its
+ * progress, what it takes per month, then « Ajouter » and « Retirer ».
  */
 export function Hero({
   envelope,
@@ -57,7 +51,7 @@ export function Hero({
       }
     >
       <View style={{ gap: 14 }}>
-        <Progress envelope={envelope} color={color} />
+        <Progress envelope={envelope} />
         {effort && (
           <Card
             accessible
@@ -208,108 +202,21 @@ function TargetRing({
   )
 }
 
-/**
- * Under the big figure: the talk bar over the target and « A payé », or for
- * an itemised envelope (« A · Deux chiffres », #1095) one bar without words,
- * what is paid in its colour and what is set aside paler, with « ✓ Payé »,
- * « De côté » and « Reste » as figures under it.
- */
-function Progress({
-  envelope,
-  color,
-}: {
-  envelope: EnvelopeDetailDto
-  color: string
-}) {
+/** Under the big figure: its progress over the target, then « A payé ». */
+function Progress({ envelope }: { envelope: EnvelopeDetailDto }) {
   const theme = useTheme()
-  const { estimate } = envelope
-  if (!estimate)
-    return (
-      <>
-        {envelope.targetCents !== null && (
-          <TalkBar
-            heldCents={envelope.totalCents}
-            targetCents={envelope.targetCents}
-            color={color}
-          />
-        )}
-        {envelope.paidCents !== 0 && (
-          <T size={16.5} color={theme.muted} style={{ paddingHorizontal: 5 }}>
-            A payé {formatWholeEuros(envelope.paidCents)}
-          </T>
-        )}
-      </>
-    )
-  const { paid, held } = estimateProgress(envelope, estimate)
-  const target = Math.max(1, envelope.targetCents ?? estimate.totalCents)
-  const left = Math.max(target - paid - held, 0)
-  const paler = mix(color, theme.background, 0.55)
+  const itemised = envelope.estimate !== null
   return (
     <>
-      <SplitBar
-        height={13}
-        total={Math.max(target, paid + held)}
-        label={`Payé ${formatWholeEuros(paid)}, de côté ${formatWholeEuros(held)}, reste ${formatWholeEuros(left)}`}
-        parts={[
-          { key: 'paid', value: paid, color },
-          { key: 'held', value: held, color: paler },
-        ]}
-      />
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 5 }}
-      >
-        <Figure label="Payé" cents={paid} dot={color} icon={Check} />
-        <Figure label="De côté" cents={held} dot={paler} />
-        <Figure label="Reste" cents={left} />
-      </View>
-    </>
-  )
-}
-
-function Figure({
-  label,
-  cents,
-  dot,
-  icon: Icon,
-}: {
-  label: string
-  cents: number
-  /** The bar's colour for it, as a dot before its name. */
-  dot?: string
-  icon?: LucideIcon
-}) {
-  const theme = useTheme()
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-        {dot && (
-          <View
-            style={{
-              width: 9,
-              height: 9,
-              borderRadius: 5,
-              backgroundColor: dot,
-            }}
-          />
-        )}
-        {Icon && <Icon size={14} color={theme.muted} strokeWidth={3} />}
-        <T size={14.5} color={theme.muted} maxFontSizeMultiplier={TIGHT_TEXT}>
-          {label}
+      {(itemised || envelope.targetCents !== null) && (
+        <ProgressBar envelope={envelope} />
+      )}
+      {!itemised && envelope.paidCents !== 0 && (
+        <T size={16.5} color={theme.muted} style={{ paddingHorizontal: 5 }}>
+          A payé {formatWholeEuros(envelope.paidCents)}
         </T>
-      </View>
-      <T
-        size={20}
-        weight={700}
-        tabular
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={TIGHT_TEXT}
-      >
-        {formatWholeEuros(cents)}
-      </T>
-    </View>
+      )}
+    </>
   )
 }
 

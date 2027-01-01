@@ -41,24 +41,28 @@ export function BankTile({ name }: { name: string }) {
 export function BankDisc({
   name,
   icon: Icon,
+  size = 40,
 }: {
   name: string
   icon: LucideIcon
+  /** In px. */
+  size?: number
 }) {
   const logo = bankLogo(name)
   return (
     <span
       aria-hidden
-      className="grid size-[40px] shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[#2f63e1] shadow-[0_1px_3px_#0f172a26]"
+      className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[#2f63e1] shadow-[0_1px_3px_#0f172a26]"
+      style={{ width: size, height: size }}
     >
       {logo ? (
         <Picture
           src={`/banks/${logo}.png`}
-          className={logoFillsDisc(logo) ? 'size-full' : 'size-[28px]'}
-          fallback={<Icon className="size-[20px]" />}
+          className={logoFillsDisc(logo) ? 'size-full' : 'size-[70%]'}
+          fallback={<Icon className="size-1/2" />}
         />
       ) : (
-        <Icon className="size-[20px]" />
+        <Icon className="size-1/2" />
       )}
     </span>
   )

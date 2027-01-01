@@ -30,6 +30,7 @@ import { confirmItems } from './queries'
 import { FoldCard, FoldGroup, ListSection, RowsCard } from './SectionCards'
 import { SECTIONS } from './sections'
 import type { PageSection } from './sections'
+import type { PayingAccount } from './PaidByMark'
 
 type Open = (item: RecurringItemDto, on?: 'decision') => void
 
@@ -177,11 +178,14 @@ export function Debits({
   section,
   items,
   today,
+  paying,
   onOpen,
 }: {
   section: PageSection
   items: readonly RecurringItemDto[]
   today: string
+  /** The accounts to name on the rows, by id (`payingAccounts`). */
+  paying?: ReadonlyMap<string, PayingAccount>
   onOpen: Open
 }) {
   const theme = useTheme()
@@ -197,6 +201,7 @@ export function Debits({
       item={item}
       today={today}
       color={theme[section.tone]}
+      account={paying?.get(item.accountId)}
       onPress={() => onOpen(item)}
     />
   )

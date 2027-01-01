@@ -15,7 +15,8 @@ import {
   formatEnd,
   formatPriceChange,
 } from '@capi/shared/recurring'
-import { SubscriptionMark } from './SubscriptionMark'
+import { PaidByMark } from './PaidByMark'
+import type { PayingAccount } from './PaidByMark'
 
 /** A row's short line (`nextDate`): an icon for an end or a renewal. */
 function NextDate({ item, today }: { item: RecurringItemDto; today: string }) {
@@ -111,28 +112,36 @@ export function RowAmount({
 
 /**
  * A confirmed item (#545, #1878): its mark, its name on two lines at most,
- * its next date and what changed, its amount on the right.
+ * its next date and what changed, its amount on the right. `account` is
+ * given when several pay the page's items (#1972).
  */
 export function RecurringRow({
   item,
   today,
   color,
+  account,
   onEdit,
 }: {
   item: RecurringItemDto
   today: string
   color: string
+  account?: PayingAccount
   onEdit: (item: RecurringItemDto) => void
 }) {
   const credit = item.direction === 'credit'
   return (
     <ItemRow
       onClick={() => onEdit(item)}
-      aria-label={`Modifier ${item.name}`}
+      aria-label={`Modifier ${item.name}${account ? `, payé par ${account.name}` : ''}`}
       data-active={item.active}
       className="px-2.5 data-[active=false]:opacity-55"
       leading={
-        <SubscriptionMark name={item.name} icon={item.icon} color={color} />
+        <PaidByMark
+          name={item.name}
+          icon={item.icon}
+          color={color}
+          account={account}
+        />
       }
       title={item.name}
       wrapTitle

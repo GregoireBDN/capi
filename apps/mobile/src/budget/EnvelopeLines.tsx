@@ -19,7 +19,7 @@ export function EnvelopeLines({ month }: { month: string }) {
     <Block
       key={item.envelopeId}
       icon={categoryIcon(item.icon)}
-      color={item.color}
+      color={theme.primary}
       name={item.name}
       label={`Enveloppe ${item.name}, ${formatWholeEuros(item.paidCents)} payés sur ${formatWholeEuros(item.putAsideCents)} mis de côté`}
       end={<Target amount={formatWholeEuros(item.putAsideCents)} />}
@@ -28,7 +28,7 @@ export function EnvelopeLines({ month }: { month: string }) {
           doneCents: item.paidCents,
           targetCents: item.putAsideCents,
         }),
-        color: item.color ?? theme.primary,
+        color: theme.primary,
       }}
       onPress={() => openPage(`/envelopes/${item.envelopeId}`)}
     />

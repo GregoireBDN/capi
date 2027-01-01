@@ -7,12 +7,15 @@ import {
 import type { RecurringItemDto } from '#/api/types.gen'
 import { ListSection, RowsCard } from './SectionCards'
 import type { PageSection } from './SectionCards'
+import type { PayingAccount } from './PaidByMark'
 import { RecurringRow } from './RecurringRow'
 
 interface RecurringListProps {
   section: PageSection
   items: RecurringItemDto[]
   today: string
+  /** The accounts to name on the rows, by id (`payingAccounts`). */
+  paying?: ReadonlyMap<string, PayingAccount>
   onEdit: (item: RecurringItemDto) => void
 }
 
@@ -30,6 +33,7 @@ export function RecurringList({
   section,
   items,
   today,
+  paying,
   onEdit,
 }: RecurringListProps) {
   if (items.length === 0) return null
@@ -45,6 +49,7 @@ export function RecurringList({
             item={item}
             today={today}
             color={section.color}
+            account={paying?.get(item.accountId)}
             onEdit={onEdit}
           />
         </li>

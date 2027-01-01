@@ -18,9 +18,10 @@ export function FormPages<TDetail extends string>({
   step: number
   onStep: (step: number) => void
   form: ReactNode
-  detail: TDetail | 'color'
-  pages: Record<TDetail | 'color', ReactNode>
-  wheel: ReactNode
+  detail: TDetail
+  pages: Record<TDetail, ReactNode>
+  /** After the colours, where the form has some. */
+  wheel?: ReactNode
 }) {
   // Only while they show: a field in a page out of sight pulls the pager.
   const shown = (page: ReactNode) => (step === 0 ? <View /> : page)
@@ -29,7 +30,7 @@ export function FormPages<TDetail extends string>({
       {[
         form,
         shown(pages[detail]),
-        ...(detail === 'color' ? [shown(wheel)] : []),
+        ...(wheel && detail === 'color' ? [shown(wheel)] : []),
       ]}
     </PanelPages>
   )
