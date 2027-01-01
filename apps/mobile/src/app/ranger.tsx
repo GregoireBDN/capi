@@ -21,7 +21,7 @@ import type { OfferItem } from '@capi/shared/offers'
 import type { EnvelopeOfferDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { PanelPage } from '#/ui/PanelPage'
 import { EnvelopeDisc, FreeDisc } from '#/envelopes/AccountEnvelopes'
-import { shadeColor } from '#/envelopes/badge'
+import { shadeColor } from '#/envelopes/EnvelopesGauge'
 import { useAccountName } from '#/envelopes/Offers'
 import { PanelNote } from '#/ui/PanelNote'
 import {
@@ -143,7 +143,7 @@ function Range({
                 disc={
                   <EnvelopeDisc
                     envelope={envelope}
-                    color={place < 0 ? undefined : shadeColor(place, theme)}
+                    solid={place < 0 ? undefined : shadeColor(place, theme)}
                   />
                 }
                 name={envelope.name}

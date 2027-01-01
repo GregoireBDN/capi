@@ -16,6 +16,7 @@ export function Disc({
   letters,
   color,
   solid = false,
+  glyph: given,
   size = 36,
   base,
   style,
@@ -28,6 +29,8 @@ export function Disc({
   color: string | null
   /** The colour itself under a white glyph. */
   solid?: boolean
+  /** The glyph's colour, when neither its own nor white reads. */
+  glyph?: string
   size?: number
   /** What it sits on. */
   base?: string
@@ -38,7 +41,7 @@ export function Disc({
   // Someone's initials on the primary blue read as every badge's do (#1846).
   const onSolid =
     letters && tone === theme.primary ? theme.onPrimary : '#ffffff'
-  const glyph = solid ? onSolid : ink(tone, theme)
+  const glyph = given ?? (solid ? onSolid : ink(tone, theme))
   return (
     <View
       accessibilityElementsHidden

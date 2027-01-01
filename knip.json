@@ -31,7 +31,11 @@
     },
     "apps/mobile": {
       "entry": ["e2e/*.mjs"],
-      "ignoreDependencies": ["expo-system-ui", "expo-updates"]
+      "ignoreDependencies": [
+        "expo-speech-recognition",
+        "expo-system-ui",
+        "expo-updates"
+      ]
     },
     "apps/web": {
       "entry": [

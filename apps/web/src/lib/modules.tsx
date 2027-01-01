@@ -6,6 +6,10 @@ import type {
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query'
+import {
+  isAccountTypeClosed,
+  isModuleClosed,
+} from '@capi/shared/module-settings'
 import { moduleOfAccountType } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import type { ModuleStateDto } from '#/api/types.gen'
@@ -51,6 +55,21 @@ export function useModuleStates(): readonly ModuleStateDto[] | null {
 /** Whether `id` is on for the signed-in user (see `useModules`). */
 export function useModuleOn(id: ModuleId): boolean {
   return isModuleOn(useContext(ModulesContext), id)
+}
+
+/**
+ * Whether a module is closed to this account (`EARLY_MODULES`): not shown,
+ * not even as a switch.
+ */
+export function useModuleClosed(): (id: ModuleId) => boolean {
+  const modules = useContext(ModulesContext)
+  return (id) => isModuleClosed(modules, id)
+}
+
+/** The same for a kind of account, where its module need not be on yet. */
+export function useAccountTypeClosed(): (type: string) => boolean {
+  const modules = useContext(ModulesContext)
+  return (type) => isAccountTypeClosed(modules, type)
 }
 
 /**

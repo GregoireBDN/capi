@@ -33,6 +33,8 @@ services:
       REMOTE_MCP_ENABLED: 'false'
       PRICE_API_ENABLED: 'false'
       WALLET_SYNC_ENABLED: 'false'
+      # Like production: open to the main demo account, closed to the others.
+      EARLY_MODULES_USER_EMAIL: usertest@finances.test
 
   # The same settings, as the owner role (#557).
   migrate:
