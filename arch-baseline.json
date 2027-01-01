@@ -1019,7 +1019,7 @@
           32
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          22
+          20
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [

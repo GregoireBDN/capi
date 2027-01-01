@@ -46,6 +46,7 @@ import {
   EditorHeader,
   editorSide,
   FORM_SHEET_SCREEN,
+  FormSheetSave,
   SheetScroll,
 } from '#/components/sheets'
 
@@ -318,11 +319,6 @@ function RenameScreen({
         title="Renommer"
         description="Un nom pour le reconnaître : « Mac du salon », « Script d’export »."
         onBack={onBack}
-        action={{
-          type: 'submit',
-          label: 'Enregistrer',
-          loading: rename.isPending,
-        }}
       />
       <SheetScroll className="space-y-4 px-4 pb-6">
         <Field data-invalid={submitted && error !== undefined}>
@@ -338,6 +334,7 @@ function RenameScreen({
           {submitted && error && <FieldError>{error}</FieldError>}
         </Field>
       </SheetScroll>
+      <FormSheetSave loading={rename.isPending} />
     </form>
   )
 }
