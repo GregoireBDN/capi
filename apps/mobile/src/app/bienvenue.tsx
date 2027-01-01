@@ -41,6 +41,7 @@ import {
   welcomeSummaryQuery,
 } from '#/welcome/flow'
 import { AccountsStep } from '#/welcome/AccountsStep'
+import { AssistantSteps } from '#/welcome/AssistantSteps'
 import { AddStep } from '#/welcome/AddStep'
 import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { KeyStep } from '#/welcome/KeyStep'
@@ -54,7 +55,7 @@ import { WorthStep } from '#/welcome/WorthStep'
 import { useWelcomeLeft } from '#/welcome/use-welcome-left'
 
 /** The screens with the most on them: as high as they can, no scroll. */
-const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs'])
+const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs', 'assistant'])
 
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
@@ -66,7 +67,8 @@ interface Kept {
  * A new account's first screen (#1537), the web's four steps in the
  * owner's « Plein bleu » (2026-12-27): where the operations come from,
  * « Capi lit » (the import's preview), « Ton mois » and « Tu as » on the pale
- * page (the other accounts, added one at a time), then « On garde quoi ? », and to end,
+ * page (the other accounts, added one at a time), then « On garde quoi ? »,
+ * « Demande à ton IA » (#1910), and to end,
  * while none is kept, the recovery key (#1568, `KeyStep`). Every screen
  * opens as a circle from the key just touched; « Passer » leaves at once.
  */
@@ -312,11 +314,16 @@ export default function Welcome() {
         )}
         {step === 'needs' && (
           <NeedsStep
-            last={!withKey}
             onBack={() => go('worth')}
-            onDone={withKey ? () => go('key') : leave}
+            onDone={() => go('assistant')}
           />
         )}
+        <AssistantSteps
+          step={step}
+          last={!withKey}
+          onGo={go}
+          onDone={withKey ? () => go('key') : leave}
+        />
         {step === 'key' && <KeyStep onDone={leave} />}
       </Screen>
     </BlueContext>

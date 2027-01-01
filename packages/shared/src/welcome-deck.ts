@@ -33,7 +33,6 @@ export type DeckPart =
   | { kind: 'curve' }
   /** The months of a year, each a share of the highest. */
   | { kind: 'months'; label: string; shares: readonly number[] }
-  | { kind: 'question' | 'answer'; text: string }
 
 export interface DeckCard {
   id: ModuleId
@@ -129,30 +128,21 @@ const CARDS: Partial<Record<ModuleId, Drawn>> = {
       },
     ],
   },
-  assistant: {
-    question: 'Demander à une IA ?',
-    say: 'Claude ou ChatGPT répond avec tes chiffres.',
-    picture: [
-      { kind: 'question', text: 'Combien en restos ?' },
-      { kind: 'answer', text: '148 € en décembre.' },
-    ],
-  },
 }
 
-/** The last card: the one a newcomer needs least to decide. */
-const LAST: ModuleId = 'assistant'
+/** Kept without a card once on: an assistant has its own screen after. */
+const UNASKED_ONCE_ON: readonly ModuleId[] = ['investments', 'assistant']
 
 /**
- * The cards, what Capi found first, then the welcome's order, the assistant
- * last. Placements is not asked of someone who just added one (`on`): it is
- * kept.
+ * The cards, what Capi found first, then the welcome's order. Placements is
+ * not asked of someone who just added one (`on`), nor the assistant of
+ * anyone (« Demande à ton IA », `welcome-assistant.ts`).
  */
 export function deckCards(
   summary: WelcomeSummary | undefined,
   on: (id: ModuleId) => boolean,
 ): DeckCard[] {
-  const ids = offeredNeeds(summary?.suggested ?? [])
-  return [...ids.filter((id) => id !== LAST), LAST].flatMap((id) => {
+  return offeredNeeds(summary?.suggested ?? []).flatMap((id) => {
     const card = CARDS[id]
     if (!card || (id === 'investments' && on(id))) return []
     const say = id === 'subscriptions' ? foundSay(summary) : null
@@ -173,7 +163,8 @@ export type DeckAnswers = Readonly<Partial<Record<ModuleId, boolean>>>
 
 /**
  * What is kept once every card is answered: the cards said « Oui », and
- * what was on and not asked (Placements, added just before).
+ * what was on and not asked (Placements, added just before; an assistant
+ * linked before coming back here).
  */
 export function deckKept(
   cards: readonly DeckCard[],
@@ -183,8 +174,8 @@ export function deckKept(
   const kept = new Set(
     cards.filter(({ id }) => answers[id]).map((card) => card.id),
   )
-  if (on('investments') && !cards.some(({ id }) => id === 'investments')) {
-    kept.add('investments')
+  for (const id of UNASKED_ONCE_ON) {
+    if (on(id) && !cards.some((card) => card.id === id)) kept.add(id)
   }
   return kept
 }

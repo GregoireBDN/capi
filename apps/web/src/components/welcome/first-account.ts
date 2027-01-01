@@ -4,6 +4,7 @@ import {
   kindTakesStatement,
 } from '@capi/shared/welcome'
 import { moduleOfAccountType } from '@capi/shared/modules'
+import type { ModuleId } from '@capi/shared/modules'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import type { QueryClient } from '@tanstack/react-query'
 import { modulesControllerSwitch } from '#/api'
@@ -34,7 +35,11 @@ export async function firstAccountId(queryClient: QueryClient, bank?: string) {
 /** The module an account of that kind belongs to, on: its routes need it. */
 async function moduleOnFor(kind: WelcomeAccountKind) {
   const module = moduleOfAccountType(kind)
-  if (!module) return
+  if (module) await switchOn(module)
+}
+
+/** A module of the welcome switched on at once. */
+export async function switchOn(module: ModuleId) {
   await modulesControllerSwitch({
     body: { id: module, enabled: true },
     throwOnError: true,

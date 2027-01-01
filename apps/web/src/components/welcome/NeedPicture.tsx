@@ -94,18 +94,6 @@ function Part({ part }: { part: DeckPart }) {
           </div>
         </>
       )
-    case 'question':
-      return (
-        <p className="bg-primary text-primary-foreground self-end rounded-[20px] rounded-br-[6px] px-[15px] py-2.5 text-[17px] font-medium">
-          {part.text}
-        </p>
-      )
-    case 'answer':
-      return (
-        <p className="bg-card self-start rounded-[20px] rounded-bl-[6px] px-[15px] py-2.5 text-[17px] font-medium">
-          {part.text}
-        </p>
-      )
   }
 }
 

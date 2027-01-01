@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   importsControllerRemove: vi.fn(),
   modulesControllerChoose: vi.fn(),
   modulesControllerSwitch: vi.fn(),
+  oAuthControllerMetadata: vi.fn(),
   userKeysControllerConfirmRecoveryKey: vi.fn(),
   userKeysControllerCreateRecoveryKey: vi.fn(),
   userKeysControllerStatus: vi.fn(),
@@ -156,7 +157,10 @@ beforeEach(async () => {
   api.importsControllerRemove.mockResolvedValue(ok({}))
   api.welcomeControllerSummary.mockResolvedValue(ok(summary))
   api.modulesControllerChoose.mockResolvedValue({ data: {} })
-  // A recovery key already kept: the welcome ends on « On garde quoi ? ».
+  api.oAuthControllerMetadata.mockResolvedValue(
+    ok({ issuer: 'https://mcp.example.test' }),
+  )
+  // A recovery key already kept: the welcome ends on « Demande à ton IA ».
   api.userKeysControllerStatus.mockResolvedValue(
     ok({ hasKey: true, unlocked: true, recoveryKey: 'confirmed' }),
   )
@@ -168,14 +172,21 @@ async function answerAll(answer: 'Oui' | 'Non' = 'Non') {
   while (screen.queryByRole('button', { name: answer })) await pick(answer)
 }
 
-/** From the first screen to what « On garde quoi ? » keeps. */
-async function toNeeds() {
+/** Past what is kept, to « Demande à ton IA ». */
+async function toAssistant() {
+  await pick('Continuer')
+  await screen.findByRole('heading', { name: 'Demande à ton IA' })
+}
+
+/** From the first screen to « Demande à ton IA ». */
+async function toTheEnd() {
   await toBalance()
   await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '1200')
   await pick('Continuer')
   await screen.findByText('Tu as')
   await pick('Continuer')
   await answerAll()
+  await toAssistant()
 }
 
 describe('WelcomeFlow (#1536)', () => {
@@ -262,6 +273,31 @@ describe('WelcomeFlow (#1536)', () => {
       await screen.findByText('Capi en a trouvé 6 dans ton relevé.'),
     ).toBeInTheDocument()
     await answerAll('Oui')
+    await toAssistant()
+    await pick('C’est parti')
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
+    )
+  })
+
+  it('links Claude at the end, the others « Bientôt disponible » (#1910)', async () => {
+    renderFlow()
+    await toTheEnd()
+    for (const name of ['ChatGPT', 'Gemini']) {
+      const soon = screen.getByRole('button', { name: new RegExp(name) })
+      expect(soon).toBeDisabled()
+      expect(soon).toHaveTextContent('Bientôt disponible')
+    }
+    expect(api.modulesControllerSwitch).not.toHaveBeenCalled()
+    await pick('Claude')
+    expect(
+      await screen.findByText('https://mcp.example.test/mcp'),
+    ).toBeInTheDocument()
+    expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { id: 'assistant', enabled: true } }),
+    )
+    await pick('Retour')
+    await screen.findByRole('heading', { name: 'Demande à ton IA' })
     await pick('C’est parti')
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
@@ -635,7 +671,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
 
     it('says why over the blurred code, and « Plus tard » leaves at once', async () => {
       renderFlow()
-      await toNeeds()
+      await toTheEnd()
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
       expect(
         await screen.findByRole('heading', {
@@ -654,7 +690,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
 
     it('makes the key, shows it, and leaves once it is typed back', async () => {
       renderFlow()
-      await toNeeds()
+      await toTheEnd()
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
       await userEvent.click(
         await screen.findByRole('button', { name: 'Créer mon code' }),
@@ -686,7 +722,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
         ok({ hasKey: true, unlocked: false, recoveryKey: 'none' }),
       )
       renderFlow()
-      await toNeeds()
+      await toTheEnd()
       await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }))
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),

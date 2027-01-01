@@ -12,10 +12,11 @@ const summary: WelcomeSummary = {
 const off = () => false
 
 describe('« On garde quoi ? », one card at a time', () => {
-  it('asks each module the welcome offers, the assistant last', () => {
+  it('asks each module the welcome offers, but the assistant', () => {
     const ids = deckCards(undefined, off).map((card) => card.id)
-    expect([...ids].sort()).toEqual([...OFFERED_MODULES].sort())
-    expect(ids.at(-1)).toBe('assistant')
+    expect([...ids].sort()).toEqual(
+      OFFERED_MODULES.filter((id) => id !== 'assistant').sort(),
+    )
   })
 
   it('asks first about what Capi found, and says so', () => {
@@ -35,6 +36,13 @@ describe('« On garde quoi ? », one card at a time', () => {
     const cards = deckCards(undefined, on)
     expect(cards.map((card) => card.id)).not.toContain('investments')
     expect(deckKept(cards, {}, on)).toEqual(new Set(['investments']))
+  })
+
+  it('keeps an assistant linked before coming back to the cards', () => {
+    const on = (id: string) => id === 'assistant'
+    expect(deckKept(deckCards(summary, on), {}, on)).toEqual(
+      new Set(['assistant']),
+    )
   })
 
   it('keeps the cards said « Oui » only, whatever was on', () => {

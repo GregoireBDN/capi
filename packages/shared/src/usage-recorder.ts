@@ -59,6 +59,9 @@ const WELCOME_CAUSES: Readonly<Record<WelcomeStep, UsageCause>> = {
   reading: 'at_reading',
   month: 'at_month',
   needs: 'at_needs',
+  // « Demande à ton IA » follows it, under the same name.
+  assistant: 'at_needs',
+  connect: 'at_needs',
   key: 'at_code',
 }
 

@@ -20,7 +20,7 @@ const defaults = MODULE_IDS.map((id) => ({
   enabled: MODULES[id].defaultOn,
 }))
 
-async function renderNeeds(props: { last?: boolean } = {}) {
+async function renderNeeds() {
   const onDone = vi.fn()
   const onBack = vi.fn()
   render(
@@ -30,11 +30,11 @@ async function renderNeeds(props: { last?: boolean } = {}) {
       }
     >
       <ModulesProvider value={defaults}>
-        <NeedsStep last onBack={onBack} onDone={onDone} {...props} />
+        <NeedsStep onBack={onBack} onDone={onDone} />
       </ModulesProvider>
     </QueryClientProvider>,
   )
-  await screen.findByRole('img', { name: '1 sur 10' })
+  await screen.findByRole('img', { name: '1 sur 9' })
   return { onDone, onBack }
 }
 
@@ -71,7 +71,7 @@ describe('NeedsStep (#1910)', () => {
     const { onDone } = await renderNeeds()
     expect(asked()).toBe('Voir tes abonnements ?')
     await pick('Oui')
-    for (let card = 2; card <= 10; card += 1) await pick('Non')
+    for (let card = 2; card <= 9; card += 1) await pick('Non')
     expect(
       screen.getByRole('heading', { name: 'Tu gardes 1 chose' }),
     ).toBeInTheDocument()
@@ -79,7 +79,7 @@ describe('NeedsStep (#1910)', () => {
       screen.getByRole('button', { name: 'Voir tes abonnements' }),
     ).toHaveAttribute('aria-pressed', 'true')
     expect(api.modulesControllerChoose).not.toHaveBeenCalled()
-    await pick('C’est parti')
+    await pick('Continuer')
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(enabled()).toEqual(['subscriptions'])
   })
@@ -87,13 +87,13 @@ describe('NeedsStep (#1910)', () => {
   it('takes a swipe and the arrow keys, a short pull for nothing', async () => {
     await renderNeeds()
     swipe(40)
-    expect(screen.getByRole('img', { name: '1 sur 10' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '1 sur 9' })).toBeInTheDocument()
     swipe(140)
-    expect(screen.getByRole('img', { name: '2 sur 10' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '2 sur 9' })).toBeInTheDocument()
     swipe(-140)
     await userEvent.keyboard('{ArrowRight}{ArrowLeft}')
-    expect(screen.getByRole('img', { name: '5 sur 10' })).toBeInTheDocument()
-    for (let card = 5; card <= 10; card += 1) await pick('Non')
+    expect(screen.getByRole('img', { name: '5 sur 9' })).toBeInTheDocument()
+    for (let card = 5; card <= 9; card += 1) await pick('Non')
     expect(
       screen.getByRole('heading', { name: 'Tu gardes 2 choses' }),
     ).toBeInTheDocument()
@@ -119,19 +119,19 @@ describe('NeedsStep (#1910)', () => {
 
   it('changes any answer in the list at the end', async () => {
     const { onDone } = await renderNeeds()
-    for (let card = 1; card <= 10; card += 1) await pick('Non')
+    for (let card = 1; card <= 9; card += 1) await pick('Non')
     await pick('Mettre de côté')
     expect(
       screen.getByRole('heading', { name: 'Tu gardes 1 chose' }),
     ).toBeInTheDocument()
-    await pick('C’est parti')
+    await pick('Continuer')
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(enabled()).toEqual(['envelopes'])
   })
 
-  it('goes on to the code when it is not the last screen', async () => {
-    await renderNeeds({ last: false })
-    for (let card = 1; card <= 10; card += 1) await pick('Non')
+  it('keeps nothing when every card is refused', async () => {
+    await renderNeeds()
+    for (let card = 1; card <= 9; card += 1) await pick('Non')
     expect(
       screen.getByRole('heading', { name: 'On fait simple' }),
     ).toBeInTheDocument()

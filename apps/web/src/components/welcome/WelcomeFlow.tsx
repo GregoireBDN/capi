@@ -33,6 +33,7 @@ import {
 } from '#/lib/welcome-resume'
 import { AccountsStep } from './AccountsStep'
 import { AddStep } from './AddStep'
+import { AssistantSteps } from './AssistantSteps'
 import { useWelcomeBack } from './back-key'
 import { AsideStep } from './GuideStep'
 import { anotherAccount, firstAccountId } from './first-account'
@@ -48,7 +49,7 @@ import { WaysStep } from './WaysStep'
 import { WorthStep } from './WorthStep'
 
 /** The screens with the most on them: as high as they can, no scroll. */
-const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs'])
+const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs', 'assistant'])
 
 /** A statement to read: for the first account, or another of a kind. */
 interface Dropped {
@@ -62,7 +63,8 @@ interface Dropped {
  * The welcome in four steps (#1536, the owner's « Tes chiffres d'abord »):
  * where the operations come from, « Capi lit » (the import's preview),
  * « Ton mois » then « Tu as » (the other accounts, added one at a time),
- * then « On garde quoi ? », and to end, while none is kept, the recovery key
+ * then « On garde quoi ? », « Demande à ton IA » (#1910), and to end, while
+ * none is kept, the recovery key
  * (#1568, `KeyStep`). One column, the same on a phone
  * and on a computer, the same column centred, on a screen of its own:
  * no app header, no menu, only its bar with « Passer » (`WelcomeBar`).
@@ -284,11 +286,16 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
           )}
           {step === 'needs' && (
             <NeedsStep
-              last={!withKey}
               onBack={() => setStep('worth')}
-              onDone={withKey ? () => setStep('key') : leave}
+              onDone={() => setStep('assistant')}
             />
           )}
+          <AssistantSteps
+            step={step}
+            last={!withKey}
+            onGo={setStep}
+            onDone={withKey ? () => setStep('key') : leave}
+          />
           {step === 'key' && <KeyStep email={email} onDone={leave} />}
         </div>
         {/* Another account is part of « Tu as », whatever its screen. */}

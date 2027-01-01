@@ -25,8 +25,6 @@ import { welcomeSummaryQuery } from './queries'
 const SAVE_ERROR = 'Modules pas enregistrés, réessayez'
 
 interface NeedsProps {
-  /** No screen after it: its key reads « C’est parti ». */
-  last: boolean
   onBack: () => void
   onDone: () => void
 }
@@ -55,7 +53,6 @@ export function NeedsStep(props: NeedsProps) {
  */
 function Needs({
   summary,
-  last,
   onBack,
   onDone,
 }: NeedsProps & { summary?: WelcomeSummary }) {
@@ -145,7 +142,7 @@ function Needs({
           loading={save.isPending}
           onClick={() => save.mutate()}
         >
-          {last ? 'C’est parti' : 'Continuer'}
+          Continuer
         </Button>
       </div>
     </>

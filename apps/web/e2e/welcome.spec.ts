@@ -85,8 +85,15 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await yes.click()
   await page.getByRole('button', { name: 'Retour', exact: true }).click()
   await expect(yes).toHaveAttribute('aria-pressed', 'true')
-  for (let card = 1; card <= 9; card += 1) await yes.click()
-  await expect(page.getByText('Tu gardes 9 choses')).toBeVisible()
+  for (let card = 1; card <= 8; card += 1) await yes.click()
+  await expect(page.getByText('Tu gardes 8 choses')).toBeVisible()
+  await page.getByRole('button', { name: 'Continuer' }).click()
+
+  // « Demande à ton IA »: Claude can be linked, the others are to come.
+  await expect(page.getByText('Demande à ton IA')).toBeVisible()
+  await expect(page.getByRole('button', { name: /ChatGPT/ })).toBeDisabled()
+  await page.getByRole('button', { name: 'Claude' }).click()
+  await expect(page.getByText('Relie Claude')).toBeVisible()
   await page.getByRole('button', { name: 'Continuer' }).click()
 
   // The recovery key, the welcome's last screen (#1568): why in three

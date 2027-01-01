@@ -25,8 +25,6 @@ import { Key, PickRow, Title } from './parts'
 import { Foot, KeyPair, Rise } from './Stage'
 
 interface NeedsProps {
-  /** No screen after it: its key reads « C’est parti ». */
-  last: boolean
   onBack: () => void
   onDone: () => void
 }
@@ -61,7 +59,6 @@ export function NeedsStep(props: NeedsProps) {
 function Needs({
   summary,
   on,
-  last,
   onBack,
   onDone,
 }: NeedsProps & {
@@ -133,13 +130,7 @@ function Needs({
               onPress={() => setAt(cards.length - 1)}
             />
           }
-          on={
-            <Key
-              label={last ? 'C’est parti' : 'Continuer'}
-              busy={busy}
-              onPress={save}
-            />
-          }
+          on={<Key label="Continuer" busy={busy} onPress={save} />}
         />
       </Foot>
     </>

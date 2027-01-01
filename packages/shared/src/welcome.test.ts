@@ -275,8 +275,10 @@ describe('welcomeStepBefore', () => {
     expect(welcomeStepBefore('needs', undefined)).toBe('worth')
   })
 
-  it('goes back to the needs from the recovery key (#1568)', () => {
-    expect(welcomeStepBefore('key', undefined)).toBe('needs')
+  it('goes back through the assistants from the recovery key (#1568)', () => {
+    expect(welcomeStepBefore('key', undefined)).toBe('assistant')
+    expect(welcomeStepBefore('connect', undefined)).toBe('assistant')
+    expect(welcomeStepBefore('assistant', undefined)).toBe('needs')
   })
 
   it('leaves the others to their keys', () => {
@@ -300,6 +302,7 @@ describe('welcomeDot', () => {
     expect(welcomeDot('balance', true)).toBe(3)
     expect(welcomeDot('reading', true)).toBe(3)
     expect(welcomeDot('needs', true)).toBe(4)
+    expect(welcomeDot('assistant', true)).toBe(4)
     expect(welcomeDot('key', true)).toBe(4)
   })
 })

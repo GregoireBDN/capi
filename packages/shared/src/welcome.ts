@@ -410,6 +410,8 @@ export type WelcomeStep =
   | 'month'
   | 'worth'
   | 'needs'
+  | 'assistant'
+  | 'connect'
   | 'key'
 
 /**
@@ -430,7 +432,8 @@ export function welcomeStepBefore(
     return kindTakesStatement(another) ? 'another' : 'worth'
   }
   if (step === 'another' || step === 'needs') return 'worth'
-  if (step === 'key') return 'needs'
+  if (step === 'assistant') return 'needs'
+  if (step === 'connect' || step === 'key') return 'assistant'
   return null
 }
 
@@ -446,6 +449,8 @@ const WELCOME_DOTS: Record<WelcomeStep, 1 | 2 | 3 | 4> = {
   worth: 3,
   another: 3,
   needs: 4,
+  assistant: 4,
+  connect: 4,
   key: 4,
 }
 
@@ -454,6 +459,6 @@ const WELCOME_DOTS: Record<WelcomeStep, 1 | 2 | 3 | 4> = {
  * mois », whatever its screen.
  */
 export function welcomeDot(step: WelcomeStep, another: boolean): 1 | 2 | 3 | 4 {
-  const ends = step === 'needs' || step === 'key'
-  return another && !ends ? 3 : WELCOME_DOTS[step]
+  const dot = WELCOME_DOTS[step]
+  return another && dot < 4 ? 3 : dot
 }

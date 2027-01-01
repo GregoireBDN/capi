@@ -33,32 +33,6 @@ const ICONS: Record<DeckIcon, LucideIcon> = {
   check: Check,
 }
 
-/** A line of the conversation with an assistant. */
-function Bubble({ text, asks }: { text: string; asks: boolean }) {
-  const theme = useTheme()
-  return (
-    <View
-      style={{
-        alignSelf: asks ? 'flex-end' : 'flex-start',
-        paddingHorizontal: 15,
-        paddingVertical: 10,
-        borderRadius: 20,
-        [asks ? 'borderBottomRightRadius' : 'borderBottomLeftRadius']: 6,
-        backgroundColor: asks ? theme.primary : theme.card,
-      }}
-    >
-      <T
-        size={17}
-        weight={500}
-        color={asks ? theme.onPrimary : theme.foreground}
-        maxFontSizeMultiplier={1}
-      >
-        {text}
-      </T>
-    </View>
-  )
-}
-
 /** A row of the picture: what, and how much. */
 function PictureRow({ part }: { part: Extract<DeckPart, { kind: 'row' }> }) {
   const theme = useTheme()
@@ -167,9 +141,6 @@ function Part({ part }: { part: DeckPart }) {
           </View>
         </>
       )
-    case 'question':
-    case 'answer':
-      return <Bubble text={part.text} asks={part.kind === 'question'} />
   }
 }
 
