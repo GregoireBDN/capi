@@ -1,5 +1,6 @@
 import {
   isUnrecognisedFormat as isUnrecognisedFormatOf,
+  mayReadAgain as mayReadAgainOf,
   uploadErrorMessage as uploadErrorMessageOf,
   profileErrorMessage as profileErrorMessageOf,
   commitErrorMessage as commitErrorMessageOf,
@@ -26,6 +27,10 @@ export const isUnrecognisedFormat = (error: unknown): boolean =>
  */
 export const uploadErrorMessage = (error: unknown, assistant = false): string =>
   uploadErrorMessageOf(refusalOf(error), assistant)
+
+/** Whether a file that could not be read may be read by asking again. */
+export const mayReadAgain = (error: unknown): boolean =>
+  mayReadAgainOf(refusalOf(error))
 
 /** French message for a failed `POST /import-profiles`. */
 export const profileErrorMessage = (error: unknown): string =>

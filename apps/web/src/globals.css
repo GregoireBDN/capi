@@ -261,7 +261,8 @@ img[data-broken] {
   --primary: var(--w-on);
   --primary-foreground: var(--w-blue);
   --foreground: var(--w-on);
-  --muted-foreground: color-mix(in oklab, var(--w-on) 82%, transparent);
+  /* Under 94 % of white, less than 4.5:1 on the blue. */
+  --muted-foreground: color-mix(in oklab, var(--w-on) 94%, transparent);
   --glass-fill: color-mix(in oklab, var(--w-on) 16%, transparent);
   --muted: color-mix(in oklab, var(--w-on) 24%, transparent);
   --ring: var(--w-on);

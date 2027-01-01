@@ -41,6 +41,21 @@ export interface NextSteps<TFile extends QueuedFile = QueuedFile> {
   chosen: number | null
 }
 
+const lastKey = (list: NextSteps | null): number =>
+  Math.max(0, ...(list?.steps ?? []).map(({ key }) => key))
+
+const newSteps = <TFile extends QueuedFile>(
+  items: readonly NextItem<TFile>[],
+  last: number,
+): NextStep<TFile>[] =>
+  items.map((item, at) => ({
+    key: last + at + 1,
+    item,
+    importId: null,
+    said: null,
+    done: item.kind === 'kept',
+  }))
+
 /**
  * The documents just filed or added, before those that waited; the steps
  * already done stay on top, unless nothing was left of them.
@@ -51,14 +66,8 @@ export function addSteps<TFile extends QueuedFile>(
 ): NextSteps<TFile> | null {
   if (items.length === 0) return before
   const old = before && currentStep(before) ? before.steps : []
-  const last = Math.max(0, ...(before?.steps ?? []).map(({ key }) => key))
-  const added = items.map((item, at) => ({
-    key: last + at + 1,
-    item,
-    importId: null,
-    said: null,
-    done: item.kind === 'kept',
-  }))
+  const last = lastKey(before)
+  const added = newSteps(items, last)
   const byDone = (done: boolean) => (step: NextStep<TFile>) =>
     step.done === done
   return {
@@ -114,6 +123,19 @@ export function changeStep<TFile extends QueuedFile>(
   }
 }
 
+/** A file looked at again (#1888): what it holds takes its step's place. */
+export function replaceStep<TFile extends QueuedFile>(
+  list: NextSteps<TFile>,
+  key: number,
+  items: readonly NextItem<TFile>[],
+): NextSteps<TFile> {
+  const steps = newSteps(items, lastKey(list))
+  return {
+    steps: list.steps.flatMap((step) => (step.key === key ? steps : [step])),
+    chosen: list.chosen === key ? (steps[0]?.key ?? null) : list.chosen,
+  }
+}
+
 /** A step given up leaves the list; nothing is left of an empty one. */
 export function dropStep<TFile extends QueuedFile>(
   list: NextSteps<TFile>,
@@ -145,6 +167,20 @@ export function stepTitle(
   if (!month) return isPdfFile(item.file) ? 'Relevé' : 'Export'
   const year = month.slice(0, 4)
   return `Relevé ${ofMonth(month)}${year === thisMonth.slice(0, 4) ? '' : ` ${year}`}`
+}
+
+/**
+ * The same under its own page (the owner's « Le document en grand »,
+ * 2027-01-01): a statement is its month, « Octobre ».
+ */
+export function stepName(
+  step: Pick<NextStep, 'item'>,
+  thisMonth = currentMonth(),
+): string {
+  const month = step.item.kind === 'statement' ? step.item.month : null
+  if (!month) return stepTitle(step, thisMonth)
+  const year = month.slice(0, 4)
+  return `${capital(monthWord(month))}${year === thisMonth.slice(0, 4) ? '' : ` ${year}`}`
 }
 
 /**

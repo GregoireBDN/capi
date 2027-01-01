@@ -49,16 +49,14 @@ export default function NextStepsPage() {
         back={{ label: 'Relevés', href: '/import' }}
       />
       {shown ? (
-        <>
-          <View style={{ gap: 14 }}>
-            <RunSteps
-              at={list.steps.indexOf(shown) + 1}
-              total={list.steps.length}
-            />
-            <StepCard list={list} accounts={own} />
-          </View>
+        <View style={{ flexGrow: 1, gap: 12 }}>
+          <RunSteps
+            at={list.steps.indexOf(shown) + 1}
+            total={list.steps.length}
+          />
+          <StepCard list={list} accounts={own} />
           <Keys list={list} />
-        </>
+        </View>
       ) : (
         <End list={list} accounts={own} />
       )}
@@ -78,11 +76,11 @@ function Keys({ list }: { list: NextSteps<PickedFile> }) {
     chooseStep(key)
   }
   return (
-    <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 10 }}>
+    <View style={{ flexDirection: 'row', gap: 10 }}>
       {before && (
         <View style={{ flex: 1 }}>
           <Button
-            kind="quiet"
+            kind="card"
             label="Précédent"
             onPress={() => show(before.key)}
           />
@@ -93,7 +91,7 @@ function Keys({ list }: { list: NextSteps<PickedFile> }) {
         <View style={{ flex: 1 }}>
           <Button
             // Its own key is the blue one, until it is done.
-            kind={step.done ? 'solid' : 'quiet'}
+            kind={step.done ? 'solid' : 'card'}
             label="Suivant"
             onPress={() => show(after?.key ?? null)}
           />

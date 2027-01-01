@@ -8,6 +8,7 @@ import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
+import type { ButtonKind } from '#/ui/Button'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
 import { toastFailed } from '#/ui/Toast'
@@ -21,14 +22,14 @@ export function KeepPdf({
   file,
   fields,
   onKept,
-  grow,
+  kind = 'quiet',
   row = false,
 }: {
   file: PickedFile
   fields: Omit<FileDocumentBodyDto, 'file'>
   onKept?: () => void
-  /** Beside another key. */
-  grow?: boolean
+  /** `card` on the page itself. */
+  kind?: ButtonKind
   /** A white card of its own, among others, instead of a key. */
   row?: boolean
 }) {
@@ -67,8 +68,7 @@ export function KeepPdf({
     )
   return (
     <Button
-      kind="quiet"
-      grow={grow}
+      kind={kind}
       icon={icon}
       label={label}
       busy={state === 'busy'}
