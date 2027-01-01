@@ -45,6 +45,7 @@ export function AccountHeader({
         leading={<AccountLogo type={account.type} back />}
         title={account.name}
         compactTitle
+        noFigure
         titleAddon={
           account.archivedAt && (
             <Badge variant="secondary" outline>

@@ -84,6 +84,7 @@ export default function Account() {
         icon={current ? ACCOUNT_ICONS[current.type].icon : undefined}
         color={current && theme[accountTileTone(current.type)]}
         back={{ label: 'Patrimoine', href: '/accounts' }}
+        noFigure
       />
       {current ? <Body account={current} today={today} /> : <Loading />}
       {current && (

@@ -33,6 +33,7 @@ export function PageHeader({
   picture,
   back,
   bare = false,
+  noFigure,
 }: {
   title: string
   subtitle?: string
@@ -54,6 +55,11 @@ export function PageHeader({
   back?: HeadBack
   /** Its picture and its name alone: a page over the whole app. */
   bare?: boolean
+  /**
+   * The page's figure never joins the folded header: an account's (the
+   * owner, 2027-01-01, « pas besoin du montant »).
+   */
+  noFigure?: boolean
 }) {
   const settings = useHasSettingsKey()
   const held = useContext(HeadSlot) !== null
@@ -69,6 +75,7 @@ export function PageHeader({
       words={picture ? undefined : subtitle}
       group={group}
       back={back}
+      noFigure={noFigure}
     />,
   )
   usePinned('tabs', group?.tabs ?? null)
