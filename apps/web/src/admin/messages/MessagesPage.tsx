@@ -13,6 +13,7 @@ import { peopleSteps } from '../charts/steps'
 import { Page, Section } from '../pages/parts'
 import { ADMIN_PAGES, ADMIN_PATHS } from '../paths'
 import { AdminLink } from '../shell/AdminLink'
+import { ByItself } from './ByItself'
 import { KIND_ICONS } from './kind-icons'
 import { MessagePanel } from './MessagePanel'
 import { useMessages } from './queries'
@@ -36,7 +37,10 @@ export function MessagesPage() {
         </AdminLink>
       </Button>
       {data ? (
-        <Groups {...data} />
+        <>
+          <Groups {...data} />
+          <ByItself on={data.captureInvite} />
+        </>
       ) : error ? (
         <LoadError error={error} onRetry={refetch} />
       ) : (

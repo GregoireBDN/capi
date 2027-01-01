@@ -10,6 +10,7 @@
   },
   "files": [
     "src/announcements.ts",
+    "src/capture-invite.ts",
     "src/ask-capi.ts",
     "src/documents.ts",
     "src/feedback.ts",

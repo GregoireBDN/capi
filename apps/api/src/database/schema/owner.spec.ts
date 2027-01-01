@@ -76,6 +76,8 @@ const WITHOUT_OWNER = new Set([
   'announcements',
   'announcement_people',
   'announcement_views',
+  // Which of those that come by themselves the admin stopped (#1866).
+  'stopped_invites',
   // The database access log (#743): the instance's, the same for every user.
   'database_accesses',
   // Shared between two users, with a members policy (ADR 0009 § 5, #561).
@@ -166,7 +168,7 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
     // identity table goes in WITHOUT_OWNER with its reason (ADR 0009 §1).
     expect(unowned).toEqual([])
     expect(tables.filter((t) => !WITHOUT_OWNER.has(t.table_name))).toHaveLength(
-      77,
+      78,
     )
   })
 

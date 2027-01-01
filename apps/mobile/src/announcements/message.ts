@@ -20,11 +20,16 @@ let asked: { opening: string; answer: Promise<AnnouncementDto | null> } | null =
  * opening (`userId` and the day): whatever is read again meanwhile, a second
  * message never comes behind the first. A failure is nothing to show.
  */
-export function askMessage(opening: string): Promise<AnnouncementDto | null> {
+export function askMessage(
+  opening: string,
+  ios: number | null,
+): Promise<AnnouncementDto | null> {
   if (asked?.opening !== opening)
     asked = {
       opening,
-      answer: announcementsControllerNext({ body: { surface: 'app' } }).then(
+      answer: announcementsControllerNext({
+        body: { surface: 'app', ios },
+      }).then(
         ({ data }) => data?.announcement ?? null,
         () => null,
       ),

@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common'
 import {
@@ -26,9 +27,11 @@ import {
 import { AdminGuard, JwtGuard, TokenAccess } from '#/auth'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { AdminAnnouncementsService } from './admin-announcements.service'
+import { CaptureInviteService } from './capture-invite.service'
 import {
   AdminAnnouncementsDto,
   AnnouncementImageDto,
+  CaptureInviteSwitchDto,
   CreateAnnouncementDto,
 } from './announcements.dto'
 
@@ -43,7 +46,10 @@ import {
 @ApiNotFoundResponse({ description: 'Not an admin, or no such message.' })
 @ApiForbiddenResponse({ description: 'Called with an access token.' })
 export class AdminAnnouncementsController {
-  constructor(private readonly announcements: AdminAnnouncementsService) {}
+  constructor(
+    private readonly announcements: AdminAnnouncementsService,
+    private readonly captureInvite: CaptureInviteService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -69,6 +75,19 @@ export class AdminAnnouncementsController {
   })
   async create(@Body() dto: CreateAnnouncementDto): Promise<void> {
     await this.announcements.create(dto)
+  }
+
+  @Put('capture-invite')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Offer « Saisie automatique » by itself, or stop it (admin)',
+  })
+  @ApiBody({ type: CaptureInviteSwitchDto })
+  @ApiNoContentResponse()
+  async switchCaptureInvite(
+    @Body() { on }: CaptureInviteSwitchDto,
+  ): Promise<void> {
+    await this.captureInvite.switch(on)
   }
 
   @Get(':id/image')

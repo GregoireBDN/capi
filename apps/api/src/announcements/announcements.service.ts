@@ -1,10 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm'
-import {
-  type AnnouncementSurface,
-  concerns,
-  showsOn,
-} from '@capi/shared/announcements'
+import { concerns, showsOn } from '@capi/shared/announcements'
+import { CAPTURE_INVITE_ID } from '@capi/shared/capture-invite'
 import { parisToday } from '#/common/calendar'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
@@ -17,34 +14,39 @@ import {
 import { knownPeople } from './announcement-facts'
 import { readImage } from './announcement-image'
 import type { AnnouncementDto } from './announcements.dto'
+import { CaptureInviteService, type OpenedOn } from './capture-invite.service'
 
 /**
  * What someone is shown when they open Capi (#1850): one message at a time,
- * the oldest first. The server alone says whether it is for them and whether
+ * the oldest first, and « Saisie automatique » (#1866) when there is none. The server alone says whether it is for them and whether
  * they saw it already, so « une seule fois » holds from one device to the
  * next.
  */
 @Injectable()
 export class AnnouncementsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly captureInvite: CaptureInviteService,
+  ) {}
 
   /** The message to show now, if any. Notes that the phone app was opened. */
   async next(
     userId: string,
-    surface: AnnouncementSurface,
+    opened: OpenedOn,
     now = new Date(),
   ): Promise<AnnouncementDto | null> {
+    const { surface } = opened
     if (surface === 'app') await this.appOpened(userId, now)
     const found = await this.waiting(userId, now)
     const next = found.find(
       ({ kind }) =>
         showsOn(kind, surface) && (kind !== 'app' || !!env.TESTFLIGHT_URL),
     )
-    if (!next) return null
+    if (!next) return this.captureInvite.next(userId, opened, now)
     const { id, kind, title, body, page } = next
     const image = next.hasImage ? await readImage(this.database.db, id) : null
     const installUrl = (kind === 'app' && env.TESTFLIGHT_URL) || null
-    return { id, kind, title, body, page, image, installUrl }
+    return { id, kind, title, body, page, image, installUrl, needsIos: null }
   }
 
   /** It was put on screen, or what it asks is done. */
@@ -53,6 +55,8 @@ export class AnnouncementsService {
     { id, done }: { id: string; done: boolean },
     now = new Date(),
   ): Promise<void> {
+    if (id === CAPTURE_INVITE_ID)
+      return this.captureInvite.view(userId, done, now)
     if (done) return this.done(userId, id, now)
     const found = await this.waiting(userId, now)
     if (!found.some((message) => message.id === id))

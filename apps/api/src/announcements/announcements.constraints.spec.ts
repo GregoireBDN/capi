@@ -17,6 +17,8 @@ import {
   announcementPeopleTable,
   announcementsTable,
   announcementViewsTable,
+  captureInvitesTable,
+  stoppedInvitesTable,
 } from '#/database/schema'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { AnnouncementRetentionJob } from './announcement-retention.job'
@@ -32,6 +34,7 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 const ROLLBACK = Symbol('rollback')
 const CHECK = '23514'
 const FOREIGN_KEY = '23503'
+const UNIQUE = '23505'
 
 describe.skipIf(!process.env.DATABASE_URL)('messages (database)', () => {
   let client: postgres.Sql
@@ -190,6 +193,26 @@ describe.skipIf(!process.env.DATABASE_URL)('messages (database)', () => {
           .update(usersTable)
           .set({ appOpenedAt: new Date() })
           .where(eq(usersTable.id, userId)),
+      )
+    })
+  })
+
+  it('offers « Saisie automatique » once per user, twice at most', async () => {
+    await inRollback(async (tx) => {
+      const userId = await person(tx)
+      const invite = { userId, timesShown: 1, lastShownOn: '2027-01-02' }
+      for (const timesShown of [0, 3])
+        await refused(tx, (n) =>
+          n.insert(captureInvitesTable).values({ ...invite, timesShown }),
+        )
+      await tx.insert(captureInvitesTable).values({ ...invite, timesShown: 2 })
+      await refused(
+        tx,
+        (n) => n.insert(captureInvitesTable).values(invite),
+        UNIQUE,
+      )
+      await refused(tx, (n) =>
+        n.insert(stoppedInvitesTable).values({ kind: 'app' as never }),
       )
     })
   })

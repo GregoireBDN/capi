@@ -6,11 +6,15 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
   ValidateIf,
 } from 'class-validator'
 import {
@@ -22,11 +26,13 @@ import {
   ANNOUNCEMENT_REPEATS,
   ANNOUNCEMENT_SURFACES,
   ANNOUNCEMENT_TITLE_MAX,
+  SHOWN_KINDS,
   type AnnouncementAudience,
   type AnnouncementKind,
   type AnnouncementPage,
   type AnnouncementRepeat,
   type AnnouncementSurface,
+  type ShownKind,
 } from '@capi/shared/announcements'
 import { keysOf } from '@capi/shared/usage'
 import { DAY_PATTERN } from '#/common/calendar'
@@ -48,6 +54,19 @@ export class AskAnnouncementDto {
   @IsIn(ANNOUNCEMENT_SURFACES)
   @ApiProperty({ enum: ANNOUNCEMENT_SURFACES })
   surface!: AnnouncementSurface
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(999)
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    required: false,
+    description:
+      'The major version of iOS, null when the browser does not tell. Left out, « Saisie automatique » is never offered.',
+  })
+  ios?: number | null
 }
 
 /** The admin's own picture, with its shape. */
@@ -67,8 +86,12 @@ export class AnnouncementDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
 
-  @ApiProperty({ enum: KINDS })
-  kind!: AnnouncementKind
+  @ApiProperty({
+    enum: SHOWN_KINDS,
+    description:
+      '`capture` comes by itself (#1866), its `id` always the same one.',
+  })
+  kind!: ShownKind
 
   @ApiProperty({ type: String, nullable: true })
   title!: string | null
@@ -88,6 +111,14 @@ export class AnnouncementDto {
     description: 'Where the phone app is installed from; for `app` only.',
   })
   installUrl!: string | null
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description:
+      'For `capture` only: the iOS version to name, the device not telling its own.',
+  })
+  needsIos!: number | null
 }
 
 export class NextAnnouncementDto {
@@ -260,4 +291,17 @@ export class AdminAnnouncementsDto {
     description: 'Whether the phone app can be installed (`TESTFLIGHT_URL`).',
   })
   installable!: boolean
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'Whether « Saisie automatique » is offered by itself on an iPhone (#1866).',
+  })
+  captureInvite!: boolean
+}
+
+export class CaptureInviteSwitchDto {
+  @IsBoolean()
+  @ApiProperty({ type: Boolean })
+  on!: boolean
 }

@@ -10,6 +10,7 @@ import {
   adminAnnouncementsControllerRead,
   adminAnnouncementsControllerRemove,
   adminAnnouncementsControllerStop,
+  adminAnnouncementsControllerSwitchCaptureInvite,
 } from '#/api'
 import type {
   AdminAnnouncementDto,
@@ -66,5 +67,15 @@ export const useRemoveMessage = () =>
   useThenRead((id: string) =>
     unwrap(
       adminAnnouncementsControllerRemove({ path: { id }, throwOnError: false }),
+    ),
+  )
+/** « Saisie automatique » (#1866), which comes by itself. */
+export const useSwitchCaptureInvite = () =>
+  useThenRead((on: boolean) =>
+    unwrap(
+      adminAnnouncementsControllerSwitchCaptureInvite({
+        body: { on },
+        throwOnError: false,
+      }),
     ),
   )

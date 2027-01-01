@@ -21,6 +21,7 @@ const MESSAGE = {
   page: null,
   image: null,
   installUrl: null,
+  needsIos: null,
 } as const
 
 beforeEach(() => {
@@ -32,23 +33,23 @@ beforeEach(() => {
 
 describe('the admin’s message', () => {
   it('is asked once an opening, for the app', async () => {
-    expect(await askMessage('a 2027-01-01')).toEqual(MESSAGE)
-    expect(await askMessage('a 2027-01-01')).toEqual(MESSAGE)
+    expect(await askMessage('a 2027-01-01', 27)).toEqual(MESSAGE)
+    expect(await askMessage('a 2027-01-01', 27)).toEqual(MESSAGE)
     expect(api.announcementsControllerNext.mock.calls).toEqual([
-      [{ body: { surface: 'app' } }],
+      [{ body: { surface: 'app', ios: 27 } }],
     ])
   })
 
   it('is asked again on another day, and for someone else', async () => {
-    await askMessage('b 2027-01-01')
-    await askMessage('b 2027-01-02')
-    await askMessage('c 2027-01-02')
+    await askMessage('b 2027-01-01', 27)
+    await askMessage('b 2027-01-02', 27)
+    await askMessage('c 2027-01-02', 27)
     expect(api.announcementsControllerNext).toHaveBeenCalledTimes(3)
   })
 
   it('is nothing when the server does not answer', async () => {
     api.announcementsControllerNext.mockRejectedValue(new Error('offline'))
-    expect(await askMessage('d 2027-01-01')).toBeNull()
+    expect(await askMessage('d 2027-01-01', 27)).toBeNull()
   })
 
   it('goes to its screen, and a view not told breaks nothing', async () => {

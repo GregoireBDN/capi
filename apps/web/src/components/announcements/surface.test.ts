@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { surfaceOf } from './surface'
+import { iosOf, surfaceOf } from './surface'
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15'
@@ -17,5 +17,20 @@ describe('surfaceOf', () => {
     ['an Android phone', ANDROID, 5, 'other'],
   ])('tells %s', (_name, userAgent, maxTouchPoints, surface) => {
     expect(surfaceOf({ userAgent, maxTouchPoints })).toBe(surface)
+  })
+})
+
+describe('iosOf', () => {
+  const phone = (system: string, rest = '') =>
+    `Mozilla/5.0 (iPhone; CPU iPhone OS ${system} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`
+  it.each([
+    ['Safari on iOS 27', phone('18_7', 'Version/27.0 Mobile/15E148'), 27],
+    ['Safari on iOS 26', phone('18_6', 'Version/26.1 Mobile/15E148'), 26],
+    ['Chrome on iOS 27', phone('27_0', 'CriOS/150.0 Mobile/15E148'), 27],
+    ['Capi on the home screen', phone('18_7', 'Mobile/15E148'), null],
+    ['an old iPhone’s home screen', phone('17_2', 'Mobile/15E148'), 17],
+    ['an Android phone', ANDROID, null],
+  ])('reads %s', (_name, userAgent, ios) => {
+    expect(iosOf({ userAgent })).toBe(ios)
   })
 })

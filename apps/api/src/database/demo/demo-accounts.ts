@@ -1,6 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { usersTable } from '#/database/schema'
-import { seedDemoAnnouncements } from './demo-announcements'
+import {
+  leaveCaptureToOffer,
+  seedDemoAnnouncements,
+} from './demo-announcements'
 import {
   DEMO_ADMIN_EMAIL,
   DEMO_EMAIL,
@@ -48,5 +51,6 @@ export async function seedDemoAccounts(
     onPreview ? [friend.id, owner.id] : [friend.id],
   )
   await seedOwnerExtras(tx, owner.id)
+  if (onPreview) await leaveCaptureToOffer(tx, owner.id)
   return main
 }

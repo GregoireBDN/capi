@@ -16,3 +16,21 @@ export function surfaceOf({
     ? 'computer'
     : 'other'
 }
+
+/**
+ * The major version of iOS, null when the browser does not tell (#1866).
+ * Since iOS 26 Safari freezes the system's version at 18 and tells its own,
+ * the same as the system's; other browsers tell the system's. Capi on the
+ * home screen has no version of its own to read.
+ */
+export function iosOf({
+  userAgent,
+}: Pick<Navigator, 'userAgent'>): number | null {
+  const safari = /Version\/(\d+)/.exec(userAgent)
+  if (safari) return Number(safari[1])
+  const system = Number(/iPhone OS (\d+)_/.exec(userAgent)?.[1])
+  return !system || system === FROZEN_AT ? null : system
+}
+
+/** What a browser says from iOS 18 on, whatever the version. */
+const FROZEN_AT = 18

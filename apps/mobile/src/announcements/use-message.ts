@@ -2,13 +2,17 @@ import { currentDay } from '@capi/shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { router, useSegments } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import type { UserDto } from '#/api/types.gen'
 import { isExample } from '#/lib/example'
 import { useOpening } from '#/lib/opening'
 import { dataKeyQuery } from '#/lib/queries'
 import { useWelcomeInTheWay } from '#/lib/welcome'
 import { askMessage, giveMessage } from './message'
+
+/** « Saisie automatique » (#1866) needs to know: 27 of « 27.1 ». */
+const IOS =
+  Platform.OS === 'ios' ? Number.parseInt(String(Platform.Version), 10) : null
 
 /**
  * The day Capi was opened: come back to on another day, it is an opening
@@ -48,7 +52,7 @@ export function useMessage(user: UserDto | null | undefined) {
   useEffect(() => {
     if (!free) return
     let gone = false
-    void askMessage(`${free} ${day}`).then((message) => {
+    void askMessage(`${free} ${day}`, IOS).then((message) => {
       if (gone || !message) return
       setPassed(day)
       giveMessage(message)

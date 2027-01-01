@@ -25,7 +25,10 @@ export default function Message() {
     if (message.kind === 'code') return router.replace('/cle-de-secours')
     // The code is done once it is made, not once tapped.
     markMessage(message, true)
-    if (message.page) router.dismissTo(MESSAGE_PAGES[message.page])
+    if (message.kind === 'capture') {
+      router.dismissTo('/settings/capture')
+      router.push('/raccourci?pour=apple_pay')
+    } else if (message.page) router.dismissTo(MESSAGE_PAGES[message.page])
     else router.back()
   }
   const close = () => {

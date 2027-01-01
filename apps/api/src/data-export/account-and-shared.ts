@@ -168,6 +168,7 @@ export const NOT_EXPORTED: Record<string, string> = {
     'the admin’s messages; those the user saw are in compte/messages-de-capi.csv (#1850)',
   admin_audit: 'the admin’s journal of the instance, ids only',
   database_accesses: 'the instance’s database access log, no user data',
+  stopped_invites: 'what the admin switched off (#1866), no user data',
   instance_claim: 'whether the instance ever had an account',
   web_push_keys: 'the server’s Web Push key pair',
 }

@@ -3509,6 +3509,45 @@
         ]
       }
     },
+    "/api/admin/announcements/capture-invite": {
+      "put": {
+        "operationId": "AdminAnnouncementsController_switchCaptureInvite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureInviteSwitchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such message."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Offer « Saisie automatique » by itself, or stop it (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/announcements/{id}/image": {
       "get": {
         "operationId": "AdminAnnouncementsController_image",
@@ -21100,6 +21139,11 @@
               "computer",
               "other"
             ]
+          },
+          "ios": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The major version of iOS, null when the browser does not tell. Left out, « Saisie automatique » is never offered."
           }
         },
         "required": [
@@ -21138,8 +21182,10 @@
             "enum": [
               "app",
               "code",
-              "text"
-            ]
+              "text",
+              "capture"
+            ],
+            "description": "`capture` comes by itself (#1866), its `id` always the same one."
           },
           "title": {
             "type": "string",
@@ -21174,6 +21220,11 @@
             "type": "string",
             "nullable": true,
             "description": "Where the phone app is installed from; for `app` only."
+          },
+          "needsIos": {
+            "type": "integer",
+            "nullable": true,
+            "description": "For `capture` only: the iOS version to name, the device not telling its own."
           }
         },
         "required": [
@@ -21183,7 +21234,8 @@
           "body",
           "page",
           "image",
-          "installUrl"
+          "installUrl",
+          "needsIos"
         ]
       },
       "NextAnnouncementDto": {
@@ -21368,13 +21420,18 @@
           "installable": {
             "type": "boolean",
             "description": "Whether the phone app can be installed (`TESTFLIGHT_URL`)."
+          },
+          "captureInvite": {
+            "type": "boolean",
+            "description": "Whether « Saisie automatique » is offered by itself on an iPhone (#1866)."
           }
         },
         "required": [
           "today",
           "announcements",
           "people",
-          "installable"
+          "installable",
+          "captureInvite"
         ]
       },
       "CreateAnnouncementDto": {
@@ -21463,6 +21520,17 @@
           "repeat",
           "startsOn",
           "endsOn"
+        ]
+      },
+      "CaptureInviteSwitchDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
         ]
       },
       "ReportAccessDto": {

@@ -23,6 +23,16 @@ What the admin shows some users the next time they open Capi: to whom, from when
 - « Ceux qui ne viennent plus » and « Je choisis » keep the list of people of the day it was sent (`announcement_people`): whoever no longer comes is here again the moment the message could be shown.
 - The app is offered on an iPhone and on a computer only: never in the app, on Android or on a tablet (`showsOn`). Without `TESTFLIGHT_URL` the admin can't send it.
 
+## « Saisie automatique », by itself (#1866)
+
+« Tu paies, Capi note »: the same blue screen invites iPhone users to note their payments without typing ([capture](phone-capture.md)). Nobody sends it (`capture-invite.service.ts`; the rules and the words are `@capi/shared/capture-invite`).
+
+- **When all of this is true**: an account holds an operation (a charge only expected is none); Capi is opened on another day than the sign-up; « Quand je paie » never received a payment (`capture_ways`); the admin has no message for this opening.
+- **It does not insist**: « Plus tard » brings it back once, 14 days later, then never again. « Activer » ends it at once, and opens « Quand je paie » at « Installer » (`/settings/capture?pour=apple_pay` on the web, `/raccourci?pour=apple_pay` in the app).
+- **iPhone only, from iOS 27**. The app knows its version, and shows nothing below it. On the web Safari says its own, the same as the system's, while the system's stays frozen at 18 (`iosOf`); opened from the home screen Capi can't read it, so the screen adds « Il faut iOS 27. ». **Nothing** on a computer, a tablet or Android.
+- **The drawing** is three purchases already noted, without an amount; the API only asks whether an operation exists, never what it holds.
+- **Admin**: Messages › « Tout seul », one switch, on by default (`PUT /api/admin/announcements/capture-invite`).
+
 ## Making one, on the admin site
 
 `apps/web/src/admin/messages/`, the owner's choice of 2026-12-31, « Trois questions » (over writing on the phone itself, and everything on one page; a first version, the phone beside a list of settings, was not clear to him): one question at a time, the message on its phone beside it all along, drawn by the real `AnnouncementScreen`.
@@ -50,9 +60,10 @@ The welcome's own blue over the whole screen (the owner's « Écran bleu entier 
 
 `announcements` (the message, with its picture), `announcement_people` (whom it names), `announcement_views` (who was shown it, the last day, and whether it is done), all three outside the private tables ([data model](../architecture/data-model.md)); `users.app_opened_at` is the first time the phone app asked for a message, set for those already seen in it by the migration.
 
+- `capture_invites` (#1866): a private row per user, how many times the invitation was shown (twice at most), the last day, whether its key was touched; it goes with the account. `stopped_invites` is the admin's switch: no row while it is on.
 - `AnnouncementRetentionJob` deletes a message, with who saw it, 90 days after its end; the account's deletion takes its own rows. « Télécharger mes données » holds them.
 - Routes: `POST /api/announcements/next`, `PUT /api/announcements/:id/view` for the user; `/api/admin/announcements` for the admin (session and `AdminGuard`, never an access token).
 
 ## Try it
 
-`pnpm db:demo` makes four messages on the [admin site](admin-site.md), two of them running for the friend `amitest@finances.test`; on a pull request's preview, for `usertest@finances.test` too, one an opening. They are not shown to `usertest` elsewhere, so no test meets them.
+`pnpm db:demo` makes four messages on the [admin site](admin-site.md), two of them running for the friend `amitest@finances.test`; on a pull request's preview, for `usertest@finances.test` too, one an opening. They are not shown to `usertest` elsewhere, so no test meets them. On a preview « Quand je paie » is also left to set up (`leaveCaptureToOffer`): « Saisie automatique » comes at the third opening, on an iPhone.
