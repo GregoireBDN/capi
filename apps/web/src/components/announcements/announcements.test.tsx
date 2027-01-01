@@ -29,6 +29,7 @@ const message = (over: Partial<AnnouncementDto>): AnnouncementDto => ({
   page: 'statements',
   image: null,
   installUrl: null,
+  needsIos: null,
   ...over,
 })
 let unlocked = true
@@ -94,6 +95,30 @@ describe('AnnouncementPrompt (#1850)', () => {
     )
     expect(navigate).toHaveBeenCalledWith({ to: '/code-anti-oubli' })
     expect(told()).toEqual([false])
+  })
+
+  it('leads to « Quand je paie » to install, and never comes back', async () => {
+    answers(
+      message({
+        kind: 'capture',
+        title: null,
+        body: null,
+        page: null,
+        needsIos: 27,
+      }),
+    )
+    open()
+    const dialog = await screen.findByRole('dialog', {
+      name: /Tu paies, Capi\snote/,
+    })
+    expect(dialog).toHaveTextContent(/Il faut iOS\s27\./)
+    expect(dialog).not.toHaveTextContent('€')
+    await userEvent.click(screen.getByRole('button', { name: 'Activer' }))
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/settings/capture',
+      search: { pour: 'apple_pay' },
+    })
+    expect(told()).toEqual([false, true])
   })
 
   it('a message only to read is done with « D’accord »', async () => {

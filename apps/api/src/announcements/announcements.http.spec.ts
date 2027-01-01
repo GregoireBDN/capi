@@ -20,11 +20,19 @@ import { AppModule } from '#/app.module'
 import { addDays, parisToday } from '#/common/calendar'
 import { env } from '#/config/env'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
+import { CAPTURE_INVITE_ID } from '@capi/shared/capture-invite'
 import { APP_ROLE } from '#/database/app-role'
 import { DEMO_FEEDBACK_PICTURE } from '#/database/demo/demo-feedback-picture'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { announcementsTable, announcementViewsTable } from '#/database/schema'
+import {
+  accountsTable,
+  announcementsTable,
+  announcementViewsTable,
+  captureInvitesTable,
+  captureWaysTable,
+  transactionsTable,
+} from '#/database/schema'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import type {
   AdminAnnouncementsDto,
@@ -208,6 +216,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Messages (HTTP)', () => {
         page: 'statements',
         image: null,
         installUrl: null,
+        needsIos: null,
       })
       expect(await view(user, message!.id)).toBe(204)
       expect(await opening(user, 'app')).toBeNull()
@@ -403,6 +412,190 @@ describe.skipIf(!process.env.DATABASE_URL)('Messages (HTTP)', () => {
       expect((await send(user)).statusCode).toBe(404)
       await sent(admin)
       expect(await opening(admin, 'app')).toBeNull()
+    })
+  })
+
+  describe('« Saisie automatique », by itself (#1866)', () => {
+    /** As its owner, out of the API's role. */
+    async function asTable(tx: Db, write: () => Promise<unknown>) {
+      await tx.execute(sql.raw('reset role'))
+      await write()
+      await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
+    }
+    /** Made yesterday, with one operation of an invented account. */
+    const settled = (tx: Db, userId: string) =>
+      asTable(tx, async () => {
+        await tx
+          .update(usersTable)
+          .set({ createdAt: new Date(Date.now() - DAY_MS) })
+          .where(eq(usersTable.id, userId))
+        const [{ accountId }] = await tx
+          .insert(accountsTable)
+          .values({ userId, name: 'Compte fictif', type: 'checking' })
+          .returning({ accountId: accountsTable.id })
+        await tx.insert(transactionsTable).values({
+          userId,
+          accountId,
+          bookingDate: YESTERDAY,
+          amountCents: -100,
+          rawLabel: 'ACHAT FICTIF',
+          kind: 'expense',
+          manual: true,
+          dedupeHash: 'manual:invite-1',
+        })
+      })
+    const shownDaysAgo = (tx: Db, days: number) =>
+      asTable(tx, () =>
+        tx
+          .update(captureInvitesTable)
+          .set({ lastShownOn: addDays(TODAY, -days) }),
+      )
+    async function offered(user: string, ios?: number | null, on = 'iphone') {
+      const res = await call('POST', '/announcements/next', user, {
+        surface: on,
+        ios,
+      })
+      expect(res.statusCode, res.body).toBe(200)
+      return res.json<NextAnnouncementDto>().announcement
+    }
+
+    it('is offered on an iPhone with iOS 27, in words when it is not known', async () => {
+      await inWorld(async (tx, { user }) => {
+        await settled(tx, user)
+        const invite = { id: CAPTURE_INVITE_ID, kind: 'capture' }
+        expect(await offered(user, 27)).toEqual({
+          ...invite,
+          title: null,
+          body: null,
+          page: null,
+          image: null,
+          installUrl: null,
+          needsIos: null,
+        })
+        expect(await offered(user, null)).toMatchObject({
+          ...invite,
+          needsIos: 27,
+        })
+        expect(await offered(user, 27, 'app')).toMatchObject(invite)
+        expect(await offered(user, 26)).toBeNull()
+        expect(await offered(user)).toBeNull()
+        expect(await offered(user, null, 'app')).toBeNull()
+        for (const surface of ['computer', 'other'])
+          expect(await offered(user, null, surface)).toBeNull()
+      })
+    })
+
+    it('waits for the second day and for an operation', async () => {
+      await inWorld(async (tx, { user }) => {
+        expect(await offered(user, 27)).toBeNull()
+        await settled(tx, user)
+        expect(await offered(user, 27)).not.toBeNull()
+        await asTable(tx, () =>
+          tx
+            .update(usersTable)
+            .set({ createdAt: new Date() })
+            .where(eq(usersTable.id, user)),
+        )
+        expect(await offered(user, 27)).toBeNull()
+      })
+    })
+
+    it('looks at their own rows only', async () => {
+      await inWorld(async (tx, { user }) => {
+        let other = ''
+        await asTable(tx, async () => {
+          other = await person(tx, {
+            createdAt: new Date(Date.now() - DAY_MS),
+          })
+        })
+        await settled(tx, user)
+        // Someone else's operation is none of theirs.
+        expect(await offered(other, 27)).toBeNull()
+        await asTable(tx, () =>
+          tx
+            .insert(captureWaysTable)
+            .values({ userId: other, source: 'apple_pay' }),
+        )
+        expect(await offered(user, 27)).not.toBeNull()
+      })
+    })
+
+    it('stops once a payment came by Apple Pay, not by another way', async () => {
+      await inWorld(async (tx, { user }) => {
+        await settled(tx, user)
+        const way = (source: 'dictation' | 'apple_pay') =>
+          asTable(tx, () =>
+            tx.insert(captureWaysTable).values({ userId: user, source }),
+          )
+        await way('dictation')
+        expect(await offered(user, 27)).not.toBeNull()
+        await way('apple_pay')
+        expect(await offered(user, 27)).toBeNull()
+      })
+    })
+
+    it('« Plus tard » brings it back once, two weeks later', async () => {
+      await inWorld(async (tx, { user }) => {
+        await settled(tx, user)
+        expect(await view(user, CAPTURE_INVITE_ID, true)).toBe(404)
+        expect(await view(user, CAPTURE_INVITE_ID)).toBe(204)
+        expect(await offered(user, 27)).toBeNull()
+        await shownDaysAgo(tx, 13)
+        expect(await offered(user, 27)).toBeNull()
+        expect(await view(user, CAPTURE_INVITE_ID)).toBe(404)
+        await shownDaysAgo(tx, 14)
+        expect(await offered(user, 27)).not.toBeNull()
+        expect(await view(user, CAPTURE_INVITE_ID)).toBe(204)
+        await shownDaysAgo(tx, 100)
+        expect(await offered(user, 27)).toBeNull()
+      })
+    })
+
+    it('never comes back once its key was touched', async () => {
+      await inWorld(async (tx, { user }) => {
+        await settled(tx, user)
+        await view(user, CAPTURE_INVITE_ID)
+        expect(await view(user, CAPTURE_INVITE_ID, true)).toBe(204)
+        await shownDaysAgo(tx, 20)
+        expect(await offered(user, 27)).toBeNull()
+      })
+    })
+
+    it('leaves the opening to the admin’s message', async () => {
+      await inWorld(async (tx, { admin, user }) => {
+        await settled(tx, user)
+        await sent(admin)
+        const first = await offered(user, 27)
+        expect(first).toMatchObject({ kind: 'text' })
+        await view(user, first!.id)
+        expect(await offered(user, 27)).toMatchObject({ kind: 'capture' })
+      })
+    })
+
+    it('is switched off and on by the admin only', async () => {
+      await inWorld(async (tx, { admin, user }) => {
+        await settled(tx, user)
+        const turn = async (who: string, on: boolean) =>
+          (
+            await call('PUT', '/admin/announcements/capture-invite', who, {
+              on,
+            })
+          ).statusCode
+        expect((await read(admin)).captureInvite).toBe(true)
+        expect(await turn(user, false)).toBe(404)
+        expect(await turn(admin, false)).toBe(204)
+        expect(await turn(admin, false)).toBe(204)
+        expect((await read(admin)).captureInvite).toBe(false)
+        expect(await offered(user, 27)).toBeNull()
+        expect(await turn(admin, true)).toBe(204)
+        expect(await offered(user, 27)).not.toBeNull()
+      })
+    })
+
+    it('is never for the admin account', async () => {
+      await inWorld(async (_tx, { admin }) => {
+        expect(await offered(admin, 27)).toBeNull()
+      })
     })
   })
 })

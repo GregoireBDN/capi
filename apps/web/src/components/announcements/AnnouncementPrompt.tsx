@@ -12,7 +12,7 @@ import { ROUTES } from '#/lib/routes'
 import { welcomeStillAway } from '#/lib/welcome-resume'
 import { AnnouncementScreen } from './AnnouncementScreen'
 import { passedThisOpening } from './opening'
-import { surfaceOf } from './surface'
+import { iosOf, surfaceOf } from './surface'
 
 const PAGES = {
   statements: ROUTES.import,
@@ -25,7 +25,10 @@ const PAGES = {
 async function askNext() {
   const surface = surfaceOf(navigator)
   const { announcement } = await unwrap(
-    announcementsControllerNext({ body: { surface }, throwOnError: false }),
+    announcementsControllerNext({
+      body: { surface, ios: iosOf(navigator) },
+      throwOnError: false,
+    }),
   )
   return announcement && { announcement, surface }
 }
@@ -82,9 +85,14 @@ export function AnnouncementPrompt({ userId }: { userId: string }) {
   const close = () => setClosed(announcement.id)
   const act = () => {
     // The code and the app are done once they are there, not once tapped.
-    if (kind === 'text') mark(announcement, true)
+    if (kind === 'text' || kind === 'capture') mark(announcement, true)
     close()
     if (kind === 'code') void navigate({ to: ROUTES.recoveryKey })
+    if (kind === 'capture')
+      void navigate({
+        to: ROUTES.settingsCapture,
+        search: { pour: 'apple_pay' },
+      })
     if (page) void navigate({ to: PAGES[page] })
   }
   return (

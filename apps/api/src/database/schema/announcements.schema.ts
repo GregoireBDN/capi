@@ -6,6 +6,7 @@ import {
   integer,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -28,8 +29,10 @@ import {
   type AnnouncementPage,
   type AnnouncementRepeat,
 } from '@capi/shared/announcements'
+import { CAPTURE_INVITE_MAX_SHOWN } from '@capi/shared/capture-invite'
 import { keysOf } from '@capi/shared/usage'
 import { coreColumns } from '#/database/schema/core.schema'
+import { ownerColumn } from '#/database/schema/owner'
 import { usersTable } from '#/user/user.schema'
 
 /** Constant names only (`@capi/shared/announcements`), never anything typed. */
@@ -163,4 +166,44 @@ export const announcementViewsTable = pgTable(
     doneAt: timestamp('done_at', { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.announcementId, t.userId] })],
+)
+
+/**
+ * How far the invitation to « Saisie automatique » went with someone
+ * (#1866): shown once, perhaps a second time two weeks later, then never.
+ * It comes by itself, so it is no row of `announcements`; a private row.
+ */
+export const captureInvitesTable = pgTable(
+  'capture_invites',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    timesShown: smallint('times_shown').notNull(),
+    /** Europe/Paris. */
+    lastShownOn: date('last_shown_on', { mode: 'string' }).notNull(),
+    /** « Activer » was touched. */
+    doneAt: timestamp('done_at', { withTimezone: true }),
+  },
+  (t) => [
+    unique('capture_invites_one_per_user').on(t.userId),
+    check(
+      'capture_invites_not_insisting',
+      sql`${t.timesShown} between 1 and ${sql.raw(String(CAPTURE_INVITE_MAX_SHOWN))}`,
+    ),
+  ],
+)
+
+/**
+ * The messages that come by themselves, switched off by the admin (#1866):
+ * no row, it is on. The instance's own, like `announcements`.
+ */
+export const stoppedInvitesTable = pgTable(
+  'stopped_invites',
+  {
+    kind: text('kind').$type<'capture'>().primaryKey(),
+    stoppedAt: timestamp('stopped_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [check('stopped_invites_kind_known', oneOf(t.kind, ['capture']))],
 )

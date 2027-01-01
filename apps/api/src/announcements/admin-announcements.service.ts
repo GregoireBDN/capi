@@ -21,6 +21,7 @@ import {
 } from '#/database/schema'
 import { type KnownPerson, knownPeople } from './announcement-facts'
 import { checkedImage, readImage } from './announcement-image'
+import { CaptureInviteService } from './capture-invite.service'
 import type {
   AdminAnnouncementDto,
   AdminAnnouncementsDto,
@@ -61,11 +62,14 @@ type Message = Omit<
  */
 @Injectable()
 export class AdminAnnouncementsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly captureInvite: CaptureInviteService,
+  ) {}
 
   async read(now = new Date()): Promise<AdminAnnouncementsDto> {
     const { db } = this.database
-    const [messages, named, views, people] = await Promise.all([
+    const [messages, named, views, people, captureInvite] = await Promise.all([
       db
         .select(MESSAGE)
         .from(announcementsTable)
@@ -73,11 +77,13 @@ export class AdminAnnouncementsService {
       db.select().from(announcementPeopleTable),
       db.select().from(announcementViewsTable),
       knownPeople(db, now),
+      this.captureInvite.isOn(),
     ])
     const names = shortNames(people.map(({ name }) => name))
     return {
       today: parisToday(now),
       installable: !!env.TESTFLIGHT_URL,
+      captureInvite,
       people: people.map(({ joinedOn: _, ...person }, i) => ({
         ...person,
         name: names[i],

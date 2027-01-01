@@ -56,9 +56,10 @@ export class AnnouncementsController {
   @ApiOkResponse({ type: NextAnnouncementDto })
   async next(
     @CurrentUser() { sub }: RequestUser,
-    @Body() { surface }: AskAnnouncementDto,
+    @Body() { surface, ios }: AskAnnouncementDto,
   ): Promise<NextAnnouncementDto> {
-    return { announcement: await this.announcements.next(sub, surface) }
+    const opened = { surface, ios }
+    return { announcement: await this.announcements.next(sub, opened) }
   }
 
   @Put(':id/view')

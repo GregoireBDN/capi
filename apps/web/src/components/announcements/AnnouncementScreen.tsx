@@ -20,6 +20,7 @@ import type { ElementType, ReactNode } from 'react'
 import { QrCode } from '#/components/auth'
 import { CapiWordmark } from '#/components/brand'
 import { CodePreview } from '#/components/data-key'
+import { CaptureInviteArt } from './CaptureInviteArt'
 
 const PAGE_ICONS: Record<AnnouncementPage, LucideIcon> = {
   statements: FileUpIcon,
@@ -168,6 +169,7 @@ function Art({
   installUrl: string | null
 }) {
   if (kind === 'code') return <CodePreview />
+  if (kind === 'capture') return <CaptureInviteArt />
   if (kind === 'app' && surface === 'computer' && installUrl)
     return (
       <div className="shadow-glass-md mx-auto rounded-[1.4rem] bg-white p-4">

@@ -33,10 +33,15 @@ import { GuideSheet } from './ShortcutSheets'
  * and the account each pays from. A way's steps open as a half panel on a
  * phone and sit beside the list on a computer, never in a panel there.
  */
-export function AutoCapturePage() {
+export function AutoCapturePage({
+  first = null,
+}: {
+  /** The way a link opens at once (#1866). */
+  first?: SetupGuideKey | null
+}) {
   const isMobile = useIsMobile()
   const used = useQuery(captureWaysQuery).data ?? []
-  const [picked, setPicked] = useState<SetupGuideKey | null>(null)
+  const [picked, setPicked] = useState<SetupGuideKey | null>(first)
 
   const shown = picked ?? (isMobile ? undefined : firstWayToDo(used).key)
   const guide = captureGuide(shown) ?? null

@@ -1,3 +1,4 @@
+import { captureInviteWords } from './capture-invite'
 import { RECOVERY_KEY_WORDS } from './security'
 
 /**
@@ -18,6 +19,9 @@ export const ANNOUNCEMENT_KINDS = {
   text: 'Mon message',
 } as const
 export type AnnouncementKind = keyof typeof ANNOUNCEMENT_KINDS
+/** What the blue screen can show: `capture` comes by itself (#1866). */
+export const SHOWN_KINDS = ['app', 'code', 'text', 'capture'] as const
+export type ShownKind = (typeof SHOWN_KINDS)[number]
 
 /** Who it is for. `away` and `picked` name people, one by one. */
 export const ANNOUNCEMENT_AUDIENCES = {
@@ -151,13 +155,15 @@ export interface AnnouncementImage {
 }
 
 export interface AnnouncementText {
-  kind: AnnouncementKind
+  kind: ShownKind
   /** The four are the written message's only. */
   title: string | null
   body: string | null
   page: AnnouncementPage | null
   /** The admin's own picture; without one, Capi draws the page's. */
   image: AnnouncementImage | null
+  /** The invitation's only: the version to name, the device's own unknown. */
+  needsIos?: number | null
 }
 
 export interface AnnouncementWords {
@@ -173,9 +179,11 @@ const LATER = 'Plus tard'
 
 /** What the blue screen says, the same in the three versions. */
 export function announcementWords(
-  { kind, title, body, page }: Omit<AnnouncementText, 'image'>,
+  { kind, title, body, page, needsIos }: Omit<AnnouncementText, 'image'>,
   surface: AnnouncementSurface,
 ): AnnouncementWords {
+  if (kind === 'capture')
+    return { ...captureInviteWords(needsIos), close: LATER }
   if (kind === 'code') {
     const { title: asked, note, action } = RECOVERY_KEY_WORDS.create
     return { title: asked, note, action, close: LATER }

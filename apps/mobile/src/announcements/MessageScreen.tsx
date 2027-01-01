@@ -14,6 +14,7 @@ import { Image } from '#/ui/covered'
 import { BlueContext } from '#/welcome/ink'
 import { Key, Title } from '#/welcome/parts'
 import { Foot, Rise, Screen } from '#/welcome/Stage'
+import { CaptureInviteArt } from './CaptureInviteArt'
 import { pictureSize } from './message'
 
 const ICONS: Record<AnnouncementPage, LucideIcon> = {
@@ -52,6 +53,8 @@ export function MessageScreen({
             <Rise at={1}>
               {message.kind === 'code' ? (
                 <CodePreview />
+              ) : message.kind === 'capture' ? (
+                <CaptureInviteArt />
               ) : message.image ? (
                 <OwnPicture image={message.image} />
               ) : (

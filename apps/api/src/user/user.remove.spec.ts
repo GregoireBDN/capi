@@ -168,6 +168,10 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     await tx
       .insert(schema.announcementViewsTable)
       .values({ announcementId, userId: friend, lastShownOn: '2026-10-01' })
+    // « Saisie automatique » offered once (#1866).
+    await tx
+      .insert(schema.captureInvitesTable)
+      .values({ userId: friend, timesShown: 1, lastShownOn: '2026-10-01' })
     // A bank connection and the account it opens (#1312).
     const [connection] = await tx
       .insert(schema.bankConnectionsTable)

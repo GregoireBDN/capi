@@ -1,9 +1,10 @@
-import { inArray, isNotNull } from 'drizzle-orm'
+import { eq, inArray, isNotNull } from 'drizzle-orm'
 import { addDays, parisToday } from '#/common/calendar'
 import {
   announcementPeopleTable,
   announcementsTable,
   announcementViewsTable,
+  captureWaysTable,
   usersTable,
 } from '#/database/schema'
 import type { DemoDb } from './demo-context'
@@ -120,4 +121,20 @@ export async function seedDemoAnnouncements(
     .update(usersTable)
     .set({ appOpenedAt: sent(10) })
     .where(inArray(usersTable.id, testers.slice(0, 5)))
+}
+
+/**
+ * On a preview « Quand je paie » is still to set up, for an account of a
+ * month: « Saisie automatique » (#1866) comes after the messages above.
+ */
+export async function leaveCaptureToOffer(
+  db: DemoDb,
+  userId: string,
+  today = parisToday(),
+): Promise<void> {
+  await db.delete(captureWaysTable).where(eq(captureWaysTable.userId, userId))
+  await db
+    .update(usersTable)
+    .set({ createdAt: new Date(`${addDays(today, -30)}T09:00:00.000Z`) })
+    .where(eq(usersTable.id, userId))
 }

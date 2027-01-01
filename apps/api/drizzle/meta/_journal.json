@@ -1065,6 +1065,13 @@
       "when": 1798794259540,
       "tag": "0151_remove_shared_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1798802919311,
+      "tag": "0152_capture_invites",
+      "breakpoints": true
     }
   ]
 }

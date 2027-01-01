@@ -29,6 +29,7 @@ const api = vi.hoisted(() => ({
   adminAnnouncementsControllerImage: vi.fn(),
   adminAnnouncementsControllerStop: vi.fn(),
   adminAnnouncementsControllerRemove: vi.fn(),
+  adminAnnouncementsControllerSwitchCaptureInvite: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 const navigate = vi.hoisted(() => vi.fn())
@@ -84,6 +85,7 @@ const answer = (over: Partial<AdminAnnouncementsDto> = {}) =>
       announcements: [],
       people: PEOPLE,
       installable: true,
+      captureInvite: true,
       ...over,
     }),
   )
@@ -312,5 +314,23 @@ describe('MessagesPage (#1850)', () => {
         }),
       ),
     )
+  })
+
+  it('stops what comes by itself with one switch (#1866)', async () => {
+    answer()
+    api.adminAnnouncementsControllerSwitchCaptureInvite.mockImplementation(() =>
+      ok(undefined, 204),
+    )
+    show(<MessagesPage />)
+    const invite = await screen.findByRole('switch', {
+      name: /Saisie automatique/,
+    })
+    expect(invite).toBeChecked()
+    answer({ captureInvite: false })
+    await userEvent.click(invite)
+    expect(
+      api.adminAnnouncementsControllerSwitchCaptureInvite,
+    ).toHaveBeenCalledWith(expect.objectContaining({ body: { on: false } }))
+    await waitFor(() => expect(invite).not.toBeChecked())
   })
 })

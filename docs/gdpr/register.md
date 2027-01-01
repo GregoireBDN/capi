@@ -78,9 +78,9 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Purpose**: tell the users something about Capi at their next opening, only to those it concerns (#1850).
 - **Legal basis**: performance of the terms (Art. 6(1)(b)): news of the service itself, never advertising.
 - **People concerned**: every user.
-- **Data**: what tells whom a message is for: whether they are a tester, whether they have a « Code anti-oubli », the first time they opened the phone app (`users.app_opened_at`), whether they came in the last 14 days; then the messages they were shown, the last day and whether it is done. Nothing of their money. The message itself, with its picture, is the admin's and about Capi, never about a person.
+- **Data**: what tells whom a message is for: whether they are a tester, whether they have a « Code anti-oubli », the first time they opened the phone app (`users.app_opened_at`), whether they came in the last 14 days; then the messages they were shown, the last day and whether it is done. For the invitation to « Saisie automatique » (#1866): whether an operation exists and whether a payment already came by Apple Pay, never what they hold; how many times it was shown, the last day, and whether it was accepted. Nothing of their money. The message itself, with its picture, is the admin's and about Capi, never about a person.
 - **Recipients**: the admin of the instance, who sees these facts beside a first name when choosing people, and only the number of those who saw a message. No processor.
-- **Retention**: a message and who saw it, 90 days after its end, deleted every night (`AnnouncementRetentionJob`); deleted with the account; then backups up to 12 months.
+- **Retention**: a message and who saw it, 90 days after its end, deleted every night (`AnnouncementRetentionJob`); the invitation's row, as long as the account; all deleted with the account; then backups up to 12 months.
 
 ## Not processed
 
