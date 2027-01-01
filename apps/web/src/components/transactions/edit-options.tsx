@@ -1,4 +1,4 @@
-import { SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
+import { FieldError, SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -10,6 +10,7 @@ import {
   ReceiptTextIcon,
   SplitIcon,
 } from 'lucide-react'
+import type { ComponentProps } from 'react'
 import type {
   CategoryDto,
   SaveTransactionEditDto,
@@ -99,6 +100,19 @@ function shareLabel(item: TransactionDto, usual = false): string {
     : 'Partager ce revenu'
 }
 
+/** An edit's own options in their white card, no title (#1246). */
+export function EditRows({
+  shareError,
+  ...rows
+}: ComponentProps<typeof EditOptionRows> & { shareError: boolean }) {
+  return (
+    <div className="space-y-2">
+      <EditOptionRows {...rows} />
+      {shareError && <FieldError>Les parts dépassent la dépense.</FieldError>}
+    </div>
+  )
+}
+
 /** Who shares it, by hand: hidden on one « Juste pour moi » (#1879). */
 function ShareRow({
   item,
@@ -125,7 +139,7 @@ function ShareRow({
 }
 
 /** The rows of an edit's « Options » that open a detour. */
-export function EditOptionRows({
+function EditOptionRows({
   item,
   saved,
   draft,
