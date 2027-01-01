@@ -8,6 +8,26 @@ import { usageFailed } from '#/lib/usage'
 import { ERROR_ART } from './error-art'
 import { T } from './T'
 
+const ART_RATIO = 1.5
+
+/** The scene of `kind`, in the colours of the theme shown. */
+export function ErrorArt({
+  kind,
+  width = 240,
+}: {
+  kind: ErrorKind
+  width?: number
+}) {
+  const theme = useTheme()
+  return (
+    <Image
+      source={ERROR_ART[kind][theme.dark ? 'dark' : 'light']}
+      accessible={false}
+      style={{ width, height: width / ART_RATIO, alignSelf: 'center' }}
+    />
+  )
+}
+
 /** A whole screen in error: its scene, a few words, one button. */
 export function ErrorScreen({
   kind,
@@ -36,11 +56,7 @@ export function ErrorScreen({
         padding: 32,
       }}
     >
-      <Image
-        source={ERROR_ART[kind][theme.dark ? 'dark' : 'light']}
-        accessible={false}
-        style={{ width: 240, height: 160 }}
-      />
+      <ErrorArt kind={kind} />
       <T
         size={27}
         weight={600}

@@ -2,10 +2,10 @@ import { mayTryAgain, SIGN_UP_TROUBLES } from '@capi/shared/sign-up-refusal'
 import type { SignUpTrouble } from '@capi/shared/sign-up-refusal'
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { ERROR_ART } from '#/ui/error-art'
+import { ErrorArt } from '#/ui/ErrorScreen'
 import { T } from '#/ui/T'
 
 /**
@@ -25,16 +25,10 @@ export function SignUpTroubleCard({
   /** Quiet, under the button: the other way out. */
   children?: ReactNode
 }) {
-  const theme = useTheme()
   const { title, action } = SIGN_UP_TROUBLES[trouble]
-  const art = ERROR_ART[trouble === 'email' ? 'link' : trouble]
   return (
     <View style={{ gap: 14 }}>
-      <Image
-        source={art[theme.dark ? 'dark' : 'light']}
-        accessible={false}
-        style={{ width: 210, height: 140, alignSelf: 'center' }}
-      />
+      <ErrorArt kind={trouble === 'email' ? 'link' : trouble} width={210} />
       <T
         size={22}
         weight={600}
