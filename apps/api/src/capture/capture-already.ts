@@ -21,7 +21,7 @@ interface SeenPayment {
 /**
  * Share of the shorter name's words the other must hold: all of them, as
  * « Café du Coin » is not « Boulangerie du Coin ». A payment missed here is
- * noted twice and seen in « À confirmer »; one skipped wrongly is lost.
+ * noted twice and seen in « Paiements notés »; one skipped wrongly is lost.
  */
 const SAME_MERCHANT_SHARE = 1
 

@@ -71,7 +71,8 @@ export function SaveDock({
 }: {
   icon?: LucideIcon
   label?: string
-  onSave: () => void
+  /** Without it « Supprimer » is alone, until there is something to save. */
+  onSave?: () => void
   onDelete?: () => void
   /** « Retirer » for what is taken off, not destroyed. */
   deleteLabel?: string
@@ -96,13 +97,15 @@ export function SaveDock({
   return (
     <KeyboardDock sunk={onDelete ? DELETE * lines : 0}>
       {above}
-      <Button
-        icon={icon}
-        label={label}
-        onPress={onSave}
-        busy={busy}
-        disabled={disabled}
-      />
+      {onSave && (
+        <Button
+          icon={icon}
+          label={label}
+          onPress={onSave}
+          busy={busy}
+          disabled={disabled}
+        />
+      )}
       {beside ? (
         <KeyPair>
           <Button kind="quiet" disabled={busy} {...beside} />

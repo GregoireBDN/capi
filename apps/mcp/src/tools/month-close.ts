@@ -152,7 +152,7 @@ export const reviewQueueTool = defineTool({
   name: 'review_queue',
   title: 'Opérations à revoir',
   description:
-    '« À confirmer » (payments noted on the phone), likely repayments (link_repayment, ask the owner first), then uncategorized or flagged transactions, with ids (categorize_transactions); « Prépayé 12 mois ? »: in the app.',
+    '« Paiements notés » (payments noted on the phone), likely repayments (link_repayment, ask the owner first), then uncategorized or flagged transactions, with ids (categorize_transactions); « Prépayé 12 mois ? »: in the app.',
   inputSchema: {
     month: z
       .string()

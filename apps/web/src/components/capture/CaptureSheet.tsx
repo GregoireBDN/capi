@@ -5,12 +5,11 @@ import {
   Sheet,
   SheetBar,
   SheetContent,
-  SheetFooter,
   Switch,
   cn,
   useIsMobile,
 } from '@capi/ui'
-import { CheckIcon, CreditCardIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, CreditCardIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type {
   AccountDto,
@@ -18,7 +17,13 @@ import type {
   CategoryDto,
 } from '#/api/types.gen'
 import { CategoryPicker } from '#/components/categories'
-import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
+import {
+  DeleteKey,
+  EDITOR_STEADY_HEIGHT,
+  editorSide,
+  FORM_SHEET_KEY,
+  FormSheetFooter,
+} from '#/components/sheets'
 import { Amount } from '#/components/transactions'
 import { formatShortDay } from '@capi/shared/period'
 import { AccountChoice } from './AccountChoice'
@@ -40,12 +45,13 @@ export interface CaptureFiling {
 }
 
 /**
- * One captured payment, opened from « À confirmer » (#1017, the owner's
+ * One captured payment, opened from « Paiements notés » (#1017, the owner's
  * ask 2026-12-18: the actions in a big panel, not in a small card). The
- * payment on top (where it came from, merchant, amount, day and card),
+ * payment on top (where it came from, merchant, amount, day and card), then
  * every category to pick from (the rule's picked to start with; money in is
- * an income or a refund, #1834), « Toujours » to file the merchant there
- * from now on, then « Valider » or the bin. A card the phone names for the
+ * an income or a refund, #1834). Once one is picked, it shows at the foot
+ * with « Toujours », to file the merchant there from now on, over
+ * « Valider »; « Supprimer » under it (#1555, the same as the app). A card the phone names for the
  * first time asks which account it pays from (#1018), one tap, the
  * default account picked to start with.
  */
@@ -96,69 +102,67 @@ export function CaptureSheet({
         side={editorSide(isMobile)}
         className={cn('gap-0', EDITOR_STEADY_HEIGHT)}
       >
-        <SheetBar title="À confirmer" />
-        {line && <Payment line={line} year={year} />}
-        {askCard && (
-          <CardQuestion
-            card={line.card ?? ''}
-            accounts={accounts}
-            value={accountId}
-            onChange={setAccountId}
-            disabled={busy}
+        {/* One thing scrolls, the payment with the tiles, as in the app: on a
+            small phone the tiles would have a line of their own only. */}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [&_[data-sheet-scroll]]:overflow-visible">
+          <SheetBar
+            title="Paiement noté"
+            titleControl={line && <Payment line={line} year={year} />}
           />
-        )}
-        {line && (
-          <CategoryPicker
-            categories={categories}
-            value={chosenId}
-            kinds={captureKinds(line)}
-            moneyIn={isMoneyIn(line)}
-            onPick={setChosenId}
-          />
-        )}
-        <SheetFooter className="glass-panel gap-3 pt-3">
-          {chosen && line && (
-            <ChosenRow
-              category={chosen}
-              merchant={line.merchant}
-              ruled={ruled}
-              always={always}
-              onAlwaysChange={setAlways}
+          {askCard && (
+            <CardQuestion
+              card={line.card ?? ''}
+              accounts={accounts}
+              value={accountId}
+              onChange={setAccountId}
+              disabled={busy}
             />
           )}
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="danger"
-              ghost
-              iconOnly
-              aria-label="Supprimer"
-              title="Supprimer"
+          {line && (
+            <CategoryPicker
+              categories={categories}
+              value={chosenId}
+              kinds={captureKinds(line)}
+              moneyIn={isMoneyIn(line)}
+              onPick={setChosenId}
+            />
+          )}
+        </div>
+        <FormSheetFooter>
+          {chosen && line && (
+            <>
+              <ChosenRow
+                category={chosen}
+                merchant={line.merchant}
+                ruled={ruled}
+                always={always}
+                onAlwaysChange={setAlways}
+              />
+              <Button
+                type="button"
+                className={FORM_SHEET_KEY}
+                disabled={busy}
+                onClick={() =>
+                  onConfirm({
+                    line,
+                    category: chosen,
+                    always: always && !ruled,
+                    ...(askCard && accountId ? { accountId } : {}),
+                  })
+                }
+              >
+                <CheckIcon aria-hidden strokeWidth={2.6} />
+                Valider
+              </Button>
+            </>
+          )}
+          <div className="pt-1">
+            <DeleteKey
               disabled={busy || !line}
               onClick={() => line && onDelete(line)}
-            >
-              <Trash2Icon />
-            </Button>
-            <Button
-              type="button"
-              className="flex-1"
-              iconStart={<CheckIcon />}
-              disabled={busy || !chosen}
-              onClick={() =>
-                line &&
-                chosen &&
-                onConfirm({
-                  line,
-                  category: chosen,
-                  always: always && !ruled,
-                  ...(askCard && accountId ? { accountId } : {}),
-                })
-              }
-            >
-              Valider
-            </Button>
+            />
           </div>
-        </SheetFooter>
+        </FormSheetFooter>
       </SheetContent>
     </Sheet>
   )
@@ -209,12 +213,12 @@ function Payment({ line, year }: { line: CaptureInboxLineDto; year: string }) {
     .filter(Boolean)
     .join(' · ')
   return (
-    <div className="flex flex-col items-center gap-1.5 px-4 pt-2 pb-3 text-center">
+    <div className="flex flex-col items-center gap-1 pb-2 text-center">
       <IconDisc color="var(--primary)" tone="tint" size="lg">
         <Icon />
       </IconDisc>
       <p className="max-w-full truncate font-medium">{line.merchant}</p>
-      <p className="text-2xl font-semibold tabular-nums">
+      <p className="text-[34px] leading-tight font-bold tabular-nums">
         {foreignAmount(line) ?? <Amount cents={line.amountCents} />}
       </p>
       <p className="text-muted-foreground max-w-full truncate text-sm">
@@ -225,8 +229,9 @@ function Payment({ line, year }: { line: CaptureInboxLineDto; year: string }) {
 }
 
 /**
- * The category picked, and « Toujours » beside it: a rule files this
- * merchant there from now on (none when a rule already does).
+ * The category picked, over « Valider », in sight wherever the list is, and
+ * « Toujours » beside it: a rule files this merchant there from now on (none
+ * when a rule already does).
  */
 function ChosenRow({
   category,
@@ -243,27 +248,25 @@ function ChosenRow({
 }) {
   const id = useId()
   return (
-    <div className="flex min-h-11 min-w-0 items-center gap-3 text-sm">
+    <div className="card-surface rounded-card mb-1 flex min-h-[54px] min-w-0 items-center gap-2.5 px-3 text-[17px] leading-tight max-[359px]:text-[15px]">
       <CategoryIcon icon={category.icon} color={category.color} size="sm" />
-      <span className="min-w-0 flex-1 truncate font-medium">
+      <span className="line-clamp-2 min-w-0 flex-1 font-medium">
         {category.name}
       </span>
       {!ruled && (
-        <>
-          <label
-            htmlFor={id}
-            className="text-muted-foreground shrink-0"
-            title={`Toujours classer «\u00a0${merchant}\u00a0» ici`}
-          >
-            Toujours
-          </label>
+        <label
+          htmlFor={id}
+          className="flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2"
+          title={`Toujours classer «\u00a0${merchant}\u00a0» ici`}
+        >
+          Toujours
           <Switch
             id={id}
             checked={always}
             onCheckedChange={onAlwaysChange}
             aria-label={`Toujours classer «\u00a0${merchant}\u00a0» dans ${category.name}`}
           />
-        </>
+        </label>
       )}
     </div>
   )

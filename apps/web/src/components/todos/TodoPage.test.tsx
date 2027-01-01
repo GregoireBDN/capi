@@ -351,10 +351,8 @@ describe('« À faire », step by step (#1868)', () => {
           'Bistrot test',
         ),
       )
-      await user.click(step('Paiement à confirmer'))
-      expect(await card('Paiement à confirmer')).toHaveTextContent(
-        'Epicerie test',
-      )
+      await user.click(step('Paiement noté'))
+      expect(await card('Paiement noté')).toHaveTextContent('Epicerie test')
     })
 
     it('closes a month on its own page', async () => {

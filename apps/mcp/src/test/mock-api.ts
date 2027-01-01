@@ -58,7 +58,7 @@ export async function connect(
   routes: Record<string, Route>,
   now = new Date('2026-11-14T10:00:00Z'),
 ) {
-  // « À confirmer » is empty unless the test fills it (#1249).
+  // « Paiements notés » is empty unless the test fills it (#1249).
   const { fetch, calls } = mockFetch({
     'GET /api/capture': { lines: [] },
     ...routes,

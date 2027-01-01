@@ -5,7 +5,7 @@ import { ask } from '#/lib/ask'
 import { useRun } from './use-run'
 
 /**
- * The two answers to a payment maybe declined (#1865), on « À confirmer »
+ * The two answers to a payment maybe declined (#1865), on « Paiements notés »
  * and « À faire »: kept for good, or deleted once asked, as in its panel.
  */
 export function useDeclined() {

@@ -43,14 +43,14 @@ export type PendingDoubt = (typeof PENDING_DOUBTS)[number]
 export const declinedDoubtEnum = pgEnum('declined_doubt', DECLINED_DOUBTS)
 
 /**
- * Columns of a payment captured on the phone (#1017, « À confirmer »): a
+ * Columns of a payment captured on the phone (#1017, « Paiements notés »): a
  * manual row the statement import absorbs like any other (`imports/reconcile/`).
  */
 export function captureColumns() {
   return {
     /** How it was captured; null on every other row. */
     captureSource: captureSourceEnum('capture_source'),
-    /** Waits in the « À confirmer » inbox until the owner files it. */
+    /** Waits in the « Paiements notés » inbox until the owner files it. */
     toConfirm: boolean('to_confirm').notNull().default(false),
     /**
      * The sender's key for this capture (a Shortcut may send twice) or for
@@ -88,11 +88,11 @@ interface CaptureRuleColumns {
 /** Database rules of a captured payment (#1017). */
 export function captureRules(t: CaptureRuleColumns) {
   return [
-    // The « À confirmer » inbox and its count.
+    // The « Paiements notés » inbox and its count.
     index('transactions_to_confirm_idx')
       .on(t.bookingDate)
       .where(sql`${t.toConfirm}`),
-    // « À confirmer » also asks about these, filed or not.
+    // « Paiements notés » also asks about these, filed or not.
     index('transactions_declined_doubt_idx')
       .on(t.bookingDate)
       .where(sql`${t.declinedDoubt} in ('paid_again', 'not_at_bank')`),
@@ -103,7 +103,7 @@ export function captureRules(t: CaptureRuleColumns) {
       'transactions_capture_only_manual',
       sql`${t.captureSource} is null or ${t.manual}`,
     ),
-    // « À confirmer » is a captured line's state only.
+    // « Paiements notés » is a captured line's state only.
     check(
       'transactions_to_confirm_only_captured',
       sql`not ${t.toConfirm} or ${t.captureSource} is not null`,

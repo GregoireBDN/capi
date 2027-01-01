@@ -139,7 +139,7 @@ export class CommitImportDto {
   @ApiPropertyOptional({
     type: [DeclinedDecisionDto],
     description:
-      'Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « À confirmer ».',
+      'Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « Paiements notés ».',
   })
   @IsOptional()
   @IsArray()

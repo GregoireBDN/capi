@@ -16,6 +16,16 @@ interface CapturedAmount {
   capturedCurrency: string | null
 }
 
+/**
+ * The page where they wait (#1017), named by what is there: the owner
+ * refused « À confirmer » (#1555).
+ */
+export const CAPTURED_PAGE = {
+  title: 'Paiements notés',
+  subtitle: 'Sur le téléphone',
+  empty: 'Rien à classer',
+} as const
+
 /** How a line was captured, said in one word (its disc carries the icon). */
 export const SOURCE_LABELS: Record<CaptureSource, string> = {
   apple_pay: 'Apple Pay',
@@ -41,7 +51,7 @@ export const doubtWords = (
 ): string => `${formatShortDay(line.day, year)} · ${DOUBT_WORDS[line.doubt]}`
 
 /**
- * The lines of « À confirmer » (#1865): those maybe declined, asked about
+ * The lines of « Paiements notés » (#1865): those maybe declined, asked about
  * first, and those to file. One kept comes back among these when it has no
  * place yet.
  */

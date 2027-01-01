@@ -137,7 +137,7 @@ export class CaptureResultDto {
   lines!: CapturedLineDto[]
 }
 
-/** Filing a captured line: it leaves « À confirmer ». */
+/** Filing a captured line: it leaves « Paiements notés ». */
 export class ConfirmCaptureDto {
   @ApiPropertyOptional({
     type: String,
@@ -160,7 +160,7 @@ export class ConfirmCaptureDto {
   accountId?: string
 }
 
-/** A line waiting in « À confirmer ». */
+/** A line waiting in « Paiements notés ». */
 export class CaptureInboxLineDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string

@@ -14,7 +14,7 @@ interface PlacedEntry {
 
 /** An entry noted without a connection and sent later (#1293). */
 export interface SentLater {
-  /** Whether the row waits in « À confirmer ». */
+  /** Whether the row waits in « Paiements notés ». */
   toConfirm: (tx: Tx, entry: PlacedEntry) => Promise<boolean>
 }
 

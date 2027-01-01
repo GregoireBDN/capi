@@ -12719,7 +12719,7 @@
             "token": []
           }
         ],
-        "summary": "Captured lines waiting in « À confirmer »",
+        "summary": "Captured lines waiting in « Paiements notés »",
         "tags": [
           "Capture"
         ]
@@ -12775,7 +12775,7 @@
             "bearer": []
           }
         ],
-        "summary": "Take a captured line out of « À confirmer »",
+        "summary": "Take a captured line out of « Paiements notés »",
         "tags": [
           "Capture"
         ]
@@ -12783,7 +12783,7 @@
     },
     "/api/capture/{id}/keep": {
       "post": {
-        "description": "The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « À confirmer ». « Supprimer » is `DELETE /api/transactions/manual/:id`.",
+        "description": "The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « Paiements notés ». « Supprimer » is `DELETE /api/transactions/manual/:id`.",
         "operationId": "CaptureController_keep",
         "parameters": [
           {
@@ -12820,7 +12820,7 @@
     },
     "/api/capture/offline": {
       "post": {
-        "description": "An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « À confirmer ».",
+        "description": "An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « Paiements notés ».",
         "operationId": "CaptureController_sendOffline",
         "parameters": [],
         "requestBody": {
@@ -12976,7 +12976,7 @@
     },
     "/api/capture/cards/{id}": {
       "patch": {
-        "description": "Its lines still in « À confirmer » move with it.",
+        "description": "Its lines still in « Paiements notés » move with it.",
         "operationId": "CaptureController_moveCard",
         "parameters": [
           {
@@ -33092,7 +33092,7 @@
             }
           },
           "declinedDecisions": {
-            "description": "Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « À confirmer ».",
+            "description": "Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « Paiements notés ».",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DeclinedDecisionDto"
@@ -33951,7 +33951,7 @@
           },
           "toConfirm": {
             "type": "boolean",
-            "description": "True when the entry waits in « À confirmer »: the statement already holds a row like it."
+            "description": "True when the entry waits in « Paiements notés »: the statement already holds a row like it."
           }
         },
         "required": [
@@ -36343,13 +36343,13 @@
           "values",
           "balances"
         ],
-        "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « À confirmer », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
+        "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
       },
       "TodoDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « À confirmer », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
+            "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/TodoKind"

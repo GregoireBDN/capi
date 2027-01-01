@@ -12,7 +12,10 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /** A card name as compared: case, accents kept, spaces of every kind folded. */
 export const cardKey = (name: string): string =>
-  name.replace(/[\s\u00a0\u202f]+/g, ' ').trim().toLocaleLowerCase('fr-FR')
+  name
+    .replace(/[\s\u00a0\u202f]+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('fr-FR')
 
 export interface KnownCard {
   id: string
@@ -38,13 +41,15 @@ export async function checkCardAccount(tx: Tx, accountId: string) {
   const [account] = await tx
     .select({ id: accountsTable.id })
     .from(accountsTable)
-    .where(and(eq(accountsTable.id, accountId), isNull(accountsTable.archivedAt)))
+    .where(
+      and(eq(accountsTable.id, accountId), isNull(accountsTable.archivedAt)),
+    )
   if (!account) throw new BadRequestException('Unknown account')
 }
 
 /**
  * Places a card on an account (a new card, or one moved), then moves its
- * lines still waiting in « À confirmer » there too: the bank row the
+ * lines still waiting in « Paiements notés » there too: the bank row the
  * statement brings is on that account.
  */
 export async function placeCard(

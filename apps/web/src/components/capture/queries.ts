@@ -15,7 +15,7 @@ import {
 import { dashboardKeys } from '#/components/shared'
 import { unwrap } from '#/lib/queries'
 
-/** « À confirmer » (#1017): the payments captured on the phone. */
+/** « Paiements notés » (#1017): the payments captured on the phone. */
 const captureKeys = {
   inbox: ['capture', 'inbox'] as const,
   cards: ['capture', 'cards'] as const,

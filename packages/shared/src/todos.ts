@@ -66,8 +66,8 @@ const TITLES = {
 /** The tasks said in the singular or the plural. */
 const COUNTED = {
   review: ['Opération à classer', 'Opérations à classer'],
-  // Payments captured on the phone (#1017), waiting to be confirmed.
-  capture: ['Paiement à confirmer', 'Paiements à confirmer'],
+  // Payments captured on the phone (#1017), waiting for their category.
+  capture: ['Paiement noté', 'Paiements notés'],
   repayment: ['Remboursement trouvé', 'Remboursements trouvés'],
   subscriptions: ['Abonnement trouvé', 'Abonnements trouvés'],
 } as const satisfies Partial<Record<Todo['kind'], readonly [string, string]>>

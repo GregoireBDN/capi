@@ -8,7 +8,7 @@ import { OfflineEntryService } from './offline-entry.service'
 import { PhoneCaptureService } from './phone-capture.service'
 
 /**
- * Payments captured on the phone, « À confirmer » (#1017), and the « Capi »
+ * Payments captured on the phone, « Paiements notés » (#1017), and the « Capi »
  * shortcut's text with the cards it names (#1018); entries noted in the app
  * without a connection (#1293).
  */

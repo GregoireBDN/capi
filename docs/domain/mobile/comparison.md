@@ -12,7 +12,7 @@ The epic's acceptance (#1325) says « same figures as the web app everywhere ».
 | ------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------------------------------- |
 | Tableau de bord `/`             | Same    | Same                                                                                                                                                |              | #1541, #1557                            |
 | À faire `/todo`                 | Same    | Same                                                                                                                                                |              | #1557                                   |
-| À confirmer `/to-confirm`       | Same    | The app also says where a payment comes from (« Apple Pay », « Dictée »)                                                                            | Kept         | #1555                                   |
+| Paiements notés `/to-confirm`   | Same    | Same                                                                                                                                                |              | Same (#1555)                            |
 | Budget `/budget`                | Same    | No « ⋮ »: « Proposer les objectifs » and « Proposer les revenus » are keys under the page                                                           | Kept         | Same; #1541                             |
 | Opérations `/transactions`      | Same    | An operation's panel had a stale « Autres réglages sur le web »: removed, it has every setting. No « Tout sélectionner », sum or delete for several | #1510's list | Same (#1542)                            |
 | Abonnements `/subscriptions`    | Same    | A row's second line (« +1,50 € depuis septembre », « Partagé avec … ») is in its panel, the row keeps an icon                                       | Kept         | #1546, #1541                            |
@@ -46,7 +46,7 @@ One difference comes back on most pages and has its own issue: where a page's ac
 
 ## What the app does that the web's phone pages do not
 
-For the owner to decide, since the three (app, web on a phone, web on a computer) move together: where a payment noted on the phone comes from, on « À confirmer » (Prévision is gone from the three, #1551). Nothing was changed on the web here. « À ranger » at the top of Réserves was decided with #1553: the web follows the app.
+Nothing is left here: where a payment noted on the phone comes from, on « Paiements notés », is on the web too since #1555 (Prévision is gone from the three, #1551), and « À ranger » at the top of Réserves was decided with #1553: the web follows the app.
 
 ## Small screens
 

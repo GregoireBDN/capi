@@ -239,7 +239,7 @@ export class CaptureService {
   }
 
   /**
-   * The lines waiting in « À confirmer », oldest first: to file, or maybe
+   * The lines waiting in « Paiements notés », oldest first: to file, or maybe
    * declined (#1865).
    */
   async inbox(): Promise<CaptureInboxDto> {
@@ -283,7 +283,7 @@ export class CaptureService {
   }
 
   /**
-   * Takes a line out of « À confirmer », filed in `categoryId` when given
+   * Takes a line out of « Paiements notés », filed in `categoryId` when given
    * (its kind follows the category, #368), on `accountId` when given: a
    * line's card is then placed on that account (#1018). Filing a maybe
    * declined one keeps it (#1865).
@@ -317,7 +317,7 @@ export class CaptureService {
 
   /**
    * « Garder » (#1865): the payment was not declined. The question goes for
-   * good; a line not filed yet stays in « À confirmer » for its category.
+   * good; a line not filed yet stays in « Paiements notés » for its category.
    */
   async keep(id: string): Promise<void> {
     const t = transactionsTable

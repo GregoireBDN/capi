@@ -6,9 +6,9 @@ import { foreignAmount, SOURCE_LABELS } from '@capi/shared/captures'
 import { SOURCE_ICONS } from './source-icons'
 
 /**
- * One payment captured on the phone (#1017), its own card in « À confirmer »
+ * One payment captured on the phone (#1017), its own card in « Paiements notés »
  * (the owner's ask 2026-12-18: everything else in the panel a tap opens):
- * where it came from, the merchant, the day, the amount.
+ * the merchant, the amount, the day and where it came from (#1555).
  */
 export function CaptureLine({
   line,
@@ -34,8 +34,10 @@ export function CaptureLine({
           </IconDisc>
         }
         title={line.merchant}
-        // The day only: the card is in the panel.
-        subtitle={formatShortDay(line.day, year)}
+        wrapTitle
+        amountOnTitle
+        wrapSubtitle
+        subtitle={`${formatShortDay(line.day, year)} · ${SOURCE_LABELS[line.source]}`}
         amount={foreignAmount(line) ?? <Amount cents={line.amountCents} />}
         variant="card"
         onClick={onOpen}

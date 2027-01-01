@@ -51,7 +51,7 @@ export interface PreviewChoices {
   expected?: Record<string, ExpectedDecision | undefined>
   /**
    * What becomes of a captured payment the file lacks, maybe declined
-   * (#1865), by its transaction id; asked again in « À confirmer » without
+   * (#1865), by its transaction id; asked again in « Paiements notés » without
    * a choice.
    */
   declined?: Record<string, DeclinedDecision | undefined>

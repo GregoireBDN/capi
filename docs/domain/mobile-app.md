@@ -10,7 +10,7 @@ This page is the index (#1498): each part has its file in [`mobile/`](mobile/con
 | [`session.md`](mobile/session.md)                 | The session and its cookies, signing in, Face ID, what a lost phone exposes                                |
 | [`opening.md`](mobile/opening.md)                 | The opening: the cover, its loader, the way to the first page or to an error (#1529)                       |
 | [`tests.md`](mobile/tests.md)                     | Tests, the iPhone screenshots, adding a screen to them                                                     |
-| [`adding.md`](mobile/adding.md)                   | Adding by hand, « À confirmer »                                                                            |
+| [`adding.md`](mobile/adding.md)                   | Adding by hand, « Paiements notés »                                                                        |
 | [`dashboard.md`](mobile/dashboard.md)             | Dashboard, « À faire »                                                                                     |
 | [`operations.md`](mobile/operations.md)           | Opérations                                                                                                 |
 | [`subscriptions.md`](mobile/subscriptions.md)     | Abonnements                                                                                                |

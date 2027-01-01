@@ -34,7 +34,7 @@ describe('CaptureLine (#1017)', () => {
     setup()
     const row = screen.getByRole('button')
     expect(row).toHaveTextContent('Épicerie test')
-    expect(row).toHaveTextContent('15 déc.')
+    expect(row).toHaveTextContent('15 déc. · Apple Pay')
     expect(row).not.toHaveTextContent('Carte test')
     expect(row.textContent.replace(/\s/g, ' ')).toContain('23,85 €')
     expect(screen.getByRole('img', { name: 'Apple Pay' })).toBeTruthy()

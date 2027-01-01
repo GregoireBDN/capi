@@ -6,7 +6,7 @@ What waits for the owner, one task at a time (#949, step by step since #1868). I
 
 `GET /api/dashboard/todos` (`apps/api/src/dashboard/todos/todos.ts`, `buildTodos`), the one the MCP's `todo_list` and the [reminders](notifications.md#reminders-from-à-faire-724) read. In the order things are done, not of urgency (#1868): balances of « Solde seul » accounts, a bank consent to renew, the statement (bank data more than `BANK_STALE_AFTER_DAYS`, 7, days old or missing), the operations to file, the payments captured on the phone, the repayments found, the prepaid renewals, the subscriptions found, the investment values, and last the month to close, then the budget to prepare: closing is only right once the rest is done.
 
-- **A captured payment is asked once**: one that is also in the review queue counts under « Paiements à confirmer », not under « Opérations à classer ».
+- **A captured payment is asked once**: one that is also in the review queue counts under « Paiements notés », not under « Opérations à classer ».
 - The documents left in « Ranger » and « La suite » ([imports](imports.md)) come first; they are known by the device only.
 - A switched-off module's to-dos are not listed ([modules](modules.md#à-faire)).
 
@@ -19,7 +19,7 @@ The owner's choice (2026-12-31, « fait sur place »): a white card per task tha
 | Mes soldes, Mes placements        | The amount is typed, « Enregistrer »                                   |
 | Relevé de la banque               | « Choisir le relevé » (on a computer a file can be dropped), the guide |
 | Opérations à classer              | The three likeliest categories, and « Autre » for all of them          |
-| Paiements à confirmer             | The same; a card seen for the first time is asked its account          |
+| Paiements notés                   | The same; a card seen for the first time is asked its account          |
 | Remboursement trouvé              | « C’est remboursé », undone from its toast                             |
 | Renouveler … ?, Abonnement trouvé | « Garder » / « Résilier », « Oui » / « Non »                           |
 | Renouveler (a bank)               | Off to the bank's page                                                 |
