@@ -413,9 +413,6 @@ export const FRIEND_NOTICE_KINDS = [
   'shared_expense_added',
   'shared_expense_disputed',
   'friend_repaid',
-  'shared_budget_invited',
-  'shared_budget_joined',
-  'shared_budget_left',
 ] as const
 export type FriendNoticeKind = (typeof FRIEND_NOTICE_KINDS)[number]
 

@@ -34,7 +34,6 @@ export const QUESTION_TONES = {
   payslip: 6,
   person: 'primary',
   rule: 7,
-  shared: 1,
   signOut: 'primary',
   statement: 7,
   typing: 'primary',
@@ -139,14 +138,6 @@ export const QUESTIONS = {
       'charge',
       ['Arrêter', name],
       started ? 'Ce qui est déjà noté reste' : undefined,
-    ),
-  sharedLine: (name: string, month: string) =>
-    stop('shared', ['Arrêter', name], `Pour vous deux, dès ${month}`),
-  leaveSharedBudget: (partner: string) =>
-    stop(
-      'shared',
-      ['Quitter', 'le budget commun'],
-      `L’historique reste à ${partner}`,
     ),
   stopCarShare: () =>
     stop('car', ['Arrêter', 'le partage'], 'Les mois déjà partagés restent'),

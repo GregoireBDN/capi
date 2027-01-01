@@ -174,7 +174,7 @@ export class InvitationSignUpController {
   @ApiOperation({
     summary: 'Finish an invited account and sign in',
     description:
-      'Name, and a password, a passkey or both. Spends the code; sets the session cookies.',
+      'Name, and a password, a passkey or both. Spends the code; sets the session cookies. Sent again with the same password within 15 minutes (its answer was lost), it signs in.',
   })
   @ApiBody({ type: AcceptInvitationDto })
   @ApiCreatedResponse({ schema: { example: { success: true } } })

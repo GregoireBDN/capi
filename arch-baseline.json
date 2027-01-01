@@ -3,7 +3,7 @@
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
   "api": {
-    "domains": 54,
+    "domains": 53,
     "mutualPairs": [],
     "kernelPairs": [
       "accounts ↔ database",
@@ -24,14 +24,12 @@
       "database ↔ positions",
       "database ↔ recurring",
       "database ↔ savings",
-      "database ↔ shared-budgets",
       "database ↔ transactions",
       "database ↔ transparency",
       "database ↔ user"
     ],
     "tablePairs": [
       "auth ↔ owed",
-      "auth ↔ shared-budgets",
       "auth ↔ user",
       "imports ↔ transactions",
       "notifications ↔ owed",
@@ -45,18 +43,18 @@
       "announcements": { "in": 0, "out": 5 },
       "assistant": { "in": 0, "out": 20 },
       "assistant-journal": { "in": 0, "out": 3 },
-      "auth": { "in": 45, "out": 8 },
+      "auth": { "in": 44, "out": 7 },
       "bank-connections": { "in": 3, "out": 6 },
       "budgets": { "in": 6, "out": 8 },
       "capture": { "in": 0, "out": 6 },
-      "categories": { "in": 18, "out": 4 },
-      "common": { "in": 46, "out": 1 },
+      "categories": { "in": 17, "out": 4 },
+      "common": { "in": 45, "out": 1 },
       "config": { "in": 10, "out": 1 },
-      "coverage": { "in": 16, "out": 3 },
+      "coverage": { "in": 15, "out": 3 },
       "crypto": { "in": 5, "out": 7 },
       "dashboard": { "in": 4, "out": 14 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 46, "out": 25 },
+      "database": { "in": 45, "out": 24 },
       "documents": { "in": 6, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 4, "out": 1 },
@@ -67,7 +65,7 @@
       "fuel": { "in": 2, "out": 7 },
       "fuzz": { "in": 0, "out": 3 },
       "health": { "in": 0, "out": 2 },
-      "imports": { "in": 8, "out": 10 },
+      "imports": { "in": 8, "out": 9 },
       "incident": { "in": 0, "out": 1 },
       "integrity": { "in": 0, "out": 9 },
       "investments": { "in": 3, "out": 6 },
@@ -76,22 +74,21 @@
       "money-flow": { "in": 0, "out": 8 },
       "monitoring": { "in": 3, "out": 1 },
       "month-close": { "in": 1, "out": 12 },
-      "notifications": { "in": 4, "out": 16 },
+      "notifications": { "in": 4, "out": 15 },
       "owed": { "in": 13, "out": 8 },
       "payslips": { "in": 2, "out": 5 },
       "positions": { "in": 4, "out": 4 },
       "recurring": { "in": 16, "out": 7 },
       "reserves": { "in": 0, "out": 6 },
       "savings": { "in": 8, "out": 8 },
-      "shared-budgets": { "in": 4, "out": 7 },
       "spending": { "in": 1, "out": 9 },
       "testers-report": { "in": 0, "out": 5 },
       "transaction-edit": { "in": 0, "out": 8 },
       "transaction-merge": { "in": 1, "out": 5 },
-      "transactions": { "in": 17, "out": 8 },
+      "transactions": { "in": 16, "out": 8 },
       "transparency": { "in": 1, "out": 2 },
       "usage": { "in": 1, "out": 3 },
-      "user": { "in": 6, "out": 6 },
+      "user": { "in": 5, "out": 6 },
       "welcome": { "in": 0, "out": 8 },
       "year-review": { "in": 1, "out": 8 }
     },
@@ -133,7 +130,6 @@
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/positions/positions.repository.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/recurring/recurring.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/savings/savings.service.ts",
-      "apps/api/src/database/demo/demo-data.ts → apps/api/src/shared-budgets/shared-budgets.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/manual-transactions.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/transfer-links/link-transfers.ts",
       "apps/api/src/database/request-scope/owner-scope.interceptor.ts → apps/api/src/auth/request-user.ts",
@@ -192,22 +188,17 @@
       "apps/api/src/savings/savings.service.ts → apps/api/src/dashboard/dto/dashboard.dto.ts",
       "apps/api/src/savings/savings.service.ts → apps/api/src/investments/investments.service.ts",
       "apps/api/src/savings/savings.service.ts → apps/api/src/transactions/transactions.service.ts",
-      "apps/api/src/shared-budgets/shared-budget-math.ts → apps/api/src/coverage/period.ts",
-      "apps/api/src/shared-budgets/shared-budgets.dto.ts → apps/api/src/categories/category-icons.ts",
-      "apps/api/src/shared-budgets/shared-budgets.dto.ts → apps/api/src/coverage/period.ts",
-      "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/coverage/coverage.ts",
-      "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/transactions/dto/transaction.dto.ts → apps/api/src/categories/category-icons.ts",
       "apps/api/src/transaction-edit/transaction-edit.service.ts → apps/api/src/owed/owed.service.ts",
       "apps/api/src/transactions/manual-transactions.service.ts → apps/api/src/accounts/accounts.service.ts"
     ]
   },
   "web": {
-    "domains": 71,
+    "domains": 70,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 4, "out": 6 },
+      "access": { "in": 5, "out": 6 },
       "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 11, "out": 4 },
       "account-source": { "in": 1, "out": 4 },
@@ -216,23 +207,23 @@
       "amount": { "in": 15, "out": 0 },
       "announcements": { "in": 0, "out": 3 },
       "app-nav": { "in": 1, "out": 8 },
-      "app-shell": { "in": 32, "out": 1 },
+      "app-shell": { "in": 31, "out": 1 },
       "auth": { "in": 16, "out": 4 },
       "bank-connections": { "in": 6, "out": 3 },
       "bank-guide": { "in": 2, "out": 2 },
       "brand": { "in": 8, "out": 0 },
-      "budget": { "in": 5, "out": 10 },
+      "budget": { "in": 5, "out": 9 },
       "capture": { "in": 1, "out": 8 },
-      "categories": { "in": 15, "out": 4 },
-      "crypto": { "in": 2, "out": 9 },
-      "dashboard": { "in": 3, "out": 18 },
+      "categories": { "in": 14, "out": 4 },
+      "crypto": { "in": 3, "out": 9 },
+      "dashboard": { "in": 3, "out": 17 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 5, "out": 1 },
       "dates": { "in": 2, "out": 0 },
       "documents": { "in": 7, "out": 6 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 8, "out": 7 },
-      "errors": { "in": 22, "out": 0 },
+      "errors": { "in": 21, "out": 0 },
       "example": { "in": 0, "out": 0 },
       "expenses": { "in": 3, "out": 9 },
       "feedback": { "in": 1, "out": 1 },
@@ -242,12 +233,12 @@
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 1 },
       "modules-settings": { "in": 0, "out": 1 },
-      "money-flow": { "in": 1, "out": 4 },
-      "month": { "in": 11, "out": 2 },
-      "month-close": { "in": 1, "out": 12 },
+      "money-flow": { "in": 0, "out": 4 },
+      "month": { "in": 10, "out": 2 },
+      "month-close": { "in": 1, "out": 11 },
       "net-worth": { "in": 0, "out": 7 },
       "notifications": { "in": 0, "out": 3 },
-      "oauth": { "in": 1, "out": 2 },
+      "oauth": { "in": 2, "out": 2 },
       "oidc": { "in": 1, "out": 2 },
       "operation-merge": { "in": 2, "out": 1 },
       "owed": { "in": 11, "out": 7 },
@@ -266,16 +257,15 @@
       "security": { "in": 0, "out": 9 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 10, "out": 4 },
-      "shared": { "in": 37, "out": 0 },
-      "shared-budget": { "in": 3, "out": 8 },
-      "sheets": { "in": 36, "out": 3 },
+      "shared": { "in": 36, "out": 0 },
+      "sheets": { "in": 35, "out": 3 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 10, "out": 8 },
       "todos": { "in": 1, "out": 15 },
       "transactions": { "in": 10, "out": 11 },
       "usual-share": { "in": 0, "out": 6 },
-      "vivid-row": { "in": 3, "out": 1 },
-      "welcome": { "in": 0, "out": 12 },
+      "vivid-row": { "in": 2, "out": 1 },
+      "welcome": { "in": 0, "out": 15 },
       "year-ahead": { "in": 0, "out": 6 },
       "year-review": { "in": 0, "out": 5 }
     },
@@ -308,11 +298,11 @@
     "over600": 0,
     "over800": 0,
     "lines": {
-      "apps/api/src/database/demo/demo-data.ts": 562,
+      "apps/api/src/database/demo/demo-data.ts": 481,
       "apps/api/src/recurring/recurring.service.ts": 423,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 539,
       "packages/ui/src/components/sidebar.tsx": 590,
-      "apps/api/src/imports/imports.service.ts": 497,
+      "apps/api/src/imports/imports.service.ts": 495,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 538,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
@@ -325,7 +315,6 @@
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 567,
       "apps/api/src/owed/owed.service.ts": 520,
-      "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 441,
@@ -389,7 +378,7 @@
   },
   "functions": {
     "long": {
-      "count": 91,
+      "count": 90,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           174
@@ -415,7 +404,7 @@
         "apps/api/src/dashboard/dashboard.service.ts DashboardService.review": [
           97
         ],
-        "apps/api/src/data-export/account-and-shared.ts extraFiles": [186],
+        "apps/api/src/data-export/account-and-shared.ts extraFiles": [122],
         "apps/api/src/database/demo/demo-data.ts generateDemoData": [97],
         "apps/api/src/database/demo/demo-data.ts seedDemoLink": [118],
         "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [84],
@@ -469,9 +458,6 @@
         ],
         "apps/api/src/month-close/month-close.service.ts MonthCloseService.report": [
           104
-        ],
-        "apps/api/src/notifications/friend-notices.service.ts noticeMessage": [
-          87
         ],
         "apps/api/src/notifications/notification-settings.service.ts NotificationSettingsService.updateKind": [
           96
@@ -582,7 +568,7 @@
       }
     },
     "manyParams": {
-      "count": 163,
+      "count": 161,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -831,8 +817,6 @@
           4
         ],
         "apps/api/src/savings/savings-math.ts averageOver": [4],
-        "apps/api/src/shared-budgets/shared-budget-math.ts lineFigures": [4],
-        "apps/api/src/shared-budgets/shared-budget-math.ts lineStatus": [4],
         "apps/api/src/spending/expected.ts expectedByCategory": [4],
         "apps/api/src/spending/spending.service.ts SpendingService.monthly": [
           5
@@ -886,7 +870,7 @@
       }
     },
     "complex": {
-      "count": 93,
+      "count": 91,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -941,9 +925,6 @@
         "apps/api/src/imports/profiles/values.ts parseAmountToCents": [16],
         "apps/api/src/integrity/balance-chain.ts balanceChainGaps": [19],
         "apps/api/src/investments/performance.ts computePerformance": [18],
-        "apps/api/src/notifications/friend-notices.service.ts noticeMessage": [
-          16
-        ],
         "apps/api/src/notifications/notification-settings.service.ts NotificationSettingsService.updateKind": [
           41
         ],
@@ -1009,7 +990,6 @@
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
           64
         ],
-        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [18],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27
         ],

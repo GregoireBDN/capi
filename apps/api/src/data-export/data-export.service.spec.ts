@@ -15,10 +15,6 @@ import {
   cryptoHoldingsTable,
   personalAccessTokensTable,
   refreshTokensTable,
-  sharedBudgetLinesTable,
-  sharedBudgetMonthsTable,
-  sharedBudgetSpendingTable,
-  sharedBudgetsTable,
   sharedClaimsTable,
   transactionsTable,
   usersTable,
@@ -311,7 +307,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Data export (database)', () => {
         scope: 'read',
       })
 
-      // A link with Sam, a claim Sam contests, a shared budget.
+      // A link with Sam, a claim Sam contests.
       const [sam] = await tx
         .insert(usersTable)
         .values({
@@ -337,52 +333,6 @@ describe.skipIf(!process.env.DATABASE_URL)('Data export (database)', () => {
         .update(contactLinksTable)
         .set({ toUserId: sam.id, toContactId: alexContact.id, acceptedAt: NOW })
         .where(eq(contactLinksTable.id, link.id))
-      await setOwner(tx, me.id)
-      const [budget] = await tx
-        .insert(sharedBudgetsTable)
-        .values({ firstContactId: samContact.id, secondUserId: sam.id })
-        .returning()
-      const [line] = await tx
-        .insert(sharedBudgetLinesTable)
-        .values({ budgetId: budget.id, name: 'Courses', position: 0 })
-        .returning()
-      const [myMonth] = await tx
-        .insert(sharedBudgetMonthsTable)
-        .values({
-          budgetId: budget.id,
-          month: '2026-11-01',
-          status: 'complete',
-        })
-        .returning()
-      await tx.insert(sharedBudgetSpendingTable).values({
-        budgetId: budget.id,
-        monthId: myMonth.id,
-        lineId: line.id,
-        bookedOn: '2026-11-03',
-        amountCents: 4210,
-        label: 'Marché fictif',
-      })
-      await setOwner(tx, sam.id)
-      await tx
-        .update(sharedBudgetsTable)
-        .set({ secondContactId: alexContact.id, joinedAt: NOW })
-        .where(eq(sharedBudgetsTable.id, budget.id))
-      const [samMonth] = await tx
-        .insert(sharedBudgetMonthsTable)
-        .values({
-          budgetId: budget.id,
-          month: '2026-11-01',
-          status: 'complete',
-        })
-        .returning()
-      await tx.insert(sharedBudgetSpendingTable).values({
-        budgetId: budget.id,
-        monthId: samMonth.id,
-        lineId: line.id,
-        bookedOn: '2026-11-04',
-        amountCents: 999,
-        label: 'Dépense de Sam',
-      })
       await setOwner(tx, me.id)
       const [claim] = await tx
         .insert(sharedClaimsTable)
@@ -411,9 +361,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Data export (database)', () => {
         'a'.repeat(64),
         'b'.repeat(64),
         'fin_pat_bbbb',
-        'Dépense de Sam',
         alexContact.id,
-        samMonth.id,
         'enc:v1:',
         'password_hash',
       ])
@@ -441,15 +389,6 @@ describe.skipIf(!process.env.DATABASE_URL)('Data export (database)', () => {
         ';Restaurant fictif;2026-11-21;22,02;disputed;Pas moi;0,00;0,00',
       )
       expect(claims.split('\r\n')[0]).toContain('my_repaid_eur')
-      expect(files.get('tables/shared_budgets.csv')!.toString()).toContain(
-        `;first;${samContact.id};`,
-      )
-      expect(files.get('tables/shared_budget_lines.csv')!.toString()).toContain(
-        ';Courses;',
-      )
-      expect(
-        files.get('tables/shared_budget_spending.csv')!.toString(),
-      ).toContain(';2026-11-03;42,10;Marché fictif')
     })
   })
 })

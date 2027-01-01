@@ -53,19 +53,19 @@ Always on, never listed in Réglages › Modules:
 | Crypto (`crypto`)                      | wallets, prices, exchange histories                                 | `crypto`, crypto part of `imports`          | investments     | off      |
 | Documents (`documents`)                | encrypted vault, receipts, Google Drive picking                     | `documents`, `drive`                        | —               | off      |
 | Salaire (`salary`)                     | payslips read line by line                                          | `payslips`, payslip reader of `imports`     | —               | off      |
-| Budget partagé (`shared-budget`)       | one budget between two linked users                                 | `shared-budgets`                            | shared-expenses | off      |
 | Prévision (`forecast`)                 | end-of-month forecast                                               | `forecast`                                  | —               | on       |
 | Clôture du mois (`month-close`)        | frozen month report (its checks, `integrity`, stay core)            | `month-close`                               | —               | off      |
 | Bilan de l'année (`year-review`)       | the year in review                                                  | `year-review`                               | —               | on       |
 | Essence (`fuel`)                       | fuel of two cars shared between two people (#962)                   | to build, first module born on the registry | shared-expenses | off      |
 
+- « Budget partagé » (`shared-budget`), one budget between two linked users, left the registry and the app on 2027-01-01 (#1911): the owner saw no use in it.
 - **Existing users** (the owner, the demo users, invited friends) get **every module on** when `user_modules` arrives (#980): nothing disappears at a deploy. A missing row means the module's default, so a module added later starts at its default for everyone.
 - **New users** start with the core and the modules marked « on »; from #985 they choose at welcome (« Que veux-tu suivre ? »).
 - The admin account (no finances, #704) has no modules.
 
 ### 4. Dependencies
 
-- A **dependency** means the module cannot work without the other: shared budget and fuel need linked contacts and shares, which are shared expenses'; PEA, Assurance vie, Compte-titres and Crypto are kinds of Placements (the owner, 2026-12-12, #981, migration `0110`). It is declared once, in the module's manifest (`dependsOn`, #980).
+- A **dependency** means the module cannot work without the other: fuel needs contacts and shares, which are shared expenses'; PEA, Assurance vie, Compte-titres and Crypto are kinds of Placements (the owner, 2026-12-12, #981, migration `0110`). It is declared once, in the module's manifest (`dependsOn`, #980).
 - Switching a module **on** switches on what it depends on; switching it **off** switches off what depends on it, after a confirmation that names them. Never a module on with a dependency off: the database refuses it (a trigger on `user_modules`, its list checked against the registry by a spec, #980, ADR 0005 R3).
 - **The settings show the hierarchy** (the owner, 2026-12-11): in Réglages › Modules a module that depends on another sits **under it**, as its child, greyed and unreachable while its parent is off, so the tree is read before any switch is touched. The screen is designed in #981.
 - **Using another module when it is on is not a dependency**: subscriptions show the cancellation proof only when documents is on, the forecast lists « Prévu » controls only when subscriptions is on, the month close takes a module's report section only when it is on. Off, that part is hidden and its figure, if any, stays (rule 1).
@@ -87,7 +87,7 @@ Always on, never listed in Réglages › Modules:
 
 Global reference data (security and crypto prices) keeps refreshing: it is shared by all users and a price moving is not the switch recomputing.
 
-A **shared object** (a linked contact, a shared budget) needs the module on for a member to act on it. For the other member nothing changes, and nothing tells them the switch is off: what they send waits, unnotified, until the module is on again.
+A **shared object** (a linked contact) needs the module on for a member to act on it. For the other member nothing changes, and nothing tells them the switch is off: what they send waits, unnotified, until the module is on again.
 
 ### 6. What a switch never changes
 

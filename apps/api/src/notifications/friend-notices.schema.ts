@@ -13,7 +13,6 @@ import {
   contactLinksTable,
   sharedClaimsTable,
 } from '#/owed/linked/linked.schema'
-import { sharedBudgetsTable } from '#/shared-budgets/shared-budgets.schema'
 import { usersTable } from '#/user/user.schema'
 
 export const friendNoticeKindEnum = pgEnum(
@@ -23,11 +22,10 @@ export const friendNoticeKindEnum = pgEnum(
 
 /**
  * What one linked user did that the other is told of (#580): a link asked
- * or accepted, an expense to share added or contested, a repayment, a
- * shared budget offered, joined or left, an invitation accepted. A
- * **shared** table, read by its two members only (`friend_notices_members`):
+ * or accepted, an expense to share added or contested, a repayment, an
+ * invitation accepted. A **shared** table, read by its two members only (`friend_notices_members`):
  * the one who acted writes it (`from_user_id`, from the triggers on
- * `contact_links`, `shared_claims` and `shared_budgets`, and from the
+ * `contact_links` and `shared_claims`, and from the
  * invitation's acceptance), the one told marks it `notified_at` in their own
  * session (`NotificationsJob`); nobody writes as the other. It holds ids
  * only, never a title or an amount: the message is written when it is told,
@@ -51,9 +49,6 @@ export const friendNoticesTable = pgTable(
     claimId: uuid('claim_id').references(() => sharedClaimsTable.id, {
       onDelete: 'cascade',
     }),
-    budgetId: uuid('budget_id').references(() => sharedBudgetsTable.id, {
-      onDelete: 'cascade',
-    }),
     /** Set once by the one told. */
     notifiedAt: timestamp('notified_at', { withTimezone: true }),
   },
@@ -61,17 +56,14 @@ export const friendNoticesTable = pgTable(
     index().on(t.toUserId, t.notifiedAt),
     index().on(t.linkId),
     index().on(t.claimId),
-    index().on(t.budgetId),
     check('friend_notices_two_people', sql`${t.toUserId} <> ${t.fromUserId}`),
     // Each kind names what it is about, and only that.
     check(
       'friend_notices_subject',
       sql`case
         when ${t.kind} in ('link_requested', 'link_accepted', 'invitation_accepted')
-          then ${t.linkId} is not null and ${t.claimId} is null and ${t.budgetId} is null
-        when ${t.kind} in ('shared_expense_added', 'shared_expense_disputed', 'friend_repaid')
-          then ${t.linkId} is not null and ${t.claimId} is not null and ${t.budgetId} is null
-        else ${t.linkId} is null and ${t.claimId} is null and ${t.budgetId} is not null
+          then ${t.linkId} is not null and ${t.claimId} is null
+        else ${t.linkId} is not null and ${t.claimId} is not null
       end`,
     ),
   ],

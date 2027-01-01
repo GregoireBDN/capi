@@ -1,3 +1,4 @@
+import { signUpRefused } from '@capi/shared/sign-up-refusal'
 import { Button, Spinner } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { MailIcon } from 'lucide-react'
@@ -99,7 +100,7 @@ function InvitationOnly({ message }: { message?: string }) {
         </h1>
         <p className="text-muted-foreground text-center text-sm text-balance">
           {message ??
-            'Ce lien n’est plus valable. Demande une nouvelle invitation à la personne qui te l’a envoyée.'}
+            `${signUpRefused(false)}. Si tu as un compte, connecte-toi. Sinon, demande une nouvelle invitation.`}
         </p>
         <Button asChild size="lg" fullWidth>
           <Link to={ROUTES.auth}>Se connecter</Link>

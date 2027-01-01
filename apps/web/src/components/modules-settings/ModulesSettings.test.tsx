@@ -117,9 +117,9 @@ describe('ModulesSettings (#981)', () => {
   it('asks before switching off a parent that takes a child with it', async () => {
     api.modulesControllerSwitch.mockResolvedValue({
       data: {
-        modules: states(['shared-expenses', 'shared-budget', 'fuel']),
+        modules: states(['shared-expenses', 'fuel']),
         mcpToolsOff: [],
-        changed: ['shared-expenses', 'shared-budget'],
+        changed: ['shared-expenses', 'fuel'],
       },
     })
     renderPage([], undefined, 'shared-expenses')
@@ -128,7 +128,7 @@ describe('ModulesSettings (#981)', () => {
     const dialog = await screen.findByRole('dialog')
     expect(
       within(dialog).getByRole('list', { name: 'S’éteint aussi' }),
-    ).toHaveTextContent('Budget partagé')
+    ).toHaveTextContent('Essence')
     expect(dialog).toHaveTextContent('Rien n’est effacé')
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Éteindre' }),
@@ -139,7 +139,7 @@ describe('ModulesSettings (#981)', () => {
       }),
     )
     await waitFor(() => expect(toggle(/Remboursements/)).not.toBeChecked())
-    expect(toggle(/Budget partagé/)).not.toBeChecked()
+    expect(toggle(/Essence/)).not.toBeChecked()
   })
 
   it('switches back when the save fails', async () => {

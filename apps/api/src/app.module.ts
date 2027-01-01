@@ -15,7 +15,6 @@ import { AuthModule, RemoteMcpModule } from '#/auth'
 import { env } from '#/config/env'
 import { BankConnectionsModule } from '#/bank-connections'
 import { BudgetsModule } from '#/budgets'
-import { SharedBudgetsModule } from '#/shared-budgets'
 import { CategoriesModule } from '#/categories'
 import { CoverageModule } from '#/coverage'
 import { CryptoModule } from '#/crypto/crypto.module'
@@ -106,7 +105,6 @@ import { ModulesModule } from '#/modules'
     OwedModule,
     FuelModule,
     BudgetsModule,
-    SharedBudgetsModule,
     DashboardModule,
     TodosModule,
     SpendingModule,

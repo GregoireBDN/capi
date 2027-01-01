@@ -1,9 +1,5 @@
 import type { AfterImportHooks } from '#/common/hooks/after-import'
-import type {
-  ImportPreviewData,
-  PreviewRow,
-} from '#/imports/preview/preview.types'
-import type { SharedBudgetsService } from '#/shared-budgets'
+import type { ImportPreviewData } from '#/imports/preview/preview.types'
 import { linkMatchingTransfers } from '#/transactions'
 import { flagYearlyFees } from './commit-writes'
 import type { CommitImportDto } from './dto/commit-import.dto'
@@ -15,24 +11,22 @@ interface Written {
   id: string
   dto: CommitImportDto
   preview: ImportPreviewData
-  toInsert: PreviewRow[]
   insertedIds: string[]
 }
 
 /** What other domains do of it; absent in the specs that do without. */
 interface Others {
-  sharedBudgets?: SharedBudgetsService
   hooks?: AfterImportHooks
 }
 
 /**
- * Links transfers, flags yearly fees, applies what the owner said of the
- * rows and refreshes shared budgets, on the commit's transaction.
+ * Links transfers, flags yearly fees and applies what the owner said of the
+ * rows, on the commit's transaction.
  */
 export async function afterInsert(
   tx: Tx,
-  { id, dto, preview, toInsert, insertedIds }: Written,
-  { sharedBudgets, hooks }: Others,
+  { id, dto, preview, insertedIds }: Written,
+  { hooks }: Others,
 ): Promise<void> {
   // The other side of a transfer between two cash accounts (#296).
   await linkMatchingTransfers(tx, insertedIds)
@@ -47,9 +41,4 @@ export async function afterInsert(
       edit: hooks.rowEditor,
     })
   }
-  // The user's months in a shared budget (#562): the other sees them
-  // without waiting for the user's next visit.
-  await sharedBudgets?.syncAll(tx, [
-    ...new Set(toInsert.map((row) => row.bookingDate.slice(0, 7))),
-  ])
 }

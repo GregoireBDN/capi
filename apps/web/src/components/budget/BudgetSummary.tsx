@@ -1,9 +1,5 @@
 import { AnswerFigure } from '@capi/ui'
-import type {
-  BudgetMonthDto,
-  MonthPeriodDto,
-  SharedBudgetMonthDto,
-} from '#/api/types.gen'
+import type { BudgetMonthDto, MonthPeriodDto } from '#/api/types.gen'
 import { PeriodLabelNote } from '#/components/month'
 import { budgetTotals } from '@capi/shared/budget'
 import { formatWholeEuros } from '@capi/shared/money'
@@ -20,19 +16,12 @@ import { BudgetTalkBar } from './BudgetTalkBar'
 export function BudgetSummary({
   data,
   period,
-  shared = [],
 }: {
   data: BudgetMonthDto
   /** How far the month's figures go: a few words beside the label. */
   period?: MonthPeriodDto
-  /**
-   * The month of each shared budget with lines (#562, « A · Section »):
-   * counted in the big figure (the « dont … avec … » line under it left,
-   * the owner, 2026-12-15: its section says it).
-   */
-  shared?: readonly SharedBudgetMonthDto[]
 }) {
-  const totals = budgetTotals(data, shared)
+  const totals = budgetTotals(data)
   const over = totals.remainingCents < 0
   return (
     <AnswerFigure

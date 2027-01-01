@@ -1,10 +1,5 @@
 import { useRegisterPageAction } from '#/components/app-shell'
-import {
-  BanknoteArrowUpIcon,
-  SparklesIcon,
-  TargetIcon,
-  UsersIcon,
-} from 'lucide-react'
+import { BanknoteArrowUpIcon, SparklesIcon, TargetIcon } from 'lucide-react'
 
 interface BudgetPageActions {
   /** The month is loaded. */
@@ -13,19 +8,16 @@ interface BudgetPageActions {
   empty: boolean
   canAddExpense: boolean
   canAddIncome: boolean
-  /** A linked contact could share a budget (#562). */
-  canShare: boolean
   open: {
     expense: () => void
     income: () => void
     proposals: () => void
-    shared: () => void
   }
 }
 
 /**
  * The budget page's « ⋮ » (#386): add a budget line or a planned income,
- * propose the month's targets or income, start a shared budget. « Préparer »
+ * propose the month's targets or income. « Préparer »
  * said nothing (owner, 2026-12-11): « Proposer objectifs et revenus » says
  * what its panel does (one panel since #1266), and it lives here with the
  * page's other actions rather than as buttons across the page. Returns whether « Ajouter
@@ -36,7 +28,6 @@ export function useBudgetPageActions({
   empty,
   canAddExpense,
   canAddIncome,
-  canShare,
   open,
 }: BudgetPageActions): boolean {
   const filled = ready && !empty
@@ -66,15 +57,6 @@ export function useBudgetPageActions({
           label: 'Prévoir un revenu',
           icon: <BanknoteArrowUpIcon />,
           onSelect: open.income,
-        }
-      : null,
-  )
-  useRegisterPageAction(
-    canShare
-      ? {
-          label: 'Budget commun',
-          icon: <UsersIcon />,
-          onSelect: open.shared,
         }
       : null,
   )

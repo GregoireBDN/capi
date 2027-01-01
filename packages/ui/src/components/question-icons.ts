@@ -25,7 +25,6 @@ import {
   Table2Icon,
   TagIcon,
   UserIcon,
-  UsersIcon,
   WalletIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -58,7 +57,6 @@ export const QUESTION_ICONS: Record<QuestionSubject, LucideIcon> = {
   payslip: BanknoteIcon,
   person: UserIcon,
   rule: ListChecksIcon,
-  shared: UsersIcon,
   signOut: LogOutIcon,
   statement: ChartLineIcon,
   typing: PencilLineIcon,
