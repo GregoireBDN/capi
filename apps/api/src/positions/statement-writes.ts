@@ -20,6 +20,12 @@ export interface ResolvedLine {
   priceEur: string | null
 }
 
+interface ManualPrice {
+  securityId: string
+  day: string
+  priceEur: string
+}
+
 export async function securitiesByIsin(
   executor: Executor,
   isins: readonly string[],
@@ -98,6 +104,25 @@ export async function writeStatementPrices(
       target: [p.userId, p.securityId, p.day],
       set: { priceEur: sql`excluded.price_eur`, source: 'statement' },
       setWhere: sql`${p.source} <> 'manual'`,
+    })
+}
+
+/** A price the user typed for a day, over any other source of that day. */
+export async function writeManualPrice(
+  tx: Executor,
+  { securityId, day, priceEur }: ManualPrice,
+) {
+  const p = securityPricesTable
+  const price = {
+    priceEur: normalizeDecimal(priceEur),
+    source: 'manual' as const,
+  }
+  await tx
+    .insert(p)
+    .values({ securityId, day, ...price })
+    .onConflictDoUpdate({
+      target: [p.userId, p.securityId, p.day],
+      set: price,
     })
 }
 

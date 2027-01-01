@@ -178,6 +178,16 @@ export class UpsertLineDto {
   @IsOptional()
   @Validate(EurPriceConstraint)
   unitCostEur?: string | null
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '498.32',
+    description: "Its price today, kept as the day's manual price.",
+  })
+  @IsOptional()
+  @Validate(PositiveEurPriceConstraint)
+  priceEur?: string | null
 }
 
 export class SetCashDto {

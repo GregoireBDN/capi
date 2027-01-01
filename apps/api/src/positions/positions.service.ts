@@ -18,7 +18,6 @@ import {
   positionStatementsTable,
   securitiesTable,
   securityLabelsTable,
-  securityPricesTable,
 } from '#/database/schema'
 import type {
   AccountType,
@@ -65,6 +64,7 @@ import {
   resolveLines,
   type ResolvedLine,
   securitiesByIsin,
+  writeManualPrice,
   writeStatementPrices,
 } from './statement-writes'
 
@@ -258,7 +258,11 @@ export class PositionsService {
     })
   }
 
-  /** Adds or changes one line as of today (a copy of the latest statement). */
+  /**
+   * Adds or changes one line as of today (a copy of the latest statement).
+   * A price sent is the user's own of the day, for every account of theirs
+   * that holds the security.
+   */
   async upsertLine(
     accountId: string,
     isin: string,
@@ -279,6 +283,12 @@ export class PositionsService {
         (line) => line.securityId !== resolved.securityId,
       )
       const old = lines.find((line) => line.securityId === resolved.securityId)
+      if (dto.priceEur)
+        await this.priceToday(tx, resolved.securityId, {
+          accountId,
+          today,
+          priceEur: dto.priceEur,
+        })
       return [
         ...others,
         {
@@ -372,22 +382,7 @@ export class PositionsService {
         .from(securitiesTable)
         .where(eq(securitiesTable.isin, isin))
       if (!security) throw new NotFoundException('Unknown security')
-      await tx
-        .insert(securityPricesTable)
-        .values({
-          securityId: security.id,
-          day,
-          priceEur: normalizeDecimal(priceEur),
-          source: 'manual',
-        })
-        .onConflictDoUpdate({
-          target: [
-            securityPricesTable.userId,
-            securityPricesTable.securityId,
-            securityPricesTable.day,
-          ],
-          set: { priceEur: normalizeDecimal(priceEur), source: 'manual' },
-        })
+      await writeManualPrice(tx, { securityId: security.id, day, priceEur })
       for (const accountId of await accountsHolding(tx, security.id)) {
         await revalue(tx, accountId, day, today)
       }
@@ -428,6 +423,23 @@ export class PositionsService {
       await revalue(tx, accountId, today, today)
       return this.read(tx, accountId, today)
     })
+  }
+
+  /** The price typed with a line; the line's own account is valued after. */
+  private async priceToday(
+    tx: Executor,
+    securityId: string,
+    line: { accountId: string; today: string; priceEur: string },
+  ) {
+    await writeManualPrice(tx, {
+      securityId,
+      day: line.today,
+      priceEur: line.priceEur,
+    })
+    for (const other of await accountsHolding(tx, securityId)) {
+      if (other !== line.accountId)
+        await revalue(tx, other, line.today, line.today)
+    }
   }
 
   private async writableAccount(tx: Executor, accountId: string) {
