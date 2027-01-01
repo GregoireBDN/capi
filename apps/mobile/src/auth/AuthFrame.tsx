@@ -51,7 +51,7 @@ export function AuthFrame(props: {
   foot?: ReactNode
   /** No card: the fields and keys are on the blue itself. */
   bare?: boolean
-  /** Said under the name, on the blue: who invites (#1893). */
+  /** Said under the name, on the blue: a greeting (#1893). */
   line?: string
 }) {
   return (
@@ -101,7 +101,12 @@ function Screen({
           >
             <Wordmark width={bare ? 260 : 150} />
             {line && (
-              <T size={22} weight={600} style={{ textAlign: 'center' }}>
+              <T
+                size={27}
+                weight={600}
+                accessibilityRole="header"
+                style={{ textAlign: 'center' }}
+              >
                 {line}
               </T>
             )}

@@ -9,6 +9,7 @@ import { useAttempt } from '#/auth/use-attempt'
 import { haptic } from '#/lib/haptics'
 import { invitationCode } from '#/lib/invitation'
 import { signedIn } from '#/lib/queries'
+import { useTheme } from '#/lib/theme'
 import { welcomeNext } from '#/lib/welcome'
 import { openWeb } from '#/nav/open-web'
 import { Button } from '#/ui/Button'
@@ -16,6 +17,31 @@ import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
 import { TesterStep } from '#/welcome/TesterStep'
+
+/**
+ * The sentence under the card. Its own component: inside the frame, its
+ * colours are the blue's.
+ */
+function Consent() {
+  const theme = useTheme()
+  const link = (label: string, path: string) => (
+    <T
+      size={15}
+      color={theme.foreground}
+      accessibilityRole="link"
+      onPress={() => openWeb(path)}
+      style={{ textDecorationLine: 'underline' }}
+    >
+      {label}
+    </T>
+  )
+  return (
+    <T size={15} style={{ textAlign: 'center', lineHeight: 24 }}>
+      Tu acceptes les {link('conditions', '/conditions')} et la{'\n'}
+      {link('politique de confidentialité', '/confidentialite')}.
+    </T>
+  )
+}
 
 /**
  * Signing up with an invitation. A tap on its link in the email opens this
@@ -64,28 +90,8 @@ export default function SignUp() {
   if (found)
     return (
       <AuthFrame
-        line={
-          found.invitation.invitedBy
-            ? `${found.invitation.invitedBy} t’invite`
-            : undefined
-        }
-        foot={
-          <>
-            {/* No colour given: this screen's theme is the page's, not the
-                blue's. */}
-            <T size={16} style={{ textAlign: 'center' }}>
-              En créant ton compte, tu acceptes :
-            </T>
-            <TextLink
-              label="Conditions d’utilisation"
-              onPress={() => openWeb('/conditions')}
-            />
-            <TextLink
-              label="Politique de confidentialité"
-              onPress={() => openWeb('/confidentialite')}
-            />
-          </>
-        }
+        line={`Bienvenue, ${found.invitation.name}`}
+        foot={<Consent />}
       >
         <SignUpForm
           {...found}

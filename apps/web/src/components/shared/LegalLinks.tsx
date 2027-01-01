@@ -21,7 +21,9 @@ export function LegalLinks({ consent = false }: { consent?: boolean }) {
   if (consent)
     return (
       <p className="text-muted-foreground mt-2 text-center text-xs text-pretty">
-        En créant votre compte, vous acceptez les {terms} et la {privacy}.
+        Tu acceptes les {terms} et la
+        <br />
+        {privacy}.
       </p>
     )
   return (

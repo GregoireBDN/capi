@@ -24,7 +24,7 @@ export function AuthFrame({
   brand?: boolean
   /** A page to read (the legal pages, #571): wider, from the top. */
   wide?: boolean
-  /** Said under the name instead of the tagline: who invites (#1893). */
+  /** Said under the name instead of the tagline: a greeting (#1893). */
   line?: string
 }) {
   return (
@@ -43,11 +43,7 @@ export function AuthFrame({
             : 'welcome-blue max-w-sm justify-center [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2',
         )}
       >
-        {brand ? (
-          <AuthBrand large={!wide} line={line} />
-        ) : (
-          line && <AuthLine>{line}</AuthLine>
-        )}
+        {brand && <AuthBrand large={!wide} line={line} />}
         {wide ? (
           children
         ) : (
@@ -55,12 +51,6 @@ export function AuthFrame({
         )}
       </main>
     </div>
-  )
-}
-
-function AuthLine({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-center text-lg font-semibold text-balance">{children}</p>
   )
 }
 
@@ -89,7 +79,9 @@ function AuthBrand({ large, line }: { large: boolean; line?: string }) {
         />
       </div>
       {line ? (
-        <AuthLine>{line}</AuthLine>
+        <h1 className="font-heading text-xl font-semibold tracking-tight text-balance">
+          {line}
+        </h1>
       ) : (
         <p className="text-muted-foreground text-sm [@media(max-height:700px)]:hidden">
           Tes comptes, d’un coup d’œil.
