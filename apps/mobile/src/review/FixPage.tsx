@@ -1,23 +1,19 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Check, ChevronRight, RotateCw } from 'lucide-react-native'
+import { Check, ChevronRight } from 'lucide-react-native'
 import { formatCents } from '@capi/shared/money'
 import {
   chargedAfterEndText,
-  findingSubject,
-  findingText,
   gapText,
   importStatus,
-  INTEGRITY_WORDS,
   lastValueText,
   monthCloseFailure,
   reviewQueueText,
   suggestedText,
-  uncheckedText,
 } from '@capi/shared/month-review'
 import type { FixKey } from '@capi/shared/month-review'
 import { formatShortDay } from '@capi/shared/period'
-import type { IntegrityFindingDto, MonthCloseDto } from '#/api/types.gen'
+import type { MonthCloseDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { ApiError } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
@@ -25,7 +21,9 @@ import { Button } from '#/ui/Button'
 import { toastFailed } from '#/ui/Toast'
 import { Block, Line, Words } from './Lines'
 import { openPage, openReviewQueue } from './open'
-import { integrityQuery, storeMonth, updateMonthClose } from './queries'
+import { Integrity } from './Integrity'
+import type { ToMerge } from './Integrity'
+import { storeMonth, updateMonthClose } from './queries'
 
 /**
  * What a step left to fix shows in its half panel (#541): each line with
@@ -35,9 +33,11 @@ import { integrityQuery, storeMonth, updateMonthClose } from './queries'
 export function FixBody({
   fix,
   review,
+  onMerge,
 }: {
   fix: FixKey
   review: MonthCloseDto
+  onMerge: (merge: ToMerge) => void
 }) {
   switch (fix) {
     case 'imports':
@@ -49,7 +49,7 @@ export function FixBody({
     case 'investments':
       return <Investments review={review} />
     case 'integrity':
-      return <Integrity month={review.month} />
+      return <Integrity month={review.month} onMerge={onMerge} />
   }
 }
 
@@ -213,74 +213,5 @@ function Investments({ review }: { review: MonthCloseDto }) {
         />
       ))}
     </Block>
-  )
-}
-
-/**
- * « Cohérence des chiffres » (#427): what the stored data says against
- * itself, each finding with its account and day. Read only: a finding is
- * fixed where it belongs, never here, and it never blocks the close.
- */
-function Integrity({ month }: { month: string }) {
-  const theme = useTheme()
-  const integrity = useQuery(integrityQuery(month))
-  if (integrity.isPending) return <Words>{INTEGRITY_WORDS.pending}</Words>
-  if (!integrity.data)
-    return (
-      <>
-        <Words>{INTEGRITY_WORDS.failed}</Words>
-        <Button
-          kind="quiet"
-          icon={RotateCw}
-          label="Réessayer"
-          busy={integrity.isFetching}
-          onPress={() => void integrity.refetch()}
-        />
-      </>
-    )
-  const { checks, findings } = integrity.data
-  const unchecked = uncheckedText(checks)
-  return (
-    <>
-      {findings.length === 0 ? (
-        <Words>{INTEGRITY_WORDS.fine}</Words>
-      ) : (
-        <Block>
-          {findings.map((finding, index) => (
-            <Finding key={index} finding={finding} />
-          ))}
-        </Block>
-      )}
-      {unchecked && <Words tone={theme.amber}>{unchecked}</Words>}
-      {findings.length > 0 && <Words>{INTEGRITY_WORDS.readOnly}</Words>}
-    </>
-  )
-}
-
-function Finding({ finding }: { finding: IntegrityFindingDto }) {
-  const theme = useTheme()
-  const subject = findingSubject(finding)
-  const title =
-    finding.date === null
-      ? subject
-      : `${subject} · ${formatShortDay(finding.date)}`
-  const { accountId } = finding
-  return (
-    <Line
-      title={title}
-      note={findingText(finding)}
-      value={
-        finding.amountCents === null
-          ? undefined
-          : formatCents(finding.amountCents)
-      }
-      tone={finding.check === 'owed' ? theme.bad : undefined}
-      label={`${title}, ${findingText(finding)}, ouvrir le compte`}
-      onPress={
-        accountId === null
-          ? undefined
-          : () => openPage(`/accounts/${accountId}`, true)
-      }
-    />
   )
 }

@@ -2,7 +2,7 @@ import { cn } from '@capi/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PanelPage } from './half-form-sheet'
-import { holdHeight, panelOf } from './held-height'
+import { glide, holdHeight, panelOf } from './held-height'
 
 /**
  * A half panel of two pages (#1279): its list, and the form of the row that
@@ -11,8 +11,14 @@ import { holdHeight, panelOf } from './held-height'
  * back from the left, like a phone's own screens.
  */
 export function PanelPages({
+  fits = false,
   children,
 }: {
+  /**
+   * Each page has its own height, in one smooth move: a centred modal whose
+   * form is much shorter than its list would be half empty (the owner, #1905).
+   */
+  fits?: boolean
   /** The list; `edit` puts a form in its place, which `back` closes. */
   children: (edit: (form: (back: () => void) => ReactNode) => void) => ReactNode
 }) {
@@ -30,8 +36,10 @@ export function PanelPages({
   const onForm = form !== null
   useLayoutEffect(() => {
     const panel = panelOf(frame.current)
-    if (panel && held.current > 0) holdHeight(panel, held.current)
-  }, [onForm])
+    if (!panel || held.current === 0) return
+    if (fits) glide(panel, held.current)
+    else holdHeight(panel, held.current)
+  }, [onForm, fits])
 
   return (
     <div

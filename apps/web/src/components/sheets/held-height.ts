@@ -20,7 +20,7 @@ export function holdHeight(panel: HTMLElement, height: number) {
 }
 
 /** From `height` to the panel's own, smoothly. */
-function glide(panel: HTMLElement, height: number) {
+export function glide(panel: HTMLElement, height: number) {
   const own = panel.offsetHeight
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (own === height || still) return
