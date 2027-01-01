@@ -13,6 +13,7 @@ import { AtSignIcon, UserIcon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
+import { ReadAloudSetting } from './ReadAloudSetting'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
 import { SkyPicker } from './sky/SkyPicker'
 
@@ -32,7 +33,8 @@ const LINE = [
  * server knows Google; the name edited in place and saved when
  * the field is left (or on Enter), with a toast offering « Annuler »; the
  * email, locked (it cannot be changed); the sign-up date as one line; the
- * theme, a sky where the sun is pushed (#1858, no page of its own); then
+ * theme, a sky where the sun is pushed (#1858, no page of its own); the
+ * assistant's answers read aloud (#1677, `ReadAloudSetting`); then
  * « Supprimer le compte », last and alone, where the owner looks for it
  * (#786). The admin account has none: it goes only once nobody else is left
  * (#547). The two lines are fields of their own on the page, icon first,
@@ -178,6 +180,8 @@ export function AccountSettings({
           <SkyPicker labelledBy={themeId} />
         </section>
       )}
+
+      {!isAdminAccount(user) && <ReadAloudSetting />}
 
       {!isAdminAccount(user) && (
         <SettingsGroup label="Supprimer le compte">

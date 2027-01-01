@@ -34,6 +34,7 @@ import { useConversation } from './use-conversation'
 import type { CapiAsking, CapiTurn } from './use-conversation'
 import { useLearning } from './use-learning'
 import { useOperations } from './use-operations'
+import { useReader } from './use-reader'
 import { WordPage } from './WordPage'
 
 const TOP = 28
@@ -57,6 +58,7 @@ export function SearchPanel() {
   const entries = useSearchEntries()
   const groups = useGroups(typed, entries, useOperations(typed))
   const { turns, ask, restart, saved, asking } = useConversation()
+  const reading = useReader(turns)
   const keys = useBubbleKeys(entries, { onAsk: send, onSaved: saved })
   const [dock, setDock] = useState(PILL.height + 40)
   const { list, onFrame, onContent, onNewest, forget } = useNewestInSight()
@@ -133,6 +135,7 @@ export function SearchPanel() {
           <Conversation
             turns={turns}
             keys={keys}
+            reading={reading}
             word={{
               picked,
               onPick: pick,

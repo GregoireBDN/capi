@@ -56,7 +56,15 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   {
     path: '/settings/account',
     name: 'Compte',
-    also: ['Nom', 'E-mail', 'Apparence', 'Thème', 'Sombre', 'Clair'],
+    also: [
+      'Nom',
+      'E-mail',
+      'Apparence',
+      'Thème',
+      'Sombre',
+      'Clair',
+      'Voix haute',
+    ],
   },
   {
     path: '/settings/security',

@@ -77,6 +77,7 @@ const ICONS = [
   'scales',
   'shield-check',
   'sign-in',
+  'speaker-high',
   'squares-four',
   'tag',
   'trash',

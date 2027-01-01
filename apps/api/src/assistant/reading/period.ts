@@ -83,10 +83,12 @@ function namedMonth(name: string, said: string | undefined, today: string) {
 }
 
 /** The last « 12 novembre », or the one of the year said. */
-function namedDay(found: RegExpExecArray, today: string) {
-  const [, number, name, said] = found
+function namedDay(
+  [number, name, said]: readonly (string | number | undefined)[],
+  today: string,
+) {
   const inYear = (of: number) =>
-    `${of}-${two(MONTH_NAMES.indexOf(name) + 1)}-${two(number)}`
+    `${of}-${two(MONTH_NAMES.indexOf(String(name)) + 1)}-${two(number ?? '')}`
   let date = inYear(said ? Number(said) : yearOf(today))
   if (!said && date > today) date = inYear(yearOf(today) - 1)
   return isCalendarDate(date) ? day(date) : null
@@ -96,6 +98,16 @@ function namedDay(found: RegExpExecArray, today: string) {
 function lastMonths(count: number, today: string): QuestionPeriod | null {
   if (count < 1 || count > 120) return null
   return since(monthStart(shiftMonth(monthOf(today), 1 - count)), today)
+}
+
+/** « (depuis) le vingt-trois décembre », as dictation writes it. */
+function spokenDay(
+  [, from, words, ...rest]: RegExpExecArray,
+  today: string,
+): QuestionPeriod | null {
+  const number = words === 'premier' ? 1 : readNumber(words.split(' '))
+  const found = number === null ? null : namedDay([number, ...rest], today)
+  return found && from ? since(found.from, today) : found
 }
 
 function countOf(said: string): number {
@@ -196,7 +208,7 @@ const READERS: readonly [RegExp, Reader][] = [
   [
     new RegExp(String.raw`\bdepuis le (\d{1,2})(?:er)? ${MONTH}(?: ${YEAR})?`),
     (found, today) => {
-      const start = namedDay(found, today)
+      const start = namedDay(found.slice(1), today)
       return start && since(start.from, today)
     },
   ],
@@ -214,7 +226,13 @@ const READERS: readonly [RegExp, Reader][] = [
   ],
   [
     new RegExp(String.raw`\b(\d{1,2})(?:er)? ${MONTH}(?: ${YEAR})?\b`),
-    namedDay,
+    (found, today) => namedDay(found.slice(1), today),
+  ],
+  [
+    new RegExp(
+      String.raw`\b(depuis )?le (premier|[a-z]+(?: et [a-z]+| [a-z]+)?) ${MONTH}(?: ${YEAR})?\b`,
+    ),
+    spokenDay,
   ],
   [
     /\b(\d{1,2}) (0\d|1[0-2])(?: (20\d\d))?\b/,

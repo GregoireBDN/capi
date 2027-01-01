@@ -15,6 +15,7 @@ import {
   useAccountPhoto,
 } from '#/settings/AccountDisc'
 import { GooglePhotoKey } from '#/settings/GooglePhotoKey'
+import { ReadAloudSection } from '#/settings/ReadAloudSection'
 import { saveName } from '#/settings/queries'
 import { SettingsLink, SettingsSection } from '#/settings/SettingsRows'
 import { ThemeSection } from '#/settings/ThemeSection'
@@ -28,8 +29,9 @@ import { toast, toastFailed } from '#/ui/Toast'
  * picture and saves it at once (#1580), « Photo Google » under it where the
  * server knows Google; the name, saved when its field is left, with a toast
  * offering « Annuler »; the email, which cannot be changed; the sign-up
- * date; the theme (#1858, no page of its own); then « Supprimer le compte », last and alone (#786). The admin
- * account has none: it goes only once nobody else is left (#547).
+ * date; the theme (#1858, no page of its own); the assistant's answers read
+ * aloud (#1677); then « Supprimer le compte », last and alone (#786). The
+ * admin account has none: it goes only once nobody else is left (#547).
  */
 export default function AccountPage() {
   const theme = useTheme()
@@ -123,6 +125,7 @@ export default function AccountPage() {
         </T>
       </SettingsSection>
       <ThemeSection />
+      {me.role !== 'admin' && <ReadAloudSection />}
       {me.role !== 'admin' && (
         <SettingsLink
           icon={Trash2}
