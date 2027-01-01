@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { editSharing, withShare } from './edit-sharing'
 import { editBody, editDraftOf, undoBody } from './transaction-draft'
 import type { DraftRow, EditDraft } from './transaction-draft'
 import { fieldsOf } from './transaction-edit'
@@ -49,6 +50,7 @@ const base: TransactionDto = {
   ruleId: RULE,
   needsReview: false,
   isOneOff: false,
+  justForMe: false,
   note: null,
   manual: false,
   expectedRecurringItemId: null,
@@ -158,7 +160,7 @@ describe('editBody (#435)', () => {
         {},
         {
           splits: [
-            { categoryId: GROCERIES, amount: '40,00' },
+            { categoryId: GROCERIES, amount: '40' },
             { categoryId: OUTINGS, amount: '20' },
           ],
         },
@@ -196,6 +198,7 @@ describe('editBody (#435)', () => {
           direction: 'owed_to_me',
           contactId: ALEX,
           contactName: 'Alex',
+          origin: 'manual',
           splitId: null,
           amountCents: 3_000,
           repaidCents: 0,
@@ -213,9 +216,9 @@ describe('editBody (#435)', () => {
       shares: { shares: [{ contactId: ALEX, amountCents: 4_000 }] },
     })
     // Nobody any more.
-    expect(
-      bodyOf(shared, {}, { share: { people: [], mode: 'equal', texts: [] } }),
-    ).toEqual({ shares: { shares: [] } })
+    expect(bodyOf(shared, {}, { sharedBy: 'mine' })).toEqual({
+      shares: { shares: [] },
+    })
   })
 
   it('shares an income: her half of the housing benefit (#950)', () => {
@@ -230,6 +233,7 @@ describe('editBody (#435)', () => {
           direction: 'i_owe',
           contactId: ALEX,
           contactName: 'Alex',
+          origin: 'manual',
           splitId: null,
           amountCents: 18_650,
           repaidCents: 0,
@@ -245,9 +249,149 @@ describe('editBody (#435)', () => {
       mode: 'half',
     })
     expect(bodyOf(benefit)).toEqual({})
-    expect(
-      bodyOf(benefit, {}, { share: { people: [], mode: 'equal', texts: [] } }),
-    ).toEqual({ shares: { shares: [] } })
+    expect(bodyOf(benefit, {}, { sharedBy: 'mine' })).toEqual({
+      shares: { shares: [] },
+    })
+  })
+
+  describe('shared by its category (#1879)', () => {
+    const share = (origin: string, amountCents: number) => ({
+      id: 'r3',
+      direction: 'owed_to_me',
+      contactId: ALEX,
+      contactName: 'Alex',
+      origin,
+      splitId: null,
+      amountCents,
+      repaidCents: 0,
+      forgivenCents: 0,
+      billCents: null,
+      state: 'open',
+    })
+    const byCategory = { ...base, shares: [share('category', 2_400)] }
+    const byHand = { ...base, shares: [share('manual', 2_000)] }
+    const mine = { ...base, justForMe: true }
+    const half = {
+      people: [{ contactId: ALEX, name: 'Alex' }],
+      mode: 'half' as const,
+      texts: [],
+    }
+
+    it('leaves the category to do it, whatever the amount becomes', () => {
+      expect(editDraftOf(byCategory).sharedBy).toBe('category')
+      const manual = { ...byCategory, manual: true }
+      expect(bodyOf(manual, { amount: '80' })).toEqual({
+        manual: { amountCents: 8_000, direction: 'out' },
+      })
+    })
+
+    it('sends « Juste pour moi », and back to the category', () => {
+      expect(bodyOf(base, {}, { sharedBy: 'mine' })).toEqual({
+        changes: { justForMe: true },
+      })
+      // Taking its shares off says it already.
+      expect(bodyOf(byCategory, {}, { sharedBy: 'mine' })).toEqual({
+        shares: { shares: [] },
+      })
+      expect(
+        bodyOf(mine, { note: 'Fictive' }, { sharedBy: 'category' }),
+      ).toEqual({ changes: { note: 'Fictive', justForMe: false } })
+      expect(bodyOf(byHand, {}, { sharedBy: 'category' })).toEqual({
+        changes: { justForMe: false },
+        shares: { shares: [] },
+      })
+    })
+
+    it('sends the parts chosen by hand, even those of the category', () => {
+      expect(bodyOf(byCategory, {}, { sharedBy: 'hand', share: half })).toEqual(
+        {
+          shares: { shares: [{ contactId: ALEX, amountCents: 3_000 }] },
+        },
+      )
+      expect(bodyOf(byCategory, {}, { sharedBy: 'hand' })).toEqual({
+        shares: { shares: [{ contactId: ALEX, amountCents: 2_400 }] },
+      })
+    })
+
+    it('undoes each to who decided before', () => {
+      expect(undoBody(byCategory, { shares: { shares: [] } }, mine)).toEqual({
+        changes: { justForMe: false },
+        shares: { shares: [] },
+      })
+      expect(
+        undoBody(mine, { changes: { justForMe: false } }, byCategory),
+      ).toEqual({ changes: { justForMe: true }, shares: { shares: [] } })
+      expect(undoBody(byHand, { shares: { shares: [] } }, mine)).toEqual({
+        shares: { shares: [{ contactId: ALEX, amountCents: 2_000 }] },
+      })
+    })
+
+    it('shows what the category makes of the expense as edited', () => {
+      const shared = [
+        {
+          category: { id: GROCERIES },
+          parts: [
+            {
+              contactId: ALEX,
+              contactName: 'Alex',
+              bps: 5_000,
+              from: '2026-11-01',
+            },
+          ],
+          ownBps: 5_000,
+        },
+      ]
+      const draft = editDraftOf(byCategory)
+      // As it was made (40 %), while nothing changes.
+      expect(
+        editSharing(draft, { saved: byCategory, edited: byCategory }, shared),
+      ).toMatchObject({
+        by: 'category',
+        share: { texts: ['24'] },
+      })
+      const edited = { ...byCategory, amountCents: -8_000 }
+      expect(
+        editSharing(draft, { saved: byCategory, edited: edited }, shared).share,
+      ).toMatchObject({ texts: ['40'] })
+      const elsewhere = { ...byCategory, categoryId: OUTINGS }
+      expect(
+        editSharing(draft, { saved: byCategory, edited: elsewhere }, shared),
+      ).toMatchObject({
+        usual: null,
+        share: { people: [] },
+      })
+      // Before it was shared.
+      const before = { ...byCategory, bookingDate: '2026-10-31' }
+      expect(
+        editSharing(draft, { saved: byCategory, edited: before }, shared).usual,
+      ).toBeNull()
+      // A part of a split one.
+      const splits = [
+        { categoryId: GROCERIES, amount: '20' },
+        { categoryId: OUTINGS, amount: '40' },
+      ]
+      expect(
+        editSharing(
+          { ...draft, splits },
+          { saved: byCategory, edited: byCategory },
+          shared,
+        ).share,
+      ).toMatchObject({ texts: ['10'] })
+    })
+
+    it('keeps nobody as « Juste pour moi » where someone would come back', () => {
+      const nobody = { people: [], mode: 'equal' as const, texts: [] }
+      const by = (item: TransactionDto, usual: typeof half | null) =>
+        withShare(editDraftOf(item), nobody, { usual, saved: item }).sharedBy
+      expect(by(byCategory, half)).toBe('mine')
+      expect(by(byHand, null)).toBe('mine')
+      expect(by(base, half)).toBe('mine')
+      expect(by(base, null)).toBe('category')
+      expect(
+        withShare(editDraftOf(base), half, { usual: null, saved: base })
+          .sharedBy,
+      ).toBe('hand')
+    })
   })
 
   it('sends the repayments to unlink and to link', () => {

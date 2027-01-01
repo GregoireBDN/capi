@@ -9,7 +9,7 @@ import {
   type RecurringDirection,
   type RecurringStatus,
 } from '#/database/schema/domain-enums'
-import { RecurringShareInfoDto } from './recurring-share.dto'
+import { RecurringSharingDto } from './recurring-share.dto'
 import {
   RECURRING_OCCURRENCES_SHOWN,
   RECURRING_AMOUNT_RUNS_SHOWN,
@@ -36,7 +36,7 @@ import {
   RecurringOccurrenceDto,
 } from './recurring-history.dto'
 
-export class RecurringItemDto {
+export class RecurringItemDto extends RecurringSharingDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
 
@@ -292,14 +292,6 @@ export class RecurringItemDto {
       'Prepaid items: the latest payment + the term (also `nextExpectedDate`). Null otherwise.',
   })
   renewalDate!: string | null
-
-  @ApiProperty({
-    type: RecurringShareInfoDto,
-    nullable: true,
-    description:
-      'Shared with a contact (#359): each charge from `from` on gets their share, a rate (`bps`, 5000 = half) or an amount.',
-  })
-  share!: RecurringShareInfoDto | null
 
   @ApiProperty({
     type: 'integer',

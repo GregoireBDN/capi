@@ -11,7 +11,7 @@ import {
   EditOptionRows,
 } from '#/components/transactions/edit-options'
 import type { EditDetour } from '#/components/transactions/edit-options'
-import { fieldsOf, manualBody } from '@capi/shared/transaction-edit'
+import { fieldsOf, recreateBody } from '@capi/shared/transaction-edit'
 import type { EditFields } from '@capi/shared/transaction-edit'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
@@ -22,7 +22,7 @@ import {
   deleteManualExpense,
 } from './queries'
 import {
-  editPreview,
+  useEditPreview,
   manualExpenseErrorMessage,
 } from '#/components/transactions'
 import type { TransactionEditorProps } from '#/components/transactions'
@@ -48,7 +48,7 @@ import { fileReceiptOf, useCreateManual } from './manual-writes'
 import {
   manualAccounts,
   manualAdding,
-  manualShare,
+  useManualShare,
   useManualDefaults,
   useVoucherDay,
 } from './manual-checks'
@@ -113,7 +113,6 @@ export function ManualTransactionSheet({
   const { setAmount, setCategoryId, setAccountId } = manual
   const flow = useManualFlow<EditDetour>(date)
   const { step, setStep, detour, setDetour, submitted, setSubmitted } = flow
-  const { payer, share, partPeople, partTyped } = flow
   const { toAccountId, receiptFile, detachReceipt } = flow
   /** The fields as the edit opened: what ✓ compares with. */
   const [was, setWas] = useState<Fields | null>(null)
@@ -194,8 +193,7 @@ export function ManualTransactionSheet({
   const amountError = expenseAmountError(amount)
   const dateError = dateErrorOf(date, today)
   const canShare = useShareable(editing, kind, direction)
-  const part = { people: partPeople, typed: partTyped }
-  const shared = manualShare({ amount, canShare, payer, share, part })
+  const shared = useManualShare({ fields: manual.fields, canShare, flow })
   const { typedCents, paidByOther, sharing, shareError, sharedNames } = shared
   const { voucherDay, voucherOver, voucherGauge } = useVoucherDay({
     open,
@@ -229,7 +227,7 @@ export function ManualTransactionSheet({
       const previous = item!
       undoToast(queryClient, 'Opération supprimée', async () => {
         // Back with a new id, and its split if it had one.
-        const created = await createManualExpense(manualBody(previous))
+        const created = await createManualExpense(recreateBody(previous))
         if (previous.splits.length > 0) {
           await splitTransaction(created.id, previous.splits)
         }
@@ -252,12 +250,8 @@ export function ManualTransactionSheet({
     receiptFile !== null || (detachReceipt && item?.receiptId != null)
   const dirty = Object.keys(body).length > 0 || receiptChanged
   const [saving, setSaving] = useState(false)
-  const { preview, shareError: editShareError } = editPreview({
-    item,
-    draft,
-    fields,
-    split,
-  })
+  const edited = { item, draft, fields, split, onDraftChange: setDraft }
+  const { preview, sharingCard, ...shown } = useEditPreview(edited)
   // A split started in the draft that does not add up yet (#435).
   const editSplitError =
     preview !== undefined && draft !== null
@@ -309,7 +303,7 @@ export function ManualTransactionSheet({
     labelError ??
     (voucherOver ? 'over' : null) ??
     (!bank && !paidBy && !paidByOther && !accountId ? 'account' : null) ??
-    (shareError || editShareError ? 'share' : null) ??
+    (shareError || shown.shareError ? 'share' : null) ??
     (editSplitError ? 'split' : null) ??
     (transferAdd && !toAccountId ? 'to' : null)
 
@@ -344,7 +338,7 @@ export function ManualTransactionSheet({
       return setStep('category')
     if (dateError) return setStep('details')
     if (labelError) return setStep('options')
-    if (shareError || editShareError) {
+    if (shareError || shown.shareError) {
       setDetour(null)
       return setStep('options')
     }
@@ -432,6 +426,7 @@ export function ManualTransactionSheet({
               setDraft({ ...draft, restoreBank: !draft.restoreBank }),
           }
         : null,
+    sharing: sharingCard,
     editRows: item && preview && draft && (
       // Its own white card under the options, no title (#1246).
       <div className="space-y-2">
@@ -439,10 +434,11 @@ export function ManualTransactionSheet({
           item={preview}
           saved={item}
           draft={draft}
+          sharing={shown.sharing}
           onOpen={setDetour}
           onLeave={leave}
         />
-        {submitted && editShareError && (
+        {submitted && shown.shareError && (
           <FieldError>Les parts dépassent la dépense.</FieldError>
         )}
       </div>
@@ -463,7 +459,7 @@ export function ManualTransactionSheet({
         stepRef,
         detourTitle:
           detour && !addDetour
-            ? detourTitle(detour as EditDetour, preview ?? item!)
+            ? detourTitle(detour as EditDetour, preview ?? item!, shown.sharing)
             : '',
         // Over the card's cap: the gauge says why (#298).
         detailsBlocked: voucherOver || (transferAdd && !toAccountId),
@@ -500,6 +496,7 @@ export function ManualTransactionSheet({
           saved={item}
           categories={categories.data ?? []}
           draft={draft}
+          sharing={shown.sharing}
           initial={initialDraft ?? draft}
           showErrors={submitted}
           onDraftChange={setDraft}

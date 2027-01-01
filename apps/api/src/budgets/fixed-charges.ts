@@ -1,5 +1,5 @@
 import { expectedOccurrences, forecastItemOf } from '#/forecast'
-import { recurringShareOf } from '#/common/shares'
+import { partsTotal, recurringShareOf } from '#/common/shares'
 import type { RecurringItemDto } from '#/recurring'
 import { monthEnd, monthStart } from '#/common/calendar'
 import { roundToEuro } from './budget-math'
@@ -40,6 +40,8 @@ export type FixedChargeSeries = Pick<
     amountCents: number | null
     from: string
   } | null
+  /** Else the people its category is shared with (#1879). */
+  categoryParts: readonly { bps: number; from: string }[]
 }
 
 /** One charge of a recurring item in the month. */
@@ -122,11 +124,21 @@ export function fixedChargesByCategory(
 
 /**
  * The owner's part of a charge on `on`: what budgets count, like
- * `transaction_lines` (a contact's share of a shared subscription left out).
+ * `transaction_lines` (a contact's share of a shared subscription, or of its
+ * shared category, left out).
  */
 function ownPart(item: FixedChargeSeries, cents: number, on: string): number {
-  if (item.share === null || on < item.share.from) return cents
-  return cents - recurringShareOf(cents, item.share)
+  if (item.share !== null) {
+    if (on < item.share.from) return cents
+    return cents - recurringShareOf(cents, item.share)
+  }
+  return (
+    cents -
+    partsTotal(
+      cents,
+      item.categoryParts.filter((part) => on >= part.from),
+    )
+  )
 }
 
 function booked(

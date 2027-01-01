@@ -100,7 +100,9 @@ describe('AddSubscriptionSheet', () => {
       ),
     )
     api.contactsControllerList.mockImplementation(() =>
-      ok([{ id: 'c1', name: 'Camille', archivedAt: null }]),
+      ok([
+        { id: 'c1', name: 'Camille', archivedAt: null, usualShareBps: 4_000 },
+      ]),
     )
     api.transactionsControllerList.mockImplementation(() =>
       ok({ items: [vps], total: 1, page: 1, limit: 100 }),
@@ -132,8 +134,16 @@ describe('AddSubscriptionSheet', () => {
     await user.click(screen.getByRole('radio', { name: 'Second compte' }))
     await user.click(button(/^Partager/))
     await user.click(screen.getByRole('radio', { name: 'Camille' }))
+    // Their usual part first (#1879): 60-40.
+    expect(
+      screen.getByRole('img', { name: /^Toi 7,79.€, Camille 5,20.€$/ }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Montant' }))
     expect(button('Valider')).toBeDisabled()
-    await user.type(screen.getByLabelText('Sa part de chaque prélèvement'), '5')
+    await user.type(
+      screen.getByLabelText('Part de Camille de chaque prélèvement'),
+      '5',
+    )
     await user.click(button('Valider'))
     expect(text(button(/^Partager/).textContent)).toContain('Camille · 5,00 €')
     expect(text(card().textContent)).toContain('Ma part 7,99 €')

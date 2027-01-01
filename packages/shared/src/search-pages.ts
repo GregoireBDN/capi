@@ -84,7 +84,11 @@ export const SEARCH_PAGES: readonly SearchPage[] = [
   },
   { path: '/categories', name: 'Catégories' },
   { path: '/rules', name: 'Règles' },
-  { path: '/settings/contacts', name: 'Contacts' },
+  {
+    path: '/settings/contacts',
+    name: 'Contacts',
+    also: ['Partage habituel', '50-50', '60-40'],
+  },
   { path: '/settings/cars', name: 'Voitures', also: ['Essence'] },
   { path: '/settings/words', name: 'Mes mots', also: ['Mots retenus'] },
   {

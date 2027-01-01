@@ -28,6 +28,13 @@ export class ContactDto {
   alwaysPayAhead!: boolean
 
   @ApiProperty({
+    type: 'integer',
+    description:
+      'The part a new share with them starts at, in basis points (#1879, 4000 = « 60-40 »): the one of the category last shared with them, else half.',
+  })
+  usualShareBps!: number
+
+  @ApiProperty({
     type: ContactLinkInfoDto,
     nullable: true,
     description: 'Their link to a Capi user (#561), null when none.',

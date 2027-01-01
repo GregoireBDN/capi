@@ -25,13 +25,13 @@ import type { Shortcut } from '#/add/draft'
 import { addingOf, cardFor } from '#/add/entry'
 import { MyPart } from '#/add/MyPart'
 import { OptionsPage } from '#/add/OptionsPage'
+import { OtherShare } from '#/add/OtherShare'
 import { PeoplePicker } from '#/add/PeoplePicker'
 import { contactsQuery, fileReceipt, suggestionsQuery } from '#/add/queries'
 import type { Receipt } from '#/add/receipt'
 import { add, announce } from '#/add/save'
 import { useDraft, useEntry } from '#/add/use-add'
 import { haptic } from '#/lib/haptics'
-import { ShareFields } from '#/operations/SharePage'
 import { saveFailure } from '#/lib/session-fetch'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { PanelPages } from '#/ui/PanelPages'
@@ -272,14 +272,13 @@ export default function Add() {
         />
       )}
       {detour === 'share' && (
-        <Detour title="Partager" onBack={back} dock={validate}>
-          <ShareFields
-            totalCents={entry.cents}
-            draft={draft.share}
-            contacts={contacts}
-            onChange={(share) => change({ share })}
-          />
-        </Detour>
+        <OtherShare
+          entry={entry}
+          contacts={contacts}
+          dock={validate}
+          onChange={change}
+          onBack={back}
+        />
       )}
     </Sheet>
   )

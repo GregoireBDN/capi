@@ -9,8 +9,15 @@ import type {
 /** A transaction as `selectTransactions` reads it. */
 export type TransactionRow = Omit<
   TransactionDto,
-  'category' | 'splits' | 'shares' | 'repayments' | 'recurringItem'
+  | 'category'
+  | 'splits'
+  | 'shares'
+  | 'repayments'
+  | 'recurringItem'
+  | 'justForMe'
 > & {
+  /** Its shares were said by hand (#1879): read for `justForMe`. */
+  sharingByHand: boolean
   categoryKey: string | null
   categorySlug: string | null
   categoryName: string | null
@@ -44,10 +51,12 @@ export function toDto(
     categoryIcon,
     categoryKind,
     seriesItemId: _series,
+    sharingByHand,
     ...transaction
   } = row
   return {
     ...transaction,
+    justForMe: sharingByHand && shares.length === 0,
     category:
       categoryKey === null
         ? null

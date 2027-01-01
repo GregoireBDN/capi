@@ -2,6 +2,7 @@ import { currentMonth } from '@capi/shared/calendar'
 import {
   ledgerEntries,
   ledgerSteps,
+  leftBefore,
   sinceEven,
   stepName,
 } from '@capi/shared/owed-ledger'
@@ -18,6 +19,7 @@ import {
   Fuel,
   HandCoins,
   HandHeart,
+  History,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
@@ -34,7 +36,6 @@ import { shortDay } from '#/lib/days'
 import { categoryIcon } from '#/lib/icons'
 import { yearOf } from '#/lib/months'
 import { useTheme } from '#/lib/theme'
-import type { Theme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
@@ -42,20 +43,16 @@ import { Press } from '#/ui/Press'
 import { MonthKey } from '#/ui/MonthKey'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { shortCents, signedCents } from './format'
+import { minusCents } from './format'
 import { openFuel, openPart } from './open'
 
 /** A flow of « Les comptes », with the API's own rows. */
 type Entry = LedgerEntry<ReceivableDto, PendingClaimDto, ExpectedRepaymentDto>
 
-/** Green: comes to the owner; orange: goes from the owner (#484). */
-const toneOf = (cents: number, theme: Theme) =>
-  cents > 0 ? theme.good : cents < 0 ? theme.amber : theme.muted
-
 /**
  * « Les comptes » on a person's page (the owner's « D · Les comptes »,
  * 2026-12-11; on the page in E, #1179): every flow between them since they
- * were last even (once all is repaid the list starts again), signed, one
+ * were last even (once all is repaid the list starts again), a minus for his side, one
  * month at a time (`Months`), newest first. Settled expenses
  * stay, marked ✓. This month's shared charges paid ahead are shown and not
  * counted. `fuelMonths`: the months of the fuel shared with them (#963),
@@ -91,9 +88,9 @@ export function Ledger({
 /**
  * One month at a time (the owner's « Un mois à la fois », 2026-12-30): the
  * month beside the title opens the picker, where only those that hold a
- * flow can be chosen; above the month's card what was left at its start,
- * under it what is left at its end. It opens on the newest month, whose end
- * is what is left to settle today.
+ * flow can be chosen. No sum around it (« Un total, une liste », 2027-01-01):
+ * what was left before is the list's last row, so the newest month, where it
+ * opens, adds up to what is left to settle today.
  */
 function Months({
   steps,
@@ -102,12 +99,14 @@ function Months({
   steps: LedgerStep<Entry>[]
   row: (entry: Entry) => ReactNode
 }) {
+  const theme = useTheme()
   const [month, setMonth] = useState<string | null>(null)
   const at = Math.max(
     steps.findIndex((step) => step.month === month),
     0,
   )
   const step = steps[at]
+  const left = leftBefore(steps, at)
   const current = currentMonth()
   const name = stepName(step.month, current)
   return (
@@ -134,41 +133,18 @@ function Months({
       >
         Les comptes
       </SectionTitle>
-      {!step.first && <Edge label="Au début du mois" cents={step.startCents} />}
       <Card style={{ borderRadius: radii.card, paddingVertical: 4 }}>
         {step.entries.map(row)}
+        {left && (
+          <FlowRow
+            disc={<Disc icon={History} color={theme.primary} />}
+            title="Reste"
+            subtitle={stepName(left.month, current)}
+            cents={left.cents}
+            onPress={() => setMonth(left.month)}
+          />
+        )}
       </Card>
-      <Edge label="À la fin du mois" cents={step.endCents} />
-    </View>
-  )
-}
-
-/** What was left to settle at an edge of the month. */
-function Edge({ label, cents }: { label: string; cents: number }) {
-  const theme = useTheme()
-  return (
-    <View
-      accessible
-      style={{
-        gap: 12,
-        paddingHorizontal: 10,
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-      }}
-    >
-      <T size={16} weight={600} color={theme.muted} numberOfLines={1}>
-        {label}
-      </T>
-      <T
-        size={16}
-        weight={700}
-        tabular
-        maxFontSizeMultiplier={TIGHT_TEXT}
-        color={toneOf(cents, theme)}
-      >
-        {cents === 0 ? shortCents(0) : signedCents(cents)}
-      </T>
     </View>
   )
 }
@@ -294,7 +270,8 @@ function EntryRow({
 
 /**
  * One flow: its disc, its name, its day with how it was settled as a small
- * mark, its signed amount in its side's colour (muted while only expected).
+ * mark, its amount in ink, a minus only (muted while only expected). A fuel
+ * month with no fuel yet opens to note a trip: no « 0 € » meanwhile.
  */
 function FlowRow({
   disc,
@@ -319,7 +296,7 @@ function FlowRow({
 }) {
   const theme = useTheme()
   const Mark: LucideIcon | null = mark ? MARKS[mark].icon : null
-  const amount = signedCents(cents)
+  const amount = pale && cents === 0 ? '' : minusCents(cents)
   const spoken = [
     title,
     fresh ? 'nouveau' : null,
@@ -371,7 +348,7 @@ function FlowRow({
         tabular
         numberOfLines={1}
         maxFontSizeMultiplier={TIGHT_TEXT}
-        color={pale ? theme.muted : toneOf(cents, theme)}
+        color={pale ? theme.muted : theme.foreground}
         style={{ flexShrink: 0 }}
       >
         {amount}

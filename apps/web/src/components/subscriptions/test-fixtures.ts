@@ -63,6 +63,8 @@ export function recurringItem(
     creditCents: null,
     awaitingBankRow: false,
     share: null,
+    categoryParts: [],
+    justForMe: false,
     ownMonthlyEquivalentCents: 0,
     ownYearlyCostCents: 0,
     ...overrides,

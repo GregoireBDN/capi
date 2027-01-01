@@ -38,6 +38,8 @@ export interface Draft {
   startsNext: boolean
   /** Who owes the owner a part of what he paid. */
   share: ShareDraft
+  /** « Juste pour moi » (#1879), in a category always shared. */
+  justForMe: boolean
 }
 
 export function newDraft(
@@ -65,6 +67,7 @@ export function newDraft(
     monthly: false,
     startsNext: false,
     share: EMPTY_SHARE,
+    justForMe: false,
   }
 }
 

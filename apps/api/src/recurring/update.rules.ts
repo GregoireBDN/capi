@@ -90,6 +90,15 @@ function kindChanges(dto: Dto): ItemChanges {
   return changes
 }
 
+/** « Juste pour moi » (#1879) is an item shared with nobody. */
+const NOT_SHARED = {
+  shareContactId: null,
+  shareBps: null,
+  shareAmountCents: null,
+  shareFrom: null,
+  shareAppliedAt: null,
+} satisfies ItemChanges
+
 /** Its name, mark, category, cadence, notes, expected charges and cancellation. */
 function fieldChanges(item: Item, dto: Dto): ItemChanges {
   const changes: ItemChanges = {}
@@ -110,6 +119,10 @@ function fieldChanges(item: Item, dto: Dto): ItemChanges {
     changes.createsExpected = dto.createsExpected
   }
   if (dto.endedOn !== undefined) changes.endedOn = dto.endedOn
+  if (dto.justForMe !== undefined) {
+    changes.justForMe = dto.justForMe
+    if (dto.justForMe) Object.assign(changes, NOT_SHARED)
+  }
   return changes
 }
 

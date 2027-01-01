@@ -28,6 +28,7 @@ function series(overrides: Partial<FixedChargeSeries> = {}): FixedChargeSeries {
     categoryColor: null,
     occurrences: [{ date: '2026-11-20', amountCents: 1_200 }],
     share: null,
+    categoryParts: [],
     ...overrides,
   }
 }

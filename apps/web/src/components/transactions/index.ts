@@ -9,7 +9,7 @@ export {
   type TransactionEditorProps,
   TransactionEditorProvider,
 } from './editor-slot'
-export { editPreview } from './edit-preview'
+export { type SharingCardProps, useEditPreview } from './edit-preview'
 export { AccountTypeBadge, FilterOptionsList } from './filter-options'
 export {
   manualExpenseErrorMessage,

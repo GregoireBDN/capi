@@ -21,6 +21,8 @@ export interface StoredManualExpense extends ManualExpense {
   kind: TransactionKind
   note: string | null
   isOneOff: boolean
+  /** The owner said himself who pays it (#1879). */
+  sharingByHand: boolean
   counterpartAccountId: string | null
   /** A payment captured on the phone (#1017), as it was captured. */
   captured: CapturedFields | null
@@ -49,6 +51,7 @@ const MANUAL_FIELDS = {
   kind: t.kind,
   note: t.note,
   isOneOff: t.isOneOff,
+  sharingByHand: t.sharingByHand,
   counterpartAccountId: t.counterpartAccountId,
   expectedOn: t.expectedOn,
   expectedItemId: recurringItemsTable.id,

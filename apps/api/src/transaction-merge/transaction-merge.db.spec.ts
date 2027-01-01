@@ -7,6 +7,7 @@ import { AccountsService } from '#/accounts/accounts.service'
 import * as schema from '#/database/schema'
 import {
   categoriesTable,
+  categorySharesTable,
   contactsTable,
   documentsTable,
   envelopeMovementsTable,
@@ -19,6 +20,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { IntegrityService } from '#/integrity/integrity.service'
+import { recurringShareHooks } from '#/owed'
 import { OwedService } from '#/owed/owed.service'
 import {
   DAY,
@@ -408,6 +410,63 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(merged.shares).toMatchObject([
           { id: shareId, splitId: parts[1].id },
         ])
+      })
+    })
+
+    /** The bank row filed in the charge's category, shared at 40 %. */
+    const shareCategory = async (f: Merging, forMe = false) => {
+      const [person] = await f.tx
+        .insert(contactsTable)
+        .values({ name: 'Autre contact fictif' })
+        .returning()
+      await f.tx
+        .update(transactionsTable)
+        .set({ categoryId: f.category, needsReview: false })
+        .where(eq(transactionsTable.id, f.bank))
+      if (forMe) {
+        await f.tx
+          .update(transactionsTable)
+          .set({ sharingByHand: true })
+          .where(eq(transactionsTable.id, f.charge))
+      }
+      await f.tx.insert(categorySharesTable).values({
+        categoryId: f.category,
+        contactId: person.id,
+        bps: 4_000,
+        startsOn: '2026-12-01',
+      })
+      await recurringShareHooks.applyShares(f.tx)
+    }
+    const sharesIn = (f: Merging) =>
+      f.tx
+        .select({
+          on: receivablesTable.transactionId,
+          cents: receivablesTable.amountCents,
+        })
+        .from(receivablesTable)
+
+    it('in a shared category, keeps one share, and « Juste pour moi » when said', async () => {
+      for (const forMe of [false, true]) {
+        await withDuplicate(async (f) => {
+          await shareCategory(f, forMe)
+          expect(await sharesIn(f)).toHaveLength(forMe ? 1 : 2)
+          const merged = await f.merges.merge(f.charge, {
+            transactionId: f.bank,
+          })
+          expect(merged.justForMe).toBe(forMe)
+          expect(await sharesIn(f)).toEqual(
+            forMe ? [] : [{ on: f.bank, cents: 440 }],
+          )
+        })
+      }
+    })
+
+    it('a bank row of a shared category joins the series with one share', async () => {
+      await withDuplicate(async (f) => {
+        await shareCategory(f)
+        await f.recurring.attachCharges(f.itemId, { transactionIds: [f.bank] })
+        expect(await f.expected()).toEqual([])
+        expect(await sharesIn(f)).toEqual([{ on: f.bank, cents: 440 }])
       })
     })
 

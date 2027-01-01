@@ -21,12 +21,16 @@ import { asUsual } from '@capi/shared/amount-shortcut'
 import { parseEurosToCents } from '@capi/shared/amounts'
 import type { AmountSign } from '@capi/shared/amounts'
 import { billSlices } from '@capi/shared/figure-bar'
+import { EMPTY_SHARE } from '@capi/shared/shares'
+import { WHOLE_BPS } from '@capi/shared/usual-share'
 import { HowMany } from '#/add/HowMany'
 import { MoneyFigure } from '#/amount/MoneyFigure'
 import { PlannedAmount } from '#/amount/PlannedAmount'
 import { SliceBar } from '#/amount/SliceBar'
 import { LockScreen } from '#/auth/LockScreen'
 import { useTheme } from '#/lib/theme'
+import { CategorySharingCard } from '#/owed/CategorySharingCard'
+import { PartFigure } from '#/owed/PartFigure'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { ChoiceRows, ChoiceTiles } from '#/ui/Choices'
@@ -91,6 +95,38 @@ function PlusAndMinus() {
   )
 }
 
+/** Someone's part (#1879), and what a shared category makes of an expense. */
+function SharingOne() {
+  const [bps, setBps] = useState(4_000)
+  const [mine, setMine] = useState(false)
+  const usual = {
+    people: [{ contactId: 'camille', name: 'Camille' }],
+    mode: 'amount' as const,
+    texts: ['25,60'],
+  }
+  return (
+    <Shown title="Partager une dépense">
+      <Card style={{ paddingHorizontal: 12, paddingVertical: 10 }}>
+        <PartFigure
+          name="Camille"
+          bps={bps}
+          max={WHOLE_BPS}
+          onChange={setBps}
+        />
+      </Card>
+      <CategorySharingCard
+        totalCents={6_400}
+        sharing={{
+          usual,
+          share: mine ? EMPTY_SHARE : usual,
+          by: mine ? 'mine' : 'category',
+        }}
+        onMine={setMine}
+      />
+    </Shown>
+  )
+}
+
 export function Buttons() {
   const theme = useTheme()
   const [busy, setBusy] = useState(false)
@@ -149,6 +185,7 @@ export function Buttons() {
         </View>
       </Shown>
       <PlusAndMinus />
+      <SharingOne />
       <Shown title="Réglages">
         <Card style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
           <ValueRow

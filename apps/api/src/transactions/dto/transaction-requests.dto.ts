@@ -325,6 +325,15 @@ class TransactionChangesDto {
   @NotNullIfPresent()
   @IsBoolean()
   isOneOff?: boolean
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      '« Juste pour moi » (#1879): the shares its category made go and it makes no other; `false` lets the category share it again. Refused (400) on an expense shared otherwise: remove those shares first (removing them all sets it).',
+  })
+  @NotNullIfPresent()
+  @IsBoolean()
+  justForMe?: boolean
 }
 
 /** Partial update: omitted fields are left unchanged. */

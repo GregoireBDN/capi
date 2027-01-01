@@ -192,7 +192,6 @@ export function rowAmount(
     | 'typicalAmountCents'
     | 'amountType'
     | 'direction'
-    | 'share'
     | 'yearlyCostCents'
     | 'ownYearlyCostCents'
   >,

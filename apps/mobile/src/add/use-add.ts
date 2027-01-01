@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { keepDraft, keptDraft } from '#/lib/device'
 import { accountsQuery, categoriesQuery, useModules } from '#/lib/queries'
+import { useCategoryShares } from '#/owed/category-shares'
 import { accountsOf, newDraft } from './draft'
 import type { Person } from '@capi/shared/shares'
 import type { EntryKind } from '@capi/shared/manual-entry'
@@ -80,6 +81,7 @@ export function useEntry(draft: Draft) {
     accounts,
     sharedOn: isOn('shared-expenses'),
     voucherPaidCents: voucher ? (paid ?? 0) : 0,
+    sharedCategories: useCategoryShares(),
   })
   return { categories, accounts, entry, receipts: isOn('documents') }
 }

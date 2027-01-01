@@ -1,7 +1,7 @@
 import { Plus, Search, X } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
+import type { Sharing } from '@capi/shared/category-sharing'
 import { formatCents } from '@capi/shared/money'
 import {
   nameKey,
@@ -15,6 +15,7 @@ import type { ContactDto, TransactionDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
+import { PersonDisc } from '#/owed/PersonDisc'
 import { Card } from '#/ui/Card'
 import { ChoiceTiles } from '#/ui/Choices'
 import { Disc } from '#/ui/Disc'
@@ -23,22 +24,24 @@ import { RoundKey } from '#/ui/RoundKey'
 import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { DetailPage } from './DetailPage'
-
 import { AmountBox, NARROW } from './AmountBox'
-import { optionTitle } from './OptionPages'
+import { shareLabel } from './OptionPages'
 
 /** An operation's « Partager » page. */
 export function SharePage({
   item,
+  sharing: { usual, share },
   onBack,
   ...fields
-}: ShareFieldsProps & {
+}: Omit<ShareFieldsProps, 'draft'> & {
   item: TransactionDto
+  /** Who shares it now, whoever decided (#1879). */
+  sharing: Sharing
   onBack: () => void
 }) {
   return (
-    <DetailPage title={optionTitle('share', item)} onBack={onBack}>
-      <ShareFields {...fields} />
+    <DetailPage title={shareLabel(item, usual !== null)} onBack={onBack}>
+      <ShareFields {...fields} draft={share} />
     </DetailPage>
   )
 }
@@ -95,9 +98,7 @@ export function ShareFields({
                   alignItems: 'center',
                 }}
               >
-                {!tight && (
-                  <Disc size={36} monogram={person.name} color={theme.chart2} />
-                )}
+                {!tight && <PersonDisc name={person.name} />}
                 <T size={18} numberOfLines={1} style={{ flex: 1 }}>
                   {person.name}
                 </T>
@@ -177,7 +178,6 @@ function People({
   contacts: readonly ContactDto[]
   onAdd: (person: Person) => void
 }) {
-  const theme = useTheme()
   const [text, setText] = useState('')
   const typed = nameKey(text)
   const taken = new Set(chosen.map(({ name }) => nameKey(name)))
@@ -206,16 +206,13 @@ function People({
           {offered.map(({ id, name }) => (
             <PersonRow
               key={id}
-              monogram={name}
-              color={theme.chart2}
               label={name}
               onPress={() => add({ contactId: id, name })}
             />
           ))}
           {typed !== '' && !known && (
             <PersonRow
-              icon={Plus}
-              color={theme.primary}
+              added
               label={`Ajouter « ${text.trim()} »`}
               onPress={() => add({ contactId: null, name: text.trim() })}
             />
@@ -227,18 +224,16 @@ function People({
 }
 
 function PersonRow({
-  icon,
-  monogram,
-  color,
+  added = false,
   label,
   onPress,
 }: {
-  icon?: LucideIcon
-  monogram?: string
-  color: string
+  /** A new name, « Ajouter « Léa » », not a contact yet. */
+  added?: boolean
   label: string
   onPress: () => void
 }) {
+  const theme = useTheme()
   return (
     <Press
       sink={0.98}
@@ -252,7 +247,11 @@ function PersonRow({
         alignItems: 'center',
       }}
     >
-      <Disc size={36} icon={icon} monogram={monogram} color={color} />
+      {added ? (
+        <Disc icon={Plus} color={theme.primary} />
+      ) : (
+        <PersonDisc name={label} />
+      )}
       <T size={18} numberOfLines={1} style={{ flex: 1 }}>
         {label}
       </T>

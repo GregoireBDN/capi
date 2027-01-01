@@ -3,6 +3,7 @@ import {
   ledgerEntries,
   ledgerMonths,
   ledgerSteps,
+  leftBefore,
   stepName,
   ledgerTotal,
   sinceEven,
@@ -159,16 +160,17 @@ describe('ledger (« Les comptes »)', () => {
     ])
     // One month at a time: where each starts and ends.
     expect(
-      ledgerSteps(entries).map((m) => [
-        m.month,
-        m.startCents,
-        m.endCents,
-        m.first,
-      ]),
+      ledgerSteps(entries).map((m) => [m.month, m.startCents, m.cents]),
     ).toEqual([
-      ['2026-12', 2000, 5730, false],
-      ['2026-11', 0, 2000, true],
+      ['2026-12', 2000, 3730],
+      ['2026-11', 0, 2000],
     ])
+    // The newest month's flows and this row make what is left to settle.
+    expect(leftBefore(ledgerSteps(entries), 0)).toEqual({
+      month: '2026-11',
+      cents: 2000,
+    })
+    expect(leftBefore(ledgerSteps(entries), 1)).toBeNull()
     expect(stepName('2026-12', '2026-12')).toBe('Décembre')
     expect(stepName('2025-12', '2026-01')).toBe('Déc. 2025')
   })
@@ -237,7 +239,7 @@ describe('ledger (« Les comptes »)', () => {
         advances: [],
       },
     ]
-    // Still to come: not a flow yet (« Chaque mois » shows its day).
+    // Still to come: not a flow yet (the refund's bar says its day).
     expect(ledgerEntries(data).map((e) => e.kind)).toEqual(['expense'])
     // Paid ahead: shown, not counted.
     data.expected[0].receivedCents = 1500

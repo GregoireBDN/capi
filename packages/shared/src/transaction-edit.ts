@@ -187,3 +187,11 @@ export function manualBody(item: EditedRow): ManualFields {
     note: item.note,
   }
 }
+
+/** The same to create it again: « Juste pour moi » (#1879) stays. */
+export const recreateBody = (
+  item: EditedRow & { justForMe: boolean },
+): ManualFields & { justForMe?: true } => ({
+  ...manualBody(item),
+  ...(item.justForMe ? { justForMe: true } : {}),
+})

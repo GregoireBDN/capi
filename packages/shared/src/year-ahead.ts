@@ -28,13 +28,19 @@ export interface YearAhead<T extends RecurringItem = RecurringItem> {
   restOfMonthCents: number
 }
 
-/** The owner's part of `cents` of an item: less a contact's share (#359). */
+/**
+ * The owner's part of `cents` of an item: less a contact's share, its own
+ * (#359) or its category's (#1879), which the API counts in its own cost.
+ */
 export function ownPart(
-  item: Pick<RecurringItem, 'share' | 'yearlyCostCents' | 'ownYearlyCostCents'>,
+  item: Pick<RecurringItem, 'yearlyCostCents' | 'ownYearlyCostCents'>,
   cents: number,
 ): number {
-  if (!item.share || item.yearlyCostCents === 0) return cents
-  return Math.round((cents * item.ownYearlyCostCents) / item.yearlyCostCents)
+  const { yearlyCostCents, ownYearlyCostCents } = item
+  if (yearlyCostCents === 0 || ownYearlyCostCents === yearlyCostCents) {
+    return cents
+  }
+  return Math.round((cents * ownYearlyCostCents) / yearlyCostCents)
 }
 
 /**

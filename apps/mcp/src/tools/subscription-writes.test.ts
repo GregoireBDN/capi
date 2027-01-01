@@ -123,6 +123,7 @@ const partner: ContactDto = {
   id: '00000000-0000-4000-8000-0000000000c1',
   name: 'Camille Fictive',
   matchLabels: [],
+  usualShareBps: 5000,
   repaymentDay: null,
   archivedAt: null,
   owedToMeCents: 0,

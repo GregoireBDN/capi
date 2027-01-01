@@ -954,6 +954,7 @@ describe('ManualTransactionSheet (editing)', () => {
     accountName: 'Compte courant',
     paidByContactId: null,
     paidByContactName: null,
+    justForMe: false,
     importId: null,
     bookingDate: '2026-11-08',
     valueDate: null,

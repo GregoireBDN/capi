@@ -45,10 +45,10 @@ function show(items: ReturnType<typeof expense>[]) {
   )
 }
 
-const edges = () =>
-  [...document.querySelectorAll('[data-slot="ledger-edge"]')].map((edge) =>
-    edge.textContent.replace(/\s/g, ' '),
-  )
+const rows = () =>
+  screen
+    .getAllByRole('listitem')
+    .map((row) => row.textContent.replace(/\s/g, ' '))
 const month = () => screen.getByRole('button', { name: /, choisir un mois/ })
 
 describe('LedgerCard, one month at a time', () => {
@@ -62,15 +62,14 @@ describe('LedgerCard, one month at a time', () => {
     vi.useRealTimers()
   })
 
-  it('opens on the newest month, between its start and its end', () => {
+  it('opens on the newest month, what was left before it as its last row', () => {
     show([
       expense('Courses', '2026-12-04', 3000),
       expense('Restaurant', '2026-10-12', 2000),
     ])
 
     expect(month()).toHaveAccessibleName('Décembre, choisir un mois')
-    expect(edges()).toEqual(['Au début du mois+20 €', 'À la fin du mois+50 €'])
-    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(rows()).toEqual(['Courses4 déc.30 €', 'ResteOctobre20 €'])
   })
 
   it('goes back to the first month, which has no start', async () => {
@@ -85,8 +84,18 @@ describe('LedgerCard, one month at a time', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Octobre 2026/ }))
 
     expect(month()).toHaveAccessibleName('Octobre, choisir un mois')
-    expect(edges()).toEqual(['À la fin du mois+20 €'])
+    expect(rows()).toEqual(['Restaurant12 oct.20 €'])
   })
+
+  it('turns to the month what was left comes from', async () => {
+    show([
+      expense('Courses', '2026-12-04', 3000),
+      expense('Restaurant', '2026-10-12', 2000),
+    ])
+    await userEvent.click(screen.getByRole('button', { name: /Reste/ }))
+    expect(month()).toHaveAccessibleName('Octobre, choisir un mois')
+  })
+
   it('says its only month without a key', () => {
     show([expense('Courses', '2026-12-04', 3000)])
 

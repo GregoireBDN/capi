@@ -25,7 +25,7 @@ import {
   removeDocument,
   updateDocument,
 } from '#/documents/queries'
-import { PanelNote } from '#/envelopes/PanelNote'
+import { PanelNote } from '#/ui/PanelNote'
 import { haptic } from '#/lib/haptics'
 import type { PickedFile } from '#/lib/pick-files'
 import { accountsQuery } from '#/lib/queries'

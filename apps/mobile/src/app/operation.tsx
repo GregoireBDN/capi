@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { Keyboard, View } from 'react-native'
 import { currentDay } from '@capi/shared/calendar'
 import { directionAfterKind } from '@capi/shared/manual-entry'
-import { shareValid } from '@capi/shared/shares'
+import { withShare } from '@capi/shared/edit-sharing'
 import { editBody, editDraftOf, undoBody } from '@capi/shared/transaction-draft'
 import type { EditDraft } from '@capi/shared/transaction-draft'
 import { fieldsOf, signedCents } from '@capi/shared/transaction-edit'
@@ -43,6 +43,7 @@ import {
 import { CounterpartPage, OptionRows } from '#/operations/OptionPages'
 import { SharePage } from '#/operations/SharePage'
 import { PartCategoryPage, SplitPage } from '#/operations/SplitPage'
+import { badShares, useSharing } from '#/operations/use-sharing'
 import { offerRule } from '#/operations/rule-offer'
 import {
   contactsQuery,
@@ -80,10 +81,7 @@ function refusal(
   const total = cents ?? item.amountCents
   const split = draftSplitError(draft.splits, total, categories)
   if (split) return split
-  if (
-    draft.share.people.length > 0 &&
-    !shareValid(draft.share, Math.abs(total))
-  )
+  if (badShares(draft, total))
     return 'Les parts doivent laisser quelque chose à chacun'
   return null
 }
@@ -182,12 +180,7 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
   const changed = Object.keys(body).length > 0
   const refused = refusal(item, { fields, draft }, categories)
   const letGo = useUnsaved(changed && !busy)
-  // The operation as the fields have it now: what the options read.
-  const now: TransactionDto = {
-    ...item,
-    kind: fields.kind,
-    amountCents: signedCents(fields) ?? item.amountCents,
-  }
+  const { now, sharing } = useSharing(item, { fields, draft })
 
   function open(next: Detail) {
     Keyboard.dismiss()
@@ -293,9 +286,11 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
       <SharePage
         item={now}
         totalCents={Math.abs(now.amountCents)}
-        draft={draft.share}
+        sharing={sharing}
         contacts={contacts.data ?? []}
-        onChange={(share) => setDraft({ ...draft, share })}
+        onChange={(share) =>
+          setDraft(withShare(draft, share, { ...sharing, saved: item }))
+        }
         onBack={back}
       />
     ),
@@ -369,7 +364,10 @@ function Editor({ item, filing }: { item: TransactionDto; filing: boolean }) {
               draft={draft}
               categories={categories}
               accounts={every}
-              sharing={isOn('shared-expenses')}
+              sharing={isOn('shared-expenses') ? sharing : null}
+              onMine={(mine) =>
+                setDraft({ ...draft, sharedBy: mine ? 'mine' : 'category' })
+              }
               more={
                 <>
                   {isOn('shared-expenses') && (

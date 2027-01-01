@@ -1,4 +1,6 @@
 import { centsToInput, parseEurosToCents } from './amounts'
+import { partBody, partCents, usualPart } from './charge-part'
+import type { ChargePart } from './charge-part'
 import { addDays, addMonths } from './days'
 import { CADENCE_PER_YEAR } from './recurring'
 import type { RecurringItem } from './recurring'
@@ -45,8 +47,8 @@ export interface NewSubscription<TPayment extends PlanPayment = PlanPayment> {
   categoryId: string | null
   credit: string
   contactId: string
-  shareHow: 'half' | 'amount'
-  shareAmount: string
+  /** The contact's part of each charge (#1879). */
+  part: ChargePart
   /** The upfront payment of a prepaid one (#314). */
   payment: TPayment | null
   termMonths: number
@@ -67,8 +69,7 @@ export function newSubscription<TPayment extends PlanPayment = PlanPayment>(
     categoryId: null,
     credit: item?.creditCents ? centsToInput(item.creditCents) : '',
     contactId: '',
-    shareHow: 'amount',
-    shareAmount: '',
+    part: usualPart(),
     payment: null,
     termMonths: DEFAULT_TERM,
   }
@@ -97,23 +98,14 @@ export function withPayment<TPayment extends PlanPayment>(
 export function shareOf(
   draft: NewSubscription,
 ): { bps: number } | { amountCents: number } | null {
-  if (!draft.contactId) return null
-  return draft.shareHow === 'half'
-    ? { bps: 5_000 }
-    : { amountCents: parseEurosToCents(draft.shareAmount) ?? 0 }
+  return draft.contactId ? partBody(draft.part) : null
 }
 
 /** What a charge costs the owner once the contact's part is taken off. */
-export function ownPartCents(
+export const ownPartCents = (
+  { contactId, part }: Pick<NewSubscription, 'contactId' | 'part'>,
   amountCents: number,
-  share: { bps?: number; amountCents?: number },
-): number {
-  const part =
-    share.bps != null
-      ? Math.round((amountCents * share.bps) / 10_000)
-      : Math.min(share.amountCents ?? 0, amountCents)
-  return amountCents - part
-}
+): number => amountCents - (contactId ? partCents(part, amountCents) : 0)
 
 /** Whether the contact's part is missing, or more than the price. */
 export function shareWrong(draft: NewSubscription): boolean {
