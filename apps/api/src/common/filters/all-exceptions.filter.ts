@@ -116,12 +116,37 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return { status, message: [exception.message] }
     }
 
+    if (isCutRequest(exception))
+      return { status: HttpStatus.BAD_REQUEST, message: ['Request cut off'] }
+    // Two requests waited for each other's rows and Postgres stopped this
+    // one: nothing was written, sending it again works (#1748).
+    if (isDeadlock(exception))
+      return {
+        status: HttpStatus.CONFLICT,
+        message: ['Another change was being saved at the same time'],
+      }
+
     // Anything else is an unexpected fault: hide internals behind a generic 500.
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       message: ['Internal server error'],
     }
   }
+}
+
+/**
+ * The caller left before its body was sent whole (a phone losing its
+ * network): Node's `aborted`, nothing of the server's (#1748).
+ */
+function isCutRequest(exception: unknown): boolean {
+  const error = exception as { code?: unknown; message?: unknown } | null
+  return error?.code === 'ECONNRESET' && error.message === 'aborted'
+}
+
+/** Postgres' `deadlock_detected`, as Drizzle wraps it or not. */
+function isDeadlock(exception: unknown): boolean {
+  const error = exception as { code?: unknown; cause?: { code?: unknown } }
+  return error?.code === '40P01' || error?.cause?.code === '40P01'
 }
 
 /** The address an exception sends its caller to, if it names one. */

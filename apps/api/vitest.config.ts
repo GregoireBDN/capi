@@ -12,6 +12,12 @@ const testDatabaseUrl = resolveTestDatabaseUrl()
  */
 const ALONE = ['src/app.isolation.spec.ts']
 
+/**
+ * Specs of requests at the same moment (#1748) commit their rows, so that two
+ * transactions see them: alone too, last, and they delete what they wrote.
+ */
+const RACES = ['src/**/*.race.spec.ts']
+
 const shared = {
   globals: true,
   environment: 'node',
@@ -39,7 +45,7 @@ export default defineConfig({
           ...shared,
           name: 'api',
           include: ['src/**/*.spec.ts'],
-          exclude: ALONE,
+          exclude: [...ALONE, ...RACES],
           sequence: { groupOrder: 0 },
         },
       },
@@ -49,6 +55,14 @@ export default defineConfig({
           name: 'isolation',
           include: ALONE,
           sequence: { groupOrder: 1 },
+        },
+      },
+      {
+        test: {
+          ...shared,
+          name: 'races',
+          include: RACES,
+          sequence: { groupOrder: 2 },
         },
       },
     ],
