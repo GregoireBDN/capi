@@ -16,6 +16,7 @@ import {
   addWords,
   addedCount,
   answerDecision,
+  statementColumns,
   statementDecisions,
 } from '@capi/shared/statement-preview'
 import type { Answer } from '@capi/shared/statement-preview'
@@ -46,6 +47,8 @@ export interface Outcome {
   detail: ImportDetailDto
   /** Imported rows left without a category (sent to « À revoir »). */
   forReview: number
+  /** How full each week of the file was; empty for one confirmed before. */
+  columns: number[]
 }
 
 /** One choice of the preview changed: the others are kept. */
@@ -131,6 +134,7 @@ export function Preview({
       onCommitted({
         detail: committed,
         forReview: countForReview(rows, choices),
+        columns: statementColumns(rows),
       })
     } catch (error) {
       haptic.refused()
