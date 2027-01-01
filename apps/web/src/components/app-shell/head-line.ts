@@ -12,6 +12,7 @@ export function headLine({
   description,
   field = false,
   group = false,
+  noFigure = false,
 }: {
   figure: HeadFigure | null
   /** What is under the title: words, or the month. */
@@ -20,6 +21,8 @@ export function headLine({
   field?: boolean
   /** One group at a time: its own key keeps the figure's place. */
   group?: boolean
+  /** Its figure stays on the page. */
+  noFigure?: boolean
 }): {
   value: string | null
   /** In place of the description. */
@@ -36,9 +39,11 @@ export function headLine({
     'data-group'?: ''
     /** The magnifier comes from the page's own field. */
     'data-field'?: ''
+    /** No figure: « ⋮ » leaves the title its room. */
+    'data-no-figure'?: ''
   }
 } {
-  const figure = group || field ? null : passed
+  const figure = group || field || noFigure ? null : passed
   const own = typeof description === 'string' ? description : undefined
   const said = headWords({
     figure,
@@ -56,6 +61,7 @@ export function headLine({
       'data-shows': mark(value !== null),
       'data-group': mark(group),
       'data-field': mark(field),
+      'data-no-figure': mark(noFigure),
     },
   }
 }

@@ -14,8 +14,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
-import { AccountLogo } from '#/components/shared'
+import { AccountLogo, PageHeader } from '#/components/app-shell'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
 import { ExchangeImportSheet, useCryptoSourceDetail } from '#/components/crypto'
 import { useMovementsDetail, AccountDetails } from '#/components/account-core'
@@ -46,6 +45,7 @@ export function AccountHeader({
         leading={<AccountLogo type={account.type} back />}
         title={account.name}
         compactTitle
+        noFigure
         titleAddon={
           account.archivedAt && (
             <Badge variant="secondary" outline>

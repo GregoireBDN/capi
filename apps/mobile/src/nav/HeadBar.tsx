@@ -63,6 +63,8 @@ export interface HeadBarProps {
   words?: string
   group?: HeadGroup
   back?: HeadBack
+  /** The page's figure never joins the folded line: an account's. */
+  noFigure?: boolean
 }
 
 /**
@@ -84,6 +86,7 @@ function Bar({
   words,
   group,
   back,
+  noFigure,
   fold,
   folded,
   figure: passed,
@@ -97,6 +100,7 @@ function Bar({
   const [drawn, setDrawn] = useState(0)
   const { said, value } = sayings({
     passed,
+    noFigure,
     group,
     flight,
     under,
@@ -159,16 +163,17 @@ function Bar({
 /** What the folded line says: its few words, and the page's figure. */
 function sayings({
   passed,
+  noFigure,
   group,
   flight,
   under,
   subtitle,
   words,
-}: Pick<HeadBarProps, 'group' | 'subtitle' | 'words'> &
+}: Pick<HeadBarProps, 'group' | 'subtitle' | 'words' | 'noFigure'> &
   Pick<HeadState, 'flight' | 'under'> & { passed: HeadFigure | null }) {
   // What the group offers keeps the figure's place, so does the magnifier
   // the page's own field becomes: that page always says its few words.
-  const figure = group || flight ? null : passed
+  const figure = group || flight || noFigure ? null : passed
   const said = headWords({
     figure,
     month: Boolean(under),
