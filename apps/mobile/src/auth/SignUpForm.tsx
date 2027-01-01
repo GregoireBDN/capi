@@ -4,8 +4,12 @@ import {
   newPasswordProblem,
   PASSWORD_MIN_LENGTH,
 } from '@capi/shared/password'
-import { HAVE_ACCOUNT, signUpRefused } from '@capi/shared/sign-up-refusal'
-import { router } from 'expo-router'
+import {
+  askForLink,
+  CHANGE_EMAIL,
+  EMAIL_OR_LINK,
+  signUpTrouble,
+} from '@capi/shared/sign-up-refusal'
 import { KeyRound, Mail } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTheme } from '#/lib/theme'
@@ -14,10 +18,12 @@ import type { InvitationPreviewDto } from '#/api/types.gen'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT } from '#/ui/T'
 import { ApiError } from '#/lib/session-fetch'
+import { useNoAnswer } from '#/lib/use-no-answer'
 import { Button } from '#/ui/Button'
 import { TextField } from '#/ui/TextField'
 import { TextLink } from '#/ui/TextLink'
 import { Failure } from './AuthFrame'
+import { QuietLine, SignUpTroubleCard } from './SignUpTroubleCard'
 import { useAttempt } from './use-attempt'
 
 /** A typo caught before the trip: the API has the last word. */
@@ -35,10 +41,13 @@ export function SignUpForm({
   code,
   invitation,
   onSignedUp,
+  onStopped,
 }: {
   code: string
   invitation: InvitationPreviewDto
   onSignedUp: () => Promise<void>
+  /** A drawing takes the form's place, or gives it back. */
+  onStopped: (stopped: boolean) => void
 }) {
   const theme = useTheme()
   const ownEmail = invitation.email === null
@@ -46,8 +55,15 @@ export function SignUpForm({
   const [emailRefused, setEmailRefused] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [refused, setRefused] = useState<string | null>(null)
-  const [linkRefused, setLinkRefused] = useState(false)
+  /** What the API answered when it stopped there; 0 is no answer at all. */
+  const [stopped, setStopped] = useState<number | null>(null)
+  const offline = useNoAnswer() === 'offline'
   const { busy, failure, run } = useAttempt()
+
+  const stop = (status: number | null) => {
+    setStopped(status)
+    onStopped(status !== null)
+  }
 
   const create = () => {
     const problem = newPasswordProblem(password)
@@ -55,7 +71,6 @@ export function SignUpForm({
     setRefused(problem)
     setEmailRefused(typo ? 'Email invalide' : null)
     if (problem || typo) return
-    setLinkRefused(false)
     void run(
       async () => {
         await invitationSignUpControllerAccept<true>({
@@ -68,18 +83,35 @@ export function SignUpForm({
         })
         await onSignedUp()
       },
-      signUpRefused(ownEmail),
+      'Ça n’a pas marché, réessaie',
       (error) => {
         if (!(error instanceof ApiError)) return false
-        if (!isBreachedPassword(error.body)) {
-          setLinkRefused(error.status === 400)
-          return false
-        }
-        setRefused(BREACHED_PASSWORD_LABEL)
-        return true
+        const leaked = isBreachedPassword(error.body)
+        if (leaked) setRefused(BREACHED_PASSWORD_LABEL)
+        const drawn =
+          !leaked && signUpTrouble(error.status, { ownEmail, offline }) !== null
+        stop(drawn ? error.status : null)
+        return leaked || drawn
       },
     )
   }
+  const trouble =
+    stopped === null ? null : signUpTrouble(stopped, { ownEmail, offline })
+  // What was typed is kept: « Réessayer » sends it again.
+  if (trouble)
+    return (
+      <SignUpTroubleCard trouble={trouble} onRetry={create} busy={busy}>
+        {trouble === 'link' && (
+          <QuietLine>{askForLink(invitation.invitedBy)}</QuietLine>
+        )}
+        {trouble === 'email' && (
+          <>
+            <QuietLine>{EMAIL_OR_LINK}</QuietLine>
+            <TextLink label={CHANGE_EMAIL} onPress={() => stop(null)} />
+          </>
+        )}
+      </SignUpTroubleCard>
+    )
   return (
     <>
       {ownEmail ? (
@@ -136,12 +168,6 @@ export function SignUpForm({
         disabled={!email.trim() || !password}
         onPress={create}
       />
-      {linkRefused && (
-        <TextLink
-          label={HAVE_ACCOUNT}
-          onPress={() => router.dismissTo('/connexion')}
-        />
-      )}
     </>
   )
 }

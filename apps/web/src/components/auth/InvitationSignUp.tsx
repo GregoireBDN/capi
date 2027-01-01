@@ -1,21 +1,25 @@
-import { signUpRefused } from '@capi/shared/sign-up-refusal'
+import { askForLink, signUpTrouble } from '@capi/shared/sign-up-refusal'
+import type { SignUpTrouble } from '@capi/shared/sign-up-refusal'
 import { Button, Spinner } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { MailIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { invitationSignUpControllerPreview } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
-import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
+import { rateLimitMessage } from '#/lib/api-errors'
+import { isOffline } from '#/lib/network-error'
 import { ROUTES } from '#/lib/routes'
-import { AuthFrame, AuthPanel } from './AuthFrame'
+import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import { forgetInvitationCode, readInvitationCode } from './invitation-link'
 import { InvitationSignUpCard } from './InvitationSignUpCard'
 import { SharedInvitation } from './SharedInvitation'
+import { SignUpTroubleCard } from './SignUpTroubleCard'
 import { TesterStep } from './TesterStep'
 
 type State =
   | { status: 'loading' }
   | { status: 'invalid'; message?: string }
+  | { status: 'trouble'; trouble: SignUpTrouble }
   | { status: 'ready'; code: string; invitation: InvitationPreviewDto }
 
 /**
@@ -39,21 +43,12 @@ export function InvitationSignUp() {
         if (res.data) {
           setState({ status: 'ready', code, invitation: res.data })
         } else {
-          if (!isRateLimited(res.response)) forgetInvitationCode()
-          setState({
-            status: 'invalid',
-            message: isRateLimited(res.response)
-              ? rateLimitMessage(res.response)
-              : undefined,
-          })
+          // Kept when Capi gave no answer: « Réessayer » reads it again.
+          if (res.response?.status === 400) forgetInvitationCode()
+          setState(unread(res.response))
         }
       })
-      .catch(() =>
-        setState({
-          status: 'invalid',
-          message: 'Pas de connexion, réessaie',
-        }),
-      )
+      .catch(() => setState(unread(undefined)))
   }, [])
 
   if (state.status === 'loading') {
@@ -71,6 +66,22 @@ export function InvitationSignUp() {
   if (state.status === 'invalid')
     return <InvitationOnly message={state.message} />
 
+  if (state.status === 'trouble')
+    return (
+      <AuthFrame>
+        <AuthPanel>
+          <SignUpTroubleCard
+            trouble={state.trouble}
+            onRetry={() => window.location.reload()}
+          >
+            {state.trouble === 'link' && (
+              <AuthFooter>{askForLink()}</AuthFooter>
+            )}
+          </SignUpTroubleCard>
+        </AuthPanel>
+      </AuthFrame>
+    )
+
   const { code, invitation } = state
   if (invitation.email === null && step === 'hello')
     return (
@@ -84,7 +95,18 @@ export function InvitationSignUp() {
   return <InvitationSignUpCard code={code} invitation={invitation} />
 }
 
-/** No code, or one that is wrong, used, expired or revoked. */
+/** Why an invitation could not be read (#1922). */
+function unread(response: Response | undefined): State {
+  const trouble = signUpTrouble(response?.status ?? 0, {
+    ownEmail: false,
+    offline: isOffline(),
+  })
+  return trouble
+    ? { status: 'trouble', trouble }
+    : { status: 'invalid', message: rateLimitMessage(response) }
+}
+
+/** No code at all. */
 function InvitationOnly({ message }: { message?: string }) {
   return (
     <AuthFrame>
@@ -99,8 +121,7 @@ function InvitationOnly({ message }: { message?: string }) {
           Sur invitation
         </h1>
         <p className="text-muted-foreground text-center text-sm text-balance">
-          {message ??
-            `${signUpRefused(false)}. Si tu as un compte, connecte-toi. Sinon, demande une nouvelle invitation.`}
+          {message ?? 'Ouvre le lien reçu pour créer ton compte.'}
         </p>
         <Button asChild size="lg" fullWidth>
           <Link to={ROUTES.auth}>Se connecter</Link>

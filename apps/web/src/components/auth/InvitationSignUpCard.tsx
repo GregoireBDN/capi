@@ -3,7 +3,13 @@ import {
   isBreachedPassword,
   PASSWORD_MIN_LENGTH,
 } from '@capi/shared/password'
-import { HAVE_ACCOUNT, signUpRefused } from '@capi/shared/sign-up-refusal'
+import {
+  askForLink,
+  CHANGE_EMAIL,
+  EMAIL_OR_LINK,
+  signUpTrouble,
+} from '@capi/shared/sign-up-refusal'
+import type { SignUpTrouble } from '@capi/shared/sign-up-refusal'
 import {
   Alert,
   AlertAction,
@@ -16,7 +22,7 @@ import {
   PasswordInput,
 } from '@capi/ui'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -25,6 +31,7 @@ import type { InvitationPreviewDto } from '#/api/types.gen'
 import { LegalLinks } from '#/components/shared'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
 import { useAuth } from '#/lib/auth-context'
+import { isOffline } from '#/lib/network-error'
 import { ROUTES } from '#/lib/routes'
 import { useHydrated } from '#/lib/use-hydrated'
 import { welcomeAfterEmail } from '#/lib/welcome-resume'
@@ -32,6 +39,7 @@ import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import { invitationSchema } from './auth.schemas'
 import type { InvitationValues } from './auth.schemas'
 import { forgetInvitationCode } from './invitation-link'
+import { SignUpTroubleCard } from './SignUpTroubleCard'
 
 /**
  * The card that makes the account, the owner's « Juste le mot de passe »
@@ -51,7 +59,7 @@ export function InvitationSignUpCard({
   const { refresh } = useAuth()
   const hydrated = useHydrated()
   const [error, setError] = useState<string | null>(null)
-  const [linkRefused, setLinkRefused] = useState(false)
+  const [trouble, setTrouble] = useState<SignUpTrouble | null>(null)
 
   const form = useForm<InvitationValues>({
     resolver: zodResolver(invitationSchema),
@@ -61,7 +69,6 @@ export function InvitationSignUpCard({
 
   async function onSubmit(values: InvitationValues) {
     setError(null)
-    setLinkRefused(false)
     const res = await invitationSignUpControllerAccept({
       body: {
         code,
@@ -72,12 +79,19 @@ export function InvitationSignUpCard({
       throwOnError: false,
     }).catch(() => null)
     if (res && isBreachedPassword(res.error)) {
+      setTrouble(null)
       form.setError('password', { message: BREACHED_PASSWORD_LABEL })
       return
     }
     if (!res?.response?.ok) {
-      setError(failureMessage(res?.response, ownEmail))
-      setLinkRefused(res?.response?.status === 400)
+      const response = res?.response
+      const offline = isOffline()
+      setTrouble(signUpTrouble(response?.status ?? 0, { ownEmail, offline }))
+      setError(
+        isRateLimited(response)
+          ? rateLimitMessage(response)
+          : 'Ça n’a pas marché, réessaie',
+      )
       return
     }
     forgetInvitationCode()
@@ -87,15 +101,37 @@ export function InvitationSignUpCard({
     await navigate({ to: ROUTES.welcome })
   }
 
+  const submit = form.handleSubmit(onSubmit)
+  // What was typed is kept under it: « Réessayer » sends it again.
+  if (trouble)
+    return (
+      <AuthFrame>
+        <AuthPanel>
+          <SignUpTroubleCard
+            trouble={trouble}
+            onRetry={() => void submit()}
+            busy={form.formState.isSubmitting}
+          >
+            {trouble === 'link' && (
+              <AuthFooter>{askForLink(invitation.invitedBy)}</AuthFooter>
+            )}
+            {trouble === 'email' && (
+              <>
+                <AuthFooter>{EMAIL_OR_LINK}</AuthFooter>
+                <Button ghost onClick={() => setTrouble(null)}>
+                  {CHANGE_EMAIL}
+                </Button>
+              </>
+            )}
+          </SignUpTroubleCard>
+        </AuthPanel>
+      </AuthFrame>
+    )
+
   return (
     <AuthFrame line={`Bienvenue, ${invitation.name}`}>
       <AuthPanel>
-        <form
-          method="post"
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-3"
-          noValidate
-        >
+        <form method="post" onSubmit={submit} className="space-y-3" noValidate>
           {ownEmail ? (
             <Field data-invalid={!!errors.email}>
               <Input
@@ -145,16 +181,6 @@ export function InvitationSignUpCard({
           >
             Créer mon compte
           </Button>
-          {linkRefused && (
-            <AuthFooter>
-              <Link
-                to={ROUTES.auth}
-                className="text-primary touch-hitbox font-medium"
-              >
-                {HAVE_ACCOUNT}
-              </Link>
-            </AuthFooter>
-          )}
         </form>
       </AuthPanel>
       <LegalLinks consent />
@@ -183,15 +209,4 @@ function InvitedAddress({ email }: { email: string }) {
       />
     </>
   )
-}
-
-/**
- * Why the account was not made. No answer is not a refusal (#1916): the same
- * try, sent again, gets in.
- */
-function failureMessage(response: Response | undefined, ownEmail: boolean) {
-  if (!response) return 'Pas de connexion, réessaie'
-  if (isRateLimited(response)) return rateLimitMessage(response)
-  if (response.status >= 500) return 'Capi ne répond pas, réessaie'
-  return signUpRefused(ownEmail)
 }

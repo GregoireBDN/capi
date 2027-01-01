@@ -60,21 +60,22 @@ appId: ${APP_ID}
     text: 'Bienvenue.*'
     optional: true
 - waitForAnimationToEnd
-# « Capi ne répond pas » on a busy Mac (#1795): again, as a user would.
+# « Capi ne répond pas » on a busy Mac (#1795): again, as a user would:
+# the drawing that takes the form's place has « Réessayer » (#1922).
 - repeat:
     times: 6
     while:
-      visible: 'Créer mon compte'
+      visible: 'Créer mon compte|Réessayer'
     commands:
       - tapOn:
-          text: 'Créer mon compte'
+          text: 'Créer mon compte|Réessayer'
           optional: true
       # The iPhone may offer to keep the password.
       - tapOn:
           text: 'Plus tard|Not Now'
           optional: true
       - extendedWaitUntil:
-          notVisible: 'Créer mon compte'
+          notVisible: 'Créer mon compte|Réessayer'
           timeout: 20000
           optional: true
 
