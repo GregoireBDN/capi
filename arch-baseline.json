@@ -332,7 +332,7 @@
       "apps/api/src/month-close/month-close.service.ts": 507,
       "apps/mcp/src/tools/import-writes.ts": 543,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
-      "apps/api/src/auth/keys/user-keys.service.ts": 584,
+      "apps/api/src/auth/keys/user-keys.service.ts": 583,
       "apps/api/src/recurring/detect.rules.ts": 479,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
