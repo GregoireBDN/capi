@@ -1138,22 +1138,36 @@ describe('AccountDetailPage', () => {
       ).toBeInTheDocument()
     })
 
-    it('warns when the bank data stops before the previous month end', async () => {
+    it('cuts the curve where the bank data stops, and adds the statement there (#1902)', async () => {
       api.accountsControllerBalanceHistory.mockImplementation(() =>
         ok(history({ dataUntil: '2026-09-30', lastImportOn: '2026-10-02' })),
       )
       renderPage()
 
-      const warning = await screen.findByRole('status')
-      expect(text(warning.textContent)).toContain(
-        'Relevé à importer : les opérations s’arrêtent au 30 sept.',
-      )
-      expect(text(warning.textContent)).toContain(
-        'Dernier import il y a 35 jours.',
-      )
       expect(
-        within(warning).getByRole('button', { name: 'Importer un relevé' }),
+        await screen.findByRole('button', {
+          name: /^Ajouter le.relevé, les opérations s’arrêtent au 30 sept\.$/,
+        }),
       ).toBeInTheDocument()
+    })
+
+    it('has no gap while the bank data is up to date', async () => {
+      renderPage()
+
+      await screen.findByText('Plus d’informations')
+      expect(
+        screen.queryByRole('button', { name: /^Ajouter le.relevé/ }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('draws a quiet month instead of two empty bars (#1903)', async () => {
+      api.accountsControllerMonthFlows.mockImplementation(() =>
+        ok(flows({ count: 0, inCents: 0, outCents: 0, netCents: 0 })),
+      )
+      renderPage()
+
+      expect(await screen.findByText(/ au calme$/)).toBeInTheDocument()
+      expect(screen.getByText('Aucune opération')).toBeInTheDocument()
     })
 
     it('says what to do when the account has no data yet', async () => {

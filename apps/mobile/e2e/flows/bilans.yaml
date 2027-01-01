@@ -9,9 +9,9 @@ appId: ${APP_ID}
     visible: 'Bilans'
     timeout: 30000
 - tapOn: 'Bilans'
-# What the loaded page shows first: « Catégories » can be under the fold.
+# What the loaded page shows first.
 - extendedWaitUntil:
-    visible: 'Demander à l’IA.*|À régler|Catégories.*'
+    visible: '.*à régler|Tout est en ordre|Dépenses.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-1-mois
@@ -45,7 +45,7 @@ appId: ${APP_ID}
 - tapOn: 'Retour à Bilan'
 # The page can come back where it was left, scrolled down to « Répartition ».
 - extendedWaitUntil:
-    visible: 'Catégories.*|Répartition'
+    visible: 'Dépenses.*|Répartition'
     timeout: 30000
 - scrollUntilVisible:
     element: '.*choisir un mois.*'

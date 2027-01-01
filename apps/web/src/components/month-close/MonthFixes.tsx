@@ -1,28 +1,18 @@
 import {
+  Card,
   CountPill,
-  IconDisc,
   ItemRow,
   Sheet,
   SheetContent,
   useIsMobile,
 } from '@capi/ui'
-import {
-  CheckIcon,
-  FileUpIcon,
-  RepeatIcon,
-  ScaleIcon,
-  TagIcon,
-  TrendingUpIcon,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
-import { SectionTitle } from '#/components/shared'
 import {
-  EstimatedValues,
   ImportsStep,
   InvestmentsStep,
   RecurringStep,
@@ -32,17 +22,9 @@ import type { FixProps } from './FixDetails'
 import { IntegrityStep } from './IntegrityStep'
 import type { IntegrityState } from './IntegrityStep'
 import { useModuleOn } from '#/lib/modules'
-import { fixesLeft, fixLabel } from '@capi/shared/month-review'
+import { fixesLeft, fixesText, fixLabel } from '@capi/shared/month-review'
 import type { Fix, FixKey } from '@capi/shared/month-review'
 import { ROUTES } from '#/lib/routes'
-
-const FIX_ICONS: Record<FixKey, LucideIcon> = {
-  imports: FileUpIcon,
-  review_queue: TagIcon,
-  recurring: RepeatIcon,
-  investments: TrendingUpIcon,
-  integrity: ScaleIcon,
-}
 
 /**
  * `fixesLeft` as the owner sees them: none while the review has not answered,
@@ -56,109 +38,126 @@ export function useFixesLeft(
   return review ? fixesLeft(review, integrity, subscriptionsOn) : []
 }
 
+const PILL =
+  'bg-primary/15 text-primary inline-flex shrink-0 items-center gap-0.5 rounded-full py-1 pr-1.5 pl-2.5 text-xs font-semibold whitespace-nowrap [&_svg]:size-3.5'
+
 /**
- * « À régler »: one round icon per step left, its count on it; a tap opens
- * the step in a sheet. « Tout est en ordre » once none is left.
+ * « 15 à régler › » (#1900): the steps left before the close as one small
+ * blue pill level with the month's answer, no longer a card each. It opens
+ * their list in a sheet, a step turning the sheet's page; a single step
+ * opens at once. « Tout est en ordre » once none is left.
  */
-export function MonthFixes({
+export function FixesPill({
   fixes,
   integrity,
   ...props
 }: FixProps & { fixes: Fix[]; integrity: IntegrityState }) {
-  const [open, setOpen] = useState<Fix['key'] | null>(null)
+  const [open, setOpen] = useState(false)
+  const [step, setStep] = useState<FixKey | null>(null)
   const isMobile = useIsMobile()
-  const current = fixes.find((fix) => fix.key === open)
-
-  if (fixes.length === 0) {
+  const text = fixesText(fixes)
+  if (text === null)
     return (
-      <section className="space-y-2">
-        <div className="card-surface rounded-card flex min-h-14 items-center gap-3 px-3 py-2.5">
-          <span className="bg-chart-delta-good grid size-10 shrink-0 place-items-center rounded-full text-white">
-            <CheckIcon aria-hidden className="size-[0.95rem]" strokeWidth={3} />
-          </span>
-          <p className="text-sm font-semibold">Tout est en ordre</p>
-        </div>
-        <EstimatedValues review={props.review} />
-      </section>
+      <span className={PILL}>
+        <CheckIcon aria-hidden strokeWidth={3} className="mr-0.5" />
+        <span className="pr-1">Tout est en ordre</span>
+      </span>
     )
+  const current = fixes.find((fix) => fix.key === step)
+  const show = () => {
+    const [first, ...others] = fixes
+    setStep(others.length === 0 && !first.link ? first.key : null)
+    setOpen(true)
   }
-
   return (
-    <section aria-labelledby="month-fixes-title" className="space-y-1.5">
-      {/* E (owner, 2026-12-18): the title on the page, one card per step. */}
-      <SectionTitle id="month-fixes-title" title="À régler" />
-      <ul className="space-y-2">
-        {fixes.map((fix) => (
-          <li key={fix.key}>
-            {fix.link ? (
-              <FixRow fix={fix} month={props.review.month} />
-            ) : (
-              <FixRow fix={fix} onClick={() => setOpen(fix.key)} />
-            )}
-          </li>
-        ))}
-      </ul>
-      <EstimatedValues review={props.review} />
-
-      <Sheet
-        open={current !== undefined}
-        onOpenChange={(next) => !next && setOpen(null)}
+    <>
+      <button
+        type="button"
+        className={`${PILL} hover:bg-primary/20 focus-visible:ring-ring/50 touch-hitbox outline-none focus-visible:ring-[3px]`}
+        onClick={show}
       >
+        {text}
+        <ChevronRightIcon aria-hidden />
+      </button>
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side={editorSide(isMobile)} className="gap-0">
-          {current && (
-            <>
-              <EditorHeader title={current.title} />
-              <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
-                <FixBody fix={current.key} integrity={integrity} {...props} />
-              </SheetScroll>
-            </>
-          )}
+          <EditorHeader
+            title={current?.title ?? 'À régler'}
+            onBack={
+              current && fixes.length > 1 ? () => setStep(null) : undefined
+            }
+          />
+          <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
+            {current ? (
+              <FixBody fix={current.key} integrity={integrity} {...props} />
+            ) : (
+              <FixList
+                fixes={fixes}
+                month={props.review.month}
+                onOpen={setStep}
+              />
+            )}
+          </SheetScroll>
         </SheetContent>
       </Sheet>
-    </section>
+    </>
   )
 }
 
-/** A step left: its card, its icon on a pale orange disc, its count at the end. */
+/** The steps left, a line each: its name, its count. */
+function FixList({
+  fixes,
+  month,
+  onOpen,
+}: {
+  fixes: Fix[]
+  month: string
+  onOpen: (step: FixKey) => void
+}) {
+  return (
+    <Card className="px-2 py-2 text-base">
+      <ul aria-label="À régler">
+        {fixes.map((fix) => (
+          <li key={fix.key}>
+            <FixRow fix={fix} month={month} onClick={() => onOpen(fix.key)} />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+/** A step with nothing to read first goes straight to where it is fixed. */
 function FixRow({
   fix,
-  onClick,
   month,
+  onClick,
 }: {
   fix: Fix
-  onClick?: () => void
-  month?: string
+  month: string
+  onClick: () => void
 }) {
-  const label = fixLabel(fix)
-  const Icon = FIX_ICONS[fix.key]
   const row = {
-    variant: 'card' as const,
     'data-fix': fix.key,
-    'aria-label': label,
-    leading: (
-      <IconDisc color="var(--chart-over)" tone="tint" size="lg">
-        <Icon />
-      </IconDisc>
-    ),
-    title: fix.short,
+    'aria-label': fixLabel(fix),
+    title: fix.title,
+    wrapTitle: true,
     trailing: fix.count !== null && fix.count > 0 && (
       <CountPill aria-hidden value={fix.count} label={fix.title} />
     ),
   }
-  if (fix.link === 'review' && month) {
+  if (fix.link === 'review')
     return (
       <ItemRow asChild {...row}>
         <Link to={ROUTES.transactions} search={{ review: true, month }} />
       </ItemRow>
     )
-  }
-  if (fix.link === 'subscriptions') {
+  if (fix.link === 'subscriptions')
     return (
       <ItemRow asChild {...row}>
         <Link to={ROUTES.subscriptions} />
       </ItemRow>
     )
-  }
   return <ItemRow {...row} onClick={onClick} />
 }
 
@@ -166,7 +165,7 @@ function FixBody({
   fix,
   integrity,
   ...props
-}: FixProps & { fix: Fix['key']; integrity: IntegrityState }): ReactNode {
+}: FixProps & { fix: FixKey; integrity: IntegrityState }): ReactNode {
   switch (fix) {
     case 'imports':
       return <ImportsStep review={props.review} />

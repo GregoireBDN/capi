@@ -1,4 +1,4 @@
-import { IconDisc, ItemRow } from '@capi/ui'
+import { IconDisc } from '@capi/ui'
 import { SparklesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useModules } from '#/lib/modules'
@@ -9,13 +9,12 @@ import type { AskContext, AskPhraseId } from '@capi/shared/ask-phrases'
 import { useConnectedAssistants } from './use-connected'
 
 /**
- * « Demander à l’IA » as a row of the page (Bilan): a white card like the
- * rows around it, a pale violet disc, the app's (#1550; the dark card of
- * 2026-12-18 stood out of the page). It opens the page's question. Shown
- * like `AskButton`: the « Assistant IA » module and the phrases' module on,
- * an assistant connected.
+ * « Demander à l’IA » as a pale violet ✳ at the end of the page's title
+ * (Bilan, #1900; a row of the page before). It opens the page's question.
+ * Shown like `AskButton`: the « Assistant IA » module and the phrase's
+ * module on, an assistant connected.
  */
-export function AskCard({
+export function AskDisc({
   phrase,
   context,
 }: {
@@ -30,16 +29,17 @@ export function AskCard({
   if (assistants.length === 0) return null
   return (
     <>
-      <ItemRow
-        variant="card"
-        leading={
-          <IconDisc color="var(--chart-7)" tone="tint" size="lg">
-            <SparklesIcon />
-          </IconDisc>
-        }
+      <button
+        type="button"
+        aria-label="Demander à l’IA"
         title="Demander à l’IA"
+        className="focus-visible:ring-ring/50 touch-hitbox rounded-full outline-none focus-visible:ring-[3px]"
         onClick={() => setAsking({ phrase, context })}
-      />
+      >
+        <IconDisc color="var(--chart-7)" tone="tint" size="lg">
+          <SparklesIcon />
+        </IconDisc>
+      </button>
       <AskSheet
         asking={asking}
         assistants={assistants}

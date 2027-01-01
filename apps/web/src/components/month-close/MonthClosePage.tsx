@@ -22,19 +22,20 @@ import type {
   MonthCloseDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { AskCard } from '#/components/access'
+import { AskDisc } from '#/components/access'
 import { useNavigate } from '@tanstack/react-router'
 import { ROUTES } from '#/lib/routes'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
-import { MoneyFlowLink } from '#/components/money-flow'
 import { closeKey } from '@capi/shared/month-review'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
-import { MonthBudget, TopCategories } from './MonthAnswer'
-import { SavingsGap } from './SavingsGap'
-import { useFixesLeft, MonthFixes } from './MonthFixes'
+import { FixesPill, useFixesLeft } from './MonthFixes'
+import { MonthBudget } from './MonthBudget'
+import { MonthInvestments } from './MonthInvestments'
+import { MonthSpending } from './MonthSpending'
+import { ClosedBadge, MonthTop } from './MonthTop'
 import { Changes, MonthReport } from './MonthReport'
 import { MonthNote } from './MonthNote'
 import { dropDraft, monthWrites, noteToClose } from './month-note'
@@ -65,11 +66,12 @@ function PageSkeleton() {
 type PageSheet = 'report' | 'changes' | null
 
 /**
- * « Bilan du mois » (#541, the owner's « La réponse d'abord »): the month's
- * answer first (saved, income and expenses, the budget), then only what is
- * left to fix as round icons opening their sheet, the largest categories,
- * and « Clôturer » (one tap when nothing is left) or « Rouvrir ». One column
- * on every screen.
+ * « Bilan du mois » (#541, redrawn by #1900, the owner: « faut moins que ça
+ * soit extravagant »): what the month set aside and its thick bar, the steps
+ * left behind one pill, then plain white lists (the spending beside the
+ * month before, the estimated investments), the budget, the note, and
+ * « Clôturer » (one tap when nothing is left) or « Rouvrir ». One blue, one
+ * column on every screen.
  */
 export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   const queryClient = useQueryClient()
@@ -144,6 +146,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
             wholeYear={yearEntry}
           />
         }
+        trailing={<AskDisc phrase="month-review" context={{ month }} />}
       />
 
       {review.isPending && <PageSkeleton />}
@@ -154,43 +157,41 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
       {data && report && (
         <>
-          <SavingsGap
+          <MonthTop
             report={report}
-            closed={data.status === 'closed'}
             period={data.period}
+            state={
+              data.status === 'closed' ? (
+                <ClosedBadge />
+              ) : (
+                <FixesPill
+                  fixes={fixes}
+                  integrity={integrityState}
+                  review={data}
+                  saving={update.isPending}
+                  onAcknowledge={acknowledge}
+                />
+              )
+            }
           />
-          {/* The assistant, one row under the answer. */}
-          <AskCard phrase="month-review" context={{ month }} />
-          <MonthBudget report={report} />
-
-          {data.status === 'open' ? (
-            <MonthFixes
-              fixes={fixes}
-              integrity={integrityState}
-              review={data}
-              saving={update.isPending}
-              onAcknowledge={acknowledge}
-            />
-          ) : (
-            data.changes.length > 0 && (
-              <Button
-                variant="warning"
-                outline
-                className="w-full"
-                iconStart={<TriangleAlertIcon />}
-                onClick={() => setSheet('changes')}
-              >
-                Modifié depuis la clôture
-              </Button>
-            )
+          {data.status === 'closed' && data.changes.length > 0 && (
+            <Button
+              variant="warning"
+              outline
+              className="w-full"
+              iconStart={<TriangleAlertIcon />}
+              onClick={() => setSheet('changes')}
+            >
+              Modifié depuis la clôture
+            </Button>
           )}
-
-          <TopCategories
+          <MonthSpending
             report={report}
-            month={month}
+            period={data.period}
             onShowAll={() => setSheet('report')}
           />
-          <MoneyFlowLink month={month} />
+          <MonthInvestments review={data} />
+          <MonthBudget report={report} />
           <SharedBudgetsCardIfOn month={month} />
           <MonthNote review={data} onSaved={store} />
 

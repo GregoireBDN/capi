@@ -1,34 +1,32 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
-import { NotebookPen, TriangleAlert, Waypoints } from 'lucide-react-native'
+import { NotebookPen, TriangleAlert } from 'lucide-react-native'
 import { View } from 'react-native'
 import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
 import { fixesLeft } from '@capi/shared/month-review'
 import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
-import { AskRow } from '#/assistants/AskRow'
+import { AskDisc } from '#/assistants/AskRow'
 import type { MonthCloseDto } from '#/api/types.gen'
 import { Loading } from '#/home/Quiet'
 import { SharedBudgets } from '#/home/SharedBudgets'
 import { yearOf } from '#/lib/months'
 import { sharedBudgetsQuery, useModules } from '#/lib/queries'
-import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { coverageQuery } from '#/operations/queries'
-import { Categories } from '#/review/Categories'
 import { CloseKey } from '#/review/CloseKey'
-import { Fixes } from '#/review/Fixes'
+import { FixesPill } from '#/review/Fixes'
+import { Investments } from '#/review/Investments'
 import { MonthBudget } from '#/review/MonthBudget'
-import { MonthTop } from '#/review/MonthTop'
+import { MonthTop, StatePill } from '#/review/MonthTop'
 import { Note } from '#/review/Note'
-import { openPage, openReport, showMonth, switchReview } from '#/review/open'
+import { openReport, showMonth, switchReview } from '#/review/open'
 import { integrityQuery, monthCloseQuery } from '#/review/queries'
+import { Spending } from '#/review/Spending'
 import { Button } from '#/ui/Button'
-import { Disc } from '#/ui/Disc'
 import { LoadError } from '#/ui/LoadError'
 import { MonthKey } from '#/ui/MonthKey'
-import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { Pinned } from '#/nav/head-slot'
 
@@ -58,9 +56,10 @@ function ReviewMonth({ month, previous }: { month: string; previous: string }) {
 }
 
 /**
- * « Bilan du mois » (#541, the owner's « La réponse d'abord »): the month's
- * answer first (money in, money out, what the gap leaves; the budget), then
- * only what is left to fix, the largest categories, the note, and
+ * « Bilan du mois » (#541, redrawn by #1900, the owner: « faut moins que ça
+ * soit extravagant »): what the month set aside and its thick bar, the steps
+ * left behind one pill, then plain white lists (the spending beside the
+ * month before, the estimated investments), the budget, the note, and
  * « Clôturer » or « Rouvrir ». `?month=` is the web's own; without it, the
  * month before this one.
  */
@@ -71,14 +70,13 @@ function MonthReview() {
   const review = useQuery(monthCloseQuery(month))
   return (
     <Screen>
-      <View style={{ gap: 14 }}>
-        <PageHeader
-          title="Bilan"
-          icon={NotebookPen}
-          back={{ label: 'Menu', href: '/menu' }}
-        />
-        <ReviewMonth month={month} previous={previous} />
-      </View>
+      <PageHeader
+        title="Bilan"
+        icon={NotebookPen}
+        back={{ label: 'Menu', href: '/menu' }}
+        end={<AskDisc phrase="month-review" month={month} />}
+      />
+      <ReviewMonth month={month} previous={previous} />
       {!review.data &&
         (review.isError ? (
           <LoadError
@@ -100,7 +98,6 @@ function MonthReview() {
 function Found({ review }: { review: MonthCloseDto }) {
   const { month } = review
   const isOn = useModules()
-  const theme = useTheme()
   // A step of its own (#427), left to fix once its checks found something.
   const integrity = useQuery(integrityQuery(month))
   const fixes = fixesLeft(review, integrity, isOn('subscriptions'))
@@ -108,10 +105,17 @@ function Found({ review }: { review: MonthCloseDto }) {
   const closed = review.status === 'closed'
   return (
     <>
-      <MonthTop report={report} period={review.period} closed={closed} />
-      <AskRow phrase="month-review" month={month} />
-      <MonthBudget report={report} />
-      {!closed && <Fixes review={review} fixes={fixes} />}
+      <MonthTop
+        report={report}
+        period={review.period}
+        state={
+          closed ? (
+            <StatePill>Clôturé</StatePill>
+          ) : (
+            <FixesPill month={month} fixes={fixes} />
+          )
+        }
+      />
       {closed && review.changes.length > 0 && (
         <Button
           kind="quiet"
@@ -120,13 +124,9 @@ function Found({ review }: { review: MonthCloseDto }) {
           onPress={() => openReport(month, 'changes')}
         />
       )}
-      <Categories report={report} month={month} />
-      <Row
-        card
-        leading={<Disc icon={Waypoints} color={theme.income} size={40} />}
-        title="Répartition"
-        onPress={() => openPage(`/money-flow?month=${month}`)}
-      />
+      <Spending report={report} period={review.period} />
+      <Investments review={review} />
+      <MonthBudget report={report} />
       {isOn('shared-budget') && <SharedMonth month={month} />}
       <Note review={review} />
       <CloseKey review={review} left={fixes.length} />

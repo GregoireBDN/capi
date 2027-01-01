@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
 import { Check, ChevronRight, RotateCw } from 'lucide-react-native'
 import { formatCents } from '@capi/shared/money'
 import {
@@ -104,10 +103,7 @@ function ReviewQueue({ review }: { review: MonthCloseDto }) {
         <Button
           icon={ChevronRight}
           label="Revoir"
-          onPress={() => {
-            router.back()
-            openReviewQueue(review.month)
-          }}
+          onPress={() => openReviewQueue(review.month, true)}
         />
       )}
     </>

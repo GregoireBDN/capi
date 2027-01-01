@@ -3,8 +3,8 @@ import {
   categoryLine,
   cleanNote,
   closeKey,
+  fixesText,
   monthCloseFailure,
-  monthLeft,
 } from './month-review'
 
 const category = {
@@ -76,15 +76,16 @@ describe('closing a month', () => {
   })
 })
 
-describe('what a month left (#1868)', () => {
-  it('was set aside, or came from the savings', () => {
-    expect(monthLeft({ flow: { netCents: 12_000 } })).toEqual({
-      label: 'Mis de côté',
-      cents: 12_000,
-    })
-    expect(monthLeft({ flow: { netCents: -3_000 } })).toEqual({
-      label: 'Pris sur l’épargne',
-      cents: 3_000,
-    })
+describe('the steps left (#1900)', () => {
+  it('counts every step in one pill, one for a step without a count', () => {
+    const fix = { key: 'imports', short: '', title: '' } as const
+    expect(fixesText([])).toBeNull()
+    expect(
+      fixesText([
+        { ...fix, count: 11 },
+        { ...fix, count: 3 },
+        { ...fix, count: null },
+      ]),
+    ).toBe('15 à régler')
   })
 })

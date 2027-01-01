@@ -1,106 +1,69 @@
-import {
-  Check,
-  EqualApproximately,
-  FileUp,
-  Repeat,
-  Scale,
-  Tag,
-  TrendingUp,
-} from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
-import { View } from 'react-native'
-import { fixLabel } from '@capi/shared/month-review'
+import { Check } from 'lucide-react-native'
+import { fixesText } from '@capi/shared/month-review'
 import type { Fix, FixKey } from '@capi/shared/month-review'
-import type { MonthCloseDto } from '#/api/types.gen'
-import { useTheme } from '#/lib/theme'
+import { Card } from '#/ui/Card'
 import { CountBadge } from '#/ui/CountBadge'
-import { Disc } from '#/ui/Disc'
+import { PalePill } from '#/ui/PalePill'
 import { Row } from '#/ui/Row'
-import { SectionTitle } from '#/ui/SectionTitle'
-import { openFix, openPage, openReviewQueue } from './open'
-
-export const FIX_ICONS: Record<FixKey, LucideIcon> = {
-  imports: FileUp,
-  review_queue: Tag,
-  recurring: Repeat,
-  investments: TrendingUp,
-  integrity: Scale,
-}
+import { StatePill } from './MonthTop'
+import { openFixes, openPage, openReviewQueue } from './open'
 
 /**
- * « À régler »: a card per step left before the close, its count at the end.
- * A step with nothing to read first goes straight to where it is fixed, the
- * others open their half panel. « Tout est en ordre » once none is left.
+ * « 15 à régler › » (#1900): the steps left before the close as one small
+ * blue pill level with the month's answer, no longer a card each. It opens
+ * their list in a half panel; a single step opens at once. « Tout est en
+ * ordre » once none is left.
  */
-export function Fixes({
-  review,
+export function FixesPill({
+  month,
   fixes,
 }: {
-  review: MonthCloseDto
+  month: string
   fixes: readonly Fix[]
 }) {
-  const theme = useTheme()
-  const open = (fix: Fix) => {
-    if (fix.link === 'review') openReviewQueue(review.month)
-    else if (fix.link === 'subscriptions') openPage('/subscriptions')
-    else openFix(review.month, fix.key)
-  }
+  const text = fixesText(fixes)
+  if (text === null)
+    return <StatePill icon={Check}>Tout est en ordre</StatePill>
+  const [first, ...others] = fixes
+  const only = others.length === 0 && !first.link ? first.key : undefined
   return (
-    <View style={{ gap: 11 }}>
-      {fixes.length === 0 ? (
-        <Row
-          card
-          leading={<Disc icon={Check} color={theme.good} solid size={40} />}
-          title="Tout est en ordre"
-        />
-      ) : (
-        <>
-          <SectionTitle>À régler</SectionTitle>
-          {fixes.map((fix) => (
-            <View key={fix.key} accessibilityLabel={fixLabel(fix)}>
-              <Row
-                card
-                leading={
-                  <Disc
-                    icon={FIX_ICONS[fix.key]}
-                    color={theme.over}
-                    size={40}
-                  />
-                }
-                title={fix.short}
-                trailing={<CountBadge value={fix.count ?? 0} />}
-                onPress={() => open(fix)}
-              />
-            </View>
-          ))}
-        </>
-      )}
-      <Estimated review={review} />
-    </View>
+    <PalePill
+      more
+      word={text}
+      label={text}
+      onPress={() => openFixes(month, only)}
+    />
   )
 }
 
 /**
- * The investments whose month end is estimated (#939): no statement came,
- * so no step waits for one. One account opens its page.
+ * The steps left, a line each with its count. A step with nothing to read
+ * first goes straight to where it is fixed, the others turn the page.
  */
-function Estimated({ review }: { review: MonthCloseDto }) {
-  const theme = useTheme()
-  const { estimated } = review.investments
-  if (estimated.length === 0) return null
-  const [only] = estimated
+export function FixList({
+  month,
+  fixes,
+  onStep,
+}: {
+  month: string
+  fixes: readonly Fix[]
+  onStep: (fix: FixKey) => void
+}) {
+  const open = (fix: Fix) => {
+    if (fix.link === 'review') openReviewQueue(month, true)
+    else if (fix.link === 'subscriptions') openPage('/subscriptions', true)
+    else onStep(fix.key)
+  }
   return (
-    <Row
-      card
-      leading={<Disc icon={EqualApproximately} color={theme.muted} size={40} />}
-      title={estimated.length === 1 ? 'Valeur estimée' : 'Valeurs estimées'}
-      subtitle={estimated.map((account) => account.name).join(', ')}
-      wrapSubtitle
-      onPress={
-        estimated.length === 1
-          ? () => openPage(`/accounts/${only.id}`)
-          : undefined
-      }
-    />
+    <Card style={{ paddingVertical: 6 }}>
+      {fixes.map((fix) => (
+        <Row
+          key={fix.key}
+          title={fix.title}
+          trailing={<CountBadge value={fix.count ?? 0} />}
+          onPress={() => open(fix)}
+        />
+      ))}
+    </Card>
   )
 }

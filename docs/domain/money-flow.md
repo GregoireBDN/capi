@@ -1,6 +1,6 @@
 # Où va l'argent (#998)
 
-A month's money from where it came to where it went, as a proportional flow: the owner's « B · Cartes » (2026-12-11), redrawn like Finary on 2026-12-12 (« B · Comme Finary »: the cards felt heavy). Reached from Bilans (a row under the top categories), `/money-flow?month=`, one page per card at `/money-flow/$block`.
+A month's money from where it came to where it went, as a proportional flow: the owner's « B · Cartes » (2026-12-11), redrawn like Finary on 2026-12-12 (« B · Comme Finary »: the cards felt heavy). Reached from Bilans (a key under « Dépenses »), `/money-flow?month=`, one page per card at `/money-flow/$block`.
 
 ## In short
 

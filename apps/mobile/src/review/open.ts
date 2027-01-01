@@ -9,15 +9,19 @@ export function openReport(month: string, on?: 'changes') {
   router.push({ pathname: '/rapport', params: on ? { month, on } : { month } })
 }
 
-/** A step left before the close, a half panel. */
-export function openFix(month: string, fix: FixKey) {
+/** The steps left before the close, a half panel; or a single one at once. */
+export function openFixes(month: string, only?: FixKey) {
   haptic.open()
-  router.push({ pathname: '/a-regler', params: { month, fix } })
+  router.push({
+    pathname: '/a-regler',
+    params: only ? { month, fix: only } : { month },
+  })
 }
 
-/** Opérations on the month's rows to review. */
-export function openReviewQueue(month: string) {
+/** Opérations on the month's rows to review; a panel closes first. */
+export function openReviewQueue(month: string, fromPanel = false) {
   haptic.open()
+  if (fromPanel) router.back()
   router.push({ pathname: '/transactions', params: { month, review: 'true' } })
 }
 

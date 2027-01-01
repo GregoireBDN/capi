@@ -63,6 +63,8 @@ export interface HeadBarProps {
   words?: string
   group?: HeadGroup
   back?: HeadBack
+  /** At the end of the title's line, gone once it folds. */
+  end?: ReactNode
 }
 
 /**
@@ -84,6 +86,7 @@ function Bar({
   words,
   group,
   back,
+  end: own,
   fold,
   folded,
   figure: passed,
@@ -103,6 +106,7 @@ function Bar({
     subtitle,
     words,
   })
+  const last = atTitleEnd(group, own, folded)
   const taken = group ? end * SMALL_KEYS : value ? drawn : 0
   const bare = !tile || tileLeaves
   const from = EDGE + (bare ? 0 : SMALL_TILE + GAP)
@@ -130,16 +134,16 @@ function Bar({
         from={EDGE + (tile ? side + 16 : 0)}
         to={from}
         room={width - from - GAP - endOfLine(taken, kept, searchStays)}
-        endRoom={group ? end + GAP : 0}
+        endRoom={last ? end + GAP : 0}
         tall={Boolean(under || subtitle)}
         two={said !== null || Boolean(under)}
         title={title}
         whole={<WholeWords under={under} subtitle={subtitle} />}
         line={<LineWords said={said} under={under} narrow={width < NARROW} />}
       />
-      {group && (
-        <End fold={fold} kept={kept} onWidth={setEnd}>
-          {group.end}
+      {last && (
+        <End fold={fold} leaves={last.leaves} kept={kept} onWidth={setEnd}>
+          {last.shown}
         </End>
       )}
       <Figure
@@ -154,6 +158,16 @@ function Bar({
       )}
     </>
   )
+}
+
+/** What ends the title's line: the group's, kept, or the page's own key. */
+function atTitleEnd(
+  group: HeadGroup | undefined,
+  own: ReactNode,
+  folded: boolean,
+) {
+  if (group) return { shown: group.end }
+  return own ? { shown: own, leaves: folded } : null
 }
 
 /** What the folded line says: its few words, and the page's figure. */
@@ -379,21 +393,29 @@ function BackBadge() {
   )
 }
 
-/** What the group offers, at the title's end, then beside the eye. */
+/**
+ * At the title's end: what the group offers, which then sits beside the eye;
+ * or the page's own round key, which leaves as the header folds.
+ */
 function End({
   fold,
+  leaves,
   kept,
   onWidth,
   children,
 }: {
   fold: SharedValue<number>
+  /** It leaves as the header folds; `true` once it is gone. */
+  leaves?: boolean
   /** What the keys take at the end of the line. */
   kept: number
   onWidth: (width: number) => void
   children: ReactNode
 }) {
   const top = useSafeAreaInsets().top
+  const stays = leaves === undefined
   const style = useAnimatedStyle(() => ({
+    opacity: stays ? 1 : during(fold.value, [0, 0.45], [1, 0]),
     transform: [
       { translateX: -(kept + GAP) * fold.value },
       { translateY: (MIDDLE.line - MIDDLE.whole) * fold.value },
@@ -402,6 +424,7 @@ function End({
   }))
   return (
     <Animated.View
+      pointerEvents={leaves ? 'none' : 'auto'}
       onLayout={(event) => onWidth(event.nativeEvent.layout.width)}
       style={[
         {

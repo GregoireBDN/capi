@@ -6,6 +6,7 @@ import { haptic } from '#/lib/haptics'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { SettingsLink } from '#/settings/SettingsRows'
+import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { useAccesses } from './use-accesses'
 
@@ -46,6 +47,35 @@ export function AskRow({
       title={title}
       to={askHref(phrase, month)}
     />
+  )
+}
+
+/**
+ * The page's question as a pale violet ✳ at the end of its title (Bilan,
+ * #1900; the web's `AskDisc`), under the same conditions as `AskRow`.
+ */
+export function AskDisc({
+  phrase,
+  month,
+}: {
+  phrase: AskPhraseId
+  month?: string
+}) {
+  const theme = useTheme()
+  const askable = useAskable(phrase)
+  if (!askable) return null
+  return (
+    <Press
+      sink={0.9}
+      hitSlop={4}
+      accessibilityLabel="Demander à l’IA"
+      onPress={() => {
+        haptic.open()
+        router.push(askHref(phrase, month))
+      }}
+    >
+      <Disc icon={Sparkles} color={theme.chart7} size={40} />
+    </Press>
   )
 }
 
