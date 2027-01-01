@@ -28,16 +28,12 @@ import { Success } from '#/statements/Success'
 import { LoadError } from '#/ui/LoadError'
 import { radii } from '#/lib/tokens'
 
-/** The statement's blue card names the account itself: not said twice. */
-const nameOnCard = (detail: ImportDetailDto | undefined, elsewhere: boolean) =>
-  !elsewhere && detail?.status === 'pending'
-
 /** What a statement confirmed earlier says; null while it can be confirmed. */
 const confirmedBefore = (
   detail: ImportDetailDto | undefined,
 ): Outcome | null =>
   detail && (detail.status !== 'pending' || !detail.preview)
-    ? { detail, forReview: 0 }
+    ? { detail, forReview: 0, columns: [] }
     : null
 
 /** A statement to confirm that compares first; null for most of them. */
@@ -115,13 +111,13 @@ export default function ImportPreviewPage() {
   // Just confirmed, or committed before: nothing to confirm any more.
   const done = outcome ?? confirmedBefore(detail.data)
   const first = compared ? null : toCompare(detail.data)
-  const onCard = nameOnCard(detail.data, first !== null || outcome !== null)
   return (
     // The comparison and the statement are two steps: each starts at its top.
     <Screen key={first ? 'comparison' : 'statement'}>
       <PageHeader
         title={statementTitle(detail.data, year)}
-        subtitle={onCard ? undefined : detail.data?.accountName}
+        // The blue card names the account itself: not said twice.
+        subtitle={first && !done ? detail.data?.accountName : undefined}
         icon={FileSearch}
         back={back}
       />

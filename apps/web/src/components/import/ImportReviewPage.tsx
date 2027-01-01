@@ -110,10 +110,12 @@ export function ImportReviewPage({
     main = <LoadError error={detail.error} onRetry={() => detail.refetch()} />
   } else if (outcome || detail.data.status !== 'pending') {
     // Just confirmed, or confirmed earlier: nothing left to decide.
-    const done = outcome ?? { detail: detail.data, forReview: 0 }
+    const done = outcome ?? { detail: detail.data, forReview: 0, columns: [] }
+    named = true
     main = (
       <ImportSuccess
         outcome={done}
+        account={account}
         file={file}
         anotherLabel={anotherLabel(
           done.detail,

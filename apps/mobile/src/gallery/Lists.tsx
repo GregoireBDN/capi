@@ -9,6 +9,7 @@ import {
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
+import { MergePair } from '#/merge/MergePair'
 import { AddPill } from '#/ui/AddPill'
 import { Amount } from '#/ui/Amount'
 import { BankDisc } from '#/ui/BankDisc'
@@ -25,6 +26,15 @@ import { T } from '#/ui/T'
 import { Shown } from './Frame'
 
 const nothing = () => undefined
+
+const DOUBLE = {
+  id: 'double',
+  name: 'Assurance du logement',
+  bookingDate: '2026-11-10',
+  amountCents: -1_850,
+  categoryColor: null,
+  categoryIcon: 'house',
+}
 
 export function Rows() {
   const theme = useTheme()
@@ -55,6 +65,13 @@ export function Rows() {
             amount={<Amount cents={-1_284_000} />}
           />
         </Card>
+      </Shown>
+      <Shown title="Une opération en double">
+        <MergePair
+          expected={DOUBLE}
+          bank={{ ...DOUBLE, bookingDate: '2026-11-09' }}
+          onMerge={nothing}
+        />
       </Shown>
       <Shown title="Une banque, et « Ajouter »">
         <Card

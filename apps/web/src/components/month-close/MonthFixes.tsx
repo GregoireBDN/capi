@@ -4,7 +4,13 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { MonthCloseDto } from '#/api/types.gen'
-import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
+import {
+  EditorHeader,
+  editorSide,
+  PanelPages,
+  SheetScroll,
+} from '#/components/sheets'
+import { MergePanel } from '#/components/operation-merge'
 import { SectionTitle } from '#/components/shared'
 import {
   ImportsStep,
@@ -13,8 +19,8 @@ import {
   ReviewQueueStep,
 } from './FixDetails'
 import type { FixProps } from './FixDetails'
-import { IntegrityStep } from './IntegrityStep'
-import type { IntegrityState } from './IntegrityStep'
+import { IntegrityHead, IntegrityStep } from './IntegrityStep'
+import type { IntegrityState, Merge } from './IntegrityStep'
 import { ROW, TEXT } from './row'
 import { useModuleOn } from '#/lib/modules'
 import { FIX_TITLES } from '@capi/shared/month-review'
@@ -59,6 +65,8 @@ export function MonthFixes({
   // The step stays drawn while the sheet slides away.
   const [shown, setShown] = useState<FixKey>('imports')
   const isMobile = useIsMobile()
+  // A step done in its sheet closes it.
+  const left = steps.some((step) => step.key === shown && step.left)
   return (
     <section aria-labelledby={TITLE_ID} className="space-y-1.5">
       <SectionTitle id={TITLE_ID} title={stepsTitle(steps)} tight />
@@ -79,12 +87,32 @@ export function MonthFixes({
         </ul>
         <div className="flex px-1">{children}</div>
       </Card>
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={open && left} onOpenChange={setOpen}>
         <SheetContent side={editorSide(isMobile)} className="gap-0">
-          <EditorHeader title={FIX_TITLES[shown]} />
-          <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
-            <FixBody fix={shown} integrity={integrity} {...props} />
-          </SheetScroll>
+          {/* A merge takes the list's place: never a panel over a panel. */}
+          <PanelPages key={shown} fits={!isMobile}>
+            {(turn) => (
+              <>
+                {shown === 'integrity' ? (
+                  <IntegrityHead integrity={integrity.data} />
+                ) : (
+                  <EditorHeader title={FIX_TITLES[shown]} />
+                )}
+                <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
+                  <FixBody
+                    fix={shown}
+                    integrity={integrity}
+                    onMerge={(merge) =>
+                      turn((back) => (
+                        <MergePanel {...merge} onBack={back} onDone={back} />
+                      ))
+                    }
+                    {...props}
+                  />
+                </SheetScroll>
+              </>
+            )}
+          </PanelPages>
         </SheetContent>
       </Sheet>
     </section>
@@ -163,8 +191,13 @@ function StepRow({
 function FixBody({
   fix,
   integrity,
+  onMerge,
   ...props
-}: FixProps & { fix: FixKey; integrity: IntegrityState }): ReactNode {
+}: FixProps & {
+  fix: FixKey
+  integrity: IntegrityState
+  onMerge: (merge: Merge) => void
+}): ReactNode {
   switch (fix) {
     case 'imports':
       return <ImportsStep review={props.review} />
@@ -175,6 +208,6 @@ function FixBody({
     case 'investments':
       return <InvestmentsStep review={props.review} />
     case 'integrity':
-      return <IntegrityStep integrity={integrity} />
+      return <IntegrityStep integrity={integrity} onMerge={onMerge} />
   }
 }

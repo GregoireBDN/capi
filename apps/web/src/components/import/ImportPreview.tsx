@@ -26,6 +26,7 @@ import {
   addedCount,
   addWords,
   answerDecision,
+  statementColumns,
   statementDecisions,
 } from '@capi/shared/statement-preview'
 import type { Answer } from '@capi/shared/statement-preview'
@@ -50,6 +51,8 @@ export interface CommitOutcome {
   detail: ImportDetailDto
   /** Imported rows left without a category (sent to the review queue). */
   forReview: number
+  /** How full each week of the file was; empty for one confirmed before. */
+  columns: number[]
 }
 
 interface ImportPreviewProps {
@@ -144,16 +147,10 @@ export function ImportPreview({
       ),
     onSuccess: async (committed) => {
       await refreshAfterWrite()
-      toast.success(
-        plural(
-          committed.counts.inserted,
-          'opération importée',
-          'opérations importées',
-        ),
-      )
       onCommitted({
         detail: committed,
         forReview: countForReview(rows, choices),
+        columns: statementColumns(rows),
       })
     },
     onError: async (error) => {

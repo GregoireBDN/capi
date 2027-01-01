@@ -1,23 +1,30 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Button, Card, CardContent } from '@capi/ui'
-import { CircleCheckIcon, FolderLockIcon } from 'lucide-react'
+import { Button, CardRow, CardRows, IconDisc, Spinner } from '@capi/ui'
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  FolderLockIcon,
+  ShapesIcon,
+} from 'lucide-react'
 import { toast } from '#/lib/toast'
-import type { ImportDetailDto } from '#/api'
+import type { AccountDto, ImportDetailDto } from '#/api'
 import { documentErrorMessage, fileDocument } from '#/components/documents'
 import { ROUTES } from '#/lib/routes'
 import {
+  addedWords,
   committedDetails,
-  forReviewWords,
   pdfTitle,
 } from '@capi/shared/import-preview'
 import { REVIEW_SEARCH } from '@capi/shared/transaction-search'
-import { formatPeriod, plural } from './format'
+import { DoneCard } from './DoneCard'
 import type { CommitOutcome } from './ImportPreview'
 import { useModuleOn } from '#/lib/modules'
 
 interface ImportSuccessProps {
   outcome: CommitOutcome
+  /** The statement's account, once read. */
+  account?: AccountDto
   /** The file just imported, while it is in this page's memory. */
   file?: File
   /** « Suivant » while files of the same drop wait (#793). */
@@ -25,68 +32,88 @@ interface ImportSuccessProps {
   onAnother: () => void
 }
 
+/**
+ * A statement added: the full blue card with how many operations came in,
+ * what waits in « À revoir », the PDF to keep in the vault (#789), then the
+ * next statement or another file. « Suivant » is the card's key when others
+ * wait; the operations are then the quiet way out.
+ */
 export function ImportSuccess({
   outcome,
+  account,
   file,
-  anotherLabel,
+  anotherLabel = 'Importer un autre fichier',
   onAnother,
 }: ImportSuccessProps) {
-  const { detail, forReview } = outcome
+  const { detail, forReview, columns } = outcome
   // The vault, with the documents module (#982).
   const documentsOn = useModuleOn('documents')
-  const { counts } = detail
-  const details = committedDetails(counts)
+  const keeps = file && isPdf(file) && documentsOn
+  const more = anotherLabel === 'Suivant'
+  const see = <Link to={ROUTES.transactions}>Voir les opérations</Link>
 
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-3 py-4 text-center">
-        <CircleCheckIcon className="text-success-foreground dark:text-success size-10" />
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Import terminé</h2>
-          <p className="text-sm">
-            {plural(
-              counts.inserted,
-              'opération ajoutée',
-              'opérations ajoutées',
-            )}{' '}
-            à {detail.accountName}{' '}
-            {formatPeriod(detail.periodStart, detail.periodEnd)}.
-          </p>
-          {details && (
-            <p className="text-muted-foreground text-sm">{details}</p>
-          )}
+    <div className="space-y-2">
+      <DoneCard
+        detail={detail}
+        account={account}
+        columns={columns}
+        count={detail.counts.inserted}
+        words={addedWords(detail.counts.inserted)}
+        details={committedDetails(detail.counts)}
+        action={
+          more ? (
+            <Button onClick={onAnother}>{anotherLabel}</Button>
+          ) : (
+            <Button asChild>{see}</Button>
+          )
+        }
+      />
+      {(forReview > 0 || keeps) && (
+        <CardRows>
           {forReview > 0 && (
-            <p className="text-sm">{forReviewWords(forReview)}</p>
-          )}
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Button
-            asChild
-            variant={anotherLabel ? 'secondary' : 'primary'}
-            outline={!!anotherLabel}
-          >
-            <Link to={ROUTES.transactions}>Voir les opérations</Link>
-          </Button>
-          {forReview > 0 && (
-            <Button asChild variant="warning" outline>
+            <CardRow asChild className={ROW}>
               <Link to={ROUTES.transactions} search={REVIEW_SEARCH}>
-                À revoir
+                <RowDisc icon={<ShapesIcon />} />
+                <span className="flex-1">À revoir</span>{' '}
+                <span className="font-semibold tabular-nums">{forReview}</span>
+                <ChevronRightIcon
+                  aria-hidden
+                  className="text-muted-foreground size-[20px]"
+                />
               </Link>
-            </Button>
+            </CardRow>
           )}
-          {file && isPdf(file) && documentsOn && (
-            <KeepPdf file={file} detail={detail} />
-          )}
+          {keeps && <KeepPdf file={file} detail={detail} />}
+        </CardRows>
+      )}
+      <div className="flex justify-center">
+        {more ? (
+          <Button asChild variant="secondary" ghost className="text-primary">
+            {see}
+          </Button>
+        ) : (
           <Button
-            variant={anotherLabel ? 'primary' : 'secondary'}
-            ghost={!anotherLabel}
+            variant="secondary"
+            ghost
+            className="text-primary"
             onClick={onAnother}
           >
-            {anotherLabel ?? 'Importer un autre fichier'}
+            {anotherLabel}
           </Button>
-        </div>
-      </CardContent>
-    </Card>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const ROW = 'min-h-[64px] w-full text-left text-base font-medium'
+
+function RowDisc({ icon }: { icon: React.ReactNode }) {
+  return (
+    <IconDisc color="var(--primary)" tone="tint" size="lg">
+      {icon}
+    </IconDisc>
   )
 }
 
@@ -116,23 +143,25 @@ function KeepPdf({ file, detail }: { file: File; detail: ImportDetailDto }) {
 
   if (keep.isSuccess) {
     return (
-      <Button asChild variant="secondary" outline>
+      <CardRow asChild className={ROW}>
         <Link to={ROUTES.documents}>
-          <FolderLockIcon aria-hidden />
+          <RowDisc icon={<CheckIcon />} />
           Dans le coffre
         </Link>
-      </Button>
+      </CardRow>
     )
   }
   return (
-    <Button
-      variant="secondary"
-      outline
-      loading={keep.isPending}
-      onClick={() => keep.mutate()}
-    >
-      <FolderLockIcon aria-hidden />
-      Garder le PDF
-    </Button>
+    <CardRow asChild className={ROW}>
+      <button
+        type="button"
+        disabled={keep.isPending}
+        onClick={() => keep.mutate()}
+      >
+        <RowDisc icon={<FolderLockIcon />} />
+        <span className="flex-1">Garder le PDF</span>
+        {keep.isPending && <Spinner />}
+      </button>
+    </CardRow>
   )
 }

@@ -1,13 +1,31 @@
-import { Button, cn } from '@capi/ui'
+import {
+  Button,
+  CardRows,
+  cn,
+  IconDisc,
+  ItemRow,
+  PANEL_FIRST_ROW,
+  PanelCorners,
+  SheetHiddenBar,
+} from '@capi/ui'
 import { Link } from '@tanstack/react-router'
+import {
+  CoinsIcon,
+  HandshakeIcon,
+  LandmarkIcon,
+  PencilLineIcon,
+  ScaleIcon,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { IntegrityDto, IntegrityFindingDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
+import { MergeDuo, MergePair } from '#/components/operation-merge'
 import { formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
 import {
   findingSubject,
   findingText,
   INTEGRITY_WORDS,
+  integrityHeading,
   uncheckedText,
 } from '@capi/shared/month-review'
 import { ROUTES } from '#/lib/routes'
@@ -20,12 +38,22 @@ export interface IntegrityState {
   refetch: () => void
 }
 
+/** A planned operation and the bank's rows it may be. */
+export type Merge = NonNullable<IntegrityFindingDto['merge']>
+
 /**
- * « Cohérence des chiffres » (#427): what the stored data says against
- * itself, each finding with its account and day. Read only: a finding is
- * fixed where it belongs, never here, and it never blocks the close.
+ * « À vérifier » (#427): what the stored data says against itself, one white
+ * card per finding. An operation counted twice shows its two lines and
+ * « Fusionner »; another finding opens the account it is fixed in. It never
+ * blocks the close.
  */
-export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
+export function IntegrityStep({
+  integrity,
+  onMerge,
+}: {
+  integrity: IntegrityState
+  onMerge: (merge: Merge) => void
+}) {
   if (integrity.isPending) {
     return <p className="text-muted-foreground">{INTEGRITY_WORDS.pending}</p>
   }
@@ -46,67 +74,107 @@ export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
       {findings.length === 0 ? (
         <p className="text-muted-foreground">{INTEGRITY_WORDS.fine}</p>
       ) : (
-        <ul className="space-y-1" aria-label="Incohérences">
+        <CardRows aria-label="Points à vérifier">
           {findings.map((finding, index) => (
-            <FindingRow key={index} finding={finding} />
+            <li key={index} data-code={finding.code}>
+              {finding.merge && finding.merge.candidates.length > 0 ? (
+                <MergePair
+                  expected={finding.merge.expected}
+                  bank={finding.merge.candidates[0]}
+                  onMerge={() => onMerge(finding.merge!)}
+                />
+              ) : (
+                <FindingRow finding={finding} />
+              )}
+            </li>
           ))}
-        </ul>
+        </CardRows>
       )}
       {unchecked && (
         <p className="text-warning-foreground dark:text-warning">{unchecked}</p>
-      )}
-      {findings.length > 0 && (
-        <p className="text-muted-foreground text-xs">
-          {INTEGRITY_WORDS.readOnly}
-        </p>
       )}
     </>
   )
 }
 
-function FindingRow({ finding }: { finding: IntegrityFindingDto }) {
-  const amount =
-    finding.amountCents === null ? null : formatCents(finding.amountCents)
+/**
+ * The window's head (the owner's « Deux en une », 2027-01-01): the two lines
+ * that count twice as two discs, else the first point's, over how many
+ * points there are.
+ */
+export function IntegrityHead({
+  integrity,
+}: {
+  integrity: IntegrityDto | undefined
+}) {
+  const findings = integrity?.findings ?? []
+  const title = integrityHeading(findings.length)
+  const merge = findings.find((f) => f.merge?.candidates.length)?.merge
+  const look = CHECK_LOOKS[findings[0]?.check ?? 'totals']
   return (
-    <li
-      className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5"
-      data-code={finding.code}
-    >
-      <span className="min-w-[7rem] flex-1">
-        {finding.accountId !== null && finding.accountName !== null ? (
-          <Link
-            to={ROUTES.account}
-            params={{ accountId: finding.accountId }}
-            search={accountLinkSearch('month-review')}
-            className="font-medium break-words hover:underline"
-          >
-            {finding.accountName}
-          </Link>
-        ) : (
-          <span className="font-medium">{findingSubject(finding)}</span>
-        )}
-        {finding.date !== null && (
-          <>
-            {' '}
-            <span className="text-muted-foreground whitespace-nowrap">
-              · {formatShortDay(finding.date)}
-            </span>
-          </>
-        )}
-        <span className="text-muted-foreground block text-xs">
-          {findingText(finding)}
-        </span>
-      </span>
-      {amount !== null && (
-        <span
-          className={cn(
-            'ml-auto font-medium whitespace-nowrap tabular-nums',
-            finding.check === 'owed' && 'text-chart-delta-bad',
+    <>
+      <SheetHiddenBar title={title} />
+      <div className={cn(PANEL_FIRST_ROW, 'shrink-0 px-4 pb-2')}>
+        <div className="relative text-center">
+          <PanelCorners />
+          {merge ? (
+            <MergeDuo expected={merge.expected} />
+          ) : (
+            <IconDisc size="xl" color={look.color} className="mx-auto">
+              <look.icon />
+            </IconDisc>
           )}
-        >
-          {amount}
-        </span>
-      )}
-    </li>
+          <p
+            aria-hidden
+            className="mt-2 text-[22px] leading-tight font-semibold"
+          >
+            {title}
+          </p>
+        </div>
+      </div>
+    </>
+  )
+}
+
+const CHECK_LOOKS: Record<
+  IntegrityFindingDto['check'],
+  { icon: LucideIcon; color: string }
+> = {
+  balances: { icon: LandmarkIcon, color: 'var(--chart-7)' },
+  crypto: { icon: CoinsIcon, color: 'var(--chart-2)' },
+  owed: { icon: HandshakeIcon, color: 'var(--chart-7)' },
+  totals: { icon: ScaleIcon, color: 'var(--chart-1)' },
+}
+
+/** One finding: whose it is, what is wrong in a few words, the amount. */
+function FindingRow({ finding }: { finding: IntegrityFindingDto }) {
+  const look = CHECK_LOOKS[finding.check]
+  const Icon =
+    finding.code === 'manual_not_reconciled' ? PencilLineIcon : look.icon
+  const row = {
+    variant: 'card' as const,
+    leading: (
+      <IconDisc color={look.color} size="lg">
+        <Icon />
+      </IconDisc>
+    ),
+    title: findingSubject(finding),
+    wrapTitle: true,
+    subtitle: findingText(finding),
+    wrapSubtitle: true,
+    amount:
+      finding.amountCents === null
+        ? undefined
+        : formatCents(finding.amountCents),
+  }
+  if (finding.accountId === null) return <ItemRow {...row} />
+  return (
+    <ItemRow asChild {...row}>
+      <Link
+        to={ROUTES.account}
+        params={{ accountId: finding.accountId }}
+        search={accountLinkSearch('month-review')}
+      />
+    </ItemRow>
   )
 }

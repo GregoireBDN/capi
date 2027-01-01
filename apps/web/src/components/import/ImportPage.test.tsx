@@ -1114,15 +1114,15 @@ describe('ImportPage — preview', () => {
         throwOnError: false,
       }),
     )
-    expect(await screen.findByText('Import terminé')).toBeInTheDocument()
     expect(
-      screen.getByText(/3 opérations ajoutées à Compte test/),
-    ).toBeInTheDocument()
+      await screen.findByRole('heading', { name: '3 opérations ajoutées' }),
+    ).toBeVisible()
+    expect(screen.getByText('Compte test')).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'Voir les opérations' }),
     ).toHaveAttribute('href', '/transactions')
-    // The uncategorized salary row goes to « À revoir » in Opérations.
-    expect(screen.getByRole('link', { name: 'À revoir' })).toHaveAttribute(
+    // The two rows without a category go to « À revoir » in Opérations.
+    expect(screen.getByRole('link', { name: 'À revoir 2' })).toHaveAttribute(
       'href',
       '/transactions?review=true&month=all',
     )
