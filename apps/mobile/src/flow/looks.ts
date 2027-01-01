@@ -20,9 +20,3 @@ export const BLOCK_LOOKS: Record<
   everyday: { tone: FLOW_BLOCK_TONES.everyday, icon: ShoppingCart },
   left: { tone: FLOW_BLOCK_TONES.left, icon: Wallet },
 }
-
-/** Money taken back keeps its own colour all along its ribbon. */
-export const STRONG_SOURCES: ReadonlySet<string> = new Set([
-  'reserves',
-  'balance',
-])

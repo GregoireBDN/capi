@@ -1,29 +1,16 @@
-import {
-  AnswerFigure,
-  CategoryIcon,
-  formatWholeEuros,
-  IconDisc,
-  ItemRow,
-} from '@capi/ui'
-import { Link } from '@tanstack/react-router'
-import {
-  CircleHelpIcon,
-  HouseIcon,
-  PiggyBankIcon,
-  RepeatIcon,
-  ShoppingCartIcon,
-  WalletIcon,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { AnswerFigure, CategoryIcon, formatWholeEuros } from '@capi/ui'
+import { CircleHelpIcon } from 'lucide-react'
 import type {
   MoneyFlowBlockDto,
-  MoneyFlowBlockKey,
   MoneyFlowDto,
   MoneyFlowPartDto,
 } from '#/api/types.gen'
 import { OnFillDisc, VividCard } from '#/components/shared'
-import { FlowPreview } from './FlowPreview'
+import { FlowChart } from './FlowChart'
+import { FlowDiagram } from './FlowDiagram'
+import { FlowPictureKey, itemsOf } from './FlowPicture'
 import {
+  FLOW_TITLE,
   flowShare as share,
   partName,
   sortedParts,
@@ -31,26 +18,12 @@ import {
 } from '@capi/shared/money-flow'
 import { BLOCK_LOOKS, SOURCE_LOOKS } from './blocks'
 
-/*
- * « Où va l'argent » as cards (owner's « A · Une carte par bloc »,
- * 2026-12-18, replacing the ribbons of #998 / #1047): the money in as the
- * page's figure, one bar of where it went, then one card per block (its
- * share, its amount) opening the block's own page, drawn the same way with
- * its categories.
+/**
+ * The month (#1552, the owner's « Schéma en cartes »): money in, then the
+ * flow, upright with a card per block on a phone, whole on a computer.
  */
-
-export const BLOCK_ICONS: Record<MoneyFlowBlockKey, LucideIcon> = {
-  fixed: HouseIcon,
-  subscriptions: RepeatIcon,
-  saved: PiggyBankIcon,
-  everyday: ShoppingCartIcon,
-  left: WalletIcon,
-}
-
-/** The month: money in, then a card per block. */
 export function MonthFlowCards({ data }: { data: MoneyFlowDto }) {
   const [main, ...others] = data.sources
-  const total = data.blocks.reduce((sum, b) => sum + b.amountCents, 0)
   return (
     <div className="space-y-4">
       <AnswerFigure
@@ -63,48 +36,14 @@ export function MonthFlowCards({ data }: { data: MoneyFlowDto }) {
           </p>
         )}
       </AnswerFigure>
-      <FlowPreview data={data} />
-      <ul className="space-y-2">
-        {data.blocks.map((block) => (
-          <li key={block.key}>
-            <BlockCard block={block} total={total} month={data.month} />
-          </li>
-        ))}
-      </ul>
+      <div className="lg:hidden">
+        <FlowDiagram data={data} />
+      </div>
+      <div className="card-surface rounded-card hidden p-5 lg:block">
+        <FlowChart label={FLOW_TITLE} month={data.month} {...itemsOf(data)} />
+      </div>
+      <FlowPictureKey data={data} />
     </div>
-  )
-}
-
-function BlockCard({
-  block,
-  total,
-  month,
-}: {
-  block: MoneyFlowBlockDto
-  total: number
-  month: string
-}) {
-  const look = BLOCK_LOOKS[block.key]
-  const Icon = BLOCK_ICONS[block.key]
-  return (
-    <ItemRow
-      asChild
-      variant="card"
-      leading={
-        <IconDisc color={look.color} tone="tint" size="lg">
-          <Icon />
-        </IconDisc>
-      }
-      title={look.name}
-      subtitle={share(block.amountCents, total)}
-      amount={formatWholeEuros(block.amountCents)}
-    >
-      <Link
-        to="/money-flow/$block"
-        params={{ block: block.key }}
-        search={{ month }}
-      />
-    </ItemRow>
   )
 }
 

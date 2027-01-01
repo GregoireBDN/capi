@@ -1,4 +1,9 @@
-import { flowShare, BLOCK_NAMES, SOURCE_NAMES } from '@capi/shared/money-flow'
+import {
+  BLOCK_NAMES,
+  flowShare,
+  SOURCE_NAMES,
+  STRONG_SOURCES,
+} from '@capi/shared/money-flow'
 import { layoutFlow, ribbonPath } from '@capi/shared/money-flow-layout'
 import { formatWholeEuros } from '@capi/shared/money'
 import { FLOW_SOURCE_TONES } from '@capi/shared/tones'
@@ -10,7 +15,7 @@ import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { BLOCK_LOOKS, STRONG_SOURCES } from './looks'
+import { BLOCK_LOOKS } from './looks'
 import { openBlock } from './open'
 
 /** A source's or a block's bar, in points. */
@@ -20,6 +25,7 @@ const GAP = 6
 const TWO_LINES = 66
 /** The ribbons' share of the width: the cards keep the rest. */
 const RIBBONS = 0.2
+const RIBBONS_SMALL = 0.14
 const NARROW = 360
 
 /**
@@ -34,9 +40,9 @@ export function FlowDiagram({ data }: { data: MoneyFlowDto }) {
   const [width, setWidth] = useState(0)
   const layout = layoutFlow(data.sources, data.blocks)
   const total = data.blocks.reduce((sum, block) => sum + block.amountCents, 0)
-  const ribbons = Math.round(width * RIBBONS)
-  const cards = BAR + ribbons + BAR + GAP
   const small = width < NARROW - 40
+  const ribbons = Math.round(width * (small ? RIBBONS_SMALL : RIBBONS))
+  const cards = BAR + ribbons + BAR + GAP
   return (
     <View
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
