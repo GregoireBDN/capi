@@ -258,17 +258,44 @@ function Calendar({
  * CALENDAR DAY BUTTON
  * ========================================================================= */
 
+/** The figure's colour and weight, and the chosen day's disc. */
+function dayLook(
+  modifiers: CalendarDayButtonProps['modifiers'],
+  chosen: boolean | undefined,
+): string {
+  if (modifiers.disabled) return 'font-medium text-muted-foreground/55'
+  if (chosen) return 'bg-primary font-bold text-primary-foreground'
+  const hover = 'font-semibold group-hover/day:bg-primary/12'
+  if (modifiers.range_middle || modifiers.today)
+    return cn(hover, 'text-primary')
+  return cn(
+    hover,
+    modifiers.outside ? 'text-muted-foreground' : 'text-foreground',
+  )
+}
+
+/** Today's dot, under its figure. */
+function TodayDot({ pale }: { pale: boolean | undefined }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'absolute bottom-[10%] size-[5px] rounded-full',
+        pale ? 'bg-muted-foreground/55' : 'bg-primary',
+      )}
+    />
+  )
+}
+
 /**
- * A day (#488, the owner: « des pastilles toujours rondes » and the days one
- * can pick plainly told from the others). The whole cell is the button; the
- * day is a round pastille inside it, as wide as the cell allows up to
- * `--cell-size`, square by its width so it is never an oval:
- * - a day to pick: a soft filled pastille, the figure in the text colour;
- * - a day of the month before or after: a fainter pastille, a muted figure;
- * - today: a ring and the figure in the primary colour;
- * - the chosen day: filled with the primary colour;
- * - a day that can't be picked: no pastille, the figure faded and struck
- *   through, no hover.
+ * A day (#1655, the owner's « Chiffres seuls »): a plain figure, and a disc
+ * for the chosen day alone. The whole cell is the button; the disc is square
+ * by its width, at most `--cell-size`, so it is never an oval (#488):
+ * - a day to pick: the figure in the text colour, nothing behind it;
+ * - a day of the month before or after: a muted figure;
+ * - today: the figure in the primary colour over a dot;
+ * - the chosen day: a disc filled with the primary colour;
+ * - a day that can't be picked: a pale figure, no hover.
  * `--day-text` sets the figures' size (15px by default).
  */
 function CalendarDayButton({
@@ -309,33 +336,16 @@ function CalendarDayButton({
       <span
         className={cn(
           // Round, always: square by its width, at most `--cell-size`
-          'flex aspect-square w-full max-w-(--cell-size) items-center justify-center rounded-full',
+          'relative flex aspect-square w-full max-w-(--cell-size) items-center justify-center rounded-full',
           'text-[length:var(--day-text,15px)] leading-none tabular-nums',
           'transition-colors motion-reduce:transition-none',
           // Keyboard focus
           'group-focus-visible/day:ring-3 group-focus-visible/day:ring-ring/60',
-          modifiers.disabled
-            ? // A day that can't be picked: no pastille, faded, struck through
-              'font-normal text-muted-foreground/45 line-through decoration-muted-foreground/45'
-            : chosen
-              ? // The chosen day
-                'bg-primary font-bold text-primary-foreground shadow-sm'
-              : cn(
-                  'font-medium group-hover/day:bg-primary/15 group-hover/day:text-primary',
-                  modifiers.range_middle
-                    ? 'text-primary'
-                    : modifiers.outside
-                      ? // The month before or after: still to pick, fainter
-                        'bg-muted/45 text-muted-foreground'
-                      : // A day to pick
-                        'bg-muted text-foreground',
-                  // Today: a ring in the primary colour
-                  modifiers.today &&
-                    'font-bold text-primary ring-2 ring-primary ring-inset',
-                ),
+          dayLook(modifiers, chosen),
         )}
       >
         {children}
+        {modifiers.today && !chosen && <TodayDot pale={modifiers.disabled} />}
       </span>
     </button>
   )

@@ -67,9 +67,9 @@ function rowWords(reply: SpokenReply): (string | null)[] {
 }
 
 /** What the voice says of an answer. */
-export function spokenAnswer(reply: SpokenReply, thisMonth?: string): string {
+export function spokenAnswer(reply: SpokenReply, today?: string): string {
   const { title, prepared, shape, choices, note, read } = reply
-  const entry = prepared ? entryWords(prepared, thisMonth) : null
+  const entry = prepared ? entryWords(prepared, today) : null
   return [
     title,
     ...(entry

@@ -1,7 +1,6 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
 import { Ban, CalendarDays, Check, FileCheck } from 'lucide-react-native'
 import { useState } from 'react'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 import { formatDayMonth } from '@capi/shared/recurring'
 import {
   afterNextCharge,
@@ -14,7 +13,7 @@ import type { EndWhen } from '@capi/shared/recurring-page'
 import type { Receipt } from '#/add/receipt'
 import { ReceiptRow } from '#/add/ReceiptRow'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { fromLocalDate, toLocalDate } from '#/lib/days'
+import { DayCard } from '#/ui/DayGrid'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { DetailPage } from '#/operations/DetailPage'
@@ -111,22 +110,7 @@ export function EndPage({
             options={options}
           />
         </Card>
-        {other && Platform.OS !== 'web' && (
-          <Card style={{ padding: 8 }}>
-            <DateTimePicker
-              mode="date"
-              display={Platform.OS === 'ios' ? 'inline' : 'default'}
-              locale="fr-FR"
-              accentColor={theme.primary}
-              themeVariant={theme.dark ? 'dark' : 'light'}
-              value={toLocalDate(endedOn)}
-              onChange={(event, date) => {
-                if (event.type === 'set' && date)
-                  setEndedOn(fromLocalDate(date))
-              }}
-            />
-          </Card>
-        )}
+        {other && <DayCard value={endedOn} today={today} onPick={setEndedOn} />}
       </DetailPage>
     )
   }

@@ -24,6 +24,7 @@ export {
   afterOwedChanged,
   contactsQuery,
   createContact,
+  linkRepayment,
   owedErrorMessage,
   owedSummaryQuery,
   repaymentSuggestionsQuery,

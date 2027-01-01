@@ -1,7 +1,6 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
 import { CalendarOff, Check, Search } from 'lucide-react-native'
 import { useState } from 'react'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 import {
   CATEGORY_ICON_LABELS,
   searchIconNames,
@@ -10,7 +9,7 @@ import { addMonthsTo } from '@capi/shared/envelopes'
 import { formatCalendarDate } from '@capi/shared/money'
 import { CATEGORY_PALETTE } from '@capi/shared/palette'
 import type { CategoryDto } from '#/api/types.gen'
-import { fromLocalDate, toLocalDate } from '#/lib/days'
+import { DayCard } from '#/ui/DayGrid'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon, isCategoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
@@ -171,8 +170,8 @@ export function IconPage({
 const AHEAD = [3, 6, 12] as const
 
 /**
- * « Pour le »: the day the money must be there, on the iPhone's own
- * calendar, or none.
+ * « Pour le »: the day the money must be there, on
+ * the calendar, or none.
  */
 export function DuePage({
   value,
@@ -205,22 +204,13 @@ export function DuePage({
           </View>
         ))}
       </View>
-      {Platform.OS !== 'web' && (
-        <Card style={{ padding: 8 }}>
-          <DateTimePicker
-            mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            locale="fr-FR"
-            accentColor={theme.primary}
-            themeVariant={theme.dark ? 'dark' : 'light'}
-            minimumDate={toLocalDate(today)}
-            value={toLocalDate(value ?? today)}
-            onChange={(event, date) => {
-              if (event.type === 'set' && date) onChange(fromLocalDate(date))
-            }}
-          />
-        </Card>
-      )}
+      <DayCard
+        key={value}
+        value={value ?? ''}
+        today={today}
+        min={today}
+        onPick={onChange}
+      />
       <Button
         kind="quiet"
         icon={CalendarOff}

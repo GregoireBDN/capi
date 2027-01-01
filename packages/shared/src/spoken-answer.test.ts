@@ -27,6 +27,20 @@ const shop = (name: string, amountCents: number) => ({
 
 afterEach(() => applyDiscreet(false))
 
+/** A prepared entry with nothing said yet. */
+const nothing = {
+  accountName: null,
+  amountCents: null,
+  monthlyCents: null,
+  beforeCents: null,
+  dueDate: null,
+  from: null,
+  date: null,
+  isMoneyIn: false,
+  shares: [],
+  transactionId: null,
+}
+
 describe('spokenAnswer', () => {
   it('says the figure and what it is', () => {
     expect(spokenAnswer(reply())).toBe(
@@ -87,19 +101,40 @@ describe('spokenAnswer', () => {
           amountCents: null,
           caption: null,
           prepared: {
+            ...nothing,
             kind: 'budget',
-            accountName: null,
             amountCents: 35_000,
-            monthlyCents: null,
             beforeCents: 30_000,
-            dueDate: null,
             from: '2026-12',
           },
         }),
-        '2026-12',
+        '2026-12-16',
       ),
     ).toBe(
       'Courses. Budget. trois cent cinquante euros, par mois, au lieu de trois cents euros.',
+    )
+  })
+
+  it('says an operation shared with someone', () => {
+    expect(
+      spokenAnswer(
+        reply({
+          shape: 'prepared',
+          amountCents: null,
+          caption: null,
+          prepared: {
+            ...nothing,
+            kind: 'operation',
+            accountName: 'Compte Démo',
+            amountCents: 3_100,
+            date: '2026-12-01',
+            shares: [{ personId: 'lea', name: 'Léa', amountCents: 1_550 }],
+          },
+        }),
+        '2026-12-16',
+      ),
+    ).toBe(
+      'Courses. Dépense. trente et un euros, le premier décembre, sur Compte Démo, dont quinze euros cinquante pour Léa.',
     )
   })
 

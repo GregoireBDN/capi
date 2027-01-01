@@ -23,6 +23,7 @@ import { EnvelopesService } from '#/envelopes/envelopes.service'
 import { ForecastService } from '#/forecast/forecast.service'
 import { FuelService } from '#/fuel/fuel.service'
 import { InvestmentsService } from '#/investments/investments.service'
+import { CategorySharesService } from '#/owed/category-shares.service'
 import { ContactsService } from '#/owed/contacts.service'
 import { LinkedService } from '#/owed/linked/linked.service'
 import { OwedService } from '#/owed/owed.service'
@@ -31,6 +32,7 @@ import { DividendsService } from '#/positions/dividends.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { SavingsService } from '#/savings/savings.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
+import { ManualTransactionsService } from '#/transactions/manual-transactions.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { YearReviewService } from '#/year-review/year-review.service'
 import { AnswerBook } from '../answers/answer-book'
@@ -49,6 +51,10 @@ import { WorthAnswers } from '../answers/worth.answers'
 import { AssistantService } from '../assistant.service'
 import { BudgetDrafts } from '../drafts/budget.drafts'
 import { EnvelopeDrafts } from '../drafts/envelope.drafts'
+import { OperationDrafts } from '../drafts/operation.drafts'
+import { RepaymentDrafts } from '../drafts/repayment.drafts'
+import { ShareDrafts } from '../drafts/share.drafts'
+import { WithPerson } from '../drafts/with-person'
 import { OwnWordsService } from '../own-words.service'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -99,6 +105,17 @@ function assistantOn(tx: Tx) {
     accounts,
   )
   const envelopeDrafts = new EnvelopeDrafts(envelopes)
+  const linked = new LinkedService(database)
+  const contacts = new ContactsService(database, linked)
+  const categoryShares = new CategorySharesService(database, linked)
+  const withPerson = new WithPerson(database, contacts, categoryShares)
+  const manual = new ManualTransactionsService(database, transactions)
+  const operationDrafts = new OperationDrafts(
+    database,
+    transactions,
+    manual,
+    withPerson,
+  )
   const assistant = new AssistantService(
     database,
     new AnswerBook(
@@ -121,12 +138,17 @@ function assistantOn(tx: Tx) {
       new OverviewAnswers(database, spending, plan, worth),
       new BudgetDrafts(budgets, envelopeDrafts),
       envelopeDrafts,
+      operationDrafts,
+      new ShareDrafts(transactions, operationDrafts, withPerson),
+      new RepaymentDrafts(database, contacts, linked, transactions),
     ),
   )
   return {
     assistant,
     accounts,
     budgets,
+    categoryShares,
+    contacts,
     crypto,
     dashboard,
     dividends,

@@ -17,5 +17,12 @@ export const prepared = (
   beforeCents: null,
   dueDate: null,
   from: null,
+  date: null,
+  label: null,
+  isMoneyIn: false,
+  shares: [],
+  isUsualShare: false,
+  transactionId: null,
+  items: [],
   ...said,
 })
