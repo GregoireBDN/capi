@@ -40,6 +40,12 @@ export function monthWords(month: string, today: string): string {
   return yearOf(month) === yearOf(today) ? words : `${words} ${yearOf(month)}`
 }
 
+/** « d’octobre », « de novembre 2025 ». */
+export function ofMonthWords(month: string, today: string): string {
+  const words = monthWords(month, today)
+  return /^[aeiouy]/.test(words) ? `d’${words}` : `de ${words}`
+}
+
 /** « Et en octobre ? », after an answer about November. */
 export const monthBefore = ({ from }: QuestionPeriod, today: string) =>
   `Et en ${monthWords(shiftMonth(monthOf(from), -1), today)} ?`

@@ -18,6 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
+import { ENTRY_KEY_PATTERN } from '#/common/entry-key'
 import { CONTACT_NAME_MAX } from '../contacts.schema'
 
 import {
@@ -286,6 +287,19 @@ export class CreateDebtDto extends ContactRefDto {
   @IsString()
   @MaxLength(OWED_NOTE_MAX)
   note?: string | null
+
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 100,
+    description:
+      'Chosen by the app: the same key sent twice notes the debt once.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(ENTRY_KEY_PATTERN, {
+    message: '$property must be 8 to 100 letters, digits or _ . : -',
+  })
+  key?: string
 }
 
 export class LinkItemDto {

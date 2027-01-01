@@ -9,6 +9,11 @@ import { entryWords, openWords } from '@capi/shared/prepared-entry'
 import { NotSharedError, saveEntry } from '@capi/shared/save-entry'
 import type { AssistantPreparedDto } from '#/api/types.gen'
 import {
+  afterSnapshotsChanged,
+  saveSnapshot,
+  snapshotErrorMessage,
+} from '#/components/account-core'
+import {
   afterBudgetsChanged,
   budgetErrorMessage,
   saveBudget,
@@ -26,12 +31,26 @@ import {
   createManualExpense,
 } from '#/components/expenses'
 import {
+  addExtraTrip,
+  addTrip,
+  afterFuelChanged,
   afterOwedChanged,
+  createDebt,
   linkRepayment,
   owedErrorMessage,
   replaceShares,
 } from '#/components/owed'
-import { manualExpenseErrorMessage } from '#/components/transactions'
+import {
+  afterRecurringChanged,
+  recurringErrorMessage,
+  updateRecurringItem,
+} from '#/components/subscriptions'
+import {
+  afterTransactionEdited,
+  manualExpenseErrorMessage,
+  saveTransactionEdit,
+  transactionEditErrorMessage,
+} from '#/components/transactions'
 
 interface Saving {
   /** Every screen it changes. */
@@ -59,6 +78,27 @@ const SAVING: Record<AssistantPreparedDto['kind'], Saving> = {
   },
   share: OWED,
   repayment: OWED,
+  cancellation: {
+    after: (queryClient) =>
+      Promise.all([
+        afterRecurringChanged(queryClient),
+        // The months to come expect it no more.
+        afterTransactionEdited(queryClient),
+      ]),
+    refusal: recurringErrorMessage,
+  },
+  filing: {
+    after: (queryClient) =>
+      Promise.all([
+        afterTransactionEdited(queryClient),
+        // A category shared with someone shares it.
+        afterOwedChanged(queryClient),
+      ]),
+    refusal: transactionEditErrorMessage,
+  },
+  trip: { after: afterFuelChanged, refusal: owedErrorMessage },
+  value: { after: afterSnapshotsChanged, refusal: snapshotErrorMessage },
+  debt: OWED,
 }
 
 /** Saves what a card shows, once however many times it is tapped. */
@@ -68,7 +108,7 @@ function useSaveEntry(
 ) {
   const queryClient = useQueryClient()
   const { after, refusal } = SAVING[entry.kind]
-  // Sent again after a cut, the same card adds its operation once.
+  // Sent again after a cut, the same card adds its operation or debt once.
   const [key] = useState(() => crypto.randomUUID())
   const sending = useRef(false)
   const [saving, setSaving] = useState(false)
@@ -88,6 +128,12 @@ function useSaveEntry(
         operation: (body) => createManualExpense({ ...body, key }),
         share: replaceShares,
         repayment: linkRepayment,
+        cancellation: updateRecurringItem,
+        filing: (id, changes) => saveTransactionEdit(id, { changes }),
+        trip: addTrip,
+        usualTrip: addExtraTrip,
+        value: saveSnapshot,
+        debt: (body) => createDebt({ ...body, key }),
       })
       void after(queryClient)
       onSaved(page)
@@ -103,7 +149,7 @@ function useSaveEntry(
 }
 
 /**
- * What was asked for, as it will be saved (#1675, #1929): nothing
+ * What was asked for, as it will be saved (#1675, #1929, #1936): nothing
  * is written before its key is tapped. What is said next corrects it, in a
  * card of its own; the key goes with the newest.
  */

@@ -1,6 +1,6 @@
-import { eq, sql } from 'drizzle-orm'
 import type { DatabaseService } from '#/database/database.service'
-import { transactionsTable } from '#/database/schema'
+
+export { sentEntry } from '#/database/sent-entry'
 
 type Db = DatabaseService['db']
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -16,25 +16,6 @@ interface PlacedEntry {
 export interface SentLater {
   /** Whether the row waits in « Paiements notés ». */
   toConfirm: (tx: Tx, entry: PlacedEntry) => Promise<boolean>
-}
-
-/**
- * The row already written with this key, if any. Two sends of one key at
- * the same time: the second waits here for the first, until the request's
- * transaction ends.
- */
-export async function sentEntry(db: Db | Tx, key: string) {
-  await db.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(app_user_id()::text || ${key}, 0))`,
-  )
-  const [sent] = await db
-    .select({
-      id: transactionsTable.id,
-      toConfirm: transactionsTable.toConfirm,
-    })
-    .from(transactionsTable)
-    .where(eq(transactionsTable.captureKey, key))
-  return sent
 }
 
 /** The columns an entry sent later carries, none for one added online. */

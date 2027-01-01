@@ -2,7 +2,7 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). A budget, an envelope and the money put in one are prepared (#1675), and an operation, a sharing, a repayment (#1929). An answer is read aloud (#1677). Left: the other entries (#1936), files (#1676), the app's own microphone (#1678).
+Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). A budget, an envelope and the money put in one are prepared (#1675), and an operation, a sharing, a repayment (#1929), a subscription that stops, an operation filed, a trip, an investment's value and what someone paid (#1936). An answer is read aloud (#1677). Left: files (#1676), the app's own microphone (#1678).
 
 ## In short
 
@@ -45,31 +45,32 @@ A name said as well as another is left out, never guessed. Labels and names are 
 
 `assistant.service.ts` reads the question, checks the module, then asks the `AnswerBook` (`answers/`), one function per request. Each calls the service of the page and says where the figure is (`link`):
 
-| Request                                  | Figure of                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| Spending, income, operations             | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)               |
-| What was paid back                       | The refunds of Opérations, never a category (#1834)                                |
-| Budget                                   | Budget, the whole month or one category                                            |
-| End of the month                         | The forecast (`ForecastService`): it has no page, the answer is it                 |
-| Subscriptions, one of them               | Abonnements (the user's own part of a shared one)                                  |
-| Accounts, one of them, worth             | The dashboard                                                                      |
-| Envelopes, one of them                   | Réserves, by any name (« mes enveloppes », « ma cagnotte », « mes tirelires »)     |
-| Savings of a month                       | Bilan (`answers/review.answers.ts`)                                                |
-| A month, a year                          | Its bilan: saved or overspent, spent out of received                               |
-| Investments, one account                 | Patrimoine (`answers/holdings.answers.ts`): value, gain or invested                |
-| Crypto, one coin                         | Patrimoine; a coin's price is the last known one                                   |
-| Payslips                                 | Salaire: the payslip's own figures, never the bank's                               |
-| Cars, one of them                        | Voitures: fuel, last reading, cost a km (`answers/cars.answers.ts`)                |
-| « Comment vont mes finances ? »          | Accounts, spent, budget, end of the month, owed, to do (`overview.answers.ts`)     |
-| Km and shared fuel                       | The fuel month of a person's page (`FuelService.months`)                           |
-| Dividends                                | The compte-titres' page: information only, never an income                         |
-| Documents                                | Documents, by their name, while the vault is open                                  |
-| Statements                               | Relevés: how far each account goes                                                 |
-| Who owes what, one person                | Remboursements                                                                     |
-| What is left to do                       | À faire                                                                            |
-| A budget, an envelope                    | No figure: [prepared](#what-it-prepares-1675), the user saves it                   |
-| An operation, a sharing, money paid back | No figure: [prepared](#an-operation-a-sharing-a-repayment-1929), the user saves it |
-| Everything else                          | No figure: the page where it is done (`page.answers.ts`), until #1936              |
+| Request                                                        | Figure of                                                                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Spending, income, operations                                   | Opérations (`TransactionsService.summary`, `list`, `categoryTotals`)               |
+| What was paid back                                             | The refunds of Opérations, never a category (#1834)                                |
+| Budget                                                         | Budget, the whole month or one category                                            |
+| End of the month                                               | The forecast (`ForecastService`): it has no page, the answer is it                 |
+| Subscriptions, one of them                                     | Abonnements (the user's own part of a shared one)                                  |
+| Accounts, one of them, worth                                   | The dashboard                                                                      |
+| Envelopes, one of them                                         | Réserves, by any name (« mes enveloppes », « ma cagnotte », « mes tirelires »)     |
+| Savings of a month                                             | Bilan (`answers/review.answers.ts`)                                                |
+| A month, a year                                                | Its bilan: saved or overspent, spent out of received                               |
+| Investments, one account                                       | Patrimoine (`answers/holdings.answers.ts`): value, gain or invested                |
+| Crypto, one coin                                               | Patrimoine; a coin's price is the last known one                                   |
+| Payslips                                                       | Salaire: the payslip's own figures, never the bank's                               |
+| Cars, one of them                                              | Voitures: fuel, last reading, cost a km (`answers/cars.answers.ts`)                |
+| « Comment vont mes finances ? »                                | Accounts, spent, budget, end of the month, owed, to do (`overview.answers.ts`)     |
+| Km and shared fuel                                             | The fuel month of a person's page (`FuelService.months`)                           |
+| Dividends                                                      | The compte-titres' page: information only, never an income                         |
+| Documents                                                      | Documents, by their name, while the vault is open                                  |
+| Statements                                                     | Relevés: how far each account goes                                                 |
+| Who owes what, one person                                      | Remboursements                                                                     |
+| What is left to do                                             | À faire                                                                            |
+| A budget, an envelope                                          | No figure: [prepared](#what-it-prepares-1675), the user saves it                   |
+| An operation, a sharing, money paid back                       | No figure: [prepared](#an-operation-a-sharing-a-repayment-1929), the user saves it |
+| A subscription that stops, a category, a trip, a value, a debt | No figure: [prepared](#what-the-other-pages-write-1936), the user saves it         |
+| Everything else                                                | No figure: the page where it is done (`page.answers.ts`)                           |
 
 « Fais-moi une prévision » (#1551) has no page to open, so the answer says how the month ends (`answers/forecast-lines.ts`): what is on the account, « Factures » and « Rentrées » by name, then « Courses, sorties… », said to be an estimate. A guess to the cent would look known: the figure and the estimate are rounded (`roughly`, 50 €), and nothing shows its cents (`wholeEuros`). A line at 0 € is left out, and none is a key.
 
@@ -129,8 +130,19 @@ Saved by `POST /transactions/manual`, `PUT` of an expense's shares, and the link
 - **An operation** (`operation.drafts.ts`): « note 31 € de courses hier ». The amount, the category, the day, today when none is said; a day to come is refused. A shop is filed where its last one was. Without an account it goes on the one « + » starts with, and the card names it. The card's key has one `key`: sent again after a cut, it adds one operation.
 - **A sharing** (`share.drafts.ts`): the newest expense nobody shares yet that fits what was said, with two others as pills. Their part is what was said (« un tiers », « 30 % », « 10 € pour lui »), else the person's usual part, else half; thirds are exact to the cent. An expense that is not in Capi, with its amount, is added and shared by one key; if only the sharing fails, the card says so. « Avec Léa » alone shares nothing: it is offered as a pill. A category's own sharing (#1879) is shown, and nothing more is sent.
 - **A repayment** (`repayment.drafts.ts`): who, how much or « Tout », then how. The transfer is looked for among the statements by the person's name and the amount; one that no statement has yet is not noted, the answer leads to Relevés. Without a transfer it is dated of its day. The items that add up to it are paid, else the oldest first, never more than what is owed, and the two ways never offset each other (#1230).
-- **Never prepared**: money let go, a sharing set for good, several people at once. The answer leads to the page.
+- **Never prepared**: money let go, a sharing set for good. The answer leads to the page.
 - A person is never taken for a shop (`thing-said.ts`): their name is in the labels of their transfers too.
+
+### What the other pages write (#1936)
+
+Saved by the routes of those pages too: no write route of the assistant's own, and nothing is deleted from it.
+
+- **Several people** (`people-said.ts`): « partage le resto avec Léa et Hugo » makes equal parts, the user's own included; « 10 € chacun » is each one's, « ils me doivent la moitié » is all of them together. Said next: « et Hugo aussi », « sans Léa ». Someone in no contact is kept by name (« nouveau contact »); two contacts of the same name are asked, never guessed.
+- **A subscription that stops** (`cancellation.drafts.ts`): « j'ai résilié Netflix ». It ends after its next payment, as « Résilier » of its page does; « aujourd'hui » or a day to come changes it. Capi only stops counting on it, the key says so (« Résilier dans Capi »): nobody tells the provider.
+- **An operation filed** (`filing.drafts.ts`): « mets Amazon d'hier en loisirs ». The newest one that fits and is not there yet, two others as pills; saved by `POST /transactions/:id/edit`. A split one, a rule (« toujours ») and the whole list stay on their pages.
+- **A trip** (`trip.drafts.ts`): « note 120 km pour Léa ». Whose car says who owes it; its cost is the page's (`tripCents`). « Au km » it is one more of a usual trip, in its month, and « Boulot, moi » tells two of the same name apart. A month already shared out is refused, and with a share by per cent trips do not count. Like the page's own, this route has no key: a save cut on its way and sent again can note the trip twice.
+- **An investment's value** (`value.drafts.ts`): « mon PEA vaut 12 000 € », today or a past day, with the value it replaces. What that day already held (money paid in, note) is sent back with it. An account whose balance comes from its statements, and crypto, are not typed here.
+- **What someone paid** (`debt.drafts.ts`): « Hugo a payé 40 € de courses pour moi », « je dois 20 € à Hugo ». The user's part is all of it, unless « pour nous », « pour nous deux », « la moitié » or a second amount says less. `POST /receivables/debts` takes a `key` since then: sent twice, the debt is noted once.
 
 ## The user's own words (#1712)
 

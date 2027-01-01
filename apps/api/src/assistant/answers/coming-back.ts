@@ -46,6 +46,12 @@ export interface Expected {
   readonly on: string
 }
 
+/** « Apple 2,99 € »: nobody says its price. */
+const withoutPrice = (item: RecurringItemDto) => ({
+  ...item,
+  also: [item.name.replace(/ \d+(?:,\d+)?\s*€$/u, '')],
+})
+
 /** « Netflix » by its name, « mon forfait mobile » by its category. */
 export function namedAmong(
   { question, details }: Asked,
@@ -53,8 +59,8 @@ export function namedAmong(
 ): { one?: RecurringItemDto; several?: RecurringItemDto[] } {
   const named =
     items.find(({ name }) => name === details.sought) ??
-    readName(question, items)
-  if (named) return { one: named }
+    readName(question, items.map(withoutPrice))
+  if (named) return { one: items.find(({ id }) => id === named.id) }
   const filed = items.filter(
     ({ categoryId }) =>
       categoryId !== null && categoryId === details.categoryId,

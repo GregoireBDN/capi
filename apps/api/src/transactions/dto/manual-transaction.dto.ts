@@ -19,13 +19,12 @@ import {
   type TransactionKind,
 } from '#/database/schema/domain-enums'
 import { DAY_PATTERN } from '#/common/calendar'
+import { ENTRY_KEY_PATTERN } from '#/common/entry-key'
 
 /** Highest amount entered by hand: 1 000 000 €. */
 const MANUAL_AMOUNT_MAX_CENTS = 100_000_000
 const MANUAL_LABEL_MAX = 255
 const MANUAL_NOTE_MAX = 2000
-/** Same characters as the database rule `transactions_capture_key_form`. */
-export const ENTRY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,100}$/
 
 /** Direction of the money: `out` of the account (negative) or `in`. */
 const MONEY_DIRECTIONS = ['out', 'in'] as const

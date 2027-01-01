@@ -76,6 +76,11 @@
       "import": "./src/fuel.ts",
       "require": "./dist/fuel.js"
     },
+    "./recurring-page": {
+      "types": "./src/recurring-page.ts",
+      "import": "./src/recurring-page.ts",
+      "require": "./dist/recurring-page.js"
+    },
     "./payslip-cascade": {
       "types": "./src/payslip-cascade.ts",
       "import": "./src/payslip-cascade.ts",

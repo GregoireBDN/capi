@@ -91,7 +91,7 @@ const TALK: readonly Rule[] = [
   {
     intent: 'out_of_scope',
     when: told(
-      /\bquel temps\b|\bmeteo\b|\ble temps (?:sera|va etre)\b|^(?:achete|vends?|commande|appelle|envoie|envoyer|vire|paie|bloque|supprime(?!.*\b(?:enveloppe|budget)\b)|passe un ordre|reserve un|fais un virement|raconte|mets de la|joue)\b/,
+      /\bquel temps\b|\bmeteo\b|\ble temps (?:sera|va etre)\b|^(?:achete|vends?|commande|appelle|envoie|envoyer|vire|paie|bloque|supprime(?!.*\b(?:enveloppe|budget|abonnement|forfait)\b)|passe un ordre|reserve un|fais un virement|raconte|mets de la|joue)\b/,
     ),
   },
 ]
@@ -230,9 +230,12 @@ const CHANGES: readonly Rule[] = [
     intent: 'share',
     when: either(
       told(
-        /\b(?:partag(?:e|er|ez|eons)|divis\w+|moitie|part en deux|coup\w+ en deux|50 50|avance|paye (?:pour|ma part)|pour (?:tout le monde|\w+ et moi))\b/,
+        /\b(?:partag(?:e|er|ez|eons)|divis\w+|moitie|part en deux|coup\w+ en deux|50 50|avance|(?:me|nous) doi(?:ven)?t (?:(?:les?|un|deux|trois) )+(?:tiers|quarts?)|paye (?:pour|ma part)|m (?:a|ont) (?:invite|paye (?:le|la|les|l|un|une|mon|ma|mes))|pour (?:tout le monde|\w+ et moi))\b/,
       ),
-      both(hasAmount, told(/\b(?:me doit|je (?:lui )?dois)\b/)),
+      both(
+        hasAmount,
+        told(/\b(?:(?:me|nous) doi(?:ven)?t|je (?:lui |leur )?dois)\b/),
+      ),
       both(says(/(?<!\bqu )\bon partage\b/), never(says(/\bcombien\b/))),
       // « Ajoute Léa à cette dépense ».
       both(
@@ -298,8 +301,20 @@ const CHANGES: readonly Rule[] = [
         ),
         both(
           hasAmount,
-          told(/\b(?:vaut|est (?:a|passe|monte|descendu)|maintenant|verse)\b/),
+          told(
+            /\b(?:vaut|valait|est (?:a|passe|monte|descendu)|maintenant|verse)\b|^(?:mets|passe) (?:mon|ma|le|la|l) .*\ba\b/,
+          ),
         ),
+      ),
+    ),
+  },
+  {
+    // « C’est quoi la catégorie de Lidl ? »: seen on the operations.
+    intent: 'search',
+    when: both(
+      hasShop,
+      says(
+        /\b(?:c est quoi|quelle est) la categorie\b|\b(?:dans )?quelle categorie (?:est|a)\b/,
       ),
     ),
   },
@@ -312,7 +327,7 @@ const CHANGES: readonly Rule[] = [
       both(
         hasCategory,
         told(
-          /\b(?:mets|met|passe|change|doit aller)\b.*\b(?:dans|en|la categorie)\b/,
+          /\b(?:mets|met|passe|change|deplace|doit aller)\b.*\b(?:dans|en|vers|la categorie)\b/,
         ),
       ),
     ),
@@ -328,7 +343,13 @@ const CHANGES: readonly Rule[] = [
   },
   {
     intent: 'fuel_trip',
-    when: told(/\b(?:not|sais|enregistr|ajout)\w*\b.*\bkilometrages?\b/),
+    when: either(
+      told(/\b(?:not|sais|enregistr|ajout)\w*\b.*\bkilometrages?\b/),
+      // « J’ai pris la voiture de Léa ».
+      told(
+        /\b(?:pris|emprunte|utilise) (?:la|ma|sa|leur) (?:voiture|auto|bagnole|caisse)\b/,
+      ),
+    ),
   },
 ]
 

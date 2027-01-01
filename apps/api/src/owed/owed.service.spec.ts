@@ -383,6 +383,22 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
     )
   })
 
+  it('notes a debt once, however many times the app sends it (#1936)', async () => {
+    await withFixture(async ({ owed, spent, restaurants }) => {
+      const debt = {
+        contactName: 'Sam',
+        billCents: 9_000,
+        partCents: 3_000,
+        categoryId: restaurants,
+        bookingDate: '2026-10-12',
+        key: 'card-0001',
+      }
+      const id = await owed.createDebt(debt, NOW)
+      expect(await owed.createDebt(debt, NOW)).toBe(id)
+      expect(await spent(restaurants)).toBe(3_000)
+    })
+  })
+
   it('lets go part of what the owner owes: only that part leaves his spending (#437)', async () => {
     await withFixture(async ({ transactions, owed, spent, restaurants }) => {
       const debt = await transactions.findOne(

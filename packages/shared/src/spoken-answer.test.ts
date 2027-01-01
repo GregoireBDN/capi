@@ -39,6 +39,13 @@ const nothing = {
   isMoneyIn: false,
   shares: [],
   transactionId: null,
+  cadence: null,
+  categoryName: null,
+  beforeName: null,
+  carName: null,
+  km: null,
+  habitId: null,
+  billCents: null,
 }
 
 describe('spokenAnswer', () => {
@@ -135,6 +142,48 @@ describe('spokenAnswer', () => {
       ),
     ).toBe(
       'Courses. Dépense. trente et un euros, le premier décembre, sur Compte Démo, dont quinze euros cinquante pour Léa.',
+    )
+  })
+
+  it('says a trip, a subscription that ends, what someone paid', () => {
+    const said = (prepared: object, title = 'Courses') =>
+      spokenAnswer(
+        reply({
+          shape: 'prepared',
+          title,
+          amountCents: null,
+          caption: null,
+          prepared: { ...nothing, kind: 'trip', ...prepared },
+        }),
+        '2026-12-16',
+      )
+    const trip = {
+      amountCents: 960,
+      km: 120,
+      carName: 'Scénic',
+      date: '2026-12-15',
+    }
+    expect(said(trip, 'Trajet de Léa')).toBe(
+      'Trajet de Léa. Trajet. 120 kilomètres, hier, Scénic, soit neuf euros soixante.',
+    )
+    const ends = {
+      kind: 'cancellation',
+      amountCents: 1_300,
+      cadence: 'monthly',
+      date: '2027-01-05',
+    }
+    expect(said(ends, 'Streamflix')).toBe(
+      'Streamflix. Abonnement. treize euros, par mois, dernier paiement le 5 janvier.',
+    )
+    const paid = {
+      kind: 'debt',
+      amountCents: 2_000,
+      billCents: 4_000,
+      date: '2026-12-16',
+      shares: [{ personId: 'hugo', name: 'Hugo', amountCents: 2_000 }],
+    }
+    expect(said(paid)).toBe(
+      'Courses. Hugo a payé pour vous. vingt euros, aujourd’hui, sur quarante euros.',
     )
   })
 
