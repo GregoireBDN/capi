@@ -27,6 +27,20 @@ interface Touch {
   off: [number, number]
 }
 
+/**
+ * Lets the page draw what the clock has just set off: in one go, the clock
+ * outruns a slow page, and the gestures not drawn yet are never seen.
+ */
+const drawn = (page: Page) =>
+  page.evaluate(async () => {
+    for (let turn = 0; turn < 5; turn++)
+      await new Promise<void>((done) => {
+        const { port1, port2 } = new MessageChannel()
+        port1.onmessage = () => done()
+        port2.postMessage(0)
+      })
+  })
+
 /** Plays the demo from its first gesture to its end, without a hand. */
 async function touches(page: Page): Promise<Touch[]> {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -60,8 +74,12 @@ async function touches(page: Page): Promise<Touch[]> {
     })
   })
   await page.getByRole('button', { name: 'Revoir' }).click()
-  await page.clock.runFor(120_000)
-  await expect(page.getByRole('heading', { name: 'À toi' })).toBeVisible()
+  const end = page.getByRole('heading', { name: 'À toi' })
+  for (let ms = 0; ms < 120_000 && !(await end.isVisible()); ms += 100) {
+    await drawn(page)
+    await page.clock.runFor(100)
+  }
+  await expect(end).toBeVisible()
   return page.evaluate(() => (window as unknown as { seen: Touch[] }).seen)
 }
 
