@@ -95,13 +95,14 @@ export function Stage({
   )
 }
 
-/** « C'est retenu », said from the top. */
+/** « C'est retenu », said from the top: over the page, not its title. */
 function Kept() {
-  const { scene } = useStage()
+  const { device, scene } = useStage()
   return (
     <div
       className={cn(
-        'bg-foreground text-background absolute top-[14px] left-1/2 z-9 flex h-[48px] -translate-x-1/2 items-center gap-[10px] rounded-full pr-[18px] pl-[8px] text-[16.5px] font-semibold whitespace-nowrap transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0',
+        device === 'phone' ? 'left-1/2' : 'left-[721px]',
+        'bg-foreground text-background absolute top-[14px] z-9 flex h-[48px] -translate-x-1/2 items-center gap-[10px] rounded-full pr-[18px] pl-[8px] text-[16.5px] font-semibold whitespace-nowrap transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0',
         !scene.kept && '-translate-y-[150%]',
       )}
     >

@@ -2,13 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Archive, ArchiveRestore } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { categoryChanges } from '@capi/shared/categories'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { TRANSACTION_KINDS } from '@capi/shared/transaction-labels'
 import type { TransactionKind } from '@capi/shared/transaction-labels'
 import type { CategoryDto } from '#/api/types.gen'
-import { Form } from '#/categories/Form'
+import { Form, KindPage } from '#/categories/Form'
 import type { Draft } from '#/categories/Form'
 import { MovePage } from '#/categories/MovePage'
 import {
@@ -18,21 +17,23 @@ import {
   updateCategory,
 } from '#/categories/queries'
 import { useRemoval } from '#/categories/use-removal'
+import { PalettePage, WheelPage } from '#/envelopes/Colors'
 import { IconPage } from '#/envelopes/EditorPages'
+import { FormPages } from '#/envelopes/FormPages'
 import { haptic } from '#/lib/haptics'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { SaveDock } from '#/ui/KeyboardDock'
 import { LoadError } from '#/ui/LoadError'
-import { PanelPages } from '#/ui/PanelPages'
 import { Sheet, useUnsaved } from '#/ui/Sheet'
 import { T } from '#/ui/T'
 import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * A category added or edited (#1286), a half panel: `?id=` edits that one,
- * none adds one, of the group `?kind=` names. Its icons and the
- * category its content moves to are pages of the same panel.
+ * none adds one, of the group `?kind=` names. Its icons, its
+ * colours, its type and the category its content moves to are pages of the
+ * same panel.
  */
 export default function CategoryPanel() {
   const { id, kind } = useLocalSearchParams<{ id?: string; kind?: string }>()
@@ -74,7 +75,7 @@ const draftOf = (
 })
 
 type Sending = 'save' | 'archive' | 'remove' | null
-type Detail = 'icon' | 'move'
+type Detail = 'icon' | 'color' | 'kind' | 'move'
 
 function Editor({
   category,
@@ -187,6 +188,22 @@ function Editor({
         onPick={(icon) => change({ icon: icon as Draft['icon'] })}
       />
     ),
+    color: (
+      <PalettePage
+        value={draft.color}
+        back="Retour à la catégorie"
+        onBack={back}
+        onPick={(color) => change({ color })}
+        onFree={() => setStep(2)}
+      />
+    ),
+    kind: (
+      <KindPage
+        value={draft.kind}
+        onBack={back}
+        onPick={(next) => change({ kind: next })}
+      />
+    ),
     move: category && (
       <MovePage
         category={category}
@@ -203,19 +220,31 @@ function Editor({
 
   return (
     <>
-      <PanelPages step={step} onStep={setStep} locked={step === 0}>
-        {[
+      <FormPages
+        step={step}
+        onStep={setStep}
+        form={
           <Form
-            key="form"
             category={category}
             draft={draft}
             onChange={change}
-            onIcon={() => open('icon')}
-          />,
-          // Only while it shows: a field in a page out of sight pulls the pager.
-          step === 1 ? pages[detail] : <View key="none" />,
-        ]}
-      </PanelPages>
+            onOpen={open}
+          />
+        }
+        detail={detail}
+        pages={pages}
+        wheel={
+          <WheelPage
+            value={draft.color}
+            icon={draft.icon ?? 'tag'}
+            onBack={() => setStep(1)}
+            onPick={(color) => {
+              change({ color })
+              back()
+            }}
+          />
+        }
+      />
       {step === 0 && (
         <SaveDock
           label={category ? 'Enregistrer' : 'Ajouter'}

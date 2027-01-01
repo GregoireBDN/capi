@@ -13,6 +13,9 @@ vi.mock('#/lib/example', () => ({
   lookingAtExample: () => false,
 }))
 
+// Its tile of the subscriptions reads one's own.
+vi.mock('#/components/search', () => ({ Mosaic: () => null }))
+
 /** A computer with a mouse, or a phone; motion is always reduced. */
 const watchedOn = (device: 'phone' | 'computer') =>
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -24,11 +27,12 @@ const watchedOn = (device: 'phone' | 'computer') =>
 const press = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }))
 const title = () => screen.getByRole('heading', { level: 1 }).textContent
-/** The step's gesture, played to its end. */
-const played = (step: number, device: 'phone' | 'computer') => {
-  for (let ms = 0; ms <= demoLasts(step, device) + 200; ms += 50)
-    act(() => void vi.advanceTimersByTime(50))
+const pass = (ms: number) => {
+  for (let at = 0; at < ms; at += 50) act(() => void vi.advanceTimersByTime(50))
 }
+/** The step's gesture, played to its end: it is being looked at. */
+const played = (step: number, device: 'phone' | 'computer') =>
+  pass(demoLasts(step, device) - 400)
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -66,16 +70,46 @@ describe('GuidedDemo (#1913)', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })
   })
 
-  it('offers to see a gesture again once it was played', () => {
+  it('goes on by itself, to its end', () => {
     render(<GuidedDemo />)
-    expect(screen.getByText('Revoir').closest('button')).toHaveClass(
-      'invisible',
-    )
+    for (const [at, step] of DEMO_STEPS.entries()) {
+      expect(title()).toBe(step.title)
+      pass(demoLasts(at, 'phone') + 50)
+    }
+    expect(title()).toBe(DEMO_END.title)
+    pass(20000)
+    expect(title()).toBe(DEMO_END.title)
+  })
+
+  it('passes one gesture, not two, when it was about to go on', () => {
+    render(<GuidedDemo />)
+    pass(demoLasts(0, 'phone') + 50)
+    press('Suivant')
+    expect(title()).toBe(DEMO_STEPS[1].title)
+    pass(600)
+    press('Suivant')
+    expect(title()).toBe(DEMO_STEPS[2].title)
+  })
+
+  it('plays a gesture again from its start, at any moment', () => {
+    render(<GuidedDemo />)
     played(0, 'phone')
-    expect(screen.getByText('Revoir').closest('button')).not.toHaveClass(
-      'invisible',
-    )
     expect(screen.getByText('Dépensés en décembre')).toBeInTheDocument()
+    press('Revoir')
+    expect(title()).toBe(DEMO_STEPS[0].title)
+    expect(screen.queryByText('Dépensés en décembre')).toBeNull()
+  })
+
+  it('tells what each part was worth, back along the curve', () => {
+    render(<GuidedDemo />)
+    for (const _ of DEMO_STEPS.slice(1)) press('Suivant')
+    const shown = new Set<string>()
+    for (let at = 0; at < 120; at++) {
+      pass(50)
+      const savings = screen.queryByText('Livret')?.querySelector('b')
+      if (savings) shown.add(savings.textContent)
+    }
+    expect(shown.size).toBeGreaterThan(5)
   })
 
   it.each(['phone', 'computer'] as const)(
