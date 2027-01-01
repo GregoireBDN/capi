@@ -22,7 +22,7 @@ export function DiscreetToggle({ className }: { className?: string }) {
       aria-label={label}
       title={label}
       onClick={() => setDiscreet(!discreet)}
-      // The same white disc as the page's « ⋮ » (`PageHeader`, E #1088).
+      // The header's white disc (E, #1088).
       className={cn(
         CHROME_DISC,
         'rounded-full bg-clip-border [&_svg]:size-[20px]',

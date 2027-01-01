@@ -18,8 +18,8 @@ import { useStatementPicker } from './WaysStep'
  * « Déposer un relevé » on the welcome's own blue screens (#1594; never a
  * panel over the welcome): the banks, where the file is (its site, its
  * app, or « J’ai déjà mon fichier »), then the chosen bank's drawn
- * screens. The last key opens the file picker; the file goes to an
- * account at that bank.
+ * screens. The last one takes the file, dropped on it or picked;
+ * it goes to an account at that bank.
  */
 export function GuideStep({
   onFile,
@@ -32,9 +32,9 @@ export function GuideStep({
   const guide = useBankGuide()
   const { at, last, choice, asks } = guide
   const name = choice === 'other' ? 'Autre banque' : choice?.name
-  const picker = useStatementPicker((file) =>
-    onFile(file, choice && choice !== 'other' ? choice.name : undefined),
-  )
+  const send = (file: File) =>
+    onFile(file, choice && choice !== 'other' ? choice.name : undefined)
+  const picker = useStatementPicker(send)
   return (
     <>
       <StepTitle
@@ -53,7 +53,10 @@ export function GuideStep({
       {at ? (
         // A white card: the drawing and its words never sit on the blue.
         <div className="card-surface rounded-card p-3">
-          <BankGuideStep at={at} />
+          <BankGuideStep
+            at={at}
+            drop={{ onOpen: picker.open, onFiles: ([file]) => send(file) }}
+          />
         </div>
       ) : (
         <div className="welcome-card space-y-3">

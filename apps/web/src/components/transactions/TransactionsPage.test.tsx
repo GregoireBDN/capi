@@ -739,7 +739,7 @@ describe('TransactionsPage', () => {
       screen.queryByRole('link', { name: 'Mouvements' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Ajouter une dépense' }),
+      screen.getByRole('button', { name: 'Ajouter une opération' }),
     ).toBeInTheDocument()
   })
 
@@ -2070,9 +2070,12 @@ describe('TransactionsPage', () => {
       })
       api.transactionsControllerCreateManual.mockReturnValue(ok(created))
 
-      // The kind is chosen first (#398): three page actions.
+      // The kind is chosen over the amount (#1242).
       await user.click(
-        screen.getByRole('button', { name: 'Ajouter un revenu' }),
+        screen.getByRole('button', { name: 'Ajouter une opération' }),
+      )
+      await user.click(
+        await screen.findByRole('radio', { name: 'Argent reçu' }),
       )
       const sheet = await screen.findByRole('dialog', {
         name: 'Ajouter un revenu',

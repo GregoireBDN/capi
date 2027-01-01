@@ -1,5 +1,5 @@
 import { AreaChart, cn, formatMonthShort } from '@capi/ui'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
 import { touchIndex } from './touch-index'
 
@@ -89,7 +89,6 @@ export function TouchCurve({
   active,
   onActive,
   scale = true,
-  endDot = false,
   color = 'var(--primary)',
 }: {
   /** The bare curve's (#1724: an answer's own). */
@@ -99,8 +98,6 @@ export function TouchCurve({
    * the bare curve on every width (across the foot of a coloured card).
    */
   scale?: boolean
-  /** A dot where the bare curve ends, while nothing is touched (#1902). */
-  endDot?: boolean
   /** What the curve is, for screen readers. */
   label: string
   /** `<testId>-curve` and `<testId>-marker`. */
@@ -120,7 +117,6 @@ export function TouchCurve({
     .join(' ')
   const shown = active ?? last
   const desk = useDesk()
-  const wash = useId().replace(/:/g, '')
   if (scale && desk) {
     return <DeskCurve label={label} points={points} onActive={onActive} />
   }
@@ -153,17 +149,10 @@ export function TouchCurve({
         className="block h-20 w-full overflow-visible"
         style={{ color }}
       >
-        {endDot && (
-          // Cut short, the wash fades out instead of ending on an edge.
-          <linearGradient id={wash} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity={0.22} />
-            <stop offset="1" stopColor="currentColor" stopOpacity={0} />
-          </linearGradient>
-        )}
         <path
           d={`${line} L${CURVE_W},${CURVE_H} L0,${CURVE_H} Z`}
-          fill={endDot ? `url(#${wash})` : 'currentColor'}
-          fillOpacity={endDot ? 1 : 0.1}
+          fill="currentColor"
+          fillOpacity="0.1"
           stroke="none"
         />
         <path
@@ -191,17 +180,6 @@ export function TouchCurve({
             }}
           />
         </span>
-      )}
-      {endDot && active === null && (
-        <span
-          aria-hidden
-          data-testid={`${testId}-end`}
-          className="border-card pointer-events-none absolute right-0 size-4 translate-x-1/2 -translate-y-1/2 rounded-full border-[3px]"
-          style={{
-            top: `${(y(values[last]) / CURVE_H) * 100}%`,
-            backgroundColor: color,
-          }}
-        />
       )}
     </div>
   )

@@ -10,7 +10,7 @@ import { DiscreetToggle } from './DiscreetToggle'
 import { OfflineMark } from './OfflineMark'
 import { SearchKey } from './SearchKey'
 import { SettingsKey } from './SettingsKey'
-import { useSetPageActionsSlot, EnvironmentBadge } from '#/components/app-shell'
+import { useSetPageKeySlot, EnvironmentBadge } from '#/components/app-shell'
 import { CapiWordmark } from '#/components/brand'
 
 /**
@@ -25,10 +25,9 @@ import { CapiWordmark } from '#/components/brand'
  * - The logo, back to the dashboard, on every page and width. Nothing of
  *   the page shown sits beside it: a sub-page's way back is in the page,
  *   above its title (`PageBack`, #957).
- * - The page's actions behind one « ⋮ » (`PageHeader`), on every width,
- *   only on a page that has some: the same header everywhere (the owner's
- *   choice on #386, after trying them as icons, beside the title, and a
- *   permanent « + Ajouter une dépense »).
+ * - None of the page's actions (#1541: « on peut les retirer », of the
+ *   « ⋮ » that held them): they are in the page (`PageHeader`). Only the
+ *   vault's time, which a tap closes, comes here (`usePageKeySlot`).
  * - The eye of « Mode discret » (#888), on every width: hides every amount.
  * - On a phone, before the eye, the magnifier of the search that finds
  *   anything (#1570, `SearchKey`); a computer has it in the sidebar.
@@ -60,9 +59,9 @@ import { CapiWordmark } from '#/components/brand'
  * (`EnvironmentStrip`, #932); production shows the name alone.
  */
 export function AppHeader({ user }: { user: UserDto }) {
-  const setActionsSlot = useSetPageActionsSlot()
-  // Loads the « À revoir » count on every width: Mouvements' « ⋮ » and
-  // Opérations' chip read it (`useKnownReviewCount`).
+  const setKeySlot = useSetPageKeySlot()
+  // Loads the « À revoir » count on every width: Opérations' chip
+  // reads it (`useKnownReviewCount`).
   useReviewCount()
   const environment = useAppEnvironment()
 
@@ -109,8 +108,8 @@ export function AppHeader({ user }: { user: UserDto }) {
             (#1538): the settings are the user's own. */}
         {!isAdminAccount(user) && !isExampleAccount(user) && <SettingsKey />}
         <div
-          ref={setActionsSlot}
-          data-page-actions
+          ref={setKeySlot}
+          data-page-key
           className="flex items-center gap-1 empty:hidden"
         />
         {/* None in « Voir un exemple » (#1538): the band has the way out. */}

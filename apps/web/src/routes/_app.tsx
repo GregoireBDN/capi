@@ -19,6 +19,7 @@ import {
   APP_SCROLL_ID,
   EnvironmentStrip,
   PageEdge,
+  PageEndSlot,
   PageActionsSlotProvider,
   useKeptScroll,
 } from '#/components/app-shell'
@@ -209,6 +210,8 @@ function AppLayout() {
                       <CorrectionRuleProvider value={CorrectionRuleSheet}>
                         <Outlet />
                       </CorrectionRuleProvider>
+                      {/* The page's rare actions, the last thing of it. */}
+                      <PageEndSlot />
                     </div>
                   </div>
                   <PageEdge />

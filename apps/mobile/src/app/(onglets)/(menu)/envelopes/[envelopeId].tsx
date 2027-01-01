@@ -12,6 +12,7 @@ import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
@@ -26,7 +27,7 @@ const BACK = { label: 'Réserves', href: '/reserves' } as const
 /**
  * An envelope's page (#428; #1095): what it holds over its target, what it
  * takes per month, « Ajouter » and « Retirer »; then « Où est l’argent »,
- * a card per account. « Modifier » is a quiet key under the last block.
+ * a card per account. « Modifier » is at the page's end.
  */
 function Envelope() {
   const theme = useTheme()
@@ -87,21 +88,23 @@ function Envelope() {
         />
       )}
       <Where envelope={envelope} />
-      <Button
-        kind="quiet"
-        icon={Pencil}
-        label="Modifier"
-        onPress={() => open('/enveloppe')}
-      />
-      {/* A single target can be detailed line by line (#940). */}
-      {envelope.estimate === null && !envelope.archived && (
+      <PageEnd>
+        {/* A single target can be detailed line by line (#940). */}
+        {envelope.estimate === null && !envelope.archived && (
+          <Button
+            kind="card"
+            icon={ListPlus}
+            label="Détailler le budget"
+            onPress={() => line(null)}
+          />
+        )}
         <Button
-          kind="quiet"
-          icon={ListPlus}
-          label="Détailler le budget"
-          onPress={() => line(null)}
+          kind="card"
+          icon={Pencil}
+          label="Modifier"
+          onPress={() => open('/enveloppe')}
         />
-      )}
+      </PageEnd>
     </Screen>
   )
 }

@@ -74,7 +74,7 @@ function linkProps(back: PageBackLink) {
  * The way back from a sub-page, the one back link of the app (#293, #324):
  * a round white key « ‹ » (E, #1088) right before the page's title, the subtitle
  * aligned under the title (#957, the owner's « D · Pastille »): the same
- * round key as the header's eye and « ⋮ », named « Retour à Comptes ». It
+ * round key as the header's eye, named « Retour à Comptes ». It
  * is the page's, never the header's: the header holds no page content
  * (#932). On an iPhone the thumb also has the edge swipe of the installed
  * app, the browser's history. A 44px target (`touch-hitbox`).

@@ -53,7 +53,7 @@ export function LinkLine({ contact }: { contact: ContactDto }) {
     if (contact.archivedAt !== null) return null
     return (
       <Button
-        kind="quiet"
+        kind="card"
         icon={Link2}
         label="Relier à son compte Capi"
         onPress={() => openLink(contact.id)}

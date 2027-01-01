@@ -1,6 +1,6 @@
 import { Skeleton } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarSyncIcon, PlusIcon, ScanSearchIcon } from 'lucide-react'
+import { CalendarSyncIcon, ScanSearchIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { AccountDto } from '#/api/types.gen'
@@ -106,7 +106,7 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
   const searching = empty && detect.isPending
 
   // Detection runs after every import (#545): a second look is rare, so it
-  // waits in the menu (the empty page offers it as a button).
+  // waits at the page's end (the empty page offers it as a button).
   const relaunch = {
     label: 'Relancer la recherche',
     icon: <ScanSearchIcon />,
@@ -121,15 +121,11 @@ export function SubscriptionsPage({ accountId }: { accountId?: string } = {}) {
         // primary tile, like Budget, and no subtitle.
         title="Abonnements"
         {...pageLead(account)}
-        actions={[
-          ...allAccounts,
-          {
-            label: 'Ajouter un abonnement',
-            icon: <PlusIcon />,
-            onSelect: () => setAdding(true),
-          },
-          ...(empty ? [] : [relaunch]),
-        ]}
+        main={{
+          label: 'Ajouter un abonnement',
+          onSelect: () => setAdding(true),
+        }}
+        actions={[...allAccounts, ...(empty ? [] : [relaunch])]}
       />
 
       {list.isPending && <PageSkeleton />}

@@ -47,6 +47,18 @@ const EditorContext =
 /** Gives the rows and pages below it the editor they open. */
 export const TransactionEditorProvider = EditorContext.Provider
 
+/**
+ * Adding an operation from a page's or the tab bar's « + » (#1242): the kind
+ * is chosen at the top of the amount, never from a menu first. Other places
+ * that add keep their kind (an envelope, a card, the budget).
+ */
+const ChooseKindContext = createContext(false)
+
+/** Gives the editors below it the kind switch while adding. */
+export const ChooseKindProvider = ChooseKindContext.Provider
+
+export const useChooseKind = () => useContext(ChooseKindContext)
+
 /** The editor handed in by `TransactionEditorProvider`; nothing without one. */
 export function TransactionEditor(props: TransactionEditorProps) {
   const Editor = useContext(EditorContext)

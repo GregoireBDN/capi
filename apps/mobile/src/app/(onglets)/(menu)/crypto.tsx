@@ -23,6 +23,7 @@ import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
 import { openAddCrypto } from '#/crypto/open'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
@@ -141,6 +142,12 @@ function Crypto() {
       title="Crypto"
       icon={Coins}
       back={{ label: 'Patrimoine', href: '/accounts' }}
+      // Nothing followed yet: the empty page has its own key.
+      main={
+        data?.accounts.length === 0
+          ? undefined
+          : { label: 'Ajouter des cryptos', onPress: () => openAddCrypto() }
+      }
     />
   )
   if (portfolio.isError && !data)
@@ -165,14 +172,6 @@ function Crypto() {
         />
       </Screen>
     )
-  const add = (
-    <Button
-      kind={data.accounts.length === 0 ? 'solid' : 'quiet'}
-      icon={Plus}
-      label="Ajouter des cryptos"
-      onPress={() => openAddCrypto()}
-    />
-  )
   if (data.accounts.length === 0)
     return (
       <Screen>
@@ -182,7 +181,11 @@ function Crypto() {
           color={theme.chart4}
           title="Pas encore de crypto"
         >
-          {add}
+          <Button
+            icon={Plus}
+            label="Ajouter des cryptos"
+            onPress={() => openAddCrypto()}
+          />
         </EmptyState>
       </Screen>
     )
@@ -206,18 +209,17 @@ function Crypto() {
         </Card>
       )}
       <Accounts accounts={data.accounts} now={new Date()} onOpen={open} />
-      <View style={{ gap: 8 }}>
-        {canRefresh(data) && (
+      {canRefresh(data) && (
+        <PageEnd>
           <Button
-            kind="quiet"
+            kind="card"
             icon={RefreshCw}
             label="Actualiser"
             busy={busy}
             onPress={() => void refresh()}
           />
-        )}
-        {add}
-      </View>
+        </PageEnd>
+      )}
     </Screen>
   )
 }

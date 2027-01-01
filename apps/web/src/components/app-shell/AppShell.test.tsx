@@ -7,7 +7,7 @@ import {
   createRouter,
 } from '@tanstack/react-router'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { PlusIcon, UploadIcon } from 'lucide-react'
+import { UploadIcon } from 'lucide-react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
@@ -27,6 +27,7 @@ import { AppHeader } from '#/components/app-nav/AppHeader'
 import { EnvironmentStrip } from './EnvironmentBadge'
 import { AppTabBar } from '#/components/app-nav/AppTabBar'
 import { MonthBarSlot } from '#/components/app-nav/MonthBarSlot'
+import { PageEndSlot } from './PageEndActions'
 import { PageHeader } from './PageHeader'
 import { PageActionsSlotProvider } from './page-actions'
 import type { PageAction } from './page-actions'
@@ -90,6 +91,7 @@ async function renderShell(
               <SidebarInset id="main-content">
                 <MonthBarSlot />
                 <Outlet />
+                <PageEndSlot />
               </SidebarInset>
             </div>
             <AppTabBar />
@@ -490,32 +492,17 @@ describe('App shell sidebar (< md)', () => {
     ).not.toHaveAttribute('aria-current')
   })
 
-  it('puts the page actions in the header’s « ⋮ » menu (#386)', async () => {
+  it('keeps the page’s actions out of its header, at the page’s end (#1541)', async () => {
     const ue = userEvent.setup()
     const upload = vi.fn()
     await renderShell(false, [
-      {
-        label: 'Ajouter une opération',
-        icon: <PlusIcon />,
-        onSelect: vi.fn(),
-        primary: true,
-      },
       { label: 'Importer un relevé', icon: <UploadIcon />, onSelect: upload },
     ])
 
-    await ue.click(
-      await within(header()).findByRole('button', {
-        name: 'Actions de la page',
-      }),
-    )
-    await ue.click(
-      await screen.findByRole('menuitem', { name: 'Importer un relevé' }),
-    )
+    const key = screen.getByRole('button', { name: 'Importer un relevé' })
+    expect(header()).not.toContainElement(key)
+    await ue.click(key)
     expect(upload).toHaveBeenCalledOnce()
-    const title = screen
-      .getByRole('heading', { name: 'Tableau de bord' })
-      .closest('header') as HTMLElement
-    expect(within(title).queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('puts a month page’s month in its bar, not the header, and « Filtres » by its title (#401)', async () => {

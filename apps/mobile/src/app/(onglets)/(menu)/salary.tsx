@@ -2,13 +2,14 @@ import { currentMonth } from '@capi/shared/calendar'
 import { payslipMonths } from '@capi/shared/month-picker'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Banknote, Pencil, ReceiptText } from 'lucide-react-native'
+import { Banknote, Pencil } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { PayslipYearDto } from '#/api/types.gen'
 import { Loading } from '#/home/Quiet'
 import { yearOf } from '#/lib/months'
 import { Gated } from '#/nav/Gated'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Hero } from '#/salary/Hero'
@@ -45,6 +46,10 @@ function Salary() {
         title="Salaire"
         icon={Banknote}
         back={{ label: 'Menu', href: '/menu' }}
+        main={{
+          label: 'Ajouter une fiche de paie',
+          onPress: () => openNewPayslip(),
+        }}
       />
       {read.data ? (
         <Found data={read.data} asked={params.month} />
@@ -119,19 +124,15 @@ function Found({ data, asked }: { data: PayslipYearDto; asked?: string }) {
         onAdd={openNewPayslip}
       />
       <Incomes />
-      {/* The app has no « ⋮ »: the page's two actions end it. */}
-      <Button
-        icon={ReceiptText}
-        label="Ajouter une fiche de paie"
-        onPress={() => openNewPayslip()}
-      />
       {categoryId && month && (
-        <Button
-          kind="quiet"
-          icon={Pencil}
-          label="Salaire prévu"
-          onPress={() => openSalary(categoryId)}
-        />
+        <PageEnd>
+          <Button
+            kind="card"
+            icon={Pencil}
+            label="Salaire prévu"
+            onPress={() => openSalary(categoryId)}
+          />
+        </PageEnd>
       )}
     </>
   )

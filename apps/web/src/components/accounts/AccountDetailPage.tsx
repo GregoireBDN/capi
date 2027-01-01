@@ -1,18 +1,9 @@
 import { Button } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import {
-  BanknoteIcon,
-  CoinsIcon,
-  FileUpIcon,
-  ListPlusIcon,
-  PencilLineIcon,
-  ReceiptIcon,
-  RefreshCwIcon,
-  ArrowDownUpIcon,
-} from 'lucide-react'
+import { CoinsIcon, FileUpIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { PositionLineDto, TransactionKind } from '#/api/types.gen'
+import type { PositionLineDto } from '#/api/types.gen'
 import { PageBack } from '#/components/app-shell'
 import type { PageAction } from '#/components/app-shell'
 import {
@@ -23,7 +14,7 @@ import {
   useWalletRefresh,
   WalletAccount,
 } from '#/components/crypto'
-import { ManualTransactionSheet } from '#/components/expenses'
+import { AddOperationSheet } from '#/components/expenses'
 import { ROUTES } from '#/lib/routes'
 import {
   accountBackLink,
@@ -50,6 +41,7 @@ import {
 } from '#/components/positions'
 import { LoadError } from '#/components/errors'
 import { InvestmentTop } from './InvestmentTop'
+import { mainAction } from './main-action'
 import { ValueChart } from './ValueChart'
 import { accountValueHistory } from './account-value-history'
 import { PageSkeleton } from './PageSkeleton'
@@ -62,8 +54,9 @@ import {
 } from './AccountDetailParts'
 
 /**
- * One account, under one header (name, institution, archived badge) whose
- * page actions are the account's main ones. Investment accounts: their value
+ * One account, under one header (name, institution, archived badge): what
+ * updates its figure is the round key of its title (`mainAction`), what is
+ * done now and then at the page's end (#1541). Investment accounts: their value
  * and performance from their dated snapshots (statement values) and the
  * history chart; crypto accounts also list their holdings, valued every day
  * at the last known prices. Checking and savings accounts: their balance and
@@ -85,13 +78,12 @@ export function AccountDetailPage({
   const account = useQuery(accountQuery(accountId))
   const performance = useQuery(performanceQuery(accountId))
   const [addingValue, setAddingValue] = useState(false)
-  // An exchange's export, from the page's menu (#447).
+  // An exchange's export, from the page's round key (#447).
   const [exportOpen, setExportOpen] = useState(false)
   // The wallet's Ledger Live sheet is mounted once first opened (#426): its
   // page stays as light as before for the many visits that never import.
   const [exportMounted, setExportMounted] = useState(false)
-  // The kind is chosen before adding (#398).
-  const [addKind, setAddKind] = useState<TransactionKind | null>(null)
+  const [adding, setAdding] = useState(false)
   const [investedOpen, setInvestedOpen] = useState(false)
   // The lines of a PEA or a compte-titres (#413, #414): the line, price and
   // cash editors.
@@ -176,15 +168,6 @@ export function AccountDetailPage({
   }))
   const openImport = () =>
     void navigate({ to: ROUTES.import, search: { account: current.id } })
-  const withLines =
-    (positions.data?.lines.length ?? 0) > 0 ||
-    (positions.data?.cashCents ?? 0) > 0
-  const addLineAction = (primary: boolean): PageAction => ({
-    label: 'Ajouter une ligne',
-    icon: <ListPlusIcon />,
-    primary,
-    onSelect: () => setLineEditor({ open: true }),
-  })
   // Its typed values, a row of « Plus d’informations » (#420, #447).
   const valueHistory = accountValueHistory(
     current,
@@ -204,109 +187,32 @@ export function AccountDetailPage({
         }
       : {},
   )
-  const exchange = crypto && current.cryptoSource === 'exchange'
-  const headerActions: PageAction[] = !writable
-    ? []
-    : wallet
+  const valued = data.valueCents !== null
+  const main = mainAction({
+    account: current,
+    valued,
+    refresh: walletRefresh,
+    onExport: () => setExportOpen(true),
+    onValue: openAdd,
+    onPayment: () => setAdding(true),
+    onImport: openImport,
+  })
+  const endActions: PageAction[] =
+    writable && securities
       ? [
           {
-            label: 'Actualiser',
-            icon: <RefreshCwIcon />,
-            primary: true,
-            loading: walletRefresh.isPending,
-            disabled: walletRefresh.disabled,
-            onSelect: walletRefresh.refresh,
-          },
-          // Its own history (#426): the cost of what it received.
-          {
-            label: 'Importer l’historique Ledger Live',
-            icon: <FileUpIcon />,
-            onSelect: () => {
-              setExportMounted(true)
-              setExportOpen(true)
-            },
+            label: 'Ajouter un dividende',
+            icon: <CoinsIcon />,
+            onSelect: () => setAddingDividend(true),
           },
         ]
-      : mealVoucher
-        ? // A meal-voucher card has its own entries (#298).
-          []
-        : crypto
-          ? // Holdings are added in their own panel; the values are
-            // computed from them every day, never typed (#366). An
-            // exchange's export, its main action, from the menu (#447).
-            exchange
-            ? [
-                {
-                  label: 'Importer un export',
-                  icon: <FileUpIcon />,
-                  primary: true,
-                  onSelect: () => setExportOpen(true),
-                },
-              ]
-            : []
-          : investment
-            ? [
-                // A PEA or a compte-titres with lines (#413, #414): its value
-                // follows them, so adding a line comes first.
-                ...(withPositions && withLines ? [addLineAction(true)] : []),
-                // PEA, compte-titres, life insurance, employee savings: the
-                // value is typed by hand from each statement, so updating it
-                // is the main action.
-                {
-                  label: 'Mettre à jour la valeur',
-                  icon: <PencilLineIcon />,
-                  primary: !(withPositions && withLines),
-                  onSelect: openAdd,
-                },
-                ...(withPositions && !withLines ? [addLineAction(false)] : []),
-                ...(securities
-                  ? [
-                      {
-                        label: 'Ajouter un dividende',
-                        icon: <CoinsIcon />,
-                        onSelect: () => setAddingDividend(true),
-                      },
-                    ]
-                  : []),
-              ]
-            : balanceOnly
-              ? [
-                  {
-                    label: 'Mettre à jour le solde',
-                    icon: <PencilLineIcon />,
-                    primary: true,
-                    onSelect: openAdd,
-                  },
-                ]
-              : [
-                  {
-                    label: 'Importer un relevé',
-                    icon: <FileUpIcon />,
-                    primary: true,
-                    onSelect: openImport,
-                  },
-                  {
-                    label: 'Ajouter une dépense',
-                    icon: <ReceiptIcon />,
-                    onSelect: () => setAddKind('expense'),
-                  },
-                  {
-                    label: 'Ajouter un revenu',
-                    icon: <BanknoteIcon />,
-                    onSelect: () => setAddKind('income'),
-                  },
-                  {
-                    label: 'Ajouter un virement',
-                    icon: <ArrowDownUpIcon />,
-                    onSelect: () => setAddKind('transfer'),
-                  },
-                ]
+      : []
 
   // A gift card (#941): what is left, its bar and last day, its purchases.
   if (current.type === 'gift_card') {
     return (
       <div className="@container space-y-6">
-        <AccountHeader account={current} back={back} actions={[]} />
+        <AccountHeader account={current} back={back} />
         <GiftCardAccount account={current} writable={writable} today={today} />
       </div>
     )
@@ -317,7 +223,26 @@ export function AccountDetailPage({
   if (wallet) {
     return (
       <div className="@container space-y-6">
-        <AccountHeader account={current} back={back} actions={headerActions} />
+        <AccountHeader
+          account={current}
+          back={back}
+          main={main}
+          // Its own history (#426): the cost of what it received.
+          actions={
+            writable
+              ? [
+                  {
+                    label: 'Importer l’historique Ledger Live',
+                    icon: <FileUpIcon />,
+                    onSelect: () => {
+                      setExportMounted(true)
+                      setExportOpen(true)
+                    },
+                  },
+                ]
+              : []
+          }
+        />
         <WalletAccount
           account={current}
           performance={data}
@@ -340,13 +265,18 @@ export function AccountDetailPage({
 
   return (
     <div className="@container space-y-6">
-      <AccountHeader account={current} back={back} actions={headerActions} />
+      <AccountHeader
+        account={current}
+        back={back}
+        main={main}
+        actions={endActions}
+      />
 
       {investment && <StaleValueAlert performance={data} crypto={crypto} />}
 
       {/* The same summary on every investment account (#360), then what
           it holds, its evolution and its values. */}
-      {investment && data.valueCents !== null && (
+      {investment && valued && (
         <InvestmentTop
           account={current}
           performance={data}
@@ -386,12 +316,14 @@ export function AccountDetailPage({
           <MealVoucherAccount
             account={current}
             writable={writable}
+            paying={adding}
+            onPayingChange={setAdding}
             onCorrectBalance={openAdd}
           />
           <AccountDetails items={[valueHistory]} />
         </>
       ) : investment ? (
-        data.valueCents === null &&
+        !valued &&
         !crypto && <NoValueYet onAdd={writable ? openAdd : undefined} />
       ) : balanceOnly ? (
         <BalanceOnlyAccount
@@ -408,7 +340,7 @@ export function AccountDetailPage({
           writable={writable}
           today={today}
           onImport={openImport}
-          onAddTransaction={() => setAddKind('expense')}
+          onAddTransaction={() => setAdding(true)}
           details={[valueHistory]}
         />
       )}
@@ -484,13 +416,10 @@ export function AccountDetailPage({
               performance={data}
             />
           )}
-          {!investment && (
-            <ManualTransactionSheet
-              open={addKind !== null}
-              onOpenChange={(open) => {
-                if (!open) setAddKind(null)
-              }}
-              initialKind={addKind ?? 'expense'}
+          {!investment && !mealVoucher && (
+            <AddOperationSheet
+              open={adding}
+              onOpenChange={setAdding}
               initialAccountId={current.id}
             />
           )}

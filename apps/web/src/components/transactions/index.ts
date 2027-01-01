@@ -5,8 +5,10 @@ export { CategoryBadge } from './CategoryBadge'
 export { CounterpartScreen } from './CounterpartScreen'
 export { DayHeading } from './DayHeading'
 export {
+  ChooseKindProvider,
   TransactionEditor,
   type TransactionEditorProps,
+  useChooseKind,
   TransactionEditorProvider,
 } from './editor-slot'
 export { type SharingCardProps, useEditPreview } from './edit-preview'

@@ -20,6 +20,7 @@ import type { AccountDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { accountsQuery, investmentsQuery, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
@@ -60,11 +61,18 @@ export default function Accounts() {
       return !module || isOn(module)
     })
 
+  const create = () => {
+    haptic.open()
+    router.push('/compte')
+  }
+  const none = accounts.data?.length === 0
   const header = (
     <PageHeader
       title="Patrimoine"
       icon={Landmark}
       back={{ label: 'Menu', href: '/menu' }}
+      // Without an account the page has its own key.
+      main={none ? undefined : { label: 'Ajouter un compte', onPress: create }}
     />
   )
   if (accounts.isError && !accounts.data)
@@ -82,19 +90,12 @@ export default function Accounts() {
         <Loading />
       </Screen>
     )
-  if (accounts.data.length === 0)
+  if (none)
     return (
       <Screen>
         {header}
         <EmptyState icon={Landmark} title="Pas encore de compte">
-          <Button
-            icon={Plus}
-            label="Ajouter un compte"
-            onPress={() => {
-              haptic.open()
-              router.push('/compte')
-            }}
-          />
+          <Button icon={Plus} label="Ajouter un compte" onPress={create} />
         </EmptyState>
       </Screen>
     )
@@ -133,35 +134,28 @@ export default function Accounts() {
         title="Archivés"
         rows={shown(archived.data).map((account) => listItem(account))}
       />
-      <Button
-        kind="quiet"
-        icon={Plus}
-        label="Ajouter un compte"
-        onPress={() => {
-          haptic.open()
-          router.push('/compte')
-        }}
-      />
-      {balanceOnlyAccounts(accounts.data).length > 0 && (
+      <PageEnd>
+        {balanceOnlyAccounts(accounts.data).length > 0 && (
+          <Button
+            kind="card"
+            icon={PencilLine}
+            label="Mes soldes"
+            onPress={() => {
+              haptic.open()
+              router.push('/soldes')
+            }}
+          />
+        )}
         <Button
-          kind="quiet"
-          icon={PencilLine}
-          label="Mes soldes"
+          kind="card"
+          icon={LineChart}
+          label="Patrimoine net"
           onPress={() => {
             haptic.open()
-            router.push('/soldes')
+            router.push('/net-worth')
           }}
         />
-      )}
-      <Button
-        kind="quiet"
-        icon={LineChart}
-        label="Patrimoine net"
-        onPress={() => {
-          haptic.open()
-          router.push('/net-worth')
-        }}
-      />
+      </PageEnd>
     </Screen>
   )
 }

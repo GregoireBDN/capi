@@ -1,18 +1,18 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { PencilIcon, PlusIcon } from 'lucide-react'
+import { KeyIcon, PencilIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { APP_SCROLL_ID } from './app-scroll'
 import { DefaultPageBack } from './PageBack'
+import { PageEndSlot } from './PageEndActions'
 import { PageHeader } from './PageHeader'
 import { useTrailingUnder } from './trailing-fit'
 import {
   PageActionsSlotProvider,
   useRegisterPageAction,
-  useSetPageActionsSlot,
+  useSetPageKeySlot,
 } from './page-actions'
-import type { PageAction } from './page-actions'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -50,7 +50,7 @@ function emulatePhone(phone = true) {
 
 /** The authenticated shell's header slots, as `AppHeader` registers them. */
 function TopBarSlot() {
-  const setSlot = useSetPageActionsSlot()
+  const setSlot = useSetPageKeySlot()
   return (
     <header aria-label="En-tête">
       <div data-testid="top-bar-actions" ref={setSlot} />
@@ -59,28 +59,24 @@ function TopBarSlot() {
 }
 
 function renderInShell(children: ReactNode) {
-  return render(
+  return render(shell(children))
+}
+
+function shell(children: ReactNode) {
+  return (
     <PageActionsSlotProvider>
       <TopBarSlot />
-      <main>{children}</main>
-    </PageActionsSlotProvider>,
+      <main>
+        {children}
+        <PageEndSlot />
+      </main>
+    </PageActionsSlotProvider>
   )
 }
 
 const topBar = () => screen.getByTestId('top-bar-actions')
+const end = () => document.querySelector<HTMLElement>('[data-page-end]')!
 const page = () => screen.getByRole('main')
-
-function actions(onAdd = vi.fn(), onEdit = vi.fn()): PageAction[] {
-  return [
-    {
-      label: 'Ajouter une opération',
-      icon: <PlusIcon />,
-      primary: true,
-      onSelect: onAdd,
-    },
-    { label: 'Modifier', icon: <PencilIcon />, onSelect: onEdit },
-  ]
-}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -96,113 +92,90 @@ describe('PageHeader', () => {
     expect(screen.getByText('Où part votre argent.')).toBeInTheDocument()
   })
 
-  it.each([false, true])(
-    'puts the actions in the header’s « Actions de la page » menu (phone: %s, #386)',
-    async (phone) => {
-      emulatePhone(phone)
-      const user = userEvent.setup()
-      const onAdd = vi.fn()
-      const onEdit = vi.fn()
-      renderInShell(
-        <PageHeader title="Comptes" actions={actions(onAdd, onEdit)} />,
-      )
-
-      await user.click(
-        await within(topBar()).findByRole('button', {
-          name: 'Actions de la page',
-        }),
-      )
-      const items = await screen.findAllByRole('menuitem')
-      // The main action first.
-      expect(items.map((item) => item.textContent)).toEqual([
-        'Ajouter une opération',
-        'Modifier',
-      ])
-      await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
-      expect(onEdit).toHaveBeenCalledOnce()
-      // Nothing beside the title.
-      expect(within(page()).queryByRole('button')).not.toBeInTheDocument()
-    },
-  )
-
-  it('shows what waits behind an item on it and on « ⋮ » (#393)', async () => {
+  it('puts its rare actions at the page’s end, after those of its sections (#1541)', async () => {
     const user = userEvent.setup()
-    const view = renderInShell(
+    const onEdit = vi.fn()
+    const onAddKey = vi.fn()
+    function Keys({ show }: { show: boolean }) {
+      useRegisterPageAction(
+        show
+          ? { label: 'Ajouter une clé', icon: <KeyIcon />, onSelect: onAddKey }
+          : null,
+      )
+      return null
+    }
+    const pageWith = (show: boolean) => (
+      <>
+        <PageHeader
+          title="Wallet"
+          actions={[
+            { label: 'Modifier', icon: <PencilIcon />, onSelect: onEdit },
+          ]}
+        />
+        <Keys show={show} />
+      </>
+    )
+    const view = renderInShell(pageWith(true))
+
+    const names = () =>
+      within(end())
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    expect(names()).toEqual(['Ajouter une clé', 'Modifier'])
+    await user.click(screen.getByRole('button', { name: 'Modifier' }))
+    await user.click(screen.getByRole('button', { name: 'Ajouter une clé' }))
+    expect(onEdit).toHaveBeenCalledOnce()
+    expect(onAddKey).toHaveBeenCalledOnce()
+    // Neither in the app's header nor beside the title.
+    expect(topBar()).toBeEmptyDOMElement()
+    expect(
+      within(screen.getByRole('heading').closest('header')!).queryByRole(
+        'button',
+      ),
+    ).toBeNull()
+
+    // A section that leaves takes its action with it.
+    view.rerender(shell(pageWith(false)))
+    await vi.waitFor(() => expect(names()).toEqual(['Modifier']))
+  })
+
+  it('adds with a round « + » at the end of its title’s line (#1541)', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    renderInShell(
       <PageHeader
-        title="Dépenses"
+        title="Abonnements"
+        main={{ label: 'Ajouter un abonnement', onSelect: onAdd }}
+      />,
+    )
+    const key = screen.getByRole('button', { name: 'Ajouter un abonnement' })
+    expect(key.closest('[data-head-line]')).toContainElement(
+      screen.getByRole('heading', { name: 'Abonnements' }),
+    )
+    // Never cut: a tooltip says what the « + » adds.
+    expect(key).toHaveAttribute('title', 'Ajouter un abonnement')
+    await user.click(key)
+    expect(onAdd).toHaveBeenCalledOnce()
+    expect(end()).toBeEmptyDOMElement()
+  })
+
+  it('shows nothing at the end of a page without rare actions', () => {
+    renderInShell(<PageHeader title="Tableau de bord" />)
+
+    expect(end()).toBeEmptyDOMElement()
+  })
+
+  it('keeps the actions under the title outside the shell', () => {
+    render(
+      <PageHeader
+        title="Opérations"
         actions={[
-          ...actions(),
-          {
-            label: 'Voir les opérations',
-            icon: <PencilIcon />,
-            onSelect: vi.fn(),
-            count: { value: 7, label: '7 opérations à revoir' },
-          },
+          { label: 'Modifier', icon: <PencilIcon />, onSelect: vi.fn() },
         ]}
       />,
     )
 
-    const more = await within(topBar()).findByRole('button', {
-      name: 'Actions de la page',
-    })
-    expect(more).toHaveAccessibleDescription('7 opérations à revoir')
-    // A dot on « ⋮ », the number on the item only (the owner).
-    expect(
-      within(topBar())
-        .getByTestId('page-actions-count')
-        .querySelector('[aria-hidden]'),
-    ).toBeEmptyDOMElement()
-    await user.click(more)
-    expect(
-      screen.getByRole('menuitem', {
-        name: /^Voir les opérations\s*, 7 opérations à revoir$/,
-      }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('menuitem', { name: 'Modifier' }),
-    ).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-
-    // Nothing waiting: no count anywhere.
-    view.rerender(
-      <PageActionsSlotProvider>
-        <TopBarSlot />
-        <main>
-          <PageHeader
-            title="Dépenses"
-            actions={[
-              {
-                label: 'Voir les opérations',
-                icon: <PencilIcon />,
-                onSelect: vi.fn(),
-                count: { value: 0, label: '0 opération à revoir' },
-              },
-            ]}
-          />
-        </main>
-      </PageActionsSlotProvider>,
-    )
-    expect(
-      within(topBar()).queryByTestId('page-actions-count'),
-    ).not.toBeInTheDocument()
-    expect(
-      within(topBar()).getByRole('button', { name: 'Actions de la page' }),
-    ).not.toHaveAttribute('aria-describedby')
-  })
-
-  it('shows no menu on a page without actions', () => {
-    renderInShell(<PageHeader title="Tableau de bord" />)
-
-    expect(topBar()).toBeEmptyDOMElement()
-  })
-
-  it('keeps the actions beside the title outside the shell', () => {
-    emulatePhone()
-    render(<PageHeader title="Opérations" actions={actions()} />)
-
-    expect(
-      screen.getByRole('button', { name: 'Ajouter une opération' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument()
   })
 
   it('puts the way back above the title, never in the header (#957)', () => {
@@ -262,76 +235,6 @@ describe('PageHeader', () => {
         screen.getByRole('heading', { name: 'Compte courant' }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-  })
-
-  it('adds the « add » of the page’s sections to its menu (#386)', async () => {
-    const user = userEvent.setup()
-    const onAddGoal = vi.fn()
-    function Goals({ show }: { show: boolean }) {
-      const inMenu = useRegisterPageAction(
-        show
-          ? {
-              label: 'Ajouter un objectif',
-              icon: <PlusIcon />,
-              onSelect: onAddGoal,
-            }
-          : null,
-      )
-      return inMenu ? null : <button type="button">Ajouter un objectif</button>
-    }
-    const view = renderInShell(
-      <>
-        <PageHeader title="Épargne" actions={actions().slice(1)} />
-        <Goals show />
-      </>,
-    )
-
-    await user.click(
-      await within(topBar()).findByRole('button', {
-        name: 'Actions de la page',
-      }),
-    )
-    const items = await screen.findAllByRole('menuitem')
-    expect(items.map((item) => item.textContent)).toEqual([
-      'Modifier',
-      'Ajouter un objectif',
-    ])
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Ajouter un objectif' }),
-    )
-    expect(onAddGoal).toHaveBeenCalledOnce()
-    // No button of its own in the section.
-    expect(
-      within(page()).queryByRole('button', { name: 'Ajouter un objectif' }),
-    ).not.toBeInTheDocument()
-
-    // Hidden section: out of the menu.
-    view.rerender(
-      <PageActionsSlotProvider>
-        <TopBarSlot />
-        <main>
-          <PageHeader title="Épargne" />
-          <Goals show={false} />
-        </main>
-      </PageActionsSlotProvider>,
-    )
-    await vi.waitFor(() => expect(topBar()).toBeEmptyDOMElement())
-  })
-
-  it('keeps a section’s own button outside the shell', () => {
-    function Goals() {
-      const inMenu = useRegisterPageAction({
-        label: 'Ajouter un objectif',
-        icon: <PlusIcon />,
-        onSelect: vi.fn(),
-      })
-      return inMenu ? null : <button type="button">Ajouter un objectif</button>
-    }
-    render(<Goals />)
-
-    expect(
-      screen.getByRole('button', { name: 'Ajouter un objectif' }),
-    ).toBeInTheDocument()
   })
 })
 

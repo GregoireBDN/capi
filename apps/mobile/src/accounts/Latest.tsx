@@ -12,6 +12,7 @@ import { DayCard } from '#/operations/OperationsList'
 import type { RowsLook } from '#/operations/OperationsList'
 import { operationsQuery } from '#/operations/queries'
 import { rowActions } from '#/operations/row-actions'
+import { AddPill } from '#/ui/AddPill'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { SectionTitle } from '#/ui/SectionTitle'
@@ -25,11 +26,12 @@ import { radii } from '#/lib/tokens'
  */
 export function Latest({
   account,
-  title = 'Dernières opérations',
+  title = 'Opérations',
   count,
   everyDate = false,
   empty,
   emptyIcon = ArrowRightLeft,
+  onAdd,
   children,
 }: {
   account: AccountDto
@@ -41,6 +43,8 @@ export function Latest({
   /** « Pas encore d’opération ». */
   empty: string
   emptyIcon?: LucideIcon
+  /** A « + » after « Voir › »: an operation typed by hand. */
+  onAdd?: () => void
   /** The key of the empty state. */
   children?: ReactNode
 }) {
@@ -76,6 +80,12 @@ export function Latest({
           items.length > 0
             ? () => openOperations(account.id, everyDate)
             : undefined
+        }
+        end={
+          onAdd &&
+          items.length > 0 && (
+            <AddPill iconOnly label="Ajouter une opération" onPress={onAdd} />
+          )
         }
       >
         {title}

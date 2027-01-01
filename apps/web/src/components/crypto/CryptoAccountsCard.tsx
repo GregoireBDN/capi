@@ -1,12 +1,10 @@
-import { useInShell } from '#/components/app-shell'
-import { Button, IconDisc, ItemRow } from '@capi/ui'
+import { IconDisc, ItemRow } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import {
   Building2Icon,
   FileUpIcon,
   PencilIcon,
   PencilLineIcon,
-  PlusIcon,
   RefreshCwIcon,
   WalletIcon,
 } from 'lucide-react'
@@ -97,37 +95,19 @@ function AccountLine({
 export function AccountsCard({
   data,
   now,
-  onAdd,
 }: {
   data: CryptoPortfolioDto
   now: Date
-  onAdd: () => void
 }) {
-  const inShell = useInShell()
   return (
     // E (#1095): the title on the page, above its card.
     <section aria-labelledby="crypto-accounts" className="min-w-0 space-y-1.5">
       <SectionTitle id="crypto-accounts" title="Où sont mes cryptos" />
-      <div className="space-y-3">
-        <ul aria-label="Comptes crypto" className="space-y-2">
-          {data.accounts.map((account) => (
-            <AccountLine key={account.accountId} account={account} now={now} />
-          ))}
-        </ul>
-        {/* Inside the shell, « Ajouter des cryptos » of the page's « ⋮ »
-            does it (#386). */}
-        {!inShell && (
-          <Button
-            className="w-full"
-            variant="secondary"
-            outline
-            iconStart={<PlusIcon />}
-            onClick={onAdd}
-          >
-            Ajouter une plateforme ou un wallet
-          </Button>
-        )}
-      </div>
+      <ul aria-label="Comptes crypto" className="space-y-2">
+        {data.accounts.map((account) => (
+          <AccountLine key={account.accountId} account={account} now={now} />
+        ))}
+      </ul>
     </section>
   )
 }

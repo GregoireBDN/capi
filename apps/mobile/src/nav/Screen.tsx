@@ -265,7 +265,9 @@ function Held({
               whole={top + HEAD.whole + (parts.tabs ? TABS.room : 0)}
               folded={top + HEAD.line + (parts.tabs ? TABS.folded : 0)}
             >
-              <HeadStateContext.Provider value={{ ...state, under }}>
+              <HeadStateContext.Provider
+                value={{ ...state, under, main: parts.main ?? null }}
+              >
                 {parts.head}
               </HeadStateContext.Provider>
               {parts.tabs && <HeadTabs>{parts.tabs}</HeadTabs>}

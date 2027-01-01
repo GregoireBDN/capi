@@ -10,14 +10,24 @@ const NARROW = 360
  * see), level with a section's title or at the end of a card; the
  * « + » alone on a small phone, where the name needs the room.
  */
-export function AddPill(key: {
+export function AddPill({
+  iconOnly = false,
+  ...key
+}: {
   /** What it adds, for VoiceOver: « Ajouter un budget ». */
   label: string
   disabled?: boolean
+  /** The « + » alone, beside a title that already has its key. */
+  iconOnly?: boolean
   onPress: () => void
 }) {
   const wide = useWindowDimensions().width > NARROW
   return (
-    <PalePill full {...key} icon={Plus} word={wide ? 'Ajouter' : undefined} />
+    <PalePill
+      full
+      {...key}
+      icon={Plus}
+      word={wide && !iconOnly ? 'Ajouter' : undefined}
+    />
   )
 }

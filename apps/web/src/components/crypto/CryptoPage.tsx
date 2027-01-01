@@ -1,4 +1,5 @@
 import { PageHeader, PageTile } from '#/components/app-shell'
+import type { PageAction } from '#/components/app-shell'
 import { Button, Card, CardContent, EmptyState, ItemRow } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
@@ -108,6 +109,16 @@ function FiatItem({ cents, share }: { cents: number; share: number | null }) {
   )
 }
 
+/** The page's last key, when prices or a wallet can be read again. */
+function refreshAction(
+  data: CryptoPortfolioDto | undefined,
+  loading: boolean,
+  onSelect: () => void,
+): PageAction[] {
+  if (!data || data.accounts.length === 0 || !canRefresh(data)) return []
+  return [{ label: 'Actualiser', icon: <RefreshCwIcon />, loading, onSelect }]
+}
+
 /**
  * One account: its name and value on one line, how fresh it is (and what
  * to do) on the next, at the card's full width so nothing is cut (#295).
@@ -140,7 +151,6 @@ export function CryptoPage() {
 
   const data = portfolio.data
   const accounts = data?.accounts ?? []
-  const refreshable = data !== undefined && canRefresh(data)
 
   return (
     <div className="@container space-y-6">
@@ -150,30 +160,16 @@ export function CryptoPage() {
         back={{ label: 'Comptes', to: ROUTES.accounts }}
         // A tile that goes back (the owner, #1095).
         leading={<PageTile icon={<CoinsIcon />} back />}
-        actions={
-          // While the first answer comes, « Ajouter » is there already.
+        // Nothing followed yet: the empty page has its own button.
+        main={
           data !== undefined && accounts.length === 0
-            ? []
-            : [
-                ...(refreshable
-                  ? [
-                      {
-                        label: 'Actualiser',
-                        icon: <RefreshCwIcon />,
-                        loading: refresh.isPending,
-                        onSelect: () => refresh.mutate(),
-                      },
-                    ]
-                  : []),
-                {
-                  // Named in full: it is an item of the page's « ⋮ » (#386).
-                  label: 'Ajouter des cryptos',
-                  icon: <CoinsIcon />,
-                  primary: true,
-                  onSelect: () => setAdding(true),
-                },
-              ]
+            ? undefined
+            : {
+                label: 'Ajouter des cryptos',
+                onSelect: () => setAdding(true),
+              }
         }
+        actions={refreshAction(data, refresh.isPending, () => refresh.mutate())}
       />
 
       {portfolio.isPending && <PortfolioSkeleton />}
@@ -228,7 +224,7 @@ export function CryptoPage() {
               </CardContent>
             </Card>
           )}
-          <AccountsCard data={data} now={now} onAdd={() => setAdding(true)} />
+          <AccountsCard data={data} now={now} />
         </>
       )}
 

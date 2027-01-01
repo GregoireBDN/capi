@@ -842,12 +842,12 @@ html[data-feedback-shot]::view-transition-new(root) {
     /* A key's 36px and its gap. */
     --head-key: calc(36px + 0.5rem);
     --head-search: 0px;
-    --head-more: 0px;
+    --head-own: 0px;
     --head-settings: 0px;
     /* The room of the eye, and of the keys that stay before it. */
     --head-end: calc(
       0.5rem + 36px + 10px + var(--head-search) + var(--head-settings) +
-        var(--head-more)
+        var(--head-own)
     );
     /* Slow at both ends: a page barely moved shows nothing yet. */
     --fold-own: calc(
@@ -860,19 +860,15 @@ html[data-feedback-shot]::view-transition-new(root) {
   [data-app-shell]:has([data-head-key='settings']) {
     --head-settings: var(--head-key);
   }
-  [data-app-shell]:has([data-page-actions]:not(:empty)) {
-    --head-more: var(--head-key);
+  [data-app-shell]:has([data-page-key]:not(:empty)) {
+    --head-own: var(--head-key);
   }
-  /* The page's figure, or its group's own key, leaves room for the eye and
-     the wheel. */
-  [data-app-shell]:has([data-page-header]:is([data-shows], [data-group])) {
+  /* The page's figure, or its own round key, leaves room for the eye and the
+     wheel. */
+  [data-app-shell]:has(
+    [data-page-header]:is([data-shows], [data-group], [data-adds])
+  ) {
     --head-search: 0px;
-    --head-more: 0px;
-  }
-  /* So does the magnifier the page's own field becomes, and an account's
-     whole name. */
-  [data-app-shell]:has([data-page-header]:is([data-field], [data-no-figure])) {
-    --head-more: 0px;
   }
 
   /* The ground: the page's colour, its own over it. Its foot is the page's
@@ -946,8 +942,7 @@ html[data-feedback-shot]::view-transition-new(root) {
       var(--card)
     );
   }
-  [data-app-keys] :is(button, a),
-  [data-page-actions] {
+  [data-app-keys] :is(button, a) {
     transition:
       opacity 200ms ease-out,
       visibility 200ms,
@@ -955,56 +950,25 @@ html[data-feedback-shot]::view-transition-new(root) {
   }
   /* Beside the page's figure, the eye and the wheel alone. */
   [data-app-shell]:has([data-page-header][data-shows])
-    :is([data-head-key='search'], [data-page-actions]) {
+    [data-head-key='search'] {
     opacity: 0;
     visibility: hidden;
   }
-  [data-app-shell]:has([data-page-header][data-shows]):has(
-      [data-page-actions]:not(:empty)
-    )
-    :is([data-head-key='eye'], [data-head-key='settings']) {
-    translate: var(--head-key);
-  }
 
-  /* So it is with a group's key, there from the start: with the page. */
-  [data-page-folded]:has([data-page-header][data-group])
-    :is([data-head-key='search'], [data-page-actions]) {
+  /* So it is with the page's round key, there from the start: with the page. */
+  [data-page-folded]:has([data-page-header]:is([data-group], [data-adds]))
+    [data-head-key='search'] {
     opacity: calc(1 - var(--fold) * 2.5);
     transition: none;
   }
-  [data-page-folded='done']:has([data-page-header][data-group])
-    :is([data-head-key='search'], [data-page-actions]) {
+  [data-page-folded='done']:has(
+      [data-page-header]:is([data-group], [data-adds])
+    )
+    [data-head-key='search'] {
     visibility: hidden;
   }
-  [data-page-folded]:has([data-page-header][data-group]):has(
-      [data-page-actions]:not(:empty)
-    )
-    :is([data-head-key='eye'], [data-head-key='settings']) {
-    translate: calc(var(--fold) * var(--head-key));
-    transition: none;
-  }
 
-  /* An account's page says no figure there: « ⋮ » alone leaves, the keys
-     close up, and its name is whole. */
-  [data-page-folded]:has([data-page-header][data-no-figure])
-    [data-page-actions] {
-    opacity: calc(1 - var(--fold) * 2.5);
-    transition: none;
-  }
-  [data-page-folded='done']:has([data-page-header][data-no-figure])
-    [data-page-actions] {
-    visibility: hidden;
-  }
-  [data-page-folded]:has([data-page-header][data-no-figure]):has(
-      [data-page-actions]:not(:empty)
-    )
-    [data-head-key] {
-    translate: calc(var(--fold) * var(--head-key));
-    transition: none;
-  }
-
-  /* The dashboard's field becomes the magnifier (#1869, `field-flight.ts`):
-     « ⋮ » leaves it its room, the keys close up. */
+  /* The dashboard's field becomes the magnifier (#1869, `field-flight.ts`). */
   [data-head-key='search'][data-waits] {
     visibility: hidden;
     transition: none;
@@ -1012,17 +976,8 @@ html[data-feedback-shot]::view-transition-new(root) {
   [data-page-joined='done'] [data-head-key='search'][data-waits] {
     visibility: visible;
   }
-  [data-page-joined] [data-page-actions] {
-    opacity: calc(1 - var(--field-narrows) * 2);
-    transition: none;
-  }
-  [data-page-joined='done'] [data-page-actions],
   [data-page-joined] [data-head-joins] {
     visibility: hidden;
-  }
-  [data-page-joined]:has([data-page-actions]:not(:empty)) [data-head-key] {
-    translate: calc(var(--field-narrows) * var(--head-key));
-    transition: none;
   }
 
   /* The page's line, over `AppHeader`: its texts let its keys be pressed. */
@@ -1054,7 +1009,7 @@ html[data-feedback-shot]::view-transition-new(root) {
     min-width: 0;
   }
   /* « + Ajouter » closes into a round « + », as big as the eye beside it. */
-  [data-page-folded] [data-head-add] button {
+  [data-page-folded] [data-head-add=''] button {
     --word: calc(1 - var(--fold));
     height: calc(28px + 8px * var(--fold));
     min-width: calc(28px + 8px * var(--fold));
@@ -1063,11 +1018,32 @@ html[data-feedback-shot]::view-transition-new(root) {
     padding-block: 0;
     padding-inline: calc(11px * var(--word)) calc(13.75px * var(--word));
   }
-  [data-page-folded] [data-head-add] button > span {
+  [data-page-folded] [data-head-add=''] button > span {
     max-width: calc(4rem * var(--word));
     white-space: nowrap;
     overflow: hidden;
     opacity: calc(1 - var(--fold) * 1.8);
+  }
+  /* The page's round key (#1541): gone where its figure is. */
+  [data-head-add='round'] button {
+    --size: calc(40px - 4px * var(--fold, 0));
+    width: var(--size);
+    height: var(--size);
+    & svg {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  [data-page-header][data-shows] [data-head-add='round'] {
+    position: absolute;
+    visibility: hidden;
+  }
+  /* The narrowest phones: folded, the name needs its room. */
+  @media (width <= 360px) {
+    [data-page-header][data-folded] [data-head-add='round'] {
+      position: absolute;
+      visibility: hidden;
+    }
   }
   [data-page-header][data-group][data-folded] > [data-page-header-bar] {
     height: calc(var(--head-line) + var(--head-tabs));
@@ -1216,20 +1192,20 @@ html[data-feedback-shot]::view-transition-new(root) {
 @media (width < 360px) {
   [data-app-shell]:not(:has([data-waits])):has(
       [data-head-key='settings'],
-      [data-page-actions]:not(:empty)
+      [data-page-key]:not(:empty)
     ) {
     --head-search: 0px;
   }
   [data-page-folded]:has(
       [data-head-key='settings'],
-      [data-page-actions]:not(:empty)
+      [data-page-key]:not(:empty)
     )
     [data-head-key='search']:not([data-waits]) {
     opacity: calc(1 - var(--fold) * 2.5);
   }
   [data-page-folded='done']:has(
       [data-head-key='settings'],
-      [data-page-actions]:not(:empty)
+      [data-page-key]:not(:empty)
     )
     [data-head-key='search']:not([data-waits]) {
     visibility: hidden;
@@ -1263,7 +1239,6 @@ html[data-feedback-shot]::view-transition-new(root) {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-app-keys] :is(button, a),
-  [data-page-actions],
   [data-page-header][data-folded] [data-head-column],
   [data-head-amount] {
     transition: none;
@@ -1301,11 +1276,11 @@ html[data-feedback-shot]::view-transition-new(root) {
     inset-inline: 1.5rem;
   }
 }
-/* On a computer « + Ajouter » is a round « + » (the owner, 2026-12-31), as
+/* On a computer what a page adds is always a round « + » (the owner, 2026-12-31), as
    tall as the page's tile once folded. Its box keeps one size, for
    `FoldScrub` to move it and not scale it. */
 @media (width >= 48rem) {
-  [data-page-header][data-group] [data-head-add] {
+  [data-page-header] [data-head-add] {
     --size: calc(2.25rem - 0.75rem * var(--fold, 0));
     display: flex;
     align-items: center;

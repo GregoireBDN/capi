@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -271,9 +272,6 @@ describe('AccountsPage', () => {
     ).toBeInTheDocument()
     // The figures stay: the investments' total still counts the PEA.
     expect(await screen.findByText(text('3 100 €'))).toBeInTheDocument()
-    expect(
-      screen.getAllByRole('button', { name: 'Ajouter un placement' }).length,
-    ).toBeGreaterThan(0)
   })
 
   it('offers no investment with Placements off (#983)', async () => {
@@ -287,21 +285,14 @@ describe('AccountsPage', () => {
     expect(
       screen.queryByRole('link', { name: /Contrat test/ }),
     ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Ajouter un placement' }),
-    ).not.toBeInTheDocument()
     expect(api.investmentsControllerSummary).not.toHaveBeenCalled()
   })
 
-  it('makes « Ajouter un compte » the primary page action', async () => {
+  it('adds an account or an investment with one « + » (#1541)', async () => {
+    const user = userEvent.setup()
     renderPage()
     await screen.findByRole('link', { name: /Compte test/ })
-    const add = screen.getAllByRole('button', { name: 'Ajouter un compte' })[0]
-    const invest = screen.getAllByRole('button', {
-      name: 'Ajouter un placement',
-    })[0]
-    expect(add.compareDocumentPosition(invest)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    )
+    await user.click(screen.getByRole('button', { name: 'Ajouter un compte' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('PEA')
   })
 })

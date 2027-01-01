@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { TransactionsHeader } from './TransactionsHeader'
 import { ListHeader } from './ListHeader'
-import { TransactionEditor } from './editor-slot'
+import { ChooseKindProvider, TransactionEditor } from './editor-slot'
 import { EmptyList, ReviewDone } from './EmptyList'
 import { ListSkeleton } from './ListSkeleton'
 import { RepaymentSuggestionsIfOn } from '#/components/owed'
@@ -25,7 +25,7 @@ import {
   ALL_MONTHS,
 } from '@capi/shared/transaction-search'
 import { coverageQuery } from '#/components/month'
-import type { TransactionDto, TransactionKind } from '#/api/types.gen'
+import type { TransactionDto } from '#/api/types.gen'
 import { LoadError } from '#/components/errors'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { TransactionFilters } from './TransactionFilters'
@@ -95,8 +95,7 @@ export function TransactionsPage({
   const categoryList = categories.data ?? []
   const actions = useTransactionActions(categoryList)
   const [bulkBusy, setBulkBusy] = useState(false)
-  // The kind is chosen before adding (#398).
-  const [addKind, setAddKind] = useState<TransactionKind | null>(null)
+  const [adding, setAdding] = useState(false)
 
   const items = useMemo(
     () => list.data?.pages.flatMap((page) => page.items) ?? [],
@@ -142,15 +141,11 @@ export function TransactionsPage({
         search={search}
         shownMonth={shownMonth}
         onSearchChange={onSearchChange}
-        onAdd={setAddKind}
+        onAdd={() => setAdding(true)}
       />
-      <TransactionEditor
-        open={addKind !== null}
-        onOpenChange={(open) => {
-          if (!open) setAddKind(null)
-        }}
-        initialKind={addKind ?? 'expense'}
-      />
+      <ChooseKindProvider value>
+        <TransactionEditor open={adding} onOpenChange={setAdding} />
+      </ChooseKindProvider>
 
       {actions.offer && (
         <RuleOfferBanner

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from '#/lib/toast'
 import type { DocumentDto, VaultStatusDto } from '#/api/types.gen'
-import { usePageActionsSlot } from '#/components/app-shell'
+import { usePageKeySlot } from '#/components/app-shell'
 import { DriveLogo, useDrivePicker } from '#/components/drive'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
@@ -148,7 +148,7 @@ function VaultOpen({
   // The time the vault stays open is the page's, not « Ajouter »'s (the
   // owner, 2026-12-09): a pill of its own in the app's header, a tap
   // closing the vault; only a round + beside the title.
-  const headerSlot = usePageActionsSlot()
+  const headerSlot = usePageKeySlot()
   const timerPill = (
     <Button
       variant="secondary"

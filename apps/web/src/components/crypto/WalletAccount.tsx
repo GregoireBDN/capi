@@ -17,7 +17,6 @@ import {
   CoinsIcon,
   KeyRoundIcon,
   LoaderCircleIcon,
-  PlusIcon,
   RefreshCwIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
@@ -204,8 +203,8 @@ function useWalletKeysDetail({
   const [adding, setAdding] = useState(false)
   const isMobile = useIsMobile()
   const list = keys.data ?? []
-  // In the page's « ⋮ » inside the shell (#386).
-  const inMenu = useRegisterPageAction(
+  // Rare: at the page's end.
+  useRegisterPageAction(
     writable
       ? {
           label: 'Ajouter une clé',
@@ -287,17 +286,6 @@ function useWalletKeysDetail({
                     )}
                   </ItemListGroup>
                 </ItemList>
-              )}
-              {writable && !inMenu && (
-                <Button
-                  className="w-full"
-                  outline
-                  variant="secondary"
-                  iconStart={<PlusIcon />}
-                  onClick={() => setAdding(true)}
-                >
-                  Ajouter une clé
-                </Button>
               )}
             </div>
           ),

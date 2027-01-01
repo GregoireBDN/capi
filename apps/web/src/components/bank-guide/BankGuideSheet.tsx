@@ -12,7 +12,7 @@ import { useBankGuide } from './useBankGuide'
 /**
  * « Où trouver mon fichier ? » (#1594): a half panel, the banks first, then
  * the chosen bank's drawn screens one by one. The last is Capi's own, and
- * its key hands over to the file picker. An account whose bank has a guide
+ * takes a dropped file, or its key hands over to the file picker. An account whose bank has a guide
  * opens it at once.
  */
 export function BankGuideSheet({
@@ -20,6 +20,7 @@ export function BankGuideSheet({
   bankName,
   onClose,
   onDrop,
+  onFiles,
 }: {
   open: boolean
   /** The bank of the account the file goes to, when it names one. */
@@ -27,12 +28,19 @@ export function BankGuideSheet({
   onClose: () => void
   /** The guide is over: the file picker opens. */
   onDrop: () => void
+  /** The bank's files, dropped on the last screen. */
+  onFiles: (files: File[]) => void
 }) {
   const guide = useBankGuide(bankName)
   const { at, last, choice, asks } = guide
   function leave() {
     onClose()
     guide.reset()
+  }
+  /** To the file picker, the panel gone. */
+  function choose() {
+    leave()
+    onDrop()
   }
   /** Before the steps: the bank, then the place when it has two. */
   function page() {
@@ -103,12 +111,22 @@ export function BankGuideSheet({
       }}
       onSubmit={() => {
         if (!last) return guide.next()
-        leave()
-        onDrop()
+        choose()
       }}
       page={page()}
     >
-      {at && <BankGuideStep at={at} />}
+      {at && (
+        <BankGuideStep
+          at={at}
+          drop={{
+            onOpen: choose,
+            onFiles: (files) => {
+              leave()
+              onFiles(files)
+            },
+          }}
+        />
+      )}
     </HalfFormSheet>
   )
 }

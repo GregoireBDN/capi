@@ -46,7 +46,7 @@ export function AccountMenu({ user }: { user: UserDto }) {
           type="button"
           aria-label={`Compte, ${user.name}`}
           className={cn(
-            // A 44px disc like the header's « ⋮ » (#393, #434).
+            // A 44px disc (#393, #434).
             'flex size-8 shrink-0 items-center justify-center rounded-full outline-none',
             'hover:opacity-90 focus-visible:ring-ring/50 focus-visible:ring-[3px]',
             'aria-expanded:ring-ring/50 aria-expanded:ring-[3px]',

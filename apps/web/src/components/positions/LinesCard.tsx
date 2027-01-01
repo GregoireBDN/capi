@@ -17,7 +17,7 @@ import { BanknoteIcon, ListPlusIcon, PencilIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity } from '#/components/crypto'
-import { SectionTitle } from '#/components/shared'
+import { AddPill, SectionTitle } from '#/components/shared'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { positionsQuery } from './queries'
@@ -259,6 +259,7 @@ export function LinesCard({
   const data = positions.data
   if (!data) return null
   const total = data.totals.pricedValueCents
+  const empty = data.lines.length === 0 && data.cashCents === 0
   return (
     <section
       aria-labelledby="account-lines-title"
@@ -268,12 +269,16 @@ export function LinesCard({
         id="account-lines-title"
         title="Lignes"
         note={linesStatus(data)}
+        end={
+          writable &&
+          !empty && <AddPill label="Ajouter une ligne" onClick={onAddLine} />
+        }
       />
       {/* On a phone the rows reach the card's edges, as in the app (#1548):
           a ticker, a whole name and its amount fit down to 320px. */}
       <Card className="min-w-0 py-1 md:py-4">
         <CardContent className="@container space-y-4 px-1 md:px-4">
-          {data.lines.length === 0 && data.cashCents === 0 ? (
+          {empty ? (
             <EmptyState
               variant="inline"
               icon={<ListPlusIcon />}
