@@ -17,12 +17,15 @@ export function AuthFrame({
   children,
   brand = true,
   wide = false,
+  line,
 }: {
   children: ReactNode
   /** False for a step of its own (the passkey offer): no name above. */
   brand?: boolean
   /** A page to read (the legal pages, #571): wider, from the top. */
   wide?: boolean
+  /** Said under the name instead of the tagline: a greeting (#1893). */
+  line?: string
 }) {
   return (
     <div className="welcome relative isolate flex flex-1 flex-col">
@@ -40,7 +43,7 @@ export function AuthFrame({
             : 'welcome-blue max-w-sm justify-center [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2',
         )}
       >
-        {brand && <AuthBrand large={!wide} />}
+        {brand && <AuthBrand large={!wide} line={line} />}
         {wide ? (
           children
         ) : (
@@ -51,7 +54,7 @@ export function AuthFrame({
   )
 }
 
-function AuthBrand({ large }: { large: boolean }) {
+function AuthBrand({ large, line }: { large: boolean; line?: string }) {
   const environment = useAppEnvironment()
   return (
     <header
@@ -75,9 +78,15 @@ function AuthBrand({ large }: { large: boolean }) {
           className="size-9 [&_svg]:size-[0.9rem]"
         />
       </div>
-      <p className="text-muted-foreground text-sm [@media(max-height:700px)]:hidden">
-        Tes comptes, d’un coup d’œil.
-      </p>
+      {line ? (
+        <h1 className="font-heading text-xl font-semibold tracking-tight text-balance">
+          {line}
+        </h1>
+      ) : (
+        <p className="text-muted-foreground text-sm [@media(max-height:700px)]:hidden">
+          Tes comptes, d’un coup d’œil.
+        </p>
+      )}
     </header>
   )
 }

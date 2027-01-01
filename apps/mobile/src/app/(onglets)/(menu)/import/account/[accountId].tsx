@@ -78,7 +78,7 @@ export default function AccountStatements() {
   const bank = accounts.data.filter(takesImports)
   if (alone)
     return (
-      <Screen>
+      <Screen fill>
         {header}
         <StepCard list={alone} accounts={bank} alone />
       </Screen>

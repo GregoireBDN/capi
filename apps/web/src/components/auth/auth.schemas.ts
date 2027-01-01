@@ -29,7 +29,6 @@ export const registerSchema = z.object({
 
 /** An invited account (#546): the email is typed for a shared link (#1693). */
 export const invitationSchema = z.object({
-  name: z.string().trim().min(1, 'Nom requis'),
   email: emailField,
   password: newPasswordField,
 })

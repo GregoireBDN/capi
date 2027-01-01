@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { mix, useTheme } from '#/lib/theme'
+import { mix, QUIET_ON_BLUE, useTheme } from '#/lib/theme'
 
 /** Whether the screen is in the action colour; « Ton mois » is not. */
 export const BlueContext = createContext(true)
@@ -28,7 +28,7 @@ export function useInk() {
     blue,
     page: theme.primary,
     text: theme.onPrimary,
-    soft: on(0.82),
+    soft: on(QUIET_ON_BLUE),
     track: on(0.3),
     veil: on(0.16),
     circle: on(0.08),

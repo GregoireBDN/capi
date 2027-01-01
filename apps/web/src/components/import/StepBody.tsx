@@ -1,9 +1,9 @@
 import { pdfTitle } from '@capi/shared/import-preview'
 import { isPdfFile } from '@capi/shared/import-queue'
 import { accountLabel } from '@capi/shared/statements'
-import { Button, Spinner } from '@capi/ui'
+import { Button } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FolderLockIcon } from 'lucide-react'
+import { FolderLockIcon, RotateCwIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   importProfilesControllerInspect,
@@ -17,45 +17,58 @@ import { ModuleGate, useModuleOn } from '#/lib/modules'
 import { toast } from '#/lib/toast'
 import { importQuery, unwrap } from './api'
 import { ClaudeSteps } from './ClaudeSteps'
-import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
+import {
+  isUnrecognisedFormat,
+  mayReadAgain,
+  uploadErrorMessage,
+} from './errors'
 import { removeStep, stepAccount, stepDone, stepRead } from './import-run'
 import type { Step } from './import-run'
 import { useOpenPreview } from './open-reads'
 import { ProfileMappingForm } from './ProfileMappingForm'
+import { StepPoster } from './StepPoster'
 
 type ItemOf<TKind extends Step['item']['kind']> = Extract<
   Step['item'],
   { kind: TKind }
 >
 
-interface StepBodyProps {
+/** A quiet key on the page itself: white, not grey on grey. */
+const ON_PAGE = 'bg-card! shadow-sm'
+
+/** A step that is no statement to read, or is done: what its document is. */
+export function OtherStep({
+  step,
+  line,
+  alone,
+}: {
   step: Step
-  accounts: readonly AccountDto[]
-  /** One file on Relevés: what it leads to opens at once. */
+  line: string
   alone: boolean
+}) {
+  return (
+    <>
+      <StepPoster step={step} line={line} />
+      {!step.done && <OtherKeys step={step} alone={alone} />}
+    </>
+  )
 }
 
-/** What the step open asks for, by what the document is (#1648). */
-export function StepBody({ step, accounts, alone }: StepBodyProps) {
+function OtherKeys({ step, alone }: { step: Step; alone: boolean }) {
   const { item } = step
   const salary = useModuleOn('salary')
   switch (item.kind) {
-    case 'kept':
-      return null
-    case 'statement':
-      return (
-        <Statement step={step} item={item} accounts={accounts} alone={alone} />
-      )
     case 'payslip':
-      // Without the salary module (#982), a payslip is a PDF like any.
-      return salary ? (
-        <Payslip step={step} item={item} alone={alone} />
-      ) : (
-        <Keys step={step} file={item.file} />
+      return (
+        <>
+          {/* Without the salary module (#982), a payslip is a PDF like any. */}
+          {salary && <Payslip step={step} item={item} alone={alone} />}
+          <KeepPdf step={step} file={item.file} />
+        </>
       )
     case 'unknown':
       return (
-        <Keys step={step} file={item.kept ? undefined : item.file}>
+        <>
           {/* The connected assistant with the question typed (#1059), else
               the three steps. */}
           <ModuleGate id="assistant">
@@ -65,53 +78,55 @@ export function StepBody({ step, accounts, alone }: StepBodyProps) {
               fallback={<ClaudeSteps />}
             />
           </ModuleGate>
-        </Keys>
+          {!item.kept && <KeepPdf step={step} file={item.file} />}
+        </>
       )
     case 'error':
-      return <Keys step={step} />
+      return <Remove step={step} />
+    default:
+      return null
   }
 }
 
-/** « Garder le PDF » and « Retirer », after what the step offers first. */
-function Keys({
-  step,
-  file,
-  children,
-}: {
-  step: Step
-  /** What the vault may keep. */
-  file?: File
-  children?: React.ReactNode
-}) {
-  // The vault, with the documents module (#982).
+/** « Garder le PDF »: in the vault, with the documents module (#982). */
+function KeepPdf({ step, file }: { step: Step; file: File }) {
   const vault = useModuleOn('documents')
   const keep = useMutation({
-    mutationFn: (kept: File) =>
+    mutationFn: () =>
       fileDocument({
         kind: 'other',
-        title: pdfTitle(kept.name, 'Document'),
-        file: kept,
+        title: pdfTitle(file.name, 'Document'),
+        file,
       }),
     onSuccess: () => stepDone(step.key, 'Dans le coffre'),
     onError: (error) => toast.error(documentErrorMessage(error)),
   })
+  if (!vault || !isPdfFile(file)) return null
   return (
-    <div className="flex flex-wrap gap-2 *:flex-auto">
-      {children && <div className="grid basis-full">{children}</div>}
-      {file && isPdfFile(file) && vault && (
-        <Button
-          variant="secondary"
-          loading={keep.isPending}
-          onClick={() => keep.mutate(file)}
-        >
-          <FolderLockIcon aria-hidden />
-          Garder le PDF
-        </Button>
-      )}
-      <Button variant="secondary" onClick={() => removeStep(step.key)}>
-        Retirer
-      </Button>
-    </div>
+    <Button
+      size="lg"
+      variant="secondary"
+      className={ON_PAGE}
+      loading={keep.isPending}
+      onClick={() => keep.mutate()}
+    >
+      <FolderLockIcon aria-hidden />
+      Garder le PDF
+    </Button>
+  )
+}
+
+/** Capi refuses the file: nothing else to do with it. */
+function Remove({ step }: { step: Step }) {
+  return (
+    <Button
+      size="lg"
+      variant="secondary"
+      className={ON_PAGE}
+      onClick={() => removeStep(step.key)}
+    >
+      Retirer
+    </Button>
   )
 }
 
@@ -127,9 +142,9 @@ function Payslip({
   const [open, setOpen] = useState(alone)
   return (
     <>
-      <Keys step={step} file={item.file}>
-        <Button onClick={() => setOpen(true)}>Lire la fiche</Button>
-      </Keys>
+      <Button size="lg" onClick={() => setOpen(true)}>
+        Lire la fiche
+      </Button>
       <PayslipEditor
         open={open}
         pdf={item.file}
@@ -172,23 +187,24 @@ async function readStatement(
   }
 }
 
-/**
- * A statement: read as soon as its account is known, else « Quel compte ? »
- * with the accounts of its kind; then « Vérifier » opens its preview.
- */
-function Statement({
-  step,
-  item,
-  accounts,
-  alone,
-}: StepBodyProps & { item: ItemOf<'statement'> }) {
+interface StatementProps {
+  step: Step
+  item: ItemOf<'statement'>
+  line: string
+  accounts: readonly AccountDto[]
+  /** One file on Relevés: its preview opens as soon as it is read. */
+  alone: boolean
+}
+
+/** Reads the statement once its account is known; `alone` opens what it gives. */
+function useReading({ step, item, alone }: StatementProps) {
   const { key, importId } = step
   const { accountId, file, statement } = item
   const assistant = useModuleOn('assistant')
   const openPreview = useOpenPreview()
   const queryClient = useQueryClient()
   // Once only, even if the page is left and drawn again meanwhile.
-  const { data, error } = useQuery({
+  const { data, error, fetchStatus, refetch } = useQuery({
     queryKey: ['import-steps', fileKey(file), statement ?? null, accountId],
     queryFn: () => readStatement(item, accountId!),
     enabled: accountId !== null && importId === null,
@@ -203,68 +219,109 @@ function Statement({
     if (alone) openPreview(detail, file)
     // Once read; what it leads to may be another function meanwhile.
   }, [detail])
+  return {
+    openPreview,
+    /** Reads it again. */
+    again: () => void refetch(),
+    busy: fetchStatus !== 'idle',
+    trouble:
+      error && importId === null
+        ? {
+            message: uploadErrorMessage(error, assistant),
+            again: mayReadAgain(error),
+          }
+        : null,
+    unknown:
+      data && 'unknown' in data && importId === null ? data.unknown : null,
+  }
+}
 
-  if (importId) {
+/**
+ * A statement: read as soon as its account is known, else « Quel compte ? »
+ * with the accounts of its kind; then « Vérifier » opens its preview.
+ */
+export function StatementStep(props: StatementProps) {
+  const { step, item, line, accounts } = props
+  const reading = useReading(props)
+  const { unknown, openPreview } = reading
+  const { accountId, file } = item
+  // Its columns take the page: no room for the document over them.
+  if (unknown && accountId)
     return (
-      <Button fullWidth onClick={() => openPreview(importId, file)}>
+      <div className="card-surface rounded-card p-[18px]">
+        <ProfileMappingForm
+          file={file}
+          accountId={accountId}
+          inspection={unknown}
+          defaultName={
+            accounts.find(({ id }) => id === accountId)?.institution ?? ''
+          }
+          onPreview={(read) => {
+            stepRead(step.key, read)
+            openPreview(read, file)
+          }}
+          onCancel={() => removeStep(step.key)}
+        />
+      </div>
+    )
+  return (
+    <>
+      <StepPoster step={step} line={line} trouble={reading.trouble} />
+      <StatementKeys {...props} {...reading} />
+    </>
+  )
+}
+
+function StatementKeys({
+  step,
+  item: { accountId, accountKind, file },
+  accounts,
+  trouble,
+  busy,
+  again,
+  openPreview,
+}: StatementProps & ReturnType<typeof useReading>) {
+  const { key, importId } = step
+  if (importId)
+    return (
+      <Button size="lg" onClick={() => openPreview(importId, file)}>
         Vérifier
       </Button>
     )
-  }
-  if (error) {
+  if (trouble)
+    // The network's doing, not the file's: read again (#1888).
+    return trouble.again ? (
+      <Button size="lg" loading={busy} onClick={again}>
+        <RotateCwIcon aria-hidden />
+        Réessayer
+      </Button>
+    ) : (
+      <Remove step={step} />
+    )
+  if (accountId)
     return (
-      <>
-        <p role="alert" className="text-destructive text-sm">
-          {uploadErrorMessage(error, assistant)}
-        </p>
-        <Keys step={step} />
-      </>
+      <Button size="lg" loading>
+        Lecture du fichier
+      </Button>
     )
-  }
-  if (!accountId) {
-    const choices = accounts.filter(
-      (a) => !item.accountKind || a.type === item.accountKind,
-    )
-    return (
-      <>
-        <div role="group" aria-label="Comptes" className="flex flex-wrap gap-2">
-          {(choices.length > 0 ? choices : accounts).map((a, _, shown) => (
-            <Button
-              key={a.id}
-              variant="secondary"
-              className="rounded-full"
-              onClick={() => stepAccount(key, a.id)}
-            >
-              {accountLabel(a, shown)}
-            </Button>
-          ))}
-        </div>
-        <Keys step={step} />
-      </>
-    )
-  }
-  if (data && 'unknown' in data) {
-    return (
-      <ProfileMappingForm
-        file={file}
-        accountId={accountId}
-        inspection={data.unknown}
-        defaultName={
-          accounts.find(({ id }) => id === accountId)?.institution ?? ''
-        }
-        onPreview={(read) => {
-          stepRead(key, read)
-          openPreview(read, file)
-        }}
-        onCancel={() => removeStep(key)}
-      />
-    )
-  }
+  const choices = accounts.filter((a) => !accountKind || a.type === accountKind)
   return (
-    <span role="status" className="flex h-11 items-center justify-center">
-      <Spinner className="size-6" />
-      <span className="sr-only">Lecture du fichier</span>
-    </span>
+    <div
+      role="group"
+      aria-label="Comptes"
+      className="card-surface rounded-card flex flex-wrap gap-2 p-4"
+    >
+      {(choices.length > 0 ? choices : accounts).map((a, _, shown) => (
+        <Button
+          key={a.id}
+          variant="secondary"
+          className="rounded-full"
+          onClick={() => stepAccount(key, a.id)}
+        >
+          {accountLabel(a, shown)}
+        </Button>
+      ))}
+    </div>
   )
 }
 
