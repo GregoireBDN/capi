@@ -3,6 +3,8 @@ import { previousDay } from '@capi/shared/days'
 import { EMPTY_CHOICES, buildCommitPayload } from '@capi/shared/import-preview'
 import { isUnrecognisedFormat } from '@capi/shared/import-errors'
 import { moduleOfAccountType } from '@capi/shared/modules'
+import { titleBody } from '@capi/shared/titles'
+import type { TitleDraft } from '@capi/shared/titles'
 import {
   anotherAccountName,
   firstAccountOf,
@@ -15,6 +17,7 @@ import type { ImportDetailDto } from '#/api/types.gen'
 import { createAccount, saveSnapshot } from '#/accounts/queries'
 import type { Asset } from '#/crypto/AssetSearch'
 import { saveHolding } from '#/crypto/queries'
+import { saveLine } from '#/investments/queries'
 import type { PickedFile } from '#/lib/pick-files'
 import { accountsQuery, dataOf, queryClient, refreshAll } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
@@ -144,6 +147,27 @@ export async function cryptoAccount(
     investedCents: null,
     note: null,
   })
+  await refreshAll()
+}
+
+/**
+ * A share or a fund kept in the user's PEA or compte-titres (#1955), which
+ * is made with its first title, never before: no value is typed, it follows
+ * its titles. `made`: the account it goes to, and the one of a try whose
+ * title was refused, used by the next one.
+ */
+export async function keepTitle(
+  kind: 'brokerage' | 'securities',
+  draft: TitleDraft,
+  made: { current: string | null },
+) {
+  if (made.current === null) {
+    await moduleOnFor(kind)
+    made.current = (
+      await createAccount({ name: await nextNameOf(kind), type: kind })
+    ).id
+  }
+  await saveLine(made.current, draft.title.isin, titleBody(draft))
   await refreshAll()
 }
 

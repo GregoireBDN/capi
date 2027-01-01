@@ -17,6 +17,7 @@ import { Fact, gainColor, Words } from '#/crypto/AssetCard'
 import { haptic } from '#/lib/haptics'
 import { pale, useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
+import { AddPill } from '#/ui/AddPill'
 import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
@@ -110,7 +111,7 @@ function LineDetails({
         }
       />
       <Fact
-        label="Cours"
+        label="Prix d’un titre"
         value={line.priceEur ? formatPrice(line.priceEur) : '—'}
         note={
           <Words>
@@ -121,26 +122,26 @@ function LineDetails({
         }
       />
       <Fact
-        label="PRU"
+        label="Payé par titre"
         value={line.unitCostEur ? formatPrice(line.unitCostEur) : '—'}
       />
       <Fact label="Part" value={share ?? '—'} />
       <Fact label="Quantité" value={formatQuantity(line.quantity)} />
       {line.priceOlderThanStatement && (
-        <Words>{`Cours plus ancien que le relevé du ${formatShortDay(asOf, year)}.`}</Words>
+        <Words>{`Prix plus ancien que le relevé du ${formatShortDay(asOf, year)}.`}</Words>
       )}
       {writable && (
         <View style={{ gap: 8, paddingTop: 4 }}>
           <Button
             kind="quiet"
             icon={Pencil}
-            label="Modifier la ligne"
+            label="Modifier"
             onPress={() => openLine(accountId, line.isin)}
           />
           <Button
             kind="quiet"
             icon={Tag}
-            label={line.priceEur ? 'Nouveau cours' : 'Saisir le cours'}
+            label={line.priceEur ? 'Nouveau prix' : 'Taper son prix'}
             onPress={() => openLine(accountId, line.isin, 'price')}
           />
         </View>
@@ -186,7 +187,7 @@ function LineRow({
         }
         amount={
           line.valueCents === null
-            ? 'Sans cours'
+            ? 'Sans prix'
             : formatWholeEuros(line.valueCents)
         }
         open={open}
@@ -209,7 +210,7 @@ function LineRow({
 }
 
 /**
- * « Lignes » (#413, the owner's « A. Comme le Crypto »; a compte-titres
+ * « Titres » (#413, the owner's « A. Comme le Crypto »; a compte-titres
  * alike, #414): one row per ETF largest first, each with its own bar as
  * long as its share (#1340, « Une barre par ligne »: no chart and no legend
  * on top), the cash last. A row is a name, an amount in whole euros and
@@ -218,13 +219,10 @@ function LineRow({
  */
 export function Lines({
   accountId,
-  securities,
   data,
   writable,
 }: {
   accountId: string
-  /** A compte-titres, named so in the empty card; a PEA otherwise. */
-  securities: boolean
   data: PositionsDto
   writable: boolean
 }) {
@@ -233,22 +231,27 @@ export function Lines({
   const total = data.totals.pricedValueCents
   return (
     <View style={{ gap: 10 }}>
-      <SectionTitle note={linesStatus(data)}>Lignes</SectionTitle>
+      <SectionTitle
+        note={linesStatus(data)}
+        end={
+          writable &&
+          !empty && (
+            <AddPill
+              label="Ajouter un titre"
+              onPress={() => openLine(accountId)}
+            />
+          )
+        }
+      >
+        Titres
+      </SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {empty ? (
-          <EmptyState
-            inline
-            icon={ListPlus}
-            title={
-              securities
-                ? 'Ce que contient votre compte-titres'
-                : 'Ce que contient votre PEA'
-            }
-          >
+          <EmptyState inline icon={ListPlus} title="Pas encore de titre">
             {writable && (
               <Button
                 icon={ListPlus}
-                label="Ajouter une ligne"
+                label="Ajouter un titre"
                 onPress={() => openLine(accountId)}
               />
             )}

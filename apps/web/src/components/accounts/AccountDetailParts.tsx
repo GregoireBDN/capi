@@ -13,7 +13,11 @@ import {
   LineChartIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
+import type {
+  AccountDto,
+  AccountPerformanceDto,
+  AccountType,
+} from '#/api/types.gen'
 import { AccountLogo, PageHeader } from '#/components/app-shell'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
 import { ExchangeImportSheet, useCryptoSourceDetail } from '#/components/crypto'
@@ -72,13 +76,24 @@ export function AccountHeader({
   )
 }
 
+const STALE_TITLES =
+  'Mettez à jour le prix de vos titres pour garder votre patrimoine à jour.'
+
+/** What brings a value up to date, where it is not typed from a statement. */
+const STALE_ADVICE: Partial<Record<AccountType, string>> = {
+  crypto:
+    'Mettez à jour vos avoirs ou les cours pour garder votre patrimoine à jour.',
+  brokerage: STALE_TITLES,
+  securities: STALE_TITLES,
+}
+
 /** An investment whose latest value is old: a nudge to update it. */
 export function StaleValueAlert({
   performance,
-  crypto,
+  type,
 }: {
   performance: AccountPerformanceDto
-  crypto: boolean
+  type: AccountType
 }) {
   if (!performance.stale || !performance.valueDate) return null
   return (
@@ -88,9 +103,8 @@ export function StaleValueAlert({
         {valueAgeText(performance.valueDate, performance.daysSinceLatest ?? 0)}
       </AlertTitle>
       <AlertDescription>
-        {crypto
-          ? 'Mettez à jour vos avoirs ou les cours pour garder votre patrimoine à jour.'
-          : 'Ajoutez la valeur de votre dernier relevé pour garder votre patrimoine à jour.'}
+        {STALE_ADVICE[type] ??
+          'Ajoutez la valeur de votre dernier relevé pour garder votre patrimoine à jour.'}
       </AlertDescription>
     </Alert>
   )

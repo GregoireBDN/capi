@@ -1,14 +1,6 @@
-import { QUESTIONS } from '@capi/shared/questions'
-import {
-  Button,
-  ConfirmDialog,
-  Field,
-  FieldError,
-  FieldLabel,
-  Textarea,
-} from '@capi/ui'
+import { Button, Field, FieldError, FieldLabel, Textarea } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDownIcon, Trash2Icon } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from '#/lib/toast'
 import {
@@ -16,11 +8,10 @@ import {
   LARGE_AMOUNT_CENTS,
   parseAmountToCents,
 } from '@capi/shared/amounts'
-import { SNAPSHOT_WORDS } from '@capi/shared/account-values'
+import { SNAPSHOT_WORDS, valueRemoval } from '@capi/shared/account-values'
 import type { SnapshotWords } from '@capi/shared/account-values'
 import { AmountField, useSignedText } from '#/components/amount'
 import type { AccountType, SnapshotDto } from '#/api/types.gen'
-import { RemoveStatementDialog } from '#/components/positions'
 import { accountBadge } from '#/components/shared'
 import { MoneySheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
@@ -29,9 +20,9 @@ import {
   snapshotErrorMessage,
   afterSnapshotsChanged,
   performanceQuery,
-  removeSnapshot,
   saveSnapshot,
 } from '#/components/account-core'
+import { removalKey, RemovalDialog } from './SnapshotRemoval'
 
 const NOTE_MAX = 500
 
@@ -88,7 +79,7 @@ function draftOf({
   }
 }
 
-function useSnapshotWrites(
+function useSnapshotSave(
   {
     account: { id: accountId },
     snapshot,
@@ -120,13 +111,7 @@ function useSnapshotWrites(
       ),
     onError,
   })
-  const remove = useMutation({
-    mutationFn: ({ date }: SnapshotDto) => removeSnapshot(accountId, date),
-    onSuccess: (_removed, { date }) =>
-      done(`${words.label} du ${formatCalendarDate(date)} ${words.removed}`),
-    onError,
-  })
-  return { save, remove }
+  return save
 }
 
 /**
@@ -164,12 +149,10 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
     setConfirmOpen(false)
     onOpenChange(false)
   }
-  const { save, remove } = useSnapshotWrites(
-    { ...props, onOpenChange: close },
-    words,
-  )
+  const save = useSnapshotSave({ ...props, onOpenChange: close }, words)
   const cents = parseAmountToCents(draft.value)
-  const removal = removalOf(snapshot, props.statement)
+  const removal =
+    snapshot && valueRemoval(snapshot.source, props.statement ?? false)
   const wrongContributions =
     withContributions &&
     draft.contributions.trim() !== '' &&
@@ -213,7 +196,15 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
         disabled={cents === null || wrongContributions}
         loading={save.isPending}
         // Only a typed value is deleted (#413, #939).
-        second={removeKey(removal, words, () => setConfirmOpen(true))}
+        second={
+          removal
+            ? {
+                ...removalKey(removal),
+                name: removal === 'value' ? words.remove : undefined,
+                onClick: () => setConfirmOpen(true),
+              }
+            : undefined
+        }
         onSubmit={() => save.mutate(draft)}
       >
         <MoreFields
@@ -233,80 +224,10 @@ export function SnapshotEditor(props: SnapshotEditorProps) {
           words={words}
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          loading={remove.isPending}
-          onRemoveValue={() => remove.mutate(snapshot)}
           onRemoved={close}
         />
       )}
     </>
-  )
-}
-
-/** What « Supprimer » takes off: a typed value, or the statement behind one. */
-function removalOf(snapshot: SnapshotDto | undefined, statement?: boolean) {
-  if (snapshot?.source === 'typed') return 'value' as const
-  return snapshot && statement ? ('statement' as const) : undefined
-}
-
-type Removal = NonNullable<ReturnType<typeof removalOf>>
-
-/** « Supprimer », or « Supprimer le relevé » for a value that comes from one. */
-function removeKey(
-  removal: Removal | undefined,
-  words: SnapshotWords,
-  onClick: () => void,
-) {
-  if (!removal) return undefined
-  const statement = removal === 'statement'
-  return {
-    icon: Trash2Icon,
-    label: statement ? 'Supprimer le relevé' : 'Supprimer',
-    name: statement ? undefined : words.remove,
-    variant: 'danger' as const,
-    onClick,
-  }
-}
-
-/** The question before the value, or the statement behind it, goes. */
-function RemovalDialog({
-  removal,
-  accountId,
-  snapshot,
-  words,
-  open,
-  onOpenChange,
-  loading,
-  onRemoveValue,
-  onRemoved,
-}: {
-  removal: Removal
-  accountId: string
-  snapshot: SnapshotDto
-  words: SnapshotWords
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  loading: boolean
-  onRemoveValue: () => void
-  onRemoved: () => void
-}) {
-  if (removal === 'statement')
-    return (
-      <RemoveStatementDialog
-        accountId={accountId}
-        asOf={snapshot.date}
-        open={open}
-        onOpenChange={onOpenChange}
-        onRemoved={onRemoved}
-      />
-    )
-  return (
-    <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      question={QUESTIONS.value(words.named, formatCalendarDate(snapshot.date))}
-      loading={loading}
-      onConfirm={onRemoveValue}
-    />
   )
 }
 

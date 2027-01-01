@@ -11,7 +11,6 @@ import {
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
   positionsControllerUpsertLine,
-  securitiesControllerList,
   securitiesControllerSetPrice,
   securitiesSearchControllerSearch,
   transactionsControllerList,
@@ -31,12 +30,6 @@ export const positionsQuery = (accountId: string) =>
       dataOf(positionsControllerGet<true>({ path: { id: accountId } })),
     staleTime: 0,
   })
-
-/** The securities the owner named before, offered when a line is added. */
-export const securitiesQuery = queryOptions({
-  queryKey: ['securities'],
-  queryFn: () => dataOf(securitiesControllerList<true>()),
-})
 
 /** What a name, a ticker or an ISIN finds; the most common ones for ''. */
 export const securitySearchQuery = (typed: string) =>

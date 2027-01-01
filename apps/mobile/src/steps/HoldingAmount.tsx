@@ -23,29 +23,7 @@ const sizeOf = (typed: string, wide: number) =>
 /** The room around the figure: the card's sides, and its unit. */
 const AROUND = 150
 
-/**
- * « Combien tu en as ? » (#1955, the owner's « Un par un », 2027-01-01):
- * one big figure on a white card, for a share, a fund or a coin chosen just
- * before. Its badge straddles the top of the card; `children` are the rows
- * under the figure (`HoldingRow`): what one is worth, and all of them.
- */
-export function HoldingAmount({
-  title = 'Combien tu en as ?',
-  badge,
-  name,
-  unit,
-  value,
-  onChange,
-  children,
-  addLabel = 'Ajouter',
-  onAdd,
-  onBack,
-  onRemove,
-  disabled = false,
-  busy = false,
-  failure = null,
-}: {
-  title?: string
+interface HoldingCardProps {
   /** What is counted, in a disc of `HOLDING_BADGE`. */
   badge: ReactNode
   name: string
@@ -54,10 +32,105 @@ export function HoldingAmount({
   /** The quantity as typed. */
   value: string
   onChange: (value: string) => void
+  /** The keyboard comes up with it; not while correcting one. */
+  autoFocus?: boolean
+  /** The rows under the figure (`HoldingRow`): what one is worth, and all. */
   children?: ReactNode
+}
+
+/**
+ * One big figure on a white card (#1955), for a share, a fund or a coin
+ * chosen just before: its badge straddles the top of the card. Without
+ * keys, for a panel that has its own at its foot.
+ */
+export function HoldingCard({
+  badge,
+  name,
+  unit,
+  value,
+  onChange,
+  autoFocus = true,
+  children,
+}: HoldingCardProps) {
+  const theme = useTheme()
+  const { width } = useWindowDimensions()
+  const half = HOLDING_BADGE / 2 + RING
+  return (
+    <Card
+      style={{
+        marginTop: half,
+        paddingTop: half + 8,
+        paddingHorizontal: 20,
+        paddingBottom: 12,
+      }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          top: -half,
+          alignSelf: 'center',
+          padding: RING,
+          borderRadius: half,
+          backgroundColor: theme.card,
+        }}
+      >
+        {badge}
+      </View>
+      <T
+        size={20}
+        weight={600}
+        numberOfLines={2}
+        style={{ textAlign: 'center' }}
+      >
+        {name}
+      </T>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          justifyContent: 'center',
+          gap: 10,
+          paddingVertical: 14,
+        }}
+      >
+        <AmountField
+          autoFocus={autoFocus}
+          label={`Quantité, ${name}`}
+          value={value}
+          onChange={onChange}
+          read={typedQuantity}
+          size={sizeOf(value, width - AROUND)}
+          weight="figure"
+          color={value ? theme.foreground : theme.muted}
+        />
+        <T weight={600} color={theme.muted}>
+          {unit}
+        </T>
+      </View>
+      {children && <View style={{ gap: 6 }}>{children}</View>}
+    </Card>
+  )
+}
+
+/**
+ * « Combien tu en as ? » (#1955, the owner's « Un par un », 2027-01-01): a
+ * whole screen for one `HoldingCard`, its title over it and its keys at its
+ * foot.
+ */
+export function HoldingAmount({
+  title = 'Combien tu en as ?',
+  addLabel = 'Ajouter',
+  onAdd,
+  onBack,
+  onRemove,
+  disabled = false,
+  busy = false,
+  failure = null,
+  ...card
+}: HoldingCardProps & {
+  title?: string
   addLabel?: string
   onAdd: () => void
-  /** Left out in a panel, whose way back is at its top. */
   onBack?: () => void
   /** Takes it off the list; left out while it is not on it. */
   onRemove?: () => void
@@ -67,68 +140,13 @@ export function HoldingAmount({
   /** What went wrong, in a few words. */
   failure?: string | null
 }) {
-  const theme = useTheme()
-  const { width } = useWindowDimensions()
-  const half = HOLDING_BADGE / 2 + RING
   return (
     <>
       <Rise at={0}>
         <Title title={title} />
       </Rise>
       <Rise at={1}>
-        <Card
-          style={{
-            marginTop: half,
-            paddingTop: half + 8,
-            paddingHorizontal: 20,
-            paddingBottom: 12,
-          }}
-        >
-          <View
-            style={{
-              position: 'absolute',
-              top: -half,
-              alignSelf: 'center',
-              padding: RING,
-              borderRadius: half,
-              backgroundColor: theme.card,
-            }}
-          >
-            {badge}
-          </View>
-          <T
-            size={20}
-            weight={600}
-            numberOfLines={2}
-            style={{ textAlign: 'center' }}
-          >
-            {name}
-          </T>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'baseline',
-              justifyContent: 'center',
-              gap: 10,
-              paddingVertical: 14,
-            }}
-          >
-            <AmountField
-              autoFocus
-              label={`Quantité, ${name}`}
-              value={value}
-              onChange={onChange}
-              read={typedQuantity}
-              size={sizeOf(value, width - AROUND)}
-              weight="figure"
-              color={value ? theme.foreground : theme.muted}
-            />
-            <T weight={600} color={theme.muted}>
-              {unit}
-            </T>
-          </View>
-          {children}
-        </Card>
+        <HoldingCard {...card} />
       </Rise>
       <Failure>{failure}</Failure>
       <Foot>

@@ -131,7 +131,7 @@ describe('AccountEditor', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('creates a PEA with its current value and opens its page', async () => {
+  it('creates a life insurance with its current value and opens its page', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     api.accountSnapshotsControllerUpsert.mockImplementation(() =>
       ok({ id: 's1', date: '2026-11-06', valueCents: 1, note: null }),
@@ -160,9 +160,9 @@ describe('AccountEditor', () => {
       'Épargne salariale',
       'Crypto',
     ])
-    await pickType(user, 'PEA')
+    await pickType(user, 'Assurance vie')
     // The suggested name follows the type while it hasn't been typed.
-    expect(screen.getByLabelText('Nom')).toHaveValue('PEA')
+    expect(screen.getByLabelText('Nom')).toHaveValue('Assurance vie')
     await user.type(screen.getByLabelText('Établissement'), 'Courtier test')
     await user.type(screen.getByLabelText('Valeur'), '12 345,67')
     await user.type(screen.getByLabelText('Investi'), '10 000')
@@ -181,7 +181,11 @@ describe('AccountEditor', () => {
     })
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
-        body: { name: 'PEA', type: 'brokerage', institution: 'Courtier test' },
+        body: {
+          name: 'Assurance vie',
+          type: 'life_insurance',
+          institution: 'Courtier test',
+        },
       }),
     )
     expect(api.accountSnapshotsControllerUpsert).toHaveBeenCalledWith(
@@ -194,8 +198,31 @@ describe('AccountEditor', () => {
         },
       }),
     )
-    expect(toast.success).toHaveBeenCalledWith('Compte créé · PEA')
+    expect(toast.success).toHaveBeenCalledWith('Compte créé · Assurance vie')
   })
+
+  it.each([
+    ['PEA', 'brokerage'],
+    ['Compte-titres', 'securities'],
+  ])(
+    'creates a %s without a value: its titles make it (#1955)',
+    async (label, type) => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      renderWithClient(<NewAccountButton />)
+
+      await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
+      await pickType(user, label)
+      expect(screen.queryByLabelText('Valeur')).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('Investi')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled())
+      expect(api.accountsControllerCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ body: expect.objectContaining({ type }) }),
+      )
+      expect(api.accountSnapshotsControllerUpsert).not.toHaveBeenCalled()
+    },
+  )
 
   it('creates a meal-voucher card with its balance at the end of yesterday (#298)', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

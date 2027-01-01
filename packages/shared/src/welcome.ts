@@ -253,13 +253,6 @@ export function kindTakesStatement(kind: WelcomeAccountKind): boolean {
   return kind === 'checking' || kind === 'savings'
 }
 
-/** Filled by what it holds, title by title (#1955): never a value typed. */
-export function kindHoldsTitles(
-  kind: WelcomeAccountKind | undefined,
-): kind is 'brokerage' | 'securities' {
-  return kind === 'brokerage' || kind === 'securities'
-}
-
 /** The account the welcome makes first: no form before it. */
 export const FIRST_ACCOUNT_NAME = 'Compte courant'
 

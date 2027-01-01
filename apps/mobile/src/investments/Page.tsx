@@ -1,11 +1,6 @@
+import { holdsTitles } from '@capi/shared/accounts'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Coins,
-  LineChart,
-  ListPlus,
-  PencilLine,
-  Plus,
-} from 'lucide-react-native'
+import { Coins, LineChart, PencilLine, Plus } from 'lucide-react-native'
 import { View } from 'react-native'
 import { openValue } from '#/accounts/open'
 import { performanceQuery } from '#/accounts/queries'
@@ -18,7 +13,7 @@ import { History } from './History'
 import { PeaFacts, SecuritiesFacts } from './Facts'
 import { Lines } from './Lines'
 import { MoreInformation } from './More'
-import { openDividends, openLine } from './open'
+import { openDividends } from './open'
 import { positionsQuery } from './queries'
 import { InvestmentResult, InvestmentValue } from './Summary'
 import { radii } from '#/lib/tokens'
@@ -44,35 +39,19 @@ function Loading() {
 
 /**
  * The account's actions, under its last block (the app has no « ⋮ »): the
- * main one first, as on the web. With lines, the value follows them, so
- * adding a line comes first; without, the value is typed from a statement.
+ * value of a life insurance or employee savings, from each statement. A PEA
+ * or a compte-titres has none to type (#1955): its titles are added above.
  */
-function Keys({
-  account,
-  withLines,
-  positions,
-}: {
-  account: AccountDto
-  /** The account holds lines or cash already. */
-  withLines: boolean
-  /** A PEA or a compte-titres: it can hold lines. */
-  positions: boolean
-}) {
+function Keys({ account }: { account: AccountDto }) {
   return (
     <View style={{ gap: 8 }}>
-      {positions && withLines && (
+      {!holdsTitles(account.type) && (
         <Button
-          icon={ListPlus}
-          label="Ajouter une ligne"
-          onPress={() => openLine(account.id)}
+          icon={PencilLine}
+          label="Mettre à jour la valeur"
+          onPress={() => openValue(account.id)}
         />
       )}
-      <Button
-        kind={positions && withLines ? 'quiet' : 'solid'}
-        icon={PencilLine}
-        label="Mettre à jour la valeur"
-        onPress={() => openValue(account.id)}
-      />
       {account.type === 'securities' && (
         <Button
           kind="quiet"
@@ -142,9 +121,7 @@ export function InvestmentPage({
   account: AccountDto
   today: string
 }) {
-  const pea = account.type === 'brokerage'
-  const securities = account.type === 'securities'
-  const withPositions = pea || securities
+  const withPositions = holdsTitles(account.type)
   const performance = useQuery(performanceQuery(account.id))
   const positions = useQuery({
     ...positionsQuery(account.id),
@@ -164,36 +141,27 @@ export function InvestmentPage({
   if (!figures || (withPositions && !positions.data && !positions.isError))
     return <Loading />
   const lines = positions.data
-  const withLines =
-    lines !== undefined && (lines.lines.length > 0 || lines.cashCents > 0)
+  const valued = figures.valueCents !== null
   return (
     <>
-      <Summary
-        account={account}
-        figures={figures}
-        today={today}
-        writable={writable}
-      />
-      {lines && (
-        <Lines
-          accountId={account.id}
-          securities={securities}
-          data={lines}
+      {/* Without a title yet, its own card asks for the first one. */}
+      {(valued || !withPositions) && (
+        <Summary
+          account={account}
+          figures={figures}
+          today={today}
           writable={writable}
         />
+      )}
+      {lines && (
+        <Lines accountId={account.id} data={lines} writable={writable} />
       )}
       <History performance={figures} />
       <MoreInformation
         account={account}
         valueCount={figures.snapshots.length}
       />
-      {writable && figures.valueCents !== null && (
-        <Keys
-          account={account}
-          withLines={withLines}
-          positions={withPositions}
-        />
-      )}
+      {writable && valued && <Keys account={account} />}
     </>
   )
 }

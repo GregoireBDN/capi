@@ -77,7 +77,7 @@ export function HoldingCard({
             {unit}
           </span>
         </label>
-        {children && <dl>{children}</dl>}
+        {children && <dl className="space-y-1.5">{children}</dl>}
       </div>
       {failure && (
         <FieldError id={`${id}-failure`} className="text-center">

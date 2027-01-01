@@ -14,6 +14,8 @@ export interface DatedAmount {
   mark?: ReactNode
   /** Accessible name of the row when it opens its editor. */
   editName: string
+  /** Nothing to open behind this one: only read. */
+  fixed?: boolean
 }
 
 /**
@@ -109,7 +111,7 @@ function PlainList({
     <ul aria-label={label} className={SETTING_GROUP_CLASS}>
       {rows.map((row) => (
         <li key={row.id}>
-          {onEdit ? (
+          {onEdit && !row.fixed ? (
             <button
               type="button"
               aria-label={row.editName}

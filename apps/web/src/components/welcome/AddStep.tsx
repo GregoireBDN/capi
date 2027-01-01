@@ -1,4 +1,5 @@
-import { kindHoldsTitles, welcomeStepBefore } from '@capi/shared/welcome'
+import { holdsTitles } from '@capi/shared/accounts'
+import { welcomeStepBefore } from '@capi/shared/welcome'
 import type { WelcomeAccountKind, WelcomeStep } from '@capi/shared/welcome'
 import { BalanceStep } from './BalanceStep'
 import { CoinStep } from './CoinStep'
@@ -37,7 +38,7 @@ export function AddStep({
   }
   if (step !== 'balance') return null
   if (kind === 'crypto') return <CoinStep onDone={onDone} onBack={back} />
-  if (kindHoldsTitles(kind))
+  if (holdsTitles(kind))
     return <TitlesStep kind={kind} onDone={onDone} onBack={back} />
   return <BalanceStep another={kind} onDone={onDone} onBack={back} />
 }

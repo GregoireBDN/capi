@@ -340,8 +340,8 @@ describe('MonthClosePage', () => {
     sheet = await screen.findByRole('dialog', { name: 'Valeur des placements' })
     expect(sheet).toHaveTextContent('Valeur au 30 sept.')
     expect(
-      within(sheet).getByRole('button', { name: 'Mettre à jour « PEA test »' }),
-    ).toBeInTheDocument()
+      within(sheet).getByRole('link', { name: 'Voir ses titres : PEA test' }),
+    ).toHaveAttribute('href', expect.stringContaining(PEA_ID))
   })
 
   it('goes straight to the operations and subscriptions to review', async () => {

@@ -17,7 +17,7 @@ import { BanknoteIcon, ListPlusIcon, PencilIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity } from '#/components/crypto'
-import { SectionTitle } from '#/components/shared'
+import { AddPill, SectionTitle } from '#/components/shared'
 import { heldText } from '@capi/shared/holding'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
@@ -266,6 +266,12 @@ export function LinesCard({
         id="account-lines-title"
         title="Titres"
         note={linesStatus(data)}
+        end={
+          writable &&
+          (data.lines.length > 0 || data.cashCents > 0) && (
+            <AddPill label="Ajouter un titre" onClick={onAddLine} />
+          )
+        }
       />
       {/* On a phone the rows reach the card's edges, as in the app (#1548):
           a ticker, a whole name and its amount fit down to 320px. */}

@@ -50,7 +50,7 @@ describe('PriceSheet', () => {
         today={TODAY}
       />,
     )
-    const price = screen.getByLabelText('Cours d’une part')
+    const price = screen.getByLabelText('Prix d’un titre')
     expect(price).toHaveValue('498,321234')
     expect(
       screen.getByRole('button', { name: 'Jour Aujourd’hui' }),
@@ -83,10 +83,10 @@ describe('PriceSheet', () => {
         today={TODAY}
       />,
     )
-    const price = screen.getByLabelText('Cours d’une part')
+    const price = screen.getByLabelText('Prix d’un titre')
     await user.clear(price)
     await user.type(price, typed)
-    expect(screen.getByText('Cours invalide (ex. 498,32)')).toBeInTheDocument()
+    expect(screen.getByText('Prix invalide (ex. 498,32)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
   })
 })

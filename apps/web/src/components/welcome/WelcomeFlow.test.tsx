@@ -19,6 +19,10 @@ const api = vi.hoisted(() => ({
   modulesControllerChoose: vi.fn(),
   modulesControllerSwitch: vi.fn(),
   oAuthControllerMetadata: vi.fn(),
+  positionsControllerGet: vi.fn(),
+  positionsControllerRemoveLine: vi.fn(),
+  positionsControllerUpsertLine: vi.fn(),
+  securitiesSearchControllerSearch: vi.fn(),
   userKeysControllerConfirmRecoveryKey: vi.fn(),
   userKeysControllerCreateRecoveryKey: vi.fn(),
   userKeysControllerStatus: vi.fn(),
@@ -492,25 +496,145 @@ describe('WelcomeFlow (#1536)', () => {
     await pick('Annuler')
     await screen.findByText('Tu as')
 
-    // An investment: no statement, its value today.
+    // An investment without titles: no statement, its value today.
     api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
     api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-4' }))
-    await pick('PEA')
-    await userEvent.type(screen.getByLabelText('Valeur, PEA'), '8000')
+    await pick('Assurance vie')
+    await userEvent.type(screen.getByLabelText('Valeur, Assurance vie'), '8000')
     await pick('Continuer')
     await screen.findByText('Tu as')
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ body: { name: 'PEA', type: 'brokerage' } }),
+      expect.objectContaining({
+        body: { name: 'Assurance vie', type: 'life_insurance' },
+      }),
     )
     // Its module on first: the account's routes answer 404 without it.
     expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
-      expect.objectContaining({ body: { id: 'pea', enabled: true } }),
+      expect.objectContaining({
+        body: { id: 'life-insurance', enabled: true },
+      }),
     )
     expect(api.accountSnapshotsControllerUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
         path: expect.objectContaining({ id: 'account-4' }),
         body: { valueCents: 800_000 },
+      }),
+    )
+  })
+
+  it('makes a PEA of its titles, one at a time, never of a balance (#1955)', async () => {
+    const world = {
+      isin: 'ZZ00MSCIWD03',
+      name: 'ETF Monde (test)',
+      ticker: 'MND',
+      priceEur: null as string | null,
+    }
+    const accounts = [
+      {
+        id: 'account-1',
+        name: 'Compte courant',
+        type: 'checking',
+        balanceCents: 1_000,
+        archivedAt: null,
+      },
+    ]
+    const held: Array<object> = []
+    api.accountsControllerList.mockImplementation(() =>
+      Promise.resolve(ok([...accounts])),
+    )
+    api.modulesControllerSwitch.mockResolvedValue(ok({}))
+    api.securitiesSearchControllerSearch.mockResolvedValue(ok([world]))
+    api.positionsControllerGet.mockImplementation(() =>
+      Promise.resolve(
+        ok({
+          lines: [...held],
+          totals: { pricedValueCents: held.length * 306_200 },
+        }),
+      ),
+    )
+    renderFlow()
+    await toBalance()
+    await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '10')
+    await pick('Continuer')
+    await screen.findByText('Tu as')
+    api.accountsControllerCreate.mockClear()
+
+    await pick('PEA')
+    expect(await screen.findByText('Les plus courants')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Valeur, PEA')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeDisabled()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /ETF Monde/ }),
+    )
+    // Nothing is made before a title is kept.
+    expect(api.accountsControllerCreate).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Quantité, ETF Monde'), '5')
+    await userEvent.type(screen.getByLabelText('Prix d’un titre'), '612,40')
+    expect(screen.getByText(/^3\s062,00\s€$/)).toBeInTheDocument()
+
+    // A title refused: the account already made is used by the next try.
+    api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-5' }))
+    api.positionsControllerUpsertLine.mockResolvedValueOnce({
+      error: {},
+      response: { ok: false, status: 500 },
+    })
+    await pick('Ajouter')
+    expect(
+      await screen.findByText('Pas enregistré, réessaie'),
+    ).toBeInTheDocument()
+    api.positionsControllerUpsertLine.mockImplementation(() => {
+      accounts.push({
+        id: 'account-5',
+        name: 'PEA',
+        type: 'brokerage',
+        balanceCents: 306_200,
+        archivedAt: null,
+      })
+      held.push({
+        ...world,
+        quantity: '5',
+        unitCostEur: null,
+        priceEur: '612.4',
+        valueCents: 306_200,
+      })
+      return Promise.resolve(ok({}))
+    })
+    await pick('Ajouter')
+    const line = await screen.findByRole('button', { name: /5 × 612,40/ })
+    expect(line).toHaveTextContent(/3\s062\s€/)
+    expect(api.accountsControllerCreate).toHaveBeenCalledTimes(1)
+    expect(api.accountsControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { name: 'PEA', type: 'brokerage' } }),
+    )
+    expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { id: 'pea', enabled: true } }),
+    )
+    expect(api.positionsControllerUpsertLine).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: { id: 'account-5', isin: world.isin },
+        body: {
+          name: world.name,
+          quantity: '5',
+          unitCostEur: null,
+          priceEur: '612.4',
+        },
+      }),
+    )
+
+    // Touched again, it is corrected or taken off.
+    await userEvent.click(line)
+    expect(screen.getByLabelText('Quantité, ETF Monde')).toHaveValue('5')
+    api.positionsControllerRemoveLine.mockImplementation(() => {
+      held.pop()
+      return Promise.resolve(ok(undefined))
+    })
+    await pick('Retirer')
+    expect(await screen.findByText('Les plus courants')).toBeInTheDocument()
+    expect(api.positionsControllerRemoveLine).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: { id: 'account-5', isin: world.isin },
       }),
     )
   })

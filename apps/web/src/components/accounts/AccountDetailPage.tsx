@@ -52,6 +52,7 @@ import { LoadError } from '#/components/errors'
 import { InvestmentTop } from './InvestmentTop'
 import { ValueChart } from './ValueChart'
 import { accountValueHistory } from './account-value-history'
+import { valueEditing } from './value-editing'
 import { PageSkeleton } from './PageSkeleton'
 import {
   AccountHeader,
@@ -156,7 +157,6 @@ export function AccountDetailPage({
   const balanceOnly = current.balanceOnly
   const openAdd = () => setAddingValue(true)
   const snapshotEditor = {
-    account: current,
     today,
     withContributions: investment,
     balance: balanceOnly,
@@ -176,30 +176,19 @@ export function AccountDetailPage({
   }))
   const openImport = () =>
     void navigate({ to: ROUTES.import, search: { account: current.id } })
-  const withLines =
-    (positions.data?.lines.length ?? 0) > 0 ||
-    (positions.data?.cashCents ?? 0) > 0
-  const addLineAction = (primary: boolean): PageAction => ({
+  const addLineAction: PageAction = {
     label: 'Ajouter un titre',
     icon: <ListPlusIcon />,
-    primary,
+    primary: true,
     onSelect: () => setLineEditor({ open: true }),
-  })
+  }
   // Its typed values, a row of « Plus d’informations » (#420, #447).
   const valueHistory = accountValueHistory(
     current,
     data,
     writable
       ? {
-          editor: (toList, snapshot) => (
-            <SnapshotEditor
-              {...snapshotEditor}
-              open
-              onOpenChange={(open) => !open && toList()}
-              snapshot={snapshot}
-              statement={snapshot && statements?.has(snapshot.date)}
-            />
-          ),
+          editing: valueEditing(current, snapshotEditor, statements),
           statements,
         }
       : {},
@@ -246,19 +235,17 @@ export function AccountDetailPage({
             : []
           : investment
             ? [
-                // A PEA or a compte-titres with lines (#413, #414): its value
-                // follows them, so adding a line comes first.
-                ...(withPositions && withLines ? [addLineAction(true)] : []),
-                // PEA, compte-titres, life insurance, employee savings: the
-                // value is typed by hand from each statement, so updating it
-                // is the main action.
-                {
-                  label: 'Mettre à jour la valeur',
-                  icon: <PencilLineIcon />,
-                  primary: !(withPositions && withLines),
-                  onSelect: openAdd,
-                },
-                ...(withPositions && !withLines ? [addLineAction(false)] : []),
+                // A PEA or a compte-titres is made of its titles (#1955, the
+                // owner: « on ne met jamais le solde »). Life insurance and
+                // employee savings have a value typed from each statement.
+                withPositions
+                  ? addLineAction
+                  : {
+                      label: 'Mettre à jour la valeur',
+                      icon: <PencilLineIcon />,
+                      primary: true,
+                      onSelect: openAdd,
+                    },
                 ...(securities
                   ? [
                       {
@@ -342,7 +329,7 @@ export function AccountDetailPage({
     <div className="@container space-y-6">
       <AccountHeader account={current} back={back} actions={headerActions} />
 
-      {investment && <StaleValueAlert performance={data} crypto={crypto} />}
+      {investment && <StaleValueAlert performance={data} type={current.type} />}
 
       {/* The same summary on every investment account (#360), then what
           it holds, its evolution and its values. */}
@@ -391,7 +378,8 @@ export function AccountDetailPage({
         </>
       ) : investment ? (
         data.valueCents === null &&
-        !crypto && <NoValueYet onAdd={writable ? openAdd : undefined} />
+        !crypto &&
+        !withPositions && <NoValueYet onAdd={writable ? openAdd : undefined} />
       ) : balanceOnly ? (
         <BalanceOnlyAccount
           account={current}
@@ -421,7 +409,7 @@ export function AccountDetailPage({
         <ValueChart
           snapshots={chartSnapshots}
           withContributions
-          onAdd={writable ? openAdd : undefined}
+          onAdd={writable && !withPositions ? openAdd : undefined}
         />
       )}
 
@@ -445,10 +433,11 @@ export function AccountDetailPage({
 
       {writable && (
         <>
-          {/* A crypto account's values are never typed (#366). */}
-          {!crypto && (
+          {/* A crypto account's values are never typed (#366), nor a PEA's. */}
+          {!crypto && !withPositions && (
             <SnapshotEditor
               {...snapshotEditor}
+              account={current}
               open={addingValue}
               onOpenChange={setAddingValue}
             />

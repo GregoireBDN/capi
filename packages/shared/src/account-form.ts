@@ -5,7 +5,8 @@
  * typed texts read into integer cents, days `YYYY-MM-DD` strings.
  */
 
-import { ACCOUNT_TYPE_LABELS, isInvestmentType } from './accounts'
+import { isValuedByHand } from './account-values'
+import { ACCOUNT_TYPE_LABELS } from './accounts'
 import { parseAmountToCents } from './amounts'
 import type { AccountKind } from './dashboard'
 import { previousDay } from './days'
@@ -78,10 +79,11 @@ export function optionOf(type: AccountKind) {
   return ACCOUNT_TYPE_OPTIONS.find((option) => option.type === type)!
 }
 
-/** Investment accounts other than crypto start from a statement value. */
-export function startsWithValue(type: AccountKind): boolean {
-  return isInvestmentType(type) && type !== 'crypto'
-}
+/**
+ * Life insurance and employee savings start from a statement's value; a PEA
+ * and a compte-titres from their titles, added from their page (#1955).
+ */
+export const startsWithValue = isValuedByHand
 
 /**
  * A meal-voucher card starts from the balance its app shows (#298), kept as

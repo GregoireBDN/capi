@@ -40,6 +40,8 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 /** Synthetic data only. */
+const PEA_ID = '10000000-0000-4000-8000-000000000004'
+
 function row(
   overrides: Partial<InvestmentAccountSummaryDto>,
 ): InvestmentAccountSummaryDto {
@@ -114,16 +116,18 @@ describe('StaleValuesReminder', () => {
     vi.useRealTimers()
   })
 
-  it('lists the hand-valued investments older than a month, each to update', async () => {
+  it('lists the investments older than a month, each to update', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     api.investmentsControllerSummary.mockImplementation(() =>
       ok(
         summary([
-          row({}),
+          row({ name: 'Assurance vie test', type: 'life_insurance' }),
+          // Made of its titles (#1955): no value to type.
+          row({ id: PEA_ID }),
           row({
             id: '10000000-0000-4000-8000-000000000002',
-            name: 'Assurance vie test',
-            type: 'life_insurance',
+            name: 'Épargne salariale test',
+            type: 'employee_savings',
             valueDate: '2026-11-01',
             daysSinceLatest: 12,
             stale: false,
@@ -146,8 +150,14 @@ describe('StaleValuesReminder', () => {
     ).closest<HTMLElement>('[data-slot="card"]')!
     const items = within(card).getAllByRole('listitem')
     // Recent values and crypto (valued from holdings) are left out.
-    expect(items).toHaveLength(1)
-    expect(items[0]).toHaveTextContent('PEA test')
+    expect(items).toHaveLength(2)
+    expect(
+      within(items[1]).getByRole('link', {
+        name: 'Voir ses titres : PEA test',
+      }),
+    ).toHaveAttribute('href', `/accounts/${PEA_ID}`)
+    expect(within(items[1]).queryByRole('button')).not.toBeInTheDocument()
+    expect(items[0]).toHaveTextContent('Assurance vie test')
     expect(items[0]).toHaveTextContent(
       'Valeur du 30 sept. 2026, il y a 44 jours',
     )
@@ -158,7 +168,7 @@ describe('StaleValuesReminder', () => {
 
     await user.click(
       within(items[0]).getByRole('button', {
-        name: 'Mettre à jour « PEA test »',
+        name: 'Mettre à jour « Assurance vie test »',
       }),
     )
     await user.type(await screen.findByLabelText('Valeur'), '10 200')

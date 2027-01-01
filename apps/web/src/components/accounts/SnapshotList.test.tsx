@@ -25,7 +25,7 @@ describe('SnapshotRows', () => {
     render(
       <SnapshotRows
         snapshots={snapshots}
-        statements={new Map([['2026-09-30', '3 lignes']])}
+        statements={new Map([['2026-09-30', '3 titres']])}
       />,
     )
     const rows = within(screen.getByRole('list')).getAllByRole('listitem')

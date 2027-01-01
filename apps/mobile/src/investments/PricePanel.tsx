@@ -11,7 +11,7 @@ import { savePrice } from './queries'
 import { useSave } from './use-save'
 
 /**
- * The price of one part on a day, typed by hand (« manuel », #413): the
+ * The price of one on a day, typed by hand (« manuel », #413): the
  * price as exact text, then its day, today at the latest.
  */
 export function PriceForm({
@@ -36,17 +36,17 @@ export function PriceForm({
     <MoneyForm
       badge={{ letters: tickerOf(line), color: lineColor(index, theme) }}
       name={name}
-      gesture="Prix d’une part"
+      gesture="Prix d’un titre"
       facts={lastPriceFacts(line, today)}
       amount={{
-        label: 'Cours d’une part, en euros',
+        label: 'Prix d’un titre, en euros',
         value: text,
         onChange: setText,
         exact: true,
         autoFocus: true,
         error:
           text.trim() !== '' && price === null
-            ? 'Cours invalide (ex. 498,32)'
+            ? 'Prix invalide (ex. 498,32)'
             : undefined,
       }}
       day={{ value: day, onChange: setDay, today }}

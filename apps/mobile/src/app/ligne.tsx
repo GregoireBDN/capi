@@ -13,9 +13,9 @@ import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
 
 /**
- * A line of a PEA or a compte-titres (#413), a half panel: `?account=`
- * adds one, `&isin=` changes that one or takes it off, `&on=price` types
- * its price of a day.
+ * A title of a PEA or a compte-titres (#413), a half panel: `?account=`
+ * adds one (#1955), `&isin=` changes that one or takes it off, `&on=price`
+ * types its price of a day.
  */
 export default function Line() {
   const params = useLocalSearchParams<{
@@ -28,18 +28,16 @@ export default function Line() {
   const [kept, setKept] = useState<{
     line: PositionLineDto | null
     index: number
-    held: string[]
+    lines: PositionLineDto[]
   } | null>(null)
   if (positions.data && !kept) {
-    const index = positions.data.lines.findIndex(
-      (line) => line.isin === params.isin,
-    )
-    const held = positions.data.lines.map((line) => line.isin)
-    setKept(
-      index === -1
-        ? { line: null, index: held.length, held }
-        : { line: positions.data.lines[index], index, held },
-    )
+    const { lines } = positions.data
+    const index = lines.findIndex((line) => line.isin === params.isin)
+    setKept({
+      line: lines.at(index === -1 ? lines.length : index) ?? null,
+      index,
+      lines,
+    })
   }
   if (positions.isError && !positions.data)
     return (
@@ -56,7 +54,7 @@ export default function Line() {
     return (
       <Sheet>
         <View style={{ padding: 18, paddingTop: 40 }}>
-          <EmptyState icon={SearchX} title="Cette ligne n’est plus là" />
+          <EmptyState icon={SearchX} title="Ce titre n’est plus là" />
         </View>
       </Sheet>
     )
@@ -68,8 +66,7 @@ export default function Line() {
         <LineForm
           accountId={params.account}
           line={kept.line ?? undefined}
-          index={kept.index}
-          held={kept.held}
+          lines={kept.lines}
         />
       )}
     </Sheet>
