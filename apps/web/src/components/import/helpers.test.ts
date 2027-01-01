@@ -11,6 +11,7 @@ import {
   countForReview,
   EMPTY_CHOICES,
 } from '@capi/shared/import-preview'
+import { troubleWords } from '@capi/shared/import-errors'
 import { commitErrorMessage, mayReadAgain, uploadErrorMessage } from './errors'
 import { formatDate, formatPeriod } from './format'
 import { previewRows } from './test-fixtures'
@@ -232,6 +233,17 @@ describe('uploadErrorMessage', () => {
     expect([400, 401, 413].map((s) => mayReadAgain(err(s)))).toEqual(
       Array(3).fill(false),
     )
+  })
+
+  it('leaves « réessayez » to the key under it', () => {
+    expect(troubleWords(uploadErrorMessage(err(null)))).toEqual({
+      words: 'Pas de connexion',
+      offline: true,
+    })
+    expect(troubleWords(uploadErrorMessage(err(500)))).toEqual({
+      words: 'Ça n’a pas marché',
+      offline: false,
+    })
   })
 
   it('maps commit conflicts', () => {

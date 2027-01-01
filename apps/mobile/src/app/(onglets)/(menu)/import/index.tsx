@@ -99,7 +99,7 @@ export default function Statements() {
       </Screen>
     )
   return (
-    <Screen>
+    <Screen fill={alone !== null}>
       {header}
       {alone ? (
         <StepCard list={alone} accounts={bank} alone />

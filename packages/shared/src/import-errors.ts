@@ -158,6 +158,15 @@ const SAME_AGAIN = [400, 401, 413]
 export const mayReadAgain = (refusal: ApiRefusal | null): boolean =>
   !SAME_AGAIN.includes(refusal?.status ?? 0)
 
+/**
+ * A failure over the key that tries again: what is wrong, without « réessayez »
+ * which the key says; `offline`: nobody answered.
+ */
+export const troubleWords = (message: string) => ({
+  words: message.replace(/, réessayez$/, ''),
+  offline: message === NETWORK,
+})
+
 /** French message for a failed `POST /import-profiles`. */
 export function profileErrorMessage(refusal: ApiRefusal | null): string {
   if (!refusal || refusal.status === null) {

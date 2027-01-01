@@ -170,6 +170,20 @@ export function stepTitle(
 }
 
 /**
+ * The same under its own page (the owner's « Le document en grand »,
+ * 2027-01-01): a statement is its month, « Octobre ».
+ */
+export function stepName(
+  step: Pick<NextStep, 'item'>,
+  thisMonth = currentMonth(),
+): string {
+  const month = step.item.kind === 'statement' ? step.item.month : null
+  if (!month) return stepTitle(step, thisMonth)
+  const year = month.slice(0, 4)
+  return `${capital(monthWord(month))}${year === thisMonth.slice(0, 4) ? '' : ` ${year}`}`
+}
+
+/**
  * The line under it: what was found or done, else what the file says. The
  * account tells two statements apart once the documents go to several.
  */

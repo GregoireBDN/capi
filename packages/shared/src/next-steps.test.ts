@@ -11,6 +11,7 @@ import {
   stepAfter,
   severalAccounts,
   stepLine,
+  stepName,
   stepOfImport,
   stepsLeft,
   stepTitle,
@@ -178,6 +179,11 @@ describe('the steps of « La suite » (#1648)', () => {
     expect(titles(list)).toEqual([
       'Relevé d’octobre',
       'Relevé d’octobre 2025',
+      'Relevé',
+    ])
+    expect(list.steps.map((step) => stepName(step, '2026-12'))).toEqual([
+      'Octobre',
+      'Octobre 2025',
       'Relevé',
     ])
     expect(

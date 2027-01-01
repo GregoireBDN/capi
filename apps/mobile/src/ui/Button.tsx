@@ -12,11 +12,13 @@ const COMPACT = 44
 /**
  * `solid` for the one action, `quiet` beside it, `danger` to delete: a full
  * red key, never a red word on pale red (#1705: it could not be read).
+ * `card`: quiet on the page itself, white where `quiet` is grey on grey.
  */
-export type ButtonKind = 'solid' | 'quiet' | 'danger'
+export type ButtonKind = 'solid' | 'quiet' | 'card' | 'danger'
 
 function looks(kind: ButtonKind, disabled: boolean, theme: Theme) {
   if (kind === 'quiet') return { ink: theme.primary, fill: theme.control }
+  if (kind === 'card') return { ink: theme.primary, fill: theme.card }
   const [ink, fill] =
     kind === 'danger'
       ? [theme.onDestructive, theme.destructive]
@@ -73,6 +75,7 @@ export function Button({
         justifyContent: 'center',
         opacity: disabled && kind === 'quiet' ? 0.4 : 1,
         backgroundColor: fill,
+        boxShadow: kind === 'card' ? theme.shadow : undefined,
       }}
     >
       {busy ? (
