@@ -47,8 +47,9 @@ import { useStage } from './use-stage'
 const MENU: readonly { path: MenuPath; label: string; spot?: DemoTarget }[] = [
   { path: '/month-review', label: 'Bilans' },
   { path: '/accounts', label: 'Patrimoine', spot: 'nav-worth' },
-  { path: '/reserves', label: 'Réserves' },
+  // Before Réserves: the pointer taps it, clear of the bar on a short phone.
   { path: '/owed', label: 'Remboursements', spot: 'nav-owed' },
+  { path: '/reserves', label: 'Réserves' },
   { path: '/import', label: 'Relevés' },
 ]
 
