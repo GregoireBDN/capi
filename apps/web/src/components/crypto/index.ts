@@ -1,6 +1,6 @@
 // Public surface of components/crypto: what the rest of the app uses.
 // Import it through this file only; its other files are internal (#971).
-export { AddCrypto } from './add'
+export { AddCrypto, type AddTrail } from './add'
 export { CryptoPage } from './CryptoPage'
 export { useCryptoSourceDetail } from './source-detail'
 export {

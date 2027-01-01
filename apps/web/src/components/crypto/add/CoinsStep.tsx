@@ -97,12 +97,15 @@ export function CoinsStep({
       title={name}
       mark={place && <PlaceMark place={place} />}
       onBack={onBack}
+      next={
+        lines.length > 0 ? { label: 'Continuer', onSelect: onDone } : undefined
+      }
     >
       <HoldingsList
         title={inPanel ? undefined : 'Tu as quoi ?'}
         note={place?.name}
         total={
-          lines.length > 0
+          totalCents > 0
             ? {
                 label: place?.name ?? TYPED_ACCOUNT_NAME,
                 value: formatWholeEuros(totalCents),
@@ -137,7 +140,7 @@ export function CoinsStep({
           },
         }}
         onBack={inPanel ? undefined : onBack}
-        onDone={lines.length > 0 || !inPanel ? onDone : undefined}
+        onDone={inPanel ? undefined : onDone}
       />
     </OwnPage>
   )

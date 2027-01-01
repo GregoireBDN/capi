@@ -29,6 +29,7 @@ export function HoldingAmount({
   disabled = false,
   busy = false,
   failure,
+  keys = true,
 }: {
   /** Null in a panel, which names itself. */
   title?: string | null
@@ -52,6 +53,8 @@ export function HoldingAmount({
   busy?: boolean
   /** What went wrong, in a few words. */
   failure?: string | null
+  /** False in a panel, whose own foot has them. */
+  keys?: boolean
 }) {
   const id = useId()
   const shown = value || '0'
@@ -106,45 +109,75 @@ export function HoldingAmount({
           {failure}
         </FieldError>
       )}
-      <div className="mt-auto space-y-2 sm:mt-0">
-        {onRemove && (
+      {keys ? (
+        <AmountKeys
+          addLabel={addLabel}
+          onBack={onBack}
+          onRemove={onRemove}
+          disabled={disabled}
+          busy={busy}
+        />
+      ) : (
+        // « Entrée » still adds it.
+        <button type="submit" hidden />
+      )}
+    </form>
+  )
+}
+
+/** « Retirer » over « Retour » and « Ajouter », those the screen has. */
+function AmountKeys({
+  addLabel,
+  onBack,
+  onRemove,
+  disabled,
+  busy,
+}: {
+  addLabel: string
+  onBack?: () => void
+  onRemove?: () => void
+  disabled: boolean
+  busy: boolean
+}) {
+  return (
+    <div className="mt-auto space-y-2 sm:mt-0">
+      {onRemove && (
+        <Button
+          type="button"
+          variant="secondary"
+          ghost
+          size="lg"
+          fullWidth
+          disabled={busy}
+          onClick={onRemove}
+        >
+          Retirer
+        </Button>
+      )}
+      <div className="flex gap-2 *:flex-1">
+        {onBack && (
           <Button
             type="button"
             variant="secondary"
-            ghost
             size="lg"
             fullWidth
             disabled={busy}
-            onClick={onRemove}
+            onClick={onBack}
           >
-            Retirer
+            Retour
           </Button>
         )}
-        <div className="flex gap-2 *:flex-1">
-          {onBack && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              fullWidth
-              disabled={busy}
-              onClick={onBack}
-            >
-              Retour
-            </Button>
-          )}
-          <Button
-            type="submit"
-            size="lg"
-            fullWidth
-            disabled={disabled}
-            loading={busy}
-          >
-            {addLabel}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          size="lg"
+          fullWidth
+          disabled={disabled}
+          loading={busy}
+        >
+          {addLabel}
+        </Button>
       </div>
-    </form>
+    </div>
   )
 }
 

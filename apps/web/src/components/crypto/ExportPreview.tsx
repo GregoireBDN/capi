@@ -38,7 +38,7 @@ export function UnmappedTicker({
           <p className="text-muted-foreground text-sm">
             {choice
               ? `→ ${choice.name} (${choice.symbol.toUpperCase()})`
-              : 'Aucun actif associé'}
+              : 'Capi ne la connaît pas'}
           </p>
         </div>
         <Button
@@ -50,7 +50,7 @@ export function UnmappedTicker({
           aria-expanded={picking}
           aria-controls={id}
         >
-          {choice ? 'Changer' : 'Associer un actif'}
+          {choice ? 'Changer' : 'Choisir'}
         </Button>
       </div>
       {picking && (

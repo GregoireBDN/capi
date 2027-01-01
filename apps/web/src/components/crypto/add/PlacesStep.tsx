@@ -119,7 +119,7 @@ function Tiles({
               )}
             >
               <PlaceMark place={place} className="size-[42px] rounded-[13px]" />
-              <span className="max-w-full truncate px-1 text-[13px] leading-tight font-semibold">
+              <span className="max-w-full truncate text-[12px] leading-tight font-semibold min-[360px]:px-1 min-[360px]:text-[13px]">
                 {place.name}
               </span>
               {added.has(place.id) && (

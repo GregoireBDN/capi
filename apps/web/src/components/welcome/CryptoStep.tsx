@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { AddCrypto, cryptoKeys } from '#/components/crypto'
+import type { AddTrail } from '#/components/crypto'
 import { forgetModules } from '#/lib/module-guard'
 import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
@@ -15,9 +16,12 @@ import { switchOn } from './first-account'
 export function CryptoStep({
   onDone,
   onBack,
+  onTrail,
 }: {
   onDone: () => void
   onBack: () => void
+  /** Its own screens, for the browser's back. */
+  onTrail: (trail: AddTrail | null) => void
 }) {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -52,6 +56,7 @@ export function CryptoStep({
       doneLabel="Continuer"
       onBack={() => void leave()}
       onDone={() => void leave()}
+      onTrail={onTrail}
     />
   )
 }

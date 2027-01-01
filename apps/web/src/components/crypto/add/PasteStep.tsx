@@ -82,8 +82,10 @@ export function PasteStep({
         />
         <Button
           variant="secondary"
+          size="lg"
           fullWidth
           iconStart={<ClipboardPasteIcon />}
+          className="bg-primary/10 text-primary hover:bg-primary/15"
           onClick={async () => {
             const text = await readClipboard()
             if (text) onChange(text)

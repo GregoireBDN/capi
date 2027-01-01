@@ -186,7 +186,7 @@ describe('ExchangeImportSheet', () => {
       screen.getByLabelText('Fichier CSV'),
       csv('ledger-live.csv'),
     )
-    expect(await screen.findByText(/Ledger/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Export Ledger/)).toBeInTheDocument()
     expect(
       screen.getByText(/restent ceux lus sur la chaîne/),
     ).toBeInTheDocument()
@@ -228,7 +228,7 @@ describe('ExchangeImportSheet', () => {
     ).toBeInTheDocument()
     expect(within(holdings).getByText('Sans cours')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Associer un actif' }))
+    await user.click(screen.getByRole('button', { name: 'Choisir' }))
     await user.type(screen.getByPlaceholderText('Bitcoin, ETH…'), 'xyz')
     await user.click(await screen.findByRole('button', { name: /XYZ Token/ }))
     expect(screen.getByText('→ XYZ Token (XYZ)')).toBeInTheDocument()
@@ -285,11 +285,7 @@ describe('ExchangeImportSheet', () => {
       screen.getByLabelText('Fichier CSV'),
       new File(['x'], 'releve.pdf', { type: 'application/pdf' }),
     )
-    expect(
-      screen.getByText(
-        'Il faut le fichier .csv',
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Il faut le fichier .csv')).toBeInTheDocument()
     expect(api.accountCryptoImportsControllerPreview).toHaveBeenCalledTimes(1)
   })
 })
@@ -316,10 +312,7 @@ describe('exchange import helpers', () => {
   it('maps API errors to French messages', () => {
     expect(
       exchangeImportErrorMessage(
-        new ApiRequestError(
-          400,
-          'Not an export of a known platform',
-        ),
+        new ApiRequestError(400, 'Not an export of a known platform'),
       ),
     ).toMatch(/Fichier pas reconnu/)
     expect(exchangeImportErrorMessage(new ApiRequestError(409, null))).toMatch(

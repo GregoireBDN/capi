@@ -28,18 +28,19 @@ export function EndStep({
   const { data } = useQuery(cryptoPortfolioQuery)
   const assets = data?.assets ?? []
   const more = assets.length - SHOWN
+  // No price yet: no « 0 € », which would read as worth nothing.
+  const total = data?.totals.valueCents ?? 0
   return (
     <AddPage
-      title={inPanel ? 'C’est ajouté' : ''}
+      title={inPanel || (data && total === 0) ? 'C’est ajouté' : ''}
       next={{ label: doneLabel, onSelect: onDone }}
       other={{ label: 'Ailleurs', icon: <PlusIcon />, onSelect: onElsewhere }}
     >
       {data ? (
         <>
-          <AnswerFigure
-            label="Tes cryptos"
-            value={formatWholeEuros(data.totals.valueCents)}
-          />
+          {total > 0 && (
+            <AnswerFigure label="Tes cryptos" value={formatWholeEuros(total)} />
+          )}
           {assets.length > 0 && (
             <CoinCard
               label="Tes cryptos"

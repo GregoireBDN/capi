@@ -1,25 +1,15 @@
 import type { CryptoCoin } from '@capi/shared/crypto-add'
-import { formatPrice, parsePriceInput } from '@capi/shared/crypto-format'
-import { holdingDraft } from '@capi/shared/crypto-holding-form'
+import { formatPrice } from '@capi/shared/crypto-format'
 import type { CryptoPlace } from '@capi/shared/crypto-places'
-import { readQuantity, worthCents } from '@capi/shared/holding'
 import { formatCents } from '@capi/shared/money'
-import { parseAmountToCents } from '@capi/shared/amounts'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import type { ValuedHoldingDto } from '#/api/types.gen'
 import { HoldingAmount, HoldingRow } from '#/components/steps'
 import { holdingErrorMessage } from '../errors'
-import {
-  afterHoldingsChanged,
-  assetPriceQuery,
-  removeHolding,
-  saveHolding,
-  setManualPrice,
-} from '../queries'
 import { CoinBadge } from './CoinsStep'
 import { OwnPage, useInPanel } from './frame'
 import { PlaceMark } from './PlaceMark'
+import { useAmount } from './use-amount'
 
 /**
  * « Combien tu en as ? » of a coin (#1954): what one is worth and all of
@@ -44,81 +34,67 @@ export function AmountStep({
   onBack: () => void
 }) {
   const inPanel = useInPanel()
-  const queryClient = useQueryClient()
-  const asked = useQuery(assetPriceQuery(coin.id))
-  const [draft] = useState(() => holdingDraft(line))
-  const [typed, setTyped] = useState(draft.quantity)
-  const [price, setPrice] = useState('')
-  const [paid, setPaid] = useState(draft.invested)
-  const quantity = readQuantity(typed)
-  const known = asked.data?.priceEur ?? line?.priceEur ?? null
-  const worth = known ?? parsePriceInput(price)
-  const paidCents = paid.trim() === '' ? null : parseAmountToCents(paid)
-  const wrongPaid = paid.trim() !== '' && paidCents === null
-  const after = async () => {
-    await afterHoldingsChanged(queryClient)
-    onDone()
-  }
-  const keep = useMutation({
-    mutationFn: async () => {
-      if (!quantity) return
-      await saveHolding(await account(), line?.id, {
-        assetId: coin.id,
-        symbol: coin.symbol.toUpperCase(),
-        name: coin.name,
-        quantity,
-        location: line?.location ?? '',
-        investedCents: paidCents,
-        note: line?.note ?? null,
-      })
-      if (known === null && worth) await setManualPrice(coin.id, worth)
-    },
-    onSuccess: after,
-  })
-  const drop = useMutation({
-    mutationFn: async () => {
-      if (line) await removeHolding(line.accountId, line.id)
-    },
-    onSuccess: after,
-  })
+  const held = useAmount({ coin, line, account, onDone })
+  const { typed, type, amount, keep, drop } = held
+  const unit = coin.symbol.toUpperCase()
   const failed = keep.error ?? drop.error
+  const addLabel = line ? 'Enregistrer' : 'Ajouter'
+  const remove = line && (() => drop.mutate())
   return (
     <OwnPage
       title={inPanel ? 'Combien tu en as ?' : coin.name}
       mark={inPanel && place ? <PlaceMark place={place} /> : undefined}
       onBack={onBack}
+      next={{
+        label: addLabel,
+        disabled: !amount.ready,
+        busy: keep.isPending,
+        onSelect: () => keep.mutate(),
+      }}
+      other={
+        remove && {
+          label: 'Retirer',
+          busy: drop.isPending,
+          onSelect: remove,
+        }
+      }
     >
       <HoldingAmount
+        keys={!inPanel}
         title={inPanel ? null : undefined}
         badge={<CoinBadge symbol={coin.symbol} big />}
         name={coin.name}
-        unit={coin.symbol.toUpperCase()}
-        value={typed}
-        onChange={setTyped}
-        addLabel={line ? 'Enregistrer' : 'Ajouter'}
+        unit={unit}
+        value={typed.quantity}
+        onChange={(quantity) => type({ quantity })}
+        addLabel={addLabel}
         onAdd={() => keep.mutate()}
-        onBack={inPanel ? undefined : onBack}
-        onRemove={line ? () => drop.mutate() : undefined}
-        disabled={!quantity || wrongPaid}
+        onBack={onBack}
+        onRemove={remove}
+        disabled={!amount.ready}
         busy={keep.isPending || drop.isPending}
         failure={failed ? holdingErrorMessage(failed) : null}
       >
-        {known === null && !asked.isPending ? (
+        {held.asksPrice ? (
           <TypedRow
-            label={`Prix d’un ${coin.symbol.toUpperCase()}`}
-            value={price}
-            onChange={setPrice}
+            label={`Prix d’un ${unit}`}
+            value={typed.price}
+            onChange={(price) => type({ price })}
           />
         ) : (
-          <HoldingRow label={`Un ${coin.symbol.toUpperCase()}`}>
-            {known === null ? '…' : formatPrice(known)}
+          <HoldingRow label={`Un ${unit}`}>
+            {amount.priceEur === null ? '…' : formatPrice(amount.priceEur)}
           </HoldingRow>
         )}
         <HoldingRow label="En tout">
-          {quantity && worth ? formatCents(worthCents(quantity, worth)) : '—'}
+          {amount.totalCents === null ? '—' : formatCents(amount.totalCents)}
         </HoldingRow>
         {inPanel && (
-          <TypedRow label="Payé en tout" value={paid} onChange={setPaid} />
+          <TypedRow
+            label="Payé en tout"
+            value={typed.paid}
+            onChange={(paid) => type({ paid })}
+          />
         )}
       </HoldingAmount>
     </OwnPage>

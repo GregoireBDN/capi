@@ -19,6 +19,7 @@ export function GuideStep({
   last = false,
   busy = false,
   failure = null,
+  onFile,
   onNext,
   onBack,
 }: {
@@ -30,6 +31,8 @@ export function GuideStep({
   last?: boolean
   busy?: boolean
   failure?: string | null
+  /** A file dropped on the last screen. */
+  onFile?: (file: File) => void
   onNext: () => void
   onBack: () => void
 }) {
@@ -49,7 +52,10 @@ export function GuideStep({
     >
       {/* A white card: the drawing and its words never sit on the blue. */}
       <div className={cn(!inPanel && 'card-surface rounded-card p-3')}>
-        <BankGuideStep at={at} />
+        <BankGuideStep
+          at={at}
+          drop={{ onOpen: onNext, onFiles: ([file]) => onFile?.(file) }}
+        />
       </div>
       {!last && !inPanel && <BankGuideOpen at={at} onBlue />}
       <Failure text={failure} />

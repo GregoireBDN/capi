@@ -50,6 +50,7 @@ export function PlaceScreens({
             last={atGuideEnd(flow)}
             busy={flow.sending}
             failure={flow.fileFailure}
+            onFile={flow.sendFile}
             onNext={() => (atGuideEnd(flow) ? onFile() : go({ do: 'next' }))}
             onBack={back}
           />

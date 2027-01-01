@@ -1,6 +1,7 @@
 import { welcomeStepBefore } from '@capi/shared/welcome'
 import type { WelcomeAccountKind, WelcomeStep } from '@capi/shared/welcome'
 import { BalanceStep } from './BalanceStep'
+import type { StepTrail } from './back-key'
 import { CryptoStep } from './CryptoStep'
 import { AnotherStep } from './WaysStep'
 
@@ -15,6 +16,7 @@ export function AddStep({
   onFile,
   onDone,
   onGo,
+  onTrail,
 }: {
   step: WelcomeStep
   kind: WelcomeAccountKind | undefined
@@ -22,6 +24,8 @@ export function AddStep({
   /** An account was made: « Tu as », read afresh. */
   onDone: () => void
   onGo: (step: WelcomeStep) => void
+  /** A step with screens of its own says how deep it is. */
+  onTrail: (trail: StepTrail | null) => void
 }) {
   const back = () => onGo(welcomeStepBefore(step, kind) ?? 'ways')
   if (step === 'another' && kind) {
@@ -35,6 +39,8 @@ export function AddStep({
     )
   }
   if (step !== 'balance') return null
-  if (kind === 'crypto') return <CryptoStep onDone={onDone} onBack={back} />
+  if (kind === 'crypto') {
+    return <CryptoStep onDone={onDone} onBack={back} onTrail={onTrail} />
+  }
   return <BalanceStep another={kind} onDone={onDone} onBack={back} />
 }

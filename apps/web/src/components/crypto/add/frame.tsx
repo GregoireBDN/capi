@@ -32,13 +32,20 @@ interface AddPageProps {
   children: ReactNode
 }
 
-/** What goes on, at the foot of a screen. */
+/** A key at the foot of a screen. */
 export interface AddKey {
   label: string
   onSelect: () => void
   disabled?: boolean
   busy?: boolean
   icon?: ReactNode
+}
+
+interface FootKeys {
+  /** What goes on. */
+  next?: AddKey
+  /** Beside it, in the way back's place (« Ailleurs »). */
+  other?: AddKey
 }
 
 /**
@@ -53,11 +60,7 @@ export function AddPage({
   next,
   other,
   children,
-}: AddPageProps & {
-  next?: AddKey
-  /** Beside it, in the way back's place (« Ailleurs »). */
-  other?: AddKey
-}) {
+}: AddPageProps & FootKeys) {
   const inPanel = useInPanel()
   const keys = (
     <>
@@ -94,10 +97,10 @@ export function AddPage({
 
 /**
  * A screen that brings its own title and keys (`HoldingsList`,
- * `HoldingAmount`): in the panel, its bar and its room to scroll.
+ * `HoldingAmount`): only the panel's bar and its foot are around it.
  */
-export function OwnPage({ children, ...bar }: AddPageProps) {
-  return useInPanel() ? <PanelPage {...bar}>{children}</PanelPage> : children
+export function OwnPage(props: AddPageProps & FootKeys) {
+  return useInPanel() ? <AddPage {...props} /> : props.children
 }
 
 function PanelPage({ title, mark, onBack, action, children }: AddPageProps) {

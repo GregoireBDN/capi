@@ -20,6 +20,13 @@ interface AddCryptoProps {
   /** The way out of the tiles, when a panel's ✕ is not it. */
   onBack?: () => void
   onDone: () => void
+  /** How many screens it is in, and its way back (the browser's back). */
+  onTrail?: (trail: AddTrail | null) => void
+}
+
+export interface AddTrail {
+  depth: number
+  back: () => void
 }
 
 /**
@@ -29,7 +36,7 @@ interface AddCryptoProps {
  * many places as one has. The same in the first steps and in the panel of
  * the Crypto page (`AddCryptoSheet`).
  */
-export function AddCrypto(props: AddCryptoProps) {
+export function AddCrypto({ onTrail, ...props }: AddCryptoProps) {
   const flow = useAddCrypto()
   const file = useRef<HTMLInputElement>(null)
   const leave = useRef(flow.leave)
@@ -38,6 +45,14 @@ export function AddCrypto(props: AddCryptoProps) {
   })
   // Closed in the middle: a file read and not added is dropped.
   useEffect(() => () => leave.current(), [])
+  const back = useRef(flow.back)
+  useEffect(() => {
+    back.current = flow.depth > 1 ? flow.back : () => props.onBack?.()
+  })
+  useEffect(() => {
+    onTrail?.({ depth: flow.depth, back: () => back.current() })
+    return () => onTrail?.(null)
+  }, [onTrail, flow.depth])
   return (
     <>
       <Screen flow={flow} onFile={() => file.current?.click()} {...props} />

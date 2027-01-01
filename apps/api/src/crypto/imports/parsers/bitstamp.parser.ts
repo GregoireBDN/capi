@@ -78,7 +78,10 @@ type Move = Pick<
 >
 
 /** A trade: bought or sold for euros, or one coin for another. */
-function tradeMoves(buying: boolean, coin: Side, value: Side, fee: Side) {
+function tradeMoves(
+  buying: boolean,
+  { coin, value, fee }: Record<'coin' | 'value' | 'fee', Side>,
+) {
   const charged = (side: Side) => (fee.asset === side.asset ? fee.quantity : 0n)
   // What comes in is net of its fee, what goes out is paid with it.
   const inside = (side: Side) => side.quantity - charged(side)
@@ -130,7 +133,7 @@ function movesOf(
   if (type === 'market' && (subtype === 'buy' || subtype === 'sell')) {
     const value = side(text('value'), text('currency'))
     if (typeof value === 'string') return value
-    return tradeMoves(subtype === 'buy', coin, value, fee)
+    return tradeMoves(subtype === 'buy', { coin, value, fee })
   }
   const kind = KINDS[operation.toLowerCase()] ?? KINDS[type]
   const quantity = kind === 'withdrawal' ? -coin.quantity : coin.quantity

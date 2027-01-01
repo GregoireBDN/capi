@@ -98,6 +98,29 @@ function movedOf(text: ReturnType<typeof reader>) {
   }
 }
 
+/** What makes a line unreadable before its figures, or null. */
+function unreadable(operation: string, family: string): string | null {
+  if (operation === '') return 'Opération manquante'
+  if (looksLikeKey(operation)) return 'Ligne illisible'
+  return FAMILIES.has(family.toLowerCase()) ? null : 'Pas une crypto'
+}
+
+/** A withdrawal's fee, in the coin sent, comes on top of it. */
+function feeOn(text: ReturnType<typeof reader>, asset: string): bigint {
+  if (parseTicker(text('feeAsset')) !== asset) return 0n
+  return parseQuantity(text('fee') || '0') ?? 0n
+}
+
+/** The euros of a trade; null when it has none, undefined when unreadable. */
+function eurosOf(
+  text: ReturnType<typeof reader>,
+  kind: CryptoMovementKind | undefined,
+): number | null | undefined {
+  const trade = kind === 'buy' || kind === 'sell'
+  if (!trade || text('currency').toUpperCase() !== 'EUR') return null
+  return parseMoneyCents(text('money')) ?? undefined
+}
+
 function readLine(
   { lineNumber, fields, occurredAt, issue }: DatedRecord,
   header: HeaderMatch,
@@ -108,10 +131,8 @@ function readLine(
     issue(message)
     return null
   }
-  if (operation === '') return refused('Opération manquante')
-  if (looksLikeKey(operation)) return refused('Ligne illisible')
-  if (!FAMILIES.has(text('family').toLowerCase()))
-    return refused('Pas une crypto')
+  const wrong = unreadable(operation, text('family'))
+  if (wrong) return refused(wrong)
   const { asset, quantity } = movedOf(text)
   if (!asset) return refused('Actif illisible')
   if (quantity === null) return refused('Quantité illisible')
@@ -119,14 +140,8 @@ function readLine(
   const outgoing = text('way').toLowerCase() === 'outgoing'
   const out = operation === 'sell' || (operation !== 'buy' && outgoing)
   const kind = kindOf(operation, outgoing)
-  // A withdrawal's fee, in the coin sent, comes on top of it.
-  const sameFee = parseTicker(text('feeAsset')) === asset
-  const fee = out && sameFee ? (parseQuantity(text('fee') || '0') ?? 0n) : 0n
-  const trade = kind === 'buy' || kind === 'sell'
-  const inEur = trade && text('currency').toUpperCase() === 'EUR'
-  const money = inEur ? parseMoneyCents(text('money')) : null
-  if (inEur && money === null) return refused('Montant illisible')
-  const ref = cleanRef(text('id'))
+  const euros = eurosOf(text, kind)
+  if (euros === undefined) return refused('Montant illisible')
   return {
     lineNumber,
     occurredAt,
@@ -135,9 +150,9 @@ function readLine(
     kind: kind ?? 'other',
     known: kind !== undefined,
     asset,
-    quantity: formatQuantity(out ? -quantity - fee : quantity),
-    eurCents: money === null || FIAT_TICKERS.has(asset) ? null : money,
-    sourceRef: ref === '' ? null : ref,
+    quantity: formatQuantity(out ? -quantity - feeOn(text, asset) : quantity),
+    eurCents: FIAT_TICKERS.has(asset) ? null : euros,
+    sourceRef: cleanRef(text('id')) || null,
   }
 }
 

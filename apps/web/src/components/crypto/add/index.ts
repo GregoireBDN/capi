@@ -1,2 +1,2 @@
-export { AddCrypto } from './AddCrypto'
+export { AddCrypto, type AddTrail } from './AddCrypto'
 export { AddCryptoSheet } from './AddCryptoSheet'

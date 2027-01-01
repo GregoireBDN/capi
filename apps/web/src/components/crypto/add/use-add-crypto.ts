@@ -1,11 +1,13 @@
-import { freeAccountName } from '@capi/shared/account-name'
 import {
   CRYPTO_ADD_START,
   cryptoAdd,
   cryptoAddStep,
-  TYPED_ACCOUNT_NAME,
 } from '@capi/shared/crypto-add'
-import type { CryptoAddAccount, CryptoAddStep } from '@capi/shared/crypto-add'
+import {
+  cryptoAddAccounts,
+  fileAccountSource,
+  newCryptoAccount,
+} from '@capi/shared/crypto-add-account'
 import { addressBody, addressRefusal } from '@capi/shared/crypto-address'
 import { exportFileRefusal } from '@capi/shared/crypto-imports'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -26,63 +28,29 @@ import {
 } from '../exchange-import'
 import { addWalletKey, afterHoldingsChanged } from '../queries'
 
-/** The open crypto accounts, as the journey reads them. */
-function useCryptoAccounts(): CryptoAddAccount[] {
-  const { data = [] } = useQuery(accountsQuery)
-  return data
-    .filter(({ type, archivedAt }) => type === 'crypto' && archivedAt === null)
-    .map(({ id, name, institution, cryptoSource, cryptoProvider }) => ({
-      id,
-      name,
-      institution,
-      source: cryptoSource,
-      provider: cryptoProvider,
-    }))
-}
-
 /** What its account is made with: its source, and its address. */
 type Source = Pick<
   CreateAccountDto,
   'cryptoSource' | 'cryptoProvider' | 'walletKeys'
 >
 
-/**
- * « Ajouter des cryptos » as it goes (#1954): the screens
- * (`@capi/shared/crypto-add`) and what each writes. An account is made with
- * the first thing that goes in it, a file or an address sent, a coin kept:
- * never by a tile touched.
- */
-export function useAddCrypto() {
+/** A file sent to its account, read, then added to it. */
+function useFile({
+  account,
+  onRead,
+  onAdded,
+}: {
+  account: () => Promise<string>
+  onRead: () => void
+  onAdded: () => void
+}) {
   const queryClient = useQueryClient()
-  const accounts = useCryptoAccounts()
-  const [state, go] = useReducer(cryptoAdd, CRYPTO_ADD_START)
-  const shown = cryptoAddStep(state)
   const [detail, setDetail] = useState<CryptoImportDto | null>(null)
-  const [refused, setRefused] = useState<string | null>(null)
-
-  /** The account of the place shown, made now when there is none. */
-  async function account(source: Source): Promise<string> {
-    if (shown.accountId) return shown.accountId
-    const { id } = await createAccount({
-      name: freeAccountName(
-        shown.place?.name ?? TYPED_ACCOUNT_NAME,
-        accounts.map(({ name }) => name),
-      ),
-      type: 'crypto',
-      institution: shown.place?.name ?? null,
-      ...source,
-    })
-    go({ do: 'made', id })
-    void queryClient.invalidateQueries({ queryKey: accountKeys.all })
-    return id
-  }
-
   const upload = useMutation({
-    mutationFn: async (file: File) =>
-      previewExport(await account(fileSource(shown)), file),
+    mutationFn: async (file: File) => previewExport(await account(), file),
     onSuccess: (read) => {
       setDetail(read)
-      go({ do: 'go', to: { at: 'read' } })
+      onRead()
     },
   })
   const commit = useMutation({
@@ -94,8 +62,42 @@ export function useAddCrypto() {
         afterHoldingsChanged(queryClient),
         queryClient.invalidateQueries({ queryKey: accountKeys.all }),
       ])
-      go({ do: 'landed', on: { at: 'end' } })
+      onAdded()
     },
+  })
+  return { upload, commit, detail, setDetail }
+}
+
+/**
+ * « Ajouter des cryptos » as it goes (#1954): the screens
+ * (`@capi/shared/crypto-add`) and what each writes. An account is made with
+ * the first thing that goes in it, a file or an address sent, a coin kept:
+ * never by a tile touched.
+ */
+export function useAddCrypto() {
+  const queryClient = useQueryClient()
+  const { data = [] } = useQuery(accountsQuery)
+  const accounts = cryptoAddAccounts(data)
+  const [state, go] = useReducer(cryptoAdd, CRYPTO_ADD_START)
+  const shown = cryptoAddStep(state)
+  const [refused, setRefused] = useState<string | null>(null)
+
+  /** The account of the place shown, made now when there is none. */
+  async function account(source: Source): Promise<string> {
+    if (shown.accountId) return shown.accountId
+    const { id } = await createAccount({
+      ...newCryptoAccount(shown.place, accounts),
+      ...source,
+    })
+    go({ do: 'made', id })
+    void queryClient.invalidateQueries({ queryKey: accountKeys.all })
+    return id
+  }
+
+  const { upload, commit, detail, setDetail } = useFile({
+    account: () => account(fileAccountSource(shown.place)),
+    onRead: () => go({ do: 'go', to: { at: 'read' } }),
+    onAdded: () => go({ do: 'landed', on: { at: 'end' } }),
   })
   const follow = useMutation({
     mutationFn: async (address: string) => {
@@ -117,7 +119,8 @@ export function useAddCrypto() {
   }
   return {
     ...shown,
-    first: state.length === 1,
+    /** How many screens deep: 1 on the tiles. */
+    depth: state.length,
     accounts,
     go(action: Parameters<typeof go>[0]) {
       forget()
@@ -149,12 +152,6 @@ export function useAddCrypto() {
       ),
   }
 }
-
-/** How the account a file goes to is made. */
-const fileSource = ({ place }: CryptoAddStep): Source => ({
-  cryptoSource: 'exchange',
-  cryptoProvider: place?.provider ?? 'other',
-})
 
 /** The file's own fault, else its account's (a name taken, a limit). */
 const fileFailure = (error: Error): string =>

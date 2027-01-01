@@ -127,11 +127,11 @@ const PLATFORMS: readonly CryptoPlace[] = [
   platform('Bybit', '#1c1d1f', 'bybit'),
   platform('Coinhouse', '#0b3a75'),
   platform('eToro', '#2f8f2f'),
-  platform('Gate', '#2354e6', 'gate-io', ['gate io']),
+  { ...platform('Gate', '#2354e6', 'gate-io'), aliases: ['gate io'] },
   platform('Gemini', '#0e7c86', 'gemini'),
   platform('KuCoin', '#1f8f77', 'kucoin'),
   platform('Nexo', '#1d4bbf'),
-  platform('OKX', '#1c1d1f', 'okx', ['okex']),
+  { ...platform('OKX', '#1c1d1f', 'okx'), aliases: ['okex'] },
   platform('Revolut', '#1c1d1f'),
   platform('SwissBorg', '#0b8f6a', 'swissborg'),
   platform('Trade Republic', '#1c1d1f'),
@@ -160,18 +160,21 @@ const WALLETS: readonly CryptoPlace[] = [
     addresses: TREZOR_ADDRESSES,
     first: true,
   },
-  wallet('BitBox', '#3a3a3a', BOTH, 'bitbox'),
-  wallet('BlueWallet', '#1d5fbf', ['bitcoin']),
-  wallet('Electrum', '#1b5e8a', ['bitcoin']),
-  wallet('Exodus', '#5b45e0', BOTH, 'exodus'),
-  wallet('Phantom', '#6a55c8', ['evm', 'bitcoin'], 'phantom'),
-  wallet('Rabby', '#5a6be0', ['evm'], 'rabby'),
-  wallet('Rainbow', '#14366e', ['evm'], 'rainbow'),
-  wallet('Safe', '#0b8f5a', ['evm'], 'safe'),
-  wallet('Sparrow', '#4a5568', ['bitcoin']),
-  wallet('Tangem', '#1c1d1f', BOTH),
-  wallet('Trust Wallet', '#0500ff', BOTH, 'trust'),
-  wallet('Zengo', '#b5651d', BOTH, 'zengo'),
+  { ...platform('BitBox', '#3a3a3a', 'bitbox'), ...reading(BOTH) },
+  { ...platform('BlueWallet', '#1d5fbf'), ...reading(['bitcoin']) },
+  { ...platform('Electrum', '#1b5e8a'), ...reading(['bitcoin']) },
+  { ...platform('Exodus', '#5b45e0', 'exodus'), ...reading(BOTH) },
+  {
+    ...platform('Phantom', '#6a55c8', 'phantom'),
+    ...reading(['evm', 'bitcoin']),
+  },
+  { ...platform('Rabby', '#5a6be0', 'rabby'), ...reading(['evm']) },
+  { ...platform('Rainbow', '#14366e', 'rainbow'), ...reading(['evm']) },
+  { ...platform('Safe', '#0b8f5a', 'safe'), ...reading(['evm']) },
+  { ...platform('Sparrow', '#4a5568'), ...reading(['bitcoin']) },
+  { ...platform('Tangem', '#1c1d1f'), ...reading(BOTH) },
+  { ...platform('Trust Wallet', '#0500ff', 'trust'), ...reading(BOTH) },
+  { ...platform('Zengo', '#b5651d', 'zengo'), ...reading(BOTH) },
 ]
 
 /** Platforms then wallets, those shown first before the alphabet's. */
@@ -207,7 +210,6 @@ function platform(
   name: string,
   color: string,
   logo?: CryptoPlaceLogo,
-  aliases?: readonly string[],
 ): CryptoPlace {
   return {
     id: plain(name).replaceAll(' ', '-'),
@@ -216,21 +218,14 @@ function platform(
     initials: initialsOf(name),
     color,
     logo,
-    aliases,
   }
 }
 
-function wallet(
-  name: string,
-  color: string,
+/** A wallet whose addresses of these families Capi reads. */
+function reading(
   reads: readonly AddressFamily[],
-  logo?: CryptoPlaceLogo,
-): CryptoPlace {
-  return {
-    ...platform(name, color, logo),
-    kind: 'wallet',
-    reads,
-  }
+): Pick<CryptoPlace, 'kind' | 'reads'> {
+  return { kind: 'wallet', reads }
 }
 
 function plain(text: string): string {
