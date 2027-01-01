@@ -1,12 +1,14 @@
 import { QUESTIONS } from '@capi/shared/questions'
 import { ask } from '#/lib/ask'
-import { isPdfFile } from '@capi/shared/import-queue'
+import { givenName } from '@capi/shared/given-files'
+import { isPdfFile, isPhotoFile } from '@capi/shared/import-queue'
 import { Inbox, Plus, Sheet as Table, X } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PdfPage } from '#/documents/PdfPage'
 import { closeArrival, goToFiling } from '#/filing/leave'
+import { PhotoPage } from '#/filing/PhotoPage'
 import { moveProgress } from '#/filing/progress'
 import {
   addGathered,
@@ -15,6 +17,7 @@ import {
   useGathered,
 } from '#/filing/shared-files'
 import { keyOf } from '#/lib/phone-folders'
+import { useHeldNames } from '#/lib/covering'
 import { haptic } from '#/lib/haptics'
 import { pickFiles } from '#/lib/pick-files'
 import type { PickedFile } from '#/lib/pick-files'
@@ -45,6 +48,9 @@ export default function Arrival() {
   const insets = useSafeAreaInsets()
   const files = useGathered()
   const userId = useMe().data?.id ?? ''
+  useHeldNames(
+    useMemo(() => files.map((file) => ({ name: givenName(file) })), [files]),
+  )
   const [adding, setAdding] = useState(false)
   const empty = files.length === 0
   // The last one removed, or the import cancelled: nothing to show.
@@ -55,7 +61,7 @@ export default function Arrival() {
     haptic.key()
     setAdding(true)
     try {
-      await addGathered(userId, await pickFiles('statements'))
+      await addGathered(userId, await pickFiles('documents'))
     } catch {
       toastFailed('Pas ajouté, réessaie')
     } finally {
@@ -110,8 +116,8 @@ export default function Arrival() {
 
 function DocumentCard({ file }: { file: PickedFile }) {
   const theme = useTheme()
-  const pdf = isPdfFile(file)
-  const name = file.name.replace(/\.(pdf|csv)$/i, '')
+  const name = givenName(file)
+  const kind = isPdfFile(file) ? 'PDF' : isPhotoFile(file) ? 'Photo' : 'CSV'
   return (
     <Card
       style={{
@@ -124,14 +130,18 @@ function DocumentCard({ file }: { file: PickedFile }) {
         gap: 14,
       }}
     >
-      {pdf ? <PdfPage uri={file.uri} {...THUMB} radius={9} /> : <CsvThumb />}
+      {kind === 'PDF' && <PdfPage uri={file.uri} {...THUMB} radius={9} />}
+      {kind === 'Photo' && <PhotoPage uri={file.uri} {...THUMB} radius={9} />}
+      {kind === 'CSV' && <CsvThumb />}
       <View accessible style={{ flex: 1, gap: 1 }}>
         <T weight={600} numberOfLines={2}>
           {name}
         </T>
-        <T size={16.5} color={theme.muted}>
-          {pdf ? 'PDF' : 'CSV'}
-        </T>
+        {kind !== name && (
+          <T size={16.5} color={theme.muted}>
+            {kind}
+          </T>
+        )}
       </View>
       <RoundKey
         icon={X}

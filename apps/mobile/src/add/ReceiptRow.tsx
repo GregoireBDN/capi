@@ -8,6 +8,7 @@ import {
 import { useState } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
+import { CAMERA_DENIED } from '#/lib/pick-photos'
 import { useTheme } from '#/lib/theme'
 import { RoundKey } from '#/ui/RoundKey'
 import { SettingRow } from '#/ui/SettingRow'
@@ -42,8 +43,7 @@ export function ReceiptRow({
     setBusy(true)
     try {
       const picked = await pickReceipt(source)
-      if (picked === 'denied')
-        toastFailed('Appareil photo bloqué : autorise-le dans Réglages')
+      if (picked === 'denied') toastFailed(CAMERA_DENIED)
       else if (picked === 'too-big') toastFailed('Ce fichier dépasse 10 Mo')
       else if (picked) onChange(picked)
       if (typeof picked === 'string') haptic.refused()

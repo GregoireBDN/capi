@@ -3,6 +3,7 @@ import {
   chartMonths,
   choicesOf,
   converse,
+  givenTurn,
   isAsking,
   isReplaced,
   lastDraft,
@@ -315,5 +316,30 @@ describe('what is being prepared (#1675)', () => {
       { draft },
     )
     expect(turns.map((turn) => isReplaced(turns, turn))).toEqual([true, false])
+  })
+})
+
+describe('files given in the conversation (#1676)', () => {
+  const files = [{ key: '1' }]
+
+  it('takes the place of a question, and the next one follows it', () => {
+    const first = talk(NONE, {
+      type: 'ask',
+      turn: givenTurn(NONE, files),
+    })
+    expect(first).toEqual([
+      { id: 0, question: '', state: 'answered', reply: null, given: files },
+    ])
+    expect(isAsking(first)).toBe(false)
+    expect(pillsAfter(first)).toEqual({ instead: [], next: [] })
+    expect(ask(first, { question: 'Et en octobre ?' })).toHaveLength(2)
+  })
+
+  it('leaves the subject of the question before it', () => {
+    const asked = answered(NONE, 'Mes courses')
+    const turns = [...asked, givenTurn(asked, files)]
+    expect(turns[1].id).toBe(1)
+    expect(lastSubject(turns)).toEqual({ intent: 'spending' })
+    expect(lastDraft(turns)).toBeUndefined()
   })
 })

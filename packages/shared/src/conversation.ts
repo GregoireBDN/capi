@@ -83,22 +83,30 @@ export interface Asking<TReply extends ConversationReply> {
 }
 
 /** A question and its answer: two bubbles. */
-export interface Turn<TReply extends ConversationReply> extends Asking<TReply> {
+export interface Turn<
+  TReply extends ConversationReply,
+  TGiven = unknown,
+> extends Asking<TReply> {
   readonly id: number
   readonly state: 'asking' | 'answered' | 'failed'
   readonly reply: TReply | null
   /** What it prepared was saved: the page that has it now. */
   readonly savedOn?: string
+  /**
+   * Files in the place of a question (#1676), which is then empty: the
+   * bubble under them looks at each, so there is no `reply`.
+   */
+  readonly given?: readonly TGiven[]
 }
 
-export type TalkEvent<TReply extends ConversationReply> =
-  | { readonly type: 'ask'; readonly turn: Turn<TReply> }
+export type TalkEvent<TReply extends ConversationReply, TGiven = unknown> =
+  | { readonly type: 'ask'; readonly turn: Turn<TReply, TGiven> }
   | {
       readonly type: 'answer'
-      readonly turn: Turn<TReply>
+      readonly turn: Turn<TReply, TGiven>
       readonly reply: TReply
     }
-  | { readonly type: 'fail'; readonly turn: Turn<TReply> }
+  | { readonly type: 'fail'; readonly turn: Turn<TReply, TGiven> }
   | { readonly type: 'saved'; readonly id: number; readonly page: string }
   | { readonly type: 'restart' }
 
@@ -106,10 +114,10 @@ export type TalkEvent<TReply extends ConversationReply> =
 export const NEW_CONVERSATION = 'Nouvelle conversation'
 
 /** The next turn, or the same one asked again. */
-export function nextTurn<TReply extends ConversationReply>(
-  turns: readonly Turn<TReply>[],
+export function nextTurn<TReply extends ConversationReply, TGiven>(
+  turns: readonly Turn<TReply, TGiven>[],
   asking: Asking<TReply>,
-): Turn<TReply> {
+): Turn<TReply, TGiven> {
   const last = turns.at(-1)
   if (!last) return { ...asking, id: 0, state: 'asking', reply: null }
   // One word of it changed: its answer stays in sight until the new one.
@@ -120,10 +128,22 @@ export function nextTurn<TReply extends ConversationReply>(
   return { ...asking, id, state: 'asking', reply: null }
 }
 
-export function talk<TReply extends ConversationReply>(
-  turns: readonly Turn<TReply>[],
-  event: TalkEvent<TReply>,
-): readonly Turn<TReply>[] {
+/** Files given to Capi (#1676): said like a question, after the others. */
+export const givenTurn = <TReply extends ConversationReply, TGiven>(
+  turns: readonly Turn<TReply, TGiven>[],
+  given: readonly TGiven[],
+): Turn<TReply, TGiven> => ({
+  id: (turns.at(-1)?.id ?? -1) + 1,
+  question: '',
+  state: 'answered',
+  reply: null,
+  given,
+})
+
+export function talk<TReply extends ConversationReply, TGiven = unknown>(
+  turns: readonly Turn<TReply, TGiven>[],
+  event: TalkEvent<TReply, TGiven>,
+): readonly Turn<TReply, TGiven>[] {
   if (event.type === 'restart') return []
   if (event.type === 'ask')
     return [...turns.filter(({ id }) => id !== event.turn.id), event.turn]
@@ -213,15 +233,18 @@ function insteadBody<TReply extends ConversationReply>({
 }
 
 /** Asks, then tells the conversation what came back. */
-export async function converse<TReply extends ConversationReply>({
+export async function converse<
+  TReply extends ConversationReply,
+  TGiven = unknown,
+>({
   turns,
   asking,
   tell,
   send,
 }: {
-  turns: readonly Turn<TReply>[]
+  turns: readonly Turn<TReply, TGiven>[]
   asking: Asking<TReply>
-  tell: (event: TalkEvent<TReply>) => void
+  tell: (event: TalkEvent<TReply, TGiven>) => void
   send: (body: AskedBody<TReply>) => Promise<TReply>
 }): Promise<void> {
   const turn = nextTurn(turns, asking)

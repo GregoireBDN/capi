@@ -1,61 +1,27 @@
 import { useEffect, useRef } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import type { LayoutRectangle } from 'react-native'
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated'
 import {
   isReplaced,
   STATEMENTS_LINK,
   statementsLine,
 } from '@capi/shared/conversation'
-import { leftOutWords } from '@capi/shared/conversation-words'
-import { HIDDEN_AMOUNT } from '@capi/shared/discreet'
-import { formatCents } from '@capi/shared/money'
-import { entryWords } from '@capi/shared/prepared-entry'
 import type { AssistantReplyDto } from '#/api/types.gen'
-import { useTheme } from '#/lib/theme'
-import { T } from '#/ui/T'
-import { TextLink } from '#/ui/TextLink'
-import { AnswerBubble, Said } from './AnswerBubble'
+import { AnswerBubble } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
+import { FilePile } from './FilePile'
+import { FilesAnswer } from './FilesAnswer'
 import { ListenKey } from './ListenKey'
 import { MissedKey } from './MissedKey'
+import { NoAnswer, Waiting } from './NoAnswer'
+import { spoken } from './spoken'
 import { StatementsLine } from './StatementsLine'
 import type { CapiTurn } from './use-conversation'
 import type { Reading } from './use-reader'
 
 const GAP = 12
-
-/** What VoiceOver says of an answer as it comes. */
-function spoken({
-  title,
-  amountCents,
-  caption,
-  read,
-  prepared,
-}: AssistantReplyDto): string {
-  const entry = prepared && entryWords(prepared)
-  const amount = amountCents === null ? null : formatCents(amountCents)
-  return [
-    title,
-    amount,
-    caption,
-    entry?.kind,
-    entry?.figure,
-    entry?.under,
-    leftOutWords(read.unused),
-  ]
-    .filter(Boolean)
-    .join(', ')
-    .replaceAll(HIDDEN_AMOUNT, 'montant masqué')
-}
 
 /**
  * The questions and the answers as messages (#1670, the owner's « En
@@ -105,18 +71,27 @@ export function Conversation({
               onOpen={() => keys.onOpenLink(STATEMENTS_LINK)}
             />
           )}
-          <AskedBubble
-            turn={turn}
-            word={at === turns.length - 1 ? word : null}
-          />
-          <Answer
-            turn={turn}
-            keys={keys}
-            replaced={isReplaced(turns, turn)}
-            word={at === turns.length - 1 ? word : null}
-            onMissed={onMissed}
-            reading={reading}
-          />
+          {turn.given ? (
+            <>
+              <FilePile files={turn.given} />
+              <FilesAnswer files={turn.given} onOpenLink={keys.onOpenLink} />
+            </>
+          ) : (
+            <>
+              <AskedBubble
+                turn={turn}
+                word={at === turns.length - 1 ? word : null}
+              />
+              <Answer
+                turn={turn}
+                keys={keys}
+                replaced={isReplaced(turns, turn)}
+                word={at === turns.length - 1 ? word : null}
+                onMissed={onMissed}
+                reading={reading}
+              />
+            </>
+          )}
         </View>
       ))}
     </View>
@@ -167,47 +142,6 @@ function Answer({
         </View>
       </View>
     )
-  if (turn.state === 'asking')
-    return (
-      <Said delay={300}>
-        <View
-          accessible
-          accessibilityLabel="Un instant"
-          style={{ flexDirection: 'row', gap: 5, paddingVertical: 5 }}
-        >
-          {[0, 1, 2].map((at) => (
-            <Dot key={at} at={at} />
-          ))}
-        </View>
-      </Said>
-    )
-  return (
-    <Said>
-      <T size={17} weight={600}>
-        Pas de réponse.
-      </T>
-      <TextLink label="Réessayer" onPress={() => keys.onAsk(turn)} />
-    </Said>
-  )
-}
-
-/** One of the three dots of an answer on its way. */
-function Dot({ at }: { at: number }) {
-  const theme = useTheme()
-  const light = useSharedValue(0.25)
-  useEffect(() => {
-    light.value = withDelay(
-      at * 160,
-      withRepeat(withTiming(1, { duration: 700 }), -1, true),
-    )
-  }, [at, light])
-  const pulse = useAnimatedStyle(() => ({ opacity: light.value }))
-  return (
-    <Animated.View
-      style={[
-        { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.muted },
-        pulse,
-      ]}
-    />
-  )
+  if (turn.state === 'asking') return <Waiting />
+  return <NoAnswer onRetry={() => keys.onAsk(turn)} />
 }

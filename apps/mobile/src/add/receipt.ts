@@ -1,16 +1,9 @@
 import * as DocumentPicker from 'expo-document-picker'
-import * as ImagePicker from 'expo-image-picker'
+import type { PickedFile } from '#/lib/pick-files'
+import { pickPhotos } from '#/lib/pick-photos'
 
 /** A receipt chosen (#889): filed in the vault at ✓, on its operation. */
-export interface Receipt {
-  uri: string
-  name: string
-  /** Its media type as the phone says it; the API reads the file's own. */
-  type: string
-  size: number | null
-  /** The browser build's own file. */
-  file?: File
-}
+export type Receipt = PickedFile
 
 /** 10 MB, as the vault (#789). */
 const RECEIPT_MAX_BYTES = 10 * 1024 * 1024
@@ -20,29 +13,11 @@ export type ReceiptSource = 'camera' | 'photos' | 'file'
 /** What a pick ends with: a receipt, nothing, or why it cannot be one. */
 export type Picked = Receipt | 'denied' | 'too-big' | null
 
-/** A photo is sent as a JPEG of this quality: read by eye, a tenth the size. */
-const PHOTO = { mediaTypes: ['images' as const], quality: 0.6 }
-
 async function photo(
   source: 'camera' | 'photos',
 ): Promise<Receipt | 'denied' | null> {
-  if (source === 'camera') {
-    const { granted } = await ImagePicker.requestCameraPermissionsAsync()
-    if (!granted) return 'denied'
-  }
-  // The photo library needs no permission: the iPhone hands over one photo.
-  const { assets } = await (source === 'camera'
-    ? ImagePicker.launchCameraAsync(PHOTO)
-    : ImagePicker.launchImageLibraryAsync(PHOTO))
-  const asset = assets?.at(0)
-  if (!asset) return null
-  return {
-    uri: asset.uri,
-    name: asset.fileName ?? 'recu.jpg',
-    type: asset.mimeType ?? 'image/jpeg',
-    size: asset.fileSize ?? null,
-    file: asset.file,
-  }
+  const picked = await pickPhotos(source)
+  return picked === 'denied' ? picked : (picked.at(0) ?? null)
 }
 
 async function file(): Promise<Receipt | null> {

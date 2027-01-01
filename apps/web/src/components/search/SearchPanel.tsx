@@ -39,6 +39,7 @@ import type { BubbleKeys } from './AnswerBubble'
 import { AskField } from './AskField'
 import { AskPills } from './AskPills'
 import { Conversation } from './Conversation'
+import { DropVeil } from './DropVeil'
 import { operationTarget, PLAIN, shopThing, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
 import { keptThing } from './kept-things'
@@ -99,7 +100,8 @@ export function SearchPanel() {
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const panel = event.currentTarget as HTMLElement | null
-          const field = panel?.querySelector('input')
+          const field =
+            panel?.querySelector<HTMLInputElement>('input[type=text]')
           ;(isMobile ? panel : field)?.focus()
         }}
         className={cn(
@@ -134,7 +136,7 @@ function SearchBody({
   const entries = useSearchEntries()
   const operations = useOperations(typed)
   const groups = useGroups(typed, entries, operations.rows)
-  const { turns, ask, restart, saved, asking } = useConversation()
+  const { turns, ask, give, restart, saved, asking } = useConversation()
   const { openRow, keys } = usePanelKeys(entries, {
     onAsk: send,
     onSaved: saved,
@@ -154,6 +156,7 @@ function SearchBody({
   /** A question Capi missed, on its page in the conversation's place. */
   const [missed, setMissed] = useState<string | null>(null)
   const learning = useLearning(send)
+  const page = pageOver({ missed, comeBack, learning, entries, onPhone })
 
   const talking = turns.length > 0
   const finding = !talking && !spoken && typed.trim() !== ''
@@ -181,6 +184,14 @@ function SearchBody({
     if (onPhone) (document.activeElement as HTMLElement | null)?.blur()
     else field.current?.focus()
     void ask(next)
+  }
+
+  /** Files chosen or dropped (#1676): looked at as soon as they come. */
+  function giveFiles(files: File[]) {
+    if (files.length === 0) return
+    change('')
+    give(files)
+    if (!onPhone) field.current?.focus()
   }
 
   function startOver() {
@@ -213,8 +224,15 @@ function SearchBody({
     else askTyped()
   }
 
-  const page = pageOver({ missed, comeBack, learning, entries, onPhone })
-  if (page) return page
+  // Not while something is being said on a page in the conversation's place.
+  const drop = <DropVeil off={page !== null} onFiles={giveFiles} />
+  if (page)
+    return (
+      <>
+        {page}
+        {drop}
+      </>
+    )
   return (
     <>
       <SheetScroll
@@ -264,6 +282,7 @@ function SearchBody({
           ref={field}
           onAsk={askTyped}
           onRestart={talking ? startOver : undefined}
+          onGive={giveFiles}
           dictation={dictation}
           value={typed}
           onChange={(event) => change(event.target.value)}
@@ -273,6 +292,7 @@ function SearchBody({
         />
         {!onPhone && <KeyHints rows={rows.length > 0} talking={talking} />}
       </div>
+      {drop}
     </>
   )
 }

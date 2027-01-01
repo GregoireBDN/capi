@@ -24,6 +24,7 @@ import { ContactChargesJob } from '#/owed'
 import { FuelMonthsJob } from '#/fuel'
 import { GiftCardsJob } from '#/accounts'
 import { InvestmentEstimatesJob } from '#/investments'
+import { SecurityPricesJob } from '#/positions'
 import { NotificationsJob } from '#/notifications'
 import { SecurityAlertsJob, registerSecuritySignals } from '#/monitoring'
 import { env } from './config/env'
@@ -37,7 +38,7 @@ import { registerMultipart } from '#/imports'
 /**
  * Daily jobs started with the server: charges (#661), a contact's monthly
  * debts (#1027), fuel month ends (#963), expired gift cards (#941),
- * estimated investment values (#939).
+ * estimated investment values (#939), securities' closing prices (#1656).
  */
 const DAILY_JOBS = [
   ExpectedChargesJob,
@@ -45,6 +46,7 @@ const DAILY_JOBS = [
   FuelMonthsJob,
   GiftCardsJob,
   InvestmentEstimatesJob,
+  SecurityPricesJob,
   UsageRetentionJob,
   FeedbackRetentionJob,
   AnnouncementRetentionJob,

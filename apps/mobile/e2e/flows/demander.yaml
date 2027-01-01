@@ -1,5 +1,6 @@
 # The home screen's field (#1670): what can be asked, the search and the
-# questions, the field riding on the keyboard, then the answers in bubbles.
+# questions, the field riding on the keyboard, the answers in bubbles, then a
+# file given to Capi.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -52,3 +53,26 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: demander-6-nouvelle
+# A file given to Capi (#1676): a made-up statement of « Fichiers » becomes a
+# bubble, Capi says what it is, « Ranger » opens it. Nothing is imported.
+- tapOn: 'Donner un fichier'
+- extendedWaitUntil:
+    visible: 'Caméra'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: demander-7-donner
+- tapOn: 'Fichier'
+- runFlow:
+    file: choisir-fichier.yaml
+    env:
+      FICHIER: releve-octobre
+- extendedWaitUntil:
+    visible: '.* opérations?'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: demander-8-fichier
+- tapOn: 'Ranger'
+- runFlow: releve-reconnu.yaml
+- waitForAnimationToEnd
+- takeScreenshot: demander-9-ranger
