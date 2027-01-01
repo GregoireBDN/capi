@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { fieldFlight } from './field-flight'
+import { FIELD_EARLY, fieldFlight } from './field-flight'
+
+const WAY = 57
+const fly = (under: number, left = 1000) =>
+  fieldFlight({ under, way: WAY, left })
 
 describe('fieldFlight', () => {
-  it('goes from the page’s field to the round key', () => {
-    expect(fieldFlight(0)).toEqual({ narrows: 0, climbs: 0 })
-    expect(fieldFlight(1)).toEqual({ narrows: 1, climbs: 1 })
+  it('goes from the page’s field to the round key, and stays there', () => {
+    expect(fly(-FIELD_EARLY)).toEqual({ at: 0, narrows: 0 })
+    expect(fly(-300)).toEqual({ at: 0, narrows: 0 })
+    expect(fly(WAY)).toEqual({ at: 1, narrows: 1 })
+    expect(fly(900)).toEqual({ at: 1, narrows: 1 })
   })
 
-  it('is nearly round before it climbs over the title’s line', () => {
-    const { narrows, climbs } = fieldFlight(0.4)
-    expect(narrows).toBeGreaterThan(0.8)
-    expect(climbs).toBeLessThan(0.25)
+  it('has left the title before it is beside it', () => {
+    expect(fly(20).narrows).toBeGreaterThan(0.75)
   })
 
-  it('stays at its ends past them', () => {
-    expect(fieldFlight(-1)).toEqual(fieldFlight(0))
-    expect(fieldFlight(2)).toEqual(fieldFlight(1))
+  it('stays on a page too short to bring it to the line', () => {
+    expect(fly(20, 30).at).toBe(0)
+    expect(fly(20, 37).at).toBeGreaterThan(0)
   })
 })

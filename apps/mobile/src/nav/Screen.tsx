@@ -36,7 +36,7 @@ import type { Place } from '#/lib/kept-place'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { barRoom } from '#/ui/TabBar'
-import { FieldPlace, useFieldFlight } from './FlyingField'
+import { FieldPlace, LANDS, useFieldFlight } from './FlyingField'
 import type { Flight } from './FlyingField'
 import { FADE, HEAD, TABS } from './head-places'
 import { HeadGround } from './HeadGround'
@@ -196,7 +196,7 @@ function useHead(line: number, field: boolean) {
     () => ({ page, moved, looks, line, tell }),
     [page, moved, looks, line, tell],
   )
-  const flight = useFieldFlight(field, moved)
+  const flight = useFieldFlight(field, moved, farthest)
   const state = { fold, folded, figure, flight }
   return { page, watch, state, scrolled, left, rows }
 }
@@ -284,9 +284,11 @@ const TYPED = {
   keyboardDismissMode: 'interactive',
 } as const
 
-/** Left half way, the header ends its move by itself. */
-const settles = (top: number) =>
-  top > 0 ? { snapToOffsets: [0, ROOM], snapToEnd: false } : {}
+/** Left half way, the header ends its move by itself, and its field too. */
+const settles = (top: number, field = false) =>
+  top > 0
+    ? { snapToOffsets: [0, ROOM, ...(field ? [LANDS] : [])], snapToEnd: false }
+    : {}
 
 /** Drawn there at once, not at the top first. */
 const startsAt = (left: Place | null) =>
@@ -389,7 +391,7 @@ function Scrolling({
     <Animated.ScrollView
       // Reanimated types this ref as never: it is the scroll view itself.
       ref={scroll as RefObject<never>}
-      {...settles(top)}
+      {...settles(top, flight !== null)}
       {...startsAt(left)}
       {...givenBack}
       onScroll={scrolled}
