@@ -9,7 +9,7 @@ import {
   CreateEnvelopeSheet,
   EnvelopeAvatar,
   OffersCard,
-  envelopeColor,
+  ENVELOPE_COLOR,
 } from '#/components/envelopes'
 import { SectionTitle } from '#/components/shared'
 import { formatWholeEuros } from '@capi/shared/money'
@@ -160,7 +160,7 @@ function CushionCard({
                   value={fill}
                   max={1}
                   size="lg"
-                  color={envelopeColor(cushion)}
+                  color={ENVELOPE_COLOR}
                   className="flex-1"
                 />
               )

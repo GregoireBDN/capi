@@ -24,7 +24,7 @@ import type {
 } from '#/api/types.gen'
 import {
   EnvelopeAvatar,
-  envelopeColor,
+  ENVELOPE_COLOR,
   envelopesQuery,
 } from '#/components/envelopes'
 import { ContactAvatar, contactsQuery } from '#/components/owed'
@@ -150,7 +150,7 @@ function envelopeEntries(
       id: envelope.id,
       name: envelope.name,
       mark: <EnvelopeAvatar envelope={envelope} />,
-      color: envelopeColor(envelope),
+      color: ENVELOPE_COLOR,
       target: linkOptions({
         to: ROUTES.envelope,
         params: { envelopeId: envelope.id },

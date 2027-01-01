@@ -65,8 +65,10 @@ import {
   Zap,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import { flagOf } from '@capi/shared/flags'
 import type { AccountType } from '#/api/types.gen'
 import { ACCOUNT_TONES } from '@capi/shared/tones'
+import { flagComponent } from './flag'
 import type { Tone } from './theme'
 
 /** The category icons of `@capi/ui`, by their stored name. */
@@ -137,8 +139,12 @@ const ICONS: Record<string, LucideIcon> = {
 export const CATEGORY_ICON_NAMES = Object.keys(ICONS)
 export const isCategoryIcon = (name: string) => name in ICONS
 
-export const categoryIcon = (name: string | null): LucideIcon =>
-  (name ? ICONS[name] : undefined) ?? Tag
+/** A stored icon; an envelope's may be a country's flag. */
+export function categoryIcon(name: string | null): LucideIcon {
+  const flag = flagOf(name)
+  if (flag) return flagComponent(flag)
+  return (name ? ICONS[name] : undefined) ?? Tag
+}
 
 const account = (type: AccountType, icon: LucideIcon) => ({
   icon,

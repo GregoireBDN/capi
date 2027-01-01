@@ -97,7 +97,6 @@ function Choice({ plan }: { plan: ReservesDto }) {
                 value: reserve.envelopeId,
                 label: reserve.name,
                 icon: categoryIcon(reserve.icon ?? 'piggy-bank'),
-                color: reserve.color ?? undefined,
                 cents: reserve.totalCents,
               })),
             ]}

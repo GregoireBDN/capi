@@ -10,6 +10,8 @@ import {
   moveError,
   nothingToTake,
   pagePlanText,
+  progressParts,
+  progressText,
 } from './envelopes'
 import type { EnvelopeFigures } from './envelopes'
 import { formatCents, formatWholeEuros } from './money'
@@ -112,5 +114,39 @@ describe('envelopes (#428)', () => {
     // Said as the panel opens, before any amount.
     expect(nothingToTake(true, a)).toBeNull()
     expect(nothingToTake(true, undefined)).toBe(none)
+  })
+})
+
+describe('an envelope’s progress bar', () => {
+  const plain = { targetCents: 1000_00, totalCents: 300_00, paidCents: 50_00 }
+  const keys = (parts: { key: string; cents: number }[]) =>
+    parts.map(({ key, cents }) => [key, cents])
+
+  it('says what is set aside and what is left', () => {
+    const parts = progressParts({ ...plain, estimate: null })
+    expect(keys(parts)).toEqual([
+      ['held', 300_00],
+      ['left', 700_00],
+    ])
+  })
+
+  it('starts with what is paid once it is itemised', () => {
+    const estimate = { totalCents: 1000_00, paidOutsideCents: 20_00 }
+    const parts = progressParts({ ...plain, estimate })
+    expect(keys(parts)).toEqual([
+      ['paid', 70_00],
+      ['held', 300_00],
+      ['left', 630_00],
+    ])
+  })
+
+  it('leaves out what is at zero and says the goal is reached', () => {
+    const parts = progressParts({
+      ...plain,
+      totalCents: 1200_00,
+      estimate: null,
+    })
+    expect(keys(parts)).toEqual([['held', 1200_00]])
+    expect(progressText(parts)).toContain('objectif atteint')
   })
 })

@@ -13,7 +13,7 @@ import { ChoiceList } from '#/components/shared'
 import { FigureBar } from '#/components/amount'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
-import { envelopeColor } from './colors'
+import { ENVELOPE_COLOR } from './colors'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
@@ -62,7 +62,7 @@ function EnvelopeMonthLines({ month }: { month: string }) {
                     doneCents: item.paidCents,
                     targetCents: item.putAsideCents,
                   })}
-                  color={envelopeColor(item)}
+                  color={ENVELOPE_COLOR}
                 />
               </span>
               <ChevronRightIcon

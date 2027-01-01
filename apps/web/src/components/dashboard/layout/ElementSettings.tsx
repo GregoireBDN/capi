@@ -15,7 +15,7 @@ import {
 import type { ReactNode } from 'react'
 import type { DashboardWidgetDto } from '#/api/types.gen'
 import { AccountTypeBadge } from '#/components/transactions'
-import { envelopesQuery } from '#/components/envelopes'
+import { ENVELOPE_COLOR, envelopesQuery } from '#/components/envelopes'
 import { envelopesQuery as budgetLinesQuery } from '#/components/budget'
 import { CategoryAvatar } from '#/components/categories'
 import { useAccountTypeShown } from '#/lib/modules'
@@ -353,7 +353,7 @@ function EnvelopeChoice({
           >
             <span
               className="size-3.5 rounded-full"
-              style={{ background: envelope.color ?? 'var(--primary)' }}
+              style={{ background: ENVELOPE_COLOR }}
             />
           </span>
         ),
