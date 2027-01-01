@@ -25,7 +25,6 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, MergeIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
 import type { MergePreviewDto } from '#/api/types.gen'
 import {
   EditorHeader,
@@ -33,6 +32,7 @@ import {
   FormSheetFooter,
   SheetScroll,
 } from '#/components/sheets'
+import { toast } from '#/lib/toast'
 import {
   mergeErrorMessage,
   mergeOperations,
