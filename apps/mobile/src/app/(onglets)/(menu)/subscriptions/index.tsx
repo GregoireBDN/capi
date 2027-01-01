@@ -9,7 +9,11 @@ import { currentDay } from '@capi/shared/calendar'
 import { plural } from '@capi/shared/plural'
 import { groupItems } from '@capi/shared/recurring'
 import type { RecurringGroups } from '@capi/shared/recurring'
-import { dueRenewals, recurringParts } from '@capi/shared/recurring-page'
+import {
+  dueRenewals,
+  payingAccounts,
+  recurringParts,
+} from '@capi/shared/recurring-page'
 import type { RecurringPart } from '@capi/shared/recurring-page'
 import { yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead } from '@capi/shared/year-ahead'
@@ -284,6 +288,7 @@ function Found({
   const parts = recurringParts(groups)
   const renewals = dueRenewals(items)
   const debits = [...groups.subscriptions, ...groups.fixed, ...groups.variable]
+  const paying = payingAccounts(debits, useQuery(accountsQuery).data ?? [])
   const todo = renewals.length + groups.suggestions.length + unfollowed.length
   return (
     <>
@@ -335,6 +340,7 @@ function Found({
                   section={section}
                   items={groups[key]}
                   today={today}
+                  paying={paying}
                   onOpen={open}
                 />
               </View>

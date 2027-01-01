@@ -120,6 +120,22 @@ export function byCategory<T extends Filed>(
     }))
 }
 
+/**
+ * The accounts paying the debits shown (#1972), by id, when there are
+ * several: each row then wears its account's bank. Empty while one account
+ * pays everything, the badge saying nothing then.
+ */
+export function payingAccounts<T extends { id: string }>(
+  debits: readonly { accountId: string }[],
+  accounts: readonly T[],
+): ReadonlyMap<string, T> {
+  const paying = new Set(debits.map(({ accountId }) => accountId))
+  if (paying.size < 2) return new Map()
+  return new Map(
+    accounts.filter(({ id }) => paying.has(id)).map((one) => [one.id, one]),
+  )
+}
+
 /** Prepaid plans whose renewal asks to keep or cancel them. */
 export function dueRenewals<
   T extends Pick<RecurringItem, 'renewalReminder' | 'renewalDate'>,

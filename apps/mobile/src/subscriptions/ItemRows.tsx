@@ -23,6 +23,8 @@ import { useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { Mark } from './Mark'
+import { PaidByMark } from './PaidByMark'
+import type { PayingAccount } from './PaidByMark'
 import { SECTIONS, toneOf } from './sections'
 
 const SMALL = 15.5
@@ -148,16 +150,19 @@ function signalsOf(item: RecurringItemDto, today: string) {
 /**
  * A confirmed item (#545, #1878): its next date, then what changed as
  * icons. Only a charge after the end is in colour: it asks for something.
+ * `account` is given when several pay the page's items (#1972).
  */
 export function ItemRow({
   item,
   today,
   color,
+  account,
   onPress,
 }: {
   item: RecurringItemDto
   today: string
   color: string
+  account?: PayingAccount
   onPress: () => void
 }) {
   const theme = useTheme()
@@ -174,11 +179,12 @@ export function ItemRow({
     signals.share,
     signals.end,
     signals.charged,
+    account && `payé par ${account.name}`,
   ]
   return (
     <Line
       label={spoken.filter(Boolean).join(', ')}
-      mark={<Mark item={item} color={color} />}
+      mark={<PaidByMark item={item} color={color} account={account} />}
       name={item.name}
       amount={amount}
       faded={!item.active}
