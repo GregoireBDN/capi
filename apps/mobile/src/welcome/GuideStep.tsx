@@ -10,7 +10,6 @@ import {
 import { GuidePlaces } from '#/bank-guide/PlaceChoice'
 import { choiceName, useGuide } from '#/bank-guide/use-guide'
 import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { BankStep } from './BankStep'
 import { Key, Title, Way } from './parts'
@@ -34,7 +33,6 @@ export function GuideStep({
   onFile: (bank?: string) => void
   onBack: () => void
 }) {
-  const theme = useTheme()
   const guide = useGuide()
   const { at, last, choice, asks } = guide
   const pick = () =>
@@ -74,7 +72,6 @@ export function GuideStep({
             <Way
               icon={FileUp}
               label="J’ai déjà mon fichier"
-              color={theme.primary}
               busy={reading}
               onPress={pick}
             />
