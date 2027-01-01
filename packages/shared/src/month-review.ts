@@ -293,7 +293,8 @@ export interface Fix {
   link?: 'review' | 'subscriptions'
 }
 
-export const INTEGRITY_TITLE = 'Cohérence des chiffres'
+/** The consistency checks' panel (the owner's « Les deux lignes ensemble », 2027-01-01). */
+export const INTEGRITY_TITLE = 'À vérifier'
 
 /** Each step's name, the title of its panel. */
 export const FIX_TITLES: Record<FixKey, string> = {
@@ -476,6 +477,7 @@ export interface IntegrityFinding {
     | 'internal_move_counted'
   accountId: string | null
   accountName: string | null
+  date: string | null
   fromDate: string | null
   amountCents: number | null
   asset: string | null
@@ -502,9 +504,7 @@ export function uncheckedText(
 export const INTEGRITY_WORDS = {
   pending: 'Vérification en cours…',
   failed: 'La vérification n’a pas pu se faire.',
-  fine: 'Soldes, crypto, remboursements et totaux du mois concordent.',
-  readOnly:
-    'Rien n’est corrigé automatiquement : vérifiez chaque point là où il se trouve.',
+  fine: 'Tout concorde',
 }
 
 const quantity = (value: string | null) =>
@@ -515,27 +515,38 @@ export const findingSubject = (finding: IntegrityFinding) =>
   finding.accountName ??
   (finding.check === 'totals' ? 'Totaux du mois' : 'Sans compte')
 
-/** French wording of a finding. */
+/** A finding in a few words, its day after them: « Trop remboursé · 8 nov. ». */
 export function findingText(finding: IntegrityFinding): string {
+  const words = findingWords(finding)
+  // A gap says since when; the month's totals are the whole month's.
+  const undated =
+    finding.code === 'flow_mismatch' ||
+    (finding.code === 'balance_gap' && finding.fromDate !== null)
+  return undated || finding.date === null
+    ? words
+    : `${words} · ${formatShortDay(finding.date)}`
+}
+
+function findingWords(finding: IntegrityFinding): string {
   switch (finding.code) {
     case 'balance_gap':
       return finding.fromDate === null
-        ? 'Le solde recalculé ne suit pas celui de la banque'
-        : `Le solde recalculé ne suit plus celui de la banque depuis le ${formatShortDay(finding.fromDate)}`
+        ? 'Écart avec la banque'
+        : `Écart depuis le ${formatShortDay(finding.fromDate)}`
     case 'statement_gap':
-      return 'Le solde du relevé diffère du solde recalculé'
+      return 'Écart avec le relevé'
     case 'manual_not_reconciled':
-      return 'Saisie jamais rapprochée d’une opération de la banque'
+      return 'Pas vu à la banque'
     case 'holding_differs_from_read':
-      return `${finding.asset ?? ''} : ${quantity(finding.quantity)} détenus, ${quantity(finding.readQuantity)} à la dernière lecture complète`
+      return `${finding.asset ?? ''} : ${quantity(finding.quantity)} au lieu de ${quantity(finding.readQuantity)}`
     case 'owed_negative':
-      return 'Remboursé au-delà de la part'
+      return 'Trop remboursé'
     case 'repayment_over_transfer':
-      return 'Remboursements liés au-delà du virement'
+      return 'Plus remboursé que reçu'
     case 'flow_mismatch':
-      return 'Revenus − dépenses ne donnent pas l’épargne affichée'
+      return 'L’épargne affichée ne colle pas'
     case 'internal_move_counted':
-      return `Virement entre vos comptes compté comme ${(finding.amountCents ?? 0) < 0 ? 'dépense' : 'revenu'}`
+      return `Virement compté en ${(finding.amountCents ?? 0) < 0 ? 'dépense' : 'revenu'}`
   }
 }
 

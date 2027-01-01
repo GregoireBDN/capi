@@ -1,9 +1,16 @@
-import { Button, cn } from '@capi/ui'
+import { Button, CardRows, IconDisc, ItemRow } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
+import {
+  CoinsIcon,
+  HandshakeIcon,
+  LandmarkIcon,
+  PencilLineIcon,
+  ScaleIcon,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { IntegrityDto, IntegrityFindingDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
 import { formatCents } from '@capi/shared/money'
-import { formatShortDay } from '@capi/shared/period'
 import {
   findingSubject,
   findingText,
@@ -21,9 +28,9 @@ export interface IntegrityState {
 }
 
 /**
- * « Cohérence des chiffres » (#427): what the stored data says against
- * itself, each finding with its account and day. Read only: a finding is
- * fixed where it belongs, never here, and it never blocks the close.
+ * « À vérifier » (#427): what the stored data says against itself, one white
+ * card per finding, which opens the account it is fixed in. It never blocks
+ * the close.
  */
 export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
   if (integrity.isPending) {
@@ -46,67 +53,58 @@ export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
       {findings.length === 0 ? (
         <p className="text-muted-foreground">{INTEGRITY_WORDS.fine}</p>
       ) : (
-        <ul className="space-y-1" aria-label="Incohérences">
+        <CardRows aria-label="Points à vérifier">
           {findings.map((finding, index) => (
-            <FindingRow key={index} finding={finding} />
+            <li key={index} data-code={finding.code}>
+              <FindingRow finding={finding} />
+            </li>
           ))}
-        </ul>
+        </CardRows>
       )}
       {unchecked && (
         <p className="text-warning-foreground dark:text-warning">{unchecked}</p>
-      )}
-      {findings.length > 0 && (
-        <p className="text-muted-foreground text-xs">
-          {INTEGRITY_WORDS.readOnly}
-        </p>
       )}
     </>
   )
 }
 
+const CHECK_LOOKS: Record<
+  IntegrityFindingDto['check'],
+  { icon: LucideIcon; color: string }
+> = {
+  balances: { icon: LandmarkIcon, color: 'var(--chart-7)' },
+  crypto: { icon: CoinsIcon, color: 'var(--chart-2)' },
+  owed: { icon: HandshakeIcon, color: 'var(--chart-7)' },
+  totals: { icon: ScaleIcon, color: 'var(--chart-1)' },
+}
+
+/** One finding: whose it is, what is wrong in a few words, the amount. */
 function FindingRow({ finding }: { finding: IntegrityFindingDto }) {
-  const amount =
-    finding.amountCents === null ? null : formatCents(finding.amountCents)
+  const look = CHECK_LOOKS[finding.check]
+  const Icon =
+    finding.code === 'manual_not_reconciled' ? PencilLineIcon : look.icon
+  const row = {
+    variant: 'card' as const,
+    leading: (
+      <IconDisc color={look.color} size="lg">
+        <Icon />
+      </IconDisc>
+    ),
+    title: findingSubject(finding),
+    subtitle: <span>{findingText(finding)}</span>,
+    amount:
+      finding.amountCents === null
+        ? undefined
+        : formatCents(finding.amountCents),
+  }
+  if (finding.accountId === null) return <ItemRow {...row} />
   return (
-    <li
-      className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5"
-      data-code={finding.code}
-    >
-      <span className="min-w-[7rem] flex-1">
-        {finding.accountId !== null && finding.accountName !== null ? (
-          <Link
-            to={ROUTES.account}
-            params={{ accountId: finding.accountId }}
-            search={accountLinkSearch('month-review')}
-            className="font-medium break-words hover:underline"
-          >
-            {finding.accountName}
-          </Link>
-        ) : (
-          <span className="font-medium">{findingSubject(finding)}</span>
-        )}
-        {finding.date !== null && (
-          <>
-            {' '}
-            <span className="text-muted-foreground whitespace-nowrap">
-              · {formatShortDay(finding.date)}
-            </span>
-          </>
-        )}
-        <span className="text-muted-foreground block text-xs">
-          {findingText(finding)}
-        </span>
-      </span>
-      {amount !== null && (
-        <span
-          className={cn(
-            'ml-auto font-medium whitespace-nowrap tabular-nums',
-            finding.check === 'owed' && 'text-chart-delta-bad',
-          )}
-        >
-          {amount}
-        </span>
-      )}
-    </li>
+    <ItemRow asChild {...row}>
+      <Link
+        to={ROUTES.account}
+        params={{ accountId: finding.accountId }}
+        search={accountLinkSearch('month-review')}
+      />
+    </ItemRow>
   )
 }
