@@ -1,12 +1,10 @@
 import type { CryptoCoin } from '@capi/shared/crypto-add'
 import { coinDetail } from '@capi/shared/crypto-amount'
-import type { CryptoPlace } from '@capi/shared/crypto-places'
 import type { ValuedHoldingDto } from '#/api/types.gen'
 import { HoldingAmount, HoldingCard, HoldingField } from '#/components/steps'
 import { holdingErrorMessage } from '../errors'
-import { CoinBadge } from './CoinsStep'
+import { coinBadge } from './CoinsStep'
 import { OwnPage, useInPanel } from './frame'
-import { PlaceMark } from './PlaceMark'
 import { useAmount } from './use-amount'
 
 /**
@@ -16,14 +14,12 @@ import { useAmount } from './use-amount'
  */
 export function AmountStep({
   coin,
-  place,
   line,
   account,
   onDone,
   onBack,
 }: {
   coin: CryptoCoin
-  place: CryptoPlace | null
   /** What is held of it already, to correct. */
   line: ValuedHoldingDto | undefined
   /** The account it goes to, made when there is none yet. */
@@ -40,7 +36,7 @@ export function AmountStep({
   const remove = line && (() => drop.mutate())
   const busy = keep.isPending || drop.isPending
   const card = {
-    badge: <CoinBadge symbol={coin.symbol} big />,
+    badge: coinBadge(coin.symbol),
     name: coin.name,
     detail: coinDetail(unit, held.asksPrice ? null : amount.priceEur),
     worthCents: amount.totalCents,
@@ -60,8 +56,8 @@ export function AmountStep({
   )
   return (
     <OwnPage
-      title={inPanel ? 'Combien tu en as\u00a0?' : coin.name}
-      mark={inPanel && place ? <PlaceMark place={place} /> : undefined}
+      card
+      title={coin.name}
       onBack={onBack}
       next={{
         label: addLabel,

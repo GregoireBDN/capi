@@ -11,7 +11,6 @@ const fileOf = ({ from, slug }: TitleLogo) =>
 
 const SIZES = {
   md: 'size-[44px] rounded-[12px]',
-  lg: 'size-[56px] rounded-[16px]',
   /** Fills the badge of a money panel. */
   fill: 'size-full rounded-[inherit]',
 } as const
@@ -48,7 +47,7 @@ export function TitleBadge({
       }
       className={cn(
         SIZES[size],
-        size === 'md' ? 'text-[18px]' : 'border border-black/10 text-[24px]',
+        size === 'md' ? 'text-[18px]' : 'border border-black/10 text-[32px]',
         className,
       )}
     />

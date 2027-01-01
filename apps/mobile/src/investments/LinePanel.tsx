@@ -13,6 +13,7 @@ import {
 import type { Title, TitleDraft } from '@capi/shared/titles'
 import { useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
+import { MoneyPage } from '#/amount/MoneyPage'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { HoldingCard } from '#/steps/HoldingAmount'
@@ -23,7 +24,7 @@ import { PanelPage } from '#/ui/PanelPage'
 import { Refused } from '#/ui/PanelParts'
 import { backTo } from '#/ui/PanelTop'
 import { removeLine, saveLine } from './queries'
-import { TitleBadge } from './TitleBadge'
+import { titleBadge } from './TitleBadge'
 import { HandTitleFields, TitleRows } from './TitleFields'
 import { useSave } from './use-save'
 import { useSecuritySearch } from './use-security-search'
@@ -125,13 +126,9 @@ function AmountPage({
     })
   return (
     <>
-      <PanelPage
-        title={held ? 'Modifier le titre' : 'Ajouter un titre'}
-        back={backTo(onBack)}
-        foot={held ? FOOT.held : FOOT.adding}
-      >
+      <MoneyPage foot={held ? FOOT.held : FOOT.adding}>
         <HoldingCard
-          badge={<TitleBadge title={title} size="head" />}
+          badge={titleBadge(title)}
           name={name}
           detail={titleCode(title)}
           worthCents={figures.totalCents}
@@ -139,10 +136,11 @@ function AmountPage({
           value={quantity}
           onChange={(next) => onChange({ ...draft, quantity: next })}
           autoFocus={!held}
+          onBack={onBack}
         >
           <TitleRows draft={draft} onChange={onChange} withPaid />
         </HoldingCard>
-      </PanelPage>
+      </MoneyPage>
       <SaveDock
         label={held ? 'Enregistrer' : addLabel}
         onSave={() =>

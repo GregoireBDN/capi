@@ -12,8 +12,8 @@ import { Image } from '#/ui/covered'
 import { T } from '#/ui/T'
 import { TITLE_TILES } from './title-marks.gen'
 
-/** In a list, and at the head of what is asked about one. */
-const SIZES = { row: 44, head: 56 }
+/** In a list. */
+const ROW = 44
 
 /** The logo itself, as wide as its tile. */
 function Logo({ logo, size }: { logo: TitleLogo; size: number }) {
@@ -45,18 +45,17 @@ function Logo({ logo, size }: { logo: TitleLogo; size: number }) {
  */
 export function TitleBadge({
   title,
-  size: wanted = 'row',
+  size = ROW,
   round = false,
 }: {
   title: { isin: string; name: string }
-  size?: keyof typeof SIZES | number
+  size?: number
   round?: boolean
 }) {
   const theme = useTheme()
   const logo = titleLogo(title)
-  const size = typeof wanted === 'number' ? wanted : SIZES[wanted]
   // Large, it stands on a page as pale as its tint: white, as a logo.
-  const white = logo !== null || size > SIZES.row
+  const white = logo !== null || size > ROW
   return (
     <View
       accessibilityElementsHidden

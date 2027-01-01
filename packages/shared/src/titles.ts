@@ -30,6 +30,12 @@ export const TITLES_IN = {
   securities: 'compte-titres',
 } as const
 
+/** Under what the search finds: the way to a title it does not know. */
+export const BY_HAND = {
+  name: 'Pas dans la liste\u00a0?',
+  detail: 'Ajoute-le à la main',
+} as const
+
 /** The key that keeps a new title, where it says what it goes to. */
 export const ADD_TITLE = {
   brokerage: 'Ajouter au PEA',

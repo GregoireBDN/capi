@@ -10,7 +10,7 @@ import type { Title, TitleDraft } from '@capi/shared/titles'
 import { useState } from 'react'
 import {
   heldTitle,
-  TitleBadge,
+  titleBadge,
   TitleRows,
   useSecuritySearch,
 } from '#/components/positions'
@@ -131,7 +131,7 @@ function TitleAmount({
   const figures = titleFigures(draft)
   return (
     <HoldingAmount
-      badge={<TitleBadge title={title} size="lg" />}
+      badge={titleBadge(title)}
       name={shortName(title.name)}
       detail={titleCode(title)}
       worthCents={figures.totalCents}

@@ -4,13 +4,15 @@ import { AnswerFigure, Button, FieldError } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
+import { MoneyCard } from '#/components/sheets'
+import type { MoneyBadge } from '#/components/sheets'
 
 /** Under ten euros the cents are what one reads. */
 const SMALL_CENTS = 1000
 
 interface HoldingCardProps {
-  /** What is counted: its logo on a tile of 56px. */
-  badge: ReactNode
+  /** What is counted: its logo, on the card's top edge. */
+  badge: MoneyBadge
   name: string
   /** What it is, under its name: « AIR · Action ». */
   detail?: string
@@ -25,16 +27,18 @@ interface HoldingCardProps {
   onChange: (value: string) => void
   /** What went wrong, in a few words. */
   failure?: string | null
+  /** On a screen of its own: no ‹ nor ✕ of a panel over it. */
+  onPage?: boolean
   /** The fields after the quantity (`HoldingField`): what one is worth. */
   children?: ReactNode
 }
 
 /**
- * How many of a share, a fund or a coin one has (#1955), as a broker's own
- * page says it (after the owner's « pas très pro », 2027-01-01):
- * its logo and its name, what they are worth as the one big
- * figure, then a white card with what is typed, a field a line. Without
- * keys, for a panel that has its own at its foot.
+ * How many of a share, a fund or a coin one has (#1955), on the card of
+ * every panel (`MoneyCard`; the owner, 2027-01-01: « logo en haut au
+ * centre »): its logo in the middle of the top edge, its name, what they
+ * are worth as the one big figure, then what is typed, a field a line.
+ * Without keys, for a panel that has its own at its foot.
  */
 export function HoldingCard({
   badge,
@@ -46,22 +50,42 @@ export function HoldingCard({
   value,
   onChange,
   failure,
+  onPage,
   children,
 }: HoldingCardProps) {
   const failureId = useId()
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3.5 px-1">
-        {badge}
-        <div className="min-w-0">
-          <h2 className="line-clamp-2 text-[22px] leading-tight font-semibold tracking-tight">
-            {name}
-          </h2>
-          {detail && <p className="text-muted-foreground">{detail}</p>}
+    <MoneyCard
+      badge={badge}
+      name={name}
+      gesture={detail}
+      onPage={onPage}
+      rows={
+        <div className="-mx-1.5 -mb-1">
+          <HoldingField
+            label="Quantité"
+            value={value}
+            onChange={(text) => {
+              const next = typedQuantity(text)
+              if (next !== null) onChange(next)
+            }}
+            unit={unit}
+            placeholder="0"
+            strong
+            describedBy={failure ? failureId : undefined}
+          />
+          {children}
+          {/* On the card: its red cannot be read on the welcome's blue. */}
+          {failure && (
+            <FieldError id={failureId} className="justify-center px-3.5 py-2">
+              {failure}
+            </FieldError>
+          )}
         </div>
-      </div>
+      }
+    >
       <AnswerFigure
-        className={cn('px-1', worthCents === null && 'opacity-35')}
+        className={cn('text-center', worthCents === null && 'opacity-35')}
         label="Valeur"
         value={formatCents(worthCents ?? 0)}
         exact={worthCents !== null && worthCents < SMALL_CENTS}
@@ -80,28 +104,7 @@ export function HoldingCard({
           )
         }
       />
-      <div className="card-surface rounded-card p-1.5">
-        <HoldingField
-          label="Quantité"
-          value={value}
-          onChange={(text) => {
-            const next = typedQuantity(text)
-            if (next !== null) onChange(next)
-          }}
-          unit={unit}
-          placeholder="0"
-          strong
-          describedBy={failure ? failureId : undefined}
-        />
-        {children}
-        {/* On the card: its red cannot be read on the welcome's blue. */}
-        {failure && (
-          <FieldError id={failureId} className="px-3.5 py-2">
-            {failure}
-          </FieldError>
-        )}
-      </div>
-    </div>
+    </MoneyCard>
   )
 }
 
@@ -174,7 +177,7 @@ export function HoldingAmount({
   disabled = false,
   busy = false,
   ...card
-}: HoldingCardProps & {
+}: Omit<HoldingCardProps, 'onPage'> & {
   addLabel?: string
   onAdd: () => void
   onBack?: () => void
@@ -193,7 +196,7 @@ export function HoldingAmount({
         if (!disabled && !busy) onAdd()
       }}
     >
-      <HoldingCard {...card} />
+      <HoldingCard {...card} onPage />
       <div className="mt-auto space-y-2 sm:mt-0">
         {onRemove && (
           <Button

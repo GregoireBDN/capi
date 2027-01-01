@@ -2,7 +2,7 @@ import { heldText } from '@capi/shared/holding'
 import { formatWholeEuros } from '@capi/shared/money'
 import { shortName } from '@capi/shared/positions'
 import { SEARCH_PAUSE_MS } from '@capi/shared/search-everything'
-import { titleCode, titlesShown } from '@capi/shared/titles'
+import { BY_HAND, titleCode, titlesShown } from '@capi/shared/titles'
 import type { Title } from '@capi/shared/titles'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -50,10 +50,7 @@ export function useSecuritySearch({
     waiting: text !== asked || answer.isPlaceholderData || answer.isPending,
     failed: answer.isError,
     onPick: (isin) => onPick(found.find((title) => title.isin === isin)!),
-    otherwise: {
-      label: 'Pas trouvé ? L’ajouter à la main',
-      onSelect: onByHand,
-    },
+    otherwise: { ...BY_HAND, onSelect: onByHand },
   }
   return {
     search,

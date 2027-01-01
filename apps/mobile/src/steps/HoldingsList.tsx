@@ -1,4 +1,4 @@
-import { ChevronRight, Search, X } from 'lucide-react-native'
+import { ChevronRight, Pencil, Search, X } from 'lucide-react-native'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -25,6 +25,13 @@ export interface Holding {
   amount?: string
 }
 
+/** A last row, under what is found. */
+interface Otherwise {
+  name: string
+  detail: string
+  onSelect: () => void
+}
+
 export interface HoldingsSearch {
   /** « Nom, code ou ISIN » */
   placeholder: string
@@ -36,8 +43,8 @@ export interface HoldingsSearch {
   waiting: boolean
   failed: boolean
   onPick: (id: string) => void
-  /** The way out when it is not there: « L’ajouter à la main ». */
-  otherwise?: { label: string; onSelect: () => void }
+  /** The way out when it is not there: « Ajoute-le à la main ». */
+  otherwise?: Otherwise
 }
 
 interface HoldingsListProps {
@@ -228,7 +235,7 @@ function Found({ search }: { search: HoldingsSearch }) {
       ? 'Rien à ce nom'
       : null
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 10 }}>
       {said && (
         <T
           weight={500}
@@ -249,20 +256,39 @@ function Found({ search }: { search: HoldingsSearch }) {
         </Card>
       )}
       {otherwise && (
-        <Press
-          accessibilityLabel={otherwise.label}
-          onPress={otherwise.onSelect}
-          style={{
-            minHeight: 44,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <T weight={600} color={ink.soft}>
-            {otherwise.label}
-          </T>
-        </Press>
+        <Card style={{ padding: 6 }}>
+          <HoldingLine
+            one={{
+              id: 'otherwise',
+              badge: <PencilTile />,
+              name: otherwise.name,
+              detail: otherwise.detail,
+            }}
+            onSelect={otherwise.onSelect}
+          >
+            <ChevronRight size={18} color={theme.muted} />
+          </HoldingLine>
+        </Card>
       )}
+    </View>
+  )
+}
+
+/** ✎ on a tile as wide as a logo. */
+function PencilTile() {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.primary,
+      }}
+    >
+      <Pencil size={20} color={theme.onPrimary} />
     </View>
   )
 }

@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { useAttempt } from '#/auth/use-attempt'
 import type { AddTrail } from '#/crypto/add/AddCrypto'
 import { positionsQuery, removeLine } from '#/investments/queries'
-import { TitleBadge } from '#/investments/TitleBadge'
+import { titleBadge } from '#/investments/TitleBadge'
 import { HandTitleFields, TitleRows } from '#/investments/TitleFields'
 import { heldTitle, useSecuritySearch } from '#/investments/use-security-search'
 import { haptic } from '#/lib/haptics'
@@ -171,7 +171,7 @@ function TitleAmount({
     }, 'Pas enregistré, réessaie')
   return (
     <HoldingAmount
-      badge={<TitleBadge title={title} size="head" />}
+      badge={titleBadge(title)}
       name={shortName(title.name)}
       detail={titleCode(title)}
       worthCents={figures.totalCents}

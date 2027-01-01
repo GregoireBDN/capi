@@ -6,7 +6,7 @@ export { RemoveStatementDialog, useStatementNotes } from './Statements'
 export { PeaFacts } from './PeaFacts'
 export { PositionSheets } from './PositionSheets'
 export { usePositions } from './queries'
-export { TitleBadge } from './TitleBadge'
+export { TitleBadge, titleBadge } from './TitleBadge'
 export { HandTitleFields, TitleRows } from './TitleFields'
 export {
   afterPositionsChanged,

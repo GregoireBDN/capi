@@ -33,7 +33,7 @@ import {
   removeLine,
   upsertLine,
 } from './queries'
-import { TitleBadge } from './TitleBadge'
+import { titleBadge } from './TitleBadge'
 import { HandTitleFields, TitleRows } from './TitleFields'
 import { useSecuritySearch } from './use-security-search'
 
@@ -160,6 +160,7 @@ export function LineEditor({
         open={open}
         onClose={close}
         {...words}
+        card
         description="Ce que le compte contient à partir d’aujourd’hui."
         onBack={line ? undefined : () => setDraft(undefined)}
         loading={save.isPending}
@@ -180,7 +181,7 @@ export function LineEditor({
       >
         {draft && (
           <HoldingCard
-            badge={<TitleBadge title={draft.title} size="lg" />}
+            badge={titleBadge(draft.title)}
             name={shortName(draft.title.name)}
             detail={titleCode(draft.title)}
             worthCents={titleFigures(draft).totalCents}

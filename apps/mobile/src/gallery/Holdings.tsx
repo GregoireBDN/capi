@@ -1,9 +1,14 @@
 import { heldText } from '@capi/shared/holding'
 import { formatWholeEuros } from '@capi/shared/money'
-import { titleCode, titleDraft, titleFigures } from '@capi/shared/titles'
+import {
+  BY_HAND,
+  titleCode,
+  titleDraft,
+  titleFigures,
+} from '@capi/shared/titles'
 import type { Title } from '@capi/shared/titles'
 import { useState } from 'react'
-import { TitleBadge } from '#/investments/TitleBadge'
+import { TitleBadge, titleBadge } from '#/investments/TitleBadge'
 import { TitleRows } from '#/investments/TitleFields'
 import { HoldingCard } from '#/steps/HoldingAmount'
 import { HoldingsList } from '#/steps/HoldingsList'
@@ -58,7 +63,7 @@ export function Holdings() {
     waiting: false,
     failed: false,
     onPick: nothing,
-    otherwise: { label: 'Pas trouvé ? L’ajouter à la main', onSelect: nothing },
+    otherwise: { ...BY_HAND, onSelect: nothing },
   }
   return (
     <BlueContext value={false}>
@@ -74,7 +79,7 @@ export function Holdings() {
       </Shown>
       <Shown title="Combien">
         <HoldingCard
-          badge={<TitleBadge title={draft.title} size="head" />}
+          badge={titleBadge(draft.title)}
           name={draft.title.name}
           detail={titleCode(draft.title)}
           worthCents={figures.totalCents}

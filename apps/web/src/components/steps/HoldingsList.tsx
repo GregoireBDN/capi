@@ -1,5 +1,5 @@
-import { AnswerFigure, Button, SearchField } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
+import { AnswerFigure, Button, IconDisc, SearchField } from '@capi/ui'
+import { ChevronRightIcon, PencilIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { StepTitle } from './parts'
 
@@ -15,6 +15,13 @@ export interface Holding {
   amount?: string
 }
 
+/** A last row, under what is found. */
+interface Otherwise {
+  name: string
+  detail: string
+  onSelect: () => void
+}
+
 export interface HoldingsSearch {
   /** « Nom, code ou ISIN » */
   placeholder: string
@@ -26,8 +33,8 @@ export interface HoldingsSearch {
   waiting: boolean
   failed: boolean
   onPick: (id: string) => void
-  /** The way out when it is not there: « L’ajouter à la main ». */
-  otherwise?: { label: string; onSelect: () => void }
+  /** The way out when it is not there: « Ajoute-le à la main ». */
+  otherwise?: Otherwise
 }
 
 interface HoldingsListProps {
@@ -158,7 +165,7 @@ function Found({ search }: { search: HoldingsSearch }) {
       ? 'Rien à ce nom'
       : null
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2.5">
       <p aria-live="polite" className="text-center font-medium empty:hidden">
         {said}
       </p>
@@ -169,27 +176,44 @@ function Found({ search }: { search: HoldingsSearch }) {
         >
           {found.map((one) => (
             <HoldingLine key={one.id} one={one} onSelect={search.onPick}>
-              <ChevronRightIcon
-                aria-hidden
-                className="text-muted-foreground size-[18px] shrink-0"
-              />
+              <RowChevron />
             </HoldingLine>
           ))}
         </ul>
       )}
       {otherwise && (
-        <Button
-          variant="secondary"
-          ghost
-          fullWidth
-          onClick={otherwise.onSelect}
-        >
-          {otherwise.label}
-        </Button>
+        <ul className="card-surface rounded-card p-1.5">
+          <HoldingLine
+            one={{
+              id: 'otherwise',
+              badge: (
+                <IconDisc
+                  color="var(--primary)"
+                  tone="solid"
+                  className="size-[44px] rounded-[12px]"
+                >
+                  <PencilIcon className="size-[20px]" />
+                </IconDisc>
+              ),
+              name: otherwise.name,
+              detail: otherwise.detail,
+            }}
+            onSelect={otherwise.onSelect}
+          >
+            <RowChevron />
+          </HoldingLine>
+        </ul>
       )}
     </div>
   )
 }
+
+const RowChevron = () => (
+  <ChevronRightIcon
+    aria-hidden
+    className="text-muted-foreground size-[18px] shrink-0"
+  />
+)
 
 function HoldingLine({
   one,

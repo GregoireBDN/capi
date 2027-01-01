@@ -4,8 +4,9 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
+import type { MoneyBadge } from '#/amount/MoneyBadge'
+import { MoneyCard } from '#/amount/MoneyCard'
 import { mix, pale, useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import { useInk } from './ink'
@@ -16,8 +17,8 @@ import { Failure, Key } from './parts'
 const SMALL_CENTS = 1000
 
 interface HoldingCardProps {
-  /** What is counted: its logo on a tile of 56. */
-  badge: ReactNode
+  /** What is counted: its logo, on the card's top edge. */
+  badge: MoneyBadge
   name: string
   /** What it is, under its name: « AIR · Action ». */
   detail?: string
@@ -32,20 +33,22 @@ interface HoldingCardProps {
   onChange: (value: string) => void
   /** The keyboard comes up with it; not while correcting one. */
   autoFocus?: boolean
+  /** ‹ over the card: back to the page of the panel it comes from. */
+  onBack?: () => void
+  /** On a screen of its own: no room kept for ‹. */
+  onPage?: boolean
   /** The fields after the quantity (`HoldingField`): what one is worth. */
   children?: ReactNode
 }
 
 /**
- * How many of a share, a fund or a coin one has (#1955), as a broker's own
- * page says it (after the owner's « pas très pro », 2027-01-01):
- * its logo and its name, what they are worth as the one big
- * figure, then a white card with what is typed, a field a line. Without
- * keys, for a panel that has its own at its foot.
+ * How many of a share, a fund or a coin one has (#1955), on the card of
+ * every panel (`MoneyCard`; the owner, 2027-01-01: « logo en haut au
+ * centre »): its logo in the middle of the top edge, its name, what they
+ * are worth as the one big figure, then what is typed, a field a line.
+ * Without keys, for a panel that has its own at its foot.
  */
 export function HoldingCard({
-  badge,
-  name,
   detail,
   worthCents,
   gain,
@@ -54,49 +57,30 @@ export function HoldingCard({
   onChange,
   autoFocus = true,
   children,
+  ...card
 }: HoldingCardProps) {
   const ink = useInk()
   return (
-    <View style={{ gap: 16 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 14,
-          paddingHorizontal: 5,
-        }}
-      >
-        {badge}
-        <View style={{ flex: 1 }}>
-          <T
-            size={22}
-            weight={600}
-            color={ink.text}
-            numberOfLines={2}
-            accessibilityRole="header"
-          >
-            {name}
-          </T>
-          {detail && (
-            <T size={17} color={ink.soft}>
-              {detail}
-            </T>
-          )}
+    <MoneyCard
+      {...card}
+      gesture={detail}
+      ring={ink.page}
+      rows={
+        <View style={{ marginHorizontal: -6, marginBottom: -4 }}>
+          <HoldingField
+            label="Quantité"
+            value={value}
+            onChange={onChange}
+            unit={unit}
+            strong
+            autoFocus={autoFocus}
+          />
+          {children}
         </View>
-      </View>
+      }
+    >
       <Worth cents={worthCents} gain={gain} />
-      <Card style={{ padding: 6 }}>
-        <HoldingField
-          label="Quantité"
-          value={value}
-          onChange={onChange}
-          unit={unit}
-          strong
-          autoFocus={autoFocus}
-        />
-        {children}
-      </Card>
-    </View>
+    </MoneyCard>
   )
 }
 
@@ -109,26 +93,31 @@ function Worth({
   gain?: { cents: number; text: string } | null
 }) {
   const theme = useTheme()
-  const ink = useInk()
   const won = gain != null && gain.cents > 0
   const shown =
     cents !== null && cents < SMALL_CENTS
       ? formatCents(cents)
       : formatWholeEuros(cents ?? 0)
   return (
-    <View style={{ gap: 10, paddingHorizontal: 5 }}>
+    <View
+      style={{ gap: 8, paddingTop: 14, paddingBottom: 8, alignItems: 'center' }}
+    >
       <View
         accessible
         accessibilityLabel={`Valeur, ${shown}`}
         style={{ opacity: cents === null ? 0.35 : 1 }}
       >
-        <T size={16.5} color={ink.soft}>
+        <T
+          size={15.5}
+          weight={500}
+          color={theme.muted}
+          style={{ textAlign: 'center' }}
+        >
           Valeur
         </T>
         <T
           size={56}
           weight="figure"
-          color={ink.text}
           tabular
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -140,7 +129,6 @@ function Worth({
       {gain && (
         <View
           style={{
-            alignSelf: 'flex-start',
             borderRadius: 16,
             paddingHorizontal: 12,
             paddingVertical: 4,
@@ -176,7 +164,7 @@ export function HoldingAmount({
   busy = false,
   failure = null,
   ...card
-}: HoldingCardProps & {
+}: Omit<HoldingCardProps, 'onBack' | 'onPage'> & {
   addLabel?: string
   onAdd: () => void
   onBack?: () => void
@@ -191,7 +179,7 @@ export function HoldingAmount({
   return (
     <>
       <Rise at={0}>
-        <HoldingCard {...card} />
+        <HoldingCard {...card} onPage />
       </Rise>
       <Failure>{failure}</Failure>
       <Foot>

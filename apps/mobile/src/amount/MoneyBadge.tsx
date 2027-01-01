@@ -76,9 +76,11 @@ function Glyph({ icon: Icon, letters, picture, color }: MoneyBadge) {
  */
 export function CardBadge({
   badge,
+  ring,
   onIcon,
 }: {
   badge: MoneyBadge
+  ring?: string
   onIcon?: () => void
 }) {
   const theme = useTheme()
@@ -87,7 +89,7 @@ export function CardBadge({
       style={{
         ...DISC,
         // What the card lies on: the panel, or the page.
-        borderColor: theme.background,
+        borderColor: ring ?? theme.background,
         backgroundColor: badge.color,
       }}
     >

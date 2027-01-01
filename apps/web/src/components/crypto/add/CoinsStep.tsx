@@ -9,6 +9,7 @@ import { useState } from 'react'
 import type { ValuedHoldingDto } from '#/api/types.gen'
 import { HoldingsList } from '#/components/steps'
 import type { Holding } from '#/components/steps'
+import type { MoneyBadge } from '#/components/sheets'
 import { AssetBadge } from '../AssetBadge'
 import { useAssetSearch } from '../AssetPicker'
 import { holdingsQuery } from '../queries'
@@ -18,21 +19,19 @@ import { PlaceMark } from './PlaceMark'
 /** What a search shows at once; the rest comes with more letters. */
 const SHOWN = 8
 
-export function CoinBadge({
-  symbol,
-  big = false,
-}: {
-  symbol: string
-  big?: boolean
-}) {
+function CoinBadge({ symbol }: { symbol: string }) {
   return (
-    <AssetBadge
-      symbol={symbol}
-      size="sm"
-      className={big ? 'size-[56px] text-[16px]' : 'size-[44px] text-[12px]'}
-    />
+    <AssetBadge symbol={symbol} size="sm" className="size-[44px] text-[12px]" />
   )
 }
+
+/** The same on the top edge of a panel's card. */
+export const coinBadge = (symbol: string): MoneyBadge => ({
+  color: 'var(--card)',
+  children: (
+    <AssetBadge symbol={symbol} size="sm" className="size-full text-[22px]" />
+  ),
+})
 
 /** The coins typed in an account; none while it is not made. */
 export function useTypedCoins(accountId: string | null) {
