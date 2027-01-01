@@ -42,8 +42,8 @@ function ArchGauge({
   glow,
 }: {
   parts: readonly ArchPart[]
-  /** The halo's colour: the biggest part's. */
-  glow: string
+  /** The halo's colour: the biggest part's; none without it. */
+  glow?: string
 }) {
   const id = useId()
   const arcs = archArcs(
@@ -58,7 +58,9 @@ function ArchGauge({
         data-slot="section-gauge"
         className="relative size-full overflow-visible"
         style={{
-          filter: `drop-shadow(0 0.5rem 1.25rem color-mix(in oklab, ${glow} 45%, transparent))`,
+          filter:
+            glow &&
+            `drop-shadow(0 0.5rem 1.25rem color-mix(in oklab, ${glow} 45%, transparent))`,
         }}
       >
         <defs>
@@ -111,7 +113,7 @@ function ArchGauge({
             data-slot="arch-icon"
             // Centred on the middle of its arc's stroke, whatever its size.
             className={cn(
-              'pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2 text-white [&_svg]:block [&_svg]:size-[0.8rem]',
+              'pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2 text-white [&_svg]:block [&_svg]:size-[0.8rem] [&_img]:size-[1rem] [&_img]:rounded-full',
               part.pale && 'text-foreground dark:text-white',
             )}
             style={{
@@ -138,6 +140,7 @@ export function ArchFigure({
   value,
   above,
   children,
+  halo = true,
   className,
 }: {
   parts: readonly ArchPart[]
@@ -151,6 +154,8 @@ export function ArchFigure({
   above?: ReactNode
   /** One short line under the arch. */
   children?: ReactNode
+  /** The soft light under the arch; off when its biggest part is grey. */
+  halo?: boolean
   className?: string
 }) {
   // The biggest part lends its colour to the halo.
@@ -163,7 +168,7 @@ export function ArchFigure({
   return (
     <div role="group" aria-label={label} className={cn('mx-auto', className)}>
       <div className="@container relative mx-auto aspect-[2/1] w-full max-w-[16rem]">
-        <ArchGauge parts={parts} glow={lead?.color ?? 'transparent'} />
+        <ArchGauge parts={parts} glow={halo ? lead?.color : undefined} />
         {/* The figure stands on the line the arch ends on, at the same
             place whatever follows (the owner, 2026-12-27): its line box
             ends 0.14em under its digits, so it is moved down by as much. */}

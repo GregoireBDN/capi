@@ -12,6 +12,8 @@ export interface ChoiceItem {
   name: string
   icon: LucideIcon
   color: string | null
+  /** The colour itself under a white icon: an account. */
+  solid?: boolean
 }
 
 export const ROW = 58
@@ -61,7 +63,11 @@ export function Choice({
               opacity: shown(item.id) ? 1 : 0.45,
             }}
           >
-            <Disc icon={item.icon} color={item.color ?? theme.primary} />
+            <Disc
+              icon={item.icon}
+              color={item.color ?? theme.primary}
+              solid={item.solid}
+            />
             <T size={18} weight={500} numberOfLines={1} style={{ flex: 1 }}>
               {item.name}
             </T>

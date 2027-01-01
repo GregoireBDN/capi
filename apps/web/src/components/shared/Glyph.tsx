@@ -1,5 +1,8 @@
+import { ACCOUNT_GLYPH_BOX } from '@capi/shared/account-glyphs'
 import { PHOSPHOR } from '@capi/shared/phosphor.gen'
 import type { GlyphName } from '@capi/shared/phosphor.gen'
+import type { LucideIcon, LucideProps } from 'lucide-react'
+import { forwardRef } from 'react'
 import type { ComponentType } from 'react'
 
 /**
@@ -33,3 +36,26 @@ export function glyphIcon(
     return <Glyph name={name} className={className} />
   }
 }
+
+/**
+ * An account type's glyph, as large in its disc as the thin icons, and taken
+ * by whatever takes one of them.
+ */
+export const accountGlyphIcon = (name: GlyphName): LucideIcon =>
+  forwardRef<SVGSVGElement, LucideProps>(function AccountGlyph(
+    { className, style },
+    ref,
+  ) {
+    return (
+      <svg
+        ref={ref}
+        viewBox={ACCOUNT_GLYPH_BOX}
+        fill="currentColor"
+        aria-hidden
+        className={className}
+        style={style}
+      >
+        <path d={PHOSPHOR[name]} />
+      </svg>
+    )
+  })

@@ -75,6 +75,7 @@ export function WorthStep({
                     icon={ACCOUNT_ICONS[kind].icon}
                     color={colors[key]}
                     label={label}
+                    solid={!soon}
                     soon={soon}
                     onPress={() => onKind(kind)}
                   />
@@ -127,7 +128,7 @@ function Held({
               icon={ACCOUNT_ICONS[account.type].icon}
               color={colors[worthFamily(account.type)]}
               label={account.name}
-              added
+              solid
               renames
               amount={
                 account.balanceCents === null

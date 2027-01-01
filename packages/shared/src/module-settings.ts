@@ -1,3 +1,4 @@
+import { ACCOUNT_GLYPHS } from './account-glyphs'
 import {
   MODULE_GROUPS,
   MODULE_IDS,
@@ -21,10 +22,10 @@ export const MODULE_GLYPHS: Record<ModuleId, GlyphName> = {
   fuel: 'gas-pump',
   envelopes: 'piggy-bank',
   investments: 'plant',
-  pea: 'chart-bar',
-  'life-insurance': 'umbrella',
-  securities: 'certificate',
-  crypto: 'currency-btc',
+  pea: ACCOUNT_GLYPHS.brokerage,
+  'life-insurance': ACCOUNT_GLYPHS.life_insurance,
+  securities: ACCOUNT_GLYPHS.securities,
+  crypto: ACCOUNT_GLYPHS.crypto,
   documents: 'vault',
   salary: 'receipt',
   'month-close': 'calendar-check',

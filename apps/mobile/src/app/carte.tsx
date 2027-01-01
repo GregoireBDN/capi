@@ -8,7 +8,7 @@ import { PanelPage } from '#/ui/PanelPage'
 import { captureCardsQuery, forgetCard, moveCard } from '#/capture/queries'
 import { PanelNote } from '#/ui/PanelNote'
 import { usePanelSave } from '#/envelopes/use-panel-save'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { accountDisc } from '#/lib/icons'
 import { accountsQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -72,8 +72,7 @@ function CardAccount({
             options={accounts.map((account) => ({
               value: account.id,
               label: account.name,
-              icon: ACCOUNT_ICONS[account.type].icon,
-              color: theme[ACCOUNT_ICONS[account.type].tone],
+              ...accountDisc(account.type, theme),
             }))}
           />
         </Card>

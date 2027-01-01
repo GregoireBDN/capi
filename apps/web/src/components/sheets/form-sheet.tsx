@@ -173,14 +173,20 @@ export function FormSheetSave({
   loading,
   second,
   label,
+  form,
+  onSave,
 }: {
   adding?: boolean
   main?: FormSheetMainKey
-  disabled: boolean
-  loading: boolean
+  disabled?: boolean
+  loading?: boolean
   second?: FormSheetSecondKey | readonly FormSheetSecondKey[]
   /** In place of « Enregistrer », when the key does more than keep. */
   label?: string
+  /** The form it submits when it stands outside it. */
+  form?: string
+  /** Saves on a tap, in a panel without a form. */
+  onSave?: () => void
 }) {
   const MainIcon = main?.icon ?? (adding ? PlusIcon : CheckIcon)
   const mainLabel = adding ? 'Ajouter' : 'Enregistrer'
@@ -188,7 +194,9 @@ export function FormSheetSave({
   return (
     <FormSheetFooter>
       <Button
-        type="submit"
+        type={onSave ? 'button' : 'submit'}
+        form={form}
+        onClick={onSave}
         variant={main?.variant}
         disabled={disabled}
         loading={loading}

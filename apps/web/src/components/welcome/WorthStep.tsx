@@ -81,7 +81,7 @@ export function WorthStep({
                     leading={
                       <IconDisc
                         color={soon ? null : COLORS[key]}
-                        tone={soon ? 'muted' : 'tint'}
+                        tone={soon ? 'muted' : 'solid'}
                         size="sm"
                       >
                         <Icon />

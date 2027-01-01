@@ -9,7 +9,6 @@ import {
 const envelope = {
   name: 'Vacances',
   icon: null,
-  color: '#e87ba4',
   targetCents: 1_200_00,
   dueDate: '2027-07-01',
   categoryIds: ['c1'],
@@ -20,7 +19,6 @@ describe('an envelope’s editor draft', () => {
     expect(editorDraft(envelope)).toEqual({
       name: 'Vacances',
       icon: 'piggy-bank',
-      color: '#e87ba4',
       target: '1200',
       dueDate: '2027-07-01',
       categoryIds: ['c1'],

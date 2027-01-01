@@ -48,6 +48,8 @@ const api = vi.hoisted(() => ({
   transactionsControllerManualSuggestions: vi.fn(),
   categoriesControllerList: vi.fn(),
   importsControllerList: vi.fn(),
+  envelopesControllerForAccount: vi.fn(),
+  envelopesControllerList: vi.fn(),
   recurringControllerList: vi.fn(),
   positionsControllerGet: vi.fn(),
   positionsControllerUpsertLine: vi.fn(),
@@ -1052,7 +1054,7 @@ describe('AccountDetailPage', () => {
       // No bulk selection on this short list.
       expect(within(latest).queryByRole('checkbox')).toBeNull()
       expect(
-        within(latest).getByRole('link', { name: 'Tout voir' }),
+        within(latest).getByRole('link', { name: 'Voir' }),
       ).toHaveAttribute('href', `/transactions?account=${ACCOUNT_ID}`)
 
       // Statement balances are one tap away (#447); the imports and the
@@ -1115,6 +1117,50 @@ describe('AccountDetailPage', () => {
       expect(
         screen.getByRole('dialog', { name: 'Ajouter un virement' }),
       ).toBeInTheDocument()
+    })
+
+    it('puts the envelopes before the operations, the split key at the end (#1547)', async () => {
+      const own = {
+        envelopeId: 'trip',
+        name: 'Vacances',
+        icon: 'plane',
+        color: null,
+        amountCents: 100_00,
+        shareOfBalance: 648,
+      }
+      api.envelopesControllerForAccount.mockImplementation(() =>
+        ok({
+          accountId: ACCOUNT_ID,
+          balanceCents: 1_543_21,
+          freeCents: 1_443_21,
+          shortfallCents: 0,
+          envelopes: [own],
+          splitKey: [{ envelopeId: 'trip', basisPoints: 2_000 }],
+          freeBasisPoints: 8_000,
+        }),
+      )
+      api.envelopesControllerList.mockImplementation(() =>
+        ok([{ ...own, id: 'trip' }]),
+      )
+      renderPage()
+
+      expect(text((await detailRow('Clé de répartition')).textContent)).toBe(
+        'Clé de répartition20 % mis de côté',
+      )
+      // One gauge for the whole balance, no bar on the rows.
+      const section = screen.getByRole('region', { name: 'Enveloppes' })
+      const gauge = within(section).getByRole('group')
+      expect(text(gauge.getAttribute('aria-label'))).toBe(
+        'Vacances 100 €, Libre 1 443 €',
+      )
+      expect(text(gauge.textContent)).toBe('Libre1 443 €')
+      expect(within(section).queryByRole('meter')).toBeNull()
+      const names = screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent)
+      const order = ['Solde', 'Enveloppes', 'Opérations', 'Plus d’informations']
+      expect(names.filter((name) => order.includes(name))).toEqual(order)
+      expect(names).not.toContain('Clé de répartition')
     })
 
     it('keeps the statement balances in « Plus d’informations » (#420, #447)', async () => {
@@ -1506,9 +1552,7 @@ describe('AccountDetailPage', () => {
       within(sheet).getByLabelText('Libellé (facultatif)'),
       'Compte 2',
     )
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Ajouter la clé' }),
-    )
+    await user.click(within(sheet).getByRole('button', { name: 'Ajouter' }))
     await waitFor(() =>
       expect(api.walletKeysControllerAdd).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -2217,9 +2261,7 @@ describe('AccountDetailPage', () => {
     await user.click(
       within(sheet).getByRole('radio', { name: 'Par son adresse' }),
     )
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Ajouter le jeton' }),
-    )
+    await user.click(within(sheet).getByRole('button', { name: 'Ajouter' }))
     expect(
       within(sheet).getByText('Collez l’adresse du contrat du jeton.'),
     ).toBeInTheDocument()
@@ -2227,9 +2269,7 @@ describe('AccountDetailPage', () => {
     await user.paste('0xab12ab12ab12ab12ab12ab12ab12ab12ab12ab12')
     expect(within(sheet).getByLabelText('Chaîne')).toHaveValue('ethereum')
     await user.selectOptions(within(sheet).getByLabelText('Chaîne'), 'arbitrum')
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Ajouter le jeton' }),
-    )
+    await user.click(within(sheet).getByRole('button', { name: 'Ajouter' }))
     await waitFor(() =>
       expect(api.walletTokensControllerAdd).toHaveBeenLastCalledWith(
         expect.objectContaining({

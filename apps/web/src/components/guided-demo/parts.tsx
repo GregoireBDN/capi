@@ -1,8 +1,5 @@
 import type { DemoCategoryKey, DemoRow } from '@capi/shared/guided-demo-figures'
-import {
-  DEMO_CATEGORIES,
-  DEMO_ENVELOPE,
-} from '@capi/shared/guided-demo-figures'
+import { DEMO_CATEGORIES } from '@capi/shared/guided-demo-figures'
 import type { DemoTarget } from '@capi/shared/guided-demo'
 import { formatCents } from '@capi/shared/money'
 import { IconDisc } from '@capi/ui'
@@ -210,7 +207,7 @@ export const keyLook =
 export function TripDisc({ icon }: { icon: string }) {
   const Icon = categoryIconComponent(icon)
   return (
-    <IconDisc color={DEMO_ENVELOPE.color} tone="tint" size="md">
+    <IconDisc color="var(--primary)" tone="tint" size="md">
       <Icon />
     </IconDisc>
   )

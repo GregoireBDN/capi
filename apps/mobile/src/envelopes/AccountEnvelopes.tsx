@@ -1,60 +1,59 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import {
-  ArrowLeftRight,
-  Pencil,
-  Plus,
-  TriangleAlert,
-  Wallet,
-} from 'lucide-react-native'
+import { ArrowLeftRight, TriangleAlert, Wallet } from 'lucide-react-native'
 import { View } from 'react-native'
-import { freeShare, FULL_BP } from '@capi/shared/account-envelopes'
-import { formatBasisPoints } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
-import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
+import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
-import { envelopesQuery, useModules } from '#/lib/queries'
+import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import { Button } from '#/ui/Button'
+import { AddPill } from '#/ui/AddPill'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
-import { Meter } from '#/ui/Meter'
+import { PalePill } from '#/ui/PalePill'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
+import { EnvelopesGauge, freeArc, shadeColor } from './EnvelopesGauge'
 import { accountEnvelopesQuery } from './queries'
-import { StepRow } from './StepRow'
 
-/** « Libre »: a wallet, muted. */
-export function FreeDisc() {
+/** « Libre »: a wallet, muted; `solid` as on the gauge beside it. */
+export function FreeDisc({ solid = false }: { solid?: boolean }) {
   const theme = useTheme()
-  return <Disc icon={Wallet} color={theme.muted} />
+  if (!solid) return <Disc icon={Wallet} color={theme.muted} />
+  const { color, ink } = freeArc(theme)
+  return <Disc icon={Wallet} solid color={color} glyph={ink} />
 }
 
+/** `solid` as on the gauge beside it: white on its arc's colour (the owner, 2027-01-01). */
 export function EnvelopeDisc({
   envelope,
+  solid,
 }: {
-  envelope: { icon: string | null; color: string | null }
+  envelope: { icon: string | null }
+  solid?: string
 }) {
   const theme = useTheme()
   return (
     <Disc
       icon={categoryIcon(envelope.icon ?? 'piggy-bank')}
-      color={envelope.color ?? theme.primary}
+      color={solid ?? theme.primary}
+      solid={solid !== undefined}
     />
   )
 }
 
-type Panel = '/deplacer' | '/cle' | '/reduire' | '/nouvelle-enveloppe'
+type Panel = '/deplacer' | '/reduire' | '/nouvelle-enveloppe'
 
 /**
  * An account's envelopes (#428; « E », the owner 2026-12-18), on its page:
- * the warning when the balance is under its envelopes, a card per envelope
- * with its share of the balance, « Libre » last, « Déplacer » and
- * « Nouvelle enveloppe », then the split key. Nothing while the module is
- * off; an archived account only shows.
+ * the warning when the balance is under its envelopes, the balance as
+ * one gauge, a card per envelope with its amount, « Libre » last, « Déplacer » and
+ * « Ajouter » beside the title as on the web. Nothing while the module is
+ * off; an archived account only shows. The split key is a row of « Plus
+ * d’informations » (`SplitKeyRow`, #1547).
  */
 export function AccountEnvelopes({
   accountId,
@@ -65,7 +64,6 @@ export function AccountEnvelopes({
 }) {
   const on = useModules()('envelopes')
   const split = useQuery({ ...accountEnvelopesQuery(accountId), enabled: on })
-  const all = useQuery({ ...envelopesQuery, enabled: on })
   if (!on || !split.data) return null
   const data = split.data
   const open = (pathname: Panel) => {
@@ -81,38 +79,30 @@ export function AccountEnvelopes({
         />
       )}
       <View style={{ gap: 11 }}>
-        <SectionTitle>Enveloppes</SectionTitle>
-        <Shares data={data} />
-        {writable && (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {data.envelopes.length > 0 && (
-              <View style={{ flex: 1 }}>
-                <Button
-                  kind="quiet"
-                  icon={ArrowLeftRight}
-                  label="Déplacer"
-                  onPress={() => open('/deplacer')}
+        <SectionTitle
+          end={
+            writable && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {data.envelopes.length > 0 && (
+                  <PalePill
+                    grey
+                    icon={ArrowLeftRight}
+                    label="Déplacer"
+                    onPress={() => open('/deplacer')}
+                  />
+                )}
+                <AddPill
+                  label="Nouvelle enveloppe"
+                  onPress={() => open('/nouvelle-enveloppe')}
                 />
               </View>
-            )}
-            <View style={{ flex: 1 }}>
-              <Button
-                kind="quiet"
-                icon={Plus}
-                label="Nouvelle"
-                onPress={() => open('/nouvelle-enveloppe')}
-              />
-            </View>
-          </View>
-        )}
+            )
+          }
+        >
+          Enveloppes
+        </SectionTitle>
+        <Amounts data={data} />
       </View>
-      {(all.data ?? []).length > 0 && (
-        <SplitKey
-          data={data}
-          envelopes={all.data ?? []}
-          onEdit={writable ? () => open('/cle') : undefined}
-        />
-      )}
     </>
   )
 }
@@ -182,30 +172,26 @@ function Shortfall({
   )
 }
 
-/** A card per envelope with its share of the balance as a bar, « Libre » last. */
-function Shares({ data }: { data: AccountEnvelopesDto }) {
+/** The gauge, then a card per envelope, « Libre » last: name and amount. */
+function Amounts({ data }: { data: AccountEnvelopesDto }) {
   const theme = useTheme()
-  const free = data.envelopes.length > 0 ? freeShare(data) : null
   return (
     <>
-      {data.envelopes.map((envelope) => (
+      <EnvelopesGauge data={data} />
+      {data.envelopes.map((envelope, index) => (
         <Row
           key={envelope.envelopeId}
           card
-          leading={<EnvelopeDisc envelope={envelope} />}
+          leading={
+            <EnvelopeDisc
+              envelope={envelope}
+              solid={shadeColor(index, theme)}
+            />
+          }
           title={envelope.name}
           amount={formatCents(envelope.amountCents)}
-          meter={
-            envelope.shareOfBalance !== null && (
-              <Meter
-                label={`${envelope.name} : part du solde`}
-                valueText={formatBasisPoints(envelope.shareOfBalance)}
-                value={envelope.shareOfBalance}
-                max={FULL_BP}
-                color={envelope.color ?? theme.primary}
-              />
-            )
-          }
+          // No ›, as on the web: the amounts line up with « Libre »'s.
+          picks
           onPress={() => {
             haptic.open()
             router.push(`/envelopes/${envelope.envelopeId}`)
@@ -214,65 +200,10 @@ function Shares({ data }: { data: AccountEnvelopesDto }) {
       ))}
       <Row
         card
-        leading={<FreeDisc />}
+        leading={<FreeDisc solid />}
         title="Libre"
         amount={data.freeCents === null ? '—' : formatCents(data.freeCents)}
-        meter={
-          free !== null && (
-            <Meter
-              label="Libre : part du solde"
-              valueText={formatBasisPoints(free)}
-              value={free}
-              max={FULL_BP}
-              color={theme.muted}
-            />
-          )
-        }
       />
     </>
-  )
-}
-
-/** « Clé de répartition »: each envelope's share of a saving, « Libre » the rest. */
-function SplitKey({
-  data,
-  envelopes,
-  onEdit,
-}: {
-  data: AccountEnvelopesDto
-  envelopes: readonly EnvelopeSummaryDto[]
-  onEdit?: () => void
-}) {
-  return (
-    <View style={{ gap: 11 }}>
-      <SectionTitle>Clé de répartition</SectionTitle>
-      <Card style={{ padding: 6 }}>
-        {data.splitKey.map((share) => {
-          const envelope = envelopes.find(({ id }) => id === share.envelopeId)
-          if (!envelope) return null
-          return (
-            <StepRow
-              key={share.envelopeId}
-              disc={<EnvelopeDisc envelope={envelope} />}
-              name={envelope.name}
-              value={formatBasisPoints(share.basisPoints)}
-            />
-          )
-        })}
-        <StepRow
-          disc={<FreeDisc />}
-          name="Libre"
-          value={formatBasisPoints(data.freeBasisPoints)}
-        />
-      </Card>
-      {onEdit && (
-        <Button
-          kind="quiet"
-          icon={Pencil}
-          label="Modifier la clé"
-          onPress={onEdit}
-        />
-      )}
-    </View>
   )
 }

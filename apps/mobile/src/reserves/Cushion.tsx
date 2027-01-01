@@ -49,7 +49,7 @@ export function Cushion({
         </Press>
       </Card>
     )
-  const color = cushion.color ?? theme.primary
+  const color = theme.primary
   const span = cushionSpan(
     cushion.totalCents,
     cushion.targetCents,

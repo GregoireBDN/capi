@@ -18,7 +18,7 @@ export function AccountLine({ account }: { account: AccountDto }) {
   const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[account.type]
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <Icon aria-hidden className="size-4 shrink-0" style={{ color }} />
+      <Icon className="size-4 shrink-0" style={{ color }} />
       <span className="truncate">{account.name}</span>
     </span>
   )

@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { ViewStyle } from 'react-native'
+import { flagFill } from '#/lib/flag'
 import { ink, pale, useTheme } from '#/lib/theme'
 import { T } from './T'
 
@@ -15,6 +16,7 @@ export function Disc({
   letters,
   color,
   solid = false,
+  glyph: given,
   size = 36,
   base,
   style,
@@ -27,6 +29,8 @@ export function Disc({
   color: string | null
   /** The colour itself under a white glyph. */
   solid?: boolean
+  /** The glyph's colour, when neither its own nor white reads. */
+  glyph?: string
   size?: number
   /** What it sits on. */
   base?: string
@@ -37,7 +41,7 @@ export function Disc({
   // Someone's initials on the primary blue read as every badge's do (#1846).
   const onSolid =
     letters && tone === theme.primary ? theme.onPrimary : '#ffffff'
-  const glyph = solid ? onSolid : ink(tone, theme)
+  const glyph = given ?? (solid ? onSolid : ink(tone, theme))
   return (
     <View
       accessibilityElementsHidden
@@ -55,7 +59,9 @@ export function Disc({
       ]}
     >
       {Icon ? (
-        <Icon size={size * 0.46} color={glyph} strokeWidth={2} />
+        (flagFill(Icon, size) ?? (
+          <Icon size={size * 0.46} color={glyph} strokeWidth={2} />
+        ))
       ) : (
         <T
           size={size * lettersSize(letters?.length ?? 1)}

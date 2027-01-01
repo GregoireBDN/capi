@@ -4,9 +4,10 @@ import { FoldCard } from './SectionCards'
 import { ofAccount } from './AccountFilter'
 import { EndedSection } from './EndedSection'
 import type { RecurringGroups } from '@capi/shared/recurring'
+import { accountsQuery } from '#/lib/queries'
 import { unfollowedQuery } from './queries'
 import { RecurringList } from './RecurringList'
-import { dueRenewals } from '@capi/shared/recurring-page'
+import { dueRenewals, payingAccounts } from '@capi/shared/recurring-page'
 import { RenewalReminders } from './RenewalReminders'
 import { SECTIONS } from './sections'
 import { SuggestionsSection } from './SuggestionsSection'
@@ -46,6 +47,8 @@ export function RecurringZones({
     useQuery(unfollowedQuery).data ?? [],
     accountId,
   ).length
+  const debits = [...groups.subscriptions, ...groups.fixed, ...groups.variable]
+  const paying = payingAccounts(debits, useQuery(accountsQuery).data ?? [])
   const todo =
     dueRenewals(items).length + groups.suggestions.length + unfollowedCount
   return (
@@ -81,6 +84,7 @@ export function RecurringZones({
           section={SECTIONS[key]}
           items={groups[GROUP_OF[key]]}
           today={today}
+          paying={paying}
           onEdit={onEdit}
         />
       ))}

@@ -1,4 +1,5 @@
 import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
+import { SplitKeyRow } from '#/envelopes/SplitKeyRow'
 import { changeSincePrevious } from '@capi/shared/account-page'
 import { balanceDue } from '@capi/shared/accounts'
 import { maskAmount } from '@capi/shared/discreet'
@@ -16,6 +17,7 @@ import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
 import { T } from '#/ui/T'
 import { TouchCurve } from '#/ui/TouchCurve'
+import { MoreSection } from './MoreSection'
 import { openValue } from './open'
 import { performanceQuery } from './queries'
 import { ValuesRow } from './ValuesRow'
@@ -78,6 +80,28 @@ function BalanceDay({
   )
 }
 
+/** « Plus d’informations »; nothing for an archived account without a balance. */
+function BalanceMore({
+  account,
+  count,
+  source,
+}: {
+  account: AccountDto
+  /** Balances typed, undefined until they are read. */
+  count: number | undefined
+  source?: ReactNode
+}) {
+  const writable = account.archivedAt === null
+  if (!writable && !count) return null
+  return (
+    <MoreSection>
+      <SplitKeyRow accountId={account.id} writable={writable} />
+      {source}
+      <ValuesRow account={account} count={count} />
+    </MoreSection>
+  )
+}
+
 /**
  * A « Solde seul » account (#775): followed by the balances typed by hand,
  * no import. Its balance, its day (amber with a clock once it is due), the
@@ -91,7 +115,7 @@ export function BalanceOnlyPage({
 }: {
   account: AccountDto
   today: string
-  /** Its row « Source » (#1524), in a card of its own. */
+  /** Its row « Source » (#1524), in « Plus d’informations ». */
   source?: ReactNode
 }) {
   const performance = useQuery(performanceQuery(account.id))
@@ -150,8 +174,11 @@ export function BalanceOnlyPage({
         )}
       </View>
       <AccountEnvelopes accountId={account.id} writable={writable} />
-      {source}
-      <ValuesRow account={account} count={performance.data?.snapshots.length} />
+      <BalanceMore
+        account={account}
+        count={performance.data?.snapshots.length}
+        source={source}
+      />
     </>
   )
 }

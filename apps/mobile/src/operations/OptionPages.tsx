@@ -5,7 +5,7 @@ import type { EditDraft } from '@capi/shared/transaction-draft'
 import { counterpartLabel } from '@capi/shared/transaction-labels'
 import { draftSplitError } from '@capi/shared/transaction-split'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { accountDisc } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { CategorySharingCard } from '#/owed/CategorySharingCard'
 import { Card } from '#/ui/Card'
@@ -185,8 +185,7 @@ export function CounterpartPage({
             ...others.map(({ id, name, type }) => ({
               value: id,
               label: name,
-              icon: ACCOUNT_ICONS[type].icon,
-              color: theme[ACCOUNT_ICONS[type].tone],
+              ...accountDisc(type, theme),
             })),
             { value: NONE, label: 'Aucun', icon: X, color: theme.muted },
           ]}

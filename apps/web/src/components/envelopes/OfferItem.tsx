@@ -21,7 +21,7 @@ import {
 } from '@capi/shared/offers'
 import type { OfferKind } from '@capi/shared/offers'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
-import { envelopeColor, FREE_COLOR } from './colors'
+import { shadeColor, FREE_COLOR } from './colors'
 import {
   afterEnvelopesChanged,
   applySplit,
@@ -34,7 +34,6 @@ export interface OfferEnvelope {
   id: string
   name: string
   icon: string | null
-  color: string | null
 }
 
 /** Discs shown before « +N »: two rows of four. */
@@ -50,7 +49,7 @@ export const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', {
 /**
  * One « À ranger » item (#996, the owner's « Z · Choisir, ajuster,
  * Ranger », few words: his ask): the signed amount with « 28 nov. · Livret
- * A », one bar split in the envelopes' colours (pale = stays free),
+ * A », one bar split in shades of blue (pale = stays free),
  * the envelopes as discs with their amount under the chosen ones. Money in
  * is split among any active envelopes (the account's key first); money out
  * came from one envelope (an operation is attached to one only), the
@@ -96,7 +95,6 @@ export function OfferItem({
       id,
       name: offer.envelopes.find((e) => e.envelopeId === id)?.name ?? '',
       icon: null,
-      color: null,
     }
   const limit = (id: string) => partLimit(item, parts, id)
 
@@ -140,6 +138,11 @@ export function OfferItem({
   }
 
   const segments = [...parts].filter(([, c]) => c > 0)
+  /** The colour of its part of the bar; none while it has none. */
+  const shade = (id: string) => {
+    const place = segments.findIndex(([part]) => part === id)
+    return place < 0 ? undefined : shadeColor(place)
+  }
   return (
     <li className="space-y-3">
       <p
@@ -162,10 +165,10 @@ export function OfferItem({
           .join(', ')}
         className="h-2.5"
         parts={[
-          ...segments.map(([id, c]) => ({
+          ...segments.map(([id, c], place) => ({
             key: id,
             value: c,
-            color: envelopeColor(look(id)),
+            color: shadeColor(place),
           })),
           // What is not given to an envelope yet: « libre », pale.
           {
@@ -200,6 +203,7 @@ export function OfferItem({
                 <EnvelopeAvatar
                   envelope={e}
                   size="md"
+                  solid={shade(id)}
                   className={cn(
                     on && 'ring-offset-card ring-2 ring-current ring-offset-2',
                   )}

@@ -9,7 +9,6 @@ import { FileUp, Landmark, PencilLine } from 'lucide-react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
-import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Row } from '#/ui/Row'
 import { bankConnectionsQuery } from './queries'
@@ -29,20 +28,18 @@ export const SOURCE_ICONS = {
 export function SourceRow({
   account,
   today,
-  bare = false,
 }: {
   account: AccountDto
   today: string
-  /** A line of a card that is already there, not a card of its own. */
-  bare?: boolean
 }) {
   const theme = useTheme()
   const banks = useQuery(bankConnectionsQuery)
   if (account.archivedAt !== null) return null
   if (!takesSource(account) || !banks.data) return null
   const source = accountSource(account, banks.data.connections, today)
-  const row = (
+  return (
     <Row
+      card
       leading={
         <Disc
           icon={SOURCE_ICONS[source.kind]}
@@ -57,5 +54,4 @@ export function SourceRow({
       }}
     />
   )
-  return bare ? row : <Card style={{ paddingVertical: 4 }}>{row}</Card>
 }

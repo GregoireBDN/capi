@@ -11,7 +11,10 @@ import { importsQuery } from '#/components/import'
 import { useRecurringList } from '#/components/subscriptions'
 import { useSourceDetail } from '#/components/account-source'
 import { isBankAccount } from '#/lib/queries'
-import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
+import {
+  AccountEnvelopesCardIfOn,
+  useSplitKeyDetail,
+} from '#/components/envelopes'
 import { ROUTES } from '#/lib/routes'
 import {
   AccountDetails,
@@ -35,8 +38,9 @@ interface CashAccountProps {
 /**
  * A checking or savings account (#293): where it stands and whether it is
  * up to date (balance, freshness, the month's flows), its balance over 12
- * months, its latest transactions; then « Plus d’informations » (#447):
- * its imports and the recurring debits paid from it, each a way to its page
+ * months, its envelopes, its latest transactions (#1547, the same order as
+ * in the app); then « Plus d’informations » (#447): the split key of its
+ * envelopes, its source, its imports and the recurring debits paid from it, each a way to its page
  * (#1277), and its statement balances (#420) on a screen of their own.
  * One column at every width (the owner's choice: full-width strips read
  * top to bottom, as on the dashboard).
@@ -59,6 +63,8 @@ export function CashAccount({
   })
   const recurringDetail = useRecurringDebitsDetail(account.id)
   const source = useSourceDetail(account, writable)
+  const bank = isBankAccount(account)
+  const splitKey = useSplitKeyDetail(account.id, writable && bank)
 
   return (
     <>
@@ -73,7 +79,7 @@ export function CashAccount({
         onAddTransaction={onAddTransaction}
       />
       {/* Envelopes (#430): what the balance holds for each goal. */}
-      {isBankAccount(account) && (
+      {bank && (
         <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
       )}
       <LatestTransactions
@@ -84,12 +90,14 @@ export function CashAccount({
       />
       <AccountDetails
         items={[
+          splitKey.detail,
           source.detail,
           importsDetail,
           recurringDetail,
           ...(details ?? []),
         ]}
       />
+      {splitKey.panel}
       {source.panel}
     </>
   )

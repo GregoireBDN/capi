@@ -8,7 +8,6 @@ import {
   Sheet,
   SheetContent,
   SheetBar,
-  SheetBarAction,
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -33,6 +32,7 @@ import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,
   FormSheetBody,
+  FormSheetSave,
   editorSide,
 } from '#/components/sheets'
 import { ApiRequestError } from '#/lib/queries'
@@ -296,16 +296,6 @@ function AnswerSheet({
             title={item ? pendingStepTitle(item, step) : 'À préciser'}
             description={item ? whenText(item) : undefined}
             onBack={step !== 'choice' ? () => setStep('choice') : undefined}
-            action={
-              step === 'cost' ? (
-                <SheetBarAction
-                  type="submit"
-                  label="Enregistrer"
-                  disabled={cents === null}
-                  loading={save.isPending}
-                />
-              ) : undefined
-            }
           />
 
           <FormSheetBody>
@@ -376,6 +366,9 @@ function AnswerSheet({
               </Field>
             )}
           </FormSheetBody>
+          {step === 'cost' && (
+            <FormSheetSave disabled={cents === null} loading={save.isPending} />
+          )}
         </form>
       </SheetContent>
     </Sheet>

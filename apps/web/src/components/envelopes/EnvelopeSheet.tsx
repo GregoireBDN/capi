@@ -1,5 +1,4 @@
 import { Sheet, SheetContent, useIsMobile } from '@capi/ui'
-import { useId } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   EditorHeader,
@@ -8,11 +7,12 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
+  FormSheetSave,
 } from '#/components/sheets'
 
 /**
- * The frame of an envelope's panel (move, split key, edit): the whole
- * screen on a phone, a centred window elsewhere, the round ✓ on top.
+ * The frame of an envelope's or a payslip's panel: from the bottom on a
+ * phone, a centred window elsewhere, its key always in sight at the bottom.
  */
 export function EnvelopeSheet({
   open,
@@ -29,14 +29,14 @@ export function EnvelopeSheet({
   onOpenChange: (open: boolean) => void
   title: ReactNode
   description?: ReactNode
-  actionLabel: string
+  /** The key's words; without them there is nothing to submit yet. */
+  actionLabel?: string
   loading?: boolean
   disabled?: boolean
   onSubmit: () => void
   children: ReactNode
 }) {
   const isMobile = useIsMobile()
-  const id = useId()
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!disabled && !loading) onSubmit()
@@ -47,24 +47,17 @@ export function EnvelopeSheet({
         side={editorSide(isMobile)}
         className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
       >
-        <EditorHeader
-          title={title}
-          description={description}
-          action={{
-            type: 'submit',
-            form: `${id}-form`,
-            label: actionLabel,
-            loading,
-            disabled,
-          }}
-        />
-        <form
-          id={`${id}-form`}
-          noValidate
-          onSubmit={submit}
-          className={FORM_SHEET_FORM}
-        >
+        <EditorHeader title={title} description={description} />
+        <form noValidate onSubmit={submit} className={FORM_SHEET_FORM}>
           <FormSheetBody>{children}</FormSheetBody>
+          {actionLabel && (
+            <FormSheetSave
+              adding={actionLabel === 'Ajouter'}
+              label={actionLabel}
+              loading={loading}
+              disabled={disabled}
+            />
+          )}
         </form>
       </SheetContent>
     </Sheet>
