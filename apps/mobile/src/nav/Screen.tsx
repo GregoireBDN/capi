@@ -31,7 +31,7 @@ import { figureInHead, headFold } from '@capi/shared/head-figure'
 import type { HeadFigure, PassedFigure } from '@capi/shared/head-figure'
 import { haptic } from '#/lib/haptics'
 import { HeadWatchContext } from '#/lib/head-figure'
-import { useKeepPlace, useLeftPlace } from '#/lib/kept-place'
+import { useGiveBack, useKeepPlace, useLeftPlace } from '#/lib/kept-place'
 import type { Place } from '#/lib/kept-place'
 import { refreshAll } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
@@ -372,9 +372,11 @@ function Scrolling({
   const own = useRef<ComponentRef<typeof ScrollView>>(null)
   const scroll = given ?? own
   useScrollToTop(scroll)
-  useLayoutEffect(() => {
-    if (left) scroll.current?.scrollTo({ y: left.moved, animated: false })
-  }, [left, scroll])
+  const back = useCallback(
+    (y: number) => scroll.current?.scrollTo({ y, animated: false }),
+    [scroll],
+  )
+  const givenBack = useGiveBack(left, back)
   const { height } = useWindowDimensions()
   const last = useRef(shown)
   useLayoutEffect(() => {
@@ -389,6 +391,7 @@ function Scrolling({
       ref={scroll as RefObject<never>}
       {...settles(top)}
       {...startsAt(left)}
+      {...givenBack}
       onScroll={scrolled}
       scrollEventThrottle={16}
       style={style}
@@ -420,6 +423,8 @@ type ListProps<T> = Omit<
   | 'contentContainerStyle'
   | 'refreshControl'
   | 'onScroll'
+  | 'onContentSizeChange'
+  | 'onTouchStart'
   | 'CellRendererComponent'
 >
 
@@ -437,10 +442,12 @@ function Listing<T>({
   useScrollToTop(list)
   // Down a list drawn anew, every row above has to be there at once.
   const [first] = useState(Math.max(initialNumToRender, left?.rows ?? 0))
-  useLayoutEffect(() => {
-    if (left)
-      list.current?.scrollToOffset({ offset: left.moved, animated: false })
-  }, [left])
+  const back = useCallback(
+    (offset: number) =>
+      list.current?.scrollToOffset({ offset, animated: false }),
+    [],
+  )
+  const givenBack = useGiveBack(left, back)
   const onSeen = useCallback(
     ({
       viewableItems,
@@ -463,6 +470,7 @@ function Listing<T>({
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       {...props}
+      {...givenBack}
       initialNumToRender={first}
       onViewableItemsChanged={onSeen}
       scrollEventThrottle={16}
