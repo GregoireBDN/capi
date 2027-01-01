@@ -1,4 +1,5 @@
 import { currentDay } from '@capi/shared/calendar'
+import { previousDay } from '@capi/shared/days'
 import { EMPTY_CHOICES, buildCommitPayload } from '@capi/shared/import-preview'
 import { isUnrecognisedFormat } from '@capi/shared/import-errors'
 import { moduleOfAccountType } from '@capi/shared/modules'
@@ -12,6 +13,8 @@ import { queryOptions } from '@tanstack/react-query'
 import { welcomeControllerSummary } from '#/api'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { createAccount, saveSnapshot } from '#/accounts/queries'
+import type { Asset } from '#/crypto/AssetSearch'
+import { saveHolding } from '#/crypto/queries'
 import type { PickedFile } from '#/lib/pick-files'
 import { accountsQuery, dataOf, queryClient, refreshAll } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
@@ -72,29 +75,76 @@ export async function firstAccountId(bank?: string): Promise<string> {
   return (await makeAccount(firstAccountOf(bank))).id
 }
 
+/** The module an account of that kind belongs to, on: its routes need it. */
+async function moduleOnFor(kind: WelcomeAccountKind) {
+  const module = moduleOfAccountType(kind)
+  if (module) await switchModuleTo(module, true)
+}
+
+async function nextNameOf(kind: WelcomeAccountKind) {
+  const accounts = await queryClient.fetchQuery(accountsQuery)
+  return anotherAccountName(
+    kind,
+    accounts.map((account) => account.name),
+  )
+}
+
 /**
- * Another account of the user (« Ajouter un compte »): always a new one,
+ * Another account of the user, from a line of « Tu as »: always a new one,
  * named by its kind. An investment's figure is its value today, and its
- * module is switched on first: its routes answer 404 without it.
+ * module is switched on first: its routes answer 404 without it. A meal
+ * voucher card's is what it held at the end of yesterday, as its own form
+ * writes it: today's payments still count.
  */
 export async function anotherAccount(
   kind: WelcomeAccountKind,
   balanceCents?: number,
 ) {
-  const accounts = await queryClient.fetchQuery(accountsQuery)
-  const name = anotherAccountName(
-    kind,
-    accounts.map((account) => account.name),
-  )
+  const name = await nextNameOf(kind)
   if (kindTakesStatement(kind) || balanceCents === undefined) {
     return makeAccount({ name, type: kind, balanceCents })
   }
-  const module = moduleOfAccountType(kind)
-  if (module) await switchModuleTo(module, true)
+  await moduleOnFor(kind)
   const created = await createAccount({ name, type: kind })
-  await saveSnapshot(created.id, currentDay(), { valueCents: balanceCents })
+  const today = currentDay()
+  await saveSnapshot(
+    created.id,
+    kind === 'meal_voucher' ? previousDay(today) : today,
+    { valueCents: balanceCents },
+  )
   await refreshAll()
   return created
+}
+
+/**
+ * A crypto account by hand and its one line, the quantity as an exact
+ * decimal string; its value is computed by the API from the price of the
+ * day, when there is one. `made`: the account of a try whose line failed,
+ * used by the next one.
+ */
+export async function cryptoAccount(
+  { id, symbol, name }: Asset,
+  quantity: string,
+  made: { current: string | null },
+) {
+  await moduleOnFor('crypto')
+  made.current ??= (
+    await createAccount({
+      name: await nextNameOf('crypto'),
+      type: 'crypto',
+      cryptoSource: 'manual',
+    })
+  ).id
+  await saveHolding(made.current, undefined, {
+    assetId: id,
+    symbol,
+    name,
+    quantity,
+    location: '',
+    investedCents: null,
+    note: null,
+  })
+  await refreshAll()
 }
 
 /** What reading a statement gave; `unknown`: no format Capi knows. */

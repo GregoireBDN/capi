@@ -66,12 +66,15 @@ export function MainPage({
   accounts,
   error,
   options,
+  mergeKey,
   onChange,
   onOpen,
 }: PageProps & {
   error: string | null
   /** Its other account, who shares it, its split. */
   options: ReactNode
+  /** « Fusionner avec la banque », on a planned one (#1904). */
+  mergeKey: ReactNode
   onOpen: (detail: Detail) => void
 }) {
   const theme = useTheme()
@@ -114,6 +117,7 @@ export function MainPage({
           />
         )}
       </Card>
+      {mergeKey}
       <Card style={CARD}>
         {item.manual ? (
           <TextRow

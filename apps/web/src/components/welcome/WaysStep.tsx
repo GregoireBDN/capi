@@ -1,16 +1,10 @@
-import {
-  WELCOME_ACCOUNT_KINDS,
-  WELCOME_KIND_NAMES,
-  kindTakesStatement,
-} from '@capi/shared/welcome'
+import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
 import { Badge, Button, IconDisc } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRightIcon,
-  ChevronRightIcon,
-  EyeIcon,
   FileUpIcon,
   LandmarkIcon,
   WalletIcon,
@@ -18,8 +12,8 @@ import {
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { bankConnectionsQuery } from '#/components/bank-connections'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
-import { PickRow, PickRows, StepTitle } from './parts'
+import { ExampleCard } from './ExampleCard'
+import { StepTitle } from './parts'
 
 const STATEMENT_TYPES =
   '.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,.pdf,application/pdf'
@@ -90,7 +84,10 @@ export function Way({
         )}
       </span>
       {soon ? (
-        <Badge variant="secondary" className="bg-foreground/15 text-foreground">
+        <Badge
+          variant="secondary"
+          className="bg-foreground/15 text-foreground -mr-1 px-2"
+        >
           Bientôt
         </Badge>
       ) : (
@@ -125,15 +122,13 @@ export function useStatementPicker(onFile: (file: File) => void) {
 }
 
 /**
- * 1. The only choice: where the operations come from, all of it on one
- * screen without scrolling: the hello as a poster, the three ways at the
- * foot of a phone. Each asks the bank next (the owner, 2026-12-30: « il
+ * 1. The hello, then what Capi looks like once filled (`ExampleCard`,
+ * #1910: an import takes time, the example comes first), and under it where
+ * the operations come from, three ways at the foot of a phone. Each asks the bank next (the owner, 2026-12-30: « il
  * faut que je puisse choisir le nom de ma banque »): the statement, the
  * large row, goes on to where its file is found, step by step; a balance
  * is typed after it; « Relier ma banque » is always shown, on one line,
  * paled with « Bientôt » until a bank can be connected (2026-12-27).
- * Under them, for who has no statement at hand, « Voir un exemple »: the
- * demo that shows Capi gesture by gesture (#1913).
  */
 export function WaysStep({
   name,
@@ -147,6 +142,7 @@ export function WaysStep({
   onStatement: () => void
   onBalance: () => void
   onBank: () => void
+  /** « Voir un exemple »: the demo, gesture by gesture (#1913). */
   onExample: () => void
 }) {
   const banks = useQuery(bankConnectionsQuery)
@@ -161,9 +157,12 @@ export function WaysStep({
             {name}.
           </>
         }
-        note="Regardons ton mois."
       />
-      <div className="mt-auto grid gap-2 sm:mt-0">
+      <ExampleCard onSelect={onExample} />
+      <p className="text-muted-foreground mt-auto max-[359px]:text-[0.8rem] sm:mt-1">
+        Ou commence avec tes chiffres
+      </p>
+      <div className="grid gap-2">
         <Way
           first
           icon={<FileUpIcon />}
@@ -187,126 +186,56 @@ export function WaysStep({
           soon={!withBank}
           onSelect={onBank}
         />
-        <Button
-          variant="secondary"
-          ghost
-          size="lg"
-          fullWidth
-          iconStart={<EyeIcon aria-hidden />}
-          onClick={onExample}
-        >
-          Voir un exemple
-        </Button>
       </div>
     </>
   )
 }
 
-/** The kinds one a line, in two cards: bank accounts, then investments. */
-const KIND_GROUPS = [
-  {
-    label: 'Au quotidien',
-    kinds: WELCOME_ACCOUNT_KINDS.filter(kindTakesStatement),
-  },
-  {
-    label: 'Placements',
-    kinds: WELCOME_ACCOUNT_KINDS.filter((kind) => !kindTakesStatement(kind)),
-  },
-]
-
 /**
- * « Ajouter un compte », after the first (the owner's « Lignes blanches »,
- * 2026-12-28): its kind, one a line in one blue, and touching it goes on
- * at once: a bank account to its two ways (a statement, a balance), an
- * investment straight to its value today. The account is made and named
- * for the user.
+ * A bank account after the first, its kind touched in « Tu as »: its two
+ * ways, a statement or a balance. The account is made and named for the
+ * user.
  */
 export function AnotherStep({
   kind,
-  onKind,
   onFile,
   onBalance,
   onBack,
 }: {
-  /** The bank account's kind whose ways show; null: the kinds. */
-  kind: WelcomeAccountKind | null
-  onKind: (kind: WelcomeAccountKind | null) => void
-  onFile: (kind: WelcomeAccountKind, file: File) => void
-  onBalance: (kind: WelcomeAccountKind) => void
+  kind: WelcomeAccountKind
+  onFile: (file: File) => void
+  onBalance: () => void
   onBack: () => void
 }) {
-  const picker = useStatementPicker((file) => kind && onFile(kind, file))
-  const back = (
-    <Button
-      variant="secondary"
-      ghost
-      size="lg"
-      fullWidth
-      className="mt-auto sm:mt-0"
-      onClick={kind ? () => onKind(null) : onBack}
-    >
-      Retour
-    </Button>
-  )
-  if (kind) {
-    return (
-      <>
-        <StepTitle title={WELCOME_KIND_NAMES[kind]} />
-        <div className="grid gap-2">
-          <Way
-            icon={<FileUpIcon />}
-            label="Déposer un relevé"
-            color="var(--primary)"
-            onSelect={picker.open}
-          />
-          <Way
-            icon={<WalletIcon />}
-            label="Taper son solde"
-            color="var(--primary)"
-            onSelect={() => onBalance(kind)}
-          />
-        </div>
-        {picker.field}
-        {back}
-      </>
-    )
-  }
+  const picker = useStatementPicker(onFile)
   return (
     <>
-      <StepTitle title="Un autre compte" />
-      {KIND_GROUPS.map(({ label, kinds }) => (
-        <div key={label} className="space-y-1.5">
-          <p className="text-muted-foreground px-1 text-sm font-semibold">
-            {label}
-          </p>
-          <PickRows>
-            {kinds.map((one) => {
-              const { icon: Icon } = ACCOUNT_TYPE_ICONS[one]
-              return (
-                <PickRow
-                  key={one}
-                  label={WELCOME_KIND_NAMES[one]}
-                  leading={
-                    <IconDisc color="var(--primary)" tone="tint" size="md">
-                      <Icon />
-                    </IconDisc>
-                  }
-                  trailing={
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="text-muted-foreground size-4"
-                    />
-                  }
-                  onSelect={() =>
-                    kindTakesStatement(one) ? onKind(one) : onBalance(one)
-                  }
-                />
-              )
-            })}
-          </PickRows>
-        </div>
-      ))}
-      {back}
+      <StepTitle title={WELCOME_KIND_NAMES[kind]} />
+      <div className="grid gap-2">
+        <Way
+          icon={<FileUpIcon />}
+          label="Déposer un relevé"
+          color="var(--primary)"
+          onSelect={picker.open}
+        />
+        <Way
+          icon={<WalletIcon />}
+          label="Taper son solde"
+          color="var(--primary)"
+          onSelect={onBalance}
+        />
+      </div>
+      {picker.field}
+      <Button
+        variant="secondary"
+        ghost
+        size="lg"
+        fullWidth
+        className="mt-auto sm:mt-0"
+        onClick={onBack}
+      >
+        Retour
+      </Button>
     </>
   )
 }

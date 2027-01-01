@@ -1,6 +1,7 @@
 import { uploadErrorMessage } from '@capi/shared/import-errors'
 import { welcomeOffersRecoveryKey } from '@capi/shared/security'
 import {
+  kindTakesStatement,
   previewNeedsReview,
   welcomeDot,
   welcomeStepBefore,
@@ -39,21 +40,21 @@ import {
   welcomeSummaryQuery,
 } from '#/welcome/flow'
 import { AccountsStep } from '#/welcome/AccountsStep'
+import { AssistantSteps } from '#/welcome/AssistantSteps'
+import { AddStep } from '#/welcome/AddStep'
 import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { KeyStep } from '#/welcome/KeyStep'
 import { BlueContext } from '#/welcome/ink'
 import { Layer, OPENING, Screen } from '#/welcome/Stage'
 import type { Origin } from '#/welcome/Stage'
-import {
-  AnotherStep,
-  BalanceStep,
-  MonthStep,
-  NeedsStep,
-  ReadingStep,
-  WaysStep,
-} from '#/welcome/Steps'
+import { MonthStep, ReadingStep, WaysStep } from '#/welcome/Steps'
 import { AsideStep } from '#/welcome/GuideStep'
+import { NeedsStep } from '#/welcome/NeedsStep'
+import { WorthStep } from '#/welcome/WorthStep'
 import { useWelcomeLeft } from '#/welcome/use-welcome-left'
+
+/** The screens with the most on them: as high as they can, no scroll. */
+const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs', 'assistant'])
 
 /** A screen kept as it was drawn, while the next one opens over it. */
 interface Kept {
@@ -64,8 +65,9 @@ interface Kept {
 /**
  * A new account's first screen (#1537), the web's four steps in the
  * owner's « Plein bleu » (2026-12-27): where the operations come from,
- * « Capi lit » (the import's preview), « Ton mois » on the pale page (where
- * the other accounts are added), then « On garde quoi ? », and to end,
+ * « Capi lit » (the import's preview), « Ton mois » and « Tu as » on the pale
+ * page (the other accounts, added one at a time), then « On garde quoi ? »,
+ * « Demande à ton IA » (#1910), and to end,
  * while none is kept, the recovery key (#1568, `KeyStep`). Every screen
  * opens as a circle from the key just touched; « Passer » leaves at once.
  */
@@ -99,7 +101,7 @@ export default function Welcome() {
   const origin = useRef<Origin | null>(null)
   const drawn = useRef<ReactNode>(null)
   const { step, turn } = shown
-  const back: Step = another ? 'month' : 'ways'
+  const back: Step = another ? 'worth' : 'ways'
   const tellLeft = useWelcomeLeft(step)
 
   // While it is on screen nothing is offered over it (the recovery key
@@ -121,17 +123,20 @@ export default function Welcome() {
     setShown({ turn: turn + 1, step: next })
   }
   const leave = () => router.back()
-  /** « Ton mois » is read afresh after anything was written. */
-  const toMonth = () => {
+  /**
+   * « Ton mois » after the first statement, « Tu as » after another
+   * account: what Capi found is read afresh once anything was written.
+   */
+  const arrive = (next: Step) => {
     queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
-    go('month')
+    go(next)
   }
 
   /** The bank's statements, « Capi lit » for each; none left: `fallback`. */
   const readNext = (reads: ImportDetailDto[], fallback: Step) => {
     const next = reads.at(0)
     const rest = reads.slice(1)
-    if (!next) return fallback === 'month' ? toMonth() : go(fallback)
+    if (!next) return arrive(fallback)
     if (previewNeedsReview(next)) {
       // Something to decide: the statement's own page, which comes back.
       queryClient.setQueryData(importQuery(next.id).queryKey, next)
@@ -195,7 +200,7 @@ export default function Welcome() {
       haptic.done()
       // The account now holds its statement: the next one gets its own.
       if (another) spare.current[another] = undefined
-      readNext(queue, 'month')
+      readNext(queue, another ? 'worth' : 'month')
     } catch {
       haptic.refused()
       toastFailed('Pas enregistré, réessaie')
@@ -222,17 +227,18 @@ export default function Welcome() {
   }
 
   const swipeBack = () => {
-    const before = busy ? null : welcomeStepBefore(step, another !== undefined)
+    const before = busy ? null : welcomeStepBefore(step, another)
     if (!before) return
     haptic.key()
     go(before)
   }
 
-  const blue = step !== 'month'
+  const blue = step !== 'month' && step !== 'worth'
   const node = (
     <BlueContext value={blue}>
       <Screen
         step={welcomeDot(step, another !== undefined)}
+        full={FULL.has(step)}
         onSkip={() => {
           tellLeft()
           leave()
@@ -269,24 +275,14 @@ export default function Welcome() {
             onBack={() => go('ways')}
           />
         )}
-        {step === 'another' && (
-          <AnotherStep
-            reading={busy === 'read'}
-            onFile={(kind) => void take(kind)}
-            onBalance={(kind) => {
-              setAnother(kind)
-              go('balance')
-            }}
-            onBack={() => go('month')}
-          />
-        )}
-        {step === 'balance' && (
-          <BalanceStep
-            another={another}
-            onDone={toMonth}
-            onBack={() => go(another ? 'another' : 'ways')}
-          />
-        )}
+        <AddStep
+          step={step}
+          kind={another}
+          reading={busy === 'read'}
+          onFile={() => void take(another)}
+          onDone={() => arrive('worth')}
+          onGo={go}
+        />
         {step === 'reading' && (
           <ReadingStep
             detail={detail}
@@ -296,16 +292,28 @@ export default function Welcome() {
             onCancel={() => void cancel()}
           />
         )}
-        {step === 'month' && (
-          <MonthStep onAdd={() => go('another')} onDone={() => go('needs')} />
+        {step === 'month' && <MonthStep onDone={() => go('worth')} />}
+        {step === 'worth' && (
+          <WorthStep
+            onKind={(kind) => {
+              setAnother(kind)
+              go(kindTakesStatement(kind) ? 'another' : 'balance')
+            }}
+            onDone={() => go('needs')}
+          />
         )}
         {step === 'needs' && (
           <NeedsStep
-            summary={queryClient.getQueryData(welcomeSummaryQuery.queryKey)}
-            last={!withKey}
-            onDone={withKey ? () => go('key') : leave}
+            onBack={() => go('worth')}
+            onDone={() => go('assistant')}
           />
         )}
+        <AssistantSteps
+          step={step}
+          last={!withKey}
+          onGo={go}
+          onDone={withKey ? () => go('key') : leave}
+        />
         {step === 'key' && <KeyStep onDone={leave} />}
       </Screen>
     </BlueContext>

@@ -8,6 +8,7 @@ import { ModulesProvider } from '#/lib/modules'
 import { WelcomeFlow } from './WelcomeFlow'
 
 const api = vi.hoisted(() => ({
+  accountHoldingsControllerCreate: vi.fn(),
   accountsControllerCreate: vi.fn(),
   accountsControllerList: vi.fn(),
   accountSnapshotsControllerUpsert: vi.fn(),
@@ -17,6 +18,7 @@ const api = vi.hoisted(() => ({
   importsControllerRemove: vi.fn(),
   modulesControllerChoose: vi.fn(),
   modulesControllerSwitch: vi.fn(),
+  oAuthControllerMetadata: vi.fn(),
   userKeysControllerConfirmRecoveryKey: vi.fn(),
   userKeysControllerCreateRecoveryKey: vi.fn(),
   userKeysControllerStatus: vi.fn(),
@@ -154,20 +156,36 @@ beforeEach(async () => {
   api.importsControllerRemove.mockResolvedValue(ok({}))
   api.welcomeControllerSummary.mockResolvedValue(ok(summary))
   api.modulesControllerChoose.mockResolvedValue({ data: {} })
-  // A recovery key already kept: the welcome ends on « On garde quoi ? ».
+  api.oAuthControllerMetadata.mockResolvedValue(
+    ok({ issuer: 'https://mcp.example.test' }),
+  )
+  // A recovery key already kept: the welcome ends on « Demande à ton IA ».
   api.userKeysControllerStatus.mockResolvedValue(
     ok({ hasKey: true, unlocked: true, recoveryKey: 'confirmed' }),
   )
 })
 
-/** From the first screen to « On garde quoi ? », by a typed balance. */
-async function toNeeds() {
+/** « On garde quoi ? », card after card, to what is kept. */
+async function answerAll(answer: 'Oui' | 'Non' = 'Non') {
+  await screen.findByRole('heading', { name: /On garde quoi/ })
+  while (screen.queryByRole('button', { name: answer })) await pick(answer)
+}
+
+/** Past what is kept, to « Demande à ton IA ». */
+async function toAssistant() {
+  await pick('Continuer')
+  await screen.findByRole('heading', { name: 'Demande à ton IA' })
+}
+
+/** From the first screen to « Demande à ton IA ». */
+async function toTheEnd() {
   await toBalance()
   await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '1200')
-  await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Continuer' }),
-  )
+  await pick('Continuer')
+  await screen.findByText('Tu as')
+  await pick('Continuer')
+  await answerAll()
+  await toAssistant()
 }
 
 describe('WelcomeFlow (#1536)', () => {
@@ -240,11 +258,39 @@ describe('WelcomeFlow (#1536)', () => {
     expect(screen.getByText('6 abonnements')).toBeInTheDocument()
     expect(screen.getByText('Mis de côté')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await pick('Continuer')
+    await screen.findByText('Tu as')
+    await pick('Continuer')
     expect(
-      screen.getByRole('button', { name: '6 abonnements trouvés' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }))
+      await screen.findByText('Capi en a trouvé 6 dans ton relevé.'),
+    ).toBeInTheDocument()
+    await answerAll('Oui')
+    await toAssistant()
+    await pick('C’est parti')
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
+    )
+  })
+
+  it('links Claude at the end, the others « Bientôt disponible » (#1910)', async () => {
+    renderFlow()
+    await toTheEnd()
+    for (const name of ['ChatGPT', 'Gemini']) {
+      const soon = screen.getByRole('button', { name: new RegExp(name) })
+      expect(soon).toBeDisabled()
+      expect(soon).toHaveTextContent('Bientôt disponible')
+    }
+    expect(api.modulesControllerSwitch).not.toHaveBeenCalled()
+    await pick('Claude')
+    expect(
+      await screen.findByText('https://mcp.example.test/mcp'),
+    ).toBeInTheDocument()
+    expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { id: 'assistant', enabled: true } }),
+    )
+    await pick('Retour')
+    await screen.findByRole('heading', { name: 'Demande à ton IA' })
+    await pick('C’est parti')
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
     )
@@ -293,7 +339,7 @@ describe('WelcomeFlow (#1536)', () => {
       '1842,50',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(await screen.findByText('C’est noté')).toBeInTheDocument()
+    expect(await screen.findByText('Tu as')).toBeInTheDocument()
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -360,7 +406,7 @@ describe('WelcomeFlow (#1536)', () => {
     await pick(/^CIC/)
     await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '950')
     await pick('Continuer')
-    expect(await screen.findByText('C’est noté')).toBeInTheDocument()
+    expect(await screen.findByText('Tu as')).toBeInTheDocument()
     expect(api.accountsControllerCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
@@ -382,22 +428,40 @@ describe('WelcomeFlow (#1536)', () => {
       await screen.findByRole('button', { name: 'Continuer' }),
     )
     await screen.findByText('Dépensé en novembre')
-    api.accountsControllerList.mockResolvedValue(
-      ok([{ id: 'account-1', name: 'Compte courant', type: 'checking' }]),
+    const accounts = [
+      {
+        id: 'account-1',
+        name: 'Compte courant',
+        type: 'checking',
+        balanceCents: 120_000,
+      },
+    ]
+    api.accountsControllerList.mockImplementation(() =>
+      Promise.resolve(ok([...accounts])),
     )
+    await pick('Continuer')
+    await screen.findByText('Tu as')
+    const made = (account: (typeof accounts)[number]) =>
+      api.accountsControllerCreate.mockImplementation(() => {
+        accounts.push(account)
+        return Promise.resolve(ok(account))
+      })
 
-    // A savings account by its balance.
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Ajouter un compte' }),
-    )
-    expect(screen.getByText('Un autre compte')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Livret' }))
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Taper son solde' }),
-    )
+    // A savings account by its balance: the total and its line follow.
+    made({
+      id: 'account-2',
+      name: 'Livret',
+      type: 'savings',
+      balanceCents: 250_000,
+    })
+    await pick('Livret')
+    await pick('Taper son solde')
     await userEvent.type(screen.getByLabelText('Solde, Livret'), '2500')
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    await screen.findByText('Dépensé en novembre')
+    await pick('Continuer')
+    expect(await screen.findByText(/^3\s700\s€$/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Livret/ })).toHaveTextContent(
+      /2\s500\s€/,
+    )
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: {
@@ -410,13 +474,8 @@ describe('WelcomeFlow (#1536)', () => {
     )
 
     // Another checking account by its statement: its own account.
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Ajouter un compte' }),
-    )
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Compte courant' }),
-    )
     api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-3' }))
+    await pick('Autre compte courant')
     await drop()
     expect(await screen.findByText('Capi lit 3 mois')).toBeInTheDocument()
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
@@ -429,24 +488,18 @@ describe('WelcomeFlow (#1536)', () => {
         body: expect.objectContaining({ accountId: 'account-3' }),
       }),
     )
-    // Dropped: back to the month, not to the first step.
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
-    await screen.findByText('Dépensé en novembre')
+    // Dropped: back to « Tu as », not to the first step.
+    await pick('Annuler')
+    await screen.findByText('Tu as')
 
     // An investment: no statement, its value today.
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Ajouter un compte' }),
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'PEA' }))
-    expect(
-      screen.queryByRole('button', { name: 'Déposer un relevé' }),
-    ).not.toBeInTheDocument()
-    api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-4' }))
     api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
+    api.accountsControllerCreate.mockResolvedValue(ok({ id: 'account-4' }))
+    await pick('PEA')
     await userEvent.type(screen.getByLabelText('Valeur, PEA'), '8000')
-    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    await screen.findByText('Dépensé en novembre')
+    await pick('Continuer')
+    await screen.findByText('Tu as')
     expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({ body: { name: 'PEA', type: 'brokerage' } }),
     )
@@ -459,6 +512,57 @@ describe('WelcomeFlow (#1536)', () => {
         path: expect.objectContaining({ id: 'account-4' }),
         body: { valueCents: 800_000 },
       }),
+    )
+  })
+
+  it('adds a crypto by its quantity and a meal card by its balance (#1910)', async () => {
+    api.modulesControllerSwitch.mockResolvedValue(ok({}))
+    api.accountSnapshotsControllerUpsert.mockResolvedValue(ok({}))
+    api.accountHoldingsControllerCreate.mockResolvedValue(ok({}))
+    renderFlow()
+    await toBalance()
+    await userEvent.type(screen.getByLabelText('Solde, Compte courant'), '10')
+    await pick('Continuer')
+    await screen.findByText('Tu as')
+
+    await pick('Crypto')
+    await pick('Bitcoin')
+    await userEvent.type(screen.getByLabelText('Quantité, Bitcoin'), '0,00')
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Quantité, Bitcoin'), '12')
+    await pick('Continuer')
+    await screen.findByText('Tu as')
+    expect(api.modulesControllerSwitch).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { id: 'crypto', enabled: true } }),
+    )
+    expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: { name: 'Crypto', type: 'crypto', cryptoSource: 'manual' },
+      }),
+    )
+    expect(api.accountHoldingsControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          assetId: 'bitcoin',
+          quantity: '0.0012',
+        }),
+      }),
+    )
+
+    await pick('Titres-restaurant')
+    await userEvent.type(
+      screen.getByLabelText('Solde, Titres-restaurant'),
+      '45',
+    )
+    await pick('Continuer')
+    await screen.findByText('Tu as')
+    expect(api.accountsControllerCreate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: { name: 'Titres-restaurant', type: 'meal_voucher' },
+      }),
+    )
+    expect(api.accountSnapshotsControllerUpsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ body: { valueCents: 4_500 } }),
     )
   })
 })
@@ -515,8 +619,8 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await drop()
     await user.click(await screen.findByRole('button', { name: 'Continuer' }))
     await screen.findByText(/^Dépensé (en|au) /)
-    await user.click(screen.getByRole('button', { name: 'Ajouter un compte' }))
-    await title('Un autre compte')
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    await screen.findByText('Tu as')
     await user.click(screen.getByRole('button', { name: 'Livret' }))
     await title('Livret')
     await user.click(screen.getByRole('button', { name: 'Taper son solde' }))
@@ -525,12 +629,10 @@ describe('the browser’s back in the welcome (#1589)', () => {
     await goBack()
     await title('Livret')
     await goBack()
-    await title('Un autre compte')
+    await screen.findByText('Tu as')
+    // « Tu as » holds: its keys decide, the back key does not leave.
     await goBack()
-    await screen.findByText(/^Dépensé (en|au) /)
-    // « Ton mois » holds: its keys decide, the back key does not leave.
-    await goBack()
-    await screen.findByText(/^Dépensé (en|au) /)
+    await screen.findByText('Tu as')
     expect(browser.history.location.pathname).toBe('/bienvenue')
   })
 
@@ -561,7 +663,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
 
     it('says why over the blurred code, and « Plus tard » leaves at once', async () => {
       renderFlow()
-      await toNeeds()
+      await toTheEnd()
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
       expect(
         await screen.findByRole('heading', {
@@ -580,7 +682,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
 
     it('makes the key, shows it, and leaves once it is typed back', async () => {
       renderFlow()
-      await toNeeds()
+      await toTheEnd()
       await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
       await userEvent.click(
         await screen.findByRole('button', { name: 'Créer mon code' }),
@@ -612,7 +714,7 @@ describe('the browser’s back in the welcome (#1589)', () => {
         ok({ hasKey: true, unlocked: false, recoveryKey: 'none' }),
       )
       renderFlow()
-      await toNeeds()
+      await toTheEnd()
       await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }))
       await waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),

@@ -21,6 +21,7 @@ export function AmountField({
   autoFocus = false,
   onFocus,
   maxCents,
+  read = (text) => typedText(text, maxCents),
 }: {
   ref?: Ref<TextInputInstance>
   /** « Montant », for VoiceOver. */
@@ -35,6 +36,8 @@ export function AmountField({
   onFocus?: () => void
   /** The highest amount typed: the API's own for a payment without it. */
   maxCents?: number
+  /** What is typed, kept or refused (null); an amount's own rule without. */
+  read?: (text: string) => string | null
 }) {
   const theme = useTheme()
   return (
@@ -60,7 +63,7 @@ export function AmountField({
         selectTextOnFocus={!autoFocus}
         onFocus={onFocus}
         onChangeText={(text) => {
-          const next = typedText(text, maxCents)
+          const next = read(text)
           if (next !== null) onChange(next)
         }}
         style={{

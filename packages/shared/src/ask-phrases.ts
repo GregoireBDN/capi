@@ -35,12 +35,14 @@ interface AskPhrase {
 const PHRASES: Record<AskPhraseId, AskPhrase> = {
   'month-review': {
     id: 'month-review',
-    label: 'Bilan du mois',
+    label: 'Où est parti mon argent\u00a0?',
     module: 'month-close',
     text: ({ month }) =>
-      month && isMonth(month)
-        ? `Fais le bilan de ${formatMonth(month).toLowerCase()} avec Capi.`
-        : 'Fais le bilan du mois dernier avec Capi.',
+      `Où est parti mon argent ${
+        month && isMonth(month)
+          ? `en ${formatMonth(month).toLowerCase()}`
+          : 'le mois dernier'
+      }\u00a0? Regarde dans Capi.`,
   },
   import: {
     id: 'import',

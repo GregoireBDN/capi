@@ -2,7 +2,7 @@ import {
   balancePoints,
   importsNeedCare,
   importsSummary,
-  outOfDateWords,
+  missingStatement,
   recurringDebitsSummary,
   upToLabel,
 } from '@capi/shared/account-page'
@@ -15,14 +15,9 @@ import {
   formatWholeEuros,
 } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import {
-  ArrowRightLeft,
-  FileUp,
-  Plus,
-  Repeat,
-  TriangleAlert,
-} from 'lucide-react-native'
+import { ArrowRightLeft, FileUp, Plus, Repeat } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
@@ -40,7 +35,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
-import { TouchCurve } from '#/ui/TouchCurve'
+import { BalanceCurve } from './BalanceCurve'
 import { Latest } from './Latest'
 import { addOn, openImports } from './open'
 import {
@@ -49,6 +44,7 @@ import {
   monthFlowsQuery,
   performanceQuery,
 } from './queries'
+import { QuietMonth } from './QuietMonth'
 import { ValuesRow } from './ValuesRow'
 
 /**
@@ -89,46 +85,6 @@ function BalanceAside({
   )
 }
 
-/** A warning when the bank data stops before the previous month's end. */
-function OutOfDate({
-  history,
-  today,
-  onImport,
-}: {
-  history: BalanceHistory | undefined
-  today: string
-  /** Without it the account is archived: the warning only says. */
-  onImport?: () => void
-}) {
-  const theme = useTheme()
-  const words = outOfDateWords(history, today)
-  if (!words) return null
-  return (
-    <Card style={{ padding: 16, gap: 10 }}>
-      <View
-        accessible
-        accessibilityRole="alert"
-        style={{ flexDirection: 'row', gap: 10 }}
-      >
-        <TriangleAlert size={20} color={theme.amber} style={{ marginTop: 2 }} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <T weight={600} color={theme.amber}>
-            {words.title}
-          </T>
-          {words.imported && (
-            <T size={15.5} color={theme.muted}>
-              Dernier import {words.imported}
-            </T>
-          )}
-        </View>
-      </View>
-      {onImport && (
-        <Button icon={FileUp} label="Importer un relevé" onPress={onImport} />
-      )}
-    </Card>
-  )
-}
-
 const shownBalance = (cents: number | null) =>
   cents === null ? '—' : formatWholeEuros(cents)
 
@@ -137,11 +93,13 @@ const signed = (cents: number) =>
 
 /**
  * Money in and out of the month, transfers included, as the dashboard's
- * talking bar: the month and its change above it.
+ * talking bar: the month and its change above it. Without any operation,
+ * the sleeping pig (#1903).
  */
 function MonthFlows({ flows }: { flows: AccountMonthFlowsDto }) {
   const theme = useTheme()
   const month = formatMonth(flows.period.month)
+  if (flows.count === 0) return <QuietMonth month={flows.period.month} />
   const tone =
     flows.netCents > 0
       ? theme.good
@@ -152,11 +110,7 @@ function MonthFlows({ flows }: { flows: AccountMonthFlowsDto }) {
     <View style={{ gap: 8 }}>
       <View
         accessible
-        accessibilityLabel={
-          flows.count > 0
-            ? `${month}, variation ${signed(flows.netCents)}`
-            : month
-        }
+        accessibilityLabel={`${month}, variation ${signed(flows.netCents)}`}
         style={{
           flexDirection: 'row',
           alignItems: 'baseline',
@@ -168,23 +122,65 @@ function MonthFlows({ flows }: { flows: AccountMonthFlowsDto }) {
         <T size={16.5} weight={500} color={theme.muted}>
           {month}
         </T>
-        {flows.count > 0 && (
-          <T size={16.5} weight={600} tabular color={tone}>
-            {signed(flows.netCents)}
-          </T>
-        )}
-      </View>
-      {flows.count === 0 ? (
-        <T color={theme.muted} style={{ paddingHorizontal: 5 }}>
-          Aucune opération ce mois-ci
+        <T size={16.5} weight={600} tabular color={tone}>
+          {signed(flows.netCents)}
         </T>
-      ) : (
-        <FlowBar
-          inCents={flows.inCents}
-          outCents={Math.abs(flows.outCents)}
-          inLabel="Entrées"
-          outLabel="Sorties"
-        />
+      </View>
+      <FlowBar
+        inCents={flows.inCents}
+        outCents={Math.abs(flows.outCents)}
+        inLabel="Entrées"
+        outLabel="Sorties"
+      />
+    </View>
+  )
+}
+
+/**
+ * Where the account stands: its balance, its month ends as a curve (cut
+ * short while a statement is missing), the month's money in and out.
+ */
+function Standing({
+  account,
+  history,
+  today,
+  onImport,
+}: {
+  account: AccountDto
+  history: UseQueryResult<BalanceHistory>
+  today: string
+  /** Without it the account is archived. */
+  onImport?: () => void
+}) {
+  const flows = useQuery(monthFlowsQuery(account.id))
+  const [active, setActive] = useState<number | null>(null)
+  const year = today.slice(0, 4)
+  const points = balancePoints(account, history.data, year)
+  const touched = active === null ? undefined : points.at(active)
+  const why = missingStatement(history.data, today)
+  return (
+    <View style={{ gap: 14 }}>
+      <BigFigure
+        label="Solde"
+        value={shownBalance(touched?.cents ?? account.balanceCents)}
+        aside={
+          !history.isPending && (
+            <BalanceAside
+              points={points}
+              shown={active ?? points.length - 1}
+              fallback={upToLabel(account, history.data, year)}
+            />
+          )
+        }
+      />
+      <BalanceCurve
+        points={points}
+        active={active}
+        onActive={setActive}
+        gap={why === null || history.isPending ? null : { why, onImport }}
+      />
+      {flows.data && flows.data.period.status !== 'empty' && (
+        <MonthFlows flows={flows.data} />
       )}
     </View>
   )
@@ -278,12 +274,7 @@ export function CashPage({
   source?: ReactNode
 }) {
   const history = useQuery(balanceHistoryQuery(account.id))
-  const flows = useQuery(monthFlowsQuery(account.id))
-  const [active, setActive] = useState<number | null>(null)
-  const year = today.slice(0, 4)
   const writable = account.archivedAt === null
-  const points = balancePoints(account, history.data, year)
-  const touched = active === null ? undefined : points.at(active)
   const onImport = writable ? () => openImports(account.id) : undefined
   const add = writable && (
     <Button
@@ -305,35 +296,12 @@ export function CashPage({
     )
   return (
     <>
-      <View style={{ gap: 14 }}>
-        <BigFigure
-          label="Solde"
-          value={shownBalance(touched?.cents ?? account.balanceCents)}
-          aside={
-            !history.isPending && (
-              <BalanceAside
-                points={points}
-                shown={active ?? points.length - 1}
-                fallback={upToLabel(account, history.data, year)}
-              />
-            )
-          }
-        />
-        <OutOfDate history={history.data} today={today} onImport={onImport} />
-        {points.length > 0 && (
-          <Card style={{ paddingVertical: 18, paddingHorizontal: 16 }}>
-            <TouchCurve
-              label="Solde en fin de mois"
-              points={points}
-              active={active}
-              onActive={setActive}
-            />
-          </Card>
-        )}
-        {flows.data && flows.data.period.status !== 'empty' && (
-          <MonthFlows flows={flows.data} />
-        )}
-      </View>
+      <Standing
+        account={account}
+        history={history}
+        today={today}
+        onImport={onImport}
+      />
       <Latest account={account} count={8} empty="Pas encore d’opération">
         {onImport && (
           <Button icon={FileUp} label="Importer un relevé" onPress={onImport} />

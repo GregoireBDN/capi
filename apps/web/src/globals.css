@@ -438,6 +438,45 @@ html[data-feedback-shot]::view-transition-new(root) {
     transform: scaleX(0);
   }
 }
+/* « Voir un exemple » (#1910): the phone leaning in its card. */
+.welcome-peek-phone {
+  rotate: 9deg;
+  box-shadow: 0 18px 40px -12px rgb(15 23 42 / 0.5);
+  transition:
+    rotate 300ms ease,
+    translate 300ms ease;
+}
+@media (hover: hover) {
+  .welcome-peek:hover .welcome-peek-phone {
+    rotate: 5deg;
+    translate: 0 -6px;
+  }
+}
+/* « On garde quoi ? » (#1910): the card follows the finger, comes back when
+   let go too early, and leaves from where it is once answered. */
+.need-card {
+  transform: translateX(var(--x)) rotate(var(--tilt));
+  transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  &[data-pulled] {
+    transition: none;
+  }
+}
+.need-card-leaving {
+  animation: need-card-leaves 320ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.need-card-back {
+  animation: need-card-leaves 320ms cubic-bezier(0.2, 0.8, 0.2, 1) reverse both;
+}
+@keyframes need-card-leaves {
+  from {
+    transform: translateX(var(--x)) rotate(var(--tilt));
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--to) * 130%))
+      rotate(calc(var(--to) * 18deg));
+  }
+}
 /* From a screen to the next (lib/iris.ts): the next one opens as a circle
    from where the finger was, over the frozen one. In the welcome, that one
    dims. */
@@ -483,6 +522,13 @@ html[data-feedback-shot]::view-transition-new(root) {
   .welcome-backdrop::after,
   .welcome-rise > *,
   .welcome-grow [data-slot='split-bar'] {
+    animation: none;
+  }
+  .welcome-peek-phone,
+  .need-card {
+    transition: none;
+  }
+  .need-card-back {
     animation: none;
   }
 }

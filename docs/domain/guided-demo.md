@@ -1,6 +1,6 @@
 # The guided demo (#1913)
 
-« Voir un exemple », under the three ways of the welcome's first screen, opens a demo: « Suivant » plays one gesture of Capi, made by a finger on a phone and by the mouse on a computer. The owner's ask (2027-01-01): the whole Capi full of example figures ([example](example.md)) is hard for someone who does not know it, « ça va pas apprendre à s'en servir ». His choice of look the same day: « Petit téléphone sur fond bleu », words on top, Capi in small under them, « Retour » and « Suivant » at the foot.
+« Voir un exemple », the card over the three ways of the welcome's first screen, opens a demo: « Suivant » plays one gesture of Capi, made by a finger on a phone and by the mouse on a computer. The owner's ask (2027-01-01): the whole Capi full of example figures ([example](example.md)) is hard for someone who does not know it, « ça va pas apprendre à s'en servir ». His choice of look the same day: « Petit téléphone sur fond bleu », words on top, Capi in small under them, « Retour » and « Suivant » at the foot.
 
 ## In short
 
